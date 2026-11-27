@@ -300,7 +300,9 @@ def wait_for(jobs: dict[str, str], done: Path, poll_seconds: float) -> dict[str,
     driver's `done` folder, polling every `poll_seconds`, and move each to
     `RESULTS/<crate>/` as it does. Returns each crate's `result.json`.
     Each time the driver stops during the wait, it says so once and goes on
-    waiting, since a restarted driver resumes the jobs.
+    waiting, since a restarted driver resumes the jobs. Each time this PC's
+    lane is held (`driver.hold`), it says once that a job whose finish needs
+    a Windows recheck waits for the hold to go.
     No tree lock is held while it waits: this machine's driver takes the tree
     lock of the tree it runs from to file a rolling job, so a diff run holding
     it in that tree would stop the very driver it waits for."""
@@ -309,6 +311,7 @@ def wait_for(jobs: dict[str, str], done: Path, poll_seconds: float) -> dict[str,
     print(f"mutants_diff: waiting for the driver's jobs: {', '.join(jobs.values())}", flush=True)
     results = {}
     stopped = False
+    held = False
     while True:
         for crate, name in jobs.items():
             finished = done / name
@@ -321,12 +324,26 @@ def wait_for(jobs: dict[str, str], done: Path, poll_seconds: float) -> dict[str,
             results[crate] = result
         if len(results) == len(jobs):
             return results
-        running = driver.running()
-        if not running and not stopped:
-            print("mutants_diff: no mutation driver runs on this machine now: the jobs wait "
-                  "for `just driver run`, which resumes them", flush=True)
-        stopped = not running
+        stopped = say_when_begun(
+            not driver.running(), stopped,
+            "mutants_diff: no mutation driver runs on this machine now: the jobs wait "
+            "for `just driver run`, which resumes them",
+        )
+        held = say_when_begun(
+            driver.hold().exists(), held,
+            f"mutants_diff: this PC's mutation lane is held by {driver.hold()}, so a job "
+            "whose finish reruns survivors on this PC waits until that file is deleted",
+        )
         time.sleep(poll_seconds)
+
+
+def say_when_begun(now: bool, before: bool, message: str) -> bool:
+    """Print `message` when a state a wait reports holds `now` and did not at
+    the poll `before`, so it is said once each time the state begins.
+    Returns `now`, the next poll's `before`."""
+    if now and not before:
+        print(message, flush=True)
+    return now
 
 
 def replace_text(path: Path, text: str) -> None:

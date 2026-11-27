@@ -1676,12 +1676,16 @@ def recheck_windows(missed: list[str], tree: str, out: Path | None = None) -> se
     return caught & set(missed)
 
 
-def recheck_windows_extra(missed: list[str], tree: str) -> tuple[set[str], int]:
+def recheck_windows_extra(
+    missed: list[str], tree: str, out: Path | None = None
+) -> tuple[set[str], int]:
     """`recheck_windows` for the extra kinds' survivors (`WINDOWS_ONLY_EXTRA`):
     one `extra_mutants.run_crate` per crate the `missed` lines name, `only`
     restricting it to just them, on `tree`, the snapshot the remote pass ran
     (its launch record's, since `REMOTE_REF` may have moved to another tree's
-    launch), whose lines they name. Returns (the lines caught — a line
+    launch), whose lines they name. Each run writes into `out` when given
+    (the driver's job folder), else into the tree's `extra_mutants.out/`.
+    Returns (the lines caught — a line
     the run still lists, missed or tagged `[timeout]`/`[untested]`, is not
     one — and how many mutants went untested, which fails the run as the
     extra pass's own do; a line the run never reached counts there too). A
@@ -1697,7 +1701,7 @@ def recheck_windows_extra(missed: list[str], tree: str) -> tuple[set[str], int]:
         lines = crates[crate]
         try:
             run_missed, counts, _ = extra_mutants.run_crate(
-                crate, list(EXTRA_KINDS), tree, only=lines
+                crate, list(EXTRA_KINDS), tree, only=lines, out=out
             )
         except (SystemExit, Exception) as error:
             # The run is already marked collected: a traceback here would lose
@@ -1737,24 +1741,39 @@ def recheck_windows_extra(missed: list[str], tree: str) -> tuple[set[str], int]:
     return caught, untested
 
 
-def recheck_remote_extra(missed: list[str], tree: str) -> tuple[set[str], int]:
-    """A remote extra pass's survivors (`missed`) in Windows-only code
-    (`WINDOWS_ONLY_EXTRA`), rerun here by `recheck_windows_extra` on `tree`
-    on Windows outside REMOTE_ONLY, else listed as not rechecked. Returns its
-    (lines caught, untested count), empty when nothing reran."""
-    windows_extra = [
+def windows_only_extra(missed: list[str]) -> list[str]:
+    """The lines of `missed`, an extra pass's survivors, in Windows-only code
+    (`WINDOWS_ONLY_EXTRA`)."""
+    return [
         line
         for line in missed
         if any(pattern.search(line) for pattern in WINDOWS_ONLY_EXTRA)
     ]
+
+
+def rechecks_here() -> bool:
+    """Whether this machine reruns a remote extra pass's Windows-only
+    survivors (`recheck_remote_extra`): on Windows, outside REMOTE_ONLY."""
+    return os.name == "nt" and not REMOTE_ONLY
+
+
+def recheck_remote_extra(
+    missed: list[str], tree: str, out: Path | None = None
+) -> tuple[set[str], int]:
+    """A remote extra pass's survivors (`missed`) in Windows-only code
+    (`windows_only_extra`), rerun here by `recheck_windows_extra` on `tree`,
+    into `out` when given, where `rechecks_here` says so, else listed as not
+    rechecked. Returns its (lines caught, untested count), empty when nothing
+    reran."""
+    windows_extra = windows_only_extra(missed)
     if not windows_extra:
         return set(), 0
-    if os.name != "nt" or REMOTE_ONLY:
+    if not rechecks_here():
         print("Windows-only extra mutants, not rechecked:")
         for line in windows_extra:
             print(f"  {line}")
         return set(), 0
-    caught, untested = recheck_windows_extra(windows_extra, tree)
+    caught, untested = recheck_windows_extra(windows_extra, tree, out)
     print(
         f"rechecked on this machine (Windows-only extra mutants): "
         f"{len(caught)} caught, {len(windows_extra) - len(caught)} still missed"
