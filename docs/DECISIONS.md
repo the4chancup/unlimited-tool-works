@@ -20615,3 +20615,14 @@ of an afternoon on the VPS), which held the VPS and the checkpoint while the wor
 themselves waited.
 Plan: no plan edit needed: RUNBOOK "Mutation runs and the VPS" says which crates a run
 leaves out.
+
+## 2026-11-27 — studio — a crash-test run shows no dialog
+Decision: a run started with the hidden `--crash-test` argument shows no dialog. Of the two
+it can reach before its trigger ends it, the unclean-session notice goes to its log, and the
+start's failure, which comes before the log opens, is told by the exit code alone.
+Why: logged not shown, because a mutation run had a mutant of the session check raise the
+notice in two crash tests' runs, a blocking dialog on the maintainer's desktop until the
+test killed the process after its 120 s wait. Only those two sites, not every dialog,
+because each trigger ends the process before the window opens, so the later dialogs are
+never reached.
+Plan: `plans/core/architecture.md` "The crash test" edited.

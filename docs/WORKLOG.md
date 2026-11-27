@@ -31,8 +31,9 @@ One line per piece of work in flight; the items below hold the detail.
   its fixes `f1d3a` merged and reviewed; `d3b1`, the rolling job moved into the driver,
   merged, its `switch` from `rolling.py` under way; `d3b2`, `gates-remote` taking the VPS
   lane's hold, merged; `d4a`, the diff runs as driver jobs, merged, its review `S1d4a`
-  ruled and its fixes going into `d4b`, next; `S1driver`, the review round the earlier
-  slices never had, ruled, its fixes going into `d4b` too). The lighter tests (`LEAN`) are done: a whole `aatf` run's test phases
+  ruled and its fixes going into `d4b`; `S1driver`, the review round the earlier
+  slices never had, ruled, its fixes going into `d4b` too; `d4b1`, the VPS exchange's
+  fixes, merged; `d4b3`, the diff runs' fixes, running). The lighter tests (`LEAN`) are done: a whole `aatf` run's test phases
   halved with no new survivor, and no further slice is worth its cost.
 - The per-player rules calls read a team once (`AATFSPEED`): the slice `reading` is merged
   and its reviews are closed, and `86dab4ed` passed the checkpoint.
@@ -44,8 +45,8 @@ One line per piece of work in flight; the items below hold the detail.
 - The rolling mutation job: `rolling.py` is held but files its whole `save_editor` run
   first, then the driver takes the job over (`driver/switch`).
 - The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
-  `backtest` replays a day's windows through Claude Opus (done) and SWE-2.1 XHigh (running),
-  and a spot test of one lapse ran on both (scored).
+  `backtest` replayed a day's windows through Claude Opus and SWE-2.1 XHigh, both scored,
+  and `live`, the loop itself, is next, starting with its merge of the two verdicts.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): waits for the lead on Fable and the
   maintainer's go.
@@ -686,7 +687,7 @@ and no phase closes with one outstanding.
     overseer prompts name `THINK` and check it under "Words and acts apart". The backtest's
     firings ran without it. The slicer and this change get their one SWE-2 round (a
     script's depth) before they join claude-config-share in `live`;
-  - [~] **backtest** [after slicer] the fourteen 50-minute windows of 2026-11-27 03:00-14:28,
+  - [x] **backtest** [after slicer] 2026-11-27: the fourteen 50-minute windows of 2026-11-27 03:00-14:28,
     replayed in order through SWE-2.1 XHigh and Claude Opus, read-only, each firing given
     the rules, handover and worklog as the lead had them then, and its own ledger from the
     firing before. An overseer could have made three of the maintainer's catches there
@@ -706,11 +707,20 @@ and no phase closes with one outstanding.
     minutes (two other valid items) and caught it over 50, in 964 s to Opus's 106. The
     maintainer's pick, from these: both models, since Opus makes the more valuable remarks
     and SWE-2.1 covers its gaps. The replay still runs to its end, to score SWE-2.1 on the
-    three catches and its noise beside Opus's. The replay has ended
-    (`.tmp/lead/overseer/bt_swe21x.log`, firings in `overseer_bt/swe21x/`): score it as
-    `score_opus.md` scores Opus, into `score_swe21x.md`. The overseers read no thinking
-    (the maintainer, 2026-11-27);
-  - [ ] **live** [after backtest] the detached 50-minute loop, the notes hook and the
+    three catches and its noise beside Opus's. Scored in `score_swe21x.md`: 0 of 3 catches,
+    as Opus; about 27 of 32 items valid but only about 12 distinct, the rest repeats; 450-600 s
+    a firing. Its weightiest finds, a verify called green before its log was read whole
+    (three times) and an A/B made in main's `Cargo.toml`, are ones Opus missed, while Opus
+    alone found what was owed and what a measurement showed: the two read different things,
+    which supports running both. The overseers read no thinking (the maintainer,
+    2026-11-27);
+  - [~] **spot2** 2026-11-27 (the maintainer's ask): the K7 spot tests rerun after the
+    maintainer improved the slicer, each of the five earlier configurations with the prompt
+    it first ran with, so the slicer is the one change (`.tmp/lead/overseer/spot_rerun.sh`,
+    logs `spot_opus.log` and `spot_swe.log`, folders `overseer_bt/<model>_spotA2|B2`, Opus's
+    uncapped `_spotA2_nocap`). When both end, score them beside `score_spot.md`'s rows into
+    `score_spot2.md`;
+  - [~] **live** [after backtest] the detached 50-minute loop, the notes hook and the
     ledgers. Each firing runs Opus and SWE-2.1 XHigh on the same window at once, each with
     its own ledger and neither seeing the other's verdict, so the second opinion stays
     independent (SWE-2.1 caught K7 where capped Opus did not). They interact after: a short
@@ -718,8 +728,11 @@ and no phase closes with one outstanding.
     marked as both models' (the stronger signal), a card for the maintainer never twice;
     and each next firing reads the other model's "Sent" list, so it neither repeats the
     other's item nor misses whether the lead acted on it. The merge is first tried on the
-    backtest's paired firings once the SWE-2.1 replay ends: it must drop no valid item of
-    either model. The prompt has no cap on items: the cap of three
+    backtest's paired firings: it must drop no valid item of either model. Done
+    (`.tmp/lead/overseer/merge_test.py`, prompt `merge_prompt.md`, scored in
+    `score_merge.md`): no item of either verdict was dropped in any of the 14 windows,
+    shared items were written once and marked, about $0.25 a window. Next: the loop
+    itself, the notes hook and the ledgers. The prompt has no cap on items: the cap of three
     is what made Opus miss K7 over 50 minutes.
 - [ ] **WSLGATES** The pipeline's Linux gates on WSL rather than the VPS (the maintainer, 2026-11-26): the VPS is usually busy with whole-crate runs, so a
   pipeline waiting for it waits for nothing it needs. This PC has WSL 2 with Ubuntu 22.04,
@@ -760,7 +773,10 @@ and no phase closes with one outstanding.
     Linux run comes before its merge: today it refuses a worktree, and d4b1 merged with four
     `driver_test.py` tests failing on Linux alone (the fake VPS's `subprocess.run` with a
     timeout waits through the `time.sleep` the tests replace), fixed after the merge. Until
-    then a worktree's tests go through the VPS route (`.tmp/lead/vps_script_test.sh`);
+    then a worktree's tests go through the VPS route (`.tmp/lead/vps_script_test.sh`). The
+    recipe also replaces `.tmp/lead/verify_driver.sh` (a tree's mutation script tests on
+    Windows and the VPS), reached for many times, whose exit code carried no failure until
+    2026-11-27 (the overseer backtest's SWE-2.1 firings w05, w13 and w14);
   - [x] **trial1** 2026-11-26: `%USERPROFILE%\.wslconfig` caps the VM at 4 processors and
     8 GB. `just gates` passed at `a0e0e243` as `utwbuild`, in a clone on WSL's own disk
     (`~/gates/utw`, fetched from this repository's git folder like `wsl/build.sh`), in 1,417 s
@@ -1312,16 +1328,22 @@ and no phase closes with one outstanding.
                 recheck waiting for the hold to go, and RUNBOOK's hold paragraph says so
                 (d4b1-C1; until then `hold-pc` is not used for an in-game check), a diff run
                 waiting on such a job printing once that the hold keeps it; and a
-                `queue` that fails after its send removes the VPS's copy too (d4b1-C2);
-              - [ ] **d4b3** [after d4b1] the diff runs (after d4b1 because the diff
+                `queue` that fails after its send removes the VPS's copy too (d4b1-C2).
+                Brief written, `.tmp/lead/driver/brief_d4b2.md`: launched (Opus) from
+                d4b3's merge, which its launch prompt names;
+              - [~] **d4b3** [after d4b1] the diff runs (after d4b1 because the diff
                 run's tests sit in `driver_test.py` beside its tests): C6 and `S1d4a`'s aa-9 and part b's accepted items but ab-6 (in
-                d4b1) and ab-8 (in d4b4). Brief written, `.tmp/lead/driver/brief_d4b3.md`:
-                launched from d4b1's merge, which its launch prompt names;
+                d4b1) and ab-8 (in d4b4). Opus in `4cc-studio-temp/sk_d4b3` from `e762f2ea`,
+                brief `.tmp/lead/driver/brief_d4b3.md` (copied to the worktree's `.tmp/`),
+                log `.tmp/sk_d4b3.run.log` there, report `.tmp/sidelead/sk_d4b3.notes.md`
+                there. d4b2 is briefed after it merges, since both edit `driver_test.py`;
               - [ ] **d4b4** [after d4b1, d4b2, d4b3] the commands and the removal above, C5,
                 C10 and the one-writer check;
               then one review round over the four, `S1d4b`, which also reviews the commit
               leaving `save_editor` out of the runs (`mutants.EXCLUDED_CRATES`, the lead's,
-              2026-11-27), since it changes the same files;
+              2026-11-27), since it changes the same files, and the lead's two follow-ups to
+              d4b1 (`3695484a`, the fake VPS's timeout; `e762f2ea`, the comment gate's
+              review IDs);
             - [ ] **d4c** [after d4b] each run's timings a file of its own, merged when the
               estimate reads them, in place of the cost table's lock;
           - [ ] **d5** [after d4] the logon task, each shard's tree copies in its own folder
@@ -4793,13 +4815,18 @@ points there.
 
 - open — **TESTDIALOG**: a mutant can make an exe a test starts raise a blocking dialog on
   the maintainer's desktop. Seen 2026-11-27 in the driver's `studio` job:
-  `gui_log.rs` `unclean_notice` with `==` turned to `!=` made each `utw.exe` that
-  `tests/crash_dump.rs` starts show the "did not close normally" notice, until the test
-  killed it after its 120 s wait. Fix: a `--crash-test` run never shows the start's
-  dialogs and logs their text instead (`main.rs`, each `show_dialog` call a crash test
-  reaches), so only a mutant of that guard can raise one; a test per call site.
-  - [ ] **fix** SWE-2 High, one crate (`studio`), after `S1testwsl` and `S1gateswsl`'s
-    fixes land;
+  `gui_log.rs` `unclean_notice` with `==` turned to `!=` made the `utw.exe` that two of
+  `tests/crash_dump.rs`'s tests start show the "did not close normally" notice, until the
+  test killed it after its 120 s wait. Fix (DECISIONS 2026-11-27 "a crash-test run shows no
+  dialog"): a `--crash-test` run shows neither dialog it can reach (the start's failure, the
+  unclean-session notice); the notice goes to its log, the failure is told by its exit code;
+  a test for each.
+  - [~] **fix** SWE-2 High, one crate (`studio`), brief `.tmp/lead/brief_testdialog.md`:
+    done, uncommitted in main (`main.rs`, `tests/crash_dump.rs`), reviewed by the lead, its
+    report `.tmp/lead/brief_testdialog.notes.md`. Before its commit, CONTRIBUTING's Linux
+    run of a log-text test: `just remote cargo test -p studio --test crash_dump`, once the
+    VPS is free of `save_editor`'s remote half (`driver/switch`); then its review rounds
+    (shipped code: a SWE-2 loop, then one paid round);
 - resolved (2026-11-27) — **AATFSPEED**: each per-player call into a rules file
   (`tier_values`, `card_limits`, `player_tier`, and so `apply_tier`) worked out the team's
   height system first, reading the whole team under each candidate system, and under DBC7
