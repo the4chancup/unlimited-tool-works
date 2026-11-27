@@ -236,8 +236,9 @@ fn a_crash_test_logs_the_unclean_notice_and_shows_no_dialog() {
 
     let log = fs::read_to_string(sandbox.root.join("data/utw.log")).unwrap();
     assert!(
-        log.contains("The last session did not close normally"),
-        "the notice the dialog would have shown is in the log: {log}"
+        log.lines().any(|line| line.starts_with("INFO ")
+            && line.contains("The last session did not close normally")),
+        "the notice the dialog would have shown is not in the log at INFO: {log}"
     );
 }
 

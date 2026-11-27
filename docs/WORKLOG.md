@@ -29,7 +29,7 @@ One line per piece of work in flight; the items below hold the detail.
 - The workflow improvements before the suite resumes (`RESUME/optimize`): the mutation
   driver's slices (`driver/d3a`, a job's extra pass as extra shards, merged and deployed,
   its fixes `f1d3a` merged and reviewed; `d3b1`, the rolling job moved into the driver,
-  merged, its `switch` from `rolling.py` under way; `d3b2`, `gates-remote` taking the VPS
+  merged, its `switch` from `rolling.py` done; `d3b2`, `gates-remote` taking the VPS
   lane's hold, merged; `d4a`, the diff runs as driver jobs, merged, its review `S1d4a`
   ruled and its fixes going into `d4b`; `S1driver`, the review round the earlier
   slices never had, ruled, its fixes going into `d4b` too; `d4b1`, the VPS exchange's
@@ -4871,8 +4871,13 @@ points there.
     `.tmp/lead/brief_testdialog.notes.md`. Committed in the commit that closes this line;
     `crash_dump`'s 5 tests pass on Linux too (`just remote cargo test -p studio --test
     crash_dump`, `.tmp/testdialog_linux.log`);
-    - [ ] **S1testdialog** its review: shipped code, so a SWE-2 loop (SWE-2.1 High), then one
-      paid round, over the fix's commit;
+    - [~] **S1testdialog** its review: shipped code, so a SWE-2 loop (SWE-2.1 High), then one
+      paid round, over the fix's commit. Round 1 (brief and findings in
+      `4cc-studio-temp/review_testdialog/.tmp/`) ruled in `.tmp/lead/rulings_s1testdialog.md`:
+      five accepted, fixed by the lead (`tell` takes the dialog as a parameter, with a unit
+      test per arm; the notice test checks its INFO level; `run_gui_mode`'s doc and the
+      plan's crash-test paragraph corrected), so round 2 (SWE-2.1 High) is owed over the
+      fixes' commit, then the paid round;
 - resolved (2026-11-27) — **AATFSPEED**: each per-player call into a rules file
   (`tier_values`, `card_limits`, `player_tier`, and so `apply_tier`) worked out the team's
   height system first, reading the whole team under each candidate system, and under DBC7

@@ -539,11 +539,11 @@ What exists of this is in `spec/core/architecture.md` "Diagnostic logging".
 
   **The crash test.** Its trigger is a hidden argument of the exe (`--crash-test stack`),
   handled once the monitor runs and before the window is created, so the test needs no
-  display. A crash-test run shows no dialog, because it runs unattended and a mutant that
-  raised one would block the test until its wait ran out. Of the two dialogs it can reach,
-  the unclean-session notice goes to its log, and the start's failure, which comes before
-  the log opens, is told by the exit code alone.
-  The start's failure is tested on the start function, given a program that is not an exe.
+  display. The monitor's failed start is tested on the function that starts it, given a
+  program that is not an exe. A crash-test run shows no dialog, because it runs unattended
+  and a mutant that raised one would block the test until its wait ran out. Of the two
+  dialogs it can reach, the unclean-session notice goes to its log, and a failed startup,
+  which comes before the log opens, is told by the exit code alone.
 
 ### Repro bundles
 

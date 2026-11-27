@@ -460,35 +460,36 @@ fn run_help_mode(
     }
 }
 
+/// Tells the member `text` in a dialog, through `show` (`show_dialog` outside the tests),
+/// or logs it when `crash_test` is set: a crash test runs unattended, so a dialog would wait
+/// for a click nobody makes. Before the log opens there is no logger, so a crash test's text
+/// goes nowhere and its exit code alone tells the test.
+fn tell(crash_test: bool, level: MessageLevel, text: &str, show: impl FnOnce(MessageLevel, &str)) {
+    if crash_test {
+        match level {
+            MessageLevel::Error => log::error!("{text}"),
+            MessageLevel::Info | MessageLevel::Warning => log::info!("{text}"),
+        }
+    } else {
+        show(level, text);
+    }
+}
+
 /// Opens the shell on the registered tools and returns when the window closes: 0, the startup
 /// failure's code, 3 when the window could not be opened or the crash test's trigger
 /// returned, or 101 when a panic ended it. After the update dialog's Restart now, the new
 /// program is started as this one ends. A failure shows its text in a dialog: a window
 /// started by a double-click has no console to print it to. A crash-test launch shows
-/// no dialog and logs what one would have shown. `test` is the hidden
+/// no dialog (see `tell`). `test` is the hidden
 /// `--crash-test` launch, when this is one: `stack` overflows the stack past the
 /// monitor's start (ST-RUN-10), `session` records two steps through the session
 /// link and ends with no closing message (ST-REP-11), `monitor` ends its monitor
 /// mid-session and lets the link replace it (ST-REP-10).
 fn run_gui_mode(tools: Vec<Box<dyn StudioTool>>, test: Option<CrashTest>) -> ExitCode {
-    // A crash test runs unattended, so a dialog would wait for a click nobody
-    // makes: `tell` logs the text instead of showing it. At the startup failure
-    // no logger is installed yet, so the text goes nowhere and the exit code
-    // alone tells the test.
-    let tell = |level: MessageLevel, text: &str| {
-        if test.is_some() {
-            match level {
-                MessageLevel::Error => log::error!("{text}"),
-                _ => log::info!("{text}"),
-            }
-        } else {
-            show_dialog(level, text);
-        }
-    };
     let (settings, paths) = match startup(&tools) {
         Ok(loaded) => loaded,
         Err((code, text)) => {
-            tell(MessageLevel::Error, &text);
+            tell(test.is_some(), MessageLevel::Error, &text, show_dialog);
             return ExitCode::from(code);
         }
     };
@@ -538,7 +539,7 @@ fn run_gui_mode(tools: Vec<Box<dyn StudioTool>>, test: Option<CrashTest>) -> Exi
     // see, or a session Windows ended (ST-RUN-09): say so before the window opens,
     // naming the old log, and the dump beside it when the monitor wrote one (ST-RUN-10).
     if let Some(text) = installed_log.as_ref().and_then(unclean_notice) {
-        tell(MessageLevel::Info, &text);
+        tell(test.is_some(), MessageLevel::Info, &text, show_dialog);
     }
     // The receiver is dropped at once (the `_` pattern): a tool's run has its own sink
     // (`ToolContext::with_events`), and the notices the tools publish reach the status bar
@@ -748,6 +749,30 @@ mod tests {
 
     use super::*;
     use crate::test_dir::TestDir;
+
+    // A normal start shows its text in a dialog, at its level.
+    #[test]
+    fn a_normal_start_shows_its_text_in_a_dialog() {
+        let mut shown = Vec::new();
+        tell(false, MessageLevel::Info, "the notice", |level, text| {
+            shown.push(format!("{level:?}: {text}"));
+        });
+        assert_eq!(shown, ["Info: the notice"]);
+    }
+
+    // A crash test shows no dialog: it would wait for a click nobody makes.
+    #[test]
+    fn a_crash_test_shows_no_dialog() {
+        for level in [
+            MessageLevel::Info,
+            MessageLevel::Warning,
+            MessageLevel::Error,
+        ] {
+            tell(true, level, "the text", |_, text| {
+                panic!("a crash test showed a dialog: {text}")
+            });
+        }
+    }
 
     // The registry repeats the tools' own labels and icons: a registered tool's rail glyph is
     // its `icon()`, never a second spelling that could drift.
