@@ -20,6 +20,7 @@ class CommentRefsTest(unittest.TestCase):
                 "// 2.17f's conversion rules",
                 "// the 0.0.1m2 audit",
                 "// Round S4's S4a-2, the row's band",
+                "// ruled in S1drivera-4",
                 "// the sidekick's contradiction",
                 '//! Stages 3 and 4 (`team_compiler/pipeline.md` "3. Per-model-folder")',
                 "// as `gui.md` says",
@@ -36,7 +37,7 @@ class CommentRefsTest(unittest.TestCase):
             self.kinds("crates/x/src/lib.rs", text),
             [
                 "plan", "plan", "plan", "decisions", "worklog", "step", "step", "review", "review",
-                "document", "document", "step", "step", "step", "step", "history", "review",
+                "review", "document", "document", "step", "step", "step", "step", "history", "review",
                 "review",
             ],
         )

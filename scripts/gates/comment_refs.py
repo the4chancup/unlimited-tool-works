@@ -49,7 +49,7 @@ PATTERNS = {
         r"[\w./-]*\.md\b"
     ),
     "review": re.compile(
-        r"\b[SAR]\d+[ab]?-\d+\b|\bround [SA]\d+\b|\bAstra\b|\bSWE-2\b|\bsidekick\b"
+        r"\b[SAR]\d+[a-z0-9]*-\d+\b|\bround [SA]\d+\b|\bAstra\b|\bSWE-2\b|\bsidekick\b"
         r"|\b(?:the|this|its|a) brief\b|\bbrief's\b",
         re.I,
     ),
