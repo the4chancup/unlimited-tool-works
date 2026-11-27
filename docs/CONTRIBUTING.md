@@ -379,9 +379,10 @@ CI runs the script tests on Linux as well as Windows, so a test builds every pat
 from such a folder with `Path`, never spells one (`C:\x\tree`): on Linux a spelled Windows
 path is a relative name with no separator in it. So a script test is run on Linux before its
 commit: on Windows, `just test-wsl <test>...` runs it in WSL's Ubuntu with CI's Python
-packages (with no test named, every one `just test` runs), and `just gates-wsl [commit]`
-runs the whole `just gates` there on a commit. Their first setup is the one
-`just release-wsl` needs.
+packages (with no test named, every script test `just test` runs), and `just gates-wsl
+[commit]` runs the whole `just gates` there on a commit. Their first setup is the one
+`just release-wsl` needs. `just test-wsl` runs in the main tree only: WSL's git cannot
+follow a worktree's link to its git folder.
 
 The link's path is also longer than the machine's own. So a view test that draws a temp path on
 screen and measures the layout gives it a path long enough to wrap whatever the temp folder is

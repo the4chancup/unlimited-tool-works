@@ -10,8 +10,6 @@ from unittest import mock
 
 import wsl_gates
 
-SHA = "a" * 40
-
 
 def git(repo: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True,
@@ -20,14 +18,16 @@ def git(repo: Path, *args: str) -> str:
 
 class Main(unittest.TestCase):
     def run_main(self, args: list[str], status: str = "", code: int = 0):
-        """`main(args)` with git answering `status` for the tree's state; the wsl.exe call."""
-        answers = {"rev-parse": SHA, "status": status}
+        """`main(args)` with git answering `status` for the tree's state and `<hash of X>`
+        for revision X; the wsl.exe call."""
 
         def fake_git(*git_args: str) -> str:
             if git_args[:2] == ("rev-parse", "--path-format=absolute"):
                 return "C:/repo/.git"
             self.verified.append(git_args)
-            return answers[git_args[0]]
+            if git_args[0] == "status":
+                return status
+            return f"<hash of {git_args[-1].removesuffix('^{commit}')}>"
 
         self.verified = []
         with (
@@ -46,22 +46,25 @@ class Main(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(run.call_args.args[0],
                          ["wsl.exe", "-d", wsl_gates.DISTRO, "-u", wsl_gates.BUILD_USER, "--",
-                          "bash", "<wsl wsl_gates.sh>", "<wsl .git>", SHA])
+                          "bash", "<wsl wsl_gates.sh>", "<wsl .git>", "<hash of HEAD>",
+                          str(wsl_gates.TRIM_GB)])
         self.assertIn(("rev-parse", "--verify", "HEAD^{commit}"), self.verified)
         self.assertNotIn("uncommitted", printed)
 
-    def test_a_named_commit_is_the_one_verified(self) -> None:
-        self.run_main(["sk/branch"])
+    def test_a_named_commit_s_hash_is_the_one_gated(self) -> None:
+        _, run, _ = self.run_main(["sk/branch"])
         self.assertIn(("rev-parse", "--verify", "sk/branch^{commit}"), self.verified)
+        self.assertEqual(run.call_args.args[0][-2], "<hash of sk/branch>")
 
-    def test_uncommitted_edits_are_said_to_be_left_out(self) -> None:
-        _, _, printed = self.run_main([], status=" M justfile")
+    def test_uncommitted_edits_are_said_to_be_left_out_and_the_run_goes_on(self) -> None:
+        _, run, printed = self.run_main([], status=" M justfile")
         self.assertIn("uncommitted edits", printed)
+        run.assert_called_once()
 
-    def test_a_failed_run_keeps_its_code_and_names_the_setup(self) -> None:
+    def test_a_failed_run_keeps_its_code_and_adds_nothing(self) -> None:
         code, _, printed = self.run_main([], code=4)
         self.assertEqual(code, 4)
-        self.assertIn(wsl_gates.SETUP, printed)
+        self.assertEqual(printed, "")
 
     def test_two_commits_is_a_usage_error_and_runs_nothing(self) -> None:
         code, run, _ = self.run_main(["a", "b"])
@@ -71,53 +74,106 @@ class Main(unittest.TestCase):
 
 @unittest.skipIf(sys.platform == "win32", "bash here may be WSL's; CI's Linux job runs it")
 class Script(unittest.TestCase):
-    """wsl_gates.sh with a scratch source repository and a `just` that records where it ran."""
+    """wsl_gates.sh with a scratch source repository, a stand-in venv and a `just` that
+    records where it ran and on which commit."""
 
     def setUp(self) -> None:
         self.dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)
         base = Path(self.dir.name)
         self.home, self.source = base / "home", base / "source"
-        (self.home / ".cargo").mkdir(parents=True)
-        (self.home / ".cargo" / "env").write_text("", encoding="utf-8")
-        (self.home / "bin").mkdir()
-        just = self.home / "bin" / "just"
-        just.write_text('#!/bin/bash\ngit rev-parse HEAD > "$HOME/just_ran_at"\n'
+        self.clone = self.home / "gates" / "utw"
+        (self.home / ".cargo" / "bin").mkdir(parents=True)
+        (self.home / ".cargo" / "env").write_text('export PATH="$HOME/.cargo/bin:$PATH"\n',
+                                                   encoding="utf-8")
+        just = self.home / ".cargo" / "bin" / "just"
+        just.write_text('#!/bin/bash\necho "$PWD $(git rev-parse HEAD)" > "$HOME/just_ran"\n'
                         'exit "${FAKE_CODE:-0}"\n', encoding="utf-8")
         just.chmod(0o755)
+        venv = self.home / "gates" / "venv" / "bin"
+        venv.mkdir(parents=True)
+        (venv / "python3").symlink_to(sys.executable)
         self.source.mkdir()
         git(self.source, "init", "-q", "-b", "main")
-        for n in (1, 2):
-            (self.source / "f.txt").write_text(f"{n}\n", encoding="utf-8")
-            git(self.source, "add", "-A")
-            git(self.source, "-c", "user.name=t", "-c", "user.email=t@example.invalid",
-                "commit", "-q", "-m", f"c{n}")
-        self.first, self.second = git(self.source, "rev-parse", "HEAD~1"), git(self.source, "rev-parse", "HEAD")
+        # The trim's stand-in records its arguments.
+        trim = self.source / "scripts" / "builds" / "clear_caches.py"
+        trim.parent.mkdir(parents=True)
+        trim.write_text("import os, sys\nopen(os.path.expanduser('~/trimmed'), 'w')"
+                        ".write(' '.join(sys.argv[1:]))\n", encoding="utf-8")
+        self.first = self.commit("1")
+
+    def commit(self, text: str) -> str:
+        (self.source / "f.txt").write_text(f"{text}\n", encoding="utf-8")
+        git(self.source, "add", "-A")
+        git(self.source, "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+            "commit", "-q", "-m", text)
+        return git(self.source, "rev-parse", "HEAD")
 
     def run_script(self, commit: str, code: int = 0) -> subprocess.CompletedProcess[str]:
         env = {**os.environ, "HOME": str(self.home), "FAKE_CODE": str(code)}
-        return subprocess.run(["bash", str(wsl_gates.SCRIPT), str(self.source / ".git"), commit],
-                              capture_output=True, text=True, env=env)
+        return subprocess.run(["bash", str(wsl_gates.SCRIPT), str(self.source / ".git"), commit,
+                               "30"], capture_output=True, text=True, env=env)
+
+    def just_ran(self) -> str:
+        return (self.home / "just_ran").read_text(encoding="utf-8").strip()
 
     def test_the_gates_run_on_the_commit_in_the_build_user_s_clone(self) -> None:
         run = self.run_script(self.first)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertEqual((self.home / "just_ran_at").read_text().strip(), self.first)
-        self.assertEqual(git(self.home / "gates" / "utw", "rev-parse", "HEAD"), self.first)
+        self.assertEqual(self.just_ran(), f"{self.clone} {self.first}")
+        self.assertEqual((self.home / "trimmed").read_text(encoding="utf-8"), "--over 30 main")
         self.assertIn("gates-wsl: exit 0 after", run.stdout)
 
-    def test_a_second_run_reuses_the_clone_on_a_newer_commit(self) -> None:
+    def test_a_second_run_fetches_a_newer_commit_and_keeps_only_target(self) -> None:
         self.run_script(self.first)
-        (self.home / "gates" / "utw" / "kept").write_text("", encoding="utf-8")
-        run = self.run_script(self.second)
+        (self.clone / "target").mkdir()
+        (self.clone / "target" / "kept").write_text("", encoding="utf-8")
+        (self.clone / "stray.rs").write_text("", encoding="utf-8")
+        (self.clone / "f.txt").write_text("changed\n", encoding="utf-8")
+        second = self.commit("2")
+        run = self.run_script(second)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertEqual((self.home / "just_ran_at").read_text().strip(), self.second)
-        self.assertTrue((self.home / "gates" / "utw" / "kept").exists(), "the clone was kept")
+        self.assertEqual(self.just_ran(), f"{self.clone} {second}")
+        self.assertTrue((self.clone / "target" / "kept").exists(), "target/ was kept")
+        self.assertFalse((self.clone / "stray.rs").exists(), "a leftover was removed")
+        self.assertEqual((self.clone / "f.txt").read_text(encoding="utf-8"), "2\n")
+
+    def test_a_changed_tracked_file_is_reset_on_the_same_commit(self) -> None:
+        self.run_script(self.first)
+        (self.clone / "f.txt").write_text("changed\n", encoding="utf-8")
+        run = self.run_script(self.first)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual((self.clone / "f.txt").read_text(encoding="utf-8"), "1\n")
 
     def test_the_gates_exit_code_is_the_script_s(self) -> None:
         run = self.run_script(self.first, code=3)
         self.assertEqual(run.returncode, 3, run.stdout + run.stderr)
         self.assertIn("gates-wsl: exit 3 after", run.stdout)
+
+    def test_a_run_while_another_holds_the_clone_is_refused(self) -> None:
+        import fcntl  # Linux alone, like this class
+
+        self.clone.parent.mkdir(parents=True, exist_ok=True)
+        with open(f"{self.clone}.lock", "w") as held:
+            fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            run = self.run_script(self.first)
+        self.assertEqual(run.returncode, 2, run.stdout + run.stderr)
+        self.assertIn("another run holds", run.stdout)
+        self.assertFalse((self.home / "just_ran").exists())
+
+    def test_no_setup_exits_2_naming_it_before_any_gate(self) -> None:
+        for missing in (self.home / "gates" / "venv" / "bin" / "python3",
+                        self.home / ".cargo" / "bin" / "just", self.home / ".cargo" / "env"):
+            with self.subTest(missing=missing.name):
+                (self.home / "just_ran").unlink(missing_ok=True)
+                missing.rename(missing.with_name(missing.name + ".gone"))
+                try:
+                    run = self.run_script(self.first)
+                finally:
+                    missing.with_name(missing.name + ".gone").rename(missing)
+                self.assertEqual(run.returncode, 2, run.stdout + run.stderr)
+                self.assertIn("scripts/release/wsl/setup.sh", run.stdout)
+                self.assertFalse((self.home / "just_ran").exists())
 
 
 if __name__ == "__main__":

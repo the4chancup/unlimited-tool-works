@@ -723,18 +723,23 @@ and no phase closes with one outstanding.
   - [x] **scripts** 2026-11-27 `88fe19fd`: `just test-wsl [test ...]` runs script tests on Linux in
     WSL as CI does, every one `just test` runs when none is named
     (`scripts/gates/wsl_tests.py`), in place of hand-written WSL scripts;
-    - [~] **S1testwsl** SWE-2.1 High's round over `88fe19fd`, from
-      `4cc-studio-temp/review_inbox` (`.tmp/swe_review_s1testwsl.md`); rulings to
-      `.tmp/lead/rulings_testwsl.md`, fixes by me (a small script);
+    - [x] **S1testwsl** SWE-2.1 High's round over `88fe19fd`, from
+      `4cc-studio-temp/review_inbox` (`.tmp/swe_review_s1testwsl.md`): ruled in
+      `.tmp/lead/rulings_testwsl.md`, 9 accepted, two of them real inputs (a
+      backslashed path, a run from a worktree), fixed by me in the commit after `4daed91a`
+      (a worktree's run is refused: WSL's git cannot follow its link);
   - [x] **recipe** 2026-11-27 `d53d5a0c`: `just gates-wsl [commit]` runs `just gates` on a
     commit in WSL, in the build user's clone on WSL's disk (`scripts/gates/wsl_gates.py`
     and `.sh`), in place of the trials' `.tmp` scripts. Its first run, on `d53d5a0c`,
     passed in 208 s with the clone's `target/` kept from the trials; whether the checkpoint uses it in
     place of the VPS is still this item's question;
-    - [~] **S1gateswsl** its SWE-2.1 High round over `d53d5a0c`, from
+    - [x] **S1gateswsl** its SWE-2.1 High round over `d53d5a0c`, from
       `4cc-studio-temp/review_gates` (`.tmp/swe_review_s1gateswsl.md`); rulings to
-      `.tmp/lead/rulings_testwsl.md`, fixes by me, with `S1testwsl`'s where they touch the
-      same files;
+      `.tmp/lead/rulings_testwsl.md`: 8 accepted (two runs at once, leftovers in the
+      clone, its `target/` growing among them), fixed by me with `S1testwsl`'s; its first
+      real run after the fix is `S2testwsl`'s check of the trim and the clean on WSL;
+    - [ ] **S2testwsl** one SWE-2.1 High round over both fixes, owed by the two
+      rounds' accepted real inputs;
   - [x] **trial1** 2026-11-26: `%USERPROFILE%\.wslconfig` caps the VM at 4 processors and
     8 GB. `just gates` passed at `a0e0e243` as `utwbuild`, in a clone on WSL's own disk
     (`~/gates/utw`, fetched from this repository's git folder like `wsl/build.sh`), in 1,417 s
@@ -1200,7 +1205,9 @@ and no phase closes with one outstanding.
                   this PC no longer idles for that run's last hours (`.tmp/driver_pc.log`).
                   Once `.tmp/rolling6.log` says it waits on the hold, stop its process
                   tree (`rolling.py`, its `just` and `low_priority.py` parents), delete
-                  `.tmp/rolling.hold` and `mutants.rolling/current.txt` if left. The
+                  `.tmp/rolling.hold` and `mutants.rolling/current.txt` if left, then
+                  restart this PC's driver and run `just driver deploy`: both run code
+                  older than `4daed91a`, which leaves `save_editor` out. The
                   checkpoint's gates on `d53d5a0c` run meanwhile (`just pipeline --local
                   --no-mutants`, `.tmp/pipeline_d53d.log`); once they pass, main is pushed
                   up to `0923d311`, the last commit the maintainer's yes of 2026-11-27
@@ -4745,6 +4752,15 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- open — **TESTDIALOG**: a mutant can make an exe a test starts raise a blocking dialog on
+  the maintainer's desktop. Seen 2026-11-27 in the driver's `studio` job:
+  `gui_log.rs` `unclean_notice` with `==` turned to `!=` made each `utw.exe` that
+  `tests/crash_dump.rs` starts show the "did not close normally" notice, until the test
+  killed it after its 120 s wait. Fix: a `--crash-test` run never shows the start's
+  dialogs and logs their text instead (`main.rs`, each `show_dialog` call a crash test
+  reaches), so only a mutant of that guard can raise one; a test per call site.
+  - [ ] **fix** SWE-2 High, one crate (`studio`), after `S1testwsl` and `S1gateswsl`'s
+    fixes land;
 - resolved (2026-11-27) — **AATFSPEED**: each per-player call into a rules file
   (`tier_values`, `card_limits`, `player_tier`, and so `apply_tier`) worked out the team's
   height system first, reading the whole team under each candidate system, and under DBC7

@@ -6,6 +6,8 @@ They run on this tree's files as they stand, edits included, through the build u
 with CI's packages (`~/gates/venv`, which `scripts/release/wsl/setup.sh` makes once) and
 `temp_alias.py`, as `just test` runs them, with cargo's tools on the PATH (a test that runs
 `rustfmt` needs it). Every test runs even after one fails; the exit code is 1 when any failed.
+It runs in the main tree alone: a worktree's `.git` file names its git folder by a Windows path
+(`C:/...`), which WSL's git cannot follow, and some tests run git.
 """
 
 import re
@@ -42,13 +44,25 @@ def bash_script(root: str, tests: list[str]) -> str:
     for test in tests:
         quoted = shlex.quote(test)
         lines += [f"echo '== {test}'",
-                  f'"$venv" -B scripts/gates/temp_alias.py {quoted} < /dev/null || failed+=({quoted})']
+                  f'"$venv" scripts/gates/temp_alias.py {quoted} < /dev/null || failed+=({quoted})']
     lines += ['[ ${#failed[@]} -eq 0 ] && { echo "test-wsl: all passed"; exit 0; }',
               'echo "test-wsl: failed: ${failed[*]}"', "exit 1"]
     return "\n".join(lines) + "\n"
 
 
+def is_worktree(root: Path) -> bool:
+    """Whether `root` is a worktree, whose `.git` is a file naming its git folder."""
+    return (root / ".git").is_file()
+
+
 def main(tests: list[str]) -> int:
+    if is_worktree(ROOT):
+        print(f"wsl_tests: {ROOT} is a worktree, whose git link WSL's git cannot follow: "
+              "run it in the main tree", file=sys.stderr)
+        return 2
+    # A path typed on Windows may use `\` (tab completion does), which Linux reads as part
+    # of a name.
+    tests = [test.replace("\\", "/") for test in tests]
     tests = tests or script_tests((ROOT / "justfile").read_text(encoding="utf-8"))
     missing = [test for test in tests if not (ROOT / test).is_file()]
     if missing:

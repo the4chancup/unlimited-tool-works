@@ -1,8 +1,8 @@
 #!/bin/bash
 # One-time setup of WSL's Ubuntu 22.04 for `just release-wsl` (RUNBOOK "A hand-given build")
 # and for running the Linux gates there.
-# Run it as root from the repository's root, again whenever this file changes (every step is
-# skipped when already done):
+# Run it as root from the repository's root, again whenever this file or the CI workflow's
+# `pip install` line changes (every step is skipped when already done):
 #
 #   wsl -d Ubuntu-22.04 -u root -- bash scripts/release/wsl/setup.sh
 #

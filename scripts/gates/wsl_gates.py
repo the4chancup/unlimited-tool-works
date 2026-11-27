@@ -3,7 +3,9 @@ WSL's Ubuntu 22.04 as the build user, in that user's own clone on WSL's disk (`w
 
 It gates a commit, so uncommitted edits are not in it; it says so when the tree has some. The
 commit must be on a branch of this repository, which the clone fetches. The first run needs
-`scripts/release/wsl/setup.sh`, as `just release-wsl` does, and builds from cold.
+`scripts/release/wsl/setup.sh`, as `just release-wsl` does, and builds from cold; the clone's
+`target/` is trimmed past `just pipeline`'s `TRIM_GB`. A run while another holds the clone is
+refused, as is one with no setup, each with exit code 2 and one line saying why.
 """
 
 import subprocess
@@ -11,7 +13,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "release"))
-from wsl_release import BUILD_USER, DISTRO, SETUP, git, wsl_path  # noqa: E402
+from wsl_release import BUILD_USER, DISTRO, git, wsl_path  # noqa: E402
+
+from pipeline import TRIM_GB
 
 SCRIPT = Path(__file__).with_name("wsl_gates.sh")
 
@@ -24,11 +28,9 @@ def main(args: list[str]) -> int:
     if git("status", "--porcelain"):
         print(f"gates-wsl: the tree has uncommitted edits, which {commit[:8]}'s gates leave out")
     git_dir = git("rev-parse", "--path-format=absolute", "--git-common-dir")
-    code = subprocess.run(["wsl.exe", "-d", DISTRO, "-u", BUILD_USER, "--", "bash",
-                           wsl_path(str(SCRIPT)), wsl_path(git_dir), commit]).returncode
-    if code:
-        print(f"gates-wsl: exit {code}; a first run needs the setup: {SETUP}", file=sys.stderr)
-    return code
+    return subprocess.run(["wsl.exe", "-d", DISTRO, "-u", BUILD_USER, "--", "bash",
+                           wsl_path(str(SCRIPT)), wsl_path(git_dir), commit,
+                           str(TRIM_GB)]).returncode
 
 
 if __name__ == "__main__":
