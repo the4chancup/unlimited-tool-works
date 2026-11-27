@@ -20647,3 +20647,31 @@ cargo-mutants mutants never run, and a new kind's backfill is rare enough for `j
 extra-mutants --kind` here.
 Plan: no plan edit needed: RUNBOOK "Mutation runs and the VPS" and CONTRIBUTING "Mutation
 runs" are rewritten with the slice (`driver/d4/d4b4`).
+
+## 2026-11-28 — dev cycle — the prevention log is two tables, and its backfill counts causes (maintainer)
+Decision: `docs/PREVENTION.md`'s log is two tables, in place of an entry of several lines per
+prevention line. The backfill is one row per cause over the two weeks before the start: how
+often it was seen, when first and last, the controls tried, and whether it came back after
+one. From the start on, each prevention line adds one row: its date, its cause, what happened
+and its control. A cause takes the name of the briefing maxim it falls under, where one fits.
+Why: a review reads causes and how often each came back, and a count per cause gives it that.
+A census of the briefing skill's own checklist showed it: 41 of its 52 bullets fell under six
+causes. Writing two weeks out one incident at a time would cost far more, for nothing the
+review uses.
+Plan: `PREVENTION.md` "The log" and "Starting".
+
+## 2026-11-28 — dev cycle — a look-ahead starts from two outcomes that count as failure (maintainer)
+Decision: the look-ahead guards against two outcomes, the maintainer's: 1.0.0 not out before
+the end of the coming Winter Cup, and, after 1.0.0, the program crashing or writing malformed
+output with no warning. Every finding is weighed against them. To be carried out, the
+look-ahead also gains what it works from: the map of the cycle's steps kept as data in the
+dev cycle chart's script (each step's guards, their kind, what a miss costs, whether it can
+be undone); an inventory of the checks the program itself runs on each kind of file it writes
+for the game; a small set of drills kept and run again when the cycle changes; and one pass
+that asks why 1.0.0 was late. The first look-ahead's subject is the road to 1.0.0, the move
+to the new system drive among its risks.
+Why: the ability to look ahead is the main goal of the cycle's review, and the design had one
+target only, a wrong save or CPK reaching a member, and no map to work from. The first
+outcome is why the work turned to the cycle's own cost: the mutation runs' growing times.
+Plan: `PREVENTION.md` "Looking ahead" and "Starting". Open: which release the first outcome
+means, since the plan's 1.0.0 is the feature-complete one (`maintainer/questions.html`).

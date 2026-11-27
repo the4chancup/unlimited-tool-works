@@ -217,6 +217,25 @@ exist yet (every Phase 2 crate), the plan's data-shape rules stand in for one.
   with an automatic id in a row would hand a pressed or dragged row's state to its neighbour
   on the next scroll. A player row's id
   is its team and slot, given through `ui.interact`, never the one `allocate_rect` makes up.
+- **Nothing a frame draws touches a file or the system.** A frame runs on every input event,
+  each mouse move included, so a file read, a folder scan or a rebuild in a draw path runs
+  that often, and a network path or an unplugged drive turns each into seconds. Such work is
+  done once per look (when the window opens, when its input changes) and its result kept.
+- **A new layer or key handler is placed against every other one.** An `Area`, a floating
+  window or code that consumes a key is checked against the workspace's other layers, found
+  by a search for `Order::` and for the floating windows, never listed from memory: what it
+  sits over and under, and who takes the key first. Four things egui does decide the answer:
+  - it raises a pressed `Area` above the others of its `Order`, so what a click or a drag
+    does to the order is part of the design;
+  - a menu drawn earlier in the frame has already closed on the Esc a later handler sees, so
+    a guard on "no popup open" reads that state as it was when the frame began;
+  - a focused text box in any window takes Esc before a window's own Esc, and loses its
+    focus as that frame begins, so such a guard reads the last frame's focus;
+  - a window already open that another action points elsewhere (Help opened from a second
+    link) is raised again, or it stays behind what the click just raised.
+
+  A test of such an order asserts each layer's `Order` itself, not only its rank against one
+  other layer.
 - **Text a member reads is written for a layman**: the help chapters, the catalog rows' When and
   Effect, UI strings and the injected `settings.toml` comments say, in plain words, what happened
   and what the member can do about it, as easy to follow as the fact allows. None of the code's
@@ -238,6 +257,10 @@ exist yet (every Phase 2 crate), the plan's data-shape rules stand in for one.
 - **Text built from a count or a list is read in every case it meets**: none, one and
   several, and with the thing it names absent. "Each of the 1 official CPKs" and "Tick any you
   want deleted" above a list with no box to tick were each written for the common case alone.
+- **A catalog row's Effect holds for every case its When covers**, and a text that states a
+  rule carries the rule's exceptions as the code has them. A When widened to more cases has
+  its Effect read against each of them. "A `Full` export" once stood in three texts for a
+  check the code runs on team exports alone, so a referee export read as covered.
 - **A help topic is read in pieces, one subject each**: a paragraph holds one subject in a
   few sentences, a topic with several subjects gives each its own subheading (a line of bold
   text alone, `**Teams and players**`, which the window and the drafts draw alike), and
@@ -382,7 +405,13 @@ commit: on Windows, `just test-wsl <test>...` runs it in WSL's Ubuntu with CI's 
 packages (with no test named, every script test `just test` runs), and `just gates-wsl
 [commit]` runs the whole `just gates` there on a commit. Their first setup is the one
 `just release-wsl` needs. `just test-wsl` runs in the main tree only: WSL's git cannot
-follow a worktree's link to its git folder.
+follow a worktree's link to its git folder. A script that starts processes is run on Linux
+before its commit as well: Windows never forks, so a `preexec_fn` called from a worker
+thread, which can deadlock on Linux, shows nothing there.
+
+A script's test runs only where the justfile names it. The `test` and `test-changed` recipes
+list the script tests by hand, and some tests are run by a recipe of their own (a gate's, by
+the gate's). A new `*_test.py` gets its line in the change that adds it.
 
 The temp folder link's path is also longer than the machine's own. So a view test that draws a temp path on
 screen and measures the layout gives it a path long enough to wrap whatever the temp folder is
@@ -480,6 +509,25 @@ Requirements:
   failed under load. Geometry a test acts on (a popup's edge, a row's place) is read in
   the frame it acts in, never in the one before. A test that passes only on an idle
   machine is broken, not flaky: the fix is never a wider assertion, a sleep or a retry.
+- **Threads that meet at a barrier stay there until every read is done.** A test whose
+  threads read each other's state holds them all at a second barrier until the reads are
+  over: a thread that finishes first undoes its state, and the test fails under one
+  machine's scheduling only. A thread that can panic before it reaches the barrier signals
+  through a channel instead, whose receive fails when the thread dies, since a `Barrier`
+  waits for a dead thread for good.
+- **A Python test stops a loop that runs until stopped with a `BaseException`.** Such a
+  loop's catch-all prints the error and goes on, so it swallows an `Exception` and the suite
+  hangs.
+- **A kill is tested through the real chain**: the wrapper script, the runner and the
+  binary. On Windows, killing a `.cmd` wrapper ends its `cmd.exe` and leaves the program
+  under it running, which a stand-in one level deep cannot show.
+- **A headless GUI test finds a widget where it alone answers, and reads a style from what
+  is painted.** An entry whose label another widget shares is looked up in a frame where
+  only that entry carries the label. A style given to part of a text (a monospace span) is
+  asserted on the painted shape, since the AccessKit node holds the plain string.
+- **A shared widget is tested in its own crate**, its placement and its closing included. A
+  mutation run works one crate at a time, so a widget tested only through the tools that
+  use it is found untested there.
 - **A test never reaches the developer's own files.** A setting whose default finds something on
   the machine (`savefile_path = auto` walks Documents\KONAMI, `pes_folder_path` names the real
   install) is set to a path under the test's own folder by every test context that runs the

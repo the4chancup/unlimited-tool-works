@@ -908,6 +908,20 @@ a trait or a signature, the implementation starts from that block, pasted, and a
 decision entry, never a silent rewrite. Phase 1's first converge lost three of its seven reviewer
 slots to shapes the lead had written from memory, all three of them written down in the plan.
 
+**This project's part of the skill's maxims.** The `helium` skill names no project, so what
+two of its maxims mean here is written here. For "search, don't recall", the texts that can
+state a behaviour are: the spec and plan sections, the help topics, the message catalog's
+rows, tooltips and other UI strings, the comments the app writes into `settings.toml`,
+`config.toml` and `materials.toml`, the fixtures' READMEs, docstrings and comments. For a
+behaviour a member sees there are two more, the Acceptance scenario and the draft function
+that state it: a ruling that changes such a behaviour names both in a line of its own, or
+says why they stay. For "walk every path", the special entries of an export shown in a view
+are: a folder a validator makes up, a wrapper folder flattened away, items set aside before
+they were read, reserved names, two folders claiming one slot, a row whose files the output
+leaves out (a referee export's logo), and a file packed with no folder of its own (a
+portrait for a slot with no player folder). What a sidekick needs while it codes (egui's
+layers and keys, what a frame may touch, the rules for tests) is in `CONTRIBUTING.md`.
+
 **Working in parallel.** Lead and sidekick share one working tree, so when both write code at
 once (the lead on a correctness-critical crate, the sidekick on a briefed one) they work in
 disjoint crates, and each verifies with crate-scoped commands (`cargo test -p vtree`,

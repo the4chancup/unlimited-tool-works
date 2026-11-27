@@ -52,8 +52,14 @@ One line per piece of work in flight; the items below hold the detail.
   and `live`, the loop with both models and their merged note, runs on the lead's session;
   its review round `S1live` is ruled and fixed.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
-- The periodic review of the dev cycle (`CYCLE`): waits for the lead on Fable and the
-  maintainer's go.
+- The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
+  first step, `CYCLE/helium`, rewrote the briefing skill as eight maxims, reviewed and
+  installed, with the project's own rules moved into `CONTRIBUTING.md` and `RUNBOOK.md`.
+  Next is the map of the cycle's steps (`CYCLE/lookahead1/map`); the look-ahead itself
+  waits for the maintainer's answer on what 1.0.0 has to hold.
+- `2e26adcb` passed the checkpoint on 2026-11-28 (`just pipeline --local`, its one mutation
+  job, `studio`'s, run by the driver beside `save_editor`'s main pass), and its Linux gates
+  passed on WSL (`just gates-wsl`).
 
 ### Where the work stands
 
@@ -638,17 +644,93 @@ work no longer waits on it.
 writes what is correctness-critical; sidekicks implement, two or three at once; a review's
 depth follows its surface's tier. A review that cannot run is queued in the lead's handover,
 and no phase closes with one outstanding.
-- [ ] **CYCLE** A periodic review of the dev cycle itself (`PREVENTION.md`, DECISIONS 2026-11-23 "a
-  periodic review of the cycle", and "a look-ahead every two or three phases"): designed,
-  waiting on the maintainer's start. It runs with the lead on Claude Fable: the maintainer
-  switches the lead's model and then says go, and no part of it starts before that, however
-  free the queue (the maintainer, 2026-11-27). The switch was made on 2026-11-27 at the
-  compaction after 23:30; the go comes from the maintainer in the Fable session. At the
-  start, `AGENTS.md` gains the file's row (it is at
-  its 16 KB cap: something is cut first) and the dev cycle chart its loop. Then:
-  - [ ] **backfill** two weeks of prevention lines written into the log;
+- [~] **CYCLE** A periodic review of the dev cycle itself (`PREVENTION.md`, DECISIONS 2026-11-23 "a
+  periodic review of the cycle", and "a look-ahead every two or three phases"). It runs with
+  the lead on Claude Fable, and started on the maintainer's go in the Fable session, the
+  night of 2026-11-27. `AGENTS.md` gains the file's row (it is at its 16 KB cap: something is
+  cut first) and the dev cycle chart its loop once the first review has run
+  (`PREVENTION.md` "Starting"). Its steps:
+  - [x] **helium** 2026-11-28, the maintainer's first ask: the lead's briefing skill
+    (`~/.claude/skills/helium`) compared with `karpathy-guidelines`, which it started from.
+    It had grown from 15 KB to 49 KB in a week of one-incident prevention lines, more than
+    half of it a 52-bullet checklist. Helium v2 replaces the checklist with eight maxims,
+    names no project, and says what may be added to it: a maxim, never an incident (its
+    section 8). The maintainer agreed to it (2026-11-28): no size cap, since that rule is
+    the guard and a cap would keep out a maxim the work needs; a small contained change
+    gets three of the maxims, on trial. Installed 2026-11-28 and committed in
+    claude-config-share as `610e6d4`; the lead's rule on prevention lines (`RULES.md`) now
+    names the cause first and sends a cause that has a maxim to a stronger control in the
+    project. The scripts that measured the skill and the cycle's texts are in
+    `.tmp/lead/cycle/`;
+    - [x] **S1helium** 2026-11-28 one SWE-2.1 High round over the rewrite against the old
+      skill (rulings `.tmp/lead/cycle/rulings_helium.md`): 29 of 41 accepted, among them
+      three clauses the shortening had dropped and nine kinds of case no maxim's questions
+      reached; all in the installed text. One round for a docs surface, so the loop is
+      closed;
+    - [x] **move** 2026-11-28 what the rewrite dropped and this project still needs is in
+      the project's own texts. Of the 23 rules the review listed as this project's alone, a
+      SWE-2 lookup found which the documents already state
+      (`4cc-studio-temp/review_d4b/.tmp/swe_lookup_helium_move.findings.md`). Eleven went
+      into `CONTRIBUTING.md`: egui's layers and keys, nothing a frame draws touching a file,
+      a catalog row's Effect against its When, and eight rules for tests and scripts. Three
+      went into `RUNBOOK.md` "Lead and sidekick", as this project's part of two maxims. The
+      other nine were stated already or are a maxim's own instance;
+  - [ ] **reading** [after helium] who reads what, and what makes sure of it (the
+    maintainer, 2026-11-28: `AGENTS.md`'s cap means it should hold a few essential lines and
+    point to the files read after every compaction). `AGENTS.md` is the one text every
+    harness hands every agent unasked, so what leaves it loses that. About a third of its
+    16 KB is procedure only the lead follows (the documents' upkeep, "a recommendation is
+    applied", the decision log, prevention, the turn report). The step drafts the split for
+    the maintainer's read: `AGENTS.md` keeps what every agent needs and gains the room for
+    the project's essentials; the lead's part moves to a file the lead reads whole after
+    every compaction, as it reads `RULES.md`; a sidekick's reading stays the brief's
+    "Before" items. That read is a written rule, not a mechanism (the maintainer,
+    2026-11-28): the session-start hook that prints `RULES.md` reaches the lead as the
+    file's first 2 KB and a path, and the rules are too dense to shrink into what the
+    harness would show whole. It also
+    cuts `RUNBOOK.md` "Lead and sidekick" down to this project's own part, since much of it
+    retells the skill. Each text it rewrites gets another family's coverage review, old
+    against new, before it replaces the old one: the briefing skill's rewrite had dropped
+    three clauses that only such a review found (`PREVENTION.md`, the log's row of
+    2026-11-28);
+  - [ ] **backfill** [after helium, lookahead1/map] two weeks of prevention lines counted by cause into the
+    log's first table (`PREVENTION.md` "The log"; DECISIONS 2026-11-28 "the prevention log is
+    two tables");
   - [ ] **review1** [after backfill] the first review;
-  - [ ] **lookahead1** [after review1] the first look-ahead.
+  - [ ] **lookahead1** [after review1] the first look-ahead, the
+    pre-mortem that is `CYCLE`'s main goal (the maintainer, 2026-11-28). It starts from the
+    two outcomes that count as failure (`PREVENTION.md` "Looking ahead"; DECISIONS 2026-11-28
+    "a look-ahead starts from two outcomes"): 1.0.0 late for the coming Winter Cup's end, and
+    a crash or malformed output with no warning after it. Its subject is the road to 1.0.0,
+    the move to the 905P (`RESUME/migration`) among its risks. It waits for the maintainer's
+    answer on which release the first outcome means (`maintainer/questions.html`, "What
+    1.0.0 has to hold"), since the plan's 1.0.0 is the feature-complete one. What it works
+    from is built first:
+    - [ ] **map** [after helium] the cycle's steps as data: each node of the dev cycle chart
+      (`scripts/pages/dev_cycle_map.py`) gains what guards it, of which kind, what a miss
+      there costs and whether it can be undone, and the chart shows the steps that are hard
+      to undo and guarded by a written rule alone. Built before `backfill`, whose Step
+      column uses its names;
+    - [ ] **guards** [after map] for the second outcome: for each kind of file the suite
+      writes for the game, the check the program runs on what it wrote, and what a member
+      sees when it fails. An inventory with file and line, by a SWE-2 lookup; a kind with no
+      such check is a weak spot the look-ahead rules on;
+    - [ ] **drills** [after map] a small set of planted faults kept to be run again (a brief
+      naming a function that does not exist, a test that cannot fail, a help line the code
+      contradicts), each with the step that should catch it. It is also the one measurement
+      of whether the briefing skill's maxims catch what its list did.
+  - [ ] **testlist** [after review1] a test that every tracked `*_test.py` is named in the
+    justfile, or in a list of exceptions that gives each one's reason. The justfile lists
+    the script tests by hand, a test missing from it was found twice in reviews, and on
+    2026-11-28 five tracked tests were named by no recipe (`scripts/drafts/draft_shots_test.py`
+    and `vet_drafts_test.py`, `scripts/fonts/make_icons_test.py` and `make_symbols_test.py`,
+    `scripts/provenance/kit_uv/number_atlas/remap_test.py`); whether each is left out on
+    purpose is not checked yet. A cause that came back after a written rule, so it gets a
+    check that refuses (`PREVENTION.md`, the log's row of 2026-11-28);
+  - [ ] **S1guard** [after review1] one SWE-2.1 round over the commit-message gate the lead
+    added to its own Bash hook (`~/.claude/tools/background_guard.py`, claude-config-share
+    `4a472b7`): the hook refuses commands, so it is a script of the lead's own and owes its
+    round like one in this repository.
 - [x] **INBOX** 2026-11-27, merged `0923d311`: `docs/maintainer/inbox.html`, written by
   `scripts/pages/inbox.py`, points to each card on the four card pages, newest first, since
   a card can wait there for days and the turn reports are read only for detail. Noticed hides
@@ -1409,7 +1491,7 @@ and no phase closes with one outstanding.
                 whole-crate jobs only), so it is measured on the first `mutants-diff` jobs,
                 the next closure or checkpoint run's, never on a run made for it;
               then one review round over the four, `S1d4b` [~] (parts a, b and d1 ruled,
-              c and d2 still running at 23:30; the maintainer, 2026-11-27: their findings
+              c and d2 ended, their findings unread; the maintainer, 2026-11-27: their findings
               stay frozen, unruled and unfixed, and `d4b5` unbriefed, until `CYCLE` ends;
               SWE-2.1 High in five parts,
               a, b, c, d1, d2, from the worktree `4cc-studio-temp/review_d4b` at `e2dc13a4`,
