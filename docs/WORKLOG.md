@@ -33,7 +33,8 @@ One line per piece of work in flight; the items below hold the detail.
   lane's hold, merged; `d4a`, the diff runs as driver jobs, merged, its review `S1d4a`
   ruled and its fixes going into `d4b`; `S1driver`, the review round the earlier
   slices never had, ruled, its fixes going into `d4b` too; `d4b1`, the VPS exchange's
-  fixes, merged; `d4b3`, the diff runs' fixes, running). The lighter tests (`LEAN`) are done: a whole `aatf` run's test phases
+  fixes, merged; `d4b3`, the diff runs' fixes, merged; `d4b2`, a job's result and the held
+  lane, merged; `d4b4`, the commands, next). The lighter tests (`LEAN`) are done: a whole `aatf` run's test phases
   halved with no new survivor, and no further slice is worth its cost.
 - The per-player rules calls read a team once (`AATFSPEED`): the slice `reading` is merged
   and its reviews are closed, and `86dab4ed` passed the checkpoint.
@@ -47,7 +48,8 @@ One line per piece of work in flight; the items below hold the detail.
   first, then the driver takes the job over (`driver/switch`).
 - The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
   `backtest` replayed a day's windows through Claude Opus and SWE-2.1 XHigh, both scored,
-  and `live`, the loop itself, is next, starting with its merge of the two verdicts.
+  and `live`, the loop with both models and their merged note, runs on the lead's session;
+  its review round `S1live` is running.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): waits for the lead on Fable and the
   maintainer's go.
@@ -715,15 +717,18 @@ and no phase closes with one outstanding.
     alone found what was owed and what a measurement showed: the two read different things,
     which supports running both. The overseers read no thinking (the maintainer,
     2026-11-27);
-  - [~] **spot2** 2026-11-27 (the maintainer's ask): the K7 spot tests rerun after the
-    maintainer improved the slicer, each of the five earlier configurations with the prompt
-    it first ran with, so the slicer is the one change (`.tmp/lead/overseer/spot_rerun.sh`,
+  - [x] **spot2** 2026-11-27 (the maintainer's ask): the K7 spot tests rerun after the
+    maintainer improved the slicer (the `THINK` lines of `think`, which the first spot runs
+    lacked), each of the five earlier configurations with the prompt it first ran with, so
+    the slicer is the one change (`.tmp/lead/overseer/spot_rerun.sh`,
     logs `spot_opus.log` and `spot_swe.log`, folders `overseer_bt/<model>_spotA2|B2`, Opus's
-    uncapped `_spotA2_nocap`), scored in `score_spot2.md`. Four of five in: over the
-    50-minute window all three now miss K7, the uncapped Opus included, each raising only
-    valid items; over the six-minute one Opus still catches it. So the cap was not what
-    dropped it: the long window catches K7 about as often as it misses it, and in `live`
-    the next firing sees it. SWE-2.1's six-minute run still to score;
+    uncapped `_spotA2_nocap`), scored in `score_spot2.md`. Over the 50-minute window all
+    three now miss K7, the uncapped Opus included, each raising only valid items; over the
+    six-minute one Opus still catches it and SWE-2.1 still misses it. So the cap was not
+    what dropped it: the long window catches K7 in two runs of five, and in `live` the next
+    firing sees it. Whether the `THINK` lines (15% more text) dilute the long window, one
+    run each cannot tell; they brought a catch of their own kind (the SWE-2.1 routing
+    narrowed without telling the maintainer), so they stay;
   - [~] **live** [after backtest] the detached 50-minute loop, the notes hook and the
     ledgers. Each firing runs Opus and SWE-2.1 XHigh on the same window at once, each with
     its own ledger and neither seeing the other's verdict, so the second opinion stays
@@ -735,9 +740,21 @@ and no phase closes with one outstanding.
     backtest's paired firings: it must drop no valid item of either model. Done
     (`.tmp/lead/overseer/merge_test.py`, prompt `merge_prompt.md`, scored in
     `score_merge.md`): no item of either verdict was dropped in any of the 14 windows,
-    shared items were written once and marked, about $0.25 a window. Next: the loop
-    itself, the notes hook and the ledgers. The prompt has no cap on items: the cap of three
-    is what made Opus miss K7 over 50 minutes.
+    shared items were written once and marked, about $0.25 a window. The loop runs since
+    2026-11-27 18:34 on the lead's session: `~/.claude/tools/overseer_live.py <session>
+    --work 4cc-studio-temp/overseer_live --worklog docs/WORKLOG.md`, detached, log
+    `.tmp/overseer_live.log`. Its prompts are `overseer_prompt.md` (the backtest's, uncapped,
+    with the other model's "## Sent" list as `other_sent.md`) and `overseer_merge_prompt.md`
+    beside it. The ledgers and the waiting note are in `~/.claude/overseer/<session>/`, and the
+    PreToolUse hook `overseer_notes.py` shows the note once, at the lead's next tool call
+    (seen working). The lead acts on each item or answers it, and puts each item for the
+    maintainer on the maintainer's pages. A new session needs the loop restarted on its id.
+    Owed: its one SWE-2 round (`S1live`, SWE-2.1 High, over `overseer_live.py`,
+    `overseer_notes.py`, their test and the two prompts), then the slicer and these join
+    claude-config-share. The slicer's own round (planned under `think`) is not run: the
+    maintainer has since changed the slicer and asked the lead not to read it, and ruling a
+    round means reading it;
+    - [ ] **S1live** the round above.
 - [ ] **WSLGATES** The pipeline's Linux gates on WSL rather than the VPS (the maintainer, 2026-11-26): the VPS is usually busy with whole-crate runs, so a
   pipeline waiting for it waits for nothing it needs. This PC has WSL 2 with Ubuntu 22.04,
   whose user `utwbuild` already has Rust and `just` at this machine's versions
@@ -1326,7 +1343,7 @@ and no phase closes with one outstanding.
                 restarted and the VPS lane redeployed. Rulings on its report
                 `.tmp/lead/driver/rulings_d4b1.md`: two fixes go to d4b2, and the lead
                 widened the comment gate's review IDs;
-              - [ ] **d4b2** [after d4b1] a job's result, in the same files: `S1driver` part
+              - [x] **d4b2** 2026-11-27 `c8847fad` [after d4b1] a job's result, in the same files: `S1driver` part
                 b's 1, 2, 7, 12 and 15 (what a job lists as untested, its move, the extra
                 recheck's own folder). Also d4b1's two accepted contradictions (rulings
                 `.tmp/lead/driver/rulings_d4b1.md`): a held PC lane, which d4b1 made settle,
@@ -1335,14 +1352,21 @@ and no phase closes with one outstanding.
                 (d4b1-C1; until then `hold-pc` is not used for an in-game check), a diff run
                 waiting on such a job printing once that the hold keeps it; and a
                 `queue` that fails after its send removes the VPS's copy too (d4b1-C2).
-                Brief written, `.tmp/lead/driver/brief_d4b2.md`: launched (Opus) from
-                d4b3's merge, which its launch prompt names;
-              - [~] **d4b3** [after d4b1] the diff runs (after d4b1 because the diff
-                run's tests sit in `driver_test.py` beside its tests): C6 and `S1d4a`'s aa-9 and part b's accepted items but ab-6 (in
-                d4b1) and ab-8 (in d4b4). Opus in `4cc-studio-temp/sk_d4b3` from `e762f2ea`,
-                brief `.tmp/lead/driver/brief_d4b3.md` (copied to the worktree's `.tmp/`),
-                log `.tmp/sk_d4b3.run.log` there, report `.tmp/sidelead/sk_d4b3.notes.md`
-                there. d4b2 is briefed after it merges, since both edit `driver_test.py`;
+                Opus in `4cc-studio-temp/sk_d4b2` from `705e2866`, report
+                `.tmp/sidelead/sk_d4b2.notes.md` there. Reviewed by the lead (rulings
+                appended to `rulings_d4b1.md`): its one contradiction applied (a job is
+                finished at the lane's next turn, so a hold made during its last shard
+                applies), and the lead gave the tests' fetched VPS shard the `mutants.out`
+                a real fetch brings back. Its tests pass on Windows and Linux; the driver
+                is restarted and the VPS lane redeployed. Next: `d4b4`;
+              - [x] **d4b3** 2026-11-27 `705e2866`: the diff runs, per `S1d4a`'s C6, aa-9
+                and part b's accepted items but ab-6 (in d4b1) and ab-8 (in d4b4). Diff
+                runs in one tree take turns (`.tmp/mutants.diff.lock`, never the tree lock
+                while waiting), a diff run says when its driver stops, and the tests catch
+                the wrong versions the review named. Its tests pass on Windows and Linux;
+                the driver is restarted and the VPS lane redeployed. Its report caught a
+                brief error (codes 1 and 0 could not tell `max` from `run_code`), whose
+                prevention is a helium line;
               - [ ] **d4b4** [after d4b1, d4b2, d4b3] the commands and the removal above, C5,
                 C10 and the one-writer check;
               then one review round over the four, `S1d4b`, which also reviews the commit
