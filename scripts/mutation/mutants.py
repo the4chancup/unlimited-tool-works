@@ -488,9 +488,9 @@ def unlock(handle) -> None:
 def tree_lock_path() -> Path:
     """`.tmp/mutants.tree.lock`, serializing this tree's result folders and
     records between runs launched from it (`mutants.out`, `mutants.diff/`,
-    `mutants.shards/`, `extra_mutants.out/`, `mutants.rolling/`, their `.old`
-    siblings and the pending record): each worktree's own, so a run in one
-    never waits on another's. Resolved under `ROOT` at call time, as
+    `extra_mutants.out/`, `mutants.rolling/`, their `.old` siblings and the
+    pending record): each worktree's own, so a run in one never waits on
+    another's. Resolved under `ROOT` at call time, as
     `remote_pending` is, so a patched `ROOT` gets its own; under `.tmp`,
     never `target/`, which a clean deletes under a holder."""
     path = ROOT / ".tmp" / "mutants.tree.lock"
@@ -501,18 +501,22 @@ def tree_lock_path() -> Path:
 @contextlib.contextmanager
 def run_lock(path: Path = RUN_LOCK):
     """Hold the file lock `path` names: a run that needs it while another run
-    holds it waits rather than racing for what it guards. There are four,
+    holds it waits rather than racing for what it guards. There are five,
     always taken in this order where a run needs more than one —
+    `mutants_diff.diff_lock_path()` for the whole of a diff run,
     `tree_lock_path()` for this tree's folders and records, `RUN_LOCK` (the
     default) for this machine's build slots, `REMOTE_LOCK` for the VPS and
     `REMOTE_REF`, and `COST_LOCK` innermost around the cost table's fold. A
-    lock is never taken twice at once by one process: a second handle on the
-    same file waits forever on Windows, so a caller must not hold a lock its
-    callee takes. Every entry point snapshots the tree first, so a waiting run
-    measures the tree as it stood when its command started, whatever is edited
-    or merged while it waits; a chain of commands would snapshot each run only
-    when the one before ends. The lock is the OS's, released with the
-    process, so a killed run leaves none behind."""
+    diff run takes a lock of its own, never the tree lock, because it holds
+    its lock while it waits for this machine's driver, which takes the tree
+    lock to file a rolling job. A lock is never taken twice at once by one
+    process: a second handle on the same file waits forever on Windows, so a
+    caller must not hold a lock its callee takes. Every entry point snapshots
+    the tree first, so a waiting run measures the tree as it stood when its
+    command started, whatever is edited or merged while it waits; a chain of
+    commands would snapshot each run only when the one before ends. The lock
+    is the OS's, released with the process, so a killed run leaves none
+    behind."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a+b") as handle:
         if not try_lock(handle):

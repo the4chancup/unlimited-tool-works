@@ -226,11 +226,13 @@ cost about 2.5 h of job time, more than the two machines' speed difference. A jo
 cargo-mutants shards test the diff's mutants alone (`--in-diff`), and its extra shards, which
 the VPS lane alone runs, test the extra kinds over the lines the diff changed in its crate. A
 crate with neither kind of mutant on those lines gets no job. A job that could not be sent to
-the VPS drops its extra shards and ends with exit 1, as untested mutants do. Each finished job
-moves from the driver's `done/` folder to `mutants.diff/<crate>/`, and the survivors of all
-of them are listed together in `mutants.diff/missed_all.txt`, each crate's cargo-mutants ones
-before its extra ones. A `mutants-diff` stopped while it waits leaves its jobs running, and
-their results then stay in the driver's `done/` folder. The split starts
+the VPS runs on this PC without its extra shards, and when it had any, it ends with exit 1,
+as untested mutants do. Each finished job moves from the driver's `done/` folder to
+`mutants.diff/<crate>/`, and the survivors of all of them are listed together in
+`mutants.diff/missed_all.txt`, each crate's cargo-mutants ones before its extra ones. Two diff
+runs started in one tree take turns, the second waiting until the first has filed its results.
+A `mutants-diff` stopped while it waits leaves its jobs running, and their results then stay in
+the driver's `done/` folder. The split starts
 only when a run's estimated local time is at least 4 minutes (`SPLIT_THRESHOLD_SECONDS`): the estimate is the
 unmutated baseline plus each mutant's crate's measured mean seconds per mutant over the two
 jobs (the cost table, `%LOCALAPPDATA%/4cc-studio/mutants-cost.json`, `~/.cache/4cc-studio/` off

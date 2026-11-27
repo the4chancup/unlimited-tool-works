@@ -13,20 +13,25 @@ writes that record once the run's survivors are triaged.
 
 The mutation driver (`driver.py`) runs the mutants, so it must be running on this machine
 (`just driver run`); the command refuses with exit 1 otherwise. The command queues one
-driver job per crate a changed file under `crates/` belongs to, each carrying the diff: the
-job's cargo-mutants shards test the diff's mutants alone (`--in-diff`), and its extra
-shards the extra kinds (`mutants.EXTRA_KINDS`, `extra_mutants.py`) on the diff's changed
-lines. Each crate gets a job of its own, not one for the whole diff, because cargo-mutants
+driver job per crate with a mutant on the diff's changed lines, and each job carries the
+diff: its cargo-mutants shards test the diff's mutants alone (`--in-diff`), and its extra
+shards the extra kinds (`mutants.EXTRA_KINDS`, `extra_mutants.py`) on the changed lines.
+Each crate gets a job of its own, not one for the whole diff, because cargo-mutants
 times a mutant's tests out at a multiple of the baseline, and one run's baseline tests
 every crate it mutates: a hung mutant of a crate whose tests take two seconds waited out
-the slowest crate's suite (751 s at `mutants-diff 95f20eac`). A crate with neither kind of
-mutant on the changed lines gets no job.
+the slowest crate's suite (751 s at `mutants-diff 95f20eac`).
 
-The command then waits for its jobs, holding no lock, and moves each finished one from the
-driver's `done/` folder to `mutants.diff/<crate>/`. `mutants.diff/missed_all.txt` lists
-every crate's survivors and, tagged `[timeout]`, its timeouts; the exit code combines the
-jobs' (`mutants.run_code`). A command stopped while it waits leaves its jobs running, and
-their results then stay in the driver's `done/` folder.
+The command then waits for its jobs and moves each finished one from the driver's `done/`
+folder to `mutants.diff/<crate>/`. `mutants.diff/missed_all.txt` lists every crate's
+survivors and, tagged `[timeout]`, its timeouts; the exit code combines the jobs'
+(`mutants.run_code`). Each time the driver stops during the wait, the command says so once
+and goes on waiting, since a restarted driver resumes the jobs. A command stopped while it
+waits leaves its jobs running, and their results then stay in the driver's `done/` folder.
+
+Diff runs in one tree take turns: from setting the last results aside to filing its own, a
+run holds `.tmp/mutants.diff.lock`, and a second one started meanwhile says so and waits.
+It never holds the tree lock while it waits: this machine's driver takes that lock to file
+a rolling job, so a run holding it would stop the driver it waits for.
 """
 
 import io
@@ -217,24 +222,34 @@ def closure(crates: list[str]) -> int:
     )
 
 
+def diff_lock_path() -> Path:
+    """`.tmp/mutants.diff.lock`, which a diff run holds from setting the last
+    results aside to filing its own, so two diff runs in one tree never mix
+    their jobs' results in `RESULTS`. Resolved under `ROOT` at call time, as
+    `mutants.tree_lock_path` is, so a patched `ROOT` gets its own."""
+    return ROOT / ".tmp" / "mutants.diff.lock"
+
+
 def diff_run(diff: bytes, tree: str, where: str, codes: Iterable[int] = ()) -> int:
     """The tail both diff modes share: `diff` the bytes the run measures,
     `where` their description for the no-changes message, `codes` a code the
     mode owes on top of the run's (`--closure`'s 1 for a crate with no record:
-    its mutants went untested)."""
-    if not diff.strip():
-        print(f"mutants_diff: no changes {where}")
-        # Nothing to measure, and an older run's results never stand as this one's; moved in
-        # this run's turn, since a run in progress writes them.
-        with mutants.run_lock(mutants.tree_lock_path()):
-            mutants.set_aside(RESULTS)
-        return mutants.run_code([0, *codes])
-    return mutants.run_code([run_jobs(diff, tree), *codes])
+    its mutants went untested). The whole run holds `diff_lock_path()`: a
+    second diff run in the tree says so and waits for this one to end."""
+    with mutants.run_lock(diff_lock_path()):
+        if not diff.strip():
+            print(f"mutants_diff: no changes {where}")
+            # Nothing to measure, and an older run's results never stand as this one's; moved in
+            # this run's turn, since a run in progress writes them.
+            with mutants.run_lock(mutants.tree_lock_path()):
+                mutants.set_aside(RESULTS)
+            return mutants.run_code([0, *codes])
+        return mutants.run_code([run_jobs(diff, tree), *codes])
 
 
 def run_jobs(diff: bytes, tree: str) -> int:
     """Queue `diff`'s driver jobs, on `tree` (the working tree it was taken
-    against), one per crate a changed file under `crates/` belongs to, and
+    against), one per crate with a mutant on the diff's changed lines, and
     wait for them: each finished job moves to `RESULTS/<crate>/`, and their
     survivors go into `RESULTS/missed_all.txt`. Returns the jobs' combined
     code; 0 when no crate has a mutant on the diff's lines; 1, queuing
@@ -284,11 +299,16 @@ def wait_for(jobs: dict[str, str], done: Path, poll_seconds: float) -> dict[str,
     """Wait for each crate's job in `jobs` (crate -> job name) to finish in the
     driver's `done` folder, polling every `poll_seconds`, and move each to
     `RESULTS/<crate>/` as it does. Returns each crate's `result.json`.
-    No lock is held while it waits: this machine's driver takes the tree lock
-    of the tree it runs from to file a rolling job, so a diff run holding it
-    in that tree would stop the very driver it waits for."""
+    Each time the driver stops during the wait, it says so once and goes on
+    waiting, since a restarted driver resumes the jobs.
+    No tree lock is held while it waits: this machine's driver takes the tree
+    lock of the tree it runs from to file a rolling job, so a diff run holding
+    it in that tree would stop the very driver it waits for."""
+    import driver  # deferred, as in `run_jobs`
+
     print(f"mutants_diff: waiting for the driver's jobs: {', '.join(jobs.values())}", flush=True)
     results = {}
+    stopped = False
     while True:
         for crate, name in jobs.items():
             finished = done / name
@@ -301,6 +321,11 @@ def wait_for(jobs: dict[str, str], done: Path, poll_seconds: float) -> dict[str,
             results[crate] = result
         if len(results) == len(jobs):
             return results
+        running = driver.running()
+        if not running and not stopped:
+            print("mutants_diff: no mutation driver runs on this machine now: the jobs wait "
+                  "for `just driver run`, which resumes them", flush=True)
+        stopped = not running
         time.sleep(poll_seconds)
 
 

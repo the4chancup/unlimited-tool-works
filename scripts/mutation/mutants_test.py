@@ -1680,7 +1680,8 @@ class RunQueue(unittest.TestCase):
 
         self.assertEqual(
             self.order(call),
-            ["snapshot", "mutants.tree.lock", "set aside", "unlock"],
+            ["snapshot", "mutants.diff.lock", "mutants.tree.lock", "set aside",
+             "unlock", "unlock"],
         )
 
     def test_an_extra_mutants_run_snapshots_before_it_waits(self):
@@ -2085,8 +2086,8 @@ class WholeRun(unittest.TestCase):
             self.assertEqual(code, 1, bad)
             self.assertIn(
                 "usage: mutants.py --remote-extra <crate> [kinds...] "
-                "[--selection <path>] [--shard <k>/<n>] [--source <path>]",
-                out.getvalue(),
+                "[--selection <path>] [--shard <k>/<n>] [--source <path>] [--diff <path>]",
+                out.getvalue().splitlines(),
                 bad,
             )
 
@@ -3452,6 +3453,37 @@ class DiffRun(unittest.TestCase):
             self.assertEqual(mutants_diff.main(["mutants_diff.py"]), 1)
             print("✕")
         self.assertEqual(console.encoding, "utf-8")
+
+    def test_the_plain_mode_diffs_base_against_the_working_tree_under_its_paths(self):
+        """`main` diffs `base` (`HEAD` when none is given) against the working
+        tree under the paths given (`crates` when none is), and hands the
+        diff's bytes, the tree and what they cover to `diff_run`."""
+        diffed, ran = [], []
+
+        def run(args, **kwargs):
+            diffed.append(args)
+            return subprocess.CompletedProcess(args, 0, stdout=b"the diff", stderr=b"")
+
+        with (
+            mock.patch.object(mutants, "working_tree", lambda: HEAD_TREE),
+            mock.patch.object(subprocess, "run", run),
+            mock.patch.object(mutants_diff, "diff_run", lambda *args: ran.append(args) or 0),
+        ):
+            self.assertEqual(mutants_diff.main(["mutants_diff.py"]), 0)
+            self.assertEqual(
+                mutants_diff.main(
+                    ["mutants_diff.py", "HEAD~3", "crates/libs/cpk", "crates/libs/fpk"]
+                ),
+                0,
+            )
+        self.assertEqual(diffed, [
+            ["git", "diff", "HEAD", HEAD_TREE, "--", "crates"],
+            ["git", "diff", "HEAD~3", HEAD_TREE, "--", "crates/libs/cpk", "crates/libs/fpk"],
+        ])
+        self.assertEqual(ran, [
+            (b"the diff", HEAD_TREE, "under crates since HEAD"),
+            (b"the diff", HEAD_TREE, "under crates/libs/cpk crates/libs/fpk since HEAD~3"),
+        ])
 
     def keep(self, folder: Path, text: str) -> None:
         folder.mkdir()
