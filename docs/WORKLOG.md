@@ -635,18 +635,16 @@ and no phase closes with one outstanding.
   - [ ] **backfill** two weeks of prevention lines written into the log;
   - [ ] **review1** [after backfill] the first review;
   - [ ] **lookahead1** [after review1] the first look-ahead.
-- [~] **INBOX** A page that tells the maintainer what is new on the card pages
-  (`questions.html`, `proposals.html`, `tasks.html`, `ui_decisions.html`; the maintainer,
-  2026-11-27): a low-priority card can wait there for days
-  while the maintainer gathers what an answer needs, and `.tmp/report.md` is read only for
-  detail, so a new card went unnoticed. `docs/maintainer/inbox.html` holds one pointer per
-  card that landed on either page, newest first, each a link to its card. A pointer the
-  maintainer marks noticed is hidden in that browser (as the pages keep their picks), and a
-  pointer leaves the file once its card has left its page. A script builds it from the four
-  pages, remembering which cards it has pointed to, so a card noticed and still open never
-  comes back; it runs where the pages' other generated parts are rebuilt, so no card can land
-  without its pointer.
-- [ ] **OVERSEER** An agent beside the lead that keeps the larger picture (the maintainer,
+- [x] **INBOX** 2026-11-27, merged `0923d311`: `docs/maintainer/inbox.html`, written by
+  `scripts/pages/inbox.py`, points to each card on the four card pages, newest first, since
+  a card can wait there for days and the turn reports are read only for detail. Noticed hides
+  a pointer in that browser, and a pointer leaves once its card has left its page.
+  `commit.py` rebuilds the page in every commit that changes one of the four, and every
+  page's nav opens with it. Checked in Chromium: a noticed pointer stays hidden after a
+  reload, and the tab's title counts the pointers left.
+  - [~] **S1inbox** SWE-2.1 High's round over `f8b09dd5..0923d311`, from
+    `4cc-studio-temp/review_inbox` (`.tmp/swe_review_s1inbox.md`);
+- [~] **OVERSEER** An agent beside the lead that keeps the larger picture (the maintainer,
   2026-11-27): every 50 minutes it reads what the lead did since its last firing (the
   maintainer's messages and the lead's own words verbatim, the tool calls, their results
   cut short, no thinking) against the worklog, the rules and a ledger of its own (open
@@ -656,13 +654,24 @@ and no phase closes with one outstanding.
   `questions.html` or `proposals.html` (so `INBOX` points to it). It reads everything and
   writes only its ledger and notes. It judges the process, never the diffs, which the
   reviewers own. In slices:
-  - [ ] **slicer** a script that cuts the session transcript into the windows the overseer
-    reads, the cuts above applied;
-  - [ ] **backtest** [after slicer] a dozen past windows of this session, holding catches the
-    maintainer made (the SWE-2.1 routing never written to where routing lives, docs-only
-    worklog commits, the handover deleted by its own sync, a personal detail committed),
-    replayed through SWE-2.1 XHigh and Claude Opus, each scored on catches made before the
-    maintainer's, catches missed and noise; the maintainer picks the model from the numbers;
+  - [x] **slicer** 2026-11-27: `~/.claude/tools/overseer_slice.py TRANSCRIPT --since <time>
+    [--until <time>]` renders a window, with its tests beside it. The maintainer's messages
+    include those typed mid-turn, which the transcript files as queued attachments, and each
+    compaction keeps the summary the lead resumed from. Account tools' outputs are withheld and
+    e-mail addresses masked, because a window may go to a reviewer outside this machine. A busy
+    50 minutes renders to about 200 KB (some 50K tokens), mostly tool calls. It joins
+    claude-config-share with `live`;
+  - [~] **backtest** [after slicer] the fourteen 50-minute windows of 2026-11-27 03:00-14:28,
+    replayed in order through SWE-2.1 XHigh and Claude Opus, read-only, each firing given
+    the rules, handover and worklog as the lead had them then, and its own ledger from the
+    firing before. An overseer could have made three of the maintainer's catches there
+    before the maintainer did: the SWE-2.1
+    routing never written to where routing lives (14:28), the docs-only worklog commits
+    (12:57) and an 8-hour wait (11:27). Each model is scored on those, on the other items it
+    raises (valid or noise), and on its time and cost per firing; the maintainer picks the
+    model from the numbers. Harness, instructions and answer key in `.tmp/lead/overseer/`
+    (`backtest.py`, `overseer_prompt.md`, `catches.md`), the firings in
+    `4cc-studio-temp/overseer_bt/<model>/`;
   - [ ] **live** [after backtest] the detached 50-minute loop, the notes hook and the ledger.
 - [ ] **WSLGATES** The pipeline's Linux gates on WSL rather than the VPS (the maintainer, 2026-11-26): the VPS is usually busy with whole-crate runs, so a
   pipeline waiting for it waits for nothing it needs. This PC has WSL 2 with Ubuntu 22.04,
@@ -1140,7 +1149,9 @@ and no phase closes with one outstanding.
                   `mutants.rolling/current.txt` if left, then start `python
                   ~/.claude/tools/run_detached.py .tmp/driver_pc.log just driver run` from
                   main and read its start. The VPS lane was redeployed with `f1d3a`'s shard
-                  script at `76b52dbb`;
+                  script at `76b52dbb`. With the driver running, the checkpoint pipeline runs
+                  on main's head, and once it passes, the commits past `64b2eb82` (the last
+                  pushed, with the maintainer's yes of 2026-11-27) are pushed;
               - [x] **d3b2** 2026-11-27, merge `60749546` (Opus): `just gates-remote` and
                 `just remote` make the VPS lane's hold, wait for its running shard to end
                 and delete the hold unless it was there before, so the checkpoint's Linux
@@ -1172,8 +1183,16 @@ and no phase closes with one outstanding.
               untested. The old diff run's own path (`run_crate`, its busy cap, its local
               shards) is gone. Its tests pass on Windows and Linux (WSL). Its report's
               contradictions are ruled in `.tmp/lead/driver/rulings_d4a.md`: one race fixed
-              in the slice, four items moved to d4b. Its review round (SWE-2.1 High) is
-              owed;
+              in the slice, four items moved to d4b. Merged `f8b09dd5`; the VPS lane is
+              redeployed with it. From here a checkpoint's mutation step needs this PC's
+              driver running, which the `switch` starts;
+              - [~] **S1d4a** SWE-2.1 High's round over `244b297f..f8b09dd5`, in two parts
+                (the code; the tests and texts), from the `review_cols` worktree
+                (`.tmp/swe_review_s1d4a_{a,b}.md`). Part b reached SWE-2.1's 262K window
+                and is finishing on SWE-2 High in the same session
+                (`.tmp/swe_review_s1d4a_b.swe2.log`); its findings file holds both models'
+                findings. Rulings go to `.tmp/lead/driver/rulings_d4a.md` under a new
+                round heading, with prevention lines;
             - [ ] **d4b** [after d4a] `just mutants <crate>`, `mutants-collect` and the
               extra-kind commands queue jobs too; the split by files, its share tables,
               the remote half and the locks only they needed go, with the texts that still
@@ -1188,6 +1207,14 @@ and no phase closes with one outstanding.
               estimate reads them, in place of the cost table's lock;
           - [ ] **d5** [after d4] the logon task, each shard's tree copies in its own folder
             (deleted at start for shards not running), and `deep`'s open fixes triaged;
+          - [~] **S1driver** the review round that d1, d2a, d2b, d2c and d3b1 never had,
+            which the reworked mutation code owes from the start (DECISIONS 2026-11-26):
+            SWE-2.1 High over `driver.py` as it stands at `0923d311`, in two parts split at
+            its line 661, from `4cc-studio-temp/review_driver`
+            (`.tmp/swe_review_s1driver_{a,b}.md`). Its rulings go to
+            `.tmp/lead/driver/rulings_s1driver.md`, and its accepted fixes join d4b. Both
+            parts started before `run_devin` resumed a session at SWE-2.1's 262K-token window
+            on SWE-2 High by itself: a part that stops there is resumed that way by hand;
           - [x] **timeouts** 2026-11-27 `c4bed274` (DECISIONS 2026-11-27 "a test past 180
             seconds fails in every run"): a hang cost a mutant up to `max(150 s, 5 × the
             crate's whole-suite baseline)`, 2.0 h of the 10.0 h of test time in

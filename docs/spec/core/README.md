@@ -146,6 +146,14 @@ Key reasons:
   Studio Web (see `gui.md` "Browser deployment: Studio Web"). Tauri cannot serve to browsers: its web
   frontend is coupled to the Tauri runtime.
 
+GPUI, the framework the Zed editor is built on, was weighed against egui as if no screen
+existed yet, and egui stays. GPUI has no stable release to build on, its core has no widgets
+(they come from a third party's `gpui-component`), its web backend is pre-release while
+Studio Web is planned, and its accessibility tree is less finished than the AccessKit tree
+the headless tests drive. Its one gain is flexbox styling, which would match the HTML drafts
+more closely. It is worth weighing again once Zed publishes GPUI as a standalone crate with
+a stated versioning policy.
+
 ---
 
 ## External Dependencies (Rust crates)

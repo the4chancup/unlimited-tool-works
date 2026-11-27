@@ -20591,3 +20591,14 @@ pass left out with no code let a checkpoint count extra kinds as tested when the
 Plan: no plan edit needed: the driver's design is its worklog item (`driver`), whose `d4` is
 split into `d4a` (this), `d4b` (the whole-crate and extra-kind commands, the split, its share
 tables and the locks) and `d4c` (each run's timings in a file of its own).
+
+## 2026-11-27 — GUI framework — egui stays after weighing GPUI
+Decision: Studio stays on egui. GPUI, the framework the Zed editor is built on, was weighed as
+if no screen existed yet, and is weighed again once Zed publishes it as a standalone crate
+with a stated versioning policy.
+Why: GPUI not egui would trade a framework with widgets, a web build and the AccessKit tree
+the headless tests drive for one with no stable release, no widgets of its own, a
+pre-release web backend and a less finished accessibility tree. Its flexbox styling would
+match the HTML drafts more closely, which does not outweigh those.
+Plan: `spec/core/README.md` "GUI framework choice: egui" gains the comparison and when to
+weigh it again.

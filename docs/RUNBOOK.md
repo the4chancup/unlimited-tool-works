@@ -996,8 +996,10 @@ test green. Unreviewed, `mutants_diff.py` once deleted the previous run's
 results whenever two runs followed each other. A test a
 change adds to one is shown to fail by `scripts/review/perturb_check.py` (a list of perturbations,
 each with its test, applied and undone one at a time).
-**Three reviewer loops, cheapest first, one after the other.** SWE-2 runs its loop first (its
-2.1 release on High, `duck.py --reviewer swe21`, which in its trial found most of what the paid rounds accepted); then
+**Three reviewer loops, cheapest first, one after the other.** SWE-2 runs its loop first, on
+its 2.1 release on High (`duck.py --reviewer swe21`), which in its trial found most of what
+the paid rounds accepted. SWE-2.1 stops replying once its session reaches 262K tokens, and
+the script then resumes that session on SWE-2 High, which finishes the round. Then comes
 the loop of Gemini 4 Carbon on High thinking (`duck.py --reviewer carbon`, model
 `gemini-4-carbon-high`: paid, much cheaper than Astra, better than SWE-2 and not as good as
 Astra); then Astra's loop. Each loops
