@@ -5,7 +5,8 @@ pointer links to its card and carries a Noticed button that hides it in that bro
 (`maintainer.js` keeps the noticed keys in localStorage, the way the pages keep their
 picks). A pointer keeps the date it first landed and leaves the file once its card has
 left its page. `scripts/commit.py` runs the build for every commit that changes one of
-the pages; it also runs by hand as `python scripts/pages/inbox.py` from the
+the pages or the worklog (a merge rebuilds nothing: the worklog commit after it does);
+it also runs by hand as `python scripts/pages/inbox.py` from the
 repository's root. The page is never edited by hand."""
 import datetime
 import html
@@ -33,14 +34,19 @@ class Card:
 
 
 class Entries(HTMLParser):
-    """Each `section.entry`'s `(id, h3 text)` of one page, in the page's order. The
-    sample entry in a page's top comment is never seen: the parser reports comments
-    through `handle_comment`, which is not overridden."""
+    """Each `section.entry`'s `(id, h3 text)` of one page, in the page's order. An
+    entry with no `id`, or no h3 text, raises `SystemExit` naming the page and the
+    entry: the card pages are edited by hand, and a card the inbox cannot point at
+    is a mistake to refuse, not to skip. The sample entry in a page's top comment
+    is never seen: the parser reports comments through `handle_comment`, which is
+    not overridden."""
 
-    def __init__(self) -> None:
+    def __init__(self, page: str) -> None:
         super().__init__(convert_charrefs=True)
+        self._page = page
         self.entries: list[tuple[str, str]] = []
         self._depth = 0
+        self._entry = False
         self._id: str | None = None
         self._h3 = False
         self._text: list[str] = []
@@ -49,9 +55,10 @@ class Entries(HTMLParser):
         attrs = dict(attrs)
         if tag == "section":
             self._depth += 1
-            if self._id is None and "entry" in attrs.get("class", "").split():
+            if not self._entry and "entry" in attrs.get("class", "").split():
+                self._entry = True
                 self._id = attrs.get("id")
-        elif tag == "h3" and self._id is not None:
+        elif tag == "h3" and self._entry:
             self._h3 = True
 
     def handle_data(self, data: str) -> None:
@@ -63,10 +70,17 @@ class Entries(HTMLParser):
             self._h3 = False
         elif tag == "section" and self._depth:
             self._depth -= 1
-            if not self._depth and self._id is not None:
+            if not self._depth and self._entry:
                 title = " ".join("".join(self._text).split())
+                if not self._id:
+                    where = (f'the entry "{title}"' if title
+                             else f"entry {len(self.entries) + 1}")
+                    raise SystemExit(f"{self._page}: {where} has no id")
+                if not title:
+                    raise SystemExit(f"{self._page}: entry {len(self.entries) + 1} "
+                                     f'("{self._id}") has no h3 text')
                 self.entries.append((self._id, title))
-                self._id, self._text = None, []
+                self._entry, self._id, self._text = False, None, []
 
 
 class Pointers(HTMLParser):
@@ -90,11 +104,11 @@ def today() -> str:
 
 
 def cards(day: str, landed: dict[str, str]) -> list[Card]:
-    """A `Card` per entry on the two pages, newest landed first; ties keep the pages'
-    order. An entry the file being replaced never pointed at lands `day`."""
+    """A `Card` per entry on the four pages, newest landed first; ties keep the
+    pages' order. An entry the file being replaced never pointed at lands `day`."""
     found = []
     for page in PAGES:
-        parser = Entries()
+        parser = Entries(f"{page}.html")
         parser.feed((Path(DIR) / f"{page}.html").read_text(encoding="utf-8"))
         for entry_id, title in parser.entries:
             key = f"{page}#{entry_id}"
@@ -141,7 +155,7 @@ For the lead: one pointer per card on the maintainer's card pages (questions.htm
 proposals.html, tasks.html, ui_decisions.html), newest first, so a card that lands
 while its page goes unread is still seen. scripts/pages/inbox.py writes the page, which
 is never edited by hand: scripts/commit.py runs it on every commit that changes one of
-the pages (a merge rebuilds nothing), and it runs by hand as `python
+the pages or the worklog (a merge rebuilds nothing), and it runs by hand as `python
 scripts/pages/inbox.py` from the repository's root. A pointer keeps the date it
 landed; it leaves the file once its card has left its page.
 -->

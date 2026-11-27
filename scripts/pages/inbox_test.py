@@ -29,7 +29,7 @@ class Main(unittest.TestCase):
         self.dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)
         self.pages = Path(self.dir.name)
-        self.write("questions.html", page([("alpha", "The first question"),
+        self.write("questions.html", page([("alpha", "The first   question,\n asked  twice"),
                                            ("beta", "The second question")],
                                           sample=("sample-q", "Not an entry")))
         self.write("proposals.html", page([("p1", "The first proposal")]))
@@ -60,8 +60,16 @@ class Main(unittest.TestCase):
         self.assertEqual(self.keys(out), [("questions#alpha", TODAY),
                                           ("questions#beta", TODAY),
                                           ("proposals#p1", TODAY)])
-        self.assertIn('<a href="questions.html#alpha">The first question</a>', out)
+        # The first card's title is written over a line break with repeated
+        # spaces; its pointer spells it with single spaces.
+        self.assertIn(
+            f'<li data-key="questions#alpha" data-landed="{TODAY}">'
+            '<a href="questions.html#alpha">The first question, asked twice</a> '
+            f'<span class="from">Question, landed {TODAY}</span> '
+            '<button class="noticed" type="button">Noticed</button></li>', out)
         self.assertIn('<a href="proposals.html#p1">The first proposal</a>', out)
+        self.assertIn('<body data-page="inbox">', out)
+        self.assertIn('<script src="maintainer.js"></script>', out)
         self.assertEqual(out.count('class="noticed"'), 3)
         self.assertNotIn("sample-q", out)
 
@@ -115,6 +123,23 @@ class Main(unittest.TestCase):
         out = self.run_main(NEXT)
         self.assertIn("<p>Nothing new.</p>", out)
         self.assertNotIn("<li ", out)
+
+    def test_an_entry_with_no_id_stops_the_build_naming_its_page(self) -> None:
+        for attr in ("", ' id=""'):
+            with self.subTest(attr=attr):
+                self.write("questions.html", page([("alpha", "The first question")])
+                           .replace(' id="alpha"', attr))
+                with self.assertRaises(SystemExit) as error:
+                    self.run_main()
+                self.assertIn("questions.html", str(error.exception))
+                self.assertFalse((self.pages / "inbox.html").exists())
+
+    def test_an_entry_with_no_h3_text_stops_the_build_naming_its_page(self) -> None:
+        self.write("tasks.html", page([("t1", "")]))
+        with self.assertRaises(SystemExit) as error:
+            self.run_main()
+        self.assertIn("tasks.html", str(error.exception))
+        self.assertFalse((self.pages / "inbox.html").exists())
 
 
 if __name__ == "__main__":

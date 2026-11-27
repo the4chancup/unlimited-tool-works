@@ -46,10 +46,10 @@ convention its header states (otherwise found only by the next checkpoint's test
 writes the roadmap page, which goes into the same commit: rebuilt by hand, the page fell
 behind the worklog. A commit that changes `docs/maintainer/questions.html`,
 `proposals.html`, `tasks.html` or `ui_decisions.html` runs `scripts/pages/inbox.py` the
-same way and puts the rebuilt inbox page in the commit. After the commit it prints the
-lines the scripted pages changed apart from the other files' (`report_scripted`),
-which git's summary counts together. A merge rebuilds nothing; the lead's worklog
-commit after it does.
+same way and puts the rebuilt inbox page in the commit; a worklog commit rebuilds
+both pages. After the commit it prints the lines the scripted pages changed apart
+from the other files' (`report_scripted`), which git's summary counts together. A
+merge rebuilds neither page; the lead's worklog commit after it brings both in step.
 
 Lead, sidekick, reviewer or script, nobody runs `git commit` or `git merge` with a message of
 their own any other way: a script that worded its own once made 49 commits no reader of the
@@ -158,7 +158,7 @@ def main(argv: list[str]) -> int:
         scripted.append(ROADMAP_FILE)
         if [arg for arg in rest if not arg.startswith("-")]:
             rest = [*rest, ROADMAP_PAGE]
-    if any(path in CARD_PAGES for path in changed):
+    if "docs/WORKLOG.md" in changed or any(path in CARD_PAGES for path in changed):
         if not passes("scripts/pages/inbox.py"):
             print("commit: nothing committed; the inbox page could not be rebuilt (above)")
             return 1
