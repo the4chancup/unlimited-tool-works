@@ -3,7 +3,8 @@
 `python scripts/mutation/coverage_map.py <crate> <selection.json> [--mutants
 <mutants.json>] [--extra]`, at least one of the two options, run
 from the root of the tree the mutants run on. `<mutants.json>` is `cargo mutants -p
-<crate> --list --json`'s output; `--extra` appends the extra kinds' mutants
+<crate> --list --json`'s output, an empty file when it lists no mutant;
+`--extra` appends the extra kinds' mutants
 (`extra_mutants.list_mutants`, every kind), each row's byte range mapped to the
 file's lines. `<selection.json>` is written in the shape
 `select_tests.py` reads, one entry per mutant in the list's order — the
@@ -300,9 +301,9 @@ def main(argv: list[str]) -> int:
     listed: list[dict] = []
     if mutants_path is not None:
         try:
-            listed.extend(
-                json.loads(Path(mutants_path).read_text(encoding="utf-8"))
-            )
+            text = Path(mutants_path).read_text(encoding="utf-8")
+            # cargo-mutants prints nothing when it lists no mutant.
+            listed.extend(json.loads(text) if text.strip() else [])
         except (OSError, ValueError) as error:
             raise SystemExit(f"coverage_map: cannot read {mutants_path} ({error})")
     if extra:
