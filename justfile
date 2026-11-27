@@ -199,13 +199,11 @@ line-endings:
     {{script_test}} scripts/gates/line_endings_test.py
     {{python}} scripts/gates/line_endings.py
 
-# Mutation run over one crate (converge); survivors are test gaps, equivalents or dead code; every mutant on the STUDIO_MUTANTS_REMOTE host, refused without one
+# Mutation run over one crate (converge); survivors are test gaps, equivalents or dead code. Queues a whole-crate
+# mutation driver job with its extra pass and returns: both lanes run it, and this PC's driver (`just driver run`)
+# files it under `mutants.rolling/<crate>/` for the triage
 mutants crate:
-    {{python}} scripts/mutation/mutants.py {{crate}}
-
-# The remote half of a whole or split run whose command stopped early: waits for it, fetches it, prints the summary
-mutants-collect:
-    {{python}} scripts/mutation/mutants.py --collect
+    {{python}} scripts/mutation/driver.py queue {{crate}} --extra
 
 # Mutation run over the lines changed since `base` (review of a landed diff), under
 # `crates` or the paths given (a crate's folder), as a mutation driver job per crate: the
@@ -221,20 +219,15 @@ mutants-closure *crates:
 driver *args:
     {{python}} scripts/mutation/driver.py {{args}}
 
-# Record the commit <crate>'s last whole run was launched from, once its survivors are triaged (.cargo/mutants_checked.toml): a rolling run's is read from its results, a run started by hand names it
+# Record the commit <crate>'s last whole run was launched from, once its survivors are triaged (.cargo/mutants_checked.toml): unless named, read from the run's results in `mutants.rolling/<crate>/`
 mutants-checked crate *commit:
     {{python}} scripts/mutation/mutants_diff.py --checked {{crate}} {{commit}}
 
-# The mutants cargo-mutants lacks (dropped `if` guards, literal-list elements) over one crate;
-# `just mutants` runs the bool, call, literal, normalize and order kinds inside the whole-crate run, so this stays
+# The mutants cargo-mutants lacks (dropped `if` guards, literal-list elements) over one crate, on this machine;
+# `just mutants` runs the bool, call, literal, normalize and order kinds as its job's extra shards, so this stays
 # for `--list`, single `--kind` runs and trials of the other kinds
 extra-mutants crate *args:
     {{python}} scripts/mutation/extra_mutants.py {{crate}} {{args}}
-
-# The extra mutant kinds over one crate on the STUDIO_MUTANTS_REMOTE host alone — a kind's
-# backfill without the whole run's cargo-mutants; `--kind <name>` (repeatable) narrows it
-extra-mutants-remote crate *args:
-    {{python}} scripts/mutation/mutants.py --extra-only {{crate}} {{args}}
 
 # The python_bindings wheel: maturin build, then the smoke test with the wheel on sys.path
 # (`just bindings <interpreter>` runs the smoke test under that Python, e.g. Blender's)

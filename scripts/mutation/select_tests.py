@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The program cargo-mutants runs in cargo's place when a whole-crate run selects tests.
+"""The program cargo-mutants runs in cargo's place when a VPS shard selects its tests.
 
 cargo-mutants starts whatever `$CARGO` names for each cargo call of its run — the builds, the
 test listing and each mutant's test phase — in its own copy of the tree with the mutant
@@ -17,7 +17,7 @@ files, no listed mutant on the changed lines, a mutant no test covers, a filter 
 one command line — the real cargo runs with the arguments unchanged, so a gap costs time
 and never hides a mutant. A selection file that cannot be read is a wiring fault, like a
 missing variable, and exits 2 too. That fails the run's baseline and stops the run at once,
-where running the full suite would only make the whole run slow, unnoticed.
+where running the full suite would only make the run slow, unnoticed.
 """
 
 import json

@@ -18,14 +18,14 @@ equivalence. `exclude_globs` in the copy's `.cargo/mutants.toml` drops them too,
 the way cargo-mutants drops the files its entries match (`glob_matchers`).
 An `[[exclude]]` entry that matches no listed mutant of its crate and kinds is
 stale: printed, and written into the missed files as a `stale exclusion` line,
-so `just mutants`' merged `missed_all.txt` shows it for triage. Outcomes land in
+so a mutation driver job lists it among its survivors for triage. Outcomes land in
 `extra_mutants.out/` (gitignored): `outcomes_<kinds>.tsv` has a row per mutant run (an
 excluded one is not), written as each is decided, so a run stopped midway keeps them;
 `missed_<kinds>.txt` the survivors as `crates/...:<line>: [<kind>] <what>` lines, and the
 timeouts and untested mutants the same way, tagged `[timeout]` or `[untested]` after the
 location. An untested mutant (`build_outcome`, `test_outcome`) fails the run.
-`missed_<crate>.txt` holds the same lines for `just mutants`, which runs the converge
-kinds (`mutants.EXTRA_KINDS`) itself and merges them into `missed_all.txt`. `--list`
+`missed_<crate>.txt` holds the same lines for a mutation driver job, whose extra shards
+run the converge kinds (`mutants.EXTRA_KINDS`) through `mutants.py --remote-extra`. `--list`
 only prints the mutants and their counts, without running anything. `--kind <name>`
 (repeatable) restricts the run or the listing to those kinds.
 """
@@ -314,7 +314,7 @@ def test_threads(jobs: int) -> int:
 def build_jobs(jobs: int) -> int:
     """One job's `--build-jobs`: the run's CPUs split `jobs` ways, rounded
     up — the machine's count, or `mutants.REMOTE_JOBSERVER_TASKS` when the
-    build cap is set, the same budget the remote's cargo-mutants half runs on.
+    build cap is set, the same budget a VPS shard's cargo-mutants runs on.
     There is no shared jobserver between the jobs' cargo processes, so each
     gets its own share."""
     return cpu_share(mutants.REMOTE_JOBSERVER_TASKS or os.cpu_count() or 1, jobs)
@@ -589,12 +589,11 @@ def run_crate(
     covers, a `null` filter, a filter too long — falls back to the full suite,
     so a gap costs time and never hides a mutant; a file that cannot be read
     is a wiring fault and stops the run. Writes `outcomes_<kinds>.tsv`
-    and `missed_<kinds>.txt` under `out` (`OUT_DIR`, the tree's
-    `extra_mutants.out/`, when None), plus
-    `missed_<crate>.txt`, the same survivors named for `just mutants`, which
-    calls this for its EXTRA_KINDS and records the run in `run.json` beside
-    it for `just mutants-collect` to summarize. Returns (the missed lines,
-    the per-outcome counts, the wall seconds)."""
+    and `missed_<kinds>.txt` under `out` (`OUT_DIR`, the `extra_mutants.out/`
+    of the tree this script runs from, when None), plus
+    `missed_<crate>.txt`, the same survivors named by crate, which a mutation
+    driver job's finish reads from each of its extra shards. Returns (the
+    missed lines, the per-outcome counts, the wall seconds)."""
     if out is None:
         out = OUT_DIR
     entries: list[dict] | None = None
@@ -835,10 +834,6 @@ def main(argv: list[str]) -> int:
         return 0
     tree = mutants.working_tree()
     with mutants.run_lock(mutants.tree_lock_path()), mutants.run_lock():
-        # An uncollected remote half with a local half's collection merges this
-        # crate's `missed_<crate>.txt`.
-        if refusal := mutants.local_refusal():
-            raise SystemExit(f"extra_mutants: {refusal}")
         _, counts, _ = run_crate(crate, kinds, tree)
     return 1 if counts["untested"] else 0
 

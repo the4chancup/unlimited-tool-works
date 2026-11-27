@@ -1,26 +1,24 @@
 """`just gates-remote`: `just gates` run on the mutants host (`STUDIO_MUTANTS_REMOTE`)
 against the whole working tree, for while this machine should not carry the
-load (the gates' build once crashed it under memory pressure;
-`mutants.REMOTE_ONLY` moves the diff mutation runs the same way).
+load (the gates' build once crashed it under memory pressure).
 
 The mutation driver's VPS lane builds on the same host, so the run first makes
 the lane's hold (`mutants.VPS_HOLD`) and waits for the shard it is running
 (`mutants.SHARD_UNIT`) to end. The run deletes the hold when it ends, unless
 the hold was there before.
 
-The tree goes over as a mutation run sends it (`mutants.snapshot`,
-`mutants.transfer`), into the same remote clone, so this refuses to start while
-a remote mutants half is running or uncollected, other gates run there, or a
+The tree goes over as a snapshot (`mutants.snapshot`, `mutants.transfer`) into
+the host's clone, so this refuses to start while other gates run there, or a
 shard the lane started just before its hold landed is running —
 the refusal's check through the unit's whole run (the `--wait --pipe` call)
 and the `target/` removal under the remote lock
-(`mutants.REMOTE_LOCK`, `mutants.remote_refusal`), so a run launched meanwhile
-waits rather than racing the clone. The whole gates' build cache, the clone's
+(`mutants.REMOTE_LOCK`, `mutants.remote_refusal`), so gates launched meanwhile
+wait rather than racing the clone. The whole gates' build cache, the clone's
 `target/`, is removed when they end (`remote_clean_target.sh`), since it held
 the disk under the mutation runs' floor; `just remote` keeps it, so a crate's
 reruns build incrementally. The gates run as the transient
 service `mutants.GATES_UNIT`, memory-capped (`mutants.remote_memory_max`) and
-CPU-idle like a mutants half (the host's production Fluxer instance comes
+CPU-idle like a driver shard (the host's production Fluxer instance comes
 first), synchronously:
 `systemd-run --wait --pipe` streams their output here and returns their exit
 code. A dropped connection or a Ctrl+C ends the run here, not there — Rust
@@ -171,8 +169,8 @@ def run_on_host(host: str, tree: str, command: list[str], run_line: str) -> int:
         memory_max = mutants.remote_memory_max(host)
         print(f"running `{run_line}` on {host}", flush=True)
         # The `--wait --pipe` call is the unit's whole run: the remote lock
-        # stays held through it, so a mutants launch or collect waits rather
-        # than racing the clone mid-gates.
+        # stays held through it, so other gates wait rather than racing the
+        # clone mid-gates.
         interrupted = False
         try:
             run = mutants.ssh(
