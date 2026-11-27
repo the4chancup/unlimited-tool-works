@@ -460,10 +460,10 @@ fn run_help_mode(
     }
 }
 
-/// Tells the member `text` in a dialog, through `show` (`show_dialog` outside the tests),
-/// or logs it when `crash_test` is set: a crash test runs unattended, so a dialog would wait
-/// for a click nobody makes. Before the log opens there is no logger, so a crash test's text
-/// goes nowhere and its exit code alone tells the test.
+/// Tells the member `text` in a dialog through `show` (`show_dialog` outside the tests).
+/// When `crash_test` is set it logs the text instead, because a crash test runs unattended
+/// and a dialog would wait for a click nobody makes. A failed startup comes before the log
+/// opens, so there a crash test's text goes nowhere and its exit code alone tells the test.
 fn tell(crash_test: bool, level: MessageLevel, text: &str, show: impl FnOnce(MessageLevel, &str)) {
     if crash_test {
         match level {
@@ -750,14 +750,20 @@ mod tests {
     use super::*;
     use crate::test_dir::TestDir;
 
-    // A normal start shows its text in a dialog, at its level.
+    // A normal start shows its text in a dialog, at its level: the startup failure
+    // as an error, the unclean-session notice as information.
     #[test]
     fn a_normal_start_shows_its_text_in_a_dialog() {
         let mut shown = Vec::new();
-        tell(false, MessageLevel::Info, "the notice", |level, text| {
-            shown.push(format!("{level:?}: {text}"));
-        });
-        assert_eq!(shown, ["Info: the notice"]);
+        for (level, text) in [
+            (MessageLevel::Error, "the failure"),
+            (MessageLevel::Info, "the notice"),
+        ] {
+            tell(false, level, text, |level, text| {
+                shown.push(format!("{level:?}: {text}"));
+            });
+        }
+        assert_eq!(shown, ["Error: the failure", "Info: the notice"]);
     }
 
     // A crash test shows no dialog: it would wait for a click nobody makes.

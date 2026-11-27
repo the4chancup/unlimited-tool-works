@@ -237,12 +237,14 @@ fn a_crash_test_logs_the_unclean_notice_and_shows_no_dialog() {
     let log = fs::read_to_string(sandbox.root.join("data/utw.log")).unwrap();
     assert!(
         log.lines().any(|line| line.starts_with("INFO ")
-            && line.contains("The last session did not close normally")),
+            && line.contains("The last session did not close normally")
+            && line.contains("utw.old.log")),
         "the notice the dialog would have shown is not in the log at INFO: {log}"
     );
 }
 
-// A crash-test run whose start fails exits with the failure's code, no dialog.
+// A crash-test run whose settings cannot load exits with the failure's code and shows no
+// dialog.
 #[test]
 fn a_crash_test_whose_start_fails_exits_2_with_no_dialog() {
     let sandbox = Sandbox::new("bad-settings");

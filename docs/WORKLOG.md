@@ -1371,15 +1371,25 @@ and no phase closes with one outstanding.
                 the driver is restarted and the VPS lane redeployed. Its report caught a
                 brief error (codes 1 and 0 could not tell `max` from `run_code`), whose
                 prevention is a helium line;
-              - [~] **d4b4** [after d4b1, d4b2, d4b3] the commands and the removal above, C5
-                and the one-writer check (DECISIONS 2026-11-27 "a whole-crate run by hand is a
-                driver job, and the remote half goes"): `just mutants <crate>` queues a driver
-                job with its extra pass, every whole-crate job is filed under
-                `mutants.rolling/`, `mutants-collect` and `extra-mutants-remote` go with the
-                remote half, the split and `REMOTE_ONLY`. Opus in `4cc-studio-temp/sk_d4b4`
-                from `4f565dd4`, brief `.tmp/lead/driver/brief_d4b4.md`, run log
-                `.tmp/lead/driver/sk_d4b4.run.log`, report `.tmp/sidelead/sk_d4b4.notes.md`
-                in the worktree. After its merge: restart the driver, `just driver deploy`;
+              - [x] **d4b4** 2026-11-27, Opus, brief `.tmp/lead/driver/brief_d4b4.md`, report
+                `.tmp/sidelead/sk_d4b4.notes.md` in `4cc-studio-temp/sk_d4b4` (DECISIONS
+                2026-11-27 "a whole-crate run by hand is a driver job, and the remote half
+                goes"): `just mutants <crate>` queues a driver job with its extra pass, on
+                HEAD's commit; every whole-crate job is filed under `mutants.rolling/`;
+                `mutants-collect`, `extra-mutants-remote`, the remote half, the split and
+                `REMOTE_ONLY` removed. The lead's review fixed one test that failed on Linux
+                alone (a path built under a patched `os.name`); the script tests passed on
+                Windows and on the VPS's Linux;
+              - [ ] **d4b5** [after d4b4] its report's leftovers: the checkpoint pipeline's
+                remote pre-check refuses whenever the VPS lane runs a shard (it does not take
+                the lane's hold as `just gates-remote` does), so with the driver running a
+                full `just pipeline` nearly always refuses; `mutants_diff.py` still reads a
+                crate folder's `missed_all.txt`, which only the removed split wrote, and its
+                texts still name the old whole run (its lines on "rolling run", "the commit
+                its whole run's first line gives"); `run_code`'s docstring says an untested
+                mutant is in no list, false for a driver job's `result.json`.
+                `docs/maintainer/driver.html` goes, as its own comment says, now that the
+                RUNBOOK describes the driver;
               - [ ] **d4b4m** [after d4b4] the lead's measurement (d4a's C10): what the VPS's
                 coverage map costs a small diff job against what its test selection saves,
                 from the diff jobs filed under `mutants.diff/` (their `map.log` times and
@@ -4876,8 +4886,10 @@ points there.
       `4cc-studio-temp/review_testdialog/.tmp/`) ruled in `.tmp/lead/rulings_s1testdialog.md`:
       five accepted, fixed by the lead (`tell` takes the dialog as a parameter, with a unit
       test per arm; the notice test checks its INFO level; `run_gui_mode`'s doc and the
-      plan's crash-test paragraph corrected), so round 2 (SWE-2.1 High) is owed over the
-      fixes' commit, then the paid round;
+      plan's crash-test paragraph corrected, `49347123`). Round 2 over `49347123` accepted
+      one (the normal-start test now runs both levels the callers pass), so the SWE-2 loop
+      is closed; owed next: the one paid round, over `a882af54` to the commit with round 2's
+      fix;
 - resolved (2026-11-27) — **AATFSPEED**: each per-player call into a rules file
   (`tier_values`, `card_limits`, `player_tier`, and so `apply_tier`) worked out the team's
   height system first, reading the whole team under each candidate system, and under DBC7
