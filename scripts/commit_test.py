@@ -76,25 +76,50 @@ class CommitAll(unittest.TestCase):
         files = git(self.repo, "show", "--name-only", "--format=", "HEAD").split()
         self.assertEqual(sorted(files), ["design.txt", "notes.txt"])
 
-    def commit_worklog(self, item: str, *args: str) -> subprocess.CompletedProcess[str]:
-        """Commits a worklog whose one step is `item`, beside the roadmap script that
-        checks it and writes the page, with `args` (`-a` when none)."""
+    def machinery(self) -> None:
+        """The machinery the scripted pages' commits need, uncommitted: the roadmap
+        and inbox builds, stubs of the two doc gates an .md, .html or .py change
+        also runs, and the four card pages."""
         (self.repo / "scripts" / "gates").mkdir(parents=True)
         (self.repo / "scripts" / "pages").mkdir(parents=True)
         shutil.copy(ROADMAP, self.repo / "scripts" / "pages" / "roadmap.py")
         shutil.copy(ROADMAP.with_name("roadmap_layout.js"),
                     self.repo / "scripts" / "pages" / "roadmap_layout.js")
-        # Markdown and Python files also run two other gates, the scripts below: stubs that pass.
+        shutil.copy(INBOX, self.repo / "scripts" / "pages" / "inbox.py")
+        # The two doc gates run on these files too: stubs that pass.
         for gate in ("doc_pointers.py", "comment_refs.py"):
             (self.repo / "scripts" / "gates" / gate).write_text("", encoding="utf-8")
-        (self.repo / "docs" / "maintainer").mkdir(parents=True)
+        maintainer = self.repo / "docs" / "maintainer"
+        maintainer.mkdir(parents=True)
+        card = '<section class="entry" id="{0}"><h3>Card {0}</h3></section>\n'
+        for name in ("questions", "proposals", "tasks", "ui_decisions"):
+            (maintainer / f"{name}.html").write_text(card.format(name[0] + "1"),
+                                                    encoding="utf-8")
+
+    def commit_machinery(self) -> None:
+        """machinery() in its own commit, so a commit under test names only its own
+        files."""
+        self.machinery()
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "chore(test): the page machinery")
+
+    def worklog(self, item: str) -> None:
+        """The worklog whose one step is `item`, written and staged."""
         (self.repo / "docs" / "WORKLOG.md").write_text(wl(item), encoding="utf-8")
         git(self.repo, "add", "-A")
+
+    def commit_worklog(self, item: str, *args: str) -> subprocess.CompletedProcess[str]:
+        """Commits a worklog whose one step is `item`, beside the page machinery in
+        its own commit, with `args` (`-a` when none)."""
+        self.commit_machinery()
+        self.worklog(item)
         return self.commit_all(*args)
 
     def test_a_worklog_item_breaking_the_convention_stops_the_commit(self) -> None:
+        self.commit_machinery()
+        self.worklog("- a line with no checkbox and ID.\n")
         head = git(self.repo, "rev-parse", "HEAD")
-        run = self.commit_worklog("- a line with no checkbox and ID.\n")
+        run = self.commit_all()
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
         self.assertIn("9: no checkbox and ID", run.stdout)
         self.assertEqual(git(self.repo, "rev-parse", "HEAD"), head)
@@ -128,72 +153,112 @@ class CommitAll(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         rows = [row.split("\t") for row in
                 git(self.repo, "show", "--numstat", "--format=", "HEAD").splitlines()]
-        page = next(row for row in rows if row[2] == "docs/maintainer/roadmap.html")
-        others = [row for row in rows if row is not page]
+        scripted = {"docs/maintainer/inbox.html", "docs/maintainer/roadmap.html"}
+        rebuilt = [f"{row[2]} +{row[0]} -{row[1]}" for row in rows if row[2] in scripted]
+        self.assertEqual(len(rebuilt), 2, "premise: the commit rebuilt both pages")
+        others = [row for row in rows if row[2] not in scripted]
         self.assertTrue(others, "premise: the commit has other files")
         added = sum(int(row[0]) for row in others)
         deleted = sum(int(row[1]) for row in others)
         self.assertIn(
-            f"commit: rebuilt by script: docs/maintainer/roadmap.html +{page[0]} -{page[1]}; "
-            f"the other files: +{added} -{deleted}\n", run.stdout)
+            f"commit: rebuilt by script: {', '.join(rebuilt)}; the other files: "
+            f"+{added} -{deleted}\n", run.stdout)
 
     def test_a_binary_file_beside_the_worklog_counts_no_lines(self) -> None:
+        self.commit_machinery()
         (self.repo / "picture.png").write_bytes(b"\x89PNG\x00\x01\x02")
-        run = self.commit_worklog("- [ ] **A** a step only this worklog has.\n")
+        self.worklog("- [ ] **A** a step only this worklog has.\n")
+        run = self.commit_all()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         rows = [row.split("\t") for row in
                 git(self.repo, "show", "--numstat", "--format=", "HEAD").splitlines()]
         self.assertIn(["-", "-", "picture.png"], rows, "premise: git counts no lines in it")
         others = [row for row in rows
-                  if row[2] not in ("docs/maintainer/roadmap.html", "picture.png")]
+                  if row[2] not in ("docs/maintainer/inbox.html",
+                                    "docs/maintainer/roadmap.html", "picture.png")]
         added = sum(int(row[0]) for row in others)
         deleted = sum(int(row[1]) for row in others)
         self.assertIn(f"; the other files: +{added} -{deleted}\n", run.stdout)
 
-    def commit_cards(self, page: str | None) -> subprocess.CompletedProcess[str]:
-        """Sets up the inbox build (its script, stub gates, the two card pages) in its
-        own commit, then commits a change to `page` (the notes file when None) with
-        `-a`."""
-        (self.repo / "scripts" / "gates").mkdir(parents=True)
-        (self.repo / "scripts" / "pages").mkdir(parents=True)
-        shutil.copy(INBOX, self.repo / "scripts" / "pages" / "inbox.py")
-        # An .html or .py file also runs the two doc gates: stubs that pass.
-        for gate in ("doc_pointers.py", "comment_refs.py"):
-            (self.repo / "scripts" / "gates" / gate).write_text("", encoding="utf-8")
-        maintainer = self.repo / "docs" / "maintainer"
-        maintainer.mkdir(parents=True)
+    def commit_cards(self, page: str | None, *args: str) -> subprocess.CompletedProcess[str]:
+        """Sets up the page machinery in its own commit, then commits a change to
+        `page` (the notes file when None) with `args` (`-a` when none)."""
+        self.commit_machinery()
         card = '<section class="entry" id="{0}"><h3>Card {0}</h3></section>\n'
-        for name in ("questions", "proposals", "tasks", "ui_decisions"):
-            (maintainer / f"{name}.html").write_text(card.format(name[0] + "1"),
-                                                    encoding="utf-8")
-        git(self.repo, "add", "-A")
-        git(self.repo, "commit", "-q", "-m", "chore(test): the inbox machinery")
         if page is not None:
-            (maintainer / page).write_text(card.format(page[0] + "2"), encoding="utf-8")
+            (self.repo / "docs" / "maintainer" / page).write_text(
+                card.format(page[0] + "2"), encoding="utf-8")
         else:
             (self.repo / "notes.txt").write_text("three\n", encoding="utf-8")
-        return self.commit_all()
+        return self.commit_all(*args)
+
+    def commit_card_page(self, page: str) -> str:
+        """Commits a one-card rewrite of `page`; the rebuilt inbox in `HEAD`."""
+        run = self.commit_cards(page)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        files = git(self.repo, "show", "--name-only", "--format=", "HEAD").split()
+        self.assertIn("docs/maintainer/inbox.html", files)
+        self.assertEqual(git(self.repo, "status", "--porcelain"), "")
+        return git(self.repo, "show", "HEAD:docs/maintainer/inbox.html")
 
     def test_a_questions_commit_stages_the_rebuilt_inbox_page(self) -> None:
-        run = self.commit_cards("questions.html")
-        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        files = git(self.repo, "show", "--name-only", "--format=", "HEAD").split()
-        self.assertIn("docs/maintainer/inbox.html", files)
-        page = git(self.repo, "show", "HEAD:docs/maintainer/inbox.html")
-        self.assertIn('data-key="questions#q2"', page)
-        self.assertNotIn('data-key="questions#q1"', page)
-        self.assertIn('data-key="proposals#p1"', page)
-        self.assertEqual(git(self.repo, "status", "--porcelain"), "")
+        inbox = self.commit_card_page("questions.html")
+        self.assertIn('data-key="questions#q2"', inbox)
+        self.assertNotIn('data-key="questions#q1"', inbox)
+        self.assertIn('data-key="proposals#p1"', inbox)
+
+    def test_a_proposals_commit_stages_the_rebuilt_inbox_page(self) -> None:
+        inbox = self.commit_card_page("proposals.html")
+        self.assertIn('data-key="proposals#p2"', inbox)
+        self.assertIn('data-key="questions#q1"', inbox)
+
+    def test_a_tasks_commit_stages_the_rebuilt_inbox_page(self) -> None:
+        inbox = self.commit_card_page("tasks.html")
+        self.assertIn('data-key="tasks#t2"', inbox)
+        self.assertIn('data-key="questions#q1"', inbox)
 
     def test_a_ui_decisions_commit_stages_the_rebuilt_inbox_page(self) -> None:
-        run = self.commit_cards("ui_decisions.html")
+        inbox = self.commit_card_page("ui_decisions.html")
+        self.assertIn('data-key="ui_decisions#u2"', inbox)
+        self.assertIn('data-key="questions#q1"', inbox)
+
+    def test_a_card_commit_naming_its_path_stages_the_inbox_too(self) -> None:
+        run = self.commit_cards("questions.html", "docs/maintainer/questions.html")
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        files = git(self.repo, "show", "--name-only", "--format=", "HEAD").split()
-        self.assertIn("docs/maintainer/inbox.html", files)
-        page = git(self.repo, "show", "HEAD:docs/maintainer/inbox.html")
-        self.assertIn('data-key="ui_decisions#u2"', page)
-        self.assertIn('data-key="questions#q1"', page)
+        inbox = git(self.repo, "show", "HEAD:docs/maintainer/inbox.html")
+        self.assertIn('data-key="questions#q2"', inbox)
         self.assertEqual(git(self.repo, "status", "--porcelain"), "")
+
+    def test_a_card_page_the_build_cannot_read_stops_the_commit(self) -> None:
+        self.commit_machinery()
+        head = git(self.repo, "rev-parse", "HEAD")
+        (self.repo / "docs" / "maintainer" / "tasks.html").write_text(
+            '<section class="entry"><h3>A task with no id</h3></section>\n',
+            encoding="utf-8")
+        run = self.commit_all()
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("the inbox page could not be rebuilt", run.stdout)
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), head)
+
+    def test_a_worklog_commit_after_a_merge_puts_in_the_merged_cards_pointer(self) -> None:
+        self.commit_machinery()
+        base = git(self.repo, "branch", "--show-current").strip()
+        git(self.repo, "checkout", "-q", "-b", "card")
+        (self.repo / "docs" / "maintainer" / "tasks.html").write_text(
+            '<section class="entry" id="t1"><h3>Card t1</h3></section>\n'
+            '<section class="entry" id="t9"><h3>A task the branch adds</h3></section>\n',
+            encoding="utf-8")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "chore(test): a task card on a branch")
+        git(self.repo, "checkout", "-q", base)
+        git(self.repo, "merge", "--no-ff", "-m", "merge(test): the card branch", "card")
+        self.worklog("- [ ] **A** a step after the merge.\n")
+        run = self.commit_all()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        files = git(self.repo, "show", "--name-only", "--format=", "HEAD")
+        self.assertIn("docs/maintainer/inbox.html", files)
+        inbox = git(self.repo, "show", "HEAD:docs/maintainer/inbox.html")
+        self.assertIn('data-key="tasks#t9"', inbox)
 
     def test_a_commit_changing_neither_card_page_leaves_the_inbox_out(self) -> None:
         run = self.commit_cards(None)
