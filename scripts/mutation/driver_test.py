@@ -459,6 +459,19 @@ class Driver(unittest.TestCase):
         # Another crate is queued as before.
         self.assertIsNotNone(driver.queue("fpk", 2, 0))
 
+    def test_a_queue_stopped_midway_leaves_no_folder_and_raises(self):
+        """A Ctrl+C in the listing, after the source was extracted."""
+        def interrupted(selection, config, source):
+            self.assertTrue(source.exists())
+            raise KeyboardInterrupt
+
+        with (
+            mock.patch.object(mutants, "list_mutants", interrupted),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            driver.queue("cpk")
+        self.assertEqual(list((self.driver / "queue").iterdir()), [], "no .tmp")
+
     def test_shard_count(self):
         threshold = mutants.SPLIT_THRESHOLD_SECONDS
         shard = driver.SHARD_SECONDS
@@ -641,6 +654,22 @@ class Driver(unittest.TestCase):
                 self.assertEqual(driver.claim(), (older, 0), lane)
                 self.assertIsNone(driver.claim(), lane)
 
+    def test_a_job_removed_while_the_lane_claims_is_passed_over(self):
+        """This PC's finish removes a sent job's VPS folder between the VPS
+        lane's listing of the queue and its read of the job's `job.json`."""
+        first = self.queue("cpk", 1, stamp="20261127T110000")
+        second = self.queue("fpk", 1, stamp="20261127T120000")
+        self.vps_lane()
+        listed = driver.jobs
+
+        def finished_meanwhile():
+            found = listed()
+            (first / "job.json").unlink()
+            return found
+
+        with mock.patch.object(driver, "jobs", finished_meanwhile):
+            self.assertEqual(driver.claim(), (second, 0))
+
     def test_a_job_still_being_queued_is_not_claimed(self):
         job = self.queue()
         job.rename(job.with_name(job.name + ".tmp"))
@@ -704,6 +733,29 @@ class Driver(unittest.TestCase):
             driver.run()
         self.assertEqual(sleeps, [driver.POLL_SECONDS] * 3)
         self.assertEqual(self.out.getvalue().count("hold-pc"), 2)
+
+    def test_a_held_lane_still_finishes_a_job_the_vps_ended(self):
+        """The VPS ends the job's last shard while this PC's lane is held: the
+        next turn fetches and finishes it, and still claims nothing."""
+        job, remote = self.sent_job(shards=1)
+        (remote / "shard-0.todo").rename(remote / "shard-0.vps")
+        (self.driver / "hold-pc").write_text("", encoding="utf-8")
+        sleeps = []
+
+        def sleep(seconds):
+            sleeps.append(seconds)
+            if len(sleeps) == 1:
+                self.vps_shard(remote, 0, {"log": "", "exit": "0 5\n"})
+            else:
+                raise Stop
+
+        with mock.patch.object(driver.time, "sleep", sleep), self.assertRaises(Stop):
+            driver.run(once=True)
+        self.assertEqual(sleeps, [driver.POLL_SECONDS] * 2)
+        self.assertTrue(self.done(job).exists(), "finished while held")
+        self.assertFalse(remote.exists())
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.out.getvalue().count("hold-pc"), 1, "the hold is announced once")
 
     def rolling_turns(self, queue=lambda: None) -> list[float]:
         """`driver.queue_rolling` replaced by `queue` for the test; each call's
@@ -826,6 +878,13 @@ class Driver(unittest.TestCase):
         kept.write_text("c" * 40 + "\n", encoding="utf-8")
         os.utime(kept, (900, 900))
         self.assertEqual(driver.launched_times(), {"cpk": 900})
+
+    def test_commit_date_is_the_commit_s_committer_time(self):
+        shown = subprocess.run(
+            ["git", "show", "-s", "--format=%ct", "HEAD"],
+            cwd=SCRIPTS, capture_output=True, text=True, check=True,
+        ).stdout
+        self.assertEqual(driver.commit_date("HEAD"), int(shown))
 
     def test_queue_rolling_queues_the_crate_pick_names_with_its_extra_pass(self):
         """Each of the three readings decides: with the checked commits left
@@ -1032,6 +1091,21 @@ class Driver(unittest.TestCase):
             driver.main(["driver.py", "queue", "cpk", "--shards", "0"])
         self.assertEqual(list((self.driver / "queue").iterdir()), [])
 
+    def test_main_queues_an_extra_pass_and_deploys_to_the_host(self):
+        queued, deployed = [], []
+        with (
+            mock.patch.object(driver, "queue", lambda *args: queued.append(args)),
+            mock.patch.object(driver, "deploy", deployed.append),
+        ):
+            self.assertEqual(driver.main(["driver.py", "queue", "cpk", "--extra"]), 0)
+            self.assertEqual(driver.main(["driver.py", "queue", "fpk", "--shards", "2"]), 0)
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                driver.main(["driver.py", "deploy"])
+            with mock.patch.object(mutants, "remote_host", lambda: "bonfire"):
+                self.assertEqual(driver.main(["driver.py", "deploy"]), 0)
+        self.assertEqual(queued, [("cpk", None, None), ("fpk", 2, 0)])
+        self.assertEqual(deployed, ["bonfire"], "no deploy without a host")
+
     def assert_local_job(self, job: Path, shards: int) -> None:
         """`job` stayed this PC's: every `.todo` here, no `sent.json`."""
         self.assertEqual(
@@ -1079,6 +1153,80 @@ class Driver(unittest.TestCase):
         self.assert_local_job(job, 2)
         self.assertEqual(list(self.remote_queue().iterdir()), [], "the half-sent job is removed")
         self.assertIn("sending it to bonfire failed", self.out.getvalue())
+
+    def test_a_timed_out_upload_leaves_the_job_here_and_nothing_on_the_vps(self):
+        """The source's copy hangs after it wrote part of the job there."""
+        self.fake_vps()
+        ssh = mutants.ssh
+
+        def hangs_in_the_copy(host, remote, **kwargs):
+            called = ssh(host, remote, **kwargs)
+            if "tar -xf" in remote:
+                raise subprocess.TimeoutExpired(remote, kwargs.get("timeout"))
+            return called
+
+        with mock.patch.object(mutants, "ssh", hangs_in_the_copy):
+            job = self.queue(shards=2)
+        self.assert_local_job(job, 2)
+        self.assertEqual(list(self.remote_queue().iterdir()), [], "the half-sent job is removed")
+        self.assertIn("sending it to bonfire failed", self.out.getvalue())
+
+    def test_a_timed_out_control_call_fails_and_is_said_once(self):
+        def hung(host, remote, **kwargs):
+            raise subprocess.TimeoutExpired([host, remote], kwargs.get("timeout"))
+
+        with mock.patch.object(mutants, "ssh", hung):
+            self.assertIsNone(driver.call_remote("bonfire", "ls"))
+            self.assertIsNone(driver.call_remote("bonfire", "ls"))
+        self.assertEqual(
+            self.out.getvalue(),
+            f"driver: a call to bonfire failed (timed out after "
+            f"{mutants.POLL_CALL_TIMEOUT_SECONDS} s): its jobs wait until it answers\n",
+        )
+
+    def test_every_ssh_call_is_bounded_by_its_kind_s_timeout(self):
+        """A control call by `mutants.POLL_CALL_TIMEOUT_SECONDS`, a transfer by
+        `driver.TRANSFER_TIMEOUT_SECONDS`: each call site, told apart by a
+        phrase of its command, reached once at least and with its bound."""
+        self.fake_vps()
+        calls = []
+        ssh = mutants.ssh
+
+        def recording(host, remote, **kwargs):
+            calls.append((remote, kwargs.get("timeout")))
+            return ssh(host, remote, **kwargs)
+
+        self.enter([mock.patch.object(mutants, "ssh", recording)])
+        job = self.queue(shards=2)
+        remote = self.remote_queue() / job.name
+        self.assertEqual(driver.claim(), (job, 0))
+        driver.run_shard(job, 0)
+        self.vps_shard(remote, 1, {"log": "", "exit": "0 5\n"})
+        driver.sync(job)
+        driver.deploy("bonfire")
+        folder = f"~/{driver.REMOTE_DRIVER}/queue/{job.name}"
+        control, transfer = mutants.POLL_CALL_TIMEOUT_SECONDS, driver.TRANSFER_TIMEOUT_SECONDS
+        self.assertNotEqual(control, transfer)
+        sites = [
+            ("cargo-mutants mutants --version", control),  # send's version probe
+            (f"mkdir -p {folder}.tmp/source", transfer),  # upload's source
+            (f"cat > {folder}.tmp/job.json", transfer),  # upload's job.json
+            (f"&& mv {folder}.tmp {folder}", transfer),  # upload's markers and rename
+            ("for todo in", control),  # claim_remote
+            (f"rm -rf {folder}/shard-0.pc", control),  # remove_remote
+            ("ls -1", control),  # sync's listing
+            ("tar -cf -", transfer),  # fetch_shard
+            ("shard-1.fetched", control),  # sync's mark
+            ("bin.new", transfer),  # deploy's scripts
+            ("id -un", transfer),  # deploy's user
+            ("tee /etc/systemd", transfer),  # deploy's unit
+            ("daemon-reload", transfer),  # deploy's restart
+        ]
+        bounds: dict[str, set] = {}
+        for command, timeout in calls:
+            (site,) = [phrase for phrase, _ in sites if phrase in command]
+            bounds.setdefault(site, set()).add(timeout)
+        self.assertEqual(bounds, {phrase: {bound} for phrase, bound in sites})
 
     def test_a_local_only_crate_or_no_host_sends_nothing(self):
         def no_call(*args, **kwargs):
@@ -1243,6 +1391,19 @@ class Driver(unittest.TestCase):
         spec = driver.read_job(job)
         self.assertEqual((spec["shards"], spec["extra"]), (1, 0))
         self.assertEqual(self.estimates, [["cpk"]], "an estimate worth three shards")
+        # A whole-crate job is capped the same way; `--shards N` keeps N.
+        with (
+            mock.patch.object(
+                mutants, "list_mutants", lambda selection, config, source: [{"name": "0"}]
+            ),
+            mock.patch.object(
+                mutants, "estimate_seconds", lambda crates, share=1.0: driver.SHARD_SECONDS * 2.5
+            ),
+        ):
+            whole = driver.queue("fpk")
+            kept = driver.queue("ftex", 3)
+        self.assertEqual(driver.read_job(whole)["shards"], 1)
+        self.assertEqual(driver.read_job(kept)["shards"], 3)
 
     def test_a_diff_job_s_extra_shards_count_the_mutants_on_its_lines_alone(self):
         job = self.queue_diff_listing(0, [*self.ON_LINE_2, self.ON_LINE_3])
@@ -1437,6 +1598,25 @@ class Driver(unittest.TestCase):
         self.assertIsNone(driver.claim())
         self.assertEqual(self.out.getvalue().count(outage), 2, "a new outage is printed again")
 
+    def test_this_pc_s_remote_claim_takes_the_next_shard_after_a_lost_race(self):
+        """On the fake VPS the VPS lane renames the first marker each claim
+        tries, just before its `mv`: the claim takes the next `.todo`, or
+        none when none is left."""
+        job, remote = self.sent_job(shards=3)
+        ssh = mutants.ssh
+        race = (
+            'raced=; mv() { if [ -z "$raced" ]; then raced=1; '
+            'command mv "$1" "${1%.todo}.vps"; return 1; fi; command mv "$@"; }; '
+        )
+        with mock.patch.object(
+            mutants, "ssh", lambda host, command, **kwargs: ssh(host, race + command, **kwargs)
+        ):
+            self.assertEqual(driver.claim(), (job, 1))
+            self.assertIsNone(driver.claim(), "shard 2 lost too, and none is left")
+        self.assertEqual(sorted(p.name for p in remote.glob("shard-*")),
+                         ["shard-0.vps", "shard-1.pc", "shard-2.vps"])
+        self.assertEqual(sorted(p.name for p in job.glob("shard-*")), ["shard-1.pc"])
+
     def test_this_pc_s_claim_script_takes_only_a_sent_job_s_cargo_mutants_shards(self):
         job, remote = self.sent_job(shards=2, extra=2)
         self.assertEqual(driver.claim(), (job, 0))
@@ -1501,6 +1681,25 @@ class Driver(unittest.TestCase):
             driver.sync(job)
         self.assertEqual(sorted(p.name for p in remote.glob("shard-*")),
                          ["shard-0.todo", "shard-2.done", "shard-2.fetched"])
+
+    def test_a_failed_fetch_marks_nothing_and_sync_leaves_the_vps_shard(self):
+        job, remote = self.sent_job(shards=1)
+        self.vps_shard(remote, 0, {"log": "", "exit": "0 5\n"})
+        ssh = mutants.ssh
+
+        def failing_copy(host, command, **kwargs):
+            if "tar -cf" in command:
+                command += " && false"
+            return ssh(host, command, **kwargs)
+
+        with mock.patch.object(mutants, "ssh", failing_copy):
+            self.assertFalse(driver.fetch_shard(job, 0))
+            self.assertFalse((job / "shard-0.done").exists())
+            driver.sync(job)
+        self.assertFalse((job / "shard-0.done").exists())
+        self.assertEqual(sorted(p.name for p in remote.glob("shard-0*")),
+                         ["shard-0", "shard-0.done"])
+        self.assertTrue((remote / "shard-0" / "exit").exists())
 
     def test_a_sent_job_whose_last_shard_ends_on_the_vps_is_finished_by_the_waiting_lane(self):
         job, remote = self.sent_job(shards=1)
@@ -1915,6 +2114,32 @@ class Driver(unittest.TestCase):
             driver.map_script(plain, self.driver / "tmp").decode("utf-8"),
         )
 
+    def stub_home(self, name: str, programs: dict[str, str]) -> Path:
+        """A home, `self.root / name`, for a VPS unit script run in bash: its
+        `.cargo/env` puts `bin/` first on PATH, where each of `programs` (name
+        to bash body) is a program, beside a `nice` and an `ionice` that run
+        their command."""
+        if BASH is None:
+            self.skipTest("no bash to run a unit script (Git Bash on Windows)")
+        home = self.root / name
+        stubs = home / "bin"
+        stubs.mkdir(parents=True)
+        (home / ".cargo").mkdir()
+        (home / ".cargo" / "env").write_bytes(f'export PATH="{stubs.as_posix()}:$PATH"\n'.encode())
+        programs = {**programs, "nice": 'shift 2; exec "$@"', "ionice": 'shift; exec "$@"'}
+        for program, body in programs.items():
+            (stubs / program).write_bytes(f"#!/bin/bash\n{body}\n".encode())
+            (stubs / program).chmod(0o755)
+        return home
+
+    def run_in_bash(self, script: Path, home: Path) -> None:
+        """Run the unit script `script` of a job as its unit would, from the
+        job's source, with `home` (`stub_home`) as its home."""
+        subprocess.run(
+            [BASH, str(script)], cwd=script.parent / "source",
+            env={**os.environ, "HOME": home.as_posix()}, check=True,
+        )
+
     def run_map_script(
         self, crate: str, listing_code: int, map_code: int
     ) -> tuple[str, list[str]]:
@@ -1922,28 +2147,14 @@ class Driver(unittest.TestCase):
         `listing_code`, `coverage_map.py` `map_code`, and `nice` and `ionice`
         passing their command through. Returns its `map-exit` and the
         arguments `python3` was called with; checks the build is removed."""
-        if BASH is None:
-            self.skipTest("no bash to run the map script (Git Bash on Windows)")
         job = self.queue(crate, shards=1)
-        home = self.root / f"map-home-{crate}"
-        stubs = home / "bin"
-        stubs.mkdir(parents=True)
-        (home / ".cargo").mkdir()
-        (home / ".cargo" / "env").write_bytes(f'export PATH="{stubs.as_posix()}:$PATH"\n'.encode())
-        for name, body in [
-            ("cargo-mutants", f"echo '[]'; exit {listing_code}"),
-            ("python3", f'echo "$*" >> "$HOME/python3.calls"; exit {map_code}'),
-            ("nice", 'shift 2; exec "$@"'),
-            ("ionice", 'shift; exec "$@"'),
-        ]:
-            (stubs / name).write_bytes(f"#!/bin/bash\n{body}\n".encode())
-            (stubs / name).chmod(0o755)
+        home = self.stub_home(f"map-home-{crate}", {
+            "cargo-mutants": f"echo '[]'; exit {listing_code}",
+            "python3": f'echo "$*" >> "$HOME/python3.calls"; exit {map_code}',
+        })
         (job / "source" / "target" / "llvm-cov-target").mkdir(parents=True)
         (job / "map.sh").write_bytes(driver.map_script(job, self.root / "map-tmp"))
-        subprocess.run(
-            [BASH, str(job / "map.sh")], cwd=job / "source",
-            env={**os.environ, "HOME": home.as_posix()}, check=True,
-        )
+        self.run_in_bash(job / "map.sh", home)
         self.assertFalse((job / "source" / "target" / "llvm-cov-target").exists())
         calls = home / "python3.calls"
         called = calls.read_text(encoding="utf-8").splitlines() if calls.exists() else []
@@ -1959,6 +2170,35 @@ class Driver(unittest.TestCase):
             self.run_map_script("ftex", 3, 1), ("3", []), "no map after a failed listing"
         )
 
+    def test_a_shard_s_and_an_extra_shard_s_scripts_record_their_command_s_code(self):
+        """Run in bash, each script's `exit` starts with its command's code,
+        and the command sees the test runner and the tmp as bash expands them;
+        the extra pass's output is moved into its shard."""
+        tmp = self.root / "unit-tmp"
+        seen = 'printf "%s\\n" "$CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER" "$TMPDIR" > "$HOME/seen"'
+        job = self.queue(shards=2)
+        self.mark_extra(job, 1)
+        for k, program, body, code in [
+            (0, "cargo-mutants", seen, 3),
+            (1, "python3", f"{seen}; mkdir extra_mutants.out", 2),
+        ]:
+            home = self.stub_home(f"unit-home-{k}", {program: f"{body}; exit {code}"})
+            (job / f"shard-{k}").mkdir()
+            script = job / f"shard-{k}.sh"
+            if k == 0:
+                script.write_bytes(driver.shard_script(job, 0, ["-p", "cpk"], tmp))
+            else:
+                script.write_bytes(driver.extra_script(job, 1, tmp))
+            self.run_in_bash(script, home)
+            exit_line = (job / f"shard-{k}" / "exit").read_text(encoding="utf-8")
+            self.assertEqual(exit_line.split()[0], str(code), program)
+            self.assertEqual(
+                (home / "seen").read_text(encoding="utf-8").splitlines(),
+                [f"prlimit --data={mutants.REMOTE_TEST_MEMORY} --", str(tmp)],
+                program,
+            )
+        self.assertTrue((job / "shard-1" / "extra_mutants.out").is_dir())
+
     def test_a_failed_coverage_map_leaves_its_shards_the_full_suite(self):
         job = self.queue(shards=2)
         self.vps_lane()
@@ -1971,9 +2211,13 @@ class Driver(unittest.TestCase):
         job = self.queue(shards=2)
         self.vps_lane()
         self.map_outcome = "killed"
+        # Killed before its script removed the instrumented build.
+        build = job / "source" / "target" / "llvm-cov-target"
+        (build / "debug").mkdir(parents=True)
         self.assertEqual(driver.run(once=True), 0)
         self.assert_full_suite(job, "killed")
         self.assertEqual((job / "map-exit").read_text(encoding="utf-8"), "killed")
+        self.assertFalse(build.exists())
 
     def test_a_map_unit_that_never_started_ends_the_driver_and_marks_nothing_done(self):
         job = self.queue(shards=2)
@@ -1995,8 +2239,11 @@ class Driver(unittest.TestCase):
             for name in files:
                 (job / name).write_text("", encoding="utf-8")
         (built / "map-exit").write_text("0\n", encoding="utf-8")
+        build = half / "source" / "target" / "llvm-cov-target"
+        (build / "debug").mkdir(parents=True)
         driver.recover()
         self.assertEqual([name for name in [*files, "map-exit"] if (half / name).exists()], [])
+        self.assertFalse(build.exists(), "the half-built map's instrumented build goes too")
         self.assertEqual([name for name in [*files, "map-exit"] if (built / name).exists()],
                          [*files, "map-exit"])
         self.assertTrue((half / "shard-0.todo").exists())
@@ -2033,10 +2280,17 @@ class Driver(unittest.TestCase):
         self.assertEqual(option(command, "--config"), str(job / "mutants-vps.toml"))
         self.assertEqual(option(command, "--dir"), str(job / "source"))
         self.assertEqual(option(command, "--jobs"), str(mutants.JOBS))
-        self.assertEqual(
-            option(command, "--jobserver-tasks"),
-            str(mutants.REMOTE_JOBSERVER_TASKS or os.cpu_count() or 2),
-        )
+        # The build cap: the constant when set, else the host's CPU count, else 2.
+        for tasks, cpus, expected in [(5, 7, "5"), (None, 7, "7"), (None, None, "2")]:
+            with (
+                mock.patch.object(mutants, "REMOTE_JOBSERVER_TASKS", tasks),
+                mock.patch.object(driver.os, "cpu_count", lambda: cpus),
+            ):
+                written = driver.shard_script(job, 0, ["-p", "cpk"], self.driver / "tmp")
+            self.assertEqual(
+                option(shlex.split(cargo_line(written.decode("utf-8"))), "--jobserver-tasks"),
+                expected,
+            )
         cargo = command.index("cargo-mutants")
         self.assertEqual(command[cargo - 5:cargo + 2],
                          ["nice", "-n", "19", "ionice", "-c3", "cargo-mutants", "mutants"])
@@ -2241,15 +2495,79 @@ class Driver(unittest.TestCase):
             [unit[2] for unit in self.units], [[], []], "the map's unit, then the shard's"
         )
 
+    def test_the_vps_lane_empties_its_tmp_after_a_shard(self):
+        self.queue(shards=1)
+        self.vps_lane()
+        run_unit = self.run_unit
+
+        def leaves_scratch(script, memory_max):
+            run_unit(script, memory_max)
+            (self.driver / "tmp" / f"{script.stem}-left").mkdir()
+
+        with mock.patch.object(driver, "run_unit", leaves_scratch):
+            self.assertEqual(driver.run(once=True), 0)
+        self.assertEqual(list((self.driver / "tmp").iterdir()), [])
+
+    def test_the_vps_lane_s_leftovers_in_its_tmp_do_not_keep_it_under_its_floor(self):
+        """The disk is under the floor while the tmp holds anything: the
+        lane's start empties it, and the lane claims its shard."""
+        job = self.queue(shards=1)
+        self.vps_lane()
+        tmp = self.driver / "tmp"
+        (tmp / "left").mkdir(parents=True)
+        (tmp / "left" / "file").write_text("", encoding="utf-8")
+
+        def disk_usage(path):
+            held = tmp.exists() and any(tmp.iterdir())
+            return types.SimpleNamespace(free=mutants.REMOTE_FREE_FLOOR - (1 if held else 0))
+
+        with mock.patch.object(driver.shutil, "disk_usage", disk_usage):
+            self.assertEqual(driver.run(once=True), 0)
+        self.assertTrue((job / "shard-0.done").exists())
+
+    def test_the_vps_lane_s_recover_removes_a_send_left_unfinished_for_a_day(self):
+        self.vps_lane()
+        queue = self.driver / "queue"
+        old, fresh = queue / "20261125T100000-cpk.tmp", queue / "20261127T100000-fpk.tmp"
+        for building in (old, fresh):
+            (building / "source").mkdir(parents=True)
+        day_ago = time.time() - 25 * 3600
+        os.utime(old, (day_ago, day_ago))
+        driver.recover()
+        self.assertEqual([p.name for p in queue.iterdir()], [fresh.name])
+
+    def test_the_vps_lane_s_recover_raises_before_touching_anything_when_the_stop_fails(self):
+        job = self.queue(shards=1)
+        self.vps_lane()
+        (job / "shard-0.todo").rename(job / "shard-0.vps")
+        (job / "shard-0" / "mutants.out").mkdir(parents=True)
+        (job / "map.log").write_text("", encoding="utf-8")
+        (self.driver / "tmp").mkdir()
+        (self.driver / "tmp" / "left").write_text("", encoding="utf-8")
+        self.active = {driver.SHARD_UNIT}
+        with (
+            mock.patch.object(driver, "sudo", lambda *args: subprocess.CompletedProcess(args, 1)),
+            self.assertRaisesRegex(RuntimeError, f"could not stop {driver.SHARD_UNIT}"),
+        ):
+            driver.recover()
+        self.assertEqual(sorted(p.name for p in job.glob("shard-0*")), ["shard-0", "shard-0.vps"])
+        self.assertTrue((job / "shard-0" / "mutants.out").exists())
+        self.assertTrue((job / "map.log").exists())
+        self.assertEqual(os.listdir(self.driver / "tmp"), ["left"])
+
     def test_run_unit_starts_the_shard_unit_capped_and_waits(self):
         self.sudo_calls = []
         self.active = set()
         script = self.root / "job" / "shard-3.sh"
-        with mock.patch.object(driver, "sudo", self.sudo):
+        with (
+            mock.patch.object(driver, "sudo", self.sudo),
+            mock.patch.object(driver.getpass, "getuser", lambda: "debian"),
+        ):
             driver.run_unit(script, 123)
         (args,) = self.sudo_calls
         self.assertEqual(args[:5], ("systemd-run", "--wait", "--collect", "--quiet",
                                     f"--unit={driver.SHARD_UNIT}"))
+        self.assertIn("--uid=debian", args)
         for setting in ("MemoryMax=123", "MemorySwapMax=0", "OOMPolicy=continue",
                         "CPUWeight=idle"):
             self.assertEqual(args[args.index(setting) - 1], "-p")

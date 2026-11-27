@@ -146,13 +146,14 @@ class Main(unittest.TestCase):
 
     def run_main(
         self, notes: list, argv: list[str] | None = None,
-        extra_rows: list[list[str]] | None = None,
+        extra_rows: list[list[str]] | None = None, mutants_text: str | None = None,
     ) -> tuple[int, Path, str]:
         """`main` in a temporary root with the toolchain steps replaced: the two TESTS,
         each covering line 1 of `src/lib.rs`, with `notes[i]` as test i's tooling note.
-        `argv` defaults to the `--mutants` form; `extra_rows` stubs the extra kinds'
-        lister on a `crates/c` crate whose `src/lib.rs` is six two-byte lines, test 0
-        also covering its line 4.
+        `argv` defaults to the `--mutants` form, whose `mutants.json` lists one
+        mutant on that line unless `mutants_text` gives its text; `extra_rows`
+        stubs the extra kinds' lister on a `crates/c` crate whose `src/lib.rs`
+        is six two-byte lines, test 0 also covering its line 4.
         The exit code, the selection file's path and what went to stderr."""
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -161,7 +162,9 @@ class Main(unittest.TestCase):
         os.chdir(root)
         self.addCleanup(os.chdir, here)
         listed = [{"file": "src/lib.rs", "span": {"start": {"line": 1}, "end": {"line": 1}}}]
-        (root / "mutants.json").write_text(json.dumps(listed), encoding="utf-8")
+        if mutants_text is None:
+            mutants_text = json.dumps(listed)
+        (root / "mutants.json").write_text(mutants_text, encoding="utf-8")
         if extra_rows is not None:
             (root / "crates" / "c" / "src").mkdir(parents=True)
             (root / "crates" / "c" / "src" / "lib.rs").write_bytes(b"1\n2\n3\n4\n5\n6\n")
@@ -244,6 +247,20 @@ class Main(unittest.TestCase):
             [entry["file"] for entry in written],
             ["src/lib.rs", "crates/c/src/lib.rs"],
         )
+
+    def test_an_empty_listing_lists_no_mutant_and_the_extra_rows_are_mapped(self):
+        """cargo-mutants prints nothing, or a bare line, when it lists no
+        mutant: the map holds the extra kinds' entries alone."""
+        row = ["src/lib.rs", "0", "2", "bool", "1", "false", "flip | removed: true"]
+        for text in ("", " \n"):
+            code, out, err = self.run_main(
+                [None, None],
+                argv=["c", "selection.json", "--mutants", "mutants.json", "--extra"],
+                extra_rows=[row], mutants_text=text,
+            )
+            self.assertEqual(code, 0, err)
+            written = json.loads(out.read_text(encoding="utf-8"))["mutants"]
+            self.assertEqual([entry["file"] for entry in written], ["crates/c/src/lib.rs"], text)
 
     def test_neither_option_is_an_error(self):
         err = io.StringIO()
