@@ -30,7 +30,9 @@ One line per piece of work in flight; the items below hold the detail.
   driver's slices (`driver/d3a`, a job's extra pass as extra shards, merged and deployed,
   its fixes `f1d3a` merged and reviewed; `d3b1`, the rolling job moved into the driver,
   merged, its `switch` from `rolling.py` under way; `d3b2`, `gates-remote` taking the VPS
-  lane's hold, merged; `d4a`, the diff runs as driver jobs, with an Opus sidekick). The lighter tests (`LEAN`) are done: a whole `aatf` run's test phases
+  lane's hold, merged; `d4a`, the diff runs as driver jobs, merged, its review `S1d4a`
+  ruled and its fixes going into `d4b`, next; `S1driver`, the review round the earlier
+  slices never had, running). The lighter tests (`LEAN`) are done: a whole `aatf` run's test phases
   halved with no new survivor, and no further slice is worth its cost.
 - The per-player rules calls read a team once (`AATFSPEED`): the slice `reading` is merged
   and its reviews are closed, and `86dab4ed` passed the checkpoint.
@@ -39,6 +41,9 @@ One line per piece of work in flight; the items below hold the detail.
   WSL as `WSLGATES/trial2` ran them (6959 tests).
 - The rolling mutation job: `rolling.py` is held but files its whole `save_editor` run
   first, then the driver takes the job over (`driver/switch`).
+- The maintainer's inbox page (`INBOX`) is merged; its review's fixes (`INBOX/r2`) run on SWE-2.
+- The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
+  `backtest` replays a day's windows through Claude Opus (done) and SWE-2.1 XHigh (running).
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): waits for the lead on Fable and the
   maintainer's go.
@@ -635,15 +640,22 @@ and no phase closes with one outstanding.
   - [ ] **backfill** two weeks of prevention lines written into the log;
   - [ ] **review1** [after backfill] the first review;
   - [ ] **lookahead1** [after review1] the first look-ahead.
-- [x] **INBOX** 2026-11-27, merged `0923d311`: `docs/maintainer/inbox.html`, written by
+- [~] **INBOX** 2026-11-27, merged `0923d311`: `docs/maintainer/inbox.html`, written by
   `scripts/pages/inbox.py`, points to each card on the four card pages, newest first, since
   a card can wait there for days and the turn reports are read only for detail. Noticed hides
   a pointer in that browser, and a pointer leaves once its card has left its page.
   `commit.py` rebuilds the page in every commit that changes one of the four, and every
   page's nav opens with it. Checked in Chromium: a noticed pointer stays hidden after a
   reload, and the tab's title counts the pointers left.
-  - [~] **S1inbox** SWE-2.1 High's round over `f8b09dd5..0923d311`, from
-    `4cc-studio-temp/review_inbox` (`.tmp/swe_review_s1inbox.md`);
+  - [x] **S1inbox** 2026-11-27 SWE-2.1 High's round over `f8b09dd5..0923d311` (rulings
+    `.tmp/lead/rulings_inbox.md`): 11 of 15 accepted. A card a merged branch brings in
+    got no pointer, since the worklog commit after a merge rebuilt only the roadmap; a
+    card missing its `id` got none, silently; the page's tests were in no `just test`
+    list; the rest test gaps and stale texts. Scripts get one round, so the loop ends;
+  - [~] **r2** the fixes, SWE-2 High in `4cc-studio-temp/sk_inbox2` (branch
+    `sk/inbox2`, brief `.tmp/lead/brief_inbox_r2.md`): the worklog commit rebuilds the
+    inbox too, the build refuses a card it cannot point to, and the tests the round
+    found missing. Then my diff review and the merge;
 - [~] **OVERSEER** An agent beside the lead that keeps the larger picture (the maintainer,
   2026-11-27): every 50 minutes it reads what the lead did since its last firing (the
   maintainer's messages and the lead's own words verbatim, the tool calls, their results
@@ -1186,13 +1198,13 @@ and no phase closes with one outstanding.
               in the slice, four items moved to d4b. Merged `f8b09dd5`; the VPS lane is
               redeployed with it. From here a checkpoint's mutation step needs this PC's
               driver running, which the `switch` starts;
-              - [~] **S1d4a** SWE-2.1 High's round over `244b297f..f8b09dd5`, in two parts
-                (the code; the tests and texts), from the `review_cols` worktree
-                (`.tmp/swe_review_s1d4a_{a,b}.md`). Part b reached SWE-2.1's 262K window
-                and is finishing on SWE-2 High in the same session
-                (`.tmp/swe_review_s1d4a_b.swe2.log`); its findings file holds both models'
-                findings. Rulings go to `.tmp/lead/driver/rulings_d4a.md` under a new
-                round heading, with prevention lines;
+              - [x] **S1d4a** 2026-11-27 SWE-2.1 High's round over `244b297f..f8b09dd5`,
+                in two parts, ruled in `.tmp/lead/driver/rulings_d4a.md`.
+                The code: 4 of 10 accepted, among them a diff job with extra mutants
+                alone running the full suite for each mutant, and a diff run waiting without a
+                word once the driver stops. The tests and texts: 12 of 15 accepted, all
+                test gaps and stale texts. Scripts get one round, so the loop ends; the
+                fixes go to d4b, whose own round `S1d4b` reviews them;
             - [ ] **d4b** [after d4a] `just mutants <crate>`, `mutants-collect` and the
               extra-kind commands queue jobs too; the split by files, its share tables,
               the remote half and the locks only they needed go, with the texts that still
@@ -1202,11 +1214,19 @@ and no phase closes with one outstanding.
               (C6); this PC's lane syncing and finishing while held, skipping only the claim,
               so a diff run never waits out an in-game check (C8); `claim` skipping a job
               whose `job.json` vanished (C9); and a measurement of what the VPS's coverage
-              map costs a small diff job against what its selection saves (C10);
+              map costs a small diff job against what its selection saves (C10). Also the
+              fixes `S1d4a` accepted (the same file, its part a and part b headings),
+              and a check that the tree's `extra_mutants.out` has one writer once the
+              split is gone. Its code map runs on SWE-2 High from the `review_cols`
+              worktree (`.tmp/swe_map_d4b.md`); the brief waits for it and for the
+              `S1driver` rulings. Then its review round, `S1d4b`;
             - [ ] **d4c** [after d4b] each run's timings a file of its own, merged when the
               estimate reads them, in place of the cost table's lock;
           - [ ] **d5** [after d4] the logon task, each shard's tree copies in its own folder
-            (deleted at start for shards not running), and `deep`'s open fixes triaged;
+            (deleted at start for shards not running), and `deep`'s open fixes triaged.
+            To weigh with the logon task: the driver noticing that `scripts/mutation/`
+            changed since it started, which today the lead handles by restarting it
+            after such a merge (RUNBOOK, the driver's passage);
           - [~] **S1driver** the review round that d1, d2a, d2b, d2c and d3b1 never had,
             which the reworked mutation code owes from the start (DECISIONS 2026-11-26):
             SWE-2.1 High over `driver.py` as it stands at `0923d311`, in two parts split at

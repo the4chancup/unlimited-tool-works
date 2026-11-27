@@ -324,6 +324,10 @@ driver runs from, the crate's earlier one set aside as `<crate>.old`:
 
 Triaging its survivors ends with `just mutants-checked <crate>`, which moves the closure's
 diff past that commit. A driver that was stopped resumes from its folders at its next start.
+Each lane runs the scripts it started with: one started before diff jobs existed would
+run a diff job as a whole-crate job. So after a merge that changes `scripts/mutation/`,
+the lead restarts this PC's driver and runs `just driver deploy`, which reinstalls the
+VPS lane and restarts it (a shard running there starts again).
 When the VPS is needed for the checkpoint's Linux gates before a push, the VPS lane's hold
 file frees it without stopping the driver. Each lane has one: while it exists, the lane
 finishes the shard it is running and takes no new one, and once it is deleted the lane goes

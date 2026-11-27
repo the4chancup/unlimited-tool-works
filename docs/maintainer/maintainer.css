@@ -54,3 +54,8 @@ button { padding: 5px 14px; font: inherit; font-size: 14px; color: #ddd;
 button:hover { background: #3a4048; }
 #out { min-height: 120px; font-family: Consolas, monospace; font-size: 13px; }
 #toc a { text-decoration: none; }
+/* The inbox: each pointer's Noticed button at the right end of its row, beside its first
+   line. Placed, not floated: a float after the text drops below it once the text wraps. The
+   row's padding keeps the text clear of the button and one line as tall as the button. */
+body[data-page="inbox"] li { position: relative; padding: 5px 100px 5px 0; margin: 4px 0; }
+body[data-page="inbox"] button.noticed { position: absolute; top: 0; right: 0; }
