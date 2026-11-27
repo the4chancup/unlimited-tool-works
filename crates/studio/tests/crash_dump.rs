@@ -87,21 +87,28 @@ impl Sandbox {
         fs::write(root.join("data/settings.toml"), "").unwrap();
         Sandbox { root, exe }
     }
+
+    /// Runs the exe with `--crash-test <which>` as every test runs it: in the
+    /// sandbox, its streams discarded, and the update check pointed at an
+    /// address no connection can be made to.
+    fn run(&self, which: &str) -> std::process::Child {
+        Command::new(&self.exe)
+            .args(["--crash-test", which])
+            .env("UTW_RELEASES_URL", NO_RELEASES_URL)
+            .current_dir(&self.root)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap()
+    }
 }
 
 // ST-RUN-10
 #[test]
 fn a_stack_overflow_leaves_a_dump_and_the_monitors_line() {
     let sandbox = Sandbox::new("stack");
-    let mut child = Command::new(&sandbox.exe)
-        .args(["--crash-test", "stack"])
-        .env("UTW_RELEASES_URL", NO_RELEASES_URL)
-        .current_dir(&sandbox.root)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .unwrap();
+    let mut child = sandbox.run("stack");
     let status = await_exit(
         &mut child,
         "the crash test was still running: the monitor never answered",
@@ -134,15 +141,7 @@ fn a_stack_overflow_leaves_a_dump_and_the_monitors_line() {
 #[test]
 fn a_window_gone_without_its_closing_message_leaves_an_ended_session() {
     let sandbox = Sandbox::new("session");
-    let mut child = Command::new(&sandbox.exe)
-        .args(["--crash-test", "session"])
-        .env("UTW_RELEASES_URL", NO_RELEASES_URL)
-        .current_dir(&sandbox.root)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .unwrap();
+    let mut child = sandbox.run("session");
     let status = await_exit(
         &mut child,
         "the session test was still running: its steps never landed",
@@ -170,15 +169,7 @@ fn a_window_gone_without_its_closing_message_leaves_an_ended_session() {
 #[test]
 fn a_dead_monitor_is_replaced_and_the_session_stays_in_one_folder() {
     let sandbox = Sandbox::new("monitor");
-    let mut child = Command::new(&sandbox.exe)
-        .args(["--crash-test", "monitor"])
-        .env("UTW_RELEASES_URL", NO_RELEASES_URL)
-        .current_dir(&sandbox.root)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .unwrap();
+    let mut child = sandbox.run("monitor");
     let status = await_exit(&mut child, "the monitor test was still running");
     assert!(status.success(), "the monitor run exited with {status}");
 
@@ -229,4 +220,36 @@ fn a_dead_monitor_is_replaced_and_the_session_stays_in_one_folder() {
         !rest.iter().any(|line| line.contains("did not start")),
         "no restart failed after the break: {log}"
     );
+}
+
+// A crash-test run logs the unclean-session notice instead of showing its dialog.
+#[test]
+fn a_crash_test_logs_the_unclean_notice_and_shows_no_dialog() {
+    let sandbox = Sandbox::new("unclean-notice");
+    fs::write(sandbox.root.join("data/utw.log"), "x\n").unwrap();
+    let mut child = sandbox.run("session");
+    let status = await_exit(
+        &mut child,
+        "the session run was still running: it may be waiting on a dialog",
+    );
+    assert!(status.success(), "the session run exited with {status}");
+
+    let log = fs::read_to_string(sandbox.root.join("data/utw.log")).unwrap();
+    assert!(
+        log.contains("The last session did not close normally"),
+        "the notice the dialog would have shown is in the log: {log}"
+    );
+}
+
+// A crash-test run whose start fails exits with the failure's code, no dialog.
+#[test]
+fn a_crash_test_whose_start_fails_exits_2_with_no_dialog() {
+    let sandbox = Sandbox::new("bad-settings");
+    fs::write(sandbox.root.join("data/settings.toml"), "[").unwrap();
+    let mut child = sandbox.run("stack");
+    let status = await_exit(
+        &mut child,
+        "the run was still running: it may be waiting on a dialog",
+    );
+    assert_eq!(status.code(), Some(2), "the run exited with {status}");
 }

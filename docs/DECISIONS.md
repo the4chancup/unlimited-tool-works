@@ -20626,3 +20626,24 @@ test killed the process after its 120 s wait. Only those two sites, not every di
 because each trigger ends the process before the window opens, so the later dialogs are
 never reached.
 Plan: `plans/core/architecture.md` "The crash test" edited.
+
+## 2026-11-27 — mutation runs — a whole-crate run by hand is a driver job, and the remote half goes
+Decision: `just mutants <crate>` queues a mutation driver job of the whole crate with its
+extra pass, as the rolling job's are, and returns: both lanes take its shards, and its finish
+files it under `mutants.rolling/<crate>/` beside the rolling job's, dated by
+`launched_from.txt`, for the same triage and `just mutants-checked`. Every whole-crate job is
+filed there; the driver's `done/` keeps only the diff jobs their diff command moves on.
+`just mutants-collect` and `just extra-mutants-remote` go, with the remote half they drove
+(`whole_run`, `collect`, `extra_only_run` and the functions only they reach), the split by
+files, its share tables and the switch `REMOTE_ONLY`. `just extra-mutants` stays, on this
+machine.
+Why: a driver job, not the old remote half, because the driver already runs every other
+mutation run (the rolling job, the diff runs), with its timeouts, restarts and per-job
+results, so two machineries for one run meant every fix made twice. Filed under
+`mutants.rolling/` and not `done/`, because nothing moves a whole job out of `done/`, and the
+triage reads `mutants.rolling/`. `extra-mutants-remote` goes rather than becoming a job with
+extra shards alone: such a job filed as a whole run would date the crate as checked with its
+cargo-mutants mutants never run, and a new kind's backfill is rare enough for `just
+extra-mutants --kind` here.
+Plan: no plan edit needed: RUNBOOK "Mutation runs and the VPS" and CONTRIBUTING "Mutation
+runs" are rewritten with the slice (`driver/d4/d4b4`).

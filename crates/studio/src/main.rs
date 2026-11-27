@@ -464,16 +464,31 @@ fn run_help_mode(
 /// failure's code, 3 when the window could not be opened or the crash test's trigger
 /// returned, or 101 when a panic ended it. After the update dialog's Restart now, the new
 /// program is started as this one ends. A failure shows its text in a dialog: a window
-/// started by a double-click has no console to print it to. `test` is the hidden
+/// started by a double-click has no console to print it to. A crash-test launch shows
+/// no dialog and logs what one would have shown. `test` is the hidden
 /// `--crash-test` launch, when this is one: `stack` overflows the stack past the
 /// monitor's start (ST-RUN-10), `session` records two steps through the session
 /// link and ends with no closing message (ST-REP-11), `monitor` ends its monitor
 /// mid-session and lets the link replace it (ST-REP-10).
 fn run_gui_mode(tools: Vec<Box<dyn StudioTool>>, test: Option<CrashTest>) -> ExitCode {
+    // A crash test runs unattended, so a dialog would wait for a click nobody
+    // makes: `tell` logs the text instead of showing it. At the startup failure
+    // no logger is installed yet, so the text goes nowhere and the exit code
+    // alone tells the test.
+    let tell = |level: MessageLevel, text: &str| {
+        if test.is_some() {
+            match level {
+                MessageLevel::Error => log::error!("{text}"),
+                _ => log::info!("{text}"),
+            }
+        } else {
+            show_dialog(level, text);
+        }
+    };
     let (settings, paths) = match startup(&tools) {
         Ok(loaded) => loaded,
         Err((code, text)) => {
-            show_dialog(MessageLevel::Error, &text);
+            tell(MessageLevel::Error, &text);
             return ExitCode::from(code);
         }
     };
@@ -523,7 +538,7 @@ fn run_gui_mode(tools: Vec<Box<dyn StudioTool>>, test: Option<CrashTest>) -> Exi
     // see, or a session Windows ended (ST-RUN-09): say so before the window opens,
     // naming the old log, and the dump beside it when the monitor wrote one (ST-RUN-10).
     if let Some(text) = installed_log.as_ref().and_then(unclean_notice) {
-        show_dialog(MessageLevel::Info, &text);
+        tell(MessageLevel::Info, &text);
     }
     // The receiver is dropped at once (the `_` pattern): a tool's run has its own sink
     // (`ToolContext::with_events`), and the notices the tools publish reach the status bar

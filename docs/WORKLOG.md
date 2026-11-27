@@ -34,7 +34,7 @@ One line per piece of work in flight; the items below hold the detail.
   ruled and its fixes going into `d4b`; `S1driver`, the review round the earlier
   slices never had, ruled, its fixes going into `d4b` too; `d4b1`, the VPS exchange's
   fixes, merged; `d4b3`, the diff runs' fixes, merged; `d4b2`, a job's result and the held
-  lane, merged; `d4b4`, the commands, next). The lighter tests (`LEAN`) are done: a whole `aatf` run's test phases
+  lane, merged; `d4b4`, the commands and the removal, running). The lighter tests (`LEAN`) are done: a whole `aatf` run's test phases
   halved with no new survivor, and no further slice is worth its cost.
 - The per-player rules calls read a team once (`AATFSPEED`): the slice `reading` is merged
   and its reviews are closed, and `86dab4ed` passed the checkpoint.
@@ -44,12 +44,12 @@ One line per piece of work in flight; the items below hold the detail.
 - The Linux gates on WSL (`WSLGATES`): `just test-wsl` and `just gates-wsl` are built, the
   latter passed on `d53d5a0c`; their review loop is closed (`S1testwsl`, `S1gateswsl`,
   `S2testwsl`).
-- The rolling mutation job: `rolling.py` is held but files its whole `save_editor` run
-  first, then the driver takes the job over (`driver/switch`).
+- The rolling mutation job runs in the driver (`driver/switch`); `save_editor`'s main pass
+  runs once through it as the "before" of `LEAN/save_editor`.
 - The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
   `backtest` replayed a day's windows through Claude Opus and SWE-2.1 XHigh, both scored,
   and `live`, the loop with both models and their merged note, runs on the lead's session;
-  its review round `S1live` is running.
+  its review round `S1live` is ruled and fixed.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): waits for the lead on Fable and the
   maintainer's go.
@@ -749,12 +749,22 @@ and no phase closes with one outstanding.
     PreToolUse hook `overseer_notes.py` shows the note once, at the lead's next tool call
     (seen working). The lead acts on each item or answers it, and puts each item for the
     maintainer on the maintainer's pages. A new session needs the loop restarted on its id.
-    Owed: its one SWE-2 round (`S1live`, SWE-2.1 High, over `overseer_live.py`,
-    `overseer_notes.py`, their test and the two prompts), then the slicer and these join
-    claude-config-share. The slicer's own round (planned under `think`) is not run: the
+    Its one SWE-2 round is `S1live` below. The slicer's own round (planned under `think`) is not run: the
     maintainer has since changed the slicer and asked the lead not to read it, and ruling a
-    round means reading it;
-    - [ ] **S1live** the round above.
+    round means reading it, so the slicer is the maintainer's to review. Also owed: for
+    each note, how many of its items rest on a `THINK` line (the slicer's last paragraph
+    of each thought section) and whether those held up, reported once a few notes have
+    come;
+    - [x] **S1live** 2026-11-27, ruled in `.tmp/lead/overseer/rulings_s1live.md`: 7 of 17
+      accepted, 3 of reach (a), so the loop ended and no review is owed. Fixed by the lead:
+      the SWE-2.1 run has a timeout (`duck.run_devin` gains `timeout`); an overseer that
+      gives no answer is a line of the note outside the merge; a ledger without its three
+      headings counts as no answer; the ledgers are saved after the note is appended; one
+      model's items are the note with no merge; the prompt says `rules.md` is as the files
+      stand at the window's end. Each fix's test was red on a copy with the fix undone. The
+      loop runs on the fixed code since 20:46. The overseer joined claude-config-share as
+      its own part, installed only when named (`c68b3dd`, `4038738`), less the slicer's test, which holds an email address the
+      share refuses (the maintainer's file).
 - [ ] **WSLGATES** The pipeline's Linux gates on WSL rather than the VPS (the maintainer, 2026-11-26): the VPS is usually busy with whole-crate runs, so a
   pipeline waiting for it waits for nothing it needs. This PC has WSL 2 with Ubuntu 22.04,
   whose user `utwbuild` already has Rust and `just` at this machine's versions
@@ -1254,21 +1264,15 @@ and no phase closes with one outstanding.
                 so. Its tests pass on Windows and on the VPS. Left for later slices: an error
                 while queuing ends the driver, which nothing restarts (d5's logon task), and
                 the finish's move needs the tree on the driver's drive (C:);
-                - [~] **switch** the rolling job moves to the driver: `rolling.py`, still
-                  running from memory, is held by `.tmp/rolling.hold` (created 13:09), which
-                  it reads only between crates: it had launched `save_editor` at 12:45,
-                  so it files that whole run first (its VPS half is `studio-mutants`, which
-                  the driver's VPS lane waits behind). The driver started before it ends,
-                  at 17:05, with the crate `pick` ranks after `save_editor` (`studio`)
-                  queued by hand as a rolling job (`.tmp/lead/driver/queue_studio.py`):
-                  with a job queued, its lane does not queue `save_editor` again, and
-                  this PC no longer idles for that run's last hours (`.tmp/driver_pc.log`).
-                  Once `.tmp/rolling6.log` says it waits on the hold, stop its process
-                  tree (`rolling.py`, its `just` and `low_priority.py` parents), delete
-                  `.tmp/rolling.hold` and `mutants.rolling/current.txt` if left. The
-                  driver needs no restart then: it was restarted, and the VPS lane
-                  redeployed, from d4b1's merge, which carries `4daed91a` (`save_editor`
-                  left out). At 18:04 the VPS half was at 912 of 1008 extra mutants. The
+                - [x] **switch** 2026-11-27: the rolling job moved to the driver, which
+                  runs on both lanes from 17:05 (`.tmp/driver_pc.log`). `rolling.py`'s
+                  last run, `save_editor`'s, launched at 12:45 before that crate was left
+                  out, was stopped at 19:07 on the maintainer's word (the exclusion
+                  covers it): its VPS unit `studio-mutants`, then its process tree here
+                  (`.tmp/lead/stop_rolling.py`); `.tmp/rolling.hold` and
+                  `mutants.rolling/current.txt` are deleted. It had finished its extra
+                  pass and 184 of its 3,193 mutants; nothing of it is filed, and the
+                  results left on the VPS under `~/studio-mutants/` are not collected. At 18:04 the VPS half was at 912 of 1008 extra mutants. The
                   checkpoint's gates on `d53d5a0c` run meanwhile (`just pipeline --local
                   --no-mutants`, `.tmp/pipeline_d53d.log`); once they pass, main is pushed
                   up to `0923d311`, the last commit the maintainer's yes of 2026-11-27
@@ -1367,8 +1371,19 @@ and no phase closes with one outstanding.
                 the driver is restarted and the VPS lane redeployed. Its report caught a
                 brief error (codes 1 and 0 could not tell `max` from `run_code`), whose
                 prevention is a helium line;
-              - [ ] **d4b4** [after d4b1, d4b2, d4b3] the commands and the removal above, C5,
-                C10 and the one-writer check;
+              - [~] **d4b4** [after d4b1, d4b2, d4b3] the commands and the removal above, C5
+                and the one-writer check (DECISIONS 2026-11-27 "a whole-crate run by hand is a
+                driver job, and the remote half goes"): `just mutants <crate>` queues a driver
+                job with its extra pass, every whole-crate job is filed under
+                `mutants.rolling/`, `mutants-collect` and `extra-mutants-remote` go with the
+                remote half, the split and `REMOTE_ONLY`. Opus in `4cc-studio-temp/sk_d4b4`
+                from `4f565dd4`, brief `.tmp/lead/driver/brief_d4b4.md`, run log
+                `.tmp/lead/driver/sk_d4b4.run.log`, report `.tmp/sidelead/sk_d4b4.notes.md`
+                in the worktree. After its merge: restart the driver, `just driver deploy`;
+              - [ ] **d4b4m** [after d4b4] the lead's measurement (d4a's C10): what the VPS's
+                coverage map costs a small diff job against what its test selection saves,
+                from the diff jobs filed under `mutants.diff/` (their `map.log` times and
+                their shards' test phases against a full-suite estimate);
               then one review round over the four, `S1d4b`, which also reviews the commit
               leaving `save_editor` out of the runs (`mutants.EXCLUDED_CRATES`, the lead's,
               2026-11-27), since it changes the same files, and the lead's two follow-ups to
@@ -4851,12 +4866,13 @@ points there.
   dialog"): a `--crash-test` run shows neither dialog it can reach (the start's failure, the
   unclean-session notice); the notice goes to its log, the failure is told by its exit code;
   a test for each.
-  - [~] **fix** SWE-2 High, one crate (`studio`), brief `.tmp/lead/brief_testdialog.md`:
-    done, uncommitted in main (`main.rs`, `tests/crash_dump.rs`), reviewed by the lead, its
-    report `.tmp/lead/brief_testdialog.notes.md`. Before its commit, CONTRIBUTING's Linux
-    run of a log-text test: `just remote cargo test -p studio --test crash_dump`, once the
-    VPS is free of `save_editor`'s remote half (`driver/switch`); then its review rounds
-    (shipped code: a SWE-2 loop, then one paid round);
+  - [x] **fix** 2026-11-27, SWE-2 High, one crate (`studio`), brief
+    `.tmp/lead/brief_testdialog.md`, reviewed by the lead, its report
+    `.tmp/lead/brief_testdialog.notes.md`. Committed in the commit that closes this line;
+    `crash_dump`'s 5 tests pass on Linux too (`just remote cargo test -p studio --test
+    crash_dump`, `.tmp/testdialog_linux.log`);
+    - [ ] **S1testdialog** its review: shipped code, so a SWE-2 loop (SWE-2.1 High), then one
+      paid round, over the fix's commit;
 - resolved (2026-11-27) — **AATFSPEED**: each per-player call into a rules file
   (`tier_values`, `card_limits`, `player_tier`, and so `apply_tier`) worked out the team's
   height system first, reading the whole team under each candidate system, and under DBC7
@@ -5091,7 +5107,13 @@ points there.
     (`driver/d4`, `d5`) are done (DECISIONS 2026-11-27 "save_editor is left out of the
     mutation runs for now", `mutants.EXCLUDED_CRATES`). Its first whole run once back
     measures what it changed meanwhile. The floor `rest` left (every view test's ~0.11 s)
-    is where to start;
+    is where to start. Its "before" is a driver job of the main pass alone, queued
+    2026-11-27 with the exclusion lifted for that one call (the maintainer's yes;
+    `.tmp/lead/driver/queue_save_editor.py`), filed under `mutants.rolling/save_editor/`:
+    no whole main pass existed, since both earlier runs stopped early (the remote half of
+    the one from `cdf62953` died after 194 mutants; the one from `fae23b90` was stopped
+    after 184). Their extra passes are complete: `cdf62953`'s filed (841 caught, 156
+    missed), `fae23b90`'s left on the VPS under `~/studio-mutants/`, never collected;
 
 - resolved (2026-11-24) — `scripts/commit.py -a` left a new file out silently, as `git commit
   -a` does: `9ac41d0a` needed an amend for `docs/spec/core/design.md`. With `-a` it now
