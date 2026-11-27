@@ -756,6 +756,11 @@ and no phase closes with one outstanding.
       (`.tmp/swe_review_s2testwsl.md`); rulings to `.tmp/lead/rulings_testwsl.md`.
       `just gates-wsl a8728a60` passed in 315 s, its trim run inside WSL (16.4 GB, under
       30) and its `target/` 15 GB after;
+  - [ ] **worktree** `just test-wsl` runs a sidekick worktree's script tests, so a slice's
+    Linux run comes before its merge: today it refuses a worktree, and d4b1 merged with four
+    `driver_test.py` tests failing on Linux alone (the fake VPS's `subprocess.run` with a
+    timeout waits through the `time.sleep` the tests replace), fixed after the merge. Until
+    then a worktree's tests go through the VPS route (`.tmp/lead/vps_script_test.sh`);
   - [x] **trial1** 2026-11-26: `%USERPROFILE%\.wslconfig` caps the VM at 4 processors and
     8 GB. `just gates` passed at `a0e0e243` as `utwbuild`, in a clone on WSL's own disk
     (`~/gates/utw`, fetched from this repository's git folder like `wsl/build.sh`), in 1,417 s
@@ -1221,9 +1226,10 @@ and no phase closes with one outstanding.
                   this PC no longer idles for that run's last hours (`.tmp/driver_pc.log`).
                   Once `.tmp/rolling6.log` says it waits on the hold, stop its process
                   tree (`rolling.py`, its `just` and `low_priority.py` parents), delete
-                  `.tmp/rolling.hold` and `mutants.rolling/current.txt` if left, then
-                  restart this PC's driver and run `just driver deploy`: both run code
-                  older than `4daed91a`, which leaves `save_editor` out. The
+                  `.tmp/rolling.hold` and `mutants.rolling/current.txt` if left. The
+                  driver needs no restart then: it was restarted, and the VPS lane
+                  redeployed, from d4b1's merge, which carries `4daed91a` (`save_editor`
+                  left out). At 18:04 the VPS half was at 912 of 1008 extra mutants. The
                   checkpoint's gates on `d53d5a0c` run meanwhile (`just pipeline --local
                   --no-mutants`, `.tmp/pipeline_d53d.log`); once they pass, main is pushed
                   up to `0923d311`, the last commit the maintainer's yes of 2026-11-27
@@ -1286,17 +1292,27 @@ and no phase closes with one outstanding.
               `4cc-studio-temp/review_cols/.tmp/swe_map_d4b.findings.md`). With
               `S1driver`'s accepted fixes too, that is past one review's size, so in four
               subslices, the first three fixes and the last the removal:
-              - [~] **d4b1** the VPS exchange and lane (`driver.py`, `coverage_map.py`):
-                `S1driver` part a's accepted items, part b's 3, 4, 5, 6, 8, 10, 11 and 13,
-                C8, C9, and `S1d4a`'s aa-1, aa-5 and ab-6 (a `driver.queue` test). Opus in
-                `4cc-studio-temp/sk_d4b1` from `a8728a60`, brief
-                `.tmp/lead/driver/brief_d4b1.md`, log `.tmp/sk_d4b1.run.log` there. Ended
-                (exit 0), its report `.tmp/sidelead/sk_d4b1.notes.md` there: the lead's
-                diff review (helium section 5) is next, then the merge, the driver's restart
-                and `just driver deploy`, then d4b3's launch;
+              - [x] **d4b1** 2026-11-27, merge `3b48de4e` (Opus): every ssh call of the
+                driver has a timeout (the poll timeout for a short call, an hour for a
+                copy); a queue stopped midway removes its half-made job; the VPS lane's
+                start removes a send left for a day and empties its scratch folder, also
+                emptied after each shard; the coverage map's instrumented build goes however
+                the map ends; a held PC lane still fetches and finishes; a job removed
+                mid-claim is passed over; an empty listing maps the extra mutants alone.
+                Its tests pass on Windows and Linux (four failed on Linux alone at first,
+                the fake VPS's fault, fixed by the lead after the merge). The driver is
+                restarted and the VPS lane redeployed. Rulings on its report
+                `.tmp/lead/driver/rulings_d4b1.md`: two fixes go to d4b2, and the lead
+                widened the comment gate's review IDs;
               - [ ] **d4b2** [after d4b1] a job's result, in the same files: `S1driver` part
                 b's 1, 2, 7, 12 and 15 (what a job lists as untested, its move, the extra
-                recheck's own folder);
+                recheck's own folder). Also d4b1's two accepted contradictions (rulings
+                `.tmp/lead/driver/rulings_d4b1.md`): a held PC lane, which d4b1 made settle,
+                finishes only a job whose finish builds nothing here, one needing a Windows
+                recheck waiting for the hold to go, and RUNBOOK's hold paragraph says so
+                (d4b1-C1; until then `hold-pc` is not used for an in-game check), a diff run
+                waiting on such a job printing once that the hold keeps it; and a
+                `queue` that fails after its send removes the VPS's copy too (d4b1-C2);
               - [ ] **d4b3** [after d4b1] the diff runs (after d4b1 because the diff
                 run's tests sit in `driver_test.py` beside its tests): C6 and `S1d4a`'s aa-9 and part b's accepted items but ab-6 (in
                 d4b1) and ab-8 (in d4b4). Brief written, `.tmp/lead/driver/brief_d4b3.md`:

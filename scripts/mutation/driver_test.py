@@ -272,6 +272,9 @@ class Driver(unittest.TestCase):
                 remote = f"{remote} && false"
             if "input" not in kwargs:
                 kwargs.setdefault("stdin", subprocess.DEVNULL)
+            # On Linux a run with a timeout waits through `time.sleep`, which the
+            # lane's tests replace to stop the loop; the fake VPS never hangs.
+            kwargs.pop("timeout", None)
             return subprocess.run(
                 [BASH, "-c", functions + remote], cwd=self.home,
                 env={**os.environ, "HOME": self.home.as_posix()}, **kwargs,
