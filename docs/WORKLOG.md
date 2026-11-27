@@ -34,7 +34,8 @@ One line per piece of work in flight; the items below hold the detail.
   ruled and its fixes going into `d4b`; `S1driver`, the review round the earlier
   slices never had, ruled, its fixes going into `d4b` too; `d4b1`, the VPS exchange's
   fixes, merged; `d4b3`, the diff runs' fixes, merged; `d4b2`, a job's result and the held
-  lane, merged; `d4b4`, the commands and the removal, running). The lighter tests (`LEAN`) are done: a whole `aatf` run's test phases
+  lane, merged; `d4b4`, the commands and the removal, merged and deployed; `S1d4b`, the
+  round over the four, running, its fixes going into `d4b5`). The lighter tests (`LEAN`) are done: a whole `aatf` run's test phases
   halved with no new survivor, and no further slice is worth its cost.
 - The per-player rules calls read a team once (`AATFSPEED`): the slice `reading` is merged
   and its reviews are closed, and `86dab4ed` passed the checkpoint.
@@ -641,7 +642,9 @@ and no phase closes with one outstanding.
   periodic review of the cycle", and "a look-ahead every two or three phases"): designed,
   waiting on the maintainer's start. It runs with the lead on Claude Fable: the maintainer
   switches the lead's model and then says go, and no part of it starts before that, however
-  free the queue (the maintainer, 2026-11-27). At the start, `AGENTS.md` gains the file's row (it is at
+  free the queue (the maintainer, 2026-11-27). The switch was made on 2026-11-27 at the
+  compaction after 23:30; the go comes from the maintainer in the Fable session. At the
+  start, `AGENTS.md` gains the file's row (it is at
   its 16 KB cap: something is cut first) and the dev cycle chart its loop. Then:
   - [ ] **backfill** two weeks of prevention lines written into the log;
   - [ ] **review1** [after backfill] the first review;
@@ -1382,7 +1385,8 @@ and no phase closes with one outstanding.
                 Windows and on the VPS's Linux. Merged `85785671`; this PC's driver restarted
                 on it once its shard ended under `hold-pc` (no work lost), the VPS lane
                 redeployed;
-              - [ ] **d4b5** [after d4b4] its report's leftovers: the checkpoint pipeline's
+              - [ ] **d4b5** [after d4b4, CYCLE] frozen until `CYCLE` ends: its report's leftovers, and
+                `S1d4b`'s accepted fixes (`.tmp/lead/driver/rulings_s1d4b.md`): the checkpoint pipeline's
                 remote pre-check refuses whenever the VPS lane runs a shard (it does not take
                 the lane's hold as `just gates-remote` does), so with the driver running a
                 full `just pipeline` nearly always refuses; `mutants_diff.py` still reads a
@@ -1404,7 +1408,10 @@ and no phase closes with one outstanding.
                 2026-11-27 no driver diff job had run yet (the driver's `done/` held two
                 whole-crate jobs only), so it is measured on the first `mutants-diff` jobs,
                 the next closure or checkpoint run's, never on a run made for it;
-              then one review round over the four, `S1d4b` [~] (SWE-2.1 High in five parts,
+              then one review round over the four, `S1d4b` [~] (parts a, b and d1 ruled,
+              c and d2 still running at 23:30; the maintainer, 2026-11-27: their findings
+              stay frozen, unruled and unfixed, and `d4b5` unbriefed, until `CYCLE` ends;
+              SWE-2.1 High in five parts,
               a, b, c, d1, d2, from the worktree `4cc-studio-temp/review_d4b` at `e2dc13a4`,
               its briefs made by `.tmp/lead/driver/make_s1d4b.py`, findings in that
               worktree's `.tmp/`, rulings to `.tmp/lead/driver/rulings_s1d4b.md`), which also reviews the commit
