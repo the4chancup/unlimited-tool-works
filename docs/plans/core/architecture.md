@@ -537,13 +537,15 @@ What exists of this is in `spec/core/architecture.md` "Diagnostic logging".
   A CLI command installs neither the hook nor the monitor: its crash prints to the console it
   runs in, and a script calling it in a loop would start a monitor per call.
 
-  **The crash test.** Its trigger is a hidden argument of the exe (`--crash-test stack`),
-  handled once the monitor runs and before the window is created, so the test needs no
-  display. The monitor's failed start is tested on the function that starts it, given a
-  program that is not an exe. A crash-test run shows no dialog, because it runs unattended
-  and a mutant that raised one would block the test until its wait ran out. Of the two
-  dialogs it can reach, the unclean-session notice goes to its log, and a failed startup,
-  which comes before the log opens, is told by the exit code alone.
+  **The crash test.** Its trigger is a hidden argument of the exe (`--crash-test stack`, or
+  `session` and `monitor` for the session link's tests), handled once the monitor runs and
+  before the window is created, so the test needs no display. The monitor's failed start is
+  tested on the function that starts it, given a program that is not an exe. A crash-test
+  run shows no dialog, because it runs unattended and a mutant that raised one would block
+  the test until its wait ran out. Two dialogs come before the triggers: a failed startup,
+  which comes before the log opens and is told by the exit code alone, and the
+  unclean-session notice, which goes to the log. `stack`'s trigger comes before the notice,
+  so only `session` and `monitor` reach it.
 
 ### Repro bundles
 

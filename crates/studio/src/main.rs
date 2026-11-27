@@ -468,7 +468,8 @@ fn tell(crash_test: bool, level: MessageLevel, text: &str, show: impl FnOnce(Mes
     if crash_test {
         match level {
             MessageLevel::Error => log::error!("{text}"),
-            MessageLevel::Info | MessageLevel::Warning => log::info!("{text}"),
+            MessageLevel::Warning => log::warn!("{text}"),
+            MessageLevel::Info => log::info!("{text}"),
         }
     } else {
         show(level, text);

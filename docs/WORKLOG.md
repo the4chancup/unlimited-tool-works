@@ -1379,7 +1379,9 @@ and no phase closes with one outstanding.
                 `mutants-collect`, `extra-mutants-remote`, the remote half, the split and
                 `REMOTE_ONLY` removed. The lead's review fixed one test that failed on Linux
                 alone (a path built under a patched `os.name`); the script tests passed on
-                Windows and on the VPS's Linux;
+                Windows and on the VPS's Linux. Merged `85785671`; this PC's driver restarted
+                on it once its shard ended under `hold-pc` (no work lost), the VPS lane
+                redeployed;
               - [ ] **d4b5** [after d4b4] its report's leftovers: the checkpoint pipeline's
                 remote pre-check refuses whenever the VPS lane runs a shard (it does not take
                 the lane's hold as `just gates-remote` does), so with the driver running a
@@ -1389,12 +1391,23 @@ and no phase closes with one outstanding.
                 its whole run's first line gives"); `run_code`'s docstring says an untested
                 mutant is in no list, false for a driver job's `result.json`.
                 `docs/maintainer/driver.html` goes, as its own comment says, now that the
-                RUNBOOK describes the driver;
+                RUNBOOK describes the driver. Also the leftovers in this PC's driver folder:
+                a queue folder whose build a PC restart cut off (`20261127T171305-fpk.tmp`,
+                its `source/` with it) stays for good, since nothing removes a `.tmp` job
+                another process left, so the driver's start removes one; and the two
+                whole-crate jobs queued by hand before d4b4 (`color_tools`, `aatf`) are
+                still in `done/`, to be moved to `mutants.rolling/<crate>/` or deleted;
               - [ ] **d4b4m** [after d4b4] the lead's measurement (d4a's C10): what the VPS's
                 coverage map costs a small diff job against what its test selection saves,
                 from the diff jobs filed under `mutants.diff/` (their `map.log` times and
-                their shards' test phases against a full-suite estimate);
-              then one review round over the four, `S1d4b`, which also reviews the commit
+                their shards' test phases against a full-suite estimate). Waits for data: on
+                2026-11-27 no driver diff job had run yet (the driver's `done/` held two
+                whole-crate jobs only), so it is measured on the first `mutants-diff` jobs,
+                the next closure or checkpoint run's, never on a run made for it;
+              then one review round over the four, `S1d4b` [~] (SWE-2.1 High in five parts,
+              a, b, c, d1, d2, from the worktree `4cc-studio-temp/review_d4b` at `e2dc13a4`,
+              its briefs made by `.tmp/lead/driver/make_s1d4b.py`, findings in that
+              worktree's `.tmp/`, rulings to `.tmp/lead/driver/rulings_s1d4b.md`), which also reviews the commit
               leaving `save_editor` out of the runs (`mutants.EXCLUDED_CRATES`, the lead's,
               2026-11-27), since it changes the same files, and the lead's two follow-ups to
               d4b1 (`3695484a`, the fake VPS's timeout; `e762f2ea`, the comment gate's
@@ -4868,28 +4881,19 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
-- open — **TESTDIALOG**: a mutant can make an exe a test starts raise a blocking dialog on
-  the maintainer's desktop. Seen 2026-11-27 in the driver's `studio` job:
-  `gui_log.rs` `unclean_notice` with `==` turned to `!=` made the `utw.exe` that two of
-  `tests/crash_dump.rs`'s tests start show the "did not close normally" notice, until the
-  test killed it after its 120 s wait. Fix (DECISIONS 2026-11-27 "a crash-test run shows no
-  dialog"): a `--crash-test` run shows neither dialog it can reach (the start's failure, the
-  unclean-session notice); the notice goes to its log, the failure is told by its exit code;
-  a test for each.
-  - [x] **fix** 2026-11-27, SWE-2 High, one crate (`studio`), brief
-    `.tmp/lead/brief_testdialog.md`, reviewed by the lead, its report
-    `.tmp/lead/brief_testdialog.notes.md`. Committed in the commit that closes this line;
-    `crash_dump`'s 5 tests pass on Linux too (`just remote cargo test -p studio --test
-    crash_dump`, `.tmp/testdialog_linux.log`);
-    - [~] **S1testdialog** its review: shipped code, so a SWE-2 loop (SWE-2.1 High), then one
-      paid round, over the fix's commit. Round 1 (brief and findings in
-      `4cc-studio-temp/review_testdialog/.tmp/`) ruled in `.tmp/lead/rulings_s1testdialog.md`:
-      five accepted, fixed by the lead (`tell` takes the dialog as a parameter, with a unit
-      test per arm; the notice test checks its INFO level; `run_gui_mode`'s doc and the
-      plan's crash-test paragraph corrected, `49347123`). Round 2 over `49347123` accepted
-      one (the normal-start test now runs both levels the callers pass), so the SWE-2 loop
-      is closed; owed next: the one paid round, over `a882af54` to the commit with round 2's
-      fix;
+- resolved (2026-11-27) — **TESTDIALOG**: a mutant could make the `utw.exe` a crash test
+  starts raise a blocking dialog on the maintainer's desktop (`unclean_notice` with `==`
+  turned to `!=`, in the driver's `studio` job), until the test killed it after its 120 s
+  wait. Now a `--crash-test` run shows no dialog (DECISIONS 2026-11-27 "a crash-test run
+  shows no dialog"): the unclean-session notice goes to its log, a failed startup to the exit
+  code alone; `tell` takes the dialog as a parameter, so unit tests check both sides on every
+  platform. `a882af54` (SWE-2 High, brief `.tmp/lead/brief_testdialog.md`), its review
+  fixes `49347123`, `e2dc13a4` and the commit closing the paid round.
+  - [x] **S1testdialog** 2026-11-27, rulings `.tmp/lead/rulings_s1testdialog.md`: SWE-2.1
+    High round 1 accepted five (the tests saw a dialog only as a timeout on Windows, the
+    normal start's dialog arm had no test, the notice's level was unchecked, two texts
+    wrong), round 2 one (the normal-start test ran one level), so the loop closed; the paid
+    round (Carbon) one (the plan's paragraph named one trigger of three). Closed;
 - resolved (2026-11-27) — **AATFSPEED**: each per-player call into a rules file
   (`tier_values`, `card_limits`, `player_tier`, and so `apply_tier`) worked out the team's
   height system first, reading the whole team under each candidate system, and under DBC7
