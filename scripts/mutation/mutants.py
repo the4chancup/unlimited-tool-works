@@ -224,6 +224,11 @@ REMOTE_JOBSERVER_TASKS: int | None = None
 # (`REMOTE_TMPDIR` below). If a crate's builds are killed again with the
 # copies on disk, list it here.
 LOCAL_ONLY_CRATES: frozenset[str] = frozenset()
+# Crates left out of every mutation run: the driver queues no job for one (the
+# rolling job passes it over, a diff run skips its changes) and the whole-crate
+# commands refuse it. save_editor's whole run takes hours, which held up the work on
+# the runs themselves; it comes back once they and its tests are optimized.
+EXCLUDED_CRATES: frozenset[str] = frozenset({"save_editor"})
 # Where the remote half's cargo-mutants makes its two copies of the tree. The
 # host's `/tmp`, cargo-mutants' default, is a 7.8 GiB tmpfs (checked
 # 2026-10-09), so each copy's `target/` (4 GiB with egui linked) lived in RAM
@@ -2842,6 +2847,8 @@ def whole_run(crate: str, host: str | None, tree: str, commit: str) -> int:
             f"{crate} is in LOCAL_ONLY_CRATES: its builds outgrow the remote's "
             "memory cap"
         )
+    if crate in EXCLUDED_CRATES:
+        raise Refused(f"{crate} is in EXCLUDED_CRATES: left out of the mutation runs for now")
     started = time.monotonic()
     with run_lock(tree_lock_path()), run_lock(REMOTE_LOCK), snapshot_source(tree) as source:
         print(
@@ -2896,6 +2903,8 @@ def extra_only_run(crate: str, kinds: list[str], host: str | None, tree: str) ->
             f"{crate} is in LOCAL_ONLY_CRATES: its builds outgrow the remote's "
             "memory cap"
         )
+    if crate in EXCLUDED_CRATES:
+        raise Refused(f"{crate} is in EXCLUDED_CRATES: left out of the mutation runs for now")
     started = time.monotonic()
     with run_lock(tree_lock_path()), run_lock(REMOTE_LOCK), snapshot_source(tree) as source:
         print(

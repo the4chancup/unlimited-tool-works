@@ -448,6 +448,17 @@ class Driver(unittest.TestCase):
         self.assertEqual(list(self.remote_queue().iterdir()), [])
         self.assertEqual(self.out.getvalue().count("cpk not queued"), 2)
 
+    def test_an_excluded_crate_gets_no_job(self):
+        self.fake_vps()
+        with mock.patch.object(mutants, "EXCLUDED_CRATES", frozenset({"cpk"})):
+            for rolling in (False, True):
+                self.assertIsNone(driver.queue("cpk", 2, 0, rolling=rolling))
+        self.assertEqual(list((self.driver / "queue").glob("*")), [], "no job and no .tmp")
+        self.assertEqual(list(self.remote_queue().glob("*")), [])
+        self.assertEqual(self.out.getvalue().count("cpk not queued: it is in mutants.EXCLUDED_CRATES"), 2)
+        # Another crate is queued as before.
+        self.assertIsNotNone(driver.queue("fpk", 2, 0))
+
     def test_shard_count(self):
         threshold = mutants.SPLIT_THRESHOLD_SECONDS
         shard = driver.SHARD_SECONDS
@@ -845,6 +856,29 @@ class Driver(unittest.TestCase):
         ):
             self.assertEqual(driver.queue_rolling(), job)
         self.assertEqual(queued, [(("fpk",), {"extra": None, "rolling": True})])
+
+    def test_queue_rolling_passes_over_an_excluded_crate(self):
+        """fpk, the crate `pick` names in the test above, is excluded: cpk,
+        the next one checked longest ago, is queued instead."""
+        commits = {"cpk": "c" * 40, "fmdl": "d" * 40}
+        dates = {"c" * 40: 700, "d" * 40: 800}
+        for crate, commit in commits.items():
+            mutants_diff.write_checked(crate, commit, mutants_diff.CHECKED)
+        queued = []
+        with (
+            mock.patch.object(mutants, "remote_host", lambda: "bonfire"),
+            mock.patch.object(
+                driver.extra_mutants, "workspace_crates",
+                lambda root: {name: root / name for name in ("cpk", "fmdl", "fpk")},
+            ),
+            mock.patch.object(mutants, "EXCLUDED_CRATES", frozenset({"fpk"})),
+            mock.patch.object(driver, "commit_date", dates.__getitem__),
+            mock.patch.object(
+                driver, "queue", lambda *args, **kwargs: queued.append((args, kwargs)) or None
+            ),
+        ):
+            driver.queue_rolling()
+        self.assertEqual(queued, [(("cpk",), {"extra": None, "rolling": True})])
 
     def test_queue_rolling_without_a_host_queues_nothing(self):
         with mock.patch.object(driver, "queue", lambda *a, **k: self.fail("a job was queued")):

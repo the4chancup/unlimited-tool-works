@@ -20602,3 +20602,16 @@ pre-release web backend and a less finished accessibility tree. Its flexbox styl
 match the HTML drafts more closely, which does not outweigh those.
 Plan: `spec/core/README.md` "GUI framework choice: egui" gains the comparison and when to
 weigh it again.
+
+## 2026-11-27 — mutation runs — save_editor is left out of the mutation runs for now
+Decision: `save_editor` is in no mutation run until the mutation runs (the driver's slices,
+`driver/d4` and `d5`) and its own tests (`LEAN/save_editor`) are optimized: the driver queues
+no job for it, so the rolling job passes it over and a diff run, the checkpoint's included,
+leaves its changes out, and `just mutants` and `just extra-mutants-remote` refuse it. The
+crates left out are `mutants.EXCLUDED_CRATES`. Its changes made meanwhile are measured by its
+first whole run once it is back.
+Why: excluded not run as before, because its whole run takes hours (1,008 mutants for most
+of an afternoon on the VPS), which held the VPS and the checkpoint while the work on the runs
+themselves waited.
+Plan: no plan edit needed: RUNBOOK "Mutation runs and the VPS" says which crates a run
+leaves out.

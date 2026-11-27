@@ -155,6 +155,9 @@ failure here kills hours of a local half's progress, while the VPS rarely goes d
 The run refuses when `STUDIO_MUTANTS_REMOTE` names no host, and for a crate in
 `LOCAL_ONLY_CRATES`; its extra kinds run on the VPS in the same service before
 cargo-mutants and their results come home with the fetch.
+A crate in `EXCLUDED_CRATES` (`save_editor` for now, DECISIONS 2026-11-27) is in no
+mutation run: `just mutants` refuses it, the driver queues no job for it, so the rolling job
+passes it over, and a diff run leaves its changes out.
 
 The runs share four locks, always taken in this order: the tree's own
 (`.tmp/mutants.tree.lock`) for its result folders and records, the build lock for any run

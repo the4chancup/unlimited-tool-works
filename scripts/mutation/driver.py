@@ -205,8 +205,11 @@ def queue(
     `rolling` marks the job as the rolling job's (`queue_rolling`), filed
     under `mutants_diff.ROLLING` when it finishes; such a job that stays is
     not queued at all, since the rolling job runs every crate's extra pass.
-    Returns the job's folder, or None when a rolling job or a diff job was
-    not queued."""
+    A crate in `mutants.EXCLUDED_CRATES` gets no job, whatever the kind.
+    Returns the job's folder, or None when no job was queued."""
+    if crate in mutants.EXCLUDED_CRATES:
+        print(f"driver: {crate} not queued: it is in mutants.EXCLUDED_CRATES", flush=True)
+        return None
     commit = mutants.git(
         "rev-parse", "HEAD", check=True, capture_output=True, text=True
     ).stdout.strip()
@@ -303,14 +306,16 @@ def mutant_args(job: Path, spec: dict) -> list[str]:
 
 def queue_rolling() -> Path | None:
     """The rolling job's next crate queued: the workspace crate checked longest
-    ago (`pick`), leaving out `mutants.LOCAL_ONLY_CRATES`, as a rolling job
+    ago (`pick`), leaving out `mutants.LOCAL_ONLY_CRATES` and
+    `mutants.EXCLUDED_CRATES`, as a rolling job
     with its extra pass. Returns the job's folder, or None when nothing was queued:
     no VPS host is set, or the job was not sent (`queue`)."""
     if mutants.remote_host() is None:
         print("driver: no rolling job: STUDIO_MUTANTS_REMOTE names no VPS host", flush=True)
         return None
     crates = sorted(
-        set(extra_mutants.workspace_crates(mutants_diff.ROOT)) - mutants.LOCAL_ONLY_CRATES
+        set(extra_mutants.workspace_crates(mutants_diff.ROOT))
+        - mutants.LOCAL_ONLY_CRATES - mutants.EXCLUDED_CRATES
     )
     crate = pick(
         crates, mutants_diff.read_checked(mutants_diff.CHECKED), launched_times(), commit_date

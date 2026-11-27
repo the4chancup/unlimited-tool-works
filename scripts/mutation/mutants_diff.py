@@ -175,13 +175,18 @@ def closure(crates: list[str]) -> int:
     every workspace crate when none is named — changed since the commit its
     last triaged whole run is recorded at in `CHECKED`. A crate with no record
     is named and joined into the run's code as untested: nothing it changed was
-    ever covered by a full check."""
+    ever covered by a full check. A crate in `mutants.EXCLUDED_CRATES` is named
+    and left out."""
     dirs = extra_mutants.workspace_crates(ROOT)
     unknown = [name for name in crates if name not in dirs]
     if unknown:
         print(f"mutants_diff: no workspace crate named {', '.join(unknown)}")
         return 1
     names = crates or sorted(dirs)
+    excluded = [name for name in names if name in mutants.EXCLUDED_CRATES]
+    if excluded:
+        print(f"mutants_diff: {', '.join(excluded)} left out: in mutants.EXCLUDED_CRATES")
+        names = [name for name in names if name not in excluded]
     checked = read_checked(CHECKED)
     missing = [name for name in names if name not in checked]
     if missing:

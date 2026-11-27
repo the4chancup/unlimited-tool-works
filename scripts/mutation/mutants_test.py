@@ -1806,6 +1806,9 @@ class WholeRun(unittest.TestCase):
             with mock.patch.object(mutants, "LOCAL_ONLY_CRATES", frozenset({"cpk"})):
                 with self.assertRaisesRegex(mutants.Refused, "cpk.*LOCAL_ONLY_CRATES"):
                     mutants.whole_run("cpk", "bonfire", HEAD_TREE, "a" * 40)
+            with mock.patch.object(mutants, "EXCLUDED_CRATES", frozenset({"cpk"})):
+                with self.assertRaisesRegex(mutants.Refused, "cpk.*EXCLUDED_CRATES"):
+                    mutants.whole_run("cpk", "bonfire", HEAD_TREE, "a" * 40)
 
     def test_every_mutant_runs_remote_whatever_remote_only_says(self):
         for remote_only in (False, True):
@@ -2127,6 +2130,9 @@ class ExtraOnlyRun(unittest.TestCase):
                 mutants.extra_only_run("cpk", ["guard"], None, HEAD_TREE)
             with mock.patch.object(mutants, "LOCAL_ONLY_CRATES", frozenset({"cpk"})):
                 with self.assertRaisesRegex(mutants.Refused, "cpk.*LOCAL_ONLY_CRATES"):
+                    mutants.extra_only_run("cpk", ["call"], "bonfire", HEAD_TREE)
+            with mock.patch.object(mutants, "EXCLUDED_CRATES", frozenset({"cpk"})):
+                with self.assertRaisesRegex(mutants.Refused, "cpk.*EXCLUDED_CRATES"):
                     mutants.extra_only_run("cpk", ["call"], "bonfire", HEAD_TREE)
         with (
             mock.patch.object(mutants, "remote_refusal", lambda host: "a busy host"),
@@ -3668,6 +3674,21 @@ class Closure(unittest.TestCase):
         mutants_diff.write_checked("fpk", self.COMMITS["fpk"], self.checked)
         code, _, _, _ = self.closure(["cpk", "fpc", "fpk"], {"cpk": cpk_diff}, run_result=2)
         self.assertEqual(code, 2)
+
+    def test_closure_leaves_out_an_excluded_crate(self):
+        cpk_diff = b"diff --git a/crates/libs/cpk/src/lib.rs b/crates/libs/cpk/src/lib.rs\n"
+        for name in ("cpk", "fpc"):
+            mutants_diff.write_checked(name, self.COMMITS[name], self.checked)
+        # fpk, unrecorded, would make the code 1 (the test above); excluded, it is named
+        # and left out, and so is fpc's diff, named or not.
+        with mock.patch.object(mutants, "EXCLUDED_CRATES", frozenset({"fpc", "fpk"})):
+            for args in (["cpk", "fpc", "fpk"], []):
+                code, calls, ran, out = self.closure(args, {"cpk": cpk_diff})
+                self.assertEqual(code, 0, args)
+                self.assertEqual(calls, [["git", "diff", self.COMMITS["cpk"], self.TREE, "--", "crates/libs/cpk"]])
+                self.assertEqual(ran, (cpk_diff, self.TREE))
+                self.assertIn("fpc, fpk left out: in mutants.EXCLUDED_CRATES", out)
+                self.assertNotIn("no triaged whole run", out)
 
     def test_closure_refuses_an_unknown_crate_and_a_failed_diff(self):
         code, calls, ran, out = self.closure(["nope"], {})
