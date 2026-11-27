@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import types
 import unittest
@@ -975,22 +976,25 @@ class Driver(unittest.TestCase):
                 mutants.unlock(held)
         self.assertFalse(driver.running(), "released by its holder")
 
-    def diff_run_setup(self) -> Path:
+    def diff_run_setup(self) -> tuple[Path, Path]:
         """`mutants_diff.diff_run` on this temporary driver: a driver runs,
-        `RESULTS` and the tree lock are under the test's folder, the tree lock
-        is the real one (other locks keep `self.run_lock`), each crate's
-        estimate is one shard's and its extra pass lists no mutant. Returns
-        the tree lock's path."""
+        `RESULTS`, the tree lock and the diff lock are under the test's
+        folder, both locks are the real ones (other locks keep
+        `self.run_lock`), each crate's estimate is one shard's and its extra
+        pass lists no mutant. Returns the tree lock's path and the diff
+        lock's."""
         tree_lock = self.root / ".tmp" / "mutants.tree.lock"
+        diff_lock = self.root / ".tmp" / "mutants.diff.lock"
         fake = mutants.run_lock
 
         def run_lock(path=None):
-            if path == tree_lock:
+            if path in (tree_lock, diff_lock):
                 return REAL_RUN_LOCK(path)
             return fake() if path is None else fake(path)
 
         self.enter([
             mock.patch.object(driver, "running", lambda: True),
+            mock.patch.object(mutants_diff, "ROOT", self.root),
             mock.patch.object(mutants_diff, "RESULTS", self.root / "mutants.diff"),
             mock.patch.object(mutants, "tree_lock_path", lambda: tree_lock),
             mock.patch.object(mutants, "run_lock", run_lock),
@@ -1000,13 +1004,17 @@ class Driver(unittest.TestCase):
                 lambda crate, root, kinds: (Path(f"crates/libs/{crate}"), [], [], 0),
             ),
         ])
-        return tree_lock
+        return tree_lock, diff_lock
 
     def test_a_diff_run_queues_a_job_per_crate_and_files_their_results(self):
         """The two crates' jobs run on this PC's lane while the command waits;
         each lands in `mutants.diff/<crate>/`, their survivors crate by crate
-        in `missed_all.txt`, and the code combines the jobs' (2 and 3)."""
+        in `missed_all.txt`, and the code combines the jobs' (2 and 3). The
+        last run's results are set aside to `mutants.diff.old`."""
         self.diff_run_setup()
+        results = mutants_diff.RESULTS
+        results.mkdir()
+        (results / "missed_all.txt").write_text("the last run's survivor\n", encoding="utf-8")
         self.codes[("fpk", 0)] = 3
         sleeps = []
 
@@ -1021,7 +1029,6 @@ class Driver(unittest.TestCase):
         self.assertEqual(code, 3)
         self.assertEqual(sleeps, [driver.POLL_SECONDS])
         self.assertEqual([option(args, "-p") for args in self.calls], ["cpk", "fpk"])
-        results = mutants_diff.RESULTS
         for crate, crate_code in (("cpk", 2), ("fpk", 3)):
             self.assertEqual(
                 json.loads((results / crate / "result.json").read_text(encoding="utf-8"))["code"],
@@ -1033,6 +1040,174 @@ class Driver(unittest.TestCase):
         )
         self.assertEqual(list((self.driver / "done").iterdir()), [])
         self.assertEqual(self.out.getvalue().count("waiting for the driver's jobs"), 1)
+        self.assertEqual(
+            (results.with_name("mutants.diff.old") / "missed_all.txt").read_text(encoding="utf-8"),
+            "the last run's survivor\n",
+        )
+
+    def test_a_diff_run_queues_its_diff_and_tree_with_the_extra_pass_and_ranks_untested_first(
+        self,
+    ):
+        """Each job carries the diff and runs on the tree it was taken
+        against, its extra pass sized from the extra mutants on the changed
+        lines: cpk has one, whose shard is dropped since no VPS is set, so
+        its job ends 1 (untested), while fpk's job ends 2 for its survivor.
+        The run's code is 1: an untested mutant outranks a survivor."""
+        self.diff_run_setup()
+
+        def listed(crate, root, kinds):
+            # One extra mutant, on the line the diff adds to cpk's file.
+            crate_rel = Path(f"crates/libs/{crate}")
+            if crate != "cpk":
+                return crate_rel, [], [], 0
+            (root / crate_rel / "src").mkdir(parents=True)
+            (root / crate_rel / "src" / "lib.rs").write_bytes(b"context\nadded\n")
+            return crate_rel, [["src/lib.rs", "8", "13", "bool", "true -> false"]], [], 0
+
+        def sleep(seconds):
+            driver.run(once=True)
+
+        with (
+            mock.patch.object(driver.extra_mutants, "listed", listed),
+            mock.patch.object(mutants_diff.time, "sleep", sleep),
+        ):
+            code = mutants_diff.diff_run(TWO_CRATES_DIFF, SCRIPTS_TREE, "a diff")
+        self.assertEqual(code, 1)
+        results = mutants_diff.RESULTS
+        for crate, crate_code, dropped in (("cpk", 1, 1), ("fpk", 2, None)):
+            job = results / crate
+            spec = json.loads((job / "job.json").read_text(encoding="utf-8"))
+            self.assertEqual(spec["tree"], SCRIPTS_TREE, crate)
+            self.assertEqual(spec.get("extra_dropped"), dropped, crate)
+            self.assertEqual((job / "in.diff").read_bytes(), TWO_CRATES_DIFF, crate)
+            self.assertEqual(
+                json.loads((job / "result.json").read_text(encoding="utf-8"))["code"], crate_code
+            )
+
+    def test_a_diff_run_files_each_job_as_it_lands(self):
+        """A run stopped after one job landed leaves that job in
+        `mutants.diff/`, the other still queued with the driver."""
+        self.diff_run_setup()
+        sleeps = []
+
+        def sleep(seconds):
+            sleeps.append(seconds)
+            if len(sleeps) > 1:
+                raise Stop("stopped on the next wait")
+            job, k = driver.claim()
+            driver.run_shard(job, k)
+            driver.finish(job)
+
+        with mock.patch.object(mutants_diff.time, "sleep", sleep), self.assertRaises(Stop):
+            mutants_diff.diff_run(TWO_CRATES_DIFF, HEAD_TREE, "a diff")
+        results = mutants_diff.RESULTS
+        self.assertTrue((results / "cpk" / "result.json").exists(), "cpk's job not filed")
+        self.assertEqual(sorted(p.name for p in results.iterdir()), ["cpk"])
+        self.assertEqual([job.name.split("-")[-1] for job in driver.jobs()], ["fpk"])
+
+    def test_a_wait_says_once_per_stop_that_no_driver_runs(self):
+        """The driver may stop after the command's first check: each time a
+        poll finds none running after one that did, the wait says so once and
+        goes on, since a restarted driver resumes the jobs."""
+        self.diff_run_setup()
+        readings = iter([False, False, True, False])
+        done = self.driver / "done"
+        job = done / "20261127T101500-cpk"
+        message = "no mutation driver runs on this machine"
+        sleeps = []
+
+        def sleep(seconds):
+            sleeps.append(seconds)
+            if len(sleeps) == 3:
+                self.assertEqual(self.out.getvalue().count(message), 1, "said once for two polls")
+            if len(sleeps) == 4:
+                job.mkdir(parents=True)
+                (job / "result.json").write_text('{"code": 0, "missed": []}', encoding="utf-8")
+
+        with (
+            mock.patch.object(driver, "running", lambda: next(readings)),
+            mock.patch.object(mutants_diff.time, "sleep", sleep),
+        ):
+            results = mutants_diff.wait_for({"cpk": job.name}, done, driver.POLL_SECONDS)
+        self.assertEqual(results, {"cpk": {"code": 0, "missed": []}})
+        self.assertEqual(len(sleeps), 4)
+        self.assertEqual(self.out.getvalue().count(message), 2, "said again once it stopped again")
+        self.assertIn("just driver run", self.out.getvalue())
+
+    def test_a_second_diff_run_in_the_tree_waits_for_the_first(self):
+        """A diff run started in the tree while another waits for its jobs says
+        it waits, and queues nothing until the first has filed its results;
+        it then sets them aside and files its own, so two runs never mix in
+        `mutants.diff/`."""
+        self.diff_run_setup()
+        real_sleep, real_queue = time.sleep, driver.queue
+        queued = []
+        lock_polled = threading.Event()
+        ended = threading.Event()
+        codes = []
+        first_sleeps = []
+
+        def queue(crate, **kwargs):
+            queued.append((threading.current_thread().name, crate))
+            return real_queue(crate, **kwargs)
+
+        def second_run():
+            codes.append(mutants_diff.diff_run(TWO_CRATES_DIFF, HEAD_TREE, "a diff"))
+
+        second = threading.Thread(target=second_run, name="second", daemon=True)
+
+        def second_queued() -> list[str]:
+            return [crate for name, crate in queued if name == "second"]
+
+        def sleep(seconds):
+            if threading.current_thread() is second:
+                if ended.is_set():
+                    raise Stop("the test ended")
+                if seconds == mutants.LOCK_POLL_SECONDS:
+                    lock_polled.set()
+                    real_sleep(0.01)
+                else:
+                    driver.run(once=True)
+                return
+            first_sleeps.append(seconds)
+            if len(first_sleeps) > 1:
+                raise Stop("the first run waited again after its jobs ran")
+            second.start()
+            deadline = time.monotonic() + 30
+            while not lock_polled.is_set() and second.is_alive() and not second_queued():
+                self.assertLess(time.monotonic(), deadline, "the second run never got going")
+                real_sleep(0.01)
+            self.assertEqual(second_queued(), [], "the second run queued inside the first's wait")
+            self.assertTrue(lock_polled.is_set(), "the second run did not wait")
+            driver.run(once=True)
+
+        self.enter([
+            mock.patch.object(driver, "queue", queue),
+            mock.patch.object(mutants_diff.time, "sleep", sleep),
+        ])
+
+        def end_second():
+            ended.set()
+            if second.is_alive():
+                second.join(timeout=60)
+
+        # Run before the patches end: a second run left going by a failure
+        # would otherwise go on in the next test's driver folder.
+        self.addCleanup(end_second)
+        first = mutants_diff.diff_run(TWO_CRATES_DIFF, HEAD_TREE, "a diff")
+        second.join(timeout=60)
+        self.assertFalse(second.is_alive(), "the second run never ended")
+        self.assertEqual((first, codes), (2, [2]))
+        self.assertEqual(
+            queued,
+            [("MainThread", "cpk"), ("MainThread", "fpk"), ("second", "cpk"), ("second", "fpk")],
+        )
+        self.assertEqual(self.out.getvalue().count("holds mutants.diff.lock"), 1)
+        results = mutants_diff.RESULTS
+        for folder in (results, results.with_name("mutants.diff.old")):
+            self.assertEqual(
+                sorted(p.name for p in folder.iterdir()), ["cpk", "fpk", "missed_all.txt"]
+            )
 
     def test_a_diff_run_with_no_driver_refuses_and_queues_nothing(self):
         self.diff_run_setup()
@@ -1050,23 +1225,25 @@ class Driver(unittest.TestCase):
         )
         self.assertFalse(results.with_name("mutants.diff.old").exists())
 
-    def test_a_diff_run_holds_no_tree_lock_while_it_waits(self):
+    def test_a_diff_run_waits_holding_its_diff_lock_and_not_the_tree_lock(self):
         """This PC's driver takes the tree lock of the tree it runs from to
-        file a rolling job: a diff run waiting with it held would stop it."""
-        tree_lock = self.diff_run_setup()
+        file a rolling job: a diff run waiting with it held would stop it.
+        The diff lock, which keeps a second diff run out, stays held."""
+        tree_lock, diff_lock = self.diff_run_setup()
         free = []
 
         def sleep(seconds):
-            with open(tree_lock, "a+b") as handle:
-                taken = mutants.try_lock(handle)
-                if taken:
-                    mutants.unlock(handle)
-            free.append(taken)
+            for lock in (tree_lock, diff_lock):
+                with open(lock, "a+b") as handle:
+                    taken = mutants.try_lock(handle)
+                    if taken:
+                        mutants.unlock(handle)
+                free.append((lock.name, taken))
             driver.run(once=True)
 
         with mock.patch.object(mutants_diff.time, "sleep", sleep):
             mutants_diff.diff_run(TWO_CRATES_DIFF, HEAD_TREE, "a diff")
-        self.assertEqual(free, [True])
+        self.assertEqual(free, [("mutants.tree.lock", True), ("mutants.diff.lock", False)])
 
     def test_a_failed_baseline_leaves_the_next_shard_to_run_it(self):
         job = self.queue()

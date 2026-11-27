@@ -646,8 +646,8 @@ Requirements:
   that cargo-mutants never touches. A diff run runs them too, over the lines the diff
   changed, as its jobs' extra shards on the VPS: a crate with extra mutants on those lines
   gets a job even with no cargo-mutants mutant, and a job that could not be sent to the VPS
-  ends with exit 1, as untested mutants do. Their survivors join the same
-  `mutants.diff/missed_all.txt`.
+  runs on this PC without its extra shards; when it had any, it ends with exit 1, as untested
+  mutants do. Their survivors join the same `mutants.diff/missed_all.txt`.
   An equivalent extra mutant goes into
   `.cargo/extra_mutants.toml` with its reason, matched by path, kind and whole description (no
   line number: a description names its function and its site, the field, or the call and its
