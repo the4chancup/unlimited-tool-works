@@ -5,7 +5,9 @@ It gates a commit, so uncommitted edits are not in it; it says so when the tree 
 commit must be on a branch of this repository, which the clone fetches. The first run needs
 `scripts/release/wsl/setup.sh`, as `just release-wsl` does, and builds from cold; the clone's
 `target/` is trimmed past `just pipeline`'s `TRIM_GB`. A run while another holds the clone is
-refused, as is one with no setup, each with exit code 2 and one line saying why.
+refused, as is one with the setup's Rust, venv or `just` missing, each with exit code 2 and one
+line saying why. Before the setup ever ran, WSL itself refuses the build user, which the setup
+creates.
 """
 
 import subprocess

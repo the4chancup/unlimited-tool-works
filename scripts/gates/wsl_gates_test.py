@@ -51,6 +51,11 @@ class Main(unittest.TestCase):
         self.assertIn(("rev-parse", "--verify", "HEAD^{commit}"), self.verified)
         self.assertNotIn("uncommitted", printed)
 
+    def test_the_trim_threshold_is_pipeline_s_figure(self) -> None:
+        with mock.patch.object(wsl_gates, "TRIM_GB", 12.5):
+            _, run, _ = self.run_main([])
+        self.assertEqual(run.call_args.args[0][-1], "12.5")
+
     def test_a_named_commit_s_hash_is_the_one_gated(self) -> None:
         _, run, _ = self.run_main(["sk/branch"])
         self.assertIn(("rev-parse", "--verify", "sk/branch^{commit}"), self.verified)
@@ -74,8 +79,9 @@ class Main(unittest.TestCase):
 
 @unittest.skipIf(sys.platform == "win32", "bash here may be WSL's; CI's Linux job runs it")
 class Script(unittest.TestCase):
-    """wsl_gates.sh with a scratch source repository, a stand-in venv and a `just` that
-    records where it ran and on which commit."""
+    """wsl_gates.sh with a scratch source repository, a stand-in venv whose python3 leaves
+    a marker, and a `just` that records where it ran, on which commit, and whether the clone's
+    lock was free."""
 
     def setUp(self) -> None:
         self.dir = tempfile.TemporaryDirectory()
@@ -88,11 +94,16 @@ class Script(unittest.TestCase):
                                                    encoding="utf-8")
         just = self.home / ".cargo" / "bin" / "just"
         just.write_text('#!/bin/bash\necho "$PWD $(git rev-parse HEAD)" > "$HOME/just_ran"\n'
+                        'flock -n "$HOME/gates/utw.lock" true && echo free > "$HOME/lock" '
+                        '|| echo held > "$HOME/lock"\n'
                         'exit "${FAKE_CODE:-0}"\n', encoding="utf-8")
         just.chmod(0o755)
         venv = self.home / "gates" / "venv" / "bin"
         venv.mkdir(parents=True)
-        (venv / "python3").symlink_to(sys.executable)
+        python = venv / "python3"
+        python.write_text(f'#!/bin/bash\ntouch "$HOME/venv_ran"\nexec {sys.executable} "$@"\n',
+                          encoding="utf-8")
+        python.chmod(0o755)
         self.source.mkdir()
         git(self.source, "init", "-q", "-b", "main")
         # The trim's stand-in records its arguments.
@@ -122,7 +133,18 @@ class Script(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual(self.just_ran(), f"{self.clone} {self.first}")
         self.assertEqual((self.home / "trimmed").read_text(encoding="utf-8"), "--over 30 main")
+        self.assertTrue((self.home / "venv_ran").exists(), "the trim ran on the gates venv")
+        self.assertEqual((self.home / "lock").read_text(encoding="utf-8"), "held\n")
         self.assertIn("gates-wsl: exit 0 after", run.stdout)
+
+    def test_a_failed_trim_is_said_and_the_gates_still_run(self) -> None:
+        trim = self.source / "scripts" / "builds" / "clear_caches.py"
+        trim.write_text("raise SystemExit(1)\n", encoding="utf-8")
+        commit = self.commit("2")
+        run = self.run_script(commit)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("the trim of target/ failed", run.stdout)
+        self.assertEqual(self.just_ran(), f"{self.clone} {commit}")
 
     def test_a_second_run_fetches_a_newer_commit_and_keeps_only_target(self) -> None:
         self.run_script(self.first)
@@ -159,6 +181,7 @@ class Script(unittest.TestCase):
             run = self.run_script(self.first)
         self.assertEqual(run.returncode, 2, run.stdout + run.stderr)
         self.assertIn("another run holds", run.stdout)
+        self.assertFalse(self.clone.exists(), "refused before the clone")
         self.assertFalse((self.home / "just_ran").exists())
 
     def test_no_setup_exits_2_naming_it_before_any_gate(self) -> None:

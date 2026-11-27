@@ -41,7 +41,8 @@ One line per piece of work in flight; the items below hold the detail.
   whole-crate run) and is pushed, and its Linux gates passed on WSL as `WSLGATES/trial2`
   ran them (6959 tests).
 - The Linux gates on WSL (`WSLGATES`): `just test-wsl` and `just gates-wsl` are built, the
-  latter passed on `d53d5a0c`; their review rounds `S1testwsl` and `S1gateswsl` running.
+  latter passed on `d53d5a0c`; their review loop is closed (`S1testwsl`, `S1gateswsl`,
+  `S2testwsl`).
 - The rolling mutation job: `rolling.py` is held but files its whole `save_editor` run
   first, then the driver takes the job over (`driver/switch`).
 - The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
@@ -718,8 +719,11 @@ and no phase closes with one outstanding.
     maintainer improved the slicer, each of the five earlier configurations with the prompt
     it first ran with, so the slicer is the one change (`.tmp/lead/overseer/spot_rerun.sh`,
     logs `spot_opus.log` and `spot_swe.log`, folders `overseer_bt/<model>_spotA2|B2`, Opus's
-    uncapped `_spotA2_nocap`). When both end, score them beside `score_spot.md`'s rows into
-    `score_spot2.md`;
+    uncapped `_spotA2_nocap`), scored in `score_spot2.md`. Four of five in: over the
+    50-minute window all three now miss K7, the uncapped Opus included, each raising only
+    valid items; over the six-minute one Opus still catches it. So the cap was not what
+    dropped it: the long window catches K7 about as often as it misses it, and in `live`
+    the next firing sees it. SWE-2.1's six-minute run still to score;
   - [~] **live** [after backtest] the detached 50-minute loop, the notes hook and the
     ledgers. Each firing runs Opus and SWE-2.1 XHigh on the same window at once, each with
     its own ledger and neither seeing the other's verdict, so the second opinion stays
@@ -764,11 +768,13 @@ and no phase closes with one outstanding.
       `.tmp/lead/rulings_testwsl.md`: 8 accepted (two runs at once, leftovers in the
       clone, its `target/` growing among them), fixed by me with `S1testwsl`'s; its first
       real run after the fix is `S2testwsl`'s check of the trim and the clean on WSL;
-    - [~] **S2testwsl** one SWE-2.1 High round over both fixes (`a8728a60`), owed by the
+    - [x] **S2testwsl** one SWE-2.1 High round over both fixes (`a8728a60`), owed by the
       two rounds' accepted real inputs, from `4cc-studio-temp/review_inbox`
-      (`.tmp/swe_review_s2testwsl.md`); rulings to `.tmp/lead/rulings_testwsl.md`.
-      `just gates-wsl a8728a60` passed in 315 s, its trim run inside WSL (16.4 GB, under
-      30) and its `target/` 15 GB after;
+      (`.tmp/swe_review_s2testwsl.md`). `just gates-wsl a8728a60` passed in 315 s, its trim
+      run inside WSL (16.4 GB, under 30) and its `target/` 15 GB after. Ruled in
+      `.tmp/lead/rulings_testwsl.md`: 9 accepted, none a real input (a failed trim stopped
+      the gates where `just pipeline` goes on; tests and texts), fixed by me in the commit
+      after `ae6fbd7c`; the loop is closed, no round owed;
   - [ ] **worktree** `just test-wsl` runs a sidekick worktree's script tests, so a slice's
     Linux run comes before its merge: today it refuses a worktree, and d4b1 merged with four
     `driver_test.py` tests failing on Linux alone (the fake VPS's `subprocess.run` with a

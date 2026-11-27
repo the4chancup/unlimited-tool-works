@@ -24,10 +24,11 @@ cd "$dir"
 git fetch --quiet "$gitdir" '+refs/heads/*:refs/remotes/source/*'
 # The commit's files alone, with no leftover of an earlier run (a gate reads every file
 # under crates/ and docs/), and target/ kept for its builds; past trim_gb its caches and
-# older builds go, as `just pipeline` trims its trees.
+# older builds go, as `just pipeline` trims its trees; as there, a failed trim stops nothing.
 git checkout --quiet --force --detach "$commit"
 git clean -ffdxq -e /target/
-python3 scripts/builds/clear_caches.py --over "$trim_gb" main
+python3 scripts/builds/clear_caches.py --over "$trim_gb" main ||
+    echo "gates-wsl: the trim of target/ failed; the gates run without it"
 echo "gates-wsl: commit $(git rev-parse --short HEAD), $(nproc) cores"
 start=$(date +%s)
 set +e

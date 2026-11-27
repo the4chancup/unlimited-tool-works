@@ -140,9 +140,9 @@ class Main(unittest.TestCase):
     def test_a_windows_spelled_path_reaches_wsl_with_slashes(self) -> None:
         with mock.patch.object(wsl_tests.subprocess, "run",
                                return_value=subprocess.CompletedProcess([], 0)) as run:
-            self.assertEqual(wsl_tests.main(["scripts\\gates\\wsl_tests_test.py"]), 0)
+            self.assertEqual(wsl_tests.main([".\\scripts\\gates\\wsl_tests_test.py"]), 0)
         script = run.call_args.kwargs["input"].decode("utf-8")
-        self.assertIn("temp_alias.py scripts/gates/wsl_tests_test.py < /dev/null", script)
+        self.assertIn("temp_alias.py ./scripts/gates/wsl_tests_test.py < /dev/null", script)
 
     def test_a_test_that_does_not_exist_runs_nothing_even_beside_one_that_does(self) -> None:
         with mock.patch.object(wsl_tests.subprocess, "run") as run:

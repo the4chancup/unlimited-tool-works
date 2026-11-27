@@ -6,8 +6,9 @@ They run on this tree's files as they stand, edits included, through the build u
 with CI's packages (`~/gates/venv`, which `scripts/release/wsl/setup.sh` makes once) and
 `temp_alias.py`, as `just test` runs them, with cargo's tools on the PATH (a test that runs
 `rustfmt` needs it). Every test runs even after one fails; the exit code is 1 when any failed.
-It runs in the main tree alone: a worktree's `.git` file names its git folder by a Windows path
-(`C:/...`), which WSL's git cannot follow, and some tests run git.
+It runs in the main tree alone, since some tests run git and WSL's git cannot follow a
+worktree's `.git` link: git on Windows writes it as a Windows path (`C:/...`), and the relative
+form newer git can write needs a repository extension 22.04's git refuses.
 """
 
 import re

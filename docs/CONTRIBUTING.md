@@ -384,7 +384,7 @@ packages (with no test named, every script test `just test` runs), and `just gat
 `just release-wsl` needs. `just test-wsl` runs in the main tree only: WSL's git cannot
 follow a worktree's link to its git folder.
 
-The link's path is also longer than the machine's own. So a view test that draws a temp path on
+The temp folder link's path is also longer than the machine's own. So a view test that draws a temp path on
 screen and measures the layout gives it a path long enough to wrap whatever the temp folder is
 (a deep folder under it), never the temp path as handed out. A test that measured the "Saved to"
 line passed in the sidekick's tree and failed at the checkpoint (2026-11-23): the gate's
