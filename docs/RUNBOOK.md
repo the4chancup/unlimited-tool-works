@@ -338,7 +338,11 @@ file frees it without stopping the driver. Each lane has one: while it exists, t
 finishes the shard it is running and takes no new one, and once it is deleted the lane goes
 on. The VPS lane's is `~/studio-driver/hold-vps` on the VPS. The PC lane's is `hold-pc` in
 the driver's folder (`%LOCALAPPDATA%\4cc-studio\driver`), and it also stops the PC from
-queuing a crate. `just gates-remote` and `just remote` make the VPS lane's hold
+queuing a crate. A held PC lane still fetches the shards the VPS lane ends and finishes
+each job whose shards are all done, unless the job's finish needs a Windows recheck (a
+survivor rerun on this PC because only Windows can test it). Such a job waits until the
+hold is deleted, since the recheck would build on the PC the hold keeps free.
+`just gates-remote` and `just remote` make the VPS lane's hold
 themselves, wait for its running shard to end, and delete the hold when they end, unless it
 was there before. The PC lane's hold is made and deleted by hand.
 

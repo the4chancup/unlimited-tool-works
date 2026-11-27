@@ -2902,7 +2902,7 @@ class SummaryLists(unittest.TestCase):
             )
             calls = []
 
-            def run_crate(crate, kinds, tree=None, only=None):
+            def run_crate(crate, kinds, tree=None, only=None, out=None):
                 calls.append((crate, tree, only))
                 return [], Counter(caught=1), 0.5
 
@@ -2945,7 +2945,7 @@ class SummaryLists(unittest.TestCase):
             )
             calls = []
 
-            def run_crate(crate, kinds, tree=None, only=None):
+            def run_crate(crate, kinds, tree=None, only=None, out=None):
                 calls.append(crate)
                 return [], Counter(), 0.0
 
@@ -2980,7 +2980,7 @@ class SummaryLists(unittest.TestCase):
             )
             calls = []
 
-            def run_crate(crate, kinds, tree=None, only=None):
+            def run_crate(crate, kinds, tree=None, only=None, out=None):
                 calls.append(crate)
                 return [], Counter(), 0.0
 
@@ -3012,7 +3012,7 @@ class SummaryLists(unittest.TestCase):
                 ": [call]", ": [untested] [call]"
             )
 
-            def run_crate(crate, kinds, tree=None, only=None):
+            def run_crate(crate, kinds, tree=None, only=None, out=None):
                 return [untested_line], Counter(untested=1), 0.5
 
             with self.windows_recheck(run_crate):
@@ -3048,7 +3048,7 @@ class SummaryLists(unittest.TestCase):
         """A line no listed mutant matches runs nothing and is in no list the
         recheck returns: it stays missed and the run exits 1, not caught."""
         code, out, missed = self.recheck_elevation(
-            lambda crate, kinds, tree=None, only=None: ([], Counter(), 0.5)
+            lambda crate, kinds, tree=None, only=None, out=None: ([], Counter(), 0.5)
         )
         self.assertEqual(code, 1)
         self.assertEqual(missed, [self.ELEVATION_SURVIVOR])
@@ -3058,7 +3058,7 @@ class SummaryLists(unittest.TestCase):
         """A rerun that does not compile was caught by no test: the line stays
         missed (the run exits 2, as for any survivor)."""
         code, out, missed = self.recheck_elevation(
-            lambda crate, kinds, tree=None, only=None: ([], Counter(unviable=1), 0.5)
+            lambda crate, kinds, tree=None, only=None, out=None: ([], Counter(unviable=1), 0.5)
         )
         self.assertEqual(code, 2)
         self.assertEqual(missed, [self.ELEVATION_SURVIVOR])
@@ -3069,7 +3069,7 @@ class SummaryLists(unittest.TestCase):
         line stays missed and the run exits 2, not 1."""
         timed_out = self.ELEVATION_SURVIVOR.replace(": [call]", ": [timeout] [call]")
         code, _, missed = self.recheck_elevation(
-            lambda crate, kinds, tree=None, only=None: (
+            lambda crate, kinds, tree=None, only=None, out=None: (
                 [timed_out], Counter(timeout=1), 0.5
             )
         )
@@ -3080,7 +3080,7 @@ class SummaryLists(unittest.TestCase):
         """A rerun that cannot start (its baseline fails, the lister does not
         build: both `SystemExit`) is reported, the line stays missed and the
         summary still writes `missed_all.txt`: the run is already collected."""
-        def run_crate(crate, kinds, tree=None, only=None):
+        def run_crate(crate, kinds, tree=None, only=None, out=None):
             raise SystemExit("extra_mutants: the baseline failed")
 
         code, out, missed = self.recheck_elevation(run_crate)
@@ -4089,7 +4089,7 @@ class Fetch(unittest.TestCase):
             mock.patch.object(mutants, "REMOTE_ONLY", False),
             mock.patch.object(mutants, "recheck_remote_extra", in_windows),
             mock.patch.object(
-                mutants, "recheck_windows_extra", lambda lines, tree: recheck
+                mutants, "recheck_windows_extra", lambda lines, tree, out=None: recheck
             ),
         ):
             code = self.finish(
@@ -4512,7 +4512,7 @@ class CollectRemote(unittest.TestCase):
                 SummaryLists.ELEVATION_SURVIVOR + "\n", encoding="utf-8"
             )
 
-        def run_crate(crate, kinds, tree=None, only=None):
+        def run_crate(crate, kinds, tree=None, only=None, out=None):
             trees.append(tree)
             return [], Counter(caught=1), 0.5
 

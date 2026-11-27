@@ -557,6 +557,7 @@ def run_crate(
     only: set[str] | None = None, selection: Path | None = None,
     lines: dict[str, set[int]] | None = None, jobs: int = mutants.JOBS,
     shard: tuple[int, int] | None = None, source: Path | None = None,
+    out: Path | None = None,
 ) -> tuple[list[str], Counter, float]:
     """Run every `kinds` mutant the lister finds in `crate`, `jobs` of
     them at once as cargo-mutants' jobs run: git `tree` (the working tree when
@@ -588,11 +589,14 @@ def run_crate(
     covers, a `null` filter, a filter too long — falls back to the full suite,
     so a gap costs time and never hides a mutant; a file that cannot be read
     is a wiring fault and stops the run. Writes `outcomes_<kinds>.tsv`
-    and `missed_<kinds>.txt` under `extra_mutants.out/`, plus
+    and `missed_<kinds>.txt` under `out` (`OUT_DIR`, the tree's
+    `extra_mutants.out/`, when None), plus
     `missed_<crate>.txt`, the same survivors named for `just mutants`, which
     calls this for its EXTRA_KINDS and records the run in `run.json` beside
     it for `just mutants-collect` to summarize. Returns (the missed lines,
     the per-outcome counts, the wall seconds)."""
+    if out is None:
+        out = OUT_DIR
     entries: list[dict] | None = None
     if selection is not None:
         if not selection.exists():
@@ -665,10 +669,10 @@ def run_crate(
             f"{len(rows)} mutants, {excluded_count} excluded",
             flush=True,
         )
-        OUT_DIR.mkdir(exist_ok=True)
+        out.mkdir(exist_ok=True)
         kinds_key = "_".join(kinds)
         # A row per mutant as it is decided, so a run stopped hours in keeps what it measured.
-        tsv = OUT_DIR / f"outcomes_{kinds_key}.tsv"
+        tsv = out / f"outcomes_{kinds_key}.tsv"
         write_out(tsv, "")
         free = queue.Queue()
         for copy_dir in copies:
@@ -768,8 +772,8 @@ def run_crate(
             if decided in ("missed", "timeout", "untested")
         ]
         missed_text = "".join(text + "\n" for text in missed + stale)
-        write_out(OUT_DIR / f"missed_{kinds_key}.txt", missed_text)
-        write_out(OUT_DIR / f"missed_{crate}.txt", missed_text)
+        write_out(out / f"missed_{kinds_key}.txt", missed_text)
+        write_out(out / f"missed_{crate}.txt", missed_text)
         per_outcome = Counter(decided for decided, _ in decided_outcomes)
         per_kind = Counter(row[3] for _, row in decided_outcomes)
         print(
