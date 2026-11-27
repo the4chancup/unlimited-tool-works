@@ -47,7 +47,8 @@ with nobody waiting on them. Whenever the queue holds no job, `run` without
 `--once` queues the crate checked longest ago (`queue_rolling`), with its
 extra pass. A rolling job is queued only once it is sent, so it needs a VPS
 host. Its finish files it under `mutants.rolling/<crate>/` in the tree the
-driver runs from, for the triage that ends with `just mutants-checked`.
+driver runs from, as it files every whole-crate job, for the triage that
+ends with `just mutants-checked`.
 
 Everything lives under `DRIVER`, one folder per machine shared by every tree
 (`VPS_DRIVER` on the VPS):
@@ -96,17 +97,18 @@ Everything lives under `DRIVER`, one folder per machine shared by every tree
                              the job finishes
       recheck-extra/         on this PC: the same for the job's extra survivors
                              in Windows-only code
-    done/<job>/              the job once every shard is done, with result.json:
-                             {"code", "missed", "untested", "rechecked",
-                             "starved"}, the run's exit code and its mutant
-                             lists ("starved": caught only by a test stopped
-                             at the time limit); the diff command that
-                             queued a diff job moves it on to its tree's
-                             `mutants.diff/<crate>/`. A rolling job goes to
-                             `mutants.rolling/<crate>/`
-                             instead, the crate's earlier one set aside as
-                             `<crate>.old`, with `launched_from.txt` (its
-                             commit) written last
+    done/<job>/              a diff job once every shard is done, with
+                             result.json: {"code", "missed", "untested",
+                             "rechecked", "starved"}, the run's exit code
+                             and its mutant lists ("starved": caught only by
+                             a test stopped at the time limit); the diff
+                             command that queued it moves it on to its
+                             tree's `mutants.diff/<crate>/`. A whole-crate
+                             job, the rolling job's or not, goes to
+                             `mutants.rolling/<crate>/` instead, with the
+                             same result.json, the crate's earlier one set
+                             aside as `<crate>.old`, and `launched_from.txt`
+                             (its commit) written last
 
 A lane takes a shard by renaming its marker, which only one lane can do.
 A restarted driver goes on from the folders:
@@ -150,6 +152,10 @@ SHARD_UNIT = mutants.SHARD_UNIT
 # most one shard for a lane, and a driver stopped midway loses one shard's
 # work, not the job's.
 SHARD_SECONDS = 1800
+# The estimate, in seconds, from which a job gets at least two shards
+# (`shard_count`), so both lanes can take one: below it, the second lane's own
+# baseline (a cold build and test, about a minute) eats what the halving saves.
+TWO_SHARD_SECONDS = 240
 POLL_SECONDS = 60
 # How long this PC's lane waits, after its rolling job queued nothing, before
 # it tries again: each try extracts the whole tree, too much for every poll.
@@ -221,9 +227,9 @@ def queue(
     dropped (`extra_dropped`), so its finish counts the pass untested.
     The folder being written is removed on any exception, a Ctrl+C included,
     and so is the VPS's copy of a job already sent.
-    `rolling` marks the job as the rolling job's (`queue_rolling`), filed
-    under `mutants_diff.ROLLING` when it finishes; such a job that stays is
-    not queued at all, since the rolling job runs every crate's extra pass.
+    `rolling` marks the job as the rolling job's (`queue_rolling`); such a
+    job that stays is not queued at all, since the rolling job runs every
+    crate's extra pass.
     A crate in `mutants.EXCLUDED_CRATES` gets no job, whatever the kind.
     Returns the job's folder, or None when no job was queued."""
     if crate in mutants.EXCLUDED_CRATES:
@@ -359,7 +365,7 @@ def pick(
 ) -> str:
     """The crate to run next: the one whose last check is oldest. A crate's last
     check is the later of the commit `checked` records for it, dated by `date`
-    (a commit's committer time), and the time its kept rolling run ended
+    (a commit's committer time), and the time its kept whole-crate run ended
     (`launched`): a run's launch commit can be days older than the run, and
     while HEAD stands still every crate's would tie. A crate with neither was
     never checked and comes first, and a tie breaks on the name."""
@@ -614,7 +620,8 @@ def fetch_shard(job: Path, k: int) -> bool:
         mutants.remove_tree(shard)
     shard.mkdir()
     mutants.LOCAL_TMPDIR.mkdir(parents=True, exist_ok=True)
-    # Through a file, not memory, as `mutants.fetch_remote` takes a run's results.
+    # Through a file, not memory: a whole run's results once measured 11 GiB,
+    # and capturing them held them twice.
     with tempfile.TemporaryFile(dir=mutants.LOCAL_TMPDIR) as archive:
         fetched = call_remote(
             sent_host(job),
@@ -640,10 +647,10 @@ def fetch_shard(job: Path, k: int) -> bool:
 
 def shard_count(estimate: float) -> int:
     """The shards a run estimated at `estimate` seconds here is cut into: one per
-    `SHARD_SECONDS`, and at least two past `mutants.SPLIT_THRESHOLD_SECONDS`,
-    so a run that long can go to two lanes at once."""
+    `SHARD_SECONDS`, and at least two past `TWO_SHARD_SECONDS`, so a run that
+    long can go to two lanes at once."""
     count = math.ceil(estimate / SHARD_SECONDS)
-    if estimate >= mutants.SPLIT_THRESHOLD_SECONDS:
+    if estimate >= TWO_SHARD_SECONDS:
         count = max(count, 2)
     return max(count, 1)
 
@@ -760,18 +767,16 @@ def blocked() -> str | None:
     """Why this lane claims no new shard now, or None. Either lane waits while
     its hold exists. The VPS lane also waits:
 
-    - while a `just mutants` remote half (`mutants.REMOTE_UNIT`) or `just
-      gates-remote` (`mutants.GATES_UNIT`) runs on the same host, since both
-      would build there at once;
+    - while `just gates-remote` (`mutants.GATES_UNIT`) runs on the same host,
+      since both would build there at once;
     - while the disk holding `DRIVER` has less than
       `mutants.REMOTE_FREE_FLOOR` free."""
     if hold().exists():
         return f"held by {hold()}: no new shard until it is deleted"
     if LANE != "vps":
         return None
-    for unit in (mutants.REMOTE_UNIT, mutants.GATES_UNIT):
-        if unit_active(unit):
-            return f"{unit} is running on this host: no new shard until it ends"
+    if unit_active(mutants.GATES_UNIT):
+        return f"{mutants.GATES_UNIT} is running on this host: no new shard until it ends"
     if shutil.disk_usage(DRIVER).free < mutants.REMOTE_FREE_FLOOR:
         return (f"less than {mutants.REMOTE_FREE_FLOOR / 2**30:.0f} GiB free on the disk "
                 f"holding {DRIVER}: no new shard until there is more")
@@ -1204,11 +1209,12 @@ def finish(job: Path) -> Path | None:
     those `unreached` lists and the extra pass's `[untested]` lines; the
     survivors the rechecks caught; and the catches `mutants.starved_catches`
     lists, whose count it prints when there are any), remove its source and
-    move it to `done/`, and for a sent job remove its VPS folder. A rolling
-    job moves instead, under the tree lock, to `mutants_diff.ROLLING/<crate>/`,
-    the crate's earlier one set aside as `<crate>.old`, and gets
-    `launched_from.txt`, its commit. Returns the new folder, or None while a
-    shard is not done."""
+    move it to `done/`, and for a sent job remove its VPS folder. A
+    whole-crate job, the rolling job's or not, moves instead, under the tree
+    lock, to `mutants_diff.ROLLING/<crate>/`, the crate's earlier one set
+    aside as `<crate>.old`, and gets `launched_from.txt`, its commit; only a
+    diff job goes to `done/`. Returns the new folder, or None while a shard
+    is not done."""
     spec = read_job(job)
     if not ended(job, spec):
         return None
@@ -1266,7 +1272,7 @@ def finish(job: Path) -> Path | None:
     # Read before the move: a diff command moves a finished job out of
     # `done/` as soon as it sees its `result.json`.
     host = sent_host(job)
-    if spec.get("rolling"):
+    if not spec.get("diff"):
         finished = mutants_diff.ROLLING / spec["crate"]
         with mutants.run_lock(mutants.tree_lock_path()):
             mutants.set_aside(finished)
@@ -1280,7 +1286,7 @@ def finish(job: Path) -> Path | None:
         finished.parent.mkdir(parents=True, exist_ok=True)
         mutants.move_results(job, finished)
     if host is not None:
-        # The VPS's folder has the job's name; a rolling job's is now its crate's here.
+        # The VPS's folder has the job's name; a whole-crate job's is now its crate's here.
         remove_remote(host, remote_job(job))
     not_run = ", its extra pass not run" if dropped else ""
     print(f"driver: {spec['crate']} done, exit {code}: {len(missed)} missed or timed out, "
@@ -1451,8 +1457,8 @@ def main(argv: list[str]) -> int:
     if options.command == "queue":
         if options.shards is not None and options.shards < 1:
             parser.error("--shards must be at least 1")
-        queue(options.crate, options.shards, None if options.extra else 0)
-        return 0
+        queued = queue(options.crate, options.shards, None if options.extra else 0)
+        return 1 if queued is None else 0
     if options.command == "deploy":
         host = mutants.remote_host()
         if host is None:

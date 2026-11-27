@@ -4,14 +4,13 @@
 # Session scratch: analysis scripts and probes that are not part of the repository
 /.tmp/
 
-# cargo-mutants results (`just mutants`, `just mutants-diff`)
+# cargo-mutants results (a bare `cargo mutants`, `just mutants-diff`)
 /mutants.out/
 /mutants.out.old/
 /mutants.diff/
 /mutants.diff.old/
-/mutants.shards/
 
-# The rolling job's kept whole-crate runs (`just driver run`)
+# The kept whole-crate runs (`just mutants`, the driver's rolling job)
 /mutants.rolling/
 /mutants.rolling.old/
 

@@ -312,7 +312,7 @@ class Driver(unittest.TestCase):
         finally:
             self.locked = False
 
-    def local_mutants(self, args, source, config=None):
+    def local_mutants(self, args, source):
         """A shard's cargo-mutants run: its outcomes (a 40-second baseline
         test phase when it runs the baseline), one survivor naming its crate
         and shard, the exit code the test chose, and its `mutants.json`
@@ -371,16 +371,18 @@ class Driver(unittest.TestCase):
         with mock.patch.object(driver.time, "gmtime", lambda: moment):
             return driver.queue(crate, shards, extra)
 
-    def done(self, job: Path) -> Path:
-        return self.driver / "done" / job.name
+    def filed(self, job: Path) -> Path:
+        """Where `finish` files `job`, a whole-crate job: under its crate in
+        `mutants.rolling/`."""
+        return mutants_diff.ROLLING / job.name.split("-", 1)[1]
 
     def result(self, job: Path) -> dict:
-        return json.loads((self.done(job) / "result.json").read_text(encoding="utf-8"))
+        return json.loads((self.filed(job) / "result.json").read_text(encoding="utf-8"))
 
     def test_queue_writes_the_job_its_markers_and_its_source_and_no_temp(self):
         estimated = []
 
-        def estimate(crates, share=1.0):
+        def estimate(crates):
             estimated.append(crates)
             return driver.SHARD_SECONDS * 2.5
 
@@ -495,7 +497,7 @@ class Driver(unittest.TestCase):
         self.assertEqual(list((self.driver / "queue").iterdir()), [], "no .tmp")
 
     def test_shard_count(self):
-        threshold = mutants.SPLIT_THRESHOLD_SECONDS
+        threshold = driver.TWO_SHARD_SECONDS
         shard = driver.SHARD_SECONDS
         for estimate, expected in [
             (0.0, 1), (threshold - 1, 1), (threshold, 2),
@@ -503,7 +505,7 @@ class Driver(unittest.TestCase):
         ]:
             self.assertEqual(driver.shard_count(estimate), expected, estimate)
 
-    def test_a_job_s_first_shard_runs_the_baseline_and_the_job_ends_in_done(self):
+    def test_a_job_s_first_shard_runs_the_baseline_and_the_job_is_filed(self):
         job = self.queue()
         self.codes[("cpk", 1)] = 2
         self.assertEqual(driver.run(once=True), 0)
@@ -533,12 +535,12 @@ class Driver(unittest.TestCase):
                 "starved": [],
             },
         )
-        self.assertFalse((self.done(job) / "source").exists())
+        self.assertFalse((self.filed(job) / "source").exists())
         self.assertEqual(
-            [(self.done(job) / f"shard-{k}.done").read_text(encoding="utf-8") for k in range(3)],
+            [(self.filed(job) / f"shard-{k}.done").read_text(encoding="utf-8") for k in range(3)],
             ["0", "2", "0"],
         )
-        self.assertEqual(list(self.done(job).glob("shard-*.pc")), [])
+        self.assertEqual(list(self.filed(job).glob("shard-*.pc")), [])
         self.assertIn("cpk", self.out.getvalue().splitlines()[-1])
 
     def test_a_catch_by_a_test_stopped_at_the_time_limit_is_listed_and_said(self):
@@ -577,7 +579,7 @@ class Driver(unittest.TestCase):
         (job / "shard-1.vps").unlink()
         self.assertEqual(driver.run(once=True), 0)
         self.assertEqual(len(self.calls), 2)
-        self.assertTrue(self.done(job).exists(), "the job finishes once its last shard is done")
+        self.assertTrue(self.filed(job).exists(), "the job finishes once its last shard is done")
         self.assertEqual(
             self.result(job)["missed"],
             ["missed in cpk shard 0", "missed in cpk shard 1", "missed in cpk shard 2"],
@@ -592,7 +594,7 @@ class Driver(unittest.TestCase):
         mutants.remove_tree(job / "source")
         self.assertEqual(driver.run(once=True), 0)
         self.assertEqual(len(self.calls), 2)
-        self.assertTrue(self.done(job).exists(), "the next start finishes the job")
+        self.assertTrue(self.filed(job).exists(), "the next start finishes the job")
         self.assertEqual(self.result(job)["missed"],
                          ["missed in cpk shard 0", "missed in cpk shard 1"])
 
@@ -620,7 +622,7 @@ class Driver(unittest.TestCase):
         (job / "shard-0" / "mutants.out").mkdir(parents=True)
         self.assertEqual(driver.run(once=True), 0)
         self.assertEqual([shard_of(args) for args in self.calls], ["0/2", "1/2"])
-        self.assertTrue(self.done(job).exists())
+        self.assertTrue(self.filed(job).exists())
 
     def test_a_resumed_job_with_its_baseline_skips_it_on_its_first_shard_here(self):
         job = self.queue()
@@ -675,8 +677,8 @@ class Driver(unittest.TestCase):
             [(option(args, "-p"), shard_of(args)) for args in self.calls],
             [("fpk", "0/2"), ("fpk", "1/2"), ("cpk", "0/2"), ("cpk", "1/2")],
         )
-        self.assertTrue(self.done(older).exists())
-        self.assertTrue(self.done(newer).exists())
+        self.assertTrue(self.filed(older).exists())
+        self.assertTrue(self.filed(newer).exists())
 
     def test_a_queued_job_s_shards_come_before_an_older_rolling_job_s_on_both_lanes(self):
         for lane, (rolling, plain) in {
@@ -790,7 +792,7 @@ class Driver(unittest.TestCase):
         with mock.patch.object(driver.time, "sleep", sleep), self.assertRaises(Stop):
             driver.run(once=True)
         self.assertEqual(sleeps, [driver.POLL_SECONDS] * 2)
-        self.assertTrue(self.done(job).exists(), "finished while held")
+        self.assertTrue(self.filed(job).exists(), "finished while held")
         self.assertFalse(remote.exists())
         self.assertEqual(self.calls, [])
         self.assertEqual(self.out.getvalue().count("hold-pc"), 1, "the hold is announced once")
@@ -802,7 +804,7 @@ class Driver(unittest.TestCase):
         is deleted finishes the first, its recheck run then."""
         self.fake_vps()
         needs = self.queue(shards=1, stamp="20261127T100000")
-        plain = self.queue(shards=1, stamp="20261127T100001")
+        plain = self.queue("fpk", shards=1, stamp="20261127T100001")
         self.ended_shard(needs, 0, [self.WINDOWS_ONLY], 2, vps=True)
         self.ended_shard(plain, 0, [self.ANYWHERE], 2, vps=True)
         hold = self.driver / "hold-pc"
@@ -812,8 +814,8 @@ class Driver(unittest.TestCase):
 
         def sleep(seconds):
             sleeps.append(seconds)
-            self.assertTrue(self.done(plain).exists(), "finished while held")
-            self.assertFalse(self.done(needs).exists(), "kept back while held")
+            self.assertTrue(self.filed(plain).exists(), "finished while held")
+            self.assertFalse(self.filed(needs).exists(), "kept back while held")
             self.assertEqual(rechecked, [], "nothing rerun while held")
             if len(sleeps) == 2:
                 hold.unlink()
@@ -830,7 +832,7 @@ class Driver(unittest.TestCase):
             self.assertEqual(driver.run(once=True), 0)
         self.assertEqual(len(sleeps), 2)
         self.assertEqual(rechecked, [[self.WINDOWS_ONLY]])
-        self.assertTrue(self.done(needs).exists(), "finished once the hold went")
+        self.assertTrue(self.filed(needs).exists(), "finished once the hold went")
         self.assertEqual(self.out.getvalue().count(f"{needs.name} waits"), 1)
         self.assertNotIn(f"{plain.name} waits", self.out.getvalue())
 
@@ -845,9 +847,9 @@ class Driver(unittest.TestCase):
         (remote / "shard-0.fetched").touch()
         run_here = self.local_mutants
 
-        def held_meanwhile(args, source, config=None):
+        def held_meanwhile(args, source):
             (self.driver / "hold-pc").write_text("", encoding="utf-8")
-            return run_here(args, source, config)
+            return run_here(args, source)
 
         with (
             mock.patch.object(mutants, "local_mutants", held_meanwhile),
@@ -861,7 +863,7 @@ class Driver(unittest.TestCase):
             driver.run(once=True)
         self.assertEqual([shard_of(args) for args in self.calls], ["1/2"])
         self.assertTrue((job / "shard-1.done").exists())
-        self.assertFalse(self.done(job).exists())
+        self.assertFalse(self.filed(job).exists())
 
     def test_a_held_lane_says_no_wait_for_a_job_with_a_shard_still_running(self):
         """Shard 0 ended on the VPS with a Windows-only survivor while shard 1
@@ -904,9 +906,9 @@ class Driver(unittest.TestCase):
                     ),
                 ):
                     driver.settle(True, set())
-                self.assertEqual(self.done(job).exists(), not waits)
-                if waits:
-                    mutants.remove_tree(job)
+                self.assertEqual(self.filed(job).exists(), not waits)
+                # Every case's job is cpk's, filed in one folder.
+                mutants.remove_tree(job if waits else self.filed(job))
 
     def rolling_turns(self, queue=lambda: None) -> list[float]:
         """`driver.queue_rolling` replaced by `queue` for the test; each call's
@@ -938,7 +940,7 @@ class Driver(unittest.TestCase):
         self.assertEqual(len(turns), 2, "queued, then the next empty pass stopped")
         # Claimed at once: a wait would have raised Stop before either shard.
         self.assertEqual([shard_of(args) for args in self.calls], ["0/2", "1/2"])
-        self.assertTrue(self.done(queued[0]).exists())
+        self.assertTrue(self.filed(queued[0]).exists())
 
     def test_with_once_the_lane_never_queues_the_rolling_job(self):
         turns = self.rolling_turns()
@@ -1145,7 +1147,7 @@ class Driver(unittest.TestCase):
             mock.patch.object(mutants_diff, "RESULTS", self.root / "mutants.diff"),
             mock.patch.object(mutants, "tree_lock_path", lambda: tree_lock),
             mock.patch.object(mutants, "run_lock", run_lock),
-            mock.patch.object(mutants, "estimate_seconds", lambda crates, share=1.0: 0.0),
+            mock.patch.object(mutants, "estimate_seconds", lambda crates: 0.0),
             mock.patch.object(
                 driver.extra_mutants, "listed",
                 lambda crate, root, kinds: (Path(f"crates/libs/{crate}"), [], [], 0),
@@ -1447,10 +1449,18 @@ class Driver(unittest.TestCase):
             driver.main(["driver.py", "queue", "cpk", "--shards", "0"])
         self.assertEqual(list((self.driver / "queue").iterdir()), [])
 
+    def test_main_s_queue_exits_1_when_nothing_was_queued(self):
+        """`queue` returns None for an excluded crate: the command fails, while
+        a crate it queues exits 0."""
+        with mock.patch.object(mutants, "EXCLUDED_CRATES", frozenset({"cpk"})):
+            self.assertEqual(driver.main(["driver.py", "queue", "cpk", "--shards", "2"]), 1)
+            self.assertEqual(driver.main(["driver.py", "queue", "fpk", "--shards", "2"]), 0)
+        self.assertEqual([job.name.split("-")[-1] for job in driver.jobs()], ["fpk"])
+
     def test_main_queues_an_extra_pass_and_deploys_to_the_host(self):
         queued, deployed = [], []
         with (
-            mock.patch.object(driver, "queue", lambda *args: queued.append(args)),
+            mock.patch.object(driver, "queue", lambda *args: queued.append(args) or self.root),
             mock.patch.object(driver, "deploy", deployed.append),
         ):
             self.assertEqual(driver.main(["driver.py", "queue", "cpk", "--extra"]), 0)
@@ -1681,7 +1691,7 @@ class Driver(unittest.TestCase):
             mock.patch.object(driver.extra_mutants, "listed", listed),
             mock.patch.object(
                 mutants, "estimate_seconds",
-                lambda crates, share=1.0: estimates.append(crates)
+                lambda crates: estimates.append(crates)
                 or driver.SHARD_SECONDS * 2.5,
             ),
         ):
@@ -1705,7 +1715,7 @@ class Driver(unittest.TestCase):
                 driver.extra_mutants, "listed",
                 lambda crate, root, kinds: (Path("crates/libs/cpk"), rows, [], 0),
             ),
-            mock.patch.object(mutants, "estimate_seconds", lambda crates, share=1.0: estimate),
+            mock.patch.object(mutants, "estimate_seconds", lambda crates: estimate),
         ):
             return self.queue(shards=2, extra=None)
 
@@ -1719,9 +1729,9 @@ class Driver(unittest.TestCase):
     def test_a_crate_gets_no_more_extra_shards_than_extra_mutants(self):
         """An estimate past the split threshold asks for two shards; one
         mutant fills one."""
-        self.assertEqual(driver.shard_count(mutants.SPLIT_THRESHOLD_SECONDS + 1), 2)
+        self.assertEqual(driver.shard_count(driver.TWO_SHARD_SECONDS + 1), 2)
         row = ["src/lib.rs", "0", "4", "bool", "1", "false", "flip 0 | removed: true"]
-        job = self.queue_listing([row], mutants.SPLIT_THRESHOLD_SECONDS + 1)
+        job = self.queue_listing([row], driver.TWO_SHARD_SECONDS + 1)
         spec = driver.read_job(job)
         self.assertEqual((spec["shards"], spec["extra"]), (3, 1))
         self.assertEqual(
@@ -1757,7 +1767,7 @@ class Driver(unittest.TestCase):
             ),
             mock.patch.object(
                 mutants, "estimate_seconds",
-                lambda crates, share=1.0: self.estimates.append(crates) or estimate,
+                lambda crates: self.estimates.append(crates) or estimate,
             ),
         ):
             return driver.queue("cpk", extra=None, diff=TWO_CRATES_DIFF, tree=HEAD_TREE)
@@ -1779,7 +1789,7 @@ class Driver(unittest.TestCase):
                 mutants, "list_mutants", lambda selection, config, source: [{"name": "0"}]
             ),
             mock.patch.object(
-                mutants, "estimate_seconds", lambda crates, share=1.0: driver.SHARD_SECONDS * 2.5
+                mutants, "estimate_seconds", lambda crates: driver.SHARD_SECONDS * 2.5
             ),
         ):
             whole = driver.queue("fpk")
@@ -1889,10 +1899,10 @@ class Driver(unittest.TestCase):
                 "starved": [],
             },
         )
-        fetched = self.done(job) / "shard-0"
+        fetched = self.filed(job) / "shard-0"
         self.assertTrue((fetched / "mutants.out" / "outcomes.json").is_file())
         self.assertEqual((fetched / "exit").read_text(encoding="utf-8"), "3 12\n")
-        self.assertEqual((self.done(job) / "shard-0.done").read_text(encoding="utf-8"), "3")
+        self.assertEqual((self.filed(job) / "shard-0.done").read_text(encoding="utf-8"), "3")
 
     def test_a_fetch_leaves_a_tested_caught_mutant_s_log_there_and_copies_the_rest(self):
         job, remote = self.sent_job()
@@ -2048,7 +2058,7 @@ class Driver(unittest.TestCase):
         (job / "job.json").write_text(json.dumps(spec), encoding="utf-8")
         self.assertEqual(driver.run(once=True), 0)
         self.assertEqual([shard_of(args) for args in self.calls], ["0/2", "1/2"])
-        self.assertTrue(self.done(job).exists())
+        self.assertTrue(self.filed(job).exists())
 
     def test_sync_puts_back_a_lost_claim_and_marks_a_fetched_shard_without_a_second_fetch(self):
         job, remote = self.sent_job(shards=3)
@@ -2111,7 +2121,7 @@ class Driver(unittest.TestCase):
             driver.run()
         self.assertEqual(len(sleeps), 2)
         self.assertEqual(len(turns), 1)
-        self.assertTrue(self.done(job).exists(), "finished between the two waits")
+        self.assertTrue(self.filed(job).exists(), "finished between the two waits")
         self.assertFalse(remote.exists())
 
     def test_recover_leaves_a_sent_job_s_claims_to_the_vps(self):
@@ -2163,7 +2173,7 @@ class Driver(unittest.TestCase):
             mock.patch.object(mutants, "recheck_windows", recheck),
             mock.patch.object(driver, "ON_WINDOWS", on_windows),
         ):
-            self.assertEqual(driver.finish(job), self.done(job))
+            self.assertEqual(driver.finish(job), self.filed(job))
         self.assertFalse(remote.exists())
         return job, calls
 
@@ -2220,7 +2230,7 @@ class Driver(unittest.TestCase):
         job = self.queue(shards=2)
         self.ended_shard(job, 0, [], 2, vps=False)
         self.ended_shard(job, 1, [], 0, vps=False)
-        self.assertEqual(driver.finish(job), self.done(job))
+        self.assertEqual(driver.finish(job), self.filed(job))
         self.assertEqual(
             self.result(job),
             {"code": 2, "missed": [], "untested": [], "rechecked": [], "starved": []},
@@ -2255,7 +2265,7 @@ class Driver(unittest.TestCase):
             return set(), 0
 
         with mock.patch.object(mutants, "recheck_remote_extra", recheck_extra):
-            self.assertEqual(driver.finish(job), self.done(job))
+            self.assertEqual(driver.finish(job), self.filed(job))
         self.assertEqual(
             calls,
             [(["extra missed a"], HEAD_TREE, True)],
@@ -2293,7 +2303,7 @@ class Driver(unittest.TestCase):
             return {self.WINDOWS_EXTRA}, 0
 
         with mock.patch.object(mutants, "recheck_remote_extra", recheck_extra):
-            self.assertEqual(driver.finish(job), self.done(job))
+            self.assertEqual(driver.finish(job), self.filed(job))
         self.assertEqual(calls[0][:2], ([self.WINDOWS_EXTRA, "extra missed elsewhere"],
                                         HEAD_TREE))
         self.assertTrue(calls[0][2], "rechecked under the build slot")
@@ -2360,21 +2370,21 @@ class Driver(unittest.TestCase):
             driver.finish(job)
         self.assertFalse(tree_out.exists())
         self.assertEqual(
-            sorted(p.name for p in (self.done(job) / "recheck-extra").iterdir()),
+            sorted(p.name for p in (self.filed(job) / "recheck-extra").iterdir()),
             [f"missed_{'_'.join(mutants.EXTRA_KINDS)}.txt", "missed_elevation.txt",
              f"outcomes_{'_'.join(mutants.EXTRA_KINDS)}.tsv"],
         )
 
     def test_a_finish_s_move_denied_once_is_retried(self):
         """A handle on the job's folder (the antivirus) denies its move to
-        `done/` once: the move is tried again and the job lands."""
+        `mutants.rolling/` once: the move is tried again and the job lands."""
         job = self.queue(shards=1)
         self.ended_shard(job, 0, [], 0, vps=False)
         rename = Path.rename
         denied = []
 
         def deny_once(path, target):
-            if Path(target) == self.done(job) and not denied:
+            if Path(target) == self.filed(job) and not denied:
                 denied.append(target)
                 raise PermissionError("held by another process")
             return rename(path, target)
@@ -2383,16 +2393,14 @@ class Driver(unittest.TestCase):
             mock.patch.object(Path, "rename", deny_once),
             mock.patch.object(mutants.time, "sleep", lambda seconds: None),
         ):
-            self.assertEqual(driver.finish(job), self.done(job))
-        self.assertEqual(denied, [self.done(job)])
-        self.assertTrue((self.done(job) / "result.json").exists())
+            self.assertEqual(driver.finish(job), self.filed(job))
+        self.assertEqual(denied, [self.filed(job)])
+        self.assertTrue((self.filed(job) / "result.json").exists())
 
     def test_a_rolling_job_s_finish_files_it_under_its_crate(self):
         """A rolling job ends in `mutants.rolling/<crate>/`, where the triage
         and `mutants-checked` read it: the crate's earlier one set aside as
-        `<crate>.old`, and `launched_from.txt` holding the job's commit. A
-        job queued by hand ends in `done/`
-        (`test_a_job_s_first_shard_runs_the_baseline_and_the_job_ends_in_done`)."""
+        `<crate>.old`, and `launched_from.txt` holding the job's commit."""
         filed = mutants_diff.ROLLING / "cpk"
         filed.mkdir(parents=True)
         (filed / "result.json").write_text("earlier\n", encoding="utf-8")
@@ -2442,6 +2450,45 @@ class Driver(unittest.TestCase):
         self.assertEqual((old / "launched_from.txt").read_text(encoding="utf-8"), "c" * 40 + "\n")
         self.assertIn(str(filed), self.out.getvalue().splitlines()[-1])
 
+    def test_a_whole_crate_job_that_is_not_rolling_is_filed_as_a_rolling_one_is(self):
+        """A job `just mutants <crate>` queues is no rolling job, and ends in
+        `mutants.rolling/<crate>/` all the same: the crate's earlier one set
+        aside as `<crate>.old`, `launched_from.txt` holding the job's commit,
+        and nothing in `done/`."""
+        filed = mutants_diff.ROLLING / "cpk"
+        filed.mkdir(parents=True)
+        (filed / "launched_from.txt").write_text("c" * 40 + "\n", encoding="utf-8")
+        job = driver.queue("cpk", 2, extra=0)
+        self.assertNotIn("rolling", driver.read_job(job))
+        self.ended_shard(job, 0, ["missed in cpk shard 0"], 2, vps=False)
+        self.ended_shard(job, 1, [], 0, vps=False)
+        self.assertEqual(driver.finish(job), filed)
+        self.assertFalse(job.exists())
+        self.assertEqual(list(self.driver.glob("done/*")), [])
+        self.assertEqual(
+            json.loads((filed / "result.json").read_text(encoding="utf-8"))["missed"],
+            ["missed in cpk shard 0"],
+        )
+        self.assertEqual(
+            (filed / "launched_from.txt").read_text(encoding="utf-8"), HEAD_COMMIT + "\n"
+        )
+        self.assertEqual(
+            (mutants_diff.ROLLING / "cpk.old" / "launched_from.txt").read_text(encoding="utf-8"),
+            "c" * 40 + "\n",
+        )
+
+    def test_a_diff_job_s_finish_files_it_in_done(self):
+        """`done/` keeps the diff jobs, which their diff command moves on;
+        `mutants.rolling/` is left alone."""
+        with mock.patch.object(
+            mutants, "list_mutants", lambda selection, config, source: [{"name": "a"}]
+        ):
+            job = driver.queue("cpk", diff=TWO_CRATES_DIFF, tree=SCRIPTS_TREE)
+        self.ended_shard(job, 0, ["missed in cpk shard 0"], 2, vps=False)
+        self.assertEqual(driver.finish(job), self.driver / "done" / job.name)
+        self.assertTrue((self.driver / "done" / job.name / "result.json").exists())
+        self.assertFalse(mutants_diff.ROLLING.exists())
+
     def test_the_vps_lane_runs_a_job_s_shards_and_finishes_nothing(self):
         job = self.queue(shards=2)
         self.codes[("cpk", 1)] = 2
@@ -2449,9 +2496,9 @@ class Driver(unittest.TestCase):
         sized = []
         sized_config = mutants.sized_config
 
-        def sizing(cpus, extra=None, *, source):
+        def sizing(cpus, *, source):
             sized.append(source)
-            return sized_config(cpus, extra, source=source)
+            return sized_config(cpus, source=source)
 
         with mock.patch.object(mutants, "sized_config", sizing):
             self.assertEqual(driver.run(once=True), 0)
@@ -2466,7 +2513,7 @@ class Driver(unittest.TestCase):
         )
         self.assertEqual(list(job.glob("shard-*.vps")), [])
         self.assertTrue(job.exists(), "the job stays queued: this PC finishes it")
-        self.assertFalse((self.driver / "done").exists())
+        self.assertFalse(self.filed(job).exists())
         self.assertEqual(sized, [job / "source"], "the job's config is written once")
         self.assertEqual(
             (job / "mutants-vps.toml").read_text(encoding="utf-8"),
@@ -2746,8 +2793,8 @@ class Driver(unittest.TestCase):
             [["-p", "cpk", "--shard", "0/1", "--sharding", "round-robin",
               "--output", str(job / "shard-0")]],
         )
-        self.assertEqual(list(self.done(job).glob("map*")), [])
-        self.assertFalse((self.done(job) / "selection.json").exists())
+        self.assertEqual(list(self.filed(job).glob("map*")), [])
+        self.assertFalse((self.filed(job) / "selection.json").exists())
 
     def assert_memory_copies(self, script: str, shard: Path) -> None:
         """`script` copies its unit cgroup's memory figures into `shard` under
@@ -2905,19 +2952,12 @@ class Driver(unittest.TestCase):
         self.assert_waits(job)
         self.assertEqual(self.out.getvalue().count("hold-vps"), 1)
 
-    def test_the_vps_lane_waits_for_the_old_commands_units_and_says_each(self):
+    def test_the_vps_lane_waits_for_the_gates_unit_and_says_it_once(self):
         job = self.queue(shards=1)
         self.vps_lane()
-        self.active = {mutants.REMOTE_UNIT}
-
-        def switch(count):
-            if count == 1:
-                self.active = {mutants.GATES_UNIT}
-
-        self.assert_waits(job, switch)
-        out = self.out.getvalue()
-        self.assertEqual(out.count(f"{mutants.REMOTE_UNIT} is running"), 1)
-        self.assertEqual(out.count(f"{mutants.GATES_UNIT} is running"), 1)
+        self.active = {mutants.GATES_UNIT}
+        self.assert_waits(job)
+        self.assertEqual(self.out.getvalue().count(f"{mutants.GATES_UNIT} is running"), 1)
 
     def test_the_vps_lane_waits_while_its_disk_is_below_the_floor(self):
         job = self.queue(shards=1)

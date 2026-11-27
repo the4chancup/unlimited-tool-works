@@ -1,11 +1,11 @@
-"""Tests of `mutants.py`'s and `mutants_diff.py`'s readings of a finished run's files: which
-mutants never ran, which builds were killed, when a split run's summary fails, and which list
-holds a crate's survivors. Each builds a `mutants.out` in a
-temporary directory the way cargo-mutants writes one; nothing reaches the host. Also which
-source the local half, the listings and the config read (cargo itself stubbed), that a run
-snapshots before it waits for the one in progress (`run_lock`), and that no run here starts
-while this tree's own remote half with a local one is uncollected (`remote_pending`,
-ssh stubbed). Run by `just test` (`python scripts/mutation/mutants_test.py`)."""
+"""Tests of the shared mutation machinery in `mutants.py`, `extra_mutants.py` and
+`mutants_diff.py`: their readings of a finished run's files (which builds were killed,
+which list holds a crate's survivors), each built in a temporary directory the way
+cargo-mutants writes one; the Windows rechecks, the cost cache, the remote's refusals and
+`just gates-remote`, which source a run here and the config read (cargo itself stubbed),
+and that a run snapshots before it waits for the one in progress (`run_lock`). Nothing
+reaches the host: ssh is stubbed. The mutation driver's own tests are in `driver_test.py`.
+Run by `just test` (`python scripts/mutation/mutants_test.py`)."""
 import contextlib
 import io
 import json
@@ -15,7 +15,6 @@ import signal
 import stat
 import subprocess
 import sys
-import tarfile
 import tempfile
 import threading
 import time
@@ -46,9 +45,6 @@ EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 # snapshot tests extract; a test that writes under it patches it itself.
 SCRATCH = tempfile.TemporaryDirectory()
 REPOSITORY = mutants.ROOT
-REAL_REMOTE_PENDING = mutants.remote_pending
-
-
 def no_ssh() -> str:
     raise AssertionError("a test reached ssh: stub mutants.ssh or the call")
 
@@ -62,15 +58,8 @@ ISOLATION = [
     mock.patch.object(mutants_diff, "ROLLING", Path(SCRATCH.name) / "mutants.rolling"),
     mock.patch.object(mutants, "COST_CACHE", Path(SCRATCH.name) / "mutants-cost.json"),
     mock.patch.object(mutants, "LOCAL_TMPDIR", Path(SCRATCH.name) / "copies"),
-    # A run's refusals ask the real host and read this tree's pending record otherwise; a
-    # test that needs a host patches its own. The record follows a test's own `ROOT`, so a
-    # launch a test makes leaves no record behind for the tests after it.
+    # A run's refusals ask the real host otherwise; a test that needs a host patches its own.
     mock.patch.object(mutants, "remote_host", lambda: None),
-    mock.patch.object(
-        mutants, "remote_pending",
-        lambda: Path(SCRATCH.name) / "remote-pending" if mutants.ROOT == REPOSITORY
-        else REAL_REMOTE_PENDING(),
-    ),
 ]
 
 
@@ -98,7 +87,7 @@ class Isolation(unittest.TestCase):
         scratch = Path(SCRATCH.name)
         for path in (
             mutants_diff.RESULTS, extra_mutants.OUT_DIR, mutants.COST_CACHE,
-            mutants.LOCAL_TMPDIR, mutants.remote_pending(), mutants_diff.ROLLING,
+            mutants.LOCAL_TMPDIR, mutants_diff.ROLLING,
         ):
             self.assertTrue(path.is_relative_to(scratch), path)
         self.assertIsNone(mutants.remote_host())
@@ -120,25 +109,6 @@ def cpk_package(root: Path) -> None:
     folder = root / "crates" / "libs" / "cpk"
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "Cargo.toml").write_text("")
-
-
-def round_robin_plan(crate: str = "cpk", names: list | None = None) -> dict:
-    """A `plan_file_split` stub's record: round-robin halves of `crate`'s
-    `names` mutants."""
-    return {
-        "crate": crate, "method": "round-robin", "target": 0.5,
-        "achieved": 0.5, "local_files": [], "names": names or ["m"],
-    }
-
-
-# The remote-launch no-ops `run_split` needs past its shadow `remote_start`:
-# the transfer, the clone's config write, the unit's start and the wait.
-REMOTE_STUBS = {
-    "transfer": lambda *a: None,
-    "remote_config": lambda *a, **k: None,
-    "launch_remote": lambda *a, **k: None,
-    "wait_remote": lambda host: (0, 1.0),
-}
 
 
 def write_run(
@@ -165,28 +135,6 @@ def write_run(
         (out / name).write_text(text, encoding="utf-8")
 
 
-class NeverRan(unittest.TestCase):
-    def test_a_half_stopped_in_its_baseline_ran_none_of_its_selection(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp)
-            (out / "mutants.json").write_text(json.dumps([{}, {}, {}]), encoding="utf-8")
-            self.assertEqual(mutants.never_ran(out), (0, 3))
-
-    def test_a_half_stopped_midway_ran_part_of_it(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp)
-            write_run(out, 3, [{"scenario": mutant("a"), "summary": "CaughtMutant"}])
-            self.assertEqual(mutants.never_ran(out), (1, 3))
-
-    def test_a_complete_half_and_one_with_no_selection_report_nothing(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp)
-            write_run(out, 1, [{"scenario": mutant("a"), "summary": "CaughtMutant"}])
-            self.assertIsNone(mutants.never_ran(out))
-            (out / "mutants.json").unlink()
-            self.assertIsNone(mutants.never_ran(out))
-
-
 def caught_outcome(name: str, status: dict) -> dict:
     """Mutant `name`'s outcomes.json entry as cargo-mutants writes a catch, its test
     phase ended with `status`, its log at `log/<name>.log`."""
@@ -195,24 +143,6 @@ def caught_outcome(name: str, status: dict) -> dict:
         "scenario": mutant(name), "summary": "CaughtMutant",
         "log_path": f"log/{name}.log", "phase_results": [test],
     }
-
-
-def pend(
-    host: str = "bonfire", local_half: bool = True, extra: bool = False,
-    extra_only: bool = False, tree: str | None = "launchtree",
-) -> Path:
-    """A `remote_pending` launch record under the patched ROOT as `launch_remote`
-    writes one (`extra_only` present only when the run is extras-only, `tree`
-    left off for a record an earlier version wrote), returned."""
-    pending = mutants.remote_pending()
-    pending.parent.mkdir(parents=True, exist_ok=True)
-    record = {"host": host, "local_half": local_half, "extra": extra}
-    if tree is not None:
-        record["tree"] = tree
-    if extra_only:
-        record["extra_only"] = True
-    pending.write_text(json.dumps(record) + "\n", encoding="utf-8")
-    return pending
 
 
 # The lock files `lock_probes` maps each `run_lock` path to under its root, by
@@ -398,156 +328,8 @@ class StarvedCatches(unittest.TestCase):
             self.assertEqual(mutants.starved_catches(out), ["starved 0", "starved 1"])
 
 
-class Summarize(unittest.TestCase):
-    def summarize(
-        self,
-        root: Path,
-        remote_only: bool = False,
-        local_half: bool = True,
-        extra_run: Path | None = None,
-    ) -> tuple[int, str]:
-        # The maintainer's switch is set here, not read: the test holds in either mode.
-        saved = mutants.ROOT, mutants.REMOTE_ONLY
-        mutants.ROOT, mutants.REMOTE_ONLY = root, remote_only
-        out = io.StringIO()
-        try:
-            with contextlib.redirect_stdout(out):
-                code = mutants.summarize(
-                    0, 0, root / "remote_console.txt", (None, None),
-                    local_half=local_half, extra_run=extra_run, tree="sometree",
-                )
-            return code, out.getvalue()
-        finally:
-            mutants.ROOT, mutants.REMOTE_ONLY = saved
-
-    def test_a_split_run_whose_local_half_never_started_fails(self):
-        caught = [{"scenario": mutant("a"), "summary": "CaughtMutant"}]
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_run(root / "mutants.out" / "remote" / "mutants.out", 1, caught)
-            self.assertEqual(self.summarize(root)[0], 1)
-            # A remote-only run has no local half to start.
-            self.assertEqual(self.summarize(root, remote_only=True)[0], 0)
-            write_run(root / "mutants.out", 1, caught)
-            self.assertEqual(self.summarize(root)[0], 0)
-
-    def test_a_run_with_no_local_half_reads_only_the_remote_half(self):
-        """A whole run has no local half: a stale local `mutants.out` beside the
-        fetched one — a missed line, a killed build, no `mutants.json` — reaches
-        neither the merged list nor the exit code."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            local = root / "mutants.out"
-            (local / "log").mkdir(parents=True)
-            (local / "missed.txt").write_text(
-                "crates/libs/cpk/src/lib.rs:1:1: a stale local survivor\n", encoding="utf-8"
-            )
-            (local / "outcomes.json").write_text(
-                json.dumps({"outcomes": [
-                    {"scenario": mutant("killed"), "summary": "Unviable",
-                     "log_path": "log/k"},
-                ]}),
-                encoding="utf-8",
-            )
-            (local / "log" / "k").write_text(
-                "error: could not compile (signal: 9, SIGKILL: kill)", encoding="utf-8"
-            )
-            remote = local / "remote" / "mutants.out"
-            write_run(remote, 1, [{"scenario": mutant("r"), "summary": "MissedMutant"}])
-            (remote / "missed.txt").write_text(
-                "crates/libs/cpk/src/read.rs:2:2: a remote survivor\n", encoding="utf-8"
-            )
-            code, out = self.summarize(root, local_half=False)
-            missed_all = (local / "missed_all.txt").read_text(encoding="utf-8").splitlines()
-        self.assertEqual(code, 2)
-        self.assertEqual(missed_all, ["crates/libs/cpk/src/read.rs:2:2: a remote survivor"])
-        self.assertNotIn("never started", out)
-        self.assertNotIn("NOT tested", out)
-        self.assertFalse(any(line.startswith("local") for line in out.splitlines()))
-
-
-class SplitCoverage(unittest.TestCase):
-    def summarize(self, root: Path) -> tuple[int, str]:
-        saved = mutants.ROOT
-        mutants.ROOT = root
-        try:
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out):
-                code = mutants.summarize(
-                    0, 0, root / "remote_console.txt", (None, None),
-                    local_half=True, extra_run=None, tree="sometree",
-                )
-            return code, out.getvalue()
-        finally:
-            mutants.ROOT = saved
-
-    def write_split_run(
-        self, root: Path, local: list[str], remote: list[str], names: list[str]
-    ) -> None:
-        """A finished whole-crate split run under `root`: the split record
-        listing `names`, and each half's `mutants.out` testing its names."""
-        record = root / "extra_mutants.out" / "split.json"
-        record.parent.mkdir(parents=True, exist_ok=True)
-        record.write_text(
-            json.dumps(
-                {
-                    "crate": "cpk",
-                    "method": "files",
-                    "target": 0.6,
-                    "achieved": 0.6,
-                    "local_files": ["crates/libs/cpk/src/lib.rs"],
-                    "names": names,
-                }
-            ),
-            encoding="utf-8",
-        )
-        for base, found in (
-            (root / "mutants.out", local),
-            (root / "mutants.out" / "remote" / "mutants.out", remote),
-        ):
-            write_run(
-                base,
-                len(found),
-                [{"scenario": mutant(name), "summary": "CaughtMutant"} for name in found],
-            )
-
-    def test_the_merged_halves_naming_each_listed_mutant_once_passes(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_split_run(
-                root, ["m_local_a", "m_local_b"], ["m_remote_c"],
-                ["m_local_a", "m_local_b", "m_remote_c"],
-            )
-            code, _ = self.summarize(root)
-            self.assertEqual(code, 0)
-
-    def test_a_listed_mutant_neither_half_tested_fails(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_split_run(
-                root, ["m_local_a", "m_local_b"], [],
-                ["m_local_a", "m_local_b", "m_remote_c"],
-            )
-            code, out = self.summarize(root)
-            self.assertEqual(code, 5)
-            self.assertIn("never tested", out)
-            self.assertIn("m_remote_c", out)
-
-    def test_a_mutant_both_halves_tested_fails(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            self.write_split_run(
-                root, ["m_local_a", "m_local_b"], ["m_local_b"],
-                ["m_local_a", "m_local_b"],
-            )
-            code, out = self.summarize(root)
-            self.assertEqual(code, 5)
-            self.assertIn("tested twice", out)
-            self.assertIn("m_local_b", out)
-
-
 class SizedConfig(unittest.TestCase):
-    def test_the_snapshots_config_with_extra_keys_writes_toml_tomllib_reads_back(self):
+    def test_the_snapshots_config_writes_toml_tomllib_reads_back(self):
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp)
             (source / ".cargo").mkdir()
@@ -561,24 +343,13 @@ class SizedConfig(unittest.TestCase):
                 'additional_cargo_test_args = ["--test-threads=7"]\n',
                 encoding="utf-8",
             )
-            text = mutants.sized_config(
-                16,
-                extra={
-                    "examine_globs": ["crates/libs/cpk/src/read.rs"],
-                    "exclude_globs": ["crates/libs/cpk/src/write.rs"],
-                },
-                source=source,
-            )
+            text = mutants.sized_config(16, source=source)
             one_cpu = mutants.sized_config(1, source=source)
         parsed = tomllib.loads(text)
-        self.assertEqual(parsed["examine_globs"], ["crates/libs/cpk/src/read.rs"])
-        self.assertEqual(
-            parsed["exclude_globs"],
-            ["crates/libs/cpk/src/snapshot_only.rs", "crates/libs/cpk/src/write.rs"],
-        )
+        self.assertEqual(parsed["exclude_globs"], ["crates/libs/cpk/src/snapshot_only.rs"])
         self.assertEqual(parsed["timeout_multiplier"], 7.0)
         self.assertIsInstance(parsed["timeout_multiplier"], float)
-        # The remote's jobserver cap goes on cargo-mutants' own command line;
+        # The VPS's jobserver cap goes on cargo-mutants' own command line;
         # `additional_cargo_args` would reach `cargo nextest run`.
         self.assertNotIn("additional_cargo_args", parsed)
         self.assertEqual(parsed["additional_cargo_test_args"], ["--test-threads=8"])
@@ -633,8 +404,8 @@ class TestCommand(unittest.TestCase):
                 mutants.sized_config(16, source=source)
 
     def test_an_examine_globs_in_the_file_stops_the_run(self):
-        """Only a file split may set `examine_globs`, through `sized_config`'s
-        `extra`: in the file it would narrow cargo-mutants' run alone."""
+        """In the file, `examine_globs` would narrow cargo-mutants' run alone,
+        not the extra kinds' pass."""
         config = {
             "test_tool": "nextest",
             "examine_globs": ["crates/libs/cpk/src/read.rs"],
@@ -955,39 +726,6 @@ class KillTree(unittest.TestCase):
                     os.kill(grandchild, signal.SIGKILL)  # a failed try leaves none
 
 
-class Partition(unittest.TestCase):
-    def test_each_file_goes_to_the_side_further_below_its_share_largest_first(self):
-        files = {"a.rs": 40, "b.rs": 30, "c.rs": 20, "d.rs": 10}
-        self.assertEqual(mutants.partition(files, 0.6), {"a.rs", "c.rs"})
-
-    def test_a_split_further_from_the_share_than_halves_falls_back(self):
-        with contextlib.redirect_stdout(io.StringIO()):
-            self.assertIsNone(mutants.partition({"a.rs": 90, "b.rs": 10}, 0.55))
-
-
-class LocalShare(unittest.TestCase):
-    def test_the_slower_half_gets_the_smaller_share(self):
-        # The every-outcome means say the opposite (a half that drew more unviable mutants
-        # reads cheaper): the share is the tested means' alone.
-        cache = {
-            "mutant": {"cpk": 15.0},
-            "remote_mutant": {"cpk": 10.0},
-            "tested": {"cpk": [10.0, 10]},
-            "remote_tested": {"cpk": [15.0, 10]},
-        }
-        self.assertAlmostEqual(mutants.local_share("cpk", cache), 0.6)
-
-    def test_a_half_measured_on_too_few_tested_mutants_gives_no_share(self):
-        measured = {"cpk": [10.0, mutants.SHARE_MIN_TESTED]}
-        few = {"cpk": [15.0, mutants.SHARE_MIN_TESTED - 1]}
-        for local, remote in ((measured, {}), ({}, measured), (measured, few), (few, measured)):
-            cache = {"tested": local, "remote_tested": remote}
-            self.assertIsNone(mutants.local_share("cpk", cache), cache)
-        self.assertIsNotNone(
-            mutants.local_share("cpk", {"tested": measured, "remote_tested": measured})
-        )
-
-
 class CostCache(unittest.TestCase):
     def update(self, root: Path) -> dict | None:
         """The cache `update_cost_cache` over `root`'s `mutants.out` wrote, or None."""
@@ -996,7 +734,7 @@ class CostCache(unittest.TestCase):
             root, root / "cost.json", root / "mutants.cost.lock"
         )
         try:
-            mutants.update_cost_cache()
+            mutants.update_cost_cache(root / "mutants.out")
             if not mutants.COST_CACHE.exists():
                 return None
             return json.loads(mutants.COST_CACHE.read_text(encoding="utf-8"))
@@ -1026,17 +764,14 @@ class CostCache(unittest.TestCase):
                     lock_probes(root) as probe,
                     mock.patch.object(
                         mutants, "load_cost_cache",
-                        lambda: probe("read") or {
-                            "mutant": {}, "baseline": {}, "tested": {},
-                            "remote_mutant": {}, "remote_tested": {},
-                        },
+                        lambda: probe("read") or {"mutant": {}, "baseline": {}},
                     ),
                     mock.patch.object(
                         mutants.os, "replace",
                         lambda src, dst: probe("write") or real_replace(src, dst),
                     ),
                 ):
-                    mutants.update_cost_cache()
+                    mutants.update_cost_cache(root / "mutants.out")
             finally:
                 mutants.ROOT, mutants.COST_CACHE = saved
         self.assertEqual(
@@ -1066,211 +801,70 @@ class CostCache(unittest.TestCase):
             write_run(out, 5, outcomes("CaughtMutant"), {"log/m": "test failed"})
             self.assertEqual(self.update(Path(tmp))["mutant"], {"cpk": 1.0})
 
-    def test_the_tested_mean_leaves_out_unviable_mutants_and_weighs_history(self):
-        def outcomes(seconds: dict[str, list[float]]) -> list[dict]:
-            return [
-                {
-                    "scenario": {"Mutant": {"name": f"m{i}", "file": "crates/libs/cpk/src/lib.rs"}},
-                    "summary": summary,
-                    "log_path": "log/m",
-                    # A real unviable mutant's build ends at 101 with "could not
-                    # compile" in the log (`log/m`'s): any other build failure
-                    # is a killed build, and its run leaves no measurements.
-                    "phase_results": (
-                        [{"phase": "Build", "process_status": {"Failure": 101},
-                          "duration": 0.0}]
-                        if summary == "Unviable" else []
-                    ) + [{"duration": value}],
-                }
-                for i, (summary, value) in enumerate(
-                    (summary, value) for summary, values in seconds.items() for value in values
-                )
-            ]
+    def test_the_mean_counts_every_outcome_and_the_baseline_is_kept(self):
+        """Caught at 100 s, missed at 300, four unviable at 20 and a timeout at
+        900: the mean is every outcome's, 1380 s over 7, and the baseline's
+        1 s (`write_run`'s) is the crate's."""
+        def outcome(i: int, summary: str, seconds: float) -> dict:
+            # A real unviable mutant's build ends at 101 with "could not
+            # compile" in its log: any other build failure is a killed build,
+            # and its run leaves no measurements.
+            build = [{"phase": "Build", "process_status": {"Failure": 101}, "duration": 0.0}]
+            return {
+                "scenario": {"Mutant": {"name": f"m{i}", "file": "crates/libs/cpk/src/lib.rs"}},
+                "summary": summary, "log_path": "log/m",
+                "phase_results": (build if summary == "Unviable" else []) + [{"duration": seconds}],
+            }
 
+        run = [("CaughtMutant", 100.0), ("MissedMutant", 300.0), *[("Unviable", 20.0)] * 4,
+               ("Timeout", 900.0)]
         with tempfile.TemporaryDirectory() as tmp:
             cpk_package(Path(tmp))
-            out = Path(tmp) / "mutants.out"
-            # Two tested at 100 s and 300 s, four unviable at 20 s, one timeout at 900 s:
-            # the tested mean is 200 over two, where every outcome's is 197.
-            run = {
-                "CaughtMutant": [100.0], "MissedMutant": [300.0],
-                "Unviable": [20.0] * 4, "Timeout": [900.0],
-            }
-            write_run(out, 7, outcomes(run), {"log/m": "error: could not compile `cpk`"})
-            cache = self.update(Path(tmp))
-            self.assertEqual(cache["tested"], {"cpk": [200.0, 2]})
-            self.assertAlmostEqual(cache["mutant"]["cpk"], 1380.0 / 7)
-            self.assertEqual(cache["remote_tested"], {})
-            # A second run of two at 400 s: weighed two against two.
-            write_run(out, 2, outcomes({"CaughtMutant": [400.0] * 2}), {"log/m": "test failed"})
-            self.assertEqual(self.update(Path(tmp))["tested"], {"cpk": [300.0, 4]})
-            # History counts for `TESTED_HISTORY` mutants at most: a mean standing on that
-            # many, then a run as large, lands halfway and stays at the cap.
-            cache_path = Path(tmp) / "cost.json"
-            cache = json.loads(cache_path.read_text(encoding="utf-8"))
-            cache["tested"]["cpk"] = [100.0, mutants.TESTED_HISTORY]
-            cache_path.write_text(json.dumps(cache), encoding="utf-8")
-            many = {"CaughtMutant": [300.0] * mutants.TESTED_HISTORY}
-            write_run(out, mutants.TESTED_HISTORY, outcomes(many), {"log/m": "test failed"})
-            self.assertEqual(
-                self.update(Path(tmp))["tested"], {"cpk": [200.0, mutants.TESTED_HISTORY]}
+            write_run(
+                Path(tmp) / "mutants.out", 7,
+                [outcome(i, summary, seconds) for i, (summary, seconds) in enumerate(run)],
+                {"log/m": "error: could not compile `cpk`"},
             )
+            cache = self.update(Path(tmp))
+        self.assertAlmostEqual(cache["mutant"]["cpk"], 1380.0 / 7)
+        self.assertEqual(cache["baseline"], {"cpk": 1.0})
 
-    def test_a_cache_without_remote_mutant_loads_an_empty_table(self):
+    def test_a_cache_with_tables_no_run_reads_loads_and_loses_them_at_the_next_write(self):
+        """A cache written when it also kept `remote_mutant`, `tested` and
+        `remote_tested` loads its `mutant` and `baseline` alone, and the next
+        fold writes those two alone."""
         with tempfile.TemporaryDirectory() as tmp:
-            cache_path = Path(tmp) / "cost.json"
-            cache_path.write_text(
-                json.dumps({"mutant": {"cpk": 1.5}, "baseline": {"cpk": 60.0}}),
+            root = Path(tmp)
+            cpk_package(root)
+            (root / "cost.json").write_text(
+                json.dumps({
+                    "mutant": {"fpk": 1.5}, "baseline": {"fpk": 60.0},
+                    "remote_mutant": {"fpk": 3.0}, "tested": {"fpk": [2.0, 5]},
+                    "remote_tested": {"fpk": [4.0, 5]},
+                }),
                 encoding="utf-8",
             )
-            saved = mutants.COST_CACHE
-            mutants.COST_CACHE = cache_path
-            try:
-                cache = mutants.load_cost_cache()
-            finally:
-                mutants.COST_CACHE = saved
-            self.assertEqual(cache["remote_mutant"], {})
-            self.assertEqual(cache["tested"], {})
-            self.assertEqual(cache["remote_tested"], {})
-            self.assertEqual(cache["mutant"], {"cpk": 1.5})
-            self.assertEqual(cache["baseline"], {"cpk": 60.0})
-
-    def test_remote_outcomes_fold_into_remote_mutant_not_baseline(self):
-        def outcomes() -> list[dict]:
-            return [
+            with mock.patch.object(mutants, "COST_CACHE", root / "cost.json"):
+                self.assertEqual(
+                    mutants.load_cost_cache(),
+                    {"mutant": {"fpk": 1.5}, "baseline": {"fpk": 60.0}},
+                )
+            caught = [
                 {
-                    "scenario": {
-                        "Mutant": {
-                            "name": f"m{i}",
-                            "file": "crates/libs/cpk/src/lib.rs",
-                        }
-                    },
-                    "summary": "CaughtMutant",
-                    "phase_results": [{"duration": 2.0}],
+                    "scenario": {"Mutant": {"name": f"m{i}", "file": "crates/libs/cpk/src/lib.rs"}},
+                    "summary": "CaughtMutant", "phase_results": [{"duration": 2.0}],
                 }
                 for i in range(5)
             ]
-
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            # `mutant_crate` resolves the crate by the nearest Cargo.toml.
-            cpk_package(root)
-            remote = root / "mutants.out" / "remote" / "mutants.out"
-            write_run(remote, 5, outcomes())
-            saved = mutants.ROOT, mutants.COST_CACHE, mutants.COST_LOCK
-            mutants.ROOT, mutants.COST_CACHE, mutants.COST_LOCK = (
-                root, root / "cost.json", root / "mutants.cost.lock"
+            write_run(root / "mutants.out", 5, caught)
+            self.assertEqual(
+                self.update(root),
+                {"mutant": {"fpk": 1.5, "cpk": 2.0}, "baseline": {"fpk": 60.0, "cpk": 1.0}},
             )
-            try:
-                mutants.update_cost_cache(remote, "remote_mutant")
-                cache = json.loads(mutants.COST_CACHE.read_text(encoding="utf-8"))
-            finally:
-                mutants.ROOT, mutants.COST_CACHE, mutants.COST_LOCK = saved
-            self.assertEqual(cache["remote_mutant"], {"cpk": 2.0})
-            self.assertEqual(cache["remote_tested"], {"cpk": [2.0, 5]})
-            self.assertNotIn("cpk", cache["mutant"])
-            self.assertNotIn("cpk", cache["tested"])
-            self.assertNotIn("cpk", cache["baseline"])
-
-
-class PlanFileSplit(unittest.TestCase):
-    """The plan of a split: a diff's selection is listed as a whole crate's is, and the
-    record says `files` only when a file split is planned."""
-
-    DIFF = ["--in-diff", "in.diff", "-p", "cpk"]
-    # Ten mutants over four files: 4, 3, 2 and 1.
-    FILES = {"a.rs": 4, "b.rs": 3, "c.rs": 2, "d.rs": 1}
-
-    def plan(self, tested: dict, remote_tested: dict, drop: str | None = None):
-        """`plan_file_split(DIFF)` with the listing stubbed: the whole selection's with the
-        plain config, a half's own files with its config (`drop`: a name the local half's
-        listing loses). Returns the record, the selections listed and the printed text."""
-        listed = []
-        configs = {}
-
-        def local_config(source, extra=None):
-            path = Path(f"local{len(configs)}.toml")
-            configs[str(path)] = extra
-            return path
-
-        def sized_config(nproc, extra, source):
-            return json.dumps(extra)
-
-        def list_mutants(selection, config, source):
-            listed.append(list(selection))
-            if str(config) in configs:
-                extra = configs[str(config)]
-                keep = None if extra is None else set(extra["examine_globs"])
-            else:
-                excluded = set(json.loads(Path(config).read_text(encoding="utf-8"))["exclude_globs"])
-                keep = set(self.FILES) - excluded
-            return [
-                {"file": file, "name": f"{file}:{i}"}
-                for file, count in self.FILES.items()
-                for i in range(count)
-                if (keep is None or file in keep) and not (keep and f"{file}:{i}" == drop)
-            ]
-
-        cache = {"tested": tested, "remote_tested": remote_tested}
-        out = io.StringIO()
-        with (
-            mock.patch.multiple(
-                mutants,
-                local_config=local_config,
-                sized_config=sized_config,
-                list_mutants=list_mutants,
-                load_cost_cache=lambda: cache,
-            ),
-            contextlib.redirect_stdout(out),
-        ):
-            record = mutants.plan_file_split(self.DIFF, 8, Path("source"))
-        return record, listed, out.getvalue()
-
-    def test_a_diffs_selection_is_listed_and_split_by_files_to_the_measured_share(self):
-        # 150 s there against 100 s here: this machine takes 60%, files a.rs and c.rs.
-        record, listed, out = self.plan({"cpk": [100.0, 20]}, {"cpk": [150.0, 20]})
-        self.assertEqual(listed, [self.DIFF] * 3)
-        self.assertEqual(record["crate"], "cpk")
-        self.assertEqual(record["method"], "files")
-        self.assertEqual(record["local_files"], ["a.rs", "c.rs"])
-        self.assertAlmostEqual(record["target"], 0.6)
-        self.assertAlmostEqual(record["achieved"], 0.6)
-        self.assertEqual(len(record["names"]), 10)
-        self.assertIn("file split: this machine tests 60% of cpk's 10 mutants", out)
-
-    def test_an_unmeasured_half_or_a_share_near_halves_stays_round_robin(self):
-        record, listed, out = self.plan({"cpk": [100.0, 20]}, {})
-        self.assertEqual((record["method"], record["local_files"]), ("round-robin", []))
-        self.assertEqual(listed, [self.DIFF], "only the whole listing, for the record's names")
-        self.assertEqual(len(record["names"]), 10)
-        self.assertIn("no per-mutant cost measured on both halves", out)
-        # 100 s against 115 s is 53%: inside SHARE_MIN_GAIN of halves.
-        record, listed, out = self.plan({"cpk": [100.0, 20]}, {"cpk": [115.0, 20]})
-        self.assertEqual((record["method"], record["local_files"]), ("round-robin", []))
-        self.assertEqual(listed, [self.DIFF])
-        self.assertIn("near enough to halves", out)
-        # At the line itself the split is by files.
-        edge = 100.0 * (0.5 + mutants.SHARE_MIN_GAIN) / (0.5 - mutants.SHARE_MIN_GAIN)
-        record, _, _ = self.plan({"cpk": [100.0, 20]}, {"cpk": [edge + 1.0, 20]})
-        self.assertEqual(record["method"], "files")
-
-    def test_halves_that_do_not_recombine_to_the_listing_stay_round_robin(self):
-        record, _, out = self.plan({"cpk": [100.0, 20]}, {"cpk": [150.0, 20]}, drop="a.rs:0")
-        self.assertEqual((record["method"], record["local_files"]), ("round-robin", []))
-        self.assertIn("a file split is inexact (1 missing, first: a.rs:0)", out)
-
-
-class RemoteSelection(unittest.TestCase):
-    def test_a_per_crate_diff_run_keeps_its_crate_on_the_remote(self):
-        self.assertEqual(
-            mutants.remote_selection(["--in-diff", "C:/tmp/x.diff", "-p", "music_export"]),
-            '--in-diff "$HOME/studio-mutants/run/in.diff" -p music_export',
-        )
-        self.assertEqual(mutants.remote_selection(["-p", "cpk"]), "-p cpk")
 
 
 class LocalSource(unittest.TestCase):
-    def test_the_local_half_runs_on_its_snapshot_not_the_working_tree(self):
+    def test_a_run_here_runs_on_its_snapshot_not_the_working_tree(self):
         def git_out(args: list[str], text: str) -> str:
             # Bytes: text mode on Windows writes `\n` as CRLF, and `mktree` would read
             # the carriage return into the file's name.
@@ -1300,24 +894,21 @@ class LocalSource(unittest.TestCase):
             tempfile.TemporaryDirectory() as tmp,
             mock.patch.object(mutants, "LOCAL_TMPDIR", Path(tmp)),
             mock.patch.object(mutants.subprocess, "run", run),
+            # The snapshot holds no `.cargo/mutants.toml` to size.
+            mock.patch.object(mutants, "local_config", lambda source: Path(tmp) / "mutants.toml"),
         ):
-            config = Path(tmp) / "mutants.toml"
             with mutants.snapshot_source(tree) as source:
-                mutants.local_mutants(["-p", "cpk"], source, config=config)
-                mutants.local_mutants(
-                    ["-p", "cpk", "--output", "elsewhere"], source, config=config
-                )
-        first, second = calls
-        self.assertEqual(first["file"], "the snapshot's line\n")
-        self.assertEqual(first["cwd"], first["source"], "cargo starts in the copy")
-        self.assertEqual(first["source"].parent, Path(tmp), "the copy is under LOCAL_TMPDIR")
-        self.assertEqual(first["outputs"], [str(mutants.ROOT)], "results in the root's mutants.out")
-        self.assertEqual(second["outputs"], ["elsewhere"], "a caller's --output kept, alone")
-        self.assertFalse(first["source"].exists(), "the copy removed once the run ends")
+                mutants.local_mutants(["-p", "cpk", "--output", "elsewhere"], source)
+        [call] = calls
+        self.assertEqual(call["file"], "the snapshot's line\n")
+        self.assertEqual(call["cwd"], call["source"], "cargo starts in the copy")
+        self.assertEqual(call["source"].parent, Path(tmp), "the copy is under LOCAL_TMPDIR")
+        self.assertEqual(call["outputs"], ["elsewhere"], "the caller's --output, alone")
+        self.assertFalse(call["source"].exists(), "the copy removed once the run ends")
 
     def test_two_copies_open_at_once_are_two_folders(self):
-        """The Windows recheck opens a copy of the remote half's tree inside the run's own: one
-        name per process would extract both into one folder and delete it under the run."""
+        """One name per process would extract both into one folder, and the inner copy's
+        removal would delete it under the outer run."""
         with (
             tempfile.TemporaryDirectory() as tmp,
             mock.patch.object(mutants, "LOCAL_TMPDIR", Path(tmp)),
@@ -1377,163 +968,6 @@ class LocalSource(unittest.TestCase):
             )
         self.assertEqual(
             cwds, {"crate listing": source, "metadata": source}
-        )
-
-
-class PendingRemote(unittest.TestCase):
-    """A remote half launched from this tree, not yet fetched, and recorded with a
-    local half refuses every run on this machine alone, whatever
-    STUDIO_MUTANTS_REMOTE says now: its collection summarizes the local
-    `mutants.out` that a new run would set aside. A half with none, and one
-    launched from another tree, refuse nothing here."""
-
-    def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
-        patcher = mock.patch.object(mutants, "ROOT", self.root)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
-    def test_a_launch_records_the_half_before_its_unit_starts(self):
-        recorded_at_start = []
-
-        def ssh(host, remote, **kwargs):
-            if "systemd-run" in remote:
-                recorded_at_start.append(mutants.remote_pending().exists())
-            return subprocess.CompletedProcess([host, remote], 0)
-
-        with (
-            mock.patch.object(mutants, "ssh", ssh),
-            mock.patch.object(mutants, "remote_memory_max", lambda host: 2**30),
-        ):
-            mutants.launch_remote("bonfire", ["-p", "fpc"], nproc=8, tree=HEAD_TREE)
-        self.assertEqual(recorded_at_start, [True])
-        self.assertEqual(
-            json.loads(mutants.remote_pending().read_text(encoding="utf-8")),
-            {"host": "bonfire", "local_half": True, "extra": False, "tree": HEAD_TREE},
-        )
-
-    def test_an_extras_only_launch_marks_its_record(self):
-        """`collect` reads `extra_only` to take the extras-only finish; a run
-        that is not extras-only leaves the key off the record."""
-
-        def ssh(host, remote, **kwargs):
-            return subprocess.CompletedProcess([host, remote], 0)
-
-        with (
-            mock.patch.object(mutants, "ssh", ssh),
-            mock.patch.object(mutants, "remote_memory_max", lambda host: 2**30),
-        ):
-            mutants.launch_remote(
-                "bonfire", ["-p", "cpk"], whole=True, nproc=8, tree=HEAD_TREE,
-                local_half=False, extra=False, extra_only=True, kinds=["call"],
-            )
-            self.assertEqual(
-                json.loads(mutants.remote_pending().read_text(encoding="utf-8")),
-                {"host": "bonfire", "local_half": False, "extra": True,
-                 "extra_only": True, "tree": HEAD_TREE},
-            )
-            mutants.remote_pending().unlink()
-            mutants.launch_remote(
-                "bonfire", ["-p", "cpk"], whole=True, nproc=8, tree=HEAD_TREE,
-                local_half=False, extra=True,
-            )
-            self.assertNotIn(
-                "extra_only",
-                json.loads(mutants.remote_pending().read_text(encoding="utf-8")),
-            )
-
-    def test_the_fetch_clears_the_record(self):
-        pending = pend()
-
-        def ssh(host, remote, **kwargs):
-            if "tar -cf" in remote:
-                return subprocess.CompletedProcess([host, remote], 3, stdout=b"")
-            return subprocess.CompletedProcess(
-                [host, remote], 0, stdout="\n\n" if kwargs.get("text") else b""
-            )
-
-        with mock.patch.object(mutants, "ssh", ssh), contextlib.redirect_stderr(io.StringIO()):
-            mutants.fetch_remote("bonfire", partial=True)
-        self.assertFalse(pending.exists())
-
-    def test_a_run_here_refuses_and_keeps_the_last_results_with_no_host_set(self):
-        pend()
-        last = self.root / "mutants.out"
-        last.mkdir()
-        with (
-            mock.patch.object(mutants, "remote_host", lambda: None),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            # A whole run refuses for the VPS rule before the pending record matters.
-            with self.assertRaisesRegex(mutants.Refused, "VPS"):
-                mutants.whole_run("fpc", None, HEAD_TREE, "a" * 40)
-        # A standalone extra pass would replace the `missed_<crate>.txt` the collection merges.
-        extra_runs = []
-        with (
-            mock.patch.object(mutants, "remote_host", lambda: None),
-            mock.patch.object(mutants, "working_tree", lambda: HEAD_TREE),
-            mock.patch.object(mutants, "run_lock", contextlib.nullcontext),
-            mock.patch.object(extra_mutants, "run_crate", lambda *args: extra_runs.append(args)),
-        ):
-            with self.assertRaisesRegex(SystemExit, "bonfire.*mutants-collect"):
-                extra_mutants.main(["extra_mutants.py", "fpc"])
-        self.assertEqual(extra_runs, [])
-        self.assertTrue(last.exists(), "the uncollected half's local results stay")
-
-    def test_with_no_record_the_host_is_not_asked(self):
-        """Only this tree's own uncollected local half stops a run here: a half
-        launched from another tree is collected there, so a busy host alone is
-        no reason to refuse."""
-        with (
-            mock.patch.object(
-                mutants, "remote_run_state", lambda host: self.fail("the host was asked")
-            ),
-            mock.patch.object(
-                mutants, "remote_refusal", lambda host: self.fail("the host was asked")
-            ),
-        ):
-            self.assertIsNone(mutants.local_refusal())
-
-    def test_a_record_with_no_local_half_lets_a_run_here_start(self):
-        """A whole run's remote half reads nothing of this tree's `mutants.out`:
-        its collection never merges the local results a new run would replace."""
-        pend(local_half=False)
-        self.assertIsNone(mutants.local_refusal())
-
-    def test_a_record_with_a_local_half_refuses_as_today(self):
-        pend(local_half=True)
-        refusal = mutants.local_refusal()
-        self.assertIn("bonfire", refusal)
-        self.assertIn("mutants-collect", refusal)
-
-    def test_a_record_this_version_cannot_read_refuses_as_a_local_halfs(self):
-        """An earlier version's record held the host's name alone: whether its
-        run had a local half is unknown, so a run here must not replace one."""
-        pending = mutants.remote_pending()
-        pending.parent.mkdir(parents=True, exist_ok=True)
-        pending.write_text("bonfire\n", encoding="utf-8")
-        refusal = mutants.local_refusal()
-        self.assertIn("launched on bonfire", refusal)
-        self.assertIn("mutants-collect", refusal)
-
-    def test_a_collect_finding_no_half_clears_a_stale_record(self):
-        """A stale record is cleared only under the locks serializing the
-        launch that could have written it — a launch records its half before
-        the unit starts."""
-        pending = pend()
-        with (
-            lock_probes(self.root) as probe,
-            mock.patch.object(
-                mutants, "remote_run_state", lambda host: probe("state") or "none"
-            ),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            self.assertEqual(mutants.collect("bonfire"), (1, "none"))
-        self.assertFalse(pending.exists())
-        self.assertEqual(
-            probe.calls, [("state", set()), ("state", {"tree", "remote"})]
         )
 
 
@@ -1628,45 +1062,6 @@ class RunQueue(unittest.TestCase):
             call(events)
         return events
 
-    def test_a_whole_crate_run_snapshots_before_it_waits(self):
-        """The lock and the snapshot's copy moved into `whole_run`, which must be
-        free to drop the lock while the remote half runs: what `main` still
-        guarantees is the snapshot at the command's start."""
-        def call(events):
-            with mock.patch.object(mutants, "whole_run", lambda *_: events.append("run") or 0):
-                mutants.main(["mutants.py", "fpc"])
-
-        self.assertEqual(self.order(call), ["snapshot", "run"])
-
-    def test_a_refused_whole_crate_run_exits_1_saying_why(self):
-        out = io.StringIO()
-
-        def refuse(*_):
-            raise mutants.Refused("`just gates-remote` is running on bonfire")
-
-        def call(events):
-            with mock.patch.object(mutants, "whole_run", refuse), contextlib.redirect_stdout(out):
-                self.assertEqual(mutants.main(["mutants.py", "fpc"]), 1)
-
-        self.order(call)
-        self.assertIn("`just gates-remote` is running on bonfire", out.getvalue())
-
-    def test_a_collect_is_not_wrapped_in_the_lock(self):
-        """A collect's wait on the remote half lasts as long as the half does, so
-        `main` holds no lock over it: the fetch and summary take it inside
-        `collect` (`CollectRemote`)."""
-
-        def call(events):
-            with mock.patch.object(mutants, "remote_host", lambda: "bonfire"), \
-                    mock.patch.object(
-                        mutants, "collect",
-                        lambda *_: events.append("run") or (2, "finished"),
-                    ):
-                # The collect's code is `main`'s.
-                self.assertEqual(mutants.main(["mutants.py", "--collect"]), 2)
-
-        self.assertEqual(self.order(call), ["run"])
-
     def test_an_empty_diff_sets_the_last_results_aside_in_its_turn(self):
         """A rerun after fixes that changed nothing under its paths still leaves no results
         of an older run standing as its own, and moves them only when no run uses them."""
@@ -1713,11 +1108,9 @@ class RunQueue(unittest.TestCase):
             self.assertFalse((old / "older").exists())
 
 
-class WholeRun(unittest.TestCase):
-    """`just mutants <crate>` runs every mutant on the VPS alone (RUNBOOK
-    "Mutation runs and the VPS"): the launch under this tree's and the remote's
-    locks (never the build's), the days-long wait without any, and nothing
-    cargo-mutants or extra on this machine."""
+class RemoteExtra(unittest.TestCase):
+    """`mutants.py`'s command line, `--remote-extra` alone: a mutation driver
+    job's extra shard, run in the VPS lane's unit."""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -1729,187 +1122,13 @@ class WholeRun(unittest.TestCase):
 
     def test_the_output_is_utf8_whatever_the_console_takes(self):
         """A survivor's line can hold any character of the source (a `✕` button
-        label), and a log opened in Windows' cp1252 cannot take it: a whole run's
-        summary once died there, after its fetch, before printing its survivors."""
+        label), and a log opened in Windows' cp1252 cannot take it: a run's
+        summary once died there, before printing its survivors."""
         console = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
-        with (
-            mock.patch.object(sys, "stdout", console),
-            mock.patch.object(mutants, "remote_host", lambda: None),
-        ):
-            mutants.main(["mutants.py", "--collect"])
+        with mock.patch.object(sys, "stdout", console):
+            mutants.main(["mutants.py"])
             print("✕")
         self.assertEqual(console.encoding, "utf-8")
-
-    def launch(self, remote_only: bool = False) -> tuple[int, dict, str]:
-        """`whole_run` with everything past the refusals stubbed: the recorded
-        `upload_and_launch` and `finish_remote_run` arguments, and the output."""
-        launched, finished = {}, {}
-        out = io.StringIO()
-
-        def upload(*args, **kwargs):
-            launched["args"] = args
-            launched.update(kwargs)
-
-        def finish(*args, **kwargs):
-            finished["args"] = args
-            finished.update(kwargs)
-            return 0
-
-        with (
-            mock.patch.object(mutants, "REMOTE_ONLY", remote_only),
-            mock.patch.object(mutants, "run_lock", contextlib.nullcontext),
-            mock.patch.object(
-                mutants, "snapshot_source", lambda tree: contextlib.nullcontext(self.root)
-            ),
-            mock.patch.object(
-                mutants, "git",
-                lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout="f" * 40),
-            ),
-            mock.patch.object(mutants, "remote_start", lambda host, tree: (None, None, 8)),
-            mock.patch.object(mutants, "upload_and_launch", upload),
-            mock.patch.object(mutants, "wait_remote", lambda host: (0, 9.0)),
-            mock.patch.object(mutants, "finish_remote_run", finish),
-            mock.patch.object(
-                mutants, "local_mutants",
-                lambda *a, **k: self.fail("cargo-mutants ran here"),
-            ),
-            mock.patch.object(
-                mutants, "plan_file_split",
-                lambda *a, **k: self.fail("a file split was planned"),
-            ),
-            mock.patch.object(
-                extra_mutants, "run_crate",
-                lambda *a, **k: self.fail("the extra pass ran here"),
-            ),
-            contextlib.redirect_stdout(out),
-        ):
-            code = mutants.whole_run("cpk", "bonfire", HEAD_TREE, "a" * 40)
-        return code, {"launch": launched, "finish": finished}, out.getvalue()
-
-    def test_without_a_host_or_for_a_local_only_crate_a_whole_run_refuses(self):
-        with (
-            mock.patch.object(
-                mutants, "set_aside_last_run", lambda: self.fail("set aside")
-            ),
-            mock.patch.object(
-                mutants, "run_lock", lambda *a, **k: self.fail("the run lock was taken")
-            ),
-            mock.patch.object(
-                mutants, "ssh", lambda *a, **k: self.fail("ssh was called")
-            ),
-            mock.patch.object(
-                mutants.subprocess, "run", lambda *a, **k: self.fail("cargo ran")
-            ),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            with self.assertRaisesRegex(mutants.Refused, "VPS.*STUDIO_MUTANTS_REMOTE"):
-                mutants.whole_run("cpk", None, HEAD_TREE, "a" * 40)
-            with mock.patch.object(mutants, "LOCAL_ONLY_CRATES", frozenset({"cpk"})):
-                with self.assertRaisesRegex(mutants.Refused, "cpk.*LOCAL_ONLY_CRATES"):
-                    mutants.whole_run("cpk", "bonfire", HEAD_TREE, "a" * 40)
-            with mock.patch.object(mutants, "EXCLUDED_CRATES", frozenset({"cpk"})):
-                with self.assertRaisesRegex(mutants.Refused, "cpk.*EXCLUDED_CRATES"):
-                    mutants.whole_run("cpk", "bonfire", HEAD_TREE, "a" * 40)
-
-    def test_every_mutant_runs_remote_whatever_remote_only_says(self):
-        for remote_only in (False, True):
-            code, calls, out = self.launch(remote_only=remote_only)
-            self.assertEqual(code, 0)
-            self.assertEqual(
-                calls["launch"],
-                {
-                    # The crate as a selection, the snapshot, its copy, and what
-                    # `remote_start` answered.
-                    "args": ("bonfire", ["-p", "cpk"], HEAD_TREE, self.root, None, None, 8),
-                    "whole": True, "local_half": False, "extra": True,
-                },
-            )
-            self.assertEqual(calls["finish"]["local_half"], False)
-            self.assertEqual(
-                calls["finish"]["extra_run"],
-                self.root / "mutants.out" / "remote" / "extra_mutants.out" / "run.json",
-            )
-            self.assertEqual(calls["finish"]["args"], ("bonfire", 0, 0, (None, 9.0)))
-            self.assertEqual(calls["finish"]["tree"], HEAD_TREE)
-        self.assertTrue(
-            out.startswith(
-                "running every mutant on bonfire "
-                # The commit the caller resolved with its snapshot, not the
-                # HEAD `git` answers after the run lock's wait.
-                f"(a whole-crate run, launched from {'a' * 40})"
-            ),
-            out,
-        )
-
-    def test_the_wait_holds_no_run_lock(self):
-        """A whole run waits days on its remote half; the launch takes this
-        tree's lock and the remote's, the finish the tree's, and never the
-        build lock — it builds nothing here — so a diff run can go ahead."""
-        with (
-            lock_probes(self.root) as probe,
-            mock.patch.object(
-                mutants, "snapshot_source",
-                lambda tree: contextlib.nullcontext(self.root),
-            ),
-            mock.patch.object(
-                mutants, "git",
-                lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout="f" * 40),
-            ),
-            mock.patch.object(
-                mutants, "remote_start",
-                lambda host, tree: probe("start") or (None, None, 8),
-            ),
-            mock.patch.object(
-                mutants, "upload_and_launch", lambda *a, **k: probe("launch")
-            ),
-            mock.patch.object(
-                mutants, "wait_remote", lambda host: probe("wait") or (0, 1.0)
-            ),
-            mock.patch.object(
-                mutants, "finish_remote_run", lambda *a, **k: probe("finish") or 0
-            ),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            self.assertEqual(mutants.whole_run("cpk", "bonfire", HEAD_TREE, "a" * 40), 0)
-        self.assertEqual(
-            probe.calls,
-            [
-                ("start", {"tree", "remote"}), ("launch", {"tree", "remote"}),
-                ("wait", set()), ("finish", {"tree"}),
-            ],
-        )
-
-    def test_locks_are_taken_tree_then_remote_and_the_build_lock_never(self):
-        """The launch takes the tree lock, then the remote's; the finish the
-        tree's, the remote's inside around the fetch — and the build lock
-        (`mutants.lock`) at no point."""
-        taken = []
-        with (
-            mock.patch.object(mutants, "run_lock", run_lock_recording(self.root, taken)),
-            mock.patch.object(
-                mutants, "snapshot_source",
-                lambda tree: contextlib.nullcontext(self.root),
-            ),
-            mock.patch.object(
-                mutants, "git",
-                lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout="f" * 40),
-            ),
-            mock.patch.object(mutants, "remote_start", lambda host, tree: (None, None, 8)),
-            mock.patch.object(mutants, "upload_and_launch", lambda *a, **k: None),
-            mock.patch.object(mutants, "wait_remote", lambda host: (0, 1.0)),
-            mock.patch.object(mutants, "update_cost_cache", lambda *a, **k: None),
-            mock.patch.object(mutants, "fetch_remote", lambda *a, **k: None),
-            mock.patch.object(mutants, "summarize", lambda *a, **k: 0),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            self.assertEqual(mutants.whole_run("cpk", "bonfire", HEAD_TREE, "a" * 40), 0)
-        self.assertEqual(
-            taken,
-            [
-                "mutants.tree.lock", "mutants.remote.lock",
-                "mutants.tree.lock", "mutants.remote.lock",
-            ],
-        )
 
     def test_remote_extra_records_the_pass_and_fails_on_an_untested_mutant(self):
         """The remote job's `--remote-extra` runs the extra kinds on the clone's
@@ -2092,749 +1311,12 @@ class WholeRun(unittest.TestCase):
             )
 
 
-class ExtraOnlyRun(unittest.TestCase):
-    """`just extra-mutants-remote` (`mutants.py --extra-only`): the extra kinds
-    alone on the VPS — a kind's backfill over the crates measures for days of
-    its own, so it goes where a whole run goes, without the cargo-mutants
-    part. The refusals are a whole run's, the launch, wait and finish shaped
-    the same; `mutants.out` and the cost table go untouched."""
-
-    def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
-        patcher = mock.patch.object(mutants, "ROOT", self.root)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
-    def test_the_refusals_of_a_whole_run_hold(self):
-        with (
-            mock.patch.object(
-                mutants, "run_lock", lambda *a, **k: self.fail("the run lock was taken")
-            ),
-            mock.patch.object(
-                mutants, "snapshot_source",
-                lambda tree: self.fail("the snapshot was copied"),
-            ),
-            mock.patch.object(
-                mutants, "ssh", lambda *a, **k: self.fail("ssh was called")
-            ),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            with self.assertRaisesRegex(mutants.Refused, "unknown.*nonsense"):
-                mutants.extra_only_run("cpk", ["nonsense"], "bonfire", HEAD_TREE)
-            with self.assertRaisesRegex(mutants.Refused, "VPS.*STUDIO_MUTANTS_REMOTE"):
-                mutants.extra_only_run("cpk", ["call"], None, HEAD_TREE)
-            # `guard` is a real kind (`ALL_KINDS`): it passes the kind check and
-            # meets the no-host refusal like the rest.
-            with self.assertRaisesRegex(mutants.Refused, "VPS.*STUDIO_MUTANTS_REMOTE"):
-                mutants.extra_only_run("cpk", ["guard"], None, HEAD_TREE)
-            with mock.patch.object(mutants, "LOCAL_ONLY_CRATES", frozenset({"cpk"})):
-                with self.assertRaisesRegex(mutants.Refused, "cpk.*LOCAL_ONLY_CRATES"):
-                    mutants.extra_only_run("cpk", ["call"], "bonfire", HEAD_TREE)
-            with mock.patch.object(mutants, "EXCLUDED_CRATES", frozenset({"cpk"})):
-                with self.assertRaisesRegex(mutants.Refused, "cpk.*EXCLUDED_CRATES"):
-                    mutants.extra_only_run("cpk", ["call"], "bonfire", HEAD_TREE)
-        with (
-            mock.patch.object(mutants, "remote_refusal", lambda host: "a busy host"),
-            mock.patch.object(mutants, "run_lock", contextlib.nullcontext),
-            mock.patch.object(
-                mutants, "snapshot_source",
-                lambda tree: contextlib.nullcontext(self.root),
-            ),
-            mock.patch.object(
-                mutants, "upload_and_launch", lambda *a, **k: self.fail("launched")
-            ),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            with self.assertRaisesRegex(mutants.Refused, "busy"):
-                mutants.extra_only_run("cpk", ["call"], "bonfire", HEAD_TREE)
-
-    def test_the_launch_waits_and_finishes_as_a_whole_run_does(self):
-        """The launch holds the tree and remote locks and the finish the
-        tree's — never the build lock — the wait none, and nothing of
-        `mutants.out` is set aside or folded into the cost table."""
-        launched, finished = {}, {}
-        with (
-            lock_probes(self.root) as probe,
-            mock.patch.object(
-                mutants, "snapshot_source",
-                lambda tree: contextlib.nullcontext(self.root),
-            ),
-            mock.patch.object(
-                mutants, "remote_start",
-                lambda host, tree: probe("start") or (None, None, 8),
-            ),
-            mock.patch.object(
-                mutants, "upload_and_launch",
-                lambda *a, **k: probe("launch") or launched.update(args=a, kwargs=k),
-            ),
-            mock.patch.object(
-                mutants, "wait_remote", lambda host: probe("wait") or (7, 1.0)
-            ),
-            mock.patch.object(
-                mutants, "finish_extra_run",
-                lambda *a, **k: probe("finish") or finished.update(args=a, kwargs=k) or 1,
-            ),
-            mock.patch.object(
-                mutants, "set_aside_last_run", lambda: self.fail("set aside")
-            ),
-            mock.patch.object(
-                mutants, "update_cost_cache", lambda *a, **k: self.fail("the cost table")
-            ),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            self.assertEqual(
-                mutants.extra_only_run("cpk", ["call"], "bonfire", HEAD_TREE), 1
-            )
-        self.assertEqual(
-            probe.calls,
-            [
-                ("start", {"tree", "remote"}), ("launch", {"tree", "remote"}),
-                ("wait", set()), ("finish", {"tree"}),
-            ],
-        )
-        self.assertEqual(launched["args"][1], ["-p", "cpk"])
-        self.assertEqual(
-            launched["kwargs"],
-            {"whole": True, "local_half": False, "extra": False,
-             "extra_only": True, "kinds": ["call"]},
-        )
-        self.assertEqual(finished["args"], ("bonfire", 7))
-        self.assertEqual(finished["kwargs"]["tree"], HEAD_TREE)
-
-    def test_main_extra_only_parses_kind_names(self):
-        calls = []
-        with (
-            mock.patch.object(mutants, "working_tree", lambda: HEAD_TREE),
-            mock.patch.object(
-                mutants, "extra_only_run",
-                lambda crate, kinds, host, tree: calls.append((crate, kinds, host)) or 0,
-            ),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            self.assertEqual(
-                mutants.main(["mutants.py", "--extra-only", "cpk", "--kind", "call"]), 0
-            )
-            self.assertEqual(
-                mutants.main(
-                    ["mutants.py", "--extra-only", "cpk",
-                     "--kind", "call", "--kind", "bool"]
-                ),
-                0,
-            )
-            self.assertEqual(mutants.main(["mutants.py", "--extra-only", "cpk"]), 0)
-            self.assertEqual(mutants.main(["mutants.py", "--extra-only"]), 1)
-            self.assertEqual(
-                mutants.main(["mutants.py", "--extra-only", "cpk", "call"]), 1
-            )
-            self.assertEqual(
-                mutants.main(["mutants.py", "--extra-only", "cpk", "--kind"]), 1
-            )
-        self.assertEqual(
-            calls,
-            [("cpk", ["call"], None), ("cpk", ["call", "bool"], None),
-             ("cpk", [], None)],
-        )
-
-
-class SplitShares(unittest.TestCase):
-    """Each half of a split tests its own share: halves given the same shard would halve a
-    diff run, which has no coverage check, with every count looking right."""
-
-    def run_split(self, local_files: set[str] | None) -> dict:
-        calls = {}
-
-        def local_mutants(args, source, config=None):
-            calls["local"] = (args, config)
-            return subprocess.CompletedProcess(args, 0)
-
-        def launch_remote(host, selection, whole=False, **kwargs):
-            calls["whole"] = whole
-            calls["launch"] = kwargs
-
-        with (
-            mock.patch.multiple(
-                mutants,
-                **{**REMOTE_STUBS, "launch_remote": launch_remote},
-                local_mutants=local_mutants,
-                remote_start=lambda host, tree: (None, None, 8),
-                run_lock=lambda *a, **k: contextlib.nullcontext(),
-                local_config=lambda source, extra=None: Path("local.toml"),
-            ),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            mutants.run_split(
-                ["-p", "cpk"], "bonfire", HEAD_TREE, Path("source"),
-                local_files=local_files,
-            )
-        return calls
-
-    def job(self, whole: bool, nproc: int = 8, **kwargs) -> str:
-        jobs = []
-        remotes = []
-
-        def ssh(host, remote, **kwargs):
-            remotes.append(remote)
-            if "/job.sh" in remote and "input" in kwargs:
-                jobs.append(kwargs["input"].decode())
-            return subprocess.CompletedProcess([host, remote], 0)
-
-        with (
-            tempfile.TemporaryDirectory() as tmp,
-            mock.patch.object(mutants, "ROOT", Path(tmp)),
-            mock.patch.object(mutants, "ssh", ssh),
-            mock.patch.object(mutants, "remote_memory_max", lambda host: 2**30),
-        ):
-            mutants.launch_remote(
-                "bonfire", ["-p", "cpk"], whole=whole, nproc=nproc, tree=HEAD_TREE,
-                **kwargs
-            )
-            self.record = json.loads(mutants.remote_pending().read_text(encoding="utf-8"))
-        self.assertFalse(mutants.remote_pending().exists(), "the launch's record left behind")
-        (job,) = jobs
-        self.remotes = remotes
-        return job
-
-    def test_round_robin_halves_take_shards_0_and_1(self):
-        calls = self.run_split(None)
-        self.assertEqual(
-            calls["local"], (["-p", "cpk", "--shard", "0/2", "--sharding", "round-robin"], None)
-        )
-        self.assertFalse(calls["whole"])
-        self.assertEqual(
-            calls["launch"],
-            {"nproc": 8, "tree": HEAD_TREE, "local_half": True, "extra": False,
-             "extra_only": False, "kinds": ()},
-        )
-        job = self.job(whole=False)
-        self.assertIn("--shard 1/2 --sharding round-robin ", job)
-        # The remote's build cap: cargo-mutants' own option on its command
-        # line (`additional_cargo_args` would reach `cargo nextest run`).
-        self.assertIn("--jobserver-tasks 8 ", job)
-        # `REMOTE_JOBSERVER_TASKS` is the knob to lower it with.
-        with mock.patch.object(mutants, "REMOTE_JOBSERVER_TASKS", 2):
-            self.assertIn("--jobserver-tasks 2 ", self.job(whole=False))
-
-    def test_the_shadow_launch_re_snapshots_and_re_probes_for_the_transfer(self):
-        """Between `remote_start`'s hold and the shadow launch's another tree
-        can move `REMOTE_REF` and the clone — `remote_half` runs `remote_start`
-        again inside its own hold, so the transfer bundles this run's snapshot
-        and the clone's current head."""
-        starts = []
-        transferred = {}
-
-        def remote_start(host, tree):
-            probe("start")
-            starts.append(tree)
-            return f"head-{len(starts)}", f"tree-{len(starts)}", 8
-
-        with (
-            tempfile.TemporaryDirectory() as tmp,
-            lock_probes(Path(tmp)) as probe,
-            mock.patch.object(mutants, "ROOT", Path(tmp)),
-            mock.patch.multiple(
-                mutants,
-                remote_start=remote_start,
-                remote_refusal=lambda host: None,
-                plan_file_split=lambda *a: round_robin_plan(),
-                finish_remote_run=lambda *a, **k: 0,
-                local_mutants=lambda *a, **k: subprocess.CompletedProcess(a, 0),
-                local_config=lambda source, extra=None: Path("local.toml"),
-                **{**REMOTE_STUBS, "transfer": lambda host, remote_head:
-                   transferred.setdefault("head", remote_head)},
-            ),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            mutants.split(
-                ["--in-diff", "in.diff", "-p", "cpk"], "bonfire", HEAD_TREE,
-                Path("source"),
-            )
-        self.assertEqual(starts, [HEAD_TREE, HEAD_TREE])
-        # Both calls sit inside a remote-lock hold: a `remote_start` outside
-        # the `with` would pass the counts above and race the clone anyway.
-        self.assertEqual(
-            probe.calls, [("start", {"remote"}), ("start", {"remote"})]
-        )
-        # The second probe, not `remote_start`'s stale one, feeds the transfer
-        # (the first's `remote_tree == tree` would skip it).
-        self.assertEqual(transferred["head"], "head-2")
-
-    def test_a_split_refuses_before_it_touches_any_result(self):
-        """A refusal the caller counted as a run filed the last run's `mutants.out` as its
-        own: a split refuses by raising, before setting anything aside."""
-        with (
-            mock.patch.object(mutants, "remote_refusal", lambda host: "busy"),
-            mock.patch.object(mutants, "run_lock", contextlib.nullcontext),
-            mock.patch.object(mutants, "set_aside_last_run", lambda: self.fail("set aside")),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            with self.assertRaisesRegex(mutants.Refused, "busy"):
-                mutants.split(["-p", "cpk"], "bonfire", HEAD_TREE, Path("source"))
-        with (
-            mock.patch.multiple(
-                mutants,
-                remote_refusal=lambda host: None,
-                run_lock=lambda *a, **k: contextlib.nullcontext(),
-                snapshot=lambda tree: tree,
-                remote_state=lambda host: (None, None, 8, "cargo-mutants 25.3.1"),
-                local_mutants_version=lambda: "cargo-mutants 25.2.0",
-                set_aside_last_run=lambda: self.fail("set aside"),
-            ),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            with self.assertRaisesRegex(mutants.Refused, "versions differ"):
-                mutants.split(["-p", "cpk"], "bonfire", HEAD_TREE, Path("source"))
-
-    def test_a_diff_split_is_planned_recorded_and_run_by_its_plan(self):
-        """A diff run's split goes through `plan_file_split` with its own selection, its
-        record is kept for the summary's coverage check, and a `files` plan reaches the
-        halves; a run with no local half plans nothing and drops the last record."""
-        diff = ["--in-diff", "in.diff", "-p", "cpk"]
-        for method, files in (("files", ["a.rs"]), ("round-robin", [])):
-            planned = []
-            ran = {}
-
-            def plan(selection, nproc, source):
-                planned.append(selection)
-                return {"method": method, "local_files": files, "names": ["m"]}
-
-            def run_split(selection, host, tree, source, local, local_files):
-                ran["local_files"] = local_files
-                return 0, 0, 1.0, 1.0
-
-            with (
-                tempfile.TemporaryDirectory() as tmp,
-                mock.patch.object(mutants, "ROOT", Path(tmp)),
-                mock.patch.object(
-                    mutants, "REMOTE_LOCK", Path(tmp) / "mutants.remote.lock"
-                ),
-                mock.patch.multiple(
-                    mutants,
-                    remote_start=lambda host, tree: (None, None, 8),
-                    set_aside_last_run=lambda: None,
-                    plan_file_split=plan,
-                    run_split=run_split,
-                    finish_remote_run=lambda *a, **k: 0,
-                ),
-                contextlib.redirect_stdout(io.StringIO()),
-            ):
-                mutants.record_extra_run("cpk", {}, 1.0)
-                mutants.split(diff, "bonfire", HEAD_TREE, Path("source"))
-                self.assertEqual(planned, [diff])
-                self.assertEqual(ran["local_files"], set(files) if files else None)
-                record = json.loads(mutants.split_run_record().read_text(encoding="utf-8"))
-                self.assertEqual(record["method"], method)
-                self.assertFalse(mutants.extra_run_record().exists(), "a diff has no extra pass")
-                mutants.split(diff, "bonfire", HEAD_TREE, Path("source"), local=False)
-                self.assertEqual(planned, [diff], "a run with no local half plans nothing")
-                self.assertFalse(mutants.split_run_record().exists())
-
-    def test_a_file_split_takes_no_shard_on_either_side(self):
-        calls = self.run_split({"crates/libs/cpk/src/read.rs"})
-        self.assertEqual(calls["local"], (["-p", "cpk"], Path("local.toml")))
-        self.assertTrue(calls["whole"])
-        self.assertNotIn("--shard", self.job(whole=True))
-
-    def test_a_whole_runs_job_runs_the_extra_pass_and_a_diffs_never(self):
-        """A whole run's remote job runs the extra kinds on the coverage map
-        before cargo-mutants, logging the pass's code but leaving `run/exit`
-        cargo-mutants'; the
-        cleanup clears the clone's
-        `extra_mutants.out` with its `mutants.out`, so a failed pass leaves no
-        last run's record to fetch."""
-        job = self.job(whole=True, local_half=False, extra=True)
-        # What `collect` reads when the launching command is gone by the fetch.
-        self.assertEqual(
-            self.record,
-            {"host": "bonfire", "local_half": False, "extra": True, "tree": HEAD_TREE},
-        )
-        self.assertIn(
-            "nice -n 19 ionice -c3 python3 scripts/mutation/"
-            "mutants.py --remote-extra cpk --selection ../run/selection.json\n",
-            job,
-        )
-        self.assertNotIn("CARGO_BUILD_JOBS", job)
-        self.assertLess(
-            job.index("--remote-extra"), job.index("cargo-mutants mutants -p cpk --jobs")
-        )
-        self.assertIn('echo "extra pass exit $?"', job)
-        self.assertLess(
-            job.index("extra pass exit"), job.index("cargo-mutants mutants -p cpk --jobs")
-        )
-        self.assertLess(job.index("cargo-mutants mutants -p cpk --jobs"), job.index("code=$?"))
-        self.assertTrue(
-            any("extra_mutants.out" in remote for remote in self.remotes),
-            "the launch's cleanup never removed the clone's extra_mutants.out",
-        )
-        diff_job = self.job(whole=False)
-        self.assertNotIn("remote-extra", diff_job)
-        self.assertNotIn("extra pass exit", diff_job)
-
-    def test_an_extras_only_job_is_the_map_then_the_extra_pass(self):
-        """An extras-only run's remote job is the coverage map (`--extra`
-        alone) then the extra pass on it (`extra_only` suffices for it and its
-        record mark): no `cargo mutants` line, and `run/exit` written from the
-        pass's own code. A whole run's job is
-        pinned byte for byte below."""
-        job = self.job(whole=True, extra=False, extra_only=True, kinds=["call"])
-        self.assertNotIn("cargo mutants", job)
-        self.assertNotIn("cargo-mutants mutants", job)
-        self.assertNotIn("extra pass exit", job)
-        self.assertIn(
-            ". ~/.cargo/env && nice -n 19 ionice -c3 python3 "
-            "scripts/mutation/coverage_map.py cpk ../run/selection.json --extra\n"
-            'echo "coverage map exit $?"\n'
-            "rm -rf target/llvm-cov-target\n"
-            "nice -n 19 ionice -c3 python3 scripts/mutation/"
-            "mutants.py --remote-extra cpk call "
-            "--selection ../run/selection.json\ncode=$?\n",
-            job,
-        )
-        self.assertNotIn("CARGO_BUILD_JOBS", job)
-        job = self.job(
-            whole=True, extra=False, extra_only=True, kinds=["bool", "call"]
-        )
-        self.assertIn(
-            "--remote-extra cpk bool call --selection ../run/selection.json\n",
-            job,
-        )
-        whole = """\
-#!/bin/bash
-exec > ../run/log 2>&1
-start=$(date +%s)
-export TMPDIR="$HOME/studio-mutants/tmp" && mkdir -p "$TMPDIR"
-export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER="prlimit --data=6442450944 --"
-. ~/.cargo/env && cargo-mutants mutants -p cpk --list --json --config ../mutants.remote.toml > ../run/mutants.json
-nice -n 19 ionice -c3 python3 scripts/mutation/coverage_map.py cpk ../run/selection.json --mutants ../run/mutants.json --extra
-echo "coverage map exit $?"
-rm -rf target/llvm-cov-target
-nice -n 19 ionice -c3 python3 scripts/mutation/mutants.py --remote-extra cpk --selection ../run/selection.json
-echo "extra pass exit $?"
-if [ -f ../run/selection.json ]; then
-CARGO=$PWD/scripts/mutation/select_tests.py UTW_REAL_CARGO=$(command -v cargo) UTW_MUTANTS_SOURCE=$PWD UTW_MUTANTS_SELECTION=$PWD/../run/selection.json nice -n 19 ionice -c3 cargo-mutants mutants -p cpk --jobs 2 --jobserver-tasks 8 --config ../mutants.remote.toml
-else
-nice -n 19 ionice -c3 cargo-mutants mutants -p cpk --jobs 2 --jobserver-tasks 8 --config ../mutants.remote.toml
-fi
-code=$?
-peak="/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.peak"
-[ -f "$peak" ] && cp "$peak" ../run/memory_peak
-events="/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.events"
-[ -f "$events" ] && cp "$events" ../run/memory_events
-echo "$code $(( $(date +%s) - start ))" > ../run/exit
-"""
-        self.assertEqual(self.job(whole=True, local_half=False, extra=True), whole)
-
-    def test_a_whole_runs_job_selects_each_mutants_tests(self):
-        """A whole run's remote job lists the crate's mutants, builds the
-        coverage map from them (its code logged but not `run/exit`'s) and
-        starts cargo-mutants directly — `cargo
-        mutants` would overwrite `CARGO` — with the stand-in's four variables
-        on the selection-file branch only."""
-        job = self.job(whole=True, local_half=False, extra=True)
-        self.assertIn(
-            "cargo-mutants mutants -p cpk --list --json "
-            "--config ../mutants.remote.toml > ../run/mutants.json\n",
-            job,
-        )
-        self.assertIn(
-            "nice -n 19 ionice -c3 python3 scripts/mutation/"
-            "coverage_map.py cpk ../run/selection.json "
-            "--mutants ../run/mutants.json --extra\n",
-            job,
-        )
-        self.assertNotIn("CARGO_BUILD_JOBS", job)
-        self.assertIn('echo "coverage map exit $?"', job)
-        self.assertNotIn("cargo mutants", job)
-        self.assertIn("cargo-mutants mutants -p cpk --jobs 2 ", job)
-        # Order: listing, map, extra pass, cargo-mutants, `code=$?`.
-        self.assertLess(job.index("--list --json"), job.index("coverage_map.py"))
-        self.assertLess(job.index("coverage_map.py"), job.index('echo "coverage map exit'))
-        self.assertLess(job.index('echo "coverage map exit'), job.index("--remote-extra"))
-        self.assertLess(job.index("--remote-extra"), job.index("extra pass exit"))
-        self.assertLess(
-            job.index("extra pass exit"),
-            job.index("cargo-mutants mutants -p cpk --jobs"),
-        )
-        self.assertLess(
-            job.index("cargo-mutants mutants -p cpk --jobs"), job.index("code=$?")
-        )
-        # The four variables appear once each, on the selection branch.
-        self.assertIn("if [ -f ../run/selection.json ]; then\n", job)
-        args = "-p cpk --jobs 2 --jobserver-tasks 8 --config ../mutants.remote.toml"
-        self.assertIn(
-            "CARGO=$PWD/scripts/mutation/select_tests.py "
-            "UTW_REAL_CARGO=$(command -v cargo) UTW_MUTANTS_SOURCE=$PWD "
-            "UTW_MUTANTS_SELECTION=$PWD/../run/selection.json "
-            f"nice -n 19 ionice -c3 cargo-mutants mutants {args}\n"
-            "else\n"
-            f"nice -n 19 ionice -c3 cargo-mutants mutants {args}\n"
-            "fi\n",
-            job,
-        )
-        for var in ("UTW_REAL_CARGO", "UTW_MUTANTS_SOURCE", "UTW_MUTANTS_SELECTION"):
-            self.assertEqual(job.count(var), 1, var)
-        # The branch's `CARGO=` starts its line (`UTW_REAL_CARGO` ends in
-        # "CARGO=" too, so a bare count of it proves nothing).
-        self.assertEqual(job.count("\nCARGO="), 1)
-
-    def test_a_job_with_no_map_step_selects_nothing(self):
-        """A diff run's job and a remote-only one (no extra pass, no map) carry
-        nothing of the selection: no listing, no coverage map, no stand-in, no
-        `CARGO=`."""
-        for job in (
-            self.job(whole=False),
-            self.job(whole=True),
-        ):
-            for text in (
-                "coverage_map", "select_tests", "CARGO=", "--list --json",
-                "--selection", "CARGO_BUILD_JOBS",
-            ):
-                self.assertNotIn(text, job)
-
-    def test_the_test_runner_export_stands_before_every_command(self):
-        """The per-test memory cap's runner is exported with the job's
-        environment, before the `. ~/.cargo/env` line that precedes every
-        command: the extra pass and cargo-mutants' tests run capped, in every
-        job form, while rustc, cargo and the coverage map's own runs do
-        not."""
-        for job in (
-            self.job(whole=True, local_half=False, extra=True),
-            self.job(whole=False),
-            self.job(whole=True, extra=False, extra_only=True, kinds=["call"]),
-        ):
-            self.assertIn(
-                "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER", job
-            )
-            self.assertLess(
-                job.index("CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER"),
-                job.index(". ~/.cargo/env"),
-            )
-
-    def test_the_launch_cleanup_removes_the_last_runs_selection_files(self):
-        """`run/mutants.json` and `run/selection.json` are removed with the
-        rest at launch: a failed listing must not pair an old run's map."""
-        self.job(whole=True, local_half=False, extra=True)
-        cleanup = next(
-            remote for remote in self.remotes if "rm -f" in remote
-        )
-        self.assertIn("run/mutants.json", cleanup)
-        self.assertIn("run/selection.json", cleanup)
-
-
-class SummaryLists(unittest.TestCase):
-    """What a finished split run's summary writes into `missed_all.txt`, the file triage
-    reads, and when it fails the run."""
-
-    def summarize(
-        self,
-        root: Path,
-        local_half: bool = True,
-        extra_run: Path | None = None,
-        codes: tuple[int, int] = (0, 0),
-        remote_only: bool = False,
-    ) -> tuple[int, str]:
-        out = io.StringIO()
-        with (
-            mock.patch.object(mutants, "ROOT", root),
-            mock.patch.object(mutants, "REMOTE_ONLY", remote_only),
-            contextlib.redirect_stdout(out),
-        ):
-            code = mutants.summarize(
-                *codes, root / "remote_console.txt", (None, None),
-                local_half=local_half, extra_run=extra_run, tree="sometree",
-            )
-        return code, out.getvalue()
-
-    def test_survivors_and_timeouts_of_both_halves_and_the_extra_pass_merge_line_by_line(self):
-        def outcomes(*names: str) -> list[dict]:
-            return [{"scenario": mutant(name), "summary": "MissedMutant"} for name in names]
-
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            local = root / "mutants.out"
-            remote = local / "remote" / "mutants.out"
-            write_run(local, 2, outcomes("a", "b"))
-            write_run(remote, 2, outcomes("c", "d"))
-            # No final newline: the remote half's first line must still start a line.
-            (local / "missed.txt").write_text(
-                "crates/libs/cpk/src/lib.rs:10:5: replace pad -> usize with 0", encoding="utf-8"
-            )
-            (local / "timeout.txt").write_text(
-                "crates/libs/cpk/src/lib.rs:20:9: replace < with <= in pad\n", encoding="utf-8"
-            )
-            (remote / "missed.txt").write_text(
-                "crates/libs/cpk/src/read.rs:30:5: replace read -> u8 with 0\n", encoding="utf-8"
-            )
-            (remote / "timeout.txt").write_text(
-                "crates/libs/cpk/src/read.rs:40:13: delete ! in read\n", encoding="utf-8"
-            )
-            with mock.patch.object(mutants, "ROOT", root):
-                mutants.record_extra_run("cpk", {"missed": 1}, 5.0)
-            (root / "extra_mutants.out" / "missed_cpk.txt").write_text(
-                "crates/libs/cpk/src/lib.rs:50: [literal] remove `b\"CPK \"` from the magic list\n",
-                encoding="utf-8",
-            )
-            code, _ = self.summarize(
-                root, extra_run=root / "extra_mutants.out" / "run.json"
-            )
-            self.assertEqual(code, 2)
-            self.assertEqual(
-                (local / "missed_all.txt").read_text(encoding="utf-8").splitlines(),
-                [
-                    "crates/libs/cpk/src/lib.rs:10:5: replace pad -> usize with 0",
-                    "crates/libs/cpk/src/lib.rs:20:9: [timeout] replace < with <= in pad",
-                    "crates/libs/cpk/src/read.rs:30:5: replace read -> u8 with 0",
-                    "crates/libs/cpk/src/read.rs:40:13: [timeout] delete ! in read",
-                    "crates/libs/cpk/src/lib.rs:50: [literal] remove `b\"CPK \"` from the magic list",
-                ],
-            )
-
-    def test_a_killed_build_fails_a_clean_run_and_names_its_mutant(self):
-        outcomes = [
-            {"scenario": mutant("replace pad -> usize with 0"), "summary": "Unviable",
-             "log_path": "log/pad"},
-        ]
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_run(
-                root / "mutants.out", 1, outcomes,
-                {"log/pad": "error: could not compile (signal: 9, SIGKILL: kill)"},
-            )
-            code, out = self.summarize(root)
-        self.assertEqual(code, 1)
-        self.assertIn("1 mutants were NOT tested", out)
-        self.assertIn("  replace pad -> usize with 0", out)
-
-    def test_an_untested_mutant_outranks_a_survivor(self):
-        """A run with a missed mutant (cargo-mutants' 2) and a catch whose tests
-        never failed (this script's untested 1) exits 1: the survivor is in
-        `missed_all.txt`, the untested mutant is in no list."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            local = root / "mutants.out"
-            write_run(
-                local, 2,
-                [
-                    {"scenario": mutant("a"), "summary": "MissedMutant"},
-                    caught_outcome("b", {"Failure": 104}),
-                ],
-            )
-            (local / "missed.txt").write_text(
-                "crates/libs/cpk/src/lib.rs:10:5: replace pad -> usize with 0\n",
-                encoding="utf-8",
-            )
-            code, out = self.summarize(root)
-        self.assertEqual(code, 1)
-        self.assertIn("NOT tested", out)
-
-    def test_a_halfs_own_failure_outranks_a_survivor(self):
-        """A half that died or errored (its own 1) beside another half's missed
-        mutant (2) exits 1: the survivor is listed, the untested mutants are
-        in no list."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            local = root / "mutants.out"
-            write_run(local, 1, [{"scenario": mutant("l"), "summary": "MissedMutant"}])
-            (local / "missed.txt").write_text(
-                "crates/libs/cpk/src/lib.rs:2:2: a local survivor\n", encoding="utf-8"
-            )
-            # The remote half wrote nothing: it died before its selection. Its
-            # code (1) makes the summary tail this log.
-            (root / "remote_console.txt").write_text("died\n", encoding="utf-8")
-            code, _ = self.summarize(root, codes=(2, 1))
-        self.assertEqual(code, 1)
-
-    def test_an_extra_passs_untested_mutants_fail_the_run(self):
-        """`counts["untested"]` in the extra pass's record means mutants went
-        untested outside the halves' lists: the run exits 1."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            remote = root / "mutants.out" / "remote" / "mutants.out"
-            write_run(remote, 1, [{"scenario": mutant("r"), "summary": "CaughtMutant"}])
-            record = root / "extra_mutants.out" / "run.json"
-            record.parent.mkdir(parents=True)
-            record.write_text(
-                json.dumps(
-                    {"crate": "cpk", "seconds": 4.0, "counts": {"untested": 1}}
-                ),
-                encoding="utf-8",
-            )
-            code, _ = self.summarize(root, local_half=False, extra_run=record)
-        self.assertEqual(code, 1)
-
-    def test_a_half_stopped_early_outranks_a_survivor(self):
-        """`never_ran` sets `untested` with no killed build to list: beside a
-        survivor the run exits exactly 1, not the survivor's 2."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            remote = root / "mutants.out" / "remote" / "mutants.out"
-            write_run(remote, 3, [{"scenario": mutant("r"), "summary": "MissedMutant"}])
-            (remote / "missed.txt").write_text(
-                "crates/libs/cpk/src/read.rs:2:2: a remote survivor\n", encoding="utf-8"
-            )
-            code, out = self.summarize(root, local_half=False)
-        self.assertEqual(code, 1)
-        self.assertIn("never ran", out)
-
-    def test_the_fetched_extra_record_merges_and_a_missing_one_fails(self):
-        """A whole run's extra pass record comes home with the fetch: its counts
-        join the table and its `missed_<crate>.txt` the merged list; a run that
-        should have the record and has none lost the pass's outcomes, so the
-        summary fails instead of filing them clean."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            remote = root / "mutants.out" / "remote" / "mutants.out"
-            write_run(remote, 1, [{"scenario": mutant("r"), "summary": "CaughtMutant"}])
-            extra = root / "mutants.out" / "remote" / "extra_mutants.out"
-            extra.mkdir(parents=True)
-            record = extra / "run.json"
-            record.write_text(
-                json.dumps(
-                    {"crate": "cpk", "seconds": 4.0,
-                     "counts": {"missed": 1, "caught": 2}}
-                ),
-                encoding="utf-8",
-            )
-            (extra / "missed_cpk.txt").write_text(
-                "crates/libs/cpk/src/lib.rs:5: [bool] flip it\n", encoding="utf-8"
-            )
-            code, out = self.summarize(
-                root, local_half=False, extra_run=record
-            )
-            self.assertEqual(code, 2)
-            self.assertEqual(
-                (root / "mutants.out" / "missed_all.txt")
-                .read_text(encoding="utf-8")
-                .splitlines(),
-                ["crates/libs/cpk/src/lib.rs:5: [bool] flip it"],
-            )
-            self.assertIn("extra", out)
-            # A survivor beside the missing record: the rerun's code really is 2.
-            write_run(remote, 2, [
-                {"scenario": mutant("r"), "summary": "CaughtMutant"},
-                {"scenario": mutant("m"), "summary": "MissedMutant"},
-            ])
-            (remote / "missed.txt").write_text(
-                "crates/libs/cpk/src/read.rs:7:7: a remote survivor\n", encoding="utf-8"
-            )
-            record.unlink()
-            seen = []
-            real = mutants.report_killed
-
-            def spy(code, **kwargs):
-                seen.append(code)
-                return real(code, **kwargs)
-
-            with mock.patch.object(mutants, "report_killed", spy):
-                code, out = self.summarize(
-                    root, local_half=False, extra_run=record
-                )
-        # A missing record over a survivor is still 1: untested outranks missed,
-        # and the survivor really reached `report_killed` as a 2.
-        self.assertEqual(seen, [2])
-        self.assertEqual(code, 1)
-        self.assertIn("the extra pass left no record: see the remote log", out)
+class RecheckWindows(unittest.TestCase):
+    """The Windows recheck of the VPS's missed mutants: a mutant counts as
+    caught here under the same rule as everywhere else — its nextest run failed
+    tests, not merely exited nonzero (cargo-mutants files any nonzero exit in
+    `caught.txt`). The extra kinds' survivors get the same recheck through
+    `extra_mutants.run_crate`."""
 
     ELEVATION_SURVIVOR = (
         "crates/libs/elevation/src/windows.rs:64: [call] in relaunch_elevated: "
@@ -2846,287 +1328,17 @@ class SummaryLists(unittest.TestCase):
         "cells.resize(width.max(cells.len()), String::new());"
     )
 
-    def extra_record(
-        self, root: Path, lines: list[str], counts: dict, *, remote: bool = True
-    ) -> Path:
-        """The extra pass's `run.json` (crate `elevation`) and its
-        `missed_elevation.txt` holding `lines`: under `mutants.out/remote/`
-        when `remote` (the record a whole run's fetch lands), under
-        `extra_mutants.out/` else (a local pass's)."""
-        extra = (
-            root / "mutants.out" / "remote" / "extra_mutants.out"
-            if remote
-            else root / "extra_mutants.out"
-        )
-        extra.mkdir(parents=True, exist_ok=True)
-        (extra / "missed_elevation.txt").write_text(
-            "".join(line + "\n" for line in lines), encoding="utf-8"
-        )
-        record = extra / "run.json"
-        record.write_text(
-            json.dumps({"crate": "elevation", "seconds": 4.0, "counts": counts}),
-            encoding="utf-8",
-        )
-        return record
-
-    @contextlib.contextmanager
-    def windows_recheck(self, run_crate):
-        """The Windows recheck's surroundings mocked: `mutant_crate` maps
-        `crates/{libs,tools}/<crate>` and `crates/<crate>` paths, this machine
-        is Windows, and `extra_mutants.run_crate` is `run_crate`."""
-        def mutant_crate(file: str) -> str:
-            parts = file.split("/")
-            return parts[2] if parts[1] in ("libs", "tools") else parts[1]
-
-        with (
-            mock.patch.object(mutants, "mutant_crate", mutant_crate),
-            mock.patch.object(mutants.os, "name", "nt"),
-            mock.patch.object(extra_mutants, "run_crate", run_crate),
-        ):
-            yield
-
-    def test_a_fetched_extra_records_windows_only_survivors_are_rechecked(self):
-        """The remote pass's survivors in Windows-only code get the
-        cargo-mutants recheck's counterpart: `run_crate` reruns them alone on
-        this machine, a catch leaving `missed_all.txt` and moving the extra
-        row's counts (missed down, caught up) as the remote row's do."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            remote = root / "mutants.out" / "remote" / "mutants.out"
-            write_run(
-                remote, 1, [{"scenario": mutant("r"), "summary": "CaughtMutant"}]
-            )
-            record = self.extra_record(
-                root, [self.ELEVATION_SURVIVOR, self.TEAMS_SURVIVOR],
-                {"missed": 2, "caught": 1},
-            )
-            calls = []
-
-            def run_crate(crate, kinds, tree=None, only=None, out=None):
-                calls.append((crate, tree, only))
-                return [], Counter(caught=1), 0.5
-
-            with self.windows_recheck(run_crate):
-                code, out = self.summarize(
-                    root, local_half=False, extra_run=record
-                )
-            self.assertEqual(code, 2)
-            self.assertEqual(
-                (root / "mutants.out" / "missed_all.txt")
-                .read_text(encoding="utf-8")
-                .splitlines(),
-                [self.TEAMS_SURVIVOR],
-            )
-        # "sometree": the remote run's tree, as the summary's `tree` gives it.
-        self.assertEqual(calls, [("elevation", "sometree", {self.ELEVATION_SURVIVOR})])
-        extra_row = next(
-            line for line in out.splitlines() if line.startswith("extra")
-        )
-        self.assertEqual(extra_row.split()[1:5], ["2", "1", "0", "0"])
-        self.assertIn(
-            "rechecked on this machine (Windows-only extra mutants): "
-            "1 caught, 0 still missed",
-            out,
-        )
-
-    def test_windows_only_extra_survivors_are_listed_when_not_rechecked(self):
-        """Under REMOTE_ONLY this machine runs nothing: the survivors stay
-        missed, named under a heading like the cargo-mutants ones, and
-        `run_crate` is never called."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            remote = root / "mutants.out" / "remote" / "mutants.out"
-            write_run(
-                remote, 1, [{"scenario": mutant("r"), "summary": "CaughtMutant"}]
-            )
-            record = self.extra_record(
-                root, [self.ELEVATION_SURVIVOR, self.TEAMS_SURVIVOR],
-                {"missed": 2},
-            )
-            calls = []
-
-            def run_crate(crate, kinds, tree=None, only=None, out=None):
-                calls.append(crate)
-                return [], Counter(), 0.0
-
-            with self.windows_recheck(run_crate):
-                code, out = self.summarize(
-                    root, local_half=False, extra_run=record, remote_only=True
-                )
-            self.assertEqual(code, 2)
-            self.assertEqual(calls, [])
-            self.assertEqual(
-                (root / "mutants.out" / "missed_all.txt")
-                .read_text(encoding="utf-8")
-                .splitlines(),
-                [self.ELEVATION_SURVIVOR, self.TEAMS_SURVIVOR],
-            )
-        self.assertIn("Windows-only extra mutants, not rechecked:", out)
-        self.assertIn(f"  {self.ELEVATION_SURVIVOR}", out)
-        self.assertNotIn(f"  {self.TEAMS_SURVIVOR}", out)
-
-    def test_a_local_extra_records_survivors_are_never_rechecked(self):
-        """`extra_run_record()` is a local pass's record — the pass already ran
-        on this machine, so its survivors really were missed: nothing
-        rechecks them, whatever the machine."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            remote = root / "mutants.out" / "remote" / "mutants.out"
-            write_run(
-                remote, 1, [{"scenario": mutant("r"), "summary": "CaughtMutant"}]
-            )
-            record = self.extra_record(
-                root, [self.ELEVATION_SURVIVOR], {"missed": 1}, remote=False
-            )
-            calls = []
-
-            def run_crate(crate, kinds, tree=None, only=None, out=None):
-                calls.append(crate)
-                return [], Counter(), 0.0
-
-            with self.windows_recheck(run_crate):
-                code, out = self.summarize(
-                    root, local_half=False, extra_run=record
-                )
-            self.assertEqual(code, 2)
-            self.assertEqual(calls, [])
-            self.assertEqual(
-                (root / "mutants.out" / "missed_all.txt")
-                .read_text(encoding="utf-8")
-                .splitlines(),
-                [self.ELEVATION_SURVIVOR],
-            )
-        self.assertNotIn("not rechecked", out)
-
-    def test_an_untested_mutant_of_the_extra_recheck_fails_the_run(self):
-        """As the extra pass's own `untested` count does: a `[untested]`
-        return is not a catch (the line stays missed) and the run exits 1."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            remote = root / "mutants.out" / "remote" / "mutants.out"
-            write_run(
-                remote, 1, [{"scenario": mutant("r"), "summary": "CaughtMutant"}]
-            )
-            record = self.extra_record(root, [self.ELEVATION_SURVIVOR], {"missed": 1})
-            untested_line = self.ELEVATION_SURVIVOR.replace(
-                ": [call]", ": [untested] [call]"
-            )
-
-            def run_crate(crate, kinds, tree=None, only=None, out=None):
-                return [untested_line], Counter(untested=1), 0.5
-
-            with self.windows_recheck(run_crate):
-                code, _ = self.summarize(root, local_half=False, extra_run=record)
-            self.assertEqual(code, 1)
-            self.assertEqual(
-                (root / "mutants.out" / "missed_all.txt")
-                .read_text(encoding="utf-8")
-                .splitlines(),
-                [self.ELEVATION_SURVIVOR],
-            )
-
-    def recheck_elevation(self, run_crate) -> tuple[int, str, list[str]]:
-        """A fetched record whose one survivor is elevation's, rechecked through
-        `run_crate`: the summary's code, its output and `missed_all.txt`."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            remote = root / "mutants.out" / "remote" / "mutants.out"
-            write_run(
-                remote, 1, [{"scenario": mutant("r"), "summary": "CaughtMutant"}]
-            )
-            record = self.extra_record(root, [self.ELEVATION_SURVIVOR], {"missed": 1})
-            with self.windows_recheck(run_crate):
-                code, out = self.summarize(root, local_half=False, extra_run=record)
-            missed = (
-                (root / "mutants.out" / "missed_all.txt")
-                .read_text(encoding="utf-8")
-                .splitlines()
-            )
-        return code, out, missed
-
-    def test_a_survivor_the_extra_recheck_never_ran_is_not_caught(self):
-        """A line no listed mutant matches runs nothing and is in no list the
-        recheck returns: it stays missed and the run exits 1, not caught."""
-        code, out, missed = self.recheck_elevation(
-            lambda crate, kinds, tree=None, only=None, out=None: ([], Counter(), 0.5)
-        )
-        self.assertEqual(code, 1)
-        self.assertEqual(missed, [self.ELEVATION_SURVIVOR])
-        self.assertIn("the recheck ran 0 of elevation's 1 survivors", out)
-
-    def test_an_unviable_extra_recheck_is_not_a_catch(self):
-        """A rerun that does not compile was caught by no test: the line stays
-        missed (the run exits 2, as for any survivor)."""
-        code, out, missed = self.recheck_elevation(
-            lambda crate, kinds, tree=None, only=None, out=None: ([], Counter(unviable=1), 0.5)
-        )
-        self.assertEqual(code, 2)
-        self.assertEqual(missed, [self.ELEVATION_SURVIVOR])
-        self.assertIn("found 1 of elevation's survivors unviable", out)
-
-    def test_a_timed_out_extra_recheck_stays_missed_and_tested(self):
-        """A rerun that times out is not a catch, nor an untested mutant: the
-        line stays missed and the run exits 2, not 1."""
-        timed_out = self.ELEVATION_SURVIVOR.replace(": [call]", ": [timeout] [call]")
-        code, _, missed = self.recheck_elevation(
-            lambda crate, kinds, tree=None, only=None, out=None: (
-                [timed_out], Counter(timeout=1), 0.5
-            )
-        )
-        self.assertEqual(code, 2)
-        self.assertEqual(missed, [self.ELEVATION_SURVIVOR])
-
-    def test_a_failed_extra_recheck_leaves_the_summary_whole(self):
-        """A rerun that cannot start (its baseline fails, the lister does not
-        build: both `SystemExit`) is reported, the line stays missed and the
-        summary still writes `missed_all.txt`: the run is already collected."""
-        def run_crate(crate, kinds, tree=None, only=None, out=None):
-            raise SystemExit("extra_mutants: the baseline failed")
-
-        code, out, missed = self.recheck_elevation(run_crate)
-        self.assertEqual(code, 2)
-        self.assertEqual(missed, [self.ELEVATION_SURVIVOR])
-        self.assertIn("the recheck of elevation did not finish", out)
-
-    def test_the_summary_says_whether_the_run_selected_tests(self):
-        """A whole run's summary reports the coverage map's logged exit: "on"
-        at 0, "off" (the full suite ran) at any other code; a console without
-        the line (a diff run's) prints nothing."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            remote = root / "mutants.out" / "remote" / "mutants.out"
-            write_run(remote, 1, [{"scenario": mutant("r"), "summary": "CaughtMutant"}])
-            console = root / "remote_console.txt"
-            console.write_text("coverage map exit 0\n", encoding="utf-8")
-            _, out = self.summarize(root, local_half=False)
-            self.assertIn("test selection: on", out)
-            console.write_text("coverage map exit 1\n", encoding="utf-8")
-            _, out = self.summarize(root, local_half=False)
-            self.assertIn(
-                "test selection: off (the coverage map failed, exit 1; "
-                "every mutant ran the full suite)",
-                out,
-            )
-            self.assertNotIn("test selection: on", out)
-            console.write_text("extra pass exit 0\n", encoding="utf-8")
-            _, out = self.summarize(root, local_half=False)
-            self.assertNotIn("test selection", out)
-
-
-class RecheckWindows(unittest.TestCase):
-    """The Windows recheck of a remote half's missed mutants: a mutant counts as
-    caught here under the same rule as everywhere else — its nextest run failed
-    tests, not merely exited nonzero (cargo-mutants files any nonzero exit in
-    `caught.txt`)."""
-
     def test_a_catch_whose_tests_never_failed_leaves_the_mutant_missed(self):
+        """Nextest's 104 and a lost console are no catch: their mutants stay
+        missed, and the run's `mutants.out` lists them untested
+        (`killed_builds`), which a job's finish reads."""
         missed = [
             "crates/libs/cpk/src/lib.rs:10:5: replace pad -> usize with 0",
             "crates/libs/cpk/src/read.rs:20:9: replace read -> u8 with 0",
             "crates/libs/cpk/src/write.rs:30:1: replace write -> u16 with 0",
         ]
 
-        def local_mutants(args, source, config=None):
+        def local_mutants(args, source):
             out = Path(args[args.index("--output") + 1])
             # A test binary that lost its console ran nothing: the mutant its
             # log belongs to is untested, nextest's 100 or not.
@@ -3151,44 +1363,19 @@ class RecheckWindows(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            out = io.StringIO()
             with (
                 mock.patch.multiple(
                     mutants,
-                    ROOT=root,
                     local_mutants=local_mutants,
                     mutant_crate=lambda file: "cpk",
                     snapshot_source=lambda tree: contextlib.nullcontext(root),
                 ),
-                contextlib.redirect_stdout(out),
+                contextlib.redirect_stdout(io.StringIO()),
             ):
-                caught = mutants.recheck_windows(missed, "sometree")
-                code = mutants.report_killed(0, local_half=False, rechecked=True)
+                caught = mutants.recheck_windows(missed, "sometree", root / "recheck")
+            untested = mutants.killed_builds(root / "recheck" / "mutants.out")
         self.assertEqual(caught, {missed[0]})
-        self.assertEqual(code, 1)
-        self.assertIn("2 mutants were NOT tested", out.getvalue())
-        self.assertIn(missed[1], out.getvalue())
-        self.assertIn(missed[2], out.getvalue())
-
-    def test_a_stale_recheck_folder_counts_nothing_when_no_recheck_ran(self):
-        """An earlier run's `mutants.out/recheck` is not this run's: a summary
-        that rechecked nothing (a collect's remote-only run, an off-Windows
-        one) leaves a clean code alone even when the stale folder holds a
-        killed build."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            write_run(
-                root / "mutants.out" / "recheck" / "mutants.out", 1,
-                [caught_outcome("stale", {"Failure": 104})],
-            )
-            out = io.StringIO()
-            with (
-                mock.patch.object(mutants, "ROOT", root),
-                contextlib.redirect_stdout(out),
-            ):
-                code = mutants.report_killed(0, local_half=False)
-        self.assertEqual(code, 0)
-        self.assertNotIn("NOT tested", out.getvalue())
+        self.assertEqual(untested, missed[1:])
 
     def test_a_failed_recheck_leaves_no_stale_results(self):
         """A recheck that dies before cargo-mutants writes its own results must
@@ -3196,44 +1383,42 @@ class RecheckWindows(unittest.TestCase):
         first, so the failed run catches nothing and lists no killed build."""
         missed = ["crates/libs/cpk/src/lib.rs:10:5: replace pad -> usize with 0"]
 
-        def local_mutants(args, source, config=None):
+        def local_mutants(args, source):
             return subprocess.CompletedProcess(args, 1)
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
+            out = root / "recheck"
             # An earlier recheck's folder: a catch of this survivor and a
             # killed build, which this run must not inherit.
             write_run(
-                root / "mutants.out" / "recheck" / "mutants.out", 2,
+                out / "mutants.out", 2,
                 [
                     caught_outcome(missed[0], {"Failure": 100}),
                     caught_outcome("killed", {"Failure": 104}),
                 ],
             )
-            out = io.StringIO()
             with (
                 mock.patch.multiple(
                     mutants,
-                    ROOT=root,
                     local_mutants=local_mutants,
                     mutant_crate=lambda file: "cpk",
                     snapshot_source=lambda tree: contextlib.nullcontext(root),
                 ),
-                contextlib.redirect_stdout(out),
+                contextlib.redirect_stdout(io.StringIO()),
             ):
-                caught = mutants.recheck_windows(missed, "sometree")
-                code = mutants.report_killed(0, local_half=False, rechecked=True)
+                caught = mutants.recheck_windows(missed, "sometree", out)
+            untested = mutants.killed_builds(out / "mutants.out")
         self.assertEqual(caught, set())
-        self.assertEqual(code, 0)
+        self.assertEqual(untested, [])
 
-    def test_out_is_the_recheck_s_output_and_defaults_to_mutants_out_recheck(self):
-        """A given `out` is where the run's `--output` points and where its
-        catches are read; without one it is `mutants.out/recheck`, which the
-        summary reads."""
+    def test_out_is_the_recheck_s_output(self):
+        """`out` is where the run's `--output` points and where its catches are
+        read."""
         missed = ["crates/libs/cpk/src/lib.rs:10:5: replace pad -> usize with 0"]
         outputs = []
 
-        def local_mutants(args, source, config=None):
+        def local_mutants(args, source):
             out = Path(args[args.index("--output") + 1])
             outputs.append(out)
             write_run(out / "mutants.out", 1, [caught_outcome(missed[0], {"Failure": 100})])
@@ -3245,20 +1430,123 @@ class RecheckWindows(unittest.TestCase):
             with (
                 mock.patch.multiple(
                     mutants,
-                    ROOT=root,
                     local_mutants=local_mutants,
                     mutant_crate=lambda file: "cpk",
                     snapshot_source=lambda tree: contextlib.nullcontext(root),
                 ),
                 contextlib.redirect_stdout(io.StringIO()),
             ):
-                # The given folder first: read from the default instead, it
-                # would find no results yet.
-                caught_given = mutants.recheck_windows(missed, "sometree", out=given)
-                caught_default = mutants.recheck_windows(missed, "sometree")
-        self.assertEqual(outputs, [given, root / "mutants.out" / "recheck"])
-        self.assertEqual(caught_given, {missed[0]})
-        self.assertEqual(caught_default, {missed[0]})
+                caught = mutants.recheck_windows(missed, "sometree", given)
+        self.assertEqual(outputs, [given])
+        self.assertEqual(caught, {missed[0]})
+
+    def recheck_extra(
+        self, run_crate, missed: list[str] | None = None, windows: bool = True,
+    ) -> tuple[set[str], int, str]:
+        """`recheck_remote_extra` over `missed` (the elevation survivor alone
+        when None) into `out/`, on a machine that is Windows or not, with
+        `extra_mutants.run_crate` faked by `run_crate`: the lines caught, the
+        untested count and what it printed."""
+        def mutant_crate(file: str) -> str:
+            parts = file.split("/")
+            return parts[2] if parts[1] in ("libs", "tools") else parts[1]
+
+        printed = io.StringIO()
+        # Built before `os.name` is patched: under the patch, `Path` makes a
+        # WindowsPath on Linux, which never equals the test's `Path("out")`.
+        out = Path("out")
+        with (
+            mock.patch.object(mutants, "mutant_crate", mutant_crate),
+            mock.patch.object(mutants.os, "name", "nt" if windows else "posix"),
+            mock.patch.object(extra_mutants, "run_crate", run_crate),
+            contextlib.redirect_stdout(printed),
+        ):
+            caught, untested = mutants.recheck_remote_extra(
+                missed or [self.ELEVATION_SURVIVOR], "sometree", out
+            )
+        return caught, untested, printed.getvalue()
+
+    def test_an_extra_survivor_in_windows_only_code_is_rerun_alone_here(self):
+        """Only the line in Windows-only code reruns, on the tree given and
+        into `out`; its catch is returned and said."""
+        calls = []
+
+        def run_crate(crate, kinds, tree=None, only=None, out=None):
+            calls.append((crate, tree, only, out))
+            return [], Counter(caught=1), 0.5
+
+        caught, untested, printed = self.recheck_extra(
+            run_crate, [self.ELEVATION_SURVIVOR, self.TEAMS_SURVIVOR]
+        )
+        self.assertEqual(
+            calls, [("elevation", "sometree", {self.ELEVATION_SURVIVOR}, Path("out"))]
+        )
+        self.assertEqual((caught, untested), ({self.ELEVATION_SURVIVOR}, 0))
+        self.assertIn(
+            "rechecked on this machine (Windows-only extra mutants): 1 caught, 0 still missed",
+            printed,
+        )
+
+    def test_off_windows_an_extra_survivor_is_listed_and_not_rerun(self):
+        calls = []
+
+        def run_crate(crate, kinds, tree=None, only=None, out=None):
+            calls.append(crate)
+            return [], Counter(), 0.0
+
+        caught, untested, printed = self.recheck_extra(
+            run_crate, [self.ELEVATION_SURVIVOR, self.TEAMS_SURVIVOR], windows=False
+        )
+        self.assertEqual((calls, caught, untested), ([], set(), 0))
+        self.assertIn("Windows-only extra mutants, not rechecked:", printed)
+        self.assertIn(f"  {self.ELEVATION_SURVIVOR}", printed)
+        self.assertNotIn(f"  {self.TEAMS_SURVIVOR}", printed)
+
+    def test_an_untested_extra_rerun_is_no_catch_and_counts(self):
+        untested_line = self.ELEVATION_SURVIVOR.replace(": [call]", ": [untested] [call]")
+        caught, untested, _ = self.recheck_extra(
+            lambda crate, kinds, tree=None, only=None, out=None: (
+                [untested_line], Counter(untested=1), 0.5
+            )
+        )
+        self.assertEqual((caught, untested), (set(), 1))
+
+    def test_an_extra_survivor_the_rerun_never_ran_is_untested(self):
+        """A line no listed mutant matches runs nothing and is in no list the
+        rerun returns: it is no catch, and counts untested."""
+        caught, untested, printed = self.recheck_extra(
+            lambda crate, kinds, tree=None, only=None, out=None: ([], Counter(), 0.5)
+        )
+        self.assertEqual((caught, untested), (set(), 1))
+        self.assertIn("the recheck ran 0 of elevation's 1 survivors", printed)
+
+    def test_an_unviable_extra_rerun_is_no_catch(self):
+        """A rerun that does not compile was caught by no test, nor is it
+        untested: the line stays a survivor."""
+        caught, untested, printed = self.recheck_extra(
+            lambda crate, kinds, tree=None, only=None, out=None: ([], Counter(unviable=1), 0.5)
+        )
+        self.assertEqual((caught, untested), (set(), 0))
+        self.assertIn("found 1 of elevation's survivors unviable", printed)
+
+    def test_a_timed_out_extra_rerun_is_no_catch_and_tested(self):
+        timed_out = self.ELEVATION_SURVIVOR.replace(": [call]", ": [timeout] [call]")
+        caught, untested, _ = self.recheck_extra(
+            lambda crate, kinds, tree=None, only=None, out=None: (
+                [timed_out], Counter(timeout=1), 0.5
+            )
+        )
+        self.assertEqual((caught, untested), (set(), 0))
+
+    def test_an_extra_rerun_that_cannot_start_is_said_and_catches_nothing(self):
+        """Its baseline fails or the lister does not build (both `SystemExit`):
+        said, and the line stays a survivor rather than ending the finish."""
+        def run_crate(crate, kinds, tree=None, only=None, out=None):
+            raise SystemExit("extra_mutants: the baseline failed")
+
+        caught, untested, printed = self.recheck_extra(run_crate)
+        self.assertEqual((caught, untested), (set(), 0))
+        self.assertIn("the recheck of elevation did not finish", printed)
 
     def test_windows_only_extra_matches_its_files_untagged_lines_alone(self):
         """Each `WINDOWS_ONLY_EXTRA` entry matches a missed line of its file
@@ -3767,165 +2055,14 @@ class Closure(unittest.TestCase):
         self.assertIn("no triaged whole run on record for fpc, fpk", out)
 
 
-class Fetch(unittest.TestCase):
-    """`fetch_remote` and `finish_extra_run` with ssh stubbed: the archive
-    arrives on the stdout the stub's tar call is given."""
+class FetchList(unittest.TestCase):
+    """`REMOTE_FETCH_LIST`, the files a VPS shard's fetch packs, run over a
+    shard's folder in a temporary directory."""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        self.fetched = self.root / "mutants.out" / "remote"
-        for patcher in (
-            mock.patch.object(mutants, "ROOT", self.root),
-            mock.patch.object(mutants, "LOCAL_TMPDIR", self.root / "tmp"),
-            mock.patch.object(mutants, "REMOTE_LOCK", self.root / "mutants.remote.lock"),
-        ):
-            patcher.start()
-            self.addCleanup(patcher.stop)
-        self.calls = []
-
-    def ssh_stub(
-        self, code: int, members: dict[str, str] | None, extra_present: bool = False,
-        console: bytes = b"the remote log", events: str = "",
-    ):
-        """An ssh fake whose tar call writes `members` as a tar archive to the
-        stdout it is given and exits `code`, whose `[ -d extra_mutants.out ]`
-        probe answers `extra_present`, whose `for f in` read of the run's
-        memory files answers a group per file named (`events` the
-        `memory_events` file's lines, "" for a missing one), and whose other
-        calls answer the job log `console` or two blank lines."""
-        archive = io.BytesIO()
-        with tarfile.open(fileobj=archive, mode="w") as tar:
-            for name, text in (members or {}).items():
-                data = text.encode()
-                info = tarfile.TarInfo(name)
-                info.size = len(data)
-                tar.addfile(info, io.BytesIO(data))
-
-        def ssh(host, remote, **kwargs):
-            self.calls.append(remote)
-            if "tar -cf" in remote:
-                self.listed_by = kwargs.get("input")
-                if code == 0:
-                    kwargs["stdout"].write(archive.getvalue())
-                return subprocess.CompletedProcess([host, remote], code, stderr=b"")
-            if "extra_mutants.out" in remote:
-                return subprocess.CompletedProcess(
-                    [host, remote], 0 if extra_present else 1
-                )
-            if "for f in" in remote:
-                names = remote.split("for f in")[1].split(";")[0].split()
-                return subprocess.CompletedProcess(
-                    [host, remote], 0,
-                    stdout="".join(
-                        events if name == "memory_events" else "\n"
-                        for name in names
-                    ),
-                )
-            text = kwargs.get("text")
-            return subprocess.CompletedProcess(
-                [host, remote], 0, stdout="\n\n" if text else console
-            )
-
-        return ssh
-
-    def fetch(
-        self, code: int, members: dict[str, str] | None = None,
-        partial: bool = False, extra_present: bool = False, events: str = "",
-    ):
-        out = io.StringIO()
-        with (
-            mock.patch.object(
-                mutants, "ssh",
-                self.ssh_stub(code, members, extra_present, events=events),
-            ),
-            contextlib.redirect_stdout(out),
-        ):
-            mutants.fetch_remote("bonfire", partial=partial)
-        self.printed = out.getvalue()
-
-    def finish(
-        self, code: int, members: dict[str, str] | None = None, pass_code: int = 0,
-        partial: bool = False, console: bytes = b"the remote log",
-    ) -> int:
-        """`finish_extra_run` through the same stub; `code` is the tar call's
-        exit, `pass_code` the remote pass's own, `console` the job log."""
-        out, err = io.StringIO(), io.StringIO()
-        with (
-            mock.patch.object(
-                mutants, "ssh", self.ssh_stub(code, members, console=console)
-            ),
-            contextlib.redirect_stdout(out),
-            contextlib.redirect_stderr(err),
-        ):
-            result = mutants.finish_extra_run(
-                "bonfire", pass_code, tree="launchtree", partial=partial
-            )
-        self.printed = out.getvalue()
-        self.printed_err = err.getvalue()
-        return result
-
-    def stale(self, name: str = "mutants.out") -> Path:
-        """A leftover file inside the last fetch of `name` (`mutants.out` or
-        `extra_mutants.out`), which no fetch of this run writes: kept, it
-        would read as this run's results."""
-        stale = self.root / name / "remote" / name / "stale.txt"
-        stale.parent.mkdir(parents=True)
-        stale.write_text("an earlier fetch's line\n", encoding="utf-8")
-        # A test's scratch output can leave a read-only file, which plain rmtree refuses.
-        os.chmod(stale, stat.S_IREAD)
-        return stale
-
-    def test_a_fetch_replaces_the_last_fetch_whole(self):
-        stale = self.stale()
-        self.fetch(0, {"mutants.out/missed.txt": "crates/libs/cpk/src/lib.rs:1:1: x\n"})
-        self.assertFalse(stale.exists())
-        self.assertEqual(
-            (self.fetched / "mutants.out" / "missed.txt").read_text(encoding="utf-8"),
-            "crates/libs/cpk/src/lib.rs:1:1: x\n",
-        )
-        self.assertEqual((self.fetched / "remote_console.txt").read_bytes(), b"the remote log")
-        self.assertTrue(any("collected" in call for call in self.calls))
-        # The host's tar packs what the list program prints, and a failing program fails it.
-        self.assertEqual(self.listed_by, mutants.REMOTE_FETCH_LIST.encode())
-        self.assertTrue(any("pipefail" in call and "-T -" in call for call in self.calls))
-
-    def test_a_run_the_kernel_killed_reports_its_oom_kills(self):
-        """`memory.events`'s `oom_kill` above zero (a kill a mutant's exit
-        would count as caught): the fetch says so, and keeps the line in the
-        fetched results for the triage."""
-        self.fetch(
-            0, {"mutants.out/missed.txt": "x\n"}, events="oom 1\noom_kill 2\n"
-        )
-        line = (
-            "the kernel killed processes in the remote run (oom_kill 2), "
-            "so its caught counts may include mutants a kill ended"
-        )
-        self.assertIn(line, self.printed)
-        self.assertEqual(
-            (self.fetched / "oom_kills.txt").read_text(encoding="utf-8"),
-            line + "\n",
-        )
-        # Read in the same ssh call as the peak and the cap.
-        self.assertTrue(
-            any(
-                "memory_events" in call and "memory_peak" in call
-                for call in self.calls
-            )
-        )
-
-    def test_no_oom_kills_prints_and_writes_nothing(self):
-        """`oom_kill` at zero, and a run with no `memory_events` at all (an
-        older host): neither prints nor files a line."""
-        for events in ("low 0\noom 0\noom_kill 0\n", ""):
-            self.calls.clear()
-            self.fetch(0, {"mutants.out/missed.txt": "x\n"}, events=events)
-            self.assertNotIn("killed", self.printed)
-            self.assertFalse((self.fetched / "oom_kills.txt").exists())
-            self.assertTrue(
-                any("memory_events" in call for call in self.calls)
-            )
 
     def listed(self, outcomes: str | None) -> set[str]:
         """What `REMOTE_FETCH_LIST` prints over a `mutants.out` holding `outcomes` as its
@@ -3960,8 +2097,8 @@ class Fetch(unittest.TestCase):
             "mutants.out/log/untested.log",
         })
 
-    def test_the_fetch_list_brings_a_whole_runs_extra_pass_home(self):
-        """A whole run's extra pass leaves its record under the clone's
+    def test_the_fetch_list_brings_an_extra_shard_s_pass_home(self):
+        """An extra shard's pass leaves its record under the shard's
         `extra_mutants.out/` — `run.json`, `missed_<crate>.txt`, the outcomes
         tsvs — all small, all fetched, while the caught-log filter still holds."""
         outcomes = {"outcomes": [caught_outcome("caught", {"Failure": 100})]}
@@ -3991,733 +2128,62 @@ class Fetch(unittest.TestCase):
         ]})
         self.assertEqual(self.listed(other_shape), logs | {"mutants.out/outcomes.json"})
 
-    def test_a_finished_half_without_results_fails_and_stays_uncollected(self):
-        with self.assertRaisesRegex(RuntimeError, "left no mutants.out"):
-            self.fetch(3)
-        self.assertFalse(any("collected" in call for call in self.calls))
-
-    def test_an_extras_half_collected_from_the_wrong_tree_is_named(self):
-        """The cargo-mutants fetch's "left no mutants.out" tells the user to
-        `rm -r run` on the host — which would delete an extras-only half's
-        results when a pending record is missing and this tree's collect takes
-        the cargo path. The probe for the pass's folder names the run first, and
-        offers `rm -r` only for the whole run whose cargo-mutants never started,
-        which leaves the same folders."""
-        with self.assertRaisesRegex(
-            RuntimeError, "extras-only run, collect it from the tree that launched it"
-        ) as raised:
-            self.fetch(3, extra_present=True)
-        self.assertRegex(
-            str(raised.exception), "cargo-mutants never started.*`rm -r ~/studio-mutants/run`"
-        )
-        self.assertFalse(any("collected" in call for call in self.calls))
-
-    def test_a_failed_transfer_keeps_the_last_fetch_and_the_half_uncollected(self):
-        stale = self.stale()
-        with self.assertRaisesRegex(RuntimeError, "stays uncollected"):
-            self.fetch(255)
-        self.assertTrue(stale.exists())
-        self.assertFalse(any("collected" in call for call in self.calls))
-
-    EXTRA_RECORD = json.dumps(
-        {"crate": "cpk", "seconds": 2.0, "counts": {"caught": 3, "missed": 1}}
-    )
-
-    def test_the_finish_says_whether_the_pass_selected_its_tests(self):
-        """The backfill's runs are extras-only: a coverage map that failed there
-        leaves every mutant on the full suite, and the finish says so as a whole
-        run's summary does."""
-        members = {"extra_mutants.out/run.json": self.EXTRA_RECORD + "\n"}
-        for console, line in (
-            (b"coverage map exit 0\n", "test selection: on"),
-            (b"coverage map exit 1\n", "test selection: off (the coverage map failed, exit 1"),
-        ):
-            with self.subTest(console=console):
-                pend(local_half=False, extra=True, extra_only=True)
-                self.finish(0, members, console=console)
-                self.assertIn(line, self.printed)
-
-    def test_the_finish_fetches_the_pass_counts_and_survivors(self):
-        """`finish_extra_run`, an extras-only run's finish: the remote tree's
-        `extra_mutants.out` into `extra_mutants.out/remote/` on this machine,
-        emptied first, the pass's counts printed from its `run.json` beside its
-        survivors file, and `mutants.out` never named."""
-        extra = self.root / "extra_mutants.out" / "remote"
-        stale = self.stale("extra_mutants.out")
-        pending = pend(local_half=False, extra=True, extra_only=True)
-        code = self.finish(
-            0,
-            {
-                "extra_mutants.out/run.json": self.EXTRA_RECORD + "\n",
-                "extra_mutants.out/missed_cpk.txt": "crates/x:1: [call] drop it\n",
-            },
-        )
-        self.assertEqual(code, 0)
-        self.assertFalse(stale.exists(), "the last fetch was not emptied first")
-        record = extra / "extra_mutants.out" / "run.json"
-        self.assertTrue(record.exists())
-        self.assertIn("caught 3", self.printed)
-        self.assertIn("missed 1", self.printed)
-        self.assertIn(str(record.parent / "missed_cpk.txt"), self.printed)
-        self.assertEqual((extra / "remote_console.txt").read_bytes(), b"the remote log")
-        # A log with no map line, as a run that built none: no selection line.
-        self.assertNotIn("test selection", self.printed)
-        (tar_call,) = [call for call in self.calls if "tar -cf" in call]
-        self.assertIn("[ -d extra_mutants.out ]", tar_call)
-        # Every `mutants.out` the command names is the extra pass's, never the
-        # cargo-mutants results an extras-only run does not write.
-        self.assertNotIn("mutants.out", tar_call.replace("extra_mutants.out", ""))
-        self.assertTrue(any("collected" in call for call in self.calls))
-        self.assertFalse(pending.exists())
-
-    def finish_rechecking(self, recheck: tuple[set[str], int]) -> tuple[int, Path]:
-        """An extras-only finish on Windows whose survivors file holds
-        elevation's `windows.rs` line and a `cpk` one, the recheck answering
-        `recheck` (lines caught, untested count): the finish's code and the
-        fetched survivors file."""
-        pend(local_half=False, extra=True, extra_only=True)
-        # The "nt" patch is scoped to the recheck, which runs after the
-        # finish's lock: a real `try_lock` under it would `import msvcrt`,
-        # which Linux lacks.
-        real_recheck = mutants.recheck_remote_extra
-
-        def in_windows(lines, tree):
-            with mock.patch.object(mutants.os, "name", "nt"):
-                return real_recheck(lines, tree)
-
-        with (
-            mock.patch.object(mutants, "REMOTE_ONLY", False),
-            mock.patch.object(mutants, "recheck_remote_extra", in_windows),
-            mock.patch.object(
-                mutants, "recheck_windows_extra", lambda lines, tree, out=None: recheck
-            ),
-        ):
-            code = self.finish(
-                0,
-                {
-                    "extra_mutants.out/run.json": self.EXTRA_RECORD + "\n",
-                    "extra_mutants.out/missed_cpk.txt": (
-                        SummaryLists.ELEVATION_SURVIVOR + "\ncrates/x:1: [call] drop it\n"
-                    ),
-                },
-            )
-        survivors = (
-            self.root / "extra_mutants.out" / "remote" / "extra_mutants.out" / "missed_cpk.txt"
-        )
-        return code, survivors
-
-    def test_the_finish_reruns_windows_only_survivors_here(self):
-        """An extras-only run (a backfill's) gets the whole run's Windows
-        recheck: a catch leaves the survivors file and moves the counts."""
-        code, survivors = self.finish_rechecking(({SummaryLists.ELEVATION_SURVIVOR}, 0))
-        self.assertEqual(code, 0)
-        self.assertEqual(
-            survivors.read_text(encoding="utf-8"), "crates/x:1: [call] drop it\n"
-        )
-        self.assertIn("caught 4", self.printed)
-        self.assertIn("missed 0", self.printed)
-
-    def test_an_untested_rerun_fails_the_extras_only_finish(self):
-        code, survivors = self.finish_rechecking((set(), 1))
-        self.assertEqual(code, 1)
-        self.assertIn(SummaryLists.ELEVATION_SURVIVOR, survivors.read_text(encoding="utf-8"))
-
-    def test_a_failed_fetch_leaves_the_half_uncollected_and_the_record(self):
-        stale = self.stale("extra_mutants.out")
-        pending = pend(local_half=False, extra=True, extra_only=True)
-        with self.assertRaisesRegex(RuntimeError, "stays uncollected"):
-            self.finish(255)
-        self.assertTrue(stale.exists())
-        self.assertTrue(pending.exists())
-        self.assertFalse(any("collected" in call for call in self.calls))
-
-    def test_a_finished_half_without_the_folder_fails_and_stays_uncollected(self):
-        pending = pend(local_half=False, extra=True, extra_only=True)
-        with self.assertRaisesRegex(RuntimeError, "left no extra_mutants.out"):
-            self.finish(3)
-        self.assertTrue(pending.exists())
-        self.assertFalse(any("collected" in call for call in self.calls))
-
-    def test_a_died_extras_half_fetches_partial_and_fails_for_the_record(self):
-        """A died extras-only half may leave no `extra_mutants.out`: the
-        partial fetch warns rather than fails, the half is collected, and the
-        finish reports the missing record."""
-        code = self.finish(3, partial=True)
-        self.assertEqual(code, 1)
-        self.assertIn("left no extra_mutants.out", self.printed_err)
-        self.assertIn("left no record", self.printed)
-        self.assertTrue(any("collected" in call for call in self.calls))
-
-    def test_a_fetched_pass_without_its_record_fails(self):
-        code = self.finish(0, {"extra_mutants.out/missed_cpk.txt": "x\n"})
-        self.assertEqual(code, 1)
-        self.assertIn("left no record", self.printed)
-
-    def test_a_failed_pass_fails_the_finish(self):
-        code = self.finish(
-            0, {"extra_mutants.out/run.json": self.EXTRA_RECORD}, pass_code=1
-        )
-        self.assertEqual(code, 1)
-
-    def test_the_remote_lock_covers_the_fetch_and_is_free_at_the_summary(self):
-        """The remote lock's hold in a finish is the fetch's alone — the
-        summary and the Windows recheck it runs get the tree lock only, so a
-        launch elsewhere does not wait behind them."""
-        remote = self.root / "mutants.out" / "remote" / "mutants.out"
-
-        def fetch(host, partial=False):
-            write_run(remote, 1, [{"scenario": mutant("r"), "summary": "MissedMutant"}])
-            (remote / "missed.txt").write_text(
-                "crates/tools/team_compiler/src/output/deploy.rs:180:5: "
-                "replace x -> () with () in sweep_run\n", encoding="utf-8"
-            )
-
-        real_summarize = mutants.summarize
-
-        def summarize(*a, **k):
-            probe("summary")
-            # The "nt" patch is scoped to the recheck's gate: a real `try_lock`
-            # under it would `import msvcrt`, which Linux lacks.
-            with mock.patch.object(mutants.os, "name", "nt"):
-                return real_summarize(*a, **k)
-
-        with (
-            lock_probes(self.root) as probe,
-            mock.patch.object(
-                mutants, "fetch_remote",
-                lambda *a, **k: probe("fetch") or fetch(*a, **k),
-            ),
-            mock.patch.object(mutants, "update_cost_cache", lambda *a, **k: None),
-            mock.patch.object(mutants, "REMOTE_ONLY", False),
-            mock.patch.object(
-                mutants, "recheck_windows",
-                lambda missed, tree: probe("recheck") or set(),
-            ),
-            mock.patch.object(mutants, "summarize", summarize),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            with mutants.run_lock(mutants.tree_lock_path()):
-                code = mutants.finish_remote_run(
-                    "bonfire", 0, 0, (None, 1.0),
-                    local_half=False, extra_run=None, tree="launchtree",
-                )
-        self.assertEqual(code, 2)
-        self.assertEqual(
-            probe.calls,
-            [
-                ("fetch", {"tree", "remote"}),
-                ("summary", {"tree"}), ("recheck", {"tree"}),
-            ],
-        )
-
-    def test_the_extra_finish_holds_the_remote_lock_for_its_fetch(self):
-        """The extras-only finish's fetch is under the remote lock too, and
-        ends at it: the record's read, the recheck and the prints get the tree
-        lock alone."""
-        def fetch(host, partial=False, extra_only=False):
-            extra = self.root / "extra_mutants.out" / "remote" / "extra_mutants.out"
-            extra.mkdir(parents=True)
-            (extra / "run.json").write_text(
-                json.dumps({"crate": "cpk", "seconds": 1.0, "counts": {"caught": 1}}),
-                encoding="utf-8",
-            )
-
-        with (
-            lock_probes(self.root) as probe,
-            mock.patch.object(
-                mutants, "fetch_remote",
-                lambda *a, **k: probe("fetch") or fetch(*a, **k),
-            ),
-            mock.patch.object(
-                mutants, "recheck_remote_extra",
-                lambda lines, tree: probe("recheck") or (set(), 0),
-            ),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            with mutants.run_lock(mutants.tree_lock_path()):
-                code = mutants.finish_extra_run("bonfire", 0, tree="t")
-        self.assertEqual(code, 0)
-        self.assertEqual(
-            probe.calls, [("fetch", {"tree", "remote"}), ("recheck", {"tree"})]
-        )
-
-
-LOCAL_SURVIVOR = "crates/libs/cpk/src/lib.rs:1:1: a stale local survivor"
-REMOTE_SURVIVOR = "crates/libs/cpk/src/read.rs:2:2: a remote survivor"
-REMOTE_EXTRA_SURVIVOR = "crates/libs/cpk/src/lib.rs:5: [bool] flip it"
-
-
-class CollectRemote(unittest.TestCase):
-    """`just mutants-collect`: the wait on the remote half holds no run lock,
-    the fetch and summary take it, and the launch record decides whether the
-    run had a local half and ran the extra pass."""
-
-    def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
-        patcher = mock.patch.object(mutants, "ROOT", self.root)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
-    def test_the_wait_holds_no_run_lock(self):
-        """The wait on the remote half takes no lock; the state's re-check and
-        the fetch take this tree's and the remote's, the summary the tree's
-        alone."""
-        with (
-            lock_probes(self.root) as probe,
-            mock.patch.object(
-                mutants, "remote_run_state",
-                lambda host: probe("state") or "finished",
-            ),
-            mock.patch.object(
-                mutants, "remote_state",
-                lambda host: probe("remote_state") or (None, "t", 8, "v"),
-            ),
-            mock.patch.object(
-                mutants, "wait_remote", lambda host: probe("wait") or (0, 1.0)
-            ),
-            mock.patch.object(
-                mutants, "fetch_remote", lambda *a, **k: probe("fetch")
-            ),
-            mock.patch.object(mutants, "update_cost_cache", lambda *a, **k: None),
-            mock.patch.object(mutants, "summarize", lambda *a, **k: probe("summary") or 0),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            self.assertEqual(mutants.collect("bonfire"), (0, "finished"))
-        self.assertEqual(
-            probe.calls,
-            [
-                ("state", set()), ("wait", set()), ("state", {"tree", "remote"}),
-                ("remote_state", {"tree", "remote"}), ("fetch", {"tree", "remote"}),
-                ("summary", {"tree"}),
-            ],
-        )
-
-    def test_a_record_with_no_local_half_and_the_extra_pass_summarizes_as_a_whole_run(self):
-        """A whole run's record says there was no local half and the remote ran
-        the extra pass: the summary reads the fetched `mutants.out` and the
-        fetched `run.json` alone — a stale local `mutants.out` and the local
-        cost table are left untouched."""
-        pend(local_half=False, extra=True)
-        self.stale_local_run()
-        code, missed, costs = self.collect_fetching(extra=True)
-        self.assertEqual(code, 2)
-        self.assertEqual(missed, [REMOTE_SURVIVOR, REMOTE_EXTRA_SURVIVOR])
-        # The local `mutant` and `baseline` cost entries stay as they were: only
-        # the fetched half folds into `remote_mutant`.
-        self.assertEqual(
-            costs, [(self.root / "mutants.out" / "remote" / "mutants.out", "remote_mutant")]
-        )
-
-    def test_an_extra_only_record_takes_the_extra_finish(self):
-        """A collect of an extras-only half fetches the extra pass's results
-        and prints its counts, not the cargo-mutants summary of a `mutants.out`
-        the run never wrote. The pass's code is the run's."""
-        pend(local_half=False, extra=True, extra_only=True)
-        finished = {}
-        with (
-            mock.patch.object(mutants, "remote_run_state", lambda host: "finished"),
-            mock.patch.object(mutants, "run_lock", contextlib.nullcontext),
-            mock.patch.object(mutants, "wait_remote", lambda host: (2, 9.0)),
-            mock.patch.object(
-                mutants, "fetch_remote",
-                lambda *a, **k: finished.update(fetch=k),
-            ),
-            mock.patch.object(
-                mutants, "finish_remote_run",
-                lambda *a, **k: self.fail("the cargo-mutants finish ran"),
-            ),
-            mock.patch.object(
-                mutants, "finish_extra_run",
-                lambda *a, **k: finished.update(args=a, kwargs=k) or 1,
-            ),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            self.assertEqual(mutants.collect("bonfire"), (1, "finished"))
-        self.assertEqual(finished["fetch"], {"partial": False, "extra_only": True})
-        self.assertEqual(finished["args"], ("bonfire", 2))
-        self.assertEqual(
-            finished["kwargs"],
-            {"tree": "launchtree", "partial": False, "fetched": True},
-        )
-
-    def test_an_extra_only_died_half_collects_partial(self):
-        """A died extras-only half's collect fetches what the pass left and
-        passes `partial` down to the extras-only finish."""
-        pend(local_half=False, extra=True, extra_only=True)
-        finished = {}
-        with (
-            mock.patch.object(mutants, "remote_run_state", lambda host: "died"),
-            mock.patch.object(mutants, "run_lock", contextlib.nullcontext),
-            mock.patch.object(
-                mutants, "wait_remote", lambda host: self.fail("no wait on a died half")
-            ),
-            mock.patch.object(
-                mutants, "fetch_remote",
-                lambda *a, **k: finished.update(fetch=k),
-            ),
-            mock.patch.object(
-                mutants, "finish_remote_run",
-                lambda *a, **k: self.fail("the cargo-mutants finish ran"),
-            ),
-            mock.patch.object(
-                mutants, "finish_extra_run",
-                lambda *a, **k: finished.update(args=a, kwargs=k) or 1,
-            ),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            self.assertEqual(mutants.collect("bonfire"), (1, "died"))
-        self.assertEqual(finished["fetch"], {"partial": True, "extra_only": True})
-        self.assertEqual(finished["args"], ("bonfire", 1))
-        self.assertEqual(
-            finished["kwargs"],
-            {"tree": "launchtree", "partial": True, "fetched": True},
-        )
-
-    def test_a_whole_runs_died_half_says_it_died(self):
-        """A whole run's half found dead, and one that dies during the wait
-        (the VPS powered down), are both collected as died: `just
-        mutants-collect` exits 1, and the fetch and the summary take the
-        partial results (`partial`)."""
-
-        def died_in_wait(host):
-            raise mutants.RemoteDied("the remote half died")
-
-        for state, wait in (
-            ("died", lambda host: self.fail("no wait on a died half")),
-            ("running", died_in_wait),
-        ):
-            with self.subTest(state=state):
-                pend(local_half=False, extra=True)
-                finished = {}
-                with (
-                    mock.patch.object(mutants, "remote_run_state", lambda host: state),
-                    mock.patch.object(mutants, "run_lock", contextlib.nullcontext),
-                    mock.patch.object(mutants, "wait_remote", wait),
-                    mock.patch.object(
-                        mutants, "fetch_remote", lambda *a, **k: finished.update(fetch=k)
-                    ),
-                    mock.patch.object(
-                        mutants, "finish_remote_run",
-                        lambda *a, **k: finished.update(kwargs=k) or 1,
-                    ),
-                    contextlib.redirect_stdout(io.StringIO()),
-                ):
-                    self.assertEqual(mutants.collect("bonfire"), (1, "died"))
-                self.assertTrue(finished["fetch"]["partial"])
-                self.assertFalse(finished["fetch"]["extra_only"])
-                self.assertTrue(finished["kwargs"]["partial"])
-
-    def test_with_no_record_the_remote_half_is_summarized_alone(self):
-        """A half launched from another tree: this tree's `mutants.out`, extra
-        record and split record are some earlier run's, and the fetched extra
-        record is the only sign the half ran the extra pass."""
-        self.stale_local_run()
-        code, missed, costs = self.collect_fetching(extra=True)
-        self.assertEqual(code, 2)
-        self.assertEqual(missed, [REMOTE_SURVIVOR, REMOTE_EXTRA_SURVIVOR])
-        self.assertEqual(
-            costs, [(self.root / "mutants.out" / "remote" / "mutants.out", "remote_mutant")]
-        )
-
-    def test_a_half_that_selected_its_tests_leaves_the_remote_costs(self):
-        """A diff run's split reads the remote costs, and its halves run the
-        full suite: a whole run's selected tests would make the remote look
-        faster than it is. A failed map ran the full suite, and is folded."""
-        remote = (self.root / "mutants.out" / "remote" / "mutants.out", "remote_mutant")
-        _, _, costs = self.collect_fetching(extra=False, console="coverage map exit 0\n")
-        self.assertEqual(costs, [])
-        _, _, costs = self.collect_fetching(extra=False, console="coverage map exit 1\n")
-        self.assertEqual(costs, [remote])
-
-    def test_with_no_record_a_half_that_ran_no_extra_pass_is_not_failed_for_it(self):
-        """A diff run's half launched from another tree brings no extra record:
-        no record here says it should have."""
-        code, missed, _ = self.collect_fetching(extra=False)
-        self.assertEqual(code, 2)
-        self.assertEqual(missed, [REMOTE_SURVIVOR])
-        self.assertNotIn("left no record", self.printed)
-
-    def test_a_record_this_version_cannot_read_fails_naming_it(self):
-        """An earlier version's record held the host's name alone, no `tree`:
-        `REMOTE_REF` may have moved to another tree's launch since it was
-        written, so the collect fails naming the record rather than rechecking
-        the wrong tree."""
-        pending = mutants.remote_pending()
-        pending.parent.mkdir(parents=True, exist_ok=True)
-        pending.write_text("bonfire\n", encoding="utf-8")
-        out = io.StringIO()
-        with (
-            mock.patch.object(mutants, "remote_run_state", lambda host: "finished"),
-            mock.patch.object(mutants, "run_lock", contextlib.nullcontext),
-            mock.patch.object(mutants, "wait_remote", lambda host: (0, 1.0)),
-            mock.patch.object(
-                mutants, "fetch_remote", lambda *a, **k: self.fail("a fetch ran")
-            ),
-            contextlib.redirect_stdout(out),
-        ):
-            self.assertEqual(mutants.collect("bonfire"), (1, "none"))
-        self.assertIn("names no tree", out.getvalue())
-        self.assertIn("mutants-remote-pending", out.getvalue())
-
-    def test_a_record_without_a_tree_fails_naming_it(self):
-        """The same fault on a dict record that lacks `tree`: a launch from
-        before records carried it."""
-        pending = pend(local_half=False, extra=True, tree=None)
-        out = io.StringIO()
-        with (
-            mock.patch.object(mutants, "remote_run_state", lambda host: "finished"),
-            mock.patch.object(mutants, "run_lock", contextlib.nullcontext),
-            mock.patch.object(mutants, "wait_remote", lambda host: (0, 1.0)),
-            mock.patch.object(
-                mutants, "fetch_remote", lambda *a, **k: self.fail("a fetch ran")
-            ),
-            contextlib.redirect_stdout(out),
-        ):
-            self.assertEqual(mutants.collect("bonfire"), (1, "none"))
-        self.assertIn("names no tree", out.getvalue())
-        self.assertIn(str(pending), out.getvalue())
-
-    def test_the_rechecks_run_on_the_launch_records_tree_not_the_ref(self):
-        """The pending record names the snapshot the half ran on, which the
-        Windows rechecks run on in place of `REMOTE_REF` — a launch from
-        another tree moves the ref while this half runs, and it is never
-        read."""
-        pend(local_half=False, extra=True, tree="launchtree")
-        trees = []
-
-        def fetch(host, partial=False, **kwargs):
-            remote = self.root / "mutants.out" / "remote"
-            write_run(
-                remote / "mutants.out", 1,
-                [{"scenario": mutant("r"), "summary": "MissedMutant"}],
-            )
-            # A cargo-mutants survivor in Windows-only code, for
-            # `recheck_windows`, and an extra-kind one, for
-            # `recheck_windows_extra`.
-            (remote / "mutants.out" / "missed.txt").write_text(
-                "crates/tools/team_compiler/src/output/deploy.rs:180:5: "
-                "replace x -> () with () in sweep_run\n", encoding="utf-8"
-            )
-            extra = remote / "extra_mutants.out"
-            extra.mkdir(parents=True)
-            (extra / "run.json").write_text(
-                json.dumps(
-                    {"crate": "elevation", "seconds": 1.0, "counts": {"missed": 1}}
-                ),
-                encoding="utf-8",
-            )
-            (extra / "missed_elevation.txt").write_text(
-                SummaryLists.ELEVATION_SURVIVOR + "\n", encoding="utf-8"
-            )
-
-        def run_crate(crate, kinds, tree=None, only=None, out=None):
-            trees.append(tree)
-            return [], Counter(caught=1), 0.5
-
-        with (
-            mock.patch.object(mutants, "remote_run_state", lambda host: "finished"),
-            mock.patch.object(mutants, "run_lock", contextlib.nullcontext),
-            mock.patch.object(mutants, "wait_remote", lambda host: (0, 1.0)),
-            mock.patch.object(mutants, "fetch_remote", fetch),
-            mock.patch.object(mutants, "update_cost_cache", lambda *a, **k: None),
-            mock.patch.object(
-                mutants, "git",
-                lambda *a, **k: self.fail(f"git was called: {a}"),
-            ),
-            mock.patch.object(
-                mutants, "snapshot_source",
-                lambda tree: trees.append(tree) or contextlib.nullcontext(self.root),
-            ),
-            mock.patch.object(
-                mutants, "local_mutants",
-                lambda *a, **k: subprocess.CompletedProcess(a, 0),
-            ),
-            mock.patch.object(mutants.os, "name", "nt"),
-            mock.patch.object(mutants, "REMOTE_ONLY", False),
-            mock.patch.object(mutants, "mutant_crate", lambda file: "elevation"),
-            mock.patch.object(extra_mutants, "run_crate", run_crate),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            self.assertEqual(mutants.collect("bonfire"), (2, "finished"))
-        self.assertEqual(trees, ["launchtree", "launchtree"])
-
-    def test_with_no_record_the_rechecks_run_on_the_remote_clones_checkout(self):
-        """A half launched from another tree has no record here: the clone's
-        checkout is the snapshot it still runs, probed under the remote lock,
-        and the rechecks run on it — again never on `REMOTE_REF`."""
-        trees = []
-        with (
-            mock.patch.object(mutants, "remote_run_state", lambda host: "finished"),
-            mock.patch.object(
-                mutants, "remote_state", lambda host: (None, "clonetree", 8, "v")
-            ),
-            mock.patch.object(mutants, "run_lock", contextlib.nullcontext),
-            mock.patch.object(mutants, "wait_remote", lambda host: (0, 1.0)),
-            mock.patch.object(mutants, "fetch_remote", lambda *a, **k: None),
-            mock.patch.object(
-                mutants, "finish_remote_run",
-                lambda *a, **k: trees.append(k["tree"]) or 0,
-            ),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            self.assertEqual(mutants.collect("bonfire"), (0, "finished"))
-        self.assertEqual(trees, ["clonetree"])
-
-    def stale_local_run(self) -> None:
-        """A local `mutants.out` with a survivor, a local extra record with
-        another and a split record naming a mutant no half ran: what a run this
-        tree made earlier leaves behind."""
-        local = self.root / "mutants.out"
-        write_run(local, 1, [{"scenario": mutant("l"), "summary": "MissedMutant"}])
-        (local / "missed.txt").write_text(LOCAL_SURVIVOR + "\n", encoding="utf-8")
-        extra = self.root / "extra_mutants.out"
-        extra.mkdir()
-        (extra / "run.json").write_text(
-            json.dumps({"crate": "cpk", "seconds": 2.0, "counts": {"missed": 1}}),
-            encoding="utf-8",
-        )
-        (extra / "missed_cpk.txt").write_text(
-            "crates/libs/cpk/src/lib.rs:9: [bool] a stale extra survivor\n", encoding="utf-8"
-        )
-        (extra / "split.json").write_text(
-            json.dumps({"names": ["a mutant of an earlier split"]}), encoding="utf-8"
-        )
-
-    def collect_fetching(
-        self, *, extra: bool, console: str = "log\n"
-    ) -> tuple[int, list[str], list]:
-        """Runs `collect` over a finished half whose fetch brings one survivor,
-        the job log `console` and, with `extra`, the extra pass's record with
-        one more; returns the exit code, `missed_all.txt`'s lines and the
-        cost-table updates, and keeps what it printed in `self.printed`."""
-        remote = self.root / "mutants.out" / "remote"
-        fetched = remote / "mutants.out"
-
-        def fetch(host, partial=False, extra_only=False):
-            write_run(fetched, 1, [{"scenario": mutant("r"), "summary": "MissedMutant"}])
-            (fetched / "missed.txt").write_text(REMOTE_SURVIVOR + "\n", encoding="utf-8")
-            if extra:
-                folder = remote / "extra_mutants.out"
-                folder.mkdir(parents=True)
-                (folder / "run.json").write_text(
-                    json.dumps({"crate": "cpk", "seconds": 2.0, "counts": {"missed": 1}}),
-                    encoding="utf-8",
-                )
-                (folder / "missed_cpk.txt").write_text(
-                    REMOTE_EXTRA_SURVIVOR + "\n", encoding="utf-8"
-                )
-            (remote / "remote_console.txt").write_text(console, encoding="utf-8")
-
-        costs = []
-        out = io.StringIO()
-        with (
-            mock.patch.object(mutants, "remote_run_state", lambda host: "finished"),
-            mock.patch.object(
-                mutants, "remote_state", lambda host: (None, "clonetree", 8, "v")
-            ),
-            mock.patch.object(mutants, "run_lock", contextlib.nullcontext),
-            mock.patch.object(mutants, "wait_remote", lambda host: (2, 9.0)),
-            mock.patch.object(mutants, "fetch_remote", fetch),
-            mock.patch.object(
-                mutants, "update_cost_cache", lambda *a, **k: costs.append(a or k)
-            ),
-            contextlib.redirect_stdout(out),
-        ):
-            code, _ = mutants.collect("bonfire")
-        self.printed = out.getvalue()
-        missed = (self.root / "mutants.out" / "missed_all.txt").read_text(encoding="utf-8")
-        return code, missed.splitlines(), costs
-
-    def test_a_collect_reports_a_half_already_collected_while_it_waited(self):
-        """Its own run fetched the half before this collect's turn at the lock:
-        a second fetch would summarize a record that is gone."""
-        states = iter(["finished", "none"])
-        out = io.StringIO()
-        with (
-            mock.patch.object(mutants, "remote_run_state", lambda host: next(states)),
-            mock.patch.object(mutants, "wait_remote", lambda host: (0, 1.0)),
-            mock.patch.object(mutants, "run_lock", contextlib.nullcontext),
-            mock.patch.object(
-                mutants, "fetch_remote", lambda *a, **k: self.fail("a second fetch")
-            ),
-            contextlib.redirect_stdout(out),
-        ):
-            self.assertEqual(mutants.collect("bonfire"), (1, "none"))
-        self.assertIn("already collected", out.getvalue())
-
-    def test_an_unreachable_host_reports_the_state_it_found(self):
-        """`remote_run_state` answering None (the host cannot be reached)
-        comes back as None, not `"none"`: `just mutants-collect` says it
-        cannot reach the host, not that nothing is left to collect, so it is
-        run again once the host answers."""
-        out = io.StringIO()
-        with (
-            mock.patch.object(mutants, "remote_run_state", lambda host: None),
-            contextlib.redirect_stdout(out),
-        ):
-            self.assertEqual(mutants.collect("bonfire"), (1, None))
-        self.assertIn("cannot reach", out.getvalue())
-
 
 class RemoteRefusal(unittest.TestCase):
-    """`remote_refusal` through the host's states, for a run that uses the remote:
-    every caller does (`local_refusal` asks this tree's record alone)."""
+    """`remote_refusal` through the host's states, for the remote gates and
+    the checkpoint's pipeline before them."""
 
     def refusal(
-        self, state: str | None, gates: int = 3, free: int = 100 * 2**30, shard: int = 3
+        self, gates: int = 3, free: int = 100 * 2**30, shard: int = 3, hang: str | None = None
     ) -> str | None:
         """The refusal with the host's systemd answering `gates` for the gates'
-        unit and `shard` for the driver's shard unit."""
+        unit and `shard` for the driver's shard unit; the status call of the
+        unit named `hang` hangs, raising `TimeoutExpired` when it has a
+        timeout and failing the test when not, since it would never return."""
         def ssh(host, command, **kwargs):
             codes = {mutants.GATES_UNIT: gates, mutants.SHARD_UNIT: shard}
             unit = command.split()[-1]
             if unit not in codes:
                 self.fail(f"an unexpected ssh call: {command}")
+            if unit == hang:
+                self.assertIn("timeout", kwargs, f"the {unit} call has no timeout")
+                raise subprocess.TimeoutExpired(command, kwargs["timeout"])
             return subprocess.CompletedProcess([host, command], codes[unit])
 
         def disk_use(host):
-            if state != "none" or gates != 3 or shard != 3:
+            if gates != 3 or shard != 3 or hang:
                 self.fail(
-                    f"remote_disk_use emptied the host's tmp with a {state!r} "
-                    f"half, the gates probe at {gates} and the shard probe at {shard}"
+                    f"remote_disk_use emptied the host's tmp with the gates probe "
+                    f"at {gates}, the shard probe at {shard} and {hang!r} hung"
                 )
             return 2**30, free
 
         with (
-            mock.patch.object(mutants, "remote_run_state", lambda host: state),
             mock.patch.object(mutants, "ssh", ssh),
             mock.patch.object(mutants, "remote_disk_use", disk_use),
             contextlib.redirect_stdout(io.StringIO()),
         ):
             return mutants.remote_refusal("bonfire")
 
-    def test_an_unreachable_host_stops_the_run(self):
-        self.assertEqual(self.refusal(None), "cannot reach bonfire")
-
-    def test_a_half_not_collected_stops_the_run(self):
-        for state, words in (
-            ("running", "is still running"),
-            ("finished", "has finished but is not collected"),
-            ("died", "stopped before it finished"),
-        ):
-            refusal = self.refusal(state)
-            self.assertIn(words, refusal)
-            self.assertIn("mutants-collect", refusal)
-
     def test_a_free_host_stops_the_run_only_for_the_gates_the_link_or_its_disk(self):
-        self.assertIn("gates-remote", self.refusal("none", gates=0))
-        self.assertEqual(self.refusal("none", gates=255), "cannot reach bonfire")
-        self.assertIsNone(self.refusal("none", gates=3))
+        self.assertIn("gates-remote", self.refusal(gates=0))
+        self.assertEqual(self.refusal(gates=255), "cannot reach bonfire")
+        self.assertIsNone(self.refusal(gates=3))
         self.assertIn(
             "below the floor",
-            self.refusal("none", gates=3, free=mutants.REMOTE_FREE_FLOOR - 1),
+            self.refusal(gates=3, free=mutants.REMOTE_FREE_FLOOR - 1),
         )
 
     def test_a_shard_of_the_driver_s_vps_lane_stops_the_run(self):
-        self.assertIn("VPS lane is running a shard", self.refusal("none", shard=0))
-        self.assertEqual(self.refusal("none", shard=255), "cannot reach bonfire")
+        self.assertIn("VPS lane is running a shard", self.refusal(shard=0))
+        self.assertEqual(self.refusal(shard=255), "cannot reach bonfire")
+
+    def test_a_status_call_that_hangs_reads_as_an_unreachable_host(self):
+        """Each status call carries a timeout, so a link that hangs stops the
+        run rather than the caller."""
+        for unit in (mutants.GATES_UNIT, mutants.SHARD_UNIT):
+            with self.subTest(unit=unit):
+                self.assertEqual(self.refusal(hang=unit), "cannot reach bonfire")
 
 
 class GatesRemote(unittest.TestCase):
@@ -5724,7 +3190,7 @@ class DiskRefusal(unittest.TestCase):
 
 
 class DiffSurvivors(unittest.TestCase):
-    def test_a_split_crate_run_gives_its_merged_list_and_a_local_one_its_own(self):
+    def test_a_merged_list_wins_over_the_run_s_own(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
             self.assertEqual(mutants_diff.missed_lines(out), [])

@@ -323,8 +323,8 @@ transitive one included, because `just gates` does not run it: adding `eframe` o
 "Requirements"), `just parity` (the two Red-parity tests alone, `tests/parity.rs` and
 `tests/parity_prefox.rs`, which `just test` also runs), `just bindings` (the `maturin` build of
 `python_bindings`), `just release <version>` (the portable Windows release bundle, Windows only),
-`just mutants <crate>`, `just mutants-collect`, `just mutants-diff [base]`, `just
-mutants-closure`, `just mutants-checked` and `just driver` (the mutation runs,
+`just mutants <crate>`, `just mutants-diff [base]`, `just mutants-closure`,
+`just mutants-checked` and `just driver` (the mutation runs,
 below), `just citation-audit` (the citation audit, below), `just gpu-tests` (`dds_convert`'s GPU
 encoder tests: the one sanctioned `#[ignore]`, each with the reason `"needs a Vulkan or Metal
 GPU"`, since no CI runner has one; whoever changes `dds_convert`'s `gpu` module runs them on a
@@ -338,12 +338,12 @@ written by mistake) would otherwise page the machine down until some unrelated p
 allocation failed. At the cap the test's own allocation fails, it aborts (`0xC0000409`), and the
 runner prints `test_runner: <exe> hit the 6G per-process memory cap`. The largest normal test
 binary peaks under 0.5 GB (`pes_savefile`, 2026-09-29). rustc is not capped, so the cap cannot
-turn a mutant unviable. The VPS mutation unit's `MemoryMax` (the host's available memory less
-1 GiB, `remote_memory_max` in `scripts/mutation/mutants.py`) is another kind of cap: it covers
-the whole run (builds, both workers, page cache), this one each test binary alone. Linux relies
-on the kernel's OOM killer, except in that unit: its job runs each test under `prlimit --data`
-at the same 6 GB (`REMOTE_TEST_MEMORY`), since the cgroup's kill of one runaway test also took
-the other worker's build.
+turn a mutant unviable. The `MemoryMax` of the mutation driver's VPS shards (the host's
+available memory less 1 GiB, `REMOTE_MEMORY_RESERVE` in `scripts/mutation/mutants.py`) is
+another kind of cap: it covers a whole shard (builds, both workers, page cache), this one each
+test binary alone. Linux relies on the kernel's OOM killer, except in those shards: each runs
+every test under `prlimit --data` at the same 6 GB (`REMOTE_TEST_MEMORY`), since the cgroup's
+kill of one runaway test also took the other worker's build.
 
 The `.cmd` runs the compiled runner, `utw-test-runner` (`crates/dev/test_runner`), when it is
 installed in cargo's bin folder, and `scripts/gates/test_runner.py` otherwise, as on CI. Install
@@ -615,27 +615,27 @@ Requirements:
   crate changed since its last triaged whole-crate run (`.cargo/mutants_checked.toml`).
   The whole-crate runs are the mutation driver's rolling job (`just driver run`), which
   nobody waits on: the driver on the maintainer's PC queues one crate after another, and
-  each crate's run is split between that PC and the VPS, the ssh host
-  `STUDIO_MUTANTS_REMOTE` names (prerequisites in `scripts/mutation/mutants.py`). `just
-  mutants <crate>` runs one by hand, on the VPS alone. Each run's survivors are triaged
-  when it ends. The diff runs are driver jobs too, one per crate, so the driver must be
-  running. On the VPS, every run selects each mutant's tests by line
+  each crate's run is cut into shards, which this PC and the VPS share (the VPS is the ssh
+  host `STUDIO_MUTANTS_REMOTE` names; prerequisites in `scripts/mutation/mutants.py`).
+  `just mutants <crate>` queues one by hand. Each run's survivors are triaged when it ends. The diff runs are driver jobs too, one per crate, so
+  the driver must be running. On the VPS, every job selects each mutant's tests by line
   coverage, the extra kinds' mutants included (`scripts/mutation/coverage_map.py`,
-  `select_tests.py`; an extras-only run builds the map too); the shards this PC runs
-  take the full suite. Every survivor is
+  `select_tests.py`); the shards this PC runs take the full suite. Every survivor is
   triaged into one of three: a missing test (write it, or a worklog step), an equivalent mutant
   (the mutated code computes the same value; its pattern goes into `.cargo/mutants.toml` with
   the equivalence named, so that file is the list of what the runs no longer measure), or
   unreachable code (a design finding). A survivor with no bucket is a review finding, not a
-  number to accept. Results land in `mutants.out/` (gitignored); a diff run's in
-  `mutants.diff/<crate>/`, one job per crate so each times its mutants out
-  against its own baseline, every crate's survivors in `mutants.diff/missed_all.txt`. What a clean run cannot
+  number to accept. A whole-crate run's results land in `mutants.rolling/<crate>/`
+  (gitignored); a diff run's in `mutants.diff/<crate>/`, one job per crate so each times its
+  mutants out against its own baseline, every crate's survivors in
+  `mutants.diff/missed_all.txt`. What a clean run cannot
   vouch for: `cargo-mutants` rewrites operators, a `!`, match arms and guards, a field, and a
-  function's whole return value; it never edits a literal or removes a method call. So `just
-  mutants <crate>` first runs five such kinds (`EXTRA_KINDS` in `scripts/mutation/mutants.py`, listed by
-  `crates/dev/extra_mutants`, run on the VPS like the rest, a few minutes per crate and
-  about twenty for `team_compiler` before `call` joined them: `call` alone took ten minutes
-  for `export_grid`'s 72 mutants, and makes hundreds in the largest crates), their survivors in the same `missed_all.txt` tagged with
+  function's whole return value; it never edits a literal or removes a method call. So a
+  whole-crate run also runs five such kinds (`EXTRA_KINDS` in `scripts/mutation/mutants.py`,
+  listed by `crates/dev/extra_mutants`), as its job's extra shards on the VPS (a few minutes
+  per crate and about twenty for `team_compiler` before `call` joined them: `call` alone took
+  ten minutes for `export_grid`'s 72 mutants, and makes hundreds in the largest crates),
+  their survivors in the same lists tagged with
   their kind and triaged the same way: `literal` removes one alternative of a `matches!` or
   one element of a literal list a `split`, `contains` or similar method decides by;
   `normalize` removes a `.trim()`-style or case-changing call, or makes `eq_ignore_ascii_case`
@@ -656,10 +656,10 @@ Requirements:
   that covers it: no test could kill it, and kept in, it returns at every run. An entry that matches nothing in its crate is reported as a stale exclusion
   among the survivors, since the code under the ruling changed. The tool's other kind
   (`guard`) is not run (`just extra-mutants <crate> --kind guard` runs it by hand): too few
-  of its survivors were real gaps. A survivor of the remote half, an extra kind's
+  of its survivors were real gaps. A survivor of a VPS shard, an extra kind's
   included, whose only catching test is `#[cfg(windows)]` or whose code only Windows compiles
-  is rerun on this machine when the run is collected, and the outcome here replaces the remote
-  one. Such mutants are named by file and function in `scripts/mutation/mutants.py`:
+  is rerun on this machine when its job finishes, and the outcome here replaces the VPS's.
+  Such mutants are named by file and function in `scripts/mutation/mutants.py`:
   cargo-mutants' in `WINDOWS_ONLY_TESTS`, the extra kinds' in `WINDOWS_ONLY_EXTRA`. So a guard that
   refuses an input the standard library would accept (a leading `+`, which `u8::from_str`
   takes) still gets a test of its own when written: no run will ask for it (the color grammar

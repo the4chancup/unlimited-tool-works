@@ -1,57 +1,33 @@
-"""`just mutants <crate>`: a whole-crate cargo-mutants run — on the VPS alone.
+"""What the mutation runs share, and the extra pass of a VPS shard.
 
-A whole-crate run measures for days, so it runs every mutant on the host
-`STUDIO_MUTANTS_REMOTE` names (e.g. `bonfire`), none on this machine: a local
-half would block in-game checks and restarts here, and a power cut would lose
-it. The run refuses without a host, and for a crate in `LOCAL_ONLY_CRATES`
-(its builds outgrow the remote's memory cap). The extra kinds (`EXTRA_KINDS`)
-run there too, in the same service before cargo-mutants (`--remote-extra`),
-their results fetched with the rest. `just extra-mutants-remote <crate>`
-(`--extra-only`) runs the extra kinds alone the same way — a kind's backfill
-over the crates measures for days of its own — its results into
-`extra_mutants.out/remote/`. The run waits for its remote half holding
-no lock — the launch takes this tree's and the remote's, the finish the
-tree's and, around the fetch, the remote's again — so `just mutants-diff`
-runs meanwhile, as jobs of the mutation driver (`driver.py`).
+Every mutation run is a job of the mutation driver (`driver.py`): `just
+mutants <crate>`, the diff runs (`mutants_diff.py`) and the rolling job.
+This module holds what the driver, the diff runs, `just extra-mutants` and
+`just gates-remote` share:
 
-The file split below (`plan_file_split`, `partition`, `check_split`,
-`split.json`) shares a run's mutants with the host: it hands each half a
-complementary set of the selection's
-source files, sized by the two halves' measured seconds per tested mutant
-(`COST_CACHE`, `local_share`), through `examine_globs` in the local config and
-`exclude_globs` in the remote's, so the slower half tests fewer mutants and
-the two end together. Where no file split can be planned (a half not measured
-yet, shares within `SHARE_MIN_GAIN` of halves, mutants in too few files) the
-remote gets the even `--shard 1/2` round-robin share. No command splits now: a
-diff's crates run as driver jobs, and a whole run that needs this machine
-again would split this way, with the local extra pass in `split`.
-The remote half's results merge into `mutants.out/remote/`.
+- the snapshot a run measures (`working_tree`, `snapshot_source`) and the
+  locks it takes (`run_lock`);
+- cargo-mutants on this machine (`local_mutants`) and the config it reads
+  (`sized_config`);
+- the readings of a finished run's files (`killed_builds`,
+  `starved_catches`, `timeout_lines`, `run_code`);
+- the Windows rechecks of the VPS's survivors (`recheck_windows`,
+  `recheck_remote_extra`);
+- the cost table that sizes a job's shards (`estimate_seconds`);
+- the ssh calls, units and limits of the host `STUDIO_MUTANTS_REMOTE` names
+  (e.g. `bonfire`), and the refusal `just gates-remote` checks there
+  (`remote_refusal`).
 
-The remote half runs as a transient systemd service on the host (`sudo -n
-systemd-run --unit=studio-mutants`), detached from the ssh session by
-construction, memory-capped and CPU-idle: the host also runs the production
-Fluxer instance, an allocating mutant filled its RAM and swap at 2.20i, and
-`nice` alone cannot keep the run off Fluxer's CPU (cgroup v2 weights ignore
-it). Its state lives in `~/studio-mutants/run/` (`job.sh`, `in.diff`, `pid`,
-`memory_max`, `log`, `exit`, `memory_peak`, `memory_events`, `collected`), and this machine only
-polls it with short ssh calls, so a dropped connection costs one poll, not the run:
-cargo-mutants cannot resume, and a remote half tied to one long ssh session
-died with it (2.20i). If this script itself stops, `just mutants-collect`
-waits for the remote half and fetches it. A run that uses the remote refuses
-to start while a remote half is running or finished but not yet collected, or
-while `just gates-remote` runs there; a run on this machine alone refuses only
-for this tree's own uncollected half that had a local half (`remote_pending`),
-whose collection summarizes the local `mutants.out`. A
-running half is stopped by hand with `sudo systemctl stop studio-mutants` on
-the host.
+Its one command, `--remote-extra` (`main`), runs the extra pass of a driver
+job's extra shard, inside the VPS lane's unit.
 
 The remote needs: git, a C toolchain, rustup, cargo-mutants, cargo-nextest,
 cargo-llvm-cov and `just` (for `just gates-remote`) at the local versions,
 installed with `cargo install` run inside `~/studio-mutants/tree` where the
 pinned toolchain applies (the host has no default toolchain; the toolchain
 itself installs on first use there), rustup's `llvm-tools-preview` component
-added inside that tree so it lands on the pinned toolchain too (the whole
-run's coverage map needs both it and cargo-llvm-cov), `sudo -n systemd-run`
+added inside that tree so it lands on the pinned toolchain too (a driver
+job's coverage map needs both it and cargo-llvm-cov), `sudo -n systemd-run`
 for the ssh user, `ionice`,
 `tar`, `nproc`, `awk`, cgroup v2 (the unit's `memory.peak`) and `python3` 3.13 or later (`just gates`'
 scripts; the extra kinds' `glob.translate` came in 3.13).
@@ -69,34 +45,25 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-import threading
 import time
 import tomllib
-from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 REMOTE_BASE = "~/studio-mutants"
 REMOTE_REF = "refs/mutants/remote"
-# Whether `just mutants-diff` runs every mutant on the remote (when
-# STUDIO_MUTANTS_REMOTE names one) and nothing on this machine, whatever the
-# estimate or LOCAL_ONLY_CRATES; `just gates-remote` is the gates' counterpart.
-# `just mutants <crate>` no longer reads it: a whole run is remote-only always.
-# A constant, not an environment variable: a shell started while a variable was
-# set keeps the old value, which silently picked the wrong mode.
-REMOTE_ONLY = False
-# The extra_mutants kinds `just mutants <crate>` runs before the cargo-mutants
-# run starts, so a whole-crate run stays one command and its missed_all.txt the
-# one list to triage; `mutants-diff` runs them too, over the lines its diff
-# changed, as its driver jobs' extra shards on the VPS. A kind is
+# The extra_mutants kinds a mutation driver job runs as its extra shards on the
+# VPS, so a run's survivors of both kinds are triaged together: `just mutants
+# <crate>`'s job over the whole crate, a diff run's over the lines its diff
+# changed. A kind is
 # listed when about half its survivors are real gaps, since each equivalent
 # survivor costs a ruling every phase. `bool` joined once
 # `.cargo/extra_mutants.toml` gave its ruled equivalents a home.
 EXTRA_KINDS = ("bool", "call", "literal", "normalize", "order")
 # missed.txt lines whose only catching tests are #[cfg(windows)]: they survive on
-# the Linux remote half, so summarize() reruns them on this machine when it is
-# Windows and REMOTE_ONLY is off. The seed is deploy.rs's match guards
+# the VPS, which runs Linux, so a driver job's finish reruns them on this machine
+# when it is Windows (`recheck_windows`). The seed is deploy.rs's match guards
 # (deploy.rs:180, :409 and :565 survived on bonfire and were caught on rerun
 # here): sweep_run's lock arm is caught by
 # a_staging_whose_lock_cannot_be_opened_is_left (a lock path that is a folder
@@ -109,7 +76,7 @@ EXTRA_KINDS = ("bool", "call", "literal", "normalize", "order")
 # a_previous_tree_that_cannot_be_removed_fails_the_promotion_and_is_not_overlaid
 # (FILE_SHARE_READ denies the delete on Windows). Matched by file and function,
 # never by line number, which drifts. studio_core's running-PES probe has a
-# `#[cfg(windows)]` arm (processes, image_path, probe) the Linux half never
+# `#[cfg(windows)]` arm (processes, image_path, probe) the VPS never
 # compiles, so its mutants all came back missed there; `probe` also names
 # the Linux and other-platform arms, which a rerun here leaves missed, as they are.
 # studio_core's log redaction matches the home folder in any letter case and with
@@ -120,7 +87,7 @@ EXTRA_KINDS = ("bool", "call", "literal", "normalize", "order")
 # remove_temp's mark write and remove_temp_folder's not-found arm have no
 # other catcher.
 # taskbar's set_relaunch and set_relaunch_values are `#[cfg(windows)]`, and so
-# is every test that reaches them: the Linux half compiles neither, so their
+# is every test that reaches them: the VPS compiles neither, so their
 # mutants all come back missed there.
 WINDOWS_ONLY_TESTS = [
     re.compile(
@@ -182,15 +149,11 @@ WINDOWS_ONLY_EXTRA = [
         rf"\[{_EXTRA_KIND}\] in (set_relaunch|set_relaunch_values):"
     ),
 ]
-# The remote half's systemd unit: a transient service so its cgroup is
-# memory-capped and CPU-idle: an allocating mutant once OOM-killed the host,
-# and Fluxer's production services have priority.
-REMOTE_UNIT = "studio-mutants"
-# `just gates-remote`'s unit (`remote_gates.py`), which a mutants run waits for:
-# both rewrite the remote clone.
+# `just gates-remote`'s unit (`remote_gates.py`), which the driver's VPS lane
+# waits for: both would build on the host at once.
 GATES_UNIT = "studio-gates"
 # The mutation driver's VPS lane runs each shard in this unit (`driver.py`),
-# which a run that uses the remote waits for: both build on the host at once.
+# which `just gates-remote` waits for, for the same reason.
 SHARD_UNIT = "studio-shard"
 # The driver's folder on the VPS, relative to the remote home.
 REMOTE_DRIVER = "studio-driver"
@@ -210,11 +173,11 @@ REMOTE_MEMORY_RESERVE = 2**30
 # `--as`: glibc reserves address space per thread arena that a test never
 # touches.
 REMOTE_TEST_MEMORY = 6 * 2**30
-# The remote half's `--jobserver-tasks`: the build cap, since under
-# cargo-mutants 27.1.0's jobserver cargo ignores `-j`/`--build-jobs`. `None` is
-# the host's CPU count (`nproc`, already probed for the config), the default
-# every remote run built under; a number lowers it when builds are killed at
-# the unit's memory cap.
+# The build cap of a VPS shard (`--jobserver-tasks`) and of the extra pass
+# there, since under cargo-mutants 27.1.0's jobserver cargo ignores
+# `-j`/`--build-jobs`. `None` is the host's CPU count, the default every
+# remote run built under; a number lowers it when builds are killed at the
+# unit's memory cap.
 REMOTE_JOBSERVER_TASKS: int | None = None
 # Crates whose mutants never go to the remote because their builds outgrow the
 # cap even at one jobserver task. A mutation driver job of one stays on this
@@ -225,19 +188,21 @@ REMOTE_JOBSERVER_TASKS: int | None = None
 # copies on disk, list it here.
 LOCAL_ONLY_CRATES: frozenset[str] = frozenset()
 # Crates left out of every mutation run: the driver queues no job for one (the
-# rolling job passes it over, a diff run skips its changes) and the whole-crate
-# commands refuse it. save_editor's whole run takes hours, which held up the work on
+# rolling job passes it over, a diff run skips its changes, `just mutants`
+# fails saying so). save_editor's whole run takes hours, which held up the work on
 # the runs themselves; it comes back once they and its tests are optimized.
 EXCLUDED_CRATES: frozenset[str] = frozenset({"save_editor"})
-# Where the remote half's cargo-mutants makes its two copies of the tree. The
-# host's `/tmp`, cargo-mutants' default, is a 7.8 GiB tmpfs (checked
-# 2026-10-09), so each copy's `target/` (4 GiB with egui linked) lived in RAM
-# and counted against the unit's MemoryMax: the team_compiler kills were per-mutant
-# rebuilds of 1-2 GiB on top of two such trees, not the egui build itself.
+# The TMPDIR of `just gates-remote`'s unit, on the host's disk. The host's
+# `/tmp` is a 7.8 GiB tmpfs (checked 2026-10-09), so what a unit writes there
+# lives in RAM and counts against the unit's MemoryMax: the team_compiler kills
+# of a mutation run were per-mutant rebuilds of 1-2 GiB on top of the two
+# copies of the tree cargo-mutants made there (4 GiB of `target/` each with
+# egui linked), not the egui build itself.
 REMOTE_TMPDIR = "$HOME/studio-mutants/tmp"
-# The least free space the host's disk must have when a run that uses the remote
-# starts, whatever this project holds. A `save_editor` half takes more than 33 GiB of
-# it: one that started with 35.4 GiB free filled the disk on 2026-11-22 and lost a
+# The least free space the host's disk must have when `just gates-remote`
+# starts or the driver's VPS lane claims a shard, whatever this project holds. A
+# whole `save_editor` run on the VPS took more than 33 GiB of it: one that started
+# with 35.4 GiB free filled the disk on 2026-11-22 and lost a
 # mutant, where on 2026-11-12 one had peaked at 23.6 GiB in `REMOTE_TMPDIR` (its
 # tests' leftovers grow with each caught mutant; no other crate's is measured). So
 # the floor is that failure's start plus a third; 2 of it stay for the host's own
@@ -249,20 +214,14 @@ REMOTE_TMPDIR = "$HOME/studio-mutants/tmp"
 # `REMOTE_TMPDIR`, 22 the clone's build cache), the disk was at 99%, and a half
 # lost five mutants to it (RUNBOOK "The scratch folder").
 REMOTE_FREE_FLOOR = 48 * 2**30
-# Where the local half's cargo-mutants makes its copies of the tree (and its
-# builds and tests their temporary files): one fixed folder, so a single
-# antivirus exclusion covers every run's randomly named copy, whose tests write
-# a sandbox export per CLI test.
+# Where a mutation run on this machine (a driver shard, a recheck, `just
+# extra-mutants`) makes its copies of the tree, and its builds and tests their
+# temporary files: one fixed folder, so a single antivirus exclusion covers
+# every run's randomly named copy, whose tests write a sandbox export per CLI
+# test.
 LOCAL_TMPDIR = Path(tempfile.gettempdir()) / "studio-mutants"
-# The detached remote half's files: `job.sh`, `in.diff` (a diff run's diff),
-# `pid` (the service's MainPID), `memory_max` (its cap, `remote_memory_max`),
-# `log`, `exit` ("<code> <seconds>", written when cargo-mutants returns),
-# `memory_peak` (the unit cgroup's peak memory), `memory_events` (the
-# cgroup's `oom_kill` counter: above zero, the kernel killed processes in
-# the run) and `collected` (written by the fetch).
-REMOTE_RUN = f"{REMOTE_BASE}/run"
-# What a run costs on this machine, measured per crate from the local half of
-# every run: the mean seconds of one mutant and the unmutated baseline's
+# What a run costs on this machine, measured per crate from every shard this
+# PC's lane runs: the mean seconds of one mutant and the unmutated baseline's
 # seconds. Kept per user, not in a tree's `target/`: the numbers are this
 # machine's, so the main tree and the mutants worktree share one table instead
 # of drifting apart, and deleting a `target/` to free disk loses none of it.
@@ -271,14 +230,12 @@ COST_CACHE = (
 )
 # This machine's build slots: one mutation run building here at a time for
 # this user, whichever worktree launches it (`run_lock`; a run launched
-# meanwhile polls for it). A whole run never takes it — its remote half
-# builds on the VPS — and the order stays tree (`tree_lock_path`), then this
-# one, then `REMOTE_LOCK`, `COST_LOCK` innermost.
+# meanwhile polls for it).
 RUN_LOCK = COST_CACHE.with_name("mutants.lock")
-# The VPS and `REMOTE_REF`: the remote's clone, its half and the gates unit,
-# and the snapshot ref a launch moves. A busy check, a launch, a collect's
-# re-check and fetch, and `just gates-remote` take it; a wait on the remote
-# half takes none of it.
+# The VPS's clone (`REMOTE_BASE`), the gates unit and `REMOTE_REF`, the
+# snapshot ref the gates' launch moves: `just gates-remote` holds it from its
+# refusal through its unit's run, and the checkpoint's pipeline for its own
+# refusal (`remote_refusal`).
 REMOTE_LOCK = COST_CACHE.with_name("mutants.remote.lock")
 # `COST_CACHE`'s read, merge and write in `update_cost_cache`, innermost and
 # nowhere else: two runs' folds interleaving would lose one. Its other
@@ -303,27 +260,6 @@ REMOTE_EXTRA_JOBS = 2
 # of the tree) of a crate no local run has measured yet: one measured run's
 # 56 s + 8 s for team_compiler, studio_core and studio, rounded.
 DEFAULT_BASELINE_SECONDS = 60.0
-# Polling starts when the local half ends, so this is the wait after a remote
-# half that finishes last (about half the runs measured), a mean of half
-# the interval; each poll is one short ssh call.
-POLL_SECONDS = 15
-# Below this estimated local wall time a diff run stays local: the split's
-# fixed overhead (about a minute plus up to POLL_SECONDS of polling) eats
-# the halving.
-SPLIT_THRESHOLD_SECONDS = 240
-# How many tested mutants of history a crate's seconds-per-tested-mutant mean
-# keeps (`update_cost_cache`): a new run's mutants are weighed against at most
-# this many earlier ones, so the mean follows a suite as it grows instead of
-# averaging in what it cost months ago, and one small run cannot swing it.
-TESTED_HISTORY = 100
-# A half's mean is used for a share once it stands on this many tested mutants.
-SHARE_MIN_TESTED = 10
-# A share nearer to halves than this stays round-robin: the halves' means are
-# not measured more finely than that, and round-robin mixes each half's files.
-SHARE_MIN_GAIN = 0.05
-# Consecutive failed polls before giving up (an hour at 15 s); the remote half
-# keeps running and `just mutants-collect` picks it up later.
-MAX_POLL_FAILURES = 240
 # One poll's ssh call is a status line; past this it counts as a failed poll.
 POLL_CALL_TIMEOUT_SECONDS = 120
 # Keepalives let a dead link fail a call in about a minute instead of hanging it.
@@ -403,9 +339,9 @@ def working_tree() -> str:
 def extract_tree(tree: str, dest: Path) -> None:
     """Extract git tree `tree` into `dest`, an empty folder (created if absent)."""
     dest.mkdir(parents=True, exist_ok=True)
-    # The whole archive is read before extracting, as `fetch_remote` reads the remote
-    # half's results: streamed through a pipe, `git archive` twice sat unexited after
-    # writing every member (once for 35 minutes, not reproduced since).
+    # The whole archive is read before extracting: streamed through a pipe, `git archive`
+    # twice sat unexited after writing every member (once for 35 minutes, not reproduced
+    # since).
     archived = subprocess.run(
         ["git", "archive", "--format=tar", tree],
         cwd=ROOT,
@@ -434,14 +370,12 @@ def remove_tree(path: Path) -> None:
 @contextlib.contextmanager
 def snapshot_source(tree: str):
     """Extract git `tree`, the run's snapshot, to a fresh folder under `LOCAL_TMPDIR` for the
-    run's length and yield its path. Everything the run reads from the tree comes from there:
-    the mutant listing, `.cargo/mutants.toml` and the local half's source. A queued run reaches
-    its turn long after its snapshot, and so can a crate's turn in a diff run; an edit or a
-    merge in between left the diff naming lines the live tree no longer held, and the half
-    refused to start (or a whole-crate half measured code the remote half never saw). A fresh
-    name, not one per process: the Windows recheck opens a second copy inside a run's. The
-    folder is removed at the end; a removal that fails is a warning, never an error that would
-    replace the finished run's result."""
+    run's length and yield its path. Everything the run reads from the tree comes from there,
+    so it measures the tree it was given (a Windows recheck, the tree the VPS ran), whatever an
+    edit or a merge changed in the live tree since. A fresh name per call, not one per process,
+    so two copies open at once never share a folder. The folder is removed at the end; a
+    removal that fails is a warning, never an error that would replace the finished run's
+    result."""
     LOCAL_TMPDIR.mkdir(parents=True, exist_ok=True)
     source = Path(tempfile.mkdtemp(dir=LOCAL_TMPDIR, prefix="source-"))
     try:
@@ -486,13 +420,12 @@ def unlock(handle) -> None:
 
 
 def tree_lock_path() -> Path:
-    """`.tmp/mutants.tree.lock`, serializing this tree's result folders and
-    records between runs launched from it (`mutants.out`, `mutants.diff/`,
-    `extra_mutants.out/`, `mutants.rolling/`, their `.old` siblings and the
-    pending record): each worktree's own, so a run in one never waits on
-    another's. Resolved under `ROOT` at call time, as
-    `remote_pending` is, so a patched `ROOT` gets its own; under `.tmp`,
-    never `target/`, which a clean deletes under a holder."""
+    """`.tmp/mutants.tree.lock`, serializing this tree's result folders
+    between the runs that write them (`mutants.diff/`, `extra_mutants.out/`,
+    `mutants.rolling/` and their `.old` siblings): each worktree's own, so a
+    run in one never waits on another's. Resolved under `ROOT` at call time,
+    so a patched `ROOT` gets its own; under `.tmp`, never `target/`, which a
+    clean deletes under a holder."""
     path = ROOT / ".tmp" / "mutants.tree.lock"
     path.parent.mkdir(parents=True, exist_ok=True)
     return path
@@ -504,12 +437,12 @@ def run_lock(path: Path = RUN_LOCK):
     holds it waits rather than racing for what it guards. There are five,
     always taken in this order where a run needs more than one —
     `mutants_diff.diff_lock_path()` for the whole of a diff run,
-    `tree_lock_path()` for this tree's folders and records, `RUN_LOCK` (the
-    default) for this machine's build slots, `REMOTE_LOCK` for the VPS and
-    `REMOTE_REF`, and `COST_LOCK` innermost around the cost table's fold. A
-    diff run takes a lock of its own, never the tree lock, because it holds
-    its lock while it waits for this machine's driver, which takes the tree
-    lock to file a rolling job. A lock is never taken twice at once by one
+    `tree_lock_path()` for this tree's result folders, `RUN_LOCK` (the
+    default) for this machine's build slots, `REMOTE_LOCK` for the VPS's
+    clone and `REMOTE_REF`, and `COST_LOCK` innermost around the cost table's
+    fold. A diff run takes a lock of its own, never the tree lock, because it
+    holds its lock while it waits for this machine's driver, which takes the
+    tree lock to file a whole-crate job. A lock is never taken twice at once by one
     process: a second handle on the same file waits forever on Windows, so a
     caller must not hold a lock its callee takes. Every entry point snapshots
     the tree first, so a waiting run measures the tree as it stood when its
@@ -601,8 +534,7 @@ def test_threads_arg(test_threads: int) -> str:
 # `exclude_re` it ignores without diverging — its mutants' names never match a
 # cargo-mutants spelling, and `.cargo/extra_mutants.toml` holds its own exclusions —
 # and `gitignore` it cannot see, its snapshot copies holding no gitignored file.
-# `examine_globs` is not accepted: it would narrow cargo-mutants' run alone, so a
-# file split sets it through `sized_config`'s `extra`, past this check.
+# `examine_globs` is not accepted: it would narrow cargo-mutants' run alone.
 TEST_CONFIG_KEYS = {
     "test_tool", "additional_cargo_args", "additional_cargo_test_args", "timeout_multiplier",
     "minimum_test_timeout", "gitignore", "exclude_globs", "exclude_re", "profile",
@@ -615,8 +547,7 @@ BUILD_FAILED = 101
 def check_test_config(config: dict) -> None:
     """Raises `ValueError` for a parsed `.cargo/mutants.toml` the two runners would not
     test alike: a `test_tool` other than nextest; a key outside `TEST_CONFIG_KEYS`
-    (`features`, `examine_globs` — a split's `sized_config` `extra`
-    carries that one, past this check); or an `additional_cargo_test_args` entry
+    (`features`, `examine_globs`); or an `additional_cargo_test_args` entry
     other than `--test-threads=`, which `sized_config` overwrites and
     `test_command` drops. Both `sized_config` and `test_command` call it, so such
     an edit stops both runners until the key is handled in both."""
@@ -653,30 +584,21 @@ def test_command(crate: str, config: dict, test_threads: int) -> list[str]:
     ]
 
 
-def sized_config(
-    cpus: int, extra: dict | None = None, *, source: Path
-) -> str:
-    """`source`'s `.cargo/mutants.toml` (the run's copy, `snapshot_source`) as text,
+def sized_config(cpus: int, *, source: Path) -> str:
+    """`source`'s `.cargo/mutants.toml` (the run's copy of its tree) as text,
     with each of the `JOBS` cargo processes (`--jobs`) given `cpus // JOBS`
     logical CPUs for test threads, so together they
     use every CPU without oversubscribing it. The scripts run cargo-mutants at a low
     priority instead of holding CPUs back (`below_normal`), so the machine
-    stays usable. The remote's build cap (`--jobserver-tasks`) is
-    cargo-mutants' own option, so `launch_remote` puts it on the command line:
-    in `additional_cargo_args` it would reach `cargo nextest run`. `extra`
-    sets more keys — a file split's `examine_globs` or `exclude_globs`; a list
-    value extends the base file's list of that key rather than replacing it."""
+    stays usable. The VPS's build cap (`--jobserver-tasks`) is
+    cargo-mutants' own option, so a VPS shard's script puts it on the command
+    line: in `additional_cargo_args` it would reach `cargo nextest run`."""
     config = tomllib.loads((source / ".cargo/mutants.toml").read_text(encoding="utf-8"))
     check_test_config(config)
     half = max(1, cpus // JOBS)
     # The file's `test_tool` is nextest, which takes `--test-threads`
     # directly, without libtest's `--`.
     config["additional_cargo_test_args"] = [test_threads_arg(half)]
-    for key, value in (extra or {}).items():
-        base = config.get(key)
-        config[key] = (
-            base + value if isinstance(base, list) and isinstance(value, list) else value
-        )
     lines = []
     for key, value in config.items():
         # A float (`timeout_multiplier`) dumps as a TOML float: `3.0`, never `3`.
@@ -690,24 +612,13 @@ def sized_config(
     return "\n".join(lines) + "\n"
 
 
-def remote_config(host: str, nproc: int, source: Path, extra: dict | None = None) -> None:
-    """Write the remote's mutants.toml from `source`'s, sized for the remote's CPUs;
-    `extra` carries a file split's `exclude_globs`."""
-    ssh(host, f"cat > {REMOTE_BASE}/mutants.remote.toml",
-        input=sized_config(nproc, extra, source=source),
-        text=True, check=True)
-
-
-def local_config(source: Path, extra: dict | None = None) -> Path:
+def local_config(source: Path) -> Path:
     """Write `target/mutants.local.toml` from `source`'s, sized for this machine's CPUs,
-    and return its path for `--config`; `extra` carries a file split's
-    `examine_globs`."""
+    and return its path for `--config`."""
     path = ROOT / "target" / "mutants.local.toml"
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(".tmp")
-    temp.write_text(
-        sized_config(os.cpu_count() or 2, extra=extra, source=source), encoding="utf-8"
-    )
+    temp.write_text(sized_config(os.cpu_count() or 2, source=source), encoding="utf-8")
     os.replace(temp, path)
     return path
 
@@ -732,23 +643,16 @@ def tmpdir_env() -> dict:
     return {**os.environ, "TMP": folder, "TEMP": folder, "TMPDIR": folder}
 
 
-def local_mutants(
-    args: list[str], source: Path, config: Path | None = None
-) -> subprocess.CompletedProcess:
+def local_mutants(args: list[str], source: Path) -> subprocess.CompletedProcess:
     """Runs `cargo mutants <args> --jobs <JOBS>` here on `source`, the run's copy of
-    its snapshot (`snapshot_source`), sized by `local_config` and at `below_normal`
-    priority, its copies of the tree in `LOCAL_TMPDIR` (`tmpdir_env`).
-    Its results land in the root's `mutants.out` unless `args`
-    names an `--output`. `config` is a config a file split already wrote (its
-    `examine_globs` must not be regenerated away)."""
+    its snapshot, sized by `local_config` and at `below_normal` priority, its
+    copies of the tree in `LOCAL_TMPDIR` (`tmpdir_env`). `args` names the
+    run's `--output`."""
     LOCAL_TMPDIR.mkdir(parents=True, exist_ok=True)
-    if config is None:
-        config = local_config(source)
-    output = [] if "--output" in args else ["--output", str(ROOT)]
     return subprocess.run(
         [
-            "cargo", "mutants", *args, "--dir", str(source), *output,
-            "--jobs", str(JOBS), "--config", str(config),
+            "cargo", "mutants", *args, "--dir", str(source),
+            "--jobs", str(JOBS), "--config", str(local_config(source)),
         ],
         cwd=source,
         env=tmpdir_env(),
@@ -855,10 +759,10 @@ def killed_builds(out_dir: Path) -> list[str]:
     failed another way (`unviable_build` rules it) — and those it filed as a
     `Failure` (its cargo process ended by a signal), which no list holds, so
     the counts would come up short without a word. A test killed for memory is
-    a caught mutant, as intended: the mutant made the test blow up. The remote
-    half's memory cap kills a rustc that outgrows it, and cargo-mutants files
+    a caught mutant, as intended: the mutant made the test blow up. A VPS
+    unit's memory cap kills a rustc that outgrows it, and cargo-mutants files
     the failed build as unviable, so the mutant goes untested without a miss or
-    an error: at 3.z, 18 of the remote half's 19 mutants, eframe's dependency
+    an error: at 3.z, 18 of a VPS run's 19 mutants, eframe's dependency
     tree outgrowing 6 GiB. Windows has no OOM killer: a rustc out of memory
     there aborts with "memory allocation of N bytes failed". A build that lost
     its console fails to start with 0xC0000142 (4.y-conv: 273 of 274 mutants
@@ -921,69 +825,32 @@ def local_mutants_version() -> str:
     ).stdout.strip()
 
 
-def remote_run_state(host: str) -> str | None:
-    """`none` (no run, or the last one collected), `running`, `finished` (not yet
-    collected) or `died` (a pid, no exit file and the unit gone: killed, or the
-    host rebooted); None when the host could not be reached. `running` asks
-    systemd for the unit, not `kill -0` for the pid: after a reboot the pid may
-    belong to another process, which would read as a half running forever."""
-    # A timeout as well as the keepalives: one poll once hung for five
-    # hours with the link up, so the keepalives never fired, and the finished
-    # half sat uncollected; the timeout turns such a hang into one failed poll.
-    try:
-        probe = ssh(
-            host,
-            f"cd {REMOTE_RUN} 2>/dev/null || {{ echo none; exit 0; }}; "
-            "if [ -f collected ]; then echo none; "
-            "elif [ -f exit ]; then echo finished; "
-            f"elif systemctl is-active --quiet {REMOTE_UNIT}; then echo running; "
-            # Again: a half that writes `exit` and ends between the first test and
-            # systemd's answer finished.
-            "elif [ -f exit ]; then echo finished; "
-            "elif [ -f pid ]; then echo died; "
-            "else echo none; fi",
-            capture_output=True, text=True, timeout=POLL_CALL_TIMEOUT_SECONDS,
-        )
-    except subprocess.TimeoutExpired:
-        return None
-    state = probe.stdout.strip()
-    if probe.returncode != 0 or state not in ("none", "running", "finished", "died"):
-        return None
-    return state
-
-
 def remote_refusal(host: str) -> str | None:
-    """Why a run that uses the remote cannot start, or None (`local_refusal`
-    asks this tree's launch record alone). The caller holds `REMOTE_LOCK`:
+    """Why `just gates-remote`, or the checkpoint's pipeline before it, cannot
+    use the remote now, or None. The caller holds `REMOTE_LOCK`:
     `remote_disk_use` empties `REMOTE_TMPDIR`, which is safe only while the
-    lock keeps a launch from placing work there. It refuses:
+    lock keeps the gates from placing work there. It refuses:
 
-    - while the host cannot be reached;
-    - while an earlier remote half is running, finished or died without being
-      collected, or while `just gates-remote` runs there, since each rewrites
-      the remote clone under the other;
+    - while the host cannot be reached, a status call stopped after
+      `POLL_CALL_TIMEOUT_SECONDS` included;
+    - while `just gates-remote` runs there, since it rewrites the remote
+      clone;
     - while the mutation driver's VPS lane runs a shard there (`SHARD_UNIT`),
       since both would build on the host at once;
     - below the disk's free floor (`disk_refusal`)."""
-    state = remote_run_state(host)
-    if state is None:
+    try:
+        gates = ssh(
+            host, f"systemctl is-active --quiet {GATES_UNIT}", timeout=POLL_CALL_TIMEOUT_SECONDS
+        ).returncode
+        if gates == 255:
+            return f"cannot reach {host}"
+        if gates == 0:
+            return f"`just gates-remote` is running on {host}: start the new run when it ends"
+        shard = ssh(
+            host, f"systemctl is-active --quiet {SHARD_UNIT}", timeout=POLL_CALL_TIMEOUT_SECONDS
+        ).returncode
+    except subprocess.TimeoutExpired:
         return f"cannot reach {host}"
-    if state != "none":
-        status = {
-            "running": "is still running",
-            "finished": "has finished but is not collected",
-            "died": "stopped before it finished",
-        }[state]
-        return (
-            f"the remote half of an earlier run {status}: `just mutants-collect` "
-            "fetches it, then start the new run"
-        )
-    gates = ssh(host, f"systemctl is-active --quiet {GATES_UNIT}").returncode
-    if gates == 255:
-        return f"cannot reach {host}"
-    if gates == 0:
-        return f"`just gates-remote` is running on {host}: start the new run when it ends"
-    shard = ssh(host, f"systemctl is-active --quiet {SHARD_UNIT}").returncode
     if shard == 255:
         return f"cannot reach {host}"
     if shard == 0:
@@ -995,63 +862,13 @@ def remote_refusal(host: str) -> str | None:
     return disk_refusal(*remote_disk_use(host))
 
 
-def remote_pending() -> Path:
-    """`.tmp/mutants-remote-pending`, holding a JSON record of a remote half
-    launched from this tree — the host, whether the run has a local half,
-    whether the remote ran the extra pass, whether the run is extras-only and
-    the `tree` snapshot the half runs on, which the finish's rechecks run on
-    in place of `REMOTE_REF` — removed when it is fetched.
-    Resolved under `ROOT` at call time, as `extra_run_record` is."""
-    return ROOT / ".tmp" / "mutants-remote-pending"
-
-
-def pending_record() -> dict | None:
-    """The `remote_pending` record as a dict, or None when there is none or it
-    is not one this version wrote: before the record carried fields it held the
-    host's name alone, which `local_refusal` and `collect` treat as a split's
-    with a local half."""
-    pending = remote_pending()
-    if not pending.exists():
-        return None
-    try:
-        record = json.loads(pending.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        return None
-    return record if isinstance(record, dict) else None
-
-
-def local_refusal() -> str | None:
-    """Why a run on this machine alone cannot start, or None. Only this tree's
-    own record of an uncollected remote half that has a local half stops it
-    (`remote_pending`): that half's collection summarizes the local
-    `mutants.out` the new run would set aside. A half with none (a whole run, a
-    `REMOTE_ONLY` diff) reads nothing of it, and a half launched from another
-    tree is collected there."""
-    pending = remote_pending()
-    if not pending.exists():
-        return None
-    record = pending_record()
-    if record is None:
-        # Whether the run had a local half is unknown, so it refuses as one's.
-        local_half, launched_on = True, pending.read_text(encoding="utf-8").strip()
-    else:
-        local_half = record.get("local_half", True)
-        launched_on = record.get("host", "?")
-    if not local_half:
-        return None
-    return (
-        f"the remote half launched on {launched_on} is not collected: `just "
-        f"mutants-collect` (with STUDIO_MUTANTS_REMOTE={launched_on}) fetches it, "
-        f"then start the new run (the record: {pending})"
-    )
-
-
 def remote_disk_use(host: str) -> tuple[int, int]:
     """Empties `REMOTE_TMPDIR`, then returns the bytes `REMOTE_BASE` holds and the
-    bytes free on its disk. Called only once `remote_refusal` knows no half and no
-    gates run there, so all the folder holds is leftovers: the scratch folders of
-    tests that remove theirs at their end, which a caught mutant's panic skips
-    (16,786 of them on 2026-10-22), and the tree copies of a killed half."""
+    bytes free on its disk. Called only once `remote_refusal` knows no gates run
+    there, so all the folder holds is leftovers: the scratch folders of tests
+    that remove theirs at their end, which a failing test skips (16,786 of
+    them on 2026-10-22, when the mutation runs' caught mutants shared the
+    folder)."""
     out = ssh(
         host,
         f'd="{REMOTE_TMPDIR}"; mkdir -p "$d" && '
@@ -1105,355 +922,16 @@ def remote_memory_max(host: str) -> int:
     return cap
 
 
-class RemoteDied(RuntimeError):
-    """The remote half stopped without an exit code."""
-
-
-class Refused(RuntimeError):
-    """A run that cannot start (`remote_refusal`, `local_refusal`, a cargo-mutants version
-    mismatch), raised before it touches any result: a caller that counted the refusal as a
-    finished run filed the last run's `mutants.out` as this one's."""
-
-
-def remote_selection(selection: list[str]) -> str:
-    """The remote half's selection arguments: a `--in-diff` selection reads the
-    uploaded copy of the diff (`run/in.diff`) and keeps what follows it, such as
-    the `-p <crate>` of a per-crate diff run, which would otherwise test every
-    crate's diff mutants on the remote."""
-    if selection[0] == "--in-diff":
-        return " ".join(['--in-diff "$HOME/studio-mutants/run/in.diff"', *selection[2:]])
-    return " ".join(selection)
-
-
-def launch_remote(
-    host: str, selection: list[str], whole: bool = False, *,
-    nproc: int, tree: str, local_half: bool = True, extra: bool = False,
-    extra_only: bool = False, kinds: Iterable[str] = (),
-) -> None:
-    """Writes `run/job.sh` (and `run/in.diff` for a `--in-diff` selection,
-    the same diff the local half reads) and starts it as the `REMOTE_UNIT`
-    transient service (`sudo -n systemd-run`): shard 1/2 of the selection, or
-    all of it when `whole` (a whole-crate run, `REMOTE_ONLY`, and a whole-crate
-    file split, whose shares the remote's `exclude_globs` carry instead of a
-    shard). Its cargo-mutants line caps the jobserver at
-    `REMOTE_JOBSERVER_TASKS` (`nproc` while unset), the build cap the config
-    cannot carry (`sized_config`). With `extra` (a whole run) the job first
-    lists the crate's mutants and builds the coverage map from them —
-    which tests cover each listed mutant's lines, the extra kinds' included
-    (`coverage_map.py --mutants --extra`, logging `coverage map exit
-    <code>`, then removing its instrumented build) — then runs the extra kinds on it (`--remote-extra --selection`,
-    logging `extra pass exit <code>`), then cargo-mutants whatever the
-    codes: `run/exit` stays cargo-mutants'. cargo-mutants is started as
-    `cargo-mutants mutants` — `cargo mutants` would overwrite `CARGO` for the
-    subcommand — with the stand-in `select_tests.py` as `CARGO` when the map's
-    `run/selection.json` exists, so each mutant runs the tests covering its
-    lines; without the file the full suite runs, a failed map costing time,
-    never a wrong outcome. An extras-only run (`extra_only`) writes the map
-    (`--extra` alone, no cargo-mutants listing) and
-    the pass, `kinds` naming the kinds after the crate — `run/exit` is
-    the pass's own code, and the record carries `extra_only` for `collect`.
-    The service is
-    detached from this ssh session
-    by construction: the unit is memory-capped (`MemoryMax`, no swap) and
-    CPU-idle so Fluxer's production services on the host win, and
-    `OOMPolicy=continue` keeps cargo-mutants alive past an in-unit OOM kill.
-    `run/pid` is the service's MainPID and `run/memory_max` its cap
-    (`remote_memory_max`); a failed `systemd-run` fails the launch (no
-    fallback). The launch records the half in `remote_pending` before the unit
-    starts: `local_refusal` and `collect` read the record."""
-    remote_args = remote_selection(selection)
-    shard = "" if whole else "--shard 1/2 --sharding round-robin "
-    selection_map = ""
-    if extra or extra_only:
-        # The map is built from the listing the run tests: same -p, same
-        # --config; `--extra` adds the extra kinds' mutants, whose pass then
-        # reads it through --selection. Its failure leaves no selection.json,
-        # so the stand-in stays off and every mutant runs the full suite.
-        listing = ""
-        if not extra_only:
-            listing = (
-                f"cargo-mutants mutants {remote_args} --list --json "
-                "--config ../mutants.remote.toml > ../run/mutants.json\n"
-            )
-        selection_map = (
-            listing
-            + "nice -n 19 ionice -c3 "
-            + f"python3 scripts/mutation/coverage_map.py {selection[1]} "
-            + "../run/selection.json"
-            + ("" if extra_only else " --mutants ../run/mutants.json")
-            + " --extra\n"
-            'echo "coverage map exit $?"\n'
-            # The map's instrumented build is read by nothing after it;
-            # kept beside the pass's copies it fills the disk on the largest
-            # crates, so the next map rebuilds it instead.
-            "rm -rf target/llvm-cov-target\n"
-        )
-    extra_pass = ""
-    if extra or extra_only:
-        # The selection is ["-p", crate].
-        named = "".join(f" {kind}" for kind in kinds)
-        extra_pass = (
-            "nice -n 19 ionice -c3 "
-            f"python3 scripts/mutation/mutants.py --remote-extra "
-            f"{selection[1]}{named} --selection ../run/selection.json\n"
-        )
-        if not extra_only:
-            extra_pass += 'echo "extra pass exit $?"\n'
-    mutants_line = ""
-    if not extra_only:
-        cargo_args = (
-            f"{remote_args} --jobs {JOBS} "
-            f"--jobserver-tasks {REMOTE_JOBSERVER_TASKS or nproc} "
-            f"{shard}--config ../mutants.remote.toml"
-        )
-        if extra:
-            # `cargo mutants` would overwrite CARGO for the subcommand, so the
-            # binary is started directly; CARGO is set only with a selection.
-            mutants_line = (
-                "if [ -f ../run/selection.json ]; then\n"
-                "CARGO=$PWD/scripts/mutation/select_tests.py "
-                "UTW_REAL_CARGO=$(command -v cargo) UTW_MUTANTS_SOURCE=$PWD "
-                "UTW_MUTANTS_SELECTION=$PWD/../run/selection.json "
-                f"nice -n 19 ionice -c3 cargo-mutants mutants {cargo_args}\n"
-                "else\n"
-                f"nice -n 19 ionice -c3 cargo-mutants mutants {cargo_args}\n"
-                "fi\n"
-            )
-        else:
-            mutants_line = (
-                f"nice -n 19 ionice -c3 cargo mutants {cargo_args}\n"
-            )
-    job = (
-        "#!/bin/bash\n"
-        "exec > ../run/log 2>&1\n"
-        "start=$(date +%s)\n"
-        # On disk, not the tmpfs `/tmp`: see REMOTE_TMPDIR.
-        f'export TMPDIR="{REMOTE_TMPDIR}" && mkdir -p "$TMPDIR"\n'
-        # A target runner wraps only the test binaries cargo and nextest run,
-        # so each test caps at the per-test figure while rustc, cargo and the
-        # coverage map's own runs keep the unit's.
-        f'export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER="prlimit --data={REMOTE_TEST_MEMORY} --"\n'
-        f". ~/.cargo/env && {selection_map}{extra_pass}{mutants_line}"
-        "code=$?\n"
-        # `memory.peak` of this unit's cgroup tells whether the cap is tight,
-        # `memory.events`'s `oom_kill` whether the kernel killed a process;
-        # `exit` stays the last file written: pollers treat it as finished.
-        'peak="/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.peak"\n'
-        '[ -f "$peak" ] && cp "$peak" ../run/memory_peak\n'
-        'events="/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.events"\n'
-        '[ -f "$events" ] && cp "$events" ../run/memory_events\n'
-        'echo "$code $(( $(date +%s) - start ))" > ../run/exit\n'
-    )
-    ssh(
-        host,
-        f"mkdir -p {REMOTE_RUN} && "
-        f"rm -f {REMOTE_RUN}/pid {REMOTE_RUN}/log {REMOTE_RUN}/exit "
-        f"{REMOTE_RUN}/collected {REMOTE_RUN}/memory_peak {REMOTE_RUN}/memory_max "
-        f"{REMOTE_RUN}/memory_events "
-        # A whole run's mutant listing and its selection file are this run's:
-        # a failed listing must leave none, or an old map would pair with it.
-        f"{REMOTE_RUN}/in.diff {REMOTE_RUN}/mutants.json "
-        f"{REMOTE_RUN}/selection.json && "
-        # The tree's `mutants.out` and `extra_mutants.out` are gitignored, so
-        # the transfer keeps the last run's; a half that fails before
-        # cargo-mutants starts must leave none, or the fetch would count the
-        # last run's results as this one's.
-        f"rm -rf {REMOTE_BASE}/tree/mutants.out {REMOTE_BASE}/tree/extra_mutants.out && "
-        f"cat > {REMOTE_RUN}/job.sh",
-        # Bytes, not text: `text=True` translates \n to \r\n on Windows and a
-        # CRLF in the script makes bash and cargo-mutants fail.
-        input=job.encode("utf-8"),
-        check=True,
-    )
-    if selection[0] == "--in-diff":
-        # Bytes again: the diff must stay LF for the remote cargo-mutants.
-        ssh(
-            host,
-            f"cat > {REMOTE_RUN}/in.diff",
-            input=Path(selection[1]).read_bytes(),
-            check=True,
-        )
-    memory_max = remote_memory_max(host)
-    # Before the unit starts: a launch call that fails after starting it still leaves a half
-    # to collect. `collect` removes a marker no half answers.
-    pending = remote_pending()
-    pending.parent.mkdir(parents=True, exist_ok=True)
-    record = {
-        "host": host, "local_half": local_half,
-        "extra": extra or extra_only, "tree": tree,
-    }
-    if extra_only:
-        record["extra_only"] = True
-    pending.write_text(json.dumps(record) + "\n", encoding="utf-8")
-    ssh(
-        host,
-        f"echo {memory_max} > {REMOTE_RUN}/memory_max && "
-        f"sudo -n systemd-run --unit={REMOTE_UNIT} --collect --uid=debian "
-        f"-p MemoryMax={memory_max} -p MemorySwapMax=0 -p OOMPolicy=continue "
-        '-p CPUWeight=idle --working-directory="$HOME/studio-mutants/tree" '
-        f'/bin/bash "$HOME/studio-mutants/run/job.sh" && '
-        f"systemctl show -p MainPID --value {REMOTE_UNIT} > {REMOTE_RUN}/pid",
-        check=True,
-    )
-
-
-def wait_remote(host: str) -> tuple[int, float]:
-    """Polls until the remote half finishes; returns its exit code and its own
-    seconds. A failed poll is retried; only MAX_POLL_FAILURES in a row give up,
-    and the remote half is still collectable after that."""
-    failures = 0
-    announced = False
-    while True:
-        state = remote_run_state(host)
-        if state == "finished":
-            exit_line = ssh(host, f"cat {REMOTE_RUN}/exit", capture_output=True, text=True)
-            if exit_line.returncode == 0:
-                code, seconds = exit_line.stdout.split()
-                return int(code), float(seconds)
-            state = None  # the link dropped between the two calls: one failed poll
-        if state is None:
-            failures += 1
-            print(f"remote poll failed ({failures} in a row), retrying", flush=True)
-            if failures >= MAX_POLL_FAILURES:
-                raise RuntimeError(
-                    f"could not reach {host} for {failures} polls; the remote half keeps "
-                    "running there: collect it with `just mutants-collect`"
-                )
-        elif state == "died":
-            raise RemoteDied(
-                "the remote half stopped without an exit code (killed, or the host "
-                "rebooted): `just mutants-collect` fetches its partial results"
-            )
-        elif state == "none":
-            raise RuntimeError("no remote half is recorded on the host (none was started, "
-                               "or its run folder was removed)")
-        else:
-            failures = 0
-            if not announced:
-                print("waiting for the remote half", flush=True)
-                announced = True
-        time.sleep(POLL_SECONDS)
-
-
-def upload_and_launch(
-    host: str, selection: list[str], tree: str, source: Path,
-    remote_head: str | None, remote_tree: str | None, nproc: int,
-    config_extra: dict | None = None, *,
-    whole: bool = False, local_half: bool, extra: bool,
-    extra_only: bool = False, kinds: Iterable[str] = (),
-) -> None:
-    """The remote half's launch, shared by a split (`run_split`, in the local
-    half's shadow thread), a whole run and an extras-only one: the transfer
-    when the clone's tree differs from the run's snapshot, the remote config
-    (`config_extra`: a file split's `exclude_globs`) and the unit's start
-    (`launch_remote`, `extra_only` and `kinds` as it takes them)."""
-    if remote_tree == tree:
-        print("remote tree up to date", flush=True)
-    else:
-        transfer(host, remote_head)
-    remote_config(host, nproc, source, config_extra)
-    launch_remote(
-        host, selection, whole=whole, nproc=nproc, tree=tree,
-        local_half=local_half, extra=extra, extra_only=extra_only, kinds=kinds,
-    )
-    print("remote half launched", flush=True)
-
-
-def run_split(
-    selection: list[str], host: str, tree: str, source: Path, local: bool = True,
-    local_files: set[str] | None = None,
-) -> tuple[int, int, float | None, float]:
-    """The local half starts at once on `source`, the copy of the snapshot `tree`, in the
-    foreground with console output as
-    today; a thread transfers the snapshot, writes the remote config and launches
-    the remote half, so the transfer counts against the remote side only.
-    `selection` is the mutant-selection arguments (`["-p", crate]` or
-    `["--in-diff", path, "-p", crate]`); the remote reads an uploaded copy of a diff.
-    Without `local` (`REMOTE_ONLY`, a diff run) the remote runs the whole
-    selection and nothing runs here. With `local_files` (a whole-crate file
-    split) neither
-    half takes a `--shard`: the local config examines those files and the
-    remote's excludes them, so each tests a complementary set. Returns the
-    (local, remote) codes and seconds: the local
-    half's from the common start (None without one), the remote half's from its
-    own launch."""
-    start = time.monotonic()
-    remote: dict = {}
-    whole = not local
-    config_extra = (
-        {"exclude_globs": sorted(local_files)} if local_files is not None else None
-    )
-
-    def remote_half() -> None:
-        try:
-            with run_lock(REMOTE_LOCK):
-                # Another tree's launch can have taken the host since
-                # `remote_start`'s check — and moved `REMOTE_REF` and the
-                # clone even when it then failed before its unit started:
-                # check, snapshot and probe again, so the transfer bundles
-                # this run's ref and tests it against the clone's real state.
-                head, clone_tree, count = remote_start(host, tree)
-                # A file split's remote runs with no `--shard`: its config's
-                # exclude_globs already name the local half's share.
-                upload_and_launch(
-                    host, selection, tree, source, head, clone_tree, count,
-                    config_extra,
-                    whole=whole or local_files is not None,
-                    local_half=local, extra=False,
-                )
-        except Exception as error:
-            # Re-raised in the main thread once the local half is done: an
-            # uncaught one would end the thread silently and leave the main
-            # thread waiting for a half that was never launched.
-            remote["error"] = error
-
-    if not local:
-        remote_half()
-        if "error" in remote:
-            if isinstance(remote["error"], Refused):
-                raise remote["error"]
-            raise RuntimeError("the remote run failed before running") from remote["error"]
-        remote_code, remote_seconds = wait_remote(host)
-        return 0, remote_code, None, remote_seconds
-    thread = threading.Thread(target=remote_half)
-    thread.start()
-    if local_files is None:
-        local_run = local_mutants(
-            [*selection, "--shard", "0/2", "--sharding", "round-robin"], source
-        )
-    else:
-        local_run = local_mutants(
-            list(selection),
-            source,
-            config=local_config(source, extra={"examine_globs": sorted(local_files)}),
-        )
-    local_seconds = time.monotonic() - start
-    thread.join()
-    if "error" in remote:
-        if isinstance(remote["error"], Refused):
-            # As on the `local=False` path: the crate runs here on
-            # `run_crate`'s re-probe; the local half's results are orphaned.
-            raise remote["error"]
-        share = "shard 0/2" if local_files is None else "its share of the files"
-        raise RuntimeError(
-            f"the remote half failed to launch; the local half covered {share} only. The "
-            "launch can fail after starting the half: if one runs, `just mutants-collect` "
-            "fetches it; otherwise rerun"
-        ) from remote["error"]
-    remote_code, remote_seconds = wait_remote(host)
-    return local_run.returncode, remote_code, local_seconds, remote_seconds
-
-
-# Run by the host's python3 in its clone, its stdout the list `fetch_remote`'s tar packs:
-# every file of `mutants.out` but a caught mutant's log, and every file of a
-# whole run's `extra_mutants.out` (the extra pass's `run.json`, `missed_<crate>.txt`
-# and outcome tsvs are all small). Those logs are never read here
-# (`killed_builds` reads the unviable ones', the triage the survivors'), and a test that
-# fails by printing big values fills them: pes_savefile's 900 caught logs came to 6.1 GB
-# of its remote half's 6.1, which the link fetched at 41 KB/s. An outcomes.json this cannot
-# read (missing, cut short by a half that died mid-write, another cargo-mutants' shape)
-# keeps every log: a program that failed would fail every retry of the fetch, and the
-# uncollected half would refuse every later run.
+# Run by the host's python3 in a VPS shard's folder, its stdout the list the shard's
+# fetch packs (`driver.fetch_shard`): every file of a cargo-mutants shard's `mutants.out`
+# but a caught mutant's log, and every file of an extra shard's `extra_mutants.out` (the
+# extra pass's `run.json`, `missed_<crate>.txt` and outcome tsvs are all small). Those
+# logs are never read here (`killed_builds` reads the unviable ones', the triage the
+# survivors'), and a test that fails by printing big values fills them: pes_savefile's
+# 900 caught logs came to 6.1 GB of a whole run's 6.1, which the link fetched at 41 KB/s.
+# An outcomes.json this cannot read (missing, cut short by a shard killed mid-write,
+# another cargo-mutants' shape) keeps every log: a program that failed would fail every
+# retry of the fetch, and the job would wait on that shard for good.
 REMOTE_FETCH_LIST = """\
 import json, os
 caught = set()
@@ -1493,103 +971,6 @@ def oom_warning(events: list[str]) -> str | None:
     )
 
 
-def fetch_remote(host: str, partial: bool = False, *, extra_only: bool = False) -> None:
-    """Copies the remote half's `mutants.out` (all but the caught mutants' logs:
-    `REMOTE_FETCH_LIST`) and, for a whole run, its `extra_mutants.out`, plus the
-    console log into `mutants.out/remote/`, emptied
-    first so nothing of an earlier fetch is counted as this run's, then marks
-    the run collected. A finished half with
-    no `mutants.out` fails the fetch; a died one (`partial`) may have none.
-    An extras-only run's fetch (`extra_only`) is the pass's `extra_mutants.out`
-    alone, tarred whole into `extra_mutants.out/remote/`: the pass keeps no big
-    logs to filter out, and the shared fetch's `[ -d mutants.out ]` guard would
-    read an extras-only run's absent `mutants.out` as a half with no results."""
-    name = "extra_mutants.out" if extra_only else "mutants.out"
-    out = ROOT / name / "remote"
-    LOCAL_TMPDIR.mkdir(parents=True, exist_ok=True)
-    # The archive goes to a file, not memory: a fetch measured 11 GiB, and capturing it held
-    # it twice (the captured bytes, then the reader over them).
-    with tempfile.TemporaryFile(dir=LOCAL_TMPDIR) as archive:
-        # Exit 3 is the half's own answer, no results folder; any other failure (ssh's 255, a
-        # broken archive) is the transfer's, and the half stays uncollected for a retry.
-        if extra_only:
-            members = f"tar -cf - {name}"
-            fed = {}
-        else:
-            members = "python3 - | tar -cf - --verbatim-files-from -T -"
-            fed = {"input": REMOTE_FETCH_LIST.encode()}
-        fetched = ssh(
-            host,
-            f"cd {REMOTE_BASE}/tree && {{ [ -d {name} ] || exit 3; }} && "
-            f"set -o pipefail && {members}",
-            **fed, stdout=archive, stderr=subprocess.PIPE,
-        )
-        absent = fetched.returncode == 3
-        size = archive.seek(0, os.SEEK_END)
-        if not absent and (fetched.returncode != 0 or not size):
-            raise RuntimeError(
-                f"fetching the remote half failed (exit {fetched.returncode}); it stays "
-                "uncollected: retry with `just mutants-collect`"
-            )
-        if out.exists():
-            remove_tree(out)
-        out.mkdir(parents=True)
-        if not absent:
-            archive.seek(0)
-            with tarfile.open(fileobj=archive, mode="r|") as tar:
-                tar.extractall(out, filter="data")
-        elif partial:
-            print(f"warning: the remote half left no {name}", file=sys.stderr)
-        else:
-            # A collect on a tree whose pending record is missing or says
-            # otherwise takes this path for an extras-only half too: the `rm
-            # -r run` hint below would delete that half's results, so the
-            # pass's folder is probed first.
-            if not extra_only and ssh(
-                host, f"cd {REMOTE_BASE}/tree && [ -d extra_mutants.out ]"
-            ).returncode == 0:
-                # A whole run whose cargo-mutants never started leaves the
-                # same folders, and only its log tells the two apart.
-                raise RuntimeError(
-                    "the remote half left extra_mutants.out and no mutants.out: if "
-                    "it is an extras-only run, collect it from the tree that "
-                    "launched it; if its log "
-                    f"({REMOTE_RUN}/log on {host}) ends with cargo-mutants' error, "
-                    "it is a whole run whose cargo-mutants never started: its "
-                    f"extra pass is in {REMOTE_BASE}/tree/extra_mutants.out, and "
-                    f"`rm -r {REMOTE_RUN}` there frees the host"
-                )
-            raise RuntimeError(
-                f"the remote half finished but left no {name}: its log is "
-                f"{REMOTE_RUN}/log on {host}; once read, `rm -r {REMOTE_RUN}` there frees "
-                "the host for the next run"
-            )
-    log = ssh(host, f"cat {REMOTE_RUN}/log 2>/dev/null || true", capture_output=True, check=True)
-    (out / "remote_console.txt").write_bytes(log.stdout)
-    peak, cap, *events = ssh(
-        host,
-        f'for f in memory_peak memory_max memory_events; do echo "$(cat {REMOTE_RUN}/$f 2>/dev/null)"; done',
-        capture_output=True, text=True, check=True,
-    ).stdout.splitlines()
-    if peak and cap:
-        print(
-            f"remote memory peak: {int(peak) / 2**30:.2f} GiB "
-            f"(cap {int(cap) / 2**30:.2f} GiB)"
-        )
-    warning = oom_warning(events)
-    if warning is not None:
-        print(warning)
-        (out / "oom_kills.txt").write_text(
-            warning + "\n", encoding="utf-8", newline="\n"
-        )
-    ssh(host, f"touch {REMOTE_RUN}/collected", check=True)
-    remote_pending().unlink(missing_ok=True)
-
-
-def count_lines(path: Path) -> int:
-    return len(read_lines(path))
-
-
 def read_lines(path: Path) -> list[str]:
     return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
 
@@ -1605,51 +986,28 @@ def timeout_lines(out_dir: Path) -> list[str]:
     return tagged
 
 
-def never_ran(out_dir: Path) -> tuple[int, int] | None:
-    """The (ran, selected) mutant counts of the run under `out_dir` (a `mutants.out`) when it
-    stopped before testing its whole selection, else None: cargo-mutants writes the
-    selection (`mutants.json`) before testing and its outcomes as it goes, so a half stopped
-    midway leaves lists that look like a complete, shorter run."""
-    selection = out_dir / "mutants.json"
-    outcomes = out_dir / "outcomes.json"
-    if not selection.exists():
-        return None
-    selected = len(json.loads(selection.read_text(encoding="utf-8")))
-    # A half stopped during its baseline has written its selection and no outcome yet.
-    ran = sum(
-        isinstance(outcome["scenario"], dict)
-        for outcome in json.loads(outcomes.read_text(encoding="utf-8"))["outcomes"]
-    ) if outcomes.exists() else 0
-    return (ran, selected) if ran < selected else None
-
-
 def run_code(codes: Iterable[int]) -> int:
     """The exit code a run's results combine to: this script's 1 (mutants went
     untested) outranks cargo-mutants' 2 (missed) and 3 (timed out) — a survivor
     is in `missed_all.txt`, an untested mutant is in no list. A baseline's 4
-    and a split coverage gap's 5 stay on top."""
+    stays on top."""
     top = max(codes)
     return 1 if 1 in codes and top < 4 else top
 
 
-def recheck_windows(missed: list[str], tree: str, out: Path | None = None) -> set[str]:
-    """Rerun the remote half's `missed` survivors (missed.txt lines) in one
+def recheck_windows(missed: list[str], tree: str, out: Path) -> set[str]:
+    """Rerun the VPS's `missed` survivors (missed.txt lines) in one
     cargo-mutants run on this machine, the tests that catch them being
-    `#[cfg(windows)]` (WINDOWS_ONLY_TESTS) so the Linux remote cannot, and
+    `#[cfg(windows)]` (WINDOWS_ONLY_TESTS) so the Linux VPS cannot, and
     return the lines it caught: a `CaughtMutant` outcome counts only as
     `caught_by_tests` proves it (failed tests, and no lost-console log),
     cargo-mutants filing any nonzero test exit in `caught.txt`. `--re` names
     each mutant escaped and anchored,
-    `-p` the crates they live in, `--output` a folder of its own under
-    `mutants.out/` so the local half's results stay, or `out` when given
-    (the driver's job folder). It runs on `tree`, the
-    snapshot the remote half ran (its launch record's, since `REMOTE_REF` may
-    have moved to another tree's launch), whose lines the survivors name. A
-    run that cannot start or whose baseline fails (exit 4) is reported and
-    returns empty, leaving every survivor in the list."""
+    `-p` the crates they live in, `--output` the folder `out` (the driver's
+    job folder). It runs on `tree`, the git tree the VPS ran, whose lines the
+    survivors name. A run that cannot start or whose baseline fails (exit 4)
+    is reported and returns empty, leaving every survivor in the list."""
     crates = sorted({mutant_crate(line.split(":", 1)[0]) for line in missed})
-    if out is None:
-        out = ROOT / "mutants.out" / "recheck"
     # An earlier recheck's results are not this one's: a run that fails before
     # cargo-mutants rotates them away would read them otherwise.
     if out.exists():
@@ -1677,14 +1035,13 @@ def recheck_windows(missed: list[str], tree: str, out: Path | None = None) -> se
 
 
 def recheck_windows_extra(
-    missed: list[str], tree: str, out: Path | None = None
+    missed: list[str], tree: str, out: Path
 ) -> tuple[set[str], int]:
     """`recheck_windows` for the extra kinds' survivors (`WINDOWS_ONLY_EXTRA`):
     one `extra_mutants.run_crate` per crate the `missed` lines name, `only`
-    restricting it to just them, on `tree`, the snapshot the remote pass ran
-    (its launch record's, since `REMOTE_REF` may have moved to another tree's
-    launch), whose lines they name. Each run writes into `out` when given
-    (the driver's job folder), else into the tree's `extra_mutants.out/`.
+    restricting it to just them, on `tree`, the git tree the VPS's pass ran,
+    whose lines they name. Each run writes into `out` (the driver's job
+    folder), never into the tree's `extra_mutants.out/`.
     Returns (the lines caught — a line
     the run still lists, missed or tagged `[timeout]`/`[untested]`, is not
     one — and how many mutants went untested, which fails the run as the
@@ -1704,8 +1061,8 @@ def recheck_windows_extra(
                 crate, list(EXTRA_KINDS), tree, only=lines, out=out
             )
         except (SystemExit, Exception) as error:
-            # The run is already marked collected: a traceback here would lose
-            # its summary for good. As in `recheck_windows`, the lines stay missed.
+            # As in `recheck_windows`, the lines stay missed: a traceback here
+            # would stop the job's finish over a rerun it can do without.
             print(
                 f"the recheck of {crate} did not finish ({error}); "
                 f"its {len(lines)} survivors stay missed"
@@ -1753,16 +1110,16 @@ def windows_only_extra(missed: list[str]) -> list[str]:
 
 def rechecks_here() -> bool:
     """Whether this machine reruns a remote extra pass's Windows-only
-    survivors (`recheck_remote_extra`): on Windows, outside REMOTE_ONLY."""
-    return os.name == "nt" and not REMOTE_ONLY
+    survivors (`recheck_remote_extra`): on Windows."""
+    return os.name == "nt"
 
 
 def recheck_remote_extra(
-    missed: list[str], tree: str, out: Path | None = None
+    missed: list[str], tree: str, out: Path
 ) -> tuple[set[str], int]:
     """A remote extra pass's survivors (`missed`) in Windows-only code
     (`windows_only_extra`), rerun here by `recheck_windows_extra` on `tree`,
-    into `out` when given, where `rechecks_here` says so, else listed as not
+    into `out`, where `rechecks_here` says so, else listed as not
     rechecked. Returns its (lines caught, untested count), empty when nothing
     reran."""
     windows_extra = windows_only_extra(missed)
@@ -1781,391 +1138,6 @@ def recheck_remote_extra(
     return caught, untested
 
 
-def print_selection(log_path: Path) -> None:
-    """The summary's "test selection" line, from the coverage map's exit code in
-    the job log at `log_path`; nothing for a run that built no map."""
-    map_exit = coverage_map_exit(log_path)
-    if map_exit is None:
-        return
-    if map_exit == "0":
-        print("test selection: on")
-    else:
-        print(
-            "test selection: off (the coverage map failed, exit "
-            f"{map_exit}; every mutant ran the full suite)"
-        )
-
-
-def coverage_map_exit(log_path: Path) -> str | None:
-    """The coverage map's exit code as a whole run's job log records it, or
-    None when the log has no such line (a diff run's, or no log): the run's
-    mutants — cargo-mutants' and the extra pass's alike — selected their tests
-    only when the map exited 0."""
-    console = (
-        log_path.read_text(encoding="utf-8", errors="replace")
-        if log_path.exists()
-        else ""
-    )
-    found = re.search(r"coverage map exit (\d+)", console)
-    return found.group(1) if found else None
-
-
-def summarize(
-    local_code: int, remote_code: int, log_path: Path,
-    seconds: tuple[float | None, float | None], *,
-    local_half: bool, extra_run: Path | None, tree: str,
-) -> int:
-    local = ROOT / "mutants.out"
-    remote = local / "remote" / "mutants.out"
-    names = ["caught", "missed", "timeout", "unviable"]
-    # A run with no local half (a whole run, a REMOTE_ONLY diff) reads nothing
-    # of the local `mutants.out` — a previous run's leftovers are not this run's.
-    halves = ([("local", local, seconds[0])] if local_half else []) + [
-        ("remote", remote, seconds[1])
-    ]
-
-    # A survivor of the remote half that only a #[cfg(windows)] test catches can
-    # never be caught on the Linux host; rerun it here and let a catch replace
-    # the remote outcome. Under REMOTE_ONLY, or off Windows, it stays missed
-    # with a word saying why.
-    remote_missed = read_lines(remote / "missed.txt")
-    windows_missed = [
-        line
-        for line in remote_missed
-        if any(pattern.search(line) for pattern in WINDOWS_ONLY_TESTS)
-    ]
-    caught_here: set[str] = set()
-    rechecked = False
-    if windows_missed:
-        if os.name == "nt" and not REMOTE_ONLY:
-            caught_here = recheck_windows(windows_missed, tree)
-            rechecked = True
-            print(
-                f"rechecked on this machine (Windows-only tests): "
-                f"{len(caught_here)} caught, "
-                f"{len(windows_missed) - len(caught_here)} still missed"
-            )
-        else:
-            print("Windows-only tests, not rechecked:")
-            for line in windows_missed:
-                print(f"  {line}")
-
-    # The extra-mutant pass a `just mutants <crate>` ran (EXTRA_KINDS) records
-    # itself in run.json: which crate, its counts and seconds, the survivors in
-    # `missed_<crate>.txt` beside it. `extra_run` names the record of the run's
-    # own pass — a whole run's is the fetched `remote_extra_record`, a local
-    # split's the local `extra_run_record()`; a run with no pass (a diff)
-    # passes None. A pass that should have left its record and did not lost the
-    # outcomes: say so and fail the run, rather than file them clean.
-    extra_counts: dict | None = None
-    extra_seconds = 0.0
-    extra_missed = ""
-    extra_missing = extra_run is not None and not extra_run.exists()
-    if extra_missing:
-        print("the extra pass left no record: see the remote log")
-    elif extra_run is not None:
-        record = json.loads(extra_run.read_text(encoding="utf-8"))
-        missed_path = extra_run.parent / f"missed_{record['crate']}.txt"
-        extra_counts = record["counts"]
-        extra_seconds = record["seconds"]
-        if missed_path.exists():
-            extra_missed = missed_path.read_text(encoding="utf-8")
-
-    # The extra kinds' survivors in Windows-only code get the same recheck as
-    # the cargo-mutants ones — a fetched record's only: a local pass already
-    # ran on this machine, so its survivors really were missed.
-    extra_caught: set[str] = set()
-    extra_untested = 0
-    if extra_run == remote_extra_record():
-        extra_caught, extra_untested = recheck_remote_extra(extra_missed.splitlines(), tree)
-
-    print_selection(log_path)
-
-    print(f"{'':8}{'caught':>7}{'missed':>7}{'timeout':>8}{'unviable':>9}{'seconds':>9}")
-    totals = dict.fromkeys(names, 0)
-    for label, base, elapsed in halves:
-        counts = {name: count_lines(base / f"{name}.txt") for name in names}
-        if label == "remote" and caught_here:
-            counts["caught"] += len(caught_here)
-            counts["missed"] -= len(caught_here)
-        for name in names:
-            totals[name] += counts[name]
-        elapsed_text = "-" if elapsed is None else f"{elapsed:.0f}"
-        print(
-            f"{label:8}{counts['caught']:>7}{counts['missed']:>7}"
-            f"{counts['timeout']:>8}{counts['unviable']:>9}{elapsed_text:>9}"
-        )
-    if extra_counts is not None:
-        # The recheck's catches move out of missed, as the remote row's do.
-        extra_counts["missed"] = extra_counts.get("missed", 0) - len(extra_caught)
-        extra_counts["caught"] = extra_counts.get("caught", 0) + len(extra_caught)
-        for name in names:
-            totals[name] += extra_counts.get(name, 0)
-        print(
-            f"{'extra':8}{extra_counts.get('caught', 0):>7}"
-            f"{extra_counts.get('missed', 0):>7}{extra_counts.get('timeout', 0):>8}"
-            f"{extra_counts.get('unviable', 0):>9}{extra_seconds:>9.0f}"
-        )
-    print(
-        f"{'total':8}{totals['caught']:>7}{totals['missed']:>7}"
-        f"{totals['timeout']:>8}{totals['unviable']:>9}"
-    )
-    # Line by line, never text joined to text: a list without its final newline merged its last
-    # line with the next list's first.
-    local_missed = (
-        read_lines(local / "missed.txt") + timeout_lines(local) if local_half else []
-    )
-    missed = "".join(
-        line + "\n"
-        for line in [
-            *local_missed,
-            *(line for line in remote_missed if line not in caught_here),
-            *timeout_lines(remote),
-            *(line for line in extra_missed.splitlines() if line not in extra_caught),
-        ]
-    )
-    # A half that died before cargo-mutants started may leave no mutants.out at
-    # all; the summary must still write its (empty or partial) list.
-    local.mkdir(exist_ok=True)
-    (local / "missed_all.txt").write_text(missed, encoding="utf-8")
-    if missed:
-        print(missed, end="")
-    if remote_code not in (0, 2, 3):
-        # cargo-mutants: 2 = missed mutants, 3 = timeouts, 4 = baseline failed.
-        # This script adds 1 for its own findings (a half that never ran,
-        # stopped early, or lost builds) and 5 for a split run whose merged
-        # halves do not cover the recorded listing exactly once (below).
-        print("--- remote log tail ---")
-        print("\n".join(log_path.read_text(encoding="utf-8", errors="replace").splitlines()[-20:]))
-    code = run_code([remote_code] + ([local_code] if local_half else []))
-    # A survivor cargo-mutants does not know about (the extra kinds) is still a
-    # miss: 2 is cargo-mutants' code for missed mutants. And a remote half whose
-    # every miss the Windows recheck caught exits clean.
-    if missed.strip():
-        code = run_code([code, 2])
-    elif code == 2:
-        code = 0
-    # The script's own 1 is not folded with max(): it must outrank a 2 or 3
-    # (`run_code` does that in `report_killed`). The extra pass's `untested`
-    # count (and its Windows recheck's) means the same, outside the halves' lists.
-    untested = (
-        extra_missing
-        or bool(extra_counts and extra_counts.get("untested"))
-        or bool(extra_untested)
-    )
-    # A local half stopped before cargo-mutants wrote its selection leaves nothing to count
-    # (`never_ran` has no selection to compare), and its zero row would read as clean: the
-    # fetch creates `mutants.out` for the remote half's copy whether the local half ran or not.
-    if local_half and not REMOTE_ONLY and not (local / "mutants.json").exists():
-        print("the local half never started: none of its mutants ran")
-        untested = True
-    for label, base, _ in halves:
-        short = never_ran(base)
-        if short is not None:
-            ran, selected = short
-            print(f"the {label} half stopped early: {selected - ran} of its {selected} mutants never ran")
-            untested = True
-    # A whole-crate split run records its whole listing's names
-    # (split_run_record): whichever method shared them, the two halves'
-    # merged outcomes must name each listed mutant exactly once — anything
-    # else means a mutant went untested or got tested twice. A run with no
-    # record (a diff, REMOTE_ONLY, a local run) skips the check, and so does
-    # one with no local half: a record this tree holds is an earlier run's.
-    record_path = split_run_record()
-    if local_half and record_path.exists():
-        record = json.loads(record_path.read_text(encoding="utf-8"))
-        tested: Counter = Counter()
-        for base in (local, remote):
-            outcomes = base / "outcomes.json"
-            if not outcomes.exists():
-                continue
-            for outcome in json.loads(outcomes.read_text(encoding="utf-8"))["outcomes"]:
-                scenario = outcome["scenario"]
-                if isinstance(scenario, dict):
-                    tested[scenario["Mutant"]["name"]] += 1
-        missing, doubled = check_split(record["names"], tested)
-        for kind, names in (("never tested", missing), ("tested twice or unlisted", doubled)):
-            if names:
-                print(
-                    f"split coverage: {sum(names.values())} mutants {kind}: "
-                    + ", ".join(sorted(names)[:5])
-                )
-                code = max(code, 5)
-    return report_killed(
-        code, local_half=local_half, untested=untested, rechecked=rechecked
-    )
-
-
-def report_killed(
-    code: int, *, local_half: bool, untested: bool = False, rechecked: bool = False
-) -> int:
-    """Lists the mutants that went untested (`killed_builds`: a killed build, a
-    signal-ended cargo, a nextest run that broke before failing a test) under
-    the local half's `mutants.out` when the run had one, the remote half's and,
-    when the run rechecked (`rechecked`), the Windows recheck's — an earlier
-    run's recheck folder is not this run's. Turns `code` into a failure when
-    `untested` or a list is nonempty (`run_code` ranks it): those mutants were
-    never tested, and the counts file them as unviable, caught or in no list."""
-    local = ROOT / "mutants.out"
-    here = killed_builds(local) if local_half else []
-    # The recheck ran on this machine too: its untested mutants rerun the same way.
-    if rechecked:
-        here += killed_builds(local / "recheck" / "mutants.out")
-    remote = killed_builds(local / "remote" / "mutants.out")
-    if here or remote:
-        print(
-            f"{len(here) + len(remote)} mutants were NOT tested: a build process was killed "
-            "for memory or lost its console, a build failed outside the compilation, "
-            "a link failed (their logs say which), cargo was "
-            "ended by a signal, or nextest failed without a failing test, and cargo-mutants "
-            "counted them as unviable, caught or in no list."
-        )
-        untested = True
-        if remote:
-            tasks = REMOTE_JOBSERVER_TASKS or "the host's CPU count"
-            print(
-                "On the remote: a diff run reruns them on this machine (the same `just` "
-                "command with STUDIO_MUTANTS_REMOTE set empty); a whole run has no local "
-                "half, so rerun it there. If the remote half's peak reached its cap, "
-                "free memory on the host or lower REMOTE_JOBSERVER_TASKS "
-                f"(now {tasks}) in scripts/mutation/mutants.py:"
-            )
-            for name in remote:
-                print(f"  {name}")
-        if here:
-            print("On this machine: rerun them with less running here:")
-            for name in here:
-                print(f"  {name}")
-    return run_code([code, 1] if untested else [code])
-
-
-def collect(host: str) -> tuple[int, str | None]:
-    """`just mutants-collect`: waits for a remote half this script launched but
-    did not fetch (it was stopped, or gave up polling), fetches it and prints the
-    summary. The wait holds no lock — a whole run's lasts days; the finish takes
-    this tree's, and the remote lock around the state's re-check through the
-    fetch, so a launch elsewhere cannot slip in between. The half's launch
-    record (`remote_pending`), read
-    before the fetch removes it, tells whether its run had a local half (whose
-    summary reads the local `mutants.out`, which no run since can have
-    replaced: `local_refusal`), ran the extra pass, and on which tree
-    (`launched_tree`) its rechecks run — a record without one fails, since
-    `REMOTE_REF` may have moved to another tree's launch. With no record (a half
-    launched from another tree) it summarizes the remote half alone, the extra
-    pass counted when the fetch brings its record, and says so: nothing this
-    tree holds is that run's; the rechecks' tree is the remote clone's own
-    checkout, still the half's under the remote lock. A record that says
-    `extra_only` takes the extras-only finish
-    (`finish_extra_run`): the pass's results and counts, no `mutants.out`. A
-    died half's partial results
-    are fetched too, whether it died before or during the wait, and the run
-    exits 1. Returns the run's exit code and, in `remote_run_state`'s words,
-    what it found: `"finished"` (it fetched a finished half), `"died"` (a
-    died half's partials), `"none"` (there was nothing to collect) or None
-    (the host could not be reached)."""
-    state = remote_run_state(host)
-    if state is None:
-        print(f"cannot reach {host}")
-        return 1, None
-    if state == "none":
-        # The record could still be a launch's, written before its unit
-        # starts: re-check under the locks that serialize those.
-        with run_lock(tree_lock_path()), run_lock(REMOTE_LOCK):
-            state = remote_run_state(host)
-            if state == "none":
-                print("no uncollected remote half")
-                if remote_pending().exists():
-                    remote_pending().unlink()
-                    print(
-                        "the launch record is removed: its half is not on the host "
-                        "(it never started, or another tree collected it, and then "
-                        "a local half's results in this tree's mutants.out are in "
-                        "no summary)"
-                    )
-                return 1, "none"
-    try:
-        if state == "died":
-            raise RemoteDied("the remote half died")
-        remote_code, remote_seconds = wait_remote(host)
-    except RemoteDied:
-        print("the remote half died before it finished; fetching its partial results")
-        remote_code, remote_seconds = 1, None
-        partial = True
-    else:
-        partial = False
-    with run_lock(tree_lock_path()):
-        record = pending_record()
-        pending = remote_pending().exists()
-        with run_lock(REMOTE_LOCK):
-            if remote_run_state(host) == "none":
-                # The half's own run fetched it while this collect waited.
-                print("the remote half is already collected")
-                return 1, "none"
-            if pending:
-                launched_tree = record.get("tree") if isinstance(record, dict) else None
-                if launched_tree is None:
-                    print(
-                        f"the launch record {remote_pending()} names no tree the "
-                        "half ran on: written before records carried it — "
-                        "collect from the tree that launched the run"
-                    )
-                    return 1, "none"
-            else:
-                # Another tree launched the half: its clone's checkout is the
-                # snapshot it still runs, under this lock.
-                launched_tree = remote_state(host)[1]
-            extra_only = record is not None and record.get("extra_only")
-            if not extra_only:
-                if not pending:
-                    # Launched from another tree: this tree's `mutants.out` and
-                    # extra record are some earlier run's, never this half's.
-                    print(
-                        "no launch record in this tree: summarizing the remote "
-                        "half alone (a local half's results are in the tree "
-                        "that launched it)"
-                    )
-                    local_half = False
-                    extra_run = None
-                    extra_if_fetched = True
-                else:
-                    local_half = record.get("local_half", True)
-                    extra_run = (
-                        remote_extra_record()
-                        if record.get("extra")
-                        else extra_run_record() if extra_run_record().exists() else None
-                    )
-                    extra_if_fetched = False
-                # The local half's exit code went with the script that ran it;
-                # its files say the same, in cargo-mutants' precedence: 4 =
-                # the baseline failed, 3 = timeouts, 2 = missed mutants.
-                local_code = 0
-                if local_half:
-                    local = ROOT / "mutants.out"
-                    outcomes = local / "outcomes.json"
-                    baseline_failed = outcomes.exists() and any(
-                        outcome["scenario"] == "Baseline" and outcome["summary"] != "Success"
-                        for outcome in json.loads(outcomes.read_text(encoding="utf-8"))["outcomes"]
-                    )
-                    local_code = (
-                        4 if baseline_failed
-                        else 3 if count_lines(local / "timeout.txt")
-                        else 2 if count_lines(local / "missed.txt")
-                        else 0
-                    )
-            fetch_remote(host, partial=partial, extra_only=extra_only)
-        if extra_only:
-            code = finish_extra_run(
-                host, remote_code, tree=launched_tree, partial=partial, fetched=True
-            )
-        else:
-            code = finish_remote_run(
-                host, local_code, remote_code, (None, remote_seconds),
-                local_half=local_half, extra_run=extra_run, tree=launched_tree,
-                partial=partial, extra_if_fetched=extra_if_fetched, fetched=True,
-            )
-        return code, "died" if partial else "finished"
-
-
 def mutant_crate(file: str) -> str:
     """The crate a mutant lives in: the folder of the nearest `Cargo.toml` above
     its `file` field (`crates/libs/pes_savefile/src/...` -> `pes_savefile`,
@@ -2180,34 +1152,28 @@ def mutant_crate(file: str) -> str:
 
 def load_cost_cache() -> dict[str, dict[str, float]]:
     """`COST_CACHE`: `mutant` (crate -> mean seconds per mutant
-    on this machine), `remote_mutant` (the same on the VPS half),
-    `baseline` (crate -> the baseline seconds of the last local run that
-    mutated it), and `tested` and `remote_tested` (crate -> [mean seconds per
-    tested mutant, the tested mutants it stands on], which `local_share`
-    reads); empty tables when no run has written them yet, as an older
-    cache without `remote_mutant` or the tested tables reads. A cache in the
+    on this machine) and `baseline` (crate -> the baseline seconds of the last
+    shard here that ran it); empty tables when no run has written them yet.
+    Any other table a cache holds, which an older version wrote, is left out,
+    so the next write drops it. A cache in the
     older flat form (crate -> median seconds per mutant) seeds `mutant` with
     its values, minus the `src` key of the old crate naming: a median left
     out the timeouts and the cold builds, so it underestimates, but it is
     still nearer than the size fallback."""
-    empty = {"mutant": {}, "remote_mutant": {}, "baseline": {}, "tested": {}, "remote_tested": {}}
     if not COST_CACHE.exists():
-        return empty
+        return {"mutant": {}, "baseline": {}}
     cache = json.loads(COST_CACHE.read_text(encoding="utf-8"))
     if isinstance(cache.get("mutant"), dict) and isinstance(cache.get("baseline"), dict):
-        for table in ("remote_mutant", "tested", "remote_tested"):
-            if not isinstance(cache.get(table), dict):
-                cache[table] = {}
-        return cache
+        return {"mutant": cache["mutant"], "baseline": cache["baseline"]}
     seeds = {crate: seconds for crate, seconds in cache.items() if crate != "src"}
-    return {**empty, "mutant": seeds}
+    return {"mutant": seeds, "baseline": {}}
 
 
 def cost_per_mutant(crate: str, cache: dict[str, dict[str, float]]) -> float:
     """A crate's measured mean seconds per mutant, or the size fallback when
     it has never run here: `1 + nonblank_lines / 1000` over
     `crates/**/<crate>/src/**/*.rs` (overestimates the mid-size crates, which
-    errs toward splitting)."""
+    errs toward more shards)."""
     if crate in cache["mutant"]:
         return cache["mutant"][crate]
     nonblank = 0
@@ -2220,67 +1186,39 @@ def cost_per_mutant(crate: str, cache: dict[str, dict[str, float]]) -> float:
     return 1 + nonblank / 1000
 
 
-def local_share(crate: str, cache: dict) -> float | None:
-    """The share of a split run's mutants this machine should get:
-    `remote / (local + remote)` over the two halves' mean seconds per tested
-    mutant of `crate` (`tested`, `remote_tested`), so the slower half tests
-    less and the two end together. Not the `mutant` tables' means, which
-    count unviable mutants: those cost a build's seconds, and how many a half
-    draws is chance, so one run's mean said 52% for a crate the VPS tests at
-    two thirds of this machine's speed. None when either half's mean stands on
-    fewer than `SHARE_MIN_TESTED` mutants — the run then stays round-robin."""
-    local, local_weight = cache["tested"].get(crate, (0.0, 0))
-    remote, remote_weight = cache["remote_tested"].get(crate, (0.0, 0))
-    if min(local_weight, remote_weight) < SHARE_MIN_TESTED or not local or not remote:
-        return None
-    return remote / (local + remote)
-
-
-def estimate_seconds(crates: list[str], share: float = 1.0) -> float:
+def estimate_seconds(crates: list[str]) -> float:
     """The estimated wall seconds of running these mutants (one crate name per
-    mutant) locally only: the unmutated baseline, which runs alone first,
+    mutant) on this machine: the unmutated baseline, which runs alone first,
     then every mutant's cost over the two jobs. The baseline is the largest
     measured for any of the crates: a cold build of the mutated packages in a
     fresh copy of the tree, a minute where a mutant takes seconds, so it
     dominates a small diff (3.z: 64 s of a 270 s run, while counting it as
-    one mutant estimated the run at 80 s). `share` 0.5 gives one half of a
-    split run: each half builds its own baseline, so a split takes the
-    baseline plus half the rest, not half the estimate (over 29 split diffs to
-    4.y-sub b3a, the local half came within a median 2% of this)."""
+    one mutant estimated the run at 80 s)."""
     cache = load_cost_cache()
     costs = [cost_per_mutant(crate, cache) for crate in crates]
     baseline = max(
         (cache["baseline"].get(crate, DEFAULT_BASELINE_SECONDS) for crate in set(crates)),
         default=0.0,
     )
-    return baseline + sum(costs) / 2 * share
+    return baseline + sum(costs) / 2
 
 
-def update_cost_cache(out_dir: Path | None = None, table: str = "mutant") -> None:
-    """Fold a finished half's measured costs into `COST_CACHE`'s `table` — the
-    local `mutants.out` (the default) into `mutant` and `tested`, the fetched
-    remote half's into `remote_mutant` and `remote_tested`. Per
+def update_cost_cache(out_dir: Path) -> None:
+    """Fold the measured costs of the run in `out_dir`, a `mutants.out` this
+    machine wrote, into `COST_CACHE`. Per
     crate, `mutant` is the mean of the summed phase durations over every mutant outcome,
     caught, missed, timed out or unviable alike, replacing the old value when
     the run had at least 5 of them (below that the mean is noise): each
     listed mutant is one of these, and the mean carries what a median
     dropped, a timeout's whole test timeout and each job's first, cold build
     (40-60 s at 3.z). The baseline's duration is recorded for every crate the
-    run mutated — the local table only: it feeds this machine's estimates, so
-    the remote's baseline, measured on other hardware, does not. `tested` is
-    the mean over the caught and missed mutants alone (an unviable one never
-    reaches the tests, a timeout waits out a multiple of the baseline), folded
-    into the mean so far as its mutants against at most `TESTED_HISTORY`
-    earlier ones: what a file split's share reads (`local_share`). A run with a
-    killed build changes nothing: its durations time
+    run mutated. A run with a killed build changes nothing: its durations time
     the failure, not the tests (4.y-conv: 273 builds lost their console in
-    23 s), and would pull later estimates under the split threshold."""
-    out_dir = out_dir or ROOT / "mutants.out"
+    23 s), and would pull later estimates down."""
     path = out_dir / "outcomes.json"
     if not path.exists() or killed_builds(out_dir):
         return
     durations: dict[str, list[float]] = {}
-    tested: dict[str, list[float]] = {}
     baseline = None
     for outcome in json.loads(path.read_text(encoding="utf-8"))["outcomes"]:
         scenario = outcome["scenario"]
@@ -2288,36 +1226,19 @@ def update_cost_cache(out_dir: Path | None = None, table: str = "mutant") -> Non
         if isinstance(scenario, dict):
             crate = mutant_crate(scenario["Mutant"]["file"])
             durations.setdefault(crate, []).append(seconds)
-            if outcome.get("summary") in ("CaughtMutant", "MissedMutant"):
-                tested.setdefault(crate, []).append(seconds)
         elif scenario == "Baseline":
             baseline = seconds
     with run_lock(COST_LOCK):
         cache = load_cost_cache()
         for crate, values in durations.items():
             if len(values) >= 5:
-                cache[table][crate] = statistics.mean(values)
-            if table == "mutant" and baseline is not None:
+                cache["mutant"][crate] = statistics.mean(values)
+            if baseline is not None:
                 cache["baseline"][crate] = baseline
-        tested_table = "tested" if table == "mutant" else "remote_tested"
-        for crate, values in tested.items():
-            mean, weight = cache[tested_table].get(crate, (0.0, 0))
-            cache[tested_table][crate] = [
-                (mean * weight + sum(values)) / (weight + len(values)),
-                min(weight + len(values), TESTED_HISTORY),
-            ]
         COST_CACHE.parent.mkdir(parents=True, exist_ok=True)
         temp = COST_CACHE.with_suffix(".tmp")
         temp.write_text(json.dumps(cache, indent=1) + "\n", encoding="utf-8")
         os.replace(temp, COST_CACHE)
-
-
-def set_aside_last_run() -> None:
-    """Move the last run's `mutants.out` to `mutants.out.old` before a run starts, as
-    cargo-mutants itself does, so nothing of it is read as this run's: a cargo-mutants that
-    fails before its own rotation (a config or diff error) would leave it in place, and the
-    killed-build report and the cost cache would read it."""
-    set_aside(ROOT / "mutants.out")
 
 
 def set_aside(results: Path) -> None:
@@ -2357,21 +1278,12 @@ def move_results(folder: Path, target: Path) -> None:
 
 
 def extra_run_record() -> Path:
-    """`extra_mutants.out/run.json`: which crate's extra-mutant pass (EXTRA_KINDS)
-    belongs to the run in `mutants.out`, with its wall seconds and outcome counts;
-    the survivors sit beside it in `missed_<crate>.txt`. Read at summary time so
-    `just mutants-collect`, a different process, finds the record of the run it
-    summarizes; under `extra_mutants.out/` because cargo-mutants moves an existing
-    `mutants.out` aside when a run starts. Resolved under `ROOT` at call time so
-    mutants_test's patched `ROOT` never reads the real one."""
+    """`extra_mutants.out/run.json`: the record `--remote-extra` writes of its
+    extra pass, the crate, the wall seconds and the outcome counts, beside the
+    survivors in `missed_<crate>.txt`, where the shard's fetch brings both
+    home. Resolved under `ROOT` at call time so mutants_test's patched `ROOT`
+    never reads the real one."""
     return ROOT / "extra_mutants.out" / "run.json"
-
-
-def remote_extra_record() -> Path:
-    """`mutants.out/remote/extra_mutants.out/run.json`: the extra pass's record
-    as a whole run's fetch lands it — the remote ran the pass in its own tree
-    (`--remote-extra`). `extra_run_record` is a local pass's."""
-    return ROOT / "mutants.out" / "remote" / "extra_mutants.out" / "run.json"
 
 
 def record_extra_run(crate: str, counts: dict, seconds: float) -> None:
@@ -2383,25 +1295,6 @@ def record_extra_run(crate: str, counts: dict, seconds: float) -> None:
         + "\n",
         encoding="utf-8",
     )
-    os.replace(temp, path)
-
-
-def split_run_record() -> Path:
-    """`extra_mutants.out/split.json`: how the run in `mutants.out` shared a
-    whole-crate split's mutants — the crate, the method (`files` or
-    `round-robin`), the target and achieved local shares, the local files and
-    the whole listing's mutant names, which the summary checks the merged
-    outcomes against. Beside `run.json` for the same reason
-    (`extra_run_record`): `just mutants-collect` is another process, and
-    cargo-mutants moves an existing `mutants.out` aside when a run starts."""
-    return ROOT / "extra_mutants.out" / "split.json"
-
-
-def record_split_run(record: dict) -> None:
-    path = split_run_record()
-    path.parent.mkdir(exist_ok=True)
-    temp = path.with_name(path.name + ".tmp")
-    temp.write_text(json.dumps(record) + "\n", encoding="utf-8")
     os.replace(temp, path)
 
 
@@ -2425,314 +1318,11 @@ def list_mutants(selection: list[str], config: Path, source: Path) -> list[dict]
     return json.loads(listed.stdout) if listed.stdout.strip() else []
 
 
-def partition(files: dict[str, int], share: float) -> set[str] | None:
-    """The local half's source files of a whole-crate file split: `files`
-    maps each file to its mutant count and `share` is the local target
-    (`local_share`). Greedy, largest count first (ties by path): each file
-    goes to the half further below its target, a deficit tie to local. None
-    when the result lands further from `share` than an even split does — a
-    crate whose mutants sit in one big file cannot be balanced by files, and
-    stays round-robin."""
-    total = sum(files.values())
-    if not total:
-        return None
-    target = share * total
-    local: set[str] = set()
-    local_count = remote_count = 0
-    for path, count in sorted(files.items(), key=lambda item: (-item[1], item[0])):
-        if target - local_count >= total - target - remote_count:
-            local.add(path)
-            local_count += count
-        else:
-            remote_count += count
-    achieved = local_count / total
-    if abs(achieved - share) > abs(0.5 - share):
-        print(
-            f"a file split lands {achieved:.0%} of the mutants on this machine, "
-            f"further from the {share:.0%} target than halves: "
-            "splitting round-robin",
-            flush=True,
-        )
-        return None
-    return local
-
-
-def check_split(
-    expected: Iterable[str], actual: Iterable[str]
-) -> tuple[Counter, Counter]:
-    """Two multisets of mutant names: of `expected` (a run's whole listing),
-    those `actual` (the halves' selections or merged outcomes) never covers,
-    and of `actual`, those beyond `expected` — a mutant both halves took, or
-    one the listing did not hold."""
-    return Counter(expected) - Counter(actual), Counter(actual) - Counter(expected)
-
-
-def plan_file_split(selection: list[str], nproc: int, source: Path) -> dict:
-    """The split a run of `selection` (a whole crate's `["-p", crate]`, or a diff
-    run's `["--in-diff", path, "-p", crate]`) in `source` will use, as its `split.json`
-    record: `files` when the halves' measured costs give a share a file
-    partition can meet, `round-robin` otherwise — an unmeasured half, a share
-    within `SHARE_MIN_GAIN` of halves, no
-    file split nearer the target than halves, or per-half listings that do
-    not recombine to the whole listing (`check_split` over `--list --json`
-    with each half's config)."""
-    crate = selection[selection.index("-p") + 1]
-    whole = list_mutants(selection, local_config(source), source)
-    record = {
-        "crate": crate,
-        "method": "round-robin",
-        "target": 0.5,
-        "achieved": 0.5,
-        "local_files": [],
-        "names": [m["name"] for m in whole],
-    }
-    share = local_share(crate, load_cost_cache())
-    if share is None:
-        print(
-            f"{crate}: no per-mutant cost measured on both halves yet; "
-            "splitting round-robin",
-            flush=True,
-        )
-        return record
-    record["target"] = share
-    if abs(share - 0.5) < SHARE_MIN_GAIN:
-        print(
-            f"{crate}: the measured costs give this machine {share:.0%} of the mutants, "
-            "near enough to halves: splitting round-robin",
-            flush=True,
-        )
-        return record
-    counts = Counter(m["file"] for m in whole)
-    local_files = partition(counts, share)
-    if local_files is None:
-        return record
-    # The split launches only when exact: each half's own listing — the local
-    # config's, and the remote config's text in a local file — must recombine
-    # to the whole listing with no name missing or doubled.
-    remote_text = sized_config(
-        nproc, extra={"exclude_globs": sorted(local_files)}, source=source
-    )
-    remote_tmp = tempfile.NamedTemporaryFile(suffix=".toml", delete=False)
-    try:
-        remote_tmp.write(remote_text.encode("utf-8"))
-        remote_tmp.close()
-        local_names = [
-            m["name"]
-            for m in list_mutants(
-                selection,
-                local_config(source, extra={"examine_globs": sorted(local_files)}),
-                source,
-            )
-        ]
-        remote_names = [
-            m["name"] for m in list_mutants(selection, Path(remote_tmp.name), source)
-        ]
-    finally:
-        Path(remote_tmp.name).unlink(missing_ok=True)
-    missing, doubled = check_split(record["names"], local_names + remote_names)
-    if missing or doubled:
-        names, kind = (missing, "missing") if missing else (doubled, "doubled")
-        print(
-            f"a file split is inexact ({sum(names.values())} {kind}, first: "
-            f"{sorted(names)[0]}): splitting round-robin",
-            flush=True,
-        )
-        return record
-    achieved = sum(counts[path] for path in local_files) / len(record["names"])
-    record.update(
-        method="files", achieved=achieved, local_files=sorted(local_files)
-    )
-    print(
-        f"file split: this machine tests {achieved:.0%} of {crate}'s "
-        f"{len(record['names'])} mutants ({len(local_files)} files, target "
-        f"{share:.0%}), the remote the rest",
-        flush=True,
-    )
-    return record
-
-
-def remote_start(host: str, tree: str) -> tuple[str | None, str | None, int]:
-    """The first of a remote run's launch (the caller holds the remote lock):
-    the busy-host refusal (`Refused`), the snapshot's commit to `REMOTE_REF`, and
-    the one-call probe with the cargo-mutants version check — a mismatch stops
-    before anything runs. Returns the remote clone's head, tree and CPU
-    count."""
-    # The remote must be free before the transfer rewrites its tree.
-    refusal = remote_refusal(host)
-    if refusal is not None:
-        raise Refused(refusal)
-    snapshot(tree)
-    remote_head, remote_tree, nproc, remote_version = remote_state(host)
-    local_version = local_mutants_version()
-    if local_version != remote_version:
-        raise Refused(
-            f"cargo-mutants versions differ: local {local_version}, "
-            f"remote {remote_version}; fix: cargo install --locked "
-            f"cargo-mutants@{local_version.split()[-1]} on the remote"
-        )
-    return remote_head, remote_tree, nproc
-
-
-def finish_remote_run(
-    host: str, local_code: int, remote_code: int,
-    seconds: tuple[float | None, float | None], *,
-    local_half: bool, extra_run: Path | None, tree: str,
-    partial: bool = False, extra_if_fetched: bool = False, fetched: bool = False,
-) -> int:
-    """A remote run's end (the caller holds the tree lock): fold the halves'
-    measured costs into the cost table — the local table only when the run had
-    a local half, the remote one only when its mutants ran the full suite —
-    fetch the remote half's results under the remote lock (`partial`: it died,
-    so it may have left none; `fetched`: the caller fetched already under its
-    own hold, `collect`'s, which spans its state re-check) and summarize. The
-    rechecks run after the remote lock is released, on `tree`, the snapshot
-    the half ran — the launch record's, `collect` resolving it. With
-    `extra_if_fetched` (a collect with no launch
-    record) the extra pass is the fetched record when the fetch brought one:
-    every launch empties the host's, so one there is this half's."""
-    if local_half:
-        update_cost_cache()
-    if not fetched:
-        with run_lock(REMOTE_LOCK):
-            fetch_remote(host, partial=partial)
-    if extra_if_fetched and remote_extra_record().exists():
-        extra_run = remote_extra_record()
-    console = ROOT / "mutants.out" / "remote" / "remote_console.txt"
-    # The remote table sizes a diff run's split, whose halves run the full
-    # suite: a whole run's selected tests would make the remote look faster.
-    if coverage_map_exit(console) != "0":
-        update_cost_cache(
-            ROOT / "mutants.out" / "remote" / "mutants.out", "remote_mutant"
-        )
-    return summarize(
-        local_code, remote_code, console,
-        seconds, local_half=local_half, extra_run=extra_run, tree=tree,
-    )
-
-
-def finish_extra_run(
-    host: str, code: int, *, tree: str, partial: bool = False, fetched: bool = False
-) -> int:
-    """An extras-only run's end (the caller holds the tree lock): fetch the
-    pass's `extra_mutants.out` under the remote lock (`fetched`: the caller
-    fetched already under its own hold, `collect`'s, which spans its state
-    re-check), print its `run.json`'s counts and the path of
-    the survivors file beside it. The pass's own code is the run's — no
-    cargo-mutants ran to take precedence over it (an untested mutant is the
-    pass's 1; its missed mutants, like its caught, count but do not fail).
-    Survivors in Windows-only code are rerun here after the remote lock is
-    released, on `tree`, the snapshot the pass ran
-    (`recheck_remote_extra`): a catch leaves the survivors file and moves the
-    counts, and an untested rerun fails the run."""
-    if not fetched:
-        with run_lock(REMOTE_LOCK):
-            fetch_remote(host, partial=partial, extra_only=True)
-    record_path = (
-        ROOT / "extra_mutants.out" / "remote" / "extra_mutants.out" / "run.json"
-    )
-    if not record_path.exists():
-        print("the extra pass left no record: see the remote log")
-        return 1
-    record = json.loads(record_path.read_text(encoding="utf-8"))
-    crate = record["crate"]
-    counts = record["counts"]
-    survivors = record_path.parent / f"missed_{crate}.txt"
-    lines = read_lines(survivors)
-    caught, untested = recheck_remote_extra(lines, tree)
-    if caught:
-        counts["missed"] = counts.get("missed", 0) - len(caught)
-        counts["caught"] = counts.get("caught", 0) + len(caught)
-        kept = "".join(line + "\n" for line in lines if line not in caught)
-        temporary = survivors.with_name(survivors.name + ".tmp")
-        temporary.write_text(kept, encoding="utf-8", newline="\n")
-        os.replace(temporary, survivors)
-    print(
-        f"extra pass ({crate}, {record['seconds']:.0f} s): "
-        + (", ".join(f"{name} {counts[name]}" for name in sorted(counts)) or "none")
-    )
-    print_selection(ROOT / "extra_mutants.out" / "remote" / "remote_console.txt")
-    print(f"survivors: {survivors}")
-    return 0 if code == 0 and not untested else 1
-
-
-def split(
-    selection: list[str], host: str, tree: str, source: Path, local: bool = True
-) -> int:
-    """The whole split run for one selection (the caller holds the tree and
-    build locks throughout, as a diff run does): the remote launch under the
-    remote lock (`remote_start`, and `run_split`'s shadow launch running it
-    again whole under it), both halves, the fetch and the summary. Without `local` (`REMOTE_ONLY`,
-    a diff run) the
-    remote runs every mutant. A split is planned first (`plan_file_split`) and
-    recorded, a diff's as a whole crate's, so the summary checks the halves'
-    merged outcomes against the run's own listing. The `["-p", crate]` path's
-    local extra pass is kept for a whole run that needs this machine
-    again; `whole_run` does not reach it. Either way the
-    last run's local `mutants.out` is set aside first, as cargo-mutants itself
-    does, so the summary counts this run's results alone. `tree` is the run's
-    snapshot (`working_tree`) and `source` its copy (`snapshot_source`)."""
-    if local:
-        print(f"splitting the run with {host}", flush=True)
-    else:
-        print(f"running every mutant on {host} (REMOTE_ONLY)", flush=True)
-    started = time.monotonic()
-    with run_lock(REMOTE_LOCK):
-        _head, _tree, nproc = remote_start(host, tree)
-
-    set_aside_last_run()
-    local_files: set[str] | None = None
-    extra_run: Path | None = None
-    if local:
-        # The split is planned and recorded before the halves start, so a
-        # later `just mutants-collect` checks this run's merged outcomes
-        # against its own listing.
-        record = plan_file_split(selection, nproc, source)
-        record_split_run(record)
-        if record["method"] == "files":
-            local_files = set(record["local_files"])
-    if selection[0] == "-p" and local:
-        import extra_mutants  # deferred: extra_mutants imports this module
-
-        _, extra_counts, extra_seconds = extra_mutants.run_crate(
-            selection[1], list(EXTRA_KINDS), tree
-        )
-        record_extra_run(selection[1], extra_counts, extra_seconds)
-        extra_run = extra_run_record()
-    elif selection[0] == "-p":
-        kinds = "".join(f" --kind {kind}" for kind in EXTRA_KINDS)
-        print(
-            f"extra mutants skipped (REMOTE_ONLY runs nothing on this machine): "
-            f"run `just extra-mutants {selection[1]}{kinds}` when it does",
-            flush=True,
-        )
-        extra_run_record().unlink(missing_ok=True)
-        split_run_record().unlink(missing_ok=True)
-    else:
-        # A selection other than `-p <crate>` (a diff's, with `--in-diff`) has
-        # no extra pass here: drop the last whole-crate run's record so the
-        # summary never reads its contents as this run's, and with no local
-        # half the last split's too.
-        extra_run_record().unlink(missing_ok=True)
-        if not local:
-            split_run_record().unlink(missing_ok=True)
-    local_code, remote_code, local_seconds, remote_seconds = run_split(
-        selection, host, tree, source, local, local_files
-    )
-    code = finish_remote_run(
-        host, local_code, remote_code, (local_seconds, remote_seconds),
-        local_half=local, extra_run=extra_run, tree=tree,
-    )
-    # The halves' seconds leave out the transfer, the polling and the fetch;
-    # this is what the user waited.
-    print(f"{'split' if local else 'remote'} run: {time.monotonic() - started:.0f} s wall")
-    return code
-
-
 def remote_host() -> str | None:
     """`STUDIO_MUTANTS_REMOTE` from the process, else (Windows) from the user's
     registry environment. A process started before the variable was set, such as
-    an IDE's or an agent's shell, does not see it, and would silently run every
-    mutant locally. An empty value in the process opts out."""
+    an IDE's or an agent's shell, does not see it, and would silently keep every
+    driver job it queues on this PC. An empty value in the process opts out."""
     host = os.environ.get("STUDIO_MUTANTS_REMOTE")
     if host is None and os.name == "nt":
         import winreg
@@ -2750,201 +1340,62 @@ def main(argv: list[str]) -> int:
     # opened in Windows' cp1252 refuses some. A test's StringIO takes them all.
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")
-    host = remote_host()
-    if argv[1] == "--collect":
-        if host is None:
-            print("STUDIO_MUTANTS_REMOTE is not set")
-            return 1
-        return collect(host)[0]
-    if argv[1] == "--remote-extra":
-        # The remote job runs this inside the unit: a whole run's job before
-        # cargo-mutants, an extras-only run's after its map (`launch_remote`),
-        # a driver job's extra shard (`--shard` its (k, n) share, `--source`
-        # the job's extracted tree — an archive, not a git repository, so no
-        # git tree is read; `--diff` its diff, whose changed lines alone
-        # the pass tests, for a diff job), the
-        # kinds after the crate (EXTRA_KINDS when none) and `--selection`
-        # naming the coverage map the job built first, each mutant's test
-        # phase running the tests covering its lines. The pass runs in copies
-        # of the job's tree (the clone's own, or `--source` for a driver
-        # shard), its output in `extra_mutants.out/`, where the fetch or the
-        # shard script's `mv` takes it.
-        # No lock, no refusal: the unit is alone on its tree.
-        import extra_mutants  # deferred: extra_mutants imports this module
-
-        usage = (
-            "usage: mutants.py --remote-extra <crate> [kinds...] "
-            "[--selection <path>] [--shard <k>/<n>] [--source <path>] [--diff <path>]"
-        )
-        kinds = []
-        selection = source = shard = lines = None
-        args = argv[3:]
-        i = 0
-        while i < len(args):
-            if args[i] in ("--selection", "--shard", "--source", "--diff"):
-                if i + 1 == len(args):
-                    print(usage)
-                    return 1
-                if args[i] == "--selection":
-                    selection = Path(args[i + 1])
-                elif args[i] == "--source":
-                    source = Path(args[i + 1])
-                elif args[i] == "--diff":
-                    lines = extra_mutants.diff_lines(Path(args[i + 1]).read_bytes())
-                else:
-                    parts = args[i + 1].split("/")
-                    if (
-                        len(parts) != 2
-                        or not all(part.isdigit() for part in parts)
-                        or int(parts[1]) == 0
-                        or int(parts[0]) >= int(parts[1])
-                    ):
-                        print(usage)
-                        return 1
-                    shard = (int(parts[0]), int(parts[1]))
-                i += 2
-            else:
-                kinds.append(args[i])
-                i += 1
-        _, counts, seconds = extra_mutants.run_crate(
-            argv[2], kinds or list(EXTRA_KINDS), selection=selection,
-            lines=lines, shard=shard, source=source, jobs=REMOTE_EXTRA_JOBS,
-        )
-        record_extra_run(argv[2], counts, seconds)
-        return 1 if counts["untested"] else 0
-    if argv[1] == "--extra-only":
-        # `just extra-mutants-remote <crate> [--kind <name>]...`: the extra
-        # kinds alone on the VPS — a backfill (the `call` kind's over every
-        # crate) measures for days of its own, so it goes where a whole run
-        # goes, without the cargo-mutants part.
-        if len(argv) < 3:
-            print("usage: mutants.py --extra-only <crate> [--kind <name>]...")
-            return 1
-        kinds = []
-        i = 3
-        while i < len(argv):
-            if argv[i] != "--kind" or i + 1 == len(argv):
-                print("usage: mutants.py --extra-only <crate> [--kind <name>]...")
-                return 1
-            kinds.append(argv[i + 1])
-            i += 2
-        try:
-            return extra_only_run(argv[2], kinds, host, working_tree())
-        except Refused as refusal:
-            print(refusal)
-            return 1
-    crate = argv[1]
-    # Resolved before the snapshot, not after the run lock's wait: a commit
-    # landing meanwhile would be named but not measured. One landing between
-    # the two lines only makes the next closure cover its lines again.
-    commit = git(
-        "rev-parse", "HEAD", check=True, capture_output=True, text=True
-    ).stdout.strip()
-    tree = working_tree()
-    try:
-        return whole_run(crate, host, tree, commit)
-    except Refused as refusal:
-        print(refusal)
+    usage = (
+        "usage: mutants.py --remote-extra <crate> [kinds...] "
+        "[--selection <path>] [--shard <k>/<n>] [--source <path>] [--diff <path>]"
+    )
+    if argv[1:2] != ["--remote-extra"]:
+        print(usage)
         return 1
-
-
-def whole_run(crate: str, host: str | None, tree: str, commit: str) -> int:
-    """`just mutants <crate>` on the snapshot `tree`: every mutant on the
-    remote, the coverage map and the extra kinds before cargo-mutants in the
-    same service — a whole-crate run
-    measures for days, and a local half would block this machine and die with
-    it. The file split stays in `split` for when a whole run needs this machine
-    again. The launch takes this tree's lock and the remote's — never the
-    build lock, which would make a diff run wait days for a run that builds
-    nothing here — the wait takes none, the finish the tree's, and
-    `collect`'s the same, so a diff run goes ahead meanwhile. `commit` is the
-    one `tree` was taken
-    from, which the first line names for the triage's `mutants-checked`."""
-    if host is None:
-        raise Refused(
-            'whole-crate runs go to the VPS alone (RUNBOOK "Mutation runs and '
-            'the VPS"): set STUDIO_MUTANTS_REMOTE'
-        )
-    if crate in LOCAL_ONLY_CRATES:
-        raise Refused(
-            f"{crate} is in LOCAL_ONLY_CRATES: its builds outgrow the remote's "
-            "memory cap"
-        )
-    if crate in EXCLUDED_CRATES:
-        raise Refused(f"{crate} is in EXCLUDED_CRATES: left out of the mutation runs for now")
-    started = time.monotonic()
-    with run_lock(tree_lock_path()), run_lock(REMOTE_LOCK), snapshot_source(tree) as source:
-        print(
-            f"running every mutant on {host} (a whole-crate run, launched from {commit})",
-            flush=True,
-        )
-        remote_head, remote_tree, nproc = remote_start(host, tree)
-        set_aside_last_run()
-        # This run's extra pass runs on the remote (`--remote-extra`): a
-        # previous run's local records are not its.
-        extra_run_record().unlink(missing_ok=True)
-        split_run_record().unlink(missing_ok=True)
-        upload_and_launch(
-            host, ["-p", crate], tree, source, remote_head, remote_tree, nproc,
-            whole=True, local_half=False, extra=True,
-        )
-    remote_code, remote_seconds = wait_remote(host)
-    with run_lock(tree_lock_path()):
-        code = finish_remote_run(
-            host, 0, remote_code, (None, remote_seconds),
-            local_half=False, extra_run=remote_extra_record(), tree=tree,
-        )
-    print(f"remote run: {time.monotonic() - started:.0f} s wall")
-    return code
-
-
-def extra_only_run(crate: str, kinds: list[str], host: str | None, tree: str) -> int:
-    """`just extra-mutants-remote <crate>` (`--extra-only`) on the snapshot
-    `tree`: the extra kinds `kinds` alone on the remote (`EXTRA_KINDS` when
-    empty) — a kind's backfill over the crates measures for days of its own, so
-    it goes where a whole run goes, the coverage map built first the same way,
-    without the cargo-mutants part. The
-    refusals are `whole_run`'s and the launch, wait and finish are shaped the
-    same; nothing of `mutants.out` is set aside, summarized or folded into the
-    cost table — the finish reads the pass's own files."""
+    # A mutation driver job's extra shard runs this inside the VPS lane's
+    # unit (`driver.extra_script`): `--shard` its (k, n) share, `--source`
+    # the job's extracted tree — an archive, not a git repository, so no
+    # git tree is read; `--diff` its diff, whose changed lines alone
+    # the pass tests, for a diff job; the
+    # kinds after the crate (EXTRA_KINDS when none) and `--selection`
+    # naming the coverage map the job built first, each mutant's test
+    # phase running the tests covering its lines. The pass runs in copies
+    # of `--source`, its output in `extra_mutants.out/`, where the shard
+    # script's `mv` takes it.
+    # No lock, no refusal: the unit is alone on its tree.
     import extra_mutants  # deferred: extra_mutants imports this module
 
-    unknown = [kind for kind in kinds if kind not in extra_mutants.ALL_KINDS]
-    if unknown:
-        raise Refused(
-            f"unknown extra mutant kinds: {', '.join(sorted(set(unknown)))} "
-            f"(the kinds are {', '.join(extra_mutants.ALL_KINDS)})"
-        )
-    kinds = sorted(set(kinds)) or list(EXTRA_KINDS)
-    if host is None:
-        raise Refused(
-            'extra-mutant runs go to the VPS alone as whole-crate runs do '
-            '(RUNBOOK "Mutation runs and the VPS"): set STUDIO_MUTANTS_REMOTE'
-        )
-    if crate in LOCAL_ONLY_CRATES:
-        raise Refused(
-            f"{crate} is in LOCAL_ONLY_CRATES: its builds outgrow the remote's "
-            "memory cap"
-        )
-    if crate in EXCLUDED_CRATES:
-        raise Refused(f"{crate} is in EXCLUDED_CRATES: left out of the mutation runs for now")
-    started = time.monotonic()
-    with run_lock(tree_lock_path()), run_lock(REMOTE_LOCK), snapshot_source(tree) as source:
-        print(
-            f"running the extra mutant kinds ({', '.join(kinds)}) on {host} "
-            "(an extras-only run)",
-            flush=True,
-        )
-        remote_head, remote_tree, nproc = remote_start(host, tree)
-        upload_and_launch(
-            host, ["-p", crate], tree, source, remote_head, remote_tree, nproc,
-            whole=True, local_half=False, extra=False, extra_only=True, kinds=kinds,
-        )
-    remote_code, _ = wait_remote(host)
-    with run_lock(tree_lock_path()):
-        code = finish_extra_run(host, remote_code, tree=tree)
-    print(f"remote run: {time.monotonic() - started:.0f} s wall")
-    return code
+    kinds = []
+    selection = source = shard = lines = None
+    args = argv[3:]
+    i = 0
+    while i < len(args):
+        if args[i] in ("--selection", "--shard", "--source", "--diff"):
+            if i + 1 == len(args):
+                print(usage)
+                return 1
+            if args[i] == "--selection":
+                selection = Path(args[i + 1])
+            elif args[i] == "--source":
+                source = Path(args[i + 1])
+            elif args[i] == "--diff":
+                lines = extra_mutants.diff_lines(Path(args[i + 1]).read_bytes())
+            else:
+                parts = args[i + 1].split("/")
+                if (
+                    len(parts) != 2
+                    or not all(part.isdigit() for part in parts)
+                    or int(parts[1]) == 0
+                    or int(parts[0]) >= int(parts[1])
+                ):
+                    print(usage)
+                    return 1
+                shard = (int(parts[0]), int(parts[1]))
+            i += 2
+        else:
+            kinds.append(args[i])
+            i += 1
+    _, counts, seconds = extra_mutants.run_crate(
+        argv[2], kinds or list(EXTRA_KINDS), selection=selection,
+        lines=lines, shard=shard, source=source, jobs=REMOTE_EXTRA_JOBS,
+    )
+    record_extra_run(argv[2], counts, seconds)
+    return 1 if counts["untested"] else 0
 
 
 if __name__ == "__main__":

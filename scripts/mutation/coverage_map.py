@@ -1,4 +1,4 @@
-"""Builds a whole-crate run's selection file: which tests cover each mutant's lines.
+"""Builds a mutation driver job's selection file: which tests cover each mutant's lines.
 
 `python scripts/mutation/coverage_map.py <crate> <selection.json> [--mutants
 <mutants.json>] [--extra]`, at least one of the two options, run
@@ -38,7 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import extra_mutants  # noqa: E402  (kill_tree)
 import mutants  # noqa: E402  (below_normal)
 
-# Every core: the map runs only in the remote's job, whose unit (`CPUWeight=idle`, under
+# Every core: the map runs only in the VPS lane's unit, which (`CPUWeight=idle`, under
 # `nice`) already yields the CPUs to the host's own services, so a share held back stays idle.
 JOBS = os.cpu_count() or 1
 # Well past a single test's wait bound, so an unmutated test never reaches it.
