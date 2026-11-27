@@ -683,7 +683,10 @@ and no phase closes with one outstanding.
     raises (valid or noise), and on its time and cost per firing; the maintainer picks the
     model from the numbers. Harness, instructions and answer key in `.tmp/lead/overseer/`
     (`backtest.py`, `overseer_prompt.md`, `catches.md`), the firings in
-    `4cc-studio-temp/overseer_bt/<model>/`;
+    `4cc-studio-temp/overseer_bt/<model>/`. A fourth catch, on the maintainer's word: a
+    script committed at 16:28 with no review round planned (16:29 "Have you planned a
+    review?"), tried as a spot test on both models, over the overseer's 50-minute window
+    and over the six minutes alone (`catches.md` K7, folders `<model>_spotA|B`);
   - [ ] **live** [after backtest] the detached 50-minute loop, the notes hook and the ledger.
 - [ ] **WSLGATES** The pipeline's Linux gates on WSL rather than the VPS (the maintainer, 2026-11-26): the VPS is usually busy with whole-crate runs, so a
   pipeline waiting for it waits for nothing it needs. This PC has WSL 2 with Ubuntu 22.04,
@@ -700,6 +703,15 @@ and no phase closes with one outstanding.
   - [x] **scripts** 2026-11-27: `just test-wsl [test ...]` runs script tests on Linux in
     WSL as CI does, every one `just test` runs when none is named
     (`scripts/gates/wsl_tests.py`), in place of hand-written WSL scripts;
+    - [~] **S1testwsl** SWE-2.1 High's round over `88fe19fd`, from
+      `4cc-studio-temp/review_inbox` (`.tmp/swe_review_s1testwsl.md`); rulings to
+      `.tmp/lead/rulings_testwsl.md`, fixes by me (a small script);
+  - [x] **recipe** 2026-11-27: `just gates-wsl [commit]` runs `just gates` on a commit in
+    WSL, in the build user's clone on WSL's disk (`scripts/gates/wsl_gates.py` and
+    `.sh`), in place of the trials' `.tmp` scripts; whether the checkpoint uses it in
+    place of the VPS is still this item's question;
+    - [ ] **S1gateswsl** its SWE-2.1 High round, with `S1testwsl`'s fixes if they touch
+      the same files; rulings to `.tmp/lead/rulings_testwsl.md`;
   - [x] **trial1** 2026-11-26: `%USERPROFILE%\.wslconfig` caps the VM at 4 processors and
     8 GB. `just gates` passed at `a0e0e243` as `utwbuild`, in a clone on WSL's own disk
     (`~/gates/utw`, fetched from this repository's git folder like `wsl/build.sh`), in 1,417 s
@@ -1235,7 +1247,10 @@ and no phase closes with one outstanding.
             SWE-2.1 High over `driver.py` as it stands at `0923d311`, in two parts split at
             its line 661, from `4cc-studio-temp/review_driver`
             (`.tmp/swe_review_s1driver_{a,b}.md`). Its rulings go to
-            `.tmp/lead/driver/rulings_s1driver.md`, and its accepted fixes join d4b. Both
+            `.tmp/lead/driver/rulings_s1driver.md`, and its accepted fixes join d4b.
+            Part a is ruled: 10 of 14 accepted, among them no timeout on any of the
+            driver's ssh calls, a failed queue's folder left here and on the VPS, and a
+            map's recovery keeping the build that fills the VPS's disk; part b runs. Both
             parts started before `run_devin` resumed a session at SWE-2.1's 262K-token window
             on SWE-2 High by itself: a part that stops there is resumed that way by hand;
           - [x] **timeouts** 2026-11-27 `c4bed274` (DECISIONS 2026-11-27 "a test past 180

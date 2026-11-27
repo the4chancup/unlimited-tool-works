@@ -1,0 +1,35 @@
+"""`just gates-wsl [commit]`: `just gates` on a commit (default HEAD) on Linux from Windows, in
+WSL's Ubuntu 22.04 as the build user, in that user's own clone on WSL's disk (`wsl_gates.sh`).
+
+It gates a commit, so uncommitted edits are not in it; it says so when the tree has some. The
+commit must be on a branch of this repository, which the clone fetches. The first run needs
+`scripts/release/wsl/setup.sh`, as `just release-wsl` does, and builds from cold.
+"""
+
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "release"))
+from wsl_release import BUILD_USER, DISTRO, SETUP, git, wsl_path  # noqa: E402
+
+SCRIPT = Path(__file__).with_name("wsl_gates.sh")
+
+
+def main(args: list[str]) -> int:
+    if len(args) > 1:
+        print("usage: wsl_gates.py [commit]", file=sys.stderr)
+        return 2
+    commit = git("rev-parse", "--verify", f"{args[0] if args else 'HEAD'}^{{commit}}")
+    if git("status", "--porcelain"):
+        print(f"gates-wsl: the tree has uncommitted edits, which {commit[:8]}'s gates leave out")
+    git_dir = git("rev-parse", "--path-format=absolute", "--git-common-dir")
+    code = subprocess.run(["wsl.exe", "-d", DISTRO, "-u", BUILD_USER, "--", "bash",
+                           wsl_path(str(SCRIPT)), wsl_path(git_dir), commit]).returncode
+    if code:
+        print(f"gates-wsl: exit {code}; a first run needs the setup: {SETUP}", file=sys.stderr)
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -72,6 +72,7 @@ test:
     {{script_test}} scripts/gates/checkpoint_test.py
     {{script_test}} scripts/gates/low_priority_test.py
     {{script_test}} scripts/gates/wsl_tests_test.py
+    {{script_test}} scripts/gates/wsl_gates_test.py
     {{script_test}} scripts/mutation/mutants_test.py
     {{script_test}} scripts/mutation/select_tests_test.py
     {{script_test}} scripts/mutation/coverage_map_test.py
@@ -118,6 +119,7 @@ test-changed base="HEAD":
     {{script_test}} scripts/gates/checkpoint_test.py
     {{script_test}} scripts/gates/low_priority_test.py
     {{script_test}} scripts/gates/wsl_tests_test.py
+    {{script_test}} scripts/gates/wsl_gates_test.py
     {{script_test}} scripts/mutation/mutants_test.py
     {{script_test}} scripts/mutation/select_tests_test.py
     {{script_test}} scripts/mutation/coverage_map_test.py
@@ -277,6 +279,11 @@ deps-check:
 release version:
     {{script_test}} scripts/release/release_test.py
     {{python}} scripts/release/release.py {{version}}
+
+# On Windows, `just gates` on a commit (default HEAD) on Linux, in WSL's Ubuntu 22.04 in a clone
+# on WSL's disk, uncommitted edits left out; first setup: scripts/release/wsl/setup.sh
+gates-wsl *commit:
+    {{python}} scripts/gates/wsl_gates.py {{commit}}
 
 # On Windows, script tests on Linux as CI runs them, in WSL's Ubuntu 22.04 on this tree's files:
 # the tests named, or every one `test` runs; first setup: scripts/release/wsl/setup.sh
