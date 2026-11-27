@@ -377,7 +377,10 @@ machine's own temp folder, not the link: only the gates do.
 
 CI runs the script tests on Linux as well as Windows, so a test builds every path it checks
 from such a folder with `Path`, never spells one (`C:\x\tree`): on Linux a spelled Windows
-path is a relative name with no separator in it.
+path is a relative name with no separator in it. So a script test is run on Linux before its
+commit: on Windows, `just test-wsl <test>...` runs it in WSL's Ubuntu with CI's Python
+packages (with no test named, every one `just test` runs). Its first setup is the one
+`just release-wsl` needs.
 
 The link's path is also longer than the machine's own. So a view test that draws a temp path on
 screen and measures the layout gives it a path long enough to wrap whatever the temp folder is

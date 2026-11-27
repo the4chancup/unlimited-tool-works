@@ -41,7 +41,6 @@ One line per piece of work in flight; the items below hold the detail.
   WSL as `WSLGATES/trial2` ran them (6959 tests).
 - The rolling mutation job: `rolling.py` is held but files its whole `save_editor` run
   first, then the driver takes the job over (`driver/switch`).
-- The maintainer's inbox page (`INBOX`) is merged; its review's fixes (`INBOX/r2`) run on SWE-2.
 - The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
   `backtest` replays a day's windows through Claude Opus (done) and SWE-2.1 XHigh (running).
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
@@ -640,7 +639,7 @@ and no phase closes with one outstanding.
   - [ ] **backfill** two weeks of prevention lines written into the log;
   - [ ] **review1** [after backfill] the first review;
   - [ ] **lookahead1** [after review1] the first look-ahead.
-- [~] **INBOX** 2026-11-27, merged `0923d311`: `docs/maintainer/inbox.html`, written by
+- [x] **INBOX** 2026-11-27, merged `0923d311`: `docs/maintainer/inbox.html`, written by
   `scripts/pages/inbox.py`, points to each card on the four card pages, newest first, since
   a card can wait there for days and the turn reports are read only for detail. Noticed hides
   a pointer in that browser, and a pointer leaves once its card has left its page.
@@ -652,10 +651,11 @@ and no phase closes with one outstanding.
     got no pointer, since the worklog commit after a merge rebuilt only the roadmap; a
     card missing its `id` got none, silently; the page's tests were in no `just test`
     list; the rest test gaps and stale texts. Scripts get one round, so the loop ends;
-  - [~] **r2** the fixes, SWE-2 High in `4cc-studio-temp/sk_inbox2` (branch
-    `sk/inbox2`, brief `.tmp/lead/brief_inbox_r2.md`): the worklog commit rebuilds the
-    inbox too, the build refuses a card it cannot point to, and the tests the round
-    found missing. Then my diff review and the merge;
+  - [x] **r2** 2026-11-27, merged `fe971250` (SWE-2 High): the worklog commit after a
+    merge rebuilds the inbox too, the build refuses a card it cannot point to, and the
+    tests the round found missing, run by `just test` now. Passes on Windows and Linux
+    (WSL). The page's Noticed buttons stand at the right of their rows (`5df0062c`, the
+    maintainer's ask);
 - [~] **OVERSEER** An agent beside the lead that keeps the larger picture (the maintainer,
   2026-11-27): every 50 minutes it reads what the lead did since its last firing (the
   maintainer's messages and the lead's own words verbatim, the tool calls, their results
@@ -697,6 +697,9 @@ and no phase closes with one outstanding.
   may take all 16 logical cores and 15 GB of memory, where the gates' build once crashed
   this machine under memory pressure) beside the local mutation lane, and what
   then still needs the VPS.
+  - [x] **scripts** 2026-11-27: `just test-wsl [test ...]` runs script tests on Linux in
+    WSL as CI does, every one `just test` runs when none is named
+    (`scripts/gates/wsl_tests.py`), in place of hand-written WSL scripts;
   - [x] **trial1** 2026-11-26: `%USERPROFILE%\.wslconfig` caps the VM at 4 processors and
     8 GB. `just gates` passed at `a0e0e243` as `utwbuild`, in a clone on WSL's own disk
     (`~/gates/utw`, fetched from this repository's git folder like `wsl/build.sh`), in 1,417 s
@@ -1217,9 +1220,9 @@ and no phase closes with one outstanding.
               map costs a small diff job against what its selection saves (C10). Also the
               fixes `S1d4a` accepted (the same file, its part a and part b headings),
               and a check that the tree's `extra_mutants.out` has one writer once the
-              split is gone. Its code map runs on SWE-2 High from the `review_cols`
-              worktree (`.tmp/swe_map_d4b.md`); the brief waits for it and for the
-              `S1driver` rulings. Then its review round, `S1d4b`;
+              split is gone. Its code map is done (SWE-2 High,
+              `4cc-studio-temp/review_cols/.tmp/swe_map_d4b.findings.md`); the brief
+              waits for the `S1driver` rulings. Then its review round, `S1d4b`;
             - [ ] **d4c** [after d4b] each run's timings a file of its own, merged when the
               estimate reads them, in place of the cost table's lock;
           - [ ] **d5** [after d4] the logon task, each shard's tree copies in its own folder
