@@ -661,8 +661,9 @@ and no phase closes with one outstanding.
     maintainer's ask);
 - [~] **OVERSEER** An agent beside the lead that keeps the larger picture (the maintainer,
   2026-11-27): every 50 minutes it reads what the lead did since its last firing (the
-  maintainer's messages and the lead's own words verbatim, the tool calls, their results
-  cut short, no thinking) against the worklog, the rules and a ledger of its own (open
+  maintainer's messages and the lead's own words verbatim, the last paragraph of each
+  thinking block, the tool calls, their results cut short) against the worklog, the rules
+  and a ledger of its own (open
   promises and where each must land, patterns seen, corrections sent). It answers "nothing to
   say", a correction for the lead (a notes file a hook shows the lead at its next tool call;
   the lead acts or answers, and a dispute goes to the maintainer) or a card on
@@ -674,8 +675,17 @@ and no phase closes with one outstanding.
     include those typed mid-turn, which the transcript files as queued attachments, and each
     compaction keeps the summary the lead resumed from. Account tools' outputs are withheld and
     e-mail addresses masked, because a window may go to a reviewer outside this machine. A busy
-    50 minutes renders to about 200 KB (some 50K tokens), mostly tool calls. It joins
+    50 minutes renders to about 250 KB (some 60K tokens), mostly tool calls. It joins
     claude-config-share with `live`;
+  - [x] **think** 2026-11-27 (the maintainer's ask): the window keeps the last paragraph of
+    each thinking block, as `THINK` before the calls it leads to, since that paragraph says
+    what the lead decided and will do next, and often holds words meant for the maintainer
+    that no text block carries (in the lead's 2026-11-27 session, no thinking block shared a
+    message with a text block). The rest of each block is dropped, and so is a block stored
+    without its text, as some sessions store them. It adds about a sixth to a window. The
+    overseer prompts name `THINK` and check it under "Words and acts apart". The backtest's
+    firings ran without it. The slicer and this change get their one SWE-2 round (a
+    script's depth) before they join claude-config-share in `live`;
   - [~] **backtest** [after slicer] the fourteen 50-minute windows of 2026-11-27 03:00-14:28,
     replayed in order through SWE-2.1 XHigh and Claude Opus, read-only, each firing given
     the rules, handover and worklog as the lead had them then, and its own ledger from the
@@ -696,7 +706,10 @@ and no phase closes with one outstanding.
     minutes (two other valid items) and caught it over 50, in 964 s to Opus's 106. The
     maintainer's pick, from these: both models, since Opus makes the more valuable remarks
     and SWE-2.1 covers its gaps. The replay still runs to its end, to score SWE-2.1 on the
-    three catches and its noise beside Opus's;
+    three catches and its noise beside Opus's. The replay has ended
+    (`.tmp/lead/overseer/bt_swe21x.log`, firings in `overseer_bt/swe21x/`): score it as
+    `score_opus.md` scores Opus, into `score_swe21x.md`. The overseers read no thinking
+    (the maintainer, 2026-11-27);
   - [ ] **live** [after backtest] the detached 50-minute loop, the notes hook and the
     ledgers. Each firing runs Opus and SWE-2.1 XHigh on the same window at once, each with
     its own ledger and neither seeing the other's verdict, so the second opinion stays
@@ -738,8 +751,11 @@ and no phase closes with one outstanding.
       `.tmp/lead/rulings_testwsl.md`: 8 accepted (two runs at once, leftovers in the
       clone, its `target/` growing among them), fixed by me with `S1testwsl`'s; its first
       real run after the fix is `S2testwsl`'s check of the trim and the clean on WSL;
-    - [ ] **S2testwsl** one SWE-2.1 High round over both fixes, owed by the two
-      rounds' accepted real inputs;
+    - [~] **S2testwsl** one SWE-2.1 High round over both fixes (`a8728a60`), owed by the
+      two rounds' accepted real inputs, from `4cc-studio-temp/review_inbox`
+      (`.tmp/swe_review_s2testwsl.md`); rulings to `.tmp/lead/rulings_testwsl.md`.
+      `just gates-wsl a8728a60` passed in 315 s, its trim run inside WSL (16.4 GB, under
+      30) and its `target/` 15 GB after;
   - [x] **trial1** 2026-11-26: `%USERPROFILE%\.wslconfig` caps the VM at 4 processors and
     8 GB. `just gates` passed at `a0e0e243` as `utwbuild`, in a clone on WSL's own disk
     (`~/gates/utw`, fetched from this repository's git folder like `wsl/build.sh`), in 1,417 s
@@ -1270,14 +1286,21 @@ and no phase closes with one outstanding.
               `4cc-studio-temp/review_cols/.tmp/swe_map_d4b.findings.md`). With
               `S1driver`'s accepted fixes too, that is past one review's size, so in four
               subslices, the first three fixes and the last the removal:
-              - [ ] **d4b1** the VPS exchange and lane (`driver.py`, `coverage_map.py`):
+              - [~] **d4b1** the VPS exchange and lane (`driver.py`, `coverage_map.py`):
                 `S1driver` part a's accepted items, part b's 3, 4, 5, 6, 8, 10, 11 and 13,
-                C8, C9, and `S1d4a`'s aa-1 and aa-5;
+                C8, C9, and `S1d4a`'s aa-1, aa-5 and ab-6 (a `driver.queue` test). Opus in
+                `4cc-studio-temp/sk_d4b1` from `a8728a60`, brief
+                `.tmp/lead/driver/brief_d4b1.md`, log `.tmp/sk_d4b1.run.log` there. Ended
+                (exit 0), its report `.tmp/sidelead/sk_d4b1.notes.md` there: the lead's
+                diff review (helium section 5) is next, then the merge, the driver's restart
+                and `just driver deploy`, then d4b3's launch;
               - [ ] **d4b2** [after d4b1] a job's result, in the same files: `S1driver` part
                 b's 1, 2, 7, 12 and 15 (what a job lists as untested, its move, the extra
                 recheck's own folder);
-              - [ ] **d4b3** [beside d4b1: `mutants_diff.py` and its tests] the diff runs:
-                C6 and `S1d4a`'s aa-9 and part b's accepted items;
+              - [ ] **d4b3** [after d4b1] the diff runs (after d4b1 because the diff
+                run's tests sit in `driver_test.py` beside its tests): C6 and `S1d4a`'s aa-9 and part b's accepted items but ab-6 (in
+                d4b1) and ab-8 (in d4b4). Brief written, `.tmp/lead/driver/brief_d4b3.md`:
+                launched from d4b1's merge, which its launch prompt names;
               - [ ] **d4b4** [after d4b1, d4b2, d4b3] the commands and the removal above, C5,
                 C10 and the one-writer check;
               then one review round over the four, `S1d4b`, which also reviews the commit
