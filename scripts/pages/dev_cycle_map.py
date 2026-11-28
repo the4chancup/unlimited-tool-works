@@ -217,6 +217,160 @@ EDGES = [
     ("release", "ci"), ("ci", "release"),
 ]
 
+# The kinds of control, strongest first.
+KINDS = {1: "Cause removed", 2: "Refusing check", 3: "Written rule", 4: "Review"}
+
+# What guards each step, read when the cycle is searched for weak spots before they fail:
+# by node id, (the costliest miss that can get through the step, whether that miss lasts, the
+# controls that stop that miss as (kind, what)). A miss lasts when it is hard to undo or
+# reaches members. A check that guards something else at the step is left out: listed,
+# it would make the step look guarded against a miss it never stops. A lasting miss that
+# only written rules and reviews stop marks the step a weak spot.
+GUARDS = {
+    "directives": ("A rule set in chat alone, so later sessions work against it.", False, [
+        (3, "AGENTS.md: a directive lands in a plan, AGENTS.md or RUNBOOK.md and a "
+            "DECISIONS.md entry")]),
+    "look": ("Built UI work on a draft the maintainer never called buildable, done again "
+             "once the draft changes.", False, [
+        (3, "no built-UI work before the draft is called buildable; the worklog lists the "
+            "buildable drafts")]),
+    "answers": ("An answer that never reaches the plan, so the work goes on from the old "
+                "text.", False, [
+        (3, "an answer moves into the plan and DECISIONS.md, and its card leaves the page")]),
+    "ingame_ok": ("A look confirmed in Edit mode that a match shows differently.", False, [
+        (3, "Edit mode suffices but for outfielders' second kits and seasonal kit logos, "
+            "which need the pre-match menu or a match")]),
+    "release": ("A release cut from a commit the gates never passed: nothing makes the tag "
+                "wait for them.", True, [
+        (3, "a push is asked for only at a gated commit"),
+        (4, "the maintainer's yes to the push, and the look at the Windows bundle before "
+            "publishing")]),
+    "plans": ("A plan section stating the wrong behaviour, built as written.", False, [
+        (3, "the plan is edited before the code, and a contradiction stops the work"),
+        (4, "review rounds on plan sections")]),
+    "decisions": ("A choice with no entry, argued again in a later session.", False, [
+        (3, "a decision entry follows its plan edit at once")]),
+    "acceptance": ("A scenario no test proves, so its behaviour can break with the suite "
+                   "green.", False, [
+        (2, "the acceptance gate lists every unproven scenario, and refuses them at a "
+            "phase's close")]),
+    "questions": ("A maintainer-only question decided by the lead, or parked and "
+                  "forgotten.", False, [
+        (3, "a maintainer-only question goes to the questions page the moment it is "
+            "parked")]),
+    "worklog": ("A step kept out of the worklog, so a compaction loses it.", False, [
+        (2, "commit.py refuses a worklog item breaking the header's convention: no checkbox "
+            "or ID, a wait naming no step, a wait cycle"),
+        (2, "handover_state_sync.py refuses a handover bullet naming no worklog item"),
+        (3, "every code named to the maintainer is a worklog item from then on")]),
+    "spec": ("A spec sentence the code no longer bears out, read by the next plan and the "
+             "help.", False, [
+        (3, "a change of behaviour lists the texts that state the old one"),
+        (4, "the converge audit, plan sections against the code")]),
+    "log": ("A CHANGELOG line that misstates a change, or a change members would notice "
+            "with no line: either reaches members in the release notes.", True, [
+        (3, "the changelog's headings rule and the readings of member-facing text"),
+        (4, "the maintainer approves the release's CHANGELOG section before a cut")]),
+    "plan_write": ("A recommendation applied where only the maintainer could choose: the "
+                   "game's behaviour, cup practice, a preference.", False, [
+        (3, "AGENTS.md \"When the plan has gaps\""),
+        (4, "the turn report names each applied choice, for the maintainer to reverse")]),
+    "draft": ("A built window that departs from its draft unseen.", False, [
+        (3, "the built window is captured beside its draft at each state and compared "
+            "before any look reaches the maintainer"),
+        (4, "the maintainer's run of the tasks page")]),
+    "brief": ("A brief naming a function that does not exist, or leaving out a path the "
+              "change reaches.", False, [
+        (3, "the briefing skill's maxims: search, don't recall; walk every path; run the "
+            "brief's premises"),
+        (4, "the diff review")]),
+    "critical": ("A wrong fixture or golden file, so a wrong output passes every test after "
+                 "it.", False, [
+        (3, "the lead writes them itself, from real files"),
+        (4, "review rounds")]),
+    "diff_review": ("A test that cannot fail, or a failure a suppression hides, passes the "
+                    "review.", False, [
+        (2, "the mutation runs: a test that cannot fail leaves its mutants alive"),
+        (2, "perturb_check.py refuses a perturbation its test stays green under, where the "
+            "review runs it"),
+        (3, "the honesty and design sweeps")]),
+    "rulings": ("A real defect rejected as an edge case.", False, [
+        (3, "an accepted concern names its reach, and a possible edge case the code does "
+            "not settle goes to the maintainer"),
+        (4, "the next layer's rounds")]),
+    "commit": ("A commit that breaks a test lands on main.", False, [
+        (2, "just pipeline's gates, after merged slices and before any push"),
+        (3, "the changed crates' tests, clippy and fmt run before the commit")]),
+    "converge": ("A phase closed with a requirement missing or untested.", False, [
+        (2, "the acceptance gate's strict mode refuses every scenario no test proves"),
+        (4, "the converge audit by a reviewer of another family")]),
+    "implement": ("A new test that already passed on the old code, so it proves nothing.",
+                  False, [
+        (2, "mutants-diff over the changed lines"),
+        (3, "each new test fails first on the old code, its red run in the report")]),
+    "report": ("A report claiming a red run or a pass it never saw.", False, [
+        (3, "the report pastes the output"),
+        (4, "the lead reruns the tests and reads the whole diff")]),
+    "rework": ("A rework that fixes the site named and not its siblings.", False, [
+        (3, "a fix names every site of the same shape, from a search"),
+        (4, "the next review round")]),
+    "ingame_run": ("The maintainer's own save, or a game file, written over.", True, [
+        (2, "saves.py refuses to put a save in place while the live one is kept nowhere, or "
+            "while the game runs; install.py refuses to write over a test slot holding "
+            "neither the original nor its own last CPK"),
+        (3, "a run that changes a save backs it up first")]),
+    "swe": ("A round that read less than its surface, taken for a full review.", False, [
+        (3, "a surface past the reviewer's window is split, and a report's first lines are "
+            "read before ruling")]),
+    "argon": ("A round ended by a command it may not run, read as a clean round.", False, [
+        (2, "duck.py refuses a Carbon brief that names a command")]),
+    "astra": ("A round blocked from reading, taken for a review.", False, [
+        (3, "a report's first lines are read before ruling")]),
+    "unit": ("A test that hangs, or asserts nothing.", False, [
+        (2, "the test runner stops a test past nextest's limit and fails it"),
+        (2, "the mutation runs")]),
+    "accept_tests": ("A test citing a scenario it does not prove.", False, [
+        (2, "the acceptance gate refuses a citation of an unknown or withdrawn scenario, or "
+            "one not directly above its test"),
+        (4, "the citation audit's flags, each ruled")]),
+    "gates": ("A test or gate that silently stops running, so its failures go unseen.",
+              False, [
+        (3, "the justfile names each script test by hand")]),
+    "citation": ("A flagged citation never ruled.", False, [
+        (3, "every flag is ruled before a crate's review")]),
+    "parity": ("A new difference from Red's output called intended without a census.",
+               False, [
+        (3, "a difference is intended only once a census of the real exports shows ours "
+            "right for each")]),
+    "census": ("A census over a subset of the files, read as covering them all.", False, [
+        (3, "a control count beside each census")]),
+    "ci": ("A red CI run on main that nobody reads.", False, [
+        (3, "the lead reads CI after a push, and the handover stamps the pushed commit's "
+            "result")]),
+    "mdiff": ("A mutant left untested, counted as caught.", False, [
+        (2, "the checkpoint keeps its gated commit when mutants-diff leaves mutants "
+            "untested")]),
+    "extra": ("A kind of extra mutant that stops being made, so its survivors go unseen.",
+              False, [
+        (2, "the tests of the extra mutants' scanner")]),
+    "whole": ("A run that fills a disk and stops every other job.", False, [
+        (2, "the driver's VPS lane claims no shard below its disk floor, and a remote run "
+            "refuses a disk under it"),
+        (3, "on this PC, which has no floor, the lead's watcher warns under 40 GB free")]),
+    "closure": ("A closure run that misses a crate's changed lines.", False, [
+        (2, "the closure run fails for a crate with no record of its last whole-crate "
+            "run")]),
+    "triage": ("A real survivor ruled equivalent, so its assertion is never written.",
+               False, [
+        (3, "each survivor is ruled once and recorded")]),
+}
+
+
+def weak(node_id):
+    """A step whose miss lasts, with nothing stronger than a written rule to stop it."""
+    _, lasting, controls = GUARDS[node_id]
+    return lasting and all(kind >= 3 for kind, _ in controls)
+
 LEFT, TOP, COL_W, BOX_W, BOX_H, ROW_TOP, ROW_STEP = 150, 40, 205, 176, 30, 14, 40
 BOW = 0.18
 WIDTH = LEFT + len(STAGES) * COL_W + 10
@@ -239,6 +393,9 @@ assert len(EDGES) == len(set(EDGES)), "an edge appears twice"
 for n in NODES:
     assert n[2] in BAND_Y and 0 <= n[3] < len(STAGES) and n[4] >= 0, n[0]
     assert len(n[1]) * 6.5 <= BOX_W - 8, f"label too long for its box: {n[1]}"
+assert set(GUARDS) == set(ids), "a step without its guards, or guards for no step"
+for key, (_, _, controls) in GUARDS.items():
+    assert all(kind in KINDS for kind, _ in controls), key
 
 
 def box(node):
@@ -288,8 +445,13 @@ svg.append('<g>')
 for node in NODES:
     key, label, _, _, _, about = node
     x, y = box(node)
-    svg.append(f'<g class="node" data-name="{key}" data-label="{html.escape(label)}" '
-               f'data-about="{html.escape(about)}"><title>{html.escape(label)}: '
+    miss, _, controls = GUARDS[key]
+    guards = "\n".join(f"{KINDS[kind]}: {what}." for kind, what in controls) or (
+        "Nothing stops it.")
+    svg.append(f'<g class="node{" weak" if weak(key) else ""}" data-name="{key}" '
+               f'data-label="{html.escape(label)}" data-about="{html.escape(about)}" '
+               f'data-miss="{html.escape(miss)}" data-guards="{html.escape(guards)}">'
+               f'<title>{html.escape(label)}: '
                f'{html.escape(about)}</title><rect x="{x:.1f}" y="{y}" width="{BOX_W}" '
                f'height="{BOX_H}" rx="2"/><text x="{x + BOX_W / 2:.1f}" y="{y + 20}" '
                f'font-size="12" text-anchor="middle">{html.escape(label)}</text></g>')
@@ -306,13 +468,15 @@ PAGE = """<!doctype html>
   --b-rev: #26402c; --b-check: #42292c; --b-mut: #233f42;
   --band-label: #c4c7cc; --edge: #9a9da3; --edge-rest: 0.3; --stage: #c4c7cc;
   --box: #2a2d33; --box-line: #9aa0a8; --box-text: #ececec;
-  --uses: #4c9aff; --usedby: #f0a040; --code: #2a2d33; --line: #5f636a; }
+  --uses: #4c9aff; --usedby: #f0a040; --code: #2a2d33; --line: #5f636a;
+  --weak: #e8704a; }
 :root[data-theme="light"] { --page: #fff; --text: #222; --soft: #444; --hint: #888;
   --b-maint: #fbecd6; --b-docs: #eeeeee; --b-lead: #e8e0f5; --b-side: #dcecf9;
   --b-rev: #e2f3e4; --b-check: #f8e0e0; --b-mut: #dcf2f1;
   --band-label: #444; --edge: #7a7a7a; --edge-rest: 0.22; --stage: #444;
   --box: #fff; --box-line: #555; --box-text: #222;
-  --uses: #1f6fd1; --usedby: #d9822b; --code: #f0f0f0; --line: #aaa; }
+  --uses: #1f6fd1; --usedby: #d9822b; --code: #f0f0f0; --line: #aaa;
+  --weak: #c0392b; }
 body { font-family: "Segoe UI", sans-serif; margin: 24px; color: var(--text);
   background: var(--page); }
 h1 { font-size: 20px; margin: 0 0 6px; }
@@ -333,14 +497,19 @@ svg.focus .edge.uses { opacity: 1; stroke: var(--uses); stroke-width: 2; }
 svg.focus .edge.usedby { opacity: 1; stroke: var(--usedby); stroke-width: 2; }
 svg.focus .node.on { opacity: 1; }
 .node { cursor: pointer; }
+.node.weak rect { stroke: var(--weak); stroke-width: 2; stroke-dasharray: 5 3; }
 .node.pinned rect { stroke: var(--uses); stroke-width: 2.5; }
 #about { min-height: 2.8em; font-size: 15px; color: var(--text); width: WIDTHpx;
   max-width: none; }
 #about b { margin-right: 6px; }
+#guards { white-space: pre-line; min-height: 4.2em; width: WIDTHpx; max-width: none; }
+h2 { font-size: 16px; margin: 18px 0 4px; }
+ul { margin: 4px 0; font-size: 14px; color: var(--soft); }
 #about .hint { color: var(--hint); }
 .key span { display: inline-block; width: 22px; height: 3px; vertical-align: middle;
   margin: 0 4px 0 14px; }
 .key .uses { background: var(--uses); } .key .usedby { background: var(--usedby); }
+.key .weak { height: 0; border-top: 2px dashed var(--weak); }
 </style>
 <script>
 // Before the body draws, so a light choice never flashes dark first.
@@ -360,9 +529,18 @@ repository's <code>AGENTS.md</code>, <code>docs/CONTRIBUTING.md</code> and
 <code>docs/RUNBOOK.md</code>.</p>
 <p class="key">Click a step to keep it highlighted and add it to the page address
 (<code>#brief</code>); click it again to let go. Arrows:<span class="uses"></span>what it feeds
-<span class="usedby"></span>what feeds it</p>
+<span class="usedby"></span>what feeds it
+<span class="weak"></span>a weak spot</p>
 <p id="about"><span class="hint">Hover over a step to see what it is.</span></p>
+<p id="guards"></p>
 SVG
+<h2>Weak spots</h2>
+<p>Hovering over a step also shows the costliest miss that can get through it, and what
+stops that miss. There are four kinds of guard, strongest first: the cause removed, a
+refusing check (a script or gate), a written rule, and a review. A step is a weak spot,
+its box dashed, when its miss lasts (it is hard to undo, or reaches members) and nothing
+stronger than a written rule or a review stops it.</p>
+<ul>WEAKSPOTS</ul>
 <script>
 const themeButton = document.getElementById("theme");
 function labelTheme() {
@@ -382,6 +560,7 @@ const edges = [...svg.querySelectorAll(".edge")];
 const nodes = [...svg.querySelectorAll(".node")];
 const about = document.getElementById("about");
 const hint = about.firstElementChild;
+const guardsLine = document.getElementById("guards");
 let pinned = null;
 // Leaving a box waits before the map falls back to the pinned one (or to none): moving
 // from one box to the next crossed the gap between them, and the whole map flickered.
@@ -393,6 +572,7 @@ function show(name) {
   if (!node) {
     svg.classList.remove("focus");
     about.replaceChildren(hint);
+    guardsLine.textContent = "";
     return;
   }
   svg.classList.add("focus");
@@ -406,6 +586,8 @@ function show(name) {
   const title = document.createElement("b");
   title.textContent = node.dataset.label;
   about.append(title, node.dataset.about);
+  guardsLine.textContent = "Costliest miss: " + node.dataset.miss + "\\n" +
+    node.dataset.guards;
 }
 function pin(name) {
   pinned = nodes.some(n => n.dataset.name === name) ? name : null;
@@ -436,7 +618,10 @@ pin(fromAddress());
 </script></body></html>
 """
 
-page = PAGE.replace("WIDTHpx", f"{WIDTH}px").replace("SVG", "".join(svg), 1)
+weak_spots = "".join(f"<li><b>{html.escape(n[1])}:</b> {html.escape(GUARDS[n[0]][0])}</li>"
+                     for n in NODES if weak(n[0])) or "<li>None.</li>"
+page = (PAGE.replace("WIDTHpx", f"{WIDTH}px").replace("SVG", "".join(svg), 1)
+        .replace("WEAKSPOTS", weak_spots, 1))
 OUT = "docs/web/dev_cycle.html"
 with open(OUT + ".new", "w", encoding="utf-8", newline="\n") as f:
     f.write(page)

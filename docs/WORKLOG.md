@@ -53,8 +53,9 @@ One line per piece of work in flight; the items below hold the detail.
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
   first step, `CYCLE/helium`, rewrote the briefing skill as eight maxims, reviewed and
   installed, with the project's own rules moved into `CONTRIBUTING.md` and `RUNBOOK.md`.
-  Next is the map of the cycle's steps (`CYCLE/lookahead1/map`); the look-ahead itself
-  waits for the maintainer's answer on what 1.0.0 has to hold.
+  The map of the cycle's steps (`CYCLE/lookahead1/map`) is built, with two weak spots, both
+  at the release; next is the inventory of the program's own checks on what it writes
+  (`CYCLE/lookahead1/guards`).
 - `2e26adcb` passed the checkpoint on 2026-11-28 (`just pipeline --local`, its one mutation
   job, `studio`'s, run by the driver beside `save_editor`'s main pass), and its Linux gates
   passed on WSL (`just gates-wsl`).
@@ -711,19 +712,22 @@ and no phase closes with one outstanding.
     maintainer to correct, and what is left on each. Which of Phase 16's own items 1.0.0
     must hold is asked on `maintainer/questions.html`; the answer lengthens or shortens the
     road, and blocks none of the steps below. What the look-ahead works from is built first:
-    - [~] **map** [after helium] the cycle's steps as data: each node of the dev cycle chart
-      (`scripts/pages/dev_cycle_map.py`) gains what guards it, of which kind, what a miss
-      there costs and whether it can be undone, and the chart shows the steps that are hard
-      to undo and guarded by a written rule alone. Built before `backfill`, whose Step
-      column uses its names. The guards that refuse by themselves are named from a search,
-      not from memory: a SWE-2 lookup lists every such check in the gates, `commit.py`, CI,
-      the mutation scripts and the lead's hooks, with what calls each and the test of its
-      refusal. It ended on 2026-11-28, its findings unread so far
-      (`.tmp/lead/cycle/controls_findings.md`, a copy; the brief is
-      `4cc-studio-temp/review_d4b/.tmp/swe_lookup_cycle_controls.md`). Next: read them, then
-      write the map's data as a table beside `NODES`, keyed by node, the nodes' own tuples
-      left as they are; a check that nothing calls, or that no test makes refuse, goes to
-      `drills`;
+    - [x] **map** 2026-11-28 the cycle's steps as data: `GUARDS` in
+      `scripts/pages/dev_cycle_map.py`, beside `NODES`, gives each of the chart's steps its
+      costliest miss, whether that miss lasts (hard to undo, or reaches members) and only
+      the controls that stop that miss, each with its kind. A lasting miss stopped by
+      nothing stronger than a written rule or a review makes a weak spot, drawn dashed and
+      listed under the chart. The refusing checks come from a SWE-2 lookup of the gates,
+      `commit.py`, CI, the mutation scripts and the lead's hooks
+      (`.tmp/lead/cycle/controls_findings.md`). Written on Opus, so each step's miss and
+      whether it lasts are a draft for `review1`. Two weak spots: a release tag that nothing
+      makes wait for the gates, and the CHANGELOG lines members read, guarded by readings and
+      the maintainer's approval alone. The chart leaves out steps that delete or carry
+      state, for `lookahead1` to weigh: the scratch and worktree cleanups (`clear_targets.py`,
+      `clear_for_pause.py`, both refusing, neither tested), the handover across a
+      compaction, and a sidekick's launch and stop;
+      - [ ] **S1map** one SWE-2.1 High round over the script's change, as for any script of
+        the lead's own;
     - [ ] **guards** [after map] for the second outcome: for each kind of file the suite
       writes for the game, the check the program runs on what it wrote, and what a member
       sees when it fails. An inventory with file and line, by a SWE-2 lookup; a kind with no
@@ -731,7 +735,17 @@ and no phase closes with one outstanding.
     - [ ] **drills** [after map] a small set of planted faults kept to be run again (a brief
       naming a function that does not exist, a test that cannot fail, a help line the code
       contradicts), each with the step that should catch it. It is also the one measurement
-      of whether the briefing skill's maxims catch what its list did.
+      of whether the briefing skill's maxims catch what its list did. It starts from the
+      refusing checks the `map` lookup found untested or called by nothing
+      (`.tmp/lead/cycle/controls_findings.md`, each marked "no test"): first those guarding
+      what lasts (`scripts/ingame/saves.py` and `install.py`, which keep the maintainer's
+      saves and game files; `clear_targets.py` and `clear_for_pause.py`, which delete), then
+      `commit.py`'s own refusals that `commit_test.py` never feeds (a message too fresh, a
+      bad message, a merge already in HEAD), `pipeline.py` and the lead's tools
+      (`handover_state_sync.py`, `safe_amend.py`). One guard is dead already: the Devin
+      lead's exec hook `%APPDATA%/Devin/scripts/heredoc-guard.py` imports `heredoc_bodies`
+      from `~/.claude/tools/heredoc_guard.py`, which no longer defines it, and allows every
+      command when its import fails, so a Devin lead's heredoc with a backslash goes through;
   - [ ] **ONEZERO** 1.0.0's new meaning carried through the plans (DECISIONS 2026-11-28
     "1.0.0 is cut when the Winter Cup ends"): `plans/core/development_plan.md` "Releases"
     and "Phase 16" say it; every other mention of 1.0.0 or "first release" is read against
