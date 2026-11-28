@@ -20,7 +20,8 @@ was until they have: the gates read the working tree, so a commit or an edit mad
 run leaves the ref where it was. One made during the mutation run is fine, and is simply not
 gated yet. Surviving mutants do not stop the ref: they are assertions nobody wrote, listed in
 `mutants.diff/missed_all.txt` for triage. Mutants that went untested do: `mutants-diff`'s
-other exit codes mean some mutants never ran, and those are in no list to triage.
+other exit codes mean some mutants never ran, and those are in the `untested` list of each
+job's `result.json` (`mutants.diff/<crate>/`).
 
 `status` prints the gated commit, how many commits HEAD is past it (docs-only ones apart),
 how many commits are not pushed, and what CI made of the pushed head. With

@@ -159,16 +159,17 @@ NODES = [
      "Part of just checkpoint, over the commits since the last gated one, and run once as "
      "each review loop starts, beside its first round, over the loop's slices: each "
      "surviving mutant is an assertion nobody wrote. Each crate with a mutant on the changed "
-     "lines becomes a job of the mutation driver, which the lead's PC and the VPS run ahead "
-     "of the rolling job."),
+     "lines becomes a job of the mutation driver, run ahead of the rolling job on the lead's "
+     "PC, and on the VPS when it is sent there."),
     ("extra", "Extra mutant kinds", "mutation", 5, 1,
      "bool, call, literal, normalize and order mutants cargo-mutants does not make, run in "
      "every mutation run into the same survivor list: a diff run's over the lines it changed."),
     ("whole", "Whole-crate run (VPS, PC)", "mutation", 5, 2,
-     "Every mutant of a crate, run as a job of the mutation driver whose shards the VPS and "
-     "the lead's PC share, with nobody waiting: whenever the driver's queue is empty, it "
-     "queues the crate checked longest ago, and just mutants queues one by hand. Its triage "
-     "records the commit it ran from, where the closure run starts."),
+     "Every mutant of a crate, run as a job of the mutation driver with nobody waiting; its "
+     "shards are shared between the VPS and the lead's PC when the job is sent there. "
+     "Whenever the driver's queue is empty, it queues the crate checked longest ago, and "
+     "just mutants queues one by hand. Its triage records the commit it ran from, where the "
+     "closure run starts."),
     ("closure", "Closure run", "mutation", 5, 3,
      "mutants-diff over what each crate changed since its last triaged whole-crate run: twice "
      "per phase, in the lead's audit and at the close. The next phase starts while it runs."),
@@ -365,8 +366,8 @@ GUARDS = {
             "result")]),
     "mdiff": ("A mutant left untested, counted as caught.", False, [
         (2, "the checkpoint keeps its gated commit when mutants-diff leaves mutants "
-            "untested; a crate left out of every mutation run, as save_editor is until "
-            "its tests are lightened, is not measured at all")]),
+            "untested; mutants-diff leaves out a crate in no driver job, as save_editor is "
+            "until its tests are lightened")]),
     "extra": ("A kind of extra mutant that stops being made, so its survivors go unseen.",
               False, [
         (2, "the tests of the extra mutants' scanner")]),
@@ -376,7 +377,7 @@ GUARDS = {
         (3, "on this PC, which has no floor, the lead's watcher warns under 40 GB free")]),
     "closure": ("A closure run that misses a crate's changed lines.", False, [
         (2, "the closure run fails for a crate with no record of its last whole-crate "
-            "run, but passes over a crate left out of every mutation run")]),
+            "run, but passes over a crate in no driver job")]),
     "triage": ("A real survivor ruled equivalent, so its assertion is never written.",
                False, []),
 }

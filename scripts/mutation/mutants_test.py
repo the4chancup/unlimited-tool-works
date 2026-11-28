@@ -1,11 +1,13 @@
 """Tests of the shared mutation machinery in `mutants.py`, `extra_mutants.py` and
 `mutants_diff.py`: their readings of a finished run's files (which builds were killed,
 which list holds a crate's survivors), each built in a temporary directory the way
-cargo-mutants writes one; the Windows rechecks, the cost cache, the remote's refusals and
-`just gates-remote`, which source a run here and the config read (cargo itself stubbed),
-and that a run snapshots before it waits for the one in progress (`run_lock`). Nothing
-reaches the host: ssh is stubbed. The mutation driver's own tests are in `driver_test.py`.
+cargo-mutants writes one; the Windows rechecks; the cost cache; the remote's refusals and
+`just gates-remote`; the source and config a local run reads (cargo itself stubbed); and
+the snapshot taken before a run waits for the one in progress (`run_lock`). Nothing
+reaches the host: ssh is stubbed, and every ssh call in the scripts is checked to name its
+timeout. The mutation driver's own tests are in `driver_test.py`.
 Run by `just test` (`python scripts/mutation/mutants_test.py`)."""
+import ast
 import contextlib
 import io
 import json
@@ -93,6 +95,41 @@ class Isolation(unittest.TestCase):
             self.assertTrue(path.is_relative_to(scratch), path)
         self.assertIsNone(mutants.remote_host())
 
+    def test_every_ssh_call_to_the_vps_names_its_timeout(self):
+        """Each call of `mutants.ssh` in the scripts (`ssh(` inside
+        `mutants.py`) names its `timeout`: a call that hangs with the link
+        up, which ssh's keepalives never notice, would hang its command for
+        good. `timeout=None` names a call meant to last (the gates' unit's
+        whole run)."""
+        def calls_ssh(node: ast.AST, in_mutants: bool) -> bool:
+            if not isinstance(node, ast.Call):
+                return False
+            called = node.func
+            if isinstance(called, ast.Attribute):
+                return (
+                    called.attr == "ssh"
+                    and isinstance(called.value, ast.Name) and called.value.id == "mutants"
+                )
+            return in_mutants and isinstance(called, ast.Name) and called.id == "ssh"
+
+        scripts = SCRIPTS.parent
+        found, unbounded = set(), []
+        for path in sorted(scripts.rglob("*.py")):
+            if path.name.endswith("_test.py"):
+                continue
+            in_mutants = path == SCRIPTS / "mutants.py"
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if not calls_ssh(node, in_mutants):
+                    continue
+                found.add(path.name)
+                if not any(keyword.arg == "timeout" for keyword in node.keywords):
+                    unbounded.append((path.relative_to(scripts).as_posix(), node.lineno))
+        self.assertEqual(
+            sorted(found), ["driver.py", "mutants.py", "remote_gates.py"],
+            "the search did not reach the calls",
+        )
+        self.assertEqual([f"{file}:{line}" for file, line in sorted(unbounded)], [])
+
     def test_no_ssh_call_reaches_a_host(self):
         """`mutants.ssh` goes through `ssh_binary`, which the module's guard
         replaces: a call here raises instead of reaching bonfire."""
@@ -149,6 +186,7 @@ def caught_outcome(name: str, status: dict) -> dict:
 # The lock files `lock_probes` maps each `run_lock` path to under its root, by
 # the name the tests call it.
 LOCK_NAMES = {
+    "mutants.diff.lock": "diff",
     "mutants.tree.lock": "tree",
     "mutants.lock": "build",
     "mutants.remote.lock": "remote",
@@ -1065,6 +1103,25 @@ class RunQueue(unittest.TestCase):
                     lock()
             self.assertEqual(taken, ["mutants.lock", "mutants.lock"])
 
+    def test_every_lock_path_has_a_lock_names_entry(self):
+        """Each lock `mutants` and `mutants_diff` define, a module's `.lock`
+        path or what a `*_lock_path` function returns, has its name in
+        `LOCK_NAMES`: `lock_probes` raises on a held lock missing there."""
+        names = set()
+        with tempfile.TemporaryDirectory() as tmp:
+            with (
+                mock.patch.object(mutants, "ROOT", Path(tmp)),
+                mock.patch.object(mutants_diff, "ROOT", Path(tmp)),
+            ):
+                for module in (mutants, mutants_diff):
+                    for name, value in vars(module).items():
+                        if isinstance(value, Path) and value.suffix == ".lock":
+                            names.add(value.name)
+                        elif name.endswith("_lock_path"):
+                            names.add(value().name)
+        self.assertGreaterEqual(len(names), 5, f"the search found too few locks: {names}")
+        self.assertEqual(sorted(names - LOCK_NAMES.keys()), [])
+
     def test_the_lock_is_the_users_not_one_worktrees(self):
         self.assertEqual(mutants.RUN_LOCK.name, "mutants.lock")
         self.assertEqual(mutants.REMOTE_LOCK.name, "mutants.remote.lock")
@@ -1176,8 +1233,8 @@ class RemoteExtra(unittest.TestCase):
         self.assertEqual(console.encoding, "utf-8")
 
     def test_remote_extra_records_the_pass_and_fails_on_an_untested_mutant(self):
-        """The remote job's `--remote-extra` runs the extra kinds on the clone's
-        own tree and records them for the fetch, failing on an untested mutant."""
+        """The remote job's `--remote-extra` runs the extra kinds on the job's
+        source and records them for the fetch, failing on an untested mutant."""
         runs = []
         with (
             mock.patch.object(
@@ -1211,8 +1268,8 @@ class RemoteExtra(unittest.TestCase):
             self.assertEqual(mutants.main(["mutants.py", "--remote-extra", "cpk"]), 1)
 
     def test_remote_extra_with_kinds_runs_those_alone(self):
-        """An extras-only run's job narrows the pass by naming kinds after the
-        crate; none named runs `EXTRA_KINDS`, as the test above holds."""
+        """Kind names after the crate narrow `--remote-extra` to those kinds;
+        none named runs `EXTRA_KINDS`, as the test above holds."""
         runs = []
         with (
             mock.patch.object(
@@ -1916,7 +1973,7 @@ class DiffRun(unittest.TestCase):
 
     def test_the_output_is_utf8_whatever_the_console_takes(self):
         """`mutants_diff` prints survivors, which quote any character of the
-        source, as `mutants`' summary does (`WholeRun`'s test of the same)."""
+        source, as `mutants.py` does (`RemoteExtra`'s test of the same)."""
         console = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
         failed = subprocess.CompletedProcess([], 1, stdout=b"", stderr=b"no")
         with (
@@ -1930,29 +1987,37 @@ class DiffRun(unittest.TestCase):
 
     def test_the_plain_mode_diffs_base_against_the_working_tree_under_its_paths(self):
         """`main` diffs `base` (`HEAD` when none is given) against the working
-        tree under the paths given (`crates` when none is), and hands the
-        diff's bytes, the tree and what they cover to `diff_run`."""
+        tree under the paths given (`crates` when none is), in the
+        repository and capturing its output, hands the diff's bytes, the
+        tree and what they cover to `diff_run`, and returns its code. The
+        fake answers text when asked for it, as `subprocess.run` does, so a
+        diff read as text (which would be CRLF on Windows) reaches `diff_run`
+        as such."""
         diffed, ran = [], []
 
         def run(args, **kwargs):
-            diffed.append(args)
-            return subprocess.CompletedProcess(args, 0, stdout=b"the diff", stderr=b"")
+            diffed.append((args, kwargs.get("cwd"), kwargs.get("capture_output")))
+            as_text = kwargs.get("text") or kwargs.get("encoding")
+            out = "the diff" if as_text else b"the diff"
+            return subprocess.CompletedProcess(args, 0, stdout=out, stderr=out[:0])
 
         with (
             mock.patch.object(mutants, "working_tree", lambda: HEAD_TREE),
             mock.patch.object(subprocess, "run", run),
-            mock.patch.object(mutants_diff, "diff_run", lambda *args: ran.append(args) or 0),
+            mock.patch.object(mutants_diff, "diff_run", lambda *args: ran.append(args) or 3),
         ):
-            self.assertEqual(mutants_diff.main(["mutants_diff.py"]), 0)
+            self.assertEqual(mutants_diff.main(["mutants_diff.py"]), 3)
             self.assertEqual(
                 mutants_diff.main(
                     ["mutants_diff.py", "HEAD~3", "crates/libs/cpk", "crates/libs/fpk"]
                 ),
-                0,
+                3,
             )
+        root = mutants_diff.ROOT
         self.assertEqual(diffed, [
-            ["git", "diff", "HEAD", HEAD_TREE, "--", "crates"],
-            ["git", "diff", "HEAD~3", HEAD_TREE, "--", "crates/libs/cpk", "crates/libs/fpk"],
+            (["git", "diff", "HEAD", HEAD_TREE, "--", "crates"], root, True),
+            (["git", "diff", "HEAD~3", HEAD_TREE, "--", "crates/libs/cpk", "crates/libs/fpk"],
+             root, True),
         ])
         self.assertEqual(ran, [
             (b"the diff", HEAD_TREE, "under crates since HEAD"),
@@ -2208,12 +2273,12 @@ class Closure(unittest.TestCase):
 
     def test_checked_reads_the_rolling_runs_commit_and_refuses_another(self):
         """`--checked <crate>` alone records the commit the crate's kept
-        rolling run was launched from; a typed commit must be that one."""
+        whole-crate run was launched from; a typed commit must be that one."""
         launched = self.root / "mutants.rolling" / "cpk" / "launched_from.txt"
         with mock.patch.object(mutants_diff, "ROLLING", self.root / "mutants.rolling"):
             code, _, out, _ = self.checked_mode(("cpk",))
             self.assertEqual(code, 1)
-            self.assertIn("no rolling run of cpk", out)
+            self.assertIn("no whole-crate run of cpk", out)
             launched.parent.mkdir(parents=True)
             launched.write_text("1" * 40 + "\n", encoding="utf-8")
             # rev-parse answers "e" * 40: not the kept run's commit.
@@ -2424,6 +2489,7 @@ class GatesRemote(unittest.TestCase):
         `busy_polls` polls answer 0 (running), the next ones `poll_code`. The
         wait's sleep is the probe `sleep`, then `sleep(seconds)` when given.
         The hold's deletion exits `release_code`. A call whose tag is in `hang`
+        (one `probe.calls` tags, or `version` for the just version probe)
         hangs: it raises `TimeoutExpired` when given a timeout, and fails the
         test when not, since it would never return.
         Yields `(probe, snapshotted, calls, out)`: `calls` holds each ssh's
@@ -2454,6 +2520,8 @@ class GatesRemote(unittest.TestCase):
                 probe("release")
                 hangs("release", remote, kwargs)
                 code = release_code
+            elif remote.endswith("just --version"):
+                hangs("version", remote, kwargs)
             elif "systemd-run" in remote:
                 probe("unit")
                 if interrupt:
@@ -2620,12 +2688,13 @@ class GatesRemote(unittest.TestCase):
                 self.assertIn("cannot reach bonfire", out.getvalue())
 
     def test_a_hung_call_ends_as_an_unreachable_host(self):
-        """The hold's call or a shard poll that hangs past its timeout stops the
-        run as an unreachable host does; a hung deletion warns, and the run
-        keeps its own exit code."""
+        """The hold's call, a shard poll or the just version probe that hangs
+        past its timeout stops the run as an unreachable host does; a hung
+        deletion warns, and the run keeps its own exit code."""
         for hang, tags, code in (
             ("hold", ["working_tree", "hold"], 1),
             ("poll", ["working_tree", "hold", "poll", "release"], 1),
+            ("version", ["working_tree", "hold", "poll", "refusal", "release"], 1),
             ("release", None, 0),
         ):
             with self.subTest(hang=hang):
@@ -3414,15 +3483,6 @@ class DiskRefusal(unittest.TestCase):
 
 
 class DiffSurvivors(unittest.TestCase):
-    def test_a_merged_list_wins_over_the_run_s_own(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp)
-            self.assertEqual(mutants_diff.missed_lines(out), [])
-            (out / "missed.txt").write_text("local only\n", encoding="utf-8")
-            self.assertEqual(mutants_diff.missed_lines(out), ["local only"])
-            (out / "missed_all.txt").write_text("local\nremote\n", encoding="utf-8")
-            self.assertEqual(mutants_diff.missed_lines(out), ["local", "remote"])
-
     def test_a_sharded_crate_run_gives_every_shard_s_survivors_and_timeouts(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)

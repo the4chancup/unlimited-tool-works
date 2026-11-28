@@ -1300,15 +1300,26 @@ class Driver(unittest.TestCase):
         `RESULTS`, the tree lock and the diff lock are under the test's
         folder, both locks are the real ones (other locks keep
         `self.run_lock`), each crate's estimate is one shard's and its extra
-        pass lists no mutant. Returns the tree lock's path and the diff
-        lock's."""
+        pass lists no mutant. Each take and release of the two locks is
+        noted in `self.lock_events` (`note_event`). Returns the tree lock's
+        path and the diff lock's."""
         tree_lock = self.root / ".tmp" / "mutants.tree.lock"
         diff_lock = self.root / ".tmp" / "mutants.diff.lock"
         fake = mutants.run_lock
+        self.lock_events: list[str] = []
+
+        @contextlib.contextmanager
+        def noted(path):
+            with REAL_RUN_LOCK(path):
+                self.note_event(f"take {path.name}")
+                try:
+                    yield
+                finally:
+                    self.note_event(f"free {path.name}")
 
         def run_lock(path=None):
             if path in (tree_lock, diff_lock):
-                return REAL_RUN_LOCK(path)
+                return noted(path)
             return fake() if path is None else fake(path)
 
         self.enter([
@@ -1324,6 +1335,60 @@ class Driver(unittest.TestCase):
             ),
         ])
         return tree_lock, diff_lock
+
+    def note_event(self, event: str) -> None:
+        """Append `event` to `self.lock_events`, after a "missed_all.txt
+        written" the first time the diff run's list is found written, so the
+        write shows between the events it came between."""
+        written = "missed_all.txt written"
+        if written not in self.lock_events and (mutants_diff.RESULTS / "missed_all.txt").exists():
+            self.lock_events.append(written)
+        self.lock_events.append(event)
+
+    def test_a_diff_run_holds_its_lock_throughout_and_the_tree_lock_for_each_write(self):
+        """The diff lock is taken first and held to the end. The tree lock is
+        taken around the last results' set-aside, each job's move into
+        `mutants.diff/` and the final `missed_all.txt` write, and is free
+        while the run waits for the driver."""
+        self.diff_run_setup()
+        set_aside, move_results = mutants.set_aside, mutants.move_results
+
+        def noted_set_aside(results):
+            self.note_event(f"set aside {results.name}")
+            set_aside(results)
+
+        def noted_move(folder, target):
+            if target.parent == mutants_diff.RESULTS:
+                self.note_event(f"move {target.name}")
+            move_results(folder, target)
+
+        sleeps = []
+
+        def sleep(seconds):
+            sleeps.append(seconds)
+            if len(sleeps) > 1:
+                raise Stop("waited again after the jobs ran")
+            self.note_event("wait")
+            driver.run(once=True)
+
+        with (
+            mock.patch.object(mutants, "set_aside", noted_set_aside),
+            mock.patch.object(mutants, "move_results", noted_move),
+            mock.patch.object(mutants_diff.time, "sleep", sleep),
+        ):
+            self.assertEqual(mutants_diff.diff_run(TWO_CRATES_DIFF, HEAD_TREE, "a diff"), 2)
+        self.note_event("returned")
+        tree, diff = "mutants.tree.lock", "mutants.diff.lock"
+        self.assertEqual(self.lock_events, [
+            f"take {diff}",
+            f"take {tree}", "set aside mutants.diff", f"free {tree}",
+            "wait",
+            f"take {tree}", "move cpk", f"free {tree}",
+            f"take {tree}", "move fpk", f"free {tree}",
+            f"take {tree}", "missed_all.txt written", f"free {tree}",
+            f"free {diff}",
+            "returned",
+        ])
 
     def test_a_diff_run_queues_a_job_per_crate_and_files_their_results(self):
         """The two crates' jobs run on this PC's lane while the command waits;
@@ -1383,7 +1448,12 @@ class Driver(unittest.TestCase):
             (root / crate_rel / "src" / "lib.rs").write_bytes(b"context\nadded\n")
             return crate_rel, [["src/lib.rs", "8", "13", "bool", "true -> false"]], [], 0
 
+        sleeps = []
+
         def sleep(seconds):
+            sleeps.append(seconds)
+            if len(sleeps) > 1:
+                raise Stop("waited again after the jobs ran")
             driver.run(once=True)
 
         with (
@@ -1434,6 +1504,14 @@ class Driver(unittest.TestCase):
         job = done / "20261127T101500-cpk"
         message = "no mutation driver runs on this machine"
         sleeps = []
+        # The keywords of each print of the message: a detached run's stdout
+        # is a file, which shows it only once flushed.
+        flushes = []
+
+        def recorded_print(*args, **kwargs):
+            if message in " ".join(map(str, args)):
+                flushes.append(kwargs)
+            print(*args, **kwargs)
 
         def sleep(seconds):
             sleeps.append(seconds)
@@ -1442,15 +1520,19 @@ class Driver(unittest.TestCase):
             if len(sleeps) == 4:
                 job.mkdir(parents=True)
                 (job / "result.json").write_text('{"code": 0, "missed": []}', encoding="utf-8")
+            if len(sleeps) > 4:
+                raise Stop("the result written at the fourth poll was never collected")
 
         with (
-            mock.patch.object(driver, "running", lambda: next(readings)),
+            mock.patch.object(driver, "running", lambda: next(readings, True)),
             mock.patch.object(mutants_diff.time, "sleep", sleep),
+            mock.patch.object(mutants_diff, "print", recorded_print, create=True),
         ):
             results = mutants_diff.wait_for({"cpk": job.name}, done, driver.POLL_SECONDS)
         self.assertEqual(results, {"cpk": {"code": 0, "missed": []}})
         self.assertEqual(len(sleeps), 4)
         self.assertEqual(self.out.getvalue().count(message), 2, "said again once it stopped again")
+        self.assertEqual(flushes, [{"flush": True}] * 2)
         self.assertIn("just driver run", self.out.getvalue())
 
     def test_a_wait_says_once_per_hold_that_this_pc_s_lane_is_held(self):
@@ -1476,6 +1558,8 @@ class Driver(unittest.TestCase):
             elif len(sleeps) == 4:
                 job.mkdir(parents=True)
                 (job / "result.json").write_text('{"code": 0, "missed": []}', encoding="utf-8")
+            elif len(sleeps) > 4:
+                raise Stop("the result written at the fourth poll was never collected")
 
         with mock.patch.object(mutants_diff.time, "sleep", sleep):
             mutants_diff.wait_for({"cpk": job.name}, done, driver.POLL_SECONDS)
@@ -1527,6 +1611,10 @@ class Driver(unittest.TestCase):
                 real_sleep(0.01)
             self.assertEqual(second_queued(), [], "the second run queued inside the first's wait")
             self.assertTrue(lock_polled.is_set(), "the second run did not wait")
+            self.assertEqual(
+                self.out.getvalue().count("holds mutants.diff.lock"), 1,
+                "the second run did not say it waits, while it waits",
+            )
             driver.run(once=True)
 
         self.enter([
@@ -1775,7 +1863,7 @@ class Driver(unittest.TestCase):
 
     def test_every_ssh_call_is_bounded_by_its_kind_s_timeout(self):
         """A control call by `mutants.POLL_CALL_TIMEOUT_SECONDS`, a transfer by
-        `driver.TRANSFER_TIMEOUT_SECONDS`: each call site, told apart by a
+        `mutants.TRANSFER_TIMEOUT_SECONDS`: each call site, told apart by a
         phrase of its command, reached once at least and with its bound."""
         self.fake_vps()
         calls = []
@@ -1788,13 +1876,14 @@ class Driver(unittest.TestCase):
         self.enter([mock.patch.object(mutants, "ssh", recording)])
         job = self.queue(shards=2)
         remote = self.remote_queue() / job.name
+        driver.recover()
         self.assertEqual(driver.claim(), (job, 0))
         driver.run_shard(job, 0)
         self.vps_shard(remote, 1, {"log": "", "exit": "0 5\n"})
         driver.sync(job)
         driver.deploy("bonfire")
         folder = f"~/{driver.REMOTE_DRIVER}/queue/{job.name}"
-        control, transfer = mutants.POLL_CALL_TIMEOUT_SECONDS, driver.TRANSFER_TIMEOUT_SECONDS
+        control, transfer = mutants.POLL_CALL_TIMEOUT_SECONDS, mutants.TRANSFER_TIMEOUT_SECONDS
         self.assertNotEqual(control, transfer)
         sites = [
             ("cargo-mutants mutants --version", control),  # send's version probe
@@ -1803,7 +1892,8 @@ class Driver(unittest.TestCase):
             (f"&& mv {folder}.tmp {folder}", transfer),  # upload's markers and rename
             ("for todo in", control),  # claim_remote
             (f"rm -rf {folder}/shard-0.pc", control),  # remove_remote
-            ("ls -1", control),  # sync's listing
+            (f"cd ~/{driver.REMOTE_DRIVER}/queue ", control),  # recover's orphan listing
+            (f"ls -1 {folder}", control),  # sync's listing
             ("tar -cf -", transfer),  # fetch_shard
             ("shard-1.fetched", control),  # sync's mark
             ("bin.new", transfer),  # deploy's scripts
@@ -1924,7 +2014,7 @@ class Driver(unittest.TestCase):
                          ["shard-0.todo", "shard-1.todo"])
 
     def test_a_crate_gets_no_more_extra_shards_than_extra_mutants(self):
-        """An estimate past the split threshold asks for two shards; one
+        """An estimate past `TWO_SHARD_SECONDS` asks for two shards; one
         mutant fills one."""
         self.assertEqual(driver.shard_count(driver.TWO_SHARD_SECONDS + 1), 2)
         row = ["src/lib.rs", "0", "4", "bool", "1", "false", "flip 0 | removed: true"]
@@ -2380,7 +2470,7 @@ class Driver(unittest.TestCase):
         self.assertEqual(
             [timeout for call, timeout in zip(self.ssh_calls, self.ssh_timeouts)
              if "gzip -c" in call],
-            [driver.TRANSFER_TIMEOUT_SECONDS],
+            [mutants.TRANSFER_TIMEOUT_SECONDS],
         )
 
     def test_the_map_s_exit_is_written_after_its_selection(self):
@@ -3650,6 +3740,95 @@ class Driver(unittest.TestCase):
 
     def test_this_pc_s_lane_removes_a_queue_cut_off_a_day_ago(self):
         self.assert_the_start_removes_a_day_old_tmp_job()
+
+    def stamped(self, age: float, crate: str) -> str:
+        """A job name queued `age` seconds ago, as `driver.queue` names one."""
+        return f"{time.strftime('%Y%m%dT%H%M%S', time.gmtime(time.time() - age))}-{crate}"
+
+    def test_this_pc_s_start_removes_the_vps_jobs_no_job_here_will_fetch(self):
+        """The VPS's queue holds a job an hour past `STALE_SEND_SECONDS` old
+        with no folder here, and one as old whose folder here has no
+        `sent.json` (the send's last reply was lost): both are removed. Kept
+        are a job an hour short of that age, which may be one being queued
+        now; a job whose folder here holds `sent.json`, however old; a send
+        in progress (`.tmp`), the VPS lane's to remove; and a name with no
+        stamp."""
+        self.fake_vps()
+        old, young = driver.STALE_SEND_SECONDS + 3600, driver.STALE_SEND_SECONDS - 3600
+        orphan, lost_reply = self.stamped(old, "cpk"), self.stamped(old, "fpk")
+        kept = [
+            self.stamped(young, "fpc"), self.stamped(10 * old, "pes_model"),
+            self.stamped(old, "vtree") + ".tmp", "lost+found",
+        ]
+        for name in [orphan, lost_reply, *kept]:
+            (self.remote_queue() / name).mkdir(parents=True)
+            (self.remote_queue() / name / "shard-0.todo").touch()
+        (self.driver / "queue" / lost_reply).mkdir(parents=True)
+        (self.driver / "queue" / kept[1]).mkdir(parents=True)
+        (self.driver / "queue" / kept[1] / "sent.json").write_text(
+            json.dumps({"host": "bonfire"}), encoding="utf-8"
+        )
+        driver.recover()
+        self.assertEqual(sorted(p.name for p in self.remote_queue().iterdir()), sorted(kept))
+        self.assertEqual(
+            [line for line in self.out.getvalue().splitlines() if "removed" in line],
+            [f"driver: removed {name} on bonfire: no job here will fetch it"
+             for name in sorted([orphan, lost_reply])],
+        )
+
+    def test_a_vps_queue_this_pc_cannot_list_is_said_and_the_start_goes_on(self):
+        """Unreachable (ssh's 255) or hung past its bound: the listing is
+        printed as failed, and the lane still runs a job of its own."""
+        orphan = self.stamped(driver.STALE_SEND_SECONDS + 3600, "fpk")
+
+        def hung(host, remote, **kwargs):
+            self.assertIn("timeout", kwargs, "the listing has no timeout")
+            raise subprocess.TimeoutExpired(remote, kwargs["timeout"])
+
+        self.fake_vps()
+        (self.remote_queue() / orphan).mkdir(parents=True)
+        for down, failure in (
+            (True, "exit 255"), (False, f"timed out after {mutants.POLL_CALL_TIMEOUT_SECONDS} s"),
+        ):
+            with self.subTest(failure=failure):
+                self.calls.clear()
+                with mock.patch.object(mutants, "remote_host", lambda: None):
+                    self.queue(shards=1)
+                self.vps_down = down
+                with mock.patch.object(mutants, "ssh", mutants.ssh if down else hung):
+                    self.assertEqual(driver.run(once=True), 0)
+                self.assertIn(f"driver: could not list bonfire's queue: {failure}\n",
+                              self.out.getvalue())
+                self.assertEqual(len(self.calls), 1, "the lane ran its job's shard")
+                self.assertTrue((self.remote_queue() / orphan).exists())
+
+    def test_an_orphan_whose_removal_fails_is_not_said_removed(self):
+        self.fake_vps()
+        orphan = self.stamped(driver.STALE_SEND_SECONDS + 3600, "cpk")
+        (self.remote_queue() / orphan).mkdir(parents=True)
+        ssh = mutants.ssh
+
+        def refusing(host, remote, **kwargs):
+            if remote.startswith("rm -rf"):
+                return subprocess.CompletedProcess(remote, 1)
+            return ssh(host, remote, **kwargs)
+
+        with mock.patch.object(mutants, "ssh", refusing):
+            driver.recover()
+        self.assertTrue((self.remote_queue() / orphan).exists())
+        self.assertEqual(
+            self.out.getvalue(),
+            f"driver: could not remove ~/studio-driver/queue/{orphan} on bonfire\n",
+        )
+
+    def test_the_vps_lane_s_start_lists_no_vps_queue(self):
+        self.vps_lane()
+        self.fake_vps()
+        orphan = self.stamped(driver.STALE_SEND_SECONDS + 3600, "cpk")
+        (self.remote_queue() / orphan).mkdir(parents=True)
+        driver.recover()
+        self.assertEqual(self.ssh_calls, [])
+        self.assertTrue((self.remote_queue() / orphan).exists())
 
     def test_the_vps_lane_s_recover_raises_before_touching_anything_when_the_stop_fails(self):
         job = self.queue(shards=1)

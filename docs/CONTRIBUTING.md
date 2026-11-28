@@ -689,8 +689,9 @@ Requirements:
   nobody waits on: the driver on the maintainer's PC queues one crate after another, and
   each crate's run is cut into shards, which this PC and the VPS share (the VPS is the ssh
   host `STUDIO_MUTANTS_REMOTE` names; prerequisites in `scripts/mutation/mutants.py`).
-  `just mutants <crate>` queues one by hand. Each run's survivors are triaged when it ends. The diff runs are driver jobs too, one per crate, so
-  the driver must be running. Every job sent to the VPS selects each mutant's tests by line
+  `just mutants <crate>` queues one by hand. Each run's survivors are triaged when it ends.
+  The diff runs are driver jobs too, one per crate with a mutant on the changed lines, so the
+  driver must be running. Every job sent to the VPS selects each mutant's tests by line
   coverage, the extra kinds' mutants included (`scripts/mutation/coverage_map.py`,
   `select_tests.py`): the VPS builds the job's coverage map, and this PC's shards select by
   it too once it has come, so their survivors are rerun on the full suite when the job
@@ -700,11 +701,11 @@ Requirements:
   (the mutated code computes the same value; its pattern goes into `.cargo/mutants.toml` with
   the equivalence named, so that file is the list of what the runs no longer measure), or
   unreachable code (a design finding). A survivor with no bucket is a review finding, not a
-  number to accept. A whole-crate run's results land in `mutants.rolling/<crate>/`
-  (gitignored); a diff run's in `mutants.diff/<crate>/`, one job per crate so each times its
-  mutants out against its own baseline, every crate's survivors in
-  `mutants.diff/missed_all.txt`. What a clean run cannot
-  vouch for: `cargo-mutants` rewrites operators, a `!`, match arms and guards, a field, and a
+  number to accept. A whole-crate run's results land in `mutants.rolling/<crate>/` of the
+  tree the driver runs from (gitignored); a diff run's in `mutants.diff/<crate>/`, one job
+  per crate with a mutant on the changed lines, so that each times its mutants out against
+  its own baseline, every crate's survivors in `mutants.diff/missed_all.txt`. What a clean
+  run cannot vouch for: `cargo-mutants` rewrites operators, a `!`, match arms and guards, a field, and a
   function's whole return value; it never edits a literal or removes a method call. So a
   whole-crate run also runs five such kinds (`EXTRA_KINDS` in `scripts/mutation/mutants.py`,
   listed by `crates/dev/extra_mutants`), as its job's extra shards on the VPS (a few minutes

@@ -11,16 +11,17 @@ restarts and finish work on them unchanged. The VPS lane alone runs an
 extra shard — this PC's lane never claims one, and a job that stays here
 gets none, its finish then counting the pass as untested.
 `just mutants-diff` and `just mutants-closure` queue diff jobs
-(`mutants_diff.py`): one per crate, on the working tree, carrying the diff,
-so each job's cargo-mutants shards test the diff's mutants alone and its
-extra shards the extra mutants on the diff's changed lines.
+(`mutants_diff.py`): one per crate with a mutant on the changed lines, on
+the working tree, carrying the diff, so each job's cargo-mutants shards
+test the diff's mutants alone and its extra shards the extra mutants on the
+diff's changed lines.
 A lane is a machine taking the queue's shards, named in the markers below:
 `pc` for this one, `vps` for the host `STUDIO_MUTANTS_REMOTE` names.
 `just driver run [--once]` starts this PC's lane, which runs one shard at a
 time and then waits for more; with `--once` it stops when nothing is left.
 Both lanes take the oldest job's shards first, a rolling job's (below) only
-when no other job has one left. So queued work waits at most one shard, and
-where several lanes share the queue, the faster one takes more.
+when no other job has one left. So the first queued job waits at most one
+shard, and where several lanes share the queue, the faster one takes more.
 
 A job is sent to the VPS as it is queued, unless no host is set or the crate
 is in `mutants.LOCAL_ONLY_CRATES`; it also stays here when the send fails
@@ -126,12 +127,15 @@ A restarted driver goes on from the folders:
 - each shard its lane had taken but not ended goes back to `.todo`, its
   partial results removed (for a sent job, the VPS's marker goes back at
   the next `sync`);
+- on this PC, a job in the VPS's queue that no job here will fetch, queued
+  more than `STALE_SEND_SECONDS` ago, is removed there (`remove_orphans`);
 - each job whose shards all ended is finished.
 
 An error ends the driver as a stop does, and the next start resumes the same way.
 """
 
 import argparse
+import calendar
 import getpass
 import gzip
 import json
@@ -171,16 +175,13 @@ POLL_SECONDS = 60
 # How long this PC's lane waits, after its rolling job queued nothing, before
 # it tries again: each try extracts the whole tree, too much for every poll.
 ROLLING_RETRY_SECONDS = 30 * 60
-# The bound on an ssh call that copies a job, a shard's results or the VPS
-# lane's scripts. It stops a call that hangs with the link up, which ssh's
-# keepalives never notice; it is no measure of how long a copy takes. A
-# short call is bounded by `mutants.POLL_CALL_TIMEOUT_SECONDS`.
-TRANSFER_TIMEOUT_SECONDS = 3600
-# How old a `.tmp` job in a lane's queue is when the lane's start removes it:
-# on the VPS, a send stopped midway whose own removal failed with the link;
-# on this PC, a queue cut off before it could remove its own, as a restart
-# can leave one. A job still being written is younger, a send's calls
-# bounded by `TRANSFER_TIMEOUT_SECONDS`.
+# How old a job is when a lane's start takes it for one nothing will finish
+# and removes it: a `.tmp` job in the lane's queue (on the VPS, a send stopped
+# midway whose own removal failed with the link; on this PC, a queue cut off
+# before it could remove its own, as a restart can leave one), and on this
+# PC's lane, a job in the VPS's queue with no sent job here (`remove_orphans`).
+# A job still being written is younger, a send's calls bounded by
+# `mutants.TRANSFER_TIMEOUT_SECONDS`.
 STALE_SEND_SECONDS = 24 * 3600
 ON_WINDOWS = os.name == "nt"
 # Each memory figure a VPS shard's unit copies from its cgroup, and the name
@@ -455,7 +456,9 @@ def send(host: str, building: Path, name: str) -> bool:
     - a call of the copy failed or timed out. The half-copied job's removal
       there is then attempted (`remove_remote`); one that fails leaves it
       as a `.tmp` job on the VPS, which the lane's start removes once it is
-      older than `STALE_SEND_SECONDS` (`recover`)."""
+      older than `STALE_SEND_SECONDS` (`recover`). When the last call's
+      rename ran there but its reply was lost, the VPS holds the whole job,
+      which this PC's lane removes at a later start (`remove_orphans`)."""
     local_version = mutants.local_mutants_version()
     try:
         probe = mutants.ssh(
@@ -487,23 +490,23 @@ def send(host: str, building: Path, name: str) -> bool:
 
 def upload(host: str, building: Path, remote: str) -> None:
     """`send`'s copy into `<remote>.tmp` and its rename to `remote`; raises on
-    any failed call, or one past `TRANSFER_TIMEOUT_SECONDS`. A diff job's
+    any failed call, or one past `mutants.TRANSFER_TIMEOUT_SECONDS`. A diff job's
     `in.diff` goes with its `job.json`."""
     spec = read_job(building)
     ssh_archive(
         host, [spec["tree"]], f"mkdir -p {remote}.tmp/source && tar -xf - -C {remote}.tmp/source",
-        TRANSFER_TIMEOUT_SECONDS,
+        mutants.TRANSFER_TIMEOUT_SECONDS,
     )
     for name in ["job.json", *(["in.diff"] if spec.get("diff") else [])]:
         # Bytes, not text: `text=True` would turn `\n` into `\r\n` on Windows.
         mutants.ssh(
             host, f"cat > {remote}.tmp/{name}", input=(building / name).read_bytes(),
-            check=True, timeout=TRANSFER_TIMEOUT_SECONDS,
+            check=True, timeout=mutants.TRANSFER_TIMEOUT_SECONDS,
         )
     markers = " ".join(f"{remote}.tmp/shard-{k}.todo" for k in range(spec["shards"]))
     mutants.ssh(
         host, f"touch {markers} && mv {remote}.tmp {remote}",
-        check=True, timeout=TRANSFER_TIMEOUT_SECONDS,
+        check=True, timeout=mutants.TRANSFER_TIMEOUT_SECONDS,
     )
 
 
@@ -523,9 +526,9 @@ def ssh_archive(host: str, archived: list[str], remote: str, timeout: float) -> 
         os.unlink(archive)
 
 
-def remove_remote(host: str, path: str) -> None:
+def remove_remote(host: str, path: str) -> bool:
     """Remove `path` on `host`, best effort: a failure or a timeout is
-    printed, not raised."""
+    printed, not raised. Returns whether `path` was removed."""
     try:
         removed = mutants.ssh(
             host, f"rm -rf {path}", timeout=mutants.POLL_CALL_TIMEOUT_SECONDS
@@ -534,6 +537,7 @@ def remove_remote(host: str, path: str) -> None:
         removed = False
     if not removed:
         print(f"driver: could not remove {path} on {host}", flush=True)
+    return removed
 
 
 def sent_host(job: Path) -> str | None:
@@ -678,7 +682,7 @@ def fetch_map(job: Path, names: set[str]) -> bool:
         with tempfile.TemporaryFile(dir=mutants.LOCAL_TMPDIR) as archive:
             fetched = call_remote(
                 host, f"gzip -c {folder}/selection.json",
-                timeout=TRANSFER_TIMEOUT_SECONDS, stdout=archive,
+                timeout=mutants.TRANSFER_TIMEOUT_SECONDS, stdout=archive,
             )
             if fetched is None:
                 return False
@@ -726,7 +730,7 @@ def fetch_shard(job: Path, k: int) -> bool:
             f"{{ python3 -; for name in log exit {' '.join(MEMORY_FILES.values())}; do "
             'if [ -f "$name" ]; then echo "$name"; fi; done; } '
             "| tar -cf - --verbatim-files-from -T -",
-            timeout=TRANSFER_TIMEOUT_SECONDS,
+            timeout=mutants.TRANSFER_TIMEOUT_SECONDS,
             input=mutants.REMOTE_FETCH_LIST.encode(), stdout=archive,
         )
         if fetched is None:
@@ -769,7 +773,9 @@ def recover() -> None:
 
     On either lane, a `.tmp` job older than `STALE_SEND_SECONDS` is
     removed: on the VPS a send stopped midway, on this PC a queue cut off
-    before it removed its own."""
+    before it removed its own. Last, on this PC's lane with a VPS host set,
+    the VPS's jobs no job here will fetch are removed there
+    (`remove_orphans`)."""
     if LANE == "vps":
         if unit_active(SHARD_UNIT) and sudo("systemctl", "stop", SHARD_UNIT).returncode != 0:
             raise RuntimeError(f"could not stop {SHARD_UNIT}, left running by an earlier driver")
@@ -797,6 +803,47 @@ def recover() -> None:
             marker.rename(marker.with_suffix(".todo"))
         else:
             marker.unlink()
+    if LANE == "pc" and (host := mutants.remote_host()) is not None:
+        remove_orphans(host)
+
+
+def remove_orphans(host: str) -> None:
+    """Remove each job in `host`'s queue that no job here will fetch: one
+    whose name has no `queue/<name>` here holding a `sent.json`, queued (the
+    UTC stamp its name starts with) more than `STALE_SEND_SECONDS` ago. The
+    VPS lane would run its shards for nobody. Such a job is left when
+    `upload`'s last call ran on the VPS but its reply was lost, so the job
+    stayed here unsent, or when this PC's queue was cut off after the send.
+    The age keeps a job being queued now, already copied there while its
+    folder here is still `<name>.tmp`. A `.tmp` job there is the VPS lane's
+    to remove (`recover`), and a name whose stamp does not parse is left
+    alone. A listing that fails or times out is printed, and the next start
+    tries again."""
+    try:
+        listed = mutants.ssh(
+            host, f"cd ~/{REMOTE_DRIVER}/queue 2>/dev/null || exit 0; ls -1",
+            capture_output=True, text=True, timeout=mutants.POLL_CALL_TIMEOUT_SECONDS,
+        )
+    except OSError as error:
+        failure = str(error)
+    except subprocess.TimeoutExpired:
+        failure = f"timed out after {mutants.POLL_CALL_TIMEOUT_SECONDS} s"
+    else:
+        failure = None if listed.returncode == 0 else f"exit {listed.returncode}"
+    if failure is not None:
+        print(f"driver: could not list {host}'s queue: {failure}", flush=True)
+        return
+    for name in listed.stdout.splitlines():
+        if name.endswith(".tmp") or (DRIVER / "queue" / name / "sent.json").exists():
+            continue
+        try:
+            queued = calendar.timegm(time.strptime(name.partition("-")[0], "%Y%m%dT%H%M%S"))
+        except ValueError:
+            continue
+        if time.time() - queued > STALE_SEND_SECONDS and remove_remote(
+            host, f"~/{REMOTE_DRIVER}/queue/{name}"
+        ):
+            print(f"driver: removed {name} on {host}: no job here will fetch it", flush=True)
 
 
 def claim() -> tuple[Path, int] | None:
@@ -812,9 +859,9 @@ def claim() -> tuple[Path, int] | None:
             specs.append((job, read_job(job)))
         except FileNotFoundError:
             continue
-    # Queued work goes before the rolling job's, so it waits at most the
-    # shard a lane is running; the sort is stable, so each group keeps its
-    # name order.
+    # Queued work goes before the rolling job's, so the first queued job waits
+    # at most the shard a lane is running; the sort is stable, so each group
+    # keeps its name order.
     for job, spec in sorted(specs, key=lambda pair: bool(pair[1].get("rolling"))):
         host = sent_host(job)
         if host is not None:
@@ -1558,29 +1605,29 @@ def deploy(host: str) -> None:
     the one module its scripts import from elsewhere (`scripts/gates/process_tree.py`,
     which `extra_mutants` imports), and restart it. A restart stops a running
     shard, and the restarted lane runs it again from the start. A failed call,
-    or one past `TRANSFER_TIMEOUT_SECONDS`, raises and ends the command."""
+    or one past `mutants.TRANSFER_TIMEOUT_SECONDS`, raises and ends the command."""
     folder = f"~/{REMOTE_DRIVER}"
     ssh_archive(
         host, ["HEAD", "scripts/mutation", "scripts/gates/process_tree.py"],
         f"rm -rf {folder}/bin.new && mkdir -p {folder}/bin.new && "
         f"tar -xf - -C {folder}/bin.new && rm -rf {folder}/bin && mv {folder}/bin.new {folder}/bin",
-        TRANSFER_TIMEOUT_SECONDS,
+        mutants.TRANSFER_TIMEOUT_SECONDS,
     )
     user, home = mutants.ssh(
         host, 'id -un; echo "$HOME"', capture_output=True, text=True, check=True,
-        timeout=TRANSFER_TIMEOUT_SECONDS,
+        timeout=mutants.TRANSFER_TIMEOUT_SECONDS,
     ).stdout.splitlines()
     # Bytes, not text: `text=True` would turn `\n` into `\r\n` on Windows.
     mutants.ssh(
         host, "sudo -n tee /etc/systemd/system/studio-driver.service > /dev/null",
         input=service_unit(user, home).encode("utf-8"), check=True,
-        timeout=TRANSFER_TIMEOUT_SECONDS,
+        timeout=mutants.TRANSFER_TIMEOUT_SECONDS,
     )
     mutants.ssh(
         host,
         "sudo -n systemctl daemon-reload && sudo -n systemctl enable studio-driver && "
         "sudo -n systemctl restart studio-driver",
-        check=True, timeout=TRANSFER_TIMEOUT_SECONDS,
+        check=True, timeout=mutants.TRANSFER_TIMEOUT_SECONDS,
     )
     print(f"driver: the VPS lane installed on {host} and restarted", flush=True)
 

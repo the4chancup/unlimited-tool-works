@@ -20,8 +20,8 @@ start, the run is refused before the checkpoint rather than after it. `--remote`
 run to end, then refuses a remote it cannot reach, one where `just gates-remote` runs, or one
 short of disk. A shard the mutation driver's VPS lane is running is no reason to refuse:
 `just gates-remote` holds the lane and waits for the shard to end.
-`--local` runs neither and leaves the Linux gates owed, for a time WSL will not start while a
-whole-crate run holds the VPS. Its mutation step's driver jobs still go to both lanes.
+`--local` runs neither and leaves the Linux gates owed, for when neither WSL nor the VPS can
+take them. Its mutation step's driver jobs are sent to the VPS as they would be without it.
 Start it detached and logged, as any long command (`RUNBOOK.md` "How the work runs").
 """
 
