@@ -11,10 +11,10 @@ restarts and finish work on them unchanged. The VPS lane alone runs an
 extra shard — this PC's lane never claims one, and a job that stays here
 gets none, its finish then counting the pass as untested.
 `just mutants-diff` and `just mutants-closure` queue diff jobs
-(`mutants_diff.py`): one per crate with a mutant on the changed lines, on
-the working tree, carrying the diff, so each job's cargo-mutants shards
-test the diff's mutants alone and its extra shards the extra mutants on the
-diff's changed lines.
+(`mutants_diff.py`) on the working tree: one per crate with a mutant on the
+changed lines, but none for a crate in `mutants.EXCLUDED_CRATES` (`queue`).
+Each carries the diff, so its cargo-mutants shards test the diff's mutants
+alone and its extra shards the extra mutants on the diff's changed lines.
 A lane is a machine taking the queue's shards, named in the markers below:
 `pc` for this one, `vps` for the host `STUDIO_MUTANTS_REMOTE` names.
 `just driver run [--once]` starts this PC's lane, which runs one shard at a
@@ -45,7 +45,8 @@ job, the finish first removes the VPS's copy, then reruns here, on the full
 suite, the VPS's survivors that only a Windows-only test catches. Once the
 map has come, it reruns every survivor of this PC's shards too, since the
 map, built on Linux, names no Windows-only test. A survivor a rerun did not
-test is filed untested.
+test is filed untested, and one it timed out stays a survivor, tagged
+`[timeout]`.
 
 This PC's lane also runs the rolling job, which keeps whole-crate runs going
 with nobody waiting on them. Whenever the queue holds no job, `run` without
@@ -66,7 +67,8 @@ Everything lives under `DRIVER`, one folder per machine shared by every tree
     driver.log               the VPS lane's output, appended by its service
     bin/                     the VPS lane's scripts, installed by `deploy`
     tmp/                     the VPS lane's TMPDIR, emptied when the lane starts
-                             and before and after each shard
+                             and before and after a job's coverage map and
+                             each shard
     queue/<job>/             <job> is <UTC %Y%m%dT%H%M%S>-<crate>; name order is queue order
       job.json               {"crate", "commit", "tree", "args", "shards", "extra",
                              "queued"}, and "rolling": true for a rolling job,
@@ -190,10 +192,11 @@ MEMORY_FILES = {"memory.peak": "memory_peak", "memory.events": "memory_events"}
 # The hosts whose last call failed, so an outage is printed once and not at
 # every turn.
 unreachable: set[str] = set()
-# The crates this process found with no mutant to run (`queue`), which the
-# rolling job passes over. A restarted driver finds each again at the cost
-# of one listing.
-NO_MUTANTS: set[str] = set()
+# The crates this process found with no mutant to run (`queue`), each to the
+# commit it was listed at. The rolling job passes over such a crate while HEAD
+# is that commit, and lists it again at another, which may have given it its
+# first mutant. A restarted driver finds each again at the cost of one listing.
+NO_MUTANTS: dict[str, str] = {}
 
 
 def jobs() -> list[Path]:
@@ -236,7 +239,8 @@ def queue(
     alone (`mutant_args`) and its extra pass the extra mutants on the diff's
     changed lines (`extra_mutants.in_lines`).
     A job with neither kind of mutant is not queued, before anything is
-    sent; a whole-crate one adds its crate to `NO_MUTANTS`.
+    sent; a whole-crate one records its crate in `NO_MUTANTS`, with the
+    commit it read.
     The job is written under a `.tmp` name and moved to its name when
     complete (`mutants.move_results`), so a driver never sees half a job.
     Before the move it is sent to the VPS (`send`), unless no host is set or
@@ -264,8 +268,8 @@ def queue(
             except FileNotFoundError:
                 continue  # finished, and moved, since it was listed
             if spec["crate"] == crate and not spec.get("diff"):
-                print(f"driver: {crate} not queued: {other.name} is a whole-crate job of it "
-                      "already queued", flush=True)
+                print(f"driver: {crate} not queued: {other.name}, a whole-crate job of "
+                      f"{crate}, is already queued", flush=True)
                 return None
     commit = mutants.git(
         "rev-parse", "HEAD", check=True, capture_output=True, text=True
@@ -318,7 +322,7 @@ def queue(
             if diff is not None:
                 print(f"driver: {crate} not queued: no mutant in the diff", flush=True)
             else:
-                NO_MUTANTS.add(crate)
+                NO_MUTANTS[crate] = commit
                 print(f"driver: {crate} not queued: it has no mutant to run", flush=True)
             return None
         total = shards + extra
@@ -383,23 +387,27 @@ def mutant_args(job: Path, spec: dict) -> list[str]:
 def queue_rolling() -> Path | None:
     """The rolling job's next crate queued: the workspace crate checked longest
     ago (`pick`), leaving out `mutants.LOCAL_ONLY_CRATES`,
-    `mutants.EXCLUDED_CRATES` and `NO_MUTANTS`, as a rolling job with its
-    extra pass. A crate `queue` finds with no mutant to run joins
-    `NO_MUTANTS`, and the next one is picked. Returns the job's folder, or
-    None when nothing was queued: no VPS host is set, the job was not queued
-    for another reason (`queue`), or no crate with a mutant is left."""
+    `mutants.EXCLUDED_CRATES` and each crate `NO_MUTANTS` records at `HEAD`'s
+    commit, read once here, as a rolling job with its extra pass. A crate
+    `queue` finds with no mutant to run at that commit joins `NO_MUTANTS`,
+    and the next one is picked. Returns the job's folder, or None when
+    nothing was queued: no VPS host is set, the job was not queued for
+    another reason (`queue`), or no crate with a mutant is left."""
     if mutants.remote_host() is None:
         print("driver: no rolling job: STUDIO_MUTANTS_REMOTE names no VPS host", flush=True)
         return None
+    head = mutants.git(
+        "rev-parse", "HEAD", check=True, capture_output=True, text=True
+    ).stdout.strip()
     crates = (
         set(extra_mutants.workspace_crates(mutants_diff.ROOT))
         - mutants.LOCAL_ONLY_CRATES - mutants.EXCLUDED_CRATES
     )
     checked, launched = mutants_diff.read_checked(mutants_diff.CHECKED), launched_times()
-    while crates := crates - NO_MUTANTS:
+    while crates := {crate for crate in crates if NO_MUTANTS.get(crate) != head}:
         crate = pick(crates, checked, launched, commit_date)
         job = queue(crate, extra=None, rolling=True)
-        if job is not None or crate not in NO_MUTANTS:
+        if job is not None or NO_MUTANTS.get(crate) != head:
             return job
     return None
 
@@ -1174,7 +1182,8 @@ def run_vps_shard(job: Path, k: int, args: list[str]) -> int:
     (`shard_code`) — `shard_script` for a cargo-mutants shard, `extra_script`
     for an extra one. The job's coverage map is built first (`build_map`)
     unless the job has a `map-exit`, so the map runs once per job. The
-    lane's tmp is emptied (`empty_tmp`) before the shard and after it."""
+    lane's tmp is emptied (`empty_tmp`) before the map, before the shard
+    and after it."""
     config = job / "mutants-vps.toml"
     if not config.exists():
         mutants_diff.replace_text(
@@ -1183,6 +1192,8 @@ def run_vps_shard(job: Path, k: int, args: list[str]) -> int:
     tmp = empty_tmp()
     if not (job / "map-exit").exists():
         build_map(job, tmp)
+        # The map's unit runs the crate's tests in the same tmp.
+        empty_tmp()
     shard = job / f"shard-{k}"
     shard.mkdir()
     script = job / f"shard-{k}.sh"
@@ -1356,31 +1367,50 @@ def builds_here(job: Path, spec: dict) -> bool:
     return mutants.rechecks_here() and bool(mutants.windows_only_extra(survivors))
 
 
-def recheck(job: Path, spec: dict) -> tuple[list[str], list[str]]:
+def recheck(job: Path, spec: dict) -> dict[str, str]:
     """Rerun here on the full suite, under the build slot and into
     `job/recheck/`, the survivors `recheck_survivors` lists: the VPS's that
     only a Windows-only test catches and, once the coverage map has come,
     every survivor of this PC's shards, whether or not that shard selected
-    its tests. Returns (the ones it caught, the ones
-    it did not test), each in `recheck_survivors`' order. Off Windows
-    they are printed, none is rerun, and both lists are empty."""
+    its tests. Returns `mutants.recheck_windows`' filing of each line it
+    reran. Off Windows they are printed, none is rerun, and the filing is
+    empty."""
     lines = recheck_survivors(job, spec)
     if not lines:
-        return [], []
+        return {}
     if not ON_WINDOWS:
         print("survivors a full run on Windows may catch, not rechecked:", flush=True)
         for line in lines:
             print(f"  {line}", flush=True)
-        return [], []
+        return {}
     with mutants.run_lock():
-        caught, untested = mutants.recheck_windows(lines, spec["tree"], out=job / "recheck")
-    print(f"rechecked on this machine on the full suite: {len(caught)} caught, "
-          f"{len(untested)} untested, {len(lines) - len(caught) - len(untested)} still missed",
+        filing = mutants.recheck_windows(lines, spec["tree"], out=job / "recheck")
+    print(f"rechecked on this machine on the full suite: {mutants.recheck_counts(filing)}",
           flush=True)
-    return (
-        [line for line in lines if line in caught],
-        [line for line in lines if line in untested],
-    )
+    return filing
+
+
+def file_rechecked(
+    lines: list[str], filing: dict[str, str]
+) -> tuple[list[str], list[str], list[str]]:
+    """`lines`, survivors, filed by a recheck's `filing` (a line to its
+    `mutants.RECHECK_FILING` filing): (the survivors left, the lines
+    caught, the lines not tested), each in `lines`' order. A line that timed
+    out stays a survivor, tagged `[timeout]` (`mutants.timeout_tagged`), and
+    a line absent from `filing`, which the recheck did not rerun, stays as
+    it is."""
+    survivors, caught, untested = [], [], []
+    for line in lines:
+        filed = filing.get(line, "survivor")
+        if filed == "caught":
+            caught.append(line)
+        elif filed == "untested":
+            untested.append(line)
+        elif filed == "timeout":
+            survivors.append(mutants.timeout_tagged(line))
+        else:
+            survivors.append(line)
+    return survivors, caught, untested
 
 
 def ended(job: Path, spec: dict) -> bool:
@@ -1391,16 +1421,21 @@ def ended(job: Path, spec: dict) -> bool:
 def finish(job: Path) -> Path | None:
     """Once every shard of `job` is done: for a sent job, first remove its
     VPS folder; when that fails, return None with nothing rerun or written,
-    and the next settle tries again. Then write its
-    `result.json` (the combined code, in which an extra pass `queue` dropped
-    ranks as untested mutants do and an extra pass's `[timeout]` line as a
-    cargo-mutants timeout does; the survivors in shard order; the untested
-    mutants, which are those `mutants.killed_builds` finds in the shards,
-    those `unreached` lists, the extra pass's `[untested]` lines and
-    unfinished shards (`extra_survivors`), and the survivors a recheck did
-    not test; the survivors the rechecks caught; and the catches
-    `mutants.starved_catches` lists, the shards' then the recheck run's,
-    whose count it prints when there are any), remove its source and its fetched `selection.json`, and move it to
+    and the next settle tries again. Then write its `result.json`:
+
+    - the combined code, in which any untested entry ranks as `run_code`'s 1
+      and any survivor tagged `[timeout]` as a cargo-mutants timeout's 3;
+    - the survivors in shard order, a survivor a recheck found timed out
+      tagged `[timeout]` (`file_rechecked`);
+    - the untested mutants: those `mutants.killed_builds` finds in the
+      shards, those `unreached` lists, the extra pass's `[untested]` lines
+      and unfinished shards (`extra_survivors`), an entry naming an extra
+      pass `queue` dropped, and the survivors a recheck did not test;
+    - the survivors the rechecks caught;
+    - the catches `mutants.starved_catches` lists, the shards' then the
+      recheck run's, whose count it prints when there are any.
+
+    Then remove its source and its fetched `selection.json`, and move it to
     `done/`. A whole-crate job, the rolling job's or not, moves instead,
     under the tree lock, to `mutants_diff.ROLLING/<crate>/`, the crate's
     earlier one set aside as `<crate>.old`, and gets `launched_from.txt`,
@@ -1418,36 +1453,35 @@ def finish(job: Path) -> Path | None:
         int((job / f"shard-{k}.done").read_text(encoding="utf-8"))
         for k in range(spec["shards"])
     ]
-    missed = mutants_diff.missed_lines(job)
-    rechecked, recheck_untested = recheck(job, spec)
-    untested = [*mutants.killed_builds(job), *unreached(job, spec), *recheck_untested]
-    missed = [
-        line for line in missed if line not in rechecked and line not in recheck_untested
-    ]
+    missed, rechecked, untested = file_rechecked(
+        mutants_diff.missed_lines(job), recheck(job, spec)
+    )
+    untested = [*mutants.killed_builds(job), *unreached(job, spec), *untested]
     # The extra shards' survivors follow the cargo-mutants ones, in shard
     # order; those in Windows-only code get the same rerun here, under the
     # build slot and into the job's folder (`recheck_remote_extra` prints
     # them and reruns nothing off Windows).
     extra_missed, extra_untested = extra_survivors(job, spec)
     untested += extra_untested
+    if dropped := spec.get("extra_dropped", 0):
+        shards = "1 shard" if dropped == 1 else f"{dropped} shards"
+        untested.append(f"extra pass: {shards} not run, as the job was not sent to the VPS")
     if extra_missed:
         with mutants.run_lock():
-            extra_caught, extra_recheck_untested = mutants.recheck_remote_extra(
+            extra_filing = mutants.recheck_remote_extra(
                 extra_missed, spec["tree"], out=job / "recheck-extra"
             )
-        rechecked += [line for line in extra_missed if line in extra_caught]
-        untested += [line for line in extra_missed if line in extra_recheck_untested]
-        extra_missed = [
-            line for line in extra_missed
-            if line not in extra_caught and line not in extra_recheck_untested
-        ]
+        extra_missed, extra_caught, extra_recheck_untested = file_rechecked(
+            extra_missed, extra_filing
+        )
+        rechecked += extra_caught
+        untested += extra_recheck_untested
     missed += extra_missed
-    # Untested mutants count as `run_code`'s 1, as a run outside the driver reports them,
-    # and so does an extra pass dropped because the job was not sent to the VPS.
-    dropped = spec.get("extra_dropped", 0)
-    code = mutants.run_code([*codes, 1 if untested or dropped else 0])
-    # An extra pass's timeout ranks as cargo-mutants' 3, though its shard exits 0.
-    if any(tagged(line, "timeout") for line in extra_missed):
+    # Untested mutants count as `run_code`'s 1, as a run outside the driver reports them.
+    code = mutants.run_code([*codes, 1 if untested else 0])
+    # A timeout ranks as cargo-mutants' 3 though its shard did not end 3: an extra
+    # pass's exits 0, and a recheck's timeout came after the shard ended.
+    if any(tagged(line, "timeout") for line in missed):
         code = mutants.run_code([code, 3])
     # cargo-mutants' 2 says mutants were missed. An extra survivor is one too, though
     # its shard exits 0; and once the recheck caught every survivor, none was.
@@ -1486,9 +1520,8 @@ def finish(job: Path) -> Path | None:
         finished = DRIVER / "done" / job.name
         finished.parent.mkdir(parents=True, exist_ok=True)
         mutants.move_results(job, finished)
-    not_run = ", its extra pass not run" if dropped else ""
     print(f"driver: {spec['crate']} done, exit {code}: {len(missed)} missed or timed out, "
-          f"{len(untested)} untested{not_run}, in {finished}", flush=True)
+          f"{len(untested)} untested, in {finished}", flush=True)
     return finished
 
 

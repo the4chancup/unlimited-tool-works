@@ -99,8 +99,10 @@ class Isolation(unittest.TestCase):
         """Each call of `mutants.ssh` in the scripts (`ssh(` inside
         `mutants.py`) names its `timeout`: a call that hangs with the link
         up, which ssh's keepalives never notice, would hang its command for
-        good. `timeout=None` names a call meant to last (the gates' unit's
-        whole run)."""
+        good. `timeout=None` is allowed at one call alone, meant to last:
+        the gates' unit's whole run in `remote_gates.py`, known by its
+        command (`systemd-run --unit=` the gates' unit, `--wait --pipe`).
+        Any other call naming `timeout=None` is unbounded."""
         def calls_ssh(node: ast.AST, in_mutants: bool) -> bool:
             if not isinstance(node, ast.Call):
                 return False
@@ -112,8 +114,23 @@ class Isolation(unittest.TestCase):
                 )
             return in_mutants and isinstance(called, ast.Name) and called.id == "ssh"
 
+        def command_text(node: ast.Call) -> str:
+            """The literal parts of the call's command, its second argument."""
+            if len(node.args) < 2:
+                return ""
+            return "".join(
+                part.value for part in ast.walk(node.args[1])
+                if isinstance(part, ast.Constant) and isinstance(part.value, str)
+            )
+
+        def gates_run(path: Path, node: ast.Call) -> bool:
+            return path == SCRIPTS / "remote_gates.py" and all(
+                phrase in command_text(node)
+                for phrase in ("sudo -n systemd-run --unit=", " --wait --pipe ")
+            )
+
         scripts = SCRIPTS.parent
-        found, unbounded = set(), []
+        found, unbounded, lasting = set(), [], []
         for path in sorted(scripts.rglob("*.py")):
             if path.name.endswith("_test.py"):
                 continue
@@ -122,12 +139,19 @@ class Isolation(unittest.TestCase):
                 if not calls_ssh(node, in_mutants):
                     continue
                 found.add(path.name)
-                if not any(keyword.arg == "timeout" for keyword in node.keywords):
+                timeouts = [keyword.value for keyword in node.keywords if keyword.arg == "timeout"]
+                none = bool(timeouts) and isinstance(timeouts[0], ast.Constant) and (
+                    timeouts[0].value is None
+                )
+                if none and gates_run(path, node):
+                    lasting.append(path.name)
+                elif not timeouts or none:
                     unbounded.append((path.relative_to(scripts).as_posix(), node.lineno))
         self.assertEqual(
             sorted(found), ["driver.py", "mutants.py", "remote_gates.py"],
             "the search did not reach the calls",
         )
+        self.assertEqual(lasting, ["remote_gates.py"], "the gates' run is not found")
         self.assertEqual([f"{file}:{line}" for file, line in sorted(unbounded)], [])
 
     def test_no_ssh_call_reaches_a_host(self):
@@ -139,6 +163,26 @@ class Isolation(unittest.TestCase):
 
 def mutant(name: str) -> dict:
     return {"Mutant": {"name": name}}
+
+
+def completed(
+    args, kwargs: dict, returncode: int = 0, stdout: str = "", stderr: str = ""
+) -> subprocess.CompletedProcess:
+    """What `subprocess.run(args, **kwargs)` returns for a process that
+    printed `stdout` and `stderr` and exited `returncode`, shaped as the real
+    call shapes it: with `capture_output`, the output as text when the call
+    passes `text=True` or an `encoding`, as bytes otherwise; without it, no
+    output (None); with `check=True`, a nonzero code raises
+    `CalledProcessError`. A fake of a `subprocess.run`-shaped call (an `ssh`,
+    a `git`) builds its result here, so a call that stops asking for its
+    output or its check fails as it would for real."""
+    out = err = None
+    if kwargs.get("capture_output"):
+        as_text = kwargs.get("text") or kwargs.get("encoding")
+        out, err = (stdout, stderr) if as_text else (stdout.encode(), stderr.encode())
+    if kwargs.get("check") and returncode != 0:
+        raise subprocess.CalledProcessError(returncode, args, out, err)
+    return subprocess.CompletedProcess(args, returncode, out, err)
 
 
 def cpk_package(root: Path) -> None:
@@ -1480,11 +1524,77 @@ class RecheckWindows(unittest.TestCase):
                 ),
                 contextlib.redirect_stdout(io.StringIO()),
             ):
-                caught, untested = mutants.recheck_windows(
-                    missed, "sometree", root / "recheck"
-                )
-        self.assertEqual(caught, {missed[0]})
-        self.assertEqual(untested, set(missed[1:]))
+                filing = mutants.recheck_windows(missed, "sometree", root / "recheck")
+        self.assertEqual(
+            filing, {missed[0]: "caught", missed[1]: "untested", missed[2]: "untested"}
+        )
+
+    def rerun(self, missed: list[str], outcomes: list[dict], logs: dict[str, str]) -> dict:
+        """`recheck_windows` over `missed`, its cargo-mutants run writing
+        `outcomes` and `logs` (`write_run`) and exiting 0. Returns its filing,
+        and in `self.killed` what `killed_builds` reads in the run."""
+
+        def local_mutants(args, source):
+            out = Path(args[args.index("--output") + 1])
+            write_run(out / "mutants.out", len(missed), outcomes, logs=logs)
+            return subprocess.CompletedProcess(args, 0)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with (
+                mock.patch.multiple(
+                    mutants,
+                    local_mutants=local_mutants,
+                    mutant_crate=lambda file: "cpk",
+                    snapshot_source=lambda tree: contextlib.nullcontext(root),
+                ),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                try:
+                    return mutants.recheck_windows(missed, "sometree", root / "recheck")
+                finally:
+                    self.killed = mutants.killed_builds(root / "recheck" / "mutants.out")
+
+    def test_a_recheck_files_each_cargo_outcome_through_the_table(self):
+        """One rerun line of each summary cargo-mutants writes for a mutant,
+        and one with no outcome: a proved catch is caught, a miss a survivor,
+        a timeout a timeout, a clean unviable build (its own compile error,
+        no killed-build sign) and a `Failure` not tested, as is the line with
+        no outcome. Only the `Failure` is one `killed_builds` lists, so the
+        table alone files the unviable line. An outcome of a mutant the
+        recheck was not given is left out of the filing."""
+        line = "crates/libs/cpk/src/lib.rs:{}:5: replace f -> u8 with 0".format
+        caught, missed, timeout, unviable, failure, absent = (line(n) for n in range(10, 70, 10))
+        outcomes = [
+            {"scenario": mutant(line(70)), "summary": "MissedMutant"},
+            caught_outcome(caught, {"Failure": 100}),
+            {"scenario": mutant(missed), "summary": "MissedMutant"},
+            {"scenario": mutant(timeout), "summary": "Timeout"},
+            {
+                "scenario": mutant(unviable), "summary": "Unviable", "log_path": "log/u.log",
+                "phase_results": [{"phase": "Build", "process_status": {"Failure": 101}}],
+            },
+            {"scenario": mutant(failure), "summary": "Failure", "phase_results": []},
+        ]
+        filing = self.rerun(
+            [caught, missed, timeout, unviable, failure, absent], outcomes,
+            {"log/u.log": "error[E0308]: mismatched types\nerror: could not compile `cpk`\n"},
+        )
+        self.assertEqual(self.killed, [failure])
+        self.assertEqual(filing, {
+            caught: "caught", missed: "survivor", timeout: "timeout",
+            unviable: "untested", failure: "untested", absent: "untested",
+        })
+
+    def test_an_outcome_nobody_filed_fails_loudly(self):
+        """A cargo-mutants summary `CARGO_OUTCOMES` has no entry for, and an
+        extra pass's word `RECHECK_FILING` has none for, raise rather than
+        filing their line as anything."""
+        line = "crates/libs/cpk/src/lib.rs:10:5: replace pad -> usize with 0"
+        with self.assertRaises(KeyError):
+            self.rerun([line], [{"scenario": mutant(line), "summary": "Mystery"}], {})
+        with self.assertRaises(KeyError):
+            self.recheck_extra({self.ELEVATION_SURVIVOR: "mystery"})
 
     def test_a_failed_recheck_leaves_no_stale_results(self):
         """A recheck that dies before cargo-mutants writes its own results must
@@ -1517,11 +1627,10 @@ class RecheckWindows(unittest.TestCase):
                 ),
                 contextlib.redirect_stdout(io.StringIO()),
             ):
-                caught, untested = mutants.recheck_windows(missed, "sometree", out)
+                filing = mutants.recheck_windows(missed, "sometree", out)
             killed = mutants.killed_builds(out / "mutants.out")
-        self.assertEqual(caught, set())
         self.assertEqual(killed, [])
-        self.assertEqual(untested, set(missed))
+        self.assertEqual(filing, {missed[0]: "untested"})
 
     def test_a_recheck_that_cannot_start_files_its_lines_untested(self):
         """Windows refuses a command line past 32,767 characters, which one `--re` naming
@@ -1549,7 +1658,7 @@ class RecheckWindows(unittest.TestCase):
                 contextlib.redirect_stdout(printed),
             ):
                 returned = mutants.recheck_windows(missed, "sometree", root / "recheck")
-        self.assertEqual(returned, (set(), set(missed)))
+        self.assertEqual(returned, dict.fromkeys(missed, "untested"))
         self.assertEqual(printed.getvalue().splitlines(), [
             "rechecking 2 survivors on this machine, on the full suite",
             f"the recheck could not start ({error}), so its mutants are filed untested",
@@ -1579,15 +1688,15 @@ class RecheckWindows(unittest.TestCase):
                 ),
                 contextlib.redirect_stdout(io.StringIO()),
             ):
-                caught, _ = mutants.recheck_windows(missed, "sometree", given)
+                filing = mutants.recheck_windows(missed, "sometree", given)
         self.assertEqual(outputs, [given])
-        self.assertEqual(caught, {missed[0]})
+        self.assertEqual(filing, {missed[0]: "caught"})
 
     def test_a_recheck_returns_its_catches_and_the_lines_it_did_not_test(self):
-        """A recheck of A and B, A's catch proved, returns (caught, not
-        tested): B is not tested when it has no outcome, and when
-        `killed_builds` finds its build killed; when the run ended with exit
-        4, neither is tested, whatever its outcomes file holds."""
+        """A recheck of A and B, A's catch proved, files A caught: B is not
+        tested when it has no outcome, and when `killed_builds` finds its
+        build killed; when the run ended with exit 4, neither is tested,
+        whatever its outcomes file holds."""
         a = "crates/libs/cpk/src/lib.rs:10:5: replace pad -> usize with 0"
         b = "crates/libs/cpk/src/read.rs:20:9: replace read -> u8 with 0"
         killed_b = {
@@ -1596,9 +1705,9 @@ class RecheckWindows(unittest.TestCase):
         }
         cases = [
             # (case, the outcomes beside A's catch, the run's exit code, returned)
-            ("no outcome for B", [], 0, ({a}, {b})),
-            ("B's build killed", [killed_b], 0, ({a}, {b})),
-            ("exit 4", [], 4, (set(), {a, b})),
+            ("no outcome for B", [], 0, {a: "caught", b: "untested"}),
+            ("B's build killed", [killed_b], 0, {a: "caught", b: "untested"}),
+            ("exit 4", [], 4, {a: "untested", b: "untested"}),
         ]
         for case, outcomes, code, returned in cases:
             with self.subTest(case):
@@ -1670,12 +1779,12 @@ class RecheckWindows(unittest.TestCase):
     def recheck_extra(
         self, outcomes: dict[str, str], missed: list[str] | None = None,
         windows: bool = True, raises: tuple[str, ...] = (),
-    ) -> tuple[set[str], set[str], str, list[tuple]]:
+    ) -> tuple[dict[str, str], str, list[tuple]]:
         """`recheck_remote_extra` over `missed` (the elevation survivor alone
         when None) into a temporary `out`, on a machine that is Windows or
-        not, with `extra_mutants.run_crate` faked (`extra_run_crate`): the
-        lines caught, the lines not tested, what it printed, and each run's
-        (crate, tree, only, whether into `out`)."""
+        not, with `extra_mutants.run_crate` faked (`extra_run_crate`): its
+        filing, what it printed, and each run's (crate, tree, only, whether
+        into `out`)."""
         calls = []
         printed = io.StringIO()
         with tempfile.TemporaryDirectory() as tmp:
@@ -1689,68 +1798,64 @@ class RecheckWindows(unittest.TestCase):
                 ),
                 contextlib.redirect_stdout(printed),
             ):
-                caught, untested = mutants.recheck_remote_extra(
+                filing = mutants.recheck_remote_extra(
                     missed or [self.ELEVATION_SURVIVOR], "sometree", out
                 )
         calls = [(crate, tree, only, given == out) for crate, tree, only, given in calls]
-        return caught, untested, printed.getvalue(), calls
+        return filing, printed.getvalue(), calls
 
     def test_an_extra_survivor_in_windows_only_code_is_rerun_alone_here(self):
         """Only the line in Windows-only code reruns, on the tree given and
-        into `out`; its catch is returned and said."""
-        caught, untested, printed, calls = self.recheck_extra(
+        into `out`; its catch is returned and said, and the line not rerun
+        is not in the filing."""
+        filing, printed, calls = self.recheck_extra(
             {self.ELEVATION_SURVIVOR: "caught", self.TEAMS_SURVIVOR: "caught"},
             [self.ELEVATION_SURVIVOR, self.TEAMS_SURVIVOR],
         )
         self.assertEqual(calls, [("elevation", "sometree", {self.ELEVATION_SURVIVOR}, True)])
-        self.assertEqual((caught, untested), ({self.ELEVATION_SURVIVOR}, set()))
+        self.assertEqual(filing, {self.ELEVATION_SURVIVOR: "caught"})
         self.assertIn(
             "rechecked on this machine (Windows-only extra mutants): "
-            "1 caught, 0 untested, 0 still missed",
+            "1 caught, 0 untested, 0 timed out, 0 still missed",
             printed,
         )
 
     def test_off_windows_an_extra_survivor_is_listed_and_not_rerun(self):
-        caught, untested, printed, calls = self.recheck_extra(
+        filing, printed, calls = self.recheck_extra(
             {}, [self.ELEVATION_SURVIVOR, self.TEAMS_SURVIVOR], windows=False
         )
-        self.assertEqual((calls, caught, untested), ([], set(), set()))
+        self.assertEqual((calls, filing), ([], {}))
         self.assertIn("Windows-only extra mutants, not rechecked:", printed)
         self.assertIn(f"  {self.ELEVATION_SURVIVOR}", printed)
         self.assertNotIn(f"  {self.TEAMS_SURVIVOR}", printed)
 
     def test_each_extra_rerun_line_is_filed_by_its_own_outcome(self):
-        """Two lines of one crate rerun, the first caught: the second is
-        caught when its outcome says so, stays a survivor when missed or
-        timed out, and is not tested when unviable, untested or with no row
-        at all (the run never reached it). The first line's catch holds
-        whatever the second's outcome."""
+        """Two lines of one crate rerun, the first caught: the second is filed
+        by its outcome, through the table cargo-mutants' outcomes are filed
+        by too: caught, a survivor when missed, a timeout when timed out, and
+        not tested when unviable, untested or with no row at all (the run
+        never reached it). The first line's catch holds whatever the
+        second's outcome."""
         first, second = self.ELEVATION_SURVIVOR, self.ELEVATION_SECOND
         self.assertEqual(mutants.windows_only_extra([first, second]), [first, second])
         cases = [
-            # (the second line's outcome, None for no row; how it is returned)
-            ("caught", "caught"),
-            ("missed", "survivor"),
-            ("timeout", "survivor"),
-            ("unviable", "untested"),
-            ("untested", "untested"),
-            (None, "untested"),
+            # (the second line's outcome, None for no row; its filing;
+            # the print's counts of caught, untested, timed out and missed)
+            ("caught", "caught", "2 caught, 0 untested, 0 timed out, 0 still missed"),
+            ("missed", "survivor", "1 caught, 0 untested, 0 timed out, 1 still missed"),
+            ("timeout", "timeout", "1 caught, 0 untested, 1 timed out, 0 still missed"),
+            ("unviable", "untested", "1 caught, 1 untested, 0 timed out, 0 still missed"),
+            ("untested", "untested", "1 caught, 1 untested, 0 timed out, 0 still missed"),
+            (None, "untested", "1 caught, 1 untested, 0 timed out, 0 still missed"),
         ]
-        for outcome, returned in cases:
+        for outcome, filed, counts in cases:
             with self.subTest(outcome):
                 outcomes = {first: "caught"}
                 if outcome is not None:
                     outcomes[second] = outcome
-                caught, untested, printed, _ = self.recheck_extra(outcomes, [first, second])
-                expected_caught = {first, second} if returned == "caught" else {first}
-                expected_untested = {second} if returned == "untested" else set()
-                self.assertEqual((caught, untested), (expected_caught, expected_untested))
-                still_missed = 2 - len(expected_caught) - len(expected_untested)
-                self.assertIn(
-                    f"{len(expected_caught)} caught, {len(expected_untested)} untested, "
-                    f"{still_missed} still missed",
-                    printed,
-                )
+                filing, printed, _ = self.recheck_extra(outcomes, [first, second])
+                self.assertEqual(filing, {first: "caught", second: filed})
+                self.assertIn(counts, printed)
 
     def test_an_extra_rerun_matches_a_tagged_line_untagged_and_reads_each_crate_s_run(self):
         """A `[timeout]`-tagged line reruns under its untagged form, and its
@@ -1774,17 +1879,17 @@ class RecheckWindows(unittest.TestCase):
             [(crate, only) for crate, _, only, _ in calls],
             [("elevation", {self.ELEVATION_SURVIVOR}), ("teams_list", {self.TEAMS_SURVIVOR})],
         )
-        self.assertEqual(returned, ({timed_out, self.TEAMS_SURVIVOR}, set()))
+        self.assertEqual(returned, {timed_out: "caught", self.TEAMS_SURVIVOR: "caught"})
 
     def test_an_extra_rerun_that_cannot_start_leaves_its_crate_s_lines_untested(self):
         """Its baseline fails or the lister does not build (both `SystemExit`):
         said, and every line of the crate is filed untested rather than
         ending the finish."""
         lines = [self.ELEVATION_SURVIVOR, self.ELEVATION_SECOND]
-        caught, untested, printed, _ = self.recheck_extra(
+        filing, printed, _ = self.recheck_extra(
             {self.ELEVATION_SURVIVOR: "caught"}, lines, raises=("elevation",)
         )
-        self.assertEqual((caught, untested), (set(), set(lines)))
+        self.assertEqual(filing, dict.fromkeys(lines, "untested"))
         self.assertIn(
             "the recheck of elevation did not finish (extra_mutants: the baseline failed), "
             "so its survivors are filed untested",
@@ -1990,16 +2095,13 @@ class DiffRun(unittest.TestCase):
         tree under the paths given (`crates` when none is), in the
         repository and capturing its output, hands the diff's bytes, the
         tree and what they cover to `diff_run`, and returns its code. The
-        fake answers text when asked for it, as `subprocess.run` does, so a
-        diff read as text (which would be CRLF on Windows) reaches `diff_run`
-        as such."""
+        fake answers as `subprocess.run` does (`completed`), so a diff read
+        as text (which would be CRLF on Windows) reaches `diff_run` as such."""
         diffed, ran = [], []
 
         def run(args, **kwargs):
             diffed.append((args, kwargs.get("cwd"), kwargs.get("capture_output")))
-            as_text = kwargs.get("text") or kwargs.get("encoding")
-            out = "the diff" if as_text else b"the diff"
-            return subprocess.CompletedProcess(args, 0, stdout=out, stderr=out[:0])
+            return completed(args, kwargs, stdout="the diff")
 
         with (
             mock.patch.object(mutants, "working_tree", lambda: HEAD_TREE),
@@ -2143,14 +2245,13 @@ class Closure(unittest.TestCase):
         def run(argv, **kwargs):
             calls.append(argv)
             if argv[1:3] == ["rev-parse", "--verify"]:
-                return subprocess.CompletedProcess(
-                    argv, 0 if resolves else 1,
-                    stdout=f"{sha}\n" if resolves else "", stderr="",
+                return completed(
+                    argv, kwargs, 0 if resolves else 1, stdout=f"{sha}\n" if resolves else ""
                 )
             if argv[1:3] == ["merge-base", "--is-ancestor"]:
-                return subprocess.CompletedProcess(argv, 0 if ancestor else 1)
+                return completed(argv, kwargs, 0 if ancestor else 1)
             if argv[1] == "diff":
-                return subprocess.CompletedProcess(argv, 1, stdout=b"", stderr=b"err")
+                return completed(argv, kwargs, 1, stderr="err")
             return self.fail(f"unexpected subprocess {argv}")
 
         out = io.StringIO()
@@ -2386,14 +2487,15 @@ class RemoteRefusal(unittest.TestCase):
 
     def refusal(
         self, gates: int = 3, free: int = 100 * 2**30, shard: int = 3, hang: str | None = None,
-        disk_fails: bool = False, lane_shard: bool = True,
+        disk_fails: bool = False, lane_shard: bool = True, disk_oserror: bool = False,
     ) -> str | None:
         """The refusal, given `lane_shard`, with the host's systemd answering
         `gates` for the gates' unit and `shard` for the driver's shard unit,
         and its disk `free` bytes free. The call named `hang` (a unit's status
         call, or `"disk"` for `remote_disk_use`'s) hangs, raising
         `TimeoutExpired` when it has a timeout and failing the test when not,
-        since it would never return; with `disk_fails` the disk call exits 1.
+        since it would never return; with `disk_fails` the disk call exits 1,
+        and with `disk_oserror` it cannot start (no ssh to run).
         Each unit probed goes to `self.probed`."""
         self.probed = []
 
@@ -2408,7 +2510,7 @@ class RemoteRefusal(unittest.TestCase):
             if unit == hang:
                 self.assertIn("timeout", kwargs, f"the {unit} call has no timeout")
                 raise subprocess.TimeoutExpired(command, kwargs["timeout"])
-            return subprocess.CompletedProcess([host, command], codes[unit])
+            return completed([host, command], kwargs, codes[unit])
 
         def disk_use(host, command, kwargs):
             if (gates != 3 or (lane_shard and shard != 3)
@@ -2420,12 +2522,12 @@ class RemoteRefusal(unittest.TestCase):
             if hang == "disk":
                 self.assertIn("timeout", kwargs, "the disk call has no timeout")
                 raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+            if disk_oserror:
+                raise OSError("no ssh")
             if disk_fails:
                 self.assertTrue(kwargs.get("check"), "the disk call's failure is not raised")
-                raise subprocess.CalledProcessError(1, command)
-            return subprocess.CompletedProcess(
-                [host, command], 0, stdout=f"{2**20}\n{free // 1024}\n"
-            )
+                return completed([host, command], kwargs, 1)
+            return completed([host, command], kwargs, stdout=f"{2**20}\n{free // 1024}\n")
 
         with (
             mock.patch.object(mutants, "ssh", ssh),
@@ -2455,9 +2557,11 @@ class RemoteRefusal(unittest.TestCase):
 
     def test_a_disk_call_that_hangs_or_fails_reads_as_an_unreachable_host(self):
         """The disk call empties the host's tmp before it reads the disk, so
-        it carries a status call's timeout too."""
+        it carries a status call's timeout too. One that cannot start, for
+        want of ssh, reads the same."""
         self.assertEqual(self.refusal(hang="disk"), "cannot reach bonfire")
         self.assertEqual(self.refusal(disk_fails=True), "cannot reach bonfire")
+        self.assertEqual(self.refusal(disk_oserror=True), "cannot reach bonfire")
 
     def test_without_the_lane_s_shard_a_running_shard_refuses_nothing(self):
         """The pipeline's pre-check leaves a running shard to `just
@@ -2479,11 +2583,12 @@ class GatesRemote(unittest.TestCase):
     def gate(
         self, *, refusal=None, remote_tree="t2", remote_just="just 1.0",
         run_code=0, interrupt=False, hold="made", hold_code=0, busy_polls=0,
-        poll_code=3, sleep=None, hang=(), release_code=0,
+        poll_code=3, sleep=None, hang=(), release_code=0, write_code=0,
     ):
         """`remote_gates.main`'s seams stubbed: host `bonfire`, this tree `t`,
         the remote clone's `remote_tree`, `remote_refusal` answering `refusal`,
-        the host's just at `remote_just` and the unit's run exiting `run_code`,
+        the host's just at `remote_just`, the job file's write exiting
+        `write_code` and the unit's run exiting `run_code`,
         or raising `KeyboardInterrupt` when `interrupt`. The VPS lane's hold
         call prints `hold` and exits `hold_code`; the shard unit's first
         `busy_polls` polls answer 0 (running), the next ones `poll_code`. The
@@ -2522,13 +2627,15 @@ class GatesRemote(unittest.TestCase):
                 code = release_code
             elif remote.endswith("just --version"):
                 hangs("version", remote, kwargs)
+            elif remote.startswith("cat > "):
+                code = write_code
             elif "systemd-run" in remote:
                 probe("unit")
                 if interrupt:
                     raise KeyboardInterrupt
             elif "bash -s" in remote:
                 probe("clean")
-            return subprocess.CompletedProcess([host, remote], code, stdout=stdout)
+            return completed([host, remote], kwargs, code, stdout=stdout)
 
         def remote_refusal(host, lane_shard=True):
             # The gates' own refusal still covers a shard the lane started
@@ -2547,7 +2654,7 @@ class GatesRemote(unittest.TestCase):
                 mock.patch.object(mutants, "remote_refusal", remote_refusal),
                 mock.patch.object(
                     remote_gates.subprocess, "run",
-                    lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout="just 1.0"),
+                    lambda args, **kwargs: completed(args, kwargs, stdout="just 1.0"),
                 ),
                 mock.patch.object(mutants, "ssh", ssh),
                 mock.patch.object(
@@ -2582,6 +2689,16 @@ class GatesRemote(unittest.TestCase):
         # The snapshot is of the tree read before the lock's wait, not a
         # fresh `snapshot()` inside it.
         self.assertEqual(snapshotted, ["t"])
+
+    def test_a_job_file_that_cannot_be_written_starts_no_unit(self):
+        """The write of the unit's script fails on the host: the run raises
+        before the unit starts, and the lane's hold is still deleted."""
+        with self.gate(write_code=1) as (probe, snapshotted, calls, out):
+            with self.assertRaises(subprocess.CalledProcessError):
+                remote_gates.main([])
+        tags = [tag for tag, _held in probe.calls]
+        self.assertNotIn("unit", tags)
+        self.assertEqual(tags[-1], "release")
 
     def test_a_command_keeps_the_cache_and_returns_its_code(self):
         """`just remote cargo test -p cpk` runs the command quoted for the
@@ -3449,7 +3566,7 @@ class RemoteDiskUse(unittest.TestCase):
             self.assertLess(command.index("du -sk"), command.index("df -Pk"))
             # Bounded as the status calls before it are, or a hung link hangs the caller.
             self.assertEqual(kwargs.get("timeout"), mutants.POLL_CALL_TIMEOUT_SECONDS)
-            return subprocess.CompletedProcess([host, command], 0, stdout="13631488\n34603008\n")
+            return completed([host, command], kwargs, stdout="13631488\n34603008\n")
 
         with mock.patch.object(mutants, "ssh", ssh):
             self.assertEqual(
