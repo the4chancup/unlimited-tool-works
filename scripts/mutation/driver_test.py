@@ -119,6 +119,8 @@ class Driver(unittest.TestCase):
         self.costed: list[Path] = []
         self.extracted: list[str] = []
         self.locked = False
+        self.held: list = []
+        self.takes: list[tuple] = []
         self.vps_down = False
         self.out = io.StringIO()
         self.enter([
@@ -225,13 +227,15 @@ class Driver(unittest.TestCase):
         command = shlex.split(cargo_line(text))
         if "--remote-extra" in command:
             # An extra shard's unit: the pass's `extra_mutants.out` moved into
-            # the shard's folder, with a survivor naming its crate and shard.
+            # the shard's folder, with a survivor naming its crate and shard
+            # and the pass's record of its run.
             crate = command[command.index("--remote-extra") + 1]
             out = shard / "extra_mutants.out"
             out.mkdir()
             (out / f"missed_{crate}.txt").write_text(
                 f"extra missed in {crate} shard {k}\n", encoding="utf-8"
             )
+            (out / "run.json").write_text("{}\n", encoding="utf-8")
             code = self.codes.get((crate, k), 0)
         else:
             args = command[command.index("mutants") + 1:]
@@ -307,12 +311,18 @@ class Driver(unittest.TestCase):
     @contextlib.contextmanager
     def run_lock(self, path=None):
         """`mutants.run_lock`: `self.locked` is True under the build slot, or
-        the path of any other lock, while it is held."""
-        self.locked = True if path is None else path
+        the path of any other lock, while it is the last one taken and still
+        held. Each take is recorded in `self.takes` as (the lock, the set of
+        locks already held)."""
+        lock = True if path is None else path
+        self.takes.append((lock, set(self.held)))
+        self.held.append(lock)
+        self.locked = lock
         try:
             yield
         finally:
-            self.locked = False
+            self.held.pop()
+            self.locked = self.held[-1] if self.held else False
 
     def local_mutants(self, args, source, selection=None):
         """A shard's cargo-mutants run: its outcomes (a 40-second baseline
@@ -672,6 +682,17 @@ class Driver(unittest.TestCase):
         self.assertEqual(self.result(job)["missed"], ["missed in cpk shard 0"])
         self.assertEqual(self.result(job)["code"], 1)
 
+    def test_a_shard_killed_before_its_outcomes_file_leaves_each_listed_mutant_untested(self):
+        """A shard killed after it listed its mutants and before it wrote
+        `outcomes.json` (during its baseline) reached none of them."""
+        job = self.queue(shards=1)
+        out = job / "shard-0" / "mutants.out"
+        out.mkdir(parents=True)
+        (out / "mutants.json").write_text(
+            json.dumps([{"name": "a"}, {"name": "b"}]), encoding="utf-8"
+        )
+        self.assertEqual(driver.unreached(job, driver.read_job(job)), ["a", "b"])
+
     def test_the_older_job_s_shards_run_first(self):
         newer = self.queue("cpk", 2, stamp="20261127T120000")
         older = self.queue("fpk", 2, stamp="20261127T110000")
@@ -825,7 +846,7 @@ class Driver(unittest.TestCase):
 
         def recheck(missed, tree, out=None):
             rechecked.append(missed)
-            return set()
+            return set(), set()
 
         with (
             mock.patch.object(driver.time, "sleep", sleep),
@@ -873,8 +894,9 @@ class Driver(unittest.TestCase):
         still runs: the job is not finished, and not said to wait either."""
         job = self.queue(shards=2)
         self.ended_shard(job, 0, [self.WINDOWS_ONLY], 2, vps=True)
+        (self.driver / "hold-pc").write_text("", encoding="utf-8")
         with mock.patch.object(driver, "ON_WINDOWS", True):
-            driver.settle(True, set())
+            driver.settle(set())
         self.assertNotIn("waits", self.out.getvalue())
         self.assertTrue(job.exists())
 
@@ -894,6 +916,7 @@ class Driver(unittest.TestCase):
         for i, (case, missed, extra, on_windows, here, waits) in enumerate(cases):
             with self.subTest(case):
                 job = self.queue(shards=2, stamp=f"20261127T1000{i:02d}")
+                (self.driver / "hold-pc").write_text("", encoding="utf-8")
                 self.mark_extra(job, 1)
                 self.ended_shard(job, 0, missed, 2 if missed else 0, vps=True)
                 self.ended_extra(job, 1, extra, 0)
@@ -908,10 +931,39 @@ class Driver(unittest.TestCase):
                         lambda *a, **k: self.fail("extra rerun while held"),
                     ),
                 ):
-                    driver.settle(True, set())
+                    driver.settle(set())
                 self.assertEqual(self.filed(job).exists(), not waits)
                 # Every case's job is cpk's, filed in one folder.
                 mutants.remove_tree(job if waits else self.filed(job))
+
+    def test_a_hold_made_during_a_settle_keeps_back_its_next_finish_that_builds_here(self):
+        """Two ended jobs whose finishes rerun a Windows-only survivor here,
+        and no hold: the first finish's recheck makes the hold, so the same
+        settle files the first and keeps back the second, which is said to
+        wait once over two settles."""
+        first = self.queue("cpk", shards=1, stamp="20261127T100000")
+        second = self.queue("fpk", shards=1, stamp="20261127T100001")
+        for job in (first, second):
+            self.ended_shard(job, 0, [self.WINDOWS_ONLY], 2, vps=True)
+        rechecked = []
+
+        def recheck(missed, tree, out=None):
+            rechecked.append(out)
+            (self.driver / "hold-pc").write_text("", encoding="utf-8")
+            return set(), set()
+
+        waiting = set()
+        with (
+            mock.patch.object(mutants, "recheck_windows", recheck),
+            mock.patch.object(driver, "ON_WINDOWS", True),
+        ):
+            driver.settle(waiting)
+            driver.settle(waiting)
+        self.assertEqual(rechecked, [first / "recheck"])
+        self.assertTrue(self.filed(first).exists())
+        self.assertTrue(second.exists())
+        self.assertFalse(self.filed(second).exists())
+        self.assertEqual(self.out.getvalue().count(f"{second.name} waits"), 1)
 
     def rolling_turns(self, queue=lambda: None) -> list[float]:
         """`driver.queue_rolling` replaced by `queue` for the test; each call's
@@ -1855,16 +1907,20 @@ class Driver(unittest.TestCase):
             (job / f"shard-{k}" / "log").write_text("console\n", encoding="utf-8")
         (job / f"shard-{k}.done").write_text(str(code), encoding="utf-8")
 
-    def ended_extra(self, job: Path, k: int, missed: list[str], code: int) -> None:
+    def ended_extra(self, job: Path, k: int, missed: list[str] | None, code: int) -> None:
         """Extra shard `k` of `job` ended, as `ended_shard` ends a
-        cargo-mutants one: its `extra_mutants.out` holds `missed_<crate>.txt`,
-        its `.done` last."""
+        cargo-mutants one: its `extra_mutants.out` holds the pass's
+        `run.json` and `missed_<crate>.txt` (none when `missed` is None, as a
+        diff job's share with no mutant on its lines leaves it), its `.done`
+        last."""
         crate = driver.read_job(job)["crate"]
         out = job / f"shard-{k}" / "extra_mutants.out"
         out.mkdir(parents=True)
-        (out / f"missed_{crate}.txt").write_text(
-            "".join(f"{line}\n" for line in missed), encoding="utf-8"
-        )
+        (out / "run.json").write_text("{}\n", encoding="utf-8")
+        if missed is not None:
+            (out / f"missed_{crate}.txt").write_text(
+                "".join(f"{line}\n" for line in missed), encoding="utf-8"
+            )
         (job / f"shard-{k}.done").write_text(str(code), encoding="utf-8")
 
     def mark_extra(self, job: Path, extra: int) -> None:
@@ -1895,7 +1951,7 @@ class Driver(unittest.TestCase):
 
         def recheck(missed, tree, out=None):
             rechecks.append(missed)
-            return set()
+            return set(), set()
 
         with (
             mock.patch.object(mutants, "recheck_windows", recheck),
@@ -2245,6 +2301,35 @@ class Driver(unittest.TestCase):
         self.assertTrue(self.filed(job).exists(), "finished between the two waits")
         self.assertFalse(remote.exists())
 
+    def test_a_finish_whose_vps_removal_fails_files_nothing_and_is_tried_again(self):
+        """The VPS refuses every call when the job's last shard is done: the
+        finish reruns nothing and files nothing, so the job stays queued.
+        Once the VPS answers, the next finish removes the job's folder there
+        before it reruns the survivor, and files the job."""
+        job, remote = self.sent_job(shards=1)
+        self.ended_shard(job, 0, [self.WINDOWS_ONLY], 2, vps=True)
+        rechecks = []
+
+        def recheck(missed, tree, out=None):
+            rechecks.append(remote.exists())
+            return set(), set()
+
+        with (
+            mock.patch.object(mutants, "recheck_windows", recheck),
+            mock.patch.object(driver, "ON_WINDOWS", True),
+        ):
+            self.vps_down = True
+            self.assertIsNone(driver.finish(job))
+            self.assertEqual(rechecks, [])
+            self.assertFalse((job / "result.json").exists())
+            self.assertFalse(self.filed(job).exists())
+            self.assertEqual(driver.jobs(), [job])
+            self.assertTrue(remote.exists())
+            self.vps_down = False
+            self.assertEqual(driver.finish(job), self.filed(job))
+        self.assertEqual(rechecks, [False], "the VPS's copy removed before the recheck")
+        self.assertFalse(remote.exists())
+
     def test_recover_leaves_a_sent_job_s_claims_to_the_vps(self):
         job, _ = self.sent_job(shards=2)
         (job / "shard-0.pc").touch()
@@ -2264,16 +2349,15 @@ class Driver(unittest.TestCase):
     def finish_with_recheck(
         self, vps_missed: list[str], on_windows: bool, caught: set[str],
         here_missed: tuple[str, ...] = (WINDOWS_ONLY_HERE,), vps_code: int = 2,
-        lost: tuple[str, ...] = (), map_exit: str | None = None,
+        untested: tuple[str, ...] = (), map_exit: str | None = None,
     ) -> tuple[Path, list[tuple]]:
         """A sent job finished after shard 0 ended on the VPS with
         `vps_missed` and `vps_code`, and shard 1 here with `here_missed`,
         `on_windows` or not, the patched recheck catching `caught` and
-        filing the mutants of `lost` as ended by a signal (untested) in its
-        outcomes. A `map_exit` is the job's `map-exit` here, beside a
-        fetched `selection.json` and a cut-short fetch's `.tmp`. Returns
-        the job and the recheck's calls: (lines, tree, out, whether under
-        the build slot)."""
+        leaving `untested` untested. A `map_exit` is the job's `map-exit`
+        here, beside a fetched `selection.json` and a cut-short fetch's
+        `.tmp`. Returns the job and the recheck's calls: (lines, tree, out,
+        whether under the build slot)."""
         for line, windows in [(self.WINDOWS_ONLY, True), (self.WINDOWS_ONLY_HERE, True),
                               (self.ANYWHERE, False), (self.ANYWHERE_HERE, False)]:
             self.assertEqual(
@@ -2290,12 +2374,7 @@ class Driver(unittest.TestCase):
 
         def recheck(missed, tree, out=None):
             calls.append((missed, tree, out, self.locked))
-            (out / "mutants.out").mkdir(parents=True)
-            write_outcomes(out / "mutants.out", [
-                {"scenario": {"Mutant": {"name": line}}, "summary": "Failure"}
-                for line in lost
-            ])
-            return caught
+            return caught, set(untested)
 
         with (
             mock.patch.object(mutants, "recheck_windows", recheck),
@@ -2384,11 +2463,29 @@ class Driver(unittest.TestCase):
         so the mutant moves from the survivors to the untested ones, and the
         job ends 1 rather than 2."""
         job, _calls = self.finish_with_recheck(
-            [self.WINDOWS_ONLY, self.ANYWHERE], True, set(), lost=(self.WINDOWS_ONLY,)
+            [self.WINDOWS_ONLY, self.ANYWHERE], True, set(), untested=(self.WINDOWS_ONLY,)
         )
         self.assertEqual(self.result(job)["missed"], [self.ANYWHERE, self.WINDOWS_ONLY_HERE])
         self.assertEqual(self.result(job)["untested"], [self.WINDOWS_ONLY])
         self.assertEqual(self.result(job)["code"], 1)
+
+    def test_a_survivor_the_windows_recheck_did_not_test_moves_to_untested(self):
+        """The recheck of A, B and C caught A and did not test B: B moves from
+        the survivors to the untested mutants, C stays a survivor, the job
+        ends 1, and the print says so."""
+        a, b, c = self.WINDOWS_ONLY, self.WINDOWS_ONLY_HERE, self.ANYWHERE_HERE
+        job, calls = self.finish_with_recheck(
+            [a, b], True, {a}, here_missed=(c,), untested=(b,), map_exit="0"
+        )
+        self.assertEqual([call[0] for call in calls], [[a, b, c]])
+        self.assertEqual(self.result(job)["rechecked"], [a])
+        self.assertEqual(self.result(job)["untested"], [b])
+        self.assertEqual(self.result(job)["missed"], [c])
+        self.assertEqual(self.result(job)["code"], 1)
+        self.assertIn(
+            "rechecked on this machine on the full suite: 1 caught, 1 untested, 1 still missed",
+            self.out.getvalue(),
+        )
 
     def test_a_code_2_with_no_survivor_and_nothing_rechecked_stays_2(self):
         """Only a recheck that caught every survivor clears cargo-mutants' 2:
@@ -2428,7 +2525,7 @@ class Driver(unittest.TestCase):
 
         def recheck_extra(lines, tree, out=None):
             calls.append((lines, tree, self.locked))
-            return set(), 0
+            return set(), set()
 
         with mock.patch.object(mutants, "recheck_remote_extra", recheck_extra):
             self.assertEqual(driver.finish(job), self.filed(job))
@@ -2451,11 +2548,29 @@ class Driver(unittest.TestCase):
         self.ended_shard(job, 0, [], 0, vps=False)
         self.ended_extra(job, 1, ["extra missed a"], 0)
         with mock.patch.object(
-            mutants, "recheck_remote_extra", lambda lines, tree, out=None: (set(), 0)
+            mutants, "recheck_remote_extra", lambda lines, tree, out=None: (set(), set())
         ):
             driver.finish(job)
         self.assertEqual(self.result(job)["missed"], ["extra missed a"])
         self.assertEqual(self.result(job)["code"], 2)
+
+    def test_an_extra_pass_s_timeout_ranks_as_a_timeout(self):
+        """An extra survivor tagged `[timeout]` stays among the survivors and
+        makes the job's code 3, as a cargo-mutants timeout does, beside a
+        plain extra survivor or alone."""
+        timed_out = "crates/libs/cpk/src/lib.rs:10: [timeout] [literal] in pad: x removed"
+        plain = "crates/libs/cpk/src/lib.rs:20: [literal] in pad: y removed"
+        for i, lines in enumerate([[timed_out, plain], [timed_out]]):
+            with self.subTest(lines=lines):
+                job = self.queue(shards=2, stamp=f"20261127T1000{i:02d}")
+                self.mark_extra(job, 1)
+                self.ended_shard(job, 0, [], 0, vps=False)
+                self.ended_extra(job, 1, lines, 0)
+                driver.finish(job)
+                self.assertEqual(self.result(job)["missed"], lines)
+                self.assertEqual(self.result(job)["code"], 3)
+                # Each case's job is cpk's, filed in one folder.
+                mutants.remove_tree(self.filed(job))
 
     def test_finish_moves_a_windows_only_extra_survivor_the_recheck_caught(self):
         job = self.queue(shards=2)
@@ -2466,7 +2581,7 @@ class Driver(unittest.TestCase):
 
         def recheck_extra(lines, tree, out=None):
             calls.append((lines, tree, self.locked))
-            return {self.WINDOWS_EXTRA}, 0
+            return {self.WINDOWS_EXTRA}, set()
 
         with mock.patch.object(mutants, "recheck_remote_extra", recheck_extra):
             self.assertEqual(driver.finish(job), self.filed(job))
@@ -2477,16 +2592,22 @@ class Driver(unittest.TestCase):
         self.assertEqual(self.result(job)["rechecked"], [self.WINDOWS_EXTRA])
 
     def test_an_untested_extra_recheck_mutant_makes_the_job_s_code_1(self):
+        """The extra recheck caught X and did not test Y: Y moves from the
+        survivors to the untested mutants, Z stays a survivor, and the job
+        ends 1."""
         job = self.queue(shards=2)
         self.mark_extra(job, 1)
         self.ended_shard(job, 0, [], 0, vps=False)
-        self.ended_extra(job, 1, ["extra missed"], 2)
+        self.ended_extra(job, 1, ["extra x", "extra y", "extra z"], 0)
         with mock.patch.object(
-            mutants, "recheck_remote_extra", lambda lines, tree, out=None: (set(), 2)
+            mutants, "recheck_remote_extra",
+            lambda lines, tree, out=None: ({"extra x"}, {"extra y"}),
         ):
             driver.finish(job)
+        self.assertEqual(self.result(job)["rechecked"], ["extra x"])
+        self.assertEqual(self.result(job)["untested"], ["extra y"])
+        self.assertEqual(self.result(job)["missed"], ["extra z"])
         self.assertEqual(self.result(job)["code"], 1)
-        self.assertEqual(self.result(job)["missed"], ["extra missed"])
 
     def test_an_extra_pass_s_untested_lines_are_untested_not_missed(self):
         """An extra shard's survivors file holds a line tagged `[untested]`
@@ -2502,7 +2623,7 @@ class Driver(unittest.TestCase):
 
         def recheck_extra(lines, tree, out=None):
             calls.append(lines)
-            return set(), 0
+            return set(), set()
 
         with mock.patch.object(mutants, "recheck_remote_extra", recheck_extra):
             driver.finish(job)
@@ -2511,6 +2632,23 @@ class Driver(unittest.TestCase):
         self.assertEqual(self.result(job)["untested"], [untested])
         self.assertEqual(self.result(job)["code"], 1)
         self.assertIn("cpk done, exit 1: 1 missed or timed out, 1 untested", self.out.getvalue())
+
+    def test_an_extra_shard_that_never_finished_its_pass_is_named_untested(self):
+        """Three extra shards, each exiting 0: shard 1 finished its pass with
+        a survivor; shard 2 never finished it (no `extra_mutants.out`, as
+        when its unit died before the move); shard 3 finished it with no
+        mutant on its lines, so with no missed file. Only shard 2 is named
+        untested, and the job ends 1."""
+        job = self.queue(shards=4)
+        self.mark_extra(job, 3)
+        self.ended_shard(job, 0, [], 0, vps=False)
+        self.ended_extra(job, 1, ["extra missed a"], 0)
+        (job / "shard-2.done").write_text("0", encoding="utf-8")
+        self.ended_extra(job, 3, None, 0)
+        driver.finish(job)
+        self.assertEqual(self.result(job)["missed"], ["extra missed a"])
+        self.assertEqual(self.result(job)["untested"], ["shard-2: never finished its extra pass"])
+        self.assertEqual(self.result(job)["code"], 1)
 
     def test_an_extra_recheck_writes_into_the_job_s_folder_not_the_tree_s(self):
         """The finish reruns a Windows-only extra survivor through the real
@@ -2615,6 +2753,21 @@ class Driver(unittest.TestCase):
         self.assertEqual((old / "result.json").read_text(encoding="utf-8"), "earlier\n")
         self.assertEqual((old / "launched_from.txt").read_text(encoding="utf-8"), "c" * 40 + "\n")
         self.assertIn(str(filed), self.out.getvalue().splitlines()[-1])
+
+    def test_a_finish_takes_the_tree_lock_with_the_build_lock_released(self):
+        """A whole-crate finish with a recheck takes the build lock for the
+        rerun, then the tree lock to file the job, never one under the
+        other."""
+        job = self.queue(shards=1)
+        self.ended_shard(job, 0, [self.WINDOWS_ONLY], 2, vps=True)
+        with (
+            mock.patch.object(
+                mutants, "recheck_windows", lambda missed, tree, out=None: (set(), set())
+            ),
+            mock.patch.object(driver, "ON_WINDOWS", True),
+        ):
+            self.assertEqual(driver.finish(job), self.filed(job))
+        self.assertEqual(self.takes, [(True, set()), (mutants.tree_lock_path(), set())])
 
     def test_a_whole_crate_job_that_is_not_rolling_is_filed_as_a_rolling_one_is(self):
         """A job `just mutants <crate>` queues is no rolling job, and ends in

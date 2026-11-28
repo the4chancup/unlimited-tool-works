@@ -251,8 +251,10 @@ for it once this PC's lane runs shards. A build
 killed for memory (a VPS shard's cap) is filed by cargo-mutants as unviable, which hides
 an untested mutant: eframe's dependency tree once outgrew a 6 GiB cap and 12 remote mutants
 went untested that way, so a job's finish counts every killed build untested and fails the
-job. A failed link counts the same way: a Windows SDK update once removed the system
-libraries mid-run, and every local mutant of a diff run was filed unviable. Manual ssh from
+job, and does the same for a survivor its rerun on this PC did not test and for an extra shard
+that never finished its pass. A failed link counts the same way: a Windows SDK update once
+removed the system libraries mid-run, and every local mutant of a diff run was filed
+unviable. Manual ssh from
 Git Bash uses `/c/Windows/System32/OpenSSH/ssh.exe bonfire`: Git's own `ssh` cannot reach the
 Windows agent that holds the key. **A job runs on the tree it was queued with**: a diff job
 on the working tree as `mutants-diff` found it (a git tree object, `mutants.working_tree`),
