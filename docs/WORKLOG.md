@@ -36,13 +36,11 @@ One line per piece of work in flight; the items below hold the detail.
   fixes, merged; `d4b3`, the diff runs' fixes, merged; `d4b2`, a job's result and the held
   lane, merged; `d4b4`, the commands and the removal, merged and deployed; `S1d4b`, the
   round over the four, ruled, its fixes going into `d4b5` in three slices, the first,
-  `d4b5a` and `d4b5b`, merged, both lanes running them;
+  `d4b5a` and `d4b5b`, merged, both lanes running them, the third, `d4b5c`, running;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
-  round `P1pcmap` next).
-- The lead watcher's `--probe` (`LANEWATCH/S1probe`): its review round ruled, the lead's
-  fixes open.
+  round `P1pcmap` ruled, its fixes `fixp1pcmap` next once `d4b5c` merges).
 - The lighter tests (`LEAN`): resolved 2026-11-28. A whole `aatf` run's test phases halved
   with no new survivor, and `save_editor`'s suite summed 308 s of test time against 334 s
   (`LEAN/save_editor`), its reviews closed.
@@ -58,15 +56,10 @@ One line per piece of work in flight; the items below hold the detail.
   `backtest` replayed a day's windows through Claude Opus and SWE-2.1 XHigh, both scored,
   and `live`, the loop, runs on the lead's session, on SWE-2.1 alone since 2026-11-28;
   its review round `S1live` is ruled and fixed.
-- The Compiler's view (`GRID`), the main work, resumed now `LEAN` is closed: its
-  log lines' head and wrap (`GRID/rest/loglines/a`) merged and through the checkpoint, its
-  SWE-2.1 loop (`S1loglines`, `S2loglines`) ended and its fixes in, the paid round
-  (`P1loglines`) ruled and its fixes in, the SWE-2.1 round over them (`S3loglines`) ruled,
-  closing the slice's reviews, its fixes `fixcore3`, `texts3` and `fixtc3` in; the
-  context menu (`b`) and the line spacing (`pitch`) merged as one slice, its SWE-2.1
-  round `S1lineb` ruled, its fixes `fixlineb` merged and the built menu looked at
-  (`look`), the loop's second round `S2lineb` ruled, ending the loop, its fixes the
-  lead's, then the paid round `P1lineb`.
+- The Compiler's view (`GRID`), the main work, resumed now `LEAN` is closed: its log
+  lines (`GRID/rest/loglines`) are done, their head and wrap (`a`), a line's right-click
+  menu (`b`) and their spacing (`pitch`) merged with every review round closed, the last
+  `P1lineb`, which found no concerns. The view's next slice is `GRID/rest`'s next item.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
   first step, `CYCLE/helium`, rewrote the briefing skill as eight maxims, reviewed and
@@ -433,7 +426,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [ ] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
        Launch PES, the writability badge, and the compile column's toggle that the draft's
        Compile menu lists
-     - [~] **loglines** the log's lines in the plan's `Severity - /team/ - code` form
+     - [x] **loglines** 2026-11-28, the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is
        `studio_core::message_line`'s, which every tool's console and log print, so it
@@ -451,7 +444,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
          boots folder with a long name), apart from the spacing in `pitch`. Which model takes
          the next slices is the maintainer's (`docs/maintainer/questions.html` "Which model
          implements the Compiler's next slices")
-         - [ ] **S1loglines** its review rounds as shipped code: a SWE-2.1 loop over
+         - [x] **S1loglines** its review rounds as shipped code: a SWE-2.1 loop over
            `2e716fbf..d1c2fdb2` against the brief and `plans/core/gui.md` "Wrapping with a
            hanging indent", then one paid round; its Linux run, the checkpoint of `d1c2fdb2`,
            passed. Round 1 (2026-11-28, `4cc-studio-temp/review_loglines`, findings
@@ -526,7 +519,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
                draft's save step (teams from player entries, in file-name order, "each
                compiled team's"), captured and critiqued
                (`.tmp/lead/grid/shot_editmode_dialog.py`);
-       - [~] **b** [after a] 2026-11-28 merged `03ea7d20` (`ac5d71ad`; Opus, brief
+       - [x] **b** [after a] 2026-11-28 merged `03ea7d20` (`ac5d71ad`; Opus, brief
          `.tmp/lead/grid/brief_b.md`, with `pitch`): a right-click on a log line acting for
          a cell opens a menu with the cell's Open folder (`TC-GUI-35`), no cell's window
          opening under it; the file manager is a field of the view, which tests replace with
@@ -538,7 +531,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
          closes every menu (`.tmp/lead/grid/shot_linemenu.py`). The checkpoint pipeline
          over its merge passed on `92789bde`, the Linux gates in WSL included
          (`.tmp/pipeline_lineb.log`).
-         - [~] **S1lineb** its review rounds as shipped code: a SWE-2.1 loop over
+         - [x] **S1lineb** its review rounds as shipped code: a SWE-2.1 loop over
            `6f3a3eed..03ea7d20`, then one paid round. Round 1 ruled 2026-11-28
            (`4cc-studio-temp/review_lineb`, rulings `.tmp/lead/grid/rulings_lineb.md`):
            seven concerns, six accepted, one of reach (a), a right-click on a line's code
@@ -561,9 +554,10 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
              reach (a), so the SWE-2.1 loop ends. Its fixes are the lead's (`clippy.toml`
              refusing egui's other two right-click menus, a comment, the plan's design row),
              their commit next
-           - [ ] **P1lineb** [after S2lineb] the one paid round over the whole slice
-             (`6f3a3eed..` the commit of S2lineb's fixes), Carbon or Astra by the duck
-             skill's accounts
+           - [x] **P1lineb** 2026-11-28, the one paid round over the whole slice
+             (`6f3a3eed..ff4bceb5`, its code, plan and draft paths), Astra's, from
+             `4cc-studio-temp/review_p1lineb` (report `.tmp/duck_brief.report.md` there): no
+             concerns, so no fix and no subloop are owed, closing the slice's reviews
          - [x] **look** 2026-11-28 on `682b8d19` (a release build from `look_grid`, the
            Compiler off `CLI_ONLY`): a right-click on a player line's message code
            (`file_type_disallowed` at Players/05, the portable copy's `co`) opens Open folder
@@ -2015,7 +2009,20 @@ and no phase closes with one outstanding.
                   `.tmp/lead/driver/rulings_d4b5b.md`, its C4, C5 and O1 going into `d4b5c`.
                   Out of it: a `.tmp` job here that was sent before its queue was cut off
                   leaves a copy on the VPS no finish fetches;
-                - [ ] **d4b5c** [after d4b5b] the diff runs and the texts: S1d4bc-1 to 11,
+                - [~] **d4b5c** briefed 2026-11-28 (`.tmp/lead/driver/brief_d4b5c.md`, from
+                  a SWE-2 code map at `ff4bceb5`,
+                  `4cc-studio-temp/lookup_d4b5c/.tmp/swe_lookup_d4b5c.findings.md`, which
+                  found S1d4bc-5, d2-7, d2-13, d2-14 and d2-15 already fixed) to Opus `claude
+                  -p` in `4cc-studio-temp/sk_d4b5c` (branch `sk/d4b5c`), log
+                  `.tmp/sk_d4b5c.log`, report `sk_d4b5c/.tmp/d4b5c/report.md`. Its rulings: every
+                  ssh call to the VPS names its `timeout` (a static test holds it); this PC's
+                  lane removes at its start a VPS job a day old with no sent job here; `just
+                  pipeline --local` is for when neither WSL nor the VPS can take the Linux
+                  gates. When it ends: the whole diff, its perturbation lists, the five script
+                  tests on Windows and in WSL; the lead removes `docs/maintainer/driver.html`
+                  and brings its rule line on `--local` in line, then merge, restart this PC's
+                  driver, `just driver deploy`. The original item:
+                  the diff runs and the texts: S1d4bc-1 to 11,
                   `mutants_diff.py`'s `missed_all.txt` and old-run texts, S1d4b-b5, d1-1,
                   d1-3, d1-6 to d1-9, d2-1 to d2-16, `docs/maintainer/driver.html` removed.
                   From `d4b5b`'s review (`.tmp/lead/driver/rulings_d4b5b.md`): D4b5b-C4,
@@ -2134,8 +2141,27 @@ and no phase closes with one outstanding.
               five script tests on Windows and in WSL and the perturbation lists (ten wrong
               versions, two of them the lead's, all red). S2pcmap-1's prevention is a
               `RUNBOOK.md` line in "This project's part of the skill's maxims";
-            - [ ] **P1pcmap** [after fixs2pcmap] the Carbon loop's first round, over the
-              whole `pcmap` surface with its fixes; then the Astra loop;
+            - [x] **P1pcmap** 2026-11-28, ruled (`.tmp/lead/driver/rulings_s1pcmap.md`,
+              round 3): the Carbon loop's first round, over the whole `pcmap` surface with its
+              fixes (`0cce6b6a`, `032f8820`, `b5a7e1db`, `92789bde`, `599f73d6`), from
+              `4cc-studio-temp/review_p1pcmap` (report `.tmp/carbon_p1pcmap.report.md`
+              there). Ten concerns, six accepted, two of reach (a), so the Carbon loop goes
+              on: a test starved in the full-suite recheck files its catch unflagged, and a
+              shard that selected its tests shrinks the cost cache that sizes the next job's
+              shards;
+            - [ ] **fixp1pcmap** the round's six fixes, once `d4b5c` (which owns the same
+              files) has merged, as the rulings list them: the recheck's starved catches in `finish`, the
+              cost cache folded only by a full-suite shard, the stale stand-in's value, the
+              unfiltered phases' variable, the Windows end-to-end test of the filtered path,
+              and the two `main` tests' patches; each with its wrong versions red. Briefed
+              (`.tmp/lead/driver/brief_fixp1pcmap.md`, about 100 lines of change: SWE-2
+              High, `devin_sidekick.py`) and launched from main once `d4b5c` has merged: fill
+              in its base commit, rerun its premises at that HEAD (the test names it gives,
+              `finish`'s `starved` line, `run_shard`'s fold), then the worktree
+              `4cc-studio-temp/sk_fixp1pcmap` (branch `sk/fixp1pcmap`);
+            - [ ] **S1p1pcmap** [after fixp1pcmap] the SWE-2.1 subloop over the fixes;
+            - [ ] **P2pcmap** [after S1p1pcmap] the Carbon loop's second round; then the
+              Astra loop;
           - [ ] **d5** [after d4] the logon task, each shard's tree copies in its own folder
             (deleted at start for shards not running), and `deep`'s open fixes triaged.
             To weigh with the logon task: the driver noticing that `scripts/mutation/`
@@ -5621,22 +5647,22 @@ points there.
   a `--probe` command, run every 2 minutes, wakes the lead when its output changes, and the
   lead's watcher probes the VPS service's restart count (`systemctl show studio-driver -p
   NRestarts`).
-  - [~] **S1probe**: the lead's own script's round, one SWE-2.1 round (scripts' tier) over
-    `--probe` in `watch.py` and its cases g, h and i in `watch_test.py` (claude-config-share
-    `55b5412`). Ruled 2026-11-28 (`.tmp/lead/rulings_s1probe.md`; findings in
-    `4cc-studio-temp/review_probe/.tmp/swe_review_s1probe.findings.md`): 18 concerns, 11
-    accepted, the round's fixes owing no round of their own. The lead's fixes, open: the
-    probe run without a shell (a hung ssh is then killed with it) and with no stdin, the
-    lead's probe given `BatchMode=yes` and `ConnectTimeout=20`, the PROBE line's "first good
-    reading", the lifetime's clock started before the first probes, the `ok` line naming a
-    probe never read, the docstrings; tests for a hanging probe, a first reading after a
-    failed start, a failing run printing nothing, two probes, and the never-read note, each
-    with its wrong version red in `.tmp/lead/perturb_watch_probe.py`.
-- open (2026-11-28) — **SEDGUARD**: the lead made a script from another with `sed`
+  - [x] **S1probe** 2026-11-28, claude-config-share `f4cde5c`: the lead's own script's round,
+    one SWE-2.1 round (scripts' tier) over `--probe` in `watch.py` (claude-config-share
+    `55b5412`), ruled (`.tmp/lead/rulings_s1probe.md`): 18 concerns, 11 accepted, the fixes
+    the lead's, owing no round. A probe now runs with no shell (a hung ssh is killed with it)
+    and no stdin, the lead's probe with `BatchMode=yes` and `ConnectTimeout=20`; the PROBE line
+    names the first good reading; the lifetime counts from before the first probes; the `ok`
+    line names a probe never read. The probe's cases are tested in-process on a scripted
+    probe, two probes through the watcher; the nine wrong versions are red
+    (`.tmp/lead/perturb_watch_probe.py`).
+- resolved (2026-11-28) — **SEDGUARD**: the lead made a script from another with `sed`
   substitutions of paths (`verify_fixs2pcmap.sh`, 2026-11-28; the overseer's firing 33),
-  where its rule says such substitutions go in Python. The rule held in text only. Control
-  owed: the Bash hook (`~/.claude/tools/background_guard.py`) refuses a `sed` whose
-  substitution touches a path, pointing at a Python script, with a test.
+  where its rule says such substitutions go in Python. The rule held in text only. Fixed: the
+  Bash hook (`~/.claude/tools/background_guard.py`) refuses a `sed` run as a command whose
+  substitution's pattern or replacement holds a `/`, pointing at a Python script; its tests'
+  six wrong versions are red (`.tmp/lead/perturb_sedguard.py`, run on a copy, since the hook
+  guards the lead's own calls).
 - resolved (2026-11-28) — **DEPLOYSET**: `driver.py deploy` installed only `scripts/mutation/`,
   and since `56ddfab6` `extra_mutants.py` imports `scripts/gates/process_tree.py`, so the VPS
   lane deployed at 17:01 stopped at its first import. Fixed with this line: the deploy
