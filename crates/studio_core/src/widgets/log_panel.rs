@@ -1,6 +1,7 @@
 //! The log panel, the draft `docs/prototypes/index.html`'s `logPanel`: a `BottomDock`
 //! titled `Log` holding a run's newest `LOG_CAP` lines. They are colored by severity,
-//! filterable, and stuck to the bottom until the member scrolls up; each finding's
+//! filterable, and stuck to the bottom until the member scrolls up; a long line wraps
+//! under the text after its `Severity - <source> - ` head, and each finding's
 //! message code links to its row in the help. The panel reports the line under the
 //! pointer and the line clicked, and the tool decides what they stand for (the
 //! Compiler's lines stand for the grid's cells).
@@ -8,7 +9,7 @@
 use std::cell::Cell;
 
 use super::BottomDock;
-use crate::events::{EventLines, MessageCode, PipelineEvent, Severity};
+use crate::events::{EventLines, Message, MessageCode, PipelineEvent, Severity, message_body};
 
 /// The most lines the body draws (the draft's `LOG_CAP`): egui's text rendering is
 /// not made for thousands of widgets, so only the newest show; full logs are the
@@ -18,44 +19,76 @@ const LOG_CAP: usize = 300;
 /// The jump button's margin from the body's bottom-right corner, in points.
 const JUMP_MARGIN: f32 = 10.0;
 
-/// One drawn line: its severity (color and filter), the message code its code part
-/// links to the help for, and the text as `EventLines` prints it.
+/// One line of the log: a head, `Severity - <source> - `, and the body after it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LogLine {
     /// Color and filter bucket.
     pub severity: Severity,
     /// The finding's code, when the line carries one: drawn as the help link.
     pub code: Option<MessageCode>,
-    /// The whole line, monospace, exactly as the console prints it.
-    pub text: String,
+    /// `Severity - <source> - `, or `Severity - ` for a line about no export: the part
+    /// a wrapped line's later rows start after.
+    pub head: String,
+    /// The rest: a finding's `message_body`, its code first; any other line's text.
+    pub body: String,
 }
 
 impl LogLine {
     /// The line `event` shows in the log, or `None` for events the log does not
-    /// show. A `Message` keeps its severity and code (the help link); any other
-    /// shown event is `Info` and codeless. `lines` is the run's formatter: events
-    /// it does not show (an `ExportStarted`) still update it.
-    pub fn from_event(lines: &mut EventLines, event: &PipelineEvent) -> Option<LogLine> {
+    /// show. `lines` is the run's formatter: events it does not show (an
+    /// `ExportStarted`) still update it. A `Message` is a [`LogLine::finding`]
+    /// whose source is `source` applied to its export's name, or `export <id>` when
+    /// no event named the export; a message about no export has no source. Any
+    /// other shown event is a plain `Info` line of the formatter's text.
+    pub fn from_event(
+        lines: &mut EventLines,
+        event: &PipelineEvent,
+        source: &dyn Fn(&str) -> String,
+    ) -> Option<LogLine> {
         let text = lines.line(event)?;
-        let (severity, code) = if let PipelineEvent::Message(message) = event {
-            (message.severity, Some(message.code.clone()))
-        } else {
-            (Severity::Info, None)
+        let PipelineEvent::Message(message) = event else {
+            return Some(LogLine::plain(Severity::Info, text));
         };
-        Some(LogLine {
-            severity,
-            code,
-            text,
-        })
+        let source =
+            message
+                .scope
+                .export_id()
+                .map(|export_id| match lines.export_name(export_id) {
+                    Some(name) => source(name),
+                    None => format!("export {}", export_id.0),
+                });
+        Some(LogLine::finding(source.as_deref(), message))
     }
 
-    /// A line no event carries (the run's exit line).
+    /// A finding's line: `Severity - <source> - `, or `Severity - ` with no source,
+    /// then the message's code, location and context fields.
+    pub fn finding(source: Option<&str>, message: &Message) -> LogLine {
+        let severity = message.severity.name();
+        let head = match source {
+            Some(source) => format!("{severity} - {source} - "),
+            None => format!("{severity} - "),
+        };
+        LogLine {
+            severity: message.severity,
+            code: Some(message.code.clone()),
+            head,
+            body: message_body(message),
+        }
+    }
+
+    /// A line that is no finding (the run's exit line): `Severity - ` and `text`.
     pub fn plain(severity: Severity, text: impl Into<String>) -> LogLine {
         LogLine {
             severity,
             code: None,
-            text: text.into(),
+            head: format!("{} - ", severity.name()),
+            body: text.into(),
         }
+    }
+
+    /// The whole line, head then body: what a copy of the log holds.
+    pub fn text(&self) -> String {
+        format!("{}{}", self.head, self.body)
     }
 }
 
@@ -211,9 +244,9 @@ impl LogPanel {
     }
 }
 
-/// The body: the capped tail of the filtered lines in a both-ways scroll area (the
-/// lines do not wrap — a long one scrolls sideways), and the jump button over its
-/// bottom-right while new lines wait unseen.
+/// The body: the capped tail of the filtered lines in a vertical scroll area, a long
+/// line wrapping inside its width, and the jump button over its bottom-right while new
+/// lines wait unseen.
 fn body(
     follow: &mut Follow,
     salt: egui::Id,
@@ -237,7 +270,7 @@ fn body(
     let skip = shown.saturating_sub(LOG_CAP);
     let output = well_frame(ui.visuals())
         .show(ui, |ui| {
-            egui::ScrollArea::both()
+            egui::ScrollArea::vertical()
                 .id_salt(salt)
                 .auto_shrink([false, false])
                 .stick_to_bottom(true)
@@ -245,9 +278,6 @@ fn body(
                 // keeps egui's own smoothing, which is a different path.
                 .animated(false)
                 .show(ui, |ui| {
-                    // Labels in a vertical layout wrap by default
-                    // (`Ui::wrap_mode`); a long line scrolls sideways instead.
-                    ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
                     for (index, line) in pool
                         .iter()
                         .enumerate()
@@ -347,12 +377,13 @@ struct LineResponse {
     help: Option<MessageCode>,
 }
 
-/// One line of the body: monospace, severity-colored, one row at least as wide as the
-/// body, which senses the pointer and clicks as a whole, for the tool to act on. A line
-/// with a code draws the code as a link to its catalog row in the help (ST-HELP-03),
-/// found as the first `"<severity name> <code>"` in the `EventLines` text. A click on
-/// the link opens the help and is not the line's click. `index` is the line's place in
-/// the log, which keeps its identity from frame to frame.
+/// One line of the body: monospace, severity-colored, at least as wide as the body,
+/// sensing the pointer and clicks as a whole, for the tool to act on. The head is drawn
+/// first. The body wraps beside it, so its later rows start under the body's first
+/// character, never under the head. A body starting with the line's code draws the
+/// code as a link to its catalog row in the help (ST-HELP-03): a click on the link
+/// opens the help and is not the line's click. `index` is the line's place in the log,
+/// which keeps its identity from frame to frame.
 fn show_line(ui: &mut egui::Ui, index: usize, line: &LogLine) -> LineResponse {
     let color = line_color(line.severity, ui.visuals());
     let rich = |text: &str| {
@@ -374,18 +405,29 @@ fn show_line(ui: &mut egui::Ui, index: usize, line: &LogLine) -> LineResponse {
         |ui| {
             ui.set_min_width(ui.available_width());
             ui.spacing_mut().item_spacing.x = 0.0;
-            let Some((code, code_start, code_end)) = code_span(line) else {
-                return ui.label(rich(&line.text));
-            };
-            let before = ui.label(rich(&line.text[..code_start]));
-            let link = ui
-                .link(egui::RichText::new(&line.text[code_start..code_end]).monospace())
-                .on_hover_text("Open the help at this message");
-            link_hovered = link.hovered();
-            if link.clicked() {
-                help = Some(code.clone());
-            }
-            before | ui.label(rich(&line.text[code_end..]))
+            let head = ui.label(rich(&line.head));
+            // A wrapping layout starts its rows at the interact height, taller than a
+            // text row: the body would stand lower than the head, the lines further apart.
+            ui.spacing_mut().interact_size.y = 0.0;
+            // A wrapping layout's label starts its first row after the widgets before
+            // it and its later rows at the layout's left: here, the body's left.
+            let body = ui.horizontal_wrapped(|ui| {
+                let mut rest = line.body.as_str();
+                if let Some(code) = &line.code
+                    && let Some(after_code) = rest.strip_prefix(code.code.as_ref())
+                {
+                    let link = ui
+                        .link(egui::RichText::new(code.code.as_ref()).monospace())
+                        .on_hover_text("Open the help at this message");
+                    link_hovered = link.hovered();
+                    if link.clicked() {
+                        help = Some(code.clone());
+                    }
+                    rest = after_code;
+                }
+                ui.label(rich(rest))
+            });
+            head | body.inner
         },
     );
     // The text's labels are selectable, so they take the clicks and the hover on the
@@ -396,15 +438,6 @@ fn show_line(ui: &mut egui::Ui, index: usize, line: &LogLine) -> LineResponse {
         clicked: text.clicked(),
         help,
     }
-}
-
-/// `line`'s code and where it stands in the line's text, when the text names it as
-/// `"<severity name> <code>"`.
-fn code_span(line: &LogLine) -> Option<(&MessageCode, usize, usize)> {
-    let code = line.code.as_ref()?;
-    let needle = format!("{} {}", line.severity.name(), code.code);
-    let start = line.text.find(&needle)? + line.severity.name().len() + 1;
-    Some((code, start, start + code.code.len()))
 }
 
 #[cfg(test)]

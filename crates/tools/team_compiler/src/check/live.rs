@@ -17,7 +17,7 @@ use export_grid::{
     Tone, TopBox, Width,
 };
 use kit_config::KitSlot;
-use studio_core::{Disposition, Message, Scope, Severity, ToolContext, message_line};
+use studio_core::{Disposition, LogLine, Message, Scope, Severity, ToolContext};
 use teams_list::{TeamName, TeamsList};
 use vtree::{ScopePath, fold_name};
 
@@ -29,7 +29,7 @@ use crate::reader::{self, ExportSource, SourceKind};
 use crate::validation::{CheckedSource, KitMenu};
 
 /// What a check's thread hands back: the rows and the run-scoped findings, or the text of
-/// the `error:` line that refused it.
+/// the refusal's `Error - ` line.
 type Outcome = Result<(Vec<Row>, Vec<Message>), String>;
 
 /// What `LiveCheck::poll` found.
@@ -40,7 +40,7 @@ pub(crate) enum Polled {
     /// A check ended: its rows replaced the grid's, and its run-scoped findings
     /// ([`LiveCheck::list_findings`]) the last check's.
     Rows,
-    /// A check ended refused: the text of its `error:` line, for the log.
+    /// A check ended refused: the text of its `Error - ` line, for the log.
     Refused(String),
 }
 
@@ -192,9 +192,9 @@ const KIT_COLUMNS: [(KitSlot, &str); 10] = [
 /// team name, or its folder or archive name when that starts with no team name. An export
 /// set aside before its files were listed (disabled, an archive that cannot be read) shows
 /// its label alone. The row is keyed by the export's folder or archive name. Its log lines,
-/// which the label's Copy messages copies, are its findings as the console prints them when
-/// one is a Warning or worse, and none otherwise: every export the check identifies carries
-/// an Info, and a clean export has nothing to send its member.
+/// which the label's Copy messages copies, are its findings as the log shows them, headed by
+/// the label, when one is a Warning or worse, and none otherwise: every export the check
+/// identifies carries an Info, and a clean export has nothing to send its member.
 fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> Row {
     let source = &checked.source;
     let referee = source.is_referees();
@@ -223,19 +223,19 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> Row {
         .messages
         .iter()
         .any(|message| message.severity >= Severity::Warning);
-    let log_lines = if to_send {
-        checked
-            .messages
-            .iter()
-            .map(|message| message_line(Some(&source.file_name), message))
-            .collect()
-    } else {
-        Vec::new()
-    };
     let name = source
         .team_name
         .as_ref()
         .map_or_else(|| source.display_name.clone(), ToString::to_string);
+    let log_lines = if to_send {
+        checked
+            .messages
+            .iter()
+            .map(|message| LogLine::finding(Some(&name), message).text())
+            .collect()
+    } else {
+        Vec::new()
+    };
     let id = match source
         .team_name
         .as_ref()

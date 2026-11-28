@@ -16,9 +16,9 @@ pub struct Row {
     pub id: Option<IdCell>,
     /// What stands right of the first vertical line.
     pub body: RowBody,
-    /// The export's findings as the log prints them, one line each: what the label's Copy
-    /// messages puts on the clipboard. When it is empty, the label's window has no Copy
-    /// messages.
+    /// The export's findings, one line each, as the tool's log shows them (headed by the
+    /// label, not the file name): what the label's Copy messages puts on the clipboard.
+    /// When it is empty, the label's window has no Copy messages.
     pub log_lines: Vec<String>,
 }
 

@@ -1409,7 +1409,8 @@ mod tests {
                     tool_id: "a",
                     code: Cow::Borrowed("alpha_error"),
                 }),
-                text: "- Error alpha_error at Players/01 - T".to_owned(),
+                head: "Error - /a/ - ".to_owned(),
+                body: "alpha_error at Players/01 - T".to_owned(),
             }],
         );
         let Shell { mut app, .. } = shell_with(

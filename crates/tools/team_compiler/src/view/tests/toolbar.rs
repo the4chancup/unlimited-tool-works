@@ -306,16 +306,15 @@ fn the_strip_counts_the_rows_with_errors_and_warnings_and_its_counts_filter_the_
     let rows = checked_rows(temp.path());
     let ctx = settings_only_context();
     let mut log = RunLog::default();
-    log.append_test_lines(&["- egg Midcup Tracer: Info export_identified (team=/egg/, id=792)"]);
-    log.append_test_line(
-        Severity::Warning,
-        "- 3 Midcup Roster: Warning player_unlisted at Players/15 - B",
-    );
-    log.append_test_line(
-        Severity::Error,
-        "- co Midcup Map: Error fpc_conflict at Players/03 - B",
-    );
-    let texts: Vec<String> = log.texts().into_iter().map(str::to_owned).collect();
+    // The texts after the lines' heads, which the log draws as labels of their own.
+    let texts = [
+        "export_identified (team=/egg/, id=792)",
+        "player_unlisted at Players/15 - B",
+        "fpc_conflict at Players/03 - B",
+    ];
+    log.append_test_lines(&texts[..1]);
+    log.append_test_line(Severity::Warning, texts[1]);
+    log.append_test_line(Severity::Error, texts[2]);
     // Which of the info, the warning and the error line the log draws.
     let log_shows = |nodes: &[accesskit::Node]| -> Vec<bool> {
         texts.iter().map(|line| shows_text(nodes, line)).collect()
@@ -372,12 +371,15 @@ fn the_strip_counts_the_rows_with_errors_and_warnings_and_its_counts_filter_the_
     assert_eq!(log_shows(&nodes), [false, true, true]);
 }
 
-/// The heads of the log lines drawn, `- <export>: <Severity> `, the text before a code.
+/// The heads of the log lines drawn, `<Severity> - <label> - `.
 fn line_heads(nodes: &[accesskit::Node]) -> Vec<&str> {
     nodes
         .iter()
         .filter_map(accesskit::Node::value)
-        .filter(|text| text.starts_with("- ") && text.ends_with(' '))
+        .filter(|text| {
+            let severity = text.split(" - ").next().unwrap_or_default();
+            ["Info", "Warning", "Error", "Fatal"].contains(&severity) && text.ends_with(" - ")
+        })
         .collect()
 }
 
@@ -395,22 +397,16 @@ fn the_errors_count_shows_the_check_s_error_lines() {
         |window: &mut Headless, events| window.frame(events, |ui| tool.view(ui, &ctx)).1;
     let nodes = frame(&mut window, Vec::new());
     assert!(
-        line_heads(&nodes).contains(&"- 3 Midcup Roster: Warning "),
+        line_heads(&nodes).contains(&"Warning - /3/ - "),
         "premise: the log shows All, {:?}",
         line_heads(&nodes)
     );
     let nodes = click_on(&mut window, reading(&nodes, "2 with errors"), &mut frame);
+    // `co Midcup Map` and `co Spring 2026` are both /co/.
     let mut heads = line_heads(&nodes);
     heads.sort_unstable();
     heads.dedup();
-    assert_eq!(
-        heads,
-        [
-            "- a Midcup Map: Error ",
-            "- co Midcup Map: Error ",
-            "- co Spring 2026: Error "
-        ]
-    );
+    assert_eq!(heads, ["Error - /a/ - ", "Error - /co/ - "]);
 }
 
 /// Frames of the view over `rows` with an empty log, `frames` of them.

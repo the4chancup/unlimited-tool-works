@@ -698,8 +698,8 @@ Like the settings menu it is **assembled from the tools**, not written centrally
   starts under the text that follows its `Severity - source - ` head (`Error - /aco/ - `; a
   line with no source, under the text after `Severity - `), so the left edge shows only each
   line's severity and source and one finding still reads as one line. egui draws it as the head
-  in one label and the rest in a wrapping label beside it, in a `horizontal_top`. A line is
-  never cut at the panel's edge, where the part naming the file would be lost.
+  in one label and the rest in a `horizontal_wrapped` beside it, whose later rows start at its
+  own left. A line is never cut at the panel's edge, where the part naming the file would be lost.
 - **Filter toggles**: All; Warnings (the warning, error and fatal lines); Errors (the error and
   fatal lines). A filter hides lines, never drops them: All shows every line again.
 - **Cross-linking**: clicking a warning/error line highlights the corresponding grid cell (they

@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use egui::epaint::Shape;
 use egui::epaint::text::ByteRangeExt as _;
-use studio_core::{Disposition, ExportId, message_line};
+use studio_core::{Disposition, ExportId, LogLine};
 use vtree::ScopePath;
 
 use super::*;
@@ -172,7 +172,7 @@ fn co_row() -> Row {
         &[],
     );
     let log_lines = [&orphaned, &weights, &fpc]
-        .map(|message| message_line(Some("co Midcup Map"), message))
+        .map(|message| LogLine::finding(Some("/co/"), message).text())
         .to_vec();
     let player = |portrait: Option<&str>| TopBox::Player {
         portrait: portrait.map(picture),
@@ -1493,10 +1493,10 @@ fn copy_messages_puts_the_export_s_log_lines_on_the_clipboard() {
     assert_eq!(
         clipboard(&drawn),
         Some(
-            "- co Midcup Map: Warning shared_folder_orphaned at Boots/Solo\n\
-             - co Midcup Map: Info fmdl_weights_not_normalized at Players/03 - B \
+            "Warning - /co/ - shared_folder_orphaned at Boots/Solo\n\
+             Info - /co/ - fmdl_weights_not_normalized at Players/03 - B \
              (file=boots.fmdl, count=1662)\n\
-             - co Midcup Map: Error fpc_conflict at Players/03 - B"
+             Error - /co/ - fpc_conflict at Players/03 - B"
         )
     );
     scene.idle().one("Copied");

@@ -628,11 +628,12 @@ fn a_row_s_log_lines_are_its_export_s_findings_as_the_log_prints_them() {
     assert_eq!(
         team.log_lines,
         [
-            "- co Midcup Map: Error file_type_disallowed at Players/03 - B (file=notes.exe)",
-            "- co Midcup Map: Error fpc_conflict at Players/07 - C",
-            "- co Midcup Map: Warning shared_folder_orphaned at Boots/Solo",
-            "- co Midcup Map: Info export_identified (team=/co/, id=714)",
-        ]
+            "Error - /co/ - file_type_disallowed at Players/03 - B (file=notes.exe)",
+            "Error - /co/ - fpc_conflict at Players/07 - C",
+            "Warning - /co/ - shared_folder_orphaned at Boots/Solo",
+            "Info - /co/ - export_identified (team=/co/, id=714)",
+        ],
+        "headed by the label, as the log shows them, not by the file name"
     );
 }
 

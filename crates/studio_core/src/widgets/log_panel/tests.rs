@@ -785,9 +785,9 @@ fn collapse_leaves_the_header_alone() {
     assert!(!panel.is_expanded());
     for line in &lines {
         assert!(
-            !shows(&nodes, &line.text),
+            !shows(&nodes, &line.body),
             "collapsed: {} is not drawn",
-            line.text
+            line.body
         );
     }
     assert!(shows(&nodes, "4 lines"), "the header's count still shows");
@@ -1045,37 +1045,92 @@ fn a_panel_shown_after_the_dock_never_covers_the_grip() {
     }
 }
 
-#[test]
-fn from_event_maps_a_message_to_its_severity_and_code() {
-    let mut formatter = EventLines::new();
-    let code = MessageCode {
-        tool_id: "compiler",
-        code: Cow::Borrowed("player_unlisted"),
-    };
-    let event = PipelineEvent::Message(Message {
-        code: code.clone(),
-        severity: Severity::Warning,
+/// The Compiler's `player_unlisted` at `severity` about `scope`, with `context`.
+fn unlisted(severity: Severity, scope: Scope, context: &[(&str, &str)]) -> Message {
+    Message {
+        code: MessageCode {
+            tool_id: "compiler",
+            code: Cow::Borrowed("player_unlisted"),
+        },
+        severity,
         disposition: Disposition::Keep,
-        scope: Scope::Run,
-        context: Vec::new(),
-    });
+        scope,
+        context: context
+            .iter()
+            .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
+            .collect(),
+    }
+}
+
+/// The folder `path` of export 1.
+fn folder_of_export_1(path: &str) -> Scope {
+    Scope::Folder {
+        export_id: ExportId(1),
+        path: ScopePath::new(path).unwrap(),
+    }
+}
+
+/// A `source` for `from_event` that names an export by its name in brackets: a head
+/// built from the name itself fails the assertions.
+fn bracketed(name: &str) -> String {
+    format!("[{name}]")
+}
+
+#[test]
+fn from_event_maps_a_message_to_its_severity_code_and_head() {
+    let mut formatter = EventLines::new();
+    let run_scoped = unlisted(Severity::Warning, Scope::Run, &[]);
     assert_eq!(
-        LogLine::from_event(&mut formatter, &event),
+        LogLine::from_event(
+            &mut formatter,
+            &PipelineEvent::Message(run_scoped.clone()),
+            &bracketed
+        ),
         Some(LogLine {
             severity: Severity::Warning,
-            code: Some(code),
-            text: "- Warning player_unlisted".to_owned(),
-        })
+            code: Some(run_scoped.code.clone()),
+            head: "Warning - ".to_owned(),
+            body: "player_unlisted".to_owned(),
+        }),
+        "a message about no export has no source"
+    );
+
+    // An export no event has named yet is named by its id, as the console does.
+    let in_export = PipelineEvent::Message(unlisted(
+        Severity::Error,
+        folder_of_export_1("Players/01 - T"),
+        &[],
+    ));
+    let unnamed = LogLine::from_event(&mut formatter, &in_export, &bracketed);
+    assert_eq!(
+        unnamed.map(|line| line.text()),
+        Some("Error - export 1 - player_unlisted at Players/01 - T".to_owned())
+    );
+
+    // `ExportStarted` names it: the head is `source` applied to that name.
+    let started = PipelineEvent::ExportStarted {
+        export_id: ExportId(1),
+        display_name: "co Midcup Map".to_owned(),
+    };
+    assert_eq!(
+        LogLine::from_event(&mut formatter, &started, &bracketed),
+        None
+    );
+    let named = LogLine::from_event(&mut formatter, &in_export, &bracketed);
+    assert_eq!(
+        named.map(|line| line.text()),
+        Some("Error - [co Midcup Map] - player_unlisted at Players/01 - T".to_owned())
     );
 
     // An `Output` event is a codeless Info line of its text.
     let output = PipelineEvent::Output("the report".to_owned());
     assert_eq!(
-        LogLine::from_event(&mut formatter, &output),
+        LogLine::from_event(&mut formatter, &output, &bracketed),
         Some(LogLine {
             severity: Severity::Info,
             code: None,
-            text: "the report".to_owned(),
+            head: "Info - ".to_owned(),
+            body: "the report".to_owned(),
         })
     );
 
@@ -1086,9 +1141,32 @@ fn from_event_maps_a_message_to_its_severity_and_code() {
             &PipelineEvent::Progress {
                 processed: 1,
                 total: 2,
-            }
+            },
+            &bracketed
         ),
         None
+    );
+}
+
+#[test]
+fn a_line_s_text_is_its_head_then_its_body() {
+    let message = unlisted(
+        Severity::Warning,
+        folder_of_export_1("Players/01 - T"),
+        &[("file", "boots.fmdl")],
+    );
+    assert_eq!(
+        LogLine::finding(Some("/co/"), &message).text(),
+        "Warning - /co/ - player_unlisted at Players/01 - T (file=boots.fmdl)"
+    );
+    assert_eq!(
+        LogLine::finding(None, &message).head,
+        "Warning - ",
+        "no source, no source part"
+    );
+    assert_eq!(
+        LogLine::plain(Severity::Error, "the folder could not be read").text(),
+        "Error - the folder could not be read"
     );
 }
 
@@ -1119,29 +1197,17 @@ fn the_line_color_matches_the_severity() {
 }
 
 #[test]
-fn the_text_after_the_code_is_drawn() {
-    let mut formatter = EventLines::new();
-    let event = PipelineEvent::Message(Message {
-        code: MessageCode {
-            tool_id: "compiler",
-            code: Cow::Borrowed("player_unlisted"),
-        },
-        severity: Severity::Warning,
-        disposition: Disposition::Keep,
-        scope: Scope::Folder {
-            export_id: ExportId(1),
-            path: ScopePath::new("Players/01 - T").unwrap(),
-        },
-        context: vec![("file".to_owned(), "boots.fmdl".to_owned())],
-    });
-    let line = LogLine::from_event(&mut formatter, &event).expect("a Message event gives a line");
-    assert_eq!(
-        line.text,
-        "- export 1: Warning player_unlisted at Players/01 - T (file=boots.fmdl)"
+fn the_head_and_the_text_after_the_code_are_drawn() {
+    let message = unlisted(
+        Severity::Warning,
+        folder_of_export_1("Players/01 - T"),
+        &[("file", "boots.fmdl")],
     );
+    let line = LogLine::finding(Some("/co/"), &message);
     let mut panel = LogPanel::new("test-log");
     let mut window = Headless::new();
     let nodes = window.idle(&mut panel, &[line]);
+    assert!(shows(&nodes, "Warning - /co/ - "), "the head is drawn");
     assert!(
         shows(&nodes, " at Players/01 - T (file=boots.fmdl)"),
         "the line's text after the code is drawn"
@@ -1150,22 +1216,10 @@ fn the_text_after_the_code_is_drawn() {
 
 /// Three lines, the second a finding whose code links to the help.
 fn three_lines() -> Vec<LogLine> {
-    let mut formatter = EventLines::new();
-    let event = PipelineEvent::Message(Message {
-        code: MessageCode {
-            tool_id: "compiler",
-            code: Cow::Borrowed("player_unlisted"),
-        },
-        severity: Severity::Warning,
-        disposition: Disposition::Keep,
-        scope: Scope::Folder {
-            export_id: ExportId(1),
-            path: ScopePath::new("Players/01 - T").unwrap(),
-        },
-        context: Vec::new(),
-    });
-    let finding =
-        LogLine::from_event(&mut formatter, &event).expect("a Message event gives a line");
+    let finding = LogLine::finding(
+        Some("/co/"),
+        &unlisted(Severity::Warning, folder_of_export_1("Players/01 - T"), &[]),
+    );
     vec![
         LogLine::plain(Severity::Info, "the first line"),
         finding,
@@ -1328,33 +1382,78 @@ fn a_click_on_a_line_s_code_link_opens_the_help_and_is_not_the_line_s_click() {
     assert_eq!(released.hovered, Some(1), "the link is on the line");
 }
 
+/// The text painted last frame whose whole text is `text`.
+fn painted(window: &Headless, text: &str) -> egui::epaint::TextShape {
+    window
+        .shapes
+        .iter()
+        .find_map(|clipped| match &clipped.shape {
+            egui::Shape::Text(shape) if shape.galley.text() == text => Some(shape.clone()),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("no painted text {text:?}"))
+}
+
+// ST-LOG-05
 #[test]
-fn a_codeless_line_stays_one_row_and_scrolls_sideways() {
-    // A long line without a code must not wrap (the body's contract).
-    // AccessKit bounds are the widget's own rect, unclipped: 400 monospace
-    // characters run far past the 800-point window; a wrapped label would
-    // be several rows tall instead of one.
-    let long = "a".repeat(400);
-    let lines = vec![
-        LogLine::plain(Severity::Info, long.clone()),
-        LogLine::plain(Severity::Info, "a tail row"),
-    ];
-    let mut panel = LogPanel::new("test-log");
-    let mut window = Headless::new();
-    let nodes = window.idle(&mut panel, &lines);
-    let wide = bounds(&nodes, &long);
-    let row = bounds(&nodes, "a tail row");
-    assert!(
-        wide.x1 > 800.0,
-        "the long line is drawn wider than the window: {}",
-        wide.x1 - wide.x0
+fn a_long_line_wraps_under_the_text_after_its_head() {
+    // Eight folders deep, the path alone is far wider than the 800-point window.
+    let path = (1..=8)
+        .map(|n| format!("Folder {n} of a deep export"))
+        .collect::<Vec<_>>()
+        .join("/");
+    let finding = LogLine::finding(
+        Some("/aco/"),
+        &unlisted(Severity::Error, folder_of_export_1(&path), &[]),
     );
-    assert!(
-        (wide.y1 - wide.y0 - (row.y1 - row.y0)).abs() < 1.0,
-        "the long line stays one row tall, not wrapped: {} vs {}",
-        wide.y1 - wide.y0,
-        row.y1 - row.y0
-    );
+    let after_code = format!(" at {path}");
+    let plain = LogLine::plain(Severity::Info, path.replace('/', " and "));
+    for (line, wrapped) in [(&finding, &after_code), (&plain, &plain.body)] {
+        let mut panel = LogPanel::new("test-log");
+        let mut window = Headless::new();
+        let nodes = window.idle(&mut panel, std::slice::from_ref(line));
+        let head = bounds(&nodes, &line.head);
+        // The body's left: the code's link on a finding, the text right after the
+        // head on a codeless line.
+        let body_left = match &line.code {
+            Some(code) => {
+                let link = entry(&nodes, &code.code)
+                    .bounds()
+                    .expect("the link's bounds");
+                assert_eq!(
+                    (link.y0, link.y1),
+                    (head.y0, head.y1),
+                    "the code stands on the head's text row"
+                );
+                link.x0
+            }
+            None => head.x1,
+        };
+        assert!(
+            body_left > head.x0 + 40.0,
+            "premise: the body starts well right of the head's left"
+        );
+        let text = painted(&window, wrapped);
+        let row_lefts: Vec<f32> = text
+            .galley
+            .rows
+            .iter()
+            .map(|row| text.pos.x + row.rect_without_leading_space().min.x)
+            .collect();
+        assert!(row_lefts.len() >= 2, "the line wraps: {:?}", line.head);
+        assert!(
+            (row_lefts[1] - body_left as f32).abs() < 0.5,
+            "{:?}: the second row starts at the body's left {body_left}, not at {}",
+            line.head,
+            row_lefts[1]
+        );
+        let right = text.pos.x + text.galley.rect.max.x;
+        assert!(
+            right <= 800.0,
+            "{:?}: nothing lies past the panel's right edge: {right}",
+            line.head
+        );
+    }
 }
 
 /// The chevron's tooltips name the dock's noun (`BottomDock::new`'s third
