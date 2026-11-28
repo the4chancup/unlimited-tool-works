@@ -54,7 +54,7 @@ One line per piece of work in flight; the items below hold the detail.
   its review round `S1live` is ruled and fixed.
 - The Compiler's view (`GRID`), the main work, resumed now `LEAN` is closed: its
   log lines' head and wrap (`GRID/rest/loglines/a`) merged and through the checkpoint, its
-  SWE-2.1 round (`S1loglines`) ended and its findings waiting to be ruled; the context menu
+  SWE-2.1 round (`S1loglines`) ruled and its fixes running (`fixcore`, `fixtc`); the context menu
   (`b`) and the line spacing (`pitch`) briefed after it.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
@@ -442,8 +442,24 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
          - [ ] **S1loglines** its review rounds as shipped code: a SWE-2.1 loop over
            `2e716fbf..d1c2fdb2` against the brief and `plans/core/gui.md` "Wrapping with a
            hanging indent", then one paid round; its Linux run, the checkpoint of `d1c2fdb2`,
-           passed. Round 1 ended 2026-11-28 in `4cc-studio-temp/review_loglines` (brief and
-           findings `.tmp/swe_review_s1loglines.*` there), its ruling next
+           passed. Round 1 (2026-11-28, `4cc-studio-temp/review_loglines`, findings
+           `.tmp/swe_review_s1loglines.findings.md` there) ruled: 10 accepted, one of reach
+           (a), Copy messages copying an export's lines in another order than the log shows
+           them (rulings `.tmp/lead/grid/rulings_loglines_a.md`), so the loop goes on. The
+           lead fixed the texts (TC-GUI-02, the architecture paragraph, the plan's log-line
+           bullet, two drafts); the code fixes run as two SWE-2 slices from `415fdd7e`:
+           - [x] **fixcore** 2026-11-28 (merge `7204cf0b`, SWE-2, brief
+             `.tmp/lead/grid/brief_s1loglines_core.md`): `export_name` `pub(crate)`, the
+             events module's doc, ST-LOG-05 asserting each wrapped row, the gaps after the
+             head and the code, and the next line below; each wrong version red (the gap
+             after the code alone run by the lead), and the lead reran 2,534 tests, fmt and
+             clippy;
+           - [x] **fixtc** 2026-11-28 (merge `d95971a0`, SWE-2, brief
+             `.tmp/lead/grid/brief_s1loglines_tc.md`): one walk of a row's findings
+             (`row_log_lines`) for the log and Copy messages, an archive's run line tested,
+             the docs; the lead reran 1,832 tests, fmt and clippy;
+           - [ ] **S2loglines** round 2, SWE-2.1's, over both fixes and the lead's texts, from the worktree
+             `review_loglines` (brief `.tmp/swe_review_s2loglines.md` there)
        - [ ] **b** [after a] Open folder in a line's context menu, once the lead has drafted
          the menu. Drafted 2026-11-28, uncommitted: `lineMenu` in
          `docs/prototypes/tools/team_compiler.js`, wired through `logLine`'s new
@@ -1041,9 +1057,11 @@ and no phase closes with one outstanding.
     each condition, red against the old hook. claude-config-share `160b442`; its round is
     `S1guard`'s (`PREVENTION.md`, the log's row on a discarding git command);
   - [ ] **S1guard** [after review1] one SWE-2.1 round over the commit-message gate, the
-    discard guard and the refusal of a sleep loop on a background task's output file, which
-    the lead added to its own Bash hook (`~/.claude/tools/background_guard.py`,
-    claude-config-share `4a472b7`, `160b442` and `9822109`): the hook refuses commands, so it is a script of the lead's own and owes its
+    discard guard, the refusal of a sleep loop on a background task's output file and the
+    refusal of a script written by a heredoc and run in the same call, which the lead added
+    to its own Bash hook (`~/.claude/tools/background_guard.py`, claude-config-share
+    `4a472b7`, `160b442`, `9822109` and `c5e62dd`, the last one's perturbation list
+    `.tmp/lead/perturb_guard_script.py`, every perturbation red): the hook refuses commands, so it is a script of the lead's own and owes its
     round like one in this repository. The same round covers the Devin lead's heredoc hook
     and its test (`drills/heredoc`), which build on that hook's parser; neither is in
     claude-config-share, which the maintainer is asked about on the questions page

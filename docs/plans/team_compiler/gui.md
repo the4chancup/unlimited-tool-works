@@ -162,8 +162,9 @@ would drift apart.
     beside the cell, because a window sized for the 3D preview is too big to follow the pointer.
     While unpinned it lets the pointer through, so a cell under it can still be hovered.
 - **A message's log line** is `Severity - /team/ - code`, then ` at ` and the file or folder it
-  is about, then its context fields; a finding about no export is `Severity - code` and the
-  rest. Past its head it is the console's line, whose own head stays `- <file name>:
+  is about, then its context fields. A run's finding about an export the last check has not
+  listed has no row to take a label from, so its file name heads it (`Severity - <file name>
+  - code`), and a finding about no export is `Severity - code` and the rest. Past its head it is the console's line, whose own head stays `- <file name>:
   Severity `. We do not give the console the window's head, because the console has no row
   beside its lines: the file name is what tells two exports of one team apart there (a
   folder and an archive with one stem, a team's Full and Midcup exports), and the library

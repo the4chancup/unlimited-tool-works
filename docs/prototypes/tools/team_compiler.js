@@ -1337,11 +1337,15 @@ function askEditMode(run) {
     appendLog([write
       ? { severity: "Info", code: null, scope: null, text: "Info - The save was updated" }
       : { severity: "Warning", code: "savefile_skipped_pes_running", scope: null,
-          text: "Warning - The save was not updated: PES is running" }], L);
+          text: `Warning - savefile_skipped_pes_running (path=${saveFolder}\\EDIT00000000, `
+            + `version=${pes}, flag=--edit-mode-closed)` }], L);
     endRun();
     render();
   };
   const pes = `PES ${shellPesVersion()}`;
+  const game = ["2020", "2021"].includes(shellPesVersion()) ? `eFootball ${pes}`
+    : `Pro Evolution Soccer ${shellPesVersion()}`;
+  const saveFolder = `C:\\Users\\Member\\Documents\\KONAMI\\${game}\\save`;
   window_(`Update ${pes}'s save?`, h("div", {},
     h("p", {}, "The CPKs are installed. One step is left: writing the compiled teams' aesthetics "
       + `settings into ${pes}'s save. However, the game is running.`),

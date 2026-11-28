@@ -724,9 +724,9 @@ TC-GUI-01  manual  GIVEN the studio binary
 TC-GUI-02  GIVEN the tracer bullet's export in the exports folder
            WHEN Compile is clicked
            THEN the run is the CLI's `compile` on the effective settings (what it writes and
-                where is TC-DEP's and TC-OUT's), and the log shows the run's findings as the
-                console prints them (the export's export_identified line among them), then the
-                run's exit code
+                where is TC-DEP's and TC-OUT's), and the log shows the run's findings, each
+                as the console prints it past the line's head (the export's
+                export_identified line among them), then the run's exit code
 TC-GUI-03  GIVEN the shell with registered tools
            WHEN a tool's sidebar entry is clicked
            THEN that entry is marked active and its view is the one drawn; the Compiler's

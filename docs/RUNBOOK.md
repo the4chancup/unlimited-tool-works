@@ -840,7 +840,12 @@ stale, and only CI's `bindings` job saw it. The texts a change makes false (comm
 drafts) are searched by the lead over the whole repository before the brief goes out, never
 in the sidekick's files alone: each hit outside them is given to the sidekick or listed in the
 brief as the lead's to fix at the merge. A brief once scoped that search to its owned files,
-and three comments and five draft texts stayed stale until the sidekick reported them. A brief whose tests cite a scenario ID lists
+and three comments and five draft texts stayed stale until the sidekick reported them. Each
+hit is then read against each of the code's cases, its fallbacks included: three texts named
+the new log head and left out the export the check has not listed, which keeps its file name.
+A hit that produces the same output a second way (a second list of the lines the log shows)
+is ordered as one helper both call: a copy built by its own walk came back in another order.
+A brief whose tests cite a scenario ID lists
 `just acceptance` too, which takes seconds: a citation the scanner refused (one above a
 `#[cfg]` line, not the `#[test]`) once cost a second `gates-changed` run. A brief that
 changes `studio_core` or a lib crate lists `just wasm-check` too: a native-only dependency
