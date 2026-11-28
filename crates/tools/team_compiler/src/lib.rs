@@ -255,7 +255,7 @@ impl StudioTool for Tool {
     /// check's rows reach the grid only while no run is in flight, since the run may
     /// change what they describe; its detail window then reads its pictures again, and the
     /// check's findings replace the last check's at the top of the log. A refused check is
-    /// the check's one `error:` line there.
+    /// the check's one `Error - ` line there.
     fn tick(&mut self, ctx: &ToolContext) {
         let compiling = self.run_log.is_running();
         self.run_log.poll();

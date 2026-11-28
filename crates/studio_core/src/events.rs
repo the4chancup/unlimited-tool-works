@@ -334,12 +334,18 @@ impl EventLines {
             | PipelineEvent::UnmigratedContentFound => None,
         }
     }
+
+    /// The name the export's last `ExportStarted` or `ExportNamed` event gave it, or `None`
+    /// before either.
+    pub fn export_name(&self, export_id: ExportId) -> Option<&str> {
+        self.names.get(&export_id).map(String::as_str)
+    }
 }
 
 /// The console's line for `message`: the name of its export (`export`, as the export's
-/// `ExportStarted` event gave it), its severity, its code, the file or folder it is about and
-/// its context fields. A message about no export has no name; one whose export's name is not
-/// known (`None`) is named by the export's id.
+/// `ExportStarted` event gave it), its severity, then [`message_body`]. A message about no
+/// export has no name; one whose export's name is not known (`None`) is named by the
+/// export's id.
 pub fn message_line(export: Option<&str>, message: &Message) -> String {
     let source = match (message.scope.export_id(), export) {
         (None, _) => String::new(),
@@ -347,6 +353,17 @@ pub fn message_line(export: Option<&str>, message: &Message) -> String {
         // A tool that reports before `ExportStarted` still gets a readable line.
         (Some(export_id), None) => format!("export {}: ", export_id.0),
     };
+    format!(
+        "- {source}{} {}",
+        message.severity.name(),
+        message_body(message)
+    )
+}
+
+/// The part of `message`'s line after its severity, the same in the console and in a
+/// tool's log: its code, the file or folder it is about (` at <path>`, or ` at <file> line
+/// <n>`) and its context fields in parentheses.
+pub fn message_body(message: &Message) -> String {
     let location = match &message.scope {
         Scope::Run | Scope::Export { .. } => String::new(),
         Scope::Folder { path, .. } | Scope::File { path, .. } => {
@@ -364,11 +381,7 @@ pub fn message_line(export: Option<&str>, message: &Message) -> String {
             .collect();
         format!(" ({})", fields.join(", "))
     };
-    format!(
-        "- {source}{} {}{location}{context}",
-        message.severity.name(),
-        message.code.code
-    )
+    format!("{}{location}{context}", message.code.code)
 }
 
 /// `value` as one console line: its lines trimmed, the empty ones dropped, the rest joined

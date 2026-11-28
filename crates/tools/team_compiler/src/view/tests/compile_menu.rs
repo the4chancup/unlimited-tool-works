@@ -197,8 +197,8 @@ fn a_picked_mode_reaches_the_run_through_the_tool() {
         "the run wrote the test mode's loose files"
     );
     assert_eq!(
-        tool.run_log.texts().last().copied(),
-        Some("Run finished with exit code 0")
+        tool.run_log.texts().last().map(String::as_str),
+        Some("Info - Run finished with exit code 0")
     );
 
     // The run's end started the grid's check again, whose rows replace the last
@@ -363,7 +363,7 @@ fn the_arrow_is_disabled_while_a_run_is_in_flight() {
         log.poll();
         log.is_running()
     });
-    assert_eq!(log.texts(), ["Run finished with exit code 0"]);
+    assert_eq!(log.texts(), ["Info - Run finished with exit code 0"]);
 }
 
 // TC-GUI-11
@@ -393,7 +393,7 @@ fn copy_report_puts_every_line_on_the_clipboard_whatever_the_filter() {
     );
     assert_eq!(
         window.copied.as_deref(),
-        Some("- export 1: Info export_identified\nthe run's error line")
+        Some("Info - export_identified\nError - the run's error line")
     );
 }
 
@@ -413,9 +413,10 @@ fn an_output_folder_that_cannot_be_created_is_a_log_line() {
     let (_, nodes) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
     let nodes = click_labeled(&mut window, &nodes, ARROW, &mut tool, &ctx);
     click_labeled(&mut window, &nodes, "Open output folder", &mut tool, &ctx);
-    let last = tool.run_log.texts().last().copied().unwrap_or("");
+    let texts = tool.run_log.texts();
+    let last = texts.last().map_or("", String::as_str);
     assert!(
-        last.starts_with("error: cannot create the output folder ")
+        last.starts_with("Error - cannot create the output folder ")
             && last.contains(&folder.display().to_string()),
         "{last}"
     );

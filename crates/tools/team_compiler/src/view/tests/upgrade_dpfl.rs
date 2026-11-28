@@ -680,11 +680,11 @@ fn a_preview_that_cannot_be_made_is_a_log_line_and_no_dialog() {
     assert!(tool.detail.dpfl_dialog.is_none(), "no dialog opens");
     let last = tool.run_log.lines().last().expect("a refusal's line");
     assert!(
-        last.severity == Severity::Error && last.text.starts_with("error: "),
+        last.severity == Severity::Error && last.head == "Error - ",
         "a line as a refused run's: {last:?}"
     );
     assert!(
-        last.text.contains("DpFileList.bin"),
+        last.body.contains("DpFileList.bin"),
         "naming the file: {last:?}"
     );
     assert!(labeled(&nodes, "Upgrade DpFileList"), "the button stays");

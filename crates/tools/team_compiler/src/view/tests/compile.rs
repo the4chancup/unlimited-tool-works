@@ -57,7 +57,7 @@ fn compile_is_disabled_while_a_run_is_in_flight() {
         log.poll();
         log.is_running()
     });
-    assert_eq!(log.texts(), ["Run finished with exit code 0"]);
+    assert_eq!(log.texts(), ["Info - Run finished with exit code 0"]);
 }
 
 // TC-GUI-02
@@ -79,37 +79,44 @@ fn a_compile_click_through_the_tool_starts_a_run() {
         tool.run_log.is_running()
     });
     // The view started the grid's check on its first frame, and the run's end another: the
-    // log opens with the last one's findings once both have ended.
+    // log opens with the last one's findings once both have ended. The first check's rows
+    // reach the log only at a tick with no run in flight, so no row named the export while
+    // the run logged: its lines are headed by the export's file name.
     finish_check(&mut tool, &ctx);
+    let weights = |file: &str, count: u16| {
+        format!(
+            "fmdl_weights_not_normalized at Players/05 - The Chad Stormworks Player \
+             (file={file}, count={count})"
+        )
+    };
     assert_eq!(
         tool.run_log.texts(),
         [
-            "- egg Midcup Tracer: Info export_identified (team=/egg/, id=792)".to_owned(),
-            "- egg Midcup Tracer: Info fmdl_weights_not_normalized at Players/05 - The Chad Stormworks Player (file=boots.fmdl, count=1662)".to_owned(),
-            "- egg Midcup Tracer: Info fmdl_weights_not_normalized at Players/05 - The Chad Stormworks Player (file=fcl_hair.fmdl, count=1662)".to_owned(),
-            "- egg Midcup Tracer: Info fmdl_weights_not_normalized at Players/05 - The Chad Stormworks Player (file=glove_l.fmdl, count=2)".to_owned(),
-            "- Info bin_source (bin=TeamColor.bin, cpk=bundled)".to_owned(),
-            "- Info bin_source (bin=UniColor.bin, cpk=bundled)".to_owned(),
-            "- Info bin_source (bin=UniformParameter.bin, cpk=bundled)".to_owned(),
-            "- egg Midcup Tracer: Info fmdl_weights_not_normalized at Players/05 - The Chad Stormworks Player (file=boots.fmdl, count=1662)".to_owned(),
-            "- egg Midcup Tracer: Info fmdl_weights_not_normalized at Players/05 - The Chad Stormworks Player (file=fcl_hair.fmdl, count=1662)".to_owned(),
-            "- egg Midcup Tracer: Info fmdl_weights_not_normalized at Players/05 - The Chad Stormworks Player (file=glove_l.fmdl, count=2)".to_owned(),
-            "- egg Midcup Tracer: Info export_identified (team=/egg/, id=792)".to_owned(),
+            "Info - /egg/ - export_identified (team=/egg/, id=792)".to_owned(),
+            format!("Info - /egg/ - {}", weights("boots.fmdl", 1662)),
+            format!("Info - /egg/ - {}", weights("fcl_hair.fmdl", 1662)),
+            format!("Info - /egg/ - {}", weights("glove_l.fmdl", 2)),
+            "Info - bin_source (bin=TeamColor.bin, cpk=bundled)".to_owned(),
+            "Info - bin_source (bin=UniColor.bin, cpk=bundled)".to_owned(),
+            "Info - bin_source (bin=UniformParameter.bin, cpk=bundled)".to_owned(),
+            format!("Info - egg Midcup Tracer - {}", weights("boots.fmdl", 1662)),
             format!(
-                "- Info patch_written (path={}, teams=792)",
-                root.join("output")
-                    .join("aesthetics_patch.toml")
-                    .display()
+                "Info - egg Midcup Tracer - {}",
+                weights("fcl_hair.fmdl", 1662)
+            ),
+            format!("Info - egg Midcup Tracer - {}", weights("glove_l.fmdl", 2)),
+            "Info - egg Midcup Tracer - export_identified (team=/egg/, id=792)".to_owned(),
+            format!(
+                "Info - patch_written (path={}, teams=792)",
+                root.join("output").join("aesthetics_patch.toml").display()
             ),
             format!(
-                "- Warning savefile_missing (patch={}, path={}, command={})",
-                root.join("output")
-                    .join("aesthetics_patch.toml")
-                    .display(),
+                "Warning - savefile_missing (patch={}, path={}, command={})",
+                root.join("output").join("aesthetics_patch.toml").display(),
                 root.join("save").join("EDIT00000000").display(),
                 crate::output::savefile::APPLY_COMMAND
             ),
-            "Run finished with exit code 0".to_owned(),
+            "Info - Run finished with exit code 0".to_owned(),
         ]
     );
 }

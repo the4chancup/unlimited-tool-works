@@ -609,8 +609,10 @@ its lines.
 
 **GUI** receives events via channels and renders them as egui UI updates (the active tool's log
 lines today; grid cell colors and the run strip are Phase 8's). The line above is `studio_core`'s
-`EventLines` (in `events.rs`), shared by the console printer and the tools' plain logs, so a
-finding reads the same in the terminal and in the window.
+`EventLines` (in `events.rs`). A tool's log shares a finding's text from its code on
+(`message_body`), so the finding reads the same in the terminal and in the window. Only the start
+of the line differs: the console names the export's file, and the Compiler's log names the team,
+as the row's label in the grid does (`Warning - /co/ - `).
 
 A tool whose view shows a run's events gives the run its own sink: `ctx.with_events(sender)` is
 the same handle (settings, paths, shell requests) with its events sent to `sender`, and the tool

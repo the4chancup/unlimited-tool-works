@@ -79,27 +79,32 @@ fn the_log_holds_the_check_s_findings_ahead_of_a_compile_s_lines() {
     // Row by row, each row's label, then its cells left to right; the referee folder's
     // finding once, for slot 01.
     let weights = |at: &str, file: &str, count: u16| {
-        format!("Info fmdl_weights_not_normalized at {at} (file={file}, count={count})")
+        format!("fmdl_weights_not_normalized at {at} (file={file}, count={count})")
     };
-    let egg = "- egg Midcup Tracer: ";
     let player = "Players/05 - The Chad Stormworks Player";
     let check = [
-        "- co Midcup Map: Warning shared_folder_orphaned at Boots/Solo".to_owned(),
-        "- co Midcup Map: Info export_identified (team=/co/, id=714)".to_owned(),
-        "- co Midcup Map: Error file_type_disallowed at Players/03 - B (file=notes.exe)".to_owned(),
-        format!("{egg}Info export_identified (team=/egg/, id=792)"),
-        format!("{egg}{}", weights(player, "boots.fmdl", 1662)),
-        format!("{egg}{}", weights(player, "fcl_hair.fmdl", 1662)),
-        format!("{egg}{}", weights(player, "glove_l.fmdl", 2)),
-        "- refs Cup: Info export_identified (team=referees)".to_owned(),
-        "- refs Cup: Warning file_not_used (file=Players/B/portrait.dds)".to_owned(),
-        "- refs Cup: Error file_type_disallowed at Players/A (file=notes.exe)".to_owned(),
-        format!("- refs Cup: {}", weights("Players/B", "boots.fmdl", 1662)),
+        "Warning - /co/ - shared_folder_orphaned at Boots/Solo".to_owned(),
+        "Info - /co/ - export_identified (team=/co/, id=714)".to_owned(),
+        "Error - /co/ - file_type_disallowed at Players/03 - B (file=notes.exe)".to_owned(),
+        "Info - /egg/ - export_identified (team=/egg/, id=792)".to_owned(),
+        format!("Info - /egg/ - {}", weights(player, "boots.fmdl", 1662)),
+        format!("Info - /egg/ - {}", weights(player, "fcl_hair.fmdl", 1662)),
+        format!("Info - /egg/ - {}", weights(player, "glove_l.fmdl", 2)),
+        "Info - /refs/ - export_identified (team=referees)".to_owned(),
+        "Warning - /refs/ - file_not_used (file=Players/B/portrait.dds)".to_owned(),
+        "Error - /refs/ - file_type_disallowed at Players/A (file=notes.exe)".to_owned(),
         format!(
-            "- refs Cup: {}",
+            "Info - /refs/ - {}",
+            weights("Players/B", "boots.fmdl", 1662)
+        ),
+        format!(
+            "Info - /refs/ - {}",
             weights("Players/B", "fcl_hair.fmdl", 1662)
         ),
-        format!("- refs Cup: {}", weights("Players/B", "glove_l.fmdl", 2)),
+        format!(
+            "Info - /refs/ - {}",
+            weights("Players/B", "glove_l.fmdl", 2)
+        ),
     ];
     assert_eq!(tool.run_log.texts(), check);
 
@@ -113,10 +118,7 @@ fn the_log_holds_the_check_s_findings_ahead_of_a_compile_s_lines() {
     let texts = tool.run_log.texts();
     assert!(texts.len() > check.len(), "premise: the run logged lines");
     assert_eq!(texts[..check.len()], check, "the check's lines first");
-    let run: Vec<String> = texts[check.len()..]
-        .iter()
-        .map(|line| (*line).to_owned())
-        .collect();
+    let run = texts[check.len()..].to_vec();
 
     // A later check's lines replace them, ahead of the run's.
     finish_check(&mut tool, &ctx);
@@ -126,7 +128,7 @@ fn the_log_holds_the_check_s_findings_ahead_of_a_compile_s_lines() {
     let mut later = check.to_vec();
     later.insert(
         3,
-        "- co Midcup Map: Error file_type_disallowed at Players/03 - B (file=setup.exe)".to_owned(),
+        "Error - /co/ - file_type_disallowed at Players/03 - B (file=setup.exe)".to_owned(),
     );
     later.extend(run);
     assert_eq!(tool.run_log.texts(), later);
@@ -146,14 +148,11 @@ fn a_check_reports_an_interrupted_upgrade_s_staging_folder() {
     finish_check(&mut tool, &ctx);
     let texts = tool.run_log.texts();
     assert_eq!(
-        texts.last().copied(),
-        Some(
-            format!(
-                "- Warning export_upgrade_unfinished (path={})",
-                staging.display()
-            )
-            .as_str()
-        )
+        texts.last(),
+        Some(&format!(
+            "Warning - export_upgrade_unfinished (path={})",
+            staging.display()
+        ))
     );
 }
 
@@ -170,10 +169,9 @@ fn a_check_of_an_empty_exports_folder_reports_no_exports_found() {
     assert_eq!(
         tool.run_log.texts(),
         [format!(
-            "- Warning no_exports_found (folder={})",
+            "Warning - no_exports_found (folder={})",
             root.join("exports").display()
-        )
-        .as_str()]
+        )]
     );
 }
 

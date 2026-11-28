@@ -3,7 +3,7 @@
 //! (`cli`), its events drained into the log each frame. The Upgrade DpFileList button's
 //! upgrade runs the same way, its lines appended after the run's it answers.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
 use std::thread::JoinHandle;
 
@@ -11,7 +11,7 @@ use crossbeam_channel::{Receiver, unbounded};
 use export_grid::{CellKey, Row, cell_places};
 use studio_core::{
     CliError, EventLines, LogLine, Message, PipelineEvent, PipelineEventEnvelope, RunningPes,
-    Severity, ToolContext, message_line,
+    Severity, ToolContext,
 };
 
 use crate::messages::{Code, TOOL_ID};
@@ -38,20 +38,25 @@ enum Dpfl {
     Other,
 }
 
-/// The window's log: the grid's last check's findings, then the lines of the latest run, as
-/// the console prints them, ending with the run's exit code.
+/// The window's log: the grid's last check's findings, then the lines of the latest run,
+/// ending with the run's exit code. A finding's line is headed by its row's label,
+/// `Warning - /co/ - `, where the console names the export's file.
 #[derive(Default)]
 pub(crate) struct RunLog {
     /// The check's lines, then the run's.
     lines: Vec<LogLine>,
     /// How many of `lines` are the check's: the first `cells.len()`, one per cell line, then
     /// one per run-scoped finding ([`crate::check::live::LiveCheck::list_findings`]), or
-    /// a refused check's one `error:` line.
+    /// a refused check's one `Error - ` line.
     check_len: usize,
     /// The cell each of the check's lines acts for, one per cell line: the cell lines are the
     /// first `cells.len()` of `lines`, so a run-scoped line's `cell_of` is `None`.
     cells: Vec<CellKey>,
     formatter: EventLines,
+    /// Each row's label by the row's key, from the last check not refused. A row's key is
+    /// the file name a run's `ExportStarted` gives its export, so a run's finding is headed
+    /// by its row's label.
+    labels: HashMap<String, String>,
     run: Option<Run>,
     /// The last check's verdict on the game's `DpFileList.bin`, or a run's latest word on it
     /// since: the toolbar's Upgrade DpFileList button shows unless `Official`, and Compile is
@@ -59,9 +64,10 @@ pub(crate) struct RunLog {
     dpfl: Dpfl,
 }
 
-/// The findings of a check's `rows` as the log prints them, each with the grid cell its line
-/// acts for: row by row, each row's cells in `cell_places` order, Infos included. A finding two
-/// cells hold (a referee folder backing two slots) is one line, acting for the first.
+/// The findings of a check's `rows` as the log shows them, headed by their row's label, each
+/// with the grid cell its line acts for: row by row, each row's cells in `cell_places` order,
+/// Infos included. A finding two cells hold (a referee folder backing two slots) is one line,
+/// acting for the first.
 fn check_lines(rows: &[Row]) -> (Vec<LogLine>, Vec<CellKey>) {
     let mut lines = Vec::new();
     let mut cells = Vec::new();
@@ -72,11 +78,7 @@ fn check_lines(rows: &[Row]) -> (Vec<LogLine>, Vec<CellKey>) {
                 if earlier_findings.contains(&message) {
                     continue;
                 }
-                lines.push(LogLine {
-                    severity: message.severity,
-                    code: Some(message.code.clone()),
-                    text: message_line(Some(&row.key), message),
-                });
+                lines.push(LogLine::finding(Some(&row.label.text), message));
                 cells.push(CellKey {
                     row: row.key.clone(),
                     place,
@@ -92,7 +94,7 @@ impl RunLog {
     /// Starts `compile --mode <mode>` on a thread of its own, through the command line's own
     /// parser, preflight and verdict, so the button cannot compile anything the command line
     /// would refuse: a mode the command refuses (sideload where no runtime serves it) is
-    /// refused the same way, its `error:` line in the log. `running` is the tool's
+    /// refused the same way, its `Error - ` line in the log. `running` is the tool's
     /// running-PES probe, handed to `cli::run`. The previous run's lines go; the check's
     /// stay. Called only while no run is in flight (the button is disabled while one runs).
     pub(crate) fn start_compile(
@@ -185,43 +187,40 @@ impl RunLog {
         self.lines.push(LogLine::plain(severity, last));
     }
 
-    /// Adds a refusal's line, `error: ` and then `error`, as the binary prints one, at
-    /// the log's end: a run's, or a click's that could not start one (the upgrade's
-    /// preview, the output folder). A refused check's is `set_check_refusal`'s.
+    /// Adds a refusal's line, `Error - ` and then `error`, at the log's end: a run's, or a
+    /// click's that could not start one (the upgrade's preview, the output folder). A refused
+    /// check's is `set_check_refusal`'s.
     pub(crate) fn append_refusal(&mut self, error: &str) {
-        self.lines
-            .push(LogLine::plain(Severity::Error, format!("error: {error}")));
+        self.lines.push(LogLine::plain(Severity::Error, error));
     }
 
-    /// Replaces the check's lines with the refused check's one `error: ` line, the run's
+    /// Replaces the check's lines with the refused check's one `Error - ` line, the run's
     /// kept after it: the refusal is the check's whole outcome, so it counts as the
     /// check's `check_len` alone and acts for no cell. `dpfl` keeps what it held (the last
-    /// check's verdict, or a run's word since): a refused check found nothing of the
-    /// game's list.
+    /// check's verdict, or a run's word since), and so do the rows' labels: a refused check
+    /// found nothing of the game's list or of the exports.
     pub(crate) fn set_check_refusal(&mut self, error: &str) {
-        self.lines.splice(
-            ..self.check_len,
-            [LogLine::plain(Severity::Error, format!("error: {error}"))],
-        );
+        self.lines
+            .splice(..self.check_len, [LogLine::plain(Severity::Error, error)]);
         self.check_len = 1;
         self.cells = Vec::new();
     }
 
     /// Replaces the check's lines with `rows`' and its `list` of run-scoped findings, a
     /// new check's, ahead of the run's: the rows' lines each act for their
-    /// cell, then one line per list finding, as the console prints a run-scoped finding,
-    /// acting for none. `dpfl` is set from `list`.
+    /// cell, then one line per list finding, headed by its severity alone and acting for
+    /// none. `dpfl` is set from `list`, and the labels that head a run's lines from `rows`.
     pub(crate) fn set_check(&mut self, rows: &[Row], list: &[Message]) {
         let (mut lines, cells) = check_lines(rows);
-        lines.extend(list.iter().map(|message| LogLine {
-            severity: message.severity,
-            code: Some(message.code.clone()),
-            text: message_line(None, message),
-        }));
+        lines.extend(list.iter().map(|message| LogLine::finding(None, message)));
         let check_len = lines.len();
         self.lines.splice(..self.check_len, lines);
         self.check_len = check_len;
         self.cells = cells;
+        self.labels = rows
+            .iter()
+            .map(|row| (row.key.clone(), row.label.text.clone()))
+            .collect();
         self.dpfl = list
             .iter()
             .find_map(|message| dpfl_flag(message.code.code.as_ref()))
@@ -238,7 +237,7 @@ impl RunLog {
     pub(crate) fn report(&self) -> String {
         self.lines
             .iter()
-            .map(|line| line.text.as_str())
+            .map(LogLine::text)
             .collect::<Vec<_>>()
             .join("\n")
     }
@@ -255,13 +254,20 @@ impl RunLog {
     }
 
     fn append(&mut self, events: &Receiver<PipelineEventEnvelope>) {
+        // An export no row names (one the check has not listed yet) keeps its file name.
+        let label = |name: &str| {
+            self.labels
+                .get(name)
+                .cloned()
+                .unwrap_or_else(|| name.to_owned())
+        };
         for envelope in events.try_iter() {
             if let PipelineEvent::Message(message) = &envelope.event
                 && let Some(dpfl) = dpfl_flag(message.code.code.as_ref())
             {
                 self.dpfl = dpfl;
             }
-            if let Some(line) = LogLine::from_event(&mut self.formatter, &envelope.event) {
+            if let Some(line) = LogLine::from_event(&mut self.formatter, &envelope.event, &label) {
                 self.lines.push(line);
             }
         }
@@ -306,6 +312,7 @@ impl RunLog {
             check_len: 0,
             cells: Vec::new(),
             formatter: EventLines::new(),
+            labels: HashMap::new(),
             run: Some(Run { events, thread }),
             dpfl: Dpfl::Official,
         }
@@ -350,8 +357,8 @@ impl RunLog {
 
     /// The line texts, for assertions about the text the member reads.
     #[cfg(test)]
-    pub(crate) fn texts(&self) -> Vec<&str> {
-        self.lines.iter().map(|line| line.text.as_str()).collect()
+    pub(crate) fn texts(&self) -> Vec<String> {
+        self.lines.iter().map(LogLine::text).collect()
     }
 }
 
@@ -372,14 +379,15 @@ mod tests {
 
     /// The lines of a clean compile of the sandbox's tracer export, installed into its PES
     /// folder (`install_pes`), up to `patch_written`, whose path `tracer_lines` fills in.
+    /// No check has run, so no row names the export: its lines are headed by its file name.
     const TRACER_LINES: [&str; 7] = [
-        "- Info bin_source (bin=TeamColor.bin, cpk=bundled)",
-        "- Info bin_source (bin=UniColor.bin, cpk=bundled)",
-        "- Info bin_source (bin=UniformParameter.bin, cpk=bundled)",
-        "- egg Midcup Tracer: Info fmdl_weights_not_normalized at Players/05 - The Chad Stormworks Player (file=boots.fmdl, count=1662)",
-        "- egg Midcup Tracer: Info fmdl_weights_not_normalized at Players/05 - The Chad Stormworks Player (file=fcl_hair.fmdl, count=1662)",
-        "- egg Midcup Tracer: Info fmdl_weights_not_normalized at Players/05 - The Chad Stormworks Player (file=glove_l.fmdl, count=2)",
-        "- egg Midcup Tracer: Info export_identified (team=/egg/, id=792)",
+        "Info - bin_source (bin=TeamColor.bin, cpk=bundled)",
+        "Info - bin_source (bin=UniColor.bin, cpk=bundled)",
+        "Info - bin_source (bin=UniformParameter.bin, cpk=bundled)",
+        "Info - egg Midcup Tracer - fmdl_weights_not_normalized at Players/05 - The Chad Stormworks Player (file=boots.fmdl, count=1662)",
+        "Info - egg Midcup Tracer - fmdl_weights_not_normalized at Players/05 - The Chad Stormworks Player (file=fcl_hair.fmdl, count=1662)",
+        "Info - egg Midcup Tracer - fmdl_weights_not_normalized at Players/05 - The Chad Stormworks Player (file=glove_l.fmdl, count=2)",
+        "Info - egg Midcup Tracer - export_identified (team=/egg/, id=792)",
     ];
 
     /// `TRACER_LINES`, then the `patch_written` line naming `root`'s output patch, the
@@ -391,16 +399,16 @@ mod tests {
             .map(|line| (*line).to_owned())
             .chain([
                 format!(
-                    "- Info patch_written (path={}, teams=792)",
+                    "Info - patch_written (path={}, teams=792)",
                     root.join("output").join("aesthetics_patch.toml").display()
                 ),
                 format!(
-                    "- Warning savefile_missing (patch={}, path={}, command={})",
+                    "Warning - savefile_missing (patch={}, path={}, command={})",
                     root.join("output").join("aesthetics_patch.toml").display(),
                     root.join("save").join("EDIT00000000").display(),
                     crate::output::savefile::APPLY_COMMAND
                 ),
-                "Run finished with exit code 0".to_owned(),
+                "Info - Run finished with exit code 0".to_owned(),
             ])
             .collect()
     }
@@ -447,7 +455,7 @@ mod tests {
             log.poll();
             log.is_running()
         });
-        assert_eq!(log.texts(), ["Run finished with exit code 0"]);
+        assert_eq!(log.texts(), ["Info - Run finished with exit code 0"]);
     }
 
     #[test]
@@ -496,19 +504,21 @@ mod tests {
         }
     }
 
-    /// Feeds `log` `message` as one of a run's events, the way `poll` drains them.
-    fn drain(log: &mut RunLog, message: Message) {
-        let (sender, events) = unbounded();
-        sender
-            .send(PipelineEventEnvelope {
-                run_id: studio_core::RunId(0),
-                export_id: None,
-                export_revision: None,
-                made_at: None,
-                event: PipelineEvent::Message(message),
-            })
-            .unwrap();
-        log.append(&events);
+    /// Feeds `log` `events` as a run's events, the way `poll` drains them.
+    fn drain(log: &mut RunLog, events: impl IntoIterator<Item = PipelineEvent>) {
+        let (sender, receiver) = unbounded();
+        for event in events {
+            sender
+                .send(PipelineEventEnvelope {
+                    run_id: studio_core::RunId(0),
+                    export_id: None,
+                    export_revision: None,
+                    made_at: None,
+                    event,
+                })
+                .unwrap();
+        }
+        log.append(&receiver);
     }
 
     /// The folder `path` of export 1.
@@ -567,6 +577,7 @@ mod tests {
         }
     }
 
+    // TC-GUI-34
     #[test]
     fn the_check_s_lines_are_each_row_s_findings_in_cell_order_one_per_finding() {
         let orphaned = finding(
@@ -589,6 +600,7 @@ mod tests {
             folder("Players/01 - A"),
             &[],
         );
+        let console = studio_core::message_line(Some("co Midcup Map"), &orphaned);
         let co = row(
             "co Midcup Map",
             "/co/",
@@ -612,15 +624,20 @@ mod tests {
         );
 
         let (lines, cells) = check_lines(&[co, refs]);
-        let texts: Vec<&str> = lines.iter().map(|line| line.text.as_str()).collect();
+        let texts: Vec<String> = lines.iter().map(LogLine::text).collect();
         assert_eq!(
             texts,
             [
-                "- co Midcup Map: Warning shared_folder_orphaned at Boots/Solo",
-                "- co Midcup Map: Info export_identified (team=/co/, id=714)",
-                "- co Midcup Map: Error fpc_conflict at Players/01 - A",
-                "- refs Cup: Error file_type_disallowed at Players/A (file=notes.exe)",
-            ]
+                "Warning - /co/ - shared_folder_orphaned at Boots/Solo",
+                "Info - /co/ - export_identified (team=/co/, id=714)",
+                "Error - /co/ - fpc_conflict at Players/01 - A",
+                "Error - /refs/ - file_type_disallowed at Players/A (file=notes.exe)",
+            ],
+            "each line is headed by its row's label, not its key"
+        );
+        assert_eq!(
+            console, "- co Midcup Map: Warning shared_folder_orphaned at Boots/Solo",
+            "the console's line for the same finding still names the file"
         );
         let severities: Vec<Severity> = lines.iter().map(|line| line.severity).collect();
         assert_eq!(
@@ -672,9 +689,9 @@ mod tests {
         assert_eq!(
             log.texts(),
             [
-                "- a Midcup Grid: Info export_identified (team=/a/, id=702)",
-                "- co Midcup Map: Info export_identified (team=/co/, id=714)",
-                "Run finished with exit code 0",
+                "Info - /a/ - export_identified (team=/a/, id=702)",
+                "Info - /co/ - export_identified (team=/co/, id=714)",
+                "Info - Run finished with exit code 0",
             ]
         );
         assert_eq!(
@@ -711,15 +728,73 @@ mod tests {
         assert_eq!(
             log.texts(),
             [
-                "- co Midcup Map: Info export_identified (team=/co/, id=714)",
-                &format!(
-                    "- Fatal dpfilelist_outdated (cpk=4cc_99_test.cpk, command={})",
+                "Info - /co/ - export_identified (team=/co/, id=714)".to_owned(),
+                format!(
+                    "Fatal - dpfilelist_outdated (cpk=4cc_99_test.cpk, command={})",
                     crate::output::deploy::UPGRADE_COMMAND
                 ),
             ]
         );
         assert_eq!(log.cell_of(1), None, "a list line acts for no cell");
         assert!(log.dpfl_outdated(), "the outdated list disables Compile");
+    }
+
+    // TC-GUI-34
+    #[test]
+    fn a_run_s_finding_is_headed_by_its_row_s_label_or_else_its_file_name() {
+        let started = |export_id, name: &str| PipelineEvent::ExportStarted {
+            export_id: ExportId(export_id),
+            display_name: name.to_owned(),
+        };
+        let identified = |export_id, team: &str| {
+            PipelineEvent::Message(finding(
+                "export_identified",
+                Severity::Info,
+                Scope::Export {
+                    export_id: ExportId(export_id),
+                },
+                &[("team", team)],
+            ))
+        };
+        let outdated = PipelineEvent::Message(finding(
+            "dpfilelist_outdated",
+            Severity::Fatal,
+            Scope::Run,
+            &[],
+        ));
+        let mut log = RunLog::default();
+        log.set_check(&[identified_row("co Midcup Map", "/co/", "714")], &[]);
+        drain(
+            &mut log,
+            [
+                started(1, "co Midcup Map"),
+                identified(1, "/co/"),
+                started(2, "a Midcup Grid"),
+                identified(2, "/a/"),
+                outdated,
+            ],
+        );
+        assert_eq!(
+            log.texts()[1..],
+            [
+                "Info - /co/ - export_identified (team=/co/)",
+                "Info - a Midcup Grid - export_identified (team=/a/)",
+                "Fatal - dpfilelist_outdated",
+            ],
+            "after the check's line: the row's label, the file name of an export no row \
+             names, and no source for a finding about no export"
+        );
+
+        // A refused check found no rows: the last check's labels still head the lines.
+        log.set_check_refusal("the exports folder could not be read");
+        drain(
+            &mut log,
+            [started(1, "co Midcup Map"), identified(1, "/co/")],
+        );
+        assert_eq!(
+            log.texts().last().map(String::as_str),
+            Some("Info - /co/ - export_identified (team=/co/)")
+        );
     }
 
     #[test]
@@ -738,7 +813,15 @@ mod tests {
                 dpfl: start,
                 ..RunLog::default()
             };
-            drain(&mut log, finding(code, Severity::Warning, Scope::Run, &[]));
+            drain(
+                &mut log,
+                [PipelineEvent::Message(finding(
+                    code,
+                    Severity::Warning,
+                    Scope::Run,
+                    &[],
+                ))],
+            );
             assert_eq!(log.dpfl_found(), found, "{code}");
             assert_eq!(log.dpfl_outdated(), outdated, "{code}");
         }
@@ -798,9 +881,9 @@ mod tests {
         assert_eq!(
             log.texts(),
             [
-                "- a Midcup Grid: Info export_identified (team=/a/, id=702)",
-                "- Fatal dpfilelist_outdated (cpk=4cc_99_test.cpk)",
-                "Run finished with exit code 0",
+                "Info - /a/ - export_identified (team=/a/, id=702)",
+                "Fatal - dpfilelist_outdated (cpk=4cc_99_test.cpk)",
+                "Info - Run finished with exit code 0",
             ]
         );
         assert!(log.dpfl_outdated());
@@ -811,13 +894,16 @@ mod tests {
         let mut log = RunLog::default();
         log.set_check(&[identified_row("co Midcup Map", "/co/", "714")], &[]);
         log.set_check_refusal("the exports folder could not be read");
-        assert_eq!(log.texts(), ["error: the exports folder could not be read"]);
+        assert_eq!(
+            log.texts(),
+            ["Error - the exports folder could not be read"]
+        );
         assert_eq!(log.cell_of(0), None, "the refusal acts for no cell");
 
         log.set_check(&[identified_row("a Midcup Grid", "/a/", "702")], &[]);
         assert_eq!(
             log.texts(),
-            ["- a Midcup Grid: Info export_identified (team=/a/, id=702)"]
+            ["Info - /a/ - export_identified (team=/a/, id=702)"]
         );
         assert_eq!(
             log.cell_of(0).map(|cell| cell.row.as_str()),
@@ -834,8 +920,8 @@ mod tests {
         assert_eq!(
             log.texts(),
             [
-                "error: the exports folder could not be read",
-                "Run finished with exit code 0",
+                "Error - the exports folder could not be read",
+                "Info - Run finished with exit code 0",
             ]
         );
     }
@@ -852,16 +938,21 @@ mod tests {
         let lines = log.lines();
         assert_eq!(lines.len(), 3, "{lines:?}");
         assert_eq!(
-            lines[0].text, "- co Midcup Map: Info export_identified (team=/co/, id=714)",
+            lines[0].text(),
+            "Info - /co/ - export_identified (team=/co/, id=714)",
             "the check's lines stay"
         );
-        assert!(lines[1].text.starts_with("error: "), "{lines:?}");
+        assert_eq!(lines[1].head, "Error - ", "{lines:?}");
+        assert!(
+            !lines[1].body.starts_with("error: "),
+            "the head says it is an error: {lines:?}"
+        );
         assert_eq!(
             lines[1].severity,
             Severity::Error,
             "the refusal is an error"
         );
-        assert_eq!(lines[2].text, "Run ended with exit code 2");
+        assert_eq!(lines[2].text(), "Info - Run ended with exit code 2");
         assert_eq!(lines[2].severity, Severity::Info, "the exit line is info");
     }
 }
