@@ -18,13 +18,33 @@ import os
 import runpy
 import subprocess
 import sys
+import time
 from pathlib import Path
+
+# A handle on the file just tested (the antivirus, an indexer) can deny the replace for a
+# moment: once it ended a run with the perturbation still in place. `mutants.move_results`
+# waits out the same handles.
+REPLACE_RETRY_SECONDS = 60
 
 
 def write(path: Path, data: bytes) -> None:
+    """Put `data` in `path` through `<name>.perturb` and `os.replace`, a PermissionError
+    retried for up to REPLACE_RETRY_SECONDS; any other error raises at once. Still denied
+    past the bound, it raises a RuntimeError saying the bytes are left in `<name>.perturb`."""
     temp = path.with_name(path.name + ".perturb")
     temp.write_bytes(data)
-    os.replace(temp, path)
+    deadline = time.monotonic() + REPLACE_RETRY_SECONDS
+    while True:
+        try:
+            os.replace(temp, path)
+            return
+        except PermissionError as error:
+            if time.monotonic() >= deadline:
+                raise RuntimeError(
+                    f"cannot replace {path}: still denied after {REPLACE_RETRY_SECONDS} s; "
+                    f"the bytes meant for it are in {temp}"
+                ) from error
+            time.sleep(0.5)
 
 
 def run_test(command: list[str], root: Path, test: str) -> subprocess.CompletedProcess:

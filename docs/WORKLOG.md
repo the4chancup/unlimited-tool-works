@@ -35,8 +35,9 @@ One line per piece of work in flight; the items below hold the detail.
   slices never had, ruled, its fixes going into `d4b` too; `d4b1`, the VPS exchange's
   fixes, merged; `d4b3`, the diff runs' fixes, merged; `d4b2`, a job's result and the held
   lane, merged; `d4b4`, the commands and the removal, merged and deployed; `S1d4b`, the
-  round over the four, ruled, its fixes going into `d4b5` once `pcmap`, this PC's shards
-  selecting each mutant's tests, has merged; `pcmap` briefed and running).
+  round over the four, ruled, its fixes going into `d4b5` in three slices, the first,
+  `d4b5a`, running; `pcmap`, this PC's shards selecting each mutant's tests, merged, its
+  first review round `S1pcmap` running).
 - The lighter tests (`LEAN`): resolved 2026-11-28. A whole `aatf` run's test phases halved
   with no new survivor, and `save_editor`'s suite summed 308 s of test time against 334 s
   (`LEAN/save_editor`), its reviews closed.
@@ -486,11 +487,13 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
                texts; the lead dropped `TC-GUI-34`'s console clause, which no test proves
                (no CLI test prints a player Warning's console line) and `architecture.md`
                states; the lead reran both crates' tests, clippy, fmt and `just acceptance`;
-           - [ ] **S3loglines** the SWE-2.1 subloop over the two fix slices and the lead's
+           - [~] **S3loglines** the SWE-2.1 subloop over the two fix slices and the lead's
              texts (`ST-LOG-05`, `TC-GUI-34`, the architecture paragraph, the draft's save
-             line), from `3c3b984f` to the commit closing `fixtc2`, in a worktree at that
-             commit; its brief names `.tmp/lead/grid/rulings_loglines_a.md` (all rounds) and
-             the texts' case lists there
+             line), `3c3b984f..3ff69f2f`, started 2026-11-28 in
+             `4cc-studio-temp/review_p1loglines` at `3ff69f2f` (brief
+             `.tmp/swe_review_s3loglines.md` there, findings
+             `.tmp/swe_review_s3loglines.findings.md`, log `.tmp/swe_review_s3loglines.run.log`);
+             rulings to `.tmp/lead/grid/rulings_loglines_a.md`
        - [ ] **b** [after a] Open folder in a line's context menu, once the lead has drafted
          the menu. Drafted 2026-11-28, uncommitted: `lineMenu` in
          `docs/prototypes/tools/team_compiler.js`, wired through `logLine`'s new
@@ -1896,7 +1899,7 @@ and no phase closes with one outstanding.
                 Windows and on the VPS's Linux. Merged `85785671`; this PC's driver restarted
                 on it once its shard ended under `hold-pc` (no work lost), the VPS lane
                 redeployed;
-              - [ ] **d4b5** [after d4b4, pcmap] its report's leftovers, and
+              - [~] **d4b5** [after d4b4, pcmap] its report's leftovers, and
                 `S1d4b`'s accepted fixes (`.tmp/lead/driver/rulings_s1d4b.md`): the checkpoint pipeline's
                 remote pre-check refuses whenever the VPS lane runs a shard (it does not take
                 the lane's hold as `just gates-remote` does), so with the driver running a
@@ -1911,7 +1914,24 @@ and no phase closes with one outstanding.
                 its `source/` with it) stays for good, since nothing removes a `.tmp` job
                 another process left, so the driver's start removes one; and the two
                 whole-crate jobs queued by hand before d4b4 (`color_tools`, `aatf`) are
-                still in `done/`, to be moved to `mutants.rolling/<crate>/` or deleted;
+                still in `done/`, to be moved to `mutants.rolling/<crate>/` or deleted.
+                Too big for one review, so in three ordered slices on the same files, each
+                briefed once the one before has merged:
+                - [~] **d4b5a** a job's result counts every mutant it did not test
+                  (S1d4b-b1 to b12 but b8, S1d4b-a3, S1d4b-d2-17, `run_code`'s docstring):
+                  briefed 2026-11-28 (`.tmp/lead/driver/brief_d4b5a.md`) to Opus `claude -p`
+                  in `4cc-studio-temp/sk_d4b5a` (branch `sk/d4b5a`), log `.tmp/sk_d4b5a.log`,
+                  report `sk_d4b5a/.tmp/d4b5a/report.md`. When it ends: the whole diff
+                  (helium section 5), its new and changed tests' wrong versions through
+                  `perturb_check.py`, the four `scripts/mutation/` tests on Windows and
+                  Linux, merge, restart the driver;
+                - [ ] **d4b5b** [after d4b5a] the VPS exchange and the queue: S1d4b-a1,
+                  a2, a4 to a6, d1-2, d1-5, d2-18, d2-7, d2-13, the pipeline's remote
+                  pre-check, and the start removing a `.tmp` job another process left;
+                - [ ] **d4b5c** [after d4b5b] the diff runs and the texts: S1d4bc-1 to 11,
+                  `mutants_diff.py`'s `missed_all.txt` and old-run texts, S1d4b-b5, d1-1,
+                  d1-3, d1-6 to d1-9, d2-1 to d2-16, `docs/maintainer/driver.html` removed;
+                  the two hand jobs in `done/` are the lead's to move;
               - [ ] **d4b4m** [after d4b4] the lead's measurement (d4a's C10): what the VPS's
                 coverage map costs a small diff job against what its test selection saves,
                 from the diff jobs filed under `mutants.diff/` (their `map.log` times and
@@ -1934,7 +1954,22 @@ and no phase closes with one outstanding.
               review IDs);
             - [ ] **d4c** [after d4b] each run's timings a file of its own, merged when the
               estimate reads them, in place of the cost table's lock;
-          - [~] **pcmap** (the maintainer, 2026-11-28: at once, ahead of the other driver
+          - [x] **pcmap** 2026-11-28, merged with this line (`sk/pcmap` `0cce6b6a`, Opus):
+            the PC lane fetches the VPS's map in `sync` (`fetch_map`), its shards run cargo
+            through `select_tests.cmd` once it is here, the stand-in kills cargo's tree when
+            its parent dies, and the finish reruns this PC's survivors on the full suite.
+            Measured: the stand-in's parse of team_compiler's 117 MB map, median 0.19 s a
+            test phase; a manual pes_version run selected one test for a covered mutant.
+            The lead narrowed the run's dropped variables to the stand-in's own and added the
+            failed-map case to CONTRIBUTING, ran ten wrong versions through
+            `perturb_check.py` (`.tmp/lead/driver/perturb_pcmap.py`, all red) and the four
+            script tests on Windows and Linux. The driver restarted on it at 17:02 and fetched
+            the running team_compiler job's map, but that job's cargo-mutants shards had all
+            ended and its extra shards are the VPS's alone, so no PC shard of it selects. Owed:
+            the first selecting PC shard read, which comes with the next job (its log's
+            `select_tests:` lines and test seconds), then Tier 1's three loops (`S1pcmap` first). The
+            original item:
+            (the maintainer, 2026-11-28: at once, ahead of the other driver
             steps; DECISIONS 2026-11-28 "this PC's shards select each mutant's tests" and
             "this PC fetches the VPS's coverage map") this PC's shards select each mutant's
             tests by the job's coverage map, as the VPS's do (`select_tests.py`, RUNBOOK "A
@@ -1948,6 +1983,14 @@ and no phase closes with one outstanding.
             `scripts/mutation/`), read its first PC shard of a sent job for the stand-in's
             `select_tests:` lines, then Tier 1's three loops (RUNBOOK "Review rounds":
             `scripts/mutation/` is mutation machinery);
+            - [~] **S1pcmap** the SWE-2.1 loop's first round over `0cce6b6a`, from a
+              worktree at the merge, its brief naming the brief, the decision and the
+              perturbation list; then the Carbon and Astra loops. Running 2026-11-28 in two
+              parts, a (the code) and b (the tests and docs), from
+              `4cc-studio-temp/review_pcmap` at `f899506f`, briefs made by
+              `.tmp/lead/driver/make_s1pcmap.py`, logs and findings in that worktree's
+              `.tmp/` (`swe_review_s1pcmap_<part>.run.log`, `.findings.md`); rulings to
+              `.tmp/lead/driver/rulings_s1pcmap.md`;
           - [ ] **d5** [after d4] the logon task, each shard's tree copies in its own folder
             (deleted at start for shards not running), and `deep`'s open fixes triaged.
             To weigh with the logon task: the driver noticing that `scripts/mutation/`
@@ -5418,12 +5461,24 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
-- open — **PERTURBLOCK**: `scripts/review/perturb_check.py` puts a perturbed file back with
-  one `os.replace`, and on 2026-11-28 Windows denied it (`PermissionError`, a handle the
-  antivirus or an indexer held), which ended the run with the perturbation still in
-  `mutants.py` and the original in `mutants.py.perturb`; the lead restored it by hand. Its
-  `write` should retry a denied replace for a bounded time, as `mutants.move_results` does,
-  with a test.
+- open — **DRAFTACCOUNT**: the Save editor's draft shows a PES 2020 save under the Steam
+  account folder `76561199320748656`, which may be a real account; the lead used an invented
+  one in the Compiler's draft instead. Waits for the maintainer
+  (`docs/maintainer/questions.html` "The Steam account number in the Save editor's draft"):
+  if it is real, it is replaced, and history is the maintainer's call since it is pushed.
+- resolved (2026-11-28) — **PERTURBLOCK**: `scripts/review/perturb_check.py` put a perturbed
+  file back with one `os.replace`, and Windows denied it once (a handle the antivirus or an
+  indexer held), ending the run with the perturbation in place. Its `write` now retries a
+  denied replace for up to a minute, as `mutants.move_results` does, and past the bound names
+  the `.perturb` file holding the bytes; three tests, five wrong versions all red
+  (`.tmp/lead/perturb_perturblock.py`). With it, the lead's prevention for a script test's
+  wait bound that only the checkpoint read (`select_tests_test.py`'s 20 and 15 seconds,
+  dictated by `pcmap`'s brief): `scripts/commit.py` runs `wait_bounds.py` on a commit that
+  changes a script test; three tests, three wrong versions red
+  (`.tmp/lead/perturb_commitgate.py`).
+  - [ ] **S1perturblock** one SWE-2.1 round over both commits (scripts get one round,
+    RUNBOOK "Review rounds"); the bound fix in `select_tests_test.py` is `pcmap`'s, reviewed
+    by `S1pcmap`'s next round;
 - open — **DRAFTLAYOUT**: the Compiler draft's save-layout table (`askEditMode` in
   `docs/prototypes/tools/team_compiler.js`) is spelt by hand from
   `pes_savefile::save_layout`, and a row the code lacks (`2014`) came in from memory
