@@ -9,6 +9,12 @@ clone fetches. The first run needs
 refused, as is one with the setup's Rust, venv or `just` missing, each with exit code 2 and one
 line saying why. Before the setup ever ran, WSL itself refuses the build user, which the setup
 creates.
+
+The gates build on this PC's CPUs, as the mutation driver's PC lane does, so the run makes
+that lane's hold (`driver.hold()`) unless it is there, and takes this machine's build slot
+(`mutants.run_lock()`), which the lane's running shard holds: the run waits for that shard to
+end, and the lane claims no new one meanwhile. The hold is deleted when the run ends, unless
+it was there before.
 """
 
 import subprocess
@@ -16,9 +22,12 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "release"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mutation"))
 from wsl_release import BUILD_USER, DISTRO, git, wsl_path  # noqa: E402
 
-from pipeline import TRIM_GB
+import driver  # noqa: E402
+import mutants  # noqa: E402
+from pipeline import TRIM_GB  # noqa: E402
 
 SCRIPT = Path(__file__).with_name("wsl_gates.sh")
 
@@ -31,9 +40,22 @@ def main(args: list[str]) -> int:
     if git("status", "--porcelain"):
         print(f"gates-wsl: the tree has uncommitted edits, which {commit[:8]}'s gates leave out")
     git_dir = git("rev-parse", "--path-format=absolute", "--git-common-dir")
-    return subprocess.run(["wsl.exe", "-d", DISTRO, "-u", BUILD_USER, "--", "bash",
-                           wsl_path(str(SCRIPT)), wsl_path(git_dir), commit,
-                           str(TRIM_GB)]).returncode
+    hold = driver.hold()
+    hold.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        hold.open("x").close()
+        made = True
+    except FileExistsError:
+        # The maintainer's, or another run's: it stays.
+        made = False
+    try:
+        with mutants.run_lock():
+            return subprocess.run(["wsl.exe", "-d", DISTRO, "-u", BUILD_USER, "--", "bash",
+                                   wsl_path(str(SCRIPT)), wsl_path(git_dir), commit,
+                                   str(TRIM_GB)]).returncode
+    finally:
+        if made:
+            hold.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

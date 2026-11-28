@@ -1,5 +1,6 @@
 """Tests of scripts/gates/wsl_gates.py and wsl_gates.sh; `just test` runs them."""
 
+import contextlib
 import os
 import subprocess
 import sys
@@ -17,9 +18,18 @@ def git(repo: Path, *args: str) -> str:
 
 
 class Main(unittest.TestCase):
-    def run_main(self, args: list[str], status: str = "", code: int = 0):
+    def setUp(self) -> None:
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.driver = Path(self.dir.name) / "driver"
+        self.hold = self.driver / f"hold-{wsl_gates.driver.LANE}"
+
+    def run_main(self, args: list[str], status: str = "", code: int = 0, held: bool = False):
         """`main(args)` with git answering `status` for the tree's state and `<hash of X>`
-        for revision X; the wsl.exe call."""
+        for revision X, the driver's folder a scratch one (holding the PC lane's hold first
+        when `held`) and the build slot a recording lock; the wsl.exe call. What the run saw
+        when it started goes to `self.seen`: whether the hold existed and the locks held;
+        whether the hold existed when the lock was asked for, to `self.hold_at_lock`."""
 
         def fake_git(*git_args: str) -> str:
             if git_args[:2] == ("rev-parse", "--path-format=absolute"):
@@ -29,12 +39,31 @@ class Main(unittest.TestCase):
                 return status
             return f"<hash of {git_args[-1].removesuffix('^{commit}')}>"
 
-        self.verified = []
+        locks: list[tuple] = []
+
+        @contextlib.contextmanager
+        def run_lock(*lock_args):
+            self.hold_at_lock = self.hold.exists()
+            locks.append(lock_args)
+            try:
+                yield
+            finally:
+                locks.remove(lock_args)
+
+        def fake_run(command, **kwargs):
+            self.seen = {"hold": self.hold.exists(), "locks": list(locks)}
+            return subprocess.CompletedProcess(command, code)
+
+        if held:
+            self.driver.mkdir()
+            self.hold.touch()
+        self.verified, self.seen = [], None
         with (
             mock.patch.object(wsl_gates, "git", fake_git),
             mock.patch.object(wsl_gates, "wsl_path", lambda path: f"<wsl {Path(path).name}>"),
-            mock.patch.object(wsl_gates.subprocess, "run",
-                              return_value=subprocess.CompletedProcess([], code)) as run,
+            mock.patch.object(wsl_gates.driver, "DRIVER", self.driver),
+            mock.patch.object(wsl_gates.mutants, "run_lock", run_lock),
+            mock.patch.object(wsl_gates.subprocess, "run", side_effect=fake_run) as run,
             mock.patch("sys.stdout") as out, mock.patch("sys.stderr") as err,
         ):
             result = wsl_gates.main(args)
@@ -75,6 +104,26 @@ class Main(unittest.TestCase):
         code, run, _ = self.run_main(["a", "b"])
         self.assertEqual(code, 2)
         run.assert_not_called()
+        self.assertFalse(self.hold.exists(), "no hold made")
+
+    def test_the_run_holds_the_pc_lane_and_the_build_slot_and_frees_the_lane_after(self) -> None:
+        code, _, _ = self.run_main([])
+        self.assertEqual(code, 0)
+        # run_lock() with no argument: this machine's build slot, which a PC shard holds.
+        self.assertEqual(self.seen, {"hold": True, "locks": [()]})
+        self.assertTrue(self.hold_at_lock, "the lane is held before the wait for its shard")
+        self.assertFalse(self.hold.exists(), "the hold it made is deleted")
+
+    def test_a_failed_run_deletes_the_hold_it_made(self) -> None:
+        self.run_main([], code=4)
+        self.assertTrue(self.seen["hold"])
+        self.assertFalse(self.hold.exists())
+
+    def test_a_hold_that_was_there_before_stays(self) -> None:
+        code, _, _ = self.run_main([], held=True)
+        self.assertEqual(code, 0)
+        self.assertEqual(self.seen, {"hold": True, "locks": [()]})
+        self.assertTrue(self.hold.exists(), "a hold made before is not the run's to delete")
 
 
 @unittest.skipIf(sys.platform == "win32", "bash here may be WSL's; CI's Linux job runs it")
@@ -95,6 +144,7 @@ class Script(unittest.TestCase):
         just = self.home / ".cargo" / "bin" / "just"
         just.write_text('#!/bin/bash\necho "$PWD $(git rev-parse HEAD)" > "$HOME/just_ran"\n'
                         'echo "$*" > "$HOME/just_args"\n'
+                        'echo "$TMPDIR" > "$HOME/just_tmp"\n'
                         'flock -n "$HOME/gates/utw.lock" true && echo free > "$HOME/lock" '
                         '|| echo held > "$HOME/lock"\n'
                         'exit "${FAKE_CODE:-0}"\n', encoding="utf-8")
@@ -138,6 +188,16 @@ class Script(unittest.TestCase):
         self.assertTrue((self.home / "venv_ran").exists(), "the trim ran on the gates venv")
         self.assertEqual((self.home / "lock").read_text(encoding="utf-8"), "held\n")
         self.assertIn("gates-wsl: exit 0 after", run.stdout)
+
+    def test_the_gates_get_their_own_temp_folder_emptied_at_each_start(self) -> None:
+        tmp = self.home / "gates" / "tmp"
+        tmp.mkdir(parents=True)
+        (tmp / "leftover").write_text("", encoding="utf-8")
+        run = self.run_script(self.first)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual((self.home / "just_tmp").read_text(encoding="utf-8"), f"{tmp}\n")
+        self.assertTrue(tmp.is_dir())
+        self.assertFalse((tmp / "leftover").exists(), "an earlier run's leftover is gone")
 
     def test_a_failed_trim_is_said_and_the_gates_still_run(self) -> None:
         trim = self.source / "scripts" / "builds" / "clear_caches.py"
@@ -196,6 +256,8 @@ class Script(unittest.TestCase):
         self.assertIn("another run holds", run.stdout)
         self.assertFalse(self.clone.exists(), "refused before the clone")
         self.assertFalse((self.home / "just_ran").exists())
+        self.assertFalse((self.home / "gates" / "tmp").exists(),
+                         "the temp folder is emptied only under the lock")
 
     def test_no_setup_exits_2_naming_it_before_any_gate(self) -> None:
         for missing in (self.home / "gates" / "venv" / "bin" / "python3",

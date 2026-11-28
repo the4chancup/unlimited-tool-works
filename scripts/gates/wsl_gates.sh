@@ -17,6 +17,12 @@ mkdir -p "$(dirname "$dir")"
 # One run at a time: a second would move the clone under the first's gates.
 exec 9>"$dir.lock"
 flock -n 9 || { echo "gates-wsl: another run holds $dir; start this one when it ends"; exit 2; }
+# A temp folder of the gates' own, emptied here under the lock: the tests leave files in it,
+# which would pile up in /tmp, where `just test-wsl` runs as this user too.
+tmp=$HOME/gates/tmp
+rm -rf "$tmp"
+mkdir -p "$tmp"
+export TMPDIR=$tmp
 if [ ! -d "$dir/.git" ]; then
     git clone --quiet --no-checkout "$gitdir" "$dir"
 fi

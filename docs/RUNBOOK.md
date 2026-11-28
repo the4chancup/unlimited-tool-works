@@ -59,9 +59,9 @@ its log when it ends (`scripts/gates/pipeline.py`; started detached and logged, 
 time). It refuses at once when WSL's VM will not start, rather than after the checkpoint's
 tests. The Linux gates run in WSL, not on the VPS, for two reasons. The clone `just
 gates-wsl` builds in keeps its build between runs, so they take about six minutes, where the
-VPS's take eight, built cold, after a wait for the mutation lane's shard, whose lane they
-hold meanwhile. And WSL's setup installs CI's Python packages itself, where the VPS's are
-installed by hand. When WSL's VM will not start, `just pipeline --remote` runs them on the
+VPS's take eight, built cold. And WSL's setup installs CI's Python packages itself, where the
+VPS's are installed by hand. Wherever they run, they first hold that machine's mutation lane
+and wait for the shard it is running to end. When WSL's VM will not start, `just pipeline --remote` runs them on the
 VPS (`just gates-remote`): it first waits for another remote gates run to end, then
 refuses at once when the remote is busy or short of disk.
 While a whole-crate run occupies the VPS, `--remote` must not run, so `just pipeline
@@ -316,7 +316,9 @@ survivor rerun on this PC because only Windows can test it). Such a job waits un
 hold is deleted, since the recheck would build on the PC the hold keeps free.
 `just gates-remote` and `just remote` make the VPS lane's hold
 themselves, wait for its running shard to end, and delete the hold when they end, unless it
-was there before. The PC lane's hold is made and deleted by hand.
+was there before. `just gates-wsl` does the same with the PC lane's hold, and waits for the
+lane's shard by taking the lock that every mutation run on this PC builds under
+(`mutants.RUN_LOCK`). Otherwise the PC lane's hold is made and deleted by hand.
 
 **When the maintainer's PC is suspect, the heavy runs go to the VPS.** Four
 `MEMORY_MANAGEMENT` bugchecks there (the last during a run, all four in `rustc.exe` at one

@@ -427,7 +427,14 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        "the log's head names the team"). In slices:
        - [~] **a** the window's head and the hanging-indent wrap (ST-LOG-05), Copy report
          and Copy messages copying the new lines; Opus, brief
-         `.tmp/lead/grid/brief_loglines_a.md`, worktree `4cc-studio-temp/sk_loglines`; which
+         `.tmp/lead/grid/brief_loglines_a.md`, worktree `4cc-studio-temp/sk_loglines`
+         (launched 2026-11-28 10:16, log `.tmp/lead/grid/sk_loglines.run.log`, report
+         `.tmp/sidelead/sk_loglines.report.md` in the worktree). On its end: the lead's
+         review of the whole diff against the brief (helium section 5, the code map
+         `.tmp/lead/grid/swe_lookup_loglines.findings.md` for what it reaches), the tests
+         rerun on Windows, the built log beside the draft (`seedLog`, `logLine`) at a narrow
+         width, then the merge and its review rounds as shipped code (a SWE-2.1 loop, then
+         one paid round); which
          model takes the next slices is the maintainer's (`docs/maintainer/questions.html` "Which model
          implements the Compiler's next slices")
        - [ ] **b** [after a] Open folder in a line's context menu, once the lead has drafted
