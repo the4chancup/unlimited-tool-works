@@ -209,8 +209,9 @@ wait-bounds:
     {{script_test}} scripts/gates/wait_bounds_test.py
     {{python}} scripts/gates/wait_bounds.py
 
-# Gate 8d: the drafts' save-layout check's own tests, then the check (the drafts' one table of save
-# paths, docs/prototypes/save_layout.js, matches the paths pes_savefile::save_layout gives)
+# Gate 8d: the drafts' save-layout check's own tests, then the check (each version's game folder,
+# account level and file name in docs/prototypes/save_layout.js match pes_savefile::save_layout's,
+# and no other draft spells a save path itself)
 draft-save-layout:
     {{script_test}} scripts/gates/draft_save_layout_test.py
     {{python}} scripts/gates/draft_save_layout.py

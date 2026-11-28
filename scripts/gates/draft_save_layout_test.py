@@ -62,6 +62,14 @@ class DifferencesTest(unittest.TestCase):
                          [f"2019: in {CODE} but not in {DRAFT}: "
                           "('PRO EVOLUTION SOCCER 2019', True, 'EDIT00000000')"])
 
+    def test_every_difference_is_listed_in_year_order(self):
+        draft = {"2019": ("PRO EVOLUTION SOCCER 2019", False, "EDIT00000000"),
+                 "2015": ("Pro Evolution Soccer 2015", False, "EDIT00000000")}
+        self.assertEqual(differences(ROWS, draft), [
+            f"2015: {DRAFT} has {draft['2015']}, {CODE} has {ROWS['2015']}",
+            f"2019: {DRAFT} has {draft['2019']}, {CODE} has {ROWS['2019']}",
+        ])
+
     def test_each_field_that_differs_is_listed(self):
         for row in [
             ("Pro Evolution Soccer 2019", True, "EDIT00000000"),
@@ -74,10 +82,36 @@ class DifferencesTest(unittest.TestCase):
                                  [f"2019: {DRAFT} has {row}, {CODE} has {ROWS['2019']}"])
 
 
+class SpeltPathsTest(unittest.TestCase):
+    def test_a_draft_spelling_a_save_path_is_listed_and_the_rest_are_not(self):
+        # The upgrader's line before the table, a page's path in either case and with single
+        # backslashes, a Steam install folder (the game's name alone), a file no draft loads,
+        # and the table's own file.
+        upgrader = r"  : `${DOCS}\\PRO EVOLUTION SOCCER ${shellPesVersion()}\\save\\EDIT00000000`;"
+        page = r"<p>C:\KONAMI\Pro Evolution Soccer 2015\Save\edit.bin</p>"
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            files = {
+                DRAFT: DRAFT_TEXT + "// save\\\\EDIT00000000\n",
+                "docs/prototypes/tools/a.js": f"const q = 1;\n{upgrader}\n",
+                "docs/prototypes/index.html":
+                    f"{page}\n<p>steamapps\\common\\Pro Evolution Soccer 2019</p>\n",
+                "docs/prototypes/notes.txt": "save\\EDIT.bin\n",
+            }
+            for path, text in files.items():
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_text(text, encoding="utf-8")
+            self.assertEqual(draft_save_layout.spelt_paths(root), [
+                f"docs/prototypes/index.html:1: {page}",
+                f"docs/prototypes/tools/a.js:2: {upgrader.strip()}",
+            ])
+
+
 class MainTest(unittest.TestCase):
-    def run_on(self, draft_text: str, code_text: str) -> tuple[int, str]:
+    def run_on(self, draft_text: str, code_text: str,
+               others: dict[str, str] | None = None) -> tuple[int, str]:
         with tempfile.TemporaryDirectory() as root:
-            for path, text in ((DRAFT, draft_text), (CODE, code_text)):
+            for path, text in ((DRAFT, draft_text), (CODE, code_text), *(others or {}).items()):
                 (Path(root) / path).parent.mkdir(parents=True, exist_ok=True)
                 (Path(root) / path).write_text(text, encoding="utf-8")
             out = io.StringIO()
@@ -90,9 +124,17 @@ class MainTest(unittest.TestCase):
         self.assertEqual(self.run_on(DRAFT_TEXT, CODE_TEXT), (0, ""))
 
     def test_a_differing_row_fails_and_is_printed(self):
-        code, out = self.run_on(DRAFT_TEXT.replace("EDIT.bin", "EDIT00000000"), CODE_TEXT)
+        draft = DRAFT_TEXT.replace("EDIT.bin", "EDIT00000000").replace("true", "false")
+        code, out = self.run_on(draft, CODE_TEXT)
         self.assertEqual(code, 1)
         self.assertIn("draft_save_layout: 2015: ", out)
+        self.assertIn("draft_save_layout: 2019: ", out)
+
+    def test_a_draft_spelling_a_save_path_fails_and_is_printed(self):
+        code, out = self.run_on(DRAFT_TEXT, CODE_TEXT,
+                                {"docs/prototypes/tools/a.js": "// save\\EDIT00000000\n"})
+        self.assertEqual(code, 1)
+        self.assertIn("draft_save_layout: docs/prototypes/tools/a.js:1: // save\\EDIT00000000", out)
 
     def test_an_unread_draft_fails(self):
         code, out = self.run_on("const SAVE_LAYOUT = {};\n", CODE_TEXT)

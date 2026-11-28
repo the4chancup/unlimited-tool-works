@@ -26,8 +26,6 @@ while it runs, so a maintainer who meets it in a report finds it on that line.
 
 One line per piece of work in flight; the items below hold the detail.
 
-- The drafts' one table of save paths (`DRAFTLAYOUT`): in, its gate's review round
-  `S1draftlayout` running.
 - The workflow improvements before the suite resumes (`RESUME/optimize`): the mutation
   driver's slices (`driver/d3a`, a job's extra pass as extra shards, merged and deployed,
   its fixes `f1d3a` merged and reviewed; `d3b1`, the rolling job moved into the driver,
@@ -61,7 +59,7 @@ One line per piece of work in flight; the items below hold the detail.
   SWE-2.1 loop (`S1loglines`, `S2loglines`) ended and its fixes in, the paid round
   (`P1loglines`) ruled and its fixes in, the SWE-2.1 round over them (`S3loglines`) ruled,
   closing the slice's reviews, its fixes `fixcore3`, `texts3` and `fixtc3` in; the
-  context menu (`b`) and the line spacing (`pitch`) to brief next.
+  context menu (`b`) and the line spacing (`pitch`) running as one slice.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
   first step, `CYCLE/helium`, rewrote the briefing skill as eight maxims, reviewed and
@@ -520,8 +518,13 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
                draft's save step (teams from player entries, in file-name order, "each
                compiled team's"), captured and critiqued
                (`.tmp/lead/grid/shot_editmode_dialog.py`);
-       - [ ] **b** [after a] Open folder in a line's context menu, once the lead has drafted
-         the menu. Drafted 2026-11-28, uncommitted: `lineMenu` in
+       - [~] **b** [after a] Open folder in a line's context menu, once the lead has drafted
+         the menu. Briefed 2026-11-28 with `pitch` (`.tmp/lead/grid/brief_b.md`, scenario
+         `TC-GUI-35` and the core plan's "Log panel" bullets in `aa173758`) to Opus `claude
+         -p` in `4cc-studio-temp/sk_lineb` (branch `sk/lineb`), log `.tmp/sk_lineb.log`,
+         report `sk_lineb/.tmp/lineb/report.md`; when it ends, the whole diff, the three
+         crates' tests, clippy and fmt rerun, then its review round (a SWE-2.1 loop and a
+         paid round, as shipped code). Drafted 2026-11-28, uncommitted: `lineMenu` in
          `docs/prototypes/tools/team_compiler.js`, wired through `logLine`'s new
          `onLineMenu` in `index.html`; it opens the folder the cell's window opens
          (`folderPath`), committed in `3634fcf9`. A right-click opens it and its Open folder
@@ -532,7 +535,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
          closes every menu; a person cannot right-click a line out of view, so the draft
          stays. Its brief with `pitch` below, after `P1loglines`' fixes land, since both
          change the log panel's files
-       - [ ] **pitch** the built log's lines stand 17 points apart, the draft's 14 to 15
+       - [~] **pitch** (in `b`'s brief) the built log's lines stand 17 points apart, the draft's 14 to 15
          (found 2026-11-28 beside `a`'s look check, the build at `f20ae0bd` and the draft's
          `logLine`; `a` kept the pitch it had). The build follows the draft: measure both
          (the draft's `.log-body .line`, egui's row and item spacing in `show_line`), and
@@ -2048,7 +2051,20 @@ and no phase closes with one outstanding.
               (the watchdog through the real chain with a child, alive before the kill, from
               a temporary folder; the transfer timeout and the gzip; the failed `cat`; the
               atomic write; the stand-in path; inherited and cargo variables), each finding's
-              wrong version through `perturb_check.py`. Then `S2pcmap`;
+              wrong version through `perturb_check.py`. Then `S2pcmap`.
+              Its first run ended 2026-11-28 18:45: the lead's review read the whole diff
+              (its contradiction accepted: the VPS's extra pass gains `--no-tests=pass`
+              too, a filter there always naming tests that exist; the lead fixed a test
+              docstring and the two texts it reported, `extra_mutants.run_tests` and
+              `.cargo/mutants.toml`), and reran the four tests on Windows and Linux (all
+              pass) and its three perturbation lists: `watchdog-kills-at-once` stayed
+              green, a race between the kill and the stand-in writing its pids. Rework 1
+              (`sk_fixpcmap/.tmp/fixpcmap/rework_1.md`, the same session resumed, log
+              `.tmp/sk_fixpcmapr1.log`): a unit test of `watch_parent`'s order with a fake
+              wait. When it ends: its diff, the select_tests list run three times, the four
+              tests on both platforms, then commit (`.tmp/lead/driver/msg_fixpcmap.txt`),
+              merge (`msg_fixpcmap_merge.txt`), restart this PC's driver
+              (`.tmp/lead/driver/stop_driver.py`, `wait_held.sh`);
             - [ ] **S2pcmap** [after fixpcmap] the loop's second round, over the fixes; then
               the Carbon and Astra loops;
           - [ ] **d5** [after d4] the logon task, each shard's tree copies in its own folder
@@ -5564,11 +5580,12 @@ points there.
   Save editor's paths are the same as before, byte for byte
   (`.tmp/lead/draftlayout/same_paths.js`), and the upgrader's is captured before and after
   (`.tmp/vet/draftlayout_upgrader.html`).
-  - [~] **S1draftlayout** [after DRAFTLAYOUT] the gate's SWE-2.1 round, one round as a
-    script's (`scripts/gates/draft_save_layout.py`, its test, the justfile's recipe), over
-    `77a1f64f`. Running 2026-11-28 in `4cc-studio-temp/review_draftlayout`, brief and
-    findings `.tmp/swe_review_s1draftlayout.{md,findings.md}` there, log `.run.log` beside
-    them; when it ends, rule it into `.tmp/lead/draftlayout/rulings_s1draftlayout.md`.
+  - [x] **S1draftlayout** 2026-11-28, the gate's SWE-2.1 round over `77a1f64f`, ruled
+    (`.tmp/lead/draftlayout/rulings_s1draftlayout.md`): nine concerns, three accepted, the
+    round closing; fixed with this line by the lead: a test with two differences, the gate
+    also refusing a save path's end (`save\EDIT`) spelt in any other draft, and the justfile's
+    and CONTRIBUTING's lines saying what is compared. 17 tests on Windows and Linux, 25 wrong
+    versions red (`perturb_draftlayout.py`). No review owed.
 - resolved (2026-11-28) — **UNITCITE**: a scenario cited by a unit test (`gui_run`'s tests
   citing `TC-GUI-34`), against CONTRIBUTING's "Unit tests cite none", passed every gate and
   `just citation-audit` (`P1loglines-3`). Sized by a census of the citations the acceptance

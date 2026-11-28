@@ -297,8 +297,10 @@ decided, and `just colour-literals`, which fails on a colour written from litera
 corner-radius`, which fails on a corner radius written as a number outside that same file, and
 `just wait-bounds`, which fails on a script test that bounds a wait by other than 120 seconds
 or asserts how long a step took ("A test fails, it never hangs" below), and `just
-draft-save-layout`, which fails when the drafts' one table of save paths
-(`docs/prototypes/save_layout.js`) differs from what `pes_savefile::save_layout` gives, and
+draft-save-layout`, which fails when the drafts' table of where each version keeps its save
+(`docs/prototypes/save_layout.js`: the game folder, whether an account folder comes first, the
+file name) differs from `pes_savefile::save_layout`'s, or when another draft spells a save
+path itself, and
 `just commit-messages`, which checks the message of every commit since the base it is given, "Commits"
 below), and CI runs the
 same recipe, so the list cannot drift between this document, the local run and CI. The test gate

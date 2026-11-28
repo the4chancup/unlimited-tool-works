@@ -7,8 +7,12 @@ table, `SAVE_LAYOUT` in `docs/prototypes/save_layout.js`: per PES version, the g
 under Documents\\KONAMI, whether an account's folder comes before `save`, and the file name.
 The code's answer is the `match` in `pes_savefile::save_layout`
 (`crates/libs/pes_savefile/src/discovery.rs`). This script reads both and prints each version
-whose row differs, or that only one of them has. Exit 1 when anything differs, or when either
-file yields no rows (a reshaped table must not pass by being unread); 0 when they agree.
+whose row differs, or that only one of them has. It also prints each line of any other draft
+script or page under `docs/prototypes/` that spells a save path's end, `save` and then `EDIT`
+joined by backslashes, in any case: a draft that spells a save path itself has left the table.
+A game folder's name alone is no save path (a Steam install folder carries it too). Exit 1
+when anything differs, when either file yields no rows (a reshaped table must not pass by
+being unread), or when a draft spells a save path; 0 otherwise.
 
 A row the code lacks once came into a draft from memory, and a draft whose paths are spelt by
 hand shows the maintainer a folder the built tool never looks in.
@@ -26,6 +30,11 @@ CODE = "crates/libs/pes_savefile/src/discovery.rs"
 DRAFT_ROW = re.compile(r'"(\d{4})":\s*\["([^"]*)",\s*(true|false),\s*"([^"]*)"\]')
 # `PesVersion::Pes15 => ("Pro Evolution Soccer 2015", false, "EDIT.bin"),`
 CODE_ROW = re.compile(r'PesVersion::Pes(\d\d)\s*=>\s*\("([^"]*)",\s*(true|false),\s*"([^"]*)"\)')
+
+DRAFTS = "docs/prototypes"
+# A save path's end, `save\EDIT...`, its backslashes doubled or not as a script's string
+# literal writes them.
+SAVE_TAIL = re.compile(r"(?i)save\\+edit")
 
 Layout = dict[str, tuple[str, bool, str]]
 
@@ -61,6 +70,19 @@ def differences(code: Layout, draft: Layout) -> list[str]:
     return lines
 
 
+def spelt_paths(root: Path) -> list[str]:
+    """`path:line: text` for each line spelling a save path's end in a draft's script or page
+    under `root`'s `docs/prototypes/`, the table's own file excepted."""
+    found = []
+    for path in sorted((root / DRAFTS).rglob("*")):
+        if path.suffix not in (".js", ".html") or path == root / DRAFT:
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if SAVE_TAIL.search(line):
+                found.append(f"{path.relative_to(root).as_posix()}:{number}: {line.strip()}")
+    return found
+
+
 def main() -> int:
     draft = draft_layout((ROOT / DRAFT).read_text(encoding="utf-8"))
     code = code_layout((ROOT / CODE).read_text(encoding="utf-8"))
@@ -72,7 +94,12 @@ def main() -> int:
         print(f"draft_save_layout: {line}")
     if lines:
         print(f"draft_save_layout: make {DRAFT}'s SAVE_LAYOUT match pes_savefile::save_layout")
-    return 1 if empty or lines else 0
+    spelt = spelt_paths(ROOT)
+    for line in spelt:
+        print(f"draft_save_layout: {line}")
+    if spelt:
+        print(f"draft_save_layout: a draft spells a save path; build it with savePath ({DRAFT})")
+    return 1 if empty or lines or spelt else 0
 
 
 if __name__ == "__main__":
