@@ -304,27 +304,27 @@ fn centre(node: &accesskit::Node) -> egui::Pos2 {
     )
 }
 
+/// `button` went down (or came up) at `pos`.
+fn pointer_button(pos: egui::Pos2, button: egui::PointerButton, pressed: bool) -> egui::Event {
+    egui::Event::PointerButton {
+        pos,
+        button,
+        pressed,
+        modifiers: egui::Modifiers::default(),
+    }
+}
+
 /// The pointer moved to `pos` and the primary button went down there.
 fn press(pos: egui::Pos2) -> Vec<egui::Event> {
     vec![
         egui::Event::PointerMoved(pos),
-        egui::Event::PointerButton {
-            pos,
-            button: egui::PointerButton::Primary,
-            pressed: true,
-            modifiers: egui::Modifiers::default(),
-        },
+        pointer_button(pos, egui::PointerButton::Primary, true),
     ]
 }
 
 /// The primary button came up at `pos`: egui reports the click on this frame.
 fn release(pos: egui::Pos2) -> Vec<egui::Event> {
-    vec![egui::Event::PointerButton {
-        pos,
-        button: egui::PointerButton::Primary,
-        pressed: false,
-        modifiers: egui::Modifiers::default(),
-    }]
+    vec![pointer_button(pos, egui::PointerButton::Primary, false)]
 }
 
 /// Whether some label widget shows exactly `text`. egui puts a label's text in its

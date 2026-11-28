@@ -5,7 +5,8 @@
 //! about no export or not a finding), and each finding's message code links to its row
 //! in the help. The panel reports the line under the
 //! pointer and the line clicked, and the tool decides what they stand for (the
-//! Compiler's lines stand for the grid's cells).
+//! Compiler's lines stand for the grid's cells). The tool may also give a line a
+//! right-click menu of its own.
 
 use std::cell::Cell;
 
@@ -178,8 +179,21 @@ impl LogPanel {
     }
 
     /// Draws the panel over `lines` (oldest first) and returns what the member did on
-    /// them this frame.
+    /// them this frame. No line has a menu.
     pub fn show(&mut self, ui: &mut egui::Ui, lines: &[LogLine]) -> LogResponse {
+        self.show_with_menu(ui, lines, &mut |_, _| {})
+    }
+
+    /// [`LogPanel::show`], with `menu` called once for each line drawn: its index in
+    /// `lines`, and the response that senses the line's clicks. A tool gives a line a
+    /// right-click menu by calling `context_menu` on that response; a line it gives
+    /// none opens nothing.
+    pub fn show_with_menu(
+        &mut self,
+        ui: &mut egui::Ui,
+        lines: &[LogLine],
+        menu: &mut dyn FnMut(usize, &egui::Response),
+    ) -> LogResponse {
         // A shorter `lines` than last frame is a new run's cleared log: the jump
         // counter starts over.
         if lines.len() < self.follow.seen {
@@ -219,6 +233,7 @@ impl LogPanel {
                     ui,
                     lines,
                     filter.get(),
+                    menu,
                     &mut response,
                 )
             },
@@ -254,6 +269,7 @@ fn body(
     ui: &mut egui::Ui,
     lines: &[LogLine],
     filter: LogFilter,
+    menu: &mut dyn FnMut(usize, &egui::Response),
     response: &mut LogResponse,
 ) {
     // A paused view draws only the lines present when the pause began
@@ -279,6 +295,8 @@ fn body(
                 // keeps egui's own smoothing, which is a different path.
                 .animated(false)
                 .show(ui, |ui| {
+                    // The lines stand one text row apart, as the draft's `.log-body` does.
+                    ui.spacing_mut().item_spacing.y = 0.0;
                     for (index, line) in pool
                         .iter()
                         .enumerate()
@@ -286,6 +304,7 @@ fn body(
                         .skip(skip)
                     {
                         let drawn = show_line(ui, index, line);
+                        menu(index, &drawn.text);
                         if drawn.hovered {
                             response.hovered = Some(index);
                         }
@@ -371,6 +390,8 @@ fn line_color(severity: Severity, visuals: &egui::Visuals) -> Option<egui::Color
 
 /// What the pointer did on one drawn line.
 struct LineResponse {
+    /// The line's own response, sensing its clicks as a whole.
+    text: egui::Response,
     hovered: bool,
     /// Clicked anywhere but on the help link.
     clicked: bool,
@@ -438,6 +459,7 @@ fn show_line(ui: &mut egui::Ui, index: usize, line: &LogLine) -> LineResponse {
         hovered: text.hovered() || link_hovered,
         clicked: text.clicked(),
         help,
+        text,
     }
 }
 
