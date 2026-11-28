@@ -151,6 +151,7 @@ class Main(unittest.TestCase):
                                            "scripts/no_such_test.py"])
         self.assertEqual(code, 1)
         run.assert_not_called()
+        self.relink.assert_not_called()
         self.assertEqual(err, "wsl_tests: no such test: scripts/no_such_test.py\n")
 
     def test_the_tree_s_link_is_made_relative_before_wsl_runs(self) -> None:
@@ -197,6 +198,15 @@ class Relink(unittest.TestCase):
                          self.git.resolve())
         self.assertIn("../../main/.git/worktrees/w", printed)
         self.assertEqual(sorted(path.name for path in self.tree.iterdir()), [".git"])
+
+    def test_the_new_link_replaces_the_old_in_one_step(self) -> None:
+        # A link written in place and cut short would leave the worktree with no git, and
+        # git on Windows marks the file hidden, which an in-place write cannot open.
+        self.link.write_text(f"gitdir: {self.git.as_posix()}\n", encoding="utf-8")
+        real_replace = os.replace
+        with mock.patch.object(wsl_tests.os, "replace", side_effect=real_replace) as replace:
+            self.relink_quietly(self.tree)
+        replace.assert_called_once_with(self.tree / ".git.wsl_tests", self.link)
 
     def test_a_relative_link_is_left_as_it_is(self) -> None:
         self.link.write_bytes(b"gitdir: ../../main/.git/worktrees/w\r\n")

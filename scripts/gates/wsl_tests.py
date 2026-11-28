@@ -10,7 +10,8 @@ In a worktree it first rewrites the worktree's `.git` link to name the git folde
 relative path, since some tests run git, and WSL's git cannot follow the Windows path
 (`C:/...`) that git on Windows writes there. Both gits follow the relative form, as they do a
 submodule's link. Newer git's own relative form is no help: it needs a repository extension
-that 22.04's git refuses.
+that 22.04's git refuses. The link stays relative after the run; `git worktree move` does
+not rewrite it, so a worktree moved afterwards needs `git worktree repair`.
 """
 
 import os
@@ -69,7 +70,7 @@ def relink(root: Path) -> None:
         relative = Path(os.path.relpath(target, root)).as_posix()
     except ValueError:
         raise SystemExit(f"wsl_tests: {root}'s git folder {target} is on another drive, "
-                         "so its link has no relative form: run it in the main tree")
+                         "so its link has no relative form and its tests cannot run in WSL")
     # Through a temporary file: a link cut short would leave the worktree with no git.
     temporary = link.with_name(".git.wsl_tests")
     temporary.write_text(f"gitdir: {relative}\n", encoding="utf-8", newline="\n")

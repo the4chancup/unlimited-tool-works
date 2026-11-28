@@ -142,6 +142,8 @@ row is edited afterwards.
 | 2026-11-28 | Invoke unless in context | Lead | Three compactions running, the lead took the summary's reminder of a skill for the skill itself and went on coding without invoking `karpathy-guidelines` | 2: `~/.claude/tools/karpathy_gate.py` refuses the first file edit after a compaction until the skill is invoked | |
 | 2026-11-28 | One home for a fact | Correctness-critical code | The Rust tests' comments and the worklog said the stalled-close watchdog catches any hung `close`, and that the assertion left proves `close` waits for the writer; each holds for less | 4: the review round, which caught both | |
 | 2026-11-28 | One home for a fact | Correctness-critical code | The wait-bound rule puts the marker on the wait's line, while the Rust tests marked the constant their waits share | 3: `CONTRIBUTING.md`'s rule now allows that in a Rust test | |
+| 2026-11-28 | A test must fail for its reason | Correctness-critical code | `just test-wsl`'s relink tests passed on a link written in place, the reason for its temporary file, and on a relink before the check of the named tests | 2: both wrong versions in `scripts/review/perturb_check.py`'s list, now red | |
+| 2026-11-28 | One home for a fact | Correctness-critical code | The worklog gave an end-to-end check without the one-off runner that produced it, so it read as impossible | 4: the review round, which caught it | |
 
 ## The review
 

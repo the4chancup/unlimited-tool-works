@@ -1161,14 +1161,19 @@ and no phase closes with one outstanding.
     so a slice's Linux run can come before its merge (d4b1 had merged with four
     `driver_test.py` tests failing on Linux alone). It used to refuse a worktree. It now first
     rewrites the worktree's `.git` link, which git on Windows writes as `C:/...`, to name the
-    git folder by a relative path, which both gits follow, as they do a submodule's link. Run
-    from the main tree's copy on `lean_review`, it relinked that worktree and passed
-    `driver_test.py`, which runs git at import, on WSL. Its tests fail on each wrong version
+    git folder by a relative path, which both gits follow, as they do a submodule's link. A
+    one-off runner (`.tmp/lead/wsl_worktree_e2e.py`) pointed the script at the idle
+    worktree `lean_review`: it relinked it and passed `driver_test.py`, which runs git at
+    import, on WSL. `git worktree remove`, `prune` and `list` work on a relinked worktree;
+    `move` does not rewrite the link, so a moved one needs `git worktree repair`. Its tests fail on each wrong version
     tried (`perturb_check.py`, list `.tmp/lead/cycle/wslworktree_perturbations.py`). With it,
     `.tmp/lead/vps_script_test.sh` is needed only when WSL will not start, and
     `.tmp/lead/verify_driver.sh` is no longer needed for the Linux half;
-    - [~] **S1wslworktree** one SWE-2.1 High round over the change (`44b7daaf`), as for any
-      script of the lead's own, from `4cc-studio-temp/lean_review`;
+    - [x] **S1wslworktree** 2026-11-28 one SWE-2.1 High round over `44b7daaf`, as for any
+      script of the lead's own (rulings `.tmp/lead/cycle/rulings_s1wslworktree.md`): 3 of
+      10 accepted, none changing a real run's outcome. Tests now hold that the new link
+      replaces the old in one step and that a mistyped test leaves the link alone, and the
+      texts say how the check was run and what a moved worktree needs. The loop is closed;
   - [x] **trial1** 2026-11-26: `%USERPROFILE%\.wslconfig` caps the VM at 4 processors and
     8 GB. `just gates` passed at `a0e0e243` as `utwbuild`, in a clone on WSL's own disk
     (`~/gates/utw`, fetched from this repository's git folder like `wsl/build.sh`), in 1,417 s
