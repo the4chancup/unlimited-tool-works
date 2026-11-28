@@ -507,24 +507,36 @@ class CommitAll(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual(git(self.repo, "status", "--porcelain"), "")
 
-    def commit_python(self, path: str) -> tuple[subprocess.CompletedProcess[str], str]:
-        """Commits a new `path` beside a passing comment gate and a wait-bound gate that
-        always fails, those two committed first; returns the run and the HEAD before it."""
+    def commit_python(
+        self, *paths: str, gate_passes: bool = False
+    ) -> tuple[subprocess.CompletedProcess[str], str]:
+        """Commits new `paths` beside a passing comment gate and a wait-bound gate that
+        passes when `gate_passes`, else fails, after committing those two gate files;
+        returns the run and the HEAD before it."""
         gates = self.repo / "scripts" / "gates"
         gates.mkdir(parents=True)
         (gates / "comment_refs.py").write_text("", encoding="utf-8")
-        (gates / "wait_bounds.py").write_text("raise SystemExit(1)\n", encoding="utf-8")
+        verdict = "" if gate_passes else "raise SystemExit(1)\n"
+        (gates / "wait_bounds.py").write_text(verdict, encoding="utf-8")
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", "chore(test): the gates")
         head = git(self.repo, "rev-parse", "HEAD")
-        (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
-        (self.repo / path).write_text("x = 1\n", encoding="utf-8")
+        for path in paths:
+            (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / path).write_text("x = 1\n", encoding="utf-8")
         git(self.repo, "add", "-A")
         return self.commit_all(), head
 
     def test_a_script_test_the_wait_bound_gate_refuses_stops_the_commit(self) -> None:
-        run, head = self.commit_python("scripts/tools/thing_test.py")
-        self.assert_refused(run, head, "a script test's wait is bounded by other than 120 seconds")
+        """The test beside its script, as a script's commit usually is."""
+        run, head = self.commit_python("scripts/tools/thing.py", "scripts/tools/thing_test.py")
+        self.assert_refused(run, head, "the wait-bound gate failed")
+
+    def test_a_script_test_the_wait_bound_gate_passes_is_committed(self) -> None:
+        run, head = self.commit_python("scripts/tools/thing_test.py", gate_passes=True)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertNotEqual(git(self.repo, "rev-parse", "HEAD"), head)
+        self.assertIn("scripts/tools/thing_test.py", git(self.repo, "ls-files"))
 
     def test_a_script_that_is_not_a_test_skips_the_wait_bound_gate(self) -> None:
         run, _ = self.commit_python("scripts/tools/thing.py")

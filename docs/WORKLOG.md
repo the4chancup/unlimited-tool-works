@@ -36,8 +36,9 @@ One line per piece of work in flight; the items below hold the detail.
   fixes, merged; `d4b3`, the diff runs' fixes, merged; `d4b2`, a job's result and the held
   lane, merged; `d4b4`, the commands and the removal, merged and deployed; `S1d4b`, the
   round over the four, ruled, its fixes going into `d4b5` in three slices, the first,
-  `d4b5a`, running; `pcmap`, this PC's shards selecting each mutant's tests, merged, its
-  first review round `S1pcmap` running).
+  `d4b5a`, merged, the driver's restart on it waiting for both lanes to end their shards;
+  `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
+  `S1pcmap` ruled, its fixes `fixpcmap` next).
 - The lighter tests (`LEAN`): resolved 2026-11-28. A whole `aatf` run's test phases halved
   with no new survivor, and `save_editor`'s suite summed 308 s of test time against 334 s
   (`LEAN/save_editor`), its reviews closed.
@@ -57,7 +58,7 @@ One line per piece of work in flight; the items below hold the detail.
   log lines' head and wrap (`GRID/rest/loglines/a`) merged and through the checkpoint, its
   SWE-2.1 loop (`S1loglines`, `S2loglines`) ended and its fixes in, the paid round
   (`P1loglines`) ruled and its fixes in, the SWE-2.1 round over them (`S3loglines`) ruled,
-  closing the slice's reviews, its fixes (`fixcore3`, `fixtc3`, `texts3`) next;
+  closing the slice's reviews, its fixes `fixcore3` and `texts3` in, `fixtc3` next;
   the context menu
   (`b`) and the line spacing (`pitch`) briefed after it.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
@@ -1937,20 +1938,21 @@ and no phase closes with one outstanding.
                 left in `done/` (filed since, under `d4b5c`).
                 Too big for one review, so in three ordered slices on the same files, each
                 briefed once the one before has merged:
-                - [~] **d4b5a** a job's result counts every mutant it did not test
-                  (S1d4b-b1 to b12 but b8, S1d4b-a3, S1d4b-d2-17, `run_code`'s docstring):
-                  briefed 2026-11-28 (`.tmp/lead/driver/brief_d4b5a.md`) to Opus `claude -p`
-                  in `4cc-studio-temp/sk_d4b5a` (branch `sk/d4b5a`), log `.tmp/sk_d4b5a.log`,
-                  report `sk_d4b5a/.tmp/d4b5a/report.md`. Ended 2026-11-28 (585 lines added,
-                  260 removed, uncommitted in its worktree; Windows and WSL passes claimed).
-                  Its two contradictions ruled: `crate_rel` from the nearest `Cargo.toml`
-                  under the tree (`mutants.crate_folder`) accepted, since `crate_dir` needs an
-                  extracted tree the recheck has none of; the tagged-line path unreachable
-                  from `finish` noted, no change. Owed now: the whole diff
-                  (helium section 5), its new and changed tests' wrong versions through
-                  `perturb_check.py`, the four `scripts/mutation/` tests on Windows and
-                  Linux, merge, restart the driver;
-                - [ ] **d4b5b** [after d4b5a] the VPS exchange and the queue: S1d4b-a1,
+                - [x] **d4b5a** 2026-11-28, merged `b2e79d87` (`sk/d4b5a` `39010876`, Opus):
+                  a job's result counts every mutant it did not test (S1d4b-b1 to b12 but
+                  b8, S1d4b-a3, S1d4b-d2-17): an extra shard with no `run.json`, and each
+                  line a rerun here did not test, are filed untested; an extra timeout ranks
+                  3; the hold is read per job; the VPS's copy goes before the finish files.
+                  Its contradictions: the crate's folder from the nearest `Cargo.toml`
+                  (accepted: the recheck has no extracted tree for `crate_dir`); the tagged
+                  extra line unreachable from `finish` (noted). An unviable extra rerun is
+                  now untested, as the brief ruled; no past recheck met one (three, none).
+                  The lead read the whole diff, ran 27 wrong versions, all red
+                  (`.tmp/lead/driver/perturb_d4b5a_{driver,mutants}.py`), and the four
+                  script tests on Windows and Linux. The restart owed: both lanes held
+                  (`hold-pc`, and `hold-vps` on the VPS) until each ends its shard, then this
+                  PC's driver restarted and `just driver deploy`, the holds deleted;
+                - [ ] **d4b5b** [after d4b5a, pcmap/fixpcmap] the VPS exchange and the queue: S1d4b-a1,
                   a2, a4 to a6, d1-2, d1-5, d2-18, d2-7, d2-13, the pipeline's remote
                   pre-check, and the start removing a `.tmp` job another process left;
                 - [ ] **d4b5c** [after d4b5b] the diff runs and the texts: S1d4bc-1 to 11,
@@ -2012,14 +2014,25 @@ and no phase closes with one outstanding.
             `scripts/mutation/`), read its first PC shard of a sent job for the stand-in's
             `select_tests:` lines, then Tier 1's three loops (RUNBOOK "Review rounds":
             `scripts/mutation/` is mutation machinery);
-            - [~] **S1pcmap** the SWE-2.1 loop's first round over `0cce6b6a`, from a
-              worktree at the merge, its brief naming the brief, the decision and the
-              perturbation list; then the Carbon and Astra loops. Running 2026-11-28 in two
-              parts, a (the code) and b (the tests and docs), from
-              `4cc-studio-temp/review_pcmap` at `f899506f`, briefs made by
-              `.tmp/lead/driver/make_s1pcmap.py`, logs and findings in that worktree's
-              `.tmp/` (`swe_review_s1pcmap_<part>.run.log`, `.findings.md`); rulings to
-              `.tmp/lead/driver/rulings_s1pcmap.md`;
+            - [x] **S1pcmap** 2026-11-28, ruled (`.tmp/lead/driver/rulings_s1pcmap.md`):
+              the SWE-2.1 loop's first round over `0cce6b6a`, in two parts from
+              `4cc-studio-temp/review_pcmap` at `f899506f` (findings in its `.tmp/`). 34
+              concerns, 22 accepted, two of reach (a): a filter naming only
+              Linux-only tests runs none on Windows and nextest exits 4 (elevation's Unix
+              `relaunch_elevated` arm, filed untested at every run), and one `--re` of every
+              PC survivor can pass Windows' command-line limit (studio_core's 131 survivors
+              make 19,367 characters of 32,767). So the loop goes on;
+            - [ ] **fixpcmap** [after d4/d4b/d4b5/d4b5a] the accepted fixes (the rulings file's list):
+              `--no-tests=pass` with the map's filter; a recheck that cannot start files its
+              lines untested; the texts on which survivors are rerun and why (`recheck`,
+              `recheck_windows`, `recheck_survivors`, the shard's log line; the decision
+              entry was fixed by the lead already); the tests that pass on wrong code
+              (the watchdog through the real chain with a child, alive before the kill, from
+              a temporary folder; the transfer timeout and the gzip; the failed `cat`; the
+              atomic write; the stand-in path; inherited and cargo variables), each finding's
+              wrong version through `perturb_check.py`. Then `S2pcmap`;
+            - [ ] **S2pcmap** [after fixpcmap] the loop's second round, over the fixes; then
+              the Carbon and Astra loops;
           - [ ] **d5** [after d4] the logon task, each shard's tree copies in its own folder
             (deleted at start for shards not running), and `deep`'s open fixes triaged.
             To weigh with the logon task: the driver noticing that `scripts/mutation/`
@@ -5505,11 +5518,18 @@ points there.
   dictated by `pcmap`'s brief): `scripts/commit.py` runs `wait_bounds.py` on a commit that
   changes a script test; three tests, three wrong versions red
   (`.tmp/lead/perturb_commitgate.py`).
-  - [~] **S1perturblock** one SWE-2.1 round over both commits, `f0a3c3a5` and `032f8820`
-    (scripts get one round, RUNBOOK "Review rounds"), running 2026-11-28 from
-    `4cc-studio-temp/review_perturblock` at `032f8820`, findings in its `.tmp/`, rulings to
-    `.tmp/lead/rulings_s1perturblock.md`; the bound fix in `select_tests_test.py` is
-    `pcmap`'s, reviewed by `S1pcmap`'s next round;
+  - [x] **S1perturblock** 2026-11-28, ruled (`.tmp/lead/rulings_s1perturblock.md`): one
+    SWE-2.1 round over `f0a3c3a5` and `032f8820` (scripts get one round, RUNBOOK "Review
+    rounds"), none of reach (a), so the round closes once its fixes are in; its two
+    concerns on `select_tests_test.py` went to `fixpcmap`;
+    - [x] **fixperturblock** 2026-11-28, committed with this line, the lead's: the
+      denied-restore test checks the bytes kept and the bound reached; the retry test's
+      fake counts its replaces, so a loop with no sleep fails rather than spins; the
+      commit gate's tests commit a script with its test, and a script test through a
+      passing gate; the refusal says the gate failed; `commit.py` and CONTRIBUTING say a
+      merge is not gated. Eight wrong versions red, the earlier eight still red
+      (`.tmp/lead/perturb_{fixperturblock_write,fixperturblock_commit,perturblock,commitgate}.py`);
+      both test files pass on Windows and Linux;
 - open — **DRAFTLAYOUT**: the Compiler draft's save-layout table (`askEditMode` in
   `docs/prototypes/tools/team_compiler.js`) is spelt by hand from
   `pes_savefile::save_layout`, and a row the code lacks (`2014`) came in from memory

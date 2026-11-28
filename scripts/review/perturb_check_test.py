@@ -54,11 +54,15 @@ class PerturbCheck(unittest.TestCase):
 
 
 class Write(unittest.TestCase):
-    def write_denied(self, error: OSError, denials: int) -> tuple[Path, list[float]]:
-        """`perturb_check.write` over a file whose first `denials` replaces raise
-        `error`; returns the file and the sleeps taken. Each sleep moves the clock
-        a whole second; past 200 sleeps the test fails, so a retry with no bound
-        stops."""
+    def write_denied(
+        self, error: OSError, denials: int
+    ) -> tuple[Path, list[float], float, Exception | None]:
+        """`perturb_check.write` of `b"original"` over a file holding `b"perturbed"`,
+        whose first `denials` calls to `os.replace` raise `error`. Returns the file, the
+        sleeps taken, the clock when `write` ended, and what it raised (None when it
+        returned). Each sleep moves the clock a whole second. Past 200 calls to
+        `os.replace` the test fails, so a retry with no bound stops, with or without a
+        sleep between its tries."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         path = Path(tmp.name) / "guarded.py"
@@ -70,34 +74,49 @@ class Write(unittest.TestCase):
 
         def replace(source, target):
             calls.append(source)
+            if len(calls) > 200:
+                raise AssertionError("write retried with no bound")
             if len(calls) <= denials:
                 raise error
             real_replace(source, target)
 
         def sleep(seconds):
             sleeps.append(seconds)
-            if len(sleeps) > 200:
-                raise AssertionError("write retried with no bound")
             now[0] += 1
 
+        raised = None
         with mock.patch.object(perturb_check.os, "replace", replace), \
                 mock.patch.object(perturb_check.time, "sleep", sleep), \
                 mock.patch.object(perturb_check.time, "monotonic", lambda: now[0]):
-            perturb_check.write(path, b"original")
-        return path, sleeps
+            try:
+                perturb_check.write(path, b"original")
+            except AssertionError:
+                raise
+            except Exception as exception:
+                raised = exception
+        return path, sleeps, now[0], raised
 
     def test_a_replace_denied_for_a_moment_is_retried(self):
-        path, sleeps = self.write_denied(PermissionError("held"), denials=2)
+        path, sleeps, _, raised = self.write_denied(PermissionError("held"), denials=2)
+        self.assertIsNone(raised)
         self.assertEqual(path.read_bytes(), b"original")
         self.assertEqual(len(sleeps), 2)
 
     def test_a_replace_still_denied_past_the_bound_names_where_the_bytes_are(self):
-        with self.assertRaisesRegex(RuntimeError, r"still denied after 60 s; .*guarded\.py\.perturb"):
-            self.write_denied(PermissionError("held"), denials=10**6)
+        """Denied until the bound: `write` gives up once the clock reaches it, no sooner,
+        and leaves the file as it was and the bytes meant for it in `<name>.perturb`,
+        which its error names."""
+        path, _, ended, raised = self.write_denied(PermissionError("held"), denials=10**6)
+        self.assertIsInstance(raised, RuntimeError)
+        self.assertRegex(str(raised), r"still denied after 60 s; .*guarded\.py\.perturb")
+        self.assertEqual(ended, perturb_check.REPLACE_RETRY_SECONDS)
+        self.assertEqual(path.read_bytes(), b"perturbed")
+        self.assertEqual(path.with_name("guarded.py.perturb").read_bytes(), b"original")
 
     def test_another_error_raises_at_once(self):
-        with self.assertRaises(FileNotFoundError):
-            self.write_denied(FileNotFoundError("gone"), denials=1)
+        _, sleeps, _, raised = self.write_denied(FileNotFoundError("gone"), denials=1)
+        self.assertIsInstance(raised, FileNotFoundError)
+        self.assertEqual(sleeps, [])
 
 
 if __name__ == "__main__":

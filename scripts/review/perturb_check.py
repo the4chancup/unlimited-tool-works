@@ -29,7 +29,8 @@ REPLACE_RETRY_SECONDS = 60
 
 def write(path: Path, data: bytes) -> None:
     """Put `data` in `path` through `<name>.perturb` and `os.replace`, a PermissionError
-    retried for up to REPLACE_RETRY_SECONDS; any other error raises at once. Still denied
+    from the replace retried for up to REPLACE_RETRY_SECONDS; any other error raises at
+    once. Still denied
     past the bound, it raises a RuntimeError saying the bytes are left in `<name>.perturb`."""
     temp = path.with_name(path.name + ".perturb")
     temp.write_bytes(data)

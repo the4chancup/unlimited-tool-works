@@ -20775,8 +20775,8 @@ Decision: this PC never builds a coverage map. Its lane fetches a sent job's map
 once the VPS lane has built it, and its shards of the job then select each mutant's tests
 through the same stand-in for cargo. A shard it claims before the map arrives runs the full
 suite, and so does every shard of a job whose map failed or that stayed on this PC. At the
-finish, every survivor of this PC's shards is rerun on the full suite, beside the VPS's
-survivors that only a Windows-only test catches.
+finish, the VPS's survivors that only a Windows-only test catches are rerun on the full
+suite, and so, once the map has come, is every survivor of this PC's shards.
 Why: the map is built on Linux, so it cannot name the tests Linux never runs. A selection
 can only turn a caught mutant into a survivor, never the reverse, so rerunning the survivors
 gives the full suite's answer. Building a map here would cost this PC minutes per job that
