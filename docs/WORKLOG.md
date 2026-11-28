@@ -59,12 +59,13 @@ One line per piece of work in flight; the items below hold the detail.
   drafts are reviewed and wait for the maintainer's read. Every drill but the release tag's
   has run, and its review rounds and the map's are closed; the release tag's drill waits for
   a push to the dry-run branch. The process-tree helper (`treekill`) and the page redraw at
-  commit (`pagestale`) are in, and both review rounds are ruled and fixed. A check on the
-  tests' wait bounds (`waitbound`) is next.
+  commit (`pagestale`) are in, and both review rounds are ruled and fixed. So is a gate on
+  the script tests' wait bounds (`waitbound`), whose review round is next, then the
+  compaction hook's (`S1compactguard`).
 - `2e26adcb` passed the checkpoint on 2026-11-28 (`just pipeline --local`, its one mutation
   job, `studio`'s, run by the driver beside `save_editor`'s main pass), and its Linux gates
   passed on WSL (`just gates-wsl`). So did `acccea8d`, `d4c0e9db`, `b5a75fcb` and
-  `da0d5623` on 2026-11-28, checkpoint and Linux gates both.
+  `da0d5623` and `8a7d98a0` on 2026-11-28, checkpoint and Linux gates both.
 
 ### Where the work stands
 
@@ -864,10 +865,25 @@ and no phase closes with one outstanding.
                   runs within the 120-second bound, cleanup ends whatever the kill left, and
                   `run_tests.py`'s and `coverage_map.py`'s calls have tests of their own. The
                   loop is closed;
-            - [ ] **waitbound** a check that refuses a script test whose wait on another
-              process is bounded by anything but `CONTRIBUTING.md`'s 120 seconds, or that
-              asserts how long a step took ("A test fails, it never hangs"): the lead's own
-              tests broke that rule in `S1hangcap` and again in `S1treekill`;
+            - [x] **waitbound** 2026-11-28 a gate, `just wait-bounds`
+              (`scripts/gates/wait_bounds.py`), now fails on a script test that bounds a wait
+              on another thread or process by anything but `CONTRIBUTING.md`'s 120 seconds,
+              or that asserts how long a step took ("A test fails, it never hangs"). A wait
+              meant to run out says so with a `# waitbound:` comment. The lead's own tests
+              had broken the rule in `S1hangcap` and again in `S1treekill`. The gate's first
+              run found ten more bounds in `clear_targets_test.py`, `driver_test.py` and
+              `mutants_test.py`: nine are now 120, and the tenth, a window, is marked. Its
+              tests fail on each wrong version tried (`perturb_check.py`, list
+              `.tmp/lead/cycle/waitbound_perturbations.py`);
+                - [ ] **S1waitbound** one SWE-2.1 High round over the change, as for any
+                  script of the lead's own;
+            - [ ] **waitbound_rs** the same rule in the Rust tests, which the gate does not
+              read. A search found three suspects, each in test code: in `crates/studio/src/`,
+              `instance.rs`'s claim loop gives up after 5 s and `session_link.rs` asserts a
+              close took under its wait plus 5 s; `pipeline/src/budget.rs` waits 100 ms
+              (`BLOCKED`) for a reply that must not come, a window. Each is fixed or marked,
+              after a search for the rest of the class, and a check like the gate is weighed
+              if there are more than a few;
       - [x] **pagestale** 2026-11-28 `scripts/commit.py` now redraws each generated page into
         the commit that changes its script (`scripts/pages/roadmap.py`, `inbox.py`,
         `dev_cycle_map.py`, `crate_map.py`), and the crate map into one that changes a
@@ -888,6 +904,15 @@ and no phase closes with one outstanding.
         that fails to load now blocks every heredoc, saying the guard is broken, where it
         used to allow everything in silence; `heredoc_guard_hook_test.py` beside it runs the
         hook as Devin does, red against the old one. Neither file is in claude-config-share;
+      - [x] **compactguard** 2026-11-28 a Claude Code hook, `~/.claude/tools/karpathy_gate.py`
+        (claude-config-share `4cd2ef0`): after a compaction it refuses the first file edit
+        until the `karpathy-guidelines` skill is invoked, since the skill had been skipped
+        after three compactions running. Its tests are in `karpathy_gate_test.py` beside it.
+        Whether it stays is the maintainer's call (`docs/maintainer/questions.html`, "The
+        hook that holds file edits after a compaction");
+        - [ ] **S1compactguard** one SWE-2.1 High round over the hook and its tests, as for any
+          script of the lead's own. Its tests already fail on each wrong version tried
+          (`perturb_check.py`, list `.tmp/lead/cycle/compactguard_perturbations.py`);
   - [~] **ONEZERO** 1.0.0's new meaning carried through the plans (DECISIONS 2026-11-28
     "1.0.0 is cut when the Winter Cup ends"): `plans/core/development_plan.md` "Releases"
     and "Phase 16" say it; every other mention of 1.0.0 or "first release" is read against

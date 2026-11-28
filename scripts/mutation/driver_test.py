@@ -1351,7 +1351,7 @@ class Driver(unittest.TestCase):
             if len(first_sleeps) > 1:
                 raise Stop("the first run waited again after its jobs ran")
             second.start()
-            deadline = time.monotonic() + 30
+            deadline = time.monotonic() + 120
             while not lock_polled.is_set() and second.is_alive() and not second_queued():
                 self.assertLess(time.monotonic(), deadline, "the second run never got going")
                 real_sleep(0.01)
@@ -1367,13 +1367,13 @@ class Driver(unittest.TestCase):
         def end_second():
             ended.set()
             if second.is_alive():
-                second.join(timeout=60)
+                second.join(timeout=120)
 
         # Run before the patches end: a second run left going by a failure
         # would otherwise go on in the next test's driver folder.
         self.addCleanup(end_second)
         first = mutants_diff.diff_run(TWO_CRATES_DIFF, HEAD_TREE, "a diff")
-        second.join(timeout=60)
+        second.join(timeout=120)
         self.assertFalse(second.is_alive(), "the second run never ended")
         self.assertEqual((first, codes), (2, [2]))
         self.assertEqual(

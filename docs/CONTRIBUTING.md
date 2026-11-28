@@ -295,6 +295,8 @@ comment-refs`, which fails on a code comment citing a plan, a decision, a step, 
 decided, and `just colour-literals`, which fails on a colour written from literal values outside
 `studio_core`'s `theme.rs`, whose palette gives each colour its light value, and `just
 corner-radius`, which fails on a corner radius written as a number outside that same file, and
+`just wait-bounds`, which fails on a script test that bounds a wait by other than 120 seconds
+or asserts how long a step took ("A test fails, it never hangs" below), and
 `just commit-messages`, which checks the message of every commit since the base it is given, "Commits"
 below), and CI runs the
 same recipe, so the list cannot drift between this document, the local run and CI. The test gate
@@ -489,9 +491,12 @@ Requirements:
   run's timeout: one such helper once hung ten mutants for 17 minutes each. A bound on a wait
   for another thread or process (a worker's reply, a child process starting) only stops a hang,
   never measures speed, so it is the same 120 seconds everywhere: a tighter one, 5 or 10
-  seconds, is a test that fails under a loaded full-suite run. Past 180 seconds a test fails
-  in every run, whatever it is doing, so a loop in the code under test that never ends fails
-  it too:
+  seconds, is a test that fails under a loaded full-suite run. A wait meant to run out, a
+  window in which a wrong outcome must not show, is no such bound, and says so with a
+  `# waitbound: <why>` comment on its line or the line above. `just wait-bounds` fails on
+  any other bound in a script test, and on a script test asserting how long a step took.
+  Past 180 seconds a test fails in every run, whatever it is doing, so a loop in the code
+  under test that never ends fails it too:
   - every nextest run stops the test (`.config/nextest.toml`), the mutation runs included
     (the coverage map runs each test itself and keeps its own cap, since it only records
     what a test reaches);

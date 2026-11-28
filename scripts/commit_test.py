@@ -431,6 +431,15 @@ class CommitAll(unittest.TestCase):
                 cwd=elsewhere, capture_output=True, text=True)
         self.assert_carries(run, "docs/web/dev_cycle.html", "Diff review, sweeps")
 
+    def test_a_commit_started_in_a_subfolder_draws_its_page_from_the_root(self) -> None:
+        # The roadmap's script opens its input by a path relative to the root.
+        self.commit_generators()
+        self.edit("scripts/pages/roadmap.py", "Unlimited Tool Works: roadmap",
+                  "Unlimited Tool Works: the roadmap")
+        run = subprocess.run([sys.executable, str(SCRIPT), str(self.message), "-a"],
+                             cwd=self.repo / "docs", capture_output=True, text=True)
+        self.assert_carries(run, "docs/maintainer/roadmap.html", "Unlimited Tool Works: the roadmap")
+
     def test_a_merge_redraws_no_page(self) -> None:
         self.commit_generators()
         base = git(self.repo, "branch", "--show-current").strip()

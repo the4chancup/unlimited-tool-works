@@ -922,18 +922,19 @@ class RunQueue(unittest.TestCase):
                 try:
                     # The child must reach the lock while it is held: one that starts after the
                     # release enters freely, and the test would pass with the lock broken.
-                    deadline = time.monotonic() + 30
+                    deadline = time.monotonic() + 120
                     while not ready.exists() and second.poll() is None:
                         self.assertLess(time.monotonic(), deadline, "the second run never started")
                         time.sleep(0.05)
                     self.assertTrue(ready.exists(), "the second run ended before the lock")
                     with contextlib.suppress(subprocess.TimeoutExpired):
+                        # waitbound: a window in which the second run must not enter
                         second.wait(timeout=1)
                     self.assertFalse(entered.exists(), "the second run started inside the first")
                 except BaseException:
                     second.kill()
                     raise
-            out, _ = second.communicate(timeout=30)
+            out, _ = second.communicate(timeout=120)
             self.assertTrue(entered.exists(), out.decode(errors="replace"))
 
     def test_a_take_while_held_raises_instead_of_polling(self):
@@ -2674,7 +2675,7 @@ class ExtraRun(unittest.TestCase):
         probe.set = set_stop
 
         def waits_for_stop(crate, cwd, timeout):
-            if not stop_seen.wait(timeout=30):
+            if not stop_seen.wait(timeout=120):
                 raise AssertionError("the run's failure was never seen")
             return 0, "test result: ok. 12 passed; 0 failed"
 
@@ -2792,7 +2793,7 @@ class ExtraRun(unittest.TestCase):
 
         def together(crate, cwd, timeout):
             # Three mutants reach their tests only when three run at once.
-            barrier.wait(timeout=10)
+            barrier.wait(timeout=120)
             return 0, "test result: ok. 12 passed; 0 failed"
 
         only = {

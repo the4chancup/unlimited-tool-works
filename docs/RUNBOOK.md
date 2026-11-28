@@ -874,7 +874,7 @@ sweeps of the diff and re-runs the changed packages' tests, clippy and fmt in th
 workspace (the dependents' tests run at the next checkpoint, `CONTRIBUTING.md` "Testing and
 verification"); the sidekick's pasted gate tails are a claim. It also runs the gates that
 read text, which take seconds: `just line-endings doc-pointers changelog comment-refs
-colour-literals corner-radius acceptance` (`acceptance` last, since it would take the next
+colour-literals corner-radius wait-bounds acceptance` (`acceptance` last, since it would take the next
 name as its mode). A comment that cited "the plan" once merged
 without them and failed the next checkpoint, an hour later. The **honesty sweep** looks for a hidden failure: `#[allow`, `#[expect`,
 `#[ignore`, `.ok();`, `let _ =`, `drop(` on a `Result`, `unwrap_or_default`, `unwrap_or(`, and
