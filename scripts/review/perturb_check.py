@@ -16,10 +16,11 @@ same second, ran the one before's code, and a perturbation looked caught or miss
 
 `perturb_check.py --cover <base> <list.py>...` runs nothing: it reads `git diff <base>` in the
 lists' `ROOT` (one tree for them all) and lists each line it adds to a Python file other than a
-test that opens a branch or a way out (`BRANCH`) and that no perturbation's old text spans,
-exiting 1 when there is one. A list may name lines owed no wrong version in `UNCOVERED`,
-tuples of (file, the line stripped, the reason). A list that held only the wrong versions its
-writer thought of left new branches that no test fails without."""
+test that opens a branch or a way out (`BRANCH`) and that no perturbation's old text spans (the
+line lies among the lines that text takes in the file), exiting 1 when there is one. A list
+may name lines owed no wrong version in `UNCOVERED`, tuples of (file, the line stripped, the
+reason): each entry exempts one such line, so a text added twice needs two. A list that held
+only the wrong versions its writer thought of left new branches that no test fails without."""
 
 import os
 import re
@@ -27,11 +28,13 @@ import runpy
 import subprocess
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
-# A line that opens a branch or a way out: what a test must fail without. `&&` and `||` stand
-# for a shell command inside a Python string, where a `;` in their place runs on past a
-# failure.
+# A line that opens a branch or a way out: what a test must fail without. `&&` and `||`, taken
+# anywhere in a line that is not a comment, mostly stand for a shell command inside a Python
+# string, where a `;` in their place runs on past a failure; another line holding one (a
+# pattern, a message) gets an `UNCOVERED` reason.
 BRANCH = re.compile(r"^\s*(?:(?:if|elif|while|except)\b|else\s*:|continue\b|break\b)|&&|\|\|")
 
 # A handle on the file just tested (the antivirus, an indexer) can deny the replace for a
@@ -69,9 +72,10 @@ def run_test(command: list[str], root: Path, test: str) -> subprocess.CompletedP
 
 
 def added_branches(root: Path, base: str) -> list[tuple[str, int, str]]:
-    """The lines `git diff <base>` adds, in `root`'s tree, to its Python files other than
-    tests that `BRANCH` matches, comments apart: (path, line number, the line stripped). A
-    new file the index does not hold is not in the diff, so it is not read."""
+    """The added lines that `BRANCH` matches, comments apart, of `git diff <base>` in `root`'s
+    tree, in its Python files other than tests: (path, line number, the line stripped), in
+    the diff's order. A new file the index does not hold is not in the diff, so it is not
+    read."""
     diff = subprocess.run(
         ["git", "diff", "-U0", "--no-color", base, "--", "*.py"], cwd=root,
         capture_output=True, text=True, encoding="utf-8", check=True,
@@ -95,8 +99,10 @@ def cover(base: str, lists: list[str]) -> int:
     that no perturbation of `lists` spans (the lines its old text takes in the file, where it
     occurs once), and that no list's `UNCOVERED` (tuples of file, the line stripped, the
     reason no wrong version is owed) exempts. The span, not the text: a line such as
-    `continue` or `else:` recurs, and another one's perturbation proves nothing of it.
-    Returns 1 when any is left, else 0."""
+    `continue` or `else:` recurs, and another one's perturbation proves nothing of it. For
+    the same reason an exemption is one line's: each entry exempts the first line with its
+    file and text that no span covers and no earlier entry took. Returns 1 when any is left,
+    else 0."""
     specs = [runpy.run_path(path) for path in lists]
     root = Path(specs[0]["ROOT"])
     if any(Path(spec["ROOT"]) != root for spec in specs):
@@ -111,18 +117,24 @@ def cover(base: str, lists: list[str]) -> int:
             spans.setdefault(Path(rel).as_posix(), []).append(
                 range(first, first + old.rstrip("\n").count("\n") + 1)
             )
-    exempt = {
+    exempt = Counter(
         (Path(rel).as_posix(), text)
         for spec in specs for rel, text, reason in spec.get("UNCOVERED", []) if reason.strip()
-    }
-    left = [
-        (path, number, text)
-        for path, number, text in added_branches(root, base)
-        if (path, text) not in exempt and not any(number in span for span in spans.get(path, []))
-    ]
+    )
+    left = []
+    for path, number, text in added_branches(root, base):
+        if any(number in span for span in spans.get(path, [])):
+            continue
+        if exempt[(path, text)] > 0:
+            exempt[(path, text)] -= 1
+            continue
+        left.append((path, number, text))
     for path, number, text in left:
-        print(f"{path}:{number}: no perturbation holds `{text}`")
-    print(f"{len(left)} new branch lines uncovered" if left else "every new branch line is covered")
+        print(f"{path}:{number}: no perturbation spans `{text}`")
+    if left:
+        print(f"{len(left)} new branch line{'' if len(left) == 1 else 's'} uncovered")
+    else:
+        print("every new branch line is covered")
     return 1 if left else 0
 
 

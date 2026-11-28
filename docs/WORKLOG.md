@@ -2084,9 +2084,13 @@ and no phase closes with one outstanding.
                 the empty-listing cache keyed by its commit, a dropped extra pass given its
                 `untested` entry, the tests of ten untested branches and one shared fake,
                 and the texts' carve-outs;
-              - [ ] **S3d4b** [after d4b6] the loop's next SWE-2.1 round, over `d4b6`, its
-                briefs made from `make_s2d4b.py` with the answers of
-                `rulings_s2d4b.md`'s "Brief gaps" under `## Settled`;
+              - [ ] **S3d4b** [after d4b6] the loop's next SWE-2.1 round, over `d4b6`'s merge,
+                from a worktree `4cc-studio-temp/review_s3d4b` there, its briefs made by
+                `.tmp/lead/driver/make_s3d4b.py <merge>` (the answers of `rulings_s2d4b.md`'s
+                "Brief gaps" under `## Settled`; its `PARTS` filled in from the merge's diff,
+                a part per ~650 lines), with `brief_d4b6.md`, the report as
+                `report_d4b6.md`, `rulings_s2d4b.md` and `shakespeare.md` copied into its
+                `.tmp/`;
               SWE-2.1 High in five parts,
               a, b, c, d1, d2, from the worktree `4cc-studio-temp/review_d4b` at `e2dc13a4`,
               its briefs made by `.tmp/lead/driver/make_s1d4b.py`, findings in that
@@ -5712,7 +5716,7 @@ points there.
     export keeps its session, and the resume asks for the brief's report sections. The five
     rejections came from the brief's unanswered conditions (**BRIEFSETTLED**). Rulings in
     `.tmp/lead/rulings_s1resumefinish.md`.
-- open (2026-11-28) — **DEVINCUT**: at 22:51 every Devin session on this PC ended at once on
+- resolved (2026-11-29) — **DEVINCUT**: at 22:51 every Devin session on this PC ended at once on
   `Internal error: "response to session/prompt never received: oneshot canceled"`: three
   `S2d4b` parts, `S1skillgate`, `fixp1pcmap`'s resume and the overseer's firing 35. None was
   resumed by `run_devin` (`~/.claude/skills/duck/duck.py`), since a run that dies this way
@@ -5720,12 +5724,20 @@ points there.
   lead found each session in `sessions.db` by its working folder
   (`.tmp/lead/devin_sessions.py`) and resumed the four reviews through
   `.tmp/lead/resume_review.py` (logs `<stem>_r1.run.log`) and `fixp1pcmap` on
-  `continue2.md` (log `run3.log`). To weigh: `run_devin` reading the session from
-  `sessions.db` when the export is missing, as `devin_sidekick.py` already does for its
-  printout. That resume would meet the same incident if it ran at once, so it may need a
-  probe first. The cause of the incident is not known. At 23:32 it hit again, but only the
-  overseer's firing 36, at its start, while the four review sessions resumed at 23:19 kept
-  running.
+  `continue2.md` (log `run3.log`). The cause of the incident is not known. At 23:32 it hit
+  again, but only the overseer's firing 36, at its start, while the four review sessions
+  resumed at 23:19 kept running. Fixed in claude-config-share `0c080d7`: when a run leaves no
+  export, `run_devin` resumes it once to carry on, under the caller's session or the one
+  session `sessions.db` shows started in its folder during the run; with several there, it
+  resumes none and logs them. No probe or wait first: a resume that dies too is resumed by
+  hand, as before. Its tests' 15 wrong versions are red (`.tmp/lead/perturb_devincut.py`, run
+  on a copy), and `perturb_check.py --cover` passes over the change. The live overseer's loop
+  imported `duck.py` before the fix and keeps the old code until it restarts: its firing 37
+  died on the same error at its start (2026-11-29 00:23) and was not resumed. That is the
+  third hit, each one at an overseer firing's start.
+  - [~] **S1devincut** the lead's own script's round, one SWE-2.1 round (scripts' tier), over
+    `0c080d7`, running from `4cc-studio-temp/review_devincut` (log
+    `.tmp/swe_review_s1devincut.run.log` there), its rulings to `.tmp/lead/rulings_s1devincut.md`.
 - resolved (2026-11-28) — **SKILLGATE**: after a compaction the lead read files and ran
   commands before invoking `karpathy-guidelines`, and wrote two briefs before invoking
   `helium` (the overseer's firing 34), while the hook `~/.claude/tools/karpathy_gate.py`
@@ -5759,9 +5771,13 @@ points there.
   `continue`, `break`, or a shell `&&`/`||` inside a string) and that no perturbation's old
   text spans, and exits 1 until each has one or a reason in the list's `UNCOVERED`. Its
   wrong versions: `.tmp/lead/perturb_pcover.py`, run on a copy.
-  - [~] **S1pcover** the lead's own script's round, one SWE-2.1 round (scripts' tier), over
-    `a684c940`, running from `4cc-studio-temp/review_pcover` (log
-    `.tmp/swe_review_s1pcover.run.log` there), its rulings to `.tmp/lead/rulings_s1pcover.md`.
+  - [x] **S1pcover** 2026-11-29, the lead's own script's round, one SWE-2.1 round (scripts'
+    tier), over `a684c940`: 9 of 14 concerns accepted, one of reach (a), an `UNCOVERED` entry
+    exempting every line with its text. Rulings `.tmp/lead/rulings_s1pcover.md`; the scripts'
+    tier is one round, so its fixes owe none;
+    - [~] **fixs1pcover** the lead's fixes: an exemption is one line's, the texts say "spans"
+      and take any line holding `&&`, and tests reach each branch kind, a replaced line, a
+      new file, two files and two lists. Wrong versions in `.tmp/lead/perturb_pcover.py`.
 - resolved (2026-11-28) — **SEDGUARD**: the lead made a script from another with `sed`
   substitutions of paths (`verify_fixs2pcmap.sh`, 2026-11-28; the overseer's firing 33),
   where its rule says such substitutions go in Python. The rule held in text only. Fixed: the

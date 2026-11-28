@@ -1017,9 +1017,10 @@ test green. Unreviewed, `mutants_diff.py` once deleted the previous run's
 results whenever two runs followed each other. A test a
 change adds to one is shown to fail by `scripts/review/perturb_check.py` (a list of perturbations,
 each with its test, applied and undone one at a time). Its `--cover <base> <list>...` then
-lists each branch the change adds (an `if`, an `except`, a `continue`, a shell `&&` inside a
-string) that no perturbation reaches, and fails until each has one or a reason it is owed
-none: a list holds the wrong versions its writer thought of, which can miss a branch.
+lists each line the change adds that opens a branch (an `if` or an `except`, say, or a line
+holding `&&`, which mostly means a shell command) and that no perturbation's old text spans,
+since a list holds only the wrong versions its writer thought of. It fails until each such
+line has a perturbation, or a reason in the list's `UNCOVERED` that it needs none.
 **Three reviewer loops, cheapest first, one after the other.** SWE-2 runs its loop first, on
 its 2.1 release on High (`duck.py --reviewer swe21`), which in its trial found most of what
 the paid rounds accepted. SWE-2.1 stops replying once its session reaches 262K tokens, and
