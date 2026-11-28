@@ -39,7 +39,8 @@ One line per piece of work in flight; the items below hold the detail.
   `CYCLE` ends).
 - The lighter tests (`LEAN`): a whole `aatf` run's test phases halved with no new survivor.
   Its last step, `LEAN/save_editor`, runs now, ahead of the main work: the costs are
-  measured, and its `journal` and `fixture` slices merged, the closing measurement running.
+  measured, and its `journal` and `fixture` slices merged, the closing measurement and
+  their paid round (`P1lean`) running.
 - The per-player rules calls read a team once (`AATFSPEED`): the slice `reading` is merged
   and its reviews are closed, and `86dab4ed` passed the checkpoint.
 - The Linux gates on WSL (`WSLGATES`): `just pipeline` runs its Linux gates in WSL
@@ -5650,13 +5651,17 @@ points there.
       fixes: the temporary file's name counts the process's writes (`cargo test` runs a
       binary's tests on threads of one process), and the test removes the kept file before
       its first call, so a file an earlier run left cannot pass it;
-      - [ ] **P1lean** the paid round owed over `journal` and `fixture` together
-        (`3a4fdb1e..a9f5d61a`, its `save_editor`, `studio_core` and `pes_savefile` parts),
-        then SWE-2.1's round over its fixes;
-    - [~] **close** the closing measurement: the whole suite timed as in `timed` at
-      `a9f5d61a` (`.tmp/lean/timed_suite.py after`, log `.tmp/lean/timed_after.log`, then
-      `timed_sum.py after`), against `timed`'s 96 s and 98 s of wall time and 334 s summed;
-      then the step closed, its first whole run once back measured as the step says
+      - [~] **P1lean** Astra's paid round over `journal` and `fixture` together
+        (`3a4fdb1e..a9f5d61a`): 2 accepted, none of reach (a), so its loop ended (rulings
+        `.tmp/lean/rulings_journal.md`): the test of `fixture_save` now reads the stamp
+        too, and a test sees the temporary file's name count the process's writes. Owed:
+        SWE-2.1's round over those fixes;
+    - [x] **close** 2026-11-28, the whole suite timed as in `timed`, at `a9f5d61a`
+      (`.tmp/lean/timed_suite.py after`, `timed_sum.py after`; 4 test threads, two runs
+      each, the PC lane held): nextest 91 s and 96 s of wall time against 96 s and 98 s,
+      `cargo test` 67 s both times against 78 s. Summed test time 308 s against 334 s (the
+      faster of each test's two runs). The journal test no longer stands out: the heaviest
+      left is a replay test at 3.5 s, and the median test takes 0.21 s against 0.22
 
 - resolved (2026-11-24) — `scripts/commit.py -a` left a new file out silently, as `git commit
   -a` does: `9ac41d0a` needed an amend for `docs/spec/core/design.md`. With `-a` it now

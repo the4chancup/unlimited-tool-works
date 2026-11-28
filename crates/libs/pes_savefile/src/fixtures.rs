@@ -75,8 +75,8 @@ pub(crate) fn test_salt() -> [u8; 320] {
 /// The file holds `stamp` followed by the bytes. One that exists, starts with
 /// `stamp` and is longer than `stamp` is read back without `build` running;
 /// any other (absent, an earlier stamp's, or a truncated one) is rebuilt
-/// through `build`, written to a sibling `<file name>.tmp<pid>-<n>` and renamed
-/// over `path`.
+/// through `build`, written to a sibling ([`temporary`]) and renamed over
+/// `path`.
 #[cfg(feature = "test-support")]
 fn kept(path: &std::path::Path, stamp: &[u8], build: impl FnOnce() -> Vec<u8>) -> Vec<u8> {
     if let Ok(file) = std::fs::read(path)
@@ -89,14 +89,7 @@ fn kept(path: &std::path::Path, stamp: &[u8], build: impl FnOnce() -> Vec<u8>) -
     let mut file = Vec::with_capacity(stamp.len() + bytes.len());
     file.extend_from_slice(stamp);
     file.extend_from_slice(&bytes);
-    // The process id and a count of the process's writes: `cargo test` runs a
-    // binary's tests on threads of one process, and two of them writing one
-    // temporary file could rename a half-rewritten one into place.
-    static WRITES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let write = WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let mut tmp = path.as_os_str().to_owned();
-    tmp.push(format!(".tmp{}-{write}", std::process::id()));
-    let tmp = std::path::PathBuf::from(tmp);
+    let tmp = temporary(path);
     // A failed write or rename is ignored: another test process may be
     // replacing the same file at that moment, and either copy is the same
     // bytes.
@@ -111,6 +104,21 @@ fn kept(path: &std::path::Path, stamp: &[u8], build: impl FnOnce() -> Vec<u8>) -
     )]
     let _ = std::fs::remove_file(&tmp);
     bytes
+}
+
+/// A new sibling of `path` for one write of it: `<file name>.tmp<pid>-<n>`,
+/// `n` counting the process's calls.
+///
+/// The count, and not the process id alone: `cargo test` runs a binary's
+/// tests on threads of one process, and two of them writing one temporary
+/// file could rename a half-rewritten one into place.
+#[cfg(feature = "test-support")]
+fn temporary(path: &std::path::Path) -> std::path::PathBuf {
+    static WRITES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let write = WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(format!(".tmp{}-{write}", std::process::id()));
+    std::path::PathBuf::from(tmp)
 }
 
 /// The bytes of `version`'s fixture save: a valid encrypted `EDIT00000000`,
@@ -244,6 +252,16 @@ mod tests {
     }
 
     #[test]
+    fn two_writes_in_one_process_get_two_temporary_names() {
+        let path = std::path::Path::new("fixture.bin");
+        let first = temporary(path);
+        let second = temporary(path);
+        assert_ne!(first, second);
+        assert_ne!(first, path);
+        assert_ne!(second, path);
+    }
+
+    #[test]
     fn fixture_save_is_the_built_save_twice() {
         for version in PesVersion::ALL {
             let expected = fixture_container(version)
@@ -260,14 +278,26 @@ mod tests {
             }
             assert_eq!(fixture_save(version), expected, "{version:?} first call");
             assert_eq!(fixture_save(version), expected, "{version:?} second call");
-            // The calls keep the save there: the stamp's 24 bytes, then the save.
+            // The calls keep the save there, after the stamp: the binary's
+            // modification time in nanoseconds, then its size.
+            let metadata = exe.metadata().unwrap();
+            let modified = metadata.modified().unwrap();
+            let nanos = modified
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos();
+            let stamp = [
+                nanos.to_le_bytes().as_slice(),
+                metadata.len().to_le_bytes().as_slice(),
+            ]
+            .concat();
             let kept = std::fs::read(&path).expect("the kept file");
+            assert_eq!(kept[..stamp.len()], stamp[..], "{version:?}: the stamp");
             assert_eq!(
-                kept.len(),
-                24 + expected.len(),
-                "{version:?}: stamp and save"
+                kept[stamp.len()..],
+                expected[..],
+                "{version:?}: the kept save"
             );
-            assert_eq!(kept[24..], expected[..], "{version:?}: the kept save");
         }
     }
 }
