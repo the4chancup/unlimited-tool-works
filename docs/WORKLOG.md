@@ -47,8 +47,10 @@ One line per piece of work in flight; the items below hold the detail.
   runs once through it as the "before" of `LEAN/save_editor`.
 - The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
   `backtest` replayed a day's windows through Claude Opus and SWE-2.1 XHigh, both scored,
-  and `live`, the loop with both models and their merged note, runs on the lead's session;
+  and `live`, the loop, runs on the lead's session, on SWE-2.1 alone since 2026-11-28;
   its review round `S1live` is ruled and fixed.
+- The Compiler's view (`GRID`), the main work resumed: its log lines' head and wrap
+  (`GRID/rest/loglines/a`) on an Opus sidekick, the context menu (`b`) after its draft.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
   first step, `CYCLE/helium`, rewrote the briefing skill as eight maxims, reviewed and
@@ -419,15 +421,25 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is
        `studio_core::message_line`'s, which every tool's console and log print, so it
        reaches every tool. A SWE-2 code map (2026-11-28, findings
-       `4cc-studio-temp/lookup_loglines/.tmp/swe_lookup_loglines.findings.md`) showed the
+       `.tmp/lead/grid/swe_lookup_loglines.findings.md`) showed the
        console's head is the one the CLI tests, the parity scripts and the spec rely on, so
        the console keeps it and the window alone takes the new head (DECISIONS 2026-11-28
        "the log's head names the team"). In slices:
        - [~] **a** the window's head and the hanging-indent wrap (ST-LOG-05), Copy report
          and Copy messages copying the new lines; Opus, brief
-         `.tmp/lead/grid/brief_loglines_a.md`, worktree `4cc-studio-temp/sk_loglines`
+         `.tmp/lead/grid/brief_loglines_a.md`, worktree `4cc-studio-temp/sk_loglines`; which
+         model takes the next slices is the maintainer's (`docs/maintainer/questions.html` "Which model
+         implements the Compiler's next slices")
        - [ ] **b** [after a] Open folder in a line's context menu, once the lead has drafted
-         the menu (the draft has none)
+         the menu. Drafted 2026-11-28, uncommitted: `lineMenu` in
+         `docs/prototypes/tools/team_compiler.js`, wired through `logLine`'s new
+         `onLineMenu` in `index.html`; it opens the folder the cell's window opens
+         (`folderPath`). A right-click after the line's hover has settled opens it and its
+         Open folder works (`.tmp/lead/grid/shot_linemenu.py`, Playwright). A quick one does
+         not: the menu is appended, then removed within the same event by a remover not yet
+         found (no `contextmenu` listener on the page; the one frame callback is the log's
+         first collapse), while the row's menu survives a quick right-click. Find the
+         remover, then capture and critique the menu before its brief
    - [x] **0.0.2-logo** Slices of their own beside the view: `logo_missing`, a
      `Full` team export with no logo is an Error, and `portrait_missing`, on PES 2017 to 2021
      a player with no portrait is a Warning (`plans/aesthetics_export/object_model.md`
@@ -1132,8 +1144,8 @@ and no phase closes with one outstanding.
       run's outcome. The prompt, the notes hook, the docstring and the README no longer say
       two models always run, and tests now hold an Opus-only firing and SWE-2.1's folder
       (claude-config-share `6839a5f`). A model named again after a span without it is not
-      shown the windows it missed: SWE-2.1 read them, and a catch-up would spend the usage
-      the switch saves. The loop is closed;
+      shown the windows it missed: SWE-2.1 read them, and a catch-up would run the model left
+      out over every one of them at once. The loop is closed;
     - [x] **S1live** 2026-11-27, ruled in `.tmp/lead/overseer/rulings_s1live.md`: 7 of 17
       accepted, 3 of reach (a), so the loop ended and no review is owed. Fixed by the lead:
       the SWE-2.1 run has a timeout (`duck.run_devin` gains `timeout`); an overseer that
@@ -1211,17 +1223,29 @@ and no phase closes with one outstanding.
     gates in WSL (`just gates-wsl` on the commit gated) and refuses at once when WSL's VM
     will not start; `--remote` runs them on the VPS as before, and `--local` neither.
     `pipeline.py` had no tests: `pipeline_test.py` now holds each form's checks and steps,
-    and fails on each wrong version tried (`perturb_check.py`, list
+    the gate's guards and marker, where the commit is read and where its steps run, and
+    fails on each wrong version tried (`perturb_check.py`, list
     `.tmp/lead/cycle/pipelinewsl_perturbations.py`). The WSL clone now fetches
     `refs/checkpoints/` as well as the branches, so a commit amended on main while the
     pipeline runs is still there to gate, as it was for the VPS's snapshot of the gate's
     tree; its test failed without the fetch on Linux. The first `just pipeline` of the new
     form passed on its own commit, `84768174`: the checkpoint, then the Linux gates in WSL
     in 309 s;
-    - [~] **S1pipelinewsl** one SWE-2.1 High round over `84768174`, as for any script of the
-      lead's own, from `4cc-studio-temp/review_pw` (brief `.tmp/swe_review_s1pipelinewsl.md`
-      there, log `.tmp/s1pipelinewsl.run.log`); rulings to
-      `.tmp/lead/cycle/rulings_s1pipelinewsl.md`, then the worktree removed;
+    - [x] **S1pipelinewsl** 2026-11-28 one SWE-2.1 High round over `84768174`, as for any
+      script of the lead's own (rulings `.tmp/lead/cycle/rulings_s1pipelinewsl.md`): 10 of
+      18 accepted, none changing a real run's outcome, so the loop is closed. The tests now
+      hold the gate's checkout, guards and marker, where the commit is read and where its
+      steps run, the remote lock, and the recipe `wsl_gates.sh` runs; the texts say
+      `--remote` waits for another remote gates run. Two of the accepted need more than a
+      test:
+      - [ ] **hold** the WSL gates hold this PC's mutation lane while they run, as
+        `docs/maintainer/driver.html` says ("A hold per lane") and as `just gates-remote`
+        holds the VPS's (`remote_gates.py`: the hold made unless there, a wait for the
+        lane's running shard, the hold deleted after unless it was there before); the PC
+        lane's hold is `driver.py`'s `hold()`, and how its running shard is seen is to be
+        read first. And they get a temp folder of their own in WSL, emptied at each start
+        once the clone's lock is held, as the VPS lane empties `REMOTE_TMPDIR`; read
+        `scripts/gates/temp_alias.py` first, since `just test-wsl` runs as the same user;
   - [x] **trial1** 2026-11-26: `%USERPROFILE%\.wslconfig` caps the VM at 4 processors and
     8 GB. `just gates` passed at `a0e0e243` as `utwbuild`, in a clone on WSL's own disk
     (`~/gates/utw`, fetched from this repository's git folder like `wsl/build.sh`), in 1,417 s

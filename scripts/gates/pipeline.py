@@ -16,7 +16,8 @@ file under the worktree's `.tmp/` refuses it.
 
 The Linux gates run in WSL (`just gates-wsl` on the commit gated); when WSL's VM will not
 start, the run is refused before the checkpoint rather than after it. `--remote` runs them on the VPS
-(`just gates-remote`) in its place, refusing first a remote that is busy or short of disk.
+(`just gates-remote`) in its place: it waits for another remote gates run to end, then
+refuses a remote that is busy or short of disk, both before the checkpoint.
 `--local` runs neither and leaves the Linux gates owed, for a time WSL will not start while a
 whole-crate run holds the VPS. Its mutation step's driver jobs still go to both lanes.
 Start it detached and logged, as any long command (`RUNBOOK.md` "How the work runs").

@@ -158,6 +158,23 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="slices-on-opus-or-swe2">
+  <h3>Which model implements the Compiler's next slices</h3>
+  <p class="from">From: <code>WORKLOG.md</code>, <code>GRID/rest/loglines</code></p>
+  <p>Until 0.0.2 closes, the lead's rule sends a real slice (one that spans crates, or runs
+  past about 150 lines) to an Opus sidekick, and only a small change inside one crate to
+  SWE-2. The Compiler's log lines (<code>GRID/rest/loglines/a</code>) went to Opus under
+  that rule. SWE-2 could take such slices if each were split smaller, which means more
+  slices, briefs and reviews for the same work.</p>
+  <p class="ask">Which model implements the Compiler's next slices?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="opus"><b>Opus, as the rule says</b></label>
+    <label class="opt"><input type="radio" value="swe2"><b>SWE-2, each slice split smaller</b></label>
+    <label class="opt"><input type="radio" value="swe2 until told"><b>SWE-2 for now, Opus again when I say</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <section class="entry" id="review-depth-of-test-changes">
   <h3>How deep a change to a shipped crate's tests alone is reviewed</h3>
   <p class="from">From: <code>WORKLOG.md</code>, <code>S1waitbound_rs</code></p>

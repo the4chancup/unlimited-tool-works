@@ -760,6 +760,22 @@ function rowMenu(e, r) {
     item("Compile only this export", () => startRun([r.key]), !eligible(r) || !!S.run),
     item("Open folder", () => openFolder(r.display))));
 }
+// A log line's context menu: Open folder for the cell the line acts for, the
+// folder its window's button opens. A line acting for no cell has no menu.
+// The open menu is under the pointer, so the line's pending hover ends there
+// (in egui the line is no longer hovered) and its window does not open.
+function lineMenu(e, l) {
+  closeMenus();
+  const r = l.at && rowOf(l.at.row);
+  if (!r) return;
+  clearTimeout(hoverTimer);
+  const path = folderPath(r, l.at.what, cellOf(r, l.at));
+  const [left, top] = inWin(e.clientX, e.clientY);
+  document.getElementById("win").append(h("div", { class: "menu", style: `left:${left}px; top:${top}px` },
+    h("button", { disabled: path === null,
+      title: path !== null && r.archive ? "Opens the folder holding this archive" : null,
+      onclick: ev => { ev.stopPropagation(); closeMenus(); openFolder(path); } }, "Open folder")));
+}
 const openFolder = what => window_("Open folder",
   h("p", {}, "The file manager opens here, on ", h("span", { class: "mono" }, `${EXE_FOLDER}\\exports\\${what}`), "."),
   button("Close", closeWindow), "open-folder");
@@ -1477,7 +1493,8 @@ function drawView(center) {
     dropZone(h("div", { class: "tc-top", onclick: gridClick }, h("div", { class: "pipe-grid" }, grid()))),
     toolbar(),
     named(logPanel(L, { tool: "compiler", onLine: gotoCell,
-      onLineEnter: l => { if (l.at) hoverEnter(l.at); }, onLineLeave: hoverLeave }), "log"),
+      onLineEnter: l => { if (l.at) hoverEnter(l.at); }, onLineLeave: hoverLeave,
+      onLineMenu: lineMenu }), "log"),
     detailPanel()));
   const lb = center.querySelector(".log-body");
   if (lb) lb.scrollTop = L.logStick ? lb.scrollHeight : S.logScroll;

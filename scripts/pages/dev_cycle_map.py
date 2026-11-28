@@ -137,8 +137,8 @@ NODES = [
      "'manual: checked' line proves."),
     ("gates", "Gates", "checks", 5, 0,
      "just gates: fmt, clippy with warnings as errors, every test, line endings, comment "
-     "references and doc pointers. just pipeline runs them in a gate worktree, so main stays "
-     "free to work in: just checkpoint over everything since the last gated commit, with "
+     "references and doc pointers. just pipeline runs just checkpoint in a gate worktree, so "
+     "main stays free to work in, over everything since the last gated commit, with "
      "mutants-diff, then the Linux gates in WSL. A pass moves the gated commit. It "
      "runs after merged slices and before a push is asked for."),
     ("citation", "Citation audit", "checks", 4, 0,

@@ -20,20 +20,44 @@ class Main(unittest.TestCase):
         (self.gate / ".git").mkdir(parents=True)
         self.marker = self.gate / ".tmp" / "pipeline.running"
 
-    def run_main(self, flags: list[str], fail: str | None = None, refusal: str | None = None):
+    def run_main(self, flags: list[str], fail: str | None = None, refusal: str | None = None,
+                 status: str = ""):
         """`main` with `flags`, every command a stand-in: the one whose words start with
-        `fail` exits 1. Returns its exit code (a refusal's message as a SystemExit's), the
-        commands run, and what it printed."""
+        `fail` exits 1, and the gate's `git status` prints `status`. Returns its exit code (a
+        refusal's message as a SystemExit's), the commands run, and what it printed. Each
+        step's folder goes to `self.cwd`, each git call's to `self.where`, whether the marker
+        stood during each step to `self.marked`, and whether the remote lock was held when
+        the refusal was asked to `self.locked_at_refusal`."""
         commands = []
+        self.cwd, self.where, self.marked = {}, {}, []
+        held = []
 
         def run(command, **kwargs):
             commands.append(command)
+            self.cwd[" ".join(command)] = kwargs.get("cwd")
+            if command[0] == "just":
+                self.marked.append(self.marker.exists())
             code = 1 if fail and " ".join(command).startswith(fail) else 0
             return subprocess.CompletedProcess(command, code)
 
         def git(where, *args):
             commands.append(["git", *args])
+            self.where[" ".join(args)] = where
+            if args[0] == "status":
+                return status
             return HEAD if args == ("rev-parse", "HEAD") else ""
+
+        @contextlib.contextmanager
+        def run_lock(name):
+            held.append(name)
+            try:
+                yield
+            finally:
+                held.remove(name)
+
+        def remote_refusal(host):
+            self.locked_at_refusal = list(held)
+            return refusal
 
         with (
             mock.patch.object(pipeline, "GATE", self.gate),
@@ -41,8 +65,8 @@ class Main(unittest.TestCase):
             mock.patch.object(pipeline.subprocess, "run", run),
             mock.patch.object(pipeline, "git", git),
             mock.patch.object(pipeline.mutants, "remote_host", return_value="bonfire") as host,
-            mock.patch.object(pipeline.mutants, "remote_refusal", return_value=refusal),
-            mock.patch.object(pipeline.mutants, "run_lock", lambda _: contextlib.nullcontext()),
+            mock.patch.object(pipeline.mutants, "remote_refusal", remote_refusal),
+            mock.patch.object(pipeline.mutants, "run_lock", run_lock),
             mock.patch("sys.stdout") as out,
         ):
             try:
@@ -64,6 +88,14 @@ class Main(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(self.steps(commands), [["just", "checkpoint"], ["just", "gates-wsl", HEAD]])
         self.assertLess(commands.index(self.WSL_START), commands.index(["just", "checkpoint"]))
+        # The commit is main's, the gate is moved to it first, and both steps run there.
+        self.assertEqual(self.where["rev-parse HEAD"], pipeline.ROOT)
+        self.assertLess(commands.index(["git", "checkout", "-q", "--detach", HEAD]),
+                        commands.index(["just", "checkpoint"]))
+        self.assertEqual(self.where["checkout -q --detach " + HEAD], self.gate)
+        self.assertEqual([self.cwd["just checkpoint"], self.cwd["just gates-wsl " + HEAD]],
+                         [self.gate, self.gate])
+        self.assertEqual(self.marked, [True, True], "the marker stands while each step runs")
         self.host.assert_not_called()
         self.assertIn("passed the checkpoint and the Linux gates", printed)
         self.assertFalse(self.marker.exists())
@@ -79,8 +111,10 @@ class Main(unittest.TestCase):
         code, commands, printed = self.run_main(["--remote"])
         self.assertEqual(code, 0)
         self.assertEqual(self.steps(commands), [["just", "checkpoint"], ["just", "gates-remote"]])
+        self.assertEqual(self.cwd["just gates-remote"], self.gate)
         self.assertNotIn(self.WSL_START, commands)
         self.host.assert_called_once()
+        self.assertEqual(self.locked_at_refusal, [pipeline.mutants.REMOTE_LOCK])
         self.assertIn("passed the checkpoint and the Linux gates", printed)
 
     def test_remote_refuses_a_busy_remote_before_the_checkpoint(self) -> None:
@@ -88,6 +122,25 @@ class Main(unittest.TestCase):
         self.assertIn("the gates run there", code)
         self.assertEqual(self.steps(commands), [])
         self.assertFalse(self.marker.exists())
+
+    def test_a_missing_gate_is_refused_and_runs_nothing(self) -> None:
+        (self.gate / ".git").rmdir()
+        code, commands, _ = self.run_main([])
+        self.assertIn("no gate worktree", code)
+        self.assertEqual(commands, [])
+
+    def test_a_run_going_is_refused_and_its_marker_left(self) -> None:
+        self.marker.parent.mkdir()
+        self.marker.write_text("01234567, pid 1\n", encoding="utf-8")
+        code, commands, _ = self.run_main([])
+        self.assertIn("a pipeline run is going (01234567, pid 1)", code)
+        self.assertEqual(commands, [])
+        self.assertTrue(self.marker.exists())
+
+    def test_a_gate_not_clean_is_refused_before_wsl_and_any_step(self) -> None:
+        code, commands, _ = self.run_main([], status=" M justfile")
+        self.assertIn("not clean", code)
+        self.assertEqual(commands, [["git", "status", "--porcelain"]])
 
     def test_local_runs_the_checkpoint_alone_and_says_the_linux_gates_are_owed(self) -> None:
         code, commands, printed = self.run_main(["--local"])

@@ -52,8 +52,8 @@ separate steps to remember: three loops once closed with neither run, and a push
 a broken pointer.
 
 **The checkpoint runs beside the work, not in front of it.** `just pipeline` runs the
-checkpoint and then the Linux gates in WSL (`just gates-wsl`) on the commit main's HEAD is
-on, from the gate worktree (`../4cc-studio-temp/gate`, with its own `target/`), so main's
+checkpoint and then the Linux gates in WSL (`just gates-wsl`) on the commit main's HEAD was
+on when it started, from the gate worktree (`../4cc-studio-temp/gate`, with its own `target/`), so main's
 tree stays free: the lead commits, merges and briefs the next slice while it runs, and reads
 its log when it ends (`scripts/gates/pipeline.py`; started detached and logged, one run at a
 time). It refuses at once when WSL's VM will not start, rather than after the checkpoint's
@@ -62,7 +62,8 @@ gates-wsl` builds in keeps its build between runs, so they take about six minute
 VPS's take eight, built cold, after a wait for the mutation lane's shard, whose lane they
 hold meanwhile. And WSL's setup installs CI's Python packages itself, where the VPS's are
 installed by hand. When WSL's VM will not start, `just pipeline --remote` runs them on the
-VPS (`just gates-remote`), and refuses at once when the remote is busy or short of disk.
+VPS (`just gates-remote`): it first waits for another remote gates run to end, then
+refuses at once when the remote is busy or short of disk.
 While a whole-crate run occupies the VPS, `--remote` must not run, so `just pipeline
 --local` runs the checkpoint alone; the
 Linux gates it leaves owed go on the handover until a full `just pipeline` runs them. A pass

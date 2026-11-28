@@ -94,6 +94,7 @@ class Script(unittest.TestCase):
                                                    encoding="utf-8")
         just = self.home / ".cargo" / "bin" / "just"
         just.write_text('#!/bin/bash\necho "$PWD $(git rev-parse HEAD)" > "$HOME/just_ran"\n'
+                        'echo "$*" > "$HOME/just_args"\n'
                         'flock -n "$HOME/gates/utw.lock" true && echo free > "$HOME/lock" '
                         '|| echo held > "$HOME/lock"\n'
                         'exit "${FAKE_CODE:-0}"\n', encoding="utf-8")
@@ -132,6 +133,7 @@ class Script(unittest.TestCase):
         run = self.run_script(self.first)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual(self.just_ran(), f"{self.clone} {self.first}")
+        self.assertEqual((self.home / "just_args").read_text(encoding="utf-8"), "gates\n")
         self.assertEqual((self.home / "trimmed").read_text(encoding="utf-8"), "--over 30 main")
         self.assertTrue((self.home / "venv_ran").exists(), "the trim ran on the gates venv")
         self.assertEqual((self.home / "lock").read_text(encoding="utf-8"), "held\n")

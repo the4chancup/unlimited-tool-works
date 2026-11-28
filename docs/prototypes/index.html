@@ -2988,7 +2988,8 @@ function logLine(l, opts) {
   return h("div", { class: "line" + cls,
     onclick: l.severity === "Info" ? null : opts.onLine ? () => opts.onLine(l.scope, l) : null,
     onmouseenter: opts.onLineEnter ? () => opts.onLineEnter(l) : null,
-    onmouseleave: opts.onLineLeave ? () => opts.onLineLeave(l) : null },
+    onmouseleave: opts.onLineLeave ? () => opts.onLineLeave(l) : null,
+    oncontextmenu: opts.onLineMenu ? e => { e.preventDefault(); opts.onLineMenu(e, l); } : null },
     h("span", { class: "head" }, l.text.slice(0, cut)), h("span", { class: "rest" }, kids));
 }
 // The 4px handle above the header: a drag rewrites S.logHeight (min 60), the
