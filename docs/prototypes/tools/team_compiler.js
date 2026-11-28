@@ -14,7 +14,7 @@
 // shapes); the ID cell's <input> = a TextEdit; title="" = on_hover_text;
 // .tc-detail = a Panel::right inside the tool's Ui; .tc-bar = the
 // toolbar's Panel::bottom; .tc-split = two buttons with no gap, the arrow
-// a menu_button; a .menu at the pointer = Response::context_menu;
+// a menu_button; a .menu at the pointer = studio_core's context_menu;
 // <input type=checkbox> = Checkbox; .log-panel = the shell's log widget.
 // The wrapper keeps the view's names out of the host's scope; its body is left
 // unindented, as in tools/save_editor.js.

@@ -551,30 +551,55 @@ fn an_archive_s_line_opens_the_folder_holding_it_with_the_archive_selected() {
     assert_eq!(scene.opened(), [opened(Some(&Open::Select(archive)))]);
 }
 
+/// The link `nodes` draw for a log line's message code `code`.
+fn code_link<'a>(nodes: &'a [accesskit::Node], code: &str) -> &'a accesskit::Node {
+    nodes
+        .iter()
+        .filter(|node| node.role() == accesskit::Role::Link)
+        .find(|node| node.label() == Some(code))
+        .unwrap_or_else(|| panic!("the code {code:?}'s link in the log"))
+}
+
 // TC-GUI-35
 #[test]
-fn a_run_s_line_opens_no_menu() {
+fn a_right_click_on_a_player_s_warning_line_s_code_opens_its_menu() {
+    let (mut scene, nodes) = ToolScene::new("view_log_menu_code", player_without_portrait);
+    let nodes = scene.right_click(centre(code_link(&nodes, "portrait_missing")));
+    assert!(labeled(&nodes, "Open folder"), "the line's menu");
+}
+
+// TC-GUI-35
+#[test]
+fn a_run_s_finding_line_on_a_player_s_folder_opens_no_menu() {
     let (mut scene, _) = ToolScene::new("view_log_menu_run", |_| {});
+    // Added after the first check, so the run's lines are headed by the export's file
+    // name, and the check the run ends with heads its own by the row's label.
+    player_without_portrait(scene.temp.path());
     let ToolScene { ctx, tool, .. } = &mut scene;
-    let check = tool.run_log.texts();
     tool.run_log
         .start_compile(ctx, crate::cli::Mode::Normal, Vec::new);
     poll_until_done(|| {
         tool.tick(ctx);
         tool.run_log.is_running()
     });
-    // The run's end checks the grid again, which changes the log's lines.
     finish_check(tool, ctx);
-    let last = tool.run_log.lines().last().expect("a run's line").clone();
+    let finding = "portrait_missing at Players/03 - A (slot=03)";
+    let texts = tool.run_log.texts();
     assert!(
-        !check.contains(&last.text()),
-        "premise: {last:?} is the run's"
+        texts.contains(&format!("Warning - /co/ - {finding}")),
+        "premise: the check's line on the same folder, which acts for its cell: {texts:?}"
     );
-    // The log, stuck to its bottom, scrolls to the lines the run added a frame after it
-    // first draws them: the second frame shows where the last line stands.
-    scene.frame(Vec::new());
+    // The run's line stands too far above the log's last line to be in view: the
+    // Warnings chip leaves few enough lines for all of them to show.
     let nodes = scene.frame(Vec::new());
-    let nodes = scene.right_click(on_line(&nodes, &last.body));
+    let nodes = scene.click_labeled(&nodes, "Warnings");
+    let line = line_at(
+        &nodes,
+        "Warning - co Full Spring - ",
+        " at Players/03 - A (slot=03)",
+    )
+    .unwrap_or_else(|| panic!("the run's finding line drawn: {texts:?}"));
+    let nodes = scene.right_click(line);
     assert!(!labeled(&nodes, "Open folder"), "no menu");
 }
 
@@ -601,12 +626,7 @@ fn a_log_line_s_code_link_asks_the_shell_for_the_help() {
     let root = temp.path();
     let mut scene = Scene::new(checked_rows(root));
     let nodes = scene.frame(Vec::new());
-    let link = nodes
-        .iter()
-        .filter(|node| node.role() == accesskit::Role::Link)
-        .find(|node| node.label() == Some("shared_folder_orphaned"))
-        .expect("the code's link in the log");
-    let at = centre(link);
+    let at = centre(code_link(&nodes, "shared_folder_orphaned"));
     scene.click(at);
     assert_eq!(
         scene.requests.try_recv(),

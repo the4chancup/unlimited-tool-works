@@ -2224,4 +2224,9 @@ ST-COMBO-02 GIVEN a toolbar menu of three entries and a separator open
                  of the two acts and the menu closes; no point between the first entry's
                  top and the last entry's bottom, the separator's 12 points aside, closes
                  the menu without an entry acting
+ST-COMBO-03 GIVEN a right-click menu of one entry open (a Compiler log line's)
+            WHEN it is drawn
+            THEN the entry is 21 points high and the menu, its frame included, is 160
+                 points wide; WHEN the entry's label is wider than that THEN the menu widens
+                 to hold it
 ```

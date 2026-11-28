@@ -74,8 +74,8 @@ pub struct Cell {
     /// Where the cell's files are, as its detail window prints it under the top box: a
     /// folder inside the export (`Players/05 - Bob`), or the export's own name for its label.
     pub place: String,
-    /// What a double-click on the cell, or its window's Open folder, opens; `None` for a cell
-    /// with no one folder to open, whose window then has no Open folder.
+    /// What the file manager opens for this cell; `None` for a cell with no one folder to
+    /// open.
     pub open: Option<Open>,
     /// The pictures its detail window shows in the box at its top.
     pub top: TopBox,

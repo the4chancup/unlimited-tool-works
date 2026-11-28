@@ -17,6 +17,7 @@ use export_grid::{
     Width, open_folder_button, open_of,
 };
 use studio_core::files::{open_folder, show_in_folder};
+use studio_core::widgets::context_menu;
 use studio_core::{CatalogRow, HelpTarget, LogPanel, Severity, ToolContext};
 
 use crate::cli::Mode;
@@ -184,7 +185,7 @@ pub(crate) fn show(
         let Some(cell) = log.cell_of(line) else {
             return;
         };
-        let menu = response.context_menu(|ui| {
+        let menu = context_menu(response, |ui| {
             let open = open_of(rows, cell);
             if open_folder_button(ui, open.as_ref()).clicked() {
                 chosen = open;
