@@ -1,8 +1,8 @@
 # Prevention: what went wrong, what could, and reviews of the cycle
 
 > **Started, no review yet.** The maintainer started it on 2026-11-27 (`WORKLOG.md`,
-> `CYCLE`). The log's second table takes rows from then on; its first stays empty until the
-> backfill is written, and neither a review nor a look-ahead has run.
+> `CYCLE`). The log's first table holds the weeks before, a draft for the first review; its
+> second takes rows from then on. Neither a review nor a look-ahead has run.
 
 ## Why
 
@@ -57,6 +57,44 @@ and how often each came back, and a count per cause gives it that for a fraction
 
 | Cause | Steps | Times seen | First and last seen | Controls tried (1 to 4 above) | Came back after a control |
 |---|---|---|---|---|---|
+| A test must fail for its reason | Brief; Diff review and sweeps; SWE-2 rounds; mutants-diff; Correctness-critical code | 153 | 2026-11-23 to 2026-11-27 | 2, 3 | Yes, all through: 84 got no new control |
+| Walk every path | Brief; Plans; Correctness-critical code; Diff review and sweeps | 68 | 2026-11-23 to 2026-11-27 | 2, 3 | Yes: a state with two writers, a state kept for a rerun, and a step moved past a guard each came back after their own line; 17 got no new control |
+| Search, don't recall | Brief; Plans; Implement, red first; Diff review and sweeps; Rulings; Converge audit | 68 | 2026-11-23 to 2026-11-27 | 3 | Yes: texts still stating an old behaviour, after the line that the search lists them; 40 got no new control |
+| Take the sibling's whole contract | Brief; Diff review and sweeps; Correctness-critical code | 43 | 2026-11-23 to 2026-11-27 | 1, 3 | Yes: copied test setup after the sweep that counts copies in the whole file, and a call missing its siblings' guard after the line on it; 20 got no new control |
+| One home for a fact | Plans; Brief; Diff review and sweeps; Implement, red first; Gates | 42 | 2026-11-23 to 2026-11-28 | 1, 3, 4 | Yes: texts retelling a rule after the line that it is copied, not paraphrased, and rewritten rules texts dropping clauses; 16 got no new control |
+| No rule applies (a judgement, a known limit, a review's job) | Diff review and sweeps; SWE-2 rounds; Plans; Brief | 25 | 2026-11-23 to 2026-11-28 | 2, for one script | No: nothing to come back after |
+| A claim stronger than measured | Plans; Diff review and sweeps; Report; Correctness-critical code | 18 | 2026-11-23 to 2026-11-27 | 3, the reading rule | Yes, after the first: none of the 18 got a new control |
+| Say what an interrupted step leaves | Brief; Correctness-critical code | 15 | 2026-11-24 to 2026-11-27 | 2, 3 | Yes: a temporary left on the second machine, after the line that one is removed on every failure; 7 got no new control |
+| Text a cold reader cannot apply | Plans | 14 | 2026-11-25 to 2026-11-28 | 4, another family's reading | Yes, after the review that caught the one before; none got a control of kinds 1 to 3 |
+| Run the brief's premises | Brief; Plans; Rulings; Correctness-critical code | 12 | 2026-11-24 to 2026-11-27 | 3 | Yes: a reviewer's claim accepted before it was reproduced, after the rule that it is reproduced first; 4 got no new control |
+| Name what differs elsewhere | Brief; Plans; Gates; Diff review and sweeps; Correctness-critical code | 11 | 2026-11-23 to 2026-11-27 | 1, 2, 3 | Yes: a platform difference after the line naming it, twice; 3 got no new control |
+| A test asserting what no scenario states | Acceptance section; Diff review and sweeps; Brief | 9 | 2026-11-23 to 2026-11-24 | 3 | Yes: four concerns after its line |
+| A kept fact not rechecked after an edit | Plans; Diff review and sweeps | 6 | 2026-11-24 to 2026-11-28 | 3 | Yes: four concerns after its line |
+| A stale list of tests or paths | Gates; mutants-diff | 6 | 2026-11-24 to 2026-11-27 | 2 | Once, the same day, before the gate's test reached it; later the check itself caught three stale entries |
+| Text written for the common case | Brief; Diff review and sweeps; Plans | 5 | 2026-11-23 to 2026-11-27 | 3 | Yes: two concerns after its line |
+| A gate's pattern narrower than the syntax it checks | Gates | 3 | 2026-11-24 to 2026-11-27 | 2 | Yes, in another gate than the two fixed |
+| A test that can hang | Brief | 3 | 2026-11-25 to 2026-11-27 | 2, 3 | Yes: a suite hung after the line on it; a time cap in the shared test helper is the control now |
+| A widget's identity not unique | Brief | 3 | 2026-11-23 | 3 | Perhaps: one concern the same day as its line, in an order the records do not settle |
+| A config surface promising what the runner drops | Brief | 2 | 2026-11-24 | 1, 2 | No: both found in one round |
+| A tool trusting its operator | Brief | 2 | 2026-11-25 | 2 | No |
+| A result not tied to the process that made it | Brief | 1 | 2026-11-24 | 3 | No |
+| A command racing its own guard | Commit | 1 | 2026-11-23 | 3 | No |
+| A deleting step not checking its item is live | Correctness-critical code | 1 | 2026-11-23 | 2 | No; a near miss, stopped by the dry run |
+| A deleting script's loose option parsing | Correctness-critical code | 1 | 2026-11-27 | 3 | No |
+| A UI change built without touching its draft | UI draft | 1 | 2026-11-24 | None new | No |
+| A look not compared with its draft | UI draft | 1 | 2026-11-23 | None new | No |
+| A look's difference traced partway | UI draft | 1 | 2026-11-23 | 3 | No |
+| A ruling read without the test or rule that answers it | Rulings | 1 | 2026-11-24 | 3 | No |
+| A notes file's home not named | Brief | 1 | 2026-11-27 | 3 | No |
+| A mechanical edit's side effect | Diff review and sweeps | 1 | 2026-11-24 | None new | No |
+| A parser splitting off the format's separator | Brief | 1 | 2026-11-25 | 3 | No |
+
+The rulings files of those two weeks hold prevention lines from 2026-11-23 on. "Times seen"
+counts accepted concerns, each once however many copies of its rulings file there were; one
+"got no new control" when its prevention line made none. Which cause and step each concern
+gets, and whether it came back, are a draft for the first review: a lookup sorted the lines
+with its evidence, and the lead checked its counts, its quotes and dates against the lines, and
+a sample of its sorting.
 
 **Since** holds one row per prevention line, appended when the line is made, newest last. A
 near miss gets a row too: a failure stopped by a dry run, a second look or luck, rather than
@@ -74,6 +112,9 @@ row is edited afterwards.
 | 2026-11-28 | A moved text read where it left | Cycle review | Five sentences moved from `AGENTS.md` into the lead's own file kept words ("above", "here", an opening claim, a summary) that pointed at their old surroundings | 2, for this move only: the script that moves them refuses a paragraph still holding such a word; for later moves, 4: the coverage review | |
 | 2026-11-28 | A carried sentence the work no longer bears out | Cycle review | The runbook's "Working in parallel" still said lead and sidekick share one tree, and "Review rounds" that a sidekick's code is reviewed cross-family by the lead, both false since sidekicks run in worktrees and on Opus | 4: the coverage review's brief asks for carried sentences checked against how the work runs now | |
 | 2026-11-28 | A generated page read as written, not as drawn | Commit | The doc-pointer gate removed the roadmap's SVG tags with nothing between them, so a path wrapped onto a new line joined the word before it, and a commit was refused for a pointer that was right; the same happened earlier the same day and went away only when a rebuild wrapped elsewhere | 2: the gate reads each drawn line as starting after a space, with a test (`scripts/gates/doc_pointers_test.py`) | |
+| 2026-11-28 | One home for a fact | Cycle review | The dev cycle chart's guard table said more than 22 of its checks do (a refusal that only measures, a rule for main's push listed against the release tag), each written from a lookup's one-line summary of the check rather than from its code | 4: the round the lead's own scripts get, which caught all of them; whether a check stops a given miss is a judgement no gate can make | |
+| 2026-11-28 | One home for a fact | Cycle review | The same table, and the lead's rules, retold eight project rules in their own words and lost a carve-out or a scope each time, the in-game look rule among them | 4: the same round; the lead's rule line now follows its rule file | |
+| 2026-11-28 | Walk every path | Cycle review | Two steps' costliest misses were chosen from the paths their scripts take: the game writing the maintainer's save itself, and a personal detail pushed in a commit, which the commit check only warns about, were left out; both steps are weak spots now | 4: the first review checks each step's miss | |
 
 ## The review
 

@@ -225,48 +225,48 @@ KINDS = {1: "Cause removed", 2: "Refusing check", 3: "Written rule", 4: "Review"
 # controls that stop that miss as (kind, what)). A miss lasts when it is hard to undo or
 # reaches members. A check that guards something else at the step is left out: listed,
 # it would make the step look guarded against a miss it never stops. A lasting miss that
-# only written rules and reviews stop marks the step a weak spot.
+# only written rules and reviews stop, or that nothing stops, marks the step a weak spot.
 GUARDS = {
     "directives": ("A rule set in chat alone, so later sessions work against it.", False, [
-        (3, "AGENTS.md: a directive lands in a plan, AGENTS.md or RUNBOOK.md and a "
-            "DECISIONS.md entry")]),
+        (3, "the lead's rules: a ruling about the project goes to AGENTS.md, CONTRIBUTING.md "
+            "or a plan, with a DECISIONS.md entry, never to the lead's memory")]),
     "look": ("Built UI work on a draft the maintainer never called buildable, done again "
              "once the draft changes.", False, [
         (3, "no built-UI work before the draft is called buildable; the worklog lists the "
             "buildable drafts")]),
     "answers": ("An answer that never reaches the plan, so the work goes on from the old "
                 "text.", False, [
-        (3, "an answer moves into the plan and DECISIONS.md, and its card leaves the page")]),
+        (3, "an answer moves into the plan and DECISIONS.md, or a worklog note when it "
+            "changes no plan, and its card leaves the page")]),
     "ingame_ok": ("A look confirmed in Edit mode that a match shows differently.", False, [
-        (3, "Edit mode suffices but for outfielders' second kits and seasonal kit logos, "
-            "which need the pre-match menu or a match")]),
+        (3, "Edit mode suffices but for an outfielder's second kit onward, which needs a "
+            "match, and seasonal kit logos, which need the pre-match menu or a match")]),
     "release": ("A release cut from a commit the gates never passed: nothing makes the tag "
-                "wait for them.", True, [
-        (3, "a push is asked for only at a gated commit"),
-        (4, "the maintainer's yes to the push, and the look at the Windows bundle before "
-            "publishing")]),
+                "wait for them, and the release workflow builds whatever commit the tag "
+                "names.", True, []),
     "plans": ("A plan section stating the wrong behaviour, built as written.", False, [
-        (3, "the plan is edited before the code, and a contradiction stops the work"),
+        (3, "work that changes behaviour is briefed from a plan section, and a "
+            "contradiction stops the work"),
         (4, "review rounds on plan sections")]),
     "decisions": ("A choice with no entry, argued again in a later session.", False, [
         (3, "a decision entry follows its plan edit at once")]),
-    "acceptance": ("A scenario no test proves, so its behaviour can break with the suite "
+    "acceptance": ("A scenario no test cites, so its behaviour can break with the suite "
                    "green.", False, [
-        (2, "the acceptance gate lists every unproven scenario, and refuses them at a "
-            "phase's close")]),
+        (2, "the acceptance gate lists every scenario with no citing test or manual check "
+            "line, and refuses them at a phase's close")]),
     "questions": ("A maintainer-only question decided by the lead, or parked and "
                   "forgotten.", False, [
         (3, "a maintainer-only question goes to the questions page the moment it is "
             "parked")]),
     "worklog": ("A step kept out of the worklog, so a compaction loses it.", False, [
-        (2, "commit.py refuses a worklog item breaking the header's convention: no checkbox "
-            "or ID, a wait naming no step, a wait cycle"),
-        (2, "handover_state_sync.py refuses a handover bullet naming no worklog item"),
+        (2, "handover_state_sync.py refuses a bullet of the handover's running and next "
+            "lists naming no worklog item"),
         (3, "every code named to the maintainer is a worklog item from then on")]),
     "spec": ("A spec sentence the code no longer bears out, read by the next plan and the "
              "help.", False, [
         (3, "a change of behaviour lists the texts that state the old one"),
-        (4, "the converge audit, plan sections against the code")]),
+        (4, "the converge audit, plan sections against the code, before they move into "
+            "the spec")]),
     "log": ("A CHANGELOG line that misstates a change, or a change members would notice "
             "with no line: either reaches members in the release notes.", True, [
         (3, "the changelog's headings rule and the readings of member-facing text"),
@@ -276,8 +276,9 @@ GUARDS = {
         (3, "AGENTS.md \"When the plan has gaps\""),
         (4, "the turn report names each applied choice, for the maintainer to reverse")]),
     "draft": ("A built window that departs from its draft unseen.", False, [
-        (3, "the built window is captured beside its draft at each state and compared "
-            "before any look reaches the maintainer"),
+        (3, "the built window is captured beside its draft at each state the look names, "
+            "and at the tool's first open, and compared before any look reaches the "
+            "maintainer"),
         (4, "the maintainer's run of the tasks page")]),
     "brief": ("A brief naming a function that does not exist, or leaving out a path the "
               "change reaches.", False, [
@@ -286,56 +287,64 @@ GUARDS = {
         (4, "the diff review")]),
     "critical": ("A wrong fixture or golden file, so a wrong output passes every test after "
                  "it.", False, [
-        (3, "the lead writes them itself, from real files"),
+        (3, "the lead writes them itself, with real identities and values copied from an "
+            "authoritative source or a real file"),
         (4, "review rounds")]),
     "diff_review": ("A test that cannot fail, or a failure a suppression hides, passes the "
                     "review.", False, [
-        (2, "the mutation runs: a test that cannot fail leaves its mutants alive"),
-        (2, "perturb_check.py refuses a perturbation its test stays green under, where the "
-            "review runs it"),
-        (3, "the honesty and design sweeps")]),
+        (3, "the honesty and design sweeps"),
+        (4, "mutants-diff's survivors on the changed lines, each triaged: a line no test "
+            "checks leaves its mutants alive"),
+        (4, "for a script's tests, perturb_check.py, which refuses a perturbation its "
+            "test stays green under, when the reviewer runs it")]),
     "rulings": ("A real defect rejected as an edge case.", False, [
         (3, "an accepted concern names its reach, and a possible edge case the code does "
-            "not settle goes to the maintainer"),
-        (4, "the next layer's rounds")]),
-    "commit": ("A commit that breaks a test lands on main.", False, [
-        (2, "just pipeline's gates, after merged slices and before any push"),
-        (3, "the changed crates' tests, clippy and fmt run before the commit")]),
+            "not settle goes to the maintainer")]),
+    "commit": ("A detail of the maintainer's private life in a commit, kept by the history "
+               "once pushed.", True, [
+        (3, "nothing personal in a tracked file or a commit message, and a slip is "
+            "scrubbed from history before a push"),
+        (4, "commit.py prints a warning naming a personal line, and the commit goes on")]),
     "converge": ("A phase closed with a requirement missing or untested.", False, [
-        (2, "the acceptance gate's strict mode refuses every scenario no test proves"),
+        (2, "the acceptance gate's strict mode refuses every scenario with no citing test "
+            "or manual check line"),
         (4, "the converge audit by a reviewer of another family")]),
     "implement": ("A new test that already passed on the old code, so it proves nothing.",
                   False, [
-        (2, "mutants-diff over the changed lines"),
-        (3, "each new test fails first on the old code, its red run in the report")]),
+        (3, "each new test fails first on the old code, its red run in the report"),
+        (4, "mutants-diff's survivors on the changed lines, each triaged")]),
     "report": ("A report claiming a red run or a pass it never saw.", False, [
-        (3, "the report pastes the output"),
-        (4, "the lead reruns the tests and reads the whole diff")]),
+        (3, "the report pastes the failing assertion and the output"),
+        (4, "the lead reruns the tests and reads the whole diff, which shows a false pass "
+            "but not a red run that never happened")]),
     "rework": ("A rework that fixes the site named and not its siblings.", False, [
         (3, "a fix names every site of the same shape, from a search"),
         (4, "the next review round")]),
-    "ingame_run": ("The maintainer's own save, or a game file, written over.", True, [
-        (2, "saves.py refuses to put a save in place while the live one is kept nowhere, or "
-            "while the game runs; install.py refuses to write over a test slot holding "
-            "neither the original nor its own last CPK"),
-        (3, "a run that changes a save backs it up first")]),
+    "ingame_run": ("The maintainer's own save written over by the game itself, after a "
+                   "change confirmed in Edit mode: the scripts refuse only their own "
+                   "writes.", True, [
+        (3, "a run that changes a save backs it up first, and a look is never confirmed "
+            "in Edit mode")]),
     "swe": ("A round that read less than its surface, taken for a full review.", False, [
         (3, "a surface past the reviewer's window is split, and a report's first lines are "
             "read before ruling")]),
     "argon": ("A round ended by a command it may not run, read as a clean round.", False, [
-        (2, "duck.py refuses a Carbon brief that names a command")]),
+        (2, "duck.py refuses a Carbon brief naming a git, cargo, just or python command in "
+            "backticks"),
+        (3, "a Carbon brief names no command to run, even as a description: a diff it "
+            "needs is a file in its folder")]),
     "astra": ("A round blocked from reading, taken for a review.", False, [
         (3, "a report's first lines are read before ruling")]),
     "unit": ("A test that hangs, or asserts nothing.", False, [
-        (2, "the test runner stops a test past nextest's limit and fails it"),
-        (2, "the mutation runs")]),
+        (2, "the test runner stops a unit or integration test past the time limit in "
+            ".config/nextest.toml and fails it; a doc test has no limit"),
+        (4, "mutants-diff's survivors on the changed lines, each triaged")]),
     "accept_tests": ("A test citing a scenario it does not prove.", False, [
-        (2, "the acceptance gate refuses a citation of an unknown or withdrawn scenario, or "
-            "one not directly above its test"),
         (4, "the citation audit's flags, each ruled")]),
     "gates": ("A test or gate that silently stops running, so its failures go unseen.",
               False, [
-        (3, "the justfile names each script test by hand")]),
+        (3, "the justfile names each script test by hand, and nothing checks that list "
+            "yet")]),
     "citation": ("A flagged citation never ruled.", False, [
         (3, "every flag is ruled before a crate's review")]),
     "parity": ("A new difference from Red's output called intended without a census.",
@@ -343,13 +352,16 @@ GUARDS = {
         (3, "a difference is intended only once a census of the real exports shows ours "
             "right for each")]),
     "census": ("A census over a subset of the files, read as covering them all.", False, [
-        (3, "a control count beside each census")]),
+        (1, "a query of the census index prints a control or scope count beside every "
+            "count, so none stands alone"),
+        (3, "a census of a format's files gets a control count of its own")]),
     "ci": ("A red CI run on main that nobody reads.", False, [
         (3, "the lead reads CI after a push, and the handover stamps the pushed commit's "
             "result")]),
     "mdiff": ("A mutant left untested, counted as caught.", False, [
         (2, "the checkpoint keeps its gated commit when mutants-diff leaves mutants "
-            "untested")]),
+            "untested; a crate left out of every mutation run, as save_editor is until "
+            "its tests are lightened, is not measured at all")]),
     "extra": ("A kind of extra mutant that stops being made, so its survivors go unseen.",
               False, [
         (2, "the tests of the extra mutants' scanner")]),
@@ -359,15 +371,14 @@ GUARDS = {
         (3, "on this PC, which has no floor, the lead's watcher warns under 40 GB free")]),
     "closure": ("A closure run that misses a crate's changed lines.", False, [
         (2, "the closure run fails for a crate with no record of its last whole-crate "
-            "run")]),
+            "run, but passes over a crate left out of every mutation run")]),
     "triage": ("A real survivor ruled equivalent, so its assertion is never written.",
-               False, [
-        (3, "each survivor is ruled once and recorded")]),
+               False, []),
 }
 
 
 def weak(node_id):
-    """A step whose miss lasts, with nothing stronger than a written rule to stop it."""
+    """A step whose miss lasts, with neither a removed cause nor a refusing check to stop it."""
     _, lasting, controls = GUARDS[node_id]
     return lasting and all(kind >= 3 for kind, _ in controls)
 
@@ -537,9 +548,9 @@ SVG
 <h2>Weak spots</h2>
 <p>Hovering over a step also shows the costliest miss that can get through it, and what
 stops that miss. There are four kinds of guard, strongest first: the cause removed, a
-refusing check (a script or gate), a written rule, and a review. A step is a weak spot,
-its box dashed, when its miss lasts (it is hard to undo, or reaches members) and nothing
-stronger than a written rule or a review stops it.</p>
+refusing check (a script or gate), a written rule, and a review. A step is a weak spot
+when its miss lasts (it is hard to undo, or reaches members) and neither a removed cause
+nor a refusing check stops it. Its box is dashed.</p>
 <ul>WEAKSPOTS</ul>
 <script>
 const themeButton = document.getElementById("theme");

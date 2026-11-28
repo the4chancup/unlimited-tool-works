@@ -55,11 +55,14 @@ One line per piece of work in flight; the items below hold the detail.
   installed, with the project's own rules moved into `CONTRIBUTING.md` and `RUNBOOK.md`.
   The map of the cycle's steps (`CYCLE/lookahead1/map`), the inventory of the program's
   checks on what it writes (`guards`) and the drill set are done, drafts for the first
-  review (`CYCLE/review1`); the backfill's count, the coverage review of the reading drafts
-  and the drills' first slice run.
+  review (`CYCLE/review1`), and so is the backfill's table in `PREVENTION.md`. The reading
+  drafts are reviewed and wait for the maintainer's read; the drills' first slice is merged,
+  its review round and the map's are being ruled.
 - `2e26adcb` passed the checkpoint on 2026-11-28 (`just pipeline --local`, its one mutation
   job, `studio`'s, run by the driver beside `save_editor`'s main pass), and its Linux gates
-  passed on WSL (`just gates-wsl`).
+  passed on WSL (`just gates-wsl`). `acccea8d`'s checkpoint runs (`just pipeline --local`,
+  log `.tmp/pipeline_acccea8d.log`); once it passes, its Linux gates run with
+  `just gates-wsl acccea8d`.
 
 ### Where the work stands
 
@@ -704,7 +707,7 @@ and no phase closes with one outstanding.
     maintainer wants every agent to read. `RUNBOOK_lead_draft.md` keeps the runbook section's
     project part and drops what the skill states. Its coverage review, `S1reading` (one
     SWE-2.1 High round, brief `.tmp/swe_review_reading.md` in `4cc-studio-temp/review_d4b`),
-    runs; then the drafts go to the maintainer, and on their yes the lead's rules
+    has run; the drafts are with the maintainer, and on their yes the lead's rules
     (`RULES.md`) and the handover's routine name `docs/LEAD.md` among the files read after a
     compaction;
     - [x] **S1reading** 2026-11-28 the coverage review above, SWE-2.1 High: 23 findings, 19
@@ -714,13 +717,17 @@ and no phase closes with one outstanding.
       surface, so the loop is closed. The apply also corrects "Review rounds"' first
       paragraph, whose "the sidekick's code is already reviewed cross-family by the lead" is
       false for an Opus sidekick (S1reading-9). The drafts now wait for the maintainer's read;
-  - [~] **backfill** [after helium, lookahead1/map] two weeks of prevention lines counted by cause into the
+  - [x] **backfill** 2026-11-28 two weeks of prevention lines counted by cause into the
     log's first table (`PREVENTION.md` "The log"; DECISIONS 2026-11-28 "the prevention log is
-    two tables"). The lines were gathered by `.tmp/lead/cycle/extract_prevention.py` from
-    every rulings file changed since 2026-11-13 (`prevention_lines.md` beside it), and a SWE-2
-    lookup counted them by cause, each with its evidence
-    (`.tmp/lead/cycle/backfill_findings.md`). Next: check its counts against the evidence it
-    cites, then write the table, a draft for `review1`;
+    two tables"), a draft for `review1`: 519 accepted concerns under 31 causes, the eight
+    maxims' among them, the earliest from 2026-11-23. The lines were gathered by
+    `.tmp/lead/cycle/extract_prevention.py` from every rulings file changed since 2026-11-13
+    (`prevention_lines.md` beside it), and a SWE-2 lookup sorted them by cause, each with its
+    evidence (`.tmp/lead/cycle/backfill_findings.md`). The lead's check
+    (`check_backfill.py` beside it): every quote is in the gathered lines under the date
+    given, each cause's count matches its evidence but one (24 for 25, corrected), and a
+    seeded sample of 16 sortings read right. Its "came back" column is the lookup's reading,
+    for `review1` to confirm;
   - [ ] **review1** [after backfill] the first review;
   - [ ] **lookahead1** [after review1] the first look-ahead, the
     pre-mortem that is `CYCLE`'s main goal (the maintainer, 2026-11-28). It starts from the
@@ -742,15 +749,21 @@ and no phase closes with one outstanding.
       listed under the chart. The refusing checks come from a SWE-2 lookup of the gates,
       `commit.py`, CI, the mutation scripts and the lead's hooks
       (`.tmp/lead/cycle/controls_findings.md`). Written on Opus, so each step's miss and
-      whether it lasts are a draft for `review1`. Two weak spots: a release tag that nothing
-      makes wait for the gates, and the CHANGELOG lines members read, guarded by readings and
-      the maintainer's approval alone. The chart leaves out steps that delete or carry
+      whether it lasts are a draft for `review1`. Four weak spots: a release tag that nothing
+      makes wait for the gates; the CHANGELOG lines members read, guarded by readings and
+      the maintainer's approval alone; a personal detail in a commit, which `commit.py` only
+      warns about; and the maintainer's save written by the game itself during an in-game
+      run, which no script checks. The chart leaves out steps that delete or carry
       state, for `lookahead1` to weigh: the scratch and worktree cleanups (`clear_targets.py`,
       `clear_for_pause.py`, both refusing, neither tested), the handover across a
       compaction, and a sidekick's launch and stop;
-      - [~] **S1map** one SWE-2.1 High round over the script's change, as for any script of
-        the lead's own: running from `4cc-studio-temp/review_d4b` at `e4623fba` (brief
-        `.tmp/swe_review_s1map.md` there, findings beside it);
+      - [x] **S1map** 2026-11-28 one SWE-2.1 High round over the script's change, as for
+        any script of the lead's own (rulings `.tmp/lead/cycle/rulings_s1map.md`): 32 of 42
+        accepted, nearly all a guard saying more than its check does, or a rule retold
+        without its scope; fixed in the table, which gained two weak spots. The loop is
+        closed. Three rejected findings that question a step's costliest miss (the README's,
+        the maintainer pages' other three, the excluded crate's whole-crate runs) go to
+        `review1` as inputs;
     - [x] **guards** 2026-11-28 for the second outcome: for each kind of file the suite
       writes, the check the program runs on what it wrote, and what a member sees when it
       fails, by a SWE-2 lookup (`.tmp/lead/cycle/guards_findings.md`, file and line for
@@ -850,7 +863,10 @@ and no phase closes with one outstanding.
   - [ ] **S1guard** [after review1] one SWE-2.1 round over the commit-message gate and the
     discard guard the lead added to its own Bash hook (`~/.claude/tools/background_guard.py`,
     claude-config-share `4a472b7` and `160b442`): the hook refuses commands, so it is a script of the lead's own and owes its
-    round like one in this repository.
+    round like one in this repository. The same round covers the Devin lead's heredoc hook
+    and its test (`drills/heredoc`), which build on that hook's parser; neither is in
+    claude-config-share, which the maintainer is asked about on the questions page
+    ("The Devin lead's hooks in claude-config-share"), so the brief copies both in.
 - [x] **INBOX** 2026-11-27, merged `0923d311`: `docs/maintainer/inbox.html`, written by
   `scripts/pages/inbox.py`, points to each card on the four card pages, newest first, since
   a card can wait there for days and the turn reports are read only for detail. Noticed hides
