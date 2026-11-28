@@ -407,8 +407,9 @@ path is a relative name with no separator in it. So a script test is run on Linu
 commit: on Windows, `just test-wsl <test>...` runs it in WSL's Ubuntu with CI's Python
 packages (with no test named, every script test `just test` runs), and `just gates-wsl
 [commit]` runs the whole `just gates` there on a commit. Their first setup is the one
-`just release-wsl` needs. `just test-wsl` runs in the main tree only: WSL's git cannot
-follow a worktree's link to its git folder. A script that starts processes is run on Linux
+`just release-wsl` needs. In a worktree, `just test-wsl` first rewrites the worktree's `.git`
+file, its link to the git folder, with a relative path: git on Windows writes a Windows path
+there, which WSL's git cannot follow. A script that starts processes is run on Linux
 before its commit as well: Windows never forks, so a `preexec_fn` called from a worker
 thread, which can deadlock on Linux, shows nothing there.
 

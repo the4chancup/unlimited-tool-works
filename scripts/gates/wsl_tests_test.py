@@ -106,9 +106,10 @@ class BashScript(unittest.TestCase):
 class Main(unittest.TestCase):
     def setUp(self) -> None:
         # The tree's path as WSL mounts it; the real conversion reads a Windows path alone.
-        # A worktree's run is refused; these tests may run in one (the pipeline's gate).
+        # These tests may run in a worktree (the pipeline's gate), whose link they leave.
+        self.relink = mock.Mock()
         for patch in (mock.patch.object(wsl_tests, "wsl_path", lambda path: "/mnt/x/tree"),
-                      mock.patch.object(wsl_tests, "is_worktree", lambda root: False)):
+                      mock.patch.object(wsl_tests, "relink", self.relink)):
             patch.start()
             self.addCleanup(patch.stop)
 
@@ -152,24 +153,72 @@ class Main(unittest.TestCase):
         run.assert_not_called()
         self.assertEqual(err, "wsl_tests: no such test: scripts/no_such_test.py\n")
 
-    def test_a_worktree_is_refused_and_runs_nothing(self) -> None:
-        with (mock.patch.object(wsl_tests, "is_worktree", lambda root: True),
-              mock.patch.object(wsl_tests.subprocess, "run") as run):
-            code, err = self.main_quietly([])
-        self.assertEqual(code, 2)
+    def test_the_tree_s_link_is_made_relative_before_wsl_runs(self) -> None:
+        def run(*args, **kwargs) -> subprocess.CompletedProcess[bytes]:
+            self.relink.assert_called_once_with(wsl_tests.ROOT)
+            return subprocess.CompletedProcess([], 0)
+        with mock.patch.object(wsl_tests.subprocess, "run", side_effect=run) as wsl:
+            self.assertEqual(wsl_tests.main(["scripts/gates/wsl_tests_test.py"]), 0)
+        wsl.assert_called_once()
+
+    def test_a_link_with_no_relative_form_runs_nothing(self) -> None:
+        self.relink.side_effect = SystemExit("wsl_tests: another drive")
+        with mock.patch.object(wsl_tests.subprocess, "run") as run:
+            with self.assertRaises(SystemExit):
+                wsl_tests.main([])
         run.assert_not_called()
-        self.assertIn("is a worktree", err)
 
 
-class IsWorktree(unittest.TestCase):
-    def test_a_git_file_is_a_worktree_and_a_git_folder_is_not(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            (root / ".git").mkdir()
-            self.assertFalse(wsl_tests.is_worktree(root))
-            (root / ".git").rmdir()
-            (root / ".git").write_text("gitdir: C:/repo/.git/worktrees/x\n", encoding="utf-8")
-            self.assertTrue(wsl_tests.is_worktree(root))
+class Relink(unittest.TestCase):
+    """A main tree and a worktree beside it, as `git worktree add` lays them out."""
+
+    def setUp(self) -> None:
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        base = Path(self.dir.name)
+        self.git = base / "main" / ".git" / "worktrees" / "w"
+        self.git.mkdir(parents=True)
+        self.tree = base / "temp" / "w"
+        self.tree.mkdir(parents=True)
+        self.link = self.tree / ".git"
+
+    def relink_quietly(self, root: Path) -> str:
+        """`relink(root)`, and what it printed."""
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            wsl_tests.relink(root)
+        return out.getvalue()
+
+    def test_an_absolute_link_becomes_relative_and_names_the_same_folder(self) -> None:
+        self.link.write_text(f"gitdir: {self.git.as_posix()}\n", encoding="utf-8")
+        printed = self.relink_quietly(self.tree)
+        self.assertEqual(self.link.read_bytes(), b"gitdir: ../../main/.git/worktrees/w\n")
+        self.assertEqual((self.tree / "../../main/.git/worktrees/w").resolve(),
+                         self.git.resolve())
+        self.assertIn("../../main/.git/worktrees/w", printed)
+        self.assertEqual(sorted(path.name for path in self.tree.iterdir()), [".git"])
+
+    def test_a_relative_link_is_left_as_it_is(self) -> None:
+        self.link.write_bytes(b"gitdir: ../../main/.git/worktrees/w\r\n")
+        self.assertEqual(self.relink_quietly(self.tree), "")
+        self.assertEqual(self.link.read_bytes(), b"gitdir: ../../main/.git/worktrees/w\r\n")
+
+    def test_a_main_tree_is_left_as_it_is(self) -> None:
+        main = self.git.parents[2]
+        (self.git.parents[1] / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+        self.assertEqual(self.relink_quietly(main), "")
+        self.assertTrue((main / ".git").is_dir())
+        self.assertEqual(sorted(path.name for path in (main / ".git").iterdir()),
+                         ["HEAD", "worktrees"])
+
+    def test_a_link_to_another_drive_stops_and_is_left_as_it_is(self) -> None:
+        self.link.write_text(f"gitdir: {self.git.as_posix()}\n", encoding="utf-8")
+        before = self.link.read_bytes()
+        with mock.patch.object(wsl_tests.os.path, "relpath", side_effect=ValueError):
+            with self.assertRaises(SystemExit) as stop:
+                self.relink_quietly(self.tree)
+        self.assertIn("another drive", str(stop.exception))
+        self.assertEqual(self.link.read_bytes(), before)
 
 
 if __name__ == "__main__":

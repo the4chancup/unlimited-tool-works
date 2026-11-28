@@ -6,11 +6,14 @@ They run on this tree's files as they stand, edits included, through the build u
 with CI's packages (`~/gates/venv`, which `scripts/release/wsl/setup.sh` makes once) and
 `temp_alias.py`, as `just test` runs them, with cargo's tools on the PATH (a test that runs
 `rustfmt` needs it). Every test runs even after one fails; the exit code is 1 when any failed.
-It runs in the main tree alone, since some tests run git and WSL's git cannot follow a
-worktree's `.git` link: git on Windows writes it as a Windows path (`C:/...`), and the relative
-form newer git can write needs a repository extension 22.04's git refuses.
+In a worktree it first rewrites the worktree's `.git` link to name the git folder by a
+relative path, since some tests run git, and WSL's git cannot follow the Windows path
+(`C:/...`) that git on Windows writes there. Both gits follow the relative form, as they do a
+submodule's link. Newer git's own relative form is no help: it needs a repository extension
+that 22.04's git refuses.
 """
 
+import os
 import re
 import shlex
 import subprocess
@@ -51,16 +54,31 @@ def bash_script(root: str, tests: list[str]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def is_worktree(root: Path) -> bool:
-    """Whether `root` is a worktree, whose `.git` is a file naming its git folder."""
-    return (root / ".git").is_file()
+def relink(root: Path) -> None:
+    """Make the `.git` link of the worktree `root` name its git folder by a path relative to
+    `root`, when it names it by an absolute one. A main tree, whose `.git` is a folder, and a
+    link already relative are left alone. A git folder on another drive has no relative path:
+    SystemExit."""
+    link = root / ".git"
+    if not link.is_file():
+        return
+    target = link.read_text(encoding="utf-8").removeprefix("gitdir:").strip()
+    if not Path(target).is_absolute():
+        return
+    try:
+        relative = Path(os.path.relpath(target, root)).as_posix()
+    except ValueError:
+        raise SystemExit(f"wsl_tests: {root}'s git folder {target} is on another drive, "
+                         "so its link has no relative form: run it in the main tree")
+    # Through a temporary file: a link cut short would leave the worktree with no git.
+    temporary = link.with_name(".git.wsl_tests")
+    temporary.write_text(f"gitdir: {relative}\n", encoding="utf-8", newline="\n")
+    os.replace(temporary, link)
+    print(f"wsl_tests: {link} now names its git folder as {relative}, which WSL's git follows",
+          flush=True)
 
 
 def main(tests: list[str]) -> int:
-    if is_worktree(ROOT):
-        print(f"wsl_tests: {ROOT} is a worktree, whose git link WSL's git cannot follow: "
-              "run it in the main tree", file=sys.stderr)
-        return 2
     # A path typed on Windows may use `\` (tab completion does), which Linux reads as part
     # of a name.
     tests = [test.replace("\\", "/") for test in tests]
@@ -69,6 +87,7 @@ def main(tests: list[str]) -> int:
     if missing:
         print(f"wsl_tests: no such test: {', '.join(missing)}", file=sys.stderr)
         return 1
+    relink(ROOT)
     script = bash_script(wsl_path(str(ROOT)), tests)
     # On stdin, not as `bash -c`'s argument: wsl.exe rebuilds its arguments into one command
     # line, which mangles a script's quotes and `$`.

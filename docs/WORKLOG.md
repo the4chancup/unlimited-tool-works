@@ -713,7 +713,10 @@ and no phase closes with one outstanding.
     SWE-2.1 High round, brief `.tmp/swe_review_reading.md` in `4cc-studio-temp/review_d4b`),
     has run; the drafts are with the maintainer, and on their yes the lead's rules
     (`RULES.md`) and the handover's routine name `docs/LEAD.md` among the files read after a
-    compaction;
+    compaction. Whether the lead also reads `AGENTS.md` again after a compaction, which the
+    overseer asks and the lead has not done since Claude Code hands it back whole, waits on
+    the maintainer (`docs/maintainer/questions.html`, "Reading `AGENTS.md` again after a
+    compaction");
     - [x] **S1reading** 2026-11-28 the coverage review above, SWE-2.1 High: 23 findings, 19
       accepted and fixed in the drafts (rulings `.tmp/lead/cycle/reading/rulings_s1reading.md`),
       among them twelve clauses the shortening had lost, and "removed" restored to the
@@ -899,6 +902,13 @@ and no phase closes with one outstanding.
               `aatf/src/rules.rs` only prints a run's time, and `compile_exports.rs` orders a
               message's time before the run's end: neither is a bound. Five cases do not
               justify a Rust check yet; a later census that finds more does;
+                - [~] **S1waitbound_rs** one SWE-2.1 High round over `78670b85` and the
+                  `source.rs` marker in `32e17c76`, which `S1waitbound` did not cover (it read
+                  `5e9fa012` and the census's text, not the Rust diff), asked for by the
+                  overseer's firing 14. The diff is test code alone, which no release ships,
+                  so it takes one round as a script of the lead's own does, not the loop and
+                  paid round of shipped code. The round weighs the removed `session_link.rs`
+                  assertion, which had no red run;
       - [x] **pagestale** 2026-11-28 `scripts/commit.py` now redraws each generated page into
         the commit that changes its script (`scripts/pages/roadmap.py`, `inbox.py`,
         `dev_cycle_map.py`, `crate_map.py`), and the crate map into one that changes a
@@ -1145,14 +1155,18 @@ and no phase closes with one outstanding.
       `.tmp/lead/rulings_testwsl.md`: 9 accepted, none a real input (a failed trim stopped
       the gates where `just pipeline` goes on; tests and texts), fixed by me in the commit
       after `ae6fbd7c`; the loop is closed, no round owed;
-  - [ ] **worktree** `just test-wsl` runs a sidekick worktree's script tests, so a slice's
-    Linux run comes before its merge: today it refuses a worktree, and d4b1 merged with four
-    `driver_test.py` tests failing on Linux alone (the fake VPS's `subprocess.run` with a
-    timeout waits through the `time.sleep` the tests replace), fixed after the merge. Until
-    then a worktree's tests go through the VPS route (`.tmp/lead/vps_script_test.sh`). The
-    recipe also replaces `.tmp/lead/verify_driver.sh` (a tree's mutation script tests on
-    Windows and the VPS), reached for many times, whose exit code carried no failure until
-    2026-11-27 (the overseer backtest's SWE-2.1 firings w05, w13 and w14);
+  - [x] **worktree** 2026-11-28 `just test-wsl` now runs a sidekick worktree's script tests,
+    so a slice's Linux run can come before its merge (d4b1 had merged with four
+    `driver_test.py` tests failing on Linux alone). It used to refuse a worktree. It now first
+    rewrites the worktree's `.git` link, which git on Windows writes as `C:/...`, to name the
+    git folder by a relative path, which both gits follow, as they do a submodule's link. Run
+    from the main tree's copy on `lean_review`, it relinked that worktree and passed
+    `driver_test.py`, which runs git at import, on WSL. Its tests fail on each wrong version
+    tried (`perturb_check.py`, list `.tmp/lead/cycle/wslworktree_perturbations.py`). With it,
+    `.tmp/lead/vps_script_test.sh` is needed only when WSL will not start, and
+    `.tmp/lead/verify_driver.sh` is no longer needed for the Linux half;
+    - [ ] **S1wslworktree** one SWE-2.1 High round over the change, as for any script of the
+      lead's own;
   - [x] **trial1** 2026-11-26: `%USERPROFILE%\.wslconfig` caps the VM at 4 processors and
     8 GB. `just gates` passed at `a0e0e243` as `utwbuild`, in a clone on WSL's own disk
     (`~/gates/utw`, fetched from this repository's git folder like `wsl/build.sh`), in 1,417 s

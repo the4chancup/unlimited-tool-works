@@ -143,6 +143,21 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="agents-md-after-compaction">
+  <h3>Reading <code>AGENTS.md</code> again after a compaction</h3>
+  <p class="from">From: <code>WORKLOG.md</code>, <code>CYCLE/reading</code></p>
+  <p>After a compaction the lead reads its rules and the handover again. The overseer asks
+  it to read <code>AGENTS.md</code> as well. The lead has not, because Claude Code puts the
+  whole of <code>AGENTS.md</code> back into the lead's context after every compaction, and
+  CLAUDE.md says a file whose full text is already there is not read a second time.</p>
+  <p class="ask">Shall the lead read <code>AGENTS.md</code> after a compaction anyway?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="yes, read it"><b>Yes, read it</b></label>
+    <label class="opt"><input type="radio" value="no, the copy in context counts"><b>No, the copy in context counts</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <section class="entry" id="devin-hooks-in-config-share">
   <h3>The Devin lead's hooks in claude-config-share</h3>
   <p class="from">From: <code>WORKLOG.md</code>, <code>CYCLE/lookahead1/drills/heredoc</code></p>
