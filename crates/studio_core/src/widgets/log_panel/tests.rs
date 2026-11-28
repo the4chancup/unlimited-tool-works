@@ -1395,9 +1395,7 @@ fn with_item_menu(
     let nodes = window.frame(events, |ui| {
         response = panel.show_with_menu(ui, lines, &mut |index, line| {
             if index == 1 {
-                line.context_menu(|ui| {
-                    ui.label("Item");
-                });
+                crate::widgets::context_menu(line, |ui| ui.label("Item"));
             }
         });
     });
@@ -1444,6 +1442,19 @@ fn a_right_click_opens_the_menu_given_for_the_line_s_index_in_the_log() {
         let (_, nodes) = right_click(&mut window, &mut panel, &lines, at);
         assert_eq!(shows(&nodes, "Item"), menu, "the menu on {text:?}");
     }
+}
+
+#[test]
+fn a_right_click_on_a_line_s_code_link_opens_the_line_s_menu() {
+    let lines = three_lines();
+    let mut panel = LogPanel::new("test-log");
+    let mut window = Headless::new();
+    let at = centre(entry(&window.idle(&mut panel, &lines), "player_unlisted"));
+    let (_, nodes) = right_click(&mut window, &mut panel, &lines, at);
+    assert!(
+        shows(&nodes, "Item"),
+        "the code's right-click opened the menu"
+    );
 }
 
 #[test]

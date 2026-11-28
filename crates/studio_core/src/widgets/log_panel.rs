@@ -185,9 +185,10 @@ impl LogPanel {
     }
 
     /// [`LogPanel::show`], with `menu` called once for each line drawn: its index in
-    /// `lines`, and the response that senses the line's clicks. A tool gives a line a
-    /// right-click menu by calling `context_menu` on that response; a line it gives
-    /// none opens nothing.
+    /// `lines`, and the whole line's response, its code's link included. A tool gives a
+    /// line a right-click menu by handing that response to
+    /// [`context_menu`](crate::widgets::context_menu); a line it gives none opens
+    /// nothing.
     pub fn show_with_menu(
         &mut self,
         ui: &mut egui::Ui,
@@ -304,7 +305,7 @@ fn body(
                         .skip(skip)
                     {
                         let drawn = show_line(ui, index, line);
-                        menu(index, &drawn.text);
+                        menu(index, &drawn.whole);
                         if drawn.hovered {
                             response.hovered = Some(index);
                         }
@@ -390,8 +391,8 @@ fn line_color(severity: Severity, visuals: &egui::Visuals) -> Option<egui::Color
 
 /// What the pointer did on one drawn line.
 struct LineResponse {
-    /// The line's own response, sensing its clicks as a whole.
-    text: egui::Response,
+    /// The response a line's menu opens on: the whole line's, its code's link included.
+    whole: egui::Response,
     hovered: bool,
     /// Clicked anywhere but on the help link.
     clicked: bool,
@@ -416,7 +417,7 @@ fn show_line(ui: &mut egui::Ui, index: usize, line: &LogLine) -> LineResponse {
         }
     };
     let mut help = None;
-    let mut link_hovered = false;
+    let mut link = None;
     // A `Ui` built with a sense senses below the widgets drawn in it, so the link takes
     // its own clicks.
     let row = ui.scope_builder(
@@ -438,13 +439,13 @@ fn show_line(ui: &mut egui::Ui, index: usize, line: &LogLine) -> LineResponse {
                 if let Some(code) = &line.code
                     && let Some(after_code) = rest.strip_prefix(code.code.as_ref())
                 {
-                    let link = ui
+                    let code_link = ui
                         .link(egui::RichText::new(code.code.as_ref()).monospace())
                         .on_hover_text("Open the help at this message");
-                    link_hovered = link.hovered();
-                    if link.clicked() {
+                    if code_link.clicked() {
                         help = Some(code.clone());
                     }
+                    link = Some(code_link);
                     rest = after_code;
                 }
                 ui.label(rich(rest))
@@ -455,11 +456,18 @@ fn show_line(ui: &mut egui::Ui, index: usize, line: &LogLine) -> LineResponse {
     // The text's labels are selectable, so they take the clicks and the hover on the
     // text from the row beneath them.
     let text = row.response | row.inner;
+    // A click on the link is the help's, never the line's, while a right-click on it
+    // opens the line's menu as one anywhere else on the line does.
+    let clicked = text.clicked();
+    let whole = match link {
+        Some(link) => text | link,
+        None => text,
+    };
     LineResponse {
-        hovered: text.hovered() || link_hovered,
-        clicked: text.clicked(),
+        hovered: whole.hovered(),
+        clicked,
         help,
-        text,
+        whole,
     }
 }
 

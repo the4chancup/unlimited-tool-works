@@ -1,13 +1,14 @@
 //! The toolbars' menu button: egui's menu button, its label ending in the
 //! drafts' arrow and its entries meeting, the popup a plain button opens
-//! above itself (`menu_above`), and the separator between groups of entries.
+//! above itself (`menu_above`), the menu a right-click opens
+//! (`context_menu`), and the separator between groups of entries.
 
 use egui::containers::menu::{MenuButton, MenuConfig, menu_style};
 
 use super::combo::rows_meet;
 
-/// The style `menu_button` and `menu_above` draw a menu in: egui's `menu_style`
-/// with the entries meeting (`combo::rows_meet` says why).
+/// The style `menu_button`, `menu_above` and `context_menu` draw a menu in:
+/// egui's `menu_style` with the entries meeting (`combo::rows_meet` says why).
 fn menu_style_meeting(style: &mut egui::Style) {
     menu_style(style);
     rows_meet(&mut style.spacing);
@@ -57,6 +58,32 @@ pub fn menu_above<R>(
         .map(|inner| inner.inner)
 }
 
+/// A `context_menu`'s least width with its frame: the draft's `.menu`
+/// `min-width`, which counts the border.
+const CONTEXT_MENU_MIN_WIDTH: f32 = 160.0;
+
+/// The menu a right-click on `response`'s widget opens, at the pointer:
+/// egui's context menu with two changes. Its entries meet, as `menu_button`'s
+/// do, so a click between two entries acts on one of them instead of closing
+/// the menu with nothing done. And it is at least 160 points wide with its
+/// frame, as the draft's `.menu` is. The contents get that width less what
+/// the popup's frame adds on both sides, its margin and its stroke, read from
+/// the frame egui draws; a longer entry widens the menu. Returns
+/// `add_contents`'s result while the menu is open, `None` while it is closed.
+pub fn context_menu<R>(
+    response: &egui::Response,
+    add_contents: impl FnOnce(&mut egui::Ui) -> R,
+) -> Option<R> {
+    egui::Popup::context_menu(response)
+        .style(menu_style_meeting)
+        .show(|ui| {
+            let frame_width = egui::Frame::popup(ui.style()).total_margin().sum().x;
+            ui.set_min_width(CONTEXT_MENU_MIN_WIDTH - frame_width);
+            add_contents(ui)
+        })
+        .map(|inner| inner.inner)
+}
+
 /// The line between two groups of a toolbar menu's entries, in the middle
 /// of the 12 points it stands in: the room egui's separator takes in a
 /// menu where entries are a gap apart (6, and the gap above and below
@@ -73,11 +100,13 @@ mod tests {
     use super::*;
 
     /// The widget a `frame`'s toolbar holds: `menu_button`, or a plain "Team"
-    /// button whose menu `menu_above` opens (the Compile arrow's pair).
+    /// button whose menu `menu_above` opens (the Compile arrow's pair), or
+    /// one whose menu `context_menu` opens on a right-click.
     #[derive(Clone, Copy)]
     enum Widget {
         MenuButton,
         MenuAbove,
+        ContextMenu,
     }
 
     /// What one `frame` left: its AccessKit nodes, the "Team" button's
@@ -118,6 +147,11 @@ mod tests {
             Widget::MenuAbove => {
                 let drawn = ui.put(above_anchor(), egui::Button::new("Team"));
                 returned = menu_above(&drawn, &mut contents);
+                button = Some(drawn);
+            }
+            Widget::ContextMenu => {
+                let drawn = ui.button("Team");
+                returned = context_menu(&drawn, &mut contents);
                 button = Some(drawn);
             }
         });
@@ -162,18 +196,23 @@ mod tests {
         rect(node).center()
     }
 
-    /// The primary button pressed (or released) at `pos`, the pointer moved
-    /// there first.
-    fn pointer_at(pos: egui::Pos2, pressed: bool) -> Vec<egui::Event> {
+    /// `button` pressed (or released) at `pos`, the pointer moved there first.
+    fn button_at(pos: egui::Pos2, button: egui::PointerButton, pressed: bool) -> Vec<egui::Event> {
         vec![
             egui::Event::PointerMoved(pos),
             egui::Event::PointerButton {
                 pos,
-                button: egui::PointerButton::Primary,
+                button,
                 pressed,
                 modifiers: egui::Modifiers::default(),
             },
         ]
+    }
+
+    /// The primary button pressed (or released) at `pos`, the pointer moved
+    /// there first.
+    fn pointer_at(pos: egui::Pos2, pressed: bool) -> Vec<egui::Event> {
+        button_at(pos, egui::PointerButton::Primary, pressed)
     }
 
     /// A context with AccessKit on and the suite's theme.
@@ -344,6 +383,54 @@ mod tests {
             assert_eq!(entry.height(), 21.0, "each entry is 21 high: {entry:?}");
         }
         assert_eq!(second.min.y, first.max.y, "the two entries meet");
+    }
+
+    /// A `context_menu` right-clicked open on the "Team" button, `contents` its
+    /// menu: the last frame's `Drawn`, the menu open in its place.
+    fn open_context<R>(
+        ctx: &egui::Context,
+        mut contents: impl FnMut(&mut egui::Ui) -> R,
+    ) -> Drawn<R> {
+        let first = frame(ctx, Vec::new(), Widget::ContextMenu, &mut contents);
+        let pos = centre(button(&first.nodes, "Team").expect("the Team button"));
+        let secondary = egui::PointerButton::Secondary;
+        for events in [
+            button_at(pos, secondary, true),
+            button_at(pos, secondary, false),
+            // A popup's first pass only measures; the next frame holds its place.
+            Vec::new(),
+        ] {
+            frame(ctx, events, Widget::ContextMenu, &mut contents);
+        }
+        let drawn = frame(ctx, Vec::new(), Widget::ContextMenu, &mut contents);
+        assert!(drawn.returned.is_some(), "premise: the menu is open");
+        drawn
+    }
+
+    // ST-COMBO-03
+    #[test]
+    fn the_context_menu_s_entry_is_21_high_and_the_menu_160_wide_unless_the_entry_is_wider() {
+        let long = "An entry whose label alone is far wider than the menu's least width";
+        for (label, wider) in [("Open folder", false), (long, true)] {
+            let ctx = themed();
+            let drawn = open_context(&ctx, |ui| ui.button(label).clicked());
+            let entry = rect(button(&drawn.nodes, label).expect("the entry"));
+            assert_eq!(entry.height(), 21.0, "the entry is 21 high: {entry:?}");
+            let menu = ctx
+                .memory(|memory| memory.area_rect(drawn.button.id.with("popup")))
+                .expect("the open menu's area");
+            if wider {
+                assert!(
+                    menu.width() > 161.0 && menu.contains_rect(entry),
+                    "the menu widens to hold its entry: {menu:?} around {entry:?}"
+                );
+            } else {
+                assert!(
+                    (menu.width() - 160.0).abs() <= 0.5,
+                    "the menu is 160 wide with its frame: {menu:?}"
+                );
+            }
+        }
     }
 
     #[test]
