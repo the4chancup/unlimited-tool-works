@@ -181,14 +181,21 @@ this PC takes the tree's lock to file a finished job, and a diff run holding it 
 the driver it waits for. Its jobs go ahead of the rolling job's shards, so they wait at most
 one shard on either lane.
 
-A job sent to the VPS also selects each mutant's tests there. Before its first shard of the
-job, the VPS lane builds a coverage map, which tests cover which lines
+A job sent to the VPS also selects each mutant's tests, on both machines. Before its first
+shard of the job, the VPS lane builds a coverage map, which tests cover which lines
 (`scripts/mutation/coverage_map.py`), the extra kinds' mutants included when the job has
 extra shards. The extra shards then run each mutant on the tests its map entry names
 (`--selection`), and the cargo-mutants shards run with a stand-in for cargo
-(`scripts/mutation/select_tests.py`) that adds to each mutant's test phase the filter of
-the tests covering its changed lines. This PC's shards run the full suite, and so does
-every mutant of a job whose map failed: time lost, never a wrong outcome.
+(`scripts/mutation/select_tests.py`, started through `select_tests.cmd` on Windows) that
+adds to each mutant's test phase the filter of the tests covering its changed lines. This
+PC never builds a map: between its shards it fetches the VPS's map once that is built, and
+its later shards of the job select their tests by it too. A shard it ran before the map came
+ran the full suite, and so does every mutant of a job whose map failed: time lost, never a
+wrong outcome. The map is built on Linux, so it cannot name a test that only Windows runs,
+and a survivor of a shard on this PC may be one that only such a test catches. So once the
+map has come, the job's finish reruns every survivor of this PC's shards on the full suite:
+the map is never wrong about a catch, only about a survivor, so rerunning the survivors
+gives the full suite's answer.
 
 **The VPS is named by a variable.** On the maintainer's PC the user environment variable
 `STUDIO_MUTANTS_REMOTE=bonfire` (an alias in `~/.ssh/config`) names the host the driver
@@ -257,8 +264,8 @@ same tree.
 snapshots first, then takes the tree's lock and the build lock (`mutants.lock` beside the
 cost table, which makes a worktree's run that builds here queue too), so a run launched
 while another is under way waits its turn with the tree it was launched on, and edits and
-merges are safe while it waits. This PC's driver lane runs each shard and each Windows
-recheck under the same build lock. Runs
+merges are safe while it waits. This PC's driver lane runs each shard and each rerun of a
+job's survivors under the same build lock. Runs
 are launched as separate commands, never chained: a chain's later run snapshots only when
 the one before ends, and a run queued that way once snapshotted a half-edited crate and had
 to be stopped. A run sets the last one's
@@ -311,9 +318,10 @@ finishes the shard it is running and takes no new one, and once it is deleted th
 on. The VPS lane's is `~/studio-driver/hold-vps` on the VPS. The PC lane's is `hold-pc` in
 the driver's folder (`%LOCALAPPDATA%\4cc-studio\driver`), and it also stops the PC from
 queuing a crate. A held PC lane still fetches the shards the VPS lane ends and finishes
-each job whose shards are all done, unless the job's finish needs a Windows recheck (a
-survivor rerun on this PC because only Windows can test it). Such a job waits until the
-hold is deleted, since the recheck would build on the PC the hold keeps free.
+each job whose shards are all done, unless the job's finish reruns survivors on this PC:
+those only Windows can test, and, once the coverage map has come, those of this PC's shards
+(above). Such a job waits until the hold is deleted, since the rerun would build on the PC
+the hold keeps free.
 `just gates-remote` and `just remote` make the VPS lane's hold
 themselves, wait for its running shard to end, and delete the hold when they end, unless it
 was there before. `just gates-wsl` does the same with the PC lane's hold, and waits for the

@@ -684,9 +684,12 @@ Requirements:
   each crate's run is cut into shards, which this PC and the VPS share (the VPS is the ssh
   host `STUDIO_MUTANTS_REMOTE` names; prerequisites in `scripts/mutation/mutants.py`).
   `just mutants <crate>` queues one by hand. Each run's survivors are triaged when it ends. The diff runs are driver jobs too, one per crate, so
-  the driver must be running. On the VPS, every job selects each mutant's tests by line
+  the driver must be running. Every job sent to the VPS selects each mutant's tests by line
   coverage, the extra kinds' mutants included (`scripts/mutation/coverage_map.py`,
-  `select_tests.py`); the shards this PC runs take the full suite. Every survivor is
+  `select_tests.py`): the VPS builds the job's coverage map, and this PC's shards select by
+  it too once it has come, so their survivors are rerun on the full suite when the job
+  finishes; a job whose map fails runs the full suite on both (`RUNBOOK.md` "Mutation runs
+  and the VPS"). Every survivor is
   triaged into one of three: a missing test (write it, or a worklog step), an equivalent mutant
   (the mutated code computes the same value; its pattern goes into `.cargo/mutants.toml` with
   the equivalence named, so that file is the list of what the runs no longer measure), or

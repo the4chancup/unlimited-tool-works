@@ -33,14 +33,17 @@ there) takes a sent job's shards, so they go on while this PC is off, and
 keeps their results there; it finishes no job. Before its first shard of a
 job it builds the job's coverage map, so each mutant of its shards runs only
 the tests that cover the mutant's lines — the extra kinds' included when
-the job has extra shards — while this PC's shards of the job
-run the full suite. This PC's lane takes the
+the job has extra shards. This PC's lane takes the
 shards of every job, a sent job's by renaming its marker on the VPS. Between
 its shards it syncs each sent job with the VPS (`sync`): a claim it lost goes
-back to `.todo` there, and the shards the VPS ended are fetched. It finishes
-each job once all its shards are done. For a sent job, the finish also reruns
-here the VPS's survivors that only a Windows-only test catches, and removes
-the VPS's copy.
+back to `.todo` there, the shards the VPS ended are fetched, and so is the
+map once the VPS has built it. A shard this PC runs while the map is here
+selects its tests by it too; one it runs before the map comes runs the full
+suite. The lane finishes each job once all its shards are done. For a sent
+job, the finish also reruns here, on the full suite, the VPS's survivors
+that only a Windows-only test catches, and removes the VPS's copy. Once the
+map has come, it reruns every survivor of this PC's shards too, since the
+map, built on Linux, names no Windows-only test.
 
 This PC's lane also runs the rolling job, which keeps whole-crate runs going
 with nobody waiting on them. Whenever the queue holds no job, `run` without
@@ -78,8 +81,10 @@ Everything lives under `DRIVER`, one folder per machine shared by every tree
       map.log                its output
       mutants.json           the job's mutants, as the map lists them
       selection.json         the tests covering each mutant's lines, the map's result;
-                             missing when the map failed
-      map-exit               the map's exit code, or `killed`, as text, written last
+                             missing when the map failed; on this PC, fetched from
+                             the VPS (`fetch_map`) and removed at the finish
+      map-exit               the map's exit code, or `killed`, as text, written last;
+                             on this PC too once fetched, and kept at the finish
       shard-<k>.todo         an empty marker for each shard not taken yet
       shard-<k>.<lane>       the marker, renamed by the lane that took the shard; a
                              sent job's `.pc` is on the VPS, and here while this PC
@@ -93,8 +98,9 @@ Everything lives under `DRIVER`, one folder per machine shared by every tree
       shard-<k>.fetched      on the VPS: the shard's results are on this PC, and
                              removed there
       baseline-<lane>.json   {"timeout": seconds}, after the lane's first shard of the job
-      recheck/               on this PC: a sent job's Windows-only recheck, run when
-                             the job finishes
+      recheck/               on this PC: a sent job's full-suite rerun of the
+                             survivors `recheck_survivors` lists, run when the job
+                             finishes
       recheck-extra/         on this PC: the same for the job's extra survivors
                              in Windows-only code
     done/<job>/              a diff job once every shard is done, with
@@ -123,6 +129,7 @@ An error ends the driver as a stop does, and the next start resumes the same way
 
 import argparse
 import getpass
+import gzip
 import json
 import math
 import os
@@ -570,8 +577,9 @@ def sync(job: Path) -> None:
       (`fetch_shard`) unless this PC already has its `.done`, and is then
       marked fetched there and its results removed.
 
-    A failed call ends the sync for this turn. A job that stayed here, or
-    whose VPS folder is gone, has nothing to sync."""
+    First, the job's coverage map is fetched once the VPS has ended it
+    (`fetch_map`). A failed call ends the sync for this turn. A job that
+    stayed here, or whose VPS folder is gone, has nothing to sync."""
     host = sent_host(job)
     if host is None:
         return
@@ -581,6 +589,8 @@ def sync(job: Path) -> None:
     if listed is None:
         return
     names = set(listed.stdout.split())
+    if not fetch_map(job, names):
+        return
     for name in sorted(names):
         marker = job / name
         if marker.suffix not in (".pc", ".done"):
@@ -600,6 +610,52 @@ def sync(job: Path) -> None:
             command = f"touch {folder}/shard-{k}.fetched && rm -rf {folder}/shard-{k}"
         if call_remote(host, command) is None:
             return
+
+
+def fetch_map(job: Path, names: set[str]) -> bool:
+    """Copy the sent `job`'s coverage map from the VPS, whose folder lists
+    `names`, once the map has ended there, so this PC's next shards of the
+    job select their tests. A map that exited 0 brings its
+    `selection.json`; then, written last, `map-exit` holds the VPS's code
+    here too, so a fetch cut short leaves none and the next sync fetches
+    again. Any other code, or a 0 with no `selection.json`, writes
+    `map-exit` alone. Nothing is done while the map has no `map-exit` there,
+    nor once it has one here. Returns False, with no `map-exit` written,
+    when a call failed or timed out."""
+    if (job / "map-exit").exists() or "map-exit" not in names:
+        return True
+    host = sent_host(job)
+    folder = remote_job(job)
+    read = call_remote(host, f"cat {folder}/map-exit", capture_output=True, text=True)
+    if read is None:
+        return False
+    code = read.stdout.strip()
+    if code == "0" and "selection.json" in names:
+        mutants.LOCAL_TMPDIR.mkdir(parents=True, exist_ok=True)
+        # Gzipped, and through a file as `fetch_shard` copies: a crate's map
+        # can pass 100 MB.
+        with tempfile.TemporaryFile(dir=mutants.LOCAL_TMPDIR) as archive:
+            fetched = call_remote(
+                host, f"gzip -c {folder}/selection.json",
+                timeout=TRANSFER_TIMEOUT_SECONDS, stdout=archive,
+            )
+            if fetched is None:
+                return False
+            archive.seek(0)
+            partial = job / "selection.json.tmp"
+            with gzip.open(archive) as unpacked, partial.open("wb") as written:
+                shutil.copyfileobj(unpacked, written)
+        os.replace(partial, job / "selection.json")
+        print(f"driver: {job.name} coverage map fetched: this PC's next shards of the job "
+              "select their tests", flush=True)
+    else:
+        reason = code if code == "killed" else f"exit {code}"
+        if code == "0":
+            reason += ", no selection.json"
+        print(f"driver: {job.name} coverage map failed on the VPS ({reason}): this PC's "
+              "shards of the job run the full suite", flush=True)
+    mutants_diff.replace_text(job / "map-exit", code)
+    return True
 
 
 def fetch_shard(job: Path, k: int) -> bool:
@@ -1068,6 +1124,9 @@ def run_shard(job: Path, k: int) -> int:
     shard = job / f"shard-{k}"
     cargo = cargo_shards(spec)
     baseline = job / f"baseline-{LANE}.json"
+    selection = job / "selection.json"
+    # The VPS lane's shard script reads the selection itself, once its map is built.
+    selects = LANE == "pc" and selection.exists()
     if k < cargo:
         args = [
             *mutant_args(job, spec), "--shard", f"{k}/{cargo}", "--sharding", "round-robin",
@@ -1076,8 +1135,9 @@ def run_shard(job: Path, k: int) -> int:
         if baseline.exists():
             timeout = json.loads(baseline.read_text(encoding="utf-8"))["timeout"]
             args += ["--baseline", "skip", "--timeout", f"{timeout:.0f}"]
-        print(f"driver: {job.name} shard {k + 1} of {cargo}: cargo mutants {' '.join(args)}",
-              flush=True)
+        selected = ", its tests selected by the coverage map" if selects else ""
+        print(f"driver: {job.name} shard {k + 1} of {cargo}{selected}: "
+              f"cargo mutants {' '.join(args)}", flush=True)
     else:
         args = []
         print(f"driver: {job.name} extra shard {k - cargo + 1} of {spec['shards'] - cargo}",
@@ -1088,7 +1148,9 @@ def run_shard(job: Path, k: int) -> int:
         # Under the build slot the mutation commands run outside the driver take too.
         with mutants.run_lock():
             shard.mkdir()
-            code = mutants.local_mutants(args, job / "source").returncode
+            code = mutants.local_mutants(
+                args, job / "source", selection if selects else None
+            ).returncode
     out = shard / "mutants.out"
     # Only a passed baseline sets the timeout: a failed one (exit 4), or a
     # shard that ran none, leaves the next shard to run the baseline again.
@@ -1109,18 +1171,31 @@ def run_shard(job: Path, k: int) -> int:
     return code
 
 
-def windows_only_survivors(job: Path, spec: dict) -> list[str]:
-    """The survivors of `job`'s VPS shards (`spec` its `job.json`) that only a
-    Windows-only test catches (`mutants.WINDOWS_ONLY_TESTS`). A VPS shard's
-    folder holds its `log`, which this PC's shards never write; its `exit` is
-    missing when the shard was killed."""
-    return [
-        line
-        for k in range(cargo_shards(spec))
-        if (job / f"shard-{k}" / "log").exists()
-        for line in mutants.read_lines(job / f"shard-{k}" / "mutants.out" / "missed.txt")
-        if any(pattern.search(line) for pattern in mutants.WINDOWS_ONLY_TESTS)
-    ]
+def recheck_survivors(job: Path, spec: dict) -> list[str]:
+    """The survivors of `job` (`spec` its `job.json`) that its finish reruns
+    on the full suite, in shard order:
+
+    - a VPS shard's that only a Windows-only test catches
+      (`mutants.WINDOWS_ONLY_TESTS`);
+    - every survivor of this PC's shards when the job's `map-exit` here
+      reads 0: the map, built on Linux, names no Windows-only test, and a
+      shard of this PC that ran before the map came gets its survivors
+      rerun too. `map-exit` is read because the finish removes
+      `selection.json`.
+
+    A VPS shard's folder holds its `log`, which this PC's shards never write;
+    its `exit` is missing when the shard was killed."""
+    map_here = mutants.read_lines(job / "map-exit") == ["0"]
+    lines = []
+    for k in range(cargo_shards(spec)):
+        shard = job / f"shard-{k}"
+        vps = (shard / "log").exists()
+        for line in mutants.read_lines(shard / "mutants.out" / "missed.txt"):
+            if vps and any(pattern.search(line) for pattern in mutants.WINDOWS_ONLY_TESTS):
+                lines.append(line)
+            elif not vps and map_here:
+                lines.append(line)
+    return lines
 
 
 def extra_survivors(job: Path, spec: dict) -> tuple[list[str], list[str]]:
@@ -1167,31 +1242,32 @@ def unreached(job: Path, spec: dict) -> list[str]:
 
 def builds_here(job: Path, spec: dict) -> bool:
     """Whether finishing `job` (`spec` its `job.json`) would build on this PC:
-    `recheck` reruns its Windows-only survivors on Windows, and
+    `recheck` reruns the survivors `recheck_survivors` lists on Windows, and
     `mutants.recheck_remote_extra` its Windows-only extra survivors where
     `mutants.rechecks_here` says so."""
-    if ON_WINDOWS and windows_only_survivors(job, spec):
+    if ON_WINDOWS and recheck_survivors(job, spec):
         return True
     survivors, _ = extra_survivors(job, spec)
     return mutants.rechecks_here() and bool(mutants.windows_only_extra(survivors))
 
 
 def recheck(job: Path, spec: dict) -> list[str]:
-    """Rerun here, under the build slot and into `job/recheck/`, the survivors
-    of `job`'s VPS shards that only a Windows-only test catches
-    (`windows_only_survivors`). Returns the ones it caught. Off Windows they
-    are printed, and none is rerun."""
-    lines = windows_only_survivors(job, spec)
+    """Rerun here on the full suite, under the build slot and into
+    `job/recheck/`, the survivors `recheck_survivors` lists: those only a
+    Windows-only test catches, and those of this PC's shards that selected
+    their tests by the coverage map. Returns the ones it caught. Off Windows
+    they are printed, and none is rerun."""
+    lines = recheck_survivors(job, spec)
     if not lines:
         return []
     if not ON_WINDOWS:
-        print("Windows-only tests, not rechecked:", flush=True)
+        print("survivors a full run on Windows may catch, not rechecked:", flush=True)
         for line in lines:
             print(f"  {line}", flush=True)
         return []
     with mutants.run_lock():
         caught = mutants.recheck_windows(lines, spec["tree"], out=job / "recheck")
-    print(f"rechecked on this machine (Windows-only tests): {len(caught)} caught, "
+    print(f"rechecked on this machine on the full suite: {len(caught)} caught, "
           f"{len(lines) - len(caught)} still missed", flush=True)
     return [line for line in lines if line in caught]
 
@@ -1209,12 +1285,12 @@ def finish(job: Path) -> Path | None:
     those `unreached` lists and the extra pass's `[untested]` lines; the
     survivors the rechecks caught; and the catches `mutants.starved_catches`
     lists, whose count it prints when there are any), remove its source and
-    move it to `done/`, and for a sent job remove its VPS folder. A
-    whole-crate job, the rolling job's or not, moves instead, under the tree
-    lock, to `mutants_diff.ROLLING/<crate>/`, the crate's earlier one set
-    aside as `<crate>.old`, and gets `launched_from.txt`, its commit; only a
-    diff job goes to `done/`. Returns the new folder, or None while a shard
-    is not done."""
+    its fetched `selection.json`, and move it to `done/`, and for a sent job
+    remove its VPS folder. A whole-crate job, the rolling job's or not,
+    moves instead, under the tree lock, to `mutants_diff.ROLLING/<crate>/`,
+    the crate's earlier one set aside as `<crate>.old`, and gets
+    `launched_from.txt`, its commit; only a diff job goes to `done/`.
+    Returns the new folder, or None while a shard is not done."""
     spec = read_job(job)
     if not ended(job, spec):
         return None
@@ -1269,6 +1345,9 @@ def finish(job: Path) -> Path | None:
               "limit (starved in result.json)", flush=True)
     if (job / "source").exists():
         mutants.remove_tree(job / "source")
+    # `map-exit` stays as the record; the map itself is the job's working copy.
+    (job / "selection.json").unlink(missing_ok=True)
+    (job / "selection.json.tmp").unlink(missing_ok=True)
     # Read before the move: a diff command moves a finished job out of
     # `done/` as soon as it sees its `result.json`.
     host = sent_host(job)

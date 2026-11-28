@@ -113,6 +113,8 @@ class Driver(unittest.TestCase):
         # Shards whose run files a catch by a test nextest stopped at its time limit.
         self.starved: set[tuple[str, int]] = set()
         self.calls: list[list[str]] = []
+        # The `selection` each `local_mutants` call was given.
+        self.selections: list[Path | None] = []
         self.locked_calls: list[bool] = []
         self.costed: list[Path] = []
         self.extracted: list[str] = []
@@ -312,13 +314,14 @@ class Driver(unittest.TestCase):
         finally:
             self.locked = False
 
-    def local_mutants(self, args, source):
+    def local_mutants(self, args, source, selection=None):
         """A shard's cargo-mutants run: its outcomes (a 40-second baseline
         test phase when it runs the baseline), one survivor naming its crate
         and shard, the exit code the test chose, and its `mutants.json`
         listing each mutant it has an outcome for (none for a shard in
         `self.unwritten`)."""
         self.calls.append(args)
+        self.selections.append(selection)
         self.locked_calls.append(self.locked)
         crate = option(args, "-p")
         k = int(shard_of(args).split("/")[0])
@@ -847,9 +850,9 @@ class Driver(unittest.TestCase):
         (remote / "shard-0.fetched").touch()
         run_here = self.local_mutants
 
-        def held_meanwhile(args, source):
+        def held_meanwhile(args, source, selection=None):
             (self.driver / "hold-pc").write_text("", encoding="utf-8")
-            return run_here(args, source)
+            return run_here(args, source, selection)
 
         with (
             mock.patch.object(mutants, "local_mutants", held_meanwhile),
@@ -1873,6 +1876,8 @@ class Driver(unittest.TestCase):
         (job / "job.json").write_text(json.dumps(spec), encoding="utf-8")
 
     def test_a_sent_job_s_shards_run_on_both_lanes_and_finish_here_as_one_run(self):
+        """The VPS lane builds the map before its shard; this PC's shard
+        selects its tests by it, so the finish reruns its survivor."""
         job, remote = self.sent_job(shards=2)
         self.codes[("cpk", 0)] = 3
         self.vps_fakes()
@@ -1886,9 +1891,23 @@ class Driver(unittest.TestCase):
             self.assertEqual(driver.run(once=True), 0)
         self.assertTrue((remote / "shard-0.done").exists())
         self.assertTrue((remote / "shard-1.todo").exists())
-        self.assertEqual(driver.run(once=True), 0)
+        rechecks = []
+
+        def recheck(missed, tree, out=None):
+            rechecks.append(missed)
+            return set()
+
+        with (
+            mock.patch.object(mutants, "recheck_windows", recheck),
+            mock.patch.object(driver, "ON_WINDOWS", True),
+        ):
+            self.assertEqual(driver.run(once=True), 0)
         self.assertEqual([shard_of(args) for args in self.calls], ["0/2", "1/2"])
+        self.assertEqual(self.selections, [None, job / "selection.json"],
+                         "the VPS's shard through its script, this PC's by the map")
+        self.assertEqual(rechecks, [["missed in cpk shard 1"]])
         self.assertFalse(remote.exists(), "the VPS's copy goes with the finish")
+        self.assertEqual(self.map_files_here(self.filed(job)), {"map-exit": "0"})
         self.assertEqual(
             self.result(job),
             {
@@ -2103,6 +2122,108 @@ class Driver(unittest.TestCase):
                          ["shard-0", "shard-0.done"])
         self.assertTrue((remote / "shard-0" / "exit").exists())
 
+    SELECTION = json.dumps({"mutants": [
+        {"file": "crates/libs/cpk/src/lib.rs", "start": 10, "end": 12,
+         "filter": "(binary_id(=cpk) & test(=tests::pads))"},
+    ]})
+
+    def vps_map(self, remote: Path, code: str | None, selection: str | None = SELECTION) -> None:
+        """The VPS's map of the job `remote`: a `selection.json` holding
+        `selection` (none when None) and a `map-exit` holding `code` (none when
+        None, as while the map is built)."""
+        if selection is not None:
+            (remote / "selection.json").write_text(selection, encoding="utf-8")
+        if code is not None:
+            (remote / "map-exit").write_text(f"{code}\n", encoding="utf-8")
+
+    def map_files_here(self, job: Path) -> dict[str, str]:
+        """The map's files in `job` here, with their text."""
+        return {
+            name: (job / name).read_text(encoding="utf-8")
+            for name in ("map-exit", "selection.json", "selection.json.tmp")
+            if (job / name).exists()
+        }
+
+    def test_sync_fetches_a_built_map_and_writes_its_exit_last(self):
+        job, remote = self.sent_job()
+        self.vps_map(remote, "0")
+        driver.sync(job)
+        self.assertEqual(self.map_files_here(job),
+                         {"map-exit": "0", "selection.json": self.SELECTION})
+        self.assertIn(f"driver: {job.name} coverage map fetched: this PC's next shards of the "
+                      "job select their tests\n", self.out.getvalue())
+
+    def test_sync_fetches_no_map_that_failed_on_the_vps(self):
+        """A failed map's `selection.json` may still be there: the VPS lane
+        removes it after the map's script has written `map-exit`."""
+        job, remote = self.sent_job()
+        self.vps_map(remote, "1")
+        driver.sync(job)
+        self.assertEqual(self.map_files_here(job), {"map-exit": "1"})
+        self.assertEqual([call for call in self.ssh_calls if "gzip" in call], [])
+        self.assertIn(f"driver: {job.name} coverage map failed on the VPS (exit 1): this PC's "
+                      "shards of the job run the full suite\n", self.out.getvalue())
+
+    def test_a_map_that_exited_0_with_no_selection_is_not_fetched(self):
+        job, remote = self.sent_job()
+        self.vps_map(remote, "0", selection=None)
+        driver.sync(job)
+        self.assertEqual(self.map_files_here(job), {"map-exit": "0"})
+        self.assertEqual([call for call in self.ssh_calls if "gzip" in call], [])
+        self.assertIn(f"driver: {job.name} coverage map failed on the VPS (exit 0, no "
+                      "selection.json): this PC's shards of the job run the full suite\n",
+                      self.out.getvalue())
+
+    def test_sync_waits_for_the_map_s_exit_then_fetches_it(self):
+        """Meanwhile the sync goes on: the shard the VPS ended is fetched."""
+        job, remote = self.sent_job()
+        self.vps_map(remote, None)
+        self.vps_shard(remote, 0, {"log": "", "exit": "0 5\n"})
+        driver.sync(job)
+        self.assertEqual(self.map_files_here(job), {})
+        self.assertTrue((job / "shard-0.done").exists())
+        (remote / "map-exit").write_text("0\n", encoding="utf-8")
+        driver.sync(job)
+        self.assertEqual(self.map_files_here(job),
+                         {"map-exit": "0", "selection.json": self.SELECTION})
+
+    def test_a_map_here_is_not_fetched_again(self):
+        job, remote = self.sent_job()
+        self.vps_map(remote, "0")
+        driver.sync(job)
+        calls = len(self.ssh_calls)
+        driver.sync(job)
+        self.assertEqual(len(self.ssh_calls) - calls, 1, self.ssh_calls[calls:])
+        self.assertTrue(self.ssh_calls[-1].startswith("ls -1 "), self.ssh_calls[-1])
+
+    def test_a_failed_map_fetch_leaves_no_map_here_and_ends_the_sync(self):
+        """The fake VPS's `selection.json` is a folder, so `gzip -c` exits
+        nonzero; the shard the VPS ended is not fetched this turn."""
+        job, remote = self.sent_job()
+        self.vps_map(remote, "0", selection=None)
+        (remote / "selection.json").mkdir()
+        self.vps_shard(remote, 0, {"log": "", "exit": "0 5\n"})
+        driver.sync(job)
+        self.assertEqual(len([call for call in self.ssh_calls if "gzip" in call]), 1)
+        self.assertEqual(self.map_files_here(job), {})
+        self.assertFalse((job / "shard-0.done").exists())
+        self.assertFalse((remote / "shard-0.fetched").exists())
+
+    def test_this_pc_s_shard_selects_its_tests_while_the_map_is_here(self):
+        job = self.queue(shards=2)
+        (job / "selection.json").write_text(self.SELECTION, encoding="utf-8")
+        self.assertEqual(driver.claim(), (job, 0))
+        driver.run_shard(job, 0)
+        (job / "selection.json").unlink()
+        self.assertEqual(driver.claim(), (job, 1))
+        driver.run_shard(job, 1)
+        self.assertEqual(self.selections, [job / "selection.json", None])
+        out = self.out.getvalue()
+        self.assertIn(f"driver: {job.name} shard 1 of 2, its tests selected by the coverage map: "
+                      "cargo mutants ", out)
+        self.assertIn(f"driver: {job.name} shard 2 of 2: cargo mutants ", out)
+        self.assertEqual(out.count("coverage map"), 1, out)
+
     def test_a_sent_job_whose_last_shard_ends_on_the_vps_is_finished_by_the_waiting_lane(self):
         job, remote = self.sent_job(shards=1)
         (remote / "shard-0.todo").rename(remote / "shard-0.vps")
@@ -2138,26 +2259,33 @@ class Driver(unittest.TestCase):
                     "String with String::new()")
     WINDOWS_ONLY_HERE = "crates/studio_core/src/pes_process.rs:20:9: replace probe -> bool with true"
     ANYWHERE = "crates/libs/cpk/src/lib.rs:10:5: replace pad -> usize with 0"
+    ANYWHERE_HERE = "crates/libs/cpk/src/read.rs:20:9: replace read -> u8 with 0"
 
     def finish_with_recheck(
         self, vps_missed: list[str], on_windows: bool, caught: set[str],
         here_missed: tuple[str, ...] = (WINDOWS_ONLY_HERE,), vps_code: int = 2,
-        lost: tuple[str, ...] = (),
+        lost: tuple[str, ...] = (), map_exit: str | None = None,
     ) -> tuple[Path, list[tuple]]:
         """A sent job finished after shard 0 ended on the VPS with
         `vps_missed` and `vps_code`, and shard 1 here with `here_missed`,
         `on_windows` or not, the patched recheck catching `caught` and
         filing the mutants of `lost` as ended by a signal (untested) in its
-        outcomes. Returns the job and the recheck's calls: (lines, tree, out,
-        whether under the build slot)."""
+        outcomes. A `map_exit` is the job's `map-exit` here, beside a
+        fetched `selection.json` and a cut-short fetch's `.tmp`. Returns
+        the job and the recheck's calls: (lines, tree, out, whether under
+        the build slot)."""
         for line, windows in [(self.WINDOWS_ONLY, True), (self.WINDOWS_ONLY_HERE, True),
-                              (self.ANYWHERE, False)]:
+                              (self.ANYWHERE, False), (self.ANYWHERE_HERE, False)]:
             self.assertEqual(
                 any(p.search(line) for p in mutants.WINDOWS_ONLY_TESTS), windows, line
             )
         job, remote = self.sent_job(shards=2)
         self.ended_shard(job, 0, vps_missed, vps_code, vps=True)
         self.ended_shard(job, 1, list(here_missed), 2 if here_missed else 0, vps=False)
+        if map_exit is not None:
+            (job / "map-exit").write_text(map_exit, encoding="utf-8")
+            (job / "selection.json").write_text(self.SELECTION, encoding="utf-8")
+            (job / "selection.json.tmp").write_text("", encoding="utf-8")
         calls = []
 
         def recheck(missed, tree, out=None):
@@ -2192,8 +2320,46 @@ class Driver(unittest.TestCase):
         self.assertEqual(self.result(job)["missed"],
                          [self.WINDOWS_ONLY, self.ANYWHERE, self.WINDOWS_ONLY_HERE])
         self.assertEqual(self.result(job)["rechecked"], [])
-        self.assertIn(f"Windows-only tests, not rechecked:\n  {self.WINDOWS_ONLY}\n",
+        self.assertIn(f"survivors a full run on Windows may catch, not rechecked:\n"
+                      f"  {self.WINDOWS_ONLY}\n",
                       self.out.getvalue())
+
+    def test_with_the_map_here_the_finish_reruns_this_pc_s_survivors_too(self):
+        """X survived a shard here that selected its tests by the map, Y a
+        VPS shard where only a Windows-only test catches it, Z a VPS shard
+        where any test would: X and Y rerun, in shard order."""
+        x, y, z = self.ANYWHERE_HERE, self.WINDOWS_ONLY, self.ANYWHERE
+        job, calls = self.finish_with_recheck([y, z], True, {x}, here_missed=(x,), map_exit="0")
+        self.assertEqual(calls, [([y, x], HEAD_TREE, job / "recheck", True)])
+        self.assertEqual(self.result(job)["rechecked"], [x])
+        self.assertEqual(self.result(job)["missed"], [y, z])
+        self.assertEqual(self.map_files_here(self.filed(job)), {"map-exit": "0"})
+
+    def assert_no_survivor_of_this_pc_reruns(self, map_exit: str | None) -> None:
+        x, y, z = self.ANYWHERE_HERE, self.WINDOWS_ONLY, self.ANYWHERE
+        job, calls = self.finish_with_recheck(
+            [y, z], True, set(), here_missed=(x,), map_exit=map_exit
+        )
+        self.assertEqual(calls, [([y], HEAD_TREE, job / "recheck", True)])
+        self.assertEqual(self.result(job)["missed"], [y, z, x])
+
+    def test_with_no_map_here_the_finish_reruns_no_survivor_of_this_pc(self):
+        self.assert_no_survivor_of_this_pc_reruns(None)
+
+    def test_with_a_failed_map_the_finish_reruns_no_survivor_of_this_pc(self):
+        self.assert_no_survivor_of_this_pc_reruns("1")
+
+    def test_only_a_survivor_of_this_pc_s_shard_and_the_map_here_build_here(self):
+        job, _ = self.sent_job(shards=2)
+        self.ended_shard(job, 0, [self.ANYWHERE], 2, vps=True)
+        self.ended_shard(job, 1, [self.ANYWHERE_HERE], 2, vps=False)
+        spec = driver.read_job(job)
+        with mock.patch.object(driver, "ON_WINDOWS", True):
+            self.assertFalse(driver.builds_here(job, spec), "no map here")
+            (job / "map-exit").write_text("0", encoding="utf-8")
+            self.assertTrue(driver.builds_here(job, spec))
+            (job / "shard-1" / "mutants.out" / "missed.txt").write_text("", encoding="utf-8")
+            self.assertFalse(driver.builds_here(job, spec), "the VPS's survivor alone")
 
     def test_a_job_whose_every_survivor_the_recheck_caught_exits_clean(self):
         job, calls = self.finish_with_recheck(
@@ -2793,6 +2959,7 @@ class Driver(unittest.TestCase):
             [["-p", "cpk", "--shard", "0/1", "--sharding", "round-robin",
               "--output", str(job / "shard-0")]],
         )
+        self.assertEqual(self.selections, [None], "no map reached this PC")
         self.assertEqual(list(self.filed(job).glob("map*")), [])
         self.assertFalse((self.filed(job) / "selection.json").exists())
 

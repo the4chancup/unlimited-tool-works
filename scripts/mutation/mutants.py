@@ -11,8 +11,8 @@ This module holds what the driver, the diff runs, `just extra-mutants` and
   (`sized_config`);
 - the readings of a finished run's files (`killed_builds`,
   `starved_catches`, `timeout_lines`, `run_code`);
-- the Windows rechecks of the VPS's survivors (`recheck_windows`,
-  `recheck_remote_extra`);
+- the reruns on Windows, on the full suite, of a driver job's survivors
+  (`recheck_windows`, `recheck_remote_extra`);
 - the cost table that sizes a job's shards (`estimate_seconds`);
 - the ssh calls, units and limits of the host `STUDIO_MUTANTS_REMOTE` names
   (e.g. `bonfire`), and the refusal `just gates-remote` checks there
@@ -49,6 +49,8 @@ import time
 import tomllib
 from collections.abc import Iterable
 from pathlib import Path
+
+import select_tests
 
 ROOT = Path(__file__).resolve().parents[2]
 REMOTE_BASE = "~/studio-mutants"
@@ -220,6 +222,12 @@ REMOTE_FREE_FLOOR = 48 * 2**30
 # every run's randomly named copy, whose tests write a sandbox export per CLI
 # test.
 LOCAL_TMPDIR = Path(tempfile.gettempdir()) / "studio-mutants"
+# What `local_mutants` names as cargo for a run that selects its tests by a
+# coverage map, from this tree, never the job's source: a job queued before the
+# stand-in existed has none. cargo-mutants cannot start a `.py` on Windows.
+STAND_IN = ROOT / "scripts" / "mutation" / (
+    "select_tests.cmd" if os.name == "nt" else "select_tests.py"
+)
 # What a run costs on this machine, measured per crate from every shard this
 # PC's lane runs: the mean seconds of one mutant and the unmutated baseline's
 # seconds. Kept per user, not in a tree's `target/`: the numbers are this
@@ -643,19 +651,43 @@ def tmpdir_env() -> dict:
     return {**os.environ, "TMP": folder, "TEMP": folder, "TMPDIR": folder}
 
 
-def local_mutants(args: list[str], source: Path) -> subprocess.CompletedProcess:
-    """Runs `cargo mutants <args> --jobs <JOBS>` here on `source`, the run's copy of
-    its snapshot, sized by `local_config` and at `below_normal` priority, its
-    copies of the tree in `LOCAL_TMPDIR` (`tmpdir_env`). `args` names the
-    run's `--output`."""
+def local_mutants(
+    args: list[str], source: Path, selection: Path | None = None
+) -> subprocess.CompletedProcess:
+    """Runs `cargo-mutants mutants <args> --jobs <JOBS>` here on `source`, the
+    run's copy of its snapshot, sized by `local_config` and at `below_normal`
+    priority, its copies of the tree in `LOCAL_TMPDIR` (`tmpdir_env`). `args`
+    names the run's `--output`. With a `selection` (a coverage map's
+    `selection.json`), cargo-mutants runs cargo through `STAND_IN`, so each
+    mutant runs the tests covering its lines; without one, the run's env holds
+    no `CARGO` and none of the stand-in's variables (`select_tests.REQUIRED_VARS`),
+    whatever this process's holds. Raises `RuntimeError` when a selection is
+    given and PATH has no cargo."""
     LOCAL_TMPDIR.mkdir(parents=True, exist_ok=True)
+    env = {
+        name: value
+        for name, value in tmpdir_env().items()
+        if name != "CARGO" and name not in select_tests.REQUIRED_VARS
+    }
+    if selection is not None:
+        cargo = shutil.which("cargo")
+        if cargo is None:
+            raise RuntimeError("no cargo on PATH for the coverage map's stand-in to run")
+        env |= {
+            "CARGO": str(STAND_IN),
+            "UTW_REAL_CARGO": cargo,
+            "UTW_MUTANTS_SOURCE": str(source),
+            "UTW_MUTANTS_SELECTION": str(selection),
+        }
+    # cargo-mutants itself, not `cargo mutants`: cargo sets `CARGO` to itself
+    # for a subcommand, which would replace the stand-in.
     return subprocess.run(
         [
-            "cargo", "mutants", *args, "--dir", str(source),
+            "cargo-mutants", "mutants", *args, "--dir", str(source),
             "--jobs", str(JOBS), "--config", str(local_config(source)),
         ],
         cwd=source,
-        env=tmpdir_env(),
+        env=env,
         **below_normal(),
     )
 
@@ -996,10 +1028,13 @@ def run_code(codes: Iterable[int]) -> int:
 
 
 def recheck_windows(missed: list[str], tree: str, out: Path) -> set[str]:
-    """Rerun the VPS's `missed` survivors (missed.txt lines) in one
-    cargo-mutants run on this machine, the tests that catch them being
-    `#[cfg(windows)]` (WINDOWS_ONLY_TESTS) so the Linux VPS cannot, and
-    return the lines it caught: a `CaughtMutant` outcome counts only as
+    """Rerun the `missed` survivors (missed.txt lines) in one cargo-mutants
+    run on this machine, on the full suite, and return the lines it caught.
+    They are a driver job's survivors whose catch may need a test the run
+    did not reach: a VPS shard's, which a `#[cfg(windows)]` test may catch
+    (WINDOWS_ONLY_TESTS) though Linux cannot run it, and a shard's of this
+    machine that ran the tests a Linux-built coverage map selected, which
+    cannot name such a test. A `CaughtMutant` outcome counts only as
     `caught_by_tests` proves it (failed tests, and no lost-console log),
     cargo-mutants filing any nonzero test exit in `caught.txt`. `--re` names
     each mutant escaped and anchored,
@@ -1015,7 +1050,7 @@ def recheck_windows(missed: list[str], tree: str, out: Path) -> set[str]:
     pattern = "^(" + "|".join(re.escape(line) for line in missed) + ")$"
     args = [arg for crate in crates for arg in ("-p", crate)]
     args += ["--re", pattern, "--output", str(out)]
-    print(f"rechecking {len(missed)} Windows-only mutants on this machine", flush=True)
+    print(f"rechecking {len(missed)} survivors on this machine, on the full suite", flush=True)
     with snapshot_source(tree) as source:
         run = local_mutants(args, source)
     results = out / "mutants.out"

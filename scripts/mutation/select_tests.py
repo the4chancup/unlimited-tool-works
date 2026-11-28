@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""The program cargo-mutants runs in cargo's place when a VPS shard selects its tests.
+"""The program cargo-mutants runs in cargo's place when a shard selects its tests by the
+coverage map, on either lane of the mutation driver.
 
 cargo-mutants starts whatever `$CARGO` names for each cargo call of its run — the builds, the
 test listing and each mutant's test phase — in its own copy of the tree with the mutant
 applied. This script passes every call to the real cargo. In a test phase it first finds the
 lines the mutant changed (the copy against the run's source), looks up the tests covering
-them in the selection file and adds a nextest filter (`-E`) for them.
+them in the selection file and adds a nextest filter (`-E`) for them. On Windows `$CARGO`
+names `select_tests.cmd` beside it, since cargo-mutants cannot start a `.py` there.
 
 Three variables wire it up; a missing one exits 2 without running anything:
 - `UTW_REAL_CARGO`: the real cargo's path;
@@ -24,6 +26,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -135,6 +138,28 @@ def cargo_command(
     return [cargo, *args], f"select_tests: {reason}"
 
 
+def watch_parent(cargo: subprocess.Popen) -> None:
+    """Wait (Windows) for the process that started this one to end, then end `cargo`'s
+    process tree and this process with exit 1. A parent already gone ends them at once."""
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32")
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    kernel32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+    synchronize = 0x00100000
+    infinite = 0xFFFFFFFF
+    handle = kernel32.OpenProcess(synchronize, False, os.getppid())
+    if handle:
+        kernel32.WaitForSingleObject(handle, infinite)
+    subprocess.run(
+        ["taskkill", "/F", "/T", "/PID", str(cargo.pid)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    os._exit(1)
+
+
 def main(argv: list[str]) -> int:
     for name in REQUIRED_VARS:
         if not os.environ.get(name):
@@ -149,9 +174,14 @@ def main(argv: list[str]) -> int:
         print(line, file=sys.stderr)
     if os.name == "posix":
         # exec replaces this process, so a timeout's kill reaches cargo with no
-        # process between; Windows only ever starts the script from its tests.
+        # process between.
         os.execvp(command[0], command)
-    return subprocess.run(command).returncode
+    # Windows has no exec, and a timeout there kills only the cmd.exe running
+    # `select_tests.cmd`, which leaves this process and cargo's tree running:
+    # the watchdog ends them once that cmd.exe is gone.
+    cargo = subprocess.Popen(command)
+    threading.Thread(target=watch_parent, args=(cargo,), daemon=True).start()
+    return cargo.wait()
 
 
 if __name__ == "__main__":

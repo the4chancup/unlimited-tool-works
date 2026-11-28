@@ -10,6 +10,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -19,6 +20,10 @@ sys.path.insert(0, str(SCRIPTS))
 import select_tests  # noqa: E402
 
 SELECT_TESTS = SCRIPTS / "select_tests.py"
+# Run by cmd.exe from SCRIPTS. A relative path, not a bare name, which cmd.exe does not look
+# for in the current folder when `NoDefaultCurrentDirectoryInExePath` is set; and not the
+# absolute path, which cmd.exe /c would strip of its quotes were it to hold a space.
+SELECT_TESTS_CMD = ".\\select_tests.cmd"
 
 
 def write_files(root: Path, files: dict[str, bytes]) -> None:
@@ -44,6 +49,42 @@ def make_trees(
 def write_selection(path: Path, mutants: list[dict]) -> Path:
     path.write_text(json.dumps({"mutants": mutants}), encoding="utf-8")
     return path
+
+
+def pass_through_env(temp: str) -> dict:
+    """The stand-in's variables with this Python as the real cargo: a call that is no test
+    phase passes through, so `-c <code>` runs `<code>`, and the selection is never read."""
+    return {
+        **os.environ,
+        "UTW_REAL_CARGO": sys.executable,
+        "UTW_MUTANTS_SOURCE": temp,
+        "UTW_MUTANTS_SELECTION": str(Path(temp) / "unread.json"),
+    }
+
+
+def ended_within(pid: int, seconds: float) -> bool:
+    """Whether Windows process `pid` is gone, or ends within `seconds`."""
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32")
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    kernel32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    synchronize = 0x00100000
+    handle = kernel32.OpenProcess(synchronize, False, pid)
+    if not handle:
+        return True
+    try:
+        return kernel32.WaitForSingleObject(handle, int(seconds * 1000)) == 0
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def kill_if_alive(pid: int) -> None:
+    if not ended_within(pid, 0):
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True)
 
 
 class ChangedLines(unittest.TestCase):
@@ -285,6 +326,38 @@ class Main(unittest.TestCase):
         self.assertIn("select_tests: the selection file cannot be read", err.getvalue())
         run.assert_not_called()
         execv.assert_not_called()
+
+    @unittest.skipUnless(os.name == "nt", "the .cmd and the watchdog are Windows'")
+    def test_the_parent_s_death_ends_the_cargo_s_tree(self):
+        """cargo-mutants' timeout kills the cmd.exe running `select_tests.cmd` alone: the
+        program the stand-in started (here a Python sleeper in cargo's place) ends too."""
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        pidfile = Path(temp.name) / "sleeper.pid"
+        code = "import os,sys,time;open(sys.argv[1],'w').write(str(os.getpid()));time.sleep(30)"
+        shell = subprocess.Popen(
+            ["cmd.exe", "/c", SELECT_TESTS_CMD, "-c", code, str(pidfile)],
+            cwd=SCRIPTS, env=pass_through_env(temp.name),
+        )
+        self.addCleanup(shell.wait)
+        self.addCleanup(shell.kill)
+        deadline = time.monotonic() + 20
+        while not (pidfile.exists() and pidfile.read_text().isdigit()):
+            self.assertLess(time.monotonic(), deadline, "the sleeper never wrote its pid")
+            time.sleep(0.1)
+        pid = int(pidfile.read_text())
+        self.addCleanup(kill_if_alive, pid)
+        shell.kill()
+        self.assertTrue(ended_within(pid, 15), "the sleeper outlived the stand-in's parent")
+
+    @unittest.skipUnless(os.name == "nt", "the .cmd is Windows'")
+    def test_the_cmd_passes_the_exit_code_through(self):
+        with tempfile.TemporaryDirectory() as temp:
+            result = subprocess.run(
+                ["cmd.exe", "/c", SELECT_TESTS_CMD, "-c", "raise SystemExit(3)"],
+                cwd=SCRIPTS, env=pass_through_env(temp),
+            )
+        self.assertEqual(result.returncode, 3)
 
     @unittest.skipUnless(os.name == "posix", "os.execv runs the real cargo on POSIX only")
     def test_run_as_program(self):
