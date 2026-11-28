@@ -227,15 +227,6 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> Row {
         .team_name
         .as_ref()
         .map_or_else(|| source.display_name.clone(), ToString::to_string);
-    let log_lines = if to_send {
-        checked
-            .messages
-            .iter()
-            .map(|message| LogLine::finding(Some(&name), message).text())
-            .collect()
-    } else {
-        Vec::new()
-    };
     let id = match source
         .team_name
         .as_ref()
@@ -284,7 +275,7 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> Row {
             RowBody::Lines(Vec::new())
         }
     };
-    Row {
+    let mut row = Row {
         key: source.file_name.clone(),
         label: Cell {
             place: source.file_name.clone(),
@@ -294,8 +285,16 @@ fn export_row(checked: CheckedSource, teams_list: &TeamsList) -> Row {
         },
         id: Some(id),
         body,
-        log_lines,
+        log_lines: Vec::new(),
+    };
+    if to_send {
+        row.log_lines = crate::gui_run::row_log_lines(&row)
+            .0
+            .iter()
+            .map(LogLine::text)
+            .collect();
     }
+    row
 }
 
 /// Where an export is on disk, which its cells' folders open from.
