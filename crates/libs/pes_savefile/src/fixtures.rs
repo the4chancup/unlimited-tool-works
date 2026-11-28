@@ -70,14 +70,77 @@ pub(crate) fn test_salt() -> [u8; 320] {
     std::array::from_fn(|i| (i % 251) as u8 + 1)
 }
 
+/// `path`'s bytes after `stamp`, or `build`'s when the file has none.
+///
+/// The file holds `stamp` followed by the bytes. One that exists, starts with
+/// `stamp` and is longer than `stamp` is read back without `build` running;
+/// any other (absent, an earlier stamp's, or a truncated one) is rebuilt
+/// through `build`, written to a sibling `<file name>.tmp<pid>-<n>` and renamed
+/// over `path`.
+#[cfg(feature = "test-support")]
+fn kept(path: &std::path::Path, stamp: &[u8], build: impl FnOnce() -> Vec<u8>) -> Vec<u8> {
+    if let Ok(file) = std::fs::read(path)
+        && file.len() > stamp.len()
+        && file.starts_with(stamp)
+    {
+        return file[stamp.len()..].to_vec();
+    }
+    let bytes = build();
+    let mut file = Vec::with_capacity(stamp.len() + bytes.len());
+    file.extend_from_slice(stamp);
+    file.extend_from_slice(&bytes);
+    // The process id and a count of the process's writes: `cargo test` runs a
+    // binary's tests on threads of one process, and two of them writing one
+    // temporary file could rename a half-rewritten one into place.
+    static WRITES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let write = WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(format!(".tmp{}-{write}", std::process::id()));
+    let tmp = std::path::PathBuf::from(tmp);
+    // A failed write or rename is ignored: another test process may be
+    // replacing the same file at that moment, and either copy is the same
+    // bytes.
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "the bytes are still returned; only the kept copy is lost"
+    )]
+    let _ = std::fs::write(&tmp, &file).and_then(|()| std::fs::rename(&tmp, path));
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "a failed removal only leaves a stale temp file"
+    )]
+    let _ = std::fs::remove_file(&tmp);
+    bytes
+}
+
 /// The bytes of `version`'s fixture save: a valid encrypted `EDIT00000000`,
-/// what `test_support::open` builds for the crate's own tests. Test support,
-/// not a save API.
+/// what `test_support::open` builds for the crate's own tests. Each version's
+/// save is kept in a file beside the test binary, keyed to the binary's
+/// modification time and size, so a rebuilt binary writes it anew. Test
+/// support, not a save API.
 #[cfg(feature = "test-support")]
 pub fn fixture_save(version: PesVersion) -> Vec<u8> {
-    fixture_container(version)
-        .to_bytes(&test_salt())
-        .expect("the fixture container encodes")
+    let exe = std::env::current_exe().expect("the test binary's path is readable");
+    let metadata = exe
+        .metadata()
+        .expect("the test binary's metadata is readable");
+    let modified = metadata
+        .modified()
+        .expect("the test binary's modification time is readable")
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("the test binary's modification time is past the epoch");
+    let mut stamp = modified.as_nanos().to_le_bytes().to_vec();
+    stamp.extend_from_slice(&metadata.len().to_le_bytes());
+    let mut file_name = exe
+        .file_name()
+        .expect("the test binary has a file name")
+        .to_owned();
+    file_name.push(format!(".fixture-{version:?}"));
+    kept(&exe.with_file_name(file_name), &stamp, || {
+        fixture_container(version)
+            .to_bytes(&test_salt())
+            .expect("the fixture container encodes")
+    })
 }
 
 /// The PES 17 Texport fixture's decrypted payload, sliced as a save
@@ -119,4 +182,92 @@ pub(crate) fn pes17_texport_container(payload: Vec<u8>) -> Vec<u8> {
 /// Texport API.
 pub fn pes17_texport() -> Vec<u8> {
     pes17_texport_container(pes17_texport_payload())
+}
+
+#[cfg(all(test, feature = "test-support"))]
+mod tests {
+    use super::*;
+
+    /// A fresh, empty folder for a `kept` file, under the test binary's build
+    /// folder (`target/<profile>/pes_savefile_tests/fixtures_<name>`).
+    /// [`test_scratch::fresh`] says when the folder is removed and what `name`
+    /// must be.
+    fn temp_dir(name: &str) -> std::path::PathBuf {
+        test_scratch::fresh(
+            &test_scratch::build_folder().join("pes_savefile_tests"),
+            &format!("fixtures_{name}"),
+        )
+    }
+
+    #[test]
+    fn kept_builds_once_and_reads_the_file_back() {
+        let path = temp_dir("builds_once").join("fixture.bin");
+        let stamp = b"a stamp";
+        let bytes = b"the built bytes".to_vec();
+        let first = kept(&path, stamp, || bytes.clone());
+        assert_eq!(first, bytes);
+        assert_eq!(
+            std::fs::read(&path).expect("the kept file"),
+            [stamp.as_slice(), bytes.as_slice()].concat(),
+        );
+        let second = kept(&path, stamp, || panic!("a hit never builds"));
+        assert_eq!(second, bytes);
+    }
+
+    #[test]
+    fn kept_rebuilds_for_another_stamp() {
+        let path = temp_dir("another_stamp").join("fixture.bin");
+        let first = kept(&path, b"stamp A", || b"under A".to_vec());
+        assert_eq!(first, b"under A");
+        let second = kept(&path, b"stamp B", || b"under B".to_vec());
+        assert_eq!(second, b"under B");
+        assert!(
+            std::fs::read(&path)
+                .expect("the kept file")
+                .starts_with(b"stamp B"),
+            "the file was rewritten under the new stamp"
+        );
+        let third = kept(&path, b"stamp B", || panic!("a hit never builds"));
+        assert_eq!(third, b"under B");
+    }
+
+    #[test]
+    fn kept_rebuilds_a_file_holding_only_the_stamp_or_less() {
+        let path = temp_dir("short_file").join("fixture.bin");
+        let stamp = b"a stamp";
+        std::fs::write(&path, stamp).expect("a file of only the stamp");
+        let got = kept(&path, stamp, || b"rebuilt".to_vec());
+        assert_eq!(got, b"rebuilt", "a file of only the stamp rebuilds");
+        std::fs::write(&path, &stamp[..stamp.len() - 1]).expect("a cut file");
+        let got = kept(&path, stamp, || b"rebuilt again".to_vec());
+        assert_eq!(got, b"rebuilt again", "a file under the stamp rebuilds");
+    }
+
+    #[test]
+    fn fixture_save_is_the_built_save_twice() {
+        for version in PesVersion::ALL {
+            let expected = fixture_container(version)
+                .to_bytes(&test_salt())
+                .expect("the fixture container encodes");
+            // The file beside the test binary, removed first: one an earlier
+            // run of this binary left would hold the same bytes.
+            let exe = std::env::current_exe().unwrap();
+            let mut name = exe.file_name().unwrap().to_owned();
+            name.push(format!(".fixture-{version:?}"));
+            let path = exe.with_file_name(name);
+            if let Err(error) = std::fs::remove_file(&path) {
+                assert_eq!(error.kind(), std::io::ErrorKind::NotFound, "{version:?}");
+            }
+            assert_eq!(fixture_save(version), expected, "{version:?} first call");
+            assert_eq!(fixture_save(version), expected, "{version:?} second call");
+            // The calls keep the save there: the stamp's 24 bytes, then the save.
+            let kept = std::fs::read(&path).expect("the kept file");
+            assert_eq!(
+                kept.len(),
+                24 + expected.len(),
+                "{version:?}: stamp and save"
+            );
+            assert_eq!(kept[24..], expected[..], "{version:?}: the kept save");
+        }
+    }
 }
