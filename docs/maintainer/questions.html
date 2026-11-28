@@ -158,6 +158,26 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="review-depth-of-test-changes">
+  <h3>How deep a change to a shipped crate's tests alone is reviewed</h3>
+  <p class="from">From: <code>WORKLOG.md</code>, <code>S1waitbound_rs</code></p>
+  <p><code>RUNBOOK.md</code> "Review rounds" sets a review's depth by what a defect would cost:
+  shipped code gets SWE-2's loop and one paid round, while scripts and documents get one SWE-2
+  round. It says nothing of a change to a shipped crate's tests alone. <code>78670b85</code>
+  was one: it lengthened four waits in the Rust tests and removed one assertion. The lead gave
+  it one SWE-2 round, as for a script, since no release ships test code. Against that, a test
+  is what catches a defect in the code it covers, so a weakened test can cost what a defect
+  in that code costs.</p>
+  <p class="ask">Which review should a change to a shipped crate's tests alone get?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="one SWE-2 round"><b>One SWE-2 round, as a script gets</b></label>
+    <label class="opt"><input type="radio" value="the tier of the code it tests"><b>The review of the code it tests</b></label>
+    <label class="opt"><input type="radio" value="one round unless an assertion goes"><b>One SWE-2 round, unless it removes or weakens an assertion</b>
+      <div class="note">Then it gets the review of the code it tests.</div></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <section class="entry" id="devin-hooks-in-config-share">
   <h3>The Devin lead's hooks in claude-config-share</h3>
   <p class="from">From: <code>WORKLOG.md</code>, <code>CYCLE/lookahead1/drills/heredoc</code></p>

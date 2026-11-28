@@ -65,8 +65,8 @@ One line per piece of work in flight; the items below hold the detail.
 - `2e26adcb` passed the checkpoint on 2026-11-28 (`just pipeline --local`, its one mutation
   job, `studio`'s, run by the driver beside `save_editor`'s main pass), and its Linux gates
   passed on WSL (`just gates-wsl`). So did `acccea8d`, `d4c0e9db`, `b5a75fcb` and
-  `da0d5623`, `8a7d98a0`, `5e9fa012` and `78670b85` on 2026-11-28, checkpoint and Linux
-  gates both.
+  `da0d5623`, `8a7d98a0`, `5e9fa012`, `78670b85`, `32e17c76` and `557f7237` on 2026-11-28,
+  checkpoint and Linux gates both.
 
 ### Where the work stands
 
@@ -910,7 +910,10 @@ and no phase closes with one outstanding.
                   changing a real run's outcome. The texts now say what the stalled-close
                   test catches, and `CONTRIBUTING.md` lets a Rust test mark the constant
                   its windows share. The census found no other Rust wait under 120
-                  seconds. The loop is closed;
+                  seconds. The loop is closed. Whether a change to a shipped crate's tests
+                  alone takes one round waits on the maintainer
+                  (`docs/maintainer/questions.html`, "How deep a change to a shipped
+                  crate's tests alone is reviewed");
       - [x] **pagestale** 2026-11-28 `scripts/commit.py` now redraws each generated page into
         the commit that changes its script (`scripts/pages/roadmap.py`, `inbox.py`,
         `dev_cycle_map.py`, `crate_map.py`), and the crate map into one that changes a
