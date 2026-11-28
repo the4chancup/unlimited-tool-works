@@ -88,6 +88,9 @@ test:
     {{script_test}} scripts/pages/inbox_test.py
     {{script_test}} scripts/builds/stale_deps_test.py
     {{script_test}} scripts/builds/clear_caches_test.py
+    {{script_test}} scripts/builds/clear_targets_test.py
+    {{script_test}} scripts/ingame/saves_test.py
+    {{script_test}} scripts/ingame/install_test.py
     {{script_test}} scripts/commit_test.py
     {{python}} scripts/gates/run_tests.py
 
@@ -135,6 +138,9 @@ test-changed base="HEAD":
     {{script_test}} scripts/pages/inbox_test.py
     {{script_test}} scripts/builds/stale_deps_test.py
     {{script_test}} scripts/builds/clear_caches_test.py
+    {{script_test}} scripts/builds/clear_targets_test.py
+    {{script_test}} scripts/ingame/saves_test.py
+    {{script_test}} scripts/ingame/install_test.py
     {{script_test}} scripts/commit_test.py
     {{python}} scripts/gates/run_tests.py --changed {{base}}
 
