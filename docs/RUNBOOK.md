@@ -967,8 +967,11 @@ says why they stay. For "walk every path", the special entries of an export show
 are: a folder a validator makes up, a wrapper folder flattened away, items set aside before
 they were read, reserved names, two folders claiming one slot, a row whose files the output
 leaves out (a referee export's logo), and a file packed with no folder of its own (a
-portrait for a slot with no player folder). What a sidekick needs while it codes (egui's
-layers and keys, what a frame may touch, the rules for tests) is in `CONTRIBUTING.md`.
+portrait for a slot with no player folder). A ruling that accepts a contradiction widening a
+fallback (a flag, a default, one more case it lets through) names, in the ruling, the fault
+the fallback would now hide on each path it reaches, or says why there is none. What a
+sidekick needs while it codes (egui's layers and keys, what a frame may touch, the rules for
+tests) is in `CONTRIBUTING.md`.
 
 **Working in parallel.** Lead and sidekick share one working tree, so when both write code at
 once (the lead on a correctness-critical crate, the sidekick on a briefed one) they work in

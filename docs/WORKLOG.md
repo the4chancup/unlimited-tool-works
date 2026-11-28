@@ -36,9 +36,13 @@ One line per piece of work in flight; the items below hold the detail.
   fixes, merged; `d4b3`, the diff runs' fixes, merged; `d4b2`, a job's result and the held
   lane, merged; `d4b4`, the commands and the removal, merged and deployed; `S1d4b`, the
   round over the four, ruled, its fixes going into `d4b5` in three slices, the first,
-  `d4b5a`, merged, this PC's driver running it, the VPS's deploy left for `d4b5b`;
+  `d4b5a` and `d4b5b`, merged, both lanes running them;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
-  `S1pcmap` ruled, its fixes `fixpcmap` running).
+  `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
+  SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
+  round `P1pcmap` next).
+- The lead watcher's `--probe` (`LANEWATCH/S1probe`): its review round ruled, the lead's
+  fixes open.
 - The lighter tests (`LEAN`): resolved 2026-11-28. A whole `aatf` run's test phases halved
   with no new survivor, and `save_editor`'s suite summed 308 s of test time against 334 s
   (`LEAN/save_editor`), its reviews closed.
@@ -59,8 +63,8 @@ One line per piece of work in flight; the items below hold the detail.
   SWE-2.1 loop (`S1loglines`, `S2loglines`) ended and its fixes in, the paid round
   (`P1loglines`) ruled and its fixes in, the SWE-2.1 round over them (`S3loglines`) ruled,
   closing the slice's reviews, its fixes `fixcore3`, `texts3` and `fixtc3` in; the
-  context menu (`b`) and the line spacing (`pitch`) merged as one slice, its review round
-  (`S1lineb`) next.
+  context menu (`b`) and the line spacing (`pitch`) merged as one slice, its SWE-2.1
+  round `S1lineb` ruled, its fixes `fixlineb` running.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
   first step, `CYCLE/helium`, rewrote the briefing skill as eight maxims, reviewed and
@@ -78,7 +82,7 @@ One line per piece of work in flight; the items below hold the detail.
   job, `studio`'s, run by the driver beside `save_editor`'s main pass), and its Linux gates
   passed on WSL (`just gates-wsl`). So did `acccea8d`, `d4c0e9db`, `b5a75fcb` and
   `da0d5623`, `8a7d98a0`, `5e9fa012`, `78670b85`, `32e17c76`, `557f7237`, `d95971a0` and
-  `3c3b984f` and `1b3fcfba` on 2026-11-28, checkpoint and Linux gates both.
+  `3c3b984f`, `1b3fcfba` and `92789bde` on 2026-11-28, checkpoint and Linux gates both.
 
 ### Where the work stands
 
@@ -528,11 +532,42 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
          `.tmp/lead/grid/rulings_lineb.md`). The draft's menu is `lineMenu` in
          `docs/prototypes/tools/team_compiler.js` (`3634fcf9`); a capture of it must scroll
          the line into view before its right-click, since the log body's `onscroll` redraw
-         closes every menu (`.tmp/lead/grid/shot_linemenu.py`).
-         - [ ] **S1lineb** its review rounds as shipped code: a SWE-2.1 loop over
-           `6f3a3eed..03ea7d20`, then one paid round
-         - [ ] **look** the built window's menu on a player's line and on an archive's line,
-           captured beside the draft's and compared, before the maintainer sees it
+         closes every menu (`.tmp/lead/grid/shot_linemenu.py`). The checkpoint pipeline
+         over its merge passed on `92789bde`, the Linux gates in WSL included
+         (`.tmp/pipeline_lineb.log`).
+         - [~] **S1lineb** its review rounds as shipped code: a SWE-2.1 loop over
+           `6f3a3eed..03ea7d20`, then one paid round. Round 1 ruled 2026-11-28
+           (`4cc-studio-temp/review_lineb`, rulings `.tmp/lead/grid/rulings_lineb.md`):
+           seven concerns, six accepted, one of reach (a), a right-click on a line's code
+           opening no menu, so the loop goes on. Also accepted: the menu's rows and width
+           (the suite's meeting rows, the draft's 160 minimum, through a new
+           `studio_core::widgets::context_menu` that `clippy.toml` makes the only way), a
+           doc line, the no-menu test on a run's finding line. The greyed Open folder stays:
+           the draft's `lineMenu` greys it, though no line of today's Compiler reaches it.
+           - [x] **fixlineb** 2026-11-28, merged `682b8d19`: a right-click on a line's code
+             opens its menu, the menu drawn through `studio_core::widgets::context_menu`
+             (rows that meet, 160 wide with its frame, scenario `ST-COMBO-03`), the no-menu
+             test on a run's finding line, `Cell::open`'s doc. Opus; the lead read the whole
+             diff, reran the three crates' tests, clippy, fmt, `check -p studio` and the
+             text gates, and added `ST-COMBO-03` and the draft's widget-map line (rulings
+             FL-C1 and FL-C2 in `rulings_lineb.md`). Its checkpoint pipeline runs on
+             `682b8d19` (`.tmp/pipeline_fixlineb.log`)
+           - [~] **S2lineb** the loop's second round, over the fixes (`0f3cf871`):
+             SWE-2.1 from `4cc-studio-temp/review_lineb2` at `682b8d19`, brief and findings
+             in its `.tmp/swe_review_s2lineb.*`, log `.tmp/swe_s2lineb.log`
+         - [x] **look** 2026-11-28 on `682b8d19` (a release build from `look_grid`, the
+           Compiler off `CLI_ONLY`): a right-click on a player line's message code
+           (`file_type_disallowed` at Players/05, the portable copy's `co`) opens Open folder
+           at the pointer, about 159 by 35 pixels on both themes against the draft's `lineMenu`
+           about 159 by 34 on the dark one (`.tmp/lead/grid/menu_side_by_side.png`), label
+           inset, corners and border alike. Not captured: an archive's line (the portable
+           copy holds no archive export; the same widget, and its folder is pinned by
+           `an_archive_s_line_opens_the_folder_holding_it_with_the_archive_selected`), the
+           draft on the light theme, and a click on Open folder (it opens the file manager
+           on the desktop; the view's tests hold what it is handed). A right-click posted
+           without the real pointer on the line opened nothing (likely the leave notice
+           Windows sends after a posted move, not checked), so a posted right-click needs
+           `gui.py move` to the point first (`.tmp/lead/grid/rclick.py`, a one-off)
        - [x] **pitch** 2026-11-28 in `b` (`ac5d71ad`): the log's lines stand one monospace
          row apart in the body's scroll area, 14 points where they stood 17, the draft's
          one-row line 14.4 px (`.log-body`'s `font: 12px/1.2`); a test holds the pitch to the
@@ -1958,14 +1993,29 @@ and no phase closes with one outstanding.
                   18:10, once its held lane ended its shard. `just driver deploy` is left for
                   `d4b5b`'s merge: nothing the VPS lane runs changed (`settle` and `finish`
                   run on this PC; `extra_mutants.outcomes_path` names the same file), and a
-                  deploy now would restart the VPS's running shard;
-                - [ ] **d4b5b** [after d4b5a, pcmap/fixpcmap] the VPS exchange and the queue: S1d4b-a1,
+                  deploy now would restart the VPS's running shard. The VPS lane had in fact
+                  run nothing since 17:01 (**DEPLOYSET**), and its fix's deploy at 19:31 took
+                  `d4b5a`'s scripts there;
+                - [x] **d4b5b** 2026-11-28, merged `abdd1e10`, this PC's driver restarted
+                  and the VPS lane deployed on it: the VPS exchange and the queue (S1d4b-a1,
                   a2, a4 to a6, d1-2, d1-5, d2-18, d2-7, d2-13, the pipeline's remote
-                  pre-check, and the start removing a `.tmp` job another process left; its
-                  merge's `just driver deploy` takes `d4b5a`'s scripts to the VPS too;
+                  pre-check, the PC lane's `.tmp` sweep). Opus; the lead read the whole
+                  diff, reran the five script tests on Windows and in WSL and the three
+                  perturbation lists (29 wrong versions, all red); rulings
+                  `.tmp/lead/driver/rulings_d4b5b.md`, its C4, C5 and O1 going into `d4b5c`.
+                  Out of it: a `.tmp` job here that was sent before its queue was cut off
+                  leaves a copy on the VPS no finish fetches;
                 - [ ] **d4b5c** [after d4b5b] the diff runs and the texts: S1d4bc-1 to 11,
                   `mutants_diff.py`'s `missed_all.txt` and old-run texts, S1d4b-b5, d1-1,
                   d1-3, d1-6 to d1-9, d2-1 to d2-16, `docs/maintainer/driver.html` removed.
+                  From `d4b5b`'s review (`.tmp/lead/driver/rulings_d4b5b.md`): D4b5b-C4,
+                  RUNBOOK's "While a whole-crate run occupies the VPS, `--remote` must not
+                  run" (and the lead's checkpoint rule line) brought in line with the
+                  pre-check, which leaves a running shard to `just gates-remote`; D4b5b-C5,
+                  `mutants.remote_memory_max`'s ssh call bounded, with a test that every
+                  `mutants.ssh` call in `scripts/` names its `timeout`; D4b5b-O1, weighed
+                  with the `.tmp` note above as one rule: this PC's lane, at its start,
+                  lists the VPS's queue against its own.
                   The two hand jobs in `done/` were filed by the lead on 2026-11-28 under
                   `mutants.rolling/color_tools/` and `aatf/`, as a finish files a whole-crate
                   job (their commits `2c86c0d0` and `415e0c69` found from their trees, the
@@ -2030,7 +2080,11 @@ and no phase closes with one outstanding.
               `relaunch_elevated` arm, filed untested at every run), and one `--re` of every
               PC survivor can pass Windows' command-line limit (studio_core's 131 survivors
               make 19,367 characters of 32,767). So the loop goes on;
-            - [~] **fixpcmap** [after d4/d4b/d4b5/d4b5a] briefed 2026-11-28
+            - [x] **fixpcmap** 2026-11-28 merged `2bf2fd35` (`b5a7e1db`), the lead's
+              review rerunning the four tests on Windows and Linux and its 20 wrong
+              versions (`select_tests`' list three times), all red; this PC's driver
+              restarted and the VPS lane deployed on it with `92789bde` (**DEPLOYSET**).
+              Briefed 2026-11-28
               (`.tmp/lead/driver/brief_fixpcmap.md`) to Opus `claude -p` in
               `4cc-studio-temp/sk_fixpcmap` (branch `sk/fixpcmap`, from `9800d8a6`), log
               `.tmp/sk_fixpcmap.log`, report `sk_fixpcmap/.tmp/fixpcmap/report.md`; when it
@@ -2057,8 +2111,21 @@ and no phase closes with one outstanding.
               tests on both platforms, then commit (`.tmp/lead/driver/msg_fixpcmap.txt`),
               merge (`msg_fixpcmap_merge.txt`), restart this PC's driver
               (`.tmp/lead/driver/stop_driver.py`, `wait_held.sh`);
-            - [ ] **S2pcmap** [after fixpcmap] the loop's second round, over the fixes; then
-              the Carbon and Astra loops;
+            - [x] **S2pcmap** 2026-11-28, ruled (`.tmp/lead/driver/rulings_s1pcmap.md`,
+              round 2): the loop's second round, over `9800d8a6..92789bde` (`fixpcmap` and
+              the deploy fix), in `4cc-studio-temp/review_pcmap2`. Two concerns, both
+              accepted, none of reach (a), so the SWE-2.1 loop ends: `--no-tests=pass` goes
+              to this PC's stand-in runs alone (on the VPS a filter matching nothing is a
+              fault, now filed as a survivor), and a test of `map-exit` written last;
+            - [x] **fixs2pcmap** 2026-11-28, merged `0a484f26`, this PC's driver restarted
+              and the VPS lane deployed on it: `--no-tests=pass` on this PC's filtered runs
+              alone (a variable its runs give the stand-in), and a test that `map-exit` is
+              written after the selection. SWE-2 High; the lead read the whole diff, reran the
+              five script tests on Windows and in WSL and the perturbation lists (ten wrong
+              versions, two of them the lead's, all red). S2pcmap-1's prevention is a
+              `RUNBOOK.md` line in "This project's part of the skill's maxims";
+            - [ ] **P1pcmap** [after fixs2pcmap] the Carbon loop's first round, over the
+              whole `pcmap` surface with its fixes; then the Astra loop;
           - [ ] **d5** [after d4] the logon task, each shard's tree copies in its own folder
             (deleted at start for shards not running), and `deep`'s open fixes triaged.
             To weigh with the logon task: the driver noticing that `scripts/mutation/`
@@ -5537,12 +5604,24 @@ points there.
   spec, tests and fixture scripts, pushed since 2026-09. Waits for the maintainer
   (`docs/maintainer/questions.html` "The account numbers in the Save editor's draft"): if
   they are real, they are replaced, and history is the maintainer's call since it is pushed.
-- open — **LANEWATCH**: nothing watches the VPS lane. Its service failed at every start from
-  17:01 to 19:30 on 2026-11-28 (**DEPLOYSET**, below), restarted by systemd once a minute,
-  and the lead saw it only when it read the lane's log before a deploy: the watcher reads this
-  PC's log alone, and the PC lane says nothing about a VPS lane that takes no shard. Owed: the
-  watcher reports a VPS lane whose service has restarted since it was last read (`systemctl
-  show studio-driver -p NRestarts` over ssh), or the PC lane does, before `d4b5b` adds the queue.
+- resolved (2026-11-28) — **LANEWATCH**: nothing watched the VPS lane. Its service failed at
+  every start from 17:01 to 19:31 on 2026-11-28 (**DEPLOYSET**, below), restarted by systemd
+  once a minute, and the lead saw it only when it read the lane's log before a deploy: the
+  watcher read this PC's log alone. Fixed in the lead's watcher (`~/.claude/tools/watch.py`):
+  a `--probe` command, run every 2 minutes, wakes the lead when its output changes, and the
+  lead's watcher probes the VPS service's restart count (`systemctl show studio-driver -p
+  NRestarts`).
+  - [~] **S1probe**: the lead's own script's round, one SWE-2.1 round (scripts' tier) over
+    `--probe` in `watch.py` and its cases g, h and i in `watch_test.py` (claude-config-share
+    `55b5412`). Ruled 2026-11-28 (`.tmp/lead/rulings_s1probe.md`; findings in
+    `4cc-studio-temp/review_probe/.tmp/swe_review_s1probe.findings.md`): 18 concerns, 11
+    accepted, the round's fixes owing no round of their own. The lead's fixes, open: the
+    probe run without a shell (a hung ssh is then killed with it) and with no stdin, the
+    lead's probe given `BatchMode=yes` and `ConnectTimeout=20`, the PROBE line's "first good
+    reading", the lifetime's clock started before the first probes, the `ok` line naming a
+    probe never read, the docstrings; tests for a hanging probe, a first reading after a
+    failed start, a failing run printing nothing, two probes, and the never-read note, each
+    with its wrong version red in `.tmp/lead/perturb_watch_probe.py`.
 - resolved (2026-11-28) — **DEPLOYSET**: `driver.py deploy` installed only `scripts/mutation/`,
   and since `56ddfab6` `extra_mutants.py` imports `scripts/gates/process_tree.py`, so the VPS
   lane deployed at 17:01 stopped at its first import. Fixed with this line: the deploy
