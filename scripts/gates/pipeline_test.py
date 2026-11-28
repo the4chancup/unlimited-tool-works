@@ -26,8 +26,9 @@ class Main(unittest.TestCase):
         `fail` exits 1, and the gate's `git status` prints `status`. Returns its exit code (a
         refusal's message as a SystemExit's), the commands run, and what it printed. Each
         step's folder goes to `self.cwd`, each git call's to `self.where`, whether the marker
-        stood during each step to `self.marked`, and whether the remote lock was held when
-        the refusal was asked to `self.locked_at_refusal`."""
+        stood during each step to `self.marked`, whether the remote lock was held when the
+        refusal was asked to `self.locked_at_refusal`, and the refusal's `lane_shard` to
+        `self.lane_shard`."""
         commands = []
         self.cwd, self.where, self.marked = {}, {}, []
         held = []
@@ -55,8 +56,9 @@ class Main(unittest.TestCase):
             finally:
                 held.remove(name)
 
-        def remote_refusal(host):
+        def remote_refusal(host, lane_shard=True):
             self.locked_at_refusal = list(held)
+            self.lane_shard = lane_shard
             return refusal
 
         with (
@@ -115,6 +117,7 @@ class Main(unittest.TestCase):
         self.assertNotIn(self.WSL_START, commands)
         self.host.assert_called_once()
         self.assertEqual(self.locked_at_refusal, [pipeline.mutants.REMOTE_LOCK])
+        self.assertIs(self.lane_shard, False, "a running shard is left to `just gates-remote`")
         self.assertIn("passed the checkpoint and the Linux gates", printed)
 
     def test_remote_refuses_a_busy_remote_before_the_checkpoint(self) -> None:

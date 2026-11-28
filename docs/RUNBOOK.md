@@ -63,7 +63,8 @@ VPS's take eight, built cold. And WSL's setup installs CI's Python packages itse
 VPS's are installed by hand. Wherever they run, they first hold that machine's mutation lane
 and wait for the shard it is running to end. When WSL's VM will not start, `just pipeline --remote` runs them on the
 VPS (`just gates-remote`): it first waits for another remote gates run to end, then
-refuses at once when the remote is busy or short of disk.
+refuses at once when the remote cannot be reached, is running other gates or is short of
+disk. A shard the VPS lane is running is no reason to refuse, since the gates wait for it.
 While a whole-crate run occupies the VPS, `--remote` must not run, so `just pipeline
 --local` runs the checkpoint alone; the
 Linux gates it leaves owed go on the handover until a full `just pipeline` runs them. A pass
@@ -163,7 +164,10 @@ that cannot be sent to the VPS (`STUDIO_MUTANTS_REMOTE` names no host, the crate
 with exit 1, as untested mutants do.
 A crate in `EXCLUDED_CRATES` (`save_editor` for now, DECISIONS 2026-11-27) is in no
 mutation run: the driver queues no job for it, so `just mutants` refuses it, the rolling job
-passes it over, and a diff run leaves its changes out.
+passes it over, and a diff run leaves its changes out. `just mutants` also refuses a crate
+with no mutant to run, and a crate whose whole-crate job is still queued, the rolling job's
+included, since both jobs would be filed under `mutants.rolling/<crate>/`, the later
+replacing the earlier.
 
 The runs share five locks, always taken in this order where one needs several:
 
@@ -292,8 +296,8 @@ starts the driver on the maintainer's PC detached (`python ~/.claude/tools/run_d
 <log> just driver run`) and leaves it running: the diff runs (`mutants-diff`,
 `mutants-closure` and so the checkpoint) queue their jobs on it, and refuse when it is not
 running. Whenever its queue holds no job, it queues
-the crate checked longest ago, with its extra pass, on `HEAD`'s commit (never the working
-tree's edits). "Checked longest ago" means the later of the crate's
+the crate checked longest ago that has a mutant to run, with its extra pass, on `HEAD`'s
+commit (never the working tree's edits). "Checked longest ago" means the later of the crate's
 `.cargo/mutants_checked.toml` commit's date and the time its last whole-crate job was filed.
 The job is queued only when it can be sent to the VPS, so `STUDIO_MUTANTS_REMOTE` must name
 the host. Both lanes, the PC's and the VPS's, take its shards, but only the VPS lane runs

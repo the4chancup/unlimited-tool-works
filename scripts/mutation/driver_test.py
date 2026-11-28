@@ -113,7 +113,8 @@ class Driver(unittest.TestCase):
         # Shards whose run files a catch by a test nextest stopped at its time limit.
         self.starved: set[tuple[str, int]] = set()
         self.calls: list[list[str]] = []
-        # The `selection` each `local_mutants` call was given.
+        # The `source` and the `selection` each `local_mutants` call was given.
+        self.sources: list[Path] = []
         self.selections: list[Path | None] = []
         self.locked_calls: list[bool] = []
         self.costed: list[Path] = []
@@ -128,6 +129,7 @@ class Driver(unittest.TestCase):
             mock.patch.object(driver, "DRIVER", self.driver),
             mock.patch.object(driver, "LANE", "pc"),
             mock.patch.object(driver, "unreachable", set()),
+            mock.patch.object(driver, "NO_MUTANTS", set()),
             mock.patch.object(mutants, "remote_host", lambda: None),
             mock.patch.object(mutants, "LOCAL_TMPDIR", self.root / "local-tmp"),
             mock.patch.object(mutants, "COST_CACHE", self.root / "mutants-cost.json"),
@@ -334,6 +336,7 @@ class Driver(unittest.TestCase):
         listing each mutant it has an outcome for (none for a shard in
         `self.unwritten`)."""
         self.calls.append(args)
+        self.sources.append(source)
         self.selections.append(selection)
         self.locked_calls.append(self.locked)
         crate = option(args, "-p")
@@ -499,6 +502,67 @@ class Driver(unittest.TestCase):
         # Another crate is queued as before.
         self.assertIsNotNone(driver.queue("fpk", 2, 0))
 
+    def test_a_crate_with_no_mutant_to_run_gets_no_job(self):
+        """Neither cargo-mutants nor the extra pass lists a mutant of cpk:
+        with its extra pass or without, no job is queued, nothing is sent and
+        the crate joins `NO_MUTANTS`. fpk, whose extra pass alone lists one,
+        is queued."""
+        self.fake_vps()
+        rows = {"fpk": [["src/lib.rs", "8", "13", "bool", "true -> false"]]}
+        with (
+            mock.patch.object(mutants, "list_mutants", lambda selection, config, source: []),
+            mock.patch.object(
+                driver.extra_mutants, "listed",
+                lambda crate, root, kinds: (Path(f"crates/libs/{crate}"), rows.get(crate, []), [], 0),
+            ),
+        ):
+            for extra in (None, 0):
+                with self.subTest(extra=extra):
+                    self.assertIsNone(driver.queue("cpk", extra=extra))
+            self.assertEqual(list((self.driver / "queue").iterdir()), [], "no job and no .tmp")
+            self.assertEqual(self.ssh_calls, [], "nothing sent")
+            self.assertEqual(
+                self.out.getvalue().count("driver: cpk not queued: it has no mutant to run\n"), 2
+            )
+            self.assertEqual(driver.NO_MUTANTS, {"cpk"})
+            job = driver.queue("fpk", extra=None)
+        self.assertIsNotNone(job, "a crate with an extra mutant alone is queued")
+        spec = driver.read_job(job)
+        self.assertEqual((spec["shards"], spec["extra"]), (1, 1))
+        self.assertTrue((job / "sent.json").exists())
+        self.assertEqual(driver.NO_MUTANTS, {"cpk"})
+
+    def queued_at(self, stamp: str, crate: str = "cpk", **kwargs) -> Path | None:
+        """`driver.queue(crate, 1, 0, **kwargs)` with the clock at `stamp`."""
+        moment = time.strptime(stamp, "%Y%m%dT%H%M%S")
+        with mock.patch.object(driver.time, "gmtime", lambda: moment):
+            return driver.queue(crate, 1, 0, **kwargs)
+
+    def test_a_whole_crate_job_is_not_queued_beside_one_of_its_crate(self):
+        """Both finishes would file under `mutants.rolling/cpk/`, the later
+        overwriting the earlier: the second job is refused before anything
+        is extracted. Another crate's job is queued as before."""
+        first = self.queued_at("20261128T100000")
+        self.assertIsNone(self.queued_at("20261128T100100"))
+        self.assertEqual(
+            self.out.getvalue().count(
+                f"driver: cpk not queued: {first.name} is a whole-crate job of it already queued\n"
+            ),
+            1,
+        )
+        self.assertEqual(self.extracted, [HEAD_TREE], "nothing extracted for the second")
+        self.assertEqual(driver.jobs(), [first])
+        self.assertIsNotNone(self.queued_at("20261128T100100", "fpk"))
+
+    def test_a_diff_job_and_a_whole_crate_job_of_one_crate_are_both_queued(self):
+        """A diff job is filed in `mutants.diff/`, so it neither keeps out a
+        whole-crate job of its crate nor is kept out by one."""
+        diff = {"diff": TWO_CRATES_DIFF, "tree": SCRIPTS_TREE}
+        self.assertIsNotNone(self.queued_at("20261128T100000", **diff))
+        self.assertIsNotNone(self.queued_at("20261128T100100"))
+        self.assertIsNotNone(self.queued_at("20261128T100200", **diff))
+        self.assertEqual(len(driver.jobs()), 3)
+
     def test_a_queue_stopped_midway_leaves_no_folder_and_raises(self):
         """A Ctrl+C in the listing, after the source was extracted."""
         def interrupted(selection, config, source):
@@ -531,6 +595,7 @@ class Driver(unittest.TestCase):
             self.assertEqual(option(args, "--sharding"), "round-robin")
             self.assertEqual(option(args, "--output"), str(job / f"shard-{k}"))
         self.assertEqual(self.locked_calls, [True, True, True], "every shard builds under the lock")
+        self.assertEqual(self.sources, [job / "source"] * 3, "on the job's tree, not the live one")
         self.assertNotIn("--baseline", self.calls[0])
         for args in self.calls[1:]:
             self.assertEqual(option(args, "--baseline"), "skip")
@@ -1127,28 +1192,75 @@ class Driver(unittest.TestCase):
             self.assertEqual(driver.queue_rolling(), job)
         self.assertEqual(queued, [(("fpk",), {"extra": None, "rolling": True})])
 
-    def test_queue_rolling_passes_over_an_excluded_crate(self):
-        """fpk, the crate `pick` names in the test above, is excluded: cpk,
-        the next one checked longest ago, is queued instead."""
+    def test_queue_rolling_passes_over_an_excluded_crate_and_one_with_no_mutant(self):
+        """fpk, the crate `pick` names in the test above, is excluded, or this
+        driver has found it has no mutant to run (`NO_MUTANTS`): cpk, the next
+        one checked longest ago, is queued instead. cpk's queue returning None
+        for another reason ends the call, fmdl untried."""
         commits = {"cpk": "c" * 40, "fmdl": "d" * 40}
         dates = {"c" * 40: 700, "d" * 40: 800}
         for crate, commit in commits.items():
             mutants_diff.write_checked(crate, commit, mutants_diff.CHECKED)
-        queued = []
-        with (
-            mock.patch.object(mutants, "remote_host", lambda: "bonfire"),
-            mock.patch.object(
-                driver.extra_mutants, "workspace_crates",
-                lambda root: {name: root / name for name in ("cpk", "fmdl", "fpk")},
-            ),
-            mock.patch.object(mutants, "EXCLUDED_CRATES", frozenset({"fpk"})),
-            mock.patch.object(driver, "commit_date", dates.__getitem__),
-            mock.patch.object(
-                driver, "queue", lambda *args, **kwargs: queued.append((args, kwargs)) or None
-            ),
-        ):
-            driver.queue_rolling()
-        self.assertEqual(queued, [(("cpk",), {"extra": None, "rolling": True})])
+        for excluded, no_mutants in ((frozenset({"fpk"}), set()), (frozenset(), {"fpk"})):
+            with self.subTest(excluded=excluded, no_mutants=no_mutants):
+                queued = []
+
+                def queue(*args, **kwargs):
+                    if queued:
+                        self.fail(f"{args} tried after {queued}")
+                    queued.append((args, kwargs))
+
+                with (
+                    mock.patch.object(mutants, "remote_host", lambda: "bonfire"),
+                    mock.patch.object(
+                        driver.extra_mutants, "workspace_crates",
+                        lambda root: {name: root / name for name in ("cpk", "fmdl", "fpk")},
+                    ),
+                    mock.patch.object(mutants, "EXCLUDED_CRATES", excluded),
+                    mock.patch.object(driver, "NO_MUTANTS", no_mutants),
+                    mock.patch.object(driver, "commit_date", dates.__getitem__),
+                    mock.patch.object(driver, "queue", queue),
+                ):
+                    self.assertIsNone(driver.queue_rolling())
+                self.assertEqual(queued, [(("cpk",), {"extra": None, "rolling": True})])
+
+    def test_queue_rolling_picks_again_past_a_crate_with_no_mutant_until_none_is_left(self):
+        """cpk, never checked, comes first. With both crates listing no
+        mutant, each is tried once and nothing is queued; with cpk's alone,
+        fpk is queued in the same call."""
+        self.fake_vps()
+        for empty, queued in (({"cpk", "fpk"}, None), ({"cpk"}, "fpk")):
+            with self.subTest(empty=empty):
+                listed = []
+
+                def list_mutants(selection, config, source):
+                    crate = option(selection, "-p")
+                    if crate in listed:
+                        self.fail(f"{crate} listed again, after it listed no mutant")
+                    listed.append(crate)
+                    return [] if crate in empty else [{"name": "0"}]
+
+                with (
+                    mock.patch.object(driver, "NO_MUTANTS", set()),
+                    mock.patch.object(
+                        driver.extra_mutants, "workspace_crates",
+                        lambda root: {name: root / name for name in ("cpk", "fpk")},
+                    ),
+                    mock.patch.object(mutants, "list_mutants", list_mutants),
+                    mock.patch.object(
+                        driver.extra_mutants, "listed",
+                        lambda crate, root, kinds: (Path(f"crates/libs/{crate}"), [], [], 0),
+                    ),
+                ):
+                    job = driver.queue_rolling()
+                    self.assertEqual(driver.NO_MUTANTS, empty)
+                self.assertEqual(listed, ["cpk", "fpk"])
+                if queued is None:
+                    self.assertIsNone(job)
+                    self.assertEqual(driver.jobs(), [])
+                else:
+                    self.assertEqual(driver.read_job(job)["crate"], queued)
+                    self.assertTrue((job / "sent.json").exists())
 
     def test_queue_rolling_without_a_host_queues_nothing(self):
         with mock.patch.object(driver, "queue", lambda *a, **k: self.fail("a job was queued")):
@@ -1570,6 +1682,33 @@ class Driver(unittest.TestCase):
         self.assert_local_job(job, 2)
         self.assertFalse((self.home / "studio-driver").exists())
         self.assertIn("cannot ask bonfire for its cargo-mutants version", self.out.getvalue())
+
+    def test_a_job_stays_here_when_the_version_probe_times_out(self):
+        self.fake_vps()
+        ssh = mutants.ssh
+
+        def hung_probe(host, remote, **kwargs):
+            if "--version" in remote:
+                self.assertIn("timeout", kwargs, "the version probe has no timeout")
+                raise subprocess.TimeoutExpired(remote, kwargs["timeout"])
+            return ssh(host, remote, **kwargs)
+
+        with mock.patch.object(mutants, "ssh", hung_probe):
+            job = self.queue(shards=2)
+        self.assert_local_job(job, 2)
+        self.assertFalse((self.home / "studio-driver").exists())
+        self.assertIn(f"{job.name} stays on this PC: cannot reach bonfire", self.out.getvalue())
+
+    def test_a_removal_that_times_out_is_printed_and_raises_nothing(self):
+        def hung(host, remote, **kwargs):
+            self.assertIn("timeout", kwargs, "the removal has no timeout")
+            raise subprocess.TimeoutExpired(remote, kwargs["timeout"])
+
+        with mock.patch.object(mutants, "ssh", hung):
+            driver.remove_remote("bonfire", "~/studio-driver/queue/a-job")
+        self.assertEqual(
+            self.out.getvalue(), "driver: could not remove ~/studio-driver/queue/a-job on bonfire\n"
+        )
 
     def test_a_send_failing_midway_leaves_the_job_here_and_nothing_on_the_vps(self):
         self.fake_vps(fail="tar -xf")
@@ -2161,6 +2300,32 @@ class Driver(unittest.TestCase):
             driver.sync(job)
         self.assertEqual(sorted(p.name for p in remote.glob("shard-*")),
                          ["shard-0.todo", "shard-2.done", "shard-2.fetched"])
+
+    def test_a_mark_cut_after_the_removal_leaves_no_fetched_and_the_next_sync_writes_it(self):
+        """The first sync's marking call stops once the shard's results are
+        removed there (its `touch` fails): the shard is not marked fetched
+        before they are gone, and the next sync, which finds it done here,
+        marks it without fetching it again."""
+        job, remote = self.sent_job(shards=1)
+        self.vps_shard(remote, 0, {"log": "", "exit": "0 5\n"})
+        touch = f"touch ~/{driver.REMOTE_DRIVER}/queue/{job.name}/shard-0.fetched"
+        ssh = mutants.ssh
+
+        def cut_mark(host, command, **kwargs):
+            return ssh(host, command.replace(touch, "false"), **kwargs)
+
+        with mock.patch.object(mutants, "ssh", cut_mark):
+            driver.sync(job)
+        self.assertTrue((job / "shard-0.done").exists())
+        self.assertEqual(sorted(p.name for p in remote.glob("shard-0*")), ["shard-0.done"])
+
+        def fetch_shard(job, k):
+            self.fail(f"shard {k} fetched again")
+
+        with mock.patch.object(driver, "fetch_shard", fetch_shard):
+            driver.sync(job)
+        self.assertEqual(sorted(p.name for p in remote.glob("shard-0*")),
+                         ["shard-0.done", "shard-0.fetched"])
 
     def test_a_failed_fetch_marks_nothing_and_sync_leaves_the_vps_shard(self):
         job, remote = self.sent_job(shards=1)
@@ -3388,14 +3553,22 @@ class Driver(unittest.TestCase):
         self.assertEqual(len(self.sudo_calls), 1, "no unit running: no stop")
 
     def test_the_vps_lane_empties_its_tmp_before_a_shard(self):
+        """The shard is run directly, with no lane start (`recover`) to empty
+        the folder first."""
         self.queue(shards=1)
         self.vps_lane()
+        job, k = driver.claim()
         (self.driver / "tmp" / "left" / "deep").mkdir(parents=True)
         (self.driver / "tmp" / "left" / "deep" / "file").write_text("", encoding="utf-8")
         (self.driver / "tmp" / "stray.txt").write_text("", encoding="utf-8")
-        driver.run(once=True)
+        args = [
+            *driver.mutant_args(job, driver.read_job(job)), "--shard", f"{k}/1",
+            "--sharding", "round-robin", "--output", str(job / f"shard-{k}"),
+        ]
+        self.assertEqual(driver.run_vps_shard(job, k, args), 0)
         self.assertEqual(
-            [unit[2] for unit in self.units], [[], []], "the map's unit, then the shard's"
+            [(unit[0], unit[2]) for unit in self.units], [("map.sh", []), ("shard-0.sh", [])],
+            "the map's unit, then the shard's",
         )
 
     def test_the_vps_lane_empties_its_tmp_after_a_shard(self):
@@ -3428,16 +3601,25 @@ class Driver(unittest.TestCase):
             self.assertEqual(driver.run(once=True), 0)
         self.assertTrue((job / "shard-0.done").exists())
 
-    def test_the_vps_lane_s_recover_removes_a_send_left_unfinished_for_a_day(self):
-        self.vps_lane()
+    def assert_the_start_removes_a_day_old_tmp_job(self) -> None:
+        """The lane's start (`run --once`) with two `.tmp` jobs in the queue,
+        one past `STALE_SEND_SECONDS`, the other fresh: only the fresh one is
+        left."""
         queue = self.driver / "queue"
         old, fresh = queue / "20261125T100000-cpk.tmp", queue / "20261127T100000-fpk.tmp"
         for building in (old, fresh):
             (building / "source").mkdir(parents=True)
-        day_ago = time.time() - 25 * 3600
+        day_ago = time.time() - driver.STALE_SEND_SECONDS - 3600
         os.utime(old, (day_ago, day_ago))
-        driver.recover()
+        self.assertEqual(driver.run(once=True), 0)
         self.assertEqual([p.name for p in queue.iterdir()], [fresh.name])
+
+    def test_the_vps_lane_s_recover_removes_a_send_left_unfinished_for_a_day(self):
+        self.vps_lane()
+        self.assert_the_start_removes_a_day_old_tmp_job()
+
+    def test_this_pc_s_lane_removes_a_queue_cut_off_a_day_ago(self):
+        self.assert_the_start_removes_a_day_old_tmp_job()
 
     def test_the_vps_lane_s_recover_raises_before_touching_anything_when_the_stop_fails(self):
         job = self.queue(shards=1)

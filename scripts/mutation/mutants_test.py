@@ -952,6 +952,20 @@ class LocalSource(unittest.TestCase):
             self.assertEqual(run(), 2)
         self.assertIn("could not remove", err.getvalue())
 
+    def test_remove_tree_removes_a_tree_holding_a_read_only_file(self):
+        """A test's scratch output can hold a read-only file. On Linux a plain
+        `shutil.rmtree` removes it too, from a writable folder, so only on
+        Windows does this test fail on a plain `rmtree`."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp) / "copy"
+            (tree / "deep").mkdir(parents=True)
+            locked = tree / "deep" / "locked.txt"
+            locked.write_text("", encoding="utf-8")
+            os.chmod(locked, stat.S_IREAD)
+            self.assertFalse(locked.stat().st_mode & stat.S_IWRITE, "the file is read-only")
+            mutants.remove_tree(tree)
+            self.assertFalse(tree.exists())
+
     def test_the_listings_and_the_extra_pass_read_the_snapshot(self):
         """A queued run reaches its turn long after its snapshot: its listing and the extra
         pass's crate folder come from the snapshot's copy, not from the working tree."""
@@ -2296,36 +2310,53 @@ class RemoteRefusal(unittest.TestCase):
     the checkpoint's pipeline before them."""
 
     def refusal(
-        self, gates: int = 3, free: int = 100 * 2**30, shard: int = 3, hang: str | None = None
+        self, gates: int = 3, free: int = 100 * 2**30, shard: int = 3, hang: str | None = None,
+        disk_fails: bool = False, lane_shard: bool = True,
     ) -> str | None:
-        """The refusal with the host's systemd answering `gates` for the gates'
-        unit and `shard` for the driver's shard unit; the status call of the
-        unit named `hang` hangs, raising `TimeoutExpired` when it has a
-        timeout and failing the test when not, since it would never return."""
+        """The refusal, given `lane_shard`, with the host's systemd answering
+        `gates` for the gates' unit and `shard` for the driver's shard unit,
+        and its disk `free` bytes free. The call named `hang` (a unit's status
+        call, or `"disk"` for `remote_disk_use`'s) hangs, raising
+        `TimeoutExpired` when it has a timeout and failing the test when not,
+        since it would never return; with `disk_fails` the disk call exits 1.
+        Each unit probed goes to `self.probed`."""
+        self.probed = []
+
         def ssh(host, command, **kwargs):
+            if mutants.REMOTE_TMPDIR in command:
+                return disk_use(host, command, kwargs)
             codes = {mutants.GATES_UNIT: gates, mutants.SHARD_UNIT: shard}
             unit = command.split()[-1]
             if unit not in codes:
                 self.fail(f"an unexpected ssh call: {command}")
+            self.probed.append(unit)
             if unit == hang:
                 self.assertIn("timeout", kwargs, f"the {unit} call has no timeout")
                 raise subprocess.TimeoutExpired(command, kwargs["timeout"])
             return subprocess.CompletedProcess([host, command], codes[unit])
 
-        def disk_use(host):
-            if gates != 3 or shard != 3 or hang:
+        def disk_use(host, command, kwargs):
+            if (gates != 3 or (lane_shard and shard != 3)
+                    or hang in (mutants.GATES_UNIT, mutants.SHARD_UNIT)):
                 self.fail(
                     f"remote_disk_use emptied the host's tmp with the gates probe "
                     f"at {gates}, the shard probe at {shard} and {hang!r} hung"
                 )
-            return 2**30, free
+            if hang == "disk":
+                self.assertIn("timeout", kwargs, "the disk call has no timeout")
+                raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+            if disk_fails:
+                self.assertTrue(kwargs.get("check"), "the disk call's failure is not raised")
+                raise subprocess.CalledProcessError(1, command)
+            return subprocess.CompletedProcess(
+                [host, command], 0, stdout=f"{2**20}\n{free // 1024}\n"
+            )
 
         with (
             mock.patch.object(mutants, "ssh", ssh),
-            mock.patch.object(mutants, "remote_disk_use", disk_use),
             contextlib.redirect_stdout(io.StringIO()),
         ):
-            return mutants.remote_refusal("bonfire")
+            return mutants.remote_refusal("bonfire", lane_shard=lane_shard)
 
     def test_a_free_host_stops_the_run_only_for_the_gates_the_link_or_its_disk(self):
         self.assertIn("gates-remote", self.refusal(gates=0))
@@ -2346,6 +2377,21 @@ class RemoteRefusal(unittest.TestCase):
         for unit in (mutants.GATES_UNIT, mutants.SHARD_UNIT):
             with self.subTest(unit=unit):
                 self.assertEqual(self.refusal(hang=unit), "cannot reach bonfire")
+
+    def test_a_disk_call_that_hangs_or_fails_reads_as_an_unreachable_host(self):
+        """The disk call empties the host's tmp before it reads the disk, so
+        it carries a status call's timeout too."""
+        self.assertEqual(self.refusal(hang="disk"), "cannot reach bonfire")
+        self.assertEqual(self.refusal(disk_fails=True), "cannot reach bonfire")
+
+    def test_without_the_lane_s_shard_a_running_shard_refuses_nothing(self):
+        """The pipeline's pre-check leaves a running shard to `just
+        gates-remote`, which holds the lane and waits for it."""
+        self.assertIsNone(self.refusal(shard=0, lane_shard=False))
+        self.assertEqual(self.probed, [mutants.GATES_UNIT])
+        self.assertIn("below the floor", self.refusal(
+            shard=0, lane_shard=False, free=mutants.REMOTE_FREE_FLOOR - 1
+        ))
 
 
 class GatesRemote(unittest.TestCase):
@@ -2406,6 +2452,13 @@ class GatesRemote(unittest.TestCase):
                 probe("clean")
             return subprocess.CompletedProcess([host, remote], code, stdout=stdout)
 
+        def remote_refusal(host, lane_shard=True):
+            # The gates' own refusal still covers a shard the lane started
+            # after the wait's last poll.
+            self.assertTrue(lane_shard, "the gates' refusal leaves out the lane's shard")
+            probe("refusal")
+            return refusal
+
         with tempfile.TemporaryDirectory() as tmp:
             with (
                 lock_probes(Path(tmp)) as probe,
@@ -2413,10 +2466,7 @@ class GatesRemote(unittest.TestCase):
                 mock.patch.object(
                     mutants, "working_tree", lambda: probe("working_tree") or "t"
                 ),
-                mock.patch.object(
-                    mutants, "remote_refusal",
-                    lambda host: probe("refusal") or refusal,
-                ),
+                mock.patch.object(mutants, "remote_refusal", remote_refusal),
                 mock.patch.object(
                     remote_gates.subprocess, "run",
                     lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout="just 1.0"),
@@ -3318,6 +3368,8 @@ class RemoteDiskUse(unittest.TestCase):
         # Swapped, the guard would read the folder's size as the disk's free space.
         def ssh(host, command, **kwargs):
             self.assertLess(command.index("du -sk"), command.index("df -Pk"))
+            # Bounded as the status calls before it are, or a hung link hangs the caller.
+            self.assertEqual(kwargs.get("timeout"), mutants.POLL_CALL_TIMEOUT_SECONDS)
             return subprocess.CompletedProcess([host, command], 0, stdout="13631488\n34603008\n")
 
         with mock.patch.object(mutants, "ssh", ssh):

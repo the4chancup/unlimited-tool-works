@@ -857,19 +857,23 @@ def local_mutants_version() -> str:
     ).stdout.strip()
 
 
-def remote_refusal(host: str) -> str | None:
+def remote_refusal(host: str, lane_shard: bool = True) -> str | None:
     """Why `just gates-remote`, or the checkpoint's pipeline before it, cannot
     use the remote now, or None. The caller holds `REMOTE_LOCK`:
     `remote_disk_use` empties `REMOTE_TMPDIR`, which is safe only while the
     lock keeps the gates from placing work there. It refuses:
 
-    - while the host cannot be reached, a status call stopped after
-      `POLL_CALL_TIMEOUT_SECONDS` included;
+    - while the host cannot be reached, which includes a status call or the
+      disk call stopped after `POLL_CALL_TIMEOUT_SECONDS`, and the disk call
+      failing;
     - while `just gates-remote` runs there, since it rewrites the remote
       clone;
-    - while the mutation driver's VPS lane runs a shard there (`SHARD_UNIT`),
-      since both would build on the host at once;
-    - below the disk's free floor (`disk_refusal`)."""
+    - with `lane_shard`, while the mutation driver's VPS lane runs a shard
+      there (`SHARD_UNIT`), since both would build on the host at once;
+    - below the disk's free floor (`disk_refusal`).
+
+    The pipeline's pre-check passes `lane_shard` False: `just gates-remote`,
+    which runs after the checkpoint, holds the lane and waits for its shard."""
     try:
         gates = ssh(
             host, f"systemctl is-active --quiet {GATES_UNIT}", timeout=POLL_CALL_TIMEOUT_SECONDS
@@ -878,20 +882,26 @@ def remote_refusal(host: str) -> str | None:
             return f"cannot reach {host}"
         if gates == 0:
             return f"`just gates-remote` is running on {host}: start the new run when it ends"
-        shard = ssh(
-            host, f"systemctl is-active --quiet {SHARD_UNIT}", timeout=POLL_CALL_TIMEOUT_SECONDS
-        ).returncode
+        if lane_shard:
+            shard = ssh(
+                host, f"systemctl is-active --quiet {SHARD_UNIT}",
+                timeout=POLL_CALL_TIMEOUT_SECONDS,
+            ).returncode
+            if shard == 255:
+                return f"cannot reach {host}"
+            if shard == 0:
+                return (
+                    f"the mutation driver's VPS lane is running a shard on {host}: start the "
+                    f"new run when it ends, after creating {VPS_HOLD} there, or the lane "
+                    "takes its next shard first"
+                )
     except subprocess.TimeoutExpired:
         return f"cannot reach {host}"
-    if shard == 255:
+    try:
+        used, free = remote_disk_use(host)
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
         return f"cannot reach {host}"
-    if shard == 0:
-        return (
-            f"the mutation driver's VPS lane is running a shard on {host}: start the new "
-            f"run when it ends, after creating {VPS_HOLD} there, or the lane "
-            "takes its next shard first"
-        )
-    return disk_refusal(*remote_disk_use(host))
+    return disk_refusal(used, free)
 
 
 def remote_disk_use(host: str) -> tuple[int, int]:
@@ -900,14 +910,16 @@ def remote_disk_use(host: str) -> tuple[int, int]:
     there, so all the folder holds is leftovers: the scratch folders of tests
     that remove theirs at their end, which a failing test skips (16,786 of
     them on 2026-10-22, when the mutation runs' caught mutants shared the
-    folder)."""
+    folder). Raises when the call fails or runs past
+    `POLL_CALL_TIMEOUT_SECONDS`, a status call's bound: a removal cut off
+    there keeps what it removed, and the next call goes on from there."""
     out = ssh(
         host,
         f'd="{REMOTE_TMPDIR}"; mkdir -p "$d" && '
         'find "$d" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + && '
         f"du -sk {REMOTE_BASE} | cut -f1 && "
         f"df -Pk {REMOTE_BASE} | awk 'NR == 2 {{print $4}}'",
-        capture_output=True, text=True, check=True,
+        capture_output=True, text=True, check=True, timeout=POLL_CALL_TIMEOUT_SECONDS,
     ).stdout
     used, free = out.split()
     return int(used) * 1024, int(free) * 1024
