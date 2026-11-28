@@ -281,7 +281,8 @@ members use (`quick_upgrade.bat`) reads the same two.
     count's cells stand for no one path, so a double-click on them does nothing.
   - A box of the Files look stands for its cells as a cell does. Where a left box and a
     right box stand for the same cell, both show its pin.
-- **A log line** is the Compiler's, `Severity - /team/ - code at <the old path>`, and acts
+- **A log line** is the Compiler's, `Severity - /team/ - code`, then ` at <the old path>`
+  when the finding names one, and acts
   for its cell as there; the finding's own text is the window's.
 - **The toolbar** is the Compiler's:
   - **The strip.** Before any run it gives the counts

@@ -39,10 +39,10 @@ enum Dpfl {
 }
 
 /// The window's log: the grid's last check's findings, then the lines of the latest run,
-/// ending with the run's exit code. A finding's line is headed `Warning - /co/ - ` by its
-/// row's label for an export with a row from the last check, by the export's file name for
-/// one without, and by no source for a finding about no export; the console names the
-/// export's file instead.
+/// ending with the run's exit code. A finding's line is headed by its row's label
+/// (`Warning - /co/ - `) for an export with a row in the grid, by the export's file name
+/// for one the grid has no row for yet, and by no source for a finding about no export;
+/// the console names the export's file instead.
 #[derive(Default)]
 pub(crate) struct RunLog {
     /// The check's lines, then the run's.

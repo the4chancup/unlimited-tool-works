@@ -1335,17 +1335,29 @@ function askEditMode(run) {
   const go = write => {
     closeWindow();
     appendLog([write
-      ? { severity: "Info", code: null, scope: null, text: "Info - The save was updated" }
+      ? { severity: "Info", code: "savefile_written", scope: null,
+          text: `Info - savefile_written (path=${save}, teams=709)` }
       : { severity: "Warning", code: "savefile_skipped_pes_running", scope: null,
-          text: `Warning - savefile_skipped_pes_running (path=${saveFolder}\\EDIT00000000, `
+          text: `Warning - savefile_skipped_pes_running (path=${save}, `
             + `version=${pes}, flag=--edit-mode-closed)` }], L);
     endRun();
     render();
   };
   const pes = `PES ${shellPesVersion()}`;
-  const game = ["2020", "2021"].includes(shellPesVersion()) ? `eFootball ${pes}`
-    : `Pro Evolution Soccer ${shellPesVersion()}`;
-  const saveFolder = `C:\\Users\\Member\\Documents\\KONAMI\\${game}\\save`;
+  // The save's standard path, as `pes_savefile::save_layout` spells it for each version:
+  // the game's folder, a Steam or Konami account's folder from PES 2019 on, the file.
+  const [folder, account, file] = {
+    "2014": ["Pro Evolution Soccer 2014", false, "EDIT.bin"],
+    "2015": ["Pro Evolution Soccer 2015", false, "EDIT.bin"],
+    "2016": ["Pro Evolution Soccer 2016", false, "EDIT00000000"],
+    "2017": ["Pro Evolution Soccer 2017", false, "EDIT00000000"],
+    "2018": ["PRO EVOLUTION SOCCER 2018", false, "EDIT00000000"],
+    "2019": ["PRO EVOLUTION SOCCER 2019", true, "EDIT00000000"],
+    "2020": ["eFootball PES 2020", true, "EDIT00000000"],
+    "2021": ["eFootball PES 2021 SEASON UPDATE", true, "EDIT00000000"],
+  }[shellPesVersion()];
+  const save = `C:\\Users\\Member\\Documents\\KONAMI\\${folder}\\`
+    + `${account ? "76561190000000000\\" : ""}save\\${file}`;
   window_(`Update ${pes}'s save?`, h("div", {},
     h("p", {}, "The CPKs are installed. One step is left: writing the compiled teams' aesthetics "
       + `settings into ${pes}'s save. However, the game is running.`),

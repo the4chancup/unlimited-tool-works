@@ -35,8 +35,8 @@ One line per piece of work in flight; the items below hold the detail.
   slices never had, ruled, its fixes going into `d4b` too; `d4b1`, the VPS exchange's
   fixes, merged; `d4b3`, the diff runs' fixes, merged; `d4b2`, a job's result and the held
   lane, merged; `d4b4`, the commands and the removal, merged and deployed; `S1d4b`, the
-  round over the four, three of its parts ruled and two unread, frozen with `d4b5` until
-  `CYCLE` ends).
+  round over the four, three of its parts ruled and two unread, ruled with `d4b5` after
+  `pcmap`, this PC's shards selecting each mutant's tests, the next driver step).
 - The lighter tests (`LEAN`): resolved 2026-11-28. A whole `aatf` run's test phases halved
   with no new survivor, and `save_editor`'s suite summed 308 s of test time against 334 s
   (`LEAN/save_editor`), its reviews closed.
@@ -54,7 +54,8 @@ One line per piece of work in flight; the items below hold the detail.
   its review round `S1live` is ruled and fixed.
 - The Compiler's view (`GRID`), the main work, resumed now `LEAN` is closed: its
   log lines' head and wrap (`GRID/rest/loglines/a`) merged and through the checkpoint, its
-  SWE-2.1 round (`S1loglines`) ruled and its fixes running (`fixcore`, `fixtc`); the context menu
+  SWE-2.1 loop (`S1loglines`, `S2loglines`) ended and its fixes in, the paid round
+  (`P1loglines`) next; the context menu
   (`b`) and the line spacing (`pitch`) briefed after it.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
@@ -453,13 +454,20 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
              events module's doc, ST-LOG-05 asserting each wrapped row, the gaps after the
              head and the code, and the next line below; each wrong version red (the gap
              after the code alone run by the lead), and the lead reran 2,534 tests, fmt and
-             clippy;
+             clippy. Its Linux run is owed: the checkpoint running from 14:50
+             (`.tmp/pipeline_d95971a0.log`) gates `d95971a0` alone, so `just pipeline` runs
+             again once it ends;
            - [x] **fixtc** 2026-11-28 (merge `d95971a0`, SWE-2, brief
              `.tmp/lead/grid/brief_s1loglines_tc.md`): one walk of a row's findings
              (`row_log_lines`) for the log and Copy messages, an archive's run line tested,
              the docs; the lead reran 1,832 tests, fmt and clippy;
-           - [ ] **S2loglines** round 2, SWE-2.1's, over both fixes and the lead's texts, from the worktree
-             `review_loglines` (brief `.tmp/swe_review_s2loglines.md` there)
+           - [x] **S2loglines** 2026-11-28, round 2, SWE-2.1's, over both fixes and the lead's
+             texts (`415fdd7e..d6ac2f7f`): 8 accepted, none of reach (a), so the SWE-2.1 loop
+             ended; texts and the drafts' Edit-mode lines fixed by the lead (committed with
+             this line), and the grid's row key settled in the plan (DECISIONS 2026-11-28
+             "the grid's rows are keyed by the export's file name");
+           - [ ] **P1loglines** the one paid round owed over the slice's whole surface, from
+             `2e716fbf` to the commit closing `S2loglines`, after `driver/pcmap` is briefed
        - [ ] **b** [after a] Open folder in a line's context menu, once the lead has drafted
          the menu. Drafted 2026-11-28, uncommitted: `lineMenu` in
          `docs/prototypes/tools/team_compiler.js`, wired through `logLine`'s new
@@ -1312,8 +1320,8 @@ and no phase closes with one outstanding.
     (the last was 2026-11-25; WSL started after it until 2026-11-27);
 - [ ] **RESUME** Before work on the suite resumes (the maintainer, 2026-11-26): the move to the
   new system drive, and the workflow improvements queued since 2026-11-26. The suite resumes
-  only once every step of `optimize` is done (the maintainer, 2026-11-28), `CYCLE` and the
-  steps waiting on it aside (`driver`'s `d4b5` and `S1d4b`, and `warm` behind `deep`): `CYCLE`
+  only once every step of `optimize` is done (the maintainer, 2026-11-28), `CYCLE` aside,
+  which no driver step waits for (the maintainer, 2026-11-28; `warm` still after `deep`): `CYCLE`
   resumes at the maintainer's go, and the main work does not depend on it (the maintainer,
   2026-11-28). Those steps
   remove work that adds no rigor, never rigor itself: tests still running once a mutant is
@@ -1862,7 +1870,7 @@ and no phase closes with one outstanding.
                 Windows and on the VPS's Linux. Merged `85785671`; this PC's driver restarted
                 on it once its shard ended under `hold-pc` (no work lost), the VPS lane
                 redeployed;
-              - [ ] **d4b5** [after d4b4, CYCLE] frozen until `CYCLE` ends: its report's leftovers, and
+              - [ ] **d4b5** [after d4b4, pcmap] its report's leftovers, and
                 `S1d4b`'s accepted fixes (`.tmp/lead/driver/rulings_s1d4b.md`): the checkpoint pipeline's
                 remote pre-check refuses whenever the VPS lane runs a shard (it does not take
                 the lane's hold as `just gates-remote` does), so with the driver running a
@@ -1886,8 +1894,9 @@ and no phase closes with one outstanding.
                 whole-crate jobs only), so it is measured on the first `mutants-diff` jobs,
                 the next closure or checkpoint run's, never on a run made for it;
               then one review round over the four, `S1d4b` [~] (parts a, b and d1 ruled,
-              c and d2 ended, their findings unread; the maintainer, 2026-11-27: their findings
-              stay frozen, unruled and unfixed, and `d4b5` unbriefed, until `CYCLE` ends;
+              c and d2 ended, their findings unread: frozen from 2026-11-27 until the
+              maintainer's ruling of 2026-11-28 that driver work does not wait for `CYCLE`,
+              they are ruled after `pcmap`;
               SWE-2.1 High in five parts,
               a, b, c, d1, d2, from the worktree `4cc-studio-temp/review_d4b` at `e2dc13a4`,
               its briefs made by `.tmp/lead/driver/make_s1d4b.py`, findings in that
@@ -1898,6 +1907,16 @@ and no phase closes with one outstanding.
               review IDs);
             - [ ] **d4c** [after d4b] each run's timings a file of its own, merged when the
               estimate reads them, in place of the cost table's lock;
+          - [ ] **pcmap** (the maintainer, 2026-11-28: at once, ahead of the other driver
+            steps; DECISIONS 2026-11-28 "this PC's shards select each mutant's tests") this
+            PC's shards select each mutant's tests by the job's coverage map, as the VPS's do
+            (`select_tests.py`, RUNBOOK "A job sent to the VPS also selects"), instead of the
+            whole suite: `save_editor`'s "before" spent a median of 28 s of tests a mutant on
+            this PC against 4.1 s on the VPS (`LEAN/save_editor/costs`). To settle in its
+            brief, from a SWE-2 code map of `scripts/mutation/`: how a PC shard gets the map
+            the VPS lane builds per job (and what it runs before the map exists, or when the
+            map failed), and the tests Linux never runs (`#[cfg(windows)]`), which the map
+            cannot name;
           - [ ] **d5** [after d4] the logon task, each shard's tree copies in its own folder
             (deleted at start for shards not running), and `deep`'s open fixes triaged.
             To weigh with the logon task: the driver noticing that `scripts/mutation/`
@@ -5612,7 +5631,7 @@ points there.
         the old test did.
   - [x] **save_editor** 2026-11-28 (asked by the maintainer, 2026-11-27) `save_editor`'s
     tests optimized completely, closed with `close`'s measurement below. The lever left is a
-    coverage map for this PC's shards (`costs`), driver work waiting for `CYCLE`'s go; the
+    coverage map for this PC's shards (`costs`), the driver's next step (`driver/pcmap`); the
     first whole run once the crate is back in the runs is owed under `driver/d5`. The step:
     the crate is left out of every mutation run until its tests are optimized and the driver's slices
     (`driver/d4`, `d5`) are done (DECISIONS 2026-11-27 "save_editor is left out of the
@@ -5635,8 +5654,8 @@ points there.
       in all. The VPS's shards ran each mutant's covering tests: 1,700 mutants, a median of
       4.1 s, 10.1 h. The PC lane has no coverage map because the map is built on Linux alone
       (DECISIONS 2026-11-27 "a job's extra pass runs as shards of its own"); giving the PC's
-      shards the map would cut more than any test change, but it is driver work, which waits
-      for `CYCLE`'s go. Of the PC shards' summed test time, view tests take 64%, replay 9% and
+      shards the map would cut more than any test change: the driver's step `pcmap`. Of the
+      PC shards' summed test time, view tests take 64%, replay 9% and
       the session tests 9%. The heaviest single test is the journal's
       `every_model_change_records_its_steps` (4.6%, 15 s a run): each of its journal reads
       writes a whole bundle through `test_support::journal_lines`, the 11 MB save deflated

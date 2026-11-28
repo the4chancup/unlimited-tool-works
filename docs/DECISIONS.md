@@ -20746,3 +20746,26 @@ wall time against 103 s. The file is keyed by the binary, not by a hash of the f
 because any change that could alter a fixture rebuilds the binary. It is one file per binary
 and version, never one per build, so rebuilds do not pile files up in `target/`.
 Plan: no plan edit needed: the plans do not say how the tests build their fixtures.
+
+## 2026-11-28 — mutation runs — this PC's shards select each mutant's tests, and driver work no longer waits for `CYCLE`
+Decision: this PC's mutation shards select each mutant's tests by the job's coverage map, as
+the VPS's do, instead of running the whole suite for every mutant. It is the next driver step,
+taken at once. Driver work no longer waits for `CYCLE`: `S1d4b`'s two unread parts are ruled
+and `d4b5` is briefed, after it.
+Why: the maintainer's ruling (2026-11-28): running the whole suite per mutant is a large
+waste, and `CYCLE` exists to find improvements, not to hold the ones already found. In
+`save_editor`'s "before" run this PC's shards spent a median of 28 s of tests on each of
+1,131 mutants (12.8 h in all), the VPS's 4.1 s on each of 1,700 (10.1 h), selecting by the
+map.
+Plan: no plan edit needed: the driver's design is its worklog item (`driver`), which gains
+the step `pcmap`.
+
+## 2026-11-28 — team_compiler — the grid's rows are keyed by the export's file name
+Decision: each row of the Compiler's grid is keyed by the export's file name (a folder's
+name, an archive's with its extension), as the built grid already does, not by its
+`ExportId` as the plan said.
+Why: an `ExportId` restarts with each run, while a row outlives runs and checks, and a run's
+`ExportStarted` names the export by its file name, which is how a run's log line finds its
+row's label. The display name cannot key a row either: a folder and an archive of one stem
+share it. SWE-2.1's second round over the log lines found the plan and the code apart.
+Plan: `plans/team_compiler/gui.md`'s opening paragraph on the grid now says so.

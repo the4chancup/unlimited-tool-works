@@ -6,10 +6,12 @@ Part of the [Compiler plan](README.md). Section headings are unchanged from the 
 
 ## GUI: the live-validating team grid
 
-The primary view is a grid where **each aesthetics export is a row**, keyed internally by stable
-`ExportId` rather than display name, with the team name label on the left, the team ID cell next to
-it, one cell per player at a fixed position by number, the portraits cell, then one cell per
-kit:
+The primary view is a grid where **each aesthetics export is a row**, keyed internally by the
+export's file name (a folder's name, an archive's with its extension), which a run's
+`ExportStarted` names it by too, rather than by an `ExportId`, which restarts with each run,
+or by its display name, which a folder and an archive of one stem share. From the left, a row
+holds the team name label, the team ID cell, one cell per player at a fixed position by
+number, the portraits cell, then one cell per kit:
 
 ```
 /aa/   [714]   [01][02][03][04][··][··][··][··]   [ 3/4 ]   [GK][K1][K2]
@@ -24,7 +26,8 @@ rows, the Compiler its check's findings and the upgrader its run's folders. It i
 part of this crate, because a tool crate never depends on another, and two copies of one grid
 would drift apart.
 
-- **Team name label**: fixed-width left column with the canonical `/xx/` `team_name`; its detail
+- **Team name label**: fixed-width left column with the canonical `/xx/` `team_name` (the
+  export's display name when its name starts with no team name); its detail
   window shows the complete `export_display_name` and resolved identity. The label doubles as the **cell
   for export-scoped and non-slot task messages**: shared model folders, Logo, Common, Collars,
   RefMarker, and root-artifact scopes have no cells of their own, and neither has a player folder
@@ -88,8 +91,8 @@ would drift apart.
   updates the team/ref row label. Run/output failures appear in the run strip and log, with
   run-abort state propagated to pending cells as described below.
 - **The detail window** shows one cell (a player, the portraits, a kit, or a team label for its
-  export's own messages): its folder, its state, and each message with the file it is about
-  and the catalog's When and Effect texts, then Open folder (when the cell has a folder to
+  export's own messages): its folder, its state, and each message with the file, folder or
+  roster line it is about when it names one, and the catalog's When and Effect texts, then Open folder (when the cell has a folder to
   open, below) and, for a finding with one obvious fix, the rename that fixes it. Its title
   bar names the team and the cell (`/co/ 03`); for a cell alone in its group, such as the
   portraits, the team and the group (`/co/ portraits`); for a team label, the team alone
@@ -161,10 +164,12 @@ would drift apart.
   - **Where it opens**: where the member last left it (at first, at the grid's right), not
     beside the cell, because a window sized for the 3D preview is too big to follow the pointer.
     While unpinned it lets the pointer through, so a cell under it can still be hovered.
-- **A message's log line** is `Severity - /team/ - code`, then ` at ` and the file or folder it
-  is about, then its context fields. A run's finding about an export the last check has not
-  listed has no row to take a label from, so its file name heads it (`Severity - <file name>
-  - code`), and a finding about no export is `Severity - code` and the rest. Past its head it is the console's line, whose own head stays `- <file name>:
+- **A message's log line** is `Severity - /team/ - code`, headed by its row's label (the
+  export's display name when it has no team), then ` at ` and the file, folder or roster line
+  it is about when the finding names one, then its context fields. A run's finding about an
+  export the grid has no row for yet has no label to take, so its file name heads it
+  (`Severity - <file name> - code`), and a finding about no export is `Severity - code` and
+  the rest. Past its head it is the console's line, whose own head stays `- <file name>:
   Severity `. We do not give the console the window's head, because the console has no row
   beside its lines: the file name is what tells two exports of one team apart there (a
   folder and an archive with one stem, a team's Full and Midcup exports), and the library

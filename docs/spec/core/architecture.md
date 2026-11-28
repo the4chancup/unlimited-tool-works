@@ -610,10 +610,12 @@ its lines.
 **GUI** receives events via channels and renders them as egui UI updates (the active tool's log
 lines today; grid cell colors and the run strip are Phase 8's). The line above is `studio_core`'s
 `EventLines` (in `events.rs`). A tool's log line and the console's share everything after
-the head: the finding's code, the file it is about and its context (`message_body`). Only the
-head differs. The console names the export's file. The Compiler's log names the team as the
-row's label in the grid does (`Warning - /co/ - `) for an export its last check listed, and
-the export's file name for one it has not; a finding about no export has no source in either.
+the head (`message_body`): the finding's code, the file, folder or roster line it is about
+when it names one, and its context. Only the head differs. The console names the export as
+its `ExportStarted` event did, which for the Compiler is the export's file name. The
+Compiler's log heads a line with its row's label, as the grid shows it (the team,
+`Warning - /co/ - `, or the export's display name when it has no team), and an export the
+grid has no row for yet with its file name; a finding about no export has no source in either.
 
 A tool whose view shows a run's events gives the run its own sink: `ctx.with_events(sender)` is
 the same handle (settings, paths, shell requests) with its events sent to `sender`, and the tool

@@ -6,10 +6,10 @@
 //! from a run or a filesystem snapshot that is no longer current.
 //!
 //! `EventLines` is the console's line format, used by the `studio` binary's printer and
-//! a tool's plain run log. The window's log builds its finding lines through it too:
-//! they share the console's text after the head (`message_body`), and only the head
-//! differs, naming the export's file on the console and the source the tool gives it
-//! in the window.
+//! a tool's plain run log. A window's log line shares the console's text after the head
+//! (`message_body`), and only the head differs: the console names the export as its
+//! `ExportStarted` or `ExportNamed` event did (the Compiler's, its file name), the window
+//! by the source the tool gives the line.
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -55,11 +55,13 @@ pub struct PipelineEventEnvelope {
 /// metrics, structured compile/deployment outcomes) before the views that need them are built.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PipelineEvent {
-    /// An export entered the pipeline; `display_name` is what the grid row shows.
+    /// An export entered the pipeline; `display_name` is the name its lines give it.
     ExportStarted {
         /// The export.
         export_id: ExportId,
-        /// Human-readable name for the row label.
+        /// The name the console's lines head the export's findings with, and a view's log
+        /// matches the export by: the Compiler sends its file name, an archive's extension
+        /// included, which its grid's rows are keyed by.
         display_name: String,
     },
     /// A name for the findings of an export id that is not an export of its own in the

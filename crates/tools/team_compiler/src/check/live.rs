@@ -189,7 +189,8 @@ const KIT_COLUMNS: [(KitSlot, &str); 10] = [
 ];
 
 /// `checked`'s row, its team's ID read from `teams_list`. Its label is the export's `/xx/`
-/// team name, or its folder or archive name when that starts with no team name. An export
+/// team name, or its display name (the folder's name, or the archive's without its
+/// extension) when that starts with no team name. An export
 /// set aside before its files were listed (disabled, an archive that cannot be read) shows
 /// its label alone. The row is keyed by the export's folder or archive name. Its log lines,
 /// which the label's Copy messages copies, are its findings as the log shows them, headed by
