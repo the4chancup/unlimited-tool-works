@@ -258,26 +258,38 @@ class CargoCommand(unittest.TestCase):
         self.assertIsNone(line)
 
     def run_test_phase(
-        self, mutated: bytes, args: list[str], test_filter: str | None = "t"
+        self, mutated: bytes, args: list[str], test_filter: str | None = "t",
+        no_tests_pass: str | None = None,
     ) -> tuple[list[str], str | None]:
         """`cargo_command` on `args` in a copy whose `f.rs` reads `mutated`, against a
-        source `f.rs` of `1\\n2\\n` and one listed mutant on line 2 with `test_filter`."""
+        source `f.rs` of `1\\n2\\n` and one listed mutant on line 2 with `test_filter`,
+        `no_tests_pass` the environment's `UTW_MUTANTS_NO_TESTS_PASS` (unset when None)."""
         temp, source, copy = make_trees({"f.rs": b"1\n2\n"}, {"f.rs": mutated})
         self.addCleanup(temp.cleanup)
         selection = write_selection(
             Path(temp.name) / "selection.json",
             [{"file": "f.rs", "start": 2, "end": 2, "filter": test_filter}],
         )
-        return select_tests.cargo_command(args, self.env(source, selection), copy)
+        env = self.env(source, selection)
+        if no_tests_pass is not None:
+            env[select_tests.NO_TESTS_PASS_VAR] = no_tests_pass
+        return select_tests.cargo_command(args, env, copy)
 
     def test_test_phase_appends_filter(self):
+        """`UTW_MUTANTS_NO_TESTS_PASS` decides the flag: "1" passes `--no-tests=pass`
+        with the filter, anything else — unset included — the filter alone."""
         args = ["nextest", "run", "-p", "crate"]
-        command, line = self.run_test_phase(b"1\nX\n", args)
+        command, line = self.run_test_phase(b"1\nX\n", args, no_tests_pass="1")
         self.assertEqual(command, [self.REAL, *args, "-E", "t", "--no-tests=pass"])
         self.assertEqual(line, "select_tests: 1 mutants' filters on f.rs:2-2")
+        for value in (None, "0"):
+            command, _ = self.run_test_phase(b"1\nX\n", args, no_tests_pass=value)
+            self.assertEqual(command, [self.REAL, *args, "-E", "t"], value)
 
     def test_test_phase_inserts_before_separator(self):
-        command, _ = self.run_test_phase(b"1\nX\n", ["nextest", "run", "--", "--skip", "slow"])
+        command, _ = self.run_test_phase(
+            b"1\nX\n", ["nextest", "run", "--", "--skip", "slow"], no_tests_pass="1"
+        )
         self.assertEqual(
             command,
             [self.REAL, "nextest", "run", "-E", "t", "--no-tests=pass", "--", "--skip", "slow"],
@@ -299,15 +311,25 @@ class CargoCommand(unittest.TestCase):
         )
 
     def test_with_filter_appends_without_a_separator(self):
+        args = ["nextest", "run", "-p", "x"]
         self.assertEqual(
-            select_tests.with_filter(["nextest", "run", "-p", "x"], "expr"),
+            select_tests.with_filter(args, "expr", no_tests_pass=True),
             ["nextest", "run", "-p", "x", "-E", "expr", "--no-tests=pass"],
+        )
+        self.assertEqual(
+            select_tests.with_filter(args, "expr", no_tests_pass=False),
+            ["nextest", "run", "-p", "x", "-E", "expr"],
         )
 
     def test_with_filter_inserts_before_the_separator(self):
+        args = ["nextest", "run", "--", "--skip", "s"]
         self.assertEqual(
-            select_tests.with_filter(["nextest", "run", "--", "--skip", "s"], "expr"),
+            select_tests.with_filter(args, "expr", no_tests_pass=True),
             ["nextest", "run", "-E", "expr", "--no-tests=pass", "--", "--skip", "s"],
+        )
+        self.assertEqual(
+            select_tests.with_filter(args, "expr", no_tests_pass=False),
+            ["nextest", "run", "-E", "expr", "--", "--skip", "s"],
         )
 
 
@@ -482,16 +504,20 @@ class Main(unittest.TestCase):
                 "UTW_MUTANTS_SELECTION": str(selection),
                 "FAKE_CARGO_OUT": str(out),
             }
-            result = subprocess.run(
-                [sys.executable, str(SELECT_TESTS), "nextest", "run"],
-                cwd=root / "copy",
-                env=env,
-            )
-            self.assertEqual(result.returncode, 7)
-            self.assertEqual(
-                out.read_text().splitlines(),
-                ["nextest", "run", "-E", "test(=covers)", "--no-tests=pass"],
-            )
+            for value, expected in [
+                ("1", ["nextest", "run", "-E", "test(=covers)", "--no-tests=pass"]),
+                (None, ["nextest", "run", "-E", "test(=covers)"]),
+            ]:
+                run_env = dict(env)
+                if value is not None:
+                    run_env[select_tests.NO_TESTS_PASS_VAR] = value
+                result = subprocess.run(
+                    [sys.executable, str(SELECT_TESTS), "nextest", "run"],
+                    cwd=root / "copy",
+                    env=run_env,
+                )
+                self.assertEqual(result.returncode, 7)
+                self.assertEqual(out.read_text().splitlines(), expected, value)
 
 
 if __name__ == "__main__":

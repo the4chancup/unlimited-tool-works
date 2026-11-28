@@ -14,6 +14,13 @@ Three variables wire it up; a missing one exits 2 without running anything:
 - `UTW_MUTANTS_SOURCE`: the unmutated tree the run copies;
 - `UTW_MUTANTS_SELECTION`: a JSON file giving each listed mutant the filter of its tests.
 
+A fourth is optional: `UTW_MUTANTS_NO_TESTS_PASS`, set to "1" by this PC's lane
+(`mutants.local_mutants`), makes a filtered test phase pass when its filter
+matches no test (`with_filter`). It exists for this PC alone, whose map is
+built on Linux and so can name tests Windows does not build; the VPS's lane
+sets none, its map being built on the same platform and tree, where a filter
+matching nothing is a selection or wiring fault.
+
 Whenever the answer is not one clear filter — no file changed (the baseline), several changed
 files, no listed mutant on the changed lines, a mutant no test covers, a filter too long for
 one command line — the real cargo runs with the arguments unchanged, so a gap costs time
@@ -33,6 +40,10 @@ from pathlib import Path
 # Windows' command line holds 32,767 characters, and one rule for both machines is simpler.
 MAX_FILTER_CHARS = 30_000
 REQUIRED_VARS = ("UTW_REAL_CARGO", "UTW_MUTANTS_SOURCE", "UTW_MUTANTS_SELECTION")
+# Optional, "1" only on this PC's lane (`mutants.local_mutants`): a filtered test
+# phase gets `--no-tests=pass`, since the Linux-built map can name tests Windows
+# does not build. The VPS's lane sets none; there a match of nothing is a fault.
+NO_TESTS_PASS_VAR = "UTW_MUTANTS_NO_TESTS_PASS"
 
 
 def changed_lines(original: bytes, mutated: bytes) -> tuple[int, int] | None:
@@ -111,17 +122,21 @@ def test_filter(selection: list[dict], source: Path, copy: Path) -> tuple[str | 
     return filter_for(selection, file, start, end)
 
 
-def with_filter(args: list[str], expression: str) -> list[str]:
-    """`args` with `-E <expression> --no-tests=pass` added — before `--` when
-    `args` carries one, nextest handing what follows the separator to the test
-    binaries. A filter that matches no test on this platform (the map is built
-    on Linux, so on Windows it can name only tests Windows does not build) is a
-    mutant no selected test covers: the run passes and the mutant survives. By
-    default nextest would fail the run with exit 4, which cargo-mutants files
-    as a catch. The driver's finish reruns this PC's survivors on the full
-    suite."""
+def with_filter(args: list[str], expression: str, no_tests_pass: bool) -> list[str]:
+    """`args` with `-E <expression>` added — before `--` when `args` carries
+    one, nextest handing what follows the separator to the test binaries —
+    and `--no-tests=pass` after it when `no_tests_pass` holds. The flag is for
+    this PC's lane alone: the map is built on Linux, so on Windows a filter can
+    name only tests Windows does not build, and without it nextest's exit 4
+    would file a mutant no selected test covers untested where `pass` lets it
+    survive for the finish's rerun of this PC's survivors on the full suite.
+    On the VPS the map is built on the same platform and tree, so a filter
+    matching nothing is a selection or wiring fault the flag would hide by
+    filing the mutant missed though no test ran: there `no_tests_pass` is
+    False and exit 4 stands."""
     insert = args.index("--") if "--" in args else len(args)
-    return [*args[:insert], "-E", expression, "--no-tests=pass", *args[insert:]]
+    extra = ["-E", expression, *(["--no-tests=pass"] if no_tests_pass else [])]
+    return [*args[:insert], *extra, *args[insert:]]
 
 
 def cargo_command(
@@ -140,7 +155,9 @@ def cargo_command(
         selection, Path(env["UTW_MUTANTS_SOURCE"]), copy
     )
     if expression is not None:
-        args = with_filter(args, expression)
+        args = with_filter(
+            args, expression, no_tests_pass=env.get(NO_TESTS_PASS_VAR) == "1"
+        )
     return [cargo, *args], f"select_tests: {reason}"
 
 

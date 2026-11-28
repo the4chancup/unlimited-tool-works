@@ -629,15 +629,16 @@ class TestCommand(unittest.TestCase):
 
     def test_run_tests_adds_an_expressions_filter_to_the_command(self):
         """With `expression` (the coverage map's filter for the mutant's
-        lines), `run_tests` adds `-E` and `--no-tests=pass` to its `cargo
-        nextest run`; without one the command is unchanged, as the tests above
-        hold."""
+        lines), `run_tests` adds `-E` to its `cargo nextest run`, and no
+        `--no-tests=pass`: the pass filters on the VPS alone, where a filter
+        matching nothing is a fault, not a platform gap. Without one the
+        command is unchanged, as the tests above hold."""
         popen, *_ = self.started(
             lambda cwd: extra_mutants.run_tests("cpk", cwd, 1.0, "test(=covers)")
         )
-        self.assertEqual(
-            popen.call_args.args[0][-3:], ["-E", "test(=covers)", "--no-tests=pass"]
-        )
+        command = popen.call_args.args[0]
+        self.assertEqual(command[-2:], ["-E", "test(=covers)"])
+        self.assertNotIn("--no-tests=pass", command)
 
     def test_the_baseline_runs_the_full_suite(self):
         """The baseline's test phase takes no filter: a selection is a
@@ -843,6 +844,7 @@ class LocalSource(unittest.TestCase):
         "UTW_REAL_CARGO": "/elsewhere/cargo",
         "UTW_MUTANTS_SOURCE": "elsewhere",
         "UTW_MUTANTS_SELECTION": "elsewhere.json",
+        "UTW_MUTANTS_NO_TESTS_PASS": "1",
     }
 
     def run_local_mutants(
@@ -883,13 +885,15 @@ class LocalSource(unittest.TestCase):
         )
         self.assertEqual(
             {name: env.get(name) for name in [
-                "CARGO", "UTW_REAL_CARGO", "UTW_MUTANTS_SOURCE", "UTW_MUTANTS_SELECTION", "TMP",
+                "CARGO", "UTW_REAL_CARGO", "UTW_MUTANTS_SOURCE", "UTW_MUTANTS_SELECTION",
+                "UTW_MUTANTS_NO_TESTS_PASS", "TMP",
             ]},
             {
                 "CARGO": str(stand_in),
                 "UTW_REAL_CARGO": "/real/cargo",
                 "UTW_MUTANTS_SOURCE": str(source),
                 "UTW_MUTANTS_SELECTION": str(selection),
+                "UTW_MUTANTS_NO_TESTS_PASS": "1",
                 "TMP": str(tmpdir),
             },
         )
@@ -909,7 +913,13 @@ class LocalSource(unittest.TestCase):
         self.assertEqual(command[:2], ["cargo-mutants", "mutants"])
         # On values, not the whole env: a failure would print every variable it holds.
         self.assertIsNone(env.get("CARGO"))
-        self.assertEqual([name for name in env if name in select_tests.REQUIRED_VARS], [])
+        self.assertEqual(
+            [
+                name for name in env
+                if name in (*select_tests.REQUIRED_VARS, select_tests.NO_TESTS_PASS_VAR)
+            ],
+            [],
+        )
         self.assertEqual(
             {name: env.get(name) for name in ("UTW_PRIORITY", "CARGO_BUILD_JOBS", "CARGO_HOME")},
             {"UTW_PRIORITY": "low", "CARGO_BUILD_JOBS": "4", "CARGO_HOME": "/home/cargo"},
