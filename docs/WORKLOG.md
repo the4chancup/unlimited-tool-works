@@ -42,7 +42,8 @@ One line per piece of work in flight; the items below hold the detail.
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
   round `P1pcmap` ruled, its fixes `fixp1pcmap` merged, the SWE-2.1 subloop over them,
-  `S1p1pcmap`, running).
+  `S1p1pcmap`, ruled, its fixes `fixs1p1pcmap` waiting on `d4b6`'s merge, then the Carbon
+  round `P2pcmap`).
 - The lighter tests (`LEAN`): resolved 2026-11-28. A whole `aatf` run's test phases halved
   with no new survivor, and `save_editor`'s suite summed 308 s of test time against 334 s
   (`LEAN/save_editor`), its reviews closed.
@@ -2191,12 +2192,21 @@ and no phase closes with one outstanding.
               and the VPS lane deployed. Its two contradictions were accepted (the
               perturbation lists' changed wrong versions). The tree it left is in
               `4cc-studio-temp/sk_fixp1pcmap`, with its notes in `.tmp/fixp1pcmap/`;
-            - [~] **S1p1pcmap** the SWE-2.1 subloop over the fixes (`abc8b832`), running
-              from `4cc-studio-temp/review_s1p1pcmap` (log `.tmp/swe_review_s1p1pcmap.run.log`
-              there), its rulings to the "Round 4" section of
-              `.tmp/lead/driver/rulings_s1pcmap.md`;
-            - [ ] **P2pcmap** [after S1p1pcmap] the Carbon loop's second round; then the
-              Astra loop;
+            - [x] **S1p1pcmap** 2026-11-29, the SWE-2.1 subloop over the fixes (`abc8b832`):
+              4 of 8 accepted, none of reach (a), so the subloop ends and its fixes owe no
+              round. Rulings in the "Round 4" section of `.tmp/lead/driver/rulings_s1pcmap.md`;
+            - [ ] **fixs1p1pcmap** [after d4/d4b/d4b6] the lead's fixes of `S1p1pcmap`, made after
+              `d4b6` merges, since `d4b6` owns the same files and reworks the same test's
+              recheck fake: the RUNBOOK's cost-table sentence ("by each shard this PC's lane
+              runs on the full suite") and its list of a finished job's folders (gaining
+              `recheck/`), `run_shard`'s docstring (too few shards, not too small ones), the
+              cost test's docstring, and a starved-recheck subcase with no starved shard
+              catch, with its wrong version (the recheck read only when the shards have
+              starved catches) in a perturbation list and `perturb_check.py --cover` passing;
+            - [ ] **P2pcmap** [after fixs1p1pcmap] the Carbon loop's second round; then the
+              Astra loop. Its brief's `## Settled` says a mutant may stand in `starved` and
+              `untested` both, and that `finish` reads the recheck's folder whichever list fed
+              the recheck (Round 4's brief gaps);
           - [ ] **d5** [after d4] the logon task, each shard's tree copies in its own folder
             (deleted at start for shards not running), and `deep`'s open fixes triaged.
             To weigh with the logon task: the driver noticing that `scripts/mutation/`
@@ -5749,8 +5759,9 @@ points there.
   `continue`, `break`, or a shell `&&`/`||` inside a string) and that no perturbation's old
   text spans, and exits 1 until each has one or a reason in the list's `UNCOVERED`. Its
   wrong versions: `.tmp/lead/perturb_pcover.py`, run on a copy.
-  - [ ] **S1pcover** the lead's own script's round, one SWE-2.1 round (scripts' tier), over
-    the commit that adds `--cover`.
+  - [~] **S1pcover** the lead's own script's round, one SWE-2.1 round (scripts' tier), over
+    `a684c940`, running from `4cc-studio-temp/review_pcover` (log
+    `.tmp/swe_review_s1pcover.run.log` there), its rulings to `.tmp/lead/rulings_s1pcover.md`.
 - resolved (2026-11-28) — **SEDGUARD**: the lead made a script from another with `sed`
   substitutions of paths (`verify_fixs2pcmap.sh`, 2026-11-28; the overseer's firing 33),
   where its rule says such substitutions go in Python. The rule held in text only. Fixed: the
