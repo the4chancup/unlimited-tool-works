@@ -76,7 +76,7 @@ impl LogLine {
         }
     }
 
-    /// A line that is no finding (the run's exit line): `Severity - ` and `text`.
+    /// A line that is not a finding (the run's exit line): `Severity - ` and `text`.
     pub fn plain(severity: Severity, text: impl Into<String>) -> LogLine {
         LogLine {
             severity,
