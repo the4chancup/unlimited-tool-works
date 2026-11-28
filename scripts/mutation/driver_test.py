@@ -273,6 +273,8 @@ class Driver(unittest.TestCase):
         cargo_mutants.write_bytes(f'#!/bin/bash\necho "{version}"\n'.encode())
         cargo_mutants.chmod(0o755)
         self.ssh_calls: list[str] = []
+        # Each call's `timeout`, beside its command in `ssh_calls`: the fake drops it.
+        self.ssh_timeouts: list[float | None] = []
         python = shlex.quote(Path(sys.executable).as_posix())
         functions = (
             'sudo() { echo "$*" >> "$HOME/sudo.log"; '
@@ -284,6 +286,7 @@ class Driver(unittest.TestCase):
 
         def ssh(host, remote, **kwargs):
             self.ssh_calls.append(remote)
+            self.ssh_timeouts.append(kwargs.get("timeout"))
             if self.vps_down:
                 nothing = "" if kwargs.get("text") else b""
                 return subprocess.CompletedProcess(remote, 255, nothing, nothing)
@@ -2208,6 +2211,58 @@ class Driver(unittest.TestCase):
                          {"map-exit": "0", "selection.json": self.SELECTION})
         self.assertIn(f"driver: {job.name} coverage map fetched: this PC's next shards of the "
                       "job select their tests\n", self.out.getvalue())
+        # Compressed, as a crate's map can pass 100 MB, and bounded as a transfer.
+        self.assertEqual(
+            [timeout for call, timeout in zip(self.ssh_calls, self.ssh_timeouts)
+             if "gzip -c" in call],
+            [driver.TRANSFER_TIMEOUT_SECONDS],
+        )
+
+    def test_a_fetch_cut_short_in_its_decompression_leaves_no_map_here(self):
+        """A decompression stopped partway (here by a stream cut short; on a real run by a
+        restart of this PC mid-fetch) leaves only `selection.json.tmp`, which the next
+        fetch replaces."""
+        job, remote = self.sent_job()
+        selection = json.dumps({"mutants": [
+            {"file": "crates/libs/cpk/src/lib.rs", "start": line, "end": line,
+             "filter": f"(binary_id(=cpk) & test(=tests::case_{line}))"}
+            for line in range(1, 2001)
+        ]})
+        self.vps_map(remote, "0", selection)
+        fake = mutants.ssh
+
+        def cut_short(host, remote, **kwargs):
+            called = fake(host, remote, **kwargs)
+            if "gzip -c" in remote:
+                archive = kwargs["stdout"]
+                archive.truncate(os.fstat(archive.fileno()).st_size // 2)
+            return called
+
+        with mock.patch.object(mutants, "ssh", cut_short), self.assertRaises(EOFError):
+            driver.sync(job)
+        self.assertEqual(set(self.map_files_here(job)), {"selection.json.tmp"})
+        driver.sync(job)
+        self.assertEqual(self.map_files_here(job), {"map-exit": "0", "selection.json": selection})
+
+    def test_a_sync_whose_read_of_the_map_s_exit_fails_fetches_nothing_that_turn(self):
+        job, remote = self.sent_job()
+        self.vps_map(remote, "0")
+        self.vps_shard(remote, 0, {"log": "", "exit": "0 5\n"})
+        fake = mutants.ssh
+
+        def refusing(host, remote, **kwargs):
+            if remote.startswith("cat ") and remote.endswith("/map-exit"):
+                return subprocess.CompletedProcess(remote, 255, "", "")
+            return fake(host, remote, **kwargs)
+
+        with mock.patch.object(mutants, "ssh", refusing):
+            driver.sync(job)
+        self.assertEqual(self.map_files_here(job), {})
+        self.assertFalse((job / "shard-0.done").exists())
+        driver.sync(job)
+        self.assertEqual(self.map_files_here(job),
+                         {"map-exit": "0", "selection.json": self.SELECTION})
+        self.assertTrue((job / "shard-0.done").exists())
 
     def test_sync_fetches_no_map_that_failed_on_the_vps(self):
         """A failed map's `selection.json` may still be there: the VPS lane
@@ -2276,8 +2331,8 @@ class Driver(unittest.TestCase):
         self.assertEqual(self.selections, [job / "selection.json", None])
         out = self.out.getvalue()
         self.assertIn(f"driver: {job.name} shard 1 of 2, its tests selected by the coverage map: "
-                      "cargo mutants ", out)
-        self.assertIn(f"driver: {job.name} shard 2 of 2: cargo mutants ", out)
+                      "cargo-mutants mutants ", out)
+        self.assertIn(f"driver: {job.name} shard 2 of 2: cargo-mutants mutants ", out)
         self.assertEqual(out.count("coverage map"), 1, out)
 
     def test_a_sent_job_whose_last_shard_ends_on_the_vps_is_finished_by_the_waiting_lane(self):
@@ -2855,7 +2910,7 @@ class Driver(unittest.TestCase):
         # cargo-mutants' `--shard` divides by the cargo-mutants count alone.
         self.assertEqual([shard_of(args) for args in self.calls], ["0/2", "1/2"])
         out = self.out.getvalue()
-        self.assertIn("shard 1 of 2: cargo mutants", out)
+        self.assertIn("shard 1 of 2: cargo-mutants mutants", out)
         self.assertIn("extra shard 1 of 2", out)
         for k in range(4):
             self.assertEqual((remote / f"shard-{k}.done").read_text(encoding="utf-8"), "0")

@@ -629,12 +629,15 @@ class TestCommand(unittest.TestCase):
 
     def test_run_tests_adds_an_expressions_filter_to_the_command(self):
         """With `expression` (the coverage map's filter for the mutant's
-        lines), `run_tests` adds `-E` to its `cargo nextest run`; without one
-        the command is unchanged, as the tests above hold."""
+        lines), `run_tests` adds `-E` and `--no-tests=pass` to its `cargo
+        nextest run`; without one the command is unchanged, as the tests above
+        hold."""
         popen, *_ = self.started(
             lambda cwd: extra_mutants.run_tests("cpk", cwd, 1.0, "test(=covers)")
         )
-        self.assertEqual(popen.call_args.args[0][-2:], ["-E", "test(=covers)"])
+        self.assertEqual(
+            popen.call_args.args[0][-3:], ["-E", "test(=covers)", "--no-tests=pass"]
+        )
 
     def test_the_baseline_runs_the_full_suite(self):
         """The baseline's test phase takes no filter: a selection is a
@@ -834,6 +837,14 @@ class LocalSource(unittest.TestCase):
         self.assertEqual(call["outputs"], ["elsewhere"], "the caller's --output, alone")
         self.assertFalse(call["source"].exists(), "the copy removed once the run ends")
 
+    # A `CARGO` and the stand-in's variables left in the driver's own environment.
+    STALE_STAND_IN = {
+        "CARGO": "/elsewhere/cargo",
+        "UTW_REAL_CARGO": "/elsewhere/cargo",
+        "UTW_MUTANTS_SOURCE": "elsewhere",
+        "UTW_MUTANTS_SELECTION": "elsewhere.json",
+    }
+
     def run_local_mutants(
         self, selection: Path | None, environ: dict[str, str], cargo: str | None = "/real/cargo"
     ) -> tuple[list[str], dict, Path, Path]:
@@ -862,40 +873,47 @@ class LocalSource(unittest.TestCase):
         return command, env, source, Path(tmp)
 
     def test_a_run_with_a_selection_has_the_stand_in_for_cargo(self):
+        """The run's values replace inherited ones. The stand-in is this tree's, and on
+        Windows the `.cmd`, since cargo-mutants cannot start a `.py` there."""
         selection = Path("queue") / "job" / "selection.json"
-        command, env, source, tmpdir = self.run_local_mutants(selection, {})
+        command, env, source, tmpdir = self.run_local_mutants(selection, self.STALE_STAND_IN)
         self.assertEqual(command[:2], ["cargo-mutants", "mutants"])
+        stand_in = mutants.ROOT / "scripts" / "mutation" / (
+            "select_tests.cmd" if os.name == "nt" else "select_tests.py"
+        )
         self.assertEqual(
             {name: env.get(name) for name in [
                 "CARGO", "UTW_REAL_CARGO", "UTW_MUTANTS_SOURCE", "UTW_MUTANTS_SELECTION", "TMP",
             ]},
             {
-                "CARGO": str(mutants.STAND_IN),
+                "CARGO": str(stand_in),
                 "UTW_REAL_CARGO": "/real/cargo",
                 "UTW_MUTANTS_SOURCE": str(source),
                 "UTW_MUTANTS_SELECTION": str(selection),
                 "TMP": str(tmpdir),
             },
         )
-        self.assertTrue(mutants.STAND_IN.is_file(), mutants.STAND_IN)
+        self.assertTrue(stand_in.is_file(), stand_in)
 
     def test_a_run_without_a_selection_drops_a_cargo_and_the_stand_in_s_variables(self):
         """Started as `cargo mutants`, cargo would set `CARGO` to itself; started
         directly, an inherited `CARGO` or `UTW_*` would wire up a stand-in nobody asked for."""
         inherited = {
-            "CARGO": "/elsewhere/cargo",
-            "UTW_REAL_CARGO": "/elsewhere/cargo",
-            "UTW_MUTANTS_SOURCE": "elsewhere",
-            "UTW_MUTANTS_SELECTION": "elsewhere.json",
-            # Not the stand-in's: it reaches the run as it reaches any test run.
+            **self.STALE_STAND_IN,
+            # Not the stand-in's: they reach the run as they reach any test run.
             "UTW_PRIORITY": "low",
+            "CARGO_BUILD_JOBS": "4",
+            "CARGO_HOME": "/home/cargo",
         }
         command, env, _, tmpdir = self.run_local_mutants(None, inherited)
         self.assertEqual(command[:2], ["cargo-mutants", "mutants"])
         # On values, not the whole env: a failure would print every variable it holds.
         self.assertIsNone(env.get("CARGO"))
         self.assertEqual([name for name in env if name in select_tests.REQUIRED_VARS], [])
-        self.assertEqual(env.get("UTW_PRIORITY"), "low")
+        self.assertEqual(
+            {name: env.get(name) for name in ("UTW_PRIORITY", "CARGO_BUILD_JOBS", "CARGO_HOME")},
+            {"UTW_PRIORITY": "low", "CARGO_BUILD_JOBS": "4", "CARGO_HOME": "/home/cargo"},
+        )
         self.assertEqual(env["TMP"], str(tmpdir))
 
     def test_a_run_with_a_selection_and_no_cargo_on_path_raises(self):
@@ -1315,8 +1333,11 @@ class RemoteExtra(unittest.TestCase):
 
 
 class RecheckWindows(unittest.TestCase):
-    """The Windows recheck of the VPS's missed mutants: a mutant counts as
-    caught here under the same rule as everywhere else — its nextest run failed
+    """The Windows recheck of a driver job's survivors: the VPS's that only a
+    Windows-only test catches and, once the coverage map has come, every
+    survivor of this PC's shards, whether or not that shard selected its
+    tests. A mutant counts as caught here under the same rule as everywhere
+    else — its nextest run failed
     tests, not merely exited nonzero (cargo-mutants files any nonzero exit in
     `caught.txt`). The extra kinds' survivors get the same recheck through
     `extra_mutants.run_crate`."""
@@ -1420,6 +1441,38 @@ class RecheckWindows(unittest.TestCase):
         self.assertEqual(caught, set())
         self.assertEqual(killed, [])
         self.assertEqual(untested, set(missed))
+
+    def test_a_recheck_that_cannot_start_files_its_lines_untested(self):
+        """Windows refuses a command line past 32,767 characters, which one `--re` naming
+        every survivor can pass: the launch raises, and the recheck ends as one that did
+        not finish, said once."""
+        missed = [
+            "crates/libs/cpk/src/lib.rs:10:5: replace pad -> usize with 0",
+            "crates/libs/cpk/src/read.rs:20:9: replace read -> u8 with 0",
+        ]
+        error = OSError(22, "The filename or extension is too long")
+
+        def local_mutants(args, source):
+            raise error
+
+        printed = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with (
+                mock.patch.multiple(
+                    mutants,
+                    local_mutants=local_mutants,
+                    mutant_crate=lambda file: "cpk",
+                    snapshot_source=lambda tree: contextlib.nullcontext(root),
+                ),
+                contextlib.redirect_stdout(printed),
+            ):
+                returned = mutants.recheck_windows(missed, "sometree", root / "recheck")
+        self.assertEqual(returned, (set(), set(missed)))
+        self.assertEqual(printed.getvalue().splitlines(), [
+            "rechecking 2 survivors on this machine, on the full suite",
+            f"the recheck could not start ({error}), so its mutants are filed untested",
+        ])
 
     def test_out_is_the_recheck_s_output(self):
         """`out` is where the run's `--output` points and where its catches are
