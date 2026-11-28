@@ -610,7 +610,6 @@ fn the_view_draws_the_legends_names() {
 
 // The label's Copy messages copies the export's findings as the log prints them: the
 // label's findings first, then the cells' left to right, Info included.
-// TC-GUI-25
 #[test]
 fn a_row_s_log_lines_are_its_export_s_findings_as_the_log_prints_them() {
     let temp = sandbox("view_grid_log_lines");
@@ -639,7 +638,6 @@ fn a_row_s_log_lines_are_its_export_s_findings_as_the_log_prints_them() {
 
 // An export with no Warning and no Error has nothing to send its member, so its
 // label offers no Copy messages, though the check's Info `export_identified` is in the log.
-// TC-GUI-25
 #[test]
 fn a_clean_export_s_row_has_no_log_lines() {
     let temp = sandbox("view_grid_clean_log_lines");
