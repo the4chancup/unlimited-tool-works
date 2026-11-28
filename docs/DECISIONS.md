@@ -20721,3 +20721,28 @@ head would also have meant rewriting about 150 test assertions across six crates
 a member gains.
 Plan: `plans/team_compiler/gui.md` "A message's log line" and its Copy report bullet;
 `plans/export_upgrader.md`'s Copy report bullet and EU-GUI-02.
+
+## 2026-11-28 — studio_core, save_editor — the Save editor's tests read the journal's step lines from the recorder
+Decision: `Recorder::step_lines` returns every step's line in the order recorded, and the Save
+editor's tests read the repro journal's lines through it. Only the tests that check what a
+bundle keeps (its kept inputs and outputs, `journal.toml`'s output list) still write one.
+Why: the tests wrote a whole bundle to read the lines back, and a bundle holds the opened save:
+11 MB that deflate cannot shrink, because the save is encrypted. One test wrote about thirty
+bundles and took 10 s, a cost every mutation run pays again. The bundle's lines are the
+recorder's own when no home folder is given to redact, and `studio_core`'s tests already read
+them back out of a written bundle. Not by optimizing the zip and TOML crates in test builds:
+that saved 6% of the test's time, since the deflate is already optimized.
+Plan: no plan edit needed: the plans do not say how the tests read the journal.
+
+## 2026-11-28 — pes_savefile — a test binary keeps each fixture save in a file beside it
+Decision: `fixture_save` keeps each version's fixture save in one file beside the test
+binary, stamped with the binary's modification time and size. A later test process of the
+same binary reads that file instead of building and encrypting the save again, and a rebuilt
+binary writes it anew.
+Why: nextest runs each test in its own process, so a cache inside the process never serves a
+second test, and every test that opens a fixture built an 11 MB save first. Shared between
+processes, the save editor's suite took 318 s of summed test time against 347 s, and 95 s of
+wall time against 103 s. The file is keyed by the binary, not by a hash of the fixture code,
+because any change that could alter a fixture rebuilds the binary. It is one file per binary
+and version, never one per build, so rebuilds do not pile files up in `target/`.
+Plan: no plan edit needed: the plans do not say how the tests build their fixtures.

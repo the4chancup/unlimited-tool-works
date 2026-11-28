@@ -36,8 +36,10 @@ One line per piece of work in flight; the items below hold the detail.
   fixes, merged; `d4b3`, the diff runs' fixes, merged; `d4b2`, a job's result and the held
   lane, merged; `d4b4`, the commands and the removal, merged and deployed; `S1d4b`, the
   round over the four, three of its parts ruled and two unread, frozen with `d4b5` until
-  `CYCLE` ends). The lighter tests (`LEAN`) are done: a whole `aatf` run's test phases
-  halved with no new survivor, and no further slice is worth its cost.
+  `CYCLE` ends).
+- The lighter tests (`LEAN`): a whole `aatf` run's test phases halved with no new survivor.
+  Its last step, `LEAN/save_editor`, runs now, ahead of the main work: the costs are
+  measured, and its `journal` slice merged, its `fixture` slice with the sidekick.
 - The per-player rules calls read a team once (`AATFSPEED`): the slice `reading` is merged
   and its reviews are closed, and `86dab4ed` passed the checkpoint.
 - The Linux gates on WSL (`WSLGATES`): `just pipeline` runs its Linux gates in WSL
@@ -45,16 +47,15 @@ One line per piece of work in flight; the items below hold the detail.
   round is closed and its fixes are in, the PC lane's hold among them, which held in its
   first real run (the checkpoint of `d1c2fdb2`).
 - The rolling mutation job runs in the driver (`driver/switch`). `save_editor`'s main pass
-  ran once through it as the "before" of `LEAN/save_editor`, whose optimization comes next,
-  ahead of the main work.
+  ran once through it as the "before" of `LEAN/save_editor`.
 - The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
   `backtest` replayed a day's windows through Claude Opus and SWE-2.1 XHigh, both scored,
   and `live`, the loop, runs on the lead's session, on SWE-2.1 alone since 2026-11-28;
   its review round `S1live` is ruled and fixed.
-- The Compiler's view (`GRID`), the main work resumed: its log lines' head and wrap
-  (`GRID/rest/loglines/a`) merged and through the checkpoint, its SWE-2.1 round running
-  (`S1loglines`), ruled once `LEAN/save_editor` is done; the context menu (`b`) and the line
-  spacing (`pitch`) briefed after it.
+- The Compiler's view (`GRID`), the main work, paused until `LEAN/save_editor` is done: its
+  log lines' head and wrap (`GRID/rest/loglines/a`) merged and through the checkpoint, its
+  SWE-2.1 round (`S1loglines`) ended and its findings waiting to be ruled; the context menu
+  (`b`) and the line spacing (`pitch`) briefed after it.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
   first step, `CYCLE/helium`, rewrote the briefing skill as eight maxims, reviewed and
@@ -441,9 +442,9 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
          - [ ] **S1loglines** its review rounds as shipped code: a SWE-2.1 loop over
            `2e716fbf..d1c2fdb2` against the brief and `plans/core/gui.md` "Wrapping with a
            hanging indent", then one paid round; its Linux run, the checkpoint of `d1c2fdb2`,
-           passed. Round 1 runs in `4cc-studio-temp/review_loglines` (brief and findings
-           `.tmp/swe_review_s1loglines.*` there); its ruling waits until `LEAN/save_editor` is
-           done
+           passed. Round 1 ended 2026-11-28 in `4cc-studio-temp/review_loglines` (brief and
+           findings `.tmp/swe_review_s1loglines.*` there); its ruling waits until
+           `LEAN/save_editor` is done
        - [ ] **b** [after a] Open folder in a line's context menu, once the lead has drafted
          the menu. Drafted 2026-11-28, uncommitted: `lineMenu` in
          `docs/prototypes/tools/team_compiler.js`, wired through `logLine`'s new
@@ -1040,9 +1041,10 @@ and no phase closes with one outstanding.
     unless a `git add -A` comes first in the same command; a test per command and per side of
     each condition, red against the old hook. claude-config-share `160b442`; its round is
     `S1guard`'s (`PREVENTION.md`, the log's row on a discarding git command);
-  - [ ] **S1guard** [after review1] one SWE-2.1 round over the commit-message gate and the
-    discard guard the lead added to its own Bash hook (`~/.claude/tools/background_guard.py`,
-    claude-config-share `4a472b7` and `160b442`): the hook refuses commands, so it is a script of the lead's own and owes its
+  - [ ] **S1guard** [after review1] one SWE-2.1 round over the commit-message gate, the
+    discard guard and the refusal of a sleep loop on a background task's output file, which
+    the lead added to its own Bash hook (`~/.claude/tools/background_guard.py`,
+    claude-config-share `4a472b7`, `160b442` and `9822109`): the hook refuses commands, so it is a script of the lead's own and owes its
     round like one in this repository. The same round covers the Devin lead's heredoc hook
     and its test (`drills/heredoc`), which build on that hook's parser; neither is in
     claude-config-share, which the maintainer is asked about on the questions page
@@ -5602,9 +5604,51 @@ points there.
     missed), `fae23b90`'s left on the VPS under `~/studio-mutants/`, never collected.
     The "before" ended 2026-11-28 08:43 at `4f565dd4` (80 shards, 131 missed or timed out,
     none untested; a mutant's tests took about 80 to 95 s), filed in
-    `mutants.rolling/save_editor/`. Next: the optimization itself, done before the main
-    work (`GRID`) resumes (the maintainer, 2026-11-28): first the cost per test from that
-    run and a timed `cargo test -p save_editor`, then slices from the floor above
+    `mutants.rolling/save_editor/`. The optimization itself comes before the main work
+    (`GRID`) resumes (the maintainer, 2026-11-28).
+    - [x] **costs** 2026-11-28, from that run (`.tmp/lean/before_costs.py`,
+      `lane_split.py`, output `before_costs.txt`). This PC's shards ran every test for each
+      mutant (1,188, until the first failure): 1,131 mutants, a median of 28 s of tests, 12.8 h
+      in all. The VPS's shards ran each mutant's covering tests: 1,700 mutants, a median of
+      4.1 s, 10.1 h. The PC lane has no coverage map because the map is built on Linux alone
+      (DECISIONS 2026-11-27 "a job's extra pass runs as shards of its own"); giving the PC's
+      shards the map would cut more than any test change, but it is driver work, which waits
+      for `CYCLE`'s go. Of the PC shards' summed test time, view tests take 64%, replay 9% and
+      the session tests 9%. The heaviest single test is the journal's
+      `every_model_change_records_its_steps` (4.6%, 15 s a run): each of its journal reads
+      writes a whole bundle through `test_support::journal_lines`, the 11 MB save deflated
+      into it, and that helper has 53 calls in 13 files;
+    - [x] **timed** 2026-11-28, the suite warm at `3a4fdb1e` with the PC lane held
+      (`.tmp/lean/timed_suite.py`, `timed_sum.py before`; 4 test threads, two runs each): nextest
+      96 s and 98 s of wall time, `cargo test` 78 s both times. Nextest stays, since it ends a
+      mutant's tests at the first failure (`.cargo/mutants.toml`'s header). Summed test time
+      334 s over 1,188 tests, median 0.22 s; only the journal test stands out (10.7 s), the rest
+      a long tail on the floor above;
+    - [x] **zipprobe** 2026-11-28 (`.tmp/lean/zip_probe.sh`, in `lean_probe`, three runs a
+      side): with zip, crc32fast, flate2 and the TOML crates optimized, the journal test took
+      9.4 s against 10.0 (the deflate is zlib-rs, already optimized), a clipboard test 0.20 s
+      against 0.27 and a rules import 1.29 s against 1.5;
+    - [x] **deps** 2026-11-28, those crates optimized on the whole suite
+      (`.tmp/lean/deps_suite.sh`, the lane held, two runs a side, alternating): summed test time
+      323.0 s against 328.8 (the faster of each test's two runs), wall time 93 s and 94 s
+      against 95 s and 96. Not kept: under 2% does not pay for the slower cold builds;
+    - [x] **journal** 2026-11-28 (merge `ddc26842`, SWE-2): the tests read the step lines from
+      the recorder (`Recorder::step_lines`; DECISIONS 2026-11-28 "the Save editor's tests read
+      the journal's step lines from the recorder"), a bundle written only where a test reads
+      its kept files (`test_support::journal_bundle`). The test of every model change took
+      0.13 s against 10 s (nextest, warm, three runs each);
+      - [x] **S1journal** 2026-11-28, SWE-2.1's round over `3a4fdb1e..ddc26842`: 3 accepted,
+        none of reach (a), so the loop ended (rulings `.tmp/lean/rulings_journal.md`): the
+        review brief named a decision not yet committed, and two comments now say what the
+        code does. Owed: one paid round over `journal` and `fixture` together;
+    - [~] **fixture** (SWE-2, `.tmp/lean/brief_fixture.md`, worktree
+      `4cc-studio-temp/sk_fixture`, branch `sk/fixture`): `fixture_save` keeps each version's
+      save in a file beside the test binary, stamped with the binary's time and size
+      (DECISIONS 2026-11-28 "a test binary keeps each fixture save in a file beside it").
+      Its probe (`.tmp/lean/fixture_suite.sh`, the lane held, two runs a side, alternating):
+      the save editor's summed test time 318 s against 347 s (the faster of each test's two
+      runs), wall time 95 s and 96 s against 102 s and 104;
+    - [ ] then the closing measurement: the whole suite timed as in `timed`, and the step closed
 
 - resolved (2026-11-24) — `scripts/commit.py -a` left a new file out silently, as `git commit
   -a` does: `9ac41d0a` needed an amend for `docs/spec/core/design.md`. With `-a` it now

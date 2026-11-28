@@ -66,8 +66,9 @@ pub(crate) fn shared_tool_context(
 }
 
 /// `recorder`'s bundle written to `dir`'s `journal.zip`, its path
-/// returned: the tests of the kept files read it back. The step lines
-/// are read from the recorder, not from it.
+/// returned, for the tests of what a bundle keeps: its kept files and
+/// `journal.toml`'s lists (the steps' ops, the inputs, the outputs). The
+/// step lines are read from the recorder, not from it.
 pub(crate) fn journal_bundle(recorder: &studio_core::Recorder, dir: &Path) -> PathBuf {
     let bundle = dir.join("journal.zip");
     recorder.write_bundle(&bundle, "", &[], &[], None).unwrap();

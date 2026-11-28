@@ -223,7 +223,8 @@ impl Recorder {
     }
 
     /// Every step's line so far, in the order recorded: what the bundle's
-    /// `journal.toml` lists as each `[[step]]`'s `what`.
+    /// `journal.toml` lists as each `[[step]]`'s `what` when it is written
+    /// with no home folder, which `write_bundle` would redact as `~`.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn step_lines(&self) -> Vec<String> {
         self.journal
