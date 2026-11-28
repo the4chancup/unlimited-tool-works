@@ -659,15 +659,19 @@ def local_mutants(
     priority, its copies of the tree in `LOCAL_TMPDIR` (`tmpdir_env`). `args`
     names the run's `--output`. With a `selection` (a coverage map's
     `selection.json`), cargo-mutants runs cargo through `STAND_IN`, so each
-    mutant runs the tests covering its lines; without one, the run's env holds
-    no `CARGO` and none of the stand-in's variables (`select_tests.REQUIRED_VARS`),
+    mutant runs the tests covering its lines; the stand-in's
+    `select_tests.NO_TESTS_PASS_VAR` is set too, since the Linux-built map can
+    name tests this platform does not build.
+    Without one, the run's env holds no `CARGO` and none of the stand-in's
+    variables (`select_tests.REQUIRED_VARS` and `select_tests.NO_TESTS_PASS_VAR`),
     whatever this process's holds. Raises `RuntimeError` when a selection is
     given and PATH has no cargo."""
     LOCAL_TMPDIR.mkdir(parents=True, exist_ok=True)
     env = {
         name: value
         for name, value in tmpdir_env().items()
-        if name != "CARGO" and name not in select_tests.REQUIRED_VARS
+        if name != "CARGO"
+        and name not in (*select_tests.REQUIRED_VARS, select_tests.NO_TESTS_PASS_VAR)
     }
     if selection is not None:
         cargo = shutil.which("cargo")
@@ -678,6 +682,7 @@ def local_mutants(
             "UTW_REAL_CARGO": cargo,
             "UTW_MUTANTS_SOURCE": str(source),
             "UTW_MUTANTS_SELECTION": str(selection),
+            select_tests.NO_TESTS_PASS_VAR: "1",
         }
     # cargo-mutants itself, not `cargo mutants`: cargo sets `CARGO` to itself
     # for a subcommand, which would replace the stand-in.

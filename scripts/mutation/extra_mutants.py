@@ -310,11 +310,15 @@ def run_tests(
     run only after `build` succeeded; `--test-threads` is `test_threads`'
     share of this machine's logical CPUs among `jobs` jobs. `expression` (a nextest
     filterset, the tests covering the mutant's lines) is added as
-    `select_tests.with_filter` adds it; None runs the full suite. Returns (exit code, output);
+    `select_tests.with_filter` adds it, without its `--no-tests=pass`: the pass
+    filters only on the VPS (`mutants.py --remote-extra`; this PC's extra recheck
+    reruns the full suite), where the map is built on the same platform and tree,
+    so a filter matching nothing is a selection or wiring fault the flag would
+    hide. None runs the full suite. Returns (exit code, output);
     the code is None when the timeout killed the process tree."""
     command = mutants.test_command(crate, mutants_toml(cwd), test_threads(jobs))
     if expression is not None:
-        command = select_tests.with_filter(command, expression)
+        command = select_tests.with_filter(command, expression, no_tests_pass=False)
     return _cargo(command, cwd, timeout)
 
 

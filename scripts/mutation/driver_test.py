@@ -2383,6 +2383,33 @@ class Driver(unittest.TestCase):
             [driver.TRANSFER_TIMEOUT_SECONDS],
         )
 
+    def test_the_map_s_exit_is_written_after_its_selection(self):
+        """A fetch stopped between the two writes (a restart of this PC
+        mid-fetch; here the `map-exit` write raising) leaves the selection
+        without its exit, so the next sync fetches again and writes it. In the
+        other order the same stop would leave the exit without the map, and
+        the job's PC shards would run the full suite to its end."""
+        job, remote = self.sent_job()
+        self.vps_map(remote, "0")
+        real = mutants_diff.replace_text
+
+        def failing(path: Path, text: str) -> None:
+            if path.name == "map-exit":
+                raise OSError("map-exit write failed")
+            real(path, text)
+
+        with (
+            mock.patch.object(mutants_diff, "replace_text", failing),
+            self.assertRaises(OSError),
+        ):
+            driver.sync(job)
+        self.assertEqual(self.map_files_here(job), {"selection.json": self.SELECTION})
+        driver.sync(job)
+        self.assertEqual(
+            self.map_files_here(job),
+            {"map-exit": "0", "selection.json": self.SELECTION},
+        )
+
     def test_a_fetch_cut_short_in_its_decompression_leaves_no_map_here(self):
         """A decompression stopped partway (here by a stream cut short; on a real run by a
         restart of this PC mid-fetch) leaves only `selection.json.tmp`, which the next
@@ -3391,6 +3418,9 @@ class Driver(unittest.TestCase):
             with_selection,
             without.replace(". ~/.cargo/env && ", f". ~/.cargo/env && {self.stand_in(job)}"),
         )
+        # `--no-tests=pass` is this PC's alone: a VPS filter that matches
+        # nothing is a selection or wiring fault, which the flag would hide.
+        self.assertNotIn("UTW_MUTANTS_NO_TESTS_PASS", with_selection)
 
     def test_the_vps_lane_s_extra_script(self):
         """An extra shard's script runs `--remote-extra` on the job's source
