@@ -1411,7 +1411,10 @@ fn a_long_line_wraps_under_the_text_after_its_head() {
     for (line, wrapped) in [(&finding, &after_code), (&plain, &plain.body)] {
         let mut panel = LogPanel::new("test-log");
         let mut window = Headless::new();
-        let nodes = window.idle(&mut panel, std::slice::from_ref(line));
+        // A short line after the long one, which must stand below the long
+        // one's last wrapped row.
+        let lines = [line.clone(), LogLine::plain(Severity::Info, "next")];
+        let nodes = window.idle(&mut panel, &lines);
         let head = bounds(&nodes, &line.head);
         // The body's left: the code's link on a finding, the text right after the
         // head on a codeless line.
@@ -1424,6 +1427,13 @@ fn a_long_line_wraps_under_the_text_after_its_head() {
                     (link.y0, link.y1),
                     (head.y0, head.y1),
                     "the code stands on the head's text row"
+                );
+                assert!(
+                    (link.x0 - head.x1).abs() < 0.5,
+                    "{:?}: the code's link starts at the head's right {}, not at {}",
+                    line.head,
+                    head.x1,
+                    link.x0
                 );
                 link.x0
             }
@@ -1440,17 +1450,54 @@ fn a_long_line_wraps_under_the_text_after_its_head() {
             .iter()
             .map(|row| text.pos.x + row.rect_without_leading_space().min.x)
             .collect();
-        assert!(row_lefts.len() >= 2, "the line wraps: {:?}", line.head);
         assert!(
-            (row_lefts[1] - body_left as f32).abs() < 0.5,
-            "{:?}: the second row starts at the body's left {body_left}, not at {}",
-            line.head,
-            row_lefts[1]
+            row_lefts.len() >= 3,
+            "the line wraps to at least three rows: {:?}",
+            line.head
         );
+        if let Some(code) = &line.code {
+            // The text after the code starts at the link's right: the wrapped
+            // galley spans from the body's left, so its first row's left is the
+            // first glyph's (the leading space's), not the row rect's left.
+            let link_x1 = entry(&nodes, &code.code)
+                .bounds()
+                .expect("the link's bounds")
+                .x1;
+            let first_row_left = text.pos.x + text.galley.rows[0].glyphs[0].pos.x;
+            assert!(
+                (f64::from(first_row_left) - link_x1).abs() < 0.5,
+                "{:?}: the text after the code starts at the link's right {link_x1}, not at {}",
+                line.head,
+                first_row_left
+            );
+        }
+        for (row, left) in row_lefts[1..].iter().enumerate() {
+            assert!(
+                (*left - body_left as f32).abs() < 0.5,
+                "{:?}: row {} starts at the body's left {body_left}, not at {}",
+                line.head,
+                row + 2,
+                left
+            );
+        }
         let right = text.pos.x + text.galley.rect.max.x;
         assert!(
             right <= 800.0,
             "{:?}: nothing lies past the panel's right edge: {right}",
+            line.head
+        );
+        // The next line's head top stands at or below the long line's last
+        // row's bottom; a long line allocated one row of height would overlap it.
+        let bottom = text.pos.y + text.galley.rect.max.y;
+        let next_top = nodes
+            .iter()
+            .filter(|node| node.value() == Some("Info - "))
+            .filter_map(|node| node.bounds())
+            .map(|rect| rect.y0)
+            .fold(f64::NEG_INFINITY, f64::max);
+        assert!(
+            next_top >= f64::from(bottom) - 0.5,
+            "{:?}: the next line stands below the wrapped rows: top {next_top}, bottom {bottom}",
             line.head
         );
     }

@@ -5,8 +5,11 @@
 //! event travels in a `PipelineEventEnvelope`, whose run and revision ids let the GUI drop results
 //! from a run or a filesystem snapshot that is no longer current.
 //!
-//! `EventLines` is the console's line format. The `studio` binary's printer and a tool's plain
-//! run log both use it, so a finding reads the same in the terminal and in the window.
+//! `EventLines` is the console's line format, used by the `studio` binary's printer and
+//! a tool's plain run log. The window's log builds its finding lines through it too:
+//! they share the console's text after the head (`message_body`), and only the head
+//! differs, naming the export's file on the console and the source the tool gives it
+//! in the window.
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -337,7 +340,7 @@ impl EventLines {
 
     /// The name the export's last `ExportStarted` or `ExportNamed` event gave it, or `None`
     /// before either.
-    pub fn export_name(&self, export_id: ExportId) -> Option<&str> {
+    pub(crate) fn export_name(&self, export_id: ExportId) -> Option<&str> {
         self.names.get(&export_id).map(String::as_str)
     }
 }
