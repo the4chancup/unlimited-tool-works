@@ -36,9 +36,9 @@ One line per piece of work in flight; the items below hold the detail.
   fixes, merged; `d4b3`, the diff runs' fixes, merged; `d4b2`, a job's result and the held
   lane, merged; `d4b4`, the commands and the removal, merged and deployed; `S1d4b`, the
   round over the four, ruled, its fixes going into `d4b5` in three slices, the first,
-  `d4b5a`, merged, the driver's restart on it waiting for both lanes to end their shards;
+  `d4b5a`, merged, this PC's driver running it, the VPS's deploy left for `d4b5b`;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
-  `S1pcmap` ruled, its fixes `fixpcmap` next).
+  `S1pcmap` ruled, its fixes `fixpcmap` running).
 - The lighter tests (`LEAN`): resolved 2026-11-28. A whole `aatf` run's test phases halved
   with no new survivor, and `save_editor`'s suite summed 308 s of test time against 334 s
   (`LEAN/save_editor`), its reviews closed.
@@ -58,7 +58,7 @@ One line per piece of work in flight; the items below hold the detail.
   log lines' head and wrap (`GRID/rest/loglines/a`) merged and through the checkpoint, its
   SWE-2.1 loop (`S1loglines`, `S2loglines`) ended and its fixes in, the paid round
   (`P1loglines`) ruled and its fixes in, the SWE-2.1 round over them (`S3loglines`) ruled,
-  closing the slice's reviews, its fixes `fixcore3` and `texts3` in, `fixtc3` next;
+  closing the slice's reviews, its fixes `fixcore3` and `texts3` in, `fixtc3` running;
   the context menu
   (`b`) and the line spacing (`pitch`) briefed after it.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
@@ -503,11 +503,15 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
                restating it, `message_line` names `ExportNamed` too, the module doc's tool
                lines; `ST-LOG-05`'s test gains a finding about no export
                (`LogLine::finding(None, ...)`);
-             - [ ] **fixtc3** [after fixcore3] (SWE-2, `team_compiler`): `TC-GUI-34`'s test
+             - [~] **fixtc3** [after fixcore3] (SWE-2, `team_compiler`): `TC-GUI-34`'s test
                draws the log after the check and after the run; `grid.rs`' two row tests drop
                their `TC-GUI-25` citation, and a view test drives the grid's `/co/` label window,
                clicks Copy messages and reads the clipboard, and a clean export's window,
-               citing `TC-GUI-25`;
+               citing `TC-GUI-25`. Briefed 2026-11-28 (`.tmp/lead/grid/brief_fixtc3.md`) to
+               SWE-2 High in `4cc-studio-temp/sk_fixtc3` (branch `sk/fixtc3`, from
+               `9800d8a6`), log `brief_fixtc3.run.log` beside the brief, notes
+               `brief_fixtc3.notes.md`; when it ends, the whole diff, the crate's tests,
+               clippy and fmt rerun, commit in the worktree and merge;
              - [x] **texts3** 2026-11-28, committed with this line, the lead's: `ST-LOG-05`
                widened, `TC-GUI-25`'s GIVEN without a count, `architecture.md`'s two
                paragraphs (context when there is any, both naming events, the label's
@@ -1949,12 +1953,15 @@ and no phase closes with one outstanding.
                   now untested, as the brief ruled; no past recheck met one (three, none).
                   The lead read the whole diff, ran 27 wrong versions, all red
                   (`.tmp/lead/driver/perturb_d4b5a_{driver,mutants}.py`), and the four
-                  script tests on Windows and Linux. The restart owed: both lanes held
-                  (`hold-pc`, and `hold-vps` on the VPS) until each ends its shard, then this
-                  PC's driver restarted and `just driver deploy`, the holds deleted;
+                  script tests on Windows and Linux. This PC's driver restarted on it at
+                  18:10, once its held lane ended its shard. `just driver deploy` is left for
+                  `d4b5b`'s merge: nothing the VPS lane runs changed (`settle` and `finish`
+                  run on this PC; `extra_mutants.outcomes_path` names the same file), and a
+                  deploy now would restart the VPS's running shard;
                 - [ ] **d4b5b** [after d4b5a, pcmap/fixpcmap] the VPS exchange and the queue: S1d4b-a1,
                   a2, a4 to a6, d1-2, d1-5, d2-18, d2-7, d2-13, the pipeline's remote
-                  pre-check, and the start removing a `.tmp` job another process left;
+                  pre-check, and the start removing a `.tmp` job another process left; its
+                  merge's `just driver deploy` takes `d4b5a`'s scripts to the VPS too;
                 - [ ] **d4b5c** [after d4b5b] the diff runs and the texts: S1d4bc-1 to 11,
                   `mutants_diff.py`'s `missed_all.txt` and old-run texts, S1d4b-b5, d1-1,
                   d1-3, d1-6 to d1-9, d2-1 to d2-16, `docs/maintainer/driver.html` removed.
@@ -2022,7 +2029,12 @@ and no phase closes with one outstanding.
               `relaunch_elevated` arm, filed untested at every run), and one `--re` of every
               PC survivor can pass Windows' command-line limit (studio_core's 131 survivors
               make 19,367 characters of 32,767). So the loop goes on;
-            - [ ] **fixpcmap** [after d4/d4b/d4b5/d4b5a] the accepted fixes (the rulings file's list):
+            - [~] **fixpcmap** [after d4/d4b/d4b5/d4b5a] briefed 2026-11-28
+              (`.tmp/lead/driver/brief_fixpcmap.md`) to Opus `claude -p` in
+              `4cc-studio-temp/sk_fixpcmap` (branch `sk/fixpcmap`, from `9800d8a6`), log
+              `.tmp/sk_fixpcmap.log`, report `sk_fixpcmap/.tmp/fixpcmap/report.md`; when it
+              ends, the whole diff, its perturbation lists rerun, the four script tests on
+              Windows and Linux, merge, restart this PC's driver. The accepted fixes (the rulings file's list):
               `--no-tests=pass` with the map's filter; a recheck that cannot start files its
               lines untested; the texts on which survivors are rerun and why (`recheck`,
               `recheck_windows`, `recheck_survivors`, the shard's log line; the decision
