@@ -295,7 +295,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        colours for a kit the check dropped or whose compile failed (a failed kit keeps its
        listed pair today, though its entry is never written). Its compile half waits on a
        run updating the cells (TC-GUI-12)
-   - [ ] **carbon** [after 1c, swatch, tbmenu] The paid rounds (tier 2, Carbon) over slices
+   - [x] **carbon** [after 1c, swatch, tbmenu] The paid rounds (tier 2, Carbon) over slices
      1a to 1c, the swatch and the Compile menu, whose SWE-2 loops have ended. Each round's
      fixes are SWE-2 slices, then a SWE-2 round over them; a round with a real input whose
      outcome changes owes the next:
@@ -414,9 +414,20 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [ ] **toolbar** the rest of the toolbar (`plans/team_compiler/gui.md` "Toolbar"):
        Launch PES, the writability badge, and the compile column's toggle that the draft's
        Compile menu lists
-     - [ ] **loglines** the log's lines in the plan's `Severity - /team/ - code` form
+     - [~] **loglines** the log's lines in the plan's `Severity - /team/ - code` form
        (`plans/team_compiler/gui.md` "A message's log line"), their wrapping under that head
-       (ST-LOG-05), and Open folder in a line's context menu
+       (ST-LOG-05), and Open folder in a line's context menu; draft `seedLog`. The form is
+       `studio_core::message_line`'s, which every tool's console and log print, so it
+       reaches every tool. A SWE-2 code map (2026-11-28, findings
+       `4cc-studio-temp/lookup_loglines/.tmp/swe_lookup_loglines.findings.md`) showed the
+       console's head is the one the CLI tests, the parity scripts and the spec rely on, so
+       the console keeps it and the window alone takes the new head (DECISIONS 2026-11-28
+       "the log's head names the team"). In slices:
+       - [~] **a** the window's head and the hanging-indent wrap (ST-LOG-05), Copy report
+         and Copy messages copying the new lines; Opus, brief
+         `.tmp/lead/grid/brief_loglines_a.md`, worktree `4cc-studio-temp/sk_loglines`
+       - [ ] **b** [after a] Open folder in a line's context menu, once the lead has drafted
+         the menu (the draft has none)
    - [x] **0.0.2-logo** Slices of their own beside the view: `logo_missing`, a
      `Full` team export with no logo is an Error, and `portrait_missing`, on PES 2017 to 2021
      a player with no portrait is a Warning (`plans/aesthetics_export/object_model.md`
@@ -1115,11 +1126,14 @@ and no phase closes with one outstanding.
     each note, how many of its items rest on a `THINK` line (the slicer's last paragraph
     of each thought section) and whether those held up, reported once a few notes have
     come;
-    - [~] **S1livemodels** one SWE-2.1 High round over `--models` (claude-config-share
-      `a360b21`), as for any script of the lead's own; its tests fail on five of six wrong
-      versions, and the sixth, threads started for both models, is equivalent: the
-      unnamed model's thread fails on its missing folder before its runner is called
-      (`.tmp/lead/cycle/overseermodels_perturbations.py`);
+    - [x] **S1livemodels** 2026-11-28 one SWE-2.1 High round over `--models` (claude-config-share
+      `a360b21`), as for any script of the lead's own (rulings
+      `.tmp/lead/cycle/rulings_s1livemodels.md`): 6 of 8 accepted, none changing a real
+      run's outcome. The prompt, the notes hook, the docstring and the README no longer say
+      two models always run, and tests now hold an Opus-only firing and SWE-2.1's folder
+      (claude-config-share `6839a5f`). A model named again after a span without it is not
+      shown the windows it missed: SWE-2.1 read them, and a catch-up would spend the usage
+      the switch saves. The loop is closed;
     - [x] **S1live** 2026-11-27, ruled in `.tmp/lead/overseer/rulings_s1live.md`: 7 of 17
       accepted, 3 of reach (a), so the loop ended and no review is owed. Fixed by the lead:
       the SWE-2.1 run has a timeout (`duck.run_devin` gains `timeout`); an overseer that
@@ -1201,9 +1215,13 @@ and no phase closes with one outstanding.
     `.tmp/lead/cycle/pipelinewsl_perturbations.py`). The WSL clone now fetches
     `refs/checkpoints/` as well as the branches, so a commit amended on main while the
     pipeline runs is still there to gate, as it was for the VPS's snapshot of the gate's
-    tree; its test failed without the fetch on Linux;
-    - [ ] **S1pipelinewsl** one SWE-2.1 High round over the commit, as for any script of the
-      lead's own;
+    tree; its test failed without the fetch on Linux. The first `just pipeline` of the new
+    form passed on its own commit, `84768174`: the checkpoint, then the Linux gates in WSL
+    in 309 s;
+    - [~] **S1pipelinewsl** one SWE-2.1 High round over `84768174`, as for any script of the
+      lead's own, from `4cc-studio-temp/review_pw` (brief `.tmp/swe_review_s1pipelinewsl.md`
+      there, log `.tmp/s1pipelinewsl.run.log`); rulings to
+      `.tmp/lead/cycle/rulings_s1pipelinewsl.md`, then the worktree removed;
   - [x] **trial1** 2026-11-26: `%USERPROFILE%\.wslconfig` caps the VM at 4 processors and
     8 GB. `just gates` passed at `a0e0e243` as `utwbuild`, in a clone on WSL's own disk
     (`~/gates/utw`, fetched from this repository's git folder like `wsl/build.sh`), in 1,417 s

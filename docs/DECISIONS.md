@@ -20705,3 +20705,19 @@ WSL's setup installs CI's packages itself. The VPS stays a flag rather than a se
 pipeline makes by itself, because WSL's VM has refused to start only once, for one morning,
 and a pipeline that switched hosts on its own would hide a second time from the lead.
 Plan: `RUNBOOK.md` "The checkpoint runs beside the work, not in front of it".
+
+## 2026-11-28 — compiler view — the log's head names the team, the console's keeps the file name (lead)
+Decision: a finding's line in the Compiler's log starts with `Severity - /team/ - ` (the
+maintainer's ruling of 2026-11-22), and the console's line keeps its head,
+`- <file name>: Severity `. Past the head the two are the same: the code, the file or folder
+and the context fields. The Copy report and Copy messages buttons copy the lines as the log
+shows them.
+Why: the plan said the log's lines were "as the console prints them", which left open whether
+the console takes the window's head too. It keeps its own, because there the file name is the
+only thing telling two exports of one team apart (a folder and an archive with one stem, a
+team's Full and Midcup exports), while in the window the line acts for its row. The library
+parity scripts also read an export's variant from the console's lines. A changed console
+head would also have meant rewriting about 150 test assertions across six crates, for nothing
+a member gains.
+Plan: `plans/team_compiler/gui.md` "A message's log line" and its Copy report bullet;
+`plans/export_upgrader.md`'s Copy report bullet and EU-GUI-02.

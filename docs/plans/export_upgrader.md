@@ -301,7 +301,7 @@ members use (`quick_upgrade.bat`) reads the same two.
     next run starts, because the upgraded exports are already in the Compiler's folder and
     it is the next step.
   - **Upgrade** is a split button. Its arrow opens Open old_exports folder, Open exports
-    folder and **Copy report** (the run's lines as the console prints them, for a member
+    folder and **Copy report** (the run's lines as the log shows them, for a member
     asking for help in the cup's thread). Upgrade is enabled once any export is ready,
     and during the run it reads Cancel.
 - **The run** upgrades every ready export, in parallel, through the command's own code, so
@@ -404,7 +404,7 @@ EU-GUI-02  GIVEN EU-GUI-01's folder and save, the export's Other/ holding one fi
            WHEN Upgrade is clicked
            THEN exports holds the folder `upgrade --savefile` writes (EU-ROOT's naming), the
                 count cell reads `1 out` and its detail lists the Other/ file with
-                leftover_dropped, the log shows the report's lines as the console prints them,
+                leftover_dropped, the log shows the report's lines,
                 the notice `Upgraded 1 export` with Open exports folder is published, and Open
                 the Compiler takes the accent colour; WHEN that is clicked THEN the Compiler's
                 view is active

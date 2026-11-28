@@ -162,8 +162,13 @@ would drift apart.
     beside the cell, because a window sized for the 3D preview is too big to follow the pointer.
     While unpinned it lets the pointer through, so a cell under it can still be hovered.
 - **A message's log line** is `Severity - /team/ - code`, then ` at ` and the file or folder it
-  is about, then its context fields, as the console prints them; the catalog's text, a
-  paragraph, is the window's and the help's, which the code links to.
+  is about, then its context fields; a finding about no export is `Severity - code` and the
+  rest. Past its head it is the console's line, whose own head stays `- <file name>:
+  Severity `. We do not give the console the window's head, because the console has no row
+  beside its lines: the file name is what tells two exports of one team apart there (a
+  folder and an archive with one stem, a team's Full and Midcup exports), and the library
+  parity scripts read an export's variant from it. The catalog's text, a paragraph, is the
+  window's and the help's, which the code links to.
 
   A line acts for its cell (the team label for an export's own message). Hovering it opens
   the cell's window as hovering the cell does, under the same rules. A click on a warning or
@@ -579,7 +584,7 @@ A single primary action:
   Open output folder creates the folder first when no run has made it yet, since a file
   manager asked for a missing folder opens another one instead; a folder it cannot create
   is a line in the log. Copy report puts every line
-  of the log on the clipboard as the console prints them, the check's findings and then the
+  of the log on the clipboard as the log shows them, the check's findings and then the
   run's, whatever the log's filter is set to: a member asking for help in the cup's thread needs the
   findings too, and before any run they are all the log holds. The Export upgrader's Upgrade
   menu offers the same.

@@ -144,6 +144,9 @@ row is edited afterwards.
 | 2026-11-28 | One home for a fact | Correctness-critical code | The wait-bound rule puts the marker on the wait's line, while the Rust tests marked the constant their waits share | 3: `CONTRIBUTING.md`'s rule now allows that in a Rust test | |
 | 2026-11-28 | A test must fail for its reason | Correctness-critical code | `just test-wsl`'s relink tests passed on a link written in place, the reason for its temporary file, and on a relink before the check of the named tests | 2: both wrong versions in `scripts/review/perturb_check.py`'s list, now red | |
 | 2026-11-28 | One home for a fact | Correctness-critical code | The worklog gave an end-to-end check without the one-off runner that produced it, so it read as impossible | 4: the review round, which caught it | |
+| 2026-11-28 | Name what differs elsewhere | Gates | The VPS's Python lacked a package CI installs for the script tests, unseen while every checkpoint skipped the VPS | 1: the step removed: the checkpoint's Linux gates run in WSL, whose setup installs CI's packages | |
+| 2026-11-28 | Search, don't recall | Correctness-critical code | The overseer's option to run one model left its prompt, its hook's intro, its docstring and the README saying two models always read each window | 3: the lead's rule for its own scripts now lists the texts a whole-repository grep finds stating the changed behaviour, and brings them up to date before the round | |
+| 2026-11-28 | A test must fail for its reason | Correctness-critical code | The same option's tests passed on an Opus-only firing that failed at once, and on a firing that ran the Devin CLI outside its folder | 2: a test of each, and the same rule's wrong versions now include each value of a new option and a child's working directory | |
 
 ## The review
 
