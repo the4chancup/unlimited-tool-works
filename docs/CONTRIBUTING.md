@@ -501,7 +501,7 @@ Requirements:
 
   A script's tests have a limit per file instead, since a file's tests run as one process:
   `scripts/gates/temp_alias.py`, which runs each of them for `just test`, stops a file still
-  running after 15 minutes, with every process it started, and fails it, well above the
+  running after 15 minutes, with the processes it started, and fails it, well above the
   slowest file's few minutes. The Rust
   limit is above the 120-second waits, so a wait that gives up still fails with its own
   message, and far above the slowest test under load. A mutation run therefore files a mutant

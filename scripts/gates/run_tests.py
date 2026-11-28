@@ -192,7 +192,7 @@ def run(binary: Binary, pkgs: dict[str, Package], wrapper: list[str],
     variables cargo sets, in `temp_env` (`temp_alias.py` says what its temp folder is).
 
     A test that libtest reports past 60 seconds and that has not ended `limit` seconds in
-    stops the binary, with every process it started and, on Windows, its wrapper. The binary
+    stops the binary, with the processes it started and, on Windows, its wrapper. The binary
     then fails, its output ending with the test's name."""
     pkg = pkgs[binary.package]
     env = dict(temp_env, CARGO_MANIFEST_DIR=str(pkg.dir), CARGO_PKG_NAME=pkg.name)

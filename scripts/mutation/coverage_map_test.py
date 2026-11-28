@@ -269,6 +269,32 @@ class Main(unittest.TestCase):
         self.assertIn("--extra", err.getvalue())
 
 
+class RunTest(unittest.TestCase):
+    """`run_test`'s process: a session of its own on POSIX, so `kill_tree` also reaches a
+    process whose parent ended first, and its whole tree killed on a timeout."""
+
+    TEST = {"binary": "t.exe", "name": "a::b", "cwd": "."}
+
+    def test_on_posix_the_test_process_gets_a_session_of_its_own(self):
+        proc = mock.Mock(pid=7, returncode=0)
+        with (
+            mock.patch("os.name", "posix"),
+            mock.patch("subprocess.Popen", return_value=proc) as popen,
+        ):
+            self.assertEqual(coverage_map.run_test(self.TEST, Path("p"), {}), (0, 7))
+        self.assertIs(popen.call_args.kwargs.get("start_new_session"), True)
+
+    def test_a_timed_out_test_kills_its_tree_and_returns_no_code(self):
+        proc = mock.Mock(pid=7)
+        proc.wait.side_effect = subprocess.TimeoutExpired("t.exe", 1.0)
+        with (
+            mock.patch("subprocess.Popen", return_value=proc),
+            mock.patch.object(coverage_map.extra_mutants, "kill_tree") as kill_tree,
+        ):
+            self.assertEqual(coverage_map.run_test(self.TEST, Path("p"), {}), (None, 7))
+        kill_tree.assert_called_once_with(proc)
+
+
 class OneCoverage(unittest.TestCase):
     TEST = {"binary_id": "c", "name": "tests::one", "binary": "b", "cwd": "."}
 

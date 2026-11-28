@@ -60,7 +60,8 @@ LIMIT_SECONDS = 900
 
 def run(argv: list[str], limit: float = LIMIT_SECONDS) -> int:
     """Runs a script's tests with `env()` and returns its exit code. Past `limit` seconds it
-    stops the script and every process the script started, says so on stderr and returns 1."""
+    stops the script and the processes it started (`process_tree.kill_tree`), says so on
+    stderr and returns 1."""
     proc = subprocess.Popen([sys.executable, *argv], env=env())
     try:
         return proc.wait(timeout=limit)
@@ -68,7 +69,7 @@ def run(argv: list[str], limit: float = LIMIT_SECONDS) -> int:
         # No session or group of its own at the start: either would keep Ctrl+C from
         # reaching the script's processes.
         kill_tree(proc)
-        print(f"{argv[0]}: still running after {limit:g} s, stopped with every process it "
+        print(f"{argv[0]}: still running after {limit:g} s, stopped with the processes it "
               "started: a test hangs", file=sys.stderr)
         return 1
 

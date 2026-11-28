@@ -58,13 +58,13 @@ One line per piece of work in flight; the items below hold the detail.
   review (`CYCLE/review1`), and so is the backfill's table in `PREVENTION.md`. The reading
   drafts are reviewed and wait for the maintainer's read. Every drill but the release tag's
   has run, and its review rounds and the map's are closed; the release tag's drill waits for
-  a push to the dry-run branch. The process-tree helper (`treekill`) is in, and its review
-  round (`S1treekill`) is ruled, its fixes next. The page redraw at commit (`pagestale`) is in, and its round
-  (`S1pagestale`) is ruled and fixed.
+  a push to the dry-run branch. The process-tree helper (`treekill`) and the page redraw at
+  commit (`pagestale`) are in, and both review rounds are ruled and fixed. A check on the
+  tests' wait bounds (`waitbound`) is next.
 - `2e26adcb` passed the checkpoint on 2026-11-28 (`just pipeline --local`, its one mutation
   job, `studio`'s, run by the driver beside `save_editor`'s main pass), and its Linux gates
-  passed on WSL (`just gates-wsl`). So did `acccea8d`, `d4c0e9db` and `b5a75fcb` on
-  2026-11-28, checkpoint and Linux gates both.
+  passed on WSL (`just gates-wsl`). So did `acccea8d`, `d4c0e9db`, `b5a75fcb` and
+  `da0d5623` on 2026-11-28, checkpoint and Linux gates both.
 
 ### Where the work stands
 
@@ -856,14 +856,23 @@ and no phase closes with one outstanding.
               (`perturb_check.py`, list `.tmp/lead/cycle/treekill_perturbations.py`; a
               session kill for a process without a session of its own is not run, as it
               would kill the check itself);
-                - [~] **S1treekill** one SWE-2.1 High round over the change (`56ddfab6`), as for
-                  any script of the lead's own: brief and findings in
-                  `4cc-studio-temp/review_cyc/.tmp/swe_review_s1treekill.*`;
+                - [x] **S1treekill** 2026-11-28 one SWE-2.1 High round over the change, as
+                  for any script of the lead's own (rulings
+                  `.tmp/lead/cycle/rulings_s1treekill.md`): 11 of 17 accepted, none changing a
+                  real run's outcome. The tests now prove the kill rather than a report or a
+                  moment: their fixtures ignore SIGTERM and never end by themselves, the kill
+                  runs within the 120-second bound, cleanup ends whatever the kill left, and
+                  `run_tests.py`'s and `coverage_map.py`'s calls have tests of their own. The
+                  loop is closed;
+            - [ ] **waitbound** a check that refuses a script test whose wait on another
+              process is bounded by anything but `CONTRIBUTING.md`'s 120 seconds, or that
+              asserts how long a step took ("A test fails, it never hangs"): the lead's own
+              tests broke that rule in `S1hangcap` and again in `S1treekill`;
       - [x] **pagestale** 2026-11-28 `scripts/commit.py` now redraws each generated page into
         the commit that changes its script (`scripts/pages/roadmap.py`, `inbox.py`,
         `dev_cycle_map.py`, `crate_map.py`), and the crate map into one that changes a
         `Cargo.toml`, as a worklog or card change already rebuilt the roadmap and inbox
-        pages; the doc-pointer gate then checks the redrawn page. `dc692e55` had committed
+        pages; the doc-pointer gate then checks a redrawn maintainer page. `dc692e55` had committed
         `dev_cycle_map.py` with a text edited after the chart was drawn. The new tests in
         `commit_test.py` fail on each wrong version tried (`perturb_check.py`, list
         `.tmp/lead/cycle/pagestale_perturbations.py`);

@@ -29,8 +29,8 @@ def kill_session(pid: int) -> None:
 
 
 def descendants(pid: int) -> list[int]:
-    """Every process under `pid` in `/proc`, children first. A process whose stat cannot be
-    read, or that exits first, is left out."""
+    """Every process under `pid` in `/proc`, each before its own descendants. A process whose
+    stat cannot be read, or that exits first, is left out."""
     children: dict[int, list[int]] = {}
     for stat in Path("/proc").glob("[0-9]*/stat"):
         try:
@@ -48,15 +48,17 @@ def descendants(pid: int) -> list[int]:
 
 
 def kill_tree(proc: subprocess.Popen) -> None:
-    """Kill `proc` and every process it started, then reap `proc`.
+    """Kill `proc` and every process it started, then reap `proc`, which must not be reaped
+    yet: its pid could then name another process.
 
     On Windows `taskkill /T` follows each process's parent. On Linux, when `proc` leads a
     session of its own (`start_new_session`), every process in that session dies: this
     reaches one whose parent ended first, and nextest's test processes, which each sit in a
     process group of their own. Otherwise the tree is listed before anything dies, while
-    each process still has its parent, and every process on the list is killed. A
-    process-group kill is never used here, since a `proc` started without a group of its
-    own shares the caller's."""
+    each process still has its parent, and every process on the list is killed. Following
+    parents, on Windows or in the listing, misses a process whose parent ended before the
+    kill: only the session reaches one. A process-group kill is never used here, since a
+    `proc` started without a group of its own shares the caller's."""
     if os.name == "nt":
         subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
     elif os.getsid(proc.pid) == proc.pid:

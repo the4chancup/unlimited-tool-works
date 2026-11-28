@@ -144,6 +144,35 @@ class Binaries(unittest.TestCase):
                          [("save_editor/save_editor", "a.exe"), ("save_editor/cli", "b.exe")])
 
 
+# CONTRIBUTING.md "A test fails, it never hangs": one bound for every wait on another process.
+BOUND = 120
+
+# A stand-in's child: it ignores SIGTERM and sleeps an hour, so only a kill ends it.
+CHILD = ("import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); "
+         "time.sleep(3600)")
+
+
+def gone(pid: int) -> bool:
+    """`pid` is gone or a zombie (killed, not yet reaped)."""
+    import psutil
+
+    try:
+        return psutil.Process(pid).status() == psutil.STATUS_ZOMBIE
+    except psutil.NoSuchProcess:
+        return True
+
+
+def end(*pids: int) -> None:
+    """Kills each of `pids` still running: a test whose kill failed leaves nothing behind."""
+    import psutil
+
+    for pid in pids:
+        try:
+            psutil.Process(pid).kill()
+        except psutil.NoSuchProcess:
+            pass
+
+
 class Limit(unittest.TestCase):
     """A stand-in for a test binary: a script printing libtest's lines, run by the Python
     running these tests, with a limit one second past libtest's 60-second notice."""
@@ -153,18 +182,36 @@ class Limit(unittest.TestCase):
         script.write_text("import sys, time\n" + body, encoding="utf-8")
         return Binary("save_editor", "fake", str(script))
 
+    def wait_gone(self, pid: int, what: str) -> None:
+        deadline = time.monotonic() + BOUND
+        while not gone(pid):
+            self.assertLess(time.monotonic(), deadline, f"{what} outlived the stop")
+            time.sleep(0.05)
+
     def test_the_limit_is_nextests(self) -> None:
         self.assertEqual(limit_seconds(), 180)
 
-    def test_a_test_past_the_limit_stops_its_binary_and_fails_it(self) -> None:
+    def test_a_test_past_the_limit_stops_its_binary_and_what_it_started_and_fails_it(
+            self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
+            pid_file = Path(tmp) / "pids"
             binary = self.binary(tmp, (
+                "import os, subprocess\n"
+                f"child = subprocess.Popen([sys.executable, '-c', {CHILD!r}])\n"
+                f"open({str(pid_file)!r}, 'w').write(f'{{os.getpid()}} {{child.pid}}')\n"
                 "print('test a::quick ... ok', flush=True)\n"
                 "print('test a::hangs has been running for over 60 seconds', flush=True)\n"
-                "time.sleep(60)\n"))
-            start = time.monotonic()
-            code, _, output = run(binary, PKGS, [sys.executable], dict(os.environ), 61)
-        self.assertLess(time.monotonic() - start, 30)
+                "time.sleep(3600)\n"))
+            pids = []
+            try:
+                code, _, output = run(binary, PKGS, [sys.executable], dict(os.environ), 61)
+                pids = [int(pid) for pid in pid_file.read_text().split()]
+                self.wait_gone(pids[0], "the stand-in binary")
+                self.wait_gone(pids[1], "the binary's child")
+            finally:
+                if not pids and pid_file.exists():
+                    pids = [int(pid) for pid in pid_file.read_text().split()]
+                end(*pids)
         self.assertNotEqual(code, 0)
         self.assertIn("test a::quick ... ok", output)
         self.assertTrue(output.endswith(
@@ -173,8 +220,6 @@ class Limit(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "nt", "the wrapper chain exists on Windows alone")
     def test_on_windows_the_stop_reaches_the_binary_under_the_wrapper(self) -> None:
-        import psutil
-
         from run_tests import runner
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -182,16 +227,18 @@ class Limit(unittest.TestCase):
             script = self.binary(tmp, (
                 f"open({str(pid_file)!r}, 'w').write(str(__import__('os').getpid()))\n"
                 "print('test a::hangs has been running for over 60 seconds', flush=True)\n"
-                "time.sleep(60)\n"))
+                "time.sleep(3600)\n"))
             # The real chain: the `.cmd` wrapper's cmd.exe, the memory-cap runner, then the
             # stand-in binary, which the runner starts as `python <script>`.
             wrapper = [*runner(), sys.executable]
-            code, _, output = run(script, PKGS, wrapper, dict(os.environ), 61)
-            pid = int(pid_file.read_text())
+            try:
+                code, _, output = run(script, PKGS, wrapper, dict(os.environ), 61)
+                self.wait_gone(int(pid_file.read_text()), "the stand-in binary")
+            finally:
+                if pid_file.exists():
+                    end(int(pid_file.read_text()))
         self.assertNotEqual(code, 0)
         self.assertIn("run_tests: stopped: a::hangs", output)
-        self.assertFalse(psutil.pid_exists(pid) and psutil.Process(pid).is_running(),
-                         "the stand-in binary outlived the stop")
 
     def test_a_test_that_ends_after_the_notice_is_not_stopped(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -262,29 +309,27 @@ class TempFolder(unittest.TestCase):
         import contextlib
         import io
 
-        import psutil
         script = self.script(
             "import subprocess, sys, time\nfrom pathlib import Path\n"
-            "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(120)'])\n"
+            f"child = subprocess.Popen([sys.executable, '-c', {CHILD!r}])\n"
             "Path(__file__).with_name('pids.txt').write_text(f'{child.pid}')\n"
-            "time.sleep(120)\n")
+            "time.sleep(3600)\n")
+        pids = script.with_name("pids.txt")
         err = io.StringIO()
-        with contextlib.redirect_stderr(err):
-            code = temp_alias.run([str(script)], limit=10)
+        try:
+            with contextlib.redirect_stderr(err):
+                code = temp_alias.run([str(script)], limit=10)
+            child = int(pids.read_text())
+            deadline = time.monotonic() + BOUND
+            while not gone(child):
+                self.assertLess(time.monotonic(), deadline, "the script's own child is stopped too")
+                time.sleep(0.05)
+        finally:
+            if pids.exists():
+                end(int(pids.read_text()))
         self.assertEqual(code, 1)
         self.assertEqual(err.getvalue(), f"{script}: still running after 10 s, stopped with "
-                                         "every process it started: a test hangs\n")
-        child = int(script.with_name("pids.txt").read_text())
-        # Killed, it can take a moment to go: gone or a zombie counts.
-        deadline = time.monotonic() + 30
-        while psutil.pid_exists(child):
-            try:
-                if psutil.Process(child).status() == psutil.STATUS_ZOMBIE:
-                    break
-            except psutil.NoSuchProcess:
-                break
-            self.assertLess(time.monotonic(), deadline, "the script's own child is stopped too")
-            time.sleep(0.05)
+                                         "the processes it started: a test hangs\n")
 
 
 if __name__ == "__main__":
