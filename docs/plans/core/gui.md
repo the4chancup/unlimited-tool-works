@@ -2017,8 +2017,9 @@ ST-LOG-04   GIVEN the log panel open at its default height
                  view above it takes the space, and a second click restores it at its height; WHEN its divider is dragged THEN the panel takes the dragged height, kept across
                  frames; while open, its divider draws the grip at its middle, collapsed none
 ST-LOG-05   GIVEN a log line `Error - /aco/ - <code> at <a path>` longer than the panel is
-                  wide, or a line with no code (`Info - <text>`) as long, and a short line
-                  after it
+                  wide, a finding about no export as long (`Warning - <code> ...`, its head
+                  with no source), or a line with no code (`Info - <text>`) as long, and a
+                  short line after it
             WHEN the panel is drawn
             THEN the line wraps, every row after the first starting under the text after
                  the head (under `<code>` on a finding, where `<code>` stands right after

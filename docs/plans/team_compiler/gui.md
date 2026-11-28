@@ -166,7 +166,8 @@ would drift apart.
     While unpinned it lets the pointer through, so a cell under it can still be hovered.
 - **A message's log line** is `Severity - /team/ - code`, headed by its row's label (the
   export's display name when it has no team), then ` at ` and the file, folder or roster line
-  it is about when the finding names one, then its context fields. A run's finding about an
+  it is about when the finding names one, then its context fields when it has any (the
+  line's whole format: `core/architecture.md`, "Event system"). A run's finding about an
   export the grid has no row for yet has no label to take, so its file name heads it
   (`Severity - <file name> - code`), and a finding about no export is `Severity - code` and
   the rest. Past its head it is the console's line, whose own head stays `- <file name>:

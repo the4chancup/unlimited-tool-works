@@ -56,7 +56,8 @@ One line per piece of work in flight; the items below hold the detail.
 - The Compiler's view (`GRID`), the main work, resumed now `LEAN` is closed: its
   log lines' head and wrap (`GRID/rest/loglines/a`) merged and through the checkpoint, its
   SWE-2.1 loop (`S1loglines`, `S2loglines`) ended and its fixes in, the paid round
-  (`P1loglines`) ruled and its fixes in, the SWE-2.1 round over them (`S3loglines`) next;
+  (`P1loglines`) ruled and its fixes in, the SWE-2.1 round over them (`S3loglines`) ruled,
+  closing the slice's reviews, its fixes (`fixcore3`, `fixtc3`, `texts3`) next;
   the context menu
   (`b`) and the line spacing (`pitch`) briefed after it.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
@@ -487,13 +488,30 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
                texts; the lead dropped `TC-GUI-34`'s console clause, which no test proves
                (no CLI test prints a player Warning's console line) and `architecture.md`
                states; the lead reran both crates' tests, clippy, fmt and `just acceptance`;
-           - [~] **S3loglines** the SWE-2.1 subloop over the two fix slices and the lead's
-             texts (`ST-LOG-05`, `TC-GUI-34`, the architecture paragraph, the draft's save
-             line), `3c3b984f..3ff69f2f`, started 2026-11-28 in
-             `4cc-studio-temp/review_p1loglines` at `3ff69f2f` (brief
-             `.tmp/swe_review_s3loglines.md` there, findings
-             `.tmp/swe_review_s3loglines.findings.md`, log `.tmp/swe_review_s3loglines.run.log`);
-             rulings to `.tmp/lead/grid/rulings_loglines_a.md`
+           - [x] **S3loglines** 2026-11-28, the SWE-2.1 subloop over the two fix slices and
+             the lead's texts (`3c3b984f..3ff69f2f`, in `4cc-studio-temp/review_p1loglines`):
+             13 of 17 accepted, the other four nits, none of reach (a), so the subloop ends and
+             with it the slice's reviews (rulings `.tmp/lead/grid/rulings_s3loglines.md`). Its
+             fixes are the loop's, owing no round:
+             - [~] **fixcore3** (SWE-2, `studio_core`, running 2026-11-28 in main: brief
+               `.tmp/lead/grid/brief_fixcore3.md`, log `brief_fixcore3.run.log` beside it,
+               report `brief_fixcore3.notes.md`): the log's doc comments point at
+               `message_body`'s and `message_line`'s for the line's format instead of
+               restating it, `message_line` names `ExportNamed` too, the module doc's tool
+               lines; `ST-LOG-05`'s test gains a finding about no export
+               (`LogLine::finding(None, ...)`);
+             - [ ] **fixtc3** [after fixcore3] (SWE-2, `team_compiler`): `TC-GUI-34`'s test
+               draws the log after the check and after the run; `grid.rs`' two row tests drop
+               their `TC-GUI-25` citation, and a view test drives the grid's `/co/` label window,
+               clicks Copy messages and reads the clipboard, and a clean export's window,
+               citing `TC-GUI-25`;
+             - [x] **texts3** 2026-11-28, committed with this line, the lead's: `ST-LOG-05`
+               widened, `TC-GUI-25`'s GIVEN without a count, `architecture.md`'s two
+               paragraphs (context when there is any, both naming events, the label's
+               parenthetical), `plans/team_compiler/gui.md`'s bullet pointing at them; the
+               draft's save step (teams from player entries, in file-name order, "each
+               compiled team's"), captured and critiqued
+               (`.tmp/lead/grid/shot_editmode_dialog.py`);
        - [ ] **b** [after a] Open folder in a line's context menu, once the lead has drafted
          the menu. Drafted 2026-11-28, uncommitted: `lineMenu` in
          `docs/prototypes/tools/team_compiler.js`, wired through `logLine`'s new
@@ -1913,8 +1931,8 @@ and no phase closes with one outstanding.
                 a queue folder whose build a PC restart cut off (`20261127T171305-fpk.tmp`,
                 its `source/` with it) stays for good, since nothing removes a `.tmp` job
                 another process left, so the driver's start removes one; and the two
-                whole-crate jobs queued by hand before d4b4 (`color_tools`, `aatf`) are
-                still in `done/`, to be moved to `mutants.rolling/<crate>/` or deleted.
+                whole-crate jobs queued by hand before d4b4 (`color_tools`, `aatf`) were
+                left in `done/` (filed since, under `d4b5c`).
                 Too big for one review, so in three ordered slices on the same files, each
                 briefed once the one before has merged:
                 - [~] **d4b5a** a job's result counts every mutant it did not test
@@ -1930,8 +1948,12 @@ and no phase closes with one outstanding.
                   pre-check, and the start removing a `.tmp` job another process left;
                 - [ ] **d4b5c** [after d4b5b] the diff runs and the texts: S1d4bc-1 to 11,
                   `mutants_diff.py`'s `missed_all.txt` and old-run texts, S1d4b-b5, d1-1,
-                  d1-3, d1-6 to d1-9, d2-1 to d2-16, `docs/maintainer/driver.html` removed;
-                  the two hand jobs in `done/` are the lead's to move;
+                  d1-3, d1-6 to d1-9, d2-1 to d2-16, `docs/maintainer/driver.html` removed.
+                  The two hand jobs in `done/` were filed by the lead on 2026-11-28 under
+                  `mutants.rolling/color_tools/` and `aatf/`, as a finish files a whole-crate
+                  job (their commits `2c86c0d0` and `415e0c69` found from their trees, the
+                  earlier runs kept as `.old`; `.tmp/lead/driver/file_hand_jobs.py`); their
+                  survivors wait for the rolling runs' triage with the rest;
               - [ ] **d4b4m** [after d4b4] the lead's measurement (d4a's C10): what the VPS's
                 coverage map costs a small diff job against what its test selection saves,
                 from the diff jobs filed under `mutants.diff/` (their `map.log` times and
@@ -5476,21 +5498,40 @@ points there.
   dictated by `pcmap`'s brief): `scripts/commit.py` runs `wait_bounds.py` on a commit that
   changes a script test; three tests, three wrong versions red
   (`.tmp/lead/perturb_commitgate.py`).
-  - [ ] **S1perturblock** one SWE-2.1 round over both commits (scripts get one round,
-    RUNBOOK "Review rounds"); the bound fix in `select_tests_test.py` is `pcmap`'s, reviewed
-    by `S1pcmap`'s next round;
+  - [~] **S1perturblock** one SWE-2.1 round over both commits, `f0a3c3a5` and `032f8820`
+    (scripts get one round, RUNBOOK "Review rounds"), running 2026-11-28 from
+    `4cc-studio-temp/review_perturblock` at `032f8820`, findings in its `.tmp/`, rulings to
+    `.tmp/lead/rulings_s1perturblock.md`; the bound fix in `select_tests_test.py` is
+    `pcmap`'s, reviewed by `S1pcmap`'s next round;
 - open — **DRAFTLAYOUT**: the Compiler draft's save-layout table (`askEditMode` in
   `docs/prototypes/tools/team_compiler.js`) is spelt by hand from
   `pes_savefile::save_layout`, and a row the code lacks (`2014`) came in from memory
   (`P1loglines-6`). A check in `scripts/drafts/vet_drafts.py` comparing the table with the
-  `match` in `crates/libs/pes_savefile/src/discovery.rs` would refuse such a row.
-- open — **UNITCITE**: a scenario cited by a unit test (`gui_run`'s tests citing
-  `TC-GUI-34`), against CONTRIBUTING's "Unit tests cite none", passed every gate and
-  `just citation-audit` (`P1loglines-3`). The acceptance scanner could flag a citation
-  outside a crate's `tests/` and its view tests, sized first by what it flags today.
-- open — **UNREACHPUB**: an item `pub` with no caller outside its crate (`message_body`,
-  `P1loglines-12`) passes clippy as configured. Clippy's `unreachable_pub` lint would refuse
-  it; to be sized first by how many items it flags over the workspace.
+  `match` in `crates/libs/pes_savefile/src/discovery.rs` would refuse such a row. Two more
+  drafts spell the same paths by hand (2026-11-28): `save_editor.js` (its list of found saves,
+  right but typed out), and `export_upgrader.js`, whose default save path is `PRO EVOLUTION
+  SOCCER <year>\save\EDIT00000000` for every version: 2015's file is `EDIT.bin`, 2020's and
+  2021's folders are named otherwise, 2016's and 2017's differ in case, and from 2019 on the
+  account folder is missing. The fix: one table in a shared drafts file
+  that all three read, and the `vet_drafts.py` check comparing that one table with the
+  `match`; each draft edit ends with its capture.
+- resolved (2026-11-28) — **UNITCITE**: a scenario cited by a unit test (`gui_run`'s tests
+  citing `TC-GUI-34`), against CONTRIBUTING's "Unit tests cite none", passed every gate and
+  `just citation-audit` (`P1loglines-3`). Sized by a census of the citations the acceptance
+  scanner reads (`.tmp/lead/unitcite_census.py`): 932 in crates' `tests/`, 533 in view-test
+  folders under `src/`, and 357 in other `src/` files across about 60 of them. Judged by
+  those files (not test by test), most are GUI scenarios driving the shell headless
+  (`studio_core/src/shell/`), which the rule allows.
+  A check by path would flag all 357, and one by content cannot tell a unit test from a
+  headless GUI test, so no check is built: the control stays the review rounds' citation
+  reading.
+- resolved (2026-11-28) — **UNREACHPUB**: an item `pub` with no caller outside its crate
+  (`message_body`, `P1loglines-12`) passes clippy as configured. The lint the issue named,
+  rustc's `unreachable_pub`, flags a `pub` item the crate's public API cannot reach (one in a
+  private module), and `message_body` sat in `studio_core`'s `pub mod events`, so it would not
+  have flagged it; no rustc or clippy lint flags a reachable item no other crate uses. The
+  control stays the diff review's design sweep ("public items with no caller outside their
+  module").
 - resolved (2026-11-27) — **TESTDIALOG**: a mutant could make the `utw.exe` a crash test
   starts raise a blocking dialog on the maintainer's desktop (`unclean_notice` with `==`
   turned to `!=`, in the driver's `studio` job), until the test killed it after its 120 s

@@ -1286,8 +1286,13 @@ function startRun(only) {
   S.finished = false;
   S.run = { stage: "Processing", elapsed: 0, files: 0, mb: 0, memory: 310, tasks, at: 0, done: 0,
     tick: 0, inFlight: [], rows: rows.length,
-    // The teams the save step writes: those with a team ID and a cell the run compiles.
-    ids: [...new Set(tasks.map(task => task.r.id).filter(id => id != null))] };
+    // The teams the save step writes, as the patch has them: a team ID and a player cell the
+    // run compiles (a team with kits alone gets no entry), in the exports' file-name order,
+    // case folded, as the run reads them.
+    ids: [...new Set(tasks.filter(task => Object.values(task.r.players).includes(task.cell))
+      .map(task => task.r)
+      .sort((a, b) => a.display.toLowerCase().localeCompare(b.display.toLowerCase()))
+      .map(r => r.id).filter(id => id != null))] };
   L.log.push({ severity: "Info", code: null, scope: null,
     text: `Info - ${MODES[S.mode]}: ${rows.length} exports` });
   S.run.timer = setInterval(() => {
@@ -1312,7 +1317,8 @@ function startRun(only) {
     if (run.inFlight.length) { /* tasks still in hand */ }
     else if (run.stage === "Processing" && S.mode === "normal") run.stage = "Packing the CPKs";
     else if (run.stage === "Packing the CPKs") {
-      // A run with no team to write (the referees' alone) writes no save.
+      // A run that gives no team a player entry (the referees' row alone, or kits alone)
+      // writes no save.
       if (!run.ids.length) return endRun();
       run.stage = "Updating the save";
       if (D.writable === "running") { stopTimer(); return askEditMode(run); }
@@ -1362,7 +1368,7 @@ function askEditMode(run) {
   const save = `C:\\Users\\Member\\Documents\\KONAMI\\${folder}\\`
     + `${account ? "76561198012345678\\" : ""}save\\${file}`;
   window_(`Update ${pes}'s save?`, h("div", {},
-    h("p", {}, "The CPKs are installed. One step is left: writing the compiled teams' aesthetics "
+    h("p", {}, "The CPKs are installed. One step is left: writing each compiled team's aesthetics "
       + `settings into ${pes}'s save. However, the game is running.`),
     h("p", {}, "If the game's Edit mode is open, use its Data Management > Load once the save is "
       + "updated, before you leave Edit mode. Leaving Edit mode after changing anything in it "

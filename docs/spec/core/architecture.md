@@ -594,10 +594,10 @@ need a header to be read:
 - Warning no_exports_found (folder=C:\4cc\exports)
 ```
 
-The source name comes from the export's `ExportStarted` event. The scope is the folder or file
-path, `<file> line <n>` for a roster entry, and nothing for the export itself or a run-wide
-finding. The context fields follow in parentheses, in template order. Other events print
-nothing, `Output` aside.
+The source name comes from the export's `ExportStarted` or `ExportNamed` event. The scope is
+the folder or file path, `<file> line <n>` for a roster entry, and nothing for the export itself
+or a run-wide finding. The context fields, when the finding has any, follow in parentheses, in
+template order. Other events print nothing, `Output` aside.
 
 **A command's result text.** `PipelineEvent::Output(String)` carries text a CLI command prints
 as its result, a JSON report or a document: `EventLines` gives it back as it is, so the console
@@ -611,13 +611,15 @@ its lines.
 lines today; grid cell colors and the run strip are Phase 8's). The line above is `studio_core`'s
 `EventLines` (in `events.rs`). A tool's log line for a finding and the console's share
 everything after the head (`message_body`): the finding's code, the file, folder or roster
-line it is about when it names one, and its context. Only the head differs. The console
+line it is about when it names one, and its context fields when it has any. Only the head
+differs. The console
 names the export as its `ExportStarted` or `ExportNamed` event did, which for the Compiler
 is the export's file name. Any other event the log shows reads as the console's line after
 an `Info - ` head. The
-Compiler's log heads a line with its row's label, as the grid shows it (the team,
-`Warning - /co/ - `, or the export's display name when it has no team), and an export the
-grid has no row for yet with its file name; a finding about no export has no source in either.
+Compiler's log heads a line with its row's label, as the grid shows it: the team (a Warning
+on `/co/` reads `Warning - /co/ - `), or the export's display name when it has no team. An
+export the grid has no row for yet is headed by its file name. A finding about no export has
+no source, in the console or in the log.
 
 A tool whose view shows a run's events gives the run its own sink: `ctx.with_events(sender)` is
 the same handle (settings, paths, shell requests) with its events sent to `sender`, and the tool

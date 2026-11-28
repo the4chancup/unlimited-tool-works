@@ -252,7 +252,7 @@ TC-GUI-24  GIVEN the pointer on a cell with findings
                 export with no Portraits folder THEN a double-click on its portraits cell
                 opens nothing; GIVEN the pinned cell scrolled under the title row THEN the title row
                 covers its pin
-TC-GUI-25  GIVEN an export with three findings in the log, one on its label and two on its
+TC-GUI-25  GIVEN an export with a Warning or an Error in the log, on its label or on its
                 players
            WHEN its label's window shows Copy messages and that button is clicked
            THEN the clipboard holds the export's log lines, its Info export_identified
