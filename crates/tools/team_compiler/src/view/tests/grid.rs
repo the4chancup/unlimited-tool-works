@@ -608,9 +608,8 @@ fn the_view_draws_the_legends_names() {
     }
 }
 
-// The label's Copy messages copies the export's findings as the log prints them, in the
-// order the check reported them: three findings on two players and the label, then the
-// Info every identified export carries.
+// The label's Copy messages copies the export's findings as the log prints them: the
+// label's findings first, then the cells' left to right, Info included.
 #[test]
 fn a_row_s_log_lines_are_its_export_s_findings_as_the_log_prints_them() {
     let temp = sandbox("view_grid_log_lines");
@@ -628,10 +627,10 @@ fn a_row_s_log_lines_are_its_export_s_findings_as_the_log_prints_them() {
     assert_eq!(
         team.log_lines,
         [
-            "Error - /co/ - file_type_disallowed at Players/03 - B (file=notes.exe)",
-            "Error - /co/ - fpc_conflict at Players/07 - C",
             "Warning - /co/ - shared_folder_orphaned at Boots/Solo",
             "Info - /co/ - export_identified (team=/co/, id=714)",
+            "Error - /co/ - file_type_disallowed at Players/03 - B (file=notes.exe)",
+            "Error - /co/ - fpc_conflict at Players/07 - C",
         ],
         "headed by the label, as the log shows them, not by the file name"
     );

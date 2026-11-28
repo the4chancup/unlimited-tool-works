@@ -39,8 +39,10 @@ enum Dpfl {
 }
 
 /// The window's log: the grid's last check's findings, then the lines of the latest run,
-/// ending with the run's exit code. A finding's line is headed by its row's label,
-/// `Warning - /co/ - `, where the console names the export's file.
+/// ending with the run's exit code. A finding's line is headed `Warning - /co/ - ` by its
+/// row's label for an export with a row from the last check, by the export's file name for
+/// one without, and by no source for a finding about no export; the console names the
+/// export's file instead.
 #[derive(Default)]
 pub(crate) struct RunLog {
     /// The check's lines, then the run's.
@@ -54,8 +56,8 @@ pub(crate) struct RunLog {
     cells: Vec<CellKey>,
     formatter: EventLines,
     /// Each row's label by the row's key, from the last check not refused. A row's key is
-    /// the file name a run's `ExportStarted` gives its export, so a run's finding is headed
-    /// by its row's label.
+    /// the file name a run's `ExportStarted` gives its export, an archive's extension
+    /// included, so a run's finding is headed by its row's label.
     labels: HashMap<String, String>,
     run: Option<Run>,
     /// The last check's verdict on the game's `DpFileList.bin`, or a run's latest word on it
@@ -64,28 +66,38 @@ pub(crate) struct RunLog {
     dpfl: Dpfl,
 }
 
-/// The findings of a check's `rows` as the log shows them, headed by their row's label, each
-/// with the grid cell its line acts for: row by row, each row's cells in `cell_places` order,
-/// Infos included. A finding two cells hold (a referee folder backing two slots) is one line,
-/// acting for the first.
+/// `row`'s findings as the log shows them, headed by the row's label, each with the grid
+/// cell its line acts for: the row's cells in `cell_places` order, Infos included. A
+/// finding two cells hold (a referee folder backing two slots) is one line, acting for the
+/// first.
+pub(crate) fn row_log_lines(row: &Row) -> (Vec<LogLine>, Vec<CellKey>) {
+    let mut lines = Vec::new();
+    let mut cells = Vec::new();
+    let mut earlier_findings: Vec<&Message> = Vec::new();
+    for (place, cell) in cell_places(row) {
+        for message in &cell.messages {
+            if earlier_findings.contains(&message) {
+                continue;
+            }
+            lines.push(LogLine::finding(Some(&row.label.text), message));
+            cells.push(CellKey {
+                row: row.key.clone(),
+                place,
+            });
+        }
+        earlier_findings.extend(&cell.messages);
+    }
+    (lines, cells)
+}
+
+/// The findings of a check's `rows` as the log shows them: `row_log_lines` row by row.
 fn check_lines(rows: &[Row]) -> (Vec<LogLine>, Vec<CellKey>) {
     let mut lines = Vec::new();
     let mut cells = Vec::new();
     for row in rows {
-        let mut earlier_findings: Vec<&Message> = Vec::new();
-        for (place, cell) in cell_places(row) {
-            for message in &cell.messages {
-                if earlier_findings.contains(&message) {
-                    continue;
-                }
-                lines.push(LogLine::finding(Some(&row.label.text), message));
-                cells.push(CellKey {
-                    row: row.key.clone(),
-                    place,
-                });
-            }
-            earlier_findings.extend(&cell.messages);
-        }
+        let (row_lines, row_cells) = row_log_lines(row);
+        lines.extend(row_lines);
+        cells.extend(row_cells);
     }
     (lines, cells)
 }
@@ -187,9 +199,9 @@ impl RunLog {
         self.lines.push(LogLine::plain(severity, last));
     }
 
-    /// Adds a refusal's line, `Error - ` and then `error`, at the log's end: a run's, or a
-    /// click's that could not start one (the upgrade's preview, the output folder). A refused
-    /// check's is `set_check_refusal`'s.
+    /// Adds a refusal's line, `Error - ` followed by `error`'s text, at the log's end: a
+    /// run's, or a click's that could not start one (the upgrade's preview, the output
+    /// folder). A refused check's is `set_check_refusal`'s.
     pub(crate) fn append_refusal(&mut self, error: &str) {
         self.lines.push(LogLine::plain(Severity::Error, error));
     }
@@ -209,7 +221,8 @@ impl RunLog {
     /// Replaces the check's lines with `rows`' and its `list` of run-scoped findings, a
     /// new check's, ahead of the run's: the rows' lines each act for their
     /// cell, then one line per list finding, headed by its severity alone and acting for
-    /// none. `dpfl` is set from `list`, and the labels that head a run's lines from `rows`.
+    /// no cell. `dpfl` is set from `list`, and the labels that head a run's lines from
+    /// `rows`.
     pub(crate) fn set_check(&mut self, rows: &[Row], list: &[Message]) {
         let (mut lines, cells) = check_lines(rows);
         lines.extend(list.iter().map(|message| LogLine::finding(None, message)));
@@ -423,7 +436,7 @@ mod tests {
 
     // TC-GUI-02
     #[test]
-    fn a_compile_logs_the_consoles_lines_then_its_exit_code_and_a_rerun_replaces_them() {
+    fn a_compile_logs_the_run_s_lines_then_its_exit_code_and_a_rerun_replaces_them() {
         let temp = sandbox("gui_run_compile");
         let root = temp.path();
         install_pes(root);
@@ -790,6 +803,20 @@ mod tests {
         drain(
             &mut log,
             [started(1, "co Midcup Map"), identified(1, "/co/")],
+        );
+        assert_eq!(
+            log.texts().last().map(String::as_str),
+            Some("Info - /co/ - export_identified (team=/co/)")
+        );
+
+        // An archive's row is keyed by its file name, extension included, and a run's
+        // `ExportStarted` names it the same way. The row stands alone so no folder row of
+        // the same stem can give a wrong lookup the right label.
+        let mut log = RunLog::default();
+        log.set_check(&[identified_row("co Midcup Map.zip", "/co/", "714")], &[]);
+        drain(
+            &mut log,
+            [started(1, "co Midcup Map.zip"), identified(1, "/co/")],
         );
         assert_eq!(
             log.texts().last().map(String::as_str),
