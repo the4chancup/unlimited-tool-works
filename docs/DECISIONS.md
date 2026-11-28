@@ -20769,3 +20769,19 @@ Why: an `ExportId` restarts with each run, while a row outlives runs and checks,
 row's label. The display name cannot key a row either: a folder and an archive of one stem
 share it. SWE-2.1's second round over the log lines found the plan and the code apart.
 Plan: `plans/team_compiler/gui.md`'s opening paragraph on the grid now says so.
+
+## 2026-11-28 — mutation runs — this PC fetches the VPS's coverage map, and reruns its shards' survivors on the full suite
+Decision: this PC never builds a coverage map. Its lane fetches a sent job's map from the VPS
+once the VPS lane has built it, and its shards of the job then select each mutant's tests
+through the same stand-in for cargo. A shard it claims before the map arrives runs the full
+suite, and so does every shard of a job whose map failed or that stayed on this PC. At the
+finish, every survivor of this PC's shards is rerun on the full suite, beside the VPS's
+survivors that only a Windows-only test catches.
+Why: the map is built on Linux, so it cannot name the tests Linux never runs. A selection
+can only turn a caught mutant into a survivor, never the reverse, so rerunning the survivors
+gives the full suite's answer. Building a map here would cost this PC minutes per job that
+the VPS already spends (a `team_compiler` map took 4.5 minutes there). Waiting for the map
+would need a bound for a VPS that is off, while the full suite costs at most a shard or two
+per job.
+Plan: no plan edit needed: the driver's design is its worklog item (`driver`), and RUNBOOK's
+paragraph on the VPS's selection is rewritten in the step `pcmap`.

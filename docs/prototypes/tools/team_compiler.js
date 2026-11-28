@@ -1285,7 +1285,9 @@ function startRun(only) {
   const start = Date.now();
   S.finished = false;
   S.run = { stage: "Processing", elapsed: 0, files: 0, mb: 0, memory: 310, tasks, at: 0, done: 0,
-    tick: 0, inFlight: [], rows: rows.length };
+    tick: 0, inFlight: [], rows: rows.length,
+    // The teams the save step writes: those with a team ID and a cell the run compiles.
+    ids: [...new Set(tasks.map(task => task.r.id).filter(id => id != null))] };
   L.log.push({ severity: "Info", code: null, scope: null,
     text: `Info - ${MODES[S.mode]}: ${rows.length} exports` });
   S.run.timer = setInterval(() => {
@@ -1310,6 +1312,8 @@ function startRun(only) {
     if (run.inFlight.length) { /* tasks still in hand */ }
     else if (run.stage === "Processing" && S.mode === "normal") run.stage = "Packing the CPKs";
     else if (run.stage === "Packing the CPKs") {
+      // A run with no team to write (the referees' alone) writes no save.
+      if (!run.ids.length) return endRun();
       run.stage = "Updating the save";
       if (D.writable === "running") { stopTimer(); return askEditMode(run); }
     }
@@ -1336,7 +1340,7 @@ function askEditMode(run) {
     closeWindow();
     appendLog([write
       ? { severity: "Info", code: "savefile_written", scope: null,
-          text: `Info - savefile_written (path=${save}, teams=709)` }
+          text: `Info - savefile_written (path=${save}, teams=${run.ids.join(", ")})` }
       : { severity: "Warning", code: "savefile_skipped_pes_running", scope: null,
           text: `Warning - savefile_skipped_pes_running (path=${save}, `
             + `version=${pes}, flag=--edit-mode-closed)` }], L);
@@ -1347,7 +1351,6 @@ function askEditMode(run) {
   // The save's standard path, as `pes_savefile::save_layout` spells it for each version:
   // the game's folder, a Steam or Konami account's folder from PES 2019 on, the file.
   const [folder, account, file] = {
-    "2014": ["Pro Evolution Soccer 2014", false, "EDIT.bin"],
     "2015": ["Pro Evolution Soccer 2015", false, "EDIT.bin"],
     "2016": ["Pro Evolution Soccer 2016", false, "EDIT00000000"],
     "2017": ["Pro Evolution Soccer 2017", false, "EDIT00000000"],
@@ -1357,7 +1360,7 @@ function askEditMode(run) {
     "2021": ["eFootball PES 2021 SEASON UPDATE", true, "EDIT00000000"],
   }[shellPesVersion()];
   const save = `C:\\Users\\Member\\Documents\\KONAMI\\${folder}\\`
-    + `${account ? "76561190000000000\\" : ""}save\\${file}`;
+    + `${account ? "76561198012345678\\" : ""}save\\${file}`;
   window_(`Update ${pes}'s save?`, h("div", {},
     h("p", {}, "The CPKs are installed. One step is left: writing the compiled teams' aesthetics "
       + `settings into ${pes}'s save. However, the game is running.`),

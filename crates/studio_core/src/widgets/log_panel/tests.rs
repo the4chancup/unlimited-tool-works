@@ -1265,32 +1265,28 @@ fn the_line_under_the_pointer_is_reported_over_its_whole_row() {
 #[test]
 fn a_click_on_a_line_is_reported() {
     let lines = three_lines();
-    // Right of the text, and on the text, whose labels take the clicks on it.
-    for on_text in [false, true] {
+    // Right of the text, on the head's label, and on the text after the code:
+    // the line's labels take the clicks that land on them.
+    for spot in ["row", "head", "text"] {
         let mut panel = LogPanel::new("test-log");
         let mut window = Headless::new();
         let nodes = window.idle(&mut panel, &lines);
-        let at = if on_text {
-            centre(
-                nodes
-                    .iter()
-                    .find(|node| node.value() == Some(" at Players/01 - T"))
-                    .expect("the text after the code"),
-            )
-        } else {
-            right_of_second_line(&nodes)
+        let at = match spot {
+            "row" => right_of_second_line(&nodes),
+            "head" => {
+                let head = bounds(&nodes, &lines[1].head);
+                egui::pos2(
+                    ((head.x0 + head.x1) / 2.0) as f32,
+                    ((head.y0 + head.y1) / 2.0) as f32,
+                )
+            }
+            _ => on_line_text(&nodes, " at Players/01 - T"),
         };
         let pressed = respond(&mut window, &mut panel, &lines, pointer_at(at, true));
-        assert_eq!(
-            pressed.clicked, None,
-            "not before the release, on_text={on_text}"
-        );
+        assert_eq!(pressed.clicked, None, "not before the release, {spot}");
         let released = respond(&mut window, &mut panel, &lines, pointer_at(at, false));
-        assert_eq!(
-            released.clicked,
-            Some(1),
-            "the released click, on_text={on_text}"
-        );
+        assert_eq!(released.clicked, Some(1), "the released click, {spot}");
+        assert_eq!(released.hovered, Some(1), "the spot is on the line, {spot}");
         assert_eq!(released.help, None);
     }
 }
@@ -1470,6 +1466,17 @@ fn a_long_line_wraps_under_the_text_after_its_head() {
                 line.head,
                 first_row_left
             );
+            // A click on the wrapped line's code link asks for the help, and is
+            // not the line's click.
+            let at = centre(entry(&nodes, &code.code));
+            respond(&mut window, &mut panel, &lines, pointer_at(at, true));
+            let released = respond(&mut window, &mut panel, &lines, pointer_at(at, false));
+            assert_eq!(
+                released.help.as_ref().map(|help| help.code.as_ref()),
+                Some(code.code.as_ref()),
+                "the click on the code's link asks the help"
+            );
+            assert_eq!(released.clicked, None, "the link's click is not the line's");
         }
         for (row, left) in row_lefts[1..].iter().enumerate() {
             assert!(

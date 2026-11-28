@@ -5,11 +5,13 @@
 //! event travels in a `PipelineEventEnvelope`, whose run and revision ids let the GUI drop results
 //! from a run or a filesystem snapshot that is no longer current.
 //!
-//! `EventLines` is the console's line format, used by the `studio` binary's printer and
-//! a tool's plain run log. A window's log line shares the console's text after the head
-//! (`message_body`), and only the head differs: the console names the export as its
-//! `ExportStarted` or `ExportNamed` event did (the Compiler's, its file name), the window
-//! by the source the tool gives the line.
+//! `EventLines` is the console's line format, used by the `studio` binary's printer and by
+//! a tool's log (`LogLine::from_event`). A finding's line in the window shares the console's
+//! text after the head (`message_body`), and only the head differs: the console names the
+//! export as its `ExportStarted` or `ExportNamed` event did (the Compiler's, its file name),
+//! the window by the source the tool gives the line. Any other event the log shows is the
+//! console's line after an `Info - ` head, and a tool's own lines (a run's exit, a refusal)
+//! are its own text.
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -55,7 +57,7 @@ pub struct PipelineEventEnvelope {
 /// metrics, structured compile/deployment outcomes) before the views that need them are built.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PipelineEvent {
-    /// An export entered the pipeline; `display_name` is the name its lines give it.
+    /// An export entered the pipeline.
     ExportStarted {
         /// The export.
         export_id: ExportId,
@@ -365,10 +367,11 @@ pub fn message_line(export: Option<&str>, message: &Message) -> String {
     )
 }
 
-/// The part of `message`'s line after its severity, the same in the console and in a
-/// tool's log: its code, the file or folder it is about (` at <path>`, or ` at <file> line
-/// <n>`) and its context fields in parentheses.
-pub fn message_body(message: &Message) -> String {
+/// The part of a finding's line after its head, the same in the console and in a tool's
+/// log: `message`'s code, then ` at ` and the file or folder it is about, or ` at <file>
+/// line <n>` for a roster entry, when its scope names one (a run's or an export's names
+/// none), then its context fields in parentheses when it has any.
+pub(crate) fn message_body(message: &Message) -> String {
     let location = match &message.scope {
         Scope::Run | Scope::Export { .. } => String::new(),
         Scope::Folder { path, .. } | Scope::File { path, .. } => {

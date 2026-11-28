@@ -609,10 +609,12 @@ its lines.
 
 **GUI** receives events via channels and renders them as egui UI updates (the active tool's log
 lines today; grid cell colors and the run strip are Phase 8's). The line above is `studio_core`'s
-`EventLines` (in `events.rs`). A tool's log line and the console's share everything after
-the head (`message_body`): the finding's code, the file, folder or roster line it is about
-when it names one, and its context. Only the head differs. The console names the export as
-its `ExportStarted` event did, which for the Compiler is the export's file name. The
+`EventLines` (in `events.rs`). A tool's log line for a finding and the console's share
+everything after the head (`message_body`): the finding's code, the file, folder or roster
+line it is about when it names one, and its context. Only the head differs. The console
+names the export as its `ExportStarted` or `ExportNamed` event did, which for the Compiler
+is the export's file name. Any other event the log shows reads as the console's line after
+an `Info - ` head. The
 Compiler's log heads a line with its row's label, as the grid shows it (the team,
 `Warning - /co/ - `, or the export's display name when it has no team), and an export the
 grid has no row for yet with its file name; a finding about no export has no source in either.

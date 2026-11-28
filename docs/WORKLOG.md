@@ -35,8 +35,8 @@ One line per piece of work in flight; the items below hold the detail.
   slices never had, ruled, its fixes going into `d4b` too; `d4b1`, the VPS exchange's
   fixes, merged; `d4b3`, the diff runs' fixes, merged; `d4b2`, a job's result and the held
   lane, merged; `d4b4`, the commands and the removal, merged and deployed; `S1d4b`, the
-  round over the four, three of its parts ruled and two unread, ruled with `d4b5` after
-  `pcmap`, this PC's shards selecting each mutant's tests, the next driver step).
+  round over the four, ruled, its fixes going into `d4b5` once `pcmap`, this PC's shards
+  selecting each mutant's tests, has merged; `pcmap` briefed and running).
 - The lighter tests (`LEAN`): resolved 2026-11-28. A whole `aatf` run's test phases halved
   with no new survivor, and `save_editor`'s suite summed 308 s of test time against 334 s
   (`LEAN/save_editor`), its reviews closed.
@@ -55,7 +55,7 @@ One line per piece of work in flight; the items below hold the detail.
 - The Compiler's view (`GRID`), the main work, resumed now `LEAN` is closed: its
   log lines' head and wrap (`GRID/rest/loglines/a`) merged and through the checkpoint, its
   SWE-2.1 loop (`S1loglines`, `S2loglines`) ended and its fixes in, the paid round
-  (`P1loglines`) next; the context menu
+  (`P1loglines`) ruled, its fixes `fixcore2` in and `fixtc2` running; the context menu
   (`b`) and the line spacing (`pitch`) briefed after it.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
@@ -73,8 +73,8 @@ One line per piece of work in flight; the items below hold the detail.
 - `2e26adcb` passed the checkpoint on 2026-11-28 (`just pipeline --local`, its one mutation
   job, `studio`'s, run by the driver beside `save_editor`'s main pass), and its Linux gates
   passed on WSL (`just gates-wsl`). So did `acccea8d`, `d4c0e9db`, `b5a75fcb` and
-  `da0d5623`, `8a7d98a0`, `5e9fa012`, `78670b85`, `32e17c76` and `557f7237` on 2026-11-28,
-  checkpoint and Linux gates both.
+  `da0d5623`, `8a7d98a0`, `5e9fa012`, `78670b85`, `32e17c76`, `557f7237`, `d95971a0` and
+  `3c3b984f` on 2026-11-28, checkpoint and Linux gates both.
 
 ### Where the work stands
 
@@ -454,9 +454,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
              events module's doc, ST-LOG-05 asserting each wrapped row, the gaps after the
              head and the code, and the next line below; each wrong version red (the gap
              after the code alone run by the lead), and the lead reran 2,534 tests, fmt and
-             clippy. Its Linux run is owed: the checkpoint running from 14:50
-             (`.tmp/pipeline_d95971a0.log`) gates `d95971a0` alone, so `just pipeline` runs
-             again once it ends;
+             clippy. Its Linux run passed with the checkpoint on `3c3b984f`;
            - [x] **fixtc** 2026-11-28 (merge `d95971a0`, SWE-2, brief
              `.tmp/lead/grid/brief_s1loglines_tc.md`): one walk of a row's findings
              (`row_log_lines`) for the log and Copy messages, an archive's run line tested,
@@ -466,8 +464,26 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
              ended; texts and the drafts' Edit-mode lines fixed by the lead (committed with
              this line), and the grid's row key settled in the plan (DECISIONS 2026-11-28
              "the grid's rows are keyed by the export's file name");
-           - [ ] **P1loglines** the one paid round owed over the slice's whole surface, from
-             `2e716fbf` to the commit closing `S2loglines`, after `driver/pcmap` is briefed
+           - [x] **P1loglines** 2026-11-28, the one paid round over the slice's whole
+             surface (`2e716fbf..3c3b984f`), Carbon's, in `4cc-studio-temp/review_p1loglines`
+             (report `.tmp/carbon_p1loglines.report.md` there): 11 of 12 accepted, none of
+             reach (a), so the Carbon loop ended (rulings
+             `.tmp/lead/grid/rulings_loglines_a.md`). One rejected: a probe showed a wrapped
+             line's code link takes its own click. The lead fixed `ST-LOG-05`, the
+             architecture paragraph and the draft's save line (its teams now the run's);
+             the code fixes are two SWE-2 slices, one after the other since `team_compiler`
+             builds on `studio_core`:
+             - [x] **fixcore2** 2026-11-28, committed with this line (SWE-2,
+               `.tmp/lead/grid/brief_p1_core.md`, in main): the events and log panel docs,
+               `message_body` `pub(crate)`, a click on a line's head and on a wrapped line's
+               link tested, each red run seen; the lead reran the crate's tests, clippy and
+               fmt;
+             - [~] **fixtc2** (`.tmp/lead/grid/brief_p1_tc.md`): `TC-GUI-34`
+               proven through the view, the unit tests' citations dropped, `TC-GUI-25`'s
+               citation, two stale texts; the lead then widens `TC-GUI-34` for what its test
+               asserts;
+           - [ ] **S3loglines** the SWE-2.1 subloop over the two fix slices (once `fixtc2`
+             has merged) and the lead's texts
        - [ ] **b** [after a] Open folder in a line's context menu, once the lead has drafted
          the menu. Drafted 2026-11-28, uncommitted: `lineMenu` in
          `docs/prototypes/tools/team_compiler.js`, wired through `logLine`'s new
@@ -478,7 +494,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
          its right-click: Playwright's click scrolls it itself, that scroll event arrives
          after the menu opens, and the log body's `onscroll` redraws (`render()`), which
          closes every menu; a person cannot right-click a line out of view, so the draft
-         stays. Its brief once `a` merges, with `pitch` below
+         stays. Its brief with `pitch` below, after `P1loglines`' fixes land, since both
+         change the log panel's files
        - [ ] **pitch** the built log's lines stand 17 points apart, the draft's 14 to 15
          (found 2026-11-28 beside `a`'s look check, the build at `f20ae0bd` and the draft's
          `logLine`; `a` kept the pitch it had). The build follows the draft: measure both
@@ -1179,7 +1196,9 @@ and no phase closes with one outstanding.
     PreToolUse hook `overseer_notes.py` shows the note once, at the lead's next tool call
     (seen working). The lead acts on each item or answers it, and puts each item for the
     maintainer on the maintainer's pages. A new session needs the loop restarted on its id.
-    Its one SWE-2 round is `S1live` below. The slicer's own round (planned under `think`) is not run: the
+    Its one SWE-2 round is `S1live` below. The overseer's note that the lead read back
+    each script it writes before running it is disputed, and waits for the maintainer
+    (`docs/maintainer/questions.html` "Reading back a script the lead has just written"). The slicer's own round (planned under `think`) is not run: the
     maintainer has since changed the slicer and asked the lead not to read it, and ruling a
     round means reading it, so the slicer is the maintainer's to review. Also owed: for
     each note, how many of its items rest on a `THINK` line (the slicer's last paragraph
@@ -1893,10 +1912,11 @@ and no phase closes with one outstanding.
                 2026-11-27 no driver diff job had run yet (the driver's `done/` held two
                 whole-crate jobs only), so it is measured on the first `mutants-diff` jobs,
                 the next closure or checkpoint run's, never on a run made for it;
-              then one review round over the four, `S1d4b` [~] (parts a, b and d1 ruled,
-              c and d2 ended, their findings unread: frozen from 2026-11-27 until the
-              maintainer's ruling of 2026-11-28 that driver work does not wait for `CYCLE`,
-              they are ruled after `pcmap`;
+              then the review rounds over the four, Tier 1's three loops (RUNBOOK "Review
+              rounds": `scripts/mutation/` is mutation machinery), `S1d4b` [x] 2026-11-28
+              (all five parts ruled, c and d2 last: 26 of 28 accepted there, the other two nits, `d2-18` of reach
+              (a), so the SWE-2.1 loop goes on; the rulings' header had ended it as "scripts get
+              one round", corrected there), then `S2d4b` [ ] over `d4b5`'s fixes;
               SWE-2.1 High in five parts,
               a, b, c, d1, d2, from the worktree `4cc-studio-temp/review_d4b` at `e2dc13a4`,
               its briefs made by `.tmp/lead/driver/make_s1d4b.py`, findings in that
@@ -1907,16 +1927,20 @@ and no phase closes with one outstanding.
               review IDs);
             - [ ] **d4c** [after d4b] each run's timings a file of its own, merged when the
               estimate reads them, in place of the cost table's lock;
-          - [ ] **pcmap** (the maintainer, 2026-11-28: at once, ahead of the other driver
-            steps; DECISIONS 2026-11-28 "this PC's shards select each mutant's tests") this
-            PC's shards select each mutant's tests by the job's coverage map, as the VPS's do
-            (`select_tests.py`, RUNBOOK "A job sent to the VPS also selects"), instead of the
-            whole suite: `save_editor`'s "before" spent a median of 28 s of tests a mutant on
-            this PC against 4.1 s on the VPS (`LEAN/save_editor/costs`). To settle in its
-            brief, from a SWE-2 code map of `scripts/mutation/`: how a PC shard gets the map
-            the VPS lane builds per job (and what it runs before the map exists, or when the
-            map failed), and the tests Linux never runs (`#[cfg(windows)]`), which the map
-            cannot name;
+          - [~] **pcmap** (the maintainer, 2026-11-28: at once, ahead of the other driver
+            steps; DECISIONS 2026-11-28 "this PC's shards select each mutant's tests" and
+            "this PC fetches the VPS's coverage map") this PC's shards select each mutant's
+            tests by the job's coverage map, as the VPS's do (`select_tests.py`, RUNBOOK "A
+            job sent to the VPS also selects"), instead of the whole suite: `save_editor`'s
+            "before" spent a median of 28 s of tests a mutant on this PC against 4.1 s on
+            the VPS (`LEAN/save_editor/costs`). Briefed (`.tmp/lead/driver/brief_pcmap.md`)
+            to Opus `claude -p` in `4cc-studio-temp/sk_pcmap` (branch `sk/pcmap`), log
+            `.tmp/sk_pcmap.log`, report `sk_pcmap/.tmp/pcmap/report.md`. When it ends:
+            review its whole diff (helium section 5), run the four `scripts/mutation/` tests
+            on Windows and Linux, merge, restart the driver (it runs from main's
+            `scripts/mutation/`), read its first PC shard of a sent job for the stand-in's
+            `select_tests:` lines, then Tier 1's three loops (RUNBOOK "Review rounds":
+            `scripts/mutation/` is mutation machinery);
           - [ ] **d5** [after d4] the logon task, each shard's tree copies in its own folder
             (deleted at start for shards not running), and `deep`'s open fixes triaged.
             To weigh with the logon task: the driver noticing that `scripts/mutation/`
@@ -5387,6 +5411,18 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- open — **DRAFTLAYOUT**: the Compiler draft's save-layout table (`askEditMode` in
+  `docs/prototypes/tools/team_compiler.js`) is spelt by hand from
+  `pes_savefile::save_layout`, and a row the code lacks (`2014`) came in from memory
+  (`P1loglines-6`). A check in `scripts/drafts/vet_drafts.py` comparing the table with the
+  `match` in `crates/libs/pes_savefile/src/discovery.rs` would refuse such a row.
+- open — **UNITCITE**: a scenario cited by a unit test (`gui_run`'s tests citing
+  `TC-GUI-34`), against CONTRIBUTING's "Unit tests cite none", passed every gate and
+  `just citation-audit` (`P1loglines-3`). The acceptance scanner could flag a citation
+  outside a crate's `tests/` and its view tests, sized first by what it flags today.
+- open — **UNREACHPUB**: an item `pub` with no caller outside its crate (`message_body`,
+  `P1loglines-12`) passes clippy as configured. Clippy's `unreachable_pub` lint would refuse
+  it; to be sized first by how many items it flags over the workspace.
 - resolved (2026-11-27) — **TESTDIALOG**: a mutant could make the `utw.exe` a crash test
   starts raise a blocking dialog on the maintainer's desktop (`unclean_notice` with `==`
   turned to `!=`, in the driver's `studio` job), until the test killed it after its 120 s

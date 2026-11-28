@@ -845,7 +845,12 @@ hit is then read against each of the code's cases, its fallbacks included: three
 the new log head and left out the export the check has not listed, which keeps its file name.
 A hit that produces the same output a second way (a second list of the lines the log shows)
 is ordered as one helper both call: a copy built by its own walk came back in another order.
-A brief whose tests cite a scenario ID lists
+A brief that removes or renames something lists the names it removes, and its Verify list
+searches the whole repository for each one, expecting no hit outside the history (`LOG.md`,
+`DECISIONS.md`, git): after the mutation driver replaced the old remote half, test
+docstrings still named its classes and a threshold that no longer existed. A brief for a script copies
+`CONTRIBUTING.md`'s "A test fails, it never hangs" bullet: a sidekick that was never shown
+it wrote 30-second waits and a patched sleep with no bound. A brief whose tests cite a scenario ID lists
 `just acceptance` too, which takes seconds: a citation the scanner refused (one above a
 `#[cfg]` line, not the `#[test]`) once cost a second `gates-changed` run. A brief that
 changes `studio_core` or a lib crate lists `just wasm-check` too: a native-only dependency

@@ -1,8 +1,9 @@
 //! The log panel, the draft `docs/prototypes/index.html`'s `logPanel`: a `BottomDock`
 //! titled `Log` holding a run's newest `LOG_CAP` lines. They are colored by severity,
 //! filterable, and stuck to the bottom until the member scrolls up; a long line wraps
-//! under the text after its `Severity - <source> - ` head, and each finding's
-//! message code links to its row in the help. The panel reports the line under the
+//! under the text after its head (`Severity - <source> - `, or `Severity - ` for a line
+//! about no export or not a finding), and each finding's message code links to its row
+//! in the help. The panel reports the line under the
 //! pointer and the line clicked, and the tool decides what they stand for (the
 //! Compiler's lines stand for the grid's cells).
 
@@ -19,7 +20,7 @@ const LOG_CAP: usize = 300;
 /// The jump button's margin from the body's bottom-right corner, in points.
 const JUMP_MARGIN: f32 = 10.0;
 
-/// One line of the log: a head, `Severity - <source> - `, and the body after it.
+/// One line of the log: a head (`head`) and the body after it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LogLine {
     /// Color and filter bucket.
