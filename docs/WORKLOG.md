@@ -35,12 +35,14 @@ One line per piece of work in flight; the items below hold the detail.
   slices never had, ruled, its fixes going into `d4b` too; `d4b1`, the VPS exchange's
   fixes, merged; `d4b3`, the diff runs' fixes, merged; `d4b2`, a job's result and the held
   lane, merged; `d4b4`, the commands and the removal, merged and deployed; `S1d4b`, the
-  round over the four, ruled, its fixes going into `d4b5` in three slices, the first,
-  `d4b5a` and `d4b5b`, merged, both lanes running them, the third, `d4b5c`, running;
+  round over the four, ruled, its fixes going into `d4b5` in three slices, all three,
+  `d4b5a`, `d4b5b` and `d4b5c`, merged, both lanes running them, their round `S2d4b`
+  running;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
-  round `P1pcmap` ruled, its fixes `fixp1pcmap` next once `d4b5c` merges).
+  round `P1pcmap` ruled, its fixes `fixp1pcmap` merged, the SWE-2.1 subloop over them,
+  `S1p1pcmap`, running).
 - The lighter tests (`LEAN`): resolved 2026-11-28. A whole `aatf` run's test phases halved
   with no new survivor, and `save_editor`'s suite summed 308 s of test time against 334 s
   (`LEAN/save_editor`), its reviews closed.
@@ -60,6 +62,9 @@ One line per piece of work in flight; the items below hold the detail.
   lines (`GRID/rest/loglines`) are done, their head and wrap (`a`), a line's right-click
   menu (`b`) and their spacing (`pitch`) merged with every review round closed, the last
   `P1lineb`, which found no concerns. The view's next slice is `GRID/rest`'s next item.
+- The rounds over the lead's own changes to its hooks and tools: `S1briefsettled`, over the
+  review script's refusal of a brief with no settled list, running on SWE-2.1;
+  `S1sedguard`, `S1skillgate` and `S1resumefinish` are ruled and fixed.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
   first step, `CYCLE/helium`, rewrote the briefing skill as eight maxims, reviewed and
@@ -563,12 +568,16 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
            (`file_type_disallowed` at Players/05, the portable copy's `co`) opens Open folder
            at the pointer, about 159 by 35 pixels on both themes against the draft's `lineMenu`
            about 159 by 34 on the dark one (`.tmp/lead/grid/menu_side_by_side.png`), label
-           inset, corners and border alike. No look is owed for the rest, each judged
-           so: an archive's line draws the same menu, only what Open folder is handed
-           differing, which `an_archive_s_line_opens_the_folder_holding_it_with_the_archive_selected`
-           pins (the portable copy holds no archive export); the draft's light theme takes the
-           same sizes; a click on Open folder opens the file manager on the desktop, and
-           the view's tests hold what it is handed. A right-click posted
+           inset, corners and border alike. An archive's line was captured too, after the
+           overseer's note: with `dbg Midcup Look v2.zip` added to the copy, a right-click on
+           its `duplicate_aesthetics_export` opens the same Open folder, 160 by 35 on the light
+           theme, beside the draft's 160 by 35 on a `/biz/` line naming its `.7z`
+           (`.tmp/lead/grid/archive_menu_side_by_side.png`). The draft draws the dark theme
+           alone (its Theme setting is saved, never applied), so the built light theme has no
+           draft to stand beside. A click on Open folder opens the file manager on the
+           desktop, so it was not clicked: the view's tests hold what it is handed, an
+           archive's line included
+           (`an_archive_s_line_opens_the_folder_holding_it_with_the_archive_selected`). A right-click posted
            without the real pointer on the line opened nothing (likely the leave notice
            Windows sends after a posted move, not checked), so a posted right-click needs
            `gui.py move` to the point first (`.tmp/lead/grid/rclick.py`, a one-off)
@@ -1731,7 +1740,7 @@ and no phase closes with one outstanding.
           machines", "the VPS lane drives itself"; 2026-11-27 "the driver deals shards to both
           machines", "this PC's lane runs the rolling job's shards", "a Task Scheduler task
           starts the driver at logon"): the separate commands that each take locks give way to
-          one driver, pictured on `maintainer/driver.html`; next, its slices, planned from a
+          one driver, pictured on `maintainer/driver.html` (removed in `d4b5c`); next, its slices, planned from a
           SWE-2 map of the code it replaces and keeps (`.tmp/lead/driver/swe_map.md`, the map
           in `swe_map.findings.md`), then listed under this item. Two lanes, this
           PC and the VPS, and a queue of jobs, each job a crate's
@@ -1964,7 +1973,8 @@ and no phase closes with one outstanding.
                 Windows and on the VPS's Linux. Merged `85785671`; this PC's driver restarted
                 on it once its shard ended under `hold-pc` (no work lost), the VPS lane
                 redeployed;
-              - [~] **d4b5** [after d4b4, pcmap] its report's leftovers, and
+              - [x] **d4b5** 2026-11-28, its three slices merged, `d4b5c` last
+                (`51489398`); its review is `S2d4b`, below. [after d4b4, pcmap] Its report's leftovers, and
                 `S1d4b`'s accepted fixes (`.tmp/lead/driver/rulings_s1d4b.md`): the checkpoint pipeline's
                 remote pre-check refuses whenever the VPS lane runs a shard (it does not take
                 the lane's hold as `just gates-remote` does), so with the driver running a
@@ -2009,7 +2019,11 @@ and no phase closes with one outstanding.
                   `.tmp/lead/driver/rulings_d4b5b.md`, its C4, C5 and O1 going into `d4b5c`.
                   Out of it: a `.tmp` job here that was sent before its queue was cut off
                   leaves a copy on the VPS no finish fetches;
-                - [~] **d4b5c** briefed 2026-11-28 (`.tmp/lead/driver/brief_d4b5c.md`, from
+                - [x] **d4b5c** 2026-11-28, merged in `51489398` (`375e7a45`), this PC's
+                  driver restarted and the VPS lane deployed on it. The lead's review found
+                  nothing to rework: every Verify check rerun on Windows and in WSL, the 32
+                  wrong versions red (`sk_d4b5c/.tmp/d4b5c/perturb_*.py`). Briefed
+                  (`.tmp/lead/driver/brief_d4b5c.md`, from
                   a SWE-2 code map at `ff4bceb5`,
                   `4cc-studio-temp/lookup_d4b5c/.tmp/swe_lookup_d4b5c.findings.md`, which
                   found S1d4bc-5, d2-7, d2-13, d2-14 and d2-15 already fixed) to Opus `claude
@@ -2049,7 +2063,17 @@ and no phase closes with one outstanding.
               rounds": `scripts/mutation/` is mutation machinery), `S1d4b` [x] 2026-11-28
               (all five parts ruled, c and d2 last: 26 of 28 accepted there, the other two nits, `d2-18` of reach
               (a), so the SWE-2.1 loop goes on; the rulings' header had ended it as "scripts get
-              one round", corrected there), then `S2d4b` [ ] over `d4b5`'s fixes;
+              one round", corrected there), then `S2d4b` [~] over `d4b5`'s fixes, SWE-2.1
+              High in three parts, one per slice (a: `d4b5a`; b: `d4b5b` and the lead's
+              deploy fix `92789bde`; c: `d4b5c`), from the worktree
+              `4cc-studio-temp/review_s2d4b` at `51489398`, its briefs made by
+              `.tmp/lead/driver/make_s2d4b.py`, findings in that worktree's `.tmp/`,
+              rulings to `.tmp/lead/driver/rulings_s2d4b.md`; all three parts launched
+              2026-11-28, cut off by a Devin server error and resumed (**DEVINCUT**, logs
+              `<stem>_r1.run.log`). Parts a and c have ended and are to be ruled
+              (`swe_review_s2d4b_a.findings.md`, 11 concerns; `_c.findings.md`), and part b
+              is running. Their briefs predate the `## Settled` refusal (**BRIEFSETTLED**),
+              so each rejection is ruled for the brief's gap behind it;
               SWE-2.1 High in five parts,
               a, b, c, d1, d2, from the worktree `4cc-studio-temp/review_d4b` at `e2dc13a4`,
               its briefs made by `.tmp/lead/driver/make_s1d4b.py`, findings in that
@@ -2149,17 +2173,16 @@ and no phase closes with one outstanding.
               on: a test starved in the full-suite recheck files its catch unflagged, and a
               shard that selected its tests shrinks the cost cache that sizes the next job's
               shards;
-            - [ ] **fixp1pcmap** the round's six fixes, once `d4b5c` (which owns the same
-              files) has merged, as the rulings list them: the recheck's starved catches in `finish`, the
-              cost cache folded only by a full-suite shard, the stale stand-in's value, the
-              unfiltered phases' variable, the Windows end-to-end test of the filtered path,
-              and the two `main` tests' patches; each with its wrong versions red. Briefed
-              (`.tmp/lead/driver/brief_fixp1pcmap.md`, about 100 lines of change: SWE-2
-              High, `devin_sidekick.py`) and launched from main once `d4b5c` has merged: fill
-              in its base commit, rerun its premises at that HEAD (the test names it gives,
-              `finish`'s `starved` line, `run_shard`'s fold), then the worktree
-              `4cc-studio-temp/sk_fixp1pcmap` (branch `sk/fixp1pcmap`);
-            - [ ] **S1p1pcmap** [after fixp1pcmap] the SWE-2.1 subloop over the fixes;
+            - [x] **fixp1pcmap** 2026-11-28, merged `662377fb`: the recheck's starved catches
+              listed after the shards', only a full-suite shard folded into the cost table,
+              and the coverage-map tests made to hold what they claimed; the driver restarted
+              and the VPS lane deployed. Its two contradictions were accepted (the
+              perturbation lists' changed wrong versions). The tree it left is in
+              `4cc-studio-temp/sk_fixp1pcmap`, with its notes in `.tmp/fixp1pcmap/`;
+            - [~] **S1p1pcmap** the SWE-2.1 subloop over the fixes (`abc8b832`), running
+              from `4cc-studio-temp/review_s1p1pcmap` (log `.tmp/swe_review_s1p1pcmap.run.log`
+              there), its rulings to the "Round 4" section of
+              `.tmp/lead/driver/rulings_s1pcmap.md`;
             - [ ] **P2pcmap** [after S1p1pcmap] the Carbon loop's second round; then the
               Astra loop;
           - [ ] **d5** [after d4] the logon task, each shard's tree copies in its own folder
@@ -5656,6 +5679,53 @@ points there.
     line names a probe never read. The probe's cases are tested in-process on a scripted
     probe, two probes through the watcher; the nine wrong versions are red
     (`.tmp/lead/perturb_watch_probe.py`).
+- resolved (2026-11-28) — **RESUMEFINISH**: `fixp1pcmap`'s SWE-2 run deleted a scratch file,
+  the delete was denied, and the denial ended the run before any file of the slice was edited,
+  though the launcher's worker note forbids deletes. Its one automatic resume asked only for
+  the report, so the lead resumed it by hand with a continuation brief. Fixed in
+  `devin_sidekick.py` (claude-config-share `4c3f8cc`): that resume now asks the run to go on
+  with the brief, never repeating the denied command, and then to report.
+  - [x] **S1resumefinish** 2026-11-28, fixed in claude-config-share `3f3343c`: 5 of 10
+    concerns accepted, so the round's fixes owe none. A resumed run that dies before its
+    export keeps its session, and the resume asks for the brief's report sections. The five
+    rejections came from the brief's unanswered conditions (**BRIEFSETTLED**). Rulings in
+    `.tmp/lead/rulings_s1resumefinish.md`.
+- open (2026-11-28) — **DEVINCUT**: at 22:51 every Devin session on this PC ended at once on
+  `Internal error: "response to session/prompt never received: oneshot canceled"`: three
+  `S2d4b` parts, `S1skillgate`, `fixp1pcmap`'s resume and the overseer's firing 35. None was
+  resumed by `run_devin` (`~/.claude/skills/duck/duck.py`), since a run that dies this way
+  writes no export, and its automatic resume reads the session id only from the export. The
+  lead found each session in `sessions.db` by its working folder
+  (`.tmp/lead/devin_sessions.py`) and resumed the four reviews through
+  `.tmp/lead/resume_review.py` (logs `<stem>_r1.run.log`) and `fixp1pcmap` on
+  `continue2.md` (log `run3.log`). To weigh: `run_devin` reading the session from
+  `sessions.db` when the export is missing, as `devin_sidekick.py` already does for its
+  printout. That resume would meet the same incident if it ran at once, so it may need a
+  probe first. The cause of the incident is not known. At 23:32 it hit again, but only the
+  overseer's firing 36, at its start, while the four review sessions resumed at 23:19 kept
+  running.
+- resolved (2026-11-28) — **SKILLGATE**: after a compaction the lead read files and ran
+  commands before invoking `karpathy-guidelines`, and wrote two briefs before invoking
+  `helium` (the overseer's firing 34), while the hook `~/.claude/tools/karpathy_gate.py`
+  held only edits until the first skill. Fixed: it now holds every read, search, command and
+  edit until `karpathy-guidelines` is invoked. Until `helium` is, it holds every write of a
+  Markdown file named as a brief, a launch prompt or a rulings file. Its tests' 16 wrong
+  versions are red (`.tmp/lead/perturb_skillgate.py`, run on a copy).
+  - [x] **S1skillgate** 2026-11-28, fixed in claude-config-share `c18607c`: 8 of 20
+    concerns accepted, none of reach (a), so the round's fixes owe none. The texts now say
+    which calls the hook sees, and four untested paths have tests and wrong versions. Rulings
+    in `.tmp/lead/rulings_s1skillgate.md`.
+- resolved (2026-11-28) — **BRIEFSETTLED**: `S1skillgate` rejected 12 of its 20 concerns and
+  `S1sedguard` 12 of 24, most of them over conditions their briefs named with no answer or
+  behaviour that was deliberate. The helium skill already asks a reviewer's brief to list
+  what is settled, and neither brief had the list. Fixed: `duck.py` refuses a brief with no
+  `## Settled` section, and the duck skill says that section answers every condition the
+  brief names (claude-config-share `7ffba87`).
+  - [~] **S1briefsettled** the lead's own script's round, one SWE-2.1 round (scripts' tier)
+    over `7ffba87`, running. Its worktree is `4cc-studio-temp/review_briefsettled` (log
+    `.tmp/swe_review_s1briefsettled.run.log` there), and its brief is
+    `.tmp/swe_review_s1briefsettled.md` there, rulings to
+    `.tmp/lead/rulings_s1briefsettled.md`.
 - resolved (2026-11-28) — **SEDGUARD**: the lead made a script from another with `sed`
   substitutions of paths (`verify_fixs2pcmap.sh`, 2026-11-28; the overseer's firing 33),
   where its rule says such substitutions go in Python. The rule held in text only. Fixed: the
@@ -5663,6 +5733,15 @@ points there.
   substitution's pattern or replacement holds a `/`, pointing at a Python script; its tests'
   six wrong versions are red (`.tmp/lead/perturb_sedguard.py`, run on a copy, since the hook
   guards the lead's own calls).
+  - [x] **S1sedguard** 2026-11-28, claude-config-share `4698d62`: the lead's own scripts'
+    round, one SWE-2.1 round (scripts' tier) over the hook's `sed` refusal (`aefb950`) and
+    `run_detached.py`'s refusal of a log climbing out of `--in`'s root (`89375cf`), ruled
+    (`.tmp/lead/rulings_s1sedguard.md`): 24 findings, 10 accepted (two of reach (a)), the
+    fixes the lead's, owing no round. The hook's lexer reads no comments, since a `#` inside
+    a word (an unquoted `s#a/b#c#`) dropped the rest of the command from every check; its
+    message says it checks for a `/`; four branches gained their tests and wrong versions
+    (`.tmp/lead/perturb_sedguard.py`, `perturb_run_detached.py`), `run_detached` its first
+    test file.
 - resolved (2026-11-28) — **DEPLOYSET**: `driver.py deploy` installed only `scripts/mutation/`,
   and since `56ddfab6` `extra_mutants.py` imports `scripts/gates/process_tree.py`, so the VPS
   lane deployed at 17:01 stopped at its first import. Fixed with this line: the deploy
