@@ -151,8 +151,14 @@ fn the_log_heads_a_check_s_lines_with_the_label_and_a_run_s_with_the_file_name()
     );
     let ctx = tool_context(root, "");
     let mut tool = Tool::new();
+    let mut window = Headless::new();
     tool.live_check.start(&ctx);
     finish_check(&mut tool, &ctx);
+    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+    assert!(
+        drawn_line(&nodes, "Warning - /co/ - ", " at Players/03 - A (slot=03)"),
+        "the check's line drawn, headed by the row's label"
+    );
     let texts = tool.run_log.texts();
     assert!(
         texts.contains(&"Warning - /co/ - portrait_missing at Players/03 - A (slot=03)".to_owned()),
@@ -168,6 +174,11 @@ fn the_log_heads_a_check_s_lines_with_the_label_and_a_run_s_with_the_file_name()
         tool.tick(&ctx);
         tool.run_log.is_running()
     });
+    let nodes = window.frame(Vec::new(), |ui| tool.view(ui, &ctx)).1;
+    assert!(
+        drawn_line(&nodes, "Info - a Midcup Grid - ", " (team=/a/, id=702)"),
+        "an unrowed export's run line drawn, headed by its file name"
+    );
     let texts = tool.run_log.texts();
     assert!(
         texts.contains(&"Info - a Midcup Grid - export_identified (team=/a/, id=702)".to_owned()),
@@ -311,6 +322,26 @@ fn on_line(nodes: &[accesskit::Node], rest: &str) -> egui::Pos2 {
             .find(|node| node.value().is_some_and(|text| text.starts_with(rest)))
             .unwrap_or_else(|| panic!("no log line goes on {rest:?}")),
     )
+}
+
+/// Whether the drawn log holds a line whose head reads `head` and whose text after the
+/// code reads `rest`, on one row: a line is drawn as its head's label, its code's link,
+/// then the rest's label, so one line's nodes share a row's height. An export's run
+/// lines all carry the same head, which a bare text match cannot place on the line the
+/// `rest` is on.
+fn drawn_line(nodes: &[accesskit::Node], head: &str, rest: &str) -> bool {
+    let rects = |text: &str| -> Vec<egui::Rect> {
+        nodes
+            .iter()
+            .filter(|node| node.value() == Some(text))
+            .filter_map(node_rect)
+            .collect()
+    };
+    rects(head).iter().any(|head| {
+        rects(rest)
+            .iter()
+            .any(|rest| (head.center().y - rest.center().y).abs() < 4.0)
+    })
 }
 
 // TC-GUI-15
