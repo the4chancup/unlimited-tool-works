@@ -553,7 +553,7 @@ class TestCommand(unittest.TestCase):
             extra_mutants.run_tests("cpk", cwd, 1.0)
         self.assertNotIn("preexec_fn", popen.call_args.kwargs)
         self.assertNotIn("creationflags", popen.call_args.kwargs)
-        # Its own session, or kill_tree's group kill would hit the pass itself.
+        # Its own session, so kill_tree also reaches a process whose parent ended first.
         self.assertIs(popen.call_args.kwargs.get("start_new_session"), True)
 
     def test_cargo_merges_stderr_into_its_output(self):
@@ -651,79 +651,6 @@ class TestCommand(unittest.TestCase):
         ):
             extra_mutants.baseline_seconds("cpk", Path("x"))
         self.assertEqual(calls, [None])
-
-
-class KillTree(unittest.TestCase):
-    """`extra_mutants.kill_tree` ends a timed-out cargo's whole session: the
-    group kill alone misses a test process, which nextest puts in a process
-    group of its own in that session, so a test that never ends would outlive
-    the pass."""
-
-    def test_stat_session_reads_the_field_after_a_command_name_holding_parens(self):
-        """A `/proc/<pid>/stat` command name can hold spaces and parentheses
-        itself, so the session (the line's sixth field) is counted from the
-        line's last `)`."""
-        stat = "1234 () () S 5678 90 4242 0 -1 4194304 100 0 0 0 20 0 1 0 25 0"
-        self.assertEqual(extra_mutants.stat_session(stat), 4242)
-
-    @unittest.skipUnless(os.name == "posix", "sessions and setpgid are POSIX only")
-    def test_a_grandchild_in_its_own_process_group_dies_with_the_tree(self):
-        """A child started the way `_cargo` starts cargo (a session of its
-        own) whose grandchild moved to a process group of its own, as nextest's
-        test processes do: `kill_tree` on the child takes the grandchild too."""
-        with tempfile.TemporaryDirectory() as tmp:
-            pid_file = Path(tmp) / "pid"
-            child = subprocess.Popen(
-                [
-                    sys.executable, "-c",
-                    "import subprocess, sys, time\n"
-                    "grandchild = subprocess.Popen([sys.executable, '-c', "
-                    "'import os, time; os.setpgid(0, 0); time.sleep(600)'])\n"
-                    "open(sys.argv[1] + '.tmp', 'w').write(str(grandchild.pid))\n"
-                    "import os; os.replace(sys.argv[1] + '.tmp', sys.argv[1])\n"
-                    "time.sleep(600)\n",
-                    str(pid_file),
-                ],
-                start_new_session=True,
-            )
-
-            def dead(pid: int) -> bool:
-                """`pid` is gone or a zombie (killed, not yet reaped)."""
-                try:
-                    line = Path(f"/proc/{pid}/stat").read_text()
-                except OSError:
-                    return True
-                return line[line.rindex(")") + 1:].split()[0] == "Z"
-
-            grandchild = None
-            try:
-                deadline = time.monotonic() + 120
-                while not pid_file.exists():
-                    self.assertLess(time.monotonic(), deadline, "the child wrote no pid")
-                    time.sleep(0.05)
-                grandchild = int(pid_file.read_text())
-                # Wait for the grandchild's own group before the kill: reached
-                # through the child's, the group kill would end it too and the
-                # test would prove nothing.
-                while os.getpgid(grandchild) != grandchild:
-                    self.assertLess(
-                        time.monotonic(), deadline,
-                        "the grandchild never left the child's group",
-                    )
-                    time.sleep(0.05)
-                extra_mutants.kill_tree(child)
-                while not dead(grandchild):
-                    self.assertLess(
-                        time.monotonic(), deadline,
-                        "the grandchild survived the tree kill",
-                    )
-                    time.sleep(0.05)
-            finally:
-                if child.poll() is None:
-                    child.kill()
-                    child.wait()
-                if grandchild is not None and not dead(grandchild):
-                    os.kill(grandchild, signal.SIGKILL)  # a failed try leaves none
 
 
 class CostCache(unittest.TestCase):

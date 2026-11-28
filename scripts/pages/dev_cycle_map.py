@@ -285,10 +285,13 @@ GUARDS = {
         (3, "the briefing skill's maxims: search, don't recall; walk every path; run the "
             "brief's premises"),
         (4, "the diff review")]),
-    "critical": ("A wrong fixture or golden file, so a wrong output passes every test after "
-                 "it.", False, [
+    "critical": ("A wrong fixture or golden file, or a test of the lead's own that passes on "
+                 "a wrong version, so a wrong output passes every test after it.", False, [
         (3, "the lead writes them itself, with real identities and values copied from an "
             "authoritative source or a real file"),
+        (3, "before the review round of a script test the lead wrote, the likeliest wrong "
+            "versions of the code it tests go through perturb_check.py, and each must turn "
+            "the test red"),
         (4, "review rounds")]),
     "diff_review": ("A test that cannot fail, or a failure a suppression hides, passes the "
                     "review.", False, [

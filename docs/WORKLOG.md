@@ -56,12 +56,15 @@ One line per piece of work in flight; the items below hold the detail.
   The map of the cycle's steps (`CYCLE/lookahead1/map`), the inventory of the program's
   checks on what it writes (`guards`) and the drill set are done, drafts for the first
   review (`CYCLE/review1`), and so is the backfill's table in `PREVENTION.md`. The reading
-  drafts are reviewed and wait for the maintainer's read; the drills' first slice is merged,
-  its review round and the map's are being ruled.
+  drafts are reviewed and wait for the maintainer's read. Every drill but the release tag's
+  has run, and its review rounds and the map's are closed; the release tag's drill waits for
+  a push to the dry-run branch. The process-tree helper (`treekill`) is in, and its review
+  round (`S1treekill`) is owed.
 - `2e26adcb` passed the checkpoint on 2026-11-28 (`just pipeline --local`, its one mutation
   job, `studio`'s, run by the driver beside `save_editor`'s main pass), and its Linux gates
   passed on WSL (`just gates-wsl`). So did `acccea8d` and `d4c0e9db` on 2026-11-28,
-  checkpoint and Linux gates both.
+  checkpoint and Linux gates both. `b5a75fcb` passed its checkpoint; its Linux gates run
+  (`just gates-wsl b5a75fcb`, log `.tmp/gates_wsl_b5a75fcb.log`).
 
 ### Where the work stands
 
@@ -844,10 +847,23 @@ and no phase closes with one outstanding.
               it started running; it now stops the whole tree, says so on stderr and returns
               1, and its tests fail on five wrong versions (`perturb_check.py`). The loop is
               closed;
-            - [ ] **treekill** one helper that stops a process and every process it
-              started, for the three places that do it each their own way:
-              `scripts/mutation/extra_mutants.py`'s `kill_tree`, `scripts/gates/run_tests.py`'s
-              stop of a binary past its limit, and `temp_alias.py`'s;
+            - [x] **treekill** 2026-11-28 one helper, `kill_tree` in
+              `scripts/gates/process_tree.py`, now stops a process with every process it
+              started for the mutation passes, `run_tests.py` and `temp_alias.py`, which each
+              did it their own way. It needs no psutil, which the VPS lacks. On Linux,
+              `run_tests.py` used to kill the test binary alone. The helper's tests, moved from
+              `mutants_test.py` to `process_tree_test.py`, fail on each wrong version tried
+              (`perturb_check.py`, list `.tmp/lead/cycle/treekill_perturbations.py`; a
+              session kill for a process without a session of its own is not run, as it
+              would kill the check itself);
+                - [ ] **S1treekill** one SWE-2.1 High round over the change, as for any
+                  script of the lead's own;
+      - [ ] **pagestale** a commit that changes a page's generator (`scripts/pages/roadmap.py`,
+        `inbox.py`, `dev_cycle_map.py`, `crate_map.py`) has `scripts/commit.py` run it and put
+        the page it writes in the commit, as a worklog or card change already rebuilds the
+        roadmap and inbox pages. `dc692e55` committed `dev_cycle_map.py` with the commit
+        step's text edited after the page was written, and the page showed the old text until
+        the next run;
       - [x] **heredoc** 2026-11-28 the Devin lead's `heredoc-guard.py` blocks again: it
         reads heredoc bodies through the Claude hook's `without_heredoc_bodies`, and a parser
         that fails to load now blocks every heredoc, saying the guard is broken, where it

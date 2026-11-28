@@ -275,8 +275,16 @@ class TempFolder(unittest.TestCase):
         self.assertEqual(err.getvalue(), f"{script}: still running after 10 s, stopped with "
                                          "every process it started: a test hangs\n")
         child = int(script.with_name("pids.txt").read_text())
-        self.assertFalse(psutil.pid_exists(child) and psutil.Process(child).is_running(),
-                         "the script's own child is stopped too")
+        # Killed, it can take a moment to go: gone or a zombie counts.
+        deadline = time.monotonic() + 30
+        while psutil.pid_exists(child):
+            try:
+                if psutil.Process(child).status() == psutil.STATUS_ZOMBIE:
+                    break
+            except psutil.NoSuchProcess:
+                break
+            self.assertLess(time.monotonic(), deadline, "the script's own child is stopped too")
+            time.sleep(0.05)
 
 
 if __name__ == "__main__":

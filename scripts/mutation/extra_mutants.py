@@ -38,7 +38,6 @@ import os
 import queue
 import re
 import shutil
-import signal
 import subprocess
 import sys
 import threading
@@ -49,6 +48,9 @@ from pathlib import Path
 
 import mutants
 import select_tests
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gates"))
+from process_tree import kill_tree  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "extra_mutants.out"
@@ -223,48 +225,6 @@ def path_excluded(path: str, matchers: list[re.Pattern]) -> bool:
     return any(matcher.fullmatch(path) for matcher in matchers)
 
 
-def stat_session(stat: str) -> int:
-    """The session id of a `/proc/<pid>/stat` line (its sixth field): the
-    command name in the second field can hold spaces and parentheses itself,
-    so the fields are counted after the line's last `)`."""
-    return int(stat[stat.rindex(")") + 1:].split()[3])
-
-
-def kill_session(pid: int) -> None:
-    """SIGKILL to every process in the session `pid` leads (a `start_new_session`
-    child's), where a group of its own hides from the group kill: nextest runs
-    each test in one, so a test that never ends would otherwise outlive the
-    pass. The session is `pid` itself, not read from `pid`'s stat: a child
-    started without a session of its own would read as this script's, and the
-    sweep would kill the pass. `pid` must not be reaped yet (`kill_tree` waits
-    after the sweep): a reaped pid can be reused by an unrelated session's
-    leader. A process whose stat cannot be read or that exits first is
-    skipped."""
-    for stat in Path("/proc").glob("[0-9]*/stat"):
-        try:
-            if stat_session(stat.read_text()) == pid:
-                os.kill(int(stat.parent.name), signal.SIGKILL)
-        except OSError:
-            continue
-
-
-def kill_tree(proc: subprocess.Popen) -> None:
-    """Kill `proc` and every process it started: on POSIX its process group
-    (cargo's rustc children) and the rest of its session (nextest's test
-    processes, each in a group of its own)."""
-    if os.name == "nt":
-        subprocess.run(
-            ["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True
-        )
-    else:
-        try:
-            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        kill_session(proc.pid)
-    proc.wait()
-
-
 def mutants_toml(cwd: Path) -> dict:
     """The run's `.cargo/mutants.toml` under `cwd` (its copy of the tree), parsed."""
     return tomllib.loads(
@@ -284,7 +244,7 @@ def _cargo(
         # No `below_normal()` here: its `preexec_fn` can deadlock a child forked
         # from a worker thread of the pool, and the remote job already runs the
         # pass under `nice`, which the children inherit. A session of their own,
-        # so kill_tree's group kill hits the cargo tree only, never this script's.
+        # so kill_tree also reaches a process whose parent ended first.
         kwargs = {"start_new_session": True}
     proc = subprocess.Popen(
         command,

@@ -184,8 +184,8 @@ def run_test(test: dict, profile: Path, env: dict) -> tuple[int | None, int]:
     else:
         # No `below_normal()` here: its `preexec_fn` can deadlock a child forked from
         # a worker thread, and the remote job already runs under `nice`, which the
-        # tests inherit. A session of their own, so kill_tree's group kill hits the
-        # test's tree only, never this script's.
+        # tests inherit. A session of their own, so kill_tree also reaches a process
+        # whose parent ended first.
         kwargs = {"start_new_session": True}
     proc = subprocess.Popen(
         [test["binary"], "--exact", test["name"]],

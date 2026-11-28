@@ -69,6 +69,7 @@ clippy:
 # Gate 3: tests, the workspace's test binaries four at once (scripts/gates/run_tests.py says why)
 test:
     {{script_test}} scripts/gates/run_tests_test.py
+    {{script_test}} scripts/gates/process_tree_test.py
     {{script_test}} scripts/gates/checkpoint_test.py
     {{script_test}} scripts/gates/low_priority_test.py
     {{script_test}} scripts/gates/wsl_tests_test.py
@@ -119,6 +120,7 @@ checkpoint-status *args:
 # Gate 3 over the packages the working tree changes since `base` and the packages depending on them
 test-changed base="HEAD":
     {{script_test}} scripts/gates/run_tests_test.py
+    {{script_test}} scripts/gates/process_tree_test.py
     {{script_test}} scripts/gates/checkpoint_test.py
     {{script_test}} scripts/gates/low_priority_test.py
     {{script_test}} scripts/gates/wsl_tests_test.py

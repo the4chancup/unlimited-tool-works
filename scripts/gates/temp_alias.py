@@ -17,6 +17,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from process_tree import kill_tree
+
 # Python's `tempfile` reads all three; Rust's `temp_dir` reads `TMPDIR` on Unix, `TMP` then
 # `TEMP` on Windows.
 VARIABLES = ("TMPDIR", "TEMP", "TMP")
@@ -63,19 +65,9 @@ def run(argv: list[str], limit: float = LIMIT_SECONDS) -> int:
     try:
         return proc.wait(timeout=limit)
     except subprocess.TimeoutExpired:
-        # Only here: a hang is rare, and the release workflow runs script tests without it.
-        import psutil
-
-        # The children are listed before the script dies, while they are still its own; a
-        # new process group would hold them too, but would keep Ctrl+C from reaching them.
-        tree = [psutil.Process(proc.pid), *psutil.Process(proc.pid).children(recursive=True)]
-        for process in tree:
-            try:
-                process.kill()
-            except psutil.NoSuchProcess:
-                pass
-        psutil.wait_procs(tree, timeout=30)
-        proc.wait()
+        # No session or group of its own at the start: either would keep Ctrl+C from
+        # reaching the script's processes.
+        kill_tree(proc)
         print(f"{argv[0]}: still running after {limit:g} s, stopped with every process it "
               "started: a test hangs", file=sys.stderr)
         return 1
