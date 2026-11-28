@@ -134,6 +134,47 @@ fn the_log_holds_the_check_s_findings_ahead_of_a_compile_s_lines() {
     assert_eq!(tool.run_log.texts(), later);
 }
 
+// A check's finding is headed by its row's label; a run's lines by their export's file
+// name when the check had no row for it (the export arrived after the check).
+// TC-GUI-34
+#[test]
+fn the_log_heads_a_check_s_lines_with_the_label_and_a_run_s_with_the_file_name() {
+    let temp = sandbox("view_log_tc_gui_34");
+    let root = temp.path();
+    list_teams(root);
+    // A `Full` export's player with no portrait: `portrait_missing`, a Warning on the
+    // player's folder.
+    complete(
+        &root.join("exports/co Full Spring"),
+        PesVersion::Pes21,
+        &[Requirement::Portraits],
+    );
+    let ctx = tool_context(root, "");
+    let mut tool = Tool::new();
+    tool.live_check.start(&ctx);
+    finish_check(&mut tool, &ctx);
+    let texts = tool.run_log.texts();
+    assert!(
+        texts.contains(&"Warning - /co/ - portrait_missing at Players/03 - A (slot=03)".to_owned()),
+        "{texts:?}"
+    );
+
+    // Added after the check: the grid has no row for `a Midcup Grid`, so its run lines
+    // are headed by its file name, not a label.
+    add_player(root, "a Midcup Grid", "03 - B");
+    tool.run_log
+        .start_compile(&ctx, crate::cli::Mode::Normal, Vec::new);
+    poll_until_done(|| {
+        tool.tick(&ctx);
+        tool.run_log.is_running()
+    });
+    let texts = tool.run_log.texts();
+    assert!(
+        texts.contains(&"Info - a Midcup Grid - export_identified (team=/a/, id=702)".to_owned()),
+        "an unrowed export's run lines take its file name: {texts:?}"
+    );
+}
+
 // The staging folder an interrupted upgrade leaves is no export, but the check reports it
 // as `check` does, after the exports' lines.
 #[test]

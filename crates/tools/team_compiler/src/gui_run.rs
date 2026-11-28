@@ -187,7 +187,7 @@ impl RunLog {
                 format!("Run finished with exit code {code}"),
             ),
             Ok(Err(error)) => {
-                // As the binary prints a refusal, then the code it exits with.
+                // The refusal's line, then the code the run exited with.
                 self.append_refusal(&error.to_string());
                 (
                     Severity::Info,
@@ -590,7 +590,6 @@ mod tests {
         }
     }
 
-    // TC-GUI-34
     #[test]
     fn the_check_s_lines_are_each_row_s_findings_in_cell_order_one_per_finding() {
         let orphaned = finding(
@@ -752,7 +751,6 @@ mod tests {
         assert!(log.dpfl_outdated(), "the outdated list disables Compile");
     }
 
-    // TC-GUI-34
     #[test]
     fn a_run_s_finding_is_headed_by_its_row_s_label_or_else_its_file_name() {
         let started = |export_id, name: &str| PipelineEvent::ExportStarted {

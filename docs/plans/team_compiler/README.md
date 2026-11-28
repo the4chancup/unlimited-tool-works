@@ -379,10 +379,8 @@ TC-GUI-15  GIVEN a warning line in the log panel and no cell pinned
 TC-GUI-34  GIVEN a check that finds a Warning on a player of a /co/ export, and a run over an
                 export the grid has no row for yet
            WHEN the log is drawn
-           THEN the check's line reads `Warning - /co/ - <code> at <path>`, the run's lines
-                are headed by their export's file name (`Info - <file name> - <code>`), and
-                the console's line for the check's Warning reads `- <file name>: Warning
-                <code> at <path>`
+           THEN the check's line reads `Warning - /co/ - <code> at <path>`, and the run's
+                lines are headed by their export's file name (`Info - <file name> - <code>`)
 TC-GUI-16  GIVEN the destination not writable (the game running, or elevation needed)
            WHEN the toolbar is drawn
            THEN the Compile button carries the writability badge, its tooltip naming the reason

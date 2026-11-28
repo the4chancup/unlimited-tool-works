@@ -55,7 +55,8 @@ One line per piece of work in flight; the items below hold the detail.
 - The Compiler's view (`GRID`), the main work, resumed now `LEAN` is closed: its
   log lines' head and wrap (`GRID/rest/loglines/a`) merged and through the checkpoint, its
   SWE-2.1 loop (`S1loglines`, `S2loglines`) ended and its fixes in, the paid round
-  (`P1loglines`) ruled, its fixes `fixcore2` in and `fixtc2` running; the context menu
+  (`P1loglines`) ruled and its fixes in, the SWE-2.1 round over them (`S3loglines`) next;
+  the context menu
   (`b`) and the line spacing (`pitch`) briefed after it.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
@@ -478,12 +479,18 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
                `message_body` `pub(crate)`, a click on a line's head and on a wrapped line's
                link tested, each red run seen; the lead reran the crate's tests, clippy and
                fmt;
-             - [~] **fixtc2** (`.tmp/lead/grid/brief_p1_tc.md`): `TC-GUI-34`
-               proven through the view, the unit tests' citations dropped, `TC-GUI-25`'s
-               citation, two stale texts; the lead then widens `TC-GUI-34` for what its test
-               asserts;
-           - [ ] **S3loglines** the SWE-2.1 subloop over the two fix slices (once `fixtc2`
-             has merged) and the lead's texts
+             - [x] **fixtc2** 2026-11-28, committed with this line (SWE-2,
+               `.tmp/lead/grid/brief_p1_tc.md`): `TC-GUI-34` proven by a view-level test (a
+               `/co/` player's `portrait_missing`, then a run over an export added after the
+               check), the unit tests' citations dropped, `TC-GUI-25`'s citation, two stale
+               texts; the lead dropped `TC-GUI-34`'s console clause, which no test proves
+               (no CLI test prints a player Warning's console line) and `architecture.md`
+               states; the lead reran both crates' tests, clippy, fmt and `just acceptance`;
+           - [ ] **S3loglines** the SWE-2.1 subloop over the two fix slices and the lead's
+             texts (`ST-LOG-05`, `TC-GUI-34`, the architecture paragraph, the draft's save
+             line), from `3c3b984f` to the commit closing `fixtc2`, in a worktree at that
+             commit; its brief names `.tmp/lead/grid/rulings_loglines_a.md` (all rounds) and
+             the texts' case lists there
        - [ ] **b** [after a] Open folder in a line's context menu, once the lead has drafted
          the menu. Drafted 2026-11-28, uncommitted: `lineMenu` in
          `docs/prototypes/tools/team_compiler.js`, wired through `logLine`'s new
@@ -5411,6 +5418,12 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- open — **PERTURBLOCK**: `scripts/review/perturb_check.py` puts a perturbed file back with
+  one `os.replace`, and on 2026-11-28 Windows denied it (`PermissionError`, a handle the
+  antivirus or an indexer held), which ended the run with the perturbation still in
+  `mutants.py` and the original in `mutants.py.perturb`; the lead restored it by hand. Its
+  `write` should retry a denied replace for a bounded time, as `mutants.move_results` does,
+  with a test.
 - open — **DRAFTLAYOUT**: the Compiler draft's save-layout table (`askEditMode` in
   `docs/prototypes/tools/team_compiler.js`) is spelt by hand from
   `pes_savefile::save_layout`, and a row the code lacks (`2014`) came in from memory

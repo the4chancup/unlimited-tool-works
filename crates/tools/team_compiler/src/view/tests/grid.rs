@@ -610,6 +610,7 @@ fn the_view_draws_the_legends_names() {
 
 // The label's Copy messages copies the export's findings as the log prints them: the
 // label's findings first, then the cells' left to right, Info included.
+// TC-GUI-25
 #[test]
 fn a_row_s_log_lines_are_its_export_s_findings_as_the_log_prints_them() {
     let temp = sandbox("view_grid_log_lines");
