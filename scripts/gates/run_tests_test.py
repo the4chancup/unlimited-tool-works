@@ -245,19 +245,38 @@ class TempFolder(unittest.TestCase):
         path.write_text(body, encoding="utf-8")
         return path
 
-    def test_a_script_passes_its_exit_code_on_and_runs_in_the_aliased_temp_folder(self) -> None:
+    def test_a_script_gets_its_arguments_and_the_aliased_temp_folder_and_its_exit_code_is_kept(
+            self) -> None:
         script = self.script("import os, sys\nfrom pathlib import Path\n"
                              "Path(__file__).with_name('seen.txt').write_text(os.environ['TEMP'])\n"
-                             "sys.exit(3)\n")
-        self.assertEqual(temp_alias.run([str(script)]), 3)
-        self.assertEqual(script.with_name("seen.txt").read_text(), temp_alias.env()["TEMP"])
+                             "sys.exit(int(sys.argv[1]))\n")
+        # `just test` runs this file through the alias already: a run that let the script
+        # inherit this process's temp folder would pass unless it is something else here.
+        with mock.patch.dict(os.environ, dict.fromkeys(temp_alias.VARIABLES, "inherited")):
+            code = temp_alias.run([str(script), "3"])
+            expected = temp_alias.env()["TEMP"]
+        self.assertEqual(code, 3)
+        self.assertEqual(script.with_name("seen.txt").read_text(), expected)
 
-    def test_a_script_still_running_past_the_limit_is_stopped_with_a_message(self) -> None:
-        script = str(self.script("import time\ntime.sleep(10)\n"))
-        started = time.monotonic()
-        outcome = temp_alias.run([script], limit=1)
-        self.assertLess(time.monotonic() - started, 8)
-        self.assertEqual(outcome, f"{script}: still running after 1 s, stopped: a test hangs")
+    def test_a_script_still_running_past_the_limit_is_stopped_with_what_it_started(self) -> None:
+        import contextlib
+        import io
+
+        import psutil
+        script = self.script(
+            "import subprocess, sys, time\nfrom pathlib import Path\n"
+            "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(120)'])\n"
+            "Path(__file__).with_name('pids.txt').write_text(f'{child.pid}')\n"
+            "time.sleep(120)\n")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = temp_alias.run([str(script)], limit=10)
+        self.assertEqual(code, 1)
+        self.assertEqual(err.getvalue(), f"{script}: still running after 10 s, stopped with "
+                                         "every process it started: a test hangs\n")
+        child = int(script.with_name("pids.txt").read_text())
+        self.assertFalse(psutil.pid_exists(child) and psutil.Process(child).is_running(),
+                         "the script's own child is stopped too")
 
 
 if __name__ == "__main__":

@@ -56,13 +56,29 @@ def env() -> dict[str, str]:
 LIMIT_SECONDS = 900
 
 
-def run(argv: list[str], limit: float = LIMIT_SECONDS) -> int | str:
-    """Runs a script's tests with `env()`: its exit code, or a message once it has run past
-    `limit` seconds, the script then stopped."""
+def run(argv: list[str], limit: float = LIMIT_SECONDS) -> int:
+    """Runs a script's tests with `env()` and returns its exit code. Past `limit` seconds it
+    stops the script and every process the script started, says so on stderr and returns 1."""
+    proc = subprocess.Popen([sys.executable, *argv], env=env())
     try:
-        return subprocess.run([sys.executable, *argv], env=env(), timeout=limit).returncode
+        return proc.wait(timeout=limit)
     except subprocess.TimeoutExpired:
-        return f"{argv[0]}: still running after {limit:g} s, stopped: a test hangs"
+        # Only here: a hang is rare, and the release workflow runs script tests without it.
+        import psutil
+
+        # The children are listed before the script dies, while they are still its own; a
+        # new process group would hold them too, but would keep Ctrl+C from reaching them.
+        tree = [psutil.Process(proc.pid), *psutil.Process(proc.pid).children(recursive=True)]
+        for process in tree:
+            try:
+                process.kill()
+            except psutil.NoSuchProcess:
+                pass
+        psutil.wait_procs(tree, timeout=30)
+        proc.wait()
+        print(f"{argv[0]}: still running after {limit:g} s, stopped with every process it "
+              "started: a test hangs", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

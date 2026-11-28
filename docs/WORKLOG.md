@@ -60,8 +60,8 @@ One line per piece of work in flight; the items below hold the detail.
   its review round and the map's are being ruled.
 - `2e26adcb` passed the checkpoint on 2026-11-28 (`just pipeline --local`, its one mutation
   job, `studio`'s, run by the driver beside `save_editor`'s main pass), and its Linux gates
-  passed on WSL (`just gates-wsl`). So did `acccea8d` on 2026-11-28, checkpoint and Linux
-  gates both.
+  passed on WSL (`just gates-wsl`). So did `acccea8d` and `d4c0e9db` on 2026-11-28,
+  checkpoint and Linux gates both.
 
 ### Where the work stands
 
@@ -838,9 +838,16 @@ and no phase closes with one outstanding.
           fails it (`CONTRIBUTING.md` "A test fails, it never hangs"). The slowest file in
           `acccea8d`'s checkpoint, `driver_test.py`, took 216 s, the next 23 s. Two tests in
           `run_tests_test.py`, one red with the limit removed, passing on Windows and Linux;
-            - [~] **S1hangcap** one SWE-2.1 High round over the change, as for any script of
-              the lead's own: running from `4cc-studio-temp/review_cyc` at `cbd409ac` (brief
-              `.tmp/swe_review_s1hangcap.md` there);
+            - [x] **S1hangcap** 2026-11-28 one SWE-2.1 High round over the change, as for any
+              script of the lead's own (rulings `.tmp/lead/cycle/rulings_s1hangcap.md`): 6 of
+              7 accepted. The limit killed the test file's Python alone, leaving a process
+              it started running; it now stops the whole tree, says so on stderr and returns
+              1, and its tests fail on five wrong versions (`perturb_check.py`). The loop is
+              closed;
+            - [ ] **treekill** one helper that stops a process and every process it
+              started, for the three places that do it each their own way:
+              `scripts/mutation/extra_mutants.py`'s `kill_tree`, `scripts/gates/run_tests.py`'s
+              stop of a binary past its limit, and `temp_alias.py`'s;
       - [x] **heredoc** 2026-11-28 the Devin lead's `heredoc-guard.py` blocks again: it
         reads heredoc bodies through the Claude hook's `without_heredoc_bodies`, and a parser
         that fails to load now blocks every heredoc, saying the guard is broken, where it
