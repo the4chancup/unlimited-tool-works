@@ -7,6 +7,7 @@ use egui::text::{LayoutJob, TextFormat};
 use egui::{Align, Align2, Color32, FontId, Key, Layout, Modifiers, Pos2, Rect, RichText, Sense};
 use egui::{Stroke, StrokeKind, TextStyle, TextureHandle, Vec2, pos2, vec2};
 use studio_core::theme::NO_TINT;
+use studio_core::widgets::add_enabled;
 use studio_core::{CatalogRow, Disposition, Message, MessageCode, Scope, Severity};
 
 use crate::cells::{
@@ -578,8 +579,9 @@ impl Detail {
     }
 }
 
-/// What a double-click on the cell `key` names in `rows` opens.
-pub(crate) fn open_of(rows: &[Row], key: &CellKey) -> Option<Open> {
+/// What the file manager opens for the cell `key` names in `rows`; `None` when the cell has
+/// no one folder to open, or no row holds it.
+pub fn open_of(rows: &[Row], key: &CellKey) -> Option<Open> {
     find(rows, key).and_then(|(_, cell)| cell.open.clone())
 }
 
@@ -916,15 +918,10 @@ fn buttons(
     response: &mut GridResponse,
 ) -> bool {
     ui.horizontal(|ui| {
-        if let Some(open) = &cell.open {
-            let button = ui.button("Open folder");
-            let button = match open {
-                Open::Folder(_) => button,
-                Open::Select(_) => button.on_hover_text("Opens the folder holding this archive"),
-            };
-            if button.clicked() {
-                response.open = Some(open.clone());
-            }
+        if let Some(open) = &cell.open
+            && open_folder_button(ui, Some(open)).clicked()
+        {
+            response.open = Some(open.clone());
         }
         let Some(copied) = copy else {
             return false;
@@ -935,6 +932,18 @@ fn buttons(
             .clicked()
     })
     .inner
+}
+
+/// The Open folder button, as a cell's window and a log line's menu draw it, for a cell
+/// whose [`open_of`] is `open`: greyed out when that is `None`. An archive's cell
+/// ([`Open::Select`]) gives it the tooltip "Opens the folder holding this archive". The
+/// caller opens `open` when the button is clicked.
+pub fn open_folder_button(ui: &mut egui::Ui, open: Option<&Open>) -> egui::Response {
+    let button = add_enabled(ui, open.is_some(), egui::Button::new("Open folder"));
+    match open {
+        Some(Open::Select(_)) => button.on_hover_text("Opens the folder holding this archive"),
+        Some(Open::Folder(_)) | None => button,
+    }
 }
 
 /// The file or folder a finding is about, as the log names it; `None` for the export or the

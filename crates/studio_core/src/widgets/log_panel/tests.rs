@@ -105,18 +105,23 @@ fn centre(node: &accesskit::Node) -> egui::Pos2 {
     )
 }
 
-/// The primary button pressed (or released) at `pos`, the pointer moved there
-/// first.
-fn pointer_at(pos: egui::Pos2, pressed: bool) -> Vec<egui::Event> {
+/// `button` pressed (or released) at `pos`, the pointer moved there first.
+fn button_at(pos: egui::Pos2, button: egui::PointerButton, pressed: bool) -> Vec<egui::Event> {
     vec![
         egui::Event::PointerMoved(pos),
         egui::Event::PointerButton {
             pos,
-            button: egui::PointerButton::Primary,
+            button,
             pressed,
             modifiers: egui::Modifiers::default(),
         },
     ]
+}
+
+/// The primary button pressed (or released) at `pos`, the pointer moved there
+/// first.
+fn pointer_at(pos: egui::Pos2, pressed: bool) -> Vec<egui::Event> {
+    button_at(pos, egui::PointerButton::Primary, pressed)
 }
 
 /// A wheel of `delta` points at `pos` (positive scrolls up, negative down), the
@@ -1378,6 +1383,83 @@ fn a_click_on_a_line_s_code_link_opens_the_help_and_is_not_the_line_s_click() {
     assert_eq!(released.hovered, Some(1), "the link is on the line");
 }
 
+/// One frame of `panel` over `lines` through `show_with_menu`, the line at index 1 alone
+/// given a menu, holding the label "Item": what the panel returned and the frame's nodes.
+fn with_item_menu(
+    window: &mut Headless,
+    panel: &mut LogPanel,
+    lines: &[LogLine],
+    events: Vec<egui::Event>,
+) -> (LogResponse, Vec<accesskit::Node>) {
+    let mut response = LogResponse::default();
+    let nodes = window.frame(events, |ui| {
+        response = panel.show_with_menu(ui, lines, &mut |index, line| {
+            if index == 1 {
+                line.context_menu(|ui| {
+                    ui.label("Item");
+                });
+            }
+        });
+    });
+    (response, nodes)
+}
+
+/// A right-click at `at` through `with_item_menu`: press, then release, whose response it
+/// returns, and the frame after, whose nodes it returns.
+fn right_click(
+    window: &mut Headless,
+    panel: &mut LogPanel,
+    lines: &[LogLine],
+    at: egui::Pos2,
+) -> (LogResponse, Vec<accesskit::Node>) {
+    let secondary = egui::PointerButton::Secondary;
+    with_item_menu(window, panel, lines, button_at(at, secondary, true));
+    let (released, _) = with_item_menu(window, panel, lines, button_at(at, secondary, false));
+    let (_, nodes) = with_item_menu(window, panel, lines, Vec::new());
+    (released, nodes)
+}
+
+#[test]
+fn a_right_click_opens_the_menu_given_for_the_line_s_index_in_the_log() {
+    // A Warning, then two Errors: the Errors chip hides the Warning, so the first line
+    // drawn is the log's line 1, the one given a menu.
+    let lines = vec![
+        LogLine::plain(Severity::Warning, "a warning line"),
+        LogLine::plain(Severity::Error, "the first error line"),
+        LogLine::plain(Severity::Error, "the second error line"),
+    ];
+    for (text, menu) in [
+        ("the first error line", true),
+        ("the second error line", false),
+    ] {
+        let mut panel = LogPanel::new("test-log");
+        let mut window = Headless::new();
+        let nodes = window.idle(&mut panel, &lines);
+        let nodes = click(&mut window, &mut panel, &lines, entry(&nodes, "Errors"));
+        assert!(
+            !shows(&nodes, "a warning line"),
+            "premise: the Warning is hidden"
+        );
+        let at = on_line_text(&nodes, text);
+        let (_, nodes) = right_click(&mut window, &mut panel, &lines, at);
+        assert_eq!(shows(&nodes, "Item"), menu, "the menu on {text:?}");
+    }
+}
+
+#[test]
+fn a_right_click_on_a_line_is_not_its_click() {
+    let lines = three_lines();
+    let mut panel = LogPanel::new("test-log");
+    let mut window = Headless::new();
+    let at = right_of_second_line(&window.idle(&mut panel, &lines));
+    let (released, nodes) = right_click(&mut window, &mut panel, &lines, at);
+    assert!(
+        shows(&nodes, "Item"),
+        "premise: the right-click opened the line's menu"
+    );
+    assert_eq!(released.clicked, None);
+}
+
 /// The text painted last frame whose whole text is `text`.
 fn painted(window: &Headless, text: &str) -> egui::epaint::TextShape {
     window
@@ -1516,6 +1598,26 @@ fn a_long_line_wraps_under_the_text_after_its_head() {
             line.head
         );
     }
+}
+
+#[test]
+fn the_lines_stand_one_monospace_row_apart() {
+    let lines = [
+        LogLine::plain(Severity::Info, "the first line"),
+        LogLine::plain(Severity::Info, "the second line"),
+    ];
+    let mut panel = LogPanel::new("test-log");
+    let mut window = Headless::new();
+    let mut row = 0.0;
+    let nodes = window.frame(Vec::new(), |ui| {
+        row = ui.text_style_height(&egui::TextStyle::Monospace);
+        panel.show(ui, &lines);
+    });
+    let pitch = bounds(&nodes, "the second line").y0 - bounds(&nodes, "the first line").y0;
+    assert!(
+        (pitch - f64::from(row)).abs() < 0.5,
+        "the second line's top stands {pitch} below the first's, not one row ({row})"
+    );
 }
 
 /// The chevron's tooltips name the dock's noun (`BottomDock::new`'s third

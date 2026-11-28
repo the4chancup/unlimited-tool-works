@@ -1361,19 +1361,108 @@ fn an_archive_cell_s_open_folder_tooltip_names_only_the_folder() {
     );
 }
 
-#[test]
-fn a_folder_cell_s_open_folder_has_no_tooltip() {
-    let mut scene = Scene::new();
-    let at = spots(&scene.idle());
-    let drawn = rested_on_open_folder(&mut scene, at.three);
-    let open = drawn
+/// The Open folder button's node in `drawn`.
+fn open_folder_node(drawn: &Drawn) -> &egui::accesskit::Node {
+    drawn
         .nodes
         .iter()
         .find(|node| {
             node.role() == egui::accesskit::Role::Button && node.label() == Some("Open folder")
         })
-        .expect("the Open folder button");
+        .expect("the Open folder button")
+}
+
+#[test]
+fn a_folder_cell_s_open_folder_has_no_tooltip() {
+    let mut scene = Scene::new();
+    let at = spots(&scene.idle());
+    let drawn = rested_on_open_folder(&mut scene, at.three);
+    let open = open_folder_node(&drawn);
     assert_eq!(open.description(), None, "no hover text on it");
+}
+
+/// What `open_folder_button` opens for the cell at `place` of `row`.
+fn open_at(row: Row, place: Place) -> Option<Open> {
+    let key = CellKey {
+        row: row.key.clone(),
+        place,
+    };
+    open_of(&[row], &key)
+}
+
+/// The player cell `index` of a row's first line, counted from 0.
+fn player_place(index: usize) -> Place {
+    Place::Position {
+        line: 0,
+        group: 0,
+        index,
+    }
+}
+
+/// One frame of `open_folder_button` alone over `open`, with `events`: whether it was
+/// clicked, and what the frame drew.
+fn open_folder_alone(
+    window: &mut Headless,
+    open: Option<&Open>,
+    events: Vec<egui::Event>,
+) -> (bool, Drawn) {
+    let (button, drawn) = window.frame_with(events, |ui| open_folder_button(ui, open));
+    (button.clicked(), drawn)
+}
+
+/// A click on the button `open_folder_alone` draws: whether the release's frame reported it.
+fn click_alone(window: &mut Headless, open: Option<&Open>) -> bool {
+    let (_, drawn) = open_folder_alone(window, open, Vec::new());
+    let at = drawn.one("Open folder").center();
+    open_folder_alone(window, open, press(at));
+    open_folder_alone(window, open, release(at)).0
+}
+
+/// The pointer rested on the button `open_folder_alone` draws past the tooltip delay: the
+/// frame that follows.
+fn rested_alone(window: &mut Headless, open: Option<&Open>) -> Drawn {
+    let (_, drawn) = open_folder_alone(window, open, Vec::new());
+    let at = drawn.one("Open folder").center();
+    open_folder_alone(window, open, vec![egui::Event::PointerMoved(at)]);
+    window.time += f64::from(window.ctx.global_style().interaction.tooltip_delay) + 0.1;
+    // A popup's first open frame only measures: the next one shows the tooltip.
+    open_folder_alone(window, open, Vec::new());
+    open_folder_alone(window, open, Vec::new()).1
+}
+
+#[test]
+fn the_open_folder_button_of_a_folder_is_enabled_clicks_and_has_no_tooltip() {
+    let open = open_at(co_row(), player_place(2));
+    assert!(matches!(open, Some(Open::Folder(_))), "premise: {open:?}");
+    let drawn = rested_alone(&mut Headless::new(), open.as_ref());
+    assert!(!open_folder_node(&drawn).is_disabled());
+    assert_eq!(open_folder_node(&drawn).description(), None, "no tooltip");
+    assert!(click_alone(&mut Headless::new(), open.as_ref()), "clicked");
+}
+
+#[test]
+fn the_open_folder_button_of_an_archive_s_cell_says_it_opens_the_archive_s_folder() {
+    let open = open_at(archive_row(), player_place(6));
+    assert!(matches!(open, Some(Open::Select(_))), "premise: {open:?}");
+    let drawn = rested_alone(&mut Headless::new(), open.as_ref());
+    assert!(paints(&drawn, "Opens the folder holding this archive"));
+}
+
+#[test]
+fn the_open_folder_button_of_a_cell_with_no_folder_is_greyed_out() {
+    let portraits = Place::Position {
+        line: 0,
+        group: 1,
+        index: 0,
+    };
+    let open = open_at(co_row(), portraits);
+    assert_eq!(open, None, "premise: the portraits cell has no folder");
+    let (_, drawn) = open_folder_alone(&mut Headless::new(), open.as_ref(), Vec::new());
+    assert!(open_folder_node(&drawn).is_disabled(), "drawn disabled");
+    assert!(
+        !click_alone(&mut Headless::new(), open.as_ref()),
+        "not clicked"
+    );
 }
 
 #[test]

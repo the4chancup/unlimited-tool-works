@@ -17,7 +17,9 @@ mod rows;
 mod testing;
 
 pub use cells::{Cell, CellState, KitIcon, Open, Outline, PictureFile, Position, TopBox, Width};
-pub use detail::{CellKey, Detail, GridResponse, Place, Sources, cell_places};
+pub use detail::{
+    CellKey, Detail, GridResponse, Place, Sources, cell_places, open_folder_button, open_of,
+};
 pub use grid::show;
 pub use legend::{LegendEntry, legend};
 pub use rows::{ColumnGroup, Columns, IdCell, Line, Row, RowBody, Tone};

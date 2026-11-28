@@ -3,6 +3,7 @@
 
 use crate::testing::ScratchFolder;
 
+use super::grid::opened;
 use super::*;
 
 /// The log body's scroll offset: its `scroll_area::State` under the id the
@@ -324,12 +325,12 @@ fn on_line(nodes: &[accesskit::Node], rest: &str) -> egui::Pos2 {
     )
 }
 
-/// Whether the drawn log holds a line whose head reads `head` and whose text after the
-/// code reads `rest`, on one row: a line is drawn as its head's label, its code's link,
+/// Where a click lands on the drawn log line whose head reads `head` and whose text after
+/// the code reads `rest`, on one row: a line is drawn as its head's label, its code's link,
 /// then the rest's label, so one line's nodes share a row's height. An export's run
 /// lines all carry the same head, which a bare text match cannot place on the line the
-/// `rest` is on.
-fn drawn_line(nodes: &[accesskit::Node], head: &str, rest: &str) -> bool {
+/// `rest` is on. `None` when no such line is drawn.
+fn line_at(nodes: &[accesskit::Node], head: &str, rest: &str) -> Option<egui::Pos2> {
     let rects = |text: &str| -> Vec<egui::Rect> {
         nodes
             .iter()
@@ -337,11 +338,17 @@ fn drawn_line(nodes: &[accesskit::Node], head: &str, rest: &str) -> bool {
             .filter_map(node_rect)
             .collect()
     };
-    rects(head).iter().any(|head| {
+    rects(head).iter().find_map(|head| {
         rects(rest)
-            .iter()
-            .any(|rest| (head.center().y - rest.center().y).abs() < 4.0)
+            .into_iter()
+            .find(|rest| (head.center().y - rest.center().y).abs() < 4.0)
+            .map(|rest| rest.center())
     })
+}
+
+/// Whether the drawn log holds the line `line_at` finds.
+fn drawn_line(nodes: &[accesskit::Node], head: &str, rest: &str) -> bool {
+    line_at(nodes, head, rest).is_some()
 }
 
 // TC-GUI-15
@@ -411,6 +418,179 @@ fn an_error_line_s_click_outlines_its_cell_and_pins_its_window() {
     assert!(shows_text(&nodes, "/co/ 03"), "the player's window");
     button(&nodes, "📌");
     assert_eq!(scene.outlines(), [cell_rect(&nodes, "03")]);
+}
+
+/// The Compiler's whole view over a sandbox, drawn a frame at a time, its file manager
+/// replaced by a recorder.
+struct ToolScene {
+    temp: ScratchFolder,
+    ctx: ToolContext,
+    tool: Tool,
+    window: Headless,
+    /// What the view handed the file manager, in order.
+    opened: Arc<Mutex<Vec<Open>>>,
+}
+
+impl ToolScene {
+    /// The view over the sandbox `name`, once `exports` has added its exports to the
+    /// sandbox's folder and the first check has ended: the scene and that frame's nodes.
+    fn new(name: &str, exports: impl FnOnce(&Path)) -> (ToolScene, Vec<accesskit::Node>) {
+        let temp = sandbox(name);
+        list_teams(temp.path());
+        exports(temp.path());
+        let ctx = tool_context(temp.path(), "");
+        let mut tool = Tool::new();
+        let opened = Arc::new(Mutex::new(Vec::new()));
+        let record = opened.clone();
+        tool.detail.file_manager =
+            Box::new(move |open: &Open| record.lock().unwrap().push(open.clone()));
+        let mut window = Headless::new();
+        let nodes = first_check(&mut tool, &ctx, &mut window);
+        let scene = ToolScene {
+            temp,
+            ctx,
+            tool,
+            window,
+            opened,
+        };
+        (scene, nodes)
+    }
+
+    /// One frame with `events`; its nodes.
+    fn frame(&mut self, events: Vec<egui::Event>) -> Vec<accesskit::Node> {
+        let ToolScene {
+            window, tool, ctx, ..
+        } = self;
+        window.frame(events, |ui| tool.view(ui, ctx)).1
+    }
+
+    /// A right-click at `at`: the secondary button pressed and released there, then the
+    /// frame after, whose nodes it returns.
+    fn right_click(&mut self, at: egui::Pos2) -> Vec<accesskit::Node> {
+        let secondary = egui::PointerButton::Secondary;
+        self.frame(vec![
+            egui::Event::PointerMoved(at),
+            pointer_button(at, secondary, true),
+        ]);
+        self.frame(vec![pointer_button(at, secondary, false)]);
+        self.frame(Vec::new())
+    }
+
+    /// A click on the widget `nodes` holds labelled `label`; the frame after's nodes.
+    fn click_labeled(&mut self, nodes: &[accesskit::Node], label: &str) -> Vec<accesskit::Node> {
+        let ToolScene {
+            window, tool, ctx, ..
+        } = self;
+        click_labeled(window, nodes, label, tool, ctx)
+    }
+
+    /// What the file manager was handed, each as `opened` gives it.
+    fn opened(&self) -> Vec<Option<(&'static str, PathBuf)>> {
+        let opened_all = self.opened.lock().unwrap();
+        opened_all.iter().map(|open| opened(Some(open))).collect()
+    }
+}
+
+/// A `Full` export, `co Full Spring`, whose player 03 - A has no portrait:
+/// `portrait_missing`, a Warning on his folder.
+fn player_without_portrait(root: &Path) {
+    complete(
+        &root.join("exports/co Full Spring"),
+        PesVersion::Pes21,
+        &[Requirement::Portraits],
+    );
+}
+
+// TC-GUI-35
+#[test]
+fn a_player_s_warning_line_opens_his_folder_from_its_menu_and_no_window_while_it_is_up() {
+    let (mut scene, nodes) = ToolScene::new("view_log_menu_folder", player_without_portrait);
+    let nodes = scene.right_click(on_line(&nodes, " at Players/03 - A"));
+    assert!(labeled(&nodes, "Open folder"), "the line's menu");
+    // Past the delay after which a line the pointer rests on opens its cell's window:
+    // twelve frames of a 60th of a second, egui's default frame time.
+    let mut nodes = nodes;
+    for _ in 0..12 {
+        nodes = scene.frame(Vec::new());
+    }
+    assert!(
+        !shows_text(&nodes, "/co/ 03"),
+        "no window while the menu is up"
+    );
+    let nodes = scene.click_labeled(&nodes, "Open folder");
+    let folder = scene
+        .temp
+        .path()
+        .join("exports/co Full Spring/Players/03 - A");
+    assert_eq!(scene.opened(), [opened(Some(&Open::Folder(folder)))]);
+    assert!(!labeled(&nodes, "Open folder"), "the menu closed");
+}
+
+// TC-GUI-35
+#[test]
+fn an_archive_s_line_opens_the_folder_holding_it_with_the_archive_selected() {
+    let fixture =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sources/egg Midcup Tracer.zip");
+    let (mut scene, nodes) = ToolScene::new("view_log_menu_archive", |root| {
+        fs::copy(&fixture, root.join("exports/co Midcup Tracer.zip")).unwrap();
+    });
+    let line = line_at(&nodes, "Info - /co/ - ", " (team=/co/, id=714)")
+        .expect("the archive's export_identified line");
+    let nodes = scene.right_click(line);
+    let ToolScene {
+        window, tool, ctx, ..
+    } = &mut scene;
+    tooltip_is(
+        window,
+        button(&nodes, "Open folder"),
+        "Opens the folder holding this archive",
+        |window, events| window.frame(events, |ui| tool.view(ui, ctx)).1,
+    );
+    scene.click_labeled(&nodes, "Open folder");
+    let archive = scene.temp.path().join("exports/co Midcup Tracer.zip");
+    assert_eq!(scene.opened(), [opened(Some(&Open::Select(archive)))]);
+}
+
+// TC-GUI-35
+#[test]
+fn a_run_s_line_opens_no_menu() {
+    let (mut scene, _) = ToolScene::new("view_log_menu_run", |_| {});
+    let ToolScene { ctx, tool, .. } = &mut scene;
+    let check = tool.run_log.texts();
+    tool.run_log
+        .start_compile(ctx, crate::cli::Mode::Normal, Vec::new);
+    poll_until_done(|| {
+        tool.tick(ctx);
+        tool.run_log.is_running()
+    });
+    // The run's end checks the grid again, which changes the log's lines.
+    finish_check(tool, ctx);
+    let last = tool.run_log.lines().last().expect("a run's line").clone();
+    assert!(
+        !check.contains(&last.text()),
+        "premise: {last:?} is the run's"
+    );
+    // The log, stuck to its bottom, scrolls to the lines the run added a frame after it
+    // first draws them: the second frame shows where the last line stands.
+    scene.frame(Vec::new());
+    let nodes = scene.frame(Vec::new());
+    let nodes = scene.right_click(on_line(&nodes, &last.body));
+    assert!(!labeled(&nodes, "Open folder"), "no menu");
+}
+
+// TC-GUI-24
+#[test]
+fn a_double_click_on_a_player_cell_hands_the_file_manager_his_folder() {
+    let (mut scene, nodes) = ToolScene::new("view_log_double_click", player_without_portrait);
+    let at = cell_rect(&nodes, "03").center();
+    for events in [press(at), release(at), press(at), release(at)] {
+        scene.frame(events);
+    }
+    let folder = scene
+        .temp
+        .path()
+        .join("exports/co Full Spring/Players/03 - A");
+    assert_eq!(scene.opened(), [opened(Some(&Open::Folder(folder)))]);
 }
 
 // A finding line's code is a link: the click reaches the shell as a request to open

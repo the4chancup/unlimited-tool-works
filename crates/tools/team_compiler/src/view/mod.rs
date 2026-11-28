@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use export_grid::{
     CellState, ColumnGroup, Columns, Detail, LegendEntry, Open, Outline, PictureFile, Row, Sources,
-    Width,
+    Width, open_folder_button, open_of,
 };
 use studio_core::files::{open_folder, show_in_folder};
 use studio_core::{CatalogRow, HelpTarget, LogPanel, Severity, ToolContext};
@@ -123,6 +123,11 @@ pub(crate) struct GridDetail {
     /// The Upgrade DpFileList dialog's state while it is open: the preview it was
     /// opened on and the member's delete ticks.
     pub(crate) dpfl_dialog: Option<DpflDialog>,
+    /// Opens a cell's folder in the file manager after a double-click on the cell, or a
+    /// click on Open folder in its window or in a log line's menu. It is
+    /// [`open_in_file_manager`]; a test replaces it with a recorder, since a test cannot
+    /// open the file manager.
+    file_manager: Box<dyn FnMut(&Open)>,
 }
 
 impl GridDetail {
@@ -135,6 +140,7 @@ impl GridDetail {
             log_start_decided: false,
             mode: Mode::Normal,
             dpfl_dialog: None,
+            file_manager: Box::new(open_in_file_manager),
         }
     }
 
@@ -145,11 +151,19 @@ impl GridDetail {
     }
 }
 
+/// Opens `open` in the file manager: the folder, or the file shown in its folder.
+fn open_in_file_manager(open: &Open) {
+    match open {
+        Open::Folder(folder) => open_folder(folder),
+        Open::Select(file) => show_in_folder(file),
+    }
+}
+
 /// Shows the window over `rows`, the grid's check's, drawn as being checked while `checking`,
 /// with `detail`'s windows over the grid; the `Intent` a click asked for this frame, when
-/// one was. A folder the grid asks for opens in the file manager. At the first frame with
-/// rows the log is collapsed if, open, it left the grid too little room to show them all;
-/// after that only the member opens and closes it.
+/// one was. A folder the grid or a log line's menu asks for opens in the file manager. At
+/// the first frame with rows the log is collapsed if, open, it left the grid too little
+/// room to show them all; after that only the member opens and closes it.
 pub(crate) fn show(
     ui: &mut egui::Ui,
     ctx: &ToolContext,
@@ -162,14 +176,35 @@ pub(crate) fn show(
     // The dock claims the bottom first (`spec/core/gui.md` "Shell layout"), the
     // toolbar the row above it, and the legend and the grid take what is left. A
     // clicked message code is a shell request, not a pipeline call: the view
-    // stays render-only.
-    let on_log = panel.show(ui, log.lines());
+    // stays render-only. A line acting for a cell offers the cell's Open folder from a
+    // right-click; the others open no menu.
+    let mut chosen = None;
+    let mut menu_open = false;
+    let on_log = panel.show_with_menu(ui, log.lines(), &mut |line, response| {
+        let Some(cell) = log.cell_of(line) else {
+            return;
+        };
+        let menu = response.context_menu(|ui| {
+            let open = open_of(rows, cell);
+            if open_folder_button(ui, open.as_ref()).clicked() {
+                chosen = open;
+                ui.close();
+            }
+        });
+        menu_open |= menu.is_some();
+    });
     if let Some(code) = on_log.help {
         ctx.open_help(HelpTarget::message(&code));
     }
     // A check's line acts for its cell: resting on it opens the cell's window, and a click
-    // on a Warning or Error line goes to the cell. An Info takes no click.
-    let pointed = on_log.hovered.and_then(|line| log.cell_of(line));
+    // on a Warning or Error line goes to the cell. An Info takes no click. While a line's
+    // menu is open, egui still reports the line under the pointer as hovered, so no line
+    // points at its cell then: the cell's window would open under the menu.
+    let pointed = if menu_open {
+        None
+    } else {
+        on_log.hovered.and_then(|line| log.cell_of(line))
+    };
     detail.state.point_at(pointed.cloned());
     if let Some(line) = on_log.clicked
         && log.lines()[line].severity >= Severity::Warning
@@ -208,10 +243,8 @@ pub(crate) fn show(
     if let Some(code) = grid.help {
         ctx.open_help(HelpTarget::message(&code));
     }
-    match grid.open {
-        Some(Open::Folder(folder)) => open_folder(&folder),
-        Some(Open::Select(file)) => show_in_folder(&file),
-        None => {}
+    if let Some(open) = grid.open.or(chosen) {
+        (detail.file_manager)(&open);
     }
     if let Some(open) = detail.dpfl_dialog.as_mut() {
         match open.show(ui) {
