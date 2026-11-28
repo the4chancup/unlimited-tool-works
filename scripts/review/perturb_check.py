@@ -12,14 +12,27 @@ perturbation; exits 1 when any stayed green.
 
 The tests run with bytecode off: Python reuses a `.pyc` whose source has the same size and
 the same whole-second mtime, so a perturbation the size of the one before, written within the
-same second, ran the one before's code, and a perturbation looked caught or missed for it."""
+same second, ran the one before's code, and a perturbation looked caught or missed for it.
+
+`perturb_check.py --cover <base> <list.py>...` runs nothing: it reads `git diff <base>` in the
+lists' `ROOT` (one tree for them all) and lists each line it adds to a Python file other than a
+test that opens a branch or a way out (`BRANCH`) and that no perturbation's old text spans,
+exiting 1 when there is one. A list may name lines owed no wrong version in `UNCOVERED`,
+tuples of (file, the line stripped, the reason). A list that held only the wrong versions its
+writer thought of left new branches that no test fails without."""
 
 import os
+import re
 import runpy
 import subprocess
 import sys
 import time
 from pathlib import Path
+
+# A line that opens a branch or a way out: what a test must fail without. `&&` and `||` stand
+# for a shell command inside a Python string, where a `;` in their place runs on past a
+# failure.
+BRANCH = re.compile(r"^\s*(?:(?:if|elif|while|except)\b|else\s*:|continue\b|break\b)|&&|\|\|")
 
 # A handle on the file just tested (the antivirus, an indexer) can deny the replace for a
 # moment: once it ended a run with the perturbation still in place. `mutants.move_results`
@@ -55,9 +68,71 @@ def run_test(command: list[str], root: Path, test: str) -> subprocess.CompletedP
     )
 
 
+def added_branches(root: Path, base: str) -> list[tuple[str, int, str]]:
+    """The lines `git diff <base>` adds, in `root`'s tree, to its Python files other than
+    tests that `BRANCH` matches, comments apart: (path, line number, the line stripped). A
+    new file the index does not hold is not in the diff, so it is not read."""
+    diff = subprocess.run(
+        ["git", "diff", "-U0", "--no-color", base, "--", "*.py"], cwd=root,
+        capture_output=True, text=True, encoding="utf-8", check=True,
+    ).stdout
+    found, path, number = [], None, 0
+    for line in diff.splitlines():
+        if line.startswith("+++ "):
+            name = line[4:].removeprefix("b/")
+            path = None if name.endswith("_test.py") else name
+        elif line.startswith("@@ "):
+            number = int(re.match(r"@@ -\S+ \+(\d+)", line).group(1))
+        elif line.startswith("+") and path is not None:
+            if BRANCH.search(line[1:]) and not line[1:].lstrip().startswith("#"):
+                found.append((path, number, line[1:].strip()))
+            number += 1
+    return found
+
+
+def cover(base: str, lists: list[str]) -> int:
+    """Print each line `added_branches` finds, against `base` in the first list's `ROOT`,
+    that no perturbation of `lists` spans (the lines its old text takes in the file, where it
+    occurs once), and that no list's `UNCOVERED` (tuples of file, the line stripped, the
+    reason no wrong version is owed) exempts. The span, not the text: a line such as
+    `continue` or `else:` recurs, and another one's perturbation proves nothing of it.
+    Returns 1 when any is left, else 0."""
+    specs = [runpy.run_path(path) for path in lists]
+    root = Path(specs[0]["ROOT"])
+    if any(Path(spec["ROOT"]) != root for spec in specs):
+        raise SystemExit("perturb_check: --cover reads one tree: the lists name different ROOTs")
+    spans: dict[str, list[range]] = {}
+    for spec in specs:
+        for label, rel, old, _, _ in spec["PERTURBATIONS"]:
+            text = (Path(spec["ROOT"]) / rel).read_text(encoding="utf-8")
+            if text.count(old) != 1:
+                raise SystemExit(f"perturb_check: {label}: the old text occurs {text.count(old)} times")
+            first = text.count("\n", 0, text.index(old)) + 1
+            spans.setdefault(Path(rel).as_posix(), []).append(
+                range(first, first + old.rstrip("\n").count("\n") + 1)
+            )
+    exempt = {
+        (Path(rel).as_posix(), text)
+        for spec in specs for rel, text, reason in spec.get("UNCOVERED", []) if reason.strip()
+    }
+    left = [
+        (path, number, text)
+        for path, number, text in added_branches(root, base)
+        if (path, text) not in exempt and not any(number in span for span in spans.get(path, []))
+    ]
+    for path, number, text in left:
+        print(f"{path}:{number}: no perturbation holds `{text}`")
+    print(f"{len(left)} new branch lines uncovered" if left else "every new branch line is covered")
+    return 1 if left else 0
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) < 2:
-        raise SystemExit("usage: perturb_check.py <list.py> [label...]")
+    if len(argv) >= 4 and argv[1] == "--cover":
+        return cover(argv[2], argv[3:])
+    if len(argv) < 2 or argv[1].startswith("--"):
+        raise SystemExit(
+            "usage: perturb_check.py <list.py> [label...] | --cover <base> <list.py>..."
+        )
     spec = runpy.run_path(argv[1])
     root = Path(spec["ROOT"])
     only = argv[2:]

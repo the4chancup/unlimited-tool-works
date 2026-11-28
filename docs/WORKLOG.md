@@ -37,7 +37,7 @@ One line per piece of work in flight; the items below hold the detail.
   lane, merged; `d4b4`, the commands and the removal, merged and deployed; `S1d4b`, the
   round over the four, ruled, its fixes going into `d4b5` in three slices, all three,
   `d4b5a`, `d4b5b` and `d4b5c`, merged, both lanes running them, their round `S2d4b`
-  running;
+  ruled, its fixes `d4b6` running;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
@@ -62,9 +62,8 @@ One line per piece of work in flight; the items below hold the detail.
   lines (`GRID/rest/loglines`) are done, their head and wrap (`a`), a line's right-click
   menu (`b`) and their spacing (`pitch`) merged with every review round closed, the last
   `P1lineb`, which found no concerns. The view's next slice is `GRID/rest`'s next item.
-- The rounds over the lead's own changes to its hooks and tools: `S1briefsettled`, over the
-  review script's refusal of a brief with no settled list, running on SWE-2.1;
-  `S1sedguard`, `S1skillgate` and `S1resumefinish` are ruled and fixed.
+- The rounds over the lead's own changes to its hooks and tools: `S1sedguard`,
+  `S1skillgate`, `S1resumefinish` and `S1briefsettled` are ruled and fixed.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
   first step, `CYCLE/helium`, rewrote the briefing skill as eight maxims, reviewed and
@@ -2063,17 +2062,30 @@ and no phase closes with one outstanding.
               rounds": `scripts/mutation/` is mutation machinery), `S1d4b` [x] 2026-11-28
               (all five parts ruled, c and d2 last: 26 of 28 accepted there, the other two nits, `d2-18` of reach
               (a), so the SWE-2.1 loop goes on; the rulings' header had ended it as "scripts get
-              one round", corrected there), then `S2d4b` [~] over `d4b5`'s fixes, SWE-2.1
+              one round", corrected there), then `S2d4b` [x] 2026-11-28 over `d4b5`'s fixes, SWE-2.1
               High in three parts, one per slice (a: `d4b5a`; b: `d4b5b` and the lead's
               deploy fix `92789bde`; c: `d4b5c`), from the worktree
               `4cc-studio-temp/review_s2d4b` at `51489398`, its briefs made by
               `.tmp/lead/driver/make_s2d4b.py`, findings in that worktree's `.tmp/`,
               rulings to `.tmp/lead/driver/rulings_s2d4b.md`; all three parts launched
               2026-11-28, cut off by a Devin server error and resumed (**DEVINCUT**, logs
-              `<stem>_r1.run.log`). Parts a and c have ended and are to be ruled
-              (`swe_review_s2d4b_a.findings.md`, 11 concerns; `_c.findings.md`), and part b
-              is running. Their briefs predate the `## Settled` refusal (**BRIEFSETTLED**),
-              so each rejection is ruled for the brief's gap behind it;
+              `<stem>_r1.run.log`). Ruled: 19 of 31 concerns accepted, two of reach (a) (a
+              crate's empty listing kept across commits; a dropped extra pass filed with an
+              empty `untested` list), so the SWE-2.1 loop goes on. The rejections' brief gaps
+              (their briefs predate the `## Settled` refusal, **BRIEFSETTLED**) are answered
+              under `## Settled` in the next round's briefs;
+              - [~] **d4b6** [after d4b5] `S2d4b`'s accepted fixes, one Opus slice
+                (`claude -p`) in `4cc-studio-temp/sk_d4b6` (branch `sk/d4b6`, from
+                `41c47d6b`), launched 2026-11-28, log `.tmp/sk_d4b6.log`, report
+                `sk_d4b6/.tmp/d4b6/report.md`, brief `.tmp/lead/driver/brief_d4b6.md`: both
+                rechecks file each outcome through one table (unviable untested, a timeout
+                tagged and ranked 3), the tmp emptied between the map and the first shard,
+                the empty-listing cache keyed by its commit, a dropped extra pass given its
+                `untested` entry, the tests of ten untested branches and one shared fake,
+                and the texts' carve-outs;
+              - [ ] **S3d4b** [after d4b6] the loop's next SWE-2.1 round, over `d4b6`, its
+                briefs made from `make_s2d4b.py` with the answers of
+                `rulings_s2d4b.md`'s "Brief gaps" under `## Settled`;
               SWE-2.1 High in five parts,
               a, b, c, d1, d2, from the worktree `4cc-studio-temp/review_d4b` at `e2dc13a4`,
               its briefs made by `.tmp/lead/driver/make_s1d4b.py`, findings in that
@@ -5721,11 +5733,24 @@ points there.
   what is settled, and neither brief had the list. Fixed: `duck.py` refuses a brief with no
   `## Settled` section, and the duck skill says that section answers every condition the
   brief names (claude-config-share `7ffba87`).
-  - [~] **S1briefsettled** the lead's own script's round, one SWE-2.1 round (scripts' tier)
-    over `7ffba87`, running. Its worktree is `4cc-studio-temp/review_briefsettled` (log
-    `.tmp/swe_review_s1briefsettled.run.log` there), and its brief is
-    `.tmp/swe_review_s1briefsettled.md` there, rulings to
+  - [x] **S1briefsettled** 2026-11-28, the lead's own script's round, one SWE-2.1 round
+    (scripts' tier) over `7ffba87`: 4 of 8 concerns accepted, none of reach (a), so its fixes
+    owe none. The settled section is now a paragraph of its own in the duck skill, with the
+    rule's carve-out for a question left to the reviewer, and the tests fail on a marker
+    matched anywhere or a whole-line match (claude-config-share `42c5f85`). Rulings in
     `.tmp/lead/rulings_s1briefsettled.md`.
+- resolved (2026-11-29) — **PERTURBCOVER**: `S2d4b` found ten new branches with no test that
+  fails without them (an `except` arm, a `continue`, a shell `&&`, a return value), and
+  `S1briefsettled` two parts of a pattern with no wrong version. Each slice had passed the
+  lead's perturbation pass, whose lists held the wrong versions the lead thought of, not
+  one per branch. The rule that asks for one per branch held in text only. Fixed:
+  `scripts/review/perturb_check.py --cover <base> <list>...` lists each line the change adds
+  to a non-test Python file that opens a branch (an `if`, `elif`, `else`, `while`, `except`,
+  `continue`, `break`, or a shell `&&`/`||` inside a string) and that no perturbation's old
+  text spans, and exits 1 until each has one or a reason in the list's `UNCOVERED`. Its
+  wrong versions: `.tmp/lead/perturb_pcover.py`, run on a copy.
+  - [ ] **S1pcover** the lead's own script's round, one SWE-2.1 round (scripts' tier), over
+    the commit that adds `--cover`.
 - resolved (2026-11-28) — **SEDGUARD**: the lead made a script from another with `sed`
   substitutions of paths (`verify_fixs2pcmap.sh`, 2026-11-28; the overseer's firing 33),
   where its rule says such substitutions go in Python. The rule held in text only. Fixed: the

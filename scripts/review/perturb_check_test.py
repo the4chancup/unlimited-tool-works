@@ -3,6 +3,7 @@
 import contextlib
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -51,6 +52,108 @@ class PerturbCheck(unittest.TestCase):
         # A misspelt or missing test exits nonzero without running: it read as caught.
         with self.assertRaisesRegex(SystemExit, "flip: GuardedTest.test_missing fails"):
             self.check("GuardedTest.test_missing")
+
+
+BASE = "def f(xs):\n    total = 0\n    for x in xs:\n        total += x\n    return total\n"
+# Lines 4 to 7 and 9 open a branch, and 5 and 7 are the same text, so a perturbation of one
+# proves nothing of the other; lines 10 and 11, added too, open none (11 is a comment).
+CHANGED = (
+    "def f(xs):\n"
+    "    total = 0\n"
+    "    for x in xs:\n"
+    "        if x > 1:\n"
+    "            continue\n"
+    "        if x < 0:\n"
+    "            continue\n"
+    "        total += x\n"
+    '    command = "rm a && touch b"\n'
+    "    total *= 2\n"
+    "    # rm a && touch b, said in a comment\n"
+    "    return total\n"
+)
+FIRST_SKIP = "        if x > 1:\n            continue\n"
+
+
+class Cover(unittest.TestCase):
+    def cover(self, olds: list[str], uncovered: list[tuple[str, str, str]]) -> tuple[int, set[str]]:
+        """`--cover HEAD` over a repository whose commit holds BASE as `guarded.py` and
+        whose tree holds CHANGED, a changed test file beside it, and one list whose
+        perturbations of `guarded.py` have the old texts `olds`. Returns the exit code and
+        the lines printed for uncovered branches."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                           cwd=root, check=True, capture_output=True)
+
+        git("init", "-q")
+        (root / "guarded.py").write_text(BASE, encoding="utf-8", newline="\n")
+        (root / "guarded_test.py").write_text("x = 1\n", encoding="utf-8", newline="\n")
+        git("add", "-A")
+        git("commit", "-q", "-m", "base")
+        (root / "guarded.py").write_text(CHANGED, encoding="utf-8", newline="\n")
+        (root / "guarded_test.py").write_text("x = 1\nif x:\n    x = 2\n", encoding="utf-8",
+                                              newline="\n")
+        perturbations = [(f"p{i}", "guarded.py", old, "pass\n", "T") for i, old in enumerate(olds)]
+        (root / "perturbations.py").write_text(
+            f"ROOT = {str(root)!r}\nCOMMAND = []\nPERTURBATIONS = {perturbations!r}\n"
+            f"UNCOVERED = {uncovered!r}\n",
+            encoding="utf-8",
+        )
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = perturb_check.main(
+                ["perturb_check.py", "--cover", "HEAD", str(root / "perturbations.py")]
+            )
+        return code, {line for line in out.getvalue().splitlines() if "no perturbation" in line}
+
+    def test_each_new_branch_line_no_perturbation_spans_is_listed(self):
+        code, lines = self.cover([FIRST_SKIP], [])
+        self.assertEqual(code, 1)
+        self.assertEqual(lines, {
+            "guarded.py:6: no perturbation holds `if x < 0:`",
+            "guarded.py:7: no perturbation holds `continue`",
+            'guarded.py:9: no perturbation holds `command = "rm a && touch b"`',
+        })
+
+    def test_a_line_owed_no_wrong_version_needs_its_reason(self):
+        code, lines = self.cover([FIRST_SKIP], [
+            ("guarded.py", 'command = "rm a && touch b"', "a fixture's text, run by nothing"),
+            ("guarded.py", "if x < 0:", " "),
+        ])
+        self.assertEqual(code, 1)
+        self.assertEqual(lines, {
+            "guarded.py:6: no perturbation holds `if x < 0:`",
+            "guarded.py:7: no perturbation holds `continue`",
+        })
+
+    def test_an_old_text_that_recurs_spans_nothing_and_stops_the_check(self):
+        with self.assertRaisesRegex(SystemExit, "p0: the old text occurs 2 times"):
+            self.cover(["            continue\n"], [])
+
+    def test_lists_of_two_trees_stop_the_check(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        lists = []
+        for name in ("a", "b"):
+            path = Path(tmp.name) / f"{name}.py"
+            path.write_text(f"ROOT = {str(Path(tmp.name) / name)!r}\nPERTURBATIONS = []\n",
+                            encoding="utf-8")
+            lists.append(str(path))
+        with self.assertRaisesRegex(SystemExit, "the lists name different ROOTs"):
+            perturb_check.main(["perturb_check.py", "--cover", "HEAD", *lists])
+
+    def test_cover_with_no_list_is_refused_with_the_usage(self):
+        with self.assertRaisesRegex(SystemExit, "usage: .*--cover <base> <list.py>"):
+            perturb_check.main(["perturb_check.py", "--cover", "HEAD"])
+
+    def test_every_branch_spanned_passes(self):
+        code, lines = self.cover(
+            [FIRST_SKIP, "        if x < 0:\n            continue\n", '"rm a && touch b"'], []
+        )
+        self.assertEqual((code, lines), (0, set()))
 
 
 class Write(unittest.TestCase):
