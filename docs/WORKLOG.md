@@ -59,7 +59,8 @@ One line per piece of work in flight; the items below hold the detail.
   drafts are reviewed and wait for the maintainer's read. Every drill but the release tag's
   has run, and its review rounds and the map's are closed; the release tag's drill waits for
   a push to the dry-run branch. The process-tree helper (`treekill`) is in, and its review
-  round (`S1treekill`) is owed.
+  round (`S1treekill`) is ruled, its fixes next. The page redraw at commit (`pagestale`) is in, and its round
+  (`S1pagestale`) is ruled and fixed.
 - `2e26adcb` passed the checkpoint on 2026-11-28 (`just pipeline --local`, its one mutation
   job, `studio`'s, run by the driver beside `save_editor`'s main pass), and its Linux gates
   passed on WSL (`just gates-wsl`). So did `acccea8d`, `d4c0e9db` and `b5a75fcb` on
@@ -866,8 +867,13 @@ and no phase closes with one outstanding.
         `dev_cycle_map.py` with a text edited after the chart was drawn. The new tests in
         `commit_test.py` fail on each wrong version tried (`perturb_check.py`, list
         `.tmp/lead/cycle/pagestale_perturbations.py`);
-        - [ ] **S1pagestale** one SWE-2.1 High round over the change, as for any script of
-          the lead's own;
+        - [x] **S1pagestale** 2026-11-28 one SWE-2.1 High round over the change, as for any
+          script of the lead's own (rulings `.tmp/lead/cycle/rulings_s1pagestale.md`): 9 of
+          14 accepted. A page was drawn from the working copy while the commit took the index
+          or the named paths, and a refused commit left the page staged for the next one; a
+          commit whose page inputs have a change it leaves out is now refused, and the pages
+          are staged only once every check has passed. The page scripts now say how their
+          pages are redrawn. The loop is closed;
       - [x] **heredoc** 2026-11-28 the Devin lead's `heredoc-guard.py` blocks again: it
         reads heredoc bodies through the Claude hook's `without_heredoc_bodies`, and a parser
         that fails to load now blocks every heredoc, saying the guard is broken, where it

@@ -48,9 +48,12 @@ behind the worklog. A commit that changes `docs/maintainer/questions.html`,
 `proposals.html`, `tasks.html` or `ui_decisions.html` runs `scripts/pages/inbox.py` the
 same way and puts the rebuilt inbox page in the commit; a worklog commit rebuilds
 both pages. The crate map (`scripts/pages/crate_map.py`) is rebuilt likewise when a
-`Cargo.toml` changes, and each of the four pages, the dev cycle chart's included, when its
-own script does (`PAGES`): a chart whose script was edited after the chart was drawn was
-once committed beside it, showing the old text. After the commit it prints the lines the
+`Cargo.toml` changes. Each of the four pages, the dev cycle chart among them, is also
+rebuilt when its own script changes (`PAGES`): a chart whose script was edited after the
+chart was drawn was once committed beside it, showing the old text. A script reads the
+working copy, so a page whose inputs have a change the commit leaves out (unstaged, or
+outside the paths named) refuses the commit, naming them. The pages are staged only once
+every check has passed, so a refused commit leaves none staged. After the commit it prints the lines the
 scripted pages changed apart from the other files' (`report_scripted`), which git's summary
 counts together. A merge rebuilds no page: the branch's commits did, and the lead's worklog
 commit after it brings the roadmap and the inbox in step.
@@ -88,11 +91,11 @@ CARD_PAGES = ("docs/maintainer/questions.html", "docs/maintainer/proposals.html"
 # rebuilds it into the commit (matched by the path's end, so `Cargo.toml` is every crate's),
 # and what a failed run says. The script itself is among them: a page drawn before its
 # script's last edit was once committed beside it. The doc-pointer gate, run after, checks
-# the rebuilt pages' links too.
+# the rebuilt maintainer pages' links too; it reads no page under `docs/web/`.
 PAGES = (
     ("docs/maintainer/roadmap.html", "scripts/pages/roadmap.py",
      ("docs/WORKLOG.md", "scripts/pages/roadmap.py", "scripts/pages/roadmap_layout.js"),
-     "a worklog item breaks the worklog's convention"),
+     "the roadmap page could not be rebuilt"),
     ("docs/maintainer/inbox.html", "scripts/pages/inbox.py",
      ("docs/WORKLOG.md", *CARD_PAGES, "scripts/pages/inbox.py"),
      "the inbox page could not be rebuilt"),
@@ -164,18 +167,21 @@ def main(argv: list[str]) -> int:
     if drafts and not passes("scripts/drafts/bundle_drafts_test.py"):
         print("commit: nothing committed; the drafts bundler's test failed (above)")
         return 1
-    scripted = []
-    for page, script, inputs, failure in PAGES:
-        if not any(rebuilds(path, inputs) for path in changed):
-            continue
+    pages = [entry for entry in PAGES if any(rebuilds(path, entry[2]) for path in changed)]
+    # A script reads the working copy, so an input the commit leaves out would be drawn into
+    # a page that matches nothing committed.
+    outside = left_out(rest) if pages else []
+    for page, _, inputs, _ in pages:
+        missing = [path for path in outside if rebuilds(path, inputs)]
+        if missing:
+            print(f"commit: nothing committed; {page} would be drawn from changes this commit "
+                  f"leaves out: {', '.join(missing)}: stage or name them, then commit again")
+            return 1
+    for _, script, _, failure in pages:
         if not passes(script):
             print(f"commit: nothing committed; {failure} (above)")
             return 1
-        # By a path from the repository's root, whatever the directory run from.
-        subprocess.run(["git", "add", "--", f":/{page}"], check=True)
-        scripted.append(page)
-        if [arg for arg in rest if not arg.startswith("-")]:
-            rest = [*rest, f":/{page}"]
+    scripted = [page for page, *_ in pages]
     docs = scripted or any(path.endswith((".md", ".html")) for path in changed)
     if docs and not passes("scripts/gates/doc_pointers.py"):
         print("commit: nothing committed; a doc pointer is broken (above)")
@@ -188,11 +194,34 @@ def main(argv: list[str]) -> int:
         print("commit: nothing committed; rustfmt would change a Rust file (above): run "
               "`just cargo fmt`, then commit")
         return 1
+    # Staged only now: a refusal above must leave no page staged for the next commit to take
+    # without its input. By a path from the repository's root, whatever the directory run from.
+    for page in scripted:
+        subprocess.run(["git", "add", "--", f":/{page}"], check=True)
+    if scripted and [arg for arg in rest if not arg.startswith("-")]:
+        rest = [*rest, *(f":/{page}" for page in scripted)]
     code = subprocess.run(["git", "commit", "-F", str(message), *rest]).returncode
     if code == 0:
         report_left_out(rest)
         report_scripted(scripted)
     return code
+
+
+def left_out(rest: list[str]) -> list[str]:
+    """The changed or untracked files the commit `rest` does not take: the unstaged changes of
+    a commit of the index, the changes outside the paths a commit names, and none with `-a`,
+    which refused untracked files before."""
+    if "-a" in rest:
+        return []
+    if [arg for arg in rest if not arg.startswith("-")]:
+        every = subprocess.run(["git", "diff", "--name-only", "HEAD"], capture_output=True,
+                               text=True, check=True).stdout.splitlines()
+        taken = set(changed_paths(rest))
+        outside = [path for path in every if path not in taken]
+    else:
+        outside = subprocess.run(["git", "diff", "--name-only"], capture_output=True,
+                                 text=True, check=True).stdout.splitlines()
+    return outside + untracked([])
 
 
 def rebuilds(path: str, inputs: tuple[str, ...]) -> bool:
