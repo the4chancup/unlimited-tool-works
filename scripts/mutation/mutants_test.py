@@ -882,7 +882,7 @@ class LocalSource(unittest.TestCase):
         "UTW_REAL_CARGO": "/elsewhere/cargo",
         "UTW_MUTANTS_SOURCE": "elsewhere",
         "UTW_MUTANTS_SELECTION": "elsewhere.json",
-        "UTW_MUTANTS_NO_TESTS_PASS": "1",
+        "UTW_MUTANTS_NO_TESTS_PASS": "0",
     }
 
     def run_local_mutants(
