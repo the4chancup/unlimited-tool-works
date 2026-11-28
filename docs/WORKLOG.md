@@ -35,13 +35,11 @@ One line per piece of work in flight; the items below hold the detail.
   slices never had, ruled, its fixes going into `d4b` too; `d4b1`, the VPS exchange's
   fixes, merged; `d4b3`, the diff runs' fixes, merged; `d4b2`, a job's result and the held
   lane, merged; `d4b4`, the commands and the removal, merged and deployed; `S1d4b`, the
-  round over the four, running, its fixes going into `d4b5`). The lighter tests (`LEAN`) are done: a whole `aatf` run's test phases
+  round over the four, three of its parts ruled and two unread, frozen with `d4b5` until
+  `CYCLE` ends). The lighter tests (`LEAN`) are done: a whole `aatf` run's test phases
   halved with no new survivor, and no further slice is worth its cost.
 - The per-player rules calls read a team once (`AATFSPEED`): the slice `reading` is merged
   and its reviews are closed, and `86dab4ed` passed the checkpoint.
-- The checkpoint: `64b2eb82` passed it locally (`just pipeline --local`, the VPS being on a
-  whole-crate run) and is pushed, and its Linux gates passed on WSL as `WSLGATES/trial2`
-  ran them (6959 tests).
 - The Linux gates on WSL (`WSLGATES`): `just test-wsl` and `just gates-wsl` are built, the
   latter passed on `d53d5a0c`; their review loop is closed (`S1testwsl`, `S1gateswsl`,
   `S2testwsl`).
@@ -645,9 +643,13 @@ writes what is correctness-critical; sidekicks implement, two or three at once; 
 depth follows its surface's tier. A review that cannot run is queued in the lead's handover,
 and no phase closes with one outstanding.
 - [~] **CYCLE** A periodic review of the dev cycle itself (`PREVENTION.md`, DECISIONS 2026-11-23 "a
-  periodic review of the cycle", and "a look-ahead every two or three phases"). It runs with
-  the lead on Claude Fable, and started on the maintainer's go in the Fable session, the
-  night of 2026-11-27. `AGENTS.md` gains the file's row (it is at its 16 KB cap: something is
+  periodic review of the cycle", and "a look-ahead every two or three phases"). It started
+  with the lead on Claude Fable, on the maintainer's go, the night of 2026-11-27. Its steps
+  that judge run on Fable with the maintainer at hand: `review1` and `lookahead1` itself.
+  Its steps that collect can run on Opus, and do when the maintainer sets the lead to it:
+  `lookahead1`'s `map`, `guards` and `drills`, `backfill`, `ONEZERO`, `testlist` and
+  `reading`'s draft. What such a step had to judge (a step's miss cost, a cause's name) is
+  marked as a draft in its result, for `review1` to check. `AGENTS.md` gains the file's row (it is at its 16 KB cap: something is
   cut first) and the dev cycle chart its loop once the first review has run
   (`PREVENTION.md` "Starting"). Its steps:
   - [x] **helium** 2026-11-28, the maintainer's first ask: the lead's briefing skill
@@ -702,15 +704,26 @@ and no phase closes with one outstanding.
     two outcomes that count as failure (`PREVENTION.md` "Looking ahead"; DECISIONS 2026-11-28
     "a look-ahead starts from two outcomes"): 1.0.0 late for the coming Winter Cup's end, and
     a crash or malformed output with no warning after it. Its subject is the road to 1.0.0,
-    the move to the 905P (`RESUME/migration`) among its risks. It waits for the maintainer's
-    answer on which release the first outcome means (`maintainer/questions.html`, "What
-    1.0.0 has to hold"), since the plan's 1.0.0 is the feature-complete one. What it works
-    from is built first:
-    - [ ] **map** [after helium] the cycle's steps as data: each node of the dev cycle chart
+    the move to the 905P (`RESUME/migration`) among its risks. 1.0.0 is cut when the cup
+    ends, with the Compiler, the Export upgrader and the Save editor perfected and whatever
+    else is ready (DECISIONS 2026-11-28 "1.0.0 is cut when the Winter Cup ends"), so the
+    look-ahead first writes down what "perfected" means for each of the three, for the
+    maintainer to correct, and what is left on each. Which of Phase 16's own items 1.0.0
+    must hold is asked on `maintainer/questions.html`; the answer lengthens or shortens the
+    road, and blocks none of the steps below. What the look-ahead works from is built first:
+    - [~] **map** [after helium] the cycle's steps as data: each node of the dev cycle chart
       (`scripts/pages/dev_cycle_map.py`) gains what guards it, of which kind, what a miss
       there costs and whether it can be undone, and the chart shows the steps that are hard
       to undo and guarded by a written rule alone. Built before `backfill`, whose Step
-      column uses its names;
+      column uses its names. The guards that refuse by themselves are named from a search,
+      not from memory: a SWE-2 lookup lists every such check in the gates, `commit.py`, CI,
+      the mutation scripts and the lead's hooks, with what calls each and the test of its
+      refusal. It ended on 2026-11-28, its findings unread so far
+      (`.tmp/lead/cycle/controls_findings.md`, a copy; the brief is
+      `4cc-studio-temp/review_d4b/.tmp/swe_lookup_cycle_controls.md`). Next: read them, then
+      write the map's data as a table beside `NODES`, keyed by node, the nodes' own tuples
+      left as they are; a check that nothing calls, or that no test makes refuse, goes to
+      `drills`;
     - [ ] **guards** [after map] for the second outcome: for each kind of file the suite
       writes for the game, the check the program runs on what it wrote, and what a member
       sees when it fails. An inventory with file and line, by a SWE-2 lookup; a kind with no
@@ -719,6 +732,17 @@ and no phase closes with one outstanding.
       naming a function that does not exist, a test that cannot fail, a help line the code
       contradicts), each with the step that should catch it. It is also the one measurement
       of whether the briefing skill's maxims catch what its list did.
+  - [ ] **ONEZERO** 1.0.0's new meaning carried through the plans (DECISIONS 2026-11-28
+    "1.0.0 is cut when the Winter Cup ends"): `plans/core/development_plan.md` "Releases"
+    and "Phase 16" say it; every other mention of 1.0.0 or "first release" is read against
+    it and changed where it promised a feature for 1.0.0 or called 1.0.0 feature-complete.
+    A search on 2026-11-28 found them in `RUNBOOK.md`, `plans/aatf_rules.md`,
+    `plans/core/README.md`, `plans/core/architecture.md`, `plans/core/distribution.md`,
+    `plans/libs/README.md`, `plans/match_tracker/README.md`,
+    `plans/match_tracker/testing.md`, `plans/pes_savefile/operations.md`,
+    `plans/ruleset_editor.md`, `plans/stadium_compiler.md`, `spec/aatf_rules.md`,
+    `spec/core/distribution.md` and `spec/libs/dds_convert.md`. Phase 16's own items wait
+    for the maintainer's card ("Which of Phase 16's items 1.0.0 must hold");
   - [ ] **testlist** [after review1] a test that every tracked `*_test.py` is named in the
     justfile, or in a list of exceptions that gives each one's reason. The justfile lists
     the script tests by hand, a test missing from it was found twice in reviews, and on
@@ -922,7 +946,10 @@ and no phase closes with one outstanding.
     Workstation's services idle, installed long before). Left to try: the PC's next restart
     (the last was 2026-11-25; WSL started after it until 2026-11-27);
 - [ ] **RESUME** Before work on the suite resumes (the maintainer, 2026-11-26): the move to the
-  new system drive, and the workflow improvements queued since 2026-11-26.
+  new system drive, and the workflow improvements queued since 2026-11-26. The suite resumes
+  only once every step of `optimize` is done (the maintainer, 2026-11-28). Those steps
+  remove work that adds no rigor, never rigor itself: tests still running once a mutant is
+  caught, tests that do not reach the mutated code, tests heavier than their case needs.
   - [ ] **migration** Windows moved to the 905P: waits on the maintainer's two lists, and is
     postponed until the maintainer starts it;
     the rest of the work goes on meanwhile (the maintainer, 2026-11-27);

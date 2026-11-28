@@ -20,8 +20,15 @@ after the release, since no current export carries glTF and it depends on the Bl
 `pes-models` codec outside this workspace. Phase numbers are kept, since every pointer names
 them.
 
-Releases stay `0.x` until Phase 16 closes with **1.0.0**. "First release" in the plans means
-1.0.0, so a "first-release" feature may land after 0.1.0.
+Releases stay `0.x` until **1.0.0**, which is cut when the coming Winter Cup ends, in early
+February 2027, and no earlier, even with its tools ready before then. It must hold the
+Compiler, the Export upgrader and the Save editor, each of them perfected. Every other tool
+prepared and perfected by then goes out with it, and the ones that are not follow in later
+releases. We do not make 1.0.0 wait for the last phase: those three are the tools the cups'
+work needs, and every other tool replaces a legacy tool that keeps working until then.
+"First release" in the plans means 1.0.0, so a "first-release" feature may land after 0.1.0;
+whether each such feature still has to be in 1.0.0 is being gone through (`WORKLOG.md`,
+`ONEZERO`).
 
 **`0.x` releases are test releases.** They go to a restricted group of testers, who are told in
 person of every change that reaches them, so everything can still change. No released surface
@@ -48,7 +55,7 @@ semver (`distribution.md`), and the milestones above are written in it. The mean
 application's, not semver's API contract: nothing compiles against the suite, so there is no
 API for a major number to protect.
 
-- The major marks an era: 1.0.0 is the feature-complete release whose surfaces are contracts,
+- The major marks an era: 1.0.0 is the first release whose surfaces are contracts,
   and a later major is for a change of that weight (support for a PES generation dropped), so
   it stays 1 for a long time.
 - The minor is a feature release.
@@ -654,7 +661,9 @@ from unintended conversion loss.
 
 ### Phase 16: Polish and distribution
 
-Closes with the **1.0.0** release. Release 0.1.0 already delivered the Windows `just release`
+1.0.0 does not wait for this phase to close: it is cut at the Winter Cup's end with what is
+perfected by then ("Releases"). Which of the items below it must hold is open
+(`maintainer/questions.html`, "Which of Phase 16's items 1.0.0 must hold"). Release 0.1.0 already delivered the Windows `just release`
 recipe and `CHANGELOG.md`, Release 0.2.0 the first help chapters and the update check and notice
 with the teams-list merge; this phase completes them and writes the maintenance-mode section.
 

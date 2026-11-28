@@ -20675,3 +20675,19 @@ target only, a wrong save or CPK reaching a member, and no map to work from. The
 outcome is why the work turned to the cycle's own cost: the mutation runs' growing times.
 Plan: `PREVENTION.md` "Looking ahead" and "Starting". Open: which release the first outcome
 means, since the plan's 1.0.0 is the feature-complete one (`maintainer/questions.html`).
+
+## 2026-11-28 — releases — 1.0.0 is cut when the Winter Cup ends, with three tools required and the rest as ready (maintainer)
+Decision: 1.0.0 goes out when the coming Winter Cup ends, in early February 2027, and no
+earlier even if its tools are ready before. It must hold the Compiler, the Export upgrader and
+the Save editor, each perfected, and it includes every other tool prepared and perfected by
+then; the others follow in later releases. It no longer waits for Phase 16 to close, and it is
+no longer "the feature-complete release": it is the first release whose surfaces are contracts.
+Rigor keeps its priority on the way there: time is recovered only from work that adds none
+(tests running on after a mutant is caught, tests that do not reach the mutated code, tests
+heavier than their case), which is what the workflow steps before the suite resumes are for.
+Why: those three are the tools the cups' work needs, and every other tool replaces a legacy
+tool that keeps working until then (the maintainer).
+Plan: `plans/core/development_plan.md` "Releases" and "Phase 16"; `PREVENTION.md` "Looking
+ahead", whose first outcome is this date missed. Open: which of Phase 16's own items 1.0.0
+must hold (`maintainer/questions.html`), and each other plan's mention of 1.0.0 (`WORKLOG.md`,
+`ONEZERO`).

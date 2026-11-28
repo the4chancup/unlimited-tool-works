@@ -100,15 +100,17 @@ assumed a run keeps its logs inside its worktree, and these kept theirs elsewher
 
 - **What it guards against:** two outcomes count as the project failing. They are the
   maintainer's, a look-ahead starts from them, and only the maintainer changes them:
-  1. 1.0.0 is not out before the end of the coming Winter Cup, about ten weeks from
-     2026-11-28. Which release that means is open (`maintainer/questions.html`, "What 1.0.0
-     has to hold").
+  1. When the coming Winter Cup ends, in early February 2027, 1.0.0 cannot be cut, because
+     the Compiler, the Export upgrader and the Save editor are not all perfected
+     (`plans/core/development_plan.md` "Releases": 1.0.0 goes out then, with those three and
+     whatever other tool is ready).
   2. After 1.0.0, the program crashes, or writes malformed output, with no warning.
 
   Every finding is weighed against them: the days it could cost the first, or the way it
-  opens to the second. The first is no reason to rush or trim work that was chosen: a
-  look-ahead uses it to find where time goes to waiting, to rework and to the cycle's own
-  machinery, and what to defer stays the maintainer's call.
+  opens to the second. Rigor comes first. Time for the first outcome is found only in work
+  that adds no rigor, such as tests still running once a mutant is caught, tests that never
+  reach the mutated code, and tests heavier than their case needs, and never by lowering a
+  standard or trimming work that was chosen. What to defer stays the maintainer's call.
 - **When:** every two or three phases, and before a phase that does something the cycle has
   never done (a first public release, a first Linux build, a new kind of tool). It never
   runs in the same session as a review.
@@ -136,8 +138,8 @@ assumed a run keeps its logs inside its worktree, and these kept theirs elsewher
   model family gets an attacker's brief, one stage of the cycle at a time (plan, brief,
   build, review, merge, gate, release, handover, and one pass over the handoffs between
   them): find the easiest way to get a wrong save or a wrong CPK to a member past this cycle.
-  One more pass asks the first outcome's question: the Winter Cup has ended and 1.0.0 is not
-  out; what was the likeliest reason?
+  One more pass asks the first outcome's question: the Winter Cup has ended and one of the
+  three tools is not perfected; what was the likeliest reason?
 - **Its output:** each finding ends in one of three ways:
   - a drill that shows a gap gets a fix, a script or a gate before a written rule;
   - a drill the cycle passes is recorded and changes nothing;
