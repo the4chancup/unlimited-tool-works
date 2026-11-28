@@ -1206,9 +1206,11 @@ def run_shard(job: Path, k: int) -> int:
     with its exit code, whatever the code: the job's result ranks it. The lane's
     first shard of a job runs the baseline, and its timeout is kept for the
     lane's next shards, which skip it. This PC's lane builds under the build
-    slot and folds the shard's timings into the cost table; the VPS lane runs
-    it through `run_vps_shard`, and its timings, another machine's, are not
-    folded. A sent job's marker on the VPS is removed once the shard is done
+    slot and folds the shard's timings into the cost table when the shard ran
+    the full suite: a selecting shard's timings measure only the tests its
+    mutants' lines cover, and would size later jobs' shards too small. The VPS
+    lane runs the shard through `run_vps_shard`, and its timings, another
+    machine's, are not folded. A sent job's marker on the VPS is removed once the shard is done
     here, best effort: `sync` retries. Returns the code."""
     spec = read_job(job)
     shard = job / f"shard-{k}"
@@ -1251,7 +1253,7 @@ def run_shard(job: Path, k: int) -> int:
             config = extra_mutants.mutants_toml(job / "source")
             timeout = extra_mutants.timeout_seconds(config, tests)
             mutants_diff.replace_text(baseline, json.dumps({"timeout": timeout}))
-    if LANE == "pc":
+    if LANE == "pc" and not selects:
         mutants.update_cost_cache(out)
     mutants_diff.replace_text(job / f"shard-{k}.done", str(code))
     (job / f"shard-{k}.{LANE}").unlink()
@@ -1397,8 +1399,8 @@ def finish(job: Path) -> Path | None:
     those `unreached` lists, the extra pass's `[untested]` lines and
     unfinished shards (`extra_survivors`), and the survivors a recheck did
     not test; the survivors the rechecks caught; and the catches
-    `mutants.starved_catches` lists, whose count it prints when there are
-    any), remove its source and its fetched `selection.json`, and move it to
+    `mutants.starved_catches` lists, the shards' then the recheck run's,
+    whose count it prints when there are any), remove its source and its fetched `selection.json`, and move it to
     `done/`. A whole-crate job, the rolling job's or not, moves instead,
     under the tree lock, to `mutants_diff.ROLLING/<crate>/`, the crate's
     earlier one set aside as `<crate>.old`, and gets `launched_from.txt`,
@@ -1453,7 +1455,9 @@ def finish(job: Path) -> Path | None:
         code = mutants.run_code([code, 2])
     elif rechecked and code == 2:
         code = 0
-    starved = mutants.starved_catches(job)
+    starved = mutants.starved_catches(job) + mutants.starved_catches(
+        job / "recheck" / "mutants.out"
+    )
     mutants_diff.replace_text(
         job / "result.json",
         json.dumps({

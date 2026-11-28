@@ -298,13 +298,15 @@ class CargoCommand(unittest.TestCase):
     def test_test_phase_with_a_null_filter_runs_the_full_suite_unchanged(self):
         """No filter, so no `--no-tests` either: the full suite finding no test is a fault."""
         args = ["nextest", "run", "-p", "crate"]
-        command, line = self.run_test_phase(b"1\nX\n", args, test_filter=None)
+        command, line = self.run_test_phase(
+            b"1\nX\n", args, test_filter=None, no_tests_pass="1"
+        )
         self.assertEqual(command, [self.REAL, *args])
         self.assertEqual(line, "select_tests: no test covers f.rs:2-2")
 
     def test_test_phase_baseline(self):
         args = ["nextest", "run"]
-        command, line = self.run_test_phase(b"1\n2\n", args)
+        command, line = self.run_test_phase(b"1\n2\n", args, no_tests_pass="1")
         self.assertEqual(command, [self.REAL, *args])
         self.assertEqual(
             line, "select_tests: no listed file differs from the source (the baseline)"
@@ -408,15 +410,15 @@ class Main(unittest.TestCase):
         err = io.StringIO()
         with (
             mock.patch.dict(os.environ, {}, clear=True),
-            mock.patch("subprocess.run") as run,
-            mock.patch("os.execv") as execv,
+            mock.patch.object(select_tests.subprocess, "Popen") as popen,
+            mock.patch.object(select_tests.os, "execvp") as execvp,
             contextlib.redirect_stderr(err),
         ):
             code = select_tests.main(["nextest", "run"])
         self.assertEqual(code, 2)
         self.assertIn("select_tests: UTW_REAL_CARGO is not set", err.getvalue())
-        run.assert_not_called()
-        execv.assert_not_called()
+        popen.assert_not_called()
+        execvp.assert_not_called()
 
     def test_an_unreadable_selection_file_exits_2_and_runs_nothing(self):
         err = io.StringIO()
@@ -428,15 +430,15 @@ class Main(unittest.TestCase):
             }
             with (
                 mock.patch.dict(os.environ, variables, clear=True),
-                mock.patch("subprocess.run") as run,
-                mock.patch("os.execv") as execv,
+                mock.patch.object(select_tests.subprocess, "Popen") as popen,
+                mock.patch.object(select_tests.os, "execvp") as execvp,
                 contextlib.redirect_stderr(err),
             ):
                 code = select_tests.main(["nextest", "run"])
         self.assertEqual(code, 2)
         self.assertIn("select_tests: the selection file cannot be read", err.getvalue())
-        run.assert_not_called()
-        execv.assert_not_called()
+        popen.assert_not_called()
+        execvp.assert_not_called()
 
     @unittest.skipUnless(os.name == "nt", "the .cmd and the watchdog are Windows'")
     def test_the_parent_s_death_ends_the_cargo_s_tree(self):
@@ -481,22 +483,41 @@ class Main(unittest.TestCase):
             )
         self.assertEqual(result.returncode, 3)
 
-    @unittest.skipUnless(os.name == "posix", "os.execv runs the real cargo on POSIX only")
     def test_run_as_program(self):
+        """`main` end to end: a filter of several terms reaches the fake cargo
+        as one argument, byte for byte, with `--no-tests=pass` when the variable
+        holds "1". On Windows the run goes through `select_tests.cmd` and the
+        cargo it starts is a `.cmd` of its own (a `.py` cannot be started
+        there); on POSIX `os.execvp` runs the script itself."""
+        expression = "(binary_id(=a) & test(=b)) | test(=c)"
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             write_files(root / "source", {"f.rs": b"1\n2\n"})
             write_files(root / "copy", {"f.rs": b"1\nX\n"})
             selection = write_selection(
                 root / "selection.json",
-                [{"file": "f.rs", "start": 2, "end": 2, "filter": "test(=covers)"}],
+                [{"file": "f.rs", "start": 2, "end": 2, "filter": expression}],
             )
             out = root / "args.txt"
-            cargo = root / "fake-cargo"
-            cargo.write_text(
-                '#!/bin/sh\nprintf "%s\n" "$@" > "$FAKE_CARGO_OUT"\nexit 7\n'
+            script = root / "fake-cargo.py"
+            script.write_text(
+                f"#!{sys.executable}\n"
+                "import os, sys\n"
+                "with open(os.environ['FAKE_CARGO_OUT'], 'w', newline='') as f:\n"
+                "    f.write('\\n'.join(sys.argv[1:]))\n"
+                "sys.exit(7)\n",
+                encoding="utf-8",
             )
-            cargo.chmod(0o755)
+            if os.name == "nt":
+                cargo = root / "fake-cargo.cmd"
+                cargo.write_text(
+                    f'@"{sys.executable}" "{script}" %*\n', encoding="utf-8"
+                )
+                program = cmd_line("nextest", "run")
+            else:
+                cargo = script
+                cargo.chmod(0o755)
+                program = [sys.executable, str(SELECT_TESTS), "nextest", "run"]
             env = {
                 **os.environ,
                 "UTW_REAL_CARGO": str(cargo),
@@ -505,14 +526,14 @@ class Main(unittest.TestCase):
                 "FAKE_CARGO_OUT": str(out),
             }
             for value, expected in [
-                ("1", ["nextest", "run", "-E", "test(=covers)", "--no-tests=pass"]),
-                (None, ["nextest", "run", "-E", "test(=covers)"]),
+                ("1", ["nextest", "run", "-E", expression, "--no-tests=pass"]),
+                (None, ["nextest", "run", "-E", expression]),
             ]:
                 run_env = dict(env)
                 if value is not None:
                     run_env[select_tests.NO_TESTS_PASS_VAR] = value
                 result = subprocess.run(
-                    [sys.executable, str(SELECT_TESTS), "nextest", "run"],
+                    program,
                     cwd=root / "copy",
                     env=run_env,
                 )

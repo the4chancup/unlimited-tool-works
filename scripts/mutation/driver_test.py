@@ -647,6 +647,85 @@ class Driver(unittest.TestCase):
             1,
         )
 
+    def test_a_recheck_s_starved_catches_are_listed_after_the_shards(self):
+        """A survivor the recheck's full-suite rerun caught by a test stopped
+        at the time limit joins `starved` after the shards' own, counted in the
+        line said alike; a catch by a failed test is no starved catch."""
+        starved_log = "     TIMEOUT [ 180.035s] (1/1) cpk tests::starved\n"
+        for i, (log_text, expected) in enumerate([
+            (starved_log, ["starved in cpk shard 0", self.WINDOWS_ONLY]),
+            ("     FAIL [   3.125s] cpk tests::failed\n", ["starved in cpk shard 0"]),
+        ]):
+            with self.subTest(log=log_text):
+                self.assertTrue(any(
+                    p.search(self.WINDOWS_ONLY) for p in mutants.WINDOWS_ONLY_TESTS
+                ))
+                job = self.queue(shards=1, stamp=f"20261128T1100{i:02d}")
+                out = job / "shard-0" / "mutants.out"
+                (out / "log").mkdir(parents=True)
+                (out / "log" / "starved.log").write_text(starved_log, encoding="utf-8")
+                write_outcomes(out, [
+                    {"scenario": {"Mutant": {"name": "starved in cpk shard 0"}},
+                     "summary": "CaughtMutant", "log_path": "log/starved.log",
+                     "phase_results": [{"phase": "Test", "duration": 1.0,
+                                        "process_status": {"Failure": 100}}]},
+                    {"scenario": {"Mutant": {"name": self.WINDOWS_ONLY}},
+                     "summary": "MissedMutant"},
+                ])
+                (out / "missed.txt").write_text(f"{self.WINDOWS_ONLY}\n", encoding="utf-8")
+                # A fetched shard's own `log` is what marks it the VPS's.
+                (job / "shard-0" / "log").write_text("console\n", encoding="utf-8")
+                (job / "shard-0.done").write_text("2", encoding="utf-8")
+
+                def recheck(missed, tree, out=None, log_text=log_text):
+                    recheck_out = out / "mutants.out"
+                    (recheck_out / "log").mkdir(parents=True)
+                    (recheck_out / "log" / "recheck.log").write_text(
+                        log_text, encoding="utf-8"
+                    )
+                    write_outcomes(recheck_out, [
+                        {"scenario": {"Mutant": {"name": line}},
+                         "summary": "CaughtMutant", "log_path": "log/recheck.log",
+                         "phase_results": [{"phase": "Test", "duration": 1.0,
+                                            "process_status": {"Failure": 100}}]}
+                        for line in missed
+                    ])
+                    return set(missed), set()
+
+                with (
+                    mock.patch.object(mutants, "recheck_windows", recheck),
+                    mock.patch.object(driver, "ON_WINDOWS", True),
+                ):
+                    self.assertEqual(driver.finish(job), self.filed(job))
+                self.assertEqual(self.result(job)["starved"], expected)
+                self.assertEqual(self.result(job)["rechecked"], [self.WINDOWS_ONLY])
+        said = self.out.getvalue()
+        self.assertEqual(
+            said.count("2 caught only by a test stopped at the time limit "
+                       "(starved in result.json)"),
+            1,
+        )
+        self.assertEqual(
+            said.count("1 caught only by a test stopped at the time limit "
+                       "(starved in result.json)"),
+            1,
+        )
+
+    def test_only_a_full_suite_shard_folds_its_costs_into_the_cache(self):
+        """A shard that selected its tests by the coverage map timed only
+        those tests, not the suite: its costs are not folded in, while the
+        next job's full-suite shards are sized by them."""
+        job = self.queue(shards=1)
+        (job / "selection.json").write_text('{"mutants": []}\n', encoding="utf-8")
+        self.assertEqual(driver.run_shard(*driver.claim()), 0)
+        self.assertEqual(self.selections, [job / "selection.json"],
+                         "the shard selected its tests")
+        self.assertEqual(self.costed, [], "its costs are not the suite's")
+        job = self.queue("fpk", shards=1, stamp="20261128T110100")
+        self.assertEqual(driver.run_shard(*driver.claim()), 0)
+        self.assertEqual(self.selections[1], None)
+        self.assertEqual(self.costed, [job / "shard-0" / "mutants.out"])
+
     def test_a_shard_another_lane_claimed_is_skipped_and_waited_for(self):
         job = self.queue()
         (job / "shard-1.todo").rename(job / "shard-1.vps")
