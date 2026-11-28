@@ -20,7 +20,7 @@ test_tool = "nextest"
 # idle rather than holding two back. A bare run keeps the old fixed budget of 7 test threads;
 # build concurrency needs no line: cargo-mutants runs a jobserver, under which cargo ignores
 # `-j`, sized to the machine's CPUs; a VPS shard's cap is the `--jobserver-tasks` on its
-# `cargo mutants` line (`shard_script` in `scripts/mutation/driver.py`). Local tooling
+# `cargo-mutants mutants` line (`shard_script` in `scripts/mutation/driver.py`). Local tooling
 # only; CI never runs mutants.
 additional_cargo_test_args = ["--test-threads=7"]
 

@@ -29,7 +29,7 @@ itself installs on first use there), rustup's `llvm-tools-preview` component
 added inside that tree so it lands on the pinned toolchain too (a driver
 job's coverage map needs both it and cargo-llvm-cov), `sudo -n systemd-run`
 for the ssh user, `ionice`,
-`tar`, `nproc`, `awk`, cgroup v2 (the unit's `memory.peak`) and `python3` 3.13 or later (`just gates`'
+`tar`, `gzip`, `nproc`, `awk`, cgroup v2 (the unit's `memory.peak`) and `python3` 3.13 or later (`just gates`'
 scripts; the extra kinds' `glob.translate` came in 3.13).
 """
 
@@ -1038,15 +1038,15 @@ def untagged(line: str) -> str:
 
 def recheck_windows(missed: list[str], tree: str, out: Path) -> tuple[set[str], set[str]]:
     """Rerun the `missed` survivors (missed.txt lines) in one cargo-mutants
-    run on this machine, on the full suite. They are a driver job's
-    survivors whose catch may need a test the run
-    did not reach: a VPS shard's, which a `#[cfg(windows)]` test may catch
-    (WINDOWS_ONLY_TESTS) though Linux cannot run it, and a shard's of this
-    machine that ran the tests a Linux-built coverage map selected, which
-    cannot name such a test. A `CaughtMutant` outcome counts only as
-    `caught_by_tests` proves it (failed tests, and no lost-console log),
-    cargo-mutants filing any nonzero test exit in `caught.txt`. `--re` names
-    each mutant escaped and anchored,
+    run on this machine, on the full suite. They are the survivors of a
+    driver job that `driver.recheck_survivors` lists: a VPS shard's that a
+    `#[cfg(windows)]` test may catch (WINDOWS_ONLY_TESTS) though Linux cannot
+    run it, and, once the job's coverage map has come, every survivor of this
+    machine's shards, whether or not that shard selected its tests by the
+    map: the map, built on Linux, cannot name such a test. A `CaughtMutant`
+    outcome counts only as `caught_by_tests` proves it (failed tests, and no
+    lost-console log), cargo-mutants filing any nonzero test exit in
+    `caught.txt`. `--re` names each mutant escaped and anchored,
     `-p` the crates they live in, `--output` the folder `out` (a folder in
     the driver's job folder, `recheck/`). It runs on `tree`, the git tree the
     VPS ran, whose lines the survivors name.
@@ -1054,9 +1054,10 @@ def recheck_windows(missed: list[str], tree: str, out: Path) -> tuple[set[str], 
     Returns (the lines caught, the lines it did not test), both sets of
     `missed`'s lines. Not tested: a line with no outcome in the run's
     `outcomes.json`, and one `killed_builds` finds there; every line when
-    the run did not finish, which it reports (it could not start, its
-    baseline failed with exit 4, or it wrote no `outcomes.json`). A line in
-    neither set is still a survivor."""
+    the run did not finish, which it reports: cargo-mutants could not be
+    started (an `OSError`, such as Windows refusing a command line too long
+    for it), its baseline failed with exit 4, or it wrote no `outcomes.json`.
+    A line in neither set is still a survivor."""
     crates = sorted({mutant_crate(line.split(":", 1)[0]) for line in missed})
     # An earlier recheck's results are not this one's: a run that fails before
     # cargo-mutants rotates them away would read them otherwise.
@@ -1067,7 +1068,11 @@ def recheck_windows(missed: list[str], tree: str, out: Path) -> tuple[set[str], 
     args += ["--re", pattern, "--output", str(out)]
     print(f"rechecking {len(missed)} survivors on this machine, on the full suite", flush=True)
     with snapshot_source(tree) as source:
-        run = local_mutants(args, source)
+        try:
+            run = local_mutants(args, source)
+        except OSError as error:
+            print(f"the recheck could not start ({error}), so its mutants are filed untested")
+            return set(), set(missed)
     results = out / "mutants.out"
     outcomes_path = results / "outcomes.json"
     if run.returncode == 4 or not outcomes_path.exists():

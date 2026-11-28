@@ -10,7 +10,9 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -20,10 +22,14 @@ sys.path.insert(0, str(SCRIPTS))
 import select_tests  # noqa: E402
 
 SELECT_TESTS = SCRIPTS / "select_tests.py"
-# Run by cmd.exe from SCRIPTS. A relative path, not a bare name, which cmd.exe does not look
-# for in the current folder when `NoDefaultCurrentDirectoryInExePath` is set; and not the
-# absolute path, which cmd.exe /c would strip of its quotes were it to hold a space.
-SELECT_TESTS_CMD = ".\\select_tests.cmd"
+SELECT_TESTS_CMD = SCRIPTS / "select_tests.cmd"
+
+
+def cmd_line(*args: str) -> str:
+    """The command line on which cmd.exe runs `select_tests.cmd` with `args`. The line goes
+    in one more pair of quotes, which `cmd /c` strips: without them it would strip the
+    first and last quote of the line itself when the path holds a space."""
+    return f'cmd.exe /d /c "{subprocess.list2cmdline([str(SELECT_TESTS_CMD), *args])}"'
 
 
 def write_files(root: Path, files: dict[str, bytes]) -> None:
@@ -82,9 +88,13 @@ def ended_within(pid: int, seconds: float) -> bool:
         kernel32.CloseHandle(handle)
 
 
-def kill_if_alive(pid: int) -> None:
+def end_process(pid: int) -> None:
+    """End Windows process `pid` and its tree if it still runs, then wait for it to be gone:
+    a process whose working folder is a test's temporary folder keeps it from removal."""
     if not ended_within(pid, 0):
         subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True)
+    if not ended_within(pid, 120):
+        raise AssertionError(f"process {pid} outlived taskkill")
 
 
 class ChangedLines(unittest.TestCase):
@@ -247,29 +257,38 @@ class CargoCommand(unittest.TestCase):
         self.assertEqual(command, [self.REAL, *args])
         self.assertIsNone(line)
 
-    def run_test_phase(self, mutated: bytes, args: list[str]) -> tuple[list[str], str | None]:
+    def run_test_phase(
+        self, mutated: bytes, args: list[str], test_filter: str | None = "t"
+    ) -> tuple[list[str], str | None]:
         """`cargo_command` on `args` in a copy whose `f.rs` reads `mutated`, against a
-        source `f.rs` of `1\\n2\\n` and one listed mutant on line 2 with the filter `t`."""
+        source `f.rs` of `1\\n2\\n` and one listed mutant on line 2 with `test_filter`."""
         temp, source, copy = make_trees({"f.rs": b"1\n2\n"}, {"f.rs": mutated})
         self.addCleanup(temp.cleanup)
         selection = write_selection(
             Path(temp.name) / "selection.json",
-            [{"file": "f.rs", "start": 2, "end": 2, "filter": "t"}],
+            [{"file": "f.rs", "start": 2, "end": 2, "filter": test_filter}],
         )
         return select_tests.cargo_command(args, self.env(source, selection), copy)
 
     def test_test_phase_appends_filter(self):
         args = ["nextest", "run", "-p", "crate"]
         command, line = self.run_test_phase(b"1\nX\n", args)
-        self.assertEqual(command, [self.REAL, *args, "-E", "t"])
+        self.assertEqual(command, [self.REAL, *args, "-E", "t", "--no-tests=pass"])
         self.assertEqual(line, "select_tests: 1 mutants' filters on f.rs:2-2")
 
     def test_test_phase_inserts_before_separator(self):
         command, _ = self.run_test_phase(b"1\nX\n", ["nextest", "run", "--", "--skip", "slow"])
         self.assertEqual(
             command,
-            [self.REAL, "nextest", "run", "-E", "t", "--", "--skip", "slow"],
+            [self.REAL, "nextest", "run", "-E", "t", "--no-tests=pass", "--", "--skip", "slow"],
         )
+
+    def test_test_phase_with_a_null_filter_runs_the_full_suite_unchanged(self):
+        """No filter, so no `--no-tests` either: the full suite finding no test is a fault."""
+        args = ["nextest", "run", "-p", "crate"]
+        command, line = self.run_test_phase(b"1\nX\n", args, test_filter=None)
+        self.assertEqual(command, [self.REAL, *args])
+        self.assertEqual(line, "select_tests: no test covers f.rs:2-2")
 
     def test_test_phase_baseline(self):
         args = ["nextest", "run"]
@@ -282,14 +301,84 @@ class CargoCommand(unittest.TestCase):
     def test_with_filter_appends_without_a_separator(self):
         self.assertEqual(
             select_tests.with_filter(["nextest", "run", "-p", "x"], "expr"),
-            ["nextest", "run", "-p", "x", "-E", "expr"],
+            ["nextest", "run", "-p", "x", "-E", "expr", "--no-tests=pass"],
         )
 
     def test_with_filter_inserts_before_the_separator(self):
         self.assertEqual(
             select_tests.with_filter(["nextest", "run", "--", "--skip", "s"], "expr"),
-            ["nextest", "run", "-E", "expr", "--", "--skip", "s"],
+            ["nextest", "run", "-E", "expr", "--no-tests=pass", "--", "--skip", "s"],
         )
+
+
+class WatchParent(unittest.TestCase):
+    """`watch_parent` on every platform, its Windows calls faked, so the order is the code's
+    and no timing: cargo's tree is killed only once the wait on the parent has returned, and
+    at once when the parent is already gone."""
+
+    def start(self, handle: int) -> tuple[threading.Thread, list, mock.Mock, threading.Event]:
+        """`watch_parent` started on a thread for a cargo of pid 1234, `OpenProcess`
+        answering `handle` and `WaitForSingleObject` returning once the parent has ended
+        (the event returned, set by the test) or at once on a null handle, as Windows'
+        does. Returns the thread, what it did in order (the command `subprocess.run` was
+        given, the code `os._exit` was given), the fake kernel32 and the event.
+        `self.acted` is set when the thread first waits, runs a command or exits."""
+        parent_ended = threading.Event()
+        self.acted = threading.Event()
+        done = []
+        kernel32 = mock.Mock()
+        kernel32.OpenProcess.return_value = handle
+
+        def wait(handle, milliseconds):
+            self.acted.set()
+            if handle:
+                parent_ended.wait(120)
+            return 0 if handle else 0xFFFFFFFF
+
+        def run(command, **kwargs):
+            done.append(command)
+            self.acted.set()
+
+        def exit(code):
+            done.append(code)
+            self.acted.set()
+            raise SystemExit(code)
+
+        kernel32.WaitForSingleObject.side_effect = wait
+        for patch in (
+            mock.patch("ctypes.WinDLL", lambda name: kernel32, create=True),
+            mock.patch.object(select_tests.subprocess, "run", run),
+            mock.patch.object(select_tests.os, "_exit", exit),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
+        cargo = types.SimpleNamespace(pid=1234)
+        thread = threading.Thread(target=select_tests.watch_parent, args=(cargo,), daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 120)
+        self.addCleanup(parent_ended.set)
+        return thread, done, kernel32, parent_ended
+
+    def test_cargo_s_tree_is_killed_only_once_the_parent_has_ended(self):
+        thread, done, kernel32, parent_ended = self.start(handle=7)
+        self.assertTrue(self.acted.wait(120), "the watchdog neither waited nor killed")
+        # waitbound: a window in which no kill may show while the parent lives
+        thread.join(0.5)
+        self.assertEqual(done, [], "cargo's tree killed while its parent lived")
+        self.assertTrue(thread.is_alive(), "the watchdog ended while the parent lived")
+        kernel32.OpenProcess.assert_called_once_with(0x00100000, False, os.getppid())
+        kernel32.WaitForSingleObject.assert_called_once_with(7, 0xFFFFFFFF)
+        parent_ended.set()
+        thread.join(120)
+        self.assertFalse(thread.is_alive(), "the watchdog never ended")
+        self.assertEqual(done, [["taskkill", "/F", "/T", "/PID", "1234"], 1])
+
+    def test_a_parent_already_gone_ends_cargo_s_tree_at_once(self):
+        thread, done, kernel32, _ = self.start(handle=0)
+        thread.join(120)
+        self.assertFalse(thread.is_alive(), "the watchdog never ended")
+        kernel32.WaitForSingleObject.assert_not_called()
+        self.assertEqual(done, [["taskkill", "/F", "/T", "/PID", "1234"], 1])
 
 
 class Main(unittest.TestCase):
@@ -330,33 +419,43 @@ class Main(unittest.TestCase):
     @unittest.skipUnless(os.name == "nt", "the .cmd and the watchdog are Windows'")
     def test_the_parent_s_death_ends_the_cargo_s_tree(self):
         """cargo-mutants' timeout kills the cmd.exe running `select_tests.cmd` alone: the
-        program the stand-in started (here a Python sleeper in cargo's place) ends too."""
+        program the stand-in started in cargo's place (here a Python that starts a sleeper
+        and waits for it, as cargo waits for its test binaries) ends with its child, and
+        not before. Run from a folder that holds no `select_tests.py`, as cargo-mutants
+        runs it from its copy of the tree."""
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        pidfile = Path(temp.name) / "sleeper.pid"
-        code = "import os,sys,time;open(sys.argv[1],'w').write(str(os.getpid()));time.sleep(300)"
+        pidfile = Path(temp.name) / "cargo.pid"
+        code = (
+            "import os,subprocess,sys;"
+            "child=subprocess.Popen([sys.executable,'-c','import time;time.sleep(300)']);"
+            "open(sys.argv[1],'w').write(f'{os.getppid()} {os.getpid()} {child.pid}\\n');"
+            "child.wait()"
+        )
         shell = subprocess.Popen(
-            ["cmd.exe", "/c", SELECT_TESTS_CMD, "-c", code, str(pidfile)],
-            cwd=SCRIPTS, env=pass_through_env(temp.name),
+            cmd_line("-c", code, str(pidfile)), cwd=temp.name, env=pass_through_env(temp.name)
         )
         self.addCleanup(shell.wait)
         self.addCleanup(shell.kill)
         deadline = time.monotonic() + 120
-        while not (pidfile.exists() and pidfile.read_text().isdigit()):
-            self.assertLess(time.monotonic(), deadline, "the sleeper never wrote its pid")
+        while not (pidfile.exists() and pidfile.read_text().endswith("\n")):
+            self.assertIsNone(shell.poll(), "the stand-in ended before its cargo wrote the pids")
+            self.assertLess(time.monotonic(), deadline, "the stand-in's cargo never wrote the pids")
             time.sleep(0.1)
-        pid = int(pidfile.read_text())
-        self.addCleanup(kill_if_alive, pid)
+        stand_in, cargo, child = (int(pid) for pid in pidfile.read_text().split())
+        for pid in (child, cargo, stand_in):
+            self.addCleanup(end_process, pid)
+        self.assertFalse(ended_within(child, 0), "cargo's child ended while the parent lived")
         shell.kill()
         # The sleeper outlives the bound by far, so it ends within it only if it is killed.
-        self.assertTrue(ended_within(pid, 120), "the sleeper outlived the stand-in's parent")
+        self.assertTrue(ended_within(child, 120), "cargo's child outlived the stand-in's parent")
 
     @unittest.skipUnless(os.name == "nt", "the .cmd is Windows'")
     def test_the_cmd_passes_the_exit_code_through(self):
+        """Run from a folder that holds no `select_tests.py`, as cargo-mutants runs it."""
         with tempfile.TemporaryDirectory() as temp:
             result = subprocess.run(
-                ["cmd.exe", "/c", SELECT_TESTS_CMD, "-c", "raise SystemExit(3)"],
-                cwd=SCRIPTS, env=pass_through_env(temp),
+                cmd_line("-c", "raise SystemExit(3)"), cwd=temp, env=pass_through_env(temp)
             )
         self.assertEqual(result.returncode, 3)
 
@@ -391,7 +490,7 @@ class Main(unittest.TestCase):
             self.assertEqual(result.returncode, 7)
             self.assertEqual(
                 out.read_text().splitlines(),
-                ["nextest", "run", "-E", "test(=covers)"],
+                ["nextest", "run", "-E", "test(=covers)", "--no-tests=pass"],
             )
 
 

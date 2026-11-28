@@ -309,8 +309,8 @@ def run_tests(
     of the tree, whose `.cargo/mutants.toml` it reads): a mutant's test phase,
     run only after `build` succeeded; `--test-threads` is `test_threads`'
     share of this machine's logical CPUs among `jobs` jobs. `expression` (a nextest
-    filterset, the tests covering the mutant's lines) is added with `-E`; None
-    runs the full suite. Returns (exit code, output);
+    filterset, the tests covering the mutant's lines) is added as
+    `select_tests.with_filter` adds it; None runs the full suite. Returns (exit code, output);
     the code is None when the timeout killed the process tree."""
     command = mutants.test_command(crate, mutants_toml(cwd), test_threads(jobs))
     if expression is not None:

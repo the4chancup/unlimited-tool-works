@@ -112,10 +112,16 @@ def test_filter(selection: list[dict], source: Path, copy: Path) -> tuple[str | 
 
 
 def with_filter(args: list[str], expression: str) -> list[str]:
-    """`args` with `-E <expression>` added — before `--` when `args` carries
-    one, nextest handing what follows the separator to the test binaries."""
+    """`args` with `-E <expression> --no-tests=pass` added — before `--` when
+    `args` carries one, nextest handing what follows the separator to the test
+    binaries. A filter that matches no test on this platform (the map is built
+    on Linux, so on Windows it can name only tests Windows does not build) is a
+    mutant no selected test covers: the run passes and the mutant survives. By
+    default nextest would fail the run with exit 4, which cargo-mutants files
+    as a catch. The driver's finish reruns this PC's survivors on the full
+    suite."""
     insert = args.index("--") if "--" in args else len(args)
-    return [*args[:insert], "-E", expression, *args[insert:]]
+    return [*args[:insert], "-E", expression, "--no-tests=pass", *args[insert:]]
 
 
 def cargo_command(

@@ -84,6 +84,8 @@ Everything lives under `DRIVER`, one folder per machine shared by every tree
       selection.json         the tests covering each mutant's lines, the map's result;
                              missing when the map failed; on this PC, fetched from
                              the VPS (`fetch_map`) and removed at the finish
+      selection.json.tmp     on this PC: a fetch of `selection.json` being written,
+                             replaced by the next fetch and removed at the finish
       map-exit               the map's exit code, or `killed`, as text, written last;
                              on this PC too once fetched, and kept at the finish
       shard-<k>.todo         an empty marker for each shard not taken yet
@@ -1138,7 +1140,7 @@ def run_shard(job: Path, k: int) -> int:
             args += ["--baseline", "skip", "--timeout", f"{timeout:.0f}"]
         selected = ", its tests selected by the coverage map" if selects else ""
         print(f"driver: {job.name} shard {k + 1} of {cargo}{selected}: "
-              f"cargo mutants {' '.join(args)}", flush=True)
+              f"cargo-mutants mutants {' '.join(args)}", flush=True)
     else:
         args = []
         print(f"driver: {job.name} extra shard {k - cargo + 1} of {spec['shards'] - cargo}",
@@ -1181,8 +1183,10 @@ def recheck_survivors(job: Path, spec: dict) -> list[str]:
     - every survivor of this PC's shards when the job's `map-exit` here
       reads 0: the map, built on Linux, names no Windows-only test, and a
       shard of this PC that ran before the map came gets its survivors
-      rerun too. `map-exit` is read because the finish removes
-      `selection.json`.
+      rerun too. `map-exit` is read, not `selection.json`: the finish
+      removes `selection.json` after this rerun, so a finish cut short after
+      that removal reaches the same decision on its next settle only
+      through `map-exit`.
 
     A VPS shard's folder holds its `log`, which this PC's shards never write;
     its `exit` is missing when the shard was killed."""
@@ -1265,9 +1269,10 @@ def builds_here(job: Path, spec: dict) -> bool:
 
 def recheck(job: Path, spec: dict) -> tuple[list[str], list[str]]:
     """Rerun here on the full suite, under the build slot and into
-    `job/recheck/`, the survivors `recheck_survivors` lists: those only a
-    Windows-only test catches, and those of this PC's shards that selected
-    their tests by the coverage map. Returns (the ones it caught, the ones
+    `job/recheck/`, the survivors `recheck_survivors` lists: the VPS's that
+    only a Windows-only test catches and, once the coverage map has come,
+    every survivor of this PC's shards, whether or not that shard selected
+    its tests. Returns (the ones it caught, the ones
     it did not test), each in `recheck_survivors`' order. Off Windows
     they are printed, none is rerun, and both lists are empty."""
     lines = recheck_survivors(job, spec)
