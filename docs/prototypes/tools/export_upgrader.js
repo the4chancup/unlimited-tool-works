@@ -225,7 +225,7 @@ const L = { log: [], logHeight: 160, logCollapsed: false, logFilter: "all", logS
 const rows = () => D.size === "none" ? [] : SETS[D.size];
 const DOCS = "C:\\Users\\you\\Documents\\KONAMI";
 const savefile = () => S.savefileEdited ? S.savefile
-  : `${DOCS}\\PRO EVOLUTION SOCCER ${shellPesVersion()}\\save\\EDIT00000000`;
+  : savePath(DOCS, shellPesVersion(), "76561198012345678");
 const catalog = code => CATALOG["export-upgrader"].find(r => r.code === code);
 const severity = code => (catalog(code) || {}).severity || "Error";
 const messageOf = code => (catalog(code) ? catalog(code).when.replaceAll("`", "") : code);

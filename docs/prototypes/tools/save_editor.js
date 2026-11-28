@@ -3217,14 +3217,9 @@ function cardBadges(p, t) {
 // 19+ sit under an account folder.
 const DOCS = "C:\\Data\\Documents\\KONAMI";
 const DISCOVERED = [
-  { version: "2015", path: DOCS + "\\Pro Evolution Soccer 2015\\save\\EDIT.bin", account: null },
-  { version: "2016", path: DOCS + "\\Pro Evolution Soccer 2016\\save\\EDIT00000000", account: null },
-  { version: "2017", path: DOCS + "\\Pro Evolution Soccer 2017\\save\\EDIT00000000", account: null },
-  { version: "2018", path: DOCS + "\\PRO EVOLUTION SOCCER 2018\\save\\EDIT00000000", account: null },
-  { version: "2019", path: DOCS + "\\PRO EVOLUTION SOCCER 2019\\292733975847239680\\save\\EDIT00000000", account: "292733975847239680" },
-  { version: "2020", path: DOCS + "\\eFootball PES 2020\\76561199320748656\\save\\EDIT00000000", account: "76561199320748656" },
-  { version: "2021", path: DOCS + "\\eFootball PES 2021 SEASON UPDATE\\292733975847239680\\save\\EDIT00000000", account: "292733975847239680" },
-];
+  ["2015", null], ["2016", null], ["2017", null], ["2018", null],
+  ["2019", "292733975847239680"], ["2020", "76561199320748656"], ["2021", "292733975847239680"],
+].map(([version, account]) => ({ version, path: savePath(DOCS, version, account), account }));
 const SAMPLE_PATH = {
   pes17: DISCOVERED[2].path,
   pes21: DISCOVERED[6].path,

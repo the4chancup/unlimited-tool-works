@@ -78,7 +78,7 @@ One line per piece of work in flight; the items below hold the detail.
   job, `studio`'s, run by the driver beside `save_editor`'s main pass), and its Linux gates
   passed on WSL (`just gates-wsl`). So did `acccea8d`, `d4c0e9db`, `b5a75fcb` and
   `da0d5623`, `8a7d98a0`, `5e9fa012`, `78670b85`, `32e17c76`, `557f7237`, `d95971a0` and
-  `3c3b984f` on 2026-11-28, checkpoint and Linux gates both.
+  `3c3b984f` and `1b3fcfba` on 2026-11-28, checkpoint and Linux gates both.
 
 ### Where the work stands
 
@@ -5542,18 +5542,21 @@ points there.
       merge is not gated. Eight wrong versions red, the earlier eight still red
       (`.tmp/lead/perturb_{fixperturblock_write,fixperturblock_commit,perturblock,commitgate}.py`);
       both test files pass on Windows and Linux;
-- open — **DRAFTLAYOUT**: the Compiler draft's save-layout table (`askEditMode` in
-  `docs/prototypes/tools/team_compiler.js`) is spelt by hand from
-  `pes_savefile::save_layout`, and a row the code lacks (`2014`) came in from memory
-  (`P1loglines-6`). A check in `scripts/drafts/vet_drafts.py` comparing the table with the
-  `match` in `crates/libs/pes_savefile/src/discovery.rs` would refuse such a row. Two more
-  drafts spell the same paths by hand (2026-11-28): `save_editor.js` (its list of found saves,
-  right but typed out), and `export_upgrader.js`, whose default save path is `PRO EVOLUTION
-  SOCCER <year>\save\EDIT00000000` for every version: 2015's file is `EDIT.bin`, 2020's and
-  2021's folders are named otherwise, 2016's and 2017's differ in case, and from 2019 on the
-  account folder is missing. The fix: one table in a shared drafts file
-  that all three read, and the `vet_drafts.py` check comparing that one table with the
-  `match`; each draft edit ends with its capture.
+- resolved (2026-11-28) — **DRAFTLAYOUT**: the drafts spelt save paths by hand from
+  `pes_savefile::save_layout`, and a row the code lacks (`2014`) came into the Compiler's
+  from memory (`P1loglines-6`). The Export upgrader's default save path was `PRO EVOLUTION
+  SOCCER <year>\save\EDIT00000000` for every version, right only for PES 2018 (2015's file
+  is `EDIT.bin`, 2020's and 2021's folders have other names, and from 2019 on an account's
+  folder comes before `save`). Now the Compiler's, the Save editor's
+  and the upgrader's drafts read one table, `SAVE_LAYOUT` in `docs/prototypes/save_layout.js`,
+  and `just draft-save-layout` (a gate, `scripts/gates/draft_save_layout.py`, in `just
+  gates`) fails when it differs from `save_layout`'s `match`. Every wrong version of its
+  tests is red (`.tmp/lead/draftlayout/perturb_draftlayout.py`); the Compiler's and the
+  Save editor's paths are the same as before, byte for byte
+  (`.tmp/lead/draftlayout/same_paths.js`), and the upgrader's is captured before and after
+  (`.tmp/vet/draftlayout_upgrader.html`).
+  - [ ] **S1draftlayout** [after DRAFTLAYOUT] the gate's SWE-2.1 round, one round as a
+    script's (`scripts/gates/draft_save_layout.py`, its test, the justfile's recipe).
 - resolved (2026-11-28) — **UNITCITE**: a scenario cited by a unit test (`gui_run`'s tests
   citing `TC-GUI-34`), against CONTRIBUTING's "Unit tests cite none", passed every gate and
   `just citation-audit` (`P1loglines-3`). Sized by a census of the citations the acceptance

@@ -1354,19 +1354,8 @@ function askEditMode(run) {
     render();
   };
   const pes = `PES ${shellPesVersion()}`;
-  // The save's standard path, as `pes_savefile::save_layout` spells it for each version:
-  // the game's folder, a Steam or Konami account's folder from PES 2019 on, the file.
-  const [folder, account, file] = {
-    "2015": ["Pro Evolution Soccer 2015", false, "EDIT.bin"],
-    "2016": ["Pro Evolution Soccer 2016", false, "EDIT00000000"],
-    "2017": ["Pro Evolution Soccer 2017", false, "EDIT00000000"],
-    "2018": ["PRO EVOLUTION SOCCER 2018", false, "EDIT00000000"],
-    "2019": ["PRO EVOLUTION SOCCER 2019", true, "EDIT00000000"],
-    "2020": ["eFootball PES 2020", true, "EDIT00000000"],
-    "2021": ["eFootball PES 2021 SEASON UPDATE", true, "EDIT00000000"],
-  }[shellPesVersion()];
-  const save = `C:\\Users\\Member\\Documents\\KONAMI\\${folder}\\`
-    + `${account ? "76561198012345678\\" : ""}save\\${file}`;
+  const save = savePath("C:\\Users\\Member\\Documents\\KONAMI", shellPesVersion(),
+    "76561198012345678");
   window_(`Update ${pes}'s save?`, h("div", {},
     h("p", {}, "The CPKs are installed. One step is left: writing each compiled team's aesthetics "
       + `settings into ${pes}'s save. However, the game is running.`),

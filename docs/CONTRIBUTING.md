@@ -296,7 +296,9 @@ decided, and `just colour-literals`, which fails on a colour written from litera
 `studio_core`'s `theme.rs`, whose palette gives each colour its light value, and `just
 corner-radius`, which fails on a corner radius written as a number outside that same file, and
 `just wait-bounds`, which fails on a script test that bounds a wait by other than 120 seconds
-or asserts how long a step took ("A test fails, it never hangs" below), and
+or asserts how long a step took ("A test fails, it never hangs" below), and `just
+draft-save-layout`, which fails when the drafts' one table of save paths
+(`docs/prototypes/save_layout.js`) differs from what `pes_savefile::save_layout` gives, and
 `just commit-messages`, which checks the message of every commit since the base it is given, "Commits"
 below), and CI runs the
 same recipe, so the list cannot drift between this document, the local run and CI. The test gate
