@@ -203,6 +203,7 @@ mod tests {
     /// that a lost wake-up fails the test rather than hanging it.
     const GUARD: Duration = Duration::from_secs(120);
     /// How long "still waiting" takes to observe.
+    // waitbound: a window in which the waiter must stay blocked, never a bound on a wait.
     const BLOCKED: Duration = Duration::from_millis(100);
 
     /// A thread that acquires `size`, reports, holds the permit until

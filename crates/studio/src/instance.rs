@@ -97,20 +97,20 @@ mod tests {
         file
     }
 
-    /// Claims `data_dir`'s `slot`, which this test has just freed, retrying for up to 5 s.
+    /// Claims `data_dir`'s `slot`, which this test has just freed, retrying for up to 120 s.
     /// On Linux a lock is freed only once every copy of its file is closed, and a child
     /// process that another test starts holds a copy of each of this process's open files
     /// from its fork until its exec: briefly, but long enough on a loaded machine to fail
     /// a checkpoint once. Code that really keeps the slot held still fails the test,
-    /// after 5 s.
+    /// after 120 s.
     fn claim_once_freed(data_dir: &Path, slot: u32) -> Instance {
         let start = Instant::now();
         loop {
             match claim(data_dir) {
                 Some(instance) if instance.slot() == slot => return instance,
                 other => assert!(
-                    start.elapsed() < Duration::from_secs(5),
-                    "the claim took slot {:?} for 5 s, not the freed slot {slot}",
+                    start.elapsed() < Duration::from_secs(120),
+                    "the claim took slot {:?} for 120 s, not the freed slot {slot}",
                     other.map(|instance| instance.slot())
                 ),
             }

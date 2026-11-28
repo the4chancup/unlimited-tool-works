@@ -927,7 +927,7 @@ mod tests {
         // count is read while the channel is still open — after it ends the run's
         // own finish draws one more.
         let seen = term.frames().len();
-        let deadline = Instant::now() + Duration::from_millis(1_200);
+        let deadline = Instant::now() + Duration::from_secs(120);
         while term.frames().len() == seen && Instant::now() < deadline {
             std::thread::sleep(Duration::from_millis(10));
         }

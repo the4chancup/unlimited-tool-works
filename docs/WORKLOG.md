@@ -875,15 +875,23 @@ and no phase closes with one outstanding.
               `mutants_test.py`: nine are now 120, and the tenth, a window, is marked. Its
               tests fail on each wrong version tried (`perturb_check.py`, list
               `.tmp/lead/cycle/waitbound_perturbations.py`);
-                - [ ] **S1waitbound** one SWE-2.1 High round over the change, as for any
-                  script of the lead's own;
-            - [ ] **waitbound_rs** the same rule in the Rust tests, which the gate does not
-              read. A search found three suspects, each in test code: in `crates/studio/src/`,
-              `instance.rs`'s claim loop gives up after 5 s and `session_link.rs` asserts a
-              close took under its wait plus 5 s; `pipeline/src/budget.rs` waits 100 ms
-              (`BLOCKED`) for a reply that must not come, a window. Each is fixed or marked,
-              after a search for the rest of the class, and a check like the gate is weighed
-              if there are more than a few;
+                - [~] **S1waitbound** one SWE-2.1 High round over the change, as for any
+                  script of the lead's own, running (brief `.tmp/lead/cycle/swe_review_s1waitbound.md`,
+                  worktree `4cc-studio-temp/review_wb`, log `.tmp/lead/cycle/s1waitbound.run.log`);
+            - [x] **waitbound_rs** 2026-11-28 the same rule in the Rust tests, which the gate
+              does not read. A search over every Rust test's `elapsed()`, `recv_timeout`,
+              deadline and `from_secs`/`from_millis` found four cases, each in test code, now
+              fixed. In `crates/studio/src/`, `instance.rs`'s claim loop gave up after 5 s and
+              `console.rs`'s wait for the steady tick after 1.2 s; both wait for something that
+              must come, and now give up after 120 s. `session_link.rs`'s stalled-close test
+              had a 15-second watchdog and asserted `close` took under its own 5-second wait
+              plus 5 s; the watchdog is now 120 s and that upper assertion is gone, since a
+              hung `close` still fails at the watchdog and the lower one still proves it waits
+              for the writer. `pipeline/src/budget.rs`'s 100 ms `BLOCKED` is a window in which
+              a reply must not come, and now says so with a `// waitbound:` comment.
+              `aatf/src/rules.rs` only prints a run's time, and `compile_exports.rs` orders a
+              message's time before the run's end: neither is a bound. Four cases do not
+              justify a Rust check yet; a later census that finds more does;
       - [x] **pagestale** 2026-11-28 `scripts/commit.py` now redraws each generated page into
         the commit that changes its script (`scripts/pages/roadmap.py`, `inbox.py`,
         `dev_cycle_map.py`, `crate_map.py`), and the crate map into one that changes a
@@ -910,8 +918,9 @@ and no phase closes with one outstanding.
         after three compactions running. Its tests are in `karpathy_gate_test.py` beside it.
         Whether it stays is the maintainer's call (`docs/maintainer/questions.html`, "The
         hook that holds file edits after a compaction");
-        - [ ] **S1compactguard** one SWE-2.1 High round over the hook and its tests, as for any
-          script of the lead's own. Its tests already fail on each wrong version tried
+        - [~] **S1compactguard** one SWE-2.1 High round over the hook and its tests, as for any
+          script of the lead's own, running (worktree `4cc-studio-temp/review_cg` of
+          claude-config-share, its inputs in `rev.tmp/`; log `.tmp/lead/cycle/s1compactguard.run.log`). Its tests already fail on each wrong version tried
           (`perturb_check.py`, list `.tmp/lead/cycle/compactguard_perturbations.py`);
   - [~] **ONEZERO** 1.0.0's new meaning carried through the plans (DECISIONS 2026-11-28
     "1.0.0 is cut when the Winter Cup ends"): `plans/core/development_plan.md` "Releases"
