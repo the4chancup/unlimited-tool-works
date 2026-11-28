@@ -47,9 +47,11 @@ class Install(unittest.TestCase):
         """One game in `GAMES` and `TEST_SLOTS`, its install folder and `STATE_DIR` under the
         scratch folder; fails first if any path the script can reach is not."""
         with (
-            mock.patch.dict(install.GAMES, {GAME: {"dir": str(self.game_dir), "proc": "fake.exe"}}),
+            mock.patch.dict(install.GAMES, {GAME: {"dir": str(self.game_dir), "proc": "fake.exe"}},
+                            clear=True),
             mock.patch.dict(install.TEST_SLOTS, {GAME: {"file": f"download/{SLOT_NAME}",
-                                                       "original_sha256": self.original_sha}}),
+                                                       "original_sha256": self.original_sha}},
+                            clear=True),
             mock.patch.object(install, "STATE_DIR", self.state),
         ):
             slot, _, kept, record = install.slot_files(GAME)
@@ -83,6 +85,35 @@ class Install(unittest.TestCase):
             self.quiet(install.revert, GAME)
             self.assertEqual(self.slot.read_bytes(), ORIGINAL)
 
+    def test_install_refuses_over_a_slot_changed_by_hand_with_a_kept_original(self):
+        with self.sandbox():
+            self.quiet(install.install, GAME, self.cpk)
+            self.slot.write_bytes(b"changed by hand")
+            with self.assertRaises(SystemExit) as err:
+                install.install(GAME, self.cpk)
+            self.assertIn("holds neither its original", str(err.exception))
+            self.assertEqual(self.slot.read_bytes(), b"changed by hand")
+
+    def test_install_refuses_a_corrupt_kept_original(self):
+        with self.sandbox():
+            _, _, kept, _ = install.slot_files(GAME)
+            self.quiet(install.install, GAME, self.cpk)
+            kept.write_bytes(b"not the original")
+            with self.assertRaises(SystemExit) as err:
+                install.install(GAME, self.cpk)
+            self.assertIn("is not the slot's original", str(err.exception))
+            self.assertEqual(self.slot.read_bytes(), CPK)
+
+    def test_revert_refuses_a_corrupt_kept_original(self):
+        with self.sandbox():
+            _, _, kept, _ = install.slot_files(GAME)
+            self.quiet(install.install, GAME, self.cpk)
+            kept.write_bytes(b"not the original")
+            with self.assertRaises(SystemExit) as err:
+                install.revert(GAME)
+            self.assertIn("is not the slot's original", str(err.exception))
+            self.assertEqual(self.slot.read_bytes(), CPK)
+
     def test_revert_refuses_over_a_slot_changed_since_the_install(self):
         with self.sandbox():
             self.quiet(install.install, GAME, self.cpk)
@@ -93,7 +124,9 @@ class Install(unittest.TestCase):
             self.assertEqual(self.slot.read_bytes(), b"changed by hand")
 
     def test_main_refuses_while_the_game_runs(self):
-        with self.sandbox(), mock.patch.object(install, "pids_of", return_value=[1]):
+        with (self.sandbox(),
+              mock.patch.object(install, "pids_of",
+                                lambda proc: [1] if proc == "fake.exe" else [])):
             with self.assertRaises(SystemExit) as err:
                 install.main(["install", GAME, str(self.cpk)])
             self.assertIn("close the game first", str(err.exception))
