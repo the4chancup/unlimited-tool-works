@@ -65,32 +65,16 @@ pub(crate) fn shared_tool_context(
     (ctx, settings, events_rx, requests_rx)
 }
 
-/// `recorder`'s step lines so far, read back out of a written bundle's
-/// `journal.toml`: the journal's only reader is the bundle. The bundle
-/// lands in `dir` as `journal.zip`.
-pub(crate) fn journal_lines(recorder: &studio_core::Recorder, dir: &Path) -> Vec<String> {
+/// `recorder`'s bundle written to `dir`'s `journal.zip`, its path
+/// returned: the tests of the kept files read it back. The step lines
+/// are read from the recorder, not from it.
+pub(crate) fn journal_bundle(recorder: &studio_core::Recorder, dir: &Path) -> PathBuf {
     let bundle = dir.join("journal.zip");
     recorder.write_bundle(&bundle, "", &[], &[], None).unwrap();
-    let mut archive = zip::ZipArchive::new(std::fs::File::open(&bundle).unwrap()).unwrap();
-    let mut text = String::new();
-    archive
-        .by_name("journal.toml")
-        .unwrap()
-        .read_to_string(&mut text)
-        .unwrap();
-    let doc: toml::Table = toml::from_str(&text).unwrap();
-    doc.get("step")
-        .and_then(toml::Value::as_array)
-        .map(|steps| {
-            steps
-                .iter()
-                .map(|step| step["what"].as_str().unwrap().to_owned())
-                .collect()
-        })
-        .unwrap_or_default()
+    bundle
 }
 
-/// The lines starting `prefix` in `lines` (`journal_lines`' output read
+/// The lines starting `prefix` in `lines` (`step_lines`' output read
 /// for one step kind: `refused `, `could not read `, …).
 pub(crate) fn steps_with<'a>(lines: &'a [String], prefix: &str) -> Vec<&'a String> {
     lines
@@ -100,25 +84,28 @@ pub(crate) fn steps_with<'a>(lines: &'a [String], prefix: &str) -> Vec<&'a Strin
 }
 
 /// Asserts `path`'s write is the journal's one `wrote` step and that the
-/// bundle keeps `entry` byte-equal to the file written.
+/// bundle keeps `entry` byte-equal to the file written. The bundle's
+/// path: a caller with more of it to read takes it.
 pub(crate) fn assert_wrote_and_kept(
     recorder: &studio_core::Recorder,
     dir: &Path,
     path: &Path,
     entry: &str,
-) {
+) -> PathBuf {
     let wrote = format!("wrote {}", path.display());
-    let lines = journal_lines(recorder, dir);
+    let lines = recorder.step_lines();
     assert_eq!(
         lines.iter().filter(|line| **line == wrote).count(),
         1,
         "one wrote step: {lines:?}"
     );
+    let bundle = journal_bundle(recorder, dir);
     assert_eq!(
-        zip_entry(&dir.join("journal.zip"), entry),
+        zip_entry(&bundle, entry),
         fs::read(path).unwrap(),
         "the kept output is the file as written"
     );
+    bundle
 }
 
 /// Asserts `destination`'s refused write is the journal's one `could not
@@ -129,14 +116,13 @@ pub(crate) fn assert_write_refused(
     dir: &Path,
     destination: &Path,
 ) {
-    let lines = journal_lines(recorder, dir);
+    let lines = recorder.step_lines();
     let step = format!("could not write {}: ", destination.display());
     let failed = steps_with(&lines, &step);
     assert_eq!(failed.len(), 1, "the refused write records once: {lines:?}");
-    let doc: toml::Table = toml::from_str(
-        &String::from_utf8(zip_entry(&dir.join("journal.zip"), "journal.toml")).unwrap(),
-    )
-    .unwrap();
+    let bundle = journal_bundle(recorder, dir);
+    let doc: toml::Table =
+        toml::from_str(&String::from_utf8(zip_entry(&bundle, "journal.toml")).unwrap()).unwrap();
     assert!(
         doc["output"]
             .as_array()

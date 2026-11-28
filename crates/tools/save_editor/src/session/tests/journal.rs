@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::test_support::{
-    assert_write_refused, assert_wrote_and_kept, journal_lines, steps_with, zip_entry,
+    assert_write_refused, assert_wrote_and_kept, journal_bundle, steps_with, zip_entry,
 };
 
 /// `op`'s effect on `session` moved `revision` and the journal's step
@@ -14,12 +14,11 @@ use crate::test_support::{
 fn check_records(
     session: &mut Session,
     recorder: &Recorder,
-    dir: &Path,
     name: &str,
     changed: bool,
     op: impl FnOnce(&mut Session),
 ) {
-    let (revision, steps) = (session.revision(), journal_lines(recorder, dir).len());
+    let (revision, steps) = (session.revision(), recorder.step_lines().len());
     op(session);
     assert_eq!(
         session.revision() != revision,
@@ -27,7 +26,7 @@ fn check_records(
         "{name}: the revision"
     );
     assert_eq!(
-        journal_lines(recorder, dir).len() > steps,
+        recorder.step_lines().len() > steps,
         changed,
         "{name}: the journal"
     );
@@ -45,7 +44,7 @@ fn every_model_change_records_its_steps() {
     let recorder = Recorder::default();
     let mut session = Session::open(&path, recorder.clone()).unwrap();
     assert_eq!(
-        journal_lines(&recorder, &dir),
+        recorder.step_lines(),
         [format!(
             "opened {} (PES 2021, {} bytes)",
             path.display(),
@@ -55,21 +54,14 @@ fn every_model_change_records_its_steps() {
     );
 
     let height_before = session.file().player(70101).unwrap().basic.height;
-    check_records(
-        &mut session,
-        &recorder,
-        &dir,
-        "edit_player",
-        true,
-        |session| {
-            let mut edited = session.file().player(70101).unwrap().clone();
-            edited.basic.height = edited.basic.height.wrapping_add(1);
-            session.edit_player(1, edited);
-        },
-    );
+    check_records(&mut session, &recorder, "edit_player", true, |session| {
+        let mut edited = session.file().player(70101).unwrap().clone();
+        edited.basic.height = edited.basic.height.wrapping_add(1);
+        session.edit_player(1, edited);
+    });
     // A field's line names the player, the field and the two values.
     assert_eq!(
-        journal_lines(&recorder, &dir).last().unwrap(),
+        recorder.step_lines().last().unwrap(),
         &format!(
             "player 70101: Height {} → {}",
             height_before,
@@ -81,24 +73,17 @@ fn every_model_change_records_its_steps() {
         .iter()
         .map(|id| session.file().player(*id).unwrap().basic.height)
         .collect();
-    check_records(
-        &mut session,
-        &recorder,
-        &dir,
-        "edit_players",
-        true,
-        |session| {
-            let mut edited = Vec::new();
-            for id in [70101, 70102] {
-                let mut player = session.file().player(id).unwrap().clone();
-                player.basic.height = player.basic.height.wrapping_add(1);
-                edited.push(player);
-            }
-            session.edit_players(edited);
-        },
-    );
+    check_records(&mut session, &recorder, "edit_players", true, |session| {
+        let mut edited = Vec::new();
+        for id in [70101, 70102] {
+            let mut player = session.file().player(id).unwrap().clone();
+            player.basic.height = player.basic.height.wrapping_add(1);
+            edited.push(player);
+        }
+        session.edit_players(edited);
+    });
     // The batch lands one line per changed player.
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     for (id, height) in [70101u32, 70102].iter().zip(&batch_heights) {
         assert!(
             lines.contains(&format!("player {id}: Height {} → {}", height, height + 1)),
@@ -107,20 +92,14 @@ fn every_model_change_records_its_steps() {
     }
 
     let short_before = session.file().team(701).unwrap().short_name.clone();
-    check_records(
-        &mut session,
-        &recorder,
-        &dir,
-        "edit_team",
-        true,
-        |session| {
-            let mut edited = session.file().team(701).unwrap().clone();
-            edited.short_name = "XYZ".to_owned();
-            session.edit_team(1, edited);
-        },
-    );
+    check_records(&mut session, &recorder, "edit_team", true, |session| {
+        let mut edited = session.file().team(701).unwrap().clone();
+        edited.short_name = "XYZ".to_owned();
+        session.edit_team(1, edited);
+    });
     assert!(
-        journal_lines(&recorder, &dir)
+        recorder
+            .step_lines()
             .contains(&format!("team 701: ShortName {short_before} → XYZ")),
         "the team's line"
     );
@@ -136,7 +115,6 @@ fn every_model_change_records_its_steps() {
     check_records(
         &mut session,
         &recorder,
-        &dir,
         "edit_entries with a team",
         true,
         |session| {
@@ -151,7 +129,7 @@ fn every_model_change_records_its_steps() {
             session.edit_entries(Vec::new(), vec![edited]);
         },
     );
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     assert!(lines.contains(&"team 701: ShortName XYZ → ABC".to_owned()));
     assert!(
         lines.contains(&format!(
@@ -177,10 +155,10 @@ fn every_model_change_records_its_steps() {
         )),
         "a tactics field's line: {lines:?}"
     );
-    check_records(&mut session, &recorder, &dir, "undo", true, |session| {
+    check_records(&mut session, &recorder, "undo", true, |session| {
         session.undo();
     });
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     assert!(lines.contains(&"undo".to_owned()), "the undo header");
     assert!(
         lines.contains(&"team 701: ShortName ABC → XYZ".to_owned()),
@@ -197,11 +175,11 @@ fn every_model_change_records_its_steps() {
     // Only the redo's own appended lines: the journal already holds the
     // field's line both ways, so a redo recorded backwards would pass a
     // check over the whole list.
-    let before = journal_lines(&recorder, &dir).len();
-    check_records(&mut session, &recorder, &dir, "redo", true, |session| {
+    let before = recorder.step_lines().len();
+    check_records(&mut session, &recorder, "redo", true, |session| {
         session.redo();
     });
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     let appended = &lines[before..];
     assert!(appended.contains(&"redo".to_owned()), "the redo header");
     assert!(
@@ -219,29 +197,24 @@ fn every_model_change_records_its_steps() {
     // the trade).
     session.file.player_mut(70101).unwrap().name = "DISTINCT".to_owned();
     let name_02 = session.file().player(70102).unwrap().name.clone();
-    check_records(
-        &mut session,
-        &recorder,
-        &dir,
-        "move_player",
-        true,
-        |session| session.move_player(701, 1, 0),
-    );
-    check_records(&mut session, &recorder, &dir, "undo", true, |session| {
+    check_records(&mut session, &recorder, "move_player", true, |session| {
+        session.move_player(701, 1, 0)
+    });
+    check_records(&mut session, &recorder, "undo", true, |session| {
         session.undo();
     });
     // The undo's lines run the move backwards: `after → before`.
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     assert!(
         lines.contains(&format!("player 70101: Name {name_02} → DISTINCT")),
         "the undone trade read as it happened: {lines:?}"
     );
     // Same shape as the team's redo above: the appended lines only.
-    let before = journal_lines(&recorder, &dir).len();
-    check_records(&mut session, &recorder, &dir, "redo", true, |session| {
+    let before = recorder.step_lines().len();
+    check_records(&mut session, &recorder, "redo", true, |session| {
         session.redo();
     });
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     let appended = &lines[before..];
     assert!(
         appended.contains(&format!("player 70101: Name DISTINCT → {name_02}")),
@@ -251,31 +224,24 @@ fn every_model_change_records_its_steps() {
         !appended.contains(&format!("player 70101: Name {name_02} → DISTINCT")),
         "nothing backward in the redo: {lines:?}"
     );
-    check_records(
-        &mut session,
-        &recorder,
-        &dir,
-        "import_team",
-        true,
-        |session| {
-            use pes_savefile::interchange::team_toml::{PlayerSection, TeamSection};
-            let mut document = TeamToml {
-                team: TeamSection {
-                    id: Some(701),
-                    ..Default::default()
-                },
+    check_records(&mut session, &recorder, "import_team", true, |session| {
+        use pes_savefile::interchange::team_toml::{PlayerSection, TeamSection};
+        let mut document = TeamToml {
+            team: TeamSection {
+                id: Some(701),
                 ..Default::default()
-            };
-            document.players.insert(
-                3,
-                PlayerSection {
-                    name: Some("NEWNAME".to_string()),
-                    ..Default::default()
-                },
-            );
-            session.import_team(&document).unwrap();
-        },
-    );
+            },
+            ..Default::default()
+        };
+        document.players.insert(
+            3,
+            PlayerSection {
+                name: Some("NEWNAME".to_string()),
+                ..Default::default()
+            },
+        );
+        session.import_team(&document).unwrap();
+    });
     let patch = |key: u8| {
         use std::collections::BTreeMap;
 
@@ -305,18 +271,11 @@ fn every_model_change_records_its_steps() {
             }],
         }
     };
-    check_records(
-        &mut session,
-        &recorder,
-        &dir,
-        "apply_patch",
-        true,
-        |session| {
-            // Key 1 is the patch's first player: team 701's 70101.
-            session.apply_patch(&patch(1)).unwrap();
-        },
-    );
-    let lines = journal_lines(&recorder, &dir);
+    check_records(&mut session, &recorder, "apply_patch", true, |session| {
+        // Key 1 is the patch's first player: team 701's 70101.
+        session.apply_patch(&patch(1)).unwrap();
+    });
+    let lines = recorder.step_lines();
     assert!(lines.contains(&"applied the aesthetics patch".to_owned()));
     assert!(
         lines.contains(&"applied to team 701".to_owned()),
@@ -328,7 +287,6 @@ fn every_model_change_records_its_steps() {
     check_records(
         &mut session,
         &recorder,
-        &dir,
         "a patch writing nothing",
         false,
         |session| {
@@ -341,7 +299,6 @@ fn every_model_change_records_its_steps() {
     check_records(
         &mut session,
         &recorder,
-        &dir,
         "a no-change edit",
         false,
         |session| {
@@ -367,9 +324,9 @@ fn open_and_write_keep_their_bytes_in_the_bundle() {
     let out = dir.join("EDIT00000000.out");
     session.write(&out).unwrap();
 
-    assert_wrote_and_kept(&recorder, &dir, &out, "outputs/0-EDIT00000000.out");
+    let bundle = assert_wrote_and_kept(&recorder, &dir, &out, "outputs/0-EDIT00000000.out");
     assert_eq!(
-        zip_entry(&dir.join("journal.zip"), "inputs/0-EDIT00000000"),
+        zip_entry(&bundle, "inputs/0-EDIT00000000"),
         original,
         "the kept input is the file as read"
     );
@@ -434,7 +391,7 @@ fn an_import_writes_only_the_players_the_roster_names() {
             .any(|note| matches!(note, ImportNote::EmptySlot { .. })),
         "the empty slot's entry is noted skipped: {notes:?}"
     );
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     assert!(
         lines.contains(&"imported Team TOML onto team 701".to_owned()),
         "the import's header: {lines:?}"
@@ -478,17 +435,15 @@ fn the_model_steps_carry_their_ops_beside_their_lines() {
     let out = dir.join("EDIT00000000.out");
     session.write(&out).unwrap();
 
-    // `journal_lines` writes the bundle to `dir`'s `journal.zip`.
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     assert_eq!(
         lines.len(),
         3,
         "opened, the edit's line, the wrote: {lines:?}"
     );
-    let doc: toml::Table = toml::from_str(
-        &String::from_utf8(zip_entry(&dir.join("journal.zip"), "journal.toml")).unwrap(),
-    )
-    .unwrap();
+    let bundle = journal_bundle(&recorder, &dir);
+    let doc: toml::Table =
+        toml::from_str(&String::from_utf8(zip_entry(&bundle, "journal.toml")).unwrap()).unwrap();
     let steps = doc["step"].as_array().unwrap();
     let expected: toml::Value = toml::from_str("kind = \"open\"\ninput = 0\n").unwrap();
     assert_eq!(steps[0]["op"], expected, "the open's op");

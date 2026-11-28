@@ -14,7 +14,7 @@ use studio_core::StudioTool;
 
 use super::prompt::modal_button;
 use super::*;
-use crate::test_support::{journal_lines, steps_with, zip_entry};
+use crate::test_support::{journal_bundle, steps_with, zip_entry};
 
 /// The SE-GUI-26 tree under a test's scratch folder: a `Documents` folder
 /// holding two PES 21 saves and one PES 19 save in the game's own layout,
@@ -1422,7 +1422,7 @@ fn a_failed_open_keeps_the_journal_and_records_the_file_that_failed() {
     view.open(&path);
     view.open(&bad);
 
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     assert!(
         lines.iter().any(|line| line.starts_with("opened ")),
         "the first save's step survives the failed open: {lines:?}"
@@ -1435,7 +1435,7 @@ fn a_failed_open_keeps_the_journal_and_records_the_file_that_failed() {
         refused.contains(&bad.display().to_string()),
         "the step names the file that failed: {refused}"
     );
-    let bundle = dir.join("journal.zip");
+    let bundle = journal_bundle(&recorder, &dir);
     assert_eq!(
         zip_entry(&bundle, "inputs/0-EDIT00000000"),
         fixture_save(PesVersion::Pes21),
@@ -1450,7 +1450,8 @@ fn a_failed_open_keeps_the_journal_and_records_the_file_that_failed() {
     // A file that cannot be read at all records the step and keeps
     // nothing.
     view.open(&dir.join("no-such-file"));
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
+    let bundle = journal_bundle(&recorder, &dir);
     assert_eq!(steps_with(&lines, "could not open ").len(), 2, "{lines:?}");
     assert!(
         zip::ZipArchive::new(std::fs::File::open(&bundle).unwrap())

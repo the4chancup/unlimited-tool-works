@@ -516,7 +516,7 @@ fn a_picked_save_reads_as_an_opened_for_comparison_in_the_journal() {
     open_comparator(&mut window, &mut view);
     pick(&mut window, &mut view, picked.clone());
 
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     assert!(
         lines
             .iter()
@@ -540,7 +540,7 @@ fn a_version_mismatched_pick_records_the_refusal_in_the_journal() {
     open_comparator(&mut window, &mut view);
     pick(&mut window, &mut view, picked.clone());
 
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     let refused = steps_with(&lines, "refused ");
     assert_eq!(refused.len(), 1, "the refusal records once: {lines:?}");
     assert!(refused[0].contains("picked"), "{}", refused[0]);
@@ -576,7 +576,7 @@ fn a_held_pick_dropped_on_another_versions_open_records_the_refusal() {
     view.open(&pes17);
     assert!(view.comparator.picked.is_none(), "the pick dropped");
 
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     let refused = steps_with(&lines, "refused ");
     assert_eq!(
         refused.len(),

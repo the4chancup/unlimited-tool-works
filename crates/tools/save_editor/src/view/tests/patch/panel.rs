@@ -1,5 +1,5 @@
 use super::*;
-use crate::test_support::{journal_lines, steps_with, zip_entry};
+use crate::test_support::{journal_bundle, steps_with, zip_entry};
 
 /// Whether the panel is drawn on a frame.
 fn panel_drawn(window: &mut Headless, view: &mut SaveView) -> bool {
@@ -290,7 +290,7 @@ fn a_picked_file_that_cannot_be_read_records_the_step_and_keeps_it() {
     open_panel(&mut window, &mut view);
     open_patch(&mut window, &mut view, bad.clone());
 
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     let refused = steps_with(&lines, "could not read ")
         .into_iter()
         .next()
@@ -299,7 +299,7 @@ fn a_picked_file_that_cannot_be_read_records_the_step_and_keeps_it() {
         refused.contains("patch.toml"),
         "the step names the file that failed: {refused}"
     );
-    let bundle = dir.join("journal.zip");
+    let bundle = journal_bundle(&recorder, &dir);
     assert_eq!(
         zip_entry(&bundle, "inputs/1-patch.toml"),
         b"not a patch",
@@ -339,7 +339,7 @@ fn a_wrong_version_patch_is_kept_and_refused_once() {
     view.session.as_mut().unwrap().edit_player(1, edited);
     window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
 
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     assert!(
         lines.contains(&format!("picked {}", bad.display())),
         "the pick is named: {lines:?}"
@@ -351,8 +351,9 @@ fn a_wrong_version_patch_is_kept_and_refused_once() {
         "the refusal names the file: {}",
         refused[0]
     );
+    let bundle = journal_bundle(&recorder, &dir);
     assert_eq!(
-        zip_entry(&dir.join("journal.zip"), "inputs/1-patch.toml"),
+        zip_entry(&bundle, "inputs/1-patch.toml"),
         text.as_bytes(),
         "the picked file's bytes are kept as an input"
     );

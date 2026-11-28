@@ -8,7 +8,7 @@ use pes_savefile::model::names::display_name;
 use pes_savefile::schema::ingame_face::IngameFaceField;
 use pes_savefile::settings_toml::{IngameFaceSettings, NameSetting, PlayerSettings};
 
-use crate::test_support::{assert_wrote_and_kept, journal_lines, steps_with, zip_entry};
+use crate::test_support::{assert_wrote_and_kept, journal_bundle, steps_with, zip_entry};
 
 use super::*;
 
@@ -121,7 +121,7 @@ fn generated_settings_writes_the_explicit_colour_coded_name() {
     // `could not read` step for it.
     let written = dir.join("settings.toml");
     assert_wrote_and_kept(&view.recorder, &dir, &written, "outputs/0-settings.toml");
-    let lines = journal_lines(&view.recorder, &dir);
+    let lines = view.recorder.step_lines();
     assert!(
         steps_with(&lines, "could not read ").is_empty(),
         "no could not read step: {lines:?}"
@@ -218,9 +218,9 @@ fn an_existing_settings_toml_keeps_its_comments() {
     // The file Write replaced is kept as an input, the written file the
     // output.
     let written = dir.join("settings.toml");
-    assert_wrote_and_kept(&view.recorder, &dir, &written, "outputs/0-settings.toml");
+    let bundle = assert_wrote_and_kept(&view.recorder, &dir, &written, "outputs/0-settings.toml");
     assert_eq!(
-        zip_entry(&dir.join("journal.zip"), "inputs/1-settings.toml"),
+        zip_entry(&bundle, "inputs/1-settings.toml"),
         b"# mine\nname = \"STALE\"\n",
         "the replaced file's bytes are an input"
     );
@@ -274,14 +274,14 @@ fn a_malformed_settings_toml_records_could_not_read_once_per_folder() {
     std::fs::write(dir_b.join("settings.toml"), "name = {\n").unwrap();
     pick_folder(&mut window, &mut view, dir_b.clone());
 
-    let lines = journal_lines(&view.recorder, &dir);
+    let lines = view.recorder.step_lines();
     let could_not_read = steps_with(&lines, "could not read ");
     assert_eq!(
         could_not_read.len(),
         2,
         "each folder records once: {lines:?}"
     );
-    let bundle = dir.join("journal.zip");
+    let bundle = journal_bundle(&view.recorder, &dir);
     for (index, folder, bytes) in [
         (1_usize, &dir, &b"name = [\n"[..]),
         (2, &dir_b, &b"name = {\n"[..]),
@@ -480,7 +480,7 @@ fn an_unreadable_existing_settings_toml_is_the_error() {
 
     // The read failure is one `could not read` step; nothing is kept for
     // a file the read never reached.
-    let lines = journal_lines(&view.recorder, &dir);
+    let lines = view.recorder.step_lines();
     let could_not_read = steps_with(&lines, "could not read ");
     assert_eq!(
         could_not_read.len(),
@@ -493,10 +493,9 @@ fn an_unreadable_existing_settings_toml_is_the_error() {
         "the step names the file and its error: {}",
         could_not_read[0]
     );
-    let doc: toml::Table = toml::from_str(
-        &String::from_utf8(zip_entry(&dir.join("journal.zip"), "journal.toml")).unwrap(),
-    )
-    .unwrap();
+    let bundle = journal_bundle(&view.recorder, &dir);
+    let doc: toml::Table =
+        toml::from_str(&String::from_utf8(zip_entry(&bundle, "journal.toml")).unwrap()).unwrap();
     let inputs = doc["input"]
         .as_array()
         .expect("the save's own input is kept");
@@ -532,7 +531,7 @@ fn a_settings_toml_unreadable_at_write_records_could_not_read() {
         &mut view,
     );
 
-    let lines = journal_lines(&view.recorder, &dir);
+    let lines = view.recorder.step_lines();
     let could_not_read = steps_with(&lines, "could not read ");
     assert_eq!(
         could_not_read.len(),

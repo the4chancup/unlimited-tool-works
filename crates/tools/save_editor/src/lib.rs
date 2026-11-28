@@ -800,7 +800,7 @@ mod tests {
         output.drop_without_applying_deltas();
 
         tool.view.recorder.step(TOOL_ID, "the marker step");
-        let lines = crate::test_support::journal_lines(ctx.recorder(), &dir);
+        let lines = ctx.recorder().step_lines();
         assert!(
             lines.contains(&"the marker step".to_owned()),
             "the view's recorder writes the context's journal: {lines:?}"

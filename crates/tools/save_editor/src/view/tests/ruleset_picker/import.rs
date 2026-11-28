@@ -1,6 +1,6 @@
 use super::*;
 
-use crate::test_support::{journal_lines, steps_with, zip_entry};
+use crate::test_support::{journal_bundle, steps_with, zip_entry};
 
 /// The official file with its description `description`.
 fn renamed(description: &str) -> String {
@@ -221,7 +221,7 @@ fn a_file_with_errors_is_refused_listing_its_findings() {
 
     // The refused file is a `could not read` step with its bytes kept —
     // not a `picked` one, the loader never took it.
-    let lines = journal_lines(ctx.recorder(), &dir);
+    let lines = ctx.recorder().step_lines();
     let failed = steps_with(&lines, "could not read ");
     assert_eq!(failed.len(), 1, "one could not read step: {lines:?}");
     assert!(
@@ -233,8 +233,9 @@ fn a_file_with_errors_is_refused_listing_its_findings() {
         steps_with(&lines, "picked ").is_empty(),
         "no picked step: {lines:?}"
     );
+    let bundle = journal_bundle(ctx.recorder(), &dir);
     assert_eq!(
-        zip_entry(&dir.join("journal.zip"), "inputs/0-autumn25.4ccrules"),
+        zip_entry(&bundle, "inputs/0-autumn25.4ccrules"),
         text.as_bytes(),
         "the refused file's bytes are kept"
     );
@@ -463,7 +464,7 @@ fn a_reimport_matching_two_imports_names_both() {
 
     // The replaced copy of the other name is a `removed` step; the one of
     // the same name was overwritten, not deleted.
-    let lines = journal_lines(ctx.recorder(), &dir);
+    let lines = ctx.recorder().step_lines();
     assert_eq!(
         steps_with(&lines, "removed "),
         [&format!(
@@ -507,7 +508,7 @@ fn a_file_named_like_a_builtin_is_refused_naming_it() {
 
     // The file is a `picked` step with its bytes kept, then `refused`
     // with the dialog's message.
-    let lines = journal_lines(ctx.recorder(), &dir);
+    let lines = ctx.recorder().step_lines();
     assert_eq!(
         steps_with(&lines, "picked "),
         [&format!("picked {}", path.display())],
@@ -520,8 +521,9 @@ fn a_file_named_like_a_builtin_is_refused_naming_it() {
         "the step names the file: {}",
         refused[0]
     );
+    let bundle = journal_bundle(ctx.recorder(), &dir);
     assert_eq!(
-        zip_entry(&dir.join("journal.zip"), "inputs/0-vgl27.4ccrules"),
+        zip_entry(&bundle, "inputs/0-vgl27.4ccrules"),
         text.as_bytes(),
         "the picked file's bytes are kept"
     );
@@ -564,7 +566,7 @@ fn with_no_data_folder_an_import_is_refused() {
 
     // The pick's `picked` step stands (the file loaded), the refusal is
     // a `refused` step, and no copy lands, so no `imported` step.
-    let lines = journal_lines(&view.recorder, &dir);
+    let lines = view.recorder.step_lines();
     assert_eq!(
         steps_with(&lines, "picked "),
         [&format!("picked {}", path.display())],
@@ -618,7 +620,7 @@ fn the_x_asks_then_deletes_the_copy_and_falls_back_to_the_first_builtin() {
     assert!(copy.exists(), "nothing deleted before the answer");
     click_in_dialog(&mut window, &mut tool, &ctx, title, "Cancel");
     assert!(copy.exists(), "Cancel deleted nothing");
-    let lines = journal_lines(ctx.recorder(), &dir);
+    let lines = ctx.recorder().step_lines();
     assert!(
         steps_with(&lines, "removed ").is_empty(),
         "Cancel removes nothing: {lines:?}"
@@ -642,7 +644,7 @@ fn the_x_asks_then_deletes_the_copy_and_falls_back_to_the_first_builtin() {
         "Esc closed the question"
     );
     assert!(copy.exists(), "Esc deleted nothing");
-    let lines = journal_lines(ctx.recorder(), &dir);
+    let lines = ctx.recorder().step_lines();
     assert!(
         steps_with(&lines, "removed ").is_empty(),
         "Esc removes nothing: {lines:?}"
@@ -657,7 +659,7 @@ fn the_x_asks_then_deletes_the_copy_and_falls_back_to_the_first_builtin() {
     click_in_dropdown(&mut window, &mut tool, &ctx, "Remove 4cc Autumn 25");
     click_in_dialog(&mut window, &mut tool, &ctx, title, "Remove");
     assert!(!copy.exists(), "the copy is deleted");
-    let lines = journal_lines(ctx.recorder(), &dir);
+    let lines = ctx.recorder().step_lines();
     assert_eq!(
         steps_with(&lines, "removed "),
         [&format!("removed {}", copy.display())],
@@ -690,14 +692,15 @@ fn a_clean_import_records_the_pick_and_the_imported_step() {
     let copy = dir.join("rules").join("autumn25.4ccrules");
     assert!(copy.exists(), "premise: the copy is written");
 
-    let lines = journal_lines(ctx.recorder(), &dir);
+    let lines = ctx.recorder().step_lines();
     assert_eq!(
         steps_with(&lines, "picked "),
         [&format!("picked {}", path.display())],
         "the picked file's step: {lines:?}"
     );
+    let bundle = journal_bundle(ctx.recorder(), &dir);
     assert_eq!(
-        zip_entry(&dir.join("journal.zip"), "inputs/0-autumn25.4ccrules"),
+        zip_entry(&bundle, "inputs/0-autumn25.4ccrules"),
         text.as_bytes(),
         "the picked file's bytes are kept"
     );
@@ -714,10 +717,8 @@ fn a_clean_import_records_the_pick_and_the_imported_step() {
         steps_with(&lines, "wrote ").is_empty(),
         "no wrote step: {lines:?}"
     );
-    let doc: toml::Table = toml::from_str(
-        &String::from_utf8(zip_entry(&dir.join("journal.zip"), "journal.toml")).unwrap(),
-    )
-    .unwrap();
+    let doc: toml::Table =
+        toml::from_str(&String::from_utf8(zip_entry(&bundle, "journal.toml")).unwrap()).unwrap();
     assert!(
         doc.get("output")
             .is_none_or(|outputs| outputs.as_array().unwrap().is_empty()),
@@ -743,7 +744,7 @@ fn a_pick_that_cannot_be_read_records_could_not_read_and_keeps_nothing() {
         "the read failure is a finding"
     );
 
-    let lines = journal_lines(ctx.recorder(), &dir);
+    let lines = ctx.recorder().step_lines();
     let failed = steps_with(&lines, "could not read ");
     assert_eq!(failed.len(), 1, "one could not read step: {lines:?}");
     assert!(
@@ -751,10 +752,9 @@ fn a_pick_that_cannot_be_read_records_could_not_read_and_keeps_nothing() {
         "the step names the file: {}",
         failed[0]
     );
-    let doc: toml::Table = toml::from_str(
-        &String::from_utf8(zip_entry(&dir.join("journal.zip"), "journal.toml")).unwrap(),
-    )
-    .unwrap();
+    let bundle = journal_bundle(ctx.recorder(), &dir);
+    let doc: toml::Table =
+        toml::from_str(&String::from_utf8(zip_entry(&bundle, "journal.toml")).unwrap()).unwrap();
     assert!(
         doc.get("input")
             .is_none_or(|inputs| inputs.as_array().unwrap().is_empty()),
@@ -784,7 +784,7 @@ fn a_non_utf8_pick_records_could_not_read_and_keeps_the_bytes() {
         "the read failure is a finding"
     );
 
-    let lines = journal_lines(ctx.recorder(), &dir);
+    let lines = ctx.recorder().step_lines();
     let failed = steps_with(&lines, "could not read ");
     assert_eq!(failed.len(), 1, "one could not read step: {lines:?}");
     assert!(
@@ -792,8 +792,9 @@ fn a_non_utf8_pick_records_could_not_read_and_keeps_the_bytes() {
         "the step names the file: {}",
         failed[0]
     );
+    let bundle = journal_bundle(ctx.recorder(), &dir);
     assert_eq!(
-        zip_entry(&dir.join("journal.zip"), "inputs/0-bad.4ccrules"),
+        zip_entry(&bundle, "inputs/0-bad.4ccrules"),
         &bytes[..],
         "the unreadable file's bytes are kept"
     );

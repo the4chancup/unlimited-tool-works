@@ -222,6 +222,19 @@ impl Recorder {
         self.push_step(tool, what, Some(op));
     }
 
+    /// Every step's line so far, in the order recorded: what the bundle's
+    /// `journal.toml` lists as each `[[step]]`'s `what`.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn step_lines(&self) -> Vec<String> {
+        self.journal
+            .lock()
+            .unwrap()
+            .steps
+            .iter()
+            .map(|step| step.what.clone())
+            .collect()
+    }
+
     /// `step` and `step_op`'s append.
     fn push_step(&self, tool: &'static str, what: impl Into<String>, op: Option<toml::Table>) {
         let mut journal = self.journal.lock().unwrap();
@@ -948,6 +961,36 @@ pub(crate) mod tests {
             "a relative path is written as it is"
         );
         assert_eq!(outputs[2]["entry"].as_str(), Some("outputs/2-EDIT00000000"));
+    }
+
+    // `step_lines` reads the lines a bundle's `journal.toml` lists, in
+    // the order recorded: an op step's line is one of them, a kept file
+    // adds none.
+    #[test]
+    fn step_lines_are_the_bundles_step_lines_in_order() {
+        let dir = scratch("step_lines");
+        let recorder = Recorder::default();
+        recorder.step("t", "first");
+        let op: toml::Table = toml::from_str("kind = \"note\"\n").unwrap();
+        recorder.step_op("t", "second", op);
+        recorder.keep_input("t", Path::new("a/file"), Arc::from(&b"BYTES"[..]));
+        recorder.step("t", "third");
+        let out = dir.join("repro.zip");
+        recorder.write_bundle(&out, "", &[], &[], None).unwrap();
+
+        let lines = recorder.step_lines();
+        assert_eq!(lines, ["first", "second", "third"]);
+        let journal = zip_text(&out, "journal.toml");
+        let doc = journal_doc(&journal);
+        let steps = doc["step"].as_array().unwrap();
+        assert_eq!(
+            steps
+                .iter()
+                .map(|step| step["what"].as_str().unwrap())
+                .collect::<Vec<_>>(),
+            lines.iter().map(String::as_str).collect::<Vec<_>>(),
+            "the bundle's [[step]] whats are the recorder's lines: {journal}"
+        );
     }
 
     // The member's words, an extra and an attachment whose bytes are
