@@ -37,12 +37,12 @@ One line per piece of work in flight; the items below hold the detail.
   lane, merged; `d4b4`, the commands and the removal, merged and deployed; `S1d4b`, the
   round over the four, ruled, its fixes going into `d4b5` in three slices, all three,
   `d4b5a`, `d4b5b` and `d4b5c`, merged, both lanes running them, their round `S2d4b`
-  ruled, its fixes `d4b6` running;
+  ruled, its fixes `d4b6` merged and deployed, their round `S3d4b` next;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
   round `P1pcmap` ruled, its fixes `fixp1pcmap` merged, the SWE-2.1 subloop over them,
-  `S1p1pcmap`, ruled, its fixes `fixs1p1pcmap` waiting on `d4b6`'s merge, then the Carbon
+  `S1p1pcmap`, ruled, its fixes `fixs1p1pcmap` next, `d4b6` merged, then the Carbon
   round `P2pcmap`).
 - The lighter tests (`LEAN`): resolved 2026-11-28. A whole `aatf` run's test phases halved
   with no new survivor, and `save_editor`'s suite summed 308 s of test time against 334 s
@@ -2075,10 +2075,14 @@ and no phase closes with one outstanding.
               empty `untested` list), so the SWE-2.1 loop goes on. The rejections' brief gaps
               (their briefs predate the `## Settled` refusal, **BRIEFSETTLED**) are answered
               under `## Settled` in the next round's briefs;
-              - [~] **d4b6** [after d4b5] `S2d4b`'s accepted fixes, one Opus slice
+              - [x] **d4b6** [after d4b5] 2026-11-29, merged `49eaa9af`, both lanes
+                running it: `S2d4b`'s accepted fixes, one Opus slice
                 (`claude -p`) in `4cc-studio-temp/sk_d4b6` (branch `sk/d4b6`, from
-                `41c47d6b`), launched 2026-11-28, log `.tmp/sk_d4b6.log`, report
-                `sk_d4b6/.tmp/d4b6/report.md`, brief `.tmp/lead/driver/brief_d4b6.md`: both
+                `41c47d6b`), report `sk_d4b6/.tmp/d4b6/report.md`, brief
+                `.tmp/lead/driver/brief_d4b6.md`, the lead's review
+                `.tmp/lead/driver/rulings_d4b6.md` (its 43 wrong versions red on the lead's
+                rerun, and 4 more of the lead's for the branch lines `--cover` found
+                unspanned, `.tmp/lead/driver/perturb_d4b6_cover*.py`): both
                 rechecks file each outcome through one table (unviable untested, a timeout
                 tagged and ranked 3), the tmp emptied between the map and the first shard,
                 the empty-listing cache keyed by its commit, a dropped extra pass given its
@@ -5735,9 +5739,12 @@ points there.
   imported `duck.py` before the fix and keeps the old code until it restarts: its firing 37
   died on the same error at its start (2026-11-29 00:23) and was not resumed. That is the
   third hit, each one at an overseer firing's start.
-  - [~] **S1devincut** the lead's own script's round, one SWE-2.1 round (scripts' tier), over
-    `0c080d7`, running from `4cc-studio-temp/review_devincut` (log
-    `.tmp/swe_review_s1devincut.run.log` there), its rulings to `.tmp/lead/rulings_s1devincut.md`.
+  - [x] **S1devincut** 2026-11-29, the lead's own script's round, one SWE-2.1 round
+    (scripts' tier), over `0c080d7`: 5 of 12 concerns accepted, none of reach (a). Rulings
+    `.tmp/lead/rulings_s1devincut.md`; its fixes owe no round;
+    - [x] **fixs1devincut** 2026-11-29, claude-config-share `b4f6058`: an unreadable session
+      record finds no session, the hand resume carries on, both skills name a resumed run's
+      own session, and tests pin the steps after a carry-on resume and the code returned.
 - resolved (2026-11-28) — **SKILLGATE**: after a compaction the lead read files and ran
   commands before invoking `karpathy-guidelines`, and wrote two briefs before invoking
   `helium` (the overseer's firing 34), while the hook `~/.claude/tools/karpathy_gate.py`
@@ -5775,7 +5782,7 @@ points there.
     tier), over `a684c940`: 9 of 14 concerns accepted, one of reach (a), an `UNCOVERED` entry
     exempting every line with its text. Rulings `.tmp/lead/rulings_s1pcover.md`; the scripts'
     tier is one round, so its fixes owe none;
-    - [~] **fixs1pcover** the lead's fixes: an exemption is one line's, the texts say "spans"
+    - [x] **fixs1pcover** 2026-11-29, `7d8f2c6c`, the lead's fixes: an exemption is one line's, the texts say "spans"
       and take any line holding `&&`, and tests reach each branch kind, a replaced line, a
       new file, two files and two lists. Wrong versions in `.tmp/lead/perturb_pcover.py`.
 - resolved (2026-11-28) — **SEDGUARD**: the lead made a script from another with `sed`
