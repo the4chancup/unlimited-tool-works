@@ -507,6 +507,33 @@ class CommitAll(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual(git(self.repo, "status", "--porcelain"), "")
 
+    def commit_python(self, path: str) -> tuple[subprocess.CompletedProcess[str], str]:
+        """Commits a new `path` beside a passing comment gate and a wait-bound gate that
+        always fails, those two committed first; returns the run and the HEAD before it."""
+        gates = self.repo / "scripts" / "gates"
+        gates.mkdir(parents=True)
+        (gates / "comment_refs.py").write_text("", encoding="utf-8")
+        (gates / "wait_bounds.py").write_text("raise SystemExit(1)\n", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "chore(test): the gates")
+        head = git(self.repo, "rev-parse", "HEAD")
+        (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.repo / path).write_text("x = 1\n", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        return self.commit_all(), head
+
+    def test_a_script_test_the_wait_bound_gate_refuses_stops_the_commit(self) -> None:
+        run, head = self.commit_python("scripts/tools/thing_test.py")
+        self.assert_refused(run, head, "a script test's wait is bounded by other than 120 seconds")
+
+    def test_a_script_that_is_not_a_test_skips_the_wait_bound_gate(self) -> None:
+        run, _ = self.commit_python("scripts/tools/thing.py")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+    def test_a_test_outside_the_scripts_skips_the_wait_bound_gate(self) -> None:
+        run, _ = self.commit_python("tools/thing_test.py")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
     def test_a_commit_saying_nothing_personal_warns_nothing(self) -> None:
         run = self.commit_all()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)

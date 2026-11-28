@@ -36,7 +36,10 @@ under a second) the same way: a broken pointer otherwise surfaces only at the ne
 checkpoint, which then fails on a docs commit long since made. A commit that changes a `.rs`,
 `.toml` or `.py` file runs the comment gate (`scripts/gates/comment_refs.py`, a few seconds)
 likewise: a test fixture's `# Worklog` line, read as a comment, once failed `just gates` on
-main from a merge until a slice's review found it. A commit that changes a `.rs` file runs
+main from a merge until a slice's review found it. A commit that changes a script test (a
+`*_test.py` under `scripts/`) runs the wait-bound gate (`scripts/gates/wait_bounds.py`, under
+a second) likewise: a test waiting 20 seconds once passed its review and merged, and only
+the next checkpoint would have refused it. A commit that changes a `.rs` file runs
 rustfmt in check mode on the changed ones (`formatted`) and commits nothing when it would
 change one: an import out of order once passed the tests and clippy, and failed only the
 checkpoint's format gate after the commit. A commit (not a merge) that changes
@@ -189,6 +192,13 @@ def main(argv: list[str]) -> int:
     sources = any(path.endswith((".rs", ".toml", ".py")) for path in changed)
     if sources and not passes("scripts/gates/comment_refs.py"):
         print("commit: nothing committed; a comment points at the project's history (above)")
+        return 1
+    script_tests = any(
+        path.startswith("scripts/") and path.endswith("_test.py") for path in changed
+    )
+    if script_tests and not passes("scripts/gates/wait_bounds.py"):
+        print("commit: nothing committed; a script test's wait is bounded by other than "
+              "120 seconds (above)")
         return 1
     if not formatted([path for path in changed if path.endswith(".rs")]):
         print("commit: nothing committed; rustfmt would change a Rust file (above): run "

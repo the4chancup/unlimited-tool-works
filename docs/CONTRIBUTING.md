@@ -314,8 +314,9 @@ the toolchain, `Cargo.lock`, `.cargo/` and `resources/` reach them all.
 How often each runs. A commit that touches only `docs/` or the root's `*.md` runs `just
 doc-pointers` and `just acceptance`; one that touches a draft (`docs/prototypes/`) also gets
 the drafts bundler's test. `scripts/commit.py` runs the bundler's test itself, the
-pointer gate on any commit changing a `.md` or `.html` file, and the comment gate on any
-changing a `.rs`, `.toml` or `.py` file, because a draft is often pushed for the maintainer
+pointer gate on any commit changing a `.md` or `.html` file, the comment gate on any
+changing a `.rs`, `.toml` or `.py` file, and the wait-bound gate on any changing a script
+test (a `*_test.py` under `scripts/`), because a draft is often pushed for the maintainer
 before a checkpoint, and a broken pointer otherwise fails the next checkpoint long after. A code commit reruns, in the real workspace, the changed
 packages' own tests (`cargo test -p <each>`), `cargo clippy -p <each> --all-targets -- -D
 warnings` and `cargo fmt --all --check`: the sidekick's pasted runs are a claim, and these are
