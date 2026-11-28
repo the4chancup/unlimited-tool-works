@@ -139,7 +139,7 @@ NODES = [
      "just gates: fmt, clippy with warnings as errors, every test, line endings, comment "
      "references and doc pointers. just pipeline runs them in a gate worktree, so main stays "
      "free to work in: just checkpoint over everything since the last gated commit, with "
-     "mutants-diff, then the Linux gates on the VPS. A pass moves the gated commit. It "
+     "mutants-diff, then the Linux gates in WSL. A pass moves the gated commit. It "
      "runs after merged slices and before a push is asked for."),
     ("citation", "Citation audit", "checks", 4, 0,
      "Flags tests whose cited scenario they may not prove; every flag is ruled before a crate's "

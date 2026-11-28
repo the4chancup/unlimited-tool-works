@@ -40,9 +40,9 @@ One line per piece of work in flight; the items below hold the detail.
   halved with no new survivor, and no further slice is worth its cost.
 - The per-player rules calls read a team once (`AATFSPEED`): the slice `reading` is merged
   and its reviews are closed, and `86dab4ed` passed the checkpoint.
-- The Linux gates on WSL (`WSLGATES`): `just test-wsl` and `just gates-wsl` are built, the
-  latter passed on `d53d5a0c`; their review loop is closed (`S1testwsl`, `S1gateswsl`,
-  `S2testwsl`).
+- The Linux gates on WSL (`WSLGATES`): `just pipeline` runs its Linux gates in WSL
+  (`just gates-wsl`), the VPS kept for when WSL will not start (`--remote`); its one review
+  round is owed (`WSLGATES/pipelinewsl/S1pipelinewsl`).
 - The rolling mutation job runs in the driver (`driver/switch`); `save_editor`'s main pass
   runs once through it as the "before" of `LEAN/save_editor`.
 - The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
@@ -1115,7 +1115,7 @@ and no phase closes with one outstanding.
     each note, how many of its items rest on a `THINK` line (the slicer's last paragraph
     of each thought section) and whether those held up, reported once a few notes have
     come;
-    - [ ] **S1livemodels** one SWE-2.1 High round over `--models` (claude-config-share
+    - [~] **S1livemodels** one SWE-2.1 High round over `--models` (claude-config-share
       `a360b21`), as for any script of the lead's own; its tests fail on five of six wrong
       versions, and the sixth, threads started for both models, is equivalent: the
       unnamed model's thread fails on its missing folder before its runner is called
@@ -1130,7 +1130,7 @@ and no phase closes with one outstanding.
       loop runs on the fixed code since 20:46. The overseer joined claude-config-share as
       its own part, installed only when named (`c68b3dd`, `4038738`), less the slicer's test, which holds an email address the
       share refuses (the maintainer's file).
-- [ ] **WSLGATES** The pipeline's Linux gates on WSL rather than the VPS (the maintainer, 2026-11-26): the VPS is usually busy with whole-crate runs, so a
+- [x] **WSLGATES** The pipeline's Linux gates on WSL rather than the VPS (the maintainer, 2026-11-26): the VPS is usually busy with whole-crate runs, so a
   pipeline waiting for it waits for nothing it needs. This PC has WSL 2 with Ubuntu 22.04,
   whose user `utwbuild` already has Rust and `just` at this machine's versions
   (`scripts/release/wsl/setup.sh`, for `just release-wsl`); WSL's default user, the one a
@@ -1192,13 +1192,18 @@ and no phase closes with one outstanding.
     13 minutes in all. Its first try failed: the VPS's Python lacked psutil, which
     `run_tests.py`'s process-tree tests read and CI installs, unseen while the checkpoints
     ran `--local`; Debian's `python3-psutil` is now installed there (`RUNBOOK.md`);
-  - [ ] **pipelinewsl** [after compare] `just pipeline`'s Linux gates run on WSL
-    (`just gates-wsl <the commit gated>`) in place of the VPS, which stays the fallback
-    for when WSL's VM will not start (a flag such as `--remote`), and `--local` still runs
-    neither; WSL is faster, holds no mutation lane, and installs CI's packages itself. The
-    lead's recommendation, applied: the plan's `RUNBOOK.md` text and a DECISIONS entry
-    first, then `scripts/gates/pipeline.py` and its tests, then this item's close and the
-    handover's "Linux gates on the VPS owed" line dropped. One SWE-2.1 round after;
+  - [x] **pipelinewsl** 2026-11-28 (the lead's recommendation, applied; DECISIONS
+    2026-11-28 "the checkpoint's Linux gates run in WSL"): `just pipeline` runs its Linux
+    gates in WSL (`just gates-wsl` on the commit gated) and refuses at once when WSL's VM
+    will not start; `--remote` runs them on the VPS as before, and `--local` neither.
+    `pipeline.py` had no tests: `pipeline_test.py` now holds each form's checks and steps,
+    and fails on each wrong version tried (`perturb_check.py`, list
+    `.tmp/lead/cycle/pipelinewsl_perturbations.py`). The WSL clone now fetches
+    `refs/checkpoints/` as well as the branches, so a commit amended on main while the
+    pipeline runs is still there to gate, as it was for the VPS's snapshot of the gate's
+    tree; its test failed without the fetch on Linux;
+    - [ ] **S1pipelinewsl** one SWE-2.1 High round over the commit, as for any script of the
+      lead's own;
   - [x] **trial1** 2026-11-26: `%USERPROFILE%\.wslconfig` caps the VM at 4 processors and
     8 GB. `just gates` passed at `a0e0e243` as `utwbuild`, in a clone on WSL's own disk
     (`~/gates/utw`, fetched from this repository's git folder like `wsl/build.sh`), in 1,417 s

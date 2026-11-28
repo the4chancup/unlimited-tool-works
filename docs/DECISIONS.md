@@ -20691,3 +20691,17 @@ Plan: `plans/core/development_plan.md` "Releases" and "Phase 16"; `PREVENTION.md
 ahead", whose first outcome is this date missed. Open: which of Phase 16's own items 1.0.0
 must hold (`maintainer/questions.html`), and each other plan's mention of 1.0.0 (`WORKLOG.md`,
 `ONEZERO`).
+
+## 2026-11-28 — dev cycle — the checkpoint's Linux gates run in WSL, the VPS kept for when WSL will not start (lead)
+Decision: `just pipeline` runs its Linux gates in WSL (`just gates-wsl` on the commit gated)
+in place of the VPS's `just gates-remote`, and refuses at once when WSL's VM will not start.
+`just pipeline --remote` runs them on the VPS as before, for a day WSL will not start, and
+`--local` still runs neither.
+Why: WSL, not the VPS, because the VPS's gates wait for the mutation lane's shard and hold
+the lane while they run: on one commit they took about 13 minutes in all, built cold, where
+WSL's took under six with the build its clone keeps. Their first try on the VPS also failed
+for want of a Python package CI installs, unseen while the checkpoints ran `--local`, and
+WSL's setup installs CI's packages itself. The VPS stays a flag rather than a second try the
+pipeline makes by itself, because WSL's VM has refused to start only once, for one morning,
+and a pipeline that switched hosts on its own would hide a second time from the lead.
+Plan: `RUNBOOK.md` "The checkpoint runs beside the work, not in front of it".

@@ -21,7 +21,10 @@ if [ ! -d "$dir/.git" ]; then
     git clone --quiet --no-checkout "$gitdir" "$dir"
 fi
 cd "$dir"
-git fetch --quiet "$gitdir" '+refs/heads/*:refs/remotes/source/*'
+# The checkpoint refs too: `just pipeline` gates the commit its checkpoint just moved
+# refs/checkpoints/gated to, which an amend of main's HEAD meanwhile leaves on no branch.
+git fetch --quiet "$gitdir" '+refs/heads/*:refs/remotes/source/*' \
+    '+refs/checkpoints/*:refs/remotes/source-checkpoints/*'
 # The commit's files alone, with no leftover of an earlier run (a gate reads every file
 # under crates/ and docs/), and target/ kept for its builds; past trim_gb its caches and
 # older builds go, as `just pipeline` trims its trees; as there, a failed trim stops nothing.

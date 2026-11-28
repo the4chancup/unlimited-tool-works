@@ -2,7 +2,7 @@
 worktree of their own, so main's tree stays free to work in while they run.
 
 `just checkpoint` reads the working tree it is started in, which froze main for as long as
-the gates ran (no commit, no merge, no edit), and `just gates-remote` after it made the wait
+the gates ran (no commit, no merge, no edit), and the Linux gates after it made the wait
 longer: work stood still after every slice. Here both run from the gate worktree
 (`../4cc-studio-temp/gate`, or the folder `STUDIO_GATE_WORKTREE` names), detached at the
 commit main's HEAD was on when this started, with that worktree's own `target/`. The ref
@@ -12,10 +12,13 @@ as a checkpoint run in main does, and `just checkpoint-status` in main reads it.
 What it gates is a commit: work not committed in main is not part of the run, and commits
 made while it runs wait for the next one. A failure is fixed by a commit on top, as one CI
 finds is. One run at a time: a second would move the worktree under the first, so a marker
-file under the worktree's `.tmp/` refuses it. `--local` is for a time the Linux gates must
-not run on the VPS: it skips the remote check and `just gates-remote`, runs the checkpoint
-alone, and leaves the Linux gates owed. Its mutation step's driver jobs still go to both
-lanes.
+file under the worktree's `.tmp/` refuses it.
+
+The Linux gates run in WSL (`just gates-wsl` on the commit gated); when WSL's VM will not
+start, the run is refused before the checkpoint rather than after it. `--remote` runs them on the VPS
+(`just gates-remote`) in its place, refusing first a remote that is busy or short of disk.
+`--local` runs neither and leaves the Linux gates owed, for a time WSL will not start while a
+whole-crate run holds the VPS. Its mutation step's driver jobs still go to both lanes.
 Start it detached and logged, as any long command (`RUNBOOK.md` "How the work runs").
 """
 
@@ -26,7 +29,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "mutation"))
-import mutants  # noqa: E402 (found through the line above)
+sys.path.insert(0, str(ROOT / "scripts" / "release"))
+import mutants  # noqa: E402 (found through the lines above)
+from wsl_release import BUILD_USER, DISTRO  # noqa: E402
 
 TEMP = ROOT.parent / "4cc-studio-temp"
 GATE = Path(os.environ.get("STUDIO_GATE_WORKTREE") or TEMP / "gate")
@@ -41,9 +46,10 @@ def git(where: Path, *args: str) -> str:
 
 def main(argv: list[str]) -> int:
     flags = argv[1:]
-    if not set(flags) <= {"--no-mutants", "--local"} or len(set(flags)) != len(flags):
-        sys.exit("usage: pipeline.py [--no-mutants] [--local]")
-    local = "--local" in flags
+    local, remote = "--local" in flags, "--remote" in flags
+    if (not set(flags) <= {"--no-mutants", "--local", "--remote"} or len(set(flags)) != len(flags)
+            or local and remote):
+        sys.exit("usage: pipeline.py [--no-mutants] [--local | --remote]")
     checkpoint = ["just", "checkpoint"] + (["--no-mutants"] if "--no-mutants" in flags else [])
     if not (GATE / ".git").exists():
         sys.exit(f"no gate worktree at {GATE}: create it once with `git worktree add --detach {GATE} HEAD`")
@@ -51,9 +57,12 @@ def main(argv: list[str]) -> int:
         sys.exit(f"a pipeline run is going ({MARKER.read_text().strip()}); if none is, delete {MARKER}")
     if git(GATE, "status", "--porcelain"):
         sys.exit(f"the gate worktree is not clean: {GATE}")
-    # The Linux gates refuse a remote that is busy or short of disk, but only once they start,
-    # after the checkpoint: ask it first. `--local` runs no remote gates, so it skips the check.
-    host = None if local else mutants.remote_host()
+    # The Linux gates fail on a VM that will not start, and refuse a remote that is busy or
+    # short of disk, but only once they start, after the checkpoint: ask first.
+    if not local and not remote:
+        if subprocess.run(["wsl.exe", "-d", DISTRO, "-u", BUILD_USER, "--", "true"]).returncode != 0:
+            sys.exit("WSL will not start (above); `just pipeline --remote` runs the Linux gates on the VPS")
+    host = mutants.remote_host() if remote else None
     refusal = None
     if host:
         # `remote_refusal` empties the host's tmp folder, so it runs under the
@@ -74,8 +83,10 @@ def main(argv: list[str]) -> int:
         git(GATE, "checkout", "-q", "--detach", head)
         print(f"gating {head[:8]} in {GATE}", flush=True)
         steps = [checkpoint]
-        if not local:
+        if remote:
             steps.append(["just", "gates-remote"])
+        elif not local:
+            steps.append(["just", "gates-wsl", head])
         for step in steps:
             code = subprocess.run(step, cwd=GATE).returncode
             if code != 0:

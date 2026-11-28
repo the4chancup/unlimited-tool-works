@@ -52,14 +52,20 @@ separate steps to remember: three loops once closed with neither run, and a push
 a broken pointer.
 
 **The checkpoint runs beside the work, not in front of it.** `just pipeline` runs the
-checkpoint and then `just gates-remote` on the commit main's HEAD is on, from the gate
-worktree (`../4cc-studio-temp/gate`, with its own `target/`), so main's tree stays free:
-the lead commits, merges and briefs the next slice while it runs, and reads its log when it
-ends (`scripts/gates/pipeline.py`; started detached and logged, one run at a time). It
-refuses at once when the remote is busy or short of disk, rather than after the
-checkpoint's tests. While a whole-crate run occupies the VPS, the Linux gates must not run
-there, so `just pipeline --local` runs the checkpoint alone; the Linux gates it leaves owed go
-on the handover until a full `just pipeline` runs them. A pass
+checkpoint and then the Linux gates in WSL (`just gates-wsl`) on the commit main's HEAD is
+on, from the gate worktree (`../4cc-studio-temp/gate`, with its own `target/`), so main's
+tree stays free: the lead commits, merges and briefs the next slice while it runs, and reads
+its log when it ends (`scripts/gates/pipeline.py`; started detached and logged, one run at a
+time). It refuses at once when WSL's VM will not start, rather than after the checkpoint's
+tests. The Linux gates run in WSL, not on the VPS, for two reasons. The clone `just
+gates-wsl` builds in keeps its build between runs, so they take about six minutes, where the
+VPS's take eight, built cold, after a wait for the mutation lane's shard, whose lane they
+hold meanwhile. And WSL's setup installs CI's Python packages itself, where the VPS's are
+installed by hand. When WSL's VM will not start, `just pipeline --remote` runs them on the
+VPS (`just gates-remote`), and refuses at once when the remote is busy or short of disk.
+While a whole-crate run occupies the VPS, `--remote` must not run, so `just pipeline
+--local` runs the checkpoint alone; the
+Linux gates it leaves owed go on the handover until a full `just pipeline` runs them. A pass
 moves the same ref. A failure is fixed by a commit on top and the next run gates it, as a
 red CI run is handled. We do not run `just checkpoint` in main's own tree while there is
 other work to do: it froze the tree for the gates' length after every slice, with the
@@ -298,7 +304,7 @@ Each lane runs the scripts it started with: one started before diff jobs existed
 run a diff job as a whole-crate job. So after a merge that changes `scripts/mutation/`,
 the lead restarts this PC's driver and runs `just driver deploy`, which reinstalls the
 VPS lane and restarts it (a shard running there starts again).
-When the VPS is needed for the checkpoint's Linux gates before a push, the VPS lane's hold
+When the VPS is needed for `just gates-remote` before a push, the VPS lane's hold
 file frees it without stopping the driver. Each lane has one: while it exists, the lane
 finishes the shard it is running and takes no new one, and once it is deleted the lane goes
 on. The VPS lane's is `~/studio-driver/hold-vps` on the VPS. The PC lane's is `hold-pc` in
@@ -487,7 +493,7 @@ and `--apply` removes it. It keeps a running mutation run's config, the test tim
 **On the VPS the project leaves the host 2 GiB of free disk** and may hold the rest: the
 host's production service runs but is used by nobody, so the 40 GB the project's folder was
 once held to no longer applies, and nothing bounds the folder itself. The remote gates, and
-the checkpoint's pipeline before them, pass a guard first (`remote_refusal`):
+`just pipeline --remote` before them, pass a guard first (`remote_refusal`):
 it empties `~/studio-mutants/tmp` (`REMOTE_TMPDIR`, the remote gates' temp dir), where a test
 that removes its folder at its end leaves it when it fails, then refuses when the disk has
 under 48 GiB free (`REMOTE_FREE_FLOOR`: a `save_editor` half that started with 35.4 GiB free

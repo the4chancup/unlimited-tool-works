@@ -160,6 +160,17 @@ class Script(unittest.TestCase):
         self.assertFalse((self.clone / "stray.rs").exists(), "a leftover was removed")
         self.assertEqual((self.clone / "f.txt").read_text(encoding="utf-8"), "2\n")
 
+    def test_a_commit_only_a_checkpoint_ref_holds_is_gated(self) -> None:
+        # The clone first: a local clone copies every object, reachable or not, where a fetch
+        # into it brings only what the refs it fetches reach.
+        self.run_script(self.first)
+        amended = self.commit("2")
+        git(self.source, "update-ref", "refs/checkpoints/gated", amended)
+        git(self.source, "update-ref", "refs/heads/main", self.first)
+        run = self.run_script(amended)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(self.just_ran(), f"{self.clone} {amended}")
+
     def test_a_changed_tracked_file_is_reset_on_the_same_commit(self) -> None:
         self.run_script(self.first)
         (self.clone / "f.txt").write_text("changed\n", encoding="utf-8")

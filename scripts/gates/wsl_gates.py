@@ -2,7 +2,8 @@
 WSL's Ubuntu 22.04 as the build user, in that user's own clone on WSL's disk (`wsl_gates.sh`).
 
 It gates a commit, so uncommitted edits are not in it; it says so when the tree has some. The
-commit must be on a branch of this repository, which the clone fetches. The first run needs
+commit must be on a branch of this repository or at one of its `refs/checkpoints/`, which the
+clone fetches. The first run needs
 `scripts/release/wsl/setup.sh`, as `just release-wsl` does, and builds from cold; the clone's
 `target/` is trimmed past `just pipeline`'s `TRIM_GB`. A run while another holds the clone is
 refused, as is one with the setup's Rust, venv or `just` missing, each with exit code 2 and one
