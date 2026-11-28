@@ -231,7 +231,7 @@ mutants crate:
 
 # Mutation run over the lines changed since `base` (review of a landed diff), under
 # `crates` or the paths given (a crate's folder), as a mutation driver job per crate with a
-# mutant on the changed lines: the driver (`just driver run`) must be running
+# mutant on the changed lines, none for a crate in `mutants.EXCLUDED_CRATES`: the driver (`just driver run`) must be running
 mutants-diff base="HEAD" *paths:
     {{python}} scripts/mutation/mutants_diff.py {{base}} {{paths}}
 

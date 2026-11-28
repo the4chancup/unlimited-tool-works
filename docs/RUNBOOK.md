@@ -67,7 +67,11 @@ refuses at once when the remote cannot be reached, is running other gates or is 
 disk. A shard the VPS lane is running is no reason to refuse, since the gates wait for it.
 When neither WSL nor the VPS can take the Linux gates, `just pipeline --local` runs the
 checkpoint alone; the Linux gates it leaves owed go on the handover until a full `just
-pipeline` runs them. A pass
+pipeline` runs them. Its checkpoint still sends its mutation jobs to the VPS, and a job that
+cannot be sent runs on this PC without its extra shards: when it had any, their mutants go
+untested and the checkpoint ends 1. When the VPS cannot take the mutation jobs either, `just pipeline
+--local --no-mutants` skips the checkpoint's mutation run, and the next checkpoint's covers
+these commits too. A pass
 moves the same ref. A failure is fixed by a commit on top and the next run gates it, as a
 red CI run is handled. We do not run `just checkpoint` in main's own tree while there is
 other work to do: it froze the tree for the gates' length after every slice, with the
@@ -162,8 +166,9 @@ the driver runs from, as it files a rolling job, so queue the job from that tree
 mutants-checked` can record its commit. Its triage ends the same way as a rolling job's, with
 `just mutants-checked <crate>`. A job that cannot
 be sent to the VPS (`STUDIO_MUTANTS_REMOTE` names no host, the crate is in
-`LOCAL_ONLY_CRATES`, or the send fails) runs on this PC without its extra shards, and when
-it had any, it ends with exit 1, as untested mutants do.
+`LOCAL_ONLY_CRATES`, or the send fails) runs on this PC without its extra shards. When it
+had any, its `result.json` lists the dropped pass among the untested mutants, and the job
+ends with exit 1.
 A crate in `EXCLUDED_CRATES` (`save_editor` for now, DECISIONS 2026-11-27) is in no driver
 job: the driver queues none for it, so `just mutants` refuses it, the rolling job passes it
 over, and a diff run leaves its changes out. `just extra-mutants <crate>` still runs its
@@ -183,7 +188,8 @@ The runs share five locks, always taken in this order where one needs several:
 - the cost table's.
 
 `just mutants-diff` runs no mutant itself: it queues a job on the mutation driver (below)
-for each crate with a mutant on the changed lines, and waits for them, holding its own lock
+for each crate with a mutant on the changed lines, outside `EXCLUDED_CRATES`, and waits for
+them, holding its own lock
 but not the tree's, because the driver on this PC takes the tree's lock to file a finished
 job, and a diff run holding it would stop the driver it waits for. Its jobs go ahead of the
 rolling job's shards, so the first of them waits at most one shard on either lane.
@@ -219,9 +225,10 @@ loop waited 751 s here and about 1100 s on the VPS where its tests take 1 to 2 s
 cost about 2.5 h of job time, more than the two machines' speed difference. A job's
 cargo-mutants shards test the diff's mutants alone (`--in-diff`), and its extra shards, which
 the VPS lane alone runs, test the extra kinds over the lines the diff changed in its crate. A
-crate with neither kind of mutant on those lines gets no job. A job that could not be sent to
-the VPS runs on this PC without its extra shards, and when it had any, it ends with exit 1,
-as untested mutants do. Each finished job moves from the driver's `done/` folder to
+crate with neither kind of mutant on those lines gets no job, nor does a crate in
+`EXCLUDED_CRATES`. A job that could not be sent to the VPS runs on this PC without its extra
+shards, and when it had any, it lists the dropped pass among its untested mutants and ends
+with exit 1. Each finished job moves from the driver's `done/` folder to
 `mutants.diff/<crate>/`, and the survivors of all of them are listed together in
 `mutants.diff/missed_all.txt`, each crate's cargo-mutants ones before its extra ones. Two diff
 runs started in one tree take turns, the second waiting until the first has filed its results.
@@ -258,8 +265,8 @@ for it once this PC's lane runs shards. A build
 killed for memory (a VPS shard's cap) is filed by cargo-mutants as unviable, which hides
 an untested mutant: eframe's dependency tree once outgrew a 6 GiB cap and 12 remote mutants
 went untested that way, so a job's finish counts every killed build untested and fails the
-job, and does the same for a survivor its rerun on this PC did not test and for an extra shard
-that never finished its pass. A failed link counts the same way: a Windows SDK update once
+job. It does the same for an extra shard that never finished its pass, and for a survivor
+that this PC reran without testing it. A failed link counts the same way: a Windows SDK update once
 removed the system libraries mid-run, and every local mutant of a diff run was filed
 unviable. Manual ssh from
 Git Bash uses `/c/Windows/System32/OpenSSH/ssh.exe bonfire`: Git's own `ssh` cannot reach the
@@ -522,8 +529,8 @@ that removes its folder at its end leaves it when it fails, then refuses when th
 under 48 GiB free (`REMOTE_FREE_FLOOR`: a `save_editor` half that started with 35.4 GiB free
 filled the disk on 2026-11-22, its tests' leftovers growing with each caught mutant, so the
 floor is that start plus a third, 2 of it for the host's system). The VPS lane empties its
-own `tmp/` when it starts and before and after each shard, and takes no shard below the
-same floor.
+own `tmp/` when it starts, and before and after each shard and each job's coverage map, and
+takes no shard below the same floor.
 The refusal prints what `~/studio-mutants` holds: the cleanup below frees
 the clone's build cache, usually most of it, and when that cannot lift the floor the
 maintainer is asked.

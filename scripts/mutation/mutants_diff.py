@@ -13,7 +13,8 @@ writes that record once the run's survivors are triaged.
 
 The mutation driver (`driver.py`) runs the mutants, so it must be running on this machine
 (`just driver run`); the command refuses with exit 1 otherwise. The command queues one
-driver job per crate with a mutant on the diff's changed lines, and each job carries the
+driver job per crate with a mutant on the diff's changed lines, none for a crate in
+`mutants.EXCLUDED_CRATES`, and each job carries the
 diff: its cargo-mutants shards test the diff's mutants alone (`--in-diff`), and its extra
 shards the extra kinds (`mutants.EXTRA_KINDS`, `extra_mutants.py`) on the changed lines.
 Each crate gets a job of its own, not one for the whole diff, because cargo-mutants
@@ -249,7 +250,8 @@ def diff_run(diff: bytes, tree: str, where: str, codes: Iterable[int] = ()) -> i
 
 def run_jobs(diff: bytes, tree: str) -> int:
     """Queue `diff`'s driver jobs, on `tree` (the working tree it was taken
-    against), one per crate with a mutant on the diff's changed lines, and
+    against), one per crate with a mutant on the diff's changed lines (none
+    for a crate in `mutants.EXCLUDED_CRATES`, which `driver.queue` refuses), and
     wait for them: each finished job moves to `RESULTS/<crate>/`, and their
     survivors go into `RESULTS/missed_all.txt`. Returns the jobs' combined
     code; 0 when no crate has a mutant on the diff's lines; 1, queuing

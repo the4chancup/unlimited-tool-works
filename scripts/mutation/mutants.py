@@ -1037,14 +1037,20 @@ def read_lines(path: Path) -> list[str]:
 
 def timeout_lines(out_dir: Path) -> list[str]:
     """The mutants under `out_dir` (a `mutants.out`) whose tests timed out, as `timeout.txt`'s
-    lines tagged `[timeout]` after the location: listed with the survivors in a driver job's
-    `result.json` `missed` list, the one triage reads, since an unexplained timeout is rerun
-    before it counts as caught."""
-    tagged = []
-    for line in read_lines(out_dir / "timeout.txt"):
-        location, _, what = line.partition(": ")
-        tagged.append(f"{location}: [timeout] {what}")
-    return tagged
+    lines tagged `[timeout]` (`timeout_tagged`). They are listed with the survivors, since an
+    unexplained timeout is rerun before it counts as caught: in a driver job's `result.json`
+    `missed` list, and for a diff run in `mutants.diff/missed_all.txt` too."""
+    return [timeout_tagged(line) for line in read_lines(out_dir / "timeout.txt")]
+
+
+def timeout_tagged(line: str) -> str:
+    """`line`, a survivor's line, tagged `[timeout]` after its location, the form a
+    timed-out mutant is listed in among the survivors; a line already tagged is
+    returned as it is."""
+    location, _, what = line.partition(": ")
+    if what.startswith("[timeout] "):
+        return line
+    return f"{location}: [timeout] {what}"
 
 
 def run_code(codes: Iterable[int]) -> int:
@@ -1058,35 +1064,69 @@ def run_code(codes: Iterable[int]) -> int:
 
 def untagged(line: str) -> str:
     """`line`, a survivor's line, without the `[timeout]` tag
-    `timeout_lines` and the extra pass put after its location."""
+    `timeout_tagged` and the extra pass put after its location."""
     location, _, rest = line.partition(": ")
     if not rest.startswith("[timeout] "):
         return line
     return f"{location}: {rest.removeprefix('[timeout] ')}"
 
 
-def recheck_windows(missed: list[str], tree: str, out: Path) -> tuple[set[str], set[str]]:
+# How a recheck files the outcome of a survivor it reran, by the outcome's word:
+# caught, still a survivor, a survivor that timed out (`timeout_tagged`), or not
+# tested. The extra pass writes these words itself (`extra_mutants.decided_lines`),
+# and `CARGO_OUTCOMES` turns cargo-mutants' into them. Both are read by index, so
+# an outcome with no entry fails loudly rather than being filed as anything.
+RECHECK_FILING = {
+    "caught": "caught",
+    "missed": "survivor",
+    "timeout": "timeout",
+    "unviable": "untested",
+    "untested": "untested",
+}
+# cargo-mutants' summary of a mutant's outcome, in `outcomes.json`, as the word
+# `RECHECK_FILING` files. `Failure` is a mutant whose cargo process a signal ended
+# (`killed_builds`).
+CARGO_OUTCOMES = {
+    "CaughtMutant": "caught",
+    "MissedMutant": "missed",
+    "Timeout": "timeout",
+    "Unviable": "unviable",
+    "Failure": "untested",
+}
+
+
+def recheck_counts(filing: dict[str, str]) -> str:
+    """The lines a recheck filed (`filing`, a line to its `RECHECK_FILING`
+    filing) counted by filing, as its print line says them."""
+    filed = list(filing.values())
+    return (
+        f"{filed.count('caught')} caught, {filed.count('untested')} untested, "
+        f"{filed.count('timeout')} timed out, {filed.count('survivor')} still missed"
+    )
+
+
+def recheck_windows(missed: list[str], tree: str, out: Path) -> dict[str, str]:
     """Rerun the `missed` survivors (missed.txt lines) in one cargo-mutants
     run on this machine, on the full suite. They are the survivors of a
     driver job that `driver.recheck_survivors` lists: a VPS shard's that a
     `#[cfg(windows)]` test may catch (WINDOWS_ONLY_TESTS) though Linux cannot
     run it, and, once the job's coverage map has come, every survivor of this
     machine's shards, whether or not that shard selected its tests by the
-    map: the map, built on Linux, cannot name such a test. A `CaughtMutant`
-    outcome counts only as `caught_by_tests` proves it (failed tests, and no
-    lost-console log), cargo-mutants filing any nonzero test exit in
-    `caught.txt`. `--re` names each mutant escaped and anchored,
-    `-p` the crates they live in, `--output` the folder `out` (a folder in
-    the driver's job folder, `recheck/`). It runs on `tree`, the git tree the
-    VPS ran, whose lines the survivors name.
+    map: the map, built on Linux, cannot name such a test. `--re` names each
+    mutant escaped and anchored, `-p` the crates they live in, `--output` the
+    folder `out` (a folder in the driver's job folder, `recheck/`). It runs
+    on `tree`, the git tree the VPS ran, whose lines the survivors name.
 
-    Returns (the lines caught, the lines it did not test), both sets of
-    `missed`'s lines. Not tested: a line with no outcome in the run's
-    `outcomes.json`, and one `killed_builds` finds there; every line when
-    the run did not finish, which it reports: cargo-mutants could not be
-    started (an `OSError`, such as Windows refusing a command line too long
-    for it), its baseline failed with exit 4, or it wrote no `outcomes.json`.
-    A line in neither set is still a survivor."""
+    Returns each line of `missed` to its filing: its outcome's, through
+    `CARGO_OUTCOMES` and `RECHECK_FILING`, except that a line `killed_builds`
+    finds in the run is not tested. That includes a `CaughtMutant` outcome
+    that `caught_by_tests` does not prove (failed tests, and no lost-console
+    log), since cargo-mutants files any nonzero test exit in `caught.txt`.
+    Not tested either: a line with no outcome in the run's `outcomes.json`,
+    and every line when the run did not finish, which it reports:
+    cargo-mutants could not be started (an `OSError`, such as Windows
+    refusing a command line too long for it), its baseline failed with exit
+    4, or it wrote no `outcomes.json`."""
     crates = sorted({mutant_crate(line.split(":", 1)[0]) for line in missed})
     # An earlier recheck's results are not this one's: a run that fails before
     # cargo-mutants rotates them away would read them otherwise.
@@ -1101,7 +1141,7 @@ def recheck_windows(missed: list[str], tree: str, out: Path) -> tuple[set[str], 
             run = local_mutants(args, source)
         except OSError as error:
             print(f"the recheck could not start ({error}), so its mutants are filed untested")
-            return set(), set(missed)
+            return dict.fromkeys(missed, "untested")
     results = out / "mutants.out"
     outcomes_path = results / "outcomes.json"
     if run.returncode == 4 or not outcomes_path.exists():
@@ -1109,26 +1149,21 @@ def recheck_windows(missed: list[str], tree: str, out: Path) -> tuple[set[str], 
             f"the recheck did not finish (exit {run.returncode}), "
             "so its mutants are filed untested"
         )
-        return set(), set(missed)
+        return dict.fromkeys(missed, "untested")
     outcomes = json.loads(outcomes_path.read_text(encoding="utf-8"))["outcomes"]
-    decided = {
-        outcome["scenario"]["Mutant"]["name"]
-        for outcome in outcomes
-        if isinstance(outcome["scenario"], dict)
-    }
-    caught = {
-        outcome["scenario"]["Mutant"]["name"]
-        for outcome in outcomes
-        if outcome["summary"] == "CaughtMutant" and caught_by_tests(outcome, results)
-    }
-    untested = {line for line in missed if line not in decided}
-    untested |= set(killed_builds(results)) & set(missed)
-    return caught & set(missed), untested
+    killed = set(killed_builds(results))
+    filing = dict.fromkeys(missed, "untested")
+    for outcome in outcomes:
+        if not isinstance(outcome["scenario"], dict):
+            continue
+        filed = RECHECK_FILING[CARGO_OUTCOMES[outcome["summary"]]]
+        name = outcome["scenario"]["Mutant"]["name"]
+        if name in filing:
+            filing[name] = "untested" if name in killed else filed
+    return filing
 
 
-def recheck_windows_extra(
-    missed: list[str], tree: str, out: Path
-) -> tuple[set[str], set[str]]:
+def recheck_windows_extra(missed: list[str], tree: str, out: Path) -> dict[str, str]:
     """`recheck_windows` for the extra kinds' survivors (`WINDOWS_ONLY_EXTRA`):
     one `extra_mutants.run_crate` per crate the `missed` lines name, `only`
     restricting it to just them, on `tree`, the git tree the VPS's pass ran,
@@ -1136,23 +1171,17 @@ def recheck_windows_extra(
     driver's job folder, `recheck-extra/`), never into the tree's
     `extra_mutants.out/`.
 
-    Returns (the lines caught, the lines it did not test), both sets of
-    `missed`'s lines as given. Each line is matched on its untagged form
-    (`untagged`) to the outcome its crate's run wrote
-    (`extra_mutants.decided_lines`):
-
-    - caught: caught;
-    - missed or timed out: still a survivor, in neither set;
-    - unviable, untested, or no outcome (the run never reached it): not tested.
-
-    A crate whose run raises leaves all its lines not tested."""
+    Returns each line of `missed`, as given, to its filing: the outcome its
+    crate's run wrote for the line's untagged form (`untagged`,
+    `extra_mutants.decided_lines`), through `RECHECK_FILING`. A line with no
+    outcome (the run never reached it) is not tested, and so is every line of
+    a crate whose run raises."""
     import extra_mutants  # deferred: extra_mutants imports this module
 
     crates: dict[Path, list[str]] = {}
     for line in missed:
         crates.setdefault(crate_folder(line.split(":", 1)[0]), []).append(line)
-    caught: set[str] = set()
-    untested: set[str] = set()
+    filing: dict[str, str] = {}
     for folder in sorted(crates):
         lines = crates[folder]
         try:
@@ -1167,7 +1196,7 @@ def recheck_windows_extra(
                 f"the recheck of {folder.name} did not finish ({error}), "
                 "so its survivors are filed untested"
             )
-            untested.update(lines)
+            filing.update(dict.fromkeys(lines, "untested"))
             continue
         # Read before the next crate's run, which writes the same file.
         decided = extra_mutants.decided_lines(
@@ -1175,11 +1204,8 @@ def recheck_windows_extra(
         )
         for line in lines:
             outcome = decided.get(untagged(line))
-            if outcome == "caught":
-                caught.add(line)
-            elif outcome not in ("missed", "timeout"):
-                untested.add(line)
-    return caught, untested
+            filing[line] = "untested" if outcome is None else RECHECK_FILING[outcome]
+    return filing
 
 
 def windows_only_extra(missed: list[str]) -> list[str]:
@@ -1198,29 +1224,26 @@ def rechecks_here() -> bool:
     return os.name == "nt"
 
 
-def recheck_remote_extra(
-    missed: list[str], tree: str, out: Path
-) -> tuple[set[str], set[str]]:
+def recheck_remote_extra(missed: list[str], tree: str, out: Path) -> dict[str, str]:
     """A remote extra pass's survivors (`missed`) in Windows-only code
     (`windows_only_extra`), rerun here by `recheck_windows_extra` on `tree`,
     into `out`, where `rechecks_here` says so, else listed as not
-    rechecked. Returns `recheck_windows_extra`'s (lines caught, lines not
-    tested), both empty when nothing reran."""
+    rechecked. Returns `recheck_windows_extra`'s filing of the lines it
+    reran: a line of `missed` it did not rerun is absent, and nothing is
+    when nothing reran."""
     windows_extra = windows_only_extra(missed)
     if not windows_extra:
-        return set(), set()
+        return {}
     if not rechecks_here():
         print("Windows-only extra mutants, not rechecked:")
         for line in windows_extra:
             print(f"  {line}")
-        return set(), set()
-    caught, untested = recheck_windows_extra(windows_extra, tree, out)
+        return {}
+    filing = recheck_windows_extra(windows_extra, tree, out)
     print(
-        f"rechecked on this machine (Windows-only extra mutants): "
-        f"{len(caught)} caught, {len(untested)} untested, "
-        f"{len(windows_extra) - len(caught) - len(untested)} still missed"
+        "rechecked on this machine (Windows-only extra mutants): " + recheck_counts(filing)
     )
-    return caught, untested
+    return filing
 
 
 def crate_folder(file: str) -> Path:
