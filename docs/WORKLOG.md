@@ -41,16 +41,20 @@ One line per piece of work in flight; the items below hold the detail.
 - The per-player rules calls read a team once (`AATFSPEED`): the slice `reading` is merged
   and its reviews are closed, and `86dab4ed` passed the checkpoint.
 - The Linux gates on WSL (`WSLGATES`): `just pipeline` runs its Linux gates in WSL
-  (`just gates-wsl`), the VPS kept for when WSL will not start (`--remote`); its one review
-  round is owed (`WSLGATES/pipelinewsl/S1pipelinewsl`).
-- The rolling mutation job runs in the driver (`driver/switch`); `save_editor`'s main pass
-  runs once through it as the "before" of `LEAN/save_editor`.
+  (`just gates-wsl`), the VPS kept for when WSL will not start (`--remote`); its review
+  round is closed and its fixes are in, the PC lane's hold among them, which held in its
+  first real run (the checkpoint of `d1c2fdb2`).
+- The rolling mutation job runs in the driver (`driver/switch`). `save_editor`'s main pass
+  ran once through it as the "before" of `LEAN/save_editor`, whose optimization comes next,
+  ahead of the main work.
 - The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
   `backtest` replayed a day's windows through Claude Opus and SWE-2.1 XHigh, both scored,
   and `live`, the loop, runs on the lead's session, on SWE-2.1 alone since 2026-11-28;
   its review round `S1live` is ruled and fixed.
 - The Compiler's view (`GRID`), the main work resumed: its log lines' head and wrap
-  (`GRID/rest/loglines/a`) on an Opus sidekick, the context menu (`b`) after its draft.
+  (`GRID/rest/loglines/a`) merged and through the checkpoint, its SWE-2.1 round running
+  (`S1loglines`), ruled once `LEAN/save_editor` is done; the context menu (`b`) and the line
+  spacing (`pitch`) briefed after it.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
   first step, `CYCLE/helium`, rewrote the briefing skill as eight maxims, reviewed and
@@ -425,28 +429,37 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        console's head is the one the CLI tests, the parity scripts and the spec rely on, so
        the console keeps it and the window alone takes the new head (DECISIONS 2026-11-28
        "the log's head names the team"). In slices:
-       - [~] **a** the window's head and the hanging-indent wrap (ST-LOG-05), Copy report
-         and Copy messages copying the new lines; Opus, brief
-         `.tmp/lead/grid/brief_loglines_a.md`, worktree `4cc-studio-temp/sk_loglines`
-         (launched 2026-11-28 10:16, log `.tmp/lead/grid/sk_loglines.run.log`, report
-         `.tmp/sidelead/sk_loglines.report.md` in the worktree). On its end: the lead's
-         review of the whole diff against the brief (helium section 5, the code map
-         `.tmp/lead/grid/swe_lookup_loglines.findings.md` for what it reaches), the tests
-         rerun on Windows, the built log beside the draft (`seedLog`, `logLine`) at a narrow
-         width, then the merge and its review rounds as shipped code (a SWE-2.1 loop, then
-         one paid round); which
-         model takes the next slices is the maintainer's (`docs/maintainer/questions.html` "Which model
+       - [x] **a** 2026-11-28 `d1c2fdb2` (Opus, brief `.tmp/lead/grid/brief_loglines_a.md`):
+         the window's head and the hanging-indent wrap (ST-LOG-05), Copy report and Copy
+         messages copying the new lines. The lead's review accepted three findings, each fixed
+         (rulings `.tmp/lead/grid/rulings_loglines_a.md`); the tests rerun on Windows. The
+         built log matched the draft's at the default size with a line long enough to wrap (a
+         release build from `look_grid`, the portable copy's `co Midcup Map` given an orphaned
+         boots folder with a long name), apart from the spacing in `pitch`. Which model takes
+         the next slices is the maintainer's (`docs/maintainer/questions.html` "Which model
          implements the Compiler's next slices")
+         - [ ] **S1loglines** its review rounds as shipped code: a SWE-2.1 loop over
+           `2e716fbf..d1c2fdb2` against the brief and `plans/core/gui.md` "Wrapping with a
+           hanging indent", then one paid round; its Linux run, the checkpoint of `d1c2fdb2`,
+           passed. Round 1 runs in `4cc-studio-temp/review_loglines` (brief and findings
+           `.tmp/swe_review_s1loglines.*` there); its ruling waits until `LEAN/save_editor` is
+           done
        - [ ] **b** [after a] Open folder in a line's context menu, once the lead has drafted
          the menu. Drafted 2026-11-28, uncommitted: `lineMenu` in
          `docs/prototypes/tools/team_compiler.js`, wired through `logLine`'s new
          `onLineMenu` in `index.html`; it opens the folder the cell's window opens
-         (`folderPath`). A right-click after the line's hover has settled opens it and its
-         Open folder works (`.tmp/lead/grid/shot_linemenu.py`, Playwright). A quick one does
-         not: the menu is appended, then removed within the same event by a remover not yet
-         found (no `contextmenu` listener on the page; the one frame callback is the log's
-         first collapse), while the row's menu survives a quick right-click. Find the
-         remover, then capture and critique the menu before its brief
+         (`folderPath`), committed in `3634fcf9`. A right-click opens it and its Open folder
+         works (`.tmp/lead/grid/shot_linemenu.py`, Playwright; captured and critiqued
+         2026-11-28, nothing to change). A capture must scroll the line into view before
+         its right-click: Playwright's click scrolls it itself, that scroll event arrives
+         after the menu opens, and the log body's `onscroll` redraws (`render()`), which
+         closes every menu; a person cannot right-click a line out of view, so the draft
+         stays. Its brief once `a` merges, with `pitch` below
+       - [ ] **pitch** the built log's lines stand 17 points apart, the draft's 14 to 15
+         (found 2026-11-28 beside `a`'s look check, the build at `f20ae0bd` and the draft's
+         `logLine`; `a` kept the pitch it had). The build follows the draft: measure both
+         (the draft's `.log-body .line`, egui's row and item spacing in `show_line`), and
+         fix the build's spacing in `b`'s brief, with a test of the pitch
    - [x] **0.0.2-logo** Slices of their own beside the view: `logo_missing`, a
      `Full` team export with no logo is an Error, and `portrait_missing`, on PES 2017 to 2021
      a player with no portrait is a Warning (`plans/aesthetics_export/object_model.md`
@@ -1245,14 +1258,13 @@ and no phase closes with one outstanding.
       steps run, the remote lock, and the recipe `wsl_gates.sh` runs; the texts say
       `--remote` waits for another remote gates run. Two of the accepted need more than a
       test:
-      - [ ] **hold** the WSL gates hold this PC's mutation lane while they run, as
-        `docs/maintainer/driver.html` says ("A hold per lane") and as `just gates-remote`
-        holds the VPS's (`remote_gates.py`: the hold made unless there, a wait for the
-        lane's running shard, the hold deleted after unless it was there before); the PC
-        lane's hold is `driver.py`'s `hold()`, and how its running shard is seen is to be
-        read first. And they get a temp folder of their own in WSL, emptied at each start
-        once the clone's lock is held, as the VPS lane empties `REMOTE_TMPDIR`; read
-        `scripts/gates/temp_alias.py` first, since `just test-wsl` runs as the same user;
+      - [x] **hold** 2026-11-28 `ba05eaee`: `just gates-wsl` makes the PC lane's hold
+        unless it is there, waits for the lane's shard by taking `mutants.RUN_LOCK` (which
+        a PC shard holds while it builds), and deletes the hold after unless it was there
+        before; `wsl_gates.sh` gives the gates `~/gates/tmp` as their `TMPDIR`, emptied at
+        each start under the clone's lock. Nine wrong versions of the hold and three of the
+        temp folder fail the tests (`.tmp/lead/cycle/wslhold_perturbations.py`, the three
+        by hand in WSL); the fixes of a closed loop, owing no round.
   - [x] **trial1** 2026-11-26: `%USERPROFILE%\.wslconfig` caps the VM at 4 processors and
     8 GB. `just gates` passed at `a0e0e243` as `utwbuild`, in a clone on WSL's own disk
     (`~/gates/utw`, fetched from this repository's git folder like `wsl/build.sh`), in 1,417 s
@@ -5587,7 +5599,12 @@ points there.
     no whole main pass existed, since both earlier runs stopped early (the remote half of
     the one from `cdf62953` died after 194 mutants; the one from `fae23b90` was stopped
     after 184). Their extra passes are complete: `cdf62953`'s filed (841 caught, 156
-    missed), `fae23b90`'s left on the VPS under `~/studio-mutants/`, never collected;
+    missed), `fae23b90`'s left on the VPS under `~/studio-mutants/`, never collected.
+    The "before" ended 2026-11-28 08:43 at `4f565dd4` (80 shards, 131 missed or timed out,
+    none untested; a mutant's tests took about 80 to 95 s), filed in
+    `mutants.rolling/save_editor/`. Next: the optimization itself, done before the main
+    work (`GRID`) resumes (the maintainer, 2026-11-28): first the cost per test from that
+    run and a timed `cargo test -p save_editor`, then slices from the floor above
 
 - resolved (2026-11-24) — `scripts/commit.py -a` left a new file out silently, as `git commit
   -a` does: `9ac41d0a` needed an amend for `docs/spec/core/design.md`. With `-a` it now

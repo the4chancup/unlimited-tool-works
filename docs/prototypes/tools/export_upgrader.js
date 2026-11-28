@@ -378,7 +378,7 @@ function dragDetail(e, win) {
   document.addEventListener("mouseup", up);
   e.preventDefault();
 }
-// An export's log lines as the console prints them; "Copied" for a moment.
+// An export's log lines as the log shows them; "Copied" for a moment.
 function copyMessages(x) {
   lastCopied = L.log.filter(l => l.at && l.at.key === x.key).map(l => l.text).join("\n");
   navigator.clipboard?.writeText(lastCopied)?.catch(() => {});
@@ -765,7 +765,7 @@ function moreMenu(btn) {
     item("Open old_exports folder", `The file manager opens on ${EXE_FOLDER}\\old_exports.`),
     item("Open exports folder", `The file manager opens on ${EXE_FOLDER}\\exports.`),
     h("div", { class: "sep", style: "margin:5.5px 0" }),
-    item("Copy report", "The run's lines, as the console prints them, are put on the clipboard."));
+    item("Copy report", "The run's lines, as the log shows them, are put on the clipboard."));
   document.getElementById("win").append(m);
   m.style.left = left - m.offsetWidth + "px"; m.style.top = top - m.offsetHeight + "px";
 }
@@ -841,7 +841,7 @@ function cancelRun() {
   render();
 }
 
-// A log line, as the console prints it: `Severity - /team/ - code`, then
+// A log line, as the log shows it: `Severity - /team/ - code`, then
 // `rest`. `head` is what a wrapped line's rows indent past; `at`, the cell the
 // line stands for, which its hover and click act on; `scope`, what it outlines.
 function line(sev, x, at, code, scope, rest = "") {

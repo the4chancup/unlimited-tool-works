@@ -836,7 +836,11 @@ only the crate's own: a change to `fmdl`'s reader that every game `body.skl` tri
 `cargo test -p fmdl` and was caught only by `model_convert`'s tests at the lead's gate run.
 `fmdl`'s and `pes_model`'s consumers include `python_bindings`, whose test is `just bindings`,
 outside `just gates`: fixtures once added to both crates left the smoke test's fixture counts
-stale, and only CI's `bindings` job saw it. A brief whose tests cite a scenario ID lists
+stale, and only CI's `bindings` job saw it. The texts a change makes false (comments, plans,
+drafts) are searched by the lead over the whole repository before the brief goes out, never
+in the sidekick's files alone: each hit outside them is given to the sidekick or listed in the
+brief as the lead's to fix at the merge. A brief once scoped that search to its owned files,
+and three comments and five draft texts stayed stale until the sidekick reported them. A brief whose tests cite a scenario ID lists
 `just acceptance` too, which takes seconds: a citation the scanner refused (one above a
 `#[cfg]` line, not the `#[test]`) once cost a second `gates-changed` run. A brief that
 changes `studio_core` or a lib crate lists `just wasm-check` too: a native-only dependency

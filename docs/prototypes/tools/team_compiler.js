@@ -926,7 +926,7 @@ function onKey(e) {
   S.muted = S.under;
   render();
 }
-// An export's log lines as the console prints them, for the organizer to send
+// An export's log lines as the log shows them, for the organizer to send
 // to its member; "Copied" stands on the button for a moment.
 function copyMessages(r) {
   lastCopied = L.log.filter(l => l.at && l.at.row === r.key).map(l => l.text).join("\n");
@@ -1247,7 +1247,7 @@ function modeMenu(btn, sideloadOff) {
     item("Open output folder", openOutputStub),
     h("div", { class: "sep", style: "margin:5.5px 0" }),
     item("Copy report", () => window_("Copy report", h("p", {},
-      "The run's lines, as the console prints them, are put on the clipboard."),
+      "The run's lines, as the log shows them, are put on the clipboard."),
       button("Close", closeWindow), "more")));
   document.getElementById("win").append(m);
   // Opens upward and right-aligned: the toolbar sits above the log.
@@ -1450,8 +1450,9 @@ function cancelRun() {
 // The check's findings as log lines, once: a click on one highlights its cell.
 function seedLog() {
   for (const r of S.rows) {
-    // The line is the console's: the code, the file and the context; its
-    // head, `Severity - /team/ - `, is what a wrapped line's rows indent past.
+    // Past its head the line is the console's: the code, the file and the
+    // context. The head, `Severity - /team/ - `, is what a wrapped line's rows
+    // indent past.
     // `at`: the cell the line stands for, which its hover and click act on.
     const each = (cell, scope, at) => { for (const code of cell.codes) {
       const head = `${severity(code)} - ${r.name} - `;
