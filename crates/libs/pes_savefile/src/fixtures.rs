@@ -75,8 +75,8 @@ pub(crate) fn test_salt() -> [u8; 320] {
 /// The file holds `stamp` followed by the bytes. One that exists, starts with
 /// `stamp` and is longer than `stamp` is read back without `build` running;
 /// any other (absent, an earlier stamp's, or a truncated one) is rebuilt
-/// through `build`, written to a sibling ([`temporary`]) and renamed over
-/// `path`.
+/// through `build`, its copy written to a sibling ([`temporary`]) and renamed
+/// over `path` when it can be: a failed write or rename keeps no copy.
 #[cfg(feature = "test-support")]
 fn kept(path: &std::path::Path, stamp: &[u8], build: impl FnOnce() -> Vec<u8>) -> Vec<u8> {
     if let Ok(file) = std::fs::read(path)
@@ -257,8 +257,15 @@ mod tests {
         let first = temporary(path);
         let second = temporary(path);
         assert_ne!(first, second);
-        assert_ne!(first, path);
-        assert_ne!(second, path);
+        // Each is the file's name, then this process's id: test processes
+        // of one binary run at once, and must not share a name either.
+        let prefix = format!("fixture.bin.tmp{}-", std::process::id());
+        for name in [&first, &second] {
+            assert!(
+                name.to_str().unwrap().starts_with(&prefix),
+                "{name:?} starts with {prefix}"
+            );
+        }
     }
 
     #[test]

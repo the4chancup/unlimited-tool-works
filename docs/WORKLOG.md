@@ -37,10 +37,9 @@ One line per piece of work in flight; the items below hold the detail.
   lane, merged; `d4b4`, the commands and the removal, merged and deployed; `S1d4b`, the
   round over the four, three of its parts ruled and two unread, frozen with `d4b5` until
   `CYCLE` ends).
-- The lighter tests (`LEAN`): a whole `aatf` run's test phases halved with no new survivor.
-  Its last step, `LEAN/save_editor`, runs now, ahead of the main work: the costs are
-  measured, and its `journal` and `fixture` slices merged, the closing measurement and
-  their paid round (`P1lean`) running.
+- The lighter tests (`LEAN`): resolved 2026-11-28. A whole `aatf` run's test phases halved
+  with no new survivor, and `save_editor`'s suite summed 308 s of test time against 334 s
+  (`LEAN/save_editor`), its reviews closed.
 - The per-player rules calls read a team once (`AATFSPEED`): the slice `reading` is merged
   and its reviews are closed, and `86dab4ed` passed the checkpoint.
 - The Linux gates on WSL (`WSLGATES`): `just pipeline` runs its Linux gates in WSL
@@ -53,7 +52,7 @@ One line per piece of work in flight; the items below hold the detail.
   `backtest` replayed a day's windows through Claude Opus and SWE-2.1 XHigh, both scored,
   and `live`, the loop, runs on the lead's session, on SWE-2.1 alone since 2026-11-28;
   its review round `S1live` is ruled and fixed.
-- The Compiler's view (`GRID`), the main work, paused until `LEAN/save_editor` is done: its
+- The Compiler's view (`GRID`), the main work, resumed now `LEAN` is closed: its
   log lines' head and wrap (`GRID/rest/loglines/a`) merged and through the checkpoint, its
   SWE-2.1 round (`S1loglines`) ended and its findings waiting to be ruled; the context menu
   (`b`) and the line spacing (`pitch`) briefed after it.
@@ -444,8 +443,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
            `2e716fbf..d1c2fdb2` against the brief and `plans/core/gui.md` "Wrapping with a
            hanging indent", then one paid round; its Linux run, the checkpoint of `d1c2fdb2`,
            passed. Round 1 ended 2026-11-28 in `4cc-studio-temp/review_loglines` (brief and
-           findings `.tmp/swe_review_s1loglines.*` there); its ruling waits until
-           `LEAN/save_editor` is done
+           findings `.tmp/swe_review_s1loglines.*` there), its ruling next
        - [ ] **b** [after a] Open folder in a line's context menu, once the lead has drafted
          the menu. Drafted 2026-11-28, uncommitted: `lineMenu` in
          `docs/prototypes/tools/team_compiler.js`, wired through `logLine`'s new
@@ -1886,7 +1884,10 @@ and no phase closes with one outstanding.
             (deleted at start for shards not running), and `deep`'s open fixes triaged.
             To weigh with the logon task: the driver noticing that `scripts/mutation/`
             changed since it started, which today the lead handles by restarting it
-            after such a merge (RUNBOOK, the driver's passage);
+            after such a merge (RUNBOOK, the driver's passage). Once d4 and d5 are done,
+            `save_editor` goes back in the runs (`mutants.EXCLUDED_CRATES`), and its first
+            whole run is read against the "before" of `LEAN/save_editor` (filed in
+            `mutants.rolling/save_editor/`);
           - [x] **S1driver** 2026-11-27, ruled: the review round that d1, d2a, d2b, d2c and d3b1 never had,
             which the reworked mutation code owes from the start (DECISIONS 2026-11-26):
             SWE-2.1 High over `driver.py` as it stands at `0923d311`, in two parts split at
@@ -5461,7 +5462,7 @@ points there.
   `build.build-dir` (it shares only dependencies and locks the whole folder) and
   `-Zembed-metadata=no` (nightly only).
 
-- open (2026-11-27, reopened by the maintainer for `save_editor`) — **LEAN**: the test suite is
+- resolved (2026-11-28; reopened by the maintainer for `save_editor` on 2026-11-27) — **LEAN**: the test suite is
   heavy and likely redundant (the maintainer's idea): for example, one test per instance of
   a button where a single test of the button's class, plus light per-instance tests, would
   do. A mutant runs every test covering its line, so the weight is paid again by every
@@ -5591,8 +5592,11 @@ points there.
         (a), so the loop ended; no review owed. The test now also reads the second combo's
         popup down to the save's last team, and narrows by moving the second end down, as
         the old test did.
-  - [ ] **save_editor** (the maintainer, 2026-11-27) `save_editor`'s tests optimized
-    completely: it is left out of every mutation run until they are and the driver's slices
+  - [x] **save_editor** 2026-11-28 (asked by the maintainer, 2026-11-27) `save_editor`'s
+    tests optimized completely, closed with `close`'s measurement below. The lever left is a
+    coverage map for this PC's shards (`costs`), driver work waiting for `CYCLE`'s go; the
+    first whole run once the crate is back in the runs is owed under `driver/d5`. The step:
+    the crate is left out of every mutation run until its tests are optimized and the driver's slices
     (`driver/d4`, `d5`) are done (DECISIONS 2026-11-27 "save_editor is left out of the
     mutation runs for now", `mutants.EXCLUDED_CRATES`). Its first whole run once back
     measures what it changed meanwhile. The floor `rest` left (every view test's ~0.11 s)
@@ -5651,11 +5655,15 @@ points there.
       fixes: the temporary file's name counts the process's writes (`cargo test` runs a
       binary's tests on threads of one process), and the test removes the kept file before
       its first call, so a file an earlier run left cannot pass it;
-      - [~] **P1lean** Astra's paid round over `journal` and `fixture` together
+      - [x] **P1lean** 2026-11-28, Astra's paid round over `journal` and `fixture` together
         (`3a4fdb1e..a9f5d61a`): 2 accepted, none of reach (a), so its loop ended (rulings
         `.tmp/lean/rulings_journal.md`): the test of `fixture_save` now reads the stamp
-        too, and a test sees the temporary file's name count the process's writes. Owed:
-        SWE-2.1's round over those fixes;
+        too, and a test sees the temporary file's name count the process's writes (fixes
+        `aea943da`, each new assertion seen red on its wrong version);
+        - [x] **S2lean** 2026-11-28, SWE-2.1's round over those fixes
+          (`a9f5d61a..aea943da`): 2 accepted, none of reach (a), so the loop ended; no review
+          owed. The name's test now also reads the process id, and `kept`'s doc says a
+          failed write or rename keeps no copy (committed with this line);
     - [x] **close** 2026-11-28, the whole suite timed as in `timed`, at `a9f5d61a`
       (`.tmp/lean/timed_suite.py after`, `timed_sum.py after`; 4 test threads, two runs
       each, the PC lane held): nextest 91 s and 96 s of wall time against 96 s and 98 s,
