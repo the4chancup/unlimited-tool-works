@@ -3511,6 +3511,19 @@ class Driver(unittest.TestCase):
             (self.home / "tee.in").read_bytes(), driver.service_unit(user, home).encode("utf-8")
         )
 
+    def test_the_lane_deploy_installs_starts_from_what_it_installed(self):
+        """The installed tree alone runs the lane's script, as the service starts it, so a
+        module the scripts import from outside `scripts/mutation/` is installed too."""
+        self.fake_vps()
+        driver.deploy("bonfire")
+        script = self.home / "studio-driver" / "bin" / "scripts" / "mutation" / "driver.py"
+        env = {name: value for name, value in os.environ.items() if name != "PYTHONPATH"}
+        started = subprocess.run(
+            [sys.executable, "-B", str(script), "--help"],
+            capture_output=True, text=True, env=env, timeout=120,
+        )
+        self.assertEqual(started.returncode, 0, started.stderr)
+
     def test_the_service_unit(self):
         unit = driver.service_unit("debian", "/home/debian").splitlines()
         for line in (

@@ -1514,13 +1514,14 @@ def service_unit(user: str, home: str) -> str:
 
 
 def deploy(host: str) -> None:
-    """Install the VPS lane on `host` from `HEAD`'s `scripts/mutation/` and
-    restart it. A restart stops a running shard, and the restarted lane runs
-    it again from the start. A failed call, or one past
-    `TRANSFER_TIMEOUT_SECONDS`, raises and ends the command."""
+    """Install the VPS lane on `host` from `HEAD`'s `scripts/mutation/`, with
+    the one module its scripts import from elsewhere (`scripts/gates/process_tree.py`,
+    which `extra_mutants` imports), and restart it. A restart stops a running
+    shard, and the restarted lane runs it again from the start. A failed call,
+    or one past `TRANSFER_TIMEOUT_SECONDS`, raises and ends the command."""
     folder = f"~/{REMOTE_DRIVER}"
     ssh_archive(
-        host, ["HEAD", "scripts/mutation"],
+        host, ["HEAD", "scripts/mutation", "scripts/gates/process_tree.py"],
         f"rm -rf {folder}/bin.new && mkdir -p {folder}/bin.new && "
         f"tar -xf - -C {folder}/bin.new && rm -rf {folder}/bin && mv {folder}/bin.new {folder}/bin",
         TRANSFER_TIMEOUT_SECONDS,

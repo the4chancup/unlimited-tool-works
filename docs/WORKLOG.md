@@ -5537,6 +5537,17 @@ points there.
   spec, tests and fixture scripts, pushed since 2026-09. Waits for the maintainer
   (`docs/maintainer/questions.html` "The account numbers in the Save editor's draft"): if
   they are real, they are replaced, and history is the maintainer's call since it is pushed.
+- open — **LANEWATCH**: nothing watches the VPS lane. Its service failed at every start from
+  17:01 to 19:30 on 2026-11-28 (**DEPLOYSET**, below), restarted by systemd once a minute,
+  and the lead saw it only when it read the lane's log before a deploy: the watcher reads this
+  PC's log alone, and the PC lane says nothing about a VPS lane that takes no shard. Owed: the
+  watcher reports a VPS lane whose service has restarted since it was last read (`systemctl
+  show studio-driver -p NRestarts` over ssh), or the PC lane does, before `d4b5b` adds the queue.
+- resolved (2026-11-28) — **DEPLOYSET**: `driver.py deploy` installed only `scripts/mutation/`,
+  and since `56ddfab6` `extra_mutants.py` imports `scripts/gates/process_tree.py`, so the VPS
+  lane deployed at 17:01 stopped at its first import. Fixed with this line: the deploy
+  installs that file too, and a test runs the installed `driver.py` from the deployed tree
+  alone, red on the old deploy.
 - resolved (2026-11-28) — **PERTURBLOCK**: `scripts/review/perturb_check.py` put a perturbed
   file back with one `os.replace`, and Windows denied it once (a handle the antivirus or an
   indexer held), ending the run with the perturbation in place. Its `write` now retries a
