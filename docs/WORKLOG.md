@@ -26,6 +26,8 @@ while it runs, so a maintainer who meets it in a report finds it on that line.
 
 One line per piece of work in flight; the items below hold the detail.
 
+- The drafts' one table of save paths (`DRAFTLAYOUT`): in, its gate's review round
+  `S1draftlayout` running.
 - The workflow improvements before the suite resumes (`RESUME/optimize`): the mutation
   driver's slices (`driver/d3a`, a job's extra pass as extra shards, merged and deployed,
   its fixes `f1d3a` merged and reviewed; `d3b1`, the rolling job moved into the driver,
@@ -58,9 +60,8 @@ One line per piece of work in flight; the items below hold the detail.
   log lines' head and wrap (`GRID/rest/loglines/a`) merged and through the checkpoint, its
   SWE-2.1 loop (`S1loglines`, `S2loglines`) ended and its fixes in, the paid round
   (`P1loglines`) ruled and its fixes in, the SWE-2.1 round over them (`S3loglines`) ruled,
-  closing the slice's reviews, its fixes `fixcore3` and `texts3` in, `fixtc3` running;
-  the context menu
-  (`b`) and the line spacing (`pitch`) briefed after it.
+  closing the slice's reviews, its fixes `fixcore3`, `texts3` and `fixtc3` in; the
+  context menu (`b`) and the line spacing (`pitch`) to brief next.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
   first step, `CYCLE/helium`, rewrote the briefing skill as eight maxims, reviewed and
@@ -503,15 +504,15 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
                restating it, `message_line` names `ExportNamed` too, the module doc's tool
                lines; `ST-LOG-05`'s test gains a finding about no export
                (`LogLine::finding(None, ...)`);
-             - [~] **fixtc3** [after fixcore3] (SWE-2, `team_compiler`): `TC-GUI-34`'s test
-               draws the log after the check and after the run; `grid.rs`' two row tests drop
-               their `TC-GUI-25` citation, and a view test drives the grid's `/co/` label window,
-               clicks Copy messages and reads the clipboard, and a clean export's window,
-               citing `TC-GUI-25`. Briefed 2026-11-28 (`.tmp/lead/grid/brief_fixtc3.md`) to
-               SWE-2 High in `4cc-studio-temp/sk_fixtc3` (branch `sk/fixtc3`, from
-               `9800d8a6`), log `brief_fixtc3.run.log` beside the brief, notes
-               `brief_fixtc3.notes.md`; when it ends, the whole diff, the crate's tests,
-               clippy and fmt rerun, commit in the worktree and merge;
+             - [x] **fixtc3** 2026-11-28, merge `15d9cb94` (SWE-2 High, `sk/fixtc3`
+               `a19029b6`): `TC-GUI-34`'s test draws the log after the check and after the
+               run, each line's head and rest found on one drawn row; `grid.rs`' two row
+               tests drop their `TC-GUI-25` citation, and two view tests cite it: a dirty
+               export's label window copies its lines to the clipboard and a player's has no
+               Copy messages, and a clean export's label window has none. Its three
+               contradictions accepted (two tests for the scenario, the drawn assertion
+               before the kept one, a line read as head and rest on one row); each test's red
+               runs pasted; the lead reran 676 tests, clippy, fmt and the text gates;
              - [x] **texts3** 2026-11-28, committed with this line, the lead's: `ST-LOG-05`
                widened, `TC-GUI-25`'s GIVEN without a count, `architecture.md`'s two
                paragraphs (context when there is any, both naming events, the label's
@@ -535,7 +536,12 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
          (found 2026-11-28 beside `a`'s look check, the build at `f20ae0bd` and the draft's
          `logLine`; `a` kept the pitch it had). The build follows the draft: measure both
          (the draft's `.log-body .line`, egui's row and item spacing in `show_line`), and
-         fix the build's spacing in `b`'s brief, with a test of the pitch
+         fix the build's spacing in `b`'s brief, with a test of the pitch. Read 2026-11-28:
+         the draft's `.log-body` sets `font: 12px/1.2` and each `.line` `min-height: 14px`,
+         so a one-row line is 14.4 px; the build stacks `show_line`'s rows in the body's
+         `ScrollArea` (`log_panel.rs`, the loop over `pool`) with the style's
+         `item_spacing.y` between them, under a 12-point monospace row, so the brief's
+         likely fix is that spacing inside the scroll area, measured in the build first
    - [x] **0.0.2-logo** Slices of their own beside the view: `logo_missing`, a
      `Full` team export with no logo is an Error, and `portrait_missing`, on PES 2017 to 2021
      a player with no portrait is a Warning (`plans/aesthetics_export/object_model.md`
@@ -5516,10 +5522,13 @@ can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an 
 points there.
 
 - open — **DRAFTACCOUNT**: the Save editor's draft shows a PES 2020 save under the Steam
-  account folder `76561199320748656`, which may be a real account; the lead used an invented
-  one in the Compiler's draft instead. Waits for the maintainer
-  (`docs/maintainer/questions.html` "The Steam account number in the Save editor's draft"):
-  if it is real, it is replaced, and history is the maintainer's call since it is pushed.
+  account folder `76561199320748656`, and the PES 2019 and 2021 saves under the Konami ID
+  `292733975847239680`; the lead used an invented one in the Compiler's and the Export
+  upgrader's drafts instead. Both look real (2026-11-28): this PC's PES 2019 to 2021 save
+  folders hold account folders so named, and both are in `pes_savefile`'s fixture notes,
+  spec, tests and fixture scripts, pushed since 2026-09. Waits for the maintainer
+  (`docs/maintainer/questions.html` "The account numbers in the Save editor's draft"): if
+  they are real, they are replaced, and history is the maintainer's call since it is pushed.
 - resolved (2026-11-28) — **PERTURBLOCK**: `scripts/review/perturb_check.py` put a perturbed
   file back with one `os.replace`, and Windows denied it once (a handle the antivirus or an
   indexer held), ending the run with the perturbation in place. Its `write` now retries a
@@ -5555,8 +5564,11 @@ points there.
   Save editor's paths are the same as before, byte for byte
   (`.tmp/lead/draftlayout/same_paths.js`), and the upgrader's is captured before and after
   (`.tmp/vet/draftlayout_upgrader.html`).
-  - [ ] **S1draftlayout** [after DRAFTLAYOUT] the gate's SWE-2.1 round, one round as a
-    script's (`scripts/gates/draft_save_layout.py`, its test, the justfile's recipe).
+  - [~] **S1draftlayout** [after DRAFTLAYOUT] the gate's SWE-2.1 round, one round as a
+    script's (`scripts/gates/draft_save_layout.py`, its test, the justfile's recipe), over
+    `77a1f64f`. Running 2026-11-28 in `4cc-studio-temp/review_draftlayout`, brief and
+    findings `.tmp/swe_review_s1draftlayout.{md,findings.md}` there, log `.run.log` beside
+    them; when it ends, rule it into `.tmp/lead/draftlayout/rulings_s1draftlayout.md`.
 - resolved (2026-11-28) — **UNITCITE**: a scenario cited by a unit test (`gui_run`'s tests
   citing `TC-GUI-34`), against CONTRIBUTING's "Unit tests cite none", passed every gate and
   `just citation-audit` (`P1loglines-3`). Sized by a census of the citations the acceptance

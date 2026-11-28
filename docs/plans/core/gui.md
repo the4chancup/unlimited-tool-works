@@ -705,6 +705,12 @@ Like the settings menu it is **assembled from the tools**, not written centrally
 - **Cross-linking**: clicking a warning/error line highlights the corresponding grid cell (they
   share the export/folder identity from the event payload); clicking the line's **message ID**
   opens the help window at that message's catalog row (see "Help window").
+- **A line's menu**: a right-click on a line opens the menu its tool gives that line, if any.
+  The Compiler's lines that act for a cell offer **Open folder** (`plans/team_compiler/gui.md`
+  "Row actions"); its other lines open no menu.
+- **Spacing**: the lines stand one monospace row apart, with no gap between them, as in the
+  drafts' log (`.log-body`, `12px/1.2`): the widget does not add egui's item spacing between
+  lines.
 
 ### Status bar
 

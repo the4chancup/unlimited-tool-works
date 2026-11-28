@@ -237,13 +237,19 @@ text into the chat. The answered ones then leave this page, and each answer goes
 </section>
 
 <section class="entry" id="save-editor-draft-account-id">
-  <h3>The Steam account number in the Save editor's draft</h3>
+  <h3>The account numbers in the Save editor's draft</h3>
   <p class="from">From: <code>WORKLOG.md</code>, issue <code>DRAFTACCOUNT</code></p>
   <p>The Save editor's draft (<code>docs/prototypes/tools/save_editor.js</code>) shows a PES
-  2020 save under the account folder <code>76561199320748656</code>. A Steam account's number
-  is personal, and nothing about you goes into the repository, so a real one would have to
-  come out of it and its history. The lead cannot tell whether this one is real.</p>
-  <p class="ask">Is <code>76561199320748656</code> your Steam account, or one of yours?</p>
+  2020 save under the account folder <code>76561199320748656</code>, a Steam account's number,
+  and the PES 2019 and 2021 saves under <code>292733975847239680</code>, a Konami ID. An
+  account's number is personal, and nothing about you goes into the repository, so a real one
+  would have to come out of it and its history.</p>
+  <p>Both look real: this PC's PES 2019, 2020 and 2021 save folders hold account folders with
+  these two names. They are also in the <code>pes_savefile</code> test fixtures' notes, its
+  spec, its tests and the fixture scripts, which came from real saves, all pushed since
+  September 2026.</p>
+  <p class="ask">Are <code>76561199320748656</code> and <code>292733975847239680</code> your
+  accounts, or ones you use?</p>
   <div class="options">
     <label class="opt"><input type="radio" value="mine"><b>Yes, it is mine</b></label>
     <label class="opt"><input type="radio" value="not mine"><b>No, it is made up or not mine</b></label>

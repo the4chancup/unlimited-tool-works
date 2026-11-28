@@ -381,6 +381,14 @@ TC-GUI-34  GIVEN a check that finds a Warning on a player of a /co/ export, and 
            WHEN the log is drawn
            THEN the check's line reads `Warning - /co/ - <code> at <path>`, and the run's
                 lines are headed by their export's file name (`Info - <file name> - <code>`)
+TC-GUI-35  GIVEN a check's Warning line about a player of a folder export, the Info line of an
+                export packed in an archive, and a run's line
+           WHEN each is right-clicked
+           THEN the first opens a menu holding Open folder, which opens the player's folder,
+                and the player's detail window does not open while the menu is up; the
+                second's Open folder opens the folder holding the archive with the archive
+                selected, and its tooltip says so; the run's line, acting for no cell, opens
+                no menu
 TC-GUI-16  GIVEN the destination not writable (the game running, or elevation needed)
            WHEN the toolbar is drawn
            THEN the Compile button carries the writability badge, its tooltip naming the reason
