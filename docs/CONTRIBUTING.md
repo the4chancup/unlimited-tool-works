@@ -494,7 +494,9 @@ Requirements:
   never measures speed, so it is the same 120 seconds everywhere: a tighter one, 5 or 10
   seconds, is a test that fails under a loaded full-suite run. A wait meant to run out, a
   window in which a wrong outcome must not show, is no such bound, and says so with a
-  `# waitbound: <why>` comment on its line or the line above. `just wait-bounds` fails on
+  `# waitbound: <why>` comment on its line or the line above; in a Rust test, which no gate
+  reads, a constant kept for such windows alone carries it once, above its definition
+  (`// waitbound:`). `just wait-bounds` fails on
   any other bound in a script test, and on a script test asserting how long a step took.
   Past 180 seconds a test fails in every run, whatever it is doing, so a loop in the code
   under test that never ends fails it too:

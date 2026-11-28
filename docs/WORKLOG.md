@@ -889,26 +889,28 @@ and no phase closes with one outstanding.
                   when its last wait times out. The loop is closed;
             - [x] **waitbound_rs** 2026-11-28 the same rule in the Rust tests, which the gate
               does not read. A search over every Rust test's `elapsed()`, `recv_timeout`,
-              deadline and `from_secs`/`from_millis` found four cases, each in test code, now
-              fixed, and the review round `S1waitbound` a fifth. In `crates/studio/src/`, `instance.rs`'s claim loop gave up after 5 s and
+              deadline and `from_secs`/`from_millis` found four cases, each in test code and
+              now fixed, and the review round `S1waitbound` found a fifth. In `crates/studio/src/`, `instance.rs`'s claim loop gave up after 5 s and
               `console.rs`'s wait for the steady tick after 1.2 s; both wait for something that
               must come, and now give up after 120 s. `session_link.rs`'s stalled-close test
               had a 15-second watchdog and asserted `close` took under its own 5-second wait
               plus 5 s; the watchdog is now 120 s and that upper assertion is gone, since a
-              hung `close` still fails at the watchdog and the lower one still proves it waits
-              for the writer. `pipeline/src/budget.rs`'s 100 ms `BLOCKED` is a window in which
+              `close` that waits on the stalled writer still fails at the watchdog, and the
+              lower one still proves `close` waits `CLOSE_WAIT` before it gives up. `pipeline/src/budget.rs`'s 100 ms `BLOCKED` is a window in which
               a reply must not come, and now says so with a `// waitbound:` comment, as does
               `team_compiler/src/reader/source.rs`'s, the fifth.
               `aatf/src/rules.rs` only prints a run's time, and `compile_exports.rs` orders a
               message's time before the run's end: neither is a bound. Five cases do not
               justify a Rust check yet; a later census that finds more does;
-                - [~] **S1waitbound_rs** one SWE-2.1 High round over `78670b85` and the
-                  `source.rs` marker in `32e17c76`, which `S1waitbound` did not cover (it read
-                  `5e9fa012` and the census's text, not the Rust diff), asked for by the
-                  overseer's firing 14. The diff is test code alone, which no release ships,
-                  so it takes one round as a script of the lead's own does, not the loop and
-                  paid round of shipped code. The round weighs the removed `session_link.rs`
-                  assertion, which had no red run;
+                - [x] **S1waitbound_rs** 2026-11-28 one SWE-2.1 High round over `78670b85`
+                  and the `source.rs` marker in `32e17c76`, which `S1waitbound` did not
+                  cover, asked for by the overseer's firing 14; one round, since the diff is
+                  test code alone, which no release ships (rulings
+                  `.tmp/lead/cycle/rulings_s1waitbound_rs.md`): 3 of 7 accepted, none
+                  changing a real run's outcome. The texts now say what the stalled-close
+                  test catches, and `CONTRIBUTING.md` lets a Rust test mark the constant
+                  its windows share. The census found no other Rust wait under 120
+                  seconds. The loop is closed;
       - [x] **pagestale** 2026-11-28 `scripts/commit.py` now redraws each generated page into
         the commit that changes its script (`scripts/pages/roadmap.py`, `inbox.py`,
         `dev_cycle_map.py`, `crate_map.py`), and the crate map into one that changes a
@@ -1165,8 +1167,8 @@ and no phase closes with one outstanding.
     tried (`perturb_check.py`, list `.tmp/lead/cycle/wslworktree_perturbations.py`). With it,
     `.tmp/lead/vps_script_test.sh` is needed only when WSL will not start, and
     `.tmp/lead/verify_driver.sh` is no longer needed for the Linux half;
-    - [ ] **S1wslworktree** one SWE-2.1 High round over the change, as for any script of the
-      lead's own;
+    - [~] **S1wslworktree** one SWE-2.1 High round over the change (`44b7daaf`), as for any
+      script of the lead's own, from `4cc-studio-temp/lean_review`;
   - [x] **trial1** 2026-11-26: `%USERPROFILE%\.wslconfig` caps the VM at 4 processors and
     8 GB. `just gates` passed at `a0e0e243` as `utwbuild`, in a clone on WSL's own disk
     (`~/gates/utw`, fetched from this repository's git folder like `wsl/build.sh`), in 1,417 s

@@ -140,6 +140,8 @@ row is edited afterwards.
 | 2026-11-28 | Take the sibling's whole contract | Correctness-critical code | The wait-bound gate took the comment gate's listing of tracked files but not its skip of one deleted in the working copy, so the gate crashed on it | 2: the skip, with a test | |
 | 2026-11-28 | Say what an interrupted step leaves | Correctness-critical code | A lock test's last wait sat outside its cleanup, so a timeout left its child running | 2: the cleanup kills and reaps the child | |
 | 2026-11-28 | Invoke unless in context | Lead | Three compactions running, the lead took the summary's reminder of a skill for the skill itself and went on coding without invoking `karpathy-guidelines` | 2: `~/.claude/tools/karpathy_gate.py` refuses the first file edit after a compaction until the skill is invoked | |
+| 2026-11-28 | One home for a fact | Correctness-critical code | The Rust tests' comments and the worklog said the stalled-close watchdog catches any hung `close`, and that the assertion left proves `close` waits for the writer; each holds for less | 4: the review round, which caught both | |
+| 2026-11-28 | One home for a fact | Correctness-critical code | The wait-bound rule puts the marker on the wait's line, while the Rust tests marked the constant their waits share | 3: `CONTRIBUTING.md`'s rule now allows that in a Rust test | |
 
 ## The review
 

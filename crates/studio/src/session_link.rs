@@ -757,7 +757,8 @@ mod tests {
     }
 
     /// The stalled-close watchdog's bound, the one every test's wait has: a
-    /// loaded machine never trips it, and a hung `close` always does.
+    /// loaded machine never trips it, and a `close` still waiting on the
+    /// stalled writer always does.
     const WATCHDOG: Duration = Duration::from_secs(120);
 
     /// A `Write` whose `write` waits on the test's release: the monitor
@@ -783,10 +784,11 @@ mod tests {
 
     // A writer stalled mid-session does not hold the close: the thread sits
     // inside the header's write, a recorded message queues behind it, and
-    // `close` gives the thread `CLOSE_WAIT`, then returns without it. The watchdog
-    // bounds the test rather than letting a hung `close` hang it: past
+    // `close` gives the thread `CLOSE_WAIT`, then returns without it. A `close`
+    // that waits on the stalled writer instead is bounded by the watchdog: past
     // `WATCHDOG` it releases the writer so the wait can end, and the
-    // `expired` flag fails the run.
+    // `expired` flag fails the run. A `close` hung any other way is stopped by
+    // the test runner's own limit.
     #[test]
     fn a_stalled_writer_does_not_hold_the_close() {
         let dir = TestDir::new("session_link_stalled");

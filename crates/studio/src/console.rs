@@ -891,8 +891,7 @@ mod tests {
     }
 
     // The steady tick redraws the line from its own thread while no event comes, so the
-    // clock moves between findings: inside ~1.2 s of quiet (the tick is 500 ms) the line
-    // draws again.
+    // clock moves between findings.
     #[test]
     fn the_line_draws_again_while_no_event_comes() {
         let term = TestTerm::default();
