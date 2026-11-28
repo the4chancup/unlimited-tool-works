@@ -30,6 +30,7 @@ import driver  # noqa: E402
 import extra_mutants  # noqa: E402
 import mutants  # noqa: E402
 import mutants_diff  # noqa: E402
+import select_tests  # noqa: E402
 import remote_gates  # noqa: E402
 import rm_mutant_copies  # noqa: E402
 
@@ -806,7 +807,7 @@ class LocalSource(unittest.TestCase):
         real_run = subprocess.run
 
         def run(args, **kwargs):
-            if args[0] != "cargo":
+            if args[0] != "cargo-mutants":
                 return real_run(args, **kwargs)
             source = Path(args[args.index("--dir") + 1])
             calls.append({
@@ -832,6 +833,74 @@ class LocalSource(unittest.TestCase):
         self.assertEqual(call["source"].parent, Path(tmp), "the copy is under LOCAL_TMPDIR")
         self.assertEqual(call["outputs"], ["elsewhere"], "the caller's --output, alone")
         self.assertFalse(call["source"].exists(), "the copy removed once the run ends")
+
+    def run_local_mutants(
+        self, selection: Path | None, environ: dict[str, str], cargo: str | None = "/real/cargo"
+    ) -> tuple[list[str], dict, Path, Path]:
+        """`local_mutants` given `selection`, with `os.environ` holding `environ` too and
+        `cargo` as what PATH finds for cargo. Returns the command and the env the fake
+        `subprocess.run` received, the run's source and `LOCAL_TMPDIR`."""
+        calls = []
+
+        def run(args, **kwargs):
+            calls.append((args, kwargs["env"]))
+            return subprocess.CompletedProcess(args, 0)
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.dict(os.environ, environ),
+            mock.patch.object(mutants, "LOCAL_TMPDIR", Path(tmp)),
+            mock.patch.object(mutants.subprocess, "run", run),
+            mock.patch.object(mutants, "local_config", lambda source: Path(tmp) / "mutants.toml"),
+            mock.patch.object(
+                mutants.shutil, "which", lambda name: cargo if name == "cargo" else None
+            ),
+        ):
+            source = Path(tmp) / "source"
+            mutants.local_mutants(["-p", "cpk", "--output", "out"], source, selection)
+        [(command, env)] = calls
+        return command, env, source, Path(tmp)
+
+    def test_a_run_with_a_selection_has_the_stand_in_for_cargo(self):
+        selection = Path("queue") / "job" / "selection.json"
+        command, env, source, tmpdir = self.run_local_mutants(selection, {})
+        self.assertEqual(command[:2], ["cargo-mutants", "mutants"])
+        self.assertEqual(
+            {name: env.get(name) for name in [
+                "CARGO", "UTW_REAL_CARGO", "UTW_MUTANTS_SOURCE", "UTW_MUTANTS_SELECTION", "TMP",
+            ]},
+            {
+                "CARGO": str(mutants.STAND_IN),
+                "UTW_REAL_CARGO": "/real/cargo",
+                "UTW_MUTANTS_SOURCE": str(source),
+                "UTW_MUTANTS_SELECTION": str(selection),
+                "TMP": str(tmpdir),
+            },
+        )
+        self.assertTrue(mutants.STAND_IN.is_file(), mutants.STAND_IN)
+
+    def test_a_run_without_a_selection_drops_a_cargo_and_the_stand_in_s_variables(self):
+        """Started as `cargo mutants`, cargo would set `CARGO` to itself; started
+        directly, an inherited `CARGO` or `UTW_*` would wire up a stand-in nobody asked for."""
+        inherited = {
+            "CARGO": "/elsewhere/cargo",
+            "UTW_REAL_CARGO": "/elsewhere/cargo",
+            "UTW_MUTANTS_SOURCE": "elsewhere",
+            "UTW_MUTANTS_SELECTION": "elsewhere.json",
+            # Not the stand-in's: it reaches the run as it reaches any test run.
+            "UTW_PRIORITY": "low",
+        }
+        command, env, _, tmpdir = self.run_local_mutants(None, inherited)
+        self.assertEqual(command[:2], ["cargo-mutants", "mutants"])
+        # On values, not the whole env: a failure would print every variable it holds.
+        self.assertIsNone(env.get("CARGO"))
+        self.assertEqual([name for name in env if name in select_tests.REQUIRED_VARS], [])
+        self.assertEqual(env.get("UTW_PRIORITY"), "low")
+        self.assertEqual(env["TMP"], str(tmpdir))
+
+    def test_a_run_with_a_selection_and_no_cargo_on_path_raises(self):
+        with self.assertRaisesRegex(RuntimeError, "cargo"):
+            self.run_local_mutants(Path("selection.json"), {}, cargo=None)
 
     def test_two_copies_open_at_once_are_two_folders(self):
         """One name per process would extract both into one folder, and the inner copy's
