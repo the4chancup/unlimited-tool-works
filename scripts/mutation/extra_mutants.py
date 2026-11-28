@@ -459,6 +459,24 @@ def missed_line(crate_rel: Path, row: list[str], decided: str = "missed") -> str
     return f"{(crate_rel / row[0]).as_posix()}:{row[4]}: {tag}[{row[3]}] {row[6]}"
 
 
+def outcomes_path(out: Path, kinds: list[str]) -> Path:
+    """`run_crate`'s `outcomes_<kinds>.tsv` under `out`: a row per mutant
+    decided, its outcome, then the lister's row, tab-separated."""
+    return out / f"outcomes_{'_'.join(kinds)}.tsv"
+
+
+def decided_lines(out: Path, kinds: list[str], crate_rel: Path) -> dict[str, str]:
+    """The outcomes in `out`'s `outcomes_path` for `kinds`, which the last
+    `run_crate` to write it decided, each keyed by its mutant's untagged
+    line (`missed_line`) in the crate at `crate_rel`; empty when there is no
+    such file."""
+    decided = {}
+    for text in mutants.read_lines(outcomes_path(out, kinds)):
+        outcome, *row = text.split("\t")
+        decided[missed_line(crate_rel, row)] = outcome
+    return decided
+
+
 def listed(
     crate: str, root: Path, kinds: list[str]
 ) -> tuple[Path, list[list[str]], list[str], int]:
@@ -631,7 +649,7 @@ def run_crate(
         out.mkdir(exist_ok=True)
         kinds_key = "_".join(kinds)
         # A row per mutant as it is decided, so a run stopped hours in keeps what it measured.
-        tsv = out / f"outcomes_{kinds_key}.tsv"
+        tsv = outcomes_path(out, kinds)
         write_out(tsv, "")
         free = queue.Queue()
         for copy_dir in copies:

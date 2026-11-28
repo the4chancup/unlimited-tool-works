@@ -40,10 +40,11 @@ back to `.todo` there, the shards the VPS ended are fetched, and so is the
 map once the VPS has built it. A shard this PC runs while the map is here
 selects its tests by it too; one it runs before the map comes runs the full
 suite. The lane finishes each job once all its shards are done. For a sent
-job, the finish also reruns here, on the full suite, the VPS's survivors
-that only a Windows-only test catches, and removes the VPS's copy. Once the
+job, the finish first removes the VPS's copy, then reruns here, on the full
+suite, the VPS's survivors that only a Windows-only test catches. Once the
 map has come, it reruns every survivor of this PC's shards too, since the
-map, built on Linux, names no Windows-only test.
+map, built on Linux, names no Windows-only test. A survivor a rerun did not
+test is filed untested.
 
 This PC's lane also runs the rolling job, which keeps whole-crate runs going
 with nobody waiting on them. Whenever the queue holds no job, `run` without
@@ -1198,16 +1199,27 @@ def recheck_survivors(job: Path, spec: dict) -> list[str]:
     return lines
 
 
+def tagged(line: str, tag: str) -> bool:
+    """Whether `line`, a survivor's line, carries `[tag]` after its location."""
+    return line.partition(": ")[2].startswith(f"[{tag}] ")
+
+
 def extra_survivors(job: Path, spec: dict) -> tuple[list[str], list[str]]:
     """The lines of `job`'s extra shards (`spec` its `job.json`), in shard
     order, split into (the survivors, the untested mutants): a line the pass
     tagged `[untested]` after its location (a build killed on the VPS) was
-    never tested, so it is no survivor."""
+    never tested, so it is no survivor. An extra shard with no
+    `extra_mutants.out/run.json`, which `--remote-extra` writes once its pass
+    has run, was stopped before the end, so it is named untested whole
+    (`shard-<k>: never finished its extra pass`), its missed file still read
+    when it has one."""
     survivors, untested = [], []
     for k in range(cargo_shards(spec), spec["shards"]):
-        missed = job / f"shard-{k}" / "extra_mutants.out" / f"missed_{spec['crate']}.txt"
-        for line in mutants.read_lines(missed):
-            if line.partition(": ")[2].startswith("[untested] "):
+        out = job / f"shard-{k}" / "extra_mutants.out"
+        if not (out / "run.json").exists():
+            untested.append(f"shard-{k}: never finished its extra pass")
+        for line in mutants.read_lines(out / f"missed_{spec['crate']}.txt"):
+            if tagged(line, "untested"):
                 untested.append(line)
             else:
                 survivors.append(line)
@@ -1251,25 +1263,30 @@ def builds_here(job: Path, spec: dict) -> bool:
     return mutants.rechecks_here() and bool(mutants.windows_only_extra(survivors))
 
 
-def recheck(job: Path, spec: dict) -> list[str]:
+def recheck(job: Path, spec: dict) -> tuple[list[str], list[str]]:
     """Rerun here on the full suite, under the build slot and into
     `job/recheck/`, the survivors `recheck_survivors` lists: those only a
     Windows-only test catches, and those of this PC's shards that selected
-    their tests by the coverage map. Returns the ones it caught. Off Windows
-    they are printed, and none is rerun."""
+    their tests by the coverage map. Returns (the ones it caught, the ones
+    it did not test), each in `recheck_survivors`' order. Off Windows
+    they are printed, none is rerun, and both lists are empty."""
     lines = recheck_survivors(job, spec)
     if not lines:
-        return []
+        return [], []
     if not ON_WINDOWS:
         print("survivors a full run on Windows may catch, not rechecked:", flush=True)
         for line in lines:
             print(f"  {line}", flush=True)
-        return []
+        return [], []
     with mutants.run_lock():
-        caught = mutants.recheck_windows(lines, spec["tree"], out=job / "recheck")
+        caught, untested = mutants.recheck_windows(lines, spec["tree"], out=job / "recheck")
     print(f"rechecked on this machine on the full suite: {len(caught)} caught, "
-          f"{len(lines) - len(caught)} still missed", flush=True)
-    return [line for line in lines if line in caught]
+          f"{len(untested)} untested, {len(lines) - len(caught) - len(untested)} still missed",
+          flush=True)
+    return (
+        [line for line in lines if line in caught],
+        [line for line in lines if line in untested],
+    )
 
 
 def ended(job: Path, spec: dict) -> bool:
@@ -1278,54 +1295,66 @@ def ended(job: Path, spec: dict) -> bool:
 
 
 def finish(job: Path) -> Path | None:
-    """Once every shard of `job` is done: write its `result.json` (the combined
-    code, in which an extra pass `queue` dropped ranks as untested mutants
-    do; the survivors in shard order; the untested mutants, which are those
-    `mutants.killed_builds` finds in the shards and in the Windows recheck,
-    those `unreached` lists and the extra pass's `[untested]` lines; the
-    survivors the rechecks caught; and the catches `mutants.starved_catches`
-    lists, whose count it prints when there are any), remove its source and
-    its fetched `selection.json`, and move it to `done/`, and for a sent job
-    remove its VPS folder. A whole-crate job, the rolling job's or not,
-    moves instead, under the tree lock, to `mutants_diff.ROLLING/<crate>/`,
-    the crate's earlier one set aside as `<crate>.old`, and gets
-    `launched_from.txt`, its commit; only a diff job goes to `done/`.
-    Returns the new folder, or None while a shard is not done."""
+    """Once every shard of `job` is done: for a sent job, first remove its
+    VPS folder; when that fails, return None with nothing rerun or written,
+    and the next settle tries again. Then write its
+    `result.json` (the combined code, in which an extra pass `queue` dropped
+    ranks as untested mutants do and an extra pass's `[timeout]` line as a
+    cargo-mutants timeout does; the survivors in shard order; the untested
+    mutants, which are those `mutants.killed_builds` finds in the shards,
+    those `unreached` lists, the extra pass's `[untested]` lines and
+    unfinished shards (`extra_survivors`), and the survivors a recheck did
+    not test; the survivors the rechecks caught; and the catches
+    `mutants.starved_catches` lists, whose count it prints when there are
+    any), remove its source and its fetched `selection.json`, and move it to
+    `done/`. A whole-crate job, the rolling job's or not, moves instead,
+    under the tree lock, to `mutants_diff.ROLLING/<crate>/`, the crate's
+    earlier one set aside as `<crate>.old`, and gets `launched_from.txt`,
+    its commit; only a diff job goes to `done/`. Returns the new folder, or
+    None while a shard is not done or the VPS folder is still there."""
     spec = read_job(job)
     if not ended(job, spec):
+        return None
+    host = sent_host(job)
+    # Before anything is filed: once the job has moved, no later finish
+    # would see it to try the removal again.
+    if host is not None and call_remote(host, f"rm -rf {remote_job(job)}") is None:
         return None
     codes = [
         int((job / f"shard-{k}.done").read_text(encoding="utf-8"))
         for k in range(spec["shards"])
     ]
     missed = mutants_diff.missed_lines(job)
-    rechecked = recheck(job, spec)
-    # A rerun that never ran its tests (a lost console) tested nothing, so
-    # its mutant is untested rather than a survivor.
-    lost = set(mutants.killed_builds(job / "recheck" / "mutants.out"))
-    untested = [
-        *mutants.killed_builds(job), *unreached(job, spec),
-        *(line for line in missed if line in lost),
+    rechecked, recheck_untested = recheck(job, spec)
+    untested = [*mutants.killed_builds(job), *unreached(job, spec), *recheck_untested]
+    missed = [
+        line for line in missed if line not in rechecked and line not in recheck_untested
     ]
-    missed = [line for line in missed if line not in rechecked and line not in lost]
     # The extra shards' survivors follow the cargo-mutants ones, in shard
     # order; those in Windows-only code get the same rerun here, under the
     # build slot and into the job's folder (`recheck_remote_extra` prints
     # them and reruns nothing off Windows).
-    extra_missed, extra_untested_lines = extra_survivors(job, spec)
-    untested += extra_untested_lines
-    extra_untested = 0
+    extra_missed, extra_untested = extra_survivors(job, spec)
+    untested += extra_untested
     if extra_missed:
         with mutants.run_lock():
-            extra_caught, extra_untested = mutants.recheck_remote_extra(
+            extra_caught, extra_recheck_untested = mutants.recheck_remote_extra(
                 extra_missed, spec["tree"], out=job / "recheck-extra"
             )
         rechecked += [line for line in extra_missed if line in extra_caught]
-        missed += [line for line in extra_missed if line not in extra_caught]
+        untested += [line for line in extra_missed if line in extra_recheck_untested]
+        extra_missed = [
+            line for line in extra_missed
+            if line not in extra_caught and line not in extra_recheck_untested
+        ]
+    missed += extra_missed
     # Untested mutants count as `run_code`'s 1, as a run outside the driver reports them,
     # and so does an extra pass dropped because the job was not sent to the VPS.
     dropped = spec.get("extra_dropped", 0)
-    code = mutants.run_code([*codes, 1 if untested or extra_untested or dropped else 0])
+    code = mutants.run_code([*codes, 1 if untested or dropped else 0])
+    # An extra pass's timeout ranks as cargo-mutants' 3, though its shard exits 0.
+    if any(tagged(line, "timeout") for line in extra_missed):
+        code = mutants.run_code([code, 3])
     # cargo-mutants' 2 says mutants were missed. An extra survivor is one too, though
     # its shard exits 0; and once the recheck caught every survivor, none was.
     if missed:
@@ -1348,9 +1377,6 @@ def finish(job: Path) -> Path | None:
     # `map-exit` stays as the record; the map itself is the job's working copy.
     (job / "selection.json").unlink(missing_ok=True)
     (job / "selection.json.tmp").unlink(missing_ok=True)
-    # Read before the move: a diff command moves a finished job out of
-    # `done/` as soon as it sees its `result.json`.
-    host = sent_host(job)
     if not spec.get("diff"):
         finished = mutants_diff.ROLLING / spec["crate"]
         with mutants.run_lock(mutants.tree_lock_path()):
@@ -1364,9 +1390,6 @@ def finish(job: Path) -> Path | None:
         finished = DRIVER / "done" / job.name
         finished.parent.mkdir(parents=True, exist_ok=True)
         mutants.move_results(job, finished)
-    if host is not None:
-        # The VPS's folder has the job's name; a whole-crate job's is now its crate's here.
-        remove_remote(host, remote_job(job))
     not_run = ", its extra pass not run" if dropped else ""
     print(f"driver: {spec['crate']} done, exit {code}: {len(missed)} missed or timed out, "
           f"{len(untested)} untested{not_run}, in {finished}", flush=True)
@@ -1401,18 +1424,19 @@ def running() -> bool:
     return False
 
 
-def settle(held: bool, waiting: set[str]) -> None:
+def settle(waiting: set[str]) -> None:
     """This PC's lane between its shards: each sent job synced with the VPS
     (`sync`), then each job whose shards are all done finished. So a job
     whose last shard ended on the VPS, or before a driver stopped, is
     finished though no shard of it is left to run here. While the lane is
-    `held`, a job whose finish would build here (`builds_here`) waits for
-    the hold to go, which is said once per job: `waiting` holds the names
-    of the jobs already said to wait."""
+    held (`hold`, read for each job just before it is decided, since a
+    finish can take minutes), a job whose finish would build here
+    (`builds_here`) waits for the hold to go, which is said once per job:
+    `waiting` holds the names of the jobs already said to wait."""
     for job in jobs():
         sync(job)
         spec = read_job(job)
-        if held and ended(job, spec) and builds_here(job, spec):
+        if hold().exists() and ended(job, spec) and builds_here(job, spec):
             if job.name not in waiting:
                 waiting.add(job.name)
                 print(f"driver: {job.name} waits for {hold()} to be deleted, since its "
@@ -1438,7 +1462,7 @@ def take_shards(once: bool) -> int:
     rolling_after = None
     while True:
         if LANE == "pc":
-            settle(hold().exists(), held_jobs)
+            settle(held_jobs)
         reason = blocked()
         if reason is not None:
             if reason != waiting:

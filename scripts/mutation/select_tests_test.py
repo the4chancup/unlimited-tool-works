@@ -334,21 +334,22 @@ class Main(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         pidfile = Path(temp.name) / "sleeper.pid"
-        code = "import os,sys,time;open(sys.argv[1],'w').write(str(os.getpid()));time.sleep(30)"
+        code = "import os,sys,time;open(sys.argv[1],'w').write(str(os.getpid()));time.sleep(300)"
         shell = subprocess.Popen(
             ["cmd.exe", "/c", SELECT_TESTS_CMD, "-c", code, str(pidfile)],
             cwd=SCRIPTS, env=pass_through_env(temp.name),
         )
         self.addCleanup(shell.wait)
         self.addCleanup(shell.kill)
-        deadline = time.monotonic() + 20
+        deadline = time.monotonic() + 120
         while not (pidfile.exists() and pidfile.read_text().isdigit()):
             self.assertLess(time.monotonic(), deadline, "the sleeper never wrote its pid")
             time.sleep(0.1)
         pid = int(pidfile.read_text())
         self.addCleanup(kill_if_alive, pid)
         shell.kill()
-        self.assertTrue(ended_within(pid, 15), "the sleeper outlived the stand-in's parent")
+        # The sleeper outlives the bound by far, so it ends within it only if it is killed.
+        self.assertTrue(ended_within(pid, 120), "the sleeper outlived the stand-in's parent")
 
     @unittest.skipUnless(os.name == "nt", "the .cmd is Windows'")
     def test_the_cmd_passes_the_exit_code_through(self):

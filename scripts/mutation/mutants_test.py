@@ -1325,16 +1325,19 @@ class RecheckWindows(unittest.TestCase):
         "crates/libs/elevation/src/windows.rs:64: [call] in relaunch_elevated: "
         "the push() statement is deleted | removed: parameters.push(0);"
     )
+    ELEVATION_SECOND = (
+        "crates/libs/elevation/src/windows.rs:70: [bool] in is_elevated: true -> false"
+    )
     TEAMS_SURVIVOR = (
         "crates/libs/teams_list/src/reconcile.rs:74: [call] in appended_cells: "
         "the resize() statement is deleted | removed: "
         "cells.resize(width.max(cells.len()), String::new());"
     )
 
-    def test_a_catch_whose_tests_never_failed_leaves_the_mutant_missed(self):
-        """Nextest's 104 and a lost console are no catch: their mutants stay
-        missed, and the run's `mutants.out` lists them untested
-        (`killed_builds`), which a job's finish reads."""
+    def test_a_catch_whose_tests_never_failed_leaves_the_mutant_untested(self):
+        """Nextest's 104 and a lost console are no catch: the run's
+        `mutants.out` lists their mutants untested (`killed_builds`), and the
+        recheck returns them so."""
         missed = [
             "crates/libs/cpk/src/lib.rs:10:5: replace pad -> usize with 0",
             "crates/libs/cpk/src/read.rs:20:9: replace read -> u8 with 0",
@@ -1375,15 +1378,17 @@ class RecheckWindows(unittest.TestCase):
                 ),
                 contextlib.redirect_stdout(io.StringIO()),
             ):
-                caught = mutants.recheck_windows(missed, "sometree", root / "recheck")
-            untested = mutants.killed_builds(root / "recheck" / "mutants.out")
+                caught, untested = mutants.recheck_windows(
+                    missed, "sometree", root / "recheck"
+                )
         self.assertEqual(caught, {missed[0]})
-        self.assertEqual(untested, missed[1:])
+        self.assertEqual(untested, set(missed[1:]))
 
     def test_a_failed_recheck_leaves_no_stale_results(self):
         """A recheck that dies before cargo-mutants writes its own results must
         not read an earlier recheck's: `recheck_windows` clears the folder
-        first, so the failed run catches nothing and lists no killed build."""
+        first, so the failed run catches nothing, lists no killed build, and
+        leaves its survivor untested."""
         missed = ["crates/libs/cpk/src/lib.rs:10:5: replace pad -> usize with 0"]
 
         def local_mutants(args, source):
@@ -1410,10 +1415,11 @@ class RecheckWindows(unittest.TestCase):
                 ),
                 contextlib.redirect_stdout(io.StringIO()),
             ):
-                caught = mutants.recheck_windows(missed, "sometree", out)
-            untested = mutants.killed_builds(out / "mutants.out")
+                caught, untested = mutants.recheck_windows(missed, "sometree", out)
+            killed = mutants.killed_builds(out / "mutants.out")
         self.assertEqual(caught, set())
-        self.assertEqual(untested, [])
+        self.assertEqual(killed, [])
+        self.assertEqual(untested, set(missed))
 
     def test_out_is_the_recheck_s_output(self):
         """`out` is where the run's `--output` points and where its catches are
@@ -1439,117 +1445,217 @@ class RecheckWindows(unittest.TestCase):
                 ),
                 contextlib.redirect_stdout(io.StringIO()),
             ):
-                caught = mutants.recheck_windows(missed, "sometree", given)
+                caught, _ = mutants.recheck_windows(missed, "sometree", given)
         self.assertEqual(outputs, [given])
         self.assertEqual(caught, {missed[0]})
 
-    def recheck_extra(
-        self, run_crate, missed: list[str] | None = None, windows: bool = True,
-    ) -> tuple[set[str], int, str]:
-        """`recheck_remote_extra` over `missed` (the elevation survivor alone
-        when None) into `out/`, on a machine that is Windows or not, with
-        `extra_mutants.run_crate` faked by `run_crate`: the lines caught, the
-        untested count and what it printed."""
-        def mutant_crate(file: str) -> str:
-            parts = file.split("/")
-            return parts[2] if parts[1] in ("libs", "tools") else parts[1]
+    def test_a_recheck_returns_its_catches_and_the_lines_it_did_not_test(self):
+        """A recheck of A and B, A's catch proved, returns (caught, not
+        tested): B is not tested when it has no outcome, and when
+        `killed_builds` finds its build killed; when the run ended with exit
+        4, neither is tested, whatever its outcomes file holds."""
+        a = "crates/libs/cpk/src/lib.rs:10:5: replace pad -> usize with 0"
+        b = "crates/libs/cpk/src/read.rs:20:9: replace read -> u8 with 0"
+        killed_b = {
+            "scenario": mutant(b), "summary": "Unviable", "log_path": "log/b.log",
+            "phase_results": [{"phase": "Build", "process_status": {"Failure": 101}}],
+        }
+        cases = [
+            # (case, the outcomes beside A's catch, the run's exit code, returned)
+            ("no outcome for B", [], 0, ({a}, {b})),
+            ("B's build killed", [killed_b], 0, ({a}, {b})),
+            ("exit 4", [], 4, (set(), {a, b})),
+        ]
+        for case, outcomes, code, returned in cases:
+            with self.subTest(case):
+                def local_mutants(args, source, outcomes=outcomes, code=code):
+                    out = Path(args[args.index("--output") + 1])
+                    write_run(
+                        out / "mutants.out", 2,
+                        [caught_outcome(a, {"Failure": 100}), *outcomes],
+                        logs={"log/b.log": "error: could not compile `cpk`\nsignal 9 [killed]"},
+                    )
+                    return subprocess.CompletedProcess(args, code)
 
-        printed = io.StringIO()
-        # Built before `os.name` is patched: under the patch, `Path` makes a
-        # WindowsPath on Linux, which never equals the test's `Path("out")`.
-        out = Path("out")
-        with (
-            mock.patch.object(mutants, "mutant_crate", mutant_crate),
-            mock.patch.object(mutants.os, "name", "nt" if windows else "posix"),
-            mock.patch.object(extra_mutants, "run_crate", run_crate),
-            contextlib.redirect_stdout(printed),
-        ):
-            caught, untested = mutants.recheck_remote_extra(
-                missed or [self.ELEVATION_SURVIVOR], "sometree", out
+                printed = io.StringIO()
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    with (
+                        mock.patch.multiple(
+                            mutants,
+                            local_mutants=local_mutants,
+                            mutant_crate=lambda file: "cpk",
+                            snapshot_source=lambda tree: contextlib.nullcontext(root),
+                        ),
+                        contextlib.redirect_stdout(printed),
+                    ):
+                        self.assertEqual(
+                            mutants.recheck_windows([a, b], "sometree", root / "recheck"),
+                            returned,
+                        )
+                self.assertEqual(
+                    "the recheck did not finish (exit 4), so its mutants are filed untested"
+                    in printed.getvalue(),
+                    code == 4,
+                )
+
+    def extra_run_crate(
+        self, outcomes: dict[str, str], calls: list, raises: tuple[str, ...] = ()
+    ):
+        """`extra_mutants.run_crate` faked: each call recorded in `calls` as
+        (crate, tree, only, out). The run of a crate in `raises` raises as a
+        failed baseline does. Any other run writes its outcome file under
+        `out` afresh, as the real one does: a row for each line of `outcomes`
+        (an untagged line to its outcome) that its `only` holds."""
+
+        def run_crate(crate, kinds, tree=None, only=None, out=None):
+            calls.append((crate, tree, only, out))
+            if crate in raises:
+                raise SystemExit("extra_mutants: the baseline failed")
+            rows = []
+            for line, outcome in outcomes.items():
+                if line not in only:
+                    continue
+                location, _, rest = line.partition(": ")
+                path, number = location.rsplit(":", 1)
+                kind, description = rest.removeprefix("[").split("] ", 1)
+                # The row names the file from the crate's folder.
+                self.assertTrue(path.startswith(f"crates/libs/{crate}/"), line)
+                rel = path.split("/", 3)[3]
+                rows.append(
+                    "\t".join([outcome, rel, "0", "1", kind, number, "", description]) + "\n"
+                )
+            out.mkdir(exist_ok=True)
+            extra_mutants.outcomes_path(out, kinds).write_text(
+                "".join(rows), encoding="utf-8", newline="\n"
             )
-        return caught, untested, printed.getvalue()
+            return [], Counter(), 0.5
+
+        return run_crate
+
+    def recheck_extra(
+        self, outcomes: dict[str, str], missed: list[str] | None = None,
+        windows: bool = True, raises: tuple[str, ...] = (),
+    ) -> tuple[set[str], set[str], str, list[tuple]]:
+        """`recheck_remote_extra` over `missed` (the elevation survivor alone
+        when None) into a temporary `out`, on a machine that is Windows or
+        not, with `extra_mutants.run_crate` faked (`extra_run_crate`): the
+        lines caught, the lines not tested, what it printed, and each run's
+        (crate, tree, only, whether into `out`)."""
+        calls = []
+        printed = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp:
+            # Built before `os.name` is patched: under the patch, `Path` makes a
+            # WindowsPath on Linux.
+            out = Path(tmp) / "out"
+            with (
+                mock.patch.object(mutants.os, "name", "nt" if windows else "posix"),
+                mock.patch.object(
+                    extra_mutants, "run_crate", self.extra_run_crate(outcomes, calls, raises)
+                ),
+                contextlib.redirect_stdout(printed),
+            ):
+                caught, untested = mutants.recheck_remote_extra(
+                    missed or [self.ELEVATION_SURVIVOR], "sometree", out
+                )
+        calls = [(crate, tree, only, given == out) for crate, tree, only, given in calls]
+        return caught, untested, printed.getvalue(), calls
 
     def test_an_extra_survivor_in_windows_only_code_is_rerun_alone_here(self):
         """Only the line in Windows-only code reruns, on the tree given and
         into `out`; its catch is returned and said."""
-        calls = []
-
-        def run_crate(crate, kinds, tree=None, only=None, out=None):
-            calls.append((crate, tree, only, out))
-            return [], Counter(caught=1), 0.5
-
-        caught, untested, printed = self.recheck_extra(
-            run_crate, [self.ELEVATION_SURVIVOR, self.TEAMS_SURVIVOR]
+        caught, untested, printed, calls = self.recheck_extra(
+            {self.ELEVATION_SURVIVOR: "caught", self.TEAMS_SURVIVOR: "caught"},
+            [self.ELEVATION_SURVIVOR, self.TEAMS_SURVIVOR],
         )
-        self.assertEqual(
-            calls, [("elevation", "sometree", {self.ELEVATION_SURVIVOR}, Path("out"))]
-        )
-        self.assertEqual((caught, untested), ({self.ELEVATION_SURVIVOR}, 0))
+        self.assertEqual(calls, [("elevation", "sometree", {self.ELEVATION_SURVIVOR}, True)])
+        self.assertEqual((caught, untested), ({self.ELEVATION_SURVIVOR}, set()))
         self.assertIn(
-            "rechecked on this machine (Windows-only extra mutants): 1 caught, 0 still missed",
+            "rechecked on this machine (Windows-only extra mutants): "
+            "1 caught, 0 untested, 0 still missed",
             printed,
         )
 
     def test_off_windows_an_extra_survivor_is_listed_and_not_rerun(self):
-        calls = []
-
-        def run_crate(crate, kinds, tree=None, only=None, out=None):
-            calls.append(crate)
-            return [], Counter(), 0.0
-
-        caught, untested, printed = self.recheck_extra(
-            run_crate, [self.ELEVATION_SURVIVOR, self.TEAMS_SURVIVOR], windows=False
+        caught, untested, printed, calls = self.recheck_extra(
+            {}, [self.ELEVATION_SURVIVOR, self.TEAMS_SURVIVOR], windows=False
         )
-        self.assertEqual((calls, caught, untested), ([], set(), 0))
+        self.assertEqual((calls, caught, untested), ([], set(), set()))
         self.assertIn("Windows-only extra mutants, not rechecked:", printed)
         self.assertIn(f"  {self.ELEVATION_SURVIVOR}", printed)
         self.assertNotIn(f"  {self.TEAMS_SURVIVOR}", printed)
 
-    def test_an_untested_extra_rerun_is_no_catch_and_counts(self):
-        untested_line = self.ELEVATION_SURVIVOR.replace(": [call]", ": [untested] [call]")
-        caught, untested, _ = self.recheck_extra(
-            lambda crate, kinds, tree=None, only=None, out=None: (
-                [untested_line], Counter(untested=1), 0.5
-            )
-        )
-        self.assertEqual((caught, untested), (set(), 1))
+    def test_each_extra_rerun_line_is_filed_by_its_own_outcome(self):
+        """Two lines of one crate rerun, the first caught: the second is
+        caught when its outcome says so, stays a survivor when missed or
+        timed out, and is not tested when unviable, untested or with no row
+        at all (the run never reached it). The first line's catch holds
+        whatever the second's outcome."""
+        first, second = self.ELEVATION_SURVIVOR, self.ELEVATION_SECOND
+        self.assertEqual(mutants.windows_only_extra([first, second]), [first, second])
+        cases = [
+            # (the second line's outcome, None for no row; how it is returned)
+            ("caught", "caught"),
+            ("missed", "survivor"),
+            ("timeout", "survivor"),
+            ("unviable", "untested"),
+            ("untested", "untested"),
+            (None, "untested"),
+        ]
+        for outcome, returned in cases:
+            with self.subTest(outcome):
+                outcomes = {first: "caught"}
+                if outcome is not None:
+                    outcomes[second] = outcome
+                caught, untested, printed, _ = self.recheck_extra(outcomes, [first, second])
+                expected_caught = {first, second} if returned == "caught" else {first}
+                expected_untested = {second} if returned == "untested" else set()
+                self.assertEqual((caught, untested), (expected_caught, expected_untested))
+                still_missed = 2 - len(expected_caught) - len(expected_untested)
+                self.assertIn(
+                    f"{len(expected_caught)} caught, {len(expected_untested)} untested, "
+                    f"{still_missed} still missed",
+                    printed,
+                )
 
-    def test_an_extra_survivor_the_rerun_never_ran_is_untested(self):
-        """A line no listed mutant matches runs nothing and is in no list the
-        rerun returns: it is no catch, and counts untested."""
-        caught, untested, printed = self.recheck_extra(
-            lambda crate, kinds, tree=None, only=None, out=None: ([], Counter(), 0.5)
-        )
-        self.assertEqual((caught, untested), (set(), 1))
-        self.assertIn("the recheck ran 0 of elevation's 1 survivors", printed)
-
-    def test_an_unviable_extra_rerun_is_no_catch(self):
-        """A rerun that does not compile was caught by no test, nor is it
-        untested: the line stays a survivor."""
-        caught, untested, printed = self.recheck_extra(
-            lambda crate, kinds, tree=None, only=None, out=None: ([], Counter(unviable=1), 0.5)
-        )
-        self.assertEqual((caught, untested), (set(), 0))
-        self.assertIn("found 1 of elevation's survivors unviable", printed)
-
-    def test_a_timed_out_extra_rerun_is_no_catch_and_tested(self):
+    def test_an_extra_rerun_matches_a_tagged_line_untagged_and_reads_each_crate_s_run(self):
+        """A `[timeout]`-tagged line reruns under its untagged form, and its
+        catch returns the line as given, tag included. Two crates rerun one
+        after the other into one `out`, each run writing the outcome file
+        afresh, so each is read before the next run."""
         timed_out = self.ELEVATION_SURVIVOR.replace(": [call]", ": [timeout] [call]")
-        caught, untested, _ = self.recheck_extra(
-            lambda crate, kinds, tree=None, only=None, out=None: (
-                [timed_out], Counter(timeout=1), 0.5
-            )
+        calls = []
+        run_crate = self.extra_run_crate(
+            {self.ELEVATION_SURVIVOR: "caught", self.TEAMS_SURVIVOR: "caught"}, calls
         )
-        self.assertEqual((caught, untested), (set(), 0))
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.object(extra_mutants, "run_crate", run_crate),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            returned = mutants.recheck_windows_extra(
+                [timed_out, self.TEAMS_SURVIVOR], "sometree", Path(tmp)
+            )
+        self.assertEqual(
+            [(crate, only) for crate, _, only, _ in calls],
+            [("elevation", {self.ELEVATION_SURVIVOR}), ("teams_list", {self.TEAMS_SURVIVOR})],
+        )
+        self.assertEqual(returned, ({timed_out, self.TEAMS_SURVIVOR}, set()))
 
-    def test_an_extra_rerun_that_cannot_start_is_said_and_catches_nothing(self):
+    def test_an_extra_rerun_that_cannot_start_leaves_its_crate_s_lines_untested(self):
         """Its baseline fails or the lister does not build (both `SystemExit`):
-        said, and the line stays a survivor rather than ending the finish."""
-        def run_crate(crate, kinds, tree=None, only=None, out=None):
-            raise SystemExit("extra_mutants: the baseline failed")
-
-        caught, untested, printed = self.recheck_extra(run_crate)
-        self.assertEqual((caught, untested), (set(), 0))
-        self.assertIn("the recheck of elevation did not finish", printed)
+        said, and every line of the crate is filed untested rather than
+        ending the finish."""
+        lines = [self.ELEVATION_SURVIVOR, self.ELEVATION_SECOND]
+        caught, untested, printed, _ = self.recheck_extra(
+            {self.ELEVATION_SURVIVOR: "caught"}, lines, raises=("elevation",)
+        )
+        self.assertEqual((caught, untested), (set(), set(lines)))
+        self.assertIn(
+            "the recheck of elevation did not finish (extra_mutants: the baseline failed), "
+            "so its survivors are filed untested",
+            printed,
+        )
 
     def test_windows_only_extra_matches_its_files_untagged_lines_alone(self):
         """Each `WINDOWS_ONLY_EXTRA` entry matches a missed line of its file
