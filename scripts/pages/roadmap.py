@@ -371,9 +371,8 @@ def text_width(text: str) -> float:
 def wrap(text: str, width: float, measure: Callable[[str], float] = len) -> list[str]:
     """`text` in lines no wider than `width` as `measure` counts it (characters by default),
     broken at spaces, but never inside a backticked or double-quoted span, nor between a
-    backticked path and the quoted section name after it: the doc-pointer gate
-    (`scripts/gates/doc_pointers.py`) reads the page, and a pointer split over two lines is
-    one it cannot read. A word wider than `width` stands on a line of its own."""
+    backticked path and the quoted section name after it, so a pointer reads whole on one drawn
+    line. A word wider than `width` stands on a line of its own."""
     words: list[str] = []
     in_code = in_quote = False
     for word in text.split():

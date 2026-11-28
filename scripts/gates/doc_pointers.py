@@ -219,9 +219,9 @@ def broken_links(root: Path, source: str, text: str) -> list[str]:
 
 def page_text(page: str) -> str:
     """A maintainer page as the pointer search reads it: tags removed, comments kept as text,
-    entities decoded, every line where it was. A positioned `<tspan x=...>` starts a drawn line
-    of an SVG's text (the roadmap's), so it reads as a space: removed bare, it glued a line's
-    last word to the next line's first, and a path there read as a longer name."""
+    entities decoded, every line where it was. In the roadmap's SVG, a `<tspan x=...>` starts
+    each drawn line, so it reads as a space. Without the space, removing the tag glued one
+    line's last word to the next line's first, and a path there read as a longer name."""
     page = page.replace("<!--", "").replace("-->", "").replace("<tspan x=", " <tspan x=")
     return html.unescape(TAG.sub("", page))
 

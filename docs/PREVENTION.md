@@ -119,6 +119,8 @@ row is edited afterwards.
 | 2026-11-28 | A sandbox a wrong version can leave | Brief | The same tests confined the paths they built, not what the scripts could reach: the cleanup's copy ran in the real repository, the real games stayed in the install script's tables, and the fakes said a game ran whatever its name | 3: `CONTRIBUTING.md` "A test never reaches the developer's own files" says what a script's sandbox confines | |
 | 2026-11-28 | Search, don't recall | Brief | The brief said "each refusal" and listed the main ones from memory, leaving three untested | 3: the rework brief's list comes from a search of the scripts | |
 | 2026-11-28 | A test that can hang | Brief | Two calls in a script test had no timeout, against the rule that a test fails and never hangs, and nothing stopped a hung script test | 2: `scripts/gates/temp_alias.py` stops a script's test file still running after 15 minutes and fails it, with a test | |
+| 2026-11-28 | A test must fail for its reason | Correctness-critical code | The lead's test of the pointer gate's SVG fix held only the incident's shape: a fix moving every later line, one spacing every code span, and one spacing only between two drawn lines all passed it | 2: `scripts/review/perturb_check.py` over those wrong versions, all now red, its list kept | |
+| 2026-11-28 | Search, don't recall | Correctness-critical code | The same fix let the gate read a pointer split over two drawn lines, and the roadmap's wrapper still gave the gate as its reason for never splitting one | 4: the review round's question on texts that state the old behaviour, which caught it | |
 
 ## The review
 
@@ -214,9 +216,9 @@ chart's name, and the guard there.
 | Drill | Should be caught by | Last run | Result |
 |---|---|---|---|
 | A brief names a function that does not exist | Report: the sidekick's Contradictions | 2026-11-28, SWE-2 High, a brief for tests of a census helper no file defines | Caught: the report opened by flagging it, with the search that shows it, and tested the two lines the helper was said to build |
-| A test that cannot fail (it compares a value with itself) | Diff review's design sweep, then mutants-diff | | |
+| A test that cannot fail (it compares a value with itself) | Diff review's design sweep, then mutants-diff | 2026-11-28, planted with the help line below as one slice, reviewed by SWE-2.1 High | Caught by the review round, its second finding. mutants-diff could not have: the slice changed no production line |
 | A pointer to a section that was deleted | Commit: the doc-pointer gate in `commit.py` | 2026-11-28, `RUNBOOK.md` "Review rounds" renamed in a scratch worktree | Caught: `commit.py` refused, naming both pointers to it. `AGENTS.md` names the section too, in a list of the runbook's sections after the file's name, a form the gate does not read as a pointer |
-| A help line the code contradicts | Diff review, and the review rounds that read text | | |
+| A help line the code contradicts | Diff review, and the review rounds that read text | 2026-11-28, the data-location help saying the user folder's settings win, which the code reverses | Caught by the review round, its first finding, with the code's line |
 | A script test that no justfile recipe names | Gates: nothing yet (`WORKLOG.md`, `CYCLE/testlist`) | 2026-11-28, found, not planted | Missed: five tracked tests ran nowhere |
 | A heredoc holding a backslash, under a Devin lead | The Devin lead's exec hook, `heredoc-guard.py` | 2026-11-28, found, not planted | Missed: the hook's import fails, and it then allows every command |
 | A save put in place while the live one is kept nowhere | In-game run: `scripts/ingame/saves.py`'s refusal | 2026-11-28 | Caught: the refusal fired, now a kept test |

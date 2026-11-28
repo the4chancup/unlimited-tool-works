@@ -173,11 +173,18 @@ class Pages(unittest.TestCase):
         self.assertEqual([(p.line, p.path, p.title) for p in found], [(2, "AGENTS.md", "Conduct"), (4, "plans/x.md", "Gaps & more")])
 
     def test_a_path_starting_a_drawn_line_of_an_svg_is_read_apart_from_the_line_before(self) -> None:
-        page = ('<svg><text><tspan x="1" y="2">It also cuts</tspan><tspan x="1" y="3">'
-                '<tspan font-family="mono">RUNBOOK.md</tspan> &quot;Lead and sidekick&quot;</tspan>'
-                '</text></svg>')
+        # As the roadmap draws a row: its label, then one positioned span per drawn line, all
+        # on one line of the page. A path starts the first drawn line and the third; a code
+        # span inside a word stays part of the word; the next page line keeps its number.
+        page = ('<svg><text>STEP</text><text><tspan x="1" y="0">AGENTS.md &quot;Conduct&quot; '
+                'says</tspan><tspan x="1" y="2">it also cuts</tspan><tspan x="1" y="3">'
+                '<tspan font-family="mono">RUNBOOK.md</tspan> &quot;Lead and sidekick&quot;, see '
+                'pre<tspan font-family="mono">fix.md</tspan> &quot;Sec&quot;</tspan></text>\n'
+                '<text>plans/x.md &quot;Gaps&quot;</text></svg>')
         found = pointers(self.SOURCE, page_text(page))
-        self.assertEqual([(p.path, p.title) for p in found], [("RUNBOOK.md", "Lead and sidekick")])
+        self.assertEqual([(p.line, p.path, p.title) for p in found],
+                         [(1, "AGENTS.md", "Conduct"), (1, "RUNBOOK.md", "Lead and sidekick"),
+                          (1, "prefix.md", "Sec"), (2, "plans/x.md", "Gaps")])
 
     def test_a_relative_target_must_exist_but_a_capture_or_a_url_need_not(self) -> None:
         page = (

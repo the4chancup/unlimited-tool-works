@@ -810,8 +810,9 @@ and no phase closes with one outstanding.
       planted slice in `4cc-studio-temp/drills2` (`.tmp/lead/cycle/drill_review_plant.py`):
       the data-location help says the user folder's settings win when both places hold one,
       which the code reverses, and its test compares a result with itself; a SWE-2.1 High
-      round reviews it as any slice (brief `.tmp/swe_review_datahelp.md` there). mutants-diff
-      cannot catch that test, since the slice changes no production line;
+      round reviewed it as any slice and caught both, its first two findings. mutants-diff
+      could not catch that test, since the slice changes no production line. Every drill
+      but the release tag's has run now;
       - [x] **refusals** 2026-11-28, merged `b1f6cfb5` (SWE-2 High): tests that make
         `saves.py`, `install.py` and `clear_targets.py` refuse, each on scratch copies and
         asserting so before it calls the script; red with each refusal disabled. The
@@ -826,17 +827,20 @@ and no phase closes with one outstanding.
           now says what a script's sandbox confines. Left untested on purpose: the
           cleanup's refusals of a target outside its folder and of one a process runs
           from, which need a junction or a live process;
-        - [~] **r1** the accepted fixes, a rework of the same SWE-2 session in
-          `4cc-studio-temp/sk_refusals` (brief `.tmp/brief_refusals_r1.md` there), with
-          `perturb_check.py` over the wrong versions the review named; then the lead's
-          review, a red run of each new test checked, and the merge;
+        - [x] **r1** 2026-11-28, merged `d4c0e9db` (SWE-2 High, a rework of the same
+          session): the accepted fixes. Each script under test is confined to the test's
+          folder and fixture; five new or changed tests, each red against the wrong version
+          the review named, `perturb_check.py` over all five (its list
+          `.tmp/refusals_perturbations.py` in `4cc-studio-temp/sk_refusals`). The review
+          loop's fixes, so they owe no round of their own;
         - [x] **hangcap** 2026-11-28 a time limit on each script test file: `temp_alias.py`,
           which runs each for `just test`, stops a file still running after 15 minutes and
           fails it (`CONTRIBUTING.md` "A test fails, it never hangs"). The slowest file in
           `acccea8d`'s checkpoint, `driver_test.py`, took 216 s, the next 23 s. Two tests in
           `run_tests_test.py`, one red with the limit removed, passing on Windows and Linux;
-            - [ ] **S1hangcap** one SWE-2.1 High round over the change, as for any script of
-              the lead's own;
+            - [~] **S1hangcap** one SWE-2.1 High round over the change, as for any script of
+              the lead's own: running from `4cc-studio-temp/review_cyc` at `cbd409ac` (brief
+              `.tmp/swe_review_s1hangcap.md` there);
       - [x] **heredoc** 2026-11-28 the Devin lead's `heredoc-guard.py` blocks again: it
         reads heredoc bodies through the Claude hook's `without_heredoc_bodies`, and a parser
         that fails to load now blocks every heredoc, saying the guard is broken, where it
@@ -879,9 +883,12 @@ and no phase closes with one outstanding.
     happened before (the roadmap's three broken pointers of 2026-11-28, cleared by a rebuild
     that happened to wrap elsewhere); a test in `doc_pointers_test.py`, red against the old
     gate (`PREVENTION.md`, the log's row on a generated page read as written);
-    - [~] **S1svgwrap** one SWE-2.1 High round over the change, as for any script of the
-      lead's own: running from `4cc-studio-temp/review_d4b` at `dc692e55` (brief
-      `.tmp/swe_review_s1svgwrap.md` there, findings beside it);
+    - [x] **S1svgwrap** 2026-11-28 one SWE-2.1 High round over the change, as for any
+      script of the lead's own (rulings `.tmp/lead/cycle/rulings_s1svgwrap.md`): 4 of 6
+      accepted, three of them wrong fixes the test let pass. The test now holds a row's
+      label, a code span inside a word and the next page line, and fails on all four wrong
+      versions (`perturb_check.py`); the roadmap wrapper's stale reason is the reader's now.
+      The loop is closed;
   - [x] **discardguard** 2026-11-28 the lead's Bash hook (`~/.claude/tools/background_guard.py`)
     refuses the git commands that discard uncommitted work, as the sidekicks' deny lists do,
     unless a `git add -A` comes first in the same command; a test per command and per side of
