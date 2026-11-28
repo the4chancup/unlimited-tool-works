@@ -132,7 +132,7 @@ def run_on_host(host: str, tree: str, command: list[str], run_line: str) -> int:
         local_just = subprocess.run(
             ["just", "--version"], check=True, capture_output=True, text=True
         ).stdout.strip()
-        probe = mutants.ssh(host, "~/.cargo/bin/just --version", capture_output=True, text=True)
+        probe = status_call(host, "~/.cargo/bin/just --version", capture_output=True, text=True)
         if probe.returncode == 255:
             print(f"cannot reach {host}")
             return 1
@@ -165,6 +165,7 @@ def run_on_host(host: str, tree: str, command: list[str], run_line: str) -> int:
             # Bytes, not text: a CRLF in the script would break bash on the host.
             input=job.encode("utf-8"),
             check=True,
+            timeout=mutants.POLL_CALL_TIMEOUT_SECONDS,
         )
         memory_max = mutants.remote_memory_max(host)
         print(f"running `{run_line}` on {host}", flush=True)
@@ -179,6 +180,9 @@ def run_on_host(host: str, tree: str, command: list[str], run_line: str) -> int:
                 f"--collect -p MemoryMax={memory_max} -p MemorySwapMax=0 -p CPUWeight=idle "
                 f'--working-directory="$HOME/studio-mutants/tree" /bin/bash {GATES_JOB} '
                 "< /dev/null",
+                # No bound: the call lasts as long as the gates do, which no
+                # fixed bound fits. A dropped link ends it with ssh's 255 (below).
+                timeout=None,
             )
             code = run.returncode
         except KeyboardInterrupt:
@@ -207,7 +211,10 @@ def run_on_host(host: str, tree: str, command: list[str], run_line: str) -> int:
             # cold build costs those gates a few minutes, a refusal a whole run. The removal
             # itself stays under the remote lock: it deletes `target/` under the clone a
             # launch's builds would write back into.
-            mutants.ssh(host, "bash -s -- --delete", input=CLEAN_TARGET.read_bytes())
+            mutants.ssh(
+                host, "bash -s -- --delete", input=CLEAN_TARGET.read_bytes(),
+                timeout=mutants.TRANSFER_TIMEOUT_SECONDS,
+            )
     return code
 
 

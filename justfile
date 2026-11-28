@@ -222,15 +222,16 @@ line-endings:
     {{script_test}} scripts/gates/line_endings_test.py
     {{python}} scripts/gates/line_endings.py
 
-# Mutation run over one crate (converge); survivors are test gaps, equivalents or dead code. Queues a whole-crate
-# mutation driver job with its extra pass and returns: both lanes run it, and this PC's driver (`just driver run`)
-# files it under `mutants.rolling/<crate>/` for the triage
+# Mutation run over one crate on HEAD's commit (converge); survivors are test gaps, equivalents or dead code.
+# Queues a whole-crate mutation driver job with its extra pass and returns. Its shards are shared between both
+# lanes when the job is sent to the VPS, and this PC's driver (`just driver run`) files it under
+# `mutants.rolling/<crate>/` of the tree the driver runs from, for the triage: queue it from that tree
 mutants crate:
     {{python}} scripts/mutation/driver.py queue {{crate}} --extra
 
 # Mutation run over the lines changed since `base` (review of a landed diff), under
-# `crates` or the paths given (a crate's folder), as a mutation driver job per crate: the
-# driver (`just driver run`) must be running
+# `crates` or the paths given (a crate's folder), as a mutation driver job per crate with a
+# mutant on the changed lines: the driver (`just driver run`) must be running
 mutants-diff base="HEAD" *paths:
     {{python}} scripts/mutation/mutants_diff.py {{base}} {{paths}}
 

@@ -31,7 +31,7 @@ waits leaves its jobs running, and their results then stay in the driver's `done
 Diff runs in one tree take turns: from setting the last results aside to filing its own, a
 run holds `.tmp/mutants.diff.lock`, and a second one started meanwhile says so and waits.
 It never holds the tree lock while it waits: this machine's driver takes that lock to file
-a rolling job, so a run holding it would stop the driver it waits for.
+a whole-crate job, so a run holding it would stop the driver it waits for.
 """
 
 import io
@@ -53,9 +53,9 @@ ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "mutants.diff"
 # The crates' commits of record for a `--closure` run's diffs, written by `--checked`.
 CHECKED = ROOT / ".cargo" / "mutants_checked.toml"
-# The rolling job's last whole-crate run of each crate, `<crate>/` as the driver
-# files it, for the triage that ends with `--checked` recording the commit its
-# `launched_from.txt` holds.
+# The last whole-crate run of each crate, the rolling job's or one queued by
+# hand, `<crate>/` as the driver files it, for the triage that ends with
+# `--checked` recording the commit its `launched_from.txt` holds.
 ROLLING = ROOT / "mutants.rolling"
 
 
@@ -125,8 +125,8 @@ def main(argv: list[str]) -> int:
 def mark_checked(args: list[str]) -> int:
     """`--checked <crate> [<commit>]`: record `commit` as the one `crate`'s
     last triaged whole run was launched from, moving its `--closure` diff past
-    it. Without `commit`, the crate's kept rolling run's; with one, it must be
-    that run's when the crate has one."""
+    it. Without `commit`, the crate's kept whole-crate run's; with one, it
+    must be that run's when the crate has one."""
     if len(args) not in (1, 2):
         print("usage: mutants_diff.py --checked <crate> [<commit>]")
         return 1
@@ -134,14 +134,14 @@ def mark_checked(args: list[str]) -> int:
     if crate not in extra_mutants.workspace_crates(ROOT):
         print(f"mutants_diff: no workspace crate named {crate}")
         return 1
-    # A rolling run's commit is read, never typed: `HEAD`, the natural thing to
+    # A kept run's commit is read, never typed: `HEAD`, the natural thing to
     # type at triage, would record lines the run never measured.
     record = ROLLING / crate / "launched_from.txt"
     launched = record.read_text(encoding="utf-8").strip() if record.exists() else None
     if len(args) == 1 and launched is None:
         print(
-            f"mutants_diff: no rolling run of {crate} on record ({record}): name "
-            "the commit its whole run's first line gives"
+            f"mutants_diff: no whole-crate run of {crate} on record ({record}): name "
+            "the commit the run's `launched_from.txt` holds"
         )
         return 1
     commit = args[1] if len(args) == 2 else launched
@@ -157,7 +157,7 @@ def mark_checked(args: list[str]) -> int:
     sha = resolved.stdout.strip()
     if launched is not None and sha != launched:
         print(
-            f"mutants_diff: {crate}'s kept rolling run was launched from {launched}, "
+            f"mutants_diff: {crate}'s kept whole-crate run was launched from {launched}, "
             f"not {sha}: triage that run, or move `{record.parent}` aside to record a "
             "run started by hand"
         )
@@ -304,7 +304,7 @@ def wait_for(jobs: dict[str, str], done: Path, poll_seconds: float) -> dict[str,
     lane is held (`driver.hold`), it says once that a job whose finish needs
     a Windows recheck waits for the hold to go.
     No tree lock is held while it waits: this machine's driver takes the tree
-    lock of the tree it runs from to file a rolling job, so a diff run holding
+    lock of the tree it runs from to file a whole-crate job, so a diff run holding
     it in that tree would stop the very driver it waits for."""
     import driver  # deferred, as in `run_jobs`
 
@@ -355,15 +355,11 @@ def replace_text(path: Path, text: str) -> None:
 
 
 def missed_lines(out: Path) -> list[str]:
-    """The survivors of one crate's finished run in `out` (its `mutants.out`): a split run's
-    summary list, which merges both halves, their timeouts included, and drops what the
-    Windows recheck caught; a driver job's shards' lists, in shard order; else a local
-    run's own list and its timeouts (`mutants.timeout_lines`)."""
+    """The survivors in `out`: for a driver job's folder, its shards' lists in
+    shard order; for one shard's `mutants.out`, its own list and its timeouts
+    (`mutants.timeout_lines`)."""
     if shards := mutants.shard_outputs(out):
         return [line for shard in shards for line in missed_lines(shard)]
-    summary = out / "missed_all.txt"
-    if summary.exists():
-        return mutants.read_lines(summary)
     return mutants.read_lines(out / "missed.txt") + mutants.timeout_lines(out)
 
 

@@ -189,10 +189,11 @@ REMOTE_JOBSERVER_TASKS: int | None = None
 # (`REMOTE_TMPDIR` below). If a crate's builds are killed again with the
 # copies on disk, list it here.
 LOCAL_ONLY_CRATES: frozenset[str] = frozenset()
-# Crates left out of every mutation run: the driver queues no job for one (the
-# rolling job passes it over, a diff run skips its changes, `just mutants`
-# fails saying so). save_editor's whole run takes hours, which held up the work on
-# the runs themselves; it comes back once they and its tests are optimized.
+# Crates in no driver job: the driver queues none for one (the rolling job
+# passes it over, a diff run skips its changes, `just mutants` fails saying
+# so); `just extra-mutants <crate>` still runs one by hand. save_editor's
+# whole run takes hours, which held up the work on the runs themselves; it
+# comes back once they and its tests are optimized.
 EXCLUDED_CRATES: frozenset[str] = frozenset({"save_editor"})
 # The TMPDIR of `just gates-remote`'s unit, on the host's disk. The host's
 # `/tmp` is a 7.8 GiB tmpfs (checked 2026-10-09), so what a unit writes there
@@ -270,6 +271,12 @@ REMOTE_EXTRA_JOBS = 2
 DEFAULT_BASELINE_SECONDS = 60.0
 # One poll's ssh call is a status line; past this it counts as a failed poll.
 POLL_CALL_TIMEOUT_SECONDS = 120
+# The bound on an ssh call that moves data (a job, a shard's results, the VPS
+# lane's scripts, the gates' snapshot) or removes a build tree. It stops a call
+# that hangs with the link up, which ssh's keepalives never notice; it is no
+# measure of how long a copy takes. A short call is bounded by
+# `POLL_CALL_TIMEOUT_SECONDS`.
+TRANSFER_TIMEOUT_SECONDS = 3600
 # Keepalives let a dead link fail a call in about a minute instead of hanging it.
 SSH_OPTIONS = [
     "-o", "BatchMode=yes",
@@ -448,11 +455,12 @@ def run_lock(path: Path = RUN_LOCK):
     `tree_lock_path()` for this tree's result folders, `RUN_LOCK` (the
     default) for this machine's build slots, `REMOTE_LOCK` for the VPS's
     clone and `REMOTE_REF`, and `COST_LOCK` innermost around the cost table's
-    fold. A diff run takes a lock of its own, never the tree lock, because it
-    holds its lock while it waits for this machine's driver, which takes the
-    tree lock to file a whole-crate job. A lock is never taken twice at once by one
-    process: a second handle on the same file waits forever on Windows, so a
-    caller must not hold a lock its callee takes. Every entry point snapshots
+    fold. A diff run takes a lock of its own, never the tree lock for its
+    wait, because it holds its lock while it waits for this machine's
+    driver, which takes the tree lock to file a whole-crate job. A lock is
+    never taken twice at once by one process: a second handle on the same
+    file waits forever on Windows, so a caller must not hold a lock its
+    callee takes. Every entry point snapshots
     the tree first, so a waiting run measures the tree as it stood when its
     command started, whatever is edited or merged while it waits; a chain of
     commands would snapshot each run only when the one before ends. The lock
@@ -488,12 +496,13 @@ def snapshot(tree: str | None = None) -> str:
 def remote_state(host: str) -> tuple[str | None, str | None, int, str]:
     """The remote clone's HEAD and tree (None without a clone), its CPU count and
     its cargo-mutants version, in one call. The binary is run directly (as
-    `cargo-mutants mutants`), since the host has no default toolchain for `cargo`."""
+    `cargo-mutants mutants`), since the host has no default toolchain for `cargo`.
+    Raises when the call fails or runs past `POLL_CALL_TIMEOUT_SECONDS`."""
     out = ssh(
         host,
         f"git -C {REMOTE_BASE}/tree rev-parse HEAD 'HEAD^{{tree}}' 2>/dev/null || true; "
         "nproc; ~/.cargo/bin/cargo-mutants mutants --version",
-        capture_output=True, text=True,
+        capture_output=True, text=True, timeout=POLL_CALL_TIMEOUT_SECONDS,
     )
     if out.returncode != 0:
         raise RuntimeError(f"probing {host} failed:\n{out.stderr}")
@@ -503,7 +512,8 @@ def remote_state(host: str) -> tuple[str | None, str | None, int, str]:
 
 
 def transfer(host: str, remote_head: str | None) -> None:
-    """Send the snapshot as a bundle and check it out remotely."""
+    """Send the snapshot as a bundle and check it out remotely. Raises when the
+    call fails or runs past `TRANSFER_TIMEOUT_SECONDS`."""
     incremental = remote_head is not None and git(
         "cat-file", "-e", f"{remote_head}^{{commit}}"
     ).returncode == 0
@@ -525,7 +535,7 @@ def transfer(host: str, remote_head: str | None) -> None:
             "git checkout -q --force --detach FETCH_HEAD && git clean -fdq"
         )
         with open(bundle.name, "rb") as data:
-            ssh(host, remote, stdin=data, check=True)
+            ssh(host, remote, stdin=data, check=True, timeout=TRANSFER_TIMEOUT_SECONDS)
     finally:
         Path(bundle.name).unlink(missing_ok=True)
 
@@ -952,10 +962,11 @@ def disk_refusal(used: int, free: int) -> str | None:
 def remote_memory_max(host: str) -> int:
     """The MemoryMax, in bytes, of a unit started on `host` now: its available
     memory less `REMOTE_MEMORY_RESERVE`. Printed, since it is the figure a
-    build killed at the cap is read against."""
+    build killed at the cap is read against. Raises when the call fails or
+    runs past `POLL_CALL_TIMEOUT_SECONDS`."""
     meminfo = ssh(
         host, "awk '/^MemAvailable:/ {print $2}' /proc/meminfo",
-        capture_output=True, text=True, check=True,
+        capture_output=True, text=True, check=True, timeout=POLL_CALL_TIMEOUT_SECONDS,
     ).stdout
     available = int(meminfo) * 1024
     cap = available - REMOTE_MEMORY_RESERVE
@@ -1026,8 +1037,9 @@ def read_lines(path: Path) -> list[str]:
 
 def timeout_lines(out_dir: Path) -> list[str]:
     """The mutants under `out_dir` (a `mutants.out`) whose tests timed out, as `timeout.txt`'s
-    lines tagged `[timeout]` after the location: listed with the survivors in `missed_all.txt`,
-    the file triage reads, since an unexplained timeout is rerun before it counts as caught."""
+    lines tagged `[timeout]` after the location: listed with the survivors in a driver job's
+    `result.json` `missed` list, the one triage reads, since an unexplained timeout is rerun
+    before it counts as caught."""
     tagged = []
     for line in read_lines(out_dir / "timeout.txt"):
         location, _, what = line.partition(": ")
@@ -1038,8 +1050,8 @@ def timeout_lines(out_dir: Path) -> list[str]:
 def run_code(codes: Iterable[int]) -> int:
     """The exit code a run's results combine to: this script's 1 (mutants went
     untested) outranks cargo-mutants' 2 (missed) and 3 (timed out) — a survivor
-    is in `missed_all.txt`, an untested mutant in a driver job's `untested`
-    list. A baseline's 4 stays on top."""
+    is in a driver job's `result.json` `missed` list, an untested mutant in its
+    `untested` list. A baseline's 4 stays on top."""
     top = max(codes)
     return 1 if 1 in codes and top < 4 else top
 

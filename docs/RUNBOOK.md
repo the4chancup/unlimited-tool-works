@@ -65,9 +65,9 @@ and wait for the shard it is running to end. When WSL's VM will not start, `just
 VPS (`just gates-remote`): it first waits for another remote gates run to end, then
 refuses at once when the remote cannot be reached, is running other gates or is short of
 disk. A shard the VPS lane is running is no reason to refuse, since the gates wait for it.
-While a whole-crate run occupies the VPS, `--remote` must not run, so `just pipeline
---local` runs the checkpoint alone; the
-Linux gates it leaves owed go on the handover until a full `just pipeline` runs them. A pass
+When neither WSL nor the VPS can take the Linux gates, `just pipeline --local` runs the
+checkpoint alone; the Linux gates it leaves owed go on the handover until a full `just
+pipeline` runs them. A pass
 moves the same ref. A failure is fixed by a commit on top and the next run gates it, as a
 red CI run is handled. We do not run `just checkpoint` in main's own tree while there is
 other work to do: it froze the tree for the gates' length after every slice, with the
@@ -157,14 +157,17 @@ queues a whole-crate job of the crate, with its extra pass, on the driver (below
 returns. The job runs on `HEAD`'s commit, never the working tree's edits. Both lanes, this
 PC's and the VPS's, take its shards ahead of the rolling job's, so a stop of either machine
 loses one shard at most. The driver must be running for any of them to run. Once every
-shard is done, this PC's driver files the job under `mutants.rolling/<crate>/`, as it files
-a rolling job, and its triage ends the same way, with `just mutants-checked <crate>`. A job
-that cannot be sent to the VPS (`STUDIO_MUTANTS_REMOTE` names no host, the crate is in
-`LOCAL_ONLY_CRATES`, or the send fails) runs on this PC without its extra pass, and ends
-with exit 1, as untested mutants do.
-A crate in `EXCLUDED_CRATES` (`save_editor` for now, DECISIONS 2026-11-27) is in no
-mutation run: the driver queues no job for it, so `just mutants` refuses it, the rolling job
-passes it over, and a diff run leaves its changes out. `just mutants` also refuses a crate
+shard is done, this PC's driver files the job under `mutants.rolling/<crate>/` of the tree
+the driver runs from, as it files a rolling job, so queue the job from that tree, where `just
+mutants-checked` can record its commit. Its triage ends the same way as a rolling job's, with
+`just mutants-checked <crate>`. A job that cannot
+be sent to the VPS (`STUDIO_MUTANTS_REMOTE` names no host, the crate is in
+`LOCAL_ONLY_CRATES`, or the send fails) runs on this PC without its extra shards, and when
+it had any, it ends with exit 1, as untested mutants do.
+A crate in `EXCLUDED_CRATES` (`save_editor` for now, DECISIONS 2026-11-27) is in no driver
+job: the driver queues none for it, so `just mutants` refuses it, the rolling job passes it
+over, and a diff run leaves its changes out. `just extra-mutants <crate>` still runs its
+extra mutants by hand. `just mutants` also refuses a crate
 with no mutant to run, and a crate whose whole-crate job is still queued, the rolling job's
 included, since both jobs would be filed under `mutants.rolling/<crate>/`, the later
 replacing the earlier.
@@ -179,11 +182,11 @@ The runs share five locks, always taken in this order where one needs several:
 - the remote lock, for the VPS's clone, which `just gates-remote` holds for its whole run;
 - the cost table's.
 
-`just mutants-diff` runs no mutant itself: it queues a job per crate on the mutation driver
-(below) and waits for them, holding its own lock but not the tree's, because the driver on
-this PC takes the tree's lock to file a finished job, and a diff run holding it would stop
-the driver it waits for. Its jobs go ahead of the rolling job's shards, so they wait at most
-one shard on either lane.
+`just mutants-diff` runs no mutant itself: it queues a job on the mutation driver (below)
+for each crate with a mutant on the changed lines, and waits for them, holding its own lock
+but not the tree's, because the driver on this PC takes the tree's lock to file a finished
+job, and a diff run holding it would stop the driver it waits for. Its jobs go ahead of the
+rolling job's shards, so the first of them waits at most one shard on either lane.
 
 A job sent to the VPS also selects each mutant's tests, on both machines. Before its first
 shard of the job, the VPS lane builds a coverage map, which tests cover which lines
@@ -285,7 +288,8 @@ and cargo-mutants files the mutant as unviable (once 273 of 274 in 23 s).
 `.cargo/mutants_checked.toml` holds, for each crate, the commit its last triaged
 whole-crate run was launched from, which the run's `launched_from.txt` holds. Once the run's
 survivors are triaged, `just mutants-checked <crate>` records it there, reading the commit
-from the run's results in `mutants.rolling/<crate>/` unless one is named after the crate.
+from the run's results in `mutants.rolling/<crate>/` unless one is named after the crate;
+while a kept run is there, a named commit must be that run's.
 `just mutants-closure [crate ...]` runs `mutants-diff` over what each crate (the named
 ones, or every workspace crate) changed since its recorded commit. A crate with no record
 is listed and makes the run exit 1, as untested mutants do, until a whole run of it is
@@ -471,15 +475,17 @@ check, `conpty_run.py` (runs a command under a real terminal). Each says its usa
 docstring. `.tmp/` is ignored by git: nothing there is reviewed, versioned or found by the
 next session except through a note that names it. **An archived run keeps its summary, not its logs.** A run archived (in
 `.tmp/<subphase>/mutants_<step>_<what>/`, before
-the next run sets it aside) copies only `result.json` and each shard's `*.txt` and
-`outcomes.json` (`shard-<k>/mutants.out/`), never the per-mutant `log/` trees: those
+the next run sets it aside) copies only `result.json`, each cargo-mutants shard's `*.txt`
+and `outcomes.json` (`shard-<k>/mutants.out/`) and each extra shard's `*.txt` and
+`outcomes_*.tsv` (`shard-<k>/extra_mutants.out/`), never the per-mutant `log/` trees: those
 are what reproduce a survivor, and a survivor is reproduced by re-running its mutant, not by
-reading a week-old log. Whole-folder copies once grew `.tmp/` to 17 GB. Each local run
-extracts its snapshot to `%TEMP%\studio-mutants\source-*` and builds in
-`cargo-mutants-source-*.tmp` copies of it (one fixed parent, `LOCAL_TMPDIR`, so one antivirus
-exclusion covers every run), the extra pass in `extra-mutants-*`, all deleted when the run
-ends normally; a killed run leaves its copies behind (some with a multi-GB `target/`), so
-after stopping one, delete them (`scripts/mutation/rm_mutant_copies.py`, which refuses
+reading a week-old log. Whole-folder copies once grew `.tmp/` to 17 GB. Each run on this PC
+builds in copies under one fixed parent, `%TEMP%\studio-mutants` (`LOCAL_TMPDIR`), so one
+antivirus exclusion covers every run. A driver shard builds in `cargo-mutants-source-*.tmp`
+copies of its job's `source/`; a Windows recheck first extracts its snapshot there to
+`source-*` and builds in such copies of it; the extra pass builds in `extra-mutants-*`. All
+are deleted when the run ends normally; a killed run leaves its copies behind (some with a
+multi-GB `target/`), so after stopping one, delete them (`scripts/mutation/rm_mutant_copies.py`, which refuses
 anything else). When Defender's CPU is high during a run, the maintainer records a minute of
 it in an administrator PowerShell, `New-MpPerformanceRecording -RecordTo
 C:\Data\Downloads\mp.etl` (Enter stops it), and `Get-MpPerformanceReport -Path

@@ -31,9 +31,10 @@ additional_cargo_test_args = ["--test-threads=7"]
 # A mutant's tests time out at five times the baseline's test time, cargo-mutants' default,
 # which leaves a starved low-priority local run (RUNBOOK "Mutation runs") room before a slow
 # test counts as a hang. The baseline is one crate's suite: each mutation driver job takes one
-# crate, `mutants-diff` queueing one per crate (`scripts/mutation/mutants_diff.py`). When one diff run tested
-# every crate, its baseline summed them, and a `music_export` mutant that hung a loop (its tests
-# take 1-2 s) waited 751 s here; three times was tried then, and per-crate baselines replaced it.
+# crate, `mutants-diff` queueing one per crate with a mutant on the changed lines
+# (`scripts/mutation/mutants_diff.py`). When one diff run tested every crate, its baseline
+# summed them, and a `music_export` mutant that hung a loop (its tests take 1-2 s) waited
+# 751 s here; three times was tried then, and per-crate baselines replaced it.
 timeout_multiplier = 5.0
 
 # Never under 150 s, though: a test's wait for another thread gives up at 120 s (CONTRIBUTING.md
@@ -127,10 +128,11 @@ exclude_re = [
     # arm is caught on Windows, the Linux arm on Linux (the VPS, measured); the other-platform
     # arm (a plain `None`) compiles on no tested OS. A pattern telling the arms apart would need
     # line numbers, which drift. The same holds for `studio_core`'s running-PES probe
-    # (`pes_process.rs`). Its Linux arm (`cmdlines`, `probe`), drawn into the Windows half, is
-    # listed missed there and caught on Linux by `cmdlines_hold_this_test_process` and
-    # `running_pes_lists_a_running_game_with_its_exe` (checked by reading). Its Windows arm,
-    # drawn into the Linux half, is rerun here (`WINDOWS_ONLY_TESTS` in `scripts/mutation/mutants.py`).
+    # (`pes_process.rs`). Its Linux arm (`cmdlines`, `probe`) is listed missed when one of
+    # this PC's shards draws it, and caught when one of the VPS's does, by
+    # `cmdlines_hold_this_test_process` and `running_pes_lists_a_running_game_with_its_exe`
+    # (checked by reading). Its Windows arm, missed in the VPS's shards, is rerun here when
+    # the job finishes (`WINDOWS_ONLY_TESTS` in `scripts/mutation/mutants.py`).
     # Its other-platform `probe` compiles on no tested OS.
     # pes_model equivalences, each checked by reasoning rather than a
     # distinguishing input existing:
