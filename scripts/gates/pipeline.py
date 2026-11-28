@@ -16,8 +16,10 @@ file under the worktree's `.tmp/` refuses it.
 
 The Linux gates run in WSL (`just gates-wsl` on the commit gated); when WSL's VM will not
 start, the run is refused before the checkpoint rather than after it. `--remote` runs them on the VPS
-(`just gates-remote`) in its place: it waits for another remote gates run to end, then
-refuses a remote that is busy or short of disk, both before the checkpoint.
+(`just gates-remote`) in its place: before the checkpoint, it waits for another remote gates
+run to end, then refuses a remote it cannot reach, one where `just gates-remote` runs, or one
+short of disk. A shard the mutation driver's VPS lane is running is no reason to refuse:
+`just gates-remote` holds the lane and waits for the shard to end.
 `--local` runs neither and leaves the Linux gates owed, for a time WSL will not start while a
 whole-crate run holds the VPS. Its mutation step's driver jobs still go to both lanes.
 Start it detached and logged, as any long command (`RUNBOOK.md` "How the work runs").
@@ -68,8 +70,12 @@ def main(argv: list[str]) -> int:
     if host:
         # `remote_refusal` empties the host's tmp folder, so it runs under the
         # remote lock, which keeps the gates from placing work there meanwhile.
+        # A running shard of the driver's VPS lane is no reason to refuse
+        # here: `just gates-remote` holds the lane and waits for the shard
+        # after the checkpoint, and refusing would stop nearly every run made
+        # while the driver works.
         with mutants.run_lock(mutants.REMOTE_LOCK):
-            refusal = mutants.remote_refusal(host)
+            refusal = mutants.remote_refusal(host, lane_shard=False)
     if refusal:
         sys.exit(f"the remote cannot take this run: {refusal}")
     head = git(ROOT, "rev-parse", "HEAD")

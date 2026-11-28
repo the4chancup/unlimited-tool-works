@@ -48,9 +48,10 @@ test is filed untested.
 
 This PC's lane also runs the rolling job, which keeps whole-crate runs going
 with nobody waiting on them. Whenever the queue holds no job, `run` without
-`--once` queues the crate checked longest ago (`queue_rolling`), with its
-extra pass. A rolling job is queued only once it is sent, so it needs a VPS
-host. Its finish files it under `mutants.rolling/<crate>/` in the tree the
+`--once` queues the crate checked longest ago that has a mutant to run
+(`queue_rolling`), with its extra pass. A rolling job is queued only once it
+is sent, so it needs a VPS host. Its finish files it under
+`mutants.rolling/<crate>/` in the tree the
 driver runs from, as it files every whole-crate job, for the triage that
 ends with `just mutants-checked`.
 
@@ -175,9 +176,11 @@ ROLLING_RETRY_SECONDS = 30 * 60
 # keepalives never notice; it is no measure of how long a copy takes. A
 # short call is bounded by `mutants.POLL_CALL_TIMEOUT_SECONDS`.
 TRANSFER_TIMEOUT_SECONDS = 3600
-# How old a `.tmp` job in the VPS lane's queue is when the lane's start removes it:
-# a send stopped midway, whose own removal failed with the link. A send
-# still running is younger, its calls bounded by `TRANSFER_TIMEOUT_SECONDS`.
+# How old a `.tmp` job in a lane's queue is when the lane's start removes it:
+# on the VPS, a send stopped midway whose own removal failed with the link;
+# on this PC, a queue cut off before it could remove its own, as a restart
+# can leave one. A job still being written is younger, a send's calls
+# bounded by `TRANSFER_TIMEOUT_SECONDS`.
 STALE_SEND_SECONDS = 24 * 3600
 ON_WINDOWS = os.name == "nt"
 # Each memory figure a VPS shard's unit copies from its cgroup, and the name
@@ -186,6 +189,10 @@ MEMORY_FILES = {"memory.peak": "memory_peak", "memory.events": "memory_events"}
 # The hosts whose last call failed, so an outage is printed once and not at
 # every turn.
 unreachable: set[str] = set()
+# The crates this process found with no mutant to run (`queue`), which the
+# rolling job passes over. A restarted driver finds each again at the cost
+# of one listing.
+NO_MUTANTS: set[str] = set()
 
 
 def jobs() -> list[Path]:
@@ -226,8 +233,9 @@ def queue(
     job: its source is `tree` (the working tree the diff was taken against,
     `mutants.working_tree`), its cargo-mutants shards test the diff's mutants
     alone (`mutant_args`) and its extra pass the extra mutants on the diff's
-    changed lines (`extra_mutants.in_lines`); a diff job with neither kind of
-    mutant is not queued.
+    changed lines (`extra_mutants.in_lines`).
+    A job with neither kind of mutant is not queued, before anything is
+    sent; a whole-crate one adds its crate to `NO_MUTANTS`.
     The job is written under a `.tmp` name and moved to its name when
     complete (`mutants.move_results`), so a driver never sees half a job.
     Before the move it is sent to the VPS (`send`), unless no host is set or
@@ -240,11 +248,24 @@ def queue(
     `rolling` marks the job as the rolling job's (`queue_rolling`); such a
     job that stays is not queued at all, since the rolling job runs every
     crate's extra pass.
-    A crate in `mutants.EXCLUDED_CRATES` gets no job, whatever the kind.
+    A crate in `mutants.EXCLUDED_CRATES` gets no job, whatever the kind. A
+    whole-crate job is not queued while the queue holds a whole-crate job of
+    its crate, since the later finish would replace the earlier one's
+    results under `mutants.rolling/<crate>/`; a diff job is filed elsewhere.
     Returns the job's folder, or None when no job was queued."""
     if crate in mutants.EXCLUDED_CRATES:
         print(f"driver: {crate} not queued: it is in mutants.EXCLUDED_CRATES", flush=True)
         return None
+    if diff is None:
+        for other in jobs():
+            try:
+                spec = read_job(other)
+            except FileNotFoundError:
+                continue  # finished, and moved, since it was listed
+            if spec["crate"] == crate and not spec.get("diff"):
+                print(f"driver: {crate} not queued: {other.name} is a whole-crate job of it "
+                      "already queued", flush=True)
+                return None
     commit = mutants.git(
         "rev-parse", "HEAD", check=True, capture_output=True, text=True
     ).stdout.strip()
@@ -257,9 +278,10 @@ def queue(
     building = job.with_name(job.name + ".tmp")
     building.mkdir(parents=True)
     sent = False
-    # Nothing claims or removes a `.tmp` job left in the queue, its source
-    # included: any exception, a Ctrl+C too, removes it here, and the VPS's
-    # copy once the job was sent, since no lane would ever finish it.
+    # Nothing claims a `.tmp` job left in the queue, and the lane's start
+    # removes one only once it is older than `STALE_SEND_SECONDS`: any
+    # exception, a Ctrl+C too, removes it here, and the VPS's copy once the
+    # job was sent, since no lane would ever finish it.
     try:
         source = building / "source"
         mutants.extract_tree(tree, source)
@@ -287,9 +309,16 @@ def queue(
             extra = 0
             if rows:
                 extra = min(shard_count(mutants.estimate_seconds([crate] * len(rows))), len(rows))
-        if diff is not None and shards + extra == 0:
+        if shards + extra == 0:
+            # A job with no shard cannot be sent (`upload` has no marker to
+            # write), and kept here it would file a clean run that measured
+            # nothing.
             mutants.remove_tree(building)
-            print(f"driver: {crate} not queued: no mutant in the diff", flush=True)
+            if diff is not None:
+                print(f"driver: {crate} not queued: no mutant in the diff", flush=True)
+            else:
+                NO_MUTANTS.add(crate)
+                print(f"driver: {crate} not queued: it has no mutant to run", flush=True)
             return None
         total = shards + extra
         record.update({
@@ -352,21 +381,26 @@ def mutant_args(job: Path, spec: dict) -> list[str]:
 
 def queue_rolling() -> Path | None:
     """The rolling job's next crate queued: the workspace crate checked longest
-    ago (`pick`), leaving out `mutants.LOCAL_ONLY_CRATES` and
-    `mutants.EXCLUDED_CRATES`, as a rolling job
-    with its extra pass. Returns the job's folder, or None when nothing was queued:
-    no VPS host is set, or the job was not sent (`queue`)."""
+    ago (`pick`), leaving out `mutants.LOCAL_ONLY_CRATES`,
+    `mutants.EXCLUDED_CRATES` and `NO_MUTANTS`, as a rolling job with its
+    extra pass. A crate `queue` finds with no mutant to run joins
+    `NO_MUTANTS`, and the next one is picked. Returns the job's folder, or
+    None when nothing was queued: no VPS host is set, the job was not queued
+    for another reason (`queue`), or no crate with a mutant is left."""
     if mutants.remote_host() is None:
         print("driver: no rolling job: STUDIO_MUTANTS_REMOTE names no VPS host", flush=True)
         return None
-    crates = sorted(
+    crates = (
         set(extra_mutants.workspace_crates(mutants_diff.ROOT))
         - mutants.LOCAL_ONLY_CRATES - mutants.EXCLUDED_CRATES
     )
-    crate = pick(
-        crates, mutants_diff.read_checked(mutants_diff.CHECKED), launched_times(), commit_date
-    )
-    return queue(crate, extra=None, rolling=True)
+    checked, launched = mutants_diff.read_checked(mutants_diff.CHECKED), launched_times()
+    while crates := crates - NO_MUTANTS:
+        crate = pick(crates, checked, launched, commit_date)
+        job = queue(crate, extra=None, rolling=True)
+        if job is not None or crate not in NO_MUTANTS:
+            return job
+    return None
 
 
 def pick(
@@ -418,8 +452,10 @@ def send(host: str, building: Path, name: str) -> bool:
 
     - the VPS's cargo-mutants version differs from this PC's, or asking for
       it failed or timed out;
-    - a call of the copy failed or timed out, in which case the half-copied
-      job is removed there."""
+    - a call of the copy failed or timed out. The half-copied job's removal
+      there is then attempted (`remove_remote`); one that fails leaves it
+      as a `.tmp` job on the VPS, which the lane's start removes once it is
+      older than `STALE_SEND_SECONDS` (`recover`)."""
     local_version = mutants.local_mutants_version()
     try:
         probe = mutants.ssh(
@@ -577,8 +613,8 @@ def sync(job: Path) -> None:
       otherwise goes back to `.todo`: a claim this PC lost, since no shard
       runs here while it syncs;
     - a `shard-<k>.done` there with no `shard-<k>.fetched` is fetched
-      (`fetch_shard`) unless this PC already has its `.done`, and is then
-      marked fetched there and its results removed.
+      (`fetch_shard`) unless this PC already has its `.done`; its results
+      there are then removed, and it is marked fetched.
 
     First, the job's coverage map is fetched once the VPS has ended it
     (`fetch_map`). A failed call ends the sync for this turn. A job that
@@ -610,7 +646,9 @@ def sync(job: Path) -> None:
         else:
             if not done_here and not fetch_shard(job, k):
                 return
-            command = f"touch {folder}/shard-{k}.fetched && rm -rf {folder}/shard-{k}"
+            # Marked after the removal: a call cut off midway leaves the shard
+            # unmarked, and the next sync removes the rest.
+            command = f"rm -rf {folder}/shard-{k} && touch {folder}/shard-{k}.fetched"
         if call_remote(host, command) is None:
             return
 
@@ -722,28 +760,30 @@ def recover() -> None:
     A sent job's marker is removed with no `.todo` here, since the VPS holds
     its markers: `sync` puts the VPS's back. On the VPS lane a shard unit a
     dead driver left running is stopped first, so no shard or map still
-    writes what this removes. Then:
+    writes what this removes. Then, on the VPS lane:
 
     - `DRIVER/tmp` is emptied (`empty_tmp`);
-    - a send to the queue stopped midway (a `.tmp` job older than
-      `STALE_SEND_SECONDS`) is removed;
     - a coverage map left half done (a `map.log` and no `map-exit`) loses
       its files and its instrumented build (`remove_map_build`), and the
-      job's next shard builds it again."""
+      job's next shard builds it again.
+
+    On either lane, a `.tmp` job older than `STALE_SEND_SECONDS` is
+    removed: on the VPS a send stopped midway, on this PC a queue cut off
+    before it removed its own."""
     if LANE == "vps":
         if unit_active(SHARD_UNIT) and sudo("systemctl", "stop", SHARD_UNIT).returncode != 0:
             raise RuntimeError(f"could not stop {SHARD_UNIT}, left running by an earlier driver")
         # The lane claims nothing while its disk is under the floor, and a
         # shard's leftovers in the tmp could keep it there for good.
         empty_tmp()
-        for building in (DRIVER / "queue").glob("*.tmp"):
-            if time.time() - building.stat().st_mtime > STALE_SEND_SECONDS:
-                mutants.remove_tree(building)
         for log in (DRIVER / "queue").glob("*/map.log"):
             if not log.with_name("map-exit").exists():
                 for name in ("map.log", "mutants.json", "selection.json"):
                     log.with_name(name).unlink(missing_ok=True)
                 remove_map_build(log.parent)
+    for building in (DRIVER / "queue").glob("*.tmp"):
+        if time.time() - building.stat().st_mtime > STALE_SEND_SECONDS:
+            mutants.remove_tree(building)
     for marker in (DRIVER / "queue").glob(f"*/shard-*.{LANE}"):
         if marker.with_suffix(".done").exists():
             marker.unlink()
@@ -1104,8 +1144,8 @@ def run_vps_shard(job: Path, k: int, args: list[str]) -> int:
     else:
         script.write_bytes(extra_script(job, k, tmp))
     run_unit(script, memory_max())
-    # Now, not only before the next shard: the lane reads its disk's free
-    # space before it claims one.
+    # Empty it after the unit too: the lane reads its disk's free space
+    # before it claims one.
     empty_tmp()
     if not (shard / "log").exists():
         # The script never ran (sudo refused, the unit could not start): marking
