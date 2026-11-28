@@ -457,7 +457,8 @@ fn show_line(ui: &mut egui::Ui, index: usize, line: &LogLine) -> LineResponse {
     // text from the row beneath them.
     let text = row.response | row.inner;
     // A click on the link is the help's, never the line's, while a right-click on it
-    // opens the line's menu as one anywhere else on the line does.
+    // reaches the response the line's menu is handed, as one anywhere else on the line
+    // does.
     let clicked = text.clicked();
     let whole = match link {
         Some(link) => text | link,

@@ -20,4 +20,6 @@ disallowed-methods = [
     { path = "egui::Area::enabled", reason = "draw the area's contents in studio_core::widgets::add_enabled_ui, whose disabled text is dimmed and edge gone" },
     { path = "egui::CollapsingHeader::enabled", reason = "draw the body in studio_core::widgets::add_enabled_ui, whose disabled text is dimmed and edge gone" },
     { path = "egui::Response::context_menu", reason = "draw studio_core::widgets::context_menu, whose entries meet and which is at least 160 wide" },
+    { path = "egui::Response::container_context_menu", reason = "draw studio_core::widgets::context_menu, whose entries meet and which is at least 160 wide" },
+    { path = "egui::Popup::context_menu", reason = "draw studio_core::widgets::context_menu, whose entries meet and which is at least 160 wide" },
 ]

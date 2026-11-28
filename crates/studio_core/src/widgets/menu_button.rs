@@ -74,7 +74,12 @@ pub fn context_menu<R>(
     response: &egui::Response,
     add_contents: impl FnOnce(&mut egui::Ui) -> R,
 ) -> Option<R> {
-    egui::Popup::context_menu(response)
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the suite's context menu is egui's with the meeting rows and the least width"
+    )]
+    let popup = egui::Popup::context_menu(response);
+    popup
         .style(menu_style_meeting)
         .show(|ui| {
             let frame_width = egui::Frame::popup(ui.style()).total_margin().sum().x;

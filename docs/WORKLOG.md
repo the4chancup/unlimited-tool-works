@@ -64,7 +64,9 @@ One line per piece of work in flight; the items below hold the detail.
   (`P1loglines`) ruled and its fixes in, the SWE-2.1 round over them (`S3loglines`) ruled,
   closing the slice's reviews, its fixes `fixcore3`, `texts3` and `fixtc3` in; the
   context menu (`b`) and the line spacing (`pitch`) merged as one slice, its SWE-2.1
-  round `S1lineb` ruled, its fixes `fixlineb` running.
+  round `S1lineb` ruled, its fixes `fixlineb` merged and the built menu looked at
+  (`look`), the loop's second round `S2lineb` ruled, ending the loop, its fixes the
+  lead's, then the paid round `P1lineb`.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
   first step, `CYCLE/helium`, rewrote the briefing skill as eight maxims, reviewed and
@@ -82,7 +84,8 @@ One line per piece of work in flight; the items below hold the detail.
   job, `studio`'s, run by the driver beside `save_editor`'s main pass), and its Linux gates
   passed on WSL (`just gates-wsl`). So did `acccea8d`, `d4c0e9db`, `b5a75fcb` and
   `da0d5623`, `8a7d98a0`, `5e9fa012`, `78670b85`, `32e17c76`, `557f7237`, `d95971a0` and
-  `3c3b984f`, `1b3fcfba` and `92789bde` on 2026-11-28, checkpoint and Linux gates both.
+  `3c3b984f`, `1b3fcfba`, `92789bde` and `682b8d19` on 2026-11-28, checkpoint and Linux
+  gates both.
 
 ### Where the work stands
 
@@ -550,21 +553,28 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
              test on a run's finding line, `Cell::open`'s doc. Opus; the lead read the whole
              diff, reran the three crates' tests, clippy, fmt, `check -p studio` and the
              text gates, and added `ST-COMBO-03` and the draft's widget-map line (rulings
-             FL-C1 and FL-C2 in `rulings_lineb.md`). Its checkpoint pipeline runs on
-             `682b8d19` (`.tmp/pipeline_fixlineb.log`)
-           - [~] **S2lineb** the loop's second round, over the fixes (`0f3cf871`):
-             SWE-2.1 from `4cc-studio-temp/review_lineb2` at `682b8d19`, brief and findings
-             in its `.tmp/swe_review_s2lineb.*`, log `.tmp/swe_s2lineb.log`
+             FL-C1 and FL-C2 in `rulings_lineb.md`). `682b8d19` passed the checkpoint,
+             the Linux gates included
+           - [x] **S2lineb** 2026-11-28, ruled: the loop's second round, over the fixes
+             (`0f3cf871`), SWE-2.1 from `4cc-studio-temp/review_lineb2` (findings in its
+             `.tmp/swe_review_s2lineb.findings.md`); four concerns, three accepted, none of
+             reach (a), so the SWE-2.1 loop ends. Its fixes are the lead's (`clippy.toml`
+             refusing egui's other two right-click menus, a comment, the plan's design row),
+             their commit next
+           - [ ] **P1lineb** [after S2lineb] the one paid round over the whole slice
+             (`6f3a3eed..` the commit of S2lineb's fixes), Carbon or Astra by the duck
+             skill's accounts
          - [x] **look** 2026-11-28 on `682b8d19` (a release build from `look_grid`, the
            Compiler off `CLI_ONLY`): a right-click on a player line's message code
            (`file_type_disallowed` at Players/05, the portable copy's `co`) opens Open folder
            at the pointer, about 159 by 35 pixels on both themes against the draft's `lineMenu`
            about 159 by 34 on the dark one (`.tmp/lead/grid/menu_side_by_side.png`), label
-           inset, corners and border alike. Not captured: an archive's line (the portable
-           copy holds no archive export; the same widget, and its folder is pinned by
-           `an_archive_s_line_opens_the_folder_holding_it_with_the_archive_selected`), the
-           draft on the light theme, and a click on Open folder (it opens the file manager
-           on the desktop; the view's tests hold what it is handed). A right-click posted
+           inset, corners and border alike. No look is owed for the rest, each judged
+           so: an archive's line draws the same menu, only what Open folder is handed
+           differing, which `an_archive_s_line_opens_the_folder_holding_it_with_the_archive_selected`
+           pins (the portable copy holds no archive export); the draft's light theme takes the
+           same sizes; a click on Open folder opens the file manager on the desktop, and
+           the view's tests hold what it is handed. A right-click posted
            without the real pointer on the line opened nothing (likely the leave notice
            Windows sends after a posted move, not checked), so a posted right-click needs
            `gui.py move` to the point first (`.tmp/lead/grid/rclick.py`, a one-off)
@@ -5622,6 +5632,11 @@ points there.
     probe never read, the docstrings; tests for a hanging probe, a first reading after a
     failed start, a failing run printing nothing, two probes, and the never-read note, each
     with its wrong version red in `.tmp/lead/perturb_watch_probe.py`.
+- open (2026-11-28) — **SEDGUARD**: the lead made a script from another with `sed`
+  substitutions of paths (`verify_fixs2pcmap.sh`, 2026-11-28; the overseer's firing 33),
+  where its rule says such substitutions go in Python. The rule held in text only. Control
+  owed: the Bash hook (`~/.claude/tools/background_guard.py`) refuses a `sed` whose
+  substitution touches a path, pointing at a Python script, with a test.
 - resolved (2026-11-28) — **DEPLOYSET**: `driver.py deploy` installed only `scripts/mutation/`,
   and since `56ddfab6` `extra_mutants.py` imports `scripts/gates/process_tree.py`, so the VPS
   lane deployed at 17:01 stopped at its first import. Fixed with this line: the deploy
