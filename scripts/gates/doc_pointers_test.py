@@ -172,6 +172,13 @@ class Pages(unittest.TestCase):
         found = pointers(self.SOURCE, page_text(page))
         self.assertEqual([(p.line, p.path, p.title) for p in found], [(2, "AGENTS.md", "Conduct"), (4, "plans/x.md", "Gaps & more")])
 
+    def test_a_path_starting_a_drawn_line_of_an_svg_is_read_apart_from_the_line_before(self) -> None:
+        page = ('<svg><text><tspan x="1" y="2">It also cuts</tspan><tspan x="1" y="3">'
+                '<tspan font-family="mono">RUNBOOK.md</tspan> &quot;Lead and sidekick&quot;</tspan>'
+                '</text></svg>')
+        found = pointers(self.SOURCE, page_text(page))
+        self.assertEqual([(p.path, p.title) for p in found], [("RUNBOOK.md", "Lead and sidekick")])
+
     def test_a_relative_target_must_exist_but_a_capture_or_a_url_need_not(self) -> None:
         page = (
             '<link href="maintainer.css"><img src="img/pair.png"><a href="#q1">'

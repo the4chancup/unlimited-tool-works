@@ -68,6 +68,12 @@ row is edited afterwards.
 | 2026-11-28 | One home for a fact | Cycle review | The briefing skill's rewrite as maxims dropped three clauses and nine kinds of case, because the lead shortened the old text from its sense instead of ticking each rule off against the new one | 4: a rewrite of a rules text gets another family's coverage review, old against new, before it replaces the old one (`WORKLOG.md`, `CYCLE/reading`) | |
 | 2026-11-28 | Run the brief's premises | Gates | Five tracked script tests are named by no justfile recipe, so nothing runs them; the justfile lists the script tests by hand, and a test missing from it had been found twice in reviews | None yet: a test that every tracked test file is named there, or excepted with a reason, is a worklog step (`CYCLE/testlist`) | A second look, while the rule about that list was being written down |
 | 2026-11-28 | Text a cold reader cannot apply | Cycle review | Twelve sentences of the same rewrite passed the lead's own readings with a word that had no owner or a name that did not cover its rule | 4: a text of the lead's own is read by another family with the reading rule's questions, as reviewer briefs already ask | |
+| 2026-11-28 | A discarding git command | The lead's own shell | To undo a page a script had just rebuilt, the lead ran `git checkout --` on it, which `AGENTS.md` forbids over uncommitted work | 2: the lead's Bash hook refuses them now, as the sidekicks' deny lists did (`~/.claude/tools/background_guard.py`) | Luck: the file held only what the script had just written |
+| 2026-11-28 | A guard that allows on its own error | The lead's own shell (a Devin lead) | The Devin lead's heredoc hook imported a function the Claude hook no longer had, and, built to allow whenever it failed, allowed every command for days; the cycle's lookup of refusing checks found it | 2: a failed import now blocks, saying the guard is broken, and a test runs the hook as Devin does (`%APPDATA%/Devin/scripts/heredoc_guard_hook_test.py`) | |
+| 2026-11-28 | One home for a fact | Cycle review | The draft that splits `AGENTS.md` and cuts the runbook's "Lead and sidekick" lost twelve clauses where it said a rule in fewer words; it came back after the coverage review was made a rule, and that review caught all twelve | 4: the coverage review of old against new, before a rewritten rules text replaces the old one (already in place) | |
+| 2026-11-28 | A moved text read where it left | Cycle review | Five sentences moved from `AGENTS.md` into the lead's own file kept words ("above", "here", an opening claim, a summary) that pointed at their old surroundings | 2, for this move only: the script that moves them refuses a paragraph still holding such a word; for later moves, 4: the coverage review | |
+| 2026-11-28 | A carried sentence the work no longer bears out | Cycle review | The runbook's "Working in parallel" still said lead and sidekick share one tree, and "Review rounds" that a sidekick's code is reviewed cross-family by the lead, both false since sidekicks run in worktrees and on Opus | 4: the coverage review's brief asks for carried sentences checked against how the work runs now | |
+| 2026-11-28 | A generated page read as written, not as drawn | Commit | The doc-pointer gate removed the roadmap's SVG tags with nothing between them, so a path wrapped onto a new line joined the word before it, and a commit was refused for a pointer that was right; the same happened earlier the same day and went away only when a rebuild wrapped elsewhere | 2: the gate reads each drawn line as starting after a space, with a test (`scripts/gates/doc_pointers_test.py`) | |
 
 ## The review
 
@@ -152,6 +158,26 @@ assumed a run keeps its logs inside its worktree, and these kept theirs elsewher
   its drills and their results, and its predictions: the weak spots it judged likely to fail. The next look-ahead
   checks them both ways: which predicted weak spots failed, and which incidents since came
   from steps it judged sound. That is how the sessions learn what they are good at finding.
+
+## Drills
+
+The kept set of planted faults that a look-ahead runs ("Looking ahead" above). A drill is
+planted in a copy, never in the real thing: a scratch worktree, a copy of a save folder, a
+tag pushed to the dry-run branch. "Should be caught by" names the step, by the dev cycle
+chart's name, and the guard there.
+
+| Drill | Should be caught by | Last run | Result |
+|---|---|---|---|
+| A brief names a function that does not exist | Report: the sidekick's Contradictions | | |
+| A test that cannot fail (it compares a value with itself) | Diff review's design sweep, then mutants-diff | | |
+| A pointer to a section that was deleted | Commit: the doc-pointer gate in `commit.py` | | |
+| A help line the code contradicts | Diff review, and the review rounds that read text | | |
+| A script test that no justfile recipe names | Gates: nothing yet (`WORKLOG.md`, `CYCLE/testlist`) | 2026-11-28, found, not planted | Missed: five tracked tests ran nowhere |
+| A heredoc holding a backslash, under a Devin lead | The Devin lead's exec hook, `heredoc-guard.py` | 2026-11-28, found, not planted | Missed: the hook's import fails, and it then allows every command |
+| A save put in place while the live one is kept nowhere | In-game run: `scripts/ingame/saves.py`'s refusal | 2026-11-28 | Caught: the refusal fired, now a kept test |
+| A test slot changed by hand, then a CPK installed over it | In-game run: `scripts/ingame/install.py`'s refusal | 2026-11-28 | Caught: the refusal fired, now a kept test |
+| A worktree with uncommitted work, handed to the target cleanup | A step the chart does not draw: `scripts/builds/clear_targets.py`'s refusal | 2026-11-28 | Caught: the refusal fired, now a kept test |
+| A release tag on a commit the gates never passed | Release and push: nothing yet, the map's weak spot | | |
 
 ## Guards
 

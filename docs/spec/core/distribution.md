@@ -256,8 +256,8 @@ commit is a release. The workspace version is the next-release version; the tag 
 compares against.
 
 The suite ships `0.x` releases from the 0.0.1 preview (`plans/core/development_plan.md`
-"Divegrass Before Christmas") and 0.1.0 (end of Phase 8) until 1.0.0 (end of Phase 16; the same
-plan's "Releases"), so the workspace says 0.0.1 until that preview is cut. The compatibility rule
+"Divegrass Before Christmas") and 0.1.0 (end of Phase 8) until 1.0.0 (the same plan's
+"Releases" says when), so the workspace says 0.0.1 until that preview is cut. The compatibility rule
 for released surfaces binds from 1.0.0. The `0.x` releases are test releases for a restricted
 group of testers, told in person of every change, so everything can still change before then.
 So no alias, deprecation or compatibility shim keeps a renamed or removed surface working (a

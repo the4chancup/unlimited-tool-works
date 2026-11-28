@@ -53,9 +53,10 @@ One line per piece of work in flight; the items below hold the detail.
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
   first step, `CYCLE/helium`, rewrote the briefing skill as eight maxims, reviewed and
   installed, with the project's own rules moved into `CONTRIBUTING.md` and `RUNBOOK.md`.
-  The map of the cycle's steps (`CYCLE/lookahead1/map`) is built, with two weak spots, both
-  at the release; next is the inventory of the program's own checks on what it writes
-  (`CYCLE/lookahead1/guards`).
+  The map of the cycle's steps (`CYCLE/lookahead1/map`), the inventory of the program's
+  checks on what it writes (`guards`) and the drill set are done, drafts for the first
+  review (`CYCLE/review1`); the backfill's count, the coverage review of the reading drafts
+  and the drills' first slice run.
 - `2e26adcb` passed the checkpoint on 2026-11-28 (`just pipeline --local`, its one mutation
   job, `studio`'s, run by the driver beside `save_editor`'s main pass), and its Linux gates
   passed on WSL (`just gates-wsl`).
@@ -678,7 +679,7 @@ and no phase closes with one outstanding.
       a catalog row's Effect against its When, and eight rules for tests and scripts. Three
       went into `RUNBOOK.md` "Lead and sidekick", as this project's part of two maxims. The
       other nine were stated already or are a maxim's own instance;
-  - [ ] **reading** [after helium] who reads what, and what makes sure of it (the
+  - [~] **reading** [after helium] who reads what, and what makes sure of it (the
     maintainer, 2026-11-28: `AGENTS.md`'s cap means it should hold a few essential lines and
     point to the files read after every compaction). `AGENTS.md` is the one text every
     harness hands every agent unasked, so what leaves it loses that. About a third of its
@@ -695,10 +696,31 @@ and no phase closes with one outstanding.
     retells the skill. Each text it rewrites gets another family's coverage review, old
     against new, before it replaces the old one: the briefing skill's rewrite had dropped
     three clauses that only such a review found (`PREVENTION.md`, the log's row of
-    2026-11-28);
-  - [ ] **backfill** [after helium, lookahead1/map] two weeks of prevention lines counted by cause into the
+    2026-11-28). Drafted on 2026-11-28, on Opus, in `.tmp/lead/cycle/reading/`:
+    `split_agents.py` moves `AGENTS.md`'s lead-only paragraphs word for word into
+    `LEAD_draft.md` (a step's end and commit, decisions applied and logged, prevention, looks,
+    the turn's report), and `AGENTS_draft.md` gains "Who reads what", a pointer after "Stop
+    and ask" and the documents table's row; it is 12.8 KB, so about 3 KB is free for what the
+    maintainer wants every agent to read. `RUNBOOK_lead_draft.md` keeps the runbook section's
+    project part and drops what the skill states. Its coverage review, `S1reading` (one
+    SWE-2.1 High round, brief `.tmp/swe_review_reading.md` in `4cc-studio-temp/review_d4b`),
+    runs; then the drafts go to the maintainer, and on their yes the lead's rules
+    (`RULES.md`) and the handover's routine name `docs/LEAD.md` among the files read after a
+    compaction;
+    - [x] **S1reading** 2026-11-28 the coverage review above, SWE-2.1 High: 23 findings, 19
+      accepted and fixed in the drafts (rulings `.tmp/lead/cycle/reading/rulings_s1reading.md`),
+      among them twelve clauses the shortening had lost, and "removed" restored to the
+      `helium` skill's disclosure lists (claude-config-share `b560a28`). One round for a docs
+      surface, so the loop is closed. The apply also corrects "Review rounds"' first
+      paragraph, whose "the sidekick's code is already reviewed cross-family by the lead" is
+      false for an Opus sidekick (S1reading-9). The drafts now wait for the maintainer's read;
+  - [~] **backfill** [after helium, lookahead1/map] two weeks of prevention lines counted by cause into the
     log's first table (`PREVENTION.md` "The log"; DECISIONS 2026-11-28 "the prevention log is
-    two tables");
+    two tables"). The lines were gathered by `.tmp/lead/cycle/extract_prevention.py` from
+    every rulings file changed since 2026-11-13 (`prevention_lines.md` beside it), and a SWE-2
+    lookup counted them by cause, each with its evidence
+    (`.tmp/lead/cycle/backfill_findings.md`). Next: check its counts against the evidence it
+    cites, then write the table, a draft for `review1`;
   - [ ] **review1** [after backfill] the first review;
   - [ ] **lookahead1** [after review1] the first look-ahead, the
     pre-mortem that is `CYCLE`'s main goal (the maintainer, 2026-11-28). It starts from the
@@ -726,13 +748,26 @@ and no phase closes with one outstanding.
       state, for `lookahead1` to weigh: the scratch and worktree cleanups (`clear_targets.py`,
       `clear_for_pause.py`, both refusing, neither tested), the handover across a
       compaction, and a sidekick's launch and stop;
-      - [ ] **S1map** one SWE-2.1 High round over the script's change, as for any script of
-        the lead's own;
-    - [ ] **guards** [after map] for the second outcome: for each kind of file the suite
-      writes for the game, the check the program runs on what it wrote, and what a member
-      sees when it fails. An inventory with file and line, by a SWE-2 lookup; a kind with no
-      such check is a weak spot the look-ahead rules on;
-    - [ ] **drills** [after map] a small set of planted faults kept to be run again (a brief
+      - [~] **S1map** one SWE-2.1 High round over the script's change, as for any script of
+        the lead's own: running from `4cc-studio-temp/review_d4b` at `e4623fba` (brief
+        `.tmp/swe_review_s1map.md` there, findings beside it);
+    - [x] **guards** 2026-11-28 for the second outcome: for each kind of file the suite
+      writes, the check the program runs on what it wrote, and what a member sees when it
+      fails, by a SWE-2 lookup (`.tmp/lead/cycle/guards_findings.md`, file and line for
+      each). For `lookahead1` to rule on, four findings. Only the upgraded export is checked
+      after it is written (re-listed, re-parsed and validated in staging, published only
+      when clean): the CPKs, the save file, `DpFileList.bin` and `aesthetics_patch.toml` are
+      written atomically after strict checks of their inputs, but never read back, so a
+      writer's bug reaches the game with no warning. Two guards pass in silence when their
+      own call fails: the check that PES is not running before a save is written
+      (`pes_process.rs`, a failed process snapshot reads as "not running") and
+      `probe_download`'s writability probe. A panic on the GUI's main thread shows a dialog,
+      a native crash is named at the next start, and the compile and grid-check threads
+      report their own, but a panic on any other GUI thread reaches the log alone. A run
+      killed mid-write leaves a truncated file under its real name for the save editor's
+      member files (team TOML, the differences, rosters, a generated `settings.toml`), and no
+      `livecpk/` tree at all, since the old tree is removed before the new one is moved in;
+    - [~] **drills** [after map] a small set of planted faults kept to be run again (a brief
       naming a function that does not exist, a test that cannot fail, a help line the code
       contradicts), each with the step that should catch it. It is also the one measurement
       of whether the briefing skill's maxims catch what its list did. It starts from the
@@ -745,8 +780,30 @@ and no phase closes with one outstanding.
       (`handover_state_sync.py`, `safe_amend.py`). One guard is dead already: the Devin
       lead's exec hook `%APPDATA%/Devin/scripts/heredoc-guard.py` imports `heredoc_bodies`
       from `~/.claude/tools/heredoc_guard.py`, which no longer defines it, and allows every
-      command when its import fails, so a Devin lead's heredoc with a backslash goes through;
-  - [ ] **ONEZERO** 1.0.0's new meaning carried through the plans (DECISIONS 2026-11-28
+      command when its import fails, so a Devin lead's heredoc with a backslash goes through.
+      The set is written, a draft for `review1`: `PREVENTION.md` "Drills", ten drills, two
+      already missed (found by the lookup, not planted). Next, running them, each in a copy:
+      the refusals of `saves.py`, `install.py` and `clear_targets.py` become tests, each
+      pointing the script at a scratch folder so no real save, game file or worktree is
+      reached (`drills/refusals`, one SWE-2 slice; the scripts' tests then also run on Linux,
+      where `saves.py`'s check for a running game has no Windows call to make); the brief,
+      test, pointer and help-line drills are planted in a scratch worktree; the release
+      tag's drill needs a push to the dry-run branch, so it waits for the maintainer's yes;
+      the dead Devin hook gets its fix (`drills/heredoc`);
+      - [x] **refusals** 2026-11-28, merged `b1f6cfb5` (SWE-2 High): tests that make
+        `saves.py`, `install.py` and `clear_targets.py` refuse, each on scratch copies and
+        asserting so before it calls the script; red with each refusal disabled. The
+        cleanup's tests run everywhere, the two in-game scripts' on Windows alone, since both
+        call Windows at import;
+        - [~] **S1refusals** one SWE-2.1 High round over the three test files, as for any
+          script slice: running in `4cc-studio-temp/sk_refusals` (brief
+          `.tmp/swe_review_refusals.md` there);
+      - [x] **heredoc** 2026-11-28 the Devin lead's `heredoc-guard.py` blocks again: it
+        reads heredoc bodies through the Claude hook's `without_heredoc_bodies`, and a parser
+        that fails to load now blocks every heredoc, saying the guard is broken, where it
+        used to allow everything in silence; `heredoc_guard_hook_test.py` beside it runs the
+        hook as Devin does, red against the old one. Neither file is in claude-config-share;
+  - [~] **ONEZERO** 1.0.0's new meaning carried through the plans (DECISIONS 2026-11-28
     "1.0.0 is cut when the Winter Cup ends"): `plans/core/development_plan.md` "Releases"
     and "Phase 16" say it; every other mention of 1.0.0 or "first release" is read against
     it and changed where it promised a feature for 1.0.0 or called 1.0.0 feature-complete.
@@ -756,7 +813,18 @@ and no phase closes with one outstanding.
     `plans/match_tracker/testing.md`, `plans/pes_savefile/operations.md`,
     `plans/ruleset_editor.md`, `plans/stadium_compiler.md`, `spec/aatf_rules.md`,
     `spec/core/distribution.md` and `spec/libs/dds_convert.md`. Phase 16's own items wait
-    for the maintainer's card ("Which of Phase 16's items 1.0.0 must hold");
+    for the maintainer's card ("Which of Phase 16's items 1.0.0 must hold"). Read on
+    2026-11-28, with a search for "first release" and "Phase 16" across every plan and spec:
+    only `spec/core/distribution.md` still tied 1.0.0 to Phase 16's end, now pointing at the
+    plan's "Releases". The rest either sets a rule from 1.0.0 on, which still holds, says a
+    tool comes "after the first release" or is "not a first-release gate", or belongs to the
+    card. Left for its answer: the desktop GPU BC7 encoder as a "first-release" target
+    (the section "First-release desktop GPU BC7" in `plans/libs/README.md`, and the texts
+    pointing at it in `plans/team_compiler/README.md`, `plans/core/README.md`,
+    `plans/core/development_plan.md`, `spec/core/development_plan.md`, `spec/core/README.md`,
+    `spec/libs/dds_convert.md`, `plans/libs/dds_convert.md` and
+    `spec/model_conversion/conversion.md`), and "Before the Linux bundle (1.0.0)" in
+    `plans/core/architecture.md`'s crash-report section;
   - [ ] **testlist** [after review1] a test that every tracked `*_test.py` is named in the
     justfile, or in a list of exceptions that gives each one's reason. The justfile lists
     the script tests by hand, a test missing from it was found twice in reviews, and on
@@ -765,9 +833,23 @@ and no phase closes with one outstanding.
     `scripts/provenance/kit_uv/number_atlas/remap_test.py`); whether each is left out on
     purpose is not checked yet. A cause that came back after a written rule, so it gets a
     check that refuses (`PREVENTION.md`, the log's row of 2026-11-28);
-  - [ ] **S1guard** [after review1] one SWE-2.1 round over the commit-message gate the lead
-    added to its own Bash hook (`~/.claude/tools/background_guard.py`, claude-config-share
-    `4a472b7`): the hook refuses commands, so it is a script of the lead's own and owes its
+  - [x] **svgwrap** 2026-11-28 the doc-pointer gate reads a drawn line of an SVG's text (a
+    positioned `<tspan x=...>`, as the roadmap page draws a worklog item) as starting after a
+    space: it glued one line's last word to the next line's first, so a path wrapped onto a
+    new line read as a longer name that "names no file", and the commit refused it. It had
+    happened before (the roadmap's three broken pointers of 2026-11-28, cleared by a rebuild
+    that happened to wrap elsewhere); a test in `doc_pointers_test.py`, red against the old
+    gate (`PREVENTION.md`, the log's row on a generated page read as written);
+    - [ ] **S1svgwrap** one SWE-2.1 High round over the change, as for any script of the
+      lead's own;
+  - [x] **discardguard** 2026-11-28 the lead's Bash hook (`~/.claude/tools/background_guard.py`)
+    refuses the git commands that discard uncommitted work, as the sidekicks' deny lists do,
+    unless a `git add -A` comes first in the same command; a test per command and per side of
+    each condition, red against the old hook. claude-config-share `160b442`; its round is
+    `S1guard`'s (`PREVENTION.md`, the log's row on a discarding git command);
+  - [ ] **S1guard** [after review1] one SWE-2.1 round over the commit-message gate and the
+    discard guard the lead added to its own Bash hook (`~/.claude/tools/background_guard.py`,
+    claude-config-share `4a472b7` and `160b442`): the hook refuses commands, so it is a script of the lead's own and owes its
     round like one in this repository.
 - [x] **INBOX** 2026-11-27, merged `0923d311`: `docs/maintainer/inbox.html`, written by
   `scripts/pages/inbox.py`, points to each card on the four card pages, newest first, since
