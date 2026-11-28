@@ -61,8 +61,8 @@ impl LogLine {
         Some(LogLine::finding(source.as_deref(), message))
     }
 
-    /// A finding's line: `Severity - <source> - `, or `Severity - ` with no source,
-    /// then the message's code, location and context fields.
+    /// A finding's line: `Severity - <source> - `, or `Severity - ` with no source, then the
+    /// text `message_body` gives for `message`.
     pub fn finding(source: Option<&str>, message: &Message) -> LogLine {
         let severity = message.severity.name();
         let head = match source {

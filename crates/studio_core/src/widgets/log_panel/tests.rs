@@ -1402,9 +1402,17 @@ fn a_long_line_wraps_under_the_text_after_its_head() {
         Some("/aco/"),
         &unlisted(Severity::Error, folder_of_export_1(&path), &[]),
     );
+    let no_export = LogLine::finding(
+        None,
+        &unlisted(Severity::Warning, folder_of_export_1(&path), &[]),
+    );
     let after_code = format!(" at {path}");
     let plain = LogLine::plain(Severity::Info, path.replace('/', " and "));
-    for (line, wrapped) in [(&finding, &after_code), (&plain, &plain.body)] {
+    for (line, wrapped) in [
+        (&finding, &after_code),
+        (&no_export, &after_code),
+        (&plain, &plain.body),
+    ] {
         let mut panel = LogPanel::new("test-log");
         let mut window = Headless::new();
         // A short line after the long one, which must stand below the long

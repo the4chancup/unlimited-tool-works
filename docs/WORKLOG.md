@@ -493,9 +493,11 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
              13 of 17 accepted, the other four nits, none of reach (a), so the subloop ends and
              with it the slice's reviews (rulings `.tmp/lead/grid/rulings_s3loglines.md`). Its
              fixes are the loop's, owing no round:
-             - [~] **fixcore3** (SWE-2, `studio_core`, running 2026-11-28 in main: brief
-               `.tmp/lead/grid/brief_fixcore3.md`, log `brief_fixcore3.run.log` beside it,
-               report `brief_fixcore3.notes.md`): the log's doc comments point at
+             - [x] **fixcore3** 2026-11-28, committed with this line (SWE-2,
+               `.tmp/lead/grid/brief_fixcore3.md`, report `brief_fixcore3.notes.md`; the new
+               wrap case passes on the old code and no wrong version fails it alone, since the
+               layout treats every head alike; the lead reran 619 tests, clippy and fmt): the
+               log's doc comments point at
                `message_body`'s and `message_line`'s for the line's format instead of
                restating it, `message_line` names `ExportNamed` too, the module doc's tool
                lines; `ST-LOG-05`'s test gains a finding about no export
@@ -1939,7 +1941,12 @@ and no phase closes with one outstanding.
                   (S1d4b-b1 to b12 but b8, S1d4b-a3, S1d4b-d2-17, `run_code`'s docstring):
                   briefed 2026-11-28 (`.tmp/lead/driver/brief_d4b5a.md`) to Opus `claude -p`
                   in `4cc-studio-temp/sk_d4b5a` (branch `sk/d4b5a`), log `.tmp/sk_d4b5a.log`,
-                  report `sk_d4b5a/.tmp/d4b5a/report.md`. When it ends: the whole diff
+                  report `sk_d4b5a/.tmp/d4b5a/report.md`. Ended 2026-11-28 (585 lines added,
+                  260 removed, uncommitted in its worktree; Windows and WSL passes claimed).
+                  Its two contradictions ruled: `crate_rel` from the nearest `Cargo.toml`
+                  under the tree (`mutants.crate_folder`) accepted, since `crate_dir` needs an
+                  extracted tree the recheck has none of; the tagged-line path unreachable
+                  from `finish` noted, no change. Owed now: the whole diff
                   (helium section 5), its new and changed tests' wrong versions through
                   `perturb_check.py`, the four `scripts/mutation/` tests on Windows and
                   Linux, merge, restart the driver;

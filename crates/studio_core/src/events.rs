@@ -11,7 +11,7 @@
 //! export as its `ExportStarted` or `ExportNamed` event did (the Compiler's, its file name),
 //! the window by the source the tool gives the line. Any other event the log shows is the
 //! console's line after an `Info - ` head, and a tool's own lines (a run's exit, a refusal)
-//! are its own text.
+//! are their text after a `Severity - ` head (`LogLine::plain`).
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -296,8 +296,8 @@ impl Scope {
 }
 
 /// Turns pipeline events into the console's `-` lines: one self-contained line per `Message`
-/// (source name, severity, code, location, context fields), so lines from exports processed in
-/// parallel never need a header to be read. Remembers each export's source name from its
+/// (`message_line`), so lines from exports processed in parallel never need a header to be
+/// read. Remembers each export's source name from its
 /// `ExportStarted` or `ExportNamed` event, so one value serves one run: export ids restart with
 /// the next.
 #[derive(Debug, Default)]
@@ -349,15 +349,15 @@ impl EventLines {
     }
 }
 
-/// The console's line for `message`: the name of its export (`export`, as the export's
-/// `ExportStarted` event gave it), its severity, then [`message_body`]. A message about no
-/// export has no name; one whose export's name is not known (`None`) is named by the
-/// export's id.
+/// The console's line for `message`: `- `, the name of its export (`export`, as the
+/// export's `ExportStarted` or `ExportNamed` event gave it) and `: `, its severity, then the
+/// text `message_body` gives. A message about no export has no name; one whose export's
+/// name is not known (`None`) is named `export <id>`.
 pub fn message_line(export: Option<&str>, message: &Message) -> String {
     let source = match (message.scope.export_id(), export) {
         (None, _) => String::new(),
         (Some(_), Some(name)) => format!("{name}: "),
-        // A tool that reports before `ExportStarted` still gets a readable line.
+        // A tool that reports before naming the export still gets a readable line.
         (Some(export_id), None) => format!("export {}: ", export_id.0),
     };
     format!(
@@ -369,7 +369,7 @@ pub fn message_line(export: Option<&str>, message: &Message) -> String {
 
 /// The part of a finding's line after its head, the same in the console and in a tool's
 /// log: `message`'s code, then ` at ` and the file or folder it is about, or ` at <file>
-/// line <n>` for a roster entry, when its scope names one (a run's or an export's names
+/// line <n>` for a roster entry, when its scope names one (a run or an export names
 /// none), then its context fields in parentheses when it has any.
 pub(crate) fn message_body(message: &Message) -> String {
     let location = match &message.scope {
