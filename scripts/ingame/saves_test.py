@@ -46,7 +46,8 @@ class Saves(unittest.TestCase):
         with (
             mock.patch.object(saves, "LIVE", live),
             mock.patch.object(saves, "HERE", self.here),
-            mock.patch.object(saves, "running", lambda _proc: game_running),
+            mock.patch.object(saves, "running",
+                              lambda proc: proc == "fake.exe" and game_running),
             mock.patch.object(sys, "argv", ["saves.py", *args]),
         ):
             touched = [Path(saves.LIVE[VERSION][0]), Path(saves.HERE)]
@@ -58,9 +59,14 @@ class Saves(unittest.TestCase):
             with redirect_stdout(io.StringIO()):
                 saves.main()
 
-    def test_put_refuses_when_the_live_edit_is_kept_nowhere(self):
+    def new_edit(self) -> Path:
+        """A file to put in place of the live EDIT."""
         src = self.scratch / "new_edit"
         src.write_bytes(b"new edit")
+        return src
+
+    def test_put_refuses_when_the_live_edit_is_kept_nowhere(self):
+        src = self.new_edit()
         with self.assertRaises(AssertionError) as err:
             self.call("put", VERSION, str(src))
         self.assertIn("kept nowhere", str(err.exception))
@@ -68,9 +74,7 @@ class Saves(unittest.TestCase):
 
     def test_put_after_keep_replaces_the_live_edit_and_keeps_the_old(self):
         self.call("keep", VERSION, "before")
-        src = self.scratch / "new_edit"
-        src.write_bytes(b"new edit")
-        self.call("put", VERSION, str(src))
+        self.call("put", VERSION, str(self.new_edit()))
         self.assertEqual(self.edit.read_bytes(), b"new edit")
         self.assertEqual((self.here / f"saves_{VERSION}" / "before").read_bytes(), b"live edit")
 
@@ -86,8 +90,7 @@ class Saves(unittest.TestCase):
 
     def test_put_refuses_while_the_game_runs(self):
         self.call("keep", VERSION, "before")
-        src = self.scratch / "new_edit"
-        src.write_bytes(b"new edit")
+        src = self.new_edit()
         with self.assertRaises(AssertionError) as err:
             self.call("put", VERSION, str(src), game_running=True)
         self.assertIn("close the game first", str(err.exception))
@@ -103,12 +106,29 @@ class Saves(unittest.TestCase):
 
     def test_restore_refuses_when_a_backed_up_file_changed(self):
         self.call("backup", VERSION)
-        (self.here / f"backup_{VERSION}" / EDIT).write_bytes(b"tampered")
+        (self.here / f"backup_{VERSION}" / SYSTEM).write_bytes(b"tampered")
         self.edit.write_bytes(b"changed")
         with self.assertRaises(AssertionError) as err:
             self.call("restore", VERSION)
         self.assertIn("the backup of", str(err.exception))
         self.assertEqual(self.edit.read_bytes(), b"changed")
+        self.assertEqual(self.system.read_bytes(), b"live system")
+
+    def test_restore_puts_the_backed_up_files_back(self):
+        self.call("backup", VERSION)
+        self.edit.write_bytes(b"changed")
+        self.system.write_bytes(b"changed too")
+        self.call("restore", VERSION)
+        self.assertEqual(self.edit.read_bytes(), b"live edit")
+        self.assertEqual(self.system.read_bytes(), b"live system")
+
+    def test_keep_refuses_a_name_already_kept(self):
+        self.call("keep", VERSION, "before")
+        self.edit.write_bytes(b"changed")
+        with self.assertRaises(AssertionError) as err:
+            self.call("keep", VERSION, "before")
+        self.assertIn("exists", str(err.exception))
+        self.assertEqual((self.here / f"saves_{VERSION}" / "before").read_bytes(), b"live edit")
 
 
 if __name__ == "__main__":

@@ -19,7 +19,7 @@ GIT_ENV = {
 
 
 def git(*args: str, cwd: Path) -> None:
-    subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True,
+    subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=60,
                    env={**os.environ, **GIT_ENV}, check=True)
 
 
@@ -65,8 +65,9 @@ class ClearTargets(unittest.TestCase):
         not under the scratch folder."""
         self.under_scratch(self.script, self.repo, self.temp,
                            *[self.temp / name for name in names])
-        return subprocess.run([sys.executable, str(self.script), *names],
-                              capture_output=True, text=True, env={**os.environ, **GIT_ENV})
+        return subprocess.run([sys.executable, str(self.script), *names], cwd=self.repo,
+                              capture_output=True, text=True, timeout=60,
+                              env={**os.environ, **GIT_ENV})
 
     def test_a_clean_merged_worktree_is_cleared_but_its_dist(self):
         tree = self.worktree("sk_clean")
