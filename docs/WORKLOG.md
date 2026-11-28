@@ -1101,7 +1101,9 @@ and no phase closes with one outstanding.
     shared items were written once and marked, about $0.25 a window. The loop runs since
     2026-11-27 18:34 on the lead's session: `~/.claude/tools/overseer_live.py <session>
     --work 4cc-studio-temp/overseer_live --worklog docs/WORKLOG.md`, detached, log
-    `.tmp/overseer_live.log`. Its prompts are `overseer_prompt.md` (the backtest's, uncapped,
+    `.tmp/overseer_live.log`. Since 2026-11-28 it runs SWE-2.1 alone (`--models swe21x`,
+    no Opus verdict and no merge; log `.tmp/overseer_live_swe.log`), until the maintainer
+    says otherwise; the SWE-2.1 overseer still reads Opus's last "## Sent" list. Its prompts are `overseer_prompt.md` (the backtest's, uncapped,
     with the other model's "## Sent" list as `other_sent.md`) and `overseer_merge_prompt.md`
     beside it. The ledgers and the waiting note are in `~/.claude/overseer/<session>/`, and the
     PreToolUse hook `overseer_notes.py` shows the note once, at the lead's next tool call
@@ -1113,6 +1115,11 @@ and no phase closes with one outstanding.
     each note, how many of its items rest on a `THINK` line (the slicer's last paragraph
     of each thought section) and whether those held up, reported once a few notes have
     come;
+    - [ ] **S1livemodels** one SWE-2.1 High round over `--models` (claude-config-share
+      `a360b21`), as for any script of the lead's own; its tests fail on five of six wrong
+      versions, and the sixth, threads started for both models, is equivalent: the
+      unnamed model's thread fails on its missing folder before its runner is called
+      (`.tmp/lead/cycle/overseermodels_perturbations.py`);
     - [x] **S1live** 2026-11-27, ruled in `.tmp/lead/overseer/rulings_s1live.md`: 7 of 17
       accepted, 3 of reach (a), so the loop ended and no review is owed. Fixed by the lead:
       the SWE-2.1 run has a timeout (`duck.run_devin` gains `timeout`); an overseer that
@@ -1177,6 +1184,21 @@ and no phase closes with one outstanding.
       10 accepted, none changing a real run's outcome. Tests now hold that the new link
       replaces the old in one step and that a mistyped test leaves the link alone, and the
       texts say how the check was run and what a moved worktree needs. The loop is closed;
+  - [x] **compare** 2026-11-28, both on `557f7237`: `just gates-wsl` passed in 340 s, its
+    `target/` kept between runs (16 GB, trimmed past 30 GB, so WSL's disk image, 27.4 GB
+    now, grows by about 14 GB at most). `just gates-remote` passed in 7 min 39 s of gates,
+    cold since the VPS deletes its `target/` after each run (peak 11.1 GB), after about
+    five minutes' wait for the mutation lane's shard, whose lane it holds meanwhile: about
+    13 minutes in all. Its first try failed: the VPS's Python lacked psutil, which
+    `run_tests.py`'s process-tree tests read and CI installs, unseen while the checkpoints
+    ran `--local`; Debian's `python3-psutil` is now installed there (`RUNBOOK.md`);
+  - [ ] **pipelinewsl** [after compare] `just pipeline`'s Linux gates run on WSL
+    (`just gates-wsl <the commit gated>`) in place of the VPS, which stays the fallback
+    for when WSL's VM will not start (a flag such as `--remote`), and `--local` still runs
+    neither; WSL is faster, holds no mutation lane, and installs CI's packages itself. The
+    lead's recommendation, applied: the plan's `RUNBOOK.md` text and a DECISIONS entry
+    first, then `scripts/gates/pipeline.py` and its tests, then this item's close and the
+    handover's "Linux gates on the VPS owed" line dropped. One SWE-2.1 round after;
   - [x] **trial1** 2026-11-26: `%USERPROFILE%\.wslconfig` caps the VM at 4 processors and
     8 GB. `just gates` passed at `a0e0e243` as `utwbuild`, in a clone on WSL's own disk
     (`~/gates/utw`, fetched from this repository's git folder like `wsl/build.sh`), in 1,417 s
@@ -1205,7 +1227,10 @@ and no phase closes with one outstanding.
     (the last was 2026-11-25; WSL started after it until 2026-11-27);
 - [ ] **RESUME** Before work on the suite resumes (the maintainer, 2026-11-26): the move to the
   new system drive, and the workflow improvements queued since 2026-11-26. The suite resumes
-  only once every step of `optimize` is done (the maintainer, 2026-11-28). Those steps
+  only once every step of `optimize` is done (the maintainer, 2026-11-28), `CYCLE` and the
+  steps waiting on it aside (`driver`'s `d4b5` and `S1d4b`, and `warm` behind `deep`): `CYCLE`
+  resumes at the maintainer's go, and the main work does not depend on it (the maintainer,
+  2026-11-28). Those steps
   remove work that adds no rigor, never rigor itself: tests still running once a mutant is
   caught, tests that do not reach the mutated code, tests heavier than their case needs.
   - [ ] **migration** Windows moved to the 905P: waits on the maintainer's two lists, and is

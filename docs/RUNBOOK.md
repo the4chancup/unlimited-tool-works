@@ -333,7 +333,11 @@ builds on Ubuntu 22.04), so it serves a test, never a release: a Linux bundle ha
 member comes from WSL ("A hand-given build"). Its Python has Pillow from
 Debian's `python3-pil` package (11.1.0 on Debian 13, where CI installs the pinned 12.3.0
 through pip): `just test` runs the drafts tooling's tests, which read images through it, and
-without it the recipe stopped there with the tests after it unrun. The lead uses
+without it the recipe stopped there with the tests after it unrun. psutil comes the same way,
+from `python3-psutil` (7.0.0 where CI pins 7.1.0): the process-tree tests of `run_tests.py`
+read processes through it, and the VPS lacked it from their commit until 2026-11-28, unseen
+while the checkpoints ran `--local`. A package added to CI's `pip install` line is installed
+here too, from Debian's package. The lead uses
 `just gates-remote` for its review gates while the switch is on, and a sidekick's runs go
 there one command at a time, `just remote cargo test -p <crate>` (`cargo` or `just` only; a
 brief says so, and that the run refuses while other gates use the clone, to wait and
