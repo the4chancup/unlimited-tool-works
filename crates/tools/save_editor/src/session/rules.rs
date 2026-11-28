@@ -706,7 +706,7 @@ mod tests {
         import(&data, &to_import, &recorder).expect_err("the copy cannot be written");
 
         let copy = data.join(RULES_FOLDER).join("autumn25.4ccrules");
-        let lines = crate::test_support::journal_lines(&recorder, &dir);
+        let lines = recorder.step_lines();
         one_step(&lines, "could not write", &copy);
         assert!(
             crate::test_support::steps_with(&lines, "imported ").is_empty(),
@@ -728,7 +728,7 @@ mod tests {
         import(&dir, &to_import, &recorder).expect_err("the rename over a folder fails");
 
         let copy = folder.join("autumn25.4ccrules");
-        let lines = crate::test_support::journal_lines(&recorder, &dir);
+        let lines = recorder.step_lines();
         one_step(&lines, "could not write", &copy);
         assert!(
             crate::test_support::steps_with(&lines, "imported ").is_empty(),
@@ -757,7 +757,7 @@ mod tests {
         import(&dir, &to_import, &recorder).expect_err("the gone copy cannot be removed");
 
         let copy = dir.join(RULES_FOLDER).join("autumn25.4ccrules");
-        let lines = crate::test_support::journal_lines(&recorder, &dir);
+        let lines = recorder.step_lines();
         assert!(
             lines.contains(&format!(
                 "imported {} as {}",
@@ -790,7 +790,7 @@ mod tests {
 
         remove(&dir, "gone.4ccrules", &recorder).expect_err("nothing to remove");
 
-        let lines = crate::test_support::journal_lines(&recorder, &dir);
+        let lines = recorder.step_lines();
         one_step(&lines, "could not remove", &copy);
         assert!(
             crate::test_support::steps_with(&lines, "removed ").is_empty(),

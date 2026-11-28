@@ -38,7 +38,7 @@ fn a_picked_file_is_kept_named_and_refused_once() {
     view.session.as_mut().unwrap().edit_player(1, edited);
     window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
 
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     assert!(
         lines.contains(&format!("picked {}", path.display())),
         "the pick is named: {lines:?}"
@@ -46,8 +46,9 @@ fn a_picked_file_is_kept_named_and_refused_once() {
     let refused = steps_with(&lines, "refused ");
     assert_eq!(refused.len(), 1, "the refusal records once: {lines:?}");
     assert!(refused[0].contains("wide.toml"), "{}", refused[0]);
+    let bundle = journal_bundle(&recorder, &dir);
     assert_eq!(
-        zip_entry(&dir.join("journal.zip"), "inputs/1-wide.toml"),
+        zip_entry(&bundle, "inputs/1-wide.toml"),
         text.as_bytes(),
         "the picked file's bytes are kept as an input"
     );
@@ -61,7 +62,7 @@ fn a_pick_that_fails_to_parse_records_could_not_read_and_keeps_the_bytes() {
     let (mut view, mut window, dir) = journal_view("journal_pick_fails", CO, &recorder);
     picked(&mut window, &mut view, "notafile.toml", b"not a toml");
 
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     let refused = steps_with(&lines, "could not read ");
     assert_eq!(refused.len(), 1, "{lines:?}");
     assert!(
@@ -69,8 +70,9 @@ fn a_pick_that_fails_to_parse_records_could_not_read_and_keeps_the_bytes() {
         "the step names the file that failed: {}",
         refused[0]
     );
+    let bundle = journal_bundle(&recorder, &dir);
     assert_eq!(
-        zip_entry(&dir.join("journal.zip"), "inputs/1-notafile.toml"),
+        zip_entry(&bundle, "inputs/1-notafile.toml"),
         b"not a toml",
         "the failed file's bytes are kept as an input"
     );
@@ -85,13 +87,14 @@ fn a_squad_file_is_a_kept_pick_too() {
     let bytes = lib_fixture(SQUAD_19);
     let path = picked(&mut window, &mut view, SQUAD_19, &bytes);
 
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     assert!(
         lines.contains(&format!("picked {}", path.display())),
         "the pick is named: {lines:?}"
     );
+    let bundle = journal_bundle(&recorder, &dir);
     assert_eq!(
-        zip_entry(&dir.join("journal.zip"), "inputs/1-pes19_squad.4ccs"),
+        zip_entry(&bundle, "inputs/1-pes19_squad.4ccs"),
         bytes,
         "the squad file's bytes are kept as an input"
     );
@@ -102,13 +105,13 @@ fn a_squad_file_is_a_kept_pick_too() {
 #[test]
 fn an_apply_names_the_file_and_target_in_the_journal() {
     let recorder = Recorder::default();
-    let (mut view, mut window, dir) = journal_view("journal_apply", CO, &recorder);
+    let (mut view, mut window, _) = journal_view("journal_apply", CO, &recorder);
     // `/cm/`'s file onto `/co/`'s team: a real change, so Apply is enabled.
     let text = export(&view, CM);
     let path = picked(&mut window, &mut view, "cm.toml", text.as_bytes());
     apply(&mut window, &mut view);
 
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     assert!(
         lines.contains(&format!("applied {} onto team 714", path.display())),
         "the apply names the file and its target: {lines:?}"
@@ -122,7 +125,6 @@ fn a_squad_file_the_read_refuses_records_the_refusal_once() {
     let recorder = Recorder::default();
     // PES 19's save, whose records the PES 19 squad file's count matches.
     let path = fixture(PesVersion::Pes19, "journal_squad_refused");
-    let dir = path.parent().unwrap().to_path_buf();
     let mut view = SaveView::new();
     view.recorder = recorder.clone();
     view.open(&path);
@@ -179,7 +181,7 @@ fn a_squad_file_the_read_refuses_records_the_refusal_once() {
         window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     }
 
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     let refused = steps_with(&lines, "refused ");
     assert_eq!(refused.len(), 1, "the refusal records once: {lines:?}");
     assert!(

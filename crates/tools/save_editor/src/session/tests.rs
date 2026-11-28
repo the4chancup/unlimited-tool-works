@@ -1094,7 +1094,7 @@ fn closing_the_save_records_a_step() {
     session.edit_player(0, player);
 
     tool.view.close_save();
-    let lines = crate::test_support::journal_lines(&tool.view.recorder, &dir);
+    let lines = tool.view.recorder.step_lines();
     assert_eq!(
         lines.last().map(String::as_str),
         Some(format!("closed {}", path.display()).as_str()),

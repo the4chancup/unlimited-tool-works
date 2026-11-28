@@ -1,5 +1,5 @@
 use super::*;
-use crate::test_support::{journal_lines, zip_entry};
+use crate::test_support::{journal_bundle, zip_entry};
 
 // SE-GUI-18
 #[test]
@@ -238,7 +238,7 @@ fn an_applied_patch_is_named_and_kept_in_the_journal() {
     let apply = panel_button(&mut window, &mut view, "Apply").expect("the Apply button");
     click(&mut window, &apply, &mut view);
 
-    let lines = journal_lines(&recorder, &dir);
+    let lines = recorder.step_lines();
     assert!(
         lines.contains(&format!("picked {}", patch_path.display())),
         "the pick is named: {lines:?}"
@@ -250,8 +250,9 @@ fn an_applied_patch_is_named_and_kept_in_the_journal() {
         )),
         "the apply names the file: {lines:?}"
     );
+    let bundle = journal_bundle(&recorder, &dir);
     assert_eq!(
-        zip_entry(&dir.join("journal.zip"), "inputs/1-patch.toml"),
+        zip_entry(&bundle, "inputs/1-patch.toml"),
         text.as_bytes(),
         "the patch file's bytes are kept as an input"
     );

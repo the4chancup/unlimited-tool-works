@@ -13,9 +13,7 @@ use pes_savefile::interchange::texport::Texport;
 use pes_savefile::model::TeamColor;
 use studio_core::NoticeKind;
 
-use crate::test_support::{
-    assert_write_refused, assert_wrote_and_kept, cli_stdout, journal_lines, steps_with,
-};
+use crate::test_support::{assert_write_refused, assert_wrote_and_kept, cli_stdout, steps_with};
 use crate::view::interchange::Export;
 
 use super::*;
@@ -791,7 +789,7 @@ fn an_export_that_fails_to_build_is_refused_and_records_could_not_write() {
 
         // The step after its `could not write <destination>: ` prefix is
         // the refusal's own message: a dropped cause fails here.
-        let lines = journal_lines(&view.recorder, &folder);
+        let lines = view.recorder.step_lines();
         let prefix = format!("could not write {}: ", destination.display());
         let failed = steps_with(&lines, &prefix);
         assert_eq!(
