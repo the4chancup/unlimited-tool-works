@@ -49,13 +49,13 @@ Placement:
   have opens the tool at its first section.
   `docs/web/crate_map.html` draws every crate and the
   workspace crates each one uses, in layers from the binary down to the libs, each lib as high
-  as it can go (hover a crate to see its arrows). A commit that adds a crate or changes the workspace
-  dependencies runs `just crate-map` to redraw it; no gate checks it, so a missed run only
-  leaves the map stale until the next. The map shows each crate's Cargo.toml `description` on
+  as it can go (hover a crate to see its arrows). `scripts/commit.py` redraws it into every commit
+  that changes a `Cargo.toml` or the map's script (`just crate-map` redraws it by hand). The map shows each crate's Cargo.toml `description` on
   one line above the chart, and the recipe refuses one too long for it, naming the manifest.
   `docs/web/dev_cycle.html` draws the development cycle the same way (who does what, from a
   plan to a release); its steps and arrows are the tables in `scripts/pages/dev_cycle_map.py`,
-  redrawn by hand when `AGENTS.md` or `RUNBOOK.md` changes the process.
+  edited when `AGENTS.md` or `RUNBOOK.md` changes the process, and `scripts/commit.py` redraws
+  the chart into the commit that edits them.
 - Directory name = package name, with underscores (`pes_savefile`). Hyphens only in CLI subcommands
   and tool ids (`compiler`).
 - No `utils.rs`, `helpers.rs`, or `misc.rs`. A helper belongs to the module that uses it; one used

@@ -47,9 +47,13 @@ writes the roadmap page, which goes into the same commit: rebuilt by hand, the p
 behind the worklog. A commit that changes `docs/maintainer/questions.html`,
 `proposals.html`, `tasks.html` or `ui_decisions.html` runs `scripts/pages/inbox.py` the
 same way and puts the rebuilt inbox page in the commit; a worklog commit rebuilds
-both pages. After the commit it prints the lines the scripted pages changed apart
-from the other files' (`report_scripted`), which git's summary counts together. A
-merge rebuilds neither page; the lead's worklog commit after it brings both in step.
+both pages. The crate map (`scripts/pages/crate_map.py`) is rebuilt likewise when a
+`Cargo.toml` changes, and each of the four pages, the dev cycle chart's included, when its
+own script does (`PAGES`): a chart whose script was edited after the chart was drawn was
+once committed beside it, showing the old text. After the commit it prints the lines the
+scripted pages changed apart from the other files' (`report_scripted`), which git's summary
+counts together. A merge rebuilds no page: the branch's commits did, and the lead's worklog
+commit after it brings the roadmap and the inbox in step.
 
 Lead, sidekick, reviewer or script, nobody runs `git commit` or `git merge` with a message of
 their own any other way: a script that worded its own once made 49 commits no reader of the
@@ -76,16 +80,27 @@ FRESH_SECONDS = 2
 # file alone cannot read: without it, rustfmt parses as Rust 2015.
 EDITION = "2024"
 
-# The roadmap page, and the same by a path from the repository's root whatever the directory
-# run from.
-ROADMAP_FILE = "docs/maintainer/roadmap.html"
-ROADMAP_PAGE = f":/{ROADMAP_FILE}"
-
-# The inbox page, likewise, and the card pages whose change rebuilds it.
-INBOX_FILE = "docs/maintainer/inbox.html"
-INBOX_PAGE = f":/{INBOX_FILE}"
+# The maintainer's card pages, whose change rebuilds the inbox.
 CARD_PAGES = ("docs/maintainer/questions.html", "docs/maintainer/proposals.html",
               "docs/maintainer/tasks.html", "docs/maintainer/ui_decisions.html")
+
+# Each page a script writes, from the repository's root: the script, the files whose change
+# rebuilds it into the commit (matched by the path's end, so `Cargo.toml` is every crate's),
+# and what a failed run says. The script itself is among them: a page drawn before its
+# script's last edit was once committed beside it. The doc-pointer gate, run after, checks
+# the rebuilt pages' links too.
+PAGES = (
+    ("docs/maintainer/roadmap.html", "scripts/pages/roadmap.py",
+     ("docs/WORKLOG.md", "scripts/pages/roadmap.py", "scripts/pages/roadmap_layout.js"),
+     "a worklog item breaks the worklog's convention"),
+    ("docs/maintainer/inbox.html", "scripts/pages/inbox.py",
+     ("docs/WORKLOG.md", *CARD_PAGES, "scripts/pages/inbox.py"),
+     "the inbox page could not be rebuilt"),
+    ("docs/web/dev_cycle.html", "scripts/pages/dev_cycle_map.py",
+     ("scripts/pages/dev_cycle_map.py",), "the dev cycle chart could not be drawn"),
+    ("docs/web/crate_map.html", "scripts/pages/crate_map.py",
+     ("scripts/pages/crate_map.py", "Cargo.toml"), "the crate map could not be drawn"),
+)
 
 # Phrases saying where the maintainer is, when they are free or that they are ill, which no
 # tracked file or message holds (docs/CONTRIBUTING.md "Commits"). Another wording slips past
@@ -150,23 +165,18 @@ def main(argv: list[str]) -> int:
         print("commit: nothing committed; the drafts bundler's test failed (above)")
         return 1
     scripted = []
-    if "docs/WORKLOG.md" in changed:
-        if not passes("scripts/pages/roadmap.py"):
-            print("commit: nothing committed; a worklog item breaks the worklog's convention (above)")
+    for page, script, inputs, failure in PAGES:
+        if not any(rebuilds(path, inputs) for path in changed):
+            continue
+        if not passes(script):
+            print(f"commit: nothing committed; {failure} (above)")
             return 1
-        subprocess.run(["git", "add", "--", ROADMAP_PAGE], check=True)
-        scripted.append(ROADMAP_FILE)
+        # By a path from the repository's root, whatever the directory run from.
+        subprocess.run(["git", "add", "--", f":/{page}"], check=True)
+        scripted.append(page)
         if [arg for arg in rest if not arg.startswith("-")]:
-            rest = [*rest, ROADMAP_PAGE]
-    if "docs/WORKLOG.md" in changed or any(path in CARD_PAGES for path in changed):
-        if not passes("scripts/pages/inbox.py"):
-            print("commit: nothing committed; the inbox page could not be rebuilt (above)")
-            return 1
-        subprocess.run(["git", "add", "--", INBOX_PAGE], check=True)
-        scripted.append(INBOX_FILE)
-        if [arg for arg in rest if not arg.startswith("-")]:
-            rest = [*rest, INBOX_PAGE]
-    docs = any(path.endswith((".md", ".html")) for path in changed)
+            rest = [*rest, f":/{page}"]
+    docs = scripted or any(path.endswith((".md", ".html")) for path in changed)
     if docs and not passes("scripts/gates/doc_pointers.py"):
         print("commit: nothing committed; a doc pointer is broken (above)")
         return 1
@@ -183,6 +193,11 @@ def main(argv: list[str]) -> int:
         report_left_out(rest)
         report_scripted(scripted)
     return code
+
+
+def rebuilds(path: str, inputs: tuple[str, ...]) -> bool:
+    """Whether a change to `path` (from the root) rebuilds a page with these `inputs`."""
+    return any(path == name or path.endswith(f"/{name}") for name in inputs)
 
 
 def report_scripted(scripted: list[str]) -> None:

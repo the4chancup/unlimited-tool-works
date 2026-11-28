@@ -62,9 +62,8 @@ One line per piece of work in flight; the items below hold the detail.
   round (`S1treekill`) is owed.
 - `2e26adcb` passed the checkpoint on 2026-11-28 (`just pipeline --local`, its one mutation
   job, `studio`'s, run by the driver beside `save_editor`'s main pass), and its Linux gates
-  passed on WSL (`just gates-wsl`). So did `acccea8d` and `d4c0e9db` on 2026-11-28,
-  checkpoint and Linux gates both. `b5a75fcb` passed its checkpoint; its Linux gates run
-  (`just gates-wsl b5a75fcb`, log `.tmp/gates_wsl_b5a75fcb.log`).
+  passed on WSL (`just gates-wsl`). So did `acccea8d`, `d4c0e9db` and `b5a75fcb` on
+  2026-11-28, checkpoint and Linux gates both.
 
 ### Where the work stands
 
@@ -856,14 +855,19 @@ and no phase closes with one outstanding.
               (`perturb_check.py`, list `.tmp/lead/cycle/treekill_perturbations.py`; a
               session kill for a process without a session of its own is not run, as it
               would kill the check itself);
-                - [ ] **S1treekill** one SWE-2.1 High round over the change, as for any
-                  script of the lead's own;
-      - [ ] **pagestale** a commit that changes a page's generator (`scripts/pages/roadmap.py`,
-        `inbox.py`, `dev_cycle_map.py`, `crate_map.py`) has `scripts/commit.py` run it and put
-        the page it writes in the commit, as a worklog or card change already rebuilds the
-        roadmap and inbox pages. `dc692e55` committed `dev_cycle_map.py` with the commit
-        step's text edited after the page was written, and the page showed the old text until
-        the next run;
+                - [~] **S1treekill** one SWE-2.1 High round over the change (`56ddfab6`), as for
+                  any script of the lead's own: brief and findings in
+                  `4cc-studio-temp/review_cyc/.tmp/swe_review_s1treekill.*`;
+      - [x] **pagestale** 2026-11-28 `scripts/commit.py` now redraws each generated page into
+        the commit that changes its script (`scripts/pages/roadmap.py`, `inbox.py`,
+        `dev_cycle_map.py`, `crate_map.py`), and the crate map into one that changes a
+        `Cargo.toml`, as a worklog or card change already rebuilt the roadmap and inbox
+        pages; the doc-pointer gate then checks the redrawn page. `dc692e55` had committed
+        `dev_cycle_map.py` with a text edited after the chart was drawn. The new tests in
+        `commit_test.py` fail on each wrong version tried (`perturb_check.py`, list
+        `.tmp/lead/cycle/pagestale_perturbations.py`);
+        - [ ] **S1pagestale** one SWE-2.1 High round over the change, as for any script of
+          the lead's own;
       - [x] **heredoc** 2026-11-28 the Devin lead's `heredoc-guard.py` blocks again: it
         reads heredoc bodies through the Claude hook's `without_heredoc_bodies`, and a parser
         that fails to load now blocks every heredoc, saying the guard is broken, where it

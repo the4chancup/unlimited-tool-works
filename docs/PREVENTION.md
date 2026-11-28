@@ -123,7 +123,7 @@ row is edited afterwards.
 | 2026-11-28 | Search, don't recall | Correctness-critical code | The same fix let the gate read a pointer split over two drawn lines, and the roadmap's wrapper still gave the gate as its reason for never splitting one | 4: the review round's question on texts that state the old behaviour, which caught it | |
 | 2026-11-28 | Take the sibling's whole contract | Correctness-critical code | The script tests' new time limit killed the test file's process alone, while two other places in the project already stop a whole process tree; a process the test started would have run on | 1: all three places now stop a tree through one helper, `kill_tree` in `scripts/gates/process_tree.py` | |
 | 2026-11-28 | A test must fail for its reason | Correctness-critical code | The same limit's tests proved a message, not a kill, and passed on a run that dropped the arguments or the temp folder: the third of the lead's own tests today to pass on wrong versions | 2: `scripts/review/perturb_check.py` over five wrong versions, its list kept; the lead writes such a list before a review round of its own script tests | |
-| 2026-11-28 | One home for a fact | Commit | The dev cycle chart's script was committed with a text edited after it last wrote its page, so the page showed the old text until the script's next run | None yet: `scripts/commit.py` rebuilding the page is a worklog step (`CYCLE/lookahead1/drills/pagestale`) | |
+| 2026-11-28 | One home for a fact | Commit | The dev cycle chart's script was committed with a text edited after it last wrote its page, so the page showed the old text until the script's next run | 1: `scripts/commit.py` redraws each generated page into the commit that changes its script | |
 
 ## The review
 

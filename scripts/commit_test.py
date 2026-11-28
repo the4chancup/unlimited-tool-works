@@ -16,6 +16,7 @@ from roadmap_test import wl  # noqa: E402
 SCRIPT = Path(__file__).with_name("commit.py")
 ROADMAP = Path(__file__).parent / "pages" / "roadmap.py"
 INBOX = Path(__file__).parent / "pages" / "inbox.py"
+DEV_CYCLE = Path(__file__).parent / "pages" / "dev_cycle_map.py"
 sys.path.insert(0, str(SCRIPT.parent))
 from commit import personal_matches  # noqa: E402
 
@@ -266,6 +267,107 @@ class CommitAll(unittest.TestCase):
         files = git(self.repo, "show", "--name-only", "--format=", "HEAD").split()
         self.assertNotIn("docs/maintainer/inbox.html", files)
         self.assertFalse((self.repo / "docs" / "maintainer" / "inbox.html").exists())
+
+    def commit_generators(self) -> None:
+        """commit_machinery(), with the dev cycle chart's real script and a stand-in crate
+        map (the real one asks cargo for the workspace), which writes every `Cargo.toml` it
+        finds into its page."""
+        self.machinery()
+        shutil.copy(DEV_CYCLE, self.repo / "scripts" / "pages" / "dev_cycle_map.py")
+        (self.repo / "scripts" / "pages" / "crate_map.py").write_text(
+            "from pathlib import Path\n"
+            "tomls = sorted(Path('.').rglob('Cargo.toml'))\n"
+            "Path('docs/web/crate_map.html').write_text("
+            "''.join(p.read_text() for p in tomls) or 'no crates')\n", encoding="utf-8")
+        (self.repo / "docs" / "web").mkdir(parents=True)
+        self.worklog("- [ ] **A** a step.\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "chore(test): the page machinery")
+
+    def edit(self, path: str, old: str, new: str) -> None:
+        file = self.repo / path
+        text = file.read_text(encoding="utf-8")
+        self.assertEqual(text.count(old), 1, f"premise: {old!r} once in {path}")
+        file.write_text(text.replace(old, new), encoding="utf-8")
+
+    def assert_carries(self, run: subprocess.CompletedProcess[str], page: str,
+                       text: str) -> None:
+        """The commit holds `page` holding `text`, and leaves no change behind."""
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn(page, git(self.repo, "show", "--name-only", "--format=", "HEAD").split())
+        self.assertIn(text, git(self.repo, "show", f"HEAD:{page}"))
+        self.assertEqual(git(self.repo, "status", "--porcelain"), "")
+
+    def assert_redraws(self, script: str, old: str, new: str, page: str) -> None:
+        """A commit changing `script` alone, `old` to `new` in it, carries `page` redrawn."""
+        self.commit_generators()
+        self.edit(script, old, new)
+        self.assert_carries(self.commit_all(), page, new)
+
+    def test_the_roadmap_s_own_change_redraws_it(self) -> None:
+        self.assert_redraws("scripts/pages/roadmap.py", "Unlimited Tool Works: roadmap",
+                            "Unlimited Tool Works: the roadmap", "docs/maintainer/roadmap.html")
+
+    def test_the_inbox_s_own_change_redraws_it(self) -> None:
+        self.assert_redraws("scripts/pages/inbox.py", "Unlimited Tool Works: inbox",
+                            "Unlimited Tool Works: the inbox", "docs/maintainer/inbox.html")
+
+    def test_the_dev_cycle_chart_s_own_change_redraws_it(self) -> None:
+        self.assert_redraws("scripts/pages/dev_cycle_map.py", "Diff review and sweeps",
+                            "Diff review, sweeps", "docs/web/dev_cycle.html")
+
+    def test_the_crate_map_s_own_change_redraws_it(self) -> None:
+        self.assert_redraws("scripts/pages/crate_map.py", "no crates", "not one crate",
+                            "docs/web/crate_map.html")
+
+    def test_a_generator_commit_naming_its_path_carries_the_page_too(self) -> None:
+        self.commit_generators()
+        self.edit("scripts/pages/dev_cycle_map.py", "Diff review and sweeps", "Diff review, edited")
+        run = self.commit_all("scripts/pages/dev_cycle_map.py")
+        self.assert_carries(run, "docs/web/dev_cycle.html", "Diff review, edited")
+
+    def test_a_cargo_toml_in_any_folder_redraws_the_crate_map(self) -> None:
+        self.commit_generators()
+        for toml in ("Cargo.toml", "crates/libs/cpk/Cargo.toml"):
+            with self.subTest(toml=toml):
+                (self.repo / toml).parent.mkdir(parents=True, exist_ok=True)
+                (self.repo / toml).write_text(f"# {toml}\n", encoding="utf-8")
+                git(self.repo, "add", "-A")
+                self.assert_carries(self.commit_all(), "docs/web/crate_map.html", f"# {toml}")
+
+    def test_a_commit_touching_no_page_s_input_redraws_neither_new_page(self) -> None:
+        self.commit_generators()
+        (self.repo / "crates" / "a").mkdir(parents=True)
+        (self.repo / "crates" / "a" / "NotCargo.toml").write_text("x\n", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        run = self.commit_all()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        files = git(self.repo, "show", "--name-only", "--format=", "HEAD").split()
+        self.assertEqual(files, ["crates/a/NotCargo.toml"])
+        self.assertFalse((self.repo / "docs" / "web" / "dev_cycle.html").exists())
+        self.assertFalse((self.repo / "docs" / "web" / "crate_map.html").exists())
+
+    def test_a_page_redrawn_by_a_generator_commit_goes_through_the_pointer_gate(self) -> None:
+        self.commit_generators()
+        (self.repo / "scripts" / "gates" / "doc_pointers.py").write_text(
+            "raise SystemExit(1)\n", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "chore(test): a pointer gate that fails")
+        head = git(self.repo, "rev-parse", "HEAD")
+        self.edit("scripts/pages/dev_cycle_map.py", "Diff review and sweeps", "Diff review, sweeps")
+        run = self.commit_all()
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("a doc pointer is broken", run.stdout)
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), head)
+
+    def test_a_generator_that_fails_stops_the_commit(self) -> None:
+        self.commit_generators()
+        head = git(self.repo, "rev-parse", "HEAD")
+        self.edit("scripts/pages/dev_cycle_map.py", "import html\n", "import html\nraise SystemExit(1)\n")
+        run = self.commit_all()
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("the dev cycle chart could not be drawn", run.stdout)
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), head)
 
     def test_a_commit_rebuilding_nothing_reports_no_scripted_lines(self) -> None:
         run = self.commit_all()
