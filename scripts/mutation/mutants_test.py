@@ -934,7 +934,13 @@ class RunQueue(unittest.TestCase):
                 except BaseException:
                     second.kill()
                     raise
-            out, _ = second.communicate(timeout=120)
+            try:
+                out, _ = second.communicate(timeout=120)
+            finally:
+                # A timed-out `communicate` leaves the child running: end it here.
+                if second.poll() is None:
+                    second.kill()
+                    second.communicate(timeout=120)
             self.assertTrue(entered.exists(), out.decode(errors="replace"))
 
     def test_a_take_while_held_raises_instead_of_polling(self):

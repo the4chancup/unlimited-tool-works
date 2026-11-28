@@ -11,8 +11,9 @@ and a tighter one fails under a loaded full-suite run. This script reads every t
   (`proc.wait`, `thread.join`, `subprocess.run`, an event's or a barrier's `wait`), or the
   first positional argument of a `wait` or `join` when it is a number or a name bound to one
   (`", ".join(parts)` is no wait). The bound must be the number 120 or a name the file binds
-  to 120 and to nothing else; any other value, `None` and an expression the script cannot
-  read as a number included, is listed;
+  to 120 and to nothing else. A `timeout=` the script cannot read as a number (an
+  expression, a parameter) is listed; `None`, no bound at all, is not, since a wait with no
+  bound is the per-file limit's (`scripts/gates/temp_alias.py`);
 - a deadline, a clock's reading plus a number (`time.monotonic() + 30`, or `start + 30` where
   the same function binds `start` to a reading), whose number is not 120 in the same sense;
 - an assertion (a `self.assert...` call, or an `assert` statement) on a clock's difference:
@@ -24,9 +25,16 @@ A wait meant to run out, a window in which a wrong outcome must not show, is no 
 its line, or the comment line right above it, says so with `# waitbound: <why>`. A marker
 with no reason exempts nothing.
 
-It reads the waits by their names, so a wait through a function of the test's own (a helper
-that polls) is checked only where that helper builds its deadline or calls a wait, and a
-call of the code under test that happens to be named like a wait needs the marker.
+It reads Python's syntax, not its dataflow: the waits by their names, a clock's reading kept
+in a plain name within one function. A call of the code under test that happens to be named
+like a wait needs the marker. These shapes it does not read, so the review still asks for
+their bounds (`RUNBOOK.md`'s honesty sweep):
+- a bound given by position to any call but `wait` and `join` (`queue.get(True, 5)`), or
+  through `**` (`subprocess.run(argv, **options)`);
+- a deadline built in a helper from its parameter, with `+=`, from a reading kept in an
+  attribute, an annotated name or an unpacked tuple, or as a counted loop
+  (`for _ in range(1200): ... sleep(0.1)`);
+- a step timed outside an assertion (`if elapsed > 5: self.fail(...)`).
 Exit 1 when anything is listed, 0 when nothing is.
 """
 
@@ -157,7 +165,8 @@ def hits_in(text: str) -> list[tuple[int, str]]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and callee(node) in WAITS:
             for keyword in node.keywords:
-                if keyword.arg == "timeout" and bad_bound(keyword.value):
+                unbounded = isinstance(keyword.value, ast.Constant) and keyword.value.value is None
+                if keyword.arg == "timeout" and not unbounded and bad_bound(keyword.value):
                     found.append((keyword.value.lineno, f"a wait bounded by {ast.unparse(keyword.value)}"))
             if callee(node) in POSITIONAL_WAITS and node.args:
                 first = node.args[0]
@@ -190,10 +199,14 @@ def main() -> int:
                              text=True, check=True).stdout.splitlines()
     total = 0
     for path in script_tests(listing):
+        # A tracked file deleted in the working copy is still listed: reading it would stop
+        # the gate.
+        if not (ROOT / path).is_file():
+            continue
         for number, what in hits_in((ROOT / path).read_text(encoding="utf-8")):
             total += 1
             print(f"{path}:{number}: {what}")
-    print(f"{total} waits bounded by other than {BOUND} seconds, or steps timed, in the script tests"
+    print(f"script tests' waits bounded by other than {BOUND} seconds, or steps timed: {total}"
           " (CONTRIBUTING.md \"A test fails, it never hangs\")")
     return 1 if total else 0
 

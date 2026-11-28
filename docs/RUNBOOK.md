@@ -878,7 +878,9 @@ colour-literals corner-radius wait-bounds acceptance` (`acceptance` last, since 
 name as its mode). A comment that cited "the plan" once merged
 without them and failed the next checkpoint, an hour later. The **honesty sweep** looks for a hidden failure: `#[allow`, `#[expect`,
 `#[ignore`, `.ok();`, `let _ =`, `drop(` on a `Result`, `unwrap_or_default`, `unwrap_or(`, and
-a `while` or `loop` in a test with no bound (`CONTRIBUTING.md`: a test fails, it never hangs). The **design sweep** looks
+a `while` or `loop` in a test with no bound (`CONTRIBUTING.md`: a test fails, it never hangs),
+and a script test's wait bounded other than by 120 seconds in a shape `just wait-bounds` does
+not read (its docstring lists them). The **design sweep** looks
 for code that passes and is worse, the thing neither the gates nor a model's training penalize,
 over the diff's tests as over its production code (`CONTRIBUTING.md`: tests are code), the
 first item there a test that repeats another's scene or checks instead of sharing a helper:

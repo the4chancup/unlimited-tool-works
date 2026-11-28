@@ -170,6 +170,10 @@ text into the chat. The answered ones then leave this page, and each answer goes
   enforces it: <code>~/.claude/tools/karpathy_gate.py</code>, in claude-config-share. Once a
   compaction ends, it refuses the lead's first file edit, saying why, until the skill is
   invoked; reads and commands go through. It applies to every project on this PC.</p>
+  <p>After a compaction, Claude Code adds back the text of the skills invoked earlier: whole
+  for some, cut short for others. CLAUDE.md lets a whole copy count as the invocation, and
+  the hook does not, so after a compaction that kept the whole skill it costs one more
+  invocation, which adds a one-line note.</p>
   <p class="ask">Shall the hook stay?</p>
   <div class="options">
     <label class="opt"><input type="radio" value="keep it"><b>Keep it</b></label>

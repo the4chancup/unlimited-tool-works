@@ -60,12 +60,13 @@ One line per piece of work in flight; the items below hold the detail.
   has run, and its review rounds and the map's are closed; the release tag's drill waits for
   a push to the dry-run branch. The process-tree helper (`treekill`) and the page redraw at
   commit (`pagestale`) are in, and both review rounds are ruled and fixed. So is a gate on
-  the script tests' wait bounds (`waitbound`), whose review round is next, then the
-  compaction hook's (`S1compactguard`).
+  the script tests' wait bounds (`waitbound`), and both its review round and the
+  compaction hook's (`S1compactguard`) are ruled and fixed.
 - `2e26adcb` passed the checkpoint on 2026-11-28 (`just pipeline --local`, its one mutation
   job, `studio`'s, run by the driver beside `save_editor`'s main pass), and its Linux gates
   passed on WSL (`just gates-wsl`). So did `acccea8d`, `d4c0e9db`, `b5a75fcb` and
-  `da0d5623` and `8a7d98a0` on 2026-11-28, checkpoint and Linux gates both.
+  `da0d5623`, `8a7d98a0`, `5e9fa012` and `78670b85` on 2026-11-28, checkpoint and Linux
+  gates both.
 
 ### Where the work stands
 
@@ -875,22 +876,28 @@ and no phase closes with one outstanding.
               `mutants_test.py`: nine are now 120, and the tenth, a window, is marked. Its
               tests fail on each wrong version tried (`perturb_check.py`, list
               `.tmp/lead/cycle/waitbound_perturbations.py`);
-                - [~] **S1waitbound** one SWE-2.1 High round over the change, as for any
-                  script of the lead's own, running (brief `.tmp/lead/cycle/swe_review_s1waitbound.md`,
-                  worktree `4cc-studio-temp/review_wb`, log `.tmp/lead/cycle/s1waitbound.run.log`);
+                - [x] **S1waitbound** 2026-11-28 one SWE-2.1 High round over the change, as
+                  for any script of the lead's own (rulings
+                  `.tmp/lead/cycle/rulings_s1waitbound.md`): 7 of 26 accepted. The gate reads
+                  Python's syntax, not its dataflow, so the shapes it does not read are now
+                  named in its docstring and left to the review, with a test that each passes
+                  unlisted. `timeout=None` now counts as no bound, a deleted test file no
+                  longer stops the gate, and `mutants_test.py`'s lock test ends its child
+                  when its last wait times out. The loop is closed;
             - [x] **waitbound_rs** 2026-11-28 the same rule in the Rust tests, which the gate
               does not read. A search over every Rust test's `elapsed()`, `recv_timeout`,
               deadline and `from_secs`/`from_millis` found four cases, each in test code, now
-              fixed. In `crates/studio/src/`, `instance.rs`'s claim loop gave up after 5 s and
+              fixed, and the review round `S1waitbound` a fifth. In `crates/studio/src/`, `instance.rs`'s claim loop gave up after 5 s and
               `console.rs`'s wait for the steady tick after 1.2 s; both wait for something that
               must come, and now give up after 120 s. `session_link.rs`'s stalled-close test
               had a 15-second watchdog and asserted `close` took under its own 5-second wait
               plus 5 s; the watchdog is now 120 s and that upper assertion is gone, since a
               hung `close` still fails at the watchdog and the lower one still proves it waits
               for the writer. `pipeline/src/budget.rs`'s 100 ms `BLOCKED` is a window in which
-              a reply must not come, and now says so with a `// waitbound:` comment.
+              a reply must not come, and now says so with a `// waitbound:` comment, as does
+              `team_compiler/src/reader/source.rs`'s, the fifth.
               `aatf/src/rules.rs` only prints a run's time, and `compile_exports.rs` orders a
-              message's time before the run's end: neither is a bound. Four cases do not
+              message's time before the run's end: neither is a bound. Five cases do not
               justify a Rust check yet; a later census that finds more does;
       - [x] **pagestale** 2026-11-28 `scripts/commit.py` now redraws each generated page into
         the commit that changes its script (`scripts/pages/roadmap.py`, `inbox.py`,
@@ -918,10 +925,15 @@ and no phase closes with one outstanding.
         after three compactions running. Its tests are in `karpathy_gate_test.py` beside it.
         Whether it stays is the maintainer's call (`docs/maintainer/questions.html`, "The
         hook that holds file edits after a compaction");
-        - [~] **S1compactguard** one SWE-2.1 High round over the hook and its tests, as for any
-          script of the lead's own, running (worktree `4cc-studio-temp/review_cg` of
-          claude-config-share, its inputs in `rev.tmp/`; log `.tmp/lead/cycle/s1compactguard.run.log`). Its tests already fail on each wrong version tried
-          (`perturb_check.py`, list `.tmp/lead/cycle/compactguard_perturbations.py`);
+        - [x] **S1compactguard** 2026-11-28 one SWE-2.1 High round over the hook and its tests,
+          as for any script of the lead's own (rulings
+          `.tmp/lead/cycle/rulings_s1compactguard.md`): 5 of 10 accepted. A subagent, which
+          shares the lead's session id, had its edits held after the lead's compaction, and
+          its invocation of the skill cleared the lead's mark; its calls are now left alone.
+          The harness re-adds the text of earlier skills after a compaction, at times whole,
+          which the docstring and the questions card now say. Fixed in claude-config-share
+          `1149d3c`; its tests fail on each wrong version tried (`perturb_check.py`, list
+          `.tmp/lead/cycle/compactguard_perturbations.py`). The loop is closed;
   - [~] **ONEZERO** 1.0.0's new meaning carried through the plans (DECISIONS 2026-11-28
     "1.0.0 is cut when the Winter Cup ends"): `plans/core/development_plan.md` "Releases"
     and "Phase 16" say it; every other mention of 1.0.0 or "first release" is read against

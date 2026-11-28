@@ -41,12 +41,12 @@ class WaitTest(unittest.TestCase):
             "proc.wait(timeout=UNKNOWN)",
         ), [6, 7, 8])
 
-    def test_no_bound_and_an_expression_are_listed(self):
+    def test_an_expression_is_listed_and_no_bound_passes(self):
         self.assertEqual(listed(
             "proc.wait(timeout=None)",
             "proc.wait(timeout=limit * 2)",
             "proc.wait()",
-        ), [1, 2])
+        ), [2])
 
     def test_a_timeout_given_to_anything_but_a_wait_passes(self):
         self.assertEqual(listed(
@@ -177,13 +177,34 @@ class ScriptTestsTest(unittest.TestCase):
 
 
 
+class UnreadTest(unittest.TestCase):
+    def test_the_shapes_the_docstring_names_as_unread_pass_unlisted(self):
+        # Each is a bound other than 120 the gate does not read; were it to read one, the
+        # docstring's list would be out of date.
+        self.assertEqual(listed(
+            "item = queue.get(True, 5)",
+            "subprocess.run(argv, **{'timeout': 30})",
+            "def test_it(self):",
+            "    deadline = time.monotonic()",
+            "    deadline += 30",
+            "    self.start = time.monotonic()",
+            "    later = self.start + 30",
+            "    start = time.monotonic()",
+            "    if time.monotonic() - start > 5:",
+            "        self.fail('too slow')",
+        ), [])
+
+
 class MainTest(unittest.TestCase):
     def run_main(self, text: str) -> tuple[int, str]:
         """`main` over a tree whose one script test is `text`: its exit code and output."""
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "scripts").mkdir()
             (Path(tmp) / "scripts" / "a_test.py").write_text(text, encoding="utf-8")
-            listing = subprocess.CompletedProcess([], 0, stdout="scripts/a_test.py\nscripts/a.py\n")
+            # `scripts/gone_test.py` is listed but not on disk, as a tracked file deleted in the
+            # working copy is.
+            listing = subprocess.CompletedProcess(
+                [], 0, stdout="scripts/a_test.py\nscripts/gone_test.py\nscripts/a.py\n")
             # `main` reconfigures stdout, which a StringIO cannot.
             out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
             with mock.patch.object(wait_bounds, "ROOT", Path(tmp)), \
