@@ -905,7 +905,9 @@ compiler, clippy or test failure met during the work and the fix applied, plus a
 of any suppression, ignored test, removed or weakened assertion (or "none"), and, for every test
 added for new behavior, the failing assertion text from its red run before the change ("red
 first" is otherwise a claim the lead never sees; a test with no meaningful "before", such as a
-new format crate's fixture round-trip, says so). Omitting the section or an item is a brief
+new format crate's fixture round-trip, says so). A red run's perturbation never calls what opens
+on the maintainer's desktop (the file manager, a dialog, a browser): it drops what that call
+would be handed, a failure the test's recorder sees as well. Omitting the section or an item is a brief
 violation, not an oversight. On the lead's side, every review before a commit includes two
 sweeps of the diff and re-runs the changed packages' tests, clippy and fmt in the real
 workspace (the dependents' tests run at the next checkpoint, `CONTRIBUTING.md` "Testing and

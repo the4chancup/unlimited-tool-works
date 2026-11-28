@@ -59,7 +59,8 @@ One line per piece of work in flight; the items below hold the detail.
   SWE-2.1 loop (`S1loglines`, `S2loglines`) ended and its fixes in, the paid round
   (`P1loglines`) ruled and its fixes in, the SWE-2.1 round over them (`S3loglines`) ruled,
   closing the slice's reviews, its fixes `fixcore3`, `texts3` and `fixtc3` in; the
-  context menu (`b`) and the line spacing (`pitch`) running as one slice.
+  context menu (`b`) and the line spacing (`pitch`) merged as one slice, its review round
+  (`S1lineb`) next.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
   first step, `CYCLE/helium`, rewrote the briefing skill as eight maxims, reviewed and
@@ -518,33 +519,24 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
                draft's save step (teams from player entries, in file-name order, "each
                compiled team's"), captured and critiqued
                (`.tmp/lead/grid/shot_editmode_dialog.py`);
-       - [~] **b** [after a] Open folder in a line's context menu, once the lead has drafted
-         the menu. Briefed 2026-11-28 with `pitch` (`.tmp/lead/grid/brief_b.md`, scenario
-         `TC-GUI-35` and the core plan's "Log panel" bullets in `aa173758`) to Opus `claude
-         -p` in `4cc-studio-temp/sk_lineb` (branch `sk/lineb`), log `.tmp/sk_lineb.log`,
-         report `sk_lineb/.tmp/lineb/report.md`; when it ends, the whole diff, the three
-         crates' tests, clippy and fmt rerun, then its review round (a SWE-2.1 loop and a
-         paid round, as shipped code). Drafted 2026-11-28, uncommitted: `lineMenu` in
-         `docs/prototypes/tools/team_compiler.js`, wired through `logLine`'s new
-         `onLineMenu` in `index.html`; it opens the folder the cell's window opens
-         (`folderPath`), committed in `3634fcf9`. A right-click opens it and its Open folder
-         works (`.tmp/lead/grid/shot_linemenu.py`, Playwright; captured and critiqued
-         2026-11-28, nothing to change). A capture must scroll the line into view before
-         its right-click: Playwright's click scrolls it itself, that scroll event arrives
-         after the menu opens, and the log body's `onscroll` redraws (`render()`), which
-         closes every menu; a person cannot right-click a line out of view, so the draft
-         stays. Its brief with `pitch` below, after `P1loglines`' fixes land, since both
-         change the log panel's files
-       - [~] **pitch** (in `b`'s brief) the built log's lines stand 17 points apart, the draft's 14 to 15
-         (found 2026-11-28 beside `a`'s look check, the build at `f20ae0bd` and the draft's
-         `logLine`; `a` kept the pitch it had). The build follows the draft: measure both
-         (the draft's `.log-body .line`, egui's row and item spacing in `show_line`), and
-         fix the build's spacing in `b`'s brief, with a test of the pitch. Read 2026-11-28:
-         the draft's `.log-body` sets `font: 12px/1.2` and each `.line` `min-height: 14px`,
-         so a one-row line is 14.4 px; the build stacks `show_line`'s rows in the body's
-         `ScrollArea` (`log_panel.rs`, the loop over `pool`) with the style's
-         `item_spacing.y` between them, under a 12-point monospace row, so the brief's
-         likely fix is that spacing inside the scroll area, measured in the build first
+       - [~] **b** [after a] 2026-11-28 merged `03ea7d20` (`ac5d71ad`; Opus, brief
+         `.tmp/lead/grid/brief_b.md`, with `pitch`): a right-click on a log line acting for
+         a cell opens a menu with the cell's Open folder (`TC-GUI-35`), no cell's window
+         opening under it; the file manager is a field of the view, which tests replace with
+         a recorder. The lead read the whole diff and reran the three crates' tests, clippy,
+         fmt and the text gates on Windows, and accepted the sidekick's four contradictions (rulings
+         `.tmp/lead/grid/rulings_lineb.md`). The draft's menu is `lineMenu` in
+         `docs/prototypes/tools/team_compiler.js` (`3634fcf9`); a capture of it must scroll
+         the line into view before its right-click, since the log body's `onscroll` redraw
+         closes every menu (`.tmp/lead/grid/shot_linemenu.py`).
+         - [ ] **S1lineb** its review rounds as shipped code: a SWE-2.1 loop over
+           `6f3a3eed..03ea7d20`, then one paid round
+         - [ ] **look** the built window's menu on a player's line and on an archive's line,
+           captured beside the draft's and compared, before the maintainer sees it
+       - [x] **pitch** 2026-11-28 in `b` (`ac5d71ad`): the log's lines stand one monospace
+         row apart in the body's scroll area, 14 points where they stood 17, the draft's
+         one-row line 14.4 px (`.log-body`'s `font: 12px/1.2`); a test holds the pitch to the
+         row height
    - [x] **0.0.2-logo** Slices of their own beside the view: `logo_missing`, a
      `Full` team export with no logo is an Error, and `portrait_missing`, on PES 2017 to 2021
      a player with no portrait is a Warning (`plans/aesthetics_export/object_model.md`
