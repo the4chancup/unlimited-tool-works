@@ -237,6 +237,28 @@ class TempFolder(unittest.TestCase):
         with mock.patch.object(tempfile, "tempdir", str(link)):
             self.assertEqual(temp_alias.alias(), link)
 
+    def script(self, body: str) -> Path:
+        """A one-off `script.py` in a temp folder of this test's own."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "script.py"
+        path.write_text(body, encoding="utf-8")
+        return path
+
+    def test_a_script_passes_its_exit_code_on_and_runs_in_the_aliased_temp_folder(self) -> None:
+        script = self.script("import os, sys\nfrom pathlib import Path\n"
+                             "Path(__file__).with_name('seen.txt').write_text(os.environ['TEMP'])\n"
+                             "sys.exit(3)\n")
+        self.assertEqual(temp_alias.run([str(script)]), 3)
+        self.assertEqual(script.with_name("seen.txt").read_text(), temp_alias.env()["TEMP"])
+
+    def test_a_script_still_running_past_the_limit_is_stopped_with_a_message(self) -> None:
+        script = str(self.script("import time\ntime.sleep(10)\n"))
+        started = time.monotonic()
+        outcome = temp_alias.run([script], limit=1)
+        self.assertLess(time.monotonic() - started, 8)
+        self.assertEqual(outcome, f"{script}: still running after 1 s, stopped: a test hangs")
+
 
 if __name__ == "__main__":
     unittest.main()

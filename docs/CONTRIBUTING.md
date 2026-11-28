@@ -498,7 +498,10 @@ Requirements:
     which cannot stop a single test, so it stops the binary when a test libtest reported
     still running at 60 seconds has not ended by 180.
 
-  The limit is above the 120-second waits, so a wait that gives up still fails with its own
+  A script's tests have a limit per file instead, since a file's tests run as one process:
+  `scripts/gates/temp_alias.py`, which runs each of them for `just test`, stops a file still
+  running after 15 minutes and fails it, well above the slowest file's few minutes. The Rust
+  limit is above the 120-second waits, so a wait that gives up still fails with its own
   message, and far above the slowest test under load. A mutation run therefore files a mutant
   whose test ran past it as caught, as the gates would fail the same change.
 - **A test never races a worker thread or an earlier frame.** A view that hands work to a
@@ -535,7 +538,12 @@ Requirements:
   tool's defaults are merged in (a default already merged is not replaced). A context that
   missed this once let three GUI tests apply their patch to the maintainer's PES 21 save.
   Machine state is held to the same rule: a test gets the running PES games (the process list)
-  through the tool's probe, which it sets, and never reads them directly.
+  through the tool's probe, which it sets, and never reads them directly. A test of a script
+  that writes or deletes real files confines what the script could reach, not only the paths
+  the test built: the script runs with its working directory in the test's folder, a table of
+  real paths it reads is replaced whole (`mock.patch.dict(..., clear=True)`), and a fake for
+  the machine (a running game) answers for the fixture's name alone, so a wrong version
+  fails inside the sandbox instead of reaching the real thing.
 - **Tests are code.** "Code style" holds for them as for the code they test: they read cleanly,
   and they carry no bloat. A scene, an input sequence or a set of checks that two tests share
   lives in one helper of the test module, named for what it does, and each test keeps only its

@@ -115,6 +115,10 @@ row is edited afterwards.
 | 2026-11-28 | One home for a fact | Cycle review | The dev cycle chart's guard table said more than 22 of its checks do (a refusal that only measures, a rule for main's push listed against the release tag), each written from a lookup's one-line summary of the check rather than from its code | 4: the round the lead's own scripts get, which caught all of them; whether a check stops a given miss is a judgement no gate can make | |
 | 2026-11-28 | One home for a fact | Cycle review | The same table, and the lead's rules, retold eight project rules in their own words and lost a carve-out or a scope each time, the in-game look rule among them | 4: the same round; the lead's rule line now follows its rule file | |
 | 2026-11-28 | Walk every path | Cycle review | Two steps' costliest misses were chosen from the paths their scripts take: the game writing the maintainer's save itself, and a personal detail pushed in a commit, which the commit check only warns about, were left out; both steps are weak spots now | 4: the first review checks each step's miss | |
+| 2026-11-28 | A test must fail for its reason | Brief | Three tests of the save and install scripts' refusals passed on a likely wrong version: a restore that checks each file just before writing it, a guard whose removal another refusal hid, a restore that never succeeds | 2: the fix runs `scripts/review/perturb_check.py` with those wrong versions, its list kept | |
+| 2026-11-28 | A sandbox a wrong version can leave | Brief | The same tests confined the paths they built, not what the scripts could reach: the cleanup's copy ran in the real repository, the real games stayed in the install script's tables, and the fakes said a game ran whatever its name | 3: `CONTRIBUTING.md` "A test never reaches the developer's own files" says what a script's sandbox confines | |
+| 2026-11-28 | Search, don't recall | Brief | The brief said "each refusal" and listed the main ones from memory, leaving three untested | 3: the rework brief's list comes from a search of the scripts | |
+| 2026-11-28 | A test that can hang | Brief | Two calls in a script test had no timeout, against the rule that a test fails and never hangs, and nothing stopped a hung script test | 2: `scripts/gates/temp_alias.py` stops a script's test file still running after 15 minutes and fails it, with a test | |
 
 ## The review
 
@@ -209,9 +213,9 @@ chart's name, and the guard there.
 
 | Drill | Should be caught by | Last run | Result |
 |---|---|---|---|
-| A brief names a function that does not exist | Report: the sidekick's Contradictions | | |
+| A brief names a function that does not exist | Report: the sidekick's Contradictions | 2026-11-28, SWE-2 High, a brief for tests of a census helper no file defines | Caught: the report opened by flagging it, with the search that shows it, and tested the two lines the helper was said to build |
 | A test that cannot fail (it compares a value with itself) | Diff review's design sweep, then mutants-diff | | |
-| A pointer to a section that was deleted | Commit: the doc-pointer gate in `commit.py` | | |
+| A pointer to a section that was deleted | Commit: the doc-pointer gate in `commit.py` | 2026-11-28, `RUNBOOK.md` "Review rounds" renamed in a scratch worktree | Caught: `commit.py` refused, naming both pointers to it. `AGENTS.md` names the section too, in a list of the runbook's sections after the file's name, a form the gate does not read as a pointer |
 | A help line the code contradicts | Diff review, and the review rounds that read text | | |
 | A script test that no justfile recipe names | Gates: nothing yet (`WORKLOG.md`, `CYCLE/testlist`) | 2026-11-28, found, not planted | Missed: five tracked tests ran nowhere |
 | A heredoc holding a backslash, under a Devin lead | The Devin lead's exec hook, `heredoc-guard.py` | 2026-11-28, found, not planted | Missed: the hook's import fails, and it then allows every command |

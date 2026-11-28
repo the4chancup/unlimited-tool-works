@@ -60,9 +60,8 @@ One line per piece of work in flight; the items below hold the detail.
   its review round and the map's are being ruled.
 - `2e26adcb` passed the checkpoint on 2026-11-28 (`just pipeline --local`, its one mutation
   job, `studio`'s, run by the driver beside `save_editor`'s main pass), and its Linux gates
-  passed on WSL (`just gates-wsl`). `acccea8d`'s checkpoint runs (`just pipeline --local`,
-  log `.tmp/pipeline_acccea8d.log`); once it passes, its Linux gates run with
-  `just gates-wsl acccea8d`.
+  passed on WSL (`just gates-wsl`). So did `acccea8d` on 2026-11-28, checkpoint and Linux
+  gates both.
 
 ### Where the work stands
 
@@ -802,15 +801,42 @@ and no phase closes with one outstanding.
       where `saves.py`'s check for a running game has no Windows call to make); the brief,
       test, pointer and help-line drills are planted in a scratch worktree; the release
       tag's drill needs a push to the dry-run branch, so it waits for the maintainer's yes;
-      the dead Devin hook gets its fix (`drills/heredoc`);
+      the dead Devin hook gets its fix (`drills/heredoc`). The scratch worktree is
+      `4cc-studio-temp/drills`. Run so far: the deleted section, caught (`PREVENTION.md`
+      "Drills"), though `AGENTS.md`'s list of the runbook's sections names it in a form the
+      gate does not read; the brief naming a missing function (`query.py`'s `scope_line`,
+      brief `.tmp/brief_scope_line.md` there), caught by SWE-2 High's report. The test that
+      cannot fail and the help line are one
+      planted slice in `4cc-studio-temp/drills2` (`.tmp/lead/cycle/drill_review_plant.py`):
+      the data-location help says the user folder's settings win when both places hold one,
+      which the code reverses, and its test compares a result with itself; a SWE-2.1 High
+      round reviews it as any slice (brief `.tmp/swe_review_datahelp.md` there). mutants-diff
+      cannot catch that test, since the slice changes no production line;
       - [x] **refusals** 2026-11-28, merged `b1f6cfb5` (SWE-2 High): tests that make
         `saves.py`, `install.py` and `clear_targets.py` refuse, each on scratch copies and
         asserting so before it calls the script; red with each refusal disabled. The
         cleanup's tests run everywhere, the two in-game scripts' on Windows alone, since both
         call Windows at import;
-        - [~] **S1refusals** one SWE-2.1 High round over the three test files, as for any
-          script slice: running in `4cc-studio-temp/sk_refusals` (brief
-          `.tmp/swe_review_refusals.md` there);
+        - [x] **S1refusals** 2026-11-28 one SWE-2.1 High round over the three test files, as
+          for any script slice (rulings `.tmp/lead/cycle/rulings_s1refusals.md`): 9 of 13
+          accepted, among them a sandbox a wrong version could leave (the cleanup's copy ran
+          in the real repository, the real games stayed in the install script's tables),
+          fakes that answered for any game, and three refusals with no test. The loop is
+          closed; `CONTRIBUTING.md`'s rule that a test never reaches the developer's files
+          now says what a script's sandbox confines. Left untested on purpose: the
+          cleanup's refusals of a target outside its folder and of one a process runs
+          from, which need a junction or a live process;
+        - [~] **r1** the accepted fixes, a rework of the same SWE-2 session in
+          `4cc-studio-temp/sk_refusals` (brief `.tmp/brief_refusals_r1.md` there), with
+          `perturb_check.py` over the wrong versions the review named; then the lead's
+          review, a red run of each new test checked, and the merge;
+        - [x] **hangcap** 2026-11-28 a time limit on each script test file: `temp_alias.py`,
+          which runs each for `just test`, stops a file still running after 15 minutes and
+          fails it (`CONTRIBUTING.md` "A test fails, it never hangs"). The slowest file in
+          `acccea8d`'s checkpoint, `driver_test.py`, took 216 s, the next 23 s. Two tests in
+          `run_tests_test.py`, one red with the limit removed, passing on Windows and Linux;
+            - [ ] **S1hangcap** one SWE-2.1 High round over the change, as for any script of
+              the lead's own;
       - [x] **heredoc** 2026-11-28 the Devin lead's `heredoc-guard.py` blocks again: it
         reads heredoc bodies through the Claude hook's `without_heredoc_bodies`, and a parser
         that fails to load now blocks every heredoc, saying the guard is broken, where it
@@ -853,8 +879,9 @@ and no phase closes with one outstanding.
     happened before (the roadmap's three broken pointers of 2026-11-28, cleared by a rebuild
     that happened to wrap elsewhere); a test in `doc_pointers_test.py`, red against the old
     gate (`PREVENTION.md`, the log's row on a generated page read as written);
-    - [ ] **S1svgwrap** one SWE-2.1 High round over the change, as for any script of the
-      lead's own;
+    - [~] **S1svgwrap** one SWE-2.1 High round over the change, as for any script of the
+      lead's own: running from `4cc-studio-temp/review_d4b` at `dc692e55` (brief
+      `.tmp/swe_review_s1svgwrap.md` there, findings beside it);
   - [x] **discardguard** 2026-11-28 the lead's Bash hook (`~/.claude/tools/background_guard.py`)
     refuses the git commands that discard uncommitted work, as the sidekicks' deny lists do,
     unless a `git add -A` comes first in the same command; a test per command and per side of

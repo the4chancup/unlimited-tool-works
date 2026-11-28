@@ -51,5 +51,19 @@ def env() -> dict[str, str]:
     return dict(os.environ, **dict.fromkeys(VARIABLES, str(alias())))
 
 
+# A hung test would hang `just test`, which runs the files one after another. The slowest file
+# takes a few minutes here; the limit leaves a slower CI runner room.
+LIMIT_SECONDS = 900
+
+
+def run(argv: list[str], limit: float = LIMIT_SECONDS) -> int | str:
+    """Runs a script's tests with `env()`: its exit code, or a message once it has run past
+    `limit` seconds, the script then stopped."""
+    try:
+        return subprocess.run([sys.executable, *argv], env=env(), timeout=limit).returncode
+    except subprocess.TimeoutExpired:
+        return f"{argv[0]}: still running after {limit:g} s, stopped: a test hangs"
+
+
 if __name__ == "__main__":
-    sys.exit(subprocess.run([sys.executable, *sys.argv[1:]], env=env()).returncode)
+    sys.exit(run(sys.argv[1:]))
