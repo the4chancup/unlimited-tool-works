@@ -42,7 +42,7 @@ One line per piece of work in flight; the items below hold the detail.
   ruled, its fixes in three slices, all three merged, this PC's driver restarted on them
   and their checkpoint passed, round `P2d4b` ruled, its fixes in two slices, `fixp2d4ba`
   merged, `fixp2d4bb` merged, round `P3d4b` ruled and its fixes `fixp3d4b` merged,
-  round `P4d4b` done, its rulings next, and three review tools from its prevention,
+  round `P4d4b` ruled and its fixes `fixp4d4b` running, and three review tools from its prevention,
   `stalementions` and `copiedblocks` merged, their round `S1difftools` ruled and its fixes
   `fixs1difftools` merged, round `S2difftools` running, `partscover`
   merged, its round `S1partscover` ruled and its fixes `fixs1partscover` ended, their review next; beside them
@@ -57,7 +57,7 @@ One line per piece of work in flight; the items below hold the detail.
   fixes committed,
   `S1docrefs` ruled and its fixes `fixs1docrefs` merged, `S2docrefs` ruled and its fixes
   `fixs2docrefs` merged, `S3docrefs` ruled and its fixes `fixs3docrefs` merged, round
-  `S4docrefs` next;
+  `S4docrefs` running;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
@@ -86,7 +86,7 @@ One line per piece of work in flight; the items below hold the detail.
   `fixs1launchcheck` made, their round `S2launchcheck` ruled, its fixes
   `fixs2launchcheck` made with `launchrecord` and `stdinscript` (refusals of a cut check
   output and of a script read from a heredoc), and their round `S3launchcheck` ruled, its
-  fixes `fixs3launchcheck` made and the loop ended (`partimports`, its prevention, open);
+  fixes `fixs3launchcheck` made and the loop ended (`partimports`, its prevention, made, its round `S1partimports` next);
   `mergepages`, `commit.py` finishing a merge whose only conflicts are generated pages,
   committed, its round `S1mergepages` ruled, its fixes `fixs1mergepages` committed, round
   `S2mergepages` ruled, its fixes `fixs2mergepages` merged and the loop ended;
@@ -1404,9 +1404,16 @@ and no phase closes with one outstanding.
           refuse; the skill's launch commands start with the check, each let through by
           the guard and refused without it; `accounts.md`'s stale paragraph and its Astra
           row; two nits. Both suites pass (74 tests);
-        - [ ] **partimports** `sync.py --check` refuses a part's Python file importing a
-          module of `~/.claude/` that no part installed with it ships (`core`'s files only
-          `core`'s), `S3launchcheck-1`'s prevention;
+        - [x] **partimports** 2026-11-29, in claude-config-share `db1fd61`, awaiting the push
+          yes (the lead's, `S3launchcheck-1`'s prevention): `sync.py --check` lists a shared
+          Python file's import that its part may be installed without. At top level an
+          import may come from its own part, `core` or a part its new `requires` lists, and
+          inside a function also from a part requiring its own. `codex` and `overseer` require
+          `devin`, and `install.py` installs required parts. The scripts' first tests
+          (`sync_test.py`, 14), 21 wrong versions red (`.tmp/lead/perturb_partimports.py`),
+          `--cover 3425b36` passing, `sync.py --check` clean over the live tree;
+          - [ ] **S1partimports** its SWE-2 round (SWE-2.1 High), over `db1fd61`'s diff in
+            the share;
     - [x] **launchrecord** 2026-11-29, in claude-config-share `5e43359` (with
       `fixs2launchcheck`): the overseer's firing 57 found the lead cutting the launch
       check's rows with `tail` and sending them to `/dev/null` at three launches.
@@ -2608,9 +2615,11 @@ and no phase closes with one outstanding.
                       clause is the test's), one docstring wording fixed; 38 wrong versions
                       red, `--cover` passing, both test files passing on Windows and the
                       VPS's Linux;
-                    - [ ] **S4docrefs** [after fixs3docrefs] the loop's fourth round, its
-                      `## Settled` holding the six gaps `S3docrefs`' rulings name and the
-                      census's rulings;
+                    - [~] **S4docrefs** running, the loop's fourth round (SWE-2.1 High, from
+                      `4cc-studio-temp/review_s4docrefs` at `43993225`, brief, log and
+                      findings in its `.tmp/S4docrefs/`, rulings to
+                      `.tmp/lead/rulings_docrefs.md`), its `## Settled` holding the six gaps
+                      `S3docrefs`' rulings name and the census's rulings;
                   - [ ] **ids** the gate reads the step and round IDs the worklog and the log
                     define (those holding a digit) and lists a comment or docstring line
                     citing one (`S1docrefs-1` to `S1docrefs-5`'s prevention). Open: a bare
@@ -2668,7 +2677,9 @@ and no phase closes with one outstanding.
                   CONTRIBUTING's sentence narrowed to what no Linux test reaches, each entry
                   dropped naming the Linux test that kills it; the "among them" docstring;
                   and a census of the mutants each extra entry matches;
-                - [~] **P4d4b** done (11 findings), its rulings next, the Carbon loop's fourth round, over `fixp3d4b`'s merge, its
+                - [x] **P4d4b** 2026-11-29, ruled in the driver review's rulings file
+                  (its "Round 4"): 10 of 11 accepted, 1 of reach (a) (`attach_parent_console`'s
+                  mutant survives on Windows too), so the loop goes on. The Carbon loop's fourth round, over `fixp3d4b`'s merge, its
                   brief made (`.tmp/lead/driver/make_p4d4b.py`) in the worktree
                   `4cc-studio-temp/review_p4d4b` at `58f9a92b` (`.tmp/carbon_p4d4b.md`), its
                   `## Settled` adding: the scan reads the shapes the crates hold today, and a
@@ -2676,9 +2687,28 @@ and no phase closes with one outstanding.
                   mutants Linux tests reach (`upgrade.rs`'s `run`, `preflight`'s pushes) is
                   kept while its cargo-mutants twin is needed, since a mutant the VPS kills
                   is never rechecked; `readonlytest` is filed. Launched from that worktree
-                  (log `.tmp/carbon_p4d4b.run.log` there), rulings to
-                  `.tmp/lead/driver/rulings_p1d4b.md`;
-                - [ ] **readonlytest** `tests/cli/deploy.rs`'s
+                  (log `.tmp/carbon_p4d4b.run.log` there);
+                - [~] **fixp4d4b** running (worktree `4cc-studio-temp/sk_fixp4d4b` at
+                  `bf238a39`, brief and log in its `.tmp/fixp4d4b/`), the round's fixes, a SWE-2 slice on `scripts/mutation/`,
+                  `.cargo/mutants.toml`, CONTRIBUTING's census paragraph and, with
+                  `readonlytest` folded in, `tests/cli/deploy.rs`: `attach_parent_console`'s
+                  `replace` excluded citing ST-RUN-04; `attach_parent_console`,
+                  `hide_title_bar_icon` and the runner's `main` out of the three lists into
+                  `WINDOWS_ONLY_EXEMPT`, `WINDOWS_ONLY_REPLACE_EXCLUDED` cut; `deploy_failed`
+                  and `upgrade.rs`'s `run` out of the lists and the catchers' tuples; the
+                  catchers' `probe_download` claims corrected; the twin, isolation and
+                  return-type tests given the wrong versions they missed; `mutants.py`'s
+                  comment reduced to its rule and a pointer to the tables; the census's
+                  failures naming each covering table, and the texts saying so; the
+                  `mutants.toml` sentence on "delete field" mutants saying every run tests
+                  them. Its prevention adds a recipe, `just windows-only-census`, that lists
+                  both tools' mutants over each row's files and fails on a row's function no
+                  mutant names. The rulings file, "Round 4", holds each ruling;
+                - [ ] **P5d4b** [after fixp4d4b] the Carbon loop's fifth round, its
+                  `## Settled` adding: cargo-mutants applies no name filter to "delete field"
+                  mutants, so they are tested on both sides; a loop still owing a round
+                  after it goes to Astra;
+                - [ ] **readonlytest** (folded into `fixp4d4b`) `tests/cli/deploy.rs`'s
                   `a_download_folder_that_denies_writes_is_reported_before_any_export_is_read`
                   is `#[cfg(windows)]` because "the remote mutation runs build as root", but
                   the VPS's service runs as an ordinary user, and `deploy.rs`'s unit test
@@ -2701,7 +2731,14 @@ and no phase closes with one outstanding.
                     `4cc-studio-temp/review_s1pc` at `554764ae`), ruled in
                     `.tmp/lead/rulings_partscover.md`: 15 of 29 accepted, 6 of reach (a), so
                     the loop goes on;
-                    - [~] **fixs1partscover** ended, its diff review next, the round's fixes, a SWE-2 slice on
+                    - [~] **fixs1partscover** reviewed, its rework `r1` next (brief
+                      `.tmp/fixs1partscover/brief_r1.md` in its worktree, the tree staged): the
+                      lead's review passed its 41 tests on Windows and its 50 wrong versions
+                      red, accepted its three contradictions, and found `BRANCH`'s `&&|\|\|`
+                      alternatives dead once it reads the masked line, and RUNBOOK's
+                      branch sentence giving a `&&` line as owed one. The rework resumes
+                      session `paint-staircase` once a cargo slot frees (the launch check
+                      counts each sidekick); then the Linux run and the merge. The round's fixes, a SWE-2 slice on
                       `perturb_check.py` and its test (worktree
                       `4cc-studio-temp/sk_fixs1partscover` at `01465e2f`, brief
                       `.tmp/lead/brief_fixs1partscover.md`, log
