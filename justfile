@@ -76,6 +76,7 @@ test:
     {{script_test}} scripts/gates/wsl_gates_test.py
     {{script_test}} scripts/gates/pipeline_test.py
     {{script_test}} scripts/mutation/mutants_test.py
+    {{script_test}} scripts/mutation/windows_only_census_test.py
     {{script_test}} scripts/mutation/select_tests_test.py
     {{script_test}} scripts/mutation/coverage_map_test.py
     {{script_test}} scripts/mutation/driver_test.py
@@ -130,6 +131,7 @@ test-changed base="HEAD":
     {{script_test}} scripts/gates/wsl_gates_test.py
     {{script_test}} scripts/gates/pipeline_test.py
     {{script_test}} scripts/mutation/mutants_test.py
+    {{script_test}} scripts/mutation/windows_only_census_test.py
     {{script_test}} scripts/mutation/select_tests_test.py
     {{script_test}} scripts/mutation/coverage_map_test.py
     {{script_test}} scripts/mutation/driver_test.py
@@ -257,6 +259,11 @@ mutants-checked crate *commit:
 # for `--list`, single `--kind` runs and trials of the other kinds
 extra-mutants crate *args:
     {{python}} scripts/mutation/extra_mutants.py {{crate}} {{args}}
+
+# The Windows-only lists' census: each WINDOWS_ONLY_CASES row's mutants as both tools list them, failing on a
+# row function no listed mutant names (builds the extra kinds' lister); run after changing a row
+windows-only-census:
+    {{python}} scripts/mutation/windows_only_census.py
 
 # The python_bindings wheel: maturin build, then the smoke test with the wheel on sys.path
 # (`just bindings <interpreter>` runs the smoke test under that Python, e.g. Blender's)
