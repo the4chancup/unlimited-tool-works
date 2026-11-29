@@ -484,8 +484,8 @@ with `just release`'s flags and checks it leaks no local path, and `scripts/rele
 `review_sweep.py <diff>` (the honesty and design sweeps' patterns over the added lines),
 `pure_move_check.py <base> <dir>` (a move changed no code line), `removed_asserts.py <base>
 [<tree>]` (each removed line that reads as an assertion), `stale_mentions.py <base> [<tree>]`
-(each name, path, backticked span and phrase a diff's removed lines held that another tracked
-line still states and no added line restates),
+(the other texts that still state what a diff's removed lines held; its docstring says what
+counts),
 `clones.py` (repeated code
 shapes, for the design-health pass; with `--diff <base>`, the copies a diff makes, for the
 design sweep) and `acceptance_ids.py <ID or prefix>...` (a scenario's

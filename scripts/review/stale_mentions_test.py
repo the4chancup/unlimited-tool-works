@@ -13,7 +13,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import stale_mentions  # noqa: E402
-from repo_case import RepoCase  # noqa: E402
+from repo_case import RepoCase, git  # noqa: E402
 
 
 class StaleMentions(RepoCase):
@@ -56,6 +56,53 @@ class StaleMentions(RepoCase):
                          "notes.toml\n"
                          "  keep.md:1: see notes.toml here\n"
                          "1 mention still stands\n")
+
+    def test_a_code_lines_paths_need_a_slash_quotes_or_backticks(self):
+        # `self.locked` carves no `self.lock` (a token ends before a word
+        # character and starts after one). On a code line a token counts
+        # only with a `/`, inside quotes (`"` in .rs, `'`/`"` elsewhere) or
+        # backticks: `self.lock()`, `args.json` and `'x.lock'` (a char, in
+        # .rs) go. The kept file's last line would list any of them.
+        base = self.commit({
+            "old.py": (
+                's = "self.locked"\n'
+                "state = self.lock()\n"
+                "data = load(args.json)\n"
+                'cfg = "mutants.local.toml"\n'
+                "x = 1  # fix scripts/x.py\n"
+                "y = 2  # fix `x.json file`\n"
+                "z = 'pic.bmp'\n"
+            ),
+            "old.rs": 'let d = "notes.toml";\nlet c = \'x.lock\';\n',
+            "keep.md": (
+                "uses mutants.local.toml daily\n"
+                "names `x.json` file\n"
+                "run scripts/x.py now\n"
+                "pic.bmp named\n"
+                "see notes.toml\n"
+                "self.lock args.json self.locked x.lock stay\n"
+            ),
+            "Cargo.lock": "",
+            "cfg.json": "{}",
+            "x.toml": "a = 1\n",
+            "img/pic.bmp": "\x00",
+        })
+        self.write("old.py", "")
+        self.write("old.rs", "")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+                         "mutants.local.toml\n"
+                         "  keep.md:1: uses mutants.local.toml daily\n"
+                         "scripts/x.py\n"
+                         "  keep.md:3: run scripts/x.py now\n"
+                         "x.json\n"
+                         "  keep.md:2: names `x.json` file\n"
+                         "pic.bmp\n"
+                         "  keep.md:4: pic.bmp named\n"
+                         "notes.toml\n"
+                         "  keep.md:5: see notes.toml\n"
+                         "5 mentions still stand\n")
 
     def test_a_comment_lines_words_reach_prose_elsewhere(self):
         # `//` is a comment, `#[...]` an attribute: the line of it is code
@@ -272,6 +319,13 @@ class StaleMentions(RepoCase):
                          "\"the job's folder holds\"\n"
                          "  keep.md:1: the job's folder holds 2 saves now\n"
                          "1 mention still stands\n")
+        # The same hit list under each header would hide a dropped `2`:
+        # the extraction is asserted directly too.
+        path_re = stale_mentions.tracked_extensions(str(self.repo))
+        self.assertIn(
+            ("phrase", "folder holds 2 saves"),
+            stale_mentions.line_mentions(
+                "old.md", "the job's folder holds 2 saves", True, path_re))
 
     def test_a_phrase_restated_in_other_case_or_rewrapped_is_dropped(self):
         # b.py's two added lines are consecutive, so their comment-marked
@@ -401,17 +455,21 @@ class StaleMentions(RepoCase):
 
     def test_frozen_files_are_neither_searched_nor_read(self):
         # A frozen file's removed line gives no mention (it is not read),
-        # and a generated file's copy of the phrase is no hit (not
-        # searched): both stay out of the list.
+        # its move no path mention, and a generated file's copy of the
+        # phrase is no hit (not searched): all stay out of the list.
         base = self.commit({
             "docs/DECISIONS.md": "- picked `frozen_opt` for it\n"
                                  "the frozen phrase lives on\n",
+            "docs/LOG.md": "an entry\n",
             "docs/maintainer/inbox.html": "<p>the frozen phrase lives on</p>\n",
             "old.md": "the frozen phrase lives on\n",
-            "keep.md": "frozen_opt\n",
+            "keep.md": "frozen_opt\ndocs/LOG.md named\n",
         })
         self.write("docs/DECISIONS.md", "the frozen phrase lives on\n")
         self.write("old.md", "gone\n")
+        (self.repo / "docs" / "LOG.md").rename(
+            self.repo / "docs" / "LOG2.md")
+        git(self.repo, "add", "-A")
         code, out = self.run_main(base, str(self.repo))
         self.assertEqual(code, 0)
         self.assertEqual(out, "no mention still stands\n")
@@ -562,7 +620,8 @@ class StaleMentions(RepoCase):
         ]
         for path, prose, line in lines:
             with self.subTest(path=path):
-                mentions = stale_mentions.line_mentions(line, prose, path_re)
+                mentions = stale_mentions.line_mentions(
+                    path, line, prose, path_re)
                 self.assertTrue(mentions)
                 second = re.match(r"\S+\s+\S+", line).end()
                 wrapped = line[:second] + "\n" + line[second:]
@@ -576,6 +635,191 @@ class StaleMentions(RepoCase):
                     )
                     self.assertRegex(line, restate_re)
                     self.assertRegex(wrapped, restate_re)
+
+    def test_every_tracked_text_kind_is_declared(self):
+        # `git ls-files --eol -z` in the repository names each tracked
+        # file's kind in the index column; every text file's suffix (or
+        # name, for one with none) must be a key of `KINDS`.
+        root = Path(stale_mentions.__file__).resolve().parents[2]
+        out = subprocess.run(
+            ["git", "ls-files", "--eol", "-z"], cwd=root,
+            capture_output=True, check=True,
+        ).stdout.decode("utf-8")
+        missing = set()
+        for row in out.split("\0"):
+            if not row.strip() or row.split()[0] == "i/-text":
+                continue
+            name = row.split("\t")[-1]
+            key = Path(name).suffix or Path(name).name
+            if key not in stale_mentions.KINDS:
+                missing.add(key)
+        self.assertFalse(missing, f"no kind for {sorted(missing)}")
+        self.assertEqual(stale_mentions.kind_of("x/justfile"), "code")
+
+    def test_a_removed_line_of_an_undeclared_kind_ends_the_run(self):
+        base = self.commit({
+            "old.foo": "the rare phrase tag\n",
+            "keep.md": "the rare phrase tag\n",
+        })
+        self.write("old.foo", "gone\n")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 1)
+        self.assertIn(
+            "stale_mentions.py: old.foo: no kind for .foo: add it to KINDS",
+            out)
+
+    def test_an_html_pages_prose_gives_phrases_and_code_spans(self):
+        # A `docs/web` page's prose counts (`.html` is a prose kind outside
+        # `docs/prototypes/`): its tags are blanked before its words are
+        # read and a `<code>…</code>` span is a span mention.
+        base = self.commit({
+            "docs/web/page.html": (
+                "<p>the cache stays warm while it runs all day</p>\n"
+                "<p>run <code>x_y_z</code> today</p>\n"
+                "<p>try <code>d4ab604</code> today</p>\n"
+            ),
+            "keep.md": (
+                "the cache stays warm while it runs all day\n"
+                "x_y_z\n"
+                "d4ab604\n"
+            ),
+        })
+        self.write("docs/web/page.html", "<p>gone</p>\n")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+                         "\"the cache stays warm\"\n"
+                         "  keep.md:1: the cache stays warm while it runs"
+                         " all day\n"
+                         "`x_y_z`\n"
+                         "  keep.md:2: x_y_z\n"
+                         "2 mentions still stand\n")
+        self.assertEqual(
+            stale_mentions.line_words(
+                "docs/web/page.html", "<p>the <em>cache</em> stays</p>",
+                True),
+            ["the", "cache", "stays"])
+
+    def test_a_prototypes_page_is_code(self):
+        # Only the `.html` pages of `docs/prototypes/` are code: a
+        # Markdown file beside them keeps its phrases.
+        base = self.commit({
+            "docs/prototypes/page.html": (
+                "<p>the prototypes page holds a different sentence</p>\n"
+                "<p>run <code>z_z_z</code> today</p>\n"
+            ),
+            "docs/prototypes/notes.md":
+                "the cache stays warm while it runs all day\n",
+            "keep.md": (
+                "the cache stays warm while it runs all day\n"
+                "z_z_z\n"
+                "the prototypes page holds a different sentence\n"
+            ),
+        })
+        self.write("docs/prototypes/page.html", "gone\n")
+        self.write("docs/prototypes/notes.md", "gone\n")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+                         "\"the cache stays warm\"\n"
+                         "  keep.md:1: the cache stays warm while it runs"
+                         " all day\n"
+                         "1 mention still stands\n")
+
+    def test_a_name_mentions_hits_match_in_exact_case(self):
+        # `TIMEOUT` is an identifier: prose's `timeout` is no use of it,
+        # while another `TIMEOUT` is. The grep stays `-i`; attribution is
+        # exact for names.
+        base = self.commit({
+            "old.py": "TIMEOUT = 30\n",
+            "keep.md": "the timeout for it\nTIMEOUT stays\n",
+        })
+        self.write("old.py", "")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+                         "`TIMEOUT`\n"
+                         "  keep.md:2: TIMEOUT stays\n"
+                         "1 mention still stands\n")
+
+    def test_a_function_lines_name_is_a_name_mention(self):
+        # `snapshot_source` is two words: no phrase comes of it, but a
+        # `def`/`fn` line's name is a name mention beside the phrases.
+        base = self.commit({
+            "old.py": "def snapshot_source(tree):\n    return tree\n",
+            "old.rs": "fn snapshot_source() {}\n",
+            "keep.md": "`snapshot_source` is still named\n",
+        })
+        self.write("old.py", "def tree_snapshot(tree):\n    return tree\n")
+        self.write("old.rs", "fn tree_snapshot() {}\n")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+                         "`snapshot_source`\n"
+                         "  keep.md:1: `snapshot_source` is still named\n"
+                         "1 mention still stands\n")
+
+    def test_a_def_line_keeping_its_name_lists_nothing(self):
+        base = self.commit({
+            "old.py": "def snapshot_source(tree):\n    return tree\n",
+            "keep.md": "`snapshot_source` is still named\n",
+        })
+        self.write("old.py",
+                   "def snapshot_source(tree, extra):\n    return tree\n")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "no mention still stands\n")
+
+    def test_a_moved_files_old_path_is_a_mention(self):
+        # `scripts/x.py` moves to `scripts/y.py`: the diff's `rename from`
+        # line makes the old path a mention.
+        base = self.commit({
+            "scripts/x.py": "print('x')\n",
+            "keep.md": "scripts/x.py is still named\n",
+        })
+        (self.repo / "scripts" / "x.py").rename(
+            self.repo / "scripts" / "y.py")
+        git(self.repo, "add", "-A")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+                         "scripts/x.py\n"
+                         "  keep.md:1: scripts/x.py is still named\n"
+                         "1 mention still stands\n")
+
+    def test_a_move_rewriting_the_reference_lists_nothing(self):
+        base = self.commit({
+            "scripts/x.py": "print('x')\n",
+            "keep.md": "scripts/x.py is still named\n",
+        })
+        (self.repo / "scripts" / "x.py").rename(
+            self.repo / "scripts" / "y.py")
+        self.write("keep.md", "scripts/y.py is still named\n")
+        git(self.repo, "add", "-A")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "no mention still stands\n")
+
+    def test_a_deleted_files_old_path_is_a_mention(self):
+        # `del.txt` goes (`--- a/` over `+++ /dev/null`) and `img/pic.bmp`,
+        # the tree's only `.bmp` (`Binary files ... and /dev/null differ`):
+        # the path mention is the diff header's, not the extension list's.
+        base = self.commit({
+            "del.txt": "some text\n",
+            "img/pic.bmp": "\x00\xff",
+            "keep.md": "del.txt is still named\nimg/pic.bmp is still named\n",
+        })
+        (self.repo / "del.txt").unlink()
+        (self.repo / "img" / "pic.bmp").unlink()
+        git(self.repo, "add", "-A")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+                         "del.txt\n"
+                         "  keep.md:1: del.txt is still named\n"
+                         "img/pic.bmp\n"
+                         "  keep.md:2: img/pic.bmp is still named\n"
+                         "2 mentions still stand\n")
 
     def test_a_wrong_argument_count_prints_the_usage(self):
         for args in ((), ("a", "b", "c")):
