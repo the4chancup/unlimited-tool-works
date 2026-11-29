@@ -7,14 +7,16 @@ shaped lines found three or more times in one crate, or a run of at least `LONG`
 twice, is a cluster. Clusters are listed per crate, non-test code first, ranked by the lines a
 helper would save ((copies - 1) x run length).
 
-Usage: clones.py [--window N] [--long N] [--across | --files] [--diff BASE] [<crate path prefix> ...] > report.txt
+Usage: clones.py [--window N] [--long N] [--across | --files] [<crate path prefix> ...] > report.txt
+       clones.py [--window N] [--long N] --diff BASE
 (prefixes relative to crates/, e.g. `libs/aatf`; none: every crate). The crate modes read the
 crates' Rust. `--files` ranks the files holding test code instead, by how many of their test
 lines sit in a repeated run, with each file's length (the test design-health pass's worst-first
-list). `--diff BASE` reads the .rs and .py files `git diff BASE` adds lines to (the working copy,
-uncommitted edits included; a new file only once `git add` or `git add -N` has staged it) and
-lists only the copies the diff makes: per file, the clusters of `LONG` shaped lines or more with
-a copy on an added line.
+list). `--diff BASE` is a mode of its own — it takes no other mode argument or prefix. It reads
+the .rs and .py files `git diff BASE` adds lines to (the working copy, uncommitted edits
+included; a new file only once `git add` or `git add -N` has staged it) and lists only the
+copies the diff makes: per file, the clusters of `LONG` shaped lines or more holding a span the
+diff made — every shaped line inside it an added line; the header counts those made spans.
 Tests: `python scripts/review/clones_test.py`.
 """
 import argparse
@@ -43,6 +45,20 @@ TOKEN = re.compile(
   | (?P<punct>::|->|=>|==|!=|<=|>=|&&|\|\||\.\.=?|[^\sA-Za-z0-9_])
     """,
     re.VERBOSE,
+)
+# Python's token set: a string of every form (single, double and triple
+# quotes, an `r`, `b`, `f` or `u` prefix or two, either case) shapes to `S`;
+# no char or lifetime tokens, and punctuation reads one character at a time —
+# a copy and its pasted sibling punctuate alike, so compounding buys nothing.
+PY_TOKEN = re.compile(
+    r"(?P<string>(?i:[rbfu]{0,2})(?:"
+    r'""".*?"""|'
+    r"'''.*?'''|"
+    r'"[^"\\]*(?:\\.[^"\\]*)*"|'
+    r"'[^'\\]*(?:\\.[^'\\]*)*'))"
+    r"|(?P<number>\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?[A-Za-z0-9_]*)"
+    r"|(?P<ident>[A-Za-z_][A-Za-z0-9_]*)"
+    r"|(?P<punct>[^\sA-Za-z0-9_])"
 )
 BRACKETS_ONLY = re.compile(r"^[\s{}()\[\];,]*$")
 ACTING = re.compile(r"\(|(?<![=!<>])=(?![=>])|\. I|\b(if|let|match|for|while|return|loop)\b|\?")
@@ -87,10 +103,12 @@ def strip_comments(text: str) -> str:
     return "".join(out)
 
 
-def shape(line: str) -> str:
-    """The line's shape: identifiers, strings and numbers replaced by one letter each."""
+def shape(line: str, token=TOKEN) -> str:
+    """The line's shape: identifiers, strings and numbers replaced by one
+    letter each. `token` is the language's token pattern (`PY_TOKEN` for
+    Python, whose string forms differ)."""
     parts = []
-    for match in TOKEN.finditer(line):
+    for match in token.finditer(line):
         kind = match.lastgroup
         text = match.group(0)
         if kind == "string" or kind == "char":
@@ -176,7 +194,7 @@ def python_shaped_lines(path: Path):
         # BRACKETS_ONLY matches a blank line too.
         if BRACKETS_ONLY.match(stripped) or stripped.startswith(("#", "@", "import ", "from ")):
             continue
-        lines.append((number, shape(stripped)))
+        lines.append((number, shape(stripped, PY_TOKEN)))
     yield from collapse_same_shape(lines)
 
 
@@ -185,9 +203,10 @@ NEW_HUNK = re.compile(r"@@ -\S+ \+(\d+)")
 
 def diff_clusters(base, root, window, long):
     """The copied runs `git diff <base>` makes in `root`'s working copy (uncommitted edits
-    included): [(path, copies on added lines, [(run length, spans)])] for each .rs and .py file
-    the diff adds lines to, the clusters of `long` shaped lines or more whose spans hold one.
-    Exits 1 on a git failure, with git's message."""
+    included): [(path, made copies, [(run length, spans)])] for each .rs and .py file
+    the diff adds lines to, the clusters of `long` shaped lines or more with a span the
+    diff made — every shaped line inside it an added line. Exits 1 on a git failure,
+    with git's message."""
     proc = subprocess.run(
         ["git", "-C", str(root), "diff", "-U0", "--no-color", "-M", "--no-ext-diff", base],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -216,8 +235,12 @@ def diff_clusters(base, root, window, long):
             lines = list(python_shaped_lines(full))
         kept = []
         copies = 0
+        shaped = {number for number, _ in lines}
         for run, spans in clusters({path: lines}, window, long):
-            made = [s for s in spans if not numbers.isdisjoint(range(s[1], s[2] + 1))]
+            made = [
+                s for s in spans
+                if all(number in numbers for number in shaped if s[1] <= number <= s[2])
+            ]
             if run >= long and made:
                 kept.append((run, spans))
                 copies += len(made)
@@ -341,23 +364,26 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--window", type=int, default=4)
     parser.add_argument("--long", type=int, default=10)
-    parser.add_argument(
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
         "--across",
         action="store_true",
         help="pool every crate's non-test code and list only the runs found in two crates or more",
     )
-    parser.add_argument(
+    modes.add_argument(
         "--files",
         action="store_true",
         help="rank the files holding test code by their test lines inside a repeated run",
     )
-    parser.add_argument(
+    modes.add_argument(
         "--diff",
         metavar="BASE",
         help="list only the copies `git diff BASE` makes, per changed .rs or .py file",
     )
     parser.add_argument("prefixes", nargs="*")
     args = parser.parse_args()
+    if args.diff is not None and args.prefixes:
+        parser.error("the --diff mode takes no crate path prefixes")
     if args.diff is not None:
         print_diff(diff_clusters(args.diff, ROOT, args.window, args.long))
         return

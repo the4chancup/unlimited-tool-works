@@ -3,10 +3,12 @@
 import contextlib
 import io
 import os
+import re
 import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -40,9 +42,12 @@ class StaleMentions(RepoCase):
                          "1 mention still stands\n")
 
     def test_a_path_token_held_elsewhere_is_listed_bare(self):
+        # `x.toml` makes `.toml` a tracked extension; without it no token is
+        # a path.
         base = self.commit({
             "old.py": 'path = ROOT / "x" / "notes.toml"\n',
             "keep.md": "see notes.toml here\n",
+            "x.toml": "a = 1\n",
         })
         self.write("old.py", "")
         code, out = self.run_main(base, str(self.repo))
@@ -67,15 +72,14 @@ class StaleMentions(RepoCase):
         self.write("old.rs", "fn f() {}\n")
         code, out = self.run_main(base, str(self.repo))
         self.assertEqual(code, 0)
-        # `bathe` gives "the queue holds each" no hit (a letter bounds it),
-        # but the second phrase's own `queue` starts cleanly.
+        # `bathe` gives "the queue holds each" no hit (a letter bounds it).
+        # keep.py:2 shares four words, not five, with the source line, so
+        # "queue holds each job" keeps only the keep.py:1 hit — the same list
+        # the first phrase got, so they print under one header.
         self.assertEqual(out,
                          "\"the queue holds each\"\n"
                          "  keep.py:1: # the queue holds each job\n"
-                         "\"queue holds each job\"\n"
-                         "  keep.py:1: # the queue holds each job\n"
-                         "  keep.py:2: bathe queue holds each job\n"
-                         "2 mentions still stand\n")
+                         "1 mention still stands\n")
 
     def test_a_docstring_lines_words_reach_prose_elsewhere(self):
         # The docstring is gone from the working copy: its lines are prose
@@ -87,14 +91,15 @@ class StaleMentions(RepoCase):
                 "    \"\"\"\n"
                 "    return 1\n"
             ),
-            "keep.md": "the whole thing warm\n",
+            # Five shared words: one fewer and the hit is not listed.
+            "keep.md": "the whole thing warm for later\n",
         })
         self.write("old.py", "def f():\n    return 2\n")
         code, out = self.run_main(base, str(self.repo))
         self.assertEqual(code, 0)
         self.assertEqual(out,
                          "\"the whole thing warm\"\n"
-                         "  keep.md:1: the whole thing warm\n"
+                         "  keep.md:1: the whole thing warm for later\n"
                          "1 mention still stands\n")
 
     def test_a_function_name_s_words_reach_a_prose_line(self):
@@ -119,8 +124,10 @@ class StaleMentions(RepoCase):
                          "2 mentions still stand\n")
 
     def test_a_phrase_reaches_an_underscored_test_name(self):
-        # `[\s_]+` reads the `_` of `test_its_place_in_the_listing` as a word
-        # break; "logs its place in" finds nothing and is left out.
+        # A non-word run reads the `_` of `test_its_place_in_the_listing` as
+        # a word break; "logs its place in" finds nothing and is left out.
+        # The two listed phrases share the one hit, so they print under one
+        # header.
         base = self.commit({
             "old.py": "# logs its place in the listing\nx = 1\n",
             "keep.py": "def test_its_place_in_the_listing():\n    pass\n",
@@ -131,21 +138,19 @@ class StaleMentions(RepoCase):
         self.assertEqual(out,
                          "\"its place in the\"\n"
                          "  keep.py:1: def test_its_place_in_the_listing():\n"
-                         "\"place in the listing\"\n"
-                         "  keep.py:1: def test_its_place_in_the_listing():\n"
-                         "2 mentions still stand\n")
+                         "1 mention still stands\n")
 
     def test_a_markdown_lines_words_are_prose(self):
         base = self.commit({
             "old.md": "the setting was renamed twice\n",
-            "keep.py": "# setting was renamed twice\n",
+            "keep.py": "# the setting was renamed twice\n",
         })
         self.write("old.md", "gone\n")
         code, out = self.run_main(base, str(self.repo))
         self.assertEqual(code, 0)
         self.assertEqual(out,
-                         "\"setting was renamed twice\"\n"
-                         "  keep.py:1: # setting was renamed twice\n"
+                         "\"the setting was renamed\"\n"
+                         "  keep.py:1: # the setting was renamed twice\n"
                          "1 mention still stands\n")
 
     def test_a_mention_the_added_lines_restate_is_dropped(self):
@@ -163,24 +168,23 @@ class StaleMentions(RepoCase):
         self.assertEqual(out, "no mention still stands\n")
 
     def test_a_hit_on_a_line_the_diff_added_is_not_listed(self):
-        # b.py's added line states the phrase in other case, so no added
-        # line holds it verbatim and the mention stands; the hit that line
-        # still gives (-i) is the diff's own and stays out.
+        # b.py's added line states the span in other case: a restatement is
+        # case-exact for spans, so `NPROC` does not drop the mention; the hit
+        # that line still gives (-i) is the diff's own and stays out, while
+        # keep.rs's `NPROC` is the hit -i is for.
         base = self.commit({
-            "a.py": "# the place it was put\nx = 1\n",
+            "a.py": "# flag `nproc` gone\nx = 1\n",
             "b.py": "y = 2\n",
-            "keep.py": "# The Place It Was Put\n",
+            "keep.rs": "let cores = NPROC;\n",
         })
         self.write("a.py", "x = 1\n")
-        self.write("b.py", "y = 2\n# THE PLACE IT WAS PUT\n")
+        self.write("b.py", "y = 2\nuses NPROC\n")
         code, out = self.run_main(base, str(self.repo))
         self.assertEqual(code, 0)
         self.assertEqual(out,
-                         "\"the place it was\"\n"
-                         "  keep.py:1: # The Place It Was Put\n"
-                         "\"place it was put\"\n"
-                         "  keep.py:1: # The Place It Was Put\n"
-                         "2 mentions still stand\n")
+                         "`nproc`\n"
+                         "  keep.rs:1: let cores = NPROC;\n"
+                         "1 mention still stands\n")
 
     def test_twenty_hits_list_but_more_print_only_the_count(self):
         base = self.commit({
@@ -205,8 +209,8 @@ class StaleMentions(RepoCase):
         # A call's name words are not prose: the other file's statement is
         # left alone, and nothing is a mention.
         base = self.commit({
-            "old.py": "x = compute_the_total_score(y)\n",
-            "keep.md": "compute the total score\n",
+            "old.py": "x = compute_the_total_score_now(y)\n",
+            "keep.md": "x compute the total score now\n",
         })
         self.write("old.py", "")
         code, out = self.run_main(base, str(self.repo))
@@ -252,6 +256,326 @@ class StaleMentions(RepoCase):
         code, out = self.run_main("refs/none", str(self.repo))
         self.assertEqual(code, 1)
         self.assertIn("refs/none", out)
+
+    def test_a_word_keeps_its_apostrophe_and_its_digits(self):
+        # `job's` is one word and `2` a word, so the phrases are built of
+        # `the job's folder holds 2 saves`: `job` `s` `folder` would hit a
+        # `job_s` and dropping `2` loses the fact.
+        base = self.commit({
+            "old.md": "the job's folder holds 2 saves\n",
+            "keep.md": "the job's folder holds 2 saves now\n",
+        })
+        self.write("old.md", "gone\n")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+                         "\"the job's folder holds\"\n"
+                         "  keep.md:1: the job's folder holds 2 saves now\n"
+                         "1 mention still stands\n")
+
+    def test_a_phrase_restated_in_other_case_or_rewrapped_is_dropped(self):
+        # b.py's two added lines are consecutive, so their comment-marked
+        # text is joined: `the cache stays warm` crosses the break, and a
+        # phrase restates without case. The kept copy changes nothing.
+        base = self.commit({
+            "old.md": "The Cache Stays Warm While It Runs\n",
+            "b.py": "y = 2\n",
+            "keep.md": "the cache stays warm while it runs\n",
+        })
+        self.write("old.md", "gone\n")
+        self.write("b.py", "y = 2\n# THE CACHE STAYS\n# warm while it runs\n")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "no mention still stands\n")
+
+    def test_a_path_tokens_extension_comes_from_the_tracked_files(self):
+        # `.cmd` is a path extension because `x/runner.cmd` is tracked;
+        # `.qq` is not, so `x/nope.qq` gives no mention.
+        base = self.commit({
+            "old.py": 'RUNNER = "scripts/gates/test_runner.cmd"\n'
+                      'GONE = "x/nope.qq"\n',
+            "x/runner.cmd": "echo hi\n",
+            "keep.md": "run scripts/gates/test_runner.cmd now\n",
+        })
+        self.write("old.py", "")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+                         "scripts/gates/test_runner.cmd\n"
+                         "  keep.md:1: run scripts/gates/test_runner.cmd now\n"
+                         "1 mention still stands\n")
+
+    def test_a_definition_line_gives_a_name_mention(self):
+        # A class, struct, enum, trait, type alias or upper-case constant
+        # line mentions the name, searched as an identifier: `RepoCases` is
+        # not `RepoCase`.
+        base = self.commit({
+            "old.py": "class RepoCase(unittest.TestCase):\n    pass\n",
+            "old.rs": "pub(crate) struct Mutant {\n    name: String,\n}\n"
+                      "const MAX_HITS: usize = 20;\n"
+                      "enum Kind {\n    A,\n}\n"
+                      "trait Named {}\n"
+                      "type Alias = u32;\n"
+                      "static LIMIT: &str = \"x\";\n",
+            "keep.md": "RepoCase Mutant MAX_HITS Kind Named Alias LIMIT"
+                       " RepoCases\n",
+        })
+        self.write("old.py", "")
+        self.write("old.rs", "")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        keep_hit = "  keep.md:1: RepoCase Mutant MAX_HITS Kind Named Alias" \
+                   " LIMIT RepoCases\n"
+        self.assertEqual(out,
+                         "`RepoCase`\n" + keep_hit
+                         + "`Mutant`\n" + keep_hit
+                         + "`MAX_HITS`\n" + keep_hit
+                         + "`Kind`\n" + keep_hit
+                         + "`Named`\n" + keep_hit
+                         + "`Alias`\n" + keep_hit
+                         + "`LIMIT`\n" + keep_hit
+                         + "7 mentions still stand\n")
+
+    def test_a_prose_line_starting_with_a_type_keyword_gives_no_name(self):
+        # A wrapped Markdown line starting "class of" defines no `of`, which
+        # the kept file would hit.
+        base = self.commit({
+            "old.md": "class of failure stays\n",
+            "keep.md": "a list of things\n",
+        })
+        self.write("old.md", "gone\n")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "no mention still stands\n")
+
+    def test_a_frozen_files_added_line_restates_nothing(self):
+        # The decision entry quoting the old wording keeps no other text
+        # current, so the kept file still lists.
+        base = self.commit({
+            "old.md": "the phrase moves out today\n",
+            "docs/DECISIONS.md": "- an entry\n",
+            "keep.md": "the phrase moves out today\n",
+        })
+        self.write("old.md", "gone\n")
+        self.write("docs/DECISIONS.md",
+                   "- an entry\n- the phrase moves out today\n")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+                         "\"the phrase moves out\"\n"
+                         "  keep.md:1: the phrase moves out today\n"
+                         "1 mention still stands\n")
+
+    def test_a_literal_mentions_ends_are_bounded(self):
+        # `nproc` ending in a word character is not a mention inside an
+        # identifier that holds it on either side (`OpenProcess`), before it
+        # (`xnproc`) or after it (`nprocx`).
+        base = self.commit({
+            "old.py": "# flag `nproc` gone\nx = 1\n",
+            "keep.rs": "let p = OpenProcess();\nlet q = xnproc;\n"
+                       "let r = nprocx();\nlet cores = nproc;\n",
+        })
+        self.write("old.py", "x = 1\n")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+                         "`nproc`\n"
+                         "  keep.rs:4: let cores = nproc;\n"
+                         "1 mention still stands\n")
+
+    def test_a_commit_hash_span_gives_no_mention(self):
+        # `d4ab604b` is 7-40 lowercase hex: a commit hash another historical
+        # reference to is no stale fact. The phrases still list, under one
+        # header since their hits are the same.
+        base = self.commit({
+            "old.md": "- collapsed `d4ab604b` did the thing\n",
+            "keep.md": "collapsed d4ab604b did the thing too\n",
+        })
+        self.write("old.md", "gone\n")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+                         "\"collapsed d4ab604b did the\"\n"
+                         "  keep.md:1: collapsed d4ab604b did the thing too\n"
+                         "1 mention still stands\n")
+
+    def test_frozen_files_are_neither_searched_nor_read(self):
+        # A frozen file's removed line gives no mention (it is not read),
+        # and a generated file's copy of the phrase is no hit (not
+        # searched): both stay out of the list.
+        base = self.commit({
+            "docs/DECISIONS.md": "- picked `frozen_opt` for it\n"
+                                 "the frozen phrase lives on\n",
+            "docs/maintainer/inbox.html": "<p>the frozen phrase lives on</p>\n",
+            "old.md": "the frozen phrase lives on\n",
+            "keep.md": "frozen_opt\n",
+        })
+        self.write("docs/DECISIONS.md", "the frozen phrase lives on\n")
+        self.write("old.md", "gone\n")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "no mention still stands\n")
+
+    def test_all_mentions_go_to_one_grep(self):
+        # Two mentions still cost one whole-tree search: every pattern goes
+        # to a single `git grep -f` whose hits are attributed in Python.
+        base = self.commit({
+            "old.py": "# flag `one_opt`\n# flag `two_opt`\nx = 1\n",
+            "keep.md": "one_opt two_opt\n",
+        })
+        self.write("old.py", "x = 1\n")
+        calls = []
+        real_run = subprocess.run
+
+        def counting(*args, **kwargs):
+            calls.append(args[0])
+            return real_run(*args, **kwargs)
+
+        with mock.patch.object(stale_mentions.subprocess, "run", counting):
+            code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+                         "`one_opt`\n"
+                         "  keep.md:1: one_opt two_opt\n"
+                         "`two_opt`\n"
+                         "  keep.md:1: one_opt two_opt\n"
+                         "2 mentions still stand\n")
+        greps = [command for command in calls if "grep" in command]
+        self.assertEqual(len(greps), 1)
+        for flag in ("-n", "-I", "-i", "-P", "-f"):
+            self.assertIn(flag, greps[0])
+
+    def test_a_phrase_hit_shares_five_words_with_its_source(self):
+        # The first kept line matches the phrase but shares only four
+        # consecutive words with the removed line; the second shares five
+        # and lists — under one header, since each phrase keeps the same
+        # hit. The third shares five but embeds "the quick" inside the word
+        # `xthe`, so the phrase's end bounds keep it out.
+        base = self.commit({
+            "old.md": "the quick brown fox jumps high over fences\n",
+            "keep.md": "the quick brown fox\n",
+            "keep2.md": "the quick brown fox jumps high\n",
+            "keep3.md": "xthe quick brown fox jumps high\n",
+        })
+        self.write("old.md", "gone\n")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+                         "\"the quick brown fox\"\n"
+                         "  keep2.md:1: the quick brown fox jumps high\n"
+                         "\"quick brown fox jumps\"\n"
+                         "  keep2.md:1: the quick brown fox jumps high\n"
+                         "  keep3.md:1: xthe quick brown fox jumps high\n"
+                         "2 mentions still stand\n")
+
+    def test_a_phrases_word_check_reads_every_source_line(self):
+        # `alpha beta gamma delta` comes from both removed lines; a hit
+        # sharing five words with only the second still lists.
+        base = self.commit({
+            "old.md": "rare alpha beta gamma delta\n"
+                      "alpha beta gamma delta epsilon\n",
+            "keep.md": "alpha beta gamma delta epsilon\n",
+        })
+        self.write("old.md", "gone\n")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+                         "\"alpha beta gamma delta\"\n"
+                         "  keep.md:1: alpha beta gamma delta epsilon\n"
+                         "\"beta gamma delta epsilon\"\n"
+                         "  keep.md:1: alpha beta gamma delta epsilon\n"
+                         "2 mentions still stand\n")
+
+    def test_mentions_of_one_line_with_equal_hits_print_once(self):
+        # Both spans of the one removed line keep the same hit, so the
+        # second prints under the first's header and counts as one.
+        base = self.commit({
+            "old.md": "see `opt_one` and `opt_two` gone\n",
+            "keep.md": "opt_one opt_two\n",
+        })
+        self.write("old.md", "gone\n")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+                         "`opt_one`\n"
+                         "  keep.md:1: opt_one opt_two\n"
+                         "1 mention still stands\n")
+
+    def test_added_line_hits_are_dropped_before_the_cap(self):
+        # `tok` has MAX_HITS + 1 hits but two are the diff's own added
+        # lines: the nineteen left all list. `tok2` leaves twenty-one, so
+        # twenty print and the rest count. The added lines hold the
+        # mentions in other case (-i still hits them; a restatement is
+        # case-exact for spans, so neither mention is dropped).
+        base = self.commit({
+            "old.py": "# `tok` `tok2` flags\nx = 1\n",
+            "keep.md": "".join(
+                [f"tok a{i}\n" for i in range(19)]
+                + [f"tok2 b{i}\n" for i in range(21)]
+            ),
+        })
+        self.write("old.py", "x = 1\n")
+        self.write("keep.md", "".join(
+            [f"tok a{i}\n" for i in range(19)]
+            + [f"tok2 b{i}\n" for i in range(21)]
+            + ["TOK c\n", "TOK c\n", "TOK2 c\n", "TOK2 c\n"]
+        ))
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+                         "`tok`\n"
+                         + "".join(f"  keep.md:{i + 1}: tok a{i}\n"
+                                   for i in range(19))
+                         + "`tok2`\n"
+                         + "".join(f"  keep.md:{i + 20}: tok2 b{i}\n"
+                                   for i in range(20))
+                         + "  and 1 more\n"
+                         "2 mentions still stand\n")
+
+    def test_every_mention_of_a_real_line_matches_it(self):
+        # Each line is copied verbatim from the real repository, and is not
+        # read from it, so an edit of the file leaves the test alone; every
+        # mention extracted from it must match the
+        # line it came from — its search pattern, and its restatement check
+        # with the line given as an added one, unwrapped and wrapped after
+        # its second whitespace-separated word.
+        root = Path(stale_mentions.__file__).resolve().parents[2]
+        path_re = stale_mentions.tracked_extensions(str(root))
+        self.assertIsNotNone(path_re)
+        lines = [
+            ("docs/RUNBOOK.md", True,
+             "The baseline is a cold build in a fresh copy of the tree,"
+             " about a minute, and the mean"),
+            ("docs/spec/kit_config_editor.md", True,
+             "with it.) But PES 2021 stock data carries both on model 160"
+             " as well (32 configs), so"),
+            ("docs/DECISIONS.md", True,
+             "The run's layout is the same on every version: its known"
+             " fields sit at the same offsets, Team"),
+            ("docs/CONTRIBUTING.md", True,
+             "`scripts/gates/test_runner.cmd` (`.cargo/config.toml`"
+             " `runner`), which caps each process at 6 GB with"),
+            ("scripts/review/repo_case.py", False,
+             "class RepoCase(unittest.TestCase):"),
+            ("crates/dev/extra_mutants/src/scan.rs", False,
+             "pub(crate) struct Mutant {"),
+        ]
+        for path, prose, line in lines:
+            with self.subTest(path=path):
+                mentions = stale_mentions.line_mentions(line, prose, path_re)
+                self.assertTrue(mentions)
+                second = re.match(r"\S+\s+\S+", line).end()
+                wrapped = line[:second] + "\n" + line[second:]
+                for kind, mention in mentions:
+                    found_re = re.compile(
+                        stale_mentions.pattern_of(kind, mention), re.IGNORECASE)
+                    self.assertRegex(line, found_re)
+                    restate_re = (
+                        found_re if kind == "phrase"
+                        else re.compile(stale_mentions.pattern_of(kind, mention))
+                    )
+                    self.assertRegex(line, restate_re)
+                    self.assertRegex(wrapped, restate_re)
 
     def test_a_wrong_argument_count_prints_the_usage(self):
         for args in ((), ("a", "b", "c")):
