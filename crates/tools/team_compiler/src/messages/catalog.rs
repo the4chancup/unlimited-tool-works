@@ -1288,7 +1288,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "player_folder_number_invalid",
         CatalogSeverity::Error,
-        r#"Without `players.txt`, a player folder's number is not in 01-23."#,
+        r#"Without `players.txt`, a player folder's name is not a number from 1 to 23, alone or followed by a space or a `-` and the player's name (`05`, `05 Bob`, `05 - Bob`)."#,
         r#"The folder is left out."#,
     ),
     (
@@ -1390,7 +1390,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "kit_folder_invalid",
         CatalogSeverity::Error,
-        r#"A `Kits/` subfolder's name is not `<slot>` or `<slot> - <label>` with the slot in `p1`-`p9`, `g1` or `all`."#,
+        r#"A `Kits/` subfolder's name is not a slot (`p1`-`p9`, `g1` or `all`), alone or followed by a space or a `-` and a label (`p1`, `p1 Lakers`, `p1 - Lakers`)."#,
         r#"The kit is left out."#,
     ),
     (
@@ -1438,7 +1438,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "portrait_name_invalid",
         CatalogSeverity::Error,
-        r#"A `Portraits/` file is not a texture named `NN` with NN in 01-23 (the `NN` alone, or followed by ` - ` and any text)."#,
+        r#"A `Portraits/` file is not a texture named by a number from 1 to 23, alone or followed by a space or a `-` and any text (`05.dds`, `05 Bob.png`, `05 - Bob.png`)."#,
         r#"The file is left out."#,
     ),
     (
