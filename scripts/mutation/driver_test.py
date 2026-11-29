@@ -3535,11 +3535,11 @@ class Driver(unittest.TestCase):
                 else:
                     self.assertFalse(log.exists())
 
-    def test_each_extra_recheck_starved_catch_keeps_its_own_log(self):
-        """Two Windows-only extra survivors of one crate, both caught by a
-        test stopped at the time limit: each gets its `log/<crate>_<index>.log`
-        (`index` its place among the mutants the run ran) and its line in
-        `starved_<crate>.txt` and `starved`."""
+    def two_extra_survivors_rechecked(self, run_tests):
+        """An `elevation` job with two extra survivors in Windows-only code,
+        finished while the extra recheck's rerun answers `run_tests`. Returns
+        (`first`, `second`), the survivors' lines; the filed run's
+        `result.json`; and its `recheck-extra/` folder."""
         first = "crates/libs/elevation/src/windows.rs:10: [bool] flip to false"
         second = "crates/libs/elevation/src/windows.rs:11: [bool] flip to true"
         for line in (first, second):
@@ -3569,15 +3569,6 @@ class Driver(unittest.TestCase):
             return (Path(f"crates/libs/{crate}"),
                     rows if crate == "elevation" else [], [], 0)
 
-        def run_tests(crate, cwd, timeout, expression=None, jobs=None):
-            mutated = (cwd / "crates/libs/elevation/src/windows.rs").read_text(
-                encoding="utf-8"
-            ).splitlines()[0]
-            return mutants.TEST_RUN_FAILED, (
-                "     TIMEOUT [ 180.035s] (1/1) elevation tests::slow\n"
-                f"{mutated}\n"
-            )
-
         with (
             mock.patch.object(mutants, "extract_tree", extract_tree),
             mock.patch.object(
@@ -3596,10 +3587,27 @@ class Driver(unittest.TestCase):
             mock.patch.object(driver, "ON_WINDOWS", True),
         ):
             self.assertEqual(driver.finish(job), self.filed(job))
-        result = self.result(job)
+        return (first, second), self.result(job), self.filed(job) / "recheck-extra"
+
+    def test_each_extra_recheck_starved_catch_keeps_its_own_log(self):
+        """Two Windows-only extra survivors of one crate, both caught by a
+        test stopped at the time limit: each gets its `log/<crate>_<index>.log`
+        (`index` the outcome's index among the mutants the run ran) and its
+        line in `starved_<crate>.txt` and `starved`."""
+        def run_tests(crate, cwd, timeout, expression=None, jobs=None):
+            mutated = (cwd / "crates/libs/elevation/src/windows.rs").read_text(
+                encoding="utf-8"
+            ).splitlines()[0]
+            return mutants.TEST_RUN_FAILED, (
+                "     TIMEOUT [ 180.035s] (1/1) elevation tests::slow\n"
+                f"{mutated}\n"
+            )
+
+        (first, second), result, recheck_extra = self.two_extra_survivors_rechecked(
+            run_tests
+        )
         self.assertEqual(result["starved"], [first, second])
         self.assertEqual(result["rechecked"], [first, second])
-        recheck_extra = self.filed(job) / "recheck-extra"
         self.assertEqual(
             (recheck_extra / "starved_elevation.txt").read_text(encoding="utf-8"),
             first + "\n" + second + "\n",
@@ -3613,33 +3621,11 @@ class Driver(unittest.TestCase):
                 f"{applied}\n",
             )
 
-    def test_a_starved_catch_s_log_is_named_by_its_place_in_the_listing(self):
+    def test_a_starved_catch_s_log_is_named_by_its_index_among_the_mutants_run(self):
         """The listing's first mutant caught normally and its second a starved
-        catch: the log is `elevation_1.log`, the outcome's index in the
-        listing, not the starved list's; `elevation_0.log` does not exist."""
-        first = "crates/libs/elevation/src/windows.rs:10: [bool] flip to false"
-        second = "crates/libs/elevation/src/windows.rs:11: [bool] flip to true"
-        source_text = b"flip to false\nflip to true\n"
-        job = self.queue("elevation", shards=2)
-        self.mark_extra(job, 1)
-        self.ended_shard(job, 0, [], 0, vps=False)
-        self.ended_extra(job, 1, [first, second], 0)
-        extract = self.extract_tree
-
-        def extract_tree(tree, dest):
-            extract(tree, dest)
-            target = dest / "crates/libs/elevation/src/windows.rs"
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(source_text)
-
-        def listed(crate, root, kinds):
-            rows = [
-                ["src/windows.rs", "0", "13", "bool", "10", "false", "flip to false"],
-                ["src/windows.rs", "14", "26", "bool", "11", "true", "flip to true"],
-            ]
-            return (Path(f"crates/libs/{crate}"),
-                    rows if crate == "elevation" else [], [], 0)
-
+        catch: the log is `elevation_1.log`, the outcome's index among the
+        mutants the run ran, not the starved list's; `elevation_0.log` does
+        not exist."""
         starved_out = "     TIMEOUT [ 180.035s] (1/1) elevation tests::slow\n"
 
         def run_tests(crate, cwd, timeout, expression=None, jobs=None):
@@ -3653,28 +3639,11 @@ class Driver(unittest.TestCase):
                 )
             return mutants.TEST_RUN_FAILED, f"{starved_out}{mutated}\n"
 
-        with (
-            mock.patch.object(mutants, "extract_tree", extract_tree),
-            mock.patch.object(
-                driver.extra_mutants, "crate_dir",
-                lambda crate, root: root.resolve() / "crates" / "libs" / crate,
-            ),
-            mock.patch.object(driver.extra_mutants, "listed", listed),
-            mock.patch.object(
-                driver.extra_mutants, "baseline_seconds", lambda crate, cwd, jobs: 1.0
-            ),
-            mock.patch.object(
-                driver.extra_mutants, "build", lambda crate, cwd, jobs: (0, "")
-            ),
-            mock.patch.object(driver.extra_mutants, "run_tests", run_tests),
-            mock.patch.object(mutants, "rechecks_here", lambda: True),
-            mock.patch.object(driver, "ON_WINDOWS", True),
-        ):
-            self.assertEqual(driver.finish(job), self.filed(job))
-        result = self.result(job)
+        (first, second), result, recheck_extra = self.two_extra_survivors_rechecked(
+            run_tests
+        )
         self.assertEqual(result["starved"], [second])
         self.assertEqual(result["rechecked"], [first, second])
-        recheck_extra = self.filed(job) / "recheck-extra"
         self.assertEqual(
             (recheck_extra / "log" / "elevation_1.log").read_text(encoding="utf-8"),
             f"{starved_out}flip to false\n",

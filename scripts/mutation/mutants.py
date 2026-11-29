@@ -1520,7 +1520,7 @@ def list_mutants(selection: list[str], config: Path, source: Path) -> list[dict]
     """The mutants `cargo mutants <selection> --config config` would test in `source`
     (the job's extracted tree, which `driver.queue` lists its shards and extra
     pass on; `selection` is `["-p", crate]` or a diff run's
-    `["--in-diff", path, "-p", crate]`), from
+    `["-p", crate, "--in-diff", path]`), from
     `--list --json` on this machine: each entry's `file` is the source path
     (slash-separated, relative to the tree, what examine/exclude globs match
     whole) and `name` the string the run's outcomes and missed.txt carry."""

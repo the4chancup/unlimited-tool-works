@@ -243,7 +243,7 @@ def queue(
     A job with neither kind of mutant is not queued, before anything is
     sent; a whole-crate one records its crate in `NO_MUTANTS`, with the
     commit it read.
-    A job queued with the extra pass (`extra` None or a count) records
+    A job queued with the extra pass (`extra` None or a positive count) records
     `"extra_pass": true` in `job.json`, kept when a job that stays drops the
     pass's shards; one queued without (`extra` 0) has no such key, so the
     record says whether the pass was the run's.
