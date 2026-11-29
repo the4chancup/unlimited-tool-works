@@ -125,9 +125,10 @@ exclude_re = [
     "replace \\| with \\^ in GpuEncoder::gpu_encode_scoped",
     # Not excluded, accepted: `pipeline`'s `available_memory` has one arm per platform, and only
     # the host's arm compiles, so each run lists the others' replacements as missed. The Windows
-    # arm is caught on Windows, the Linux arm on Linux (the VPS, measured); the other-platform
-    # arm (a plain `None`) compiles on no tested OS. A pattern telling the arms apart would need
-    # line numbers, which drift. The same holds for `studio_core`'s running-PES probe
+    # arm, missed in the VPS's shards, is rerun here when the job finishes, like
+    # `pes_process`'s Windows arm below; the Linux arm stays listed missed when one of this
+    # PC's shards draws it; the other-platform arm (a plain `None`) compiles on no tested OS.
+    # A pattern telling the arms apart would need line numbers, which drift. The same holds for `studio_core`'s running-PES probe
     # (`pes_process.rs`). Its Linux arm (`cmdlines`, `probe`) is listed missed when one of
     # this PC's shards draws it, and caught when one of the VPS's does, by
     # `cmdlines_hold_this_test_process` and `running_pes_lists_a_running_game_with_its_exe`

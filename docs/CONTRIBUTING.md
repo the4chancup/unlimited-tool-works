@@ -743,8 +743,10 @@ Requirements:
   included, whose only catching test is `#[cfg(windows)]` or whose code only Windows compiles
   is rerun on this machine when its job finishes, and the outcome here replaces the VPS's.
   Such mutants are named by file and function in `scripts/mutation/mutants.py`:
-  cargo-mutants' in `WINDOWS_ONLY_TESTS`, the extra kinds' in `WINDOWS_ONLY_EXTRA`. So a guard that
-  refuses an input the standard library would accept (a leading `+`, which `u8::from_str`
+  cargo-mutants' in `WINDOWS_ONLY_TESTS`, the extra kinds' in `WINDOWS_ONLY_EXTRA`. A test in
+  `scripts/mutation/mutants_test.py` scans the crates and fails on Windows-only code or a
+  Windows-only test that neither list covers, naming the table in that file it belongs in.
+  So a guard that refuses an input the standard library would accept (a leading `+`, which `u8::from_str`
   takes) still gets a test of its own when written: no run will ask for it (the color grammar
   once had none, with all its mutants caught).
 

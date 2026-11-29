@@ -1602,6 +1602,170 @@ class RemoteExtra(unittest.TestCase):
             )
 
 
+CFG_ATTR = re.compile(r"^\s*#\[(.*)\]\s*$")
+# The two spellings of the Windows condition the crates use.
+WINDOWS_CONDITION = r'(?:windows|target_os\s*=\s*"windows")'
+CFG_WINDOWS = re.compile(rf"cfg\(\s*{WINDOWS_CONDITION}\s*\)")
+INNER_CFG_WINDOWS = re.compile(rf"^\s*#!\[cfg\(\s*{WINDOWS_CONDITION}\s*\)\]")
+CFG_BANG = re.compile(rf"\bcfg!\s*\(\s*{WINDOWS_CONDITION}\s*\)")
+FN_ITEM = re.compile(r"\bfn\s+(\w+)\s*[(<]")
+MOD_ITEM = re.compile(r"\bmod\s+(\w+)\s*([;{])")
+# Item kinds that hold no mutant (cargo-mutants mutates none of them), so a
+# `#[cfg(windows)]` on one asks no row: `use`, `const`, `static`, `macro_rules!`.
+NO_MUTANT_ITEM = re.compile(
+    r"^\s*(?:pub(?:\([^)]*\))?\s+)*(use|const|static|macro_rules!)\s"
+)
+ITEM_START = re.compile(
+    r"^\s*(?:pub(?:\([^)]*\))?\s+)*(?:unsafe\s+|async\s+|extern\s*(?:\"[^\"]*\"\s*)?)*"
+    r"(use|const|static|macro_rules!|mod|fn|impl|struct|enum|trait|type|union)[\s<]"
+)
+
+
+def block_end(lines: list[str], i: int) -> int | None:
+    """The index of the `}` line closing the block the item at `i` opens — the
+    first `}` at the item's own indentation — or None when it opens none (a `;`
+    declaration, a one-line item)."""
+    indent = len(lines[i]) - len(lines[i].lstrip())
+    opened = None
+    for j in range(i, len(lines)):
+        text = lines[j].rstrip()
+        stripped = text.lstrip()
+        cur = len(lines[j]) - len(stripped)
+        if cur < indent:
+            return None
+        if cur > indent:
+            continue
+        if stripped.startswith("//"):
+            return None
+        if text.endswith("{"):
+            opened = j
+            break
+        if j > i or text.endswith((";", "}")):
+            return None
+    if opened is None:
+        return None
+    for k in range(opened + 1, len(lines)):
+        stripped = lines[k].lstrip()
+        if len(lines[k]) - len(stripped) == indent and stripped.startswith("}"):
+            return k
+    return None
+
+
+def test_code_lines(lines: list[str]) -> set[int]:
+    """The 0-based indexes of the lines inside the block of an item marked
+    `#[cfg(test)]` or `#[test]` (the item's own line included): test code for
+    `windows_only`'s purposes. A `#[cfg(test)] mod <name>;` opens no block, so
+    it covers no line after it."""
+    marked = set()
+    pending = False
+    for i, line in enumerate(lines):
+        attr = CFG_ATTR.match(line)
+        if attr:
+            pending = pending or attr.group(1) in ("cfg(test)", "test")
+            continue
+        stripped = line.strip()
+        if not stripped or stripped.startswith("//"):
+            continue
+        if pending:
+            end = block_end(lines, i)
+            marked.update(range(i, i + 1 if end is None else end + 1))
+        pending = False
+    return marked
+
+
+def enclosing_item(lines: list[str], i: int, indent: int) -> tuple[str | None, bool]:
+    """(function, skip) for the innermost item the line at `i` sits in: the
+    nearest item line above `i` with less than `indent` leading spaces
+    (rustfmt indents an item's body past its line, so that item is still open
+    at `i`). A function gives its name, a
+    `use`/`const`/`static`/`macro_rules!` item (None, True), since it has no
+    mutant, and any other item or none (None, False)."""
+    for j in range(i - 1, -1, -1):
+        line = lines[j]
+        if len(line) - len(line.lstrip()) >= indent:
+            continue
+        fn = FN_ITEM.search(line)
+        item = ITEM_START.match(line)
+        if not fn and not item:
+            continue
+        if fn:
+            return fn.group(1), False
+        return None, item.group(1) in ("use", "const", "static", "macro_rules!")
+    return None, False
+
+
+def windows_only(path: Path, text: str) -> tuple[list, list]:
+    """The Windows-only code and tests of one Rust file, from its markers:
+    `#[cfg(windows)]` on an item, a block or a statement, `cfg!(windows)` in an
+    expression, `#![cfg(windows)]` on a file, each also spelt
+    `target_os = "windows"`. (`cfg(any(...))`, `cfg(not(...))` and
+    `cfg(all(...))` compile elsewhere or not on Windows.) Returns
+    `(code, tests)`.
+
+    - `code` is (line, function) per marker outside test code: `function` is
+      the marked `fn` itself, else the innermost item still open around the
+      marker (`enclosing_item`) when it is a function, else None (a
+      `#[cfg(windows)] mod` item, or a marker outside every function).
+    - `tests` is (line, key) per marker inside test code, `key` found the same
+      way: the enclosing test function's name, or None when there is none. A
+      `cfg!(windows)` arm in a test counts too, since an assertion inside it
+      runs only on Windows.
+    - Test code is a file under `tests/` or named `tests.rs`, and an item whose
+      attributes hold `#[test]` or `#[cfg(test)]` (a `#[cfg(test)] mod x;`
+      declaration covering no line after it).
+    - `use`, `const`, `static` and `macro_rules!` items have no mutant and are
+      skipped."""
+    lines = text.splitlines()
+    code, tests = [], []
+    test_file = "tests" in path.parts or path.name == "tests.rs"
+    inner = next(
+        (i for i, line in enumerate(lines) if INNER_CFG_WINDOWS.match(line)),
+        None,
+    )
+    if inner is not None:
+        if test_file:
+            return code, [(inner + 1, None)]
+        code.append((inner + 1, None))
+    test_lines = set(range(len(lines))) if test_file else test_code_lines(lines)
+    pending = False
+    skip_until = -1
+    for i, line in enumerate(lines):
+        if i <= skip_until:
+            continue
+        stripped = line.strip()
+        attr = CFG_ATTR.match(line)
+        if attr:
+            pending = pending or bool(CFG_WINDOWS.fullmatch(attr.group(1)))
+            continue
+        if not stripped or stripped.startswith("//"):
+            continue
+        indent = len(line) - len(line.lstrip())
+        if pending:
+            pending = False
+            if NO_MUTANT_ITEM.match(line):
+                continue
+            if i in test_lines:
+                fn = FN_ITEM.search(line)
+                tests.append((i + 1, fn.group(1) if fn else enclosing_item(lines, i, indent)[0]))
+                continue
+            m = MOD_ITEM.search(line)
+            if m and m.group(2) == ";":
+                code.append((i + 1, None))
+            elif m and m.group(2) == "{":
+                code.append((i + 1, None))
+                end = block_end(lines, i)
+                if end is not None:
+                    skip_until = end
+            else:
+                fn = FN_ITEM.search(line)
+                code.append((i + 1, fn.group(1) if fn else enclosing_item(lines, i, indent)[0]))
+        elif CFG_BANG.search(line) and not NO_MUTANT_ITEM.match(line):
+            name, skip = enclosing_item(lines, i, indent)
+            if not skip:
+                (tests if i in test_lines else code).append((i + 1, name))
+    return code, tests
+
+
 class RecheckWindows(unittest.TestCase):
     """The Windows recheck of a driver job's survivors: the VPS's that only a
     Windows-only test catches and, once the coverage map has come, every
@@ -1611,6 +1775,49 @@ class RecheckWindows(unittest.TestCase):
     tests, not merely exited nonzero (cargo-mutants files any nonzero exit in
     `caught.txt`). The extra kinds' survivors get the same recheck through
     `extra_mutants.run_crate`."""
+
+    # (file, functions, whether any place in the file matches, functions of the
+    # row that are themselves `#[cfg(windows)]` items — cargo-mutants' own
+    # `replace <function>` line for them is Windows-only too).
+    WINDOWS_ONLY_CASES = [
+        ("crates/libs/elevation/src/windows.rs",
+         ["relaunch_elevated", "is_elevated", "wide_parameters"], True, []),
+        ("crates/libs/elevation/src/lib.rs", ["is_elevated"], False,
+         ["is_elevated"]),
+        ("crates/tools/team_compiler/src/output/deploy.rs",
+         ["sweep_run", "probe_download", "promote_tree", "install_all",
+          "preflight"], False, []),
+        ("crates/tools/team_compiler/src/upgrade.rs", ["run"], False, []),
+        ("crates/tools/team_compiler/src/compile.rs",
+         ["deploy_failed", "promote"], False, []),
+        ("crates/studio_core/src/pes_process.rs",
+         ["processes", "image_path", "probe"], False,
+         ["processes", "image_path", "probe"]),
+        ("crates/tools/export_upgrader/src/staging.rs",
+         ["retry_while_locked"], False, []),
+        ("crates/studio_core/src/updater/install.rs",
+         ["remove_temp", "remove_temp_folder"], False, []),
+        ("crates/studio_core/src/redact.rs",
+         ["redact_any_spelling", "redact_home"], False, []),
+        ("crates/studio_core/src/shell/taskbar.rs",
+         ["set_relaunch", "set_relaunch_values"], False,
+         ["set_relaunch", "set_relaunch_values"]),
+        ("crates/studio_core/src/shell/mod.rs", ["run_gui"], False, []),
+        ("crates/studio_core/src/shell/window_size/mod.rs",
+         ["hide_title_bar_icon"], False, []),
+        ("crates/studio_core/src/files.rs",
+         ["folder_command", "select_command"], False, []),
+        ("crates/dev/test_runner/src/job.rs",
+         ["create_port", "create_job", "assign_self_to_job",
+          "hit_memory_limit", "failed"], True, []),
+        ("crates/dev/test_runner/src/main.rs", ["main", "run", "run_inner"],
+         False, ["main", "run", "run_inner"]),
+        ("crates/dev/test_runner/src/bin/probe.rs", ["main", "parse"], True, []),
+        ("crates/libs/pipeline/src/memory.rs", ["available_memory"], False,
+         ["available_memory"]),
+        ("crates/studio/src/main.rs", ["attach_parent_console"], False,
+         ["attach_parent_console"]),
+    ]
 
     ELEVATION_SURVIVOR = (
         "crates/libs/elevation/src/windows.rs:64: [call] in relaunch_elevated: "
@@ -2161,29 +2368,10 @@ class RecheckWindows(unittest.TestCase):
         `#![cfg(windows)]`, drives it), matching under any place at all. Each
         file still defines its functions, and cargo-mutants' line for each is
         in `WINDOWS_ONLY_TESTS`: both lists once named two files their
-        functions had left, so they matched nothing."""
-        cases = [
-            # (file, functions, whether any place in the file matches)
-            ("crates/libs/elevation/src/windows.rs",
-             ["relaunch_elevated", "is_elevated", "wide_parameters"], True),
-            ("crates/tools/team_compiler/src/output/deploy.rs",
-             ["sweep_run", "probe_download", "promote_tree"], False),
-            ("crates/studio_core/src/pes_process.rs",
-             ["processes", "image_path", "probe"], False),
-            ("crates/tools/export_upgrader/src/staging.rs",
-             ["retry_while_locked"], False),
-            ("crates/studio_core/src/updater/install.rs",
-             ["remove_temp", "remove_temp_folder"], False),
-            ("crates/studio_core/src/redact.rs",
-             ["redact_any_spelling", "redact_home"], False),
-            ("crates/studio_core/src/shell/taskbar.rs",
-             ["set_relaunch", "set_relaunch_values"], False),
-            ("crates/dev/test_runner/src/job.rs",
-             ["create_port", "create_job", "assign_self_to_job",
-              "hit_memory_limit", "failed"], True),
-            ("crates/dev/test_runner/src/main.rs", ["run", "run_inner"], False),
-            ("crates/dev/test_runner/src/bin/probe.rs", ["main", "parse"], True),
-        ]
+        functions had left, so they matched nothing. A `#[cfg(windows)]`
+        function's own `replace <function>` line is matched too (the runner's
+        `run`, which no operator mutant can name: `in run` never occurs)."""
+        cases = self.WINDOWS_ONLY_CASES
         self.assertEqual(len(mutants.WINDOWS_ONLY_EXTRA), len(cases))
         # The other direction: a `WINDOWS_ONLY_TESTS` entry with no case here
         # would have no extra-kind twin.
@@ -2191,12 +2379,26 @@ class RecheckWindows(unittest.TestCase):
             self.assertTrue(
                 any(
                     pattern.search(f"{file}:9:5: replace x -> bool with true in {function}")
-                    for file, functions, whole in cases
+                    for file, functions, whole, _ in cases
                     for function in functions
                 ),
                 pattern.pattern,
             )
-        for pattern, (file, functions, whole) in zip(
+        for file, _, _, replaced in cases:
+            for function in replaced:
+                self.assertTrue(
+                    any(
+                        pattern.search(
+                            f"{file}:9:5: replace {function} with ()"
+                        )
+                        or pattern.search(
+                            f"{file}:9:5: replace {function} -> bool with true"
+                        )
+                        for pattern in mutants.WINDOWS_ONLY_TESTS
+                    ),
+                    f"{file}: replace {function}",
+                )
+        for pattern, (file, functions, whole, _) in zip(
             mutants.WINDOWS_ONLY_EXTRA, cases
         ):
             source = (REPOSITORY / file).read_text(encoding="utf-8")
@@ -2229,6 +2431,372 @@ class RecheckWindows(unittest.TestCase):
             )
             self.assertEqual(bool(pattern.search(unnamed)), whole, unnamed)
 
+
+class WindowsOnly(unittest.TestCase):
+    """The census holding `WINDOWS_ONLY_CASES` whole: `windows_only` scans the
+    crates, and every Windows-only code hit and Windows-only test it finds is
+    covered by a row, exempted with a reason or mapped to the code only its
+    test catches — so a new `#[cfg(windows)]` item or test fails here instead
+    of listing its mutants as survivors a rerun would file again."""
+
+    # (file, function) of a Windows-only code hit owed no row, and why.
+    WINDOWS_ONLY_EXEMPT = {
+        ("crates/libs/elevation/src/lib.rs", "relaunch_elevated"):
+            "cargo-mutants' `replace relaunch_elevated` line for it is excluded "
+            "by .cargo/mutants.toml; its one-line body has no other mutant",
+        ("crates/studio_core/src/shell/window_size/mod.rs", "hide_title_bar_icon"):
+            "its `replace hide_title_bar_icon with ()` line is excluded by "
+            ".cargo/mutants.toml; its in-function mutants have a row",
+        ("crates/studio_core/src/shell/window_size/mod.rs", "window_icon"):
+            "its `cfg!(windows)` picks between two constants; the tests decode "
+            "the PNG each arm names, on every platform",
+        ("crates/studio_core/src/shell/window_size/mod.rs", "wgpu_options"):
+            "its `cfg!(windows)` is an argument to `window_backends`, whose "
+            "arms the tests assert on every platform",
+    }
+
+    # (test file, enclosing test function — None for a `#![cfg(windows)]` file
+    # or a marker outside every test function) -> ((file, function), ...) the
+    # code only it reaches (each needing a WINDOWS_ONLY_CASES row), or why it
+    # catches nothing a Linux test does not.
+    WINDOWS_ONLY_CATCHERS = {
+        ("crates/libs/elevation/src/lib.rs", "is_elevated_matches_the_os_answer"):
+            (("crates/libs/elevation/src/lib.rs", "is_elevated"),),
+        ("crates/libs/elevation/src/lib.rs", "quoting_round_trips_through_the_os"):
+            "drives only `command_line`'s quoting, which `quote_argument_cases` "
+            "and `join_arguments_quotes_each_and_separates_with_one_space` "
+            "reach on Linux too",
+        ("crates/libs/music_export/src/resolve.rs",
+         "a_drive_qualified_path_resolves_nowhere"):
+            "its `#[cfg(windows)]` blocks feed `resolve_song` the drive-letter "
+            "refusal the `C:` literals reach on Linux; the absolute spelling "
+            "changes nothing a mutant can take",
+        ("crates/studio/src/main.rs", "the_draft_help_file_is_the_builds_help"):
+            "compares the committed draft with `draft_script`'s output, which "
+            "`the_draft_script_*` tests cover on Linux; only its Windows arm "
+            "differs, the `exe_name!` literal, which has no mutant",
+        ("crates/studio/src/gui_log.rs",
+         "the_panic_hook_writes_the_panic_and_its_backtrace_to_the_log"):
+            "its Windows arm asserts frame 0's module offset, which "
+            "`backtrace_lines` takes from `module_base_address`, an argument "
+            "holding no mutant; `frame_line`'s two arms have a test on every "
+            "platform",
+        ("crates/studio_core/src/repro.rs",
+         "a_utf8_extra_is_written_with_the_home_folder_as_a_tilde"):
+            "its `cfg!(windows)` picks the spelling of the home folder the "
+            "platform writes, and the same redaction is asserted on Linux; "
+            "`redact_home`'s Windows arm is mapped by `redact.rs`'s own tests",
+        ("crates/studio_core/src/shell/window_size/tests.rs",
+         "both_openings_carry_the_platform_icon"):
+            "its `cfg!(windows)` picks the PNG `window_icon` picks, and the same "
+            "comparison runs on Linux with the other PNG",
+        ("crates/studio_core/src/shell/window_size/tests.rs",
+         "both_openings_carry_the_picked_backends"):
+            "its Windows arms check the test's premise, no Vulkan, and the "
+            "`cfg!(windows)` that `wgpu_options` passes `window_backends`, "
+            "whose arms have their own tests on every platform",
+        ("crates/studio/tests/crash_dump.rs",
+         "a_stack_overflow_leaves_a_dump_and_the_monitors_line"):
+            "only the expected exception code differs per OS; the monitor and "
+            "dump code it drives is exercised by the same test's Linux arm",
+        ("crates/studio/tests/help_cli.rs", "no_member_visible_text_names_4cc_studio"):
+            "its `cfg!(windows)` picks the executable name the usage line spells, "
+            "and the same assertion runs on Linux with the other name",
+        ("crates/studio/tests/launchers.rs", None):
+            "drives the bundle's `.bat` launchers end to end; the code under "
+            "them (`--log-file`, `export-upgrader upgrade --all`, `compiler "
+            "compile`) has its own CLI tests on Linux",
+        ("crates/studio/tests/subsystem.rs", None):
+            "reads the built exe's PE subsystem field; drives no function a "
+            "mutant lives in",
+        ("crates/dev/test_runner/tests/runner.rs", None): (
+            ("crates/dev/test_runner/src/bin/probe.rs", "main"),
+            ("crates/dev/test_runner/src/bin/probe.rs", "parse"),
+            ("crates/dev/test_runner/src/main.rs", "main"),
+            ("crates/dev/test_runner/src/main.rs", "run"),
+            ("crates/dev/test_runner/src/main.rs", "run_inner"),
+            ("crates/dev/test_runner/src/job.rs", "create_port"),
+            ("crates/dev/test_runner/src/job.rs", "create_job"),
+            ("crates/dev/test_runner/src/job.rs", "assign_self_to_job"),
+            ("crates/dev/test_runner/src/job.rs", "hit_memory_limit"),
+            ("crates/dev/test_runner/src/job.rs", "failed"),
+        ),
+        ("crates/studio_core/src/pes_process.rs",
+         "processes_lists_this_test_process"):
+            (("crates/studio_core/src/pes_process.rs", "processes"),),
+        ("crates/studio_core/src/pes_process.rs", "image_path_is_this_test_binary"):
+            (("crates/studio_core/src/pes_process.rs", "image_path"),),
+        ("crates/studio_core/src/pes_process.rs",
+         "running_pes_lists_a_running_game_with_its_exe"):
+            (("crates/studio_core/src/pes_process.rs", "probe"),),
+        ("crates/studio_core/src/redact.rs",
+         "redact_home_matches_any_spelling_of_the_home_folder_on_windows"): (
+            ("crates/studio_core/src/redact.rs", "redact_home"),
+            ("crates/studio_core/src/redact.rs", "redact_any_spelling"),
+        ),
+        ("crates/studio_core/src/redact.rs",
+         "redact_home_matches_the_escaped_separator_of_a_quoted_string"): (
+            ("crates/studio_core/src/redact.rs", "redact_home"),
+            ("crates/studio_core/src/redact.rs", "redact_any_spelling"),
+        ),
+        ("crates/studio_core/src/files.rs",
+         "open_folder_runs_the_system_s_file_manager_on_the_folder"):
+            (("crates/studio_core/src/files.rs", "folder_command"),),
+        ("crates/studio_core/src/files.rs",
+         "show_in_folder_runs_the_file_manager_on_the_file_s_folder_selecting_the_file"):
+            (("crates/studio_core/src/files.rs", "select_command"),),
+        ("crates/studio_core/src/settings/common.rs",
+         "the_default_pes_folder_names_the_default_version"):
+            "asserts the `#[cfg(windows)]` `DEFAULT_PES_FOLDER` const through "
+            "`default`/`pes_folder`; the const has no mutant and `default`'s "
+            "are caught by `the_defaults_match_the_settings_tables` on Linux too",
+        ("crates/studio_core/src/settings/common.rs",
+         "pes_folder_pattern_rewrites_only_the_folders_own_year"):
+            "its `#[cfg(not(windows))]` twin drives `pes_folder_pattern` with "
+            "`/` paths; only the separator spelling differs, and no mutant "
+            "picks between them",
+        ("crates/studio_core/src/settings/common.rs",
+         "the_defaults_match_the_settings_tables"):
+            "its `#[cfg(windows)] let` only picks the default the same test "
+            "compares on Linux; the `DEFAULT_PES_FOLDER` const has no mutant",
+        ("crates/studio_core/src/shell/settings_menu/tests.rs",
+         "a_picked_pes_folder_stores_the_year_as_the_pattern"):
+            "drives `pes_folder_pattern` and `pes_folder`, reached on Linux by "
+            "`common.rs`'s own tests",
+        ("crates/studio_core/src/shell/taskbar.rs", None):
+            "`#[cfg(windows)] mod window` is the helper module the Windows-only "
+            "tests share; no test itself",
+        ("crates/studio_core/src/shell/taskbar.rs",
+         "a_window_is_given_the_running_programs_relaunch_values"): (
+            ("crates/studio_core/src/shell/taskbar.rs", "set_relaunch"),
+            ("crates/studio_core/src/shell/taskbar.rs", "set_relaunch_values"),
+        ),
+        ("crates/studio_core/src/updater/install/tests.rs",
+         "the_running_platform_downloads_its_own_archive"):
+            "its `cfg!(windows)` picks the archive `ArchiveKind::RUNNING` names, "
+            "and the same assertion runs on Linux with the other archive",
+        ("crates/studio_core/src/updater/install/tests.rs", "the_bundles_program_is_utw"):
+            "its `cfg!(windows)` picks the name `exe_file_name` returns, and the "
+            "same assertion runs on Linux with the other name",
+        ("crates/studio_core/src/updater/install/tests.rs",
+         "the_succeeded_mark_stays_beside_a_backup_that_cannot_be_removed"): (
+            ("crates/studio_core/src/updater/install.rs", "remove_temp"),
+            ("crates/studio_core/src/updater/install.rs", "remove_temp_folder"),
+        ),
+        ("crates/tools/export_upgrader/src/staging.rs", "held_without_delete"):
+            "a `#[cfg(windows)]` helper the two lock tests share; no test itself",
+        ("crates/tools/export_upgrader/src/staging.rs",
+         "a_locked_rename_is_retried_until_the_lock_clears"):
+            (("crates/tools/export_upgrader/src/staging.rs", "retry_while_locked"),),
+        ("crates/tools/export_upgrader/src/staging.rs",
+         "finish_staging_aborts_when_the_lock_stays"):
+            (("crates/tools/export_upgrader/src/staging.rs", "retry_while_locked"),),
+        ("crates/tools/export_upgrader/tests/cli/cli.rs",
+         "a_staging_folder_whose_removal_fails_aborts_the_run"):
+            (("crates/tools/export_upgrader/src/staging.rs", "retry_while_locked"),),
+        ("crates/tools/team_compiler/src/bins/installed.rs",
+         "the_check_walk_is_unknown_wherever_compile_s_would_report_or_stop"):
+            "its `#[cfg(windows)]` only makes the unopenable CPK a folder where "
+            "Unix uses a self-symlink; the cannot-open arm is the same on Linux",
+        ("crates/tools/team_compiler/src/bins/installed.rs",
+         "a_listed_cpk_that_exists_but_cannot_be_opened_is_the_error"):
+            "its `#[cfg(windows)]` only makes the unopenable CPK a folder where "
+            "Unix uses a self-symlink; the cannot-open arm is the same on Linux",
+        ("crates/tools/team_compiler/src/output/deploy.rs",
+         "a_staging_whose_lock_cannot_be_opened_is_left"):
+            (("crates/tools/team_compiler/src/output/deploy.rs", "sweep_run"),),
+        ("crates/tools/team_compiler/src/output/deploy.rs",
+         "a_staged_tree_that_cannot_be_renamed_is_copied_into_place"):
+            (("crates/tools/team_compiler/src/output/deploy.rs", "promote_tree"),),
+        ("crates/tools/team_compiler/src/output/deploy.rs",
+         "a_previous_tree_that_cannot_be_removed_fails_the_promotion_and_is_not_overlaid"):
+            (("crates/tools/team_compiler/src/output/deploy.rs", "promote_tree"),),
+        ("crates/tools/team_compiler/src/upgrade.rs",
+         "a_ticked_cpk_whose_delete_fails_is_reported_dropped_with_the_error"):
+            (("crates/tools/team_compiler/src/upgrade.rs", "run"),),
+        ("crates/tools/team_compiler/tests/cli/compile.rs",
+         "a_previous_cpk_held_open_without_delete_sharing_fails_the_commit_and_is_kept"):
+            "drives `promote`'s rename-over-held failure, whose line has no "
+            "mutant; `promote`'s mutants die in every successful promote on Linux",
+        ("crates/tools/team_compiler/tests/cli/deploy.rs",
+         "an_old_cpk_held_open_is_old_cpk_locked_and_the_cpk_is_promoted"): (
+            ("crates/tools/team_compiler/src/output/deploy.rs", "install_all"),
+            ("crates/tools/team_compiler/src/compile.rs", "deploy_failed"),
+            ("crates/tools/team_compiler/src/compile.rs", "promote"),
+        ),
+        ("crates/tools/team_compiler/tests/cli/deploy.rs",
+         "a_download_folder_that_denies_writes_is_reported_before_any_export_is_read"): (
+            ("crates/tools/team_compiler/src/output/deploy.rs", "probe_download"),
+            ("crates/tools/team_compiler/src/output/deploy.rs", "preflight"),
+        ),
+        ("crates/tools/team_compiler/tests/cli/multicpk.rs",
+         "a_locked_teams_part_is_old_cpk_locked_and_no_cpk_of_the_run_is_installed"): (
+            ("crates/tools/team_compiler/src/output/deploy.rs", "install_all"),
+            ("crates/tools/team_compiler/src/compile.rs", "deploy_failed"),
+            ("crates/tools/team_compiler/src/compile.rs", "promote"),
+        ),
+        ("crates/tools/team_compiler/tests/cli/savefile.rs",
+         "a_degraded_run_leaves_the_savefile_alone"): (
+            ("crates/tools/team_compiler/src/output/deploy.rs", "install_all"),
+            ("crates/tools/team_compiler/src/compile.rs", "deploy_failed"),
+            ("crates/tools/team_compiler/src/compile.rs", "promote"),
+        ),
+        ("crates/tools/team_compiler/tests/cli/upgrade.rs",
+         "a_cpk_held_open_stops_the_upgrade_naming_it_and_the_list_stays"):
+            "drives `rename`'s failure line, which holds no mutant a Linux test "
+            "does not also reach (`a_target_held_...` forces the same refusal)",
+    }
+
+    def test_every_windows_only_item_and_test_is_covered(self):
+        """`windows_only` over every `crates/**/*.rs` (build scripts exempt:
+        cargo-mutants lists no mutant there): each code hit is covered by a
+        `WINDOWS_ONLY_CASES` row — its function in `functions`, and in
+        `replaced` when the hit is the `fn` item itself, a module's file by a
+        `whole` row — or has a `WINDOWS_ONLY_EXEMPT` reason; each test key is
+        in `WINDOWS_ONLY_CATCHERS`, whose named functions are row-covered. And
+        the other way: an EXEMPT or CATCHERS key the scan does not find fails
+        too, so a removed item leaves no stale row."""
+        cases = RecheckWindows.WINDOWS_ONLY_CASES
+        whole = {file for file, _, whole, _ in cases if whole}
+        rows = {file: (functions, replaced) for file, functions, _, replaced in cases}
+        failures, hits, keys = [], set(), set()
+        for path in sorted((REPOSITORY / "crates").rglob("*.rs")):
+            if path.name == "build.rs":
+                continue
+            rel = path.relative_to(REPOSITORY).as_posix()
+            text = path.read_text(encoding="utf-8")
+            lines = text.splitlines()
+            code, tests = windows_only(path, text)
+            for line, function in code:
+                hits.add((rel, function))
+                if function is None:
+                    m = MOD_ITEM.search(lines[line - 1])
+                    target = rel
+                    if m and m.group(2) == ";":
+                        name = m.group(1)
+                        for sibling in (f"{name}.rs", f"{name}/mod.rs"):
+                            candidate = path.parent.joinpath(*sibling.split("/"))
+                            if candidate.exists():
+                                target = candidate.relative_to(REPOSITORY).as_posix()
+                                break
+                    if target not in whole and (rel, None) not in self.WINDOWS_ONLY_EXEMPT:
+                        failures.append(
+                            f"{rel}:{line}: Windows-only module in no whole WINDOWS_ONLY_CASES row"
+                        )
+                    continue
+                functions, replaced = rows.get(rel, ([], []))
+                is_fn_item = bool(FN_ITEM.search(lines[line - 1]))
+                if function in functions and (not is_fn_item or function in replaced):
+                    continue
+                if (rel, function) in self.WINDOWS_ONLY_EXEMPT:
+                    continue
+                failures.append(
+                    f"{rel}:{line}: {function} in no WINDOWS_ONLY_CASES row "
+                    "and no WINDOWS_ONLY_EXEMPT entry"
+                )
+            for line, key in tests:
+                keys.add((rel, key))
+                if (rel, key) not in self.WINDOWS_ONLY_CATCHERS:
+                    failures.append(
+                        f"{rel}:{line}: Windows-only test {key or '<file>'} not in WINDOWS_ONLY_CATCHERS"
+                    )
+        for file, function in self.WINDOWS_ONLY_EXEMPT:
+            if (file, function) not in hits:
+                failures.append(f"{file}: {function} in WINDOWS_ONLY_EXEMPT but the scan finds no hit")
+        for (file, key), value in self.WINDOWS_ONLY_CATCHERS.items():
+            if (file, key) not in keys:
+                failures.append(
+                    f"{file}: {key or '<file>'} in WINDOWS_ONLY_CATCHERS but the scan finds no test"
+                )
+            if isinstance(value, str):
+                continue
+            for file, function in value:
+                if function not in rows.get(file, ([],))[0] and file not in whole:
+                    failures.append(
+                        f"{file}: {function} named by WINDOWS_ONLY_CATCHERS but in no WINDOWS_ONLY_CASES row"
+                    )
+        self.assertEqual(failures, [])
+
+    def test_windows_only_a_cfg_test_mod_decl_covers_no_line_after_it(self):
+        """A `#[cfg(test)] mod tests;` declaration opens no test region: the
+        `#[cfg(windows)]` function after it is a code hit, not a test."""
+        code, tests = windows_only(
+            Path("x.rs"),
+            "#[cfg(test)]\nmod tests;\n\n#[cfg(windows)]\nfn f() {}\n",
+        )
+        self.assertEqual((code, tests), ([(5, "f")], []))
+
+    def test_windows_only_a_test_attr_item_is_test_code(self):
+        """A `#[cfg(windows)]` inside a `#[test]`-marked or `#[cfg(test)]`-marked
+        item is a test hit even outside a `#[cfg(test)]` module and a `tests/`
+        file; its key is the enclosing function."""
+        code, tests = windows_only(
+            Path("x.rs"),
+            "#[test]\nfn t() {\n    #[cfg(windows)]\n    let x = 1;\n}\n",
+        )
+        self.assertEqual((code, tests), ([], [(4, "t")]))
+        code, tests = windows_only(
+            Path("x.rs"),
+            "#[cfg(test)]\nfn helper() {\n    #[cfg(windows)]\n    let x = 1;\n}\n",
+        )
+        self.assertEqual((code, tests), ([], [(4, "helper")]))
+
+    def test_windows_only_an_inner_cfg_file_is_one_code_hit(self):
+        """`#![cfg(windows)]` on a file that is not a test file is one module
+        hit (`(line, None)`): the whole file asks a `whole` row, nothing more."""
+        code, tests = windows_only(
+            Path("x.rs"),
+            "#![cfg(windows)]\n\nfn f() {}\n",
+        )
+        self.assertEqual((code, tests), ([(1, None)], []))
+
+    def test_windows_only_an_inline_windows_mod_is_one_hit(self):
+        """A `#[cfg(windows)] mod x { ... }` is one `(line, None)` hit: the
+        functions inside ask no row of their own."""
+        code, tests = windows_only(
+            Path("x.rs"),
+            "#[cfg(windows)]\nmod win {\n    fn f() {}\n}\n\n#[cfg(windows)]\nfn g() {}\n",
+        )
+        self.assertEqual((code, tests), ([(2, None), (7, "g")], []))
+
+    def test_windows_only_a_tests_rs_file_is_test_code(self):
+        """A file named `tests.rs` is test code throughout: a `#[cfg(windows)]`
+        inside one of its unmarked helper functions is a test hit."""
+        code, tests = windows_only(
+            Path("tests.rs"),
+            "fn helper() {\n    #[cfg(windows)]\n    let x = 1;\n}\n",
+        )
+        self.assertEqual((code, tests), ([], [(3, "helper")]))
+
+    def test_windows_only_a_cfg_bang_in_a_test_and_the_target_os_spelling_are_test_hits(self):
+        """A `cfg!(windows)` arm inside a test is a test hit keyed by the test,
+        and `#[cfg(target_os = "windows")]` counts as `#[cfg(windows)]` does."""
+        code, tests = windows_only(
+            Path("x.rs"),
+            "fn f() {}\n\n#[test]\nfn t() {\n    if cfg!(windows) {\n"
+            "        assert!(true);\n    }\n}\n\n#[test]\nfn u() {\n"
+            '    #[cfg(target_os = "windows")]\n    let x = 1;\n}\n',
+        )
+        self.assertEqual((code, tests), ([], [(5, "t"), (13, "u")]))
+
+    def test_windows_only_a_generic_impl_line_is_the_enclosing_item(self):
+        """A marker directly inside an `impl<T>` block is enclosed by the impl,
+        not by the function that closed above it."""
+        code, tests = windows_only(
+            Path("x.rs"),
+            "fn a() {}\n\nimpl<T> X<T> {\n    #[cfg(windows)]\n    type Y = u8;\n}\n",
+        )
+        self.assertEqual((code, tests), ([(5, None)], []))
+
+    def test_windows_only_cfg_bang_skips_no_mutant_items(self):
+        """`cfg!(windows)` inside a `const` has no mutant and is skipped; inside
+        a function it is a code hit naming the function."""
+        code, tests = windows_only(
+            Path("x.rs"),
+            "const RUNNING: bool = cfg!(windows);\nconst SPLIT: bool =\n    cfg!(windows);\n"
+            "fn f() {\n    let x = cfg!(windows);\n}\n",
+        )
+        self.assertEqual((code, tests), ([(5, "f")], []))
 
 class MoveResults(unittest.TestCase):
     """`mutants.move_results` retries a results folder's denied move for a
