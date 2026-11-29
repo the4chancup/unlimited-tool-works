@@ -14,6 +14,7 @@ import json
 import math
 import os
 import re
+import shutil
 import signal
 import stat
 import subprocess
@@ -122,10 +123,29 @@ class Isolation(unittest.TestCase):
         """Each call of `mutants.ssh` in the scripts (`ssh(` inside
         `mutants.py`) names its `timeout`: a call that hangs with the link
         up, which ssh's keepalives never notice, would hang its command for
-        good. One call alone may pass `timeout=None`, since it is meant to
-        last: the whole gates run in `remote_gates.py`, recognized by its
-        `systemd-run --unit=` command with `--wait --pipe`. Any other call
-        passing `timeout=None` is unbounded."""
+        good. In `mutants.py` and `remote_gates.py` each call's bound is the
+        one its site takes in the table below (a transfer call
+        `TRANSFER_TIMEOUT_SECONDS`, the gates' whole run no bound since it
+        lasts as long as the gates do, every other call
+        `POLL_CALL_TIMEOUT_SECONDS`); `driver.py`'s sites are only checked to
+        name one, `driver_test.py`'s own test of them holding the table."""
+        # (file, the call's enclosing function, a phrase of its command) -> the
+        # bound's name, or None for the gates' run. A call no entry names fails
+        # the test, and so does an entry no call matched.
+        BOUNDS = {
+            ("mutants.py", "remote_state", ""): "POLL_CALL_TIMEOUT_SECONDS",
+            ("mutants.py", "transfer", ""): "TRANSFER_TIMEOUT_SECONDS",
+            ("mutants.py", "remote_refusal", "GATES_UNIT"): "POLL_CALL_TIMEOUT_SECONDS",
+            ("mutants.py", "remote_refusal", "SHARD_UNIT"): "POLL_CALL_TIMEOUT_SECONDS",
+            ("mutants.py", "remote_disk_use", ""): "POLL_CALL_TIMEOUT_SECONDS",
+            ("mutants.py", "remote_memory_max", ""): "POLL_CALL_TIMEOUT_SECONDS",
+            ("remote_gates.py", "status_call", ""): "POLL_CALL_TIMEOUT_SECONDS",
+            ("remote_gates.py", "run_on_host", "cat >"): "POLL_CALL_TIMEOUT_SECONDS",
+            ("remote_gates.py", "run_on_host", "systemd-run --unit="): None,
+            ("remote_gates.py", "run_on_host", "systemctl stop"): "POLL_CALL_TIMEOUT_SECONDS",
+            ("remote_gates.py", "run_on_host", "bash -s -- --delete"): "TRANSFER_TIMEOUT_SECONDS",
+        }
+
         def calls_ssh(node: ast.AST, in_mutants: bool) -> bool:
             if not isinstance(node, ast.Call):
                 return False
@@ -138,44 +158,84 @@ class Isolation(unittest.TestCase):
             return in_mutants and isinstance(called, ast.Name) and called.id == "ssh"
 
         def command_text(node: ast.Call) -> str:
-            """The literal parts of the call's command, its second argument."""
+            """The literal parts of the call's command, its second argument,
+            with each name it interpolates, so `GATES_UNIT` and `SHARD_UNIT`
+            tell two calls of one function apart."""
             if len(node.args) < 2:
                 return ""
             return "".join(
-                part.value for part in ast.walk(node.args[1])
-                if isinstance(part, ast.Constant) and isinstance(part.value, str)
+                part.value if isinstance(part, ast.Constant)
+                else part.id if isinstance(part, ast.Name) else ""
+                for part in ast.walk(node.args[1])
+                if isinstance(part, (ast.Constant, ast.Name))
+                and (not isinstance(part, ast.Constant) or isinstance(part.value, str))
             )
 
-        def gates_run(path: Path, node: ast.Call) -> bool:
-            return path == SCRIPTS / "remote_gates.py" and all(
-                phrase in command_text(node)
-                for phrase in ("sudo -n systemd-run --unit=", " --wait --pipe ")
-            )
+        def timeout_of(node: ast.Call):
+            """The `timeout` keyword's value: None, the constant's name, or a
+            marker for a missing or computed one."""
+            for keyword in node.keywords:
+                if keyword.arg == "timeout":
+                    value = keyword.value
+                    if isinstance(value, ast.Constant):
+                        return value.value
+                    if isinstance(value, ast.Name):
+                        return value.id
+                    if isinstance(value, ast.Attribute):
+                        return value.attr
+                    return "<computed>"
+            return "<missing>"
+
+        def enclosing(tree: ast.AST, node: ast.AST) -> str:
+            """The name of the innermost function holding `node`."""
+            spans = [
+                func for func in ast.walk(tree)
+                if isinstance(func, ast.FunctionDef)
+                and func.lineno <= node.lineno <= func.end_lineno
+            ]
+            return min(spans, key=lambda f: node.lineno - f.lineno).name if spans else ""
 
         scripts = SCRIPTS.parent
-        found, unbounded, lasting = set(), [], []
+        found, unbounded, wrong = set(), [], []
+        unmatched = set(BOUNDS)
         for path in sorted(scripts.rglob("*.py")):
             if path.name.endswith("_test.py"):
                 continue
             in_mutants = path == SCRIPTS / "mutants.py"
-            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
                 if not calls_ssh(node, in_mutants):
                     continue
                 found.add(path.name)
-                timeouts = [keyword.value for keyword in node.keywords if keyword.arg == "timeout"]
-                none = bool(timeouts) and isinstance(timeouts[0], ast.Constant) and (
-                    timeouts[0].value is None
-                )
-                if none and gates_run(path, node):
-                    lasting.append(path.name)
-                elif not timeouts or none:
-                    unbounded.append((path.relative_to(scripts).as_posix(), node.lineno))
+                bound = timeout_of(node)
+                if path.name not in ("mutants.py", "remote_gates.py"):
+                    if bound in (None, "<missing>"):
+                        unbounded.append((path.relative_to(scripts).as_posix(), node.lineno))
+                    continue
+                func, text = enclosing(tree, node), command_text(node)
+                sites = [
+                    site for site in BOUNDS
+                    if site[:2] == (path.name, func) and site[2] in text
+                ]
+                if len(sites) != 1:
+                    wrong.append(
+                        f"{path.name}:{node.lineno}: {len(sites)} table entries "
+                        f"for {func} ({text[:60]!r})"
+                    )
+                    continue
+                unmatched.discard(sites[0])
+                if bound != BOUNDS[sites[0]]:
+                    wrong.append(
+                        f"{path.name}:{node.lineno}: timeout is {bound}, "
+                        f"{BOUNDS[sites[0]]} expected"
+                    )
         self.assertEqual(
             sorted(found), ["driver.py", "mutants.py", "remote_gates.py"],
             "the search did not reach the calls",
         )
-        self.assertEqual(lasting, ["remote_gates.py"], "the gates' run is not found")
         self.assertEqual([f"{file}:{line}" for file, line in sorted(unbounded)], [])
+        self.assertEqual(wrong, [])
+        self.assertEqual(sorted(unmatched), [], "table entries no call matched")
 
     def test_no_ssh_call_reaches_a_host(self):
         """`mutants.ssh` goes through `ssh_binary`, which the module's guard
@@ -210,6 +270,20 @@ class Isolation(unittest.TestCase):
                 and id(node) not in allowed
             ]
         self.assertEqual(hand_built, [])
+
+    def test_a_fake_refuses_input_of_the_kind_its_call_does_not_read(self):
+        """`completed` refuses bytes for a call that reads text and text for
+        one that reads bytes, as the real call fails on them; the matching
+        kinds, and no input, pass."""
+        for kwargs in (
+            {"input": b"x", "text": True}, {"input": b"x", "encoding": "utf-8"}, {"input": "x"},
+        ):
+            with self.subTest(**{key: repr(value) for key, value in kwargs.items()}):
+                with self.assertRaises(TypeError):
+                    completed(["ssh"], kwargs)
+        for kwargs in ({"input": b"x"}, {"input": "x", "text": True}, {}):
+            with self.subTest(**{key: repr(value) for key, value in kwargs.items()}):
+                self.assertEqual(completed(["ssh"], kwargs).returncode, 0)
 
 
 def mutant(name: str) -> dict:
@@ -1390,39 +1464,31 @@ class RemoteExtra(unittest.TestCase):
         ):
             self.assertEqual(mutants.main(["mutants.py", "--remote-extra", "cpk"]), 1)
 
-    def test_remote_extra_with_kinds_runs_those_alone(self):
-        """Kind names after the crate narrow `--remote-extra` to those kinds;
-        none named runs `EXTRA_KINDS`, as the test above holds."""
-        runs = []
-        with (
-            mock.patch.object(
-                extra_mutants, "run_crate",
-                lambda *a, **k: runs.append((a, k)) or ([], Counter(caught=1), 1.0),
-            ),
-            contextlib.redirect_stdout(io.StringIO()),
+    def test_remote_extra_takes_no_kinds(self):
+        """An argument after the crate that is not one of the flags is
+        refused: the pass always runs `EXTRA_KINDS`."""
+        for argv in (
+            ["mutants.py"],
+            ["mutants.py", "cpk"],
+            ["mutants.py", "--remote-extra"],
+            ["mutants.py", "cpk", "--remote-extra"],
+            ["mutants.py", "--remote-extra", "cpk", "call"],
         ):
-            self.assertEqual(
-                mutants.main(["mutants.py", "--remote-extra", "cpk", "call"]), 0
-            )
-            self.assertEqual(
-                mutants.main(
-                    ["mutants.py", "--remote-extra", "cpk", "call", "bool"]
-                ),
-                0,
-            )
-        self.assertEqual(
-            runs,
-            [
-                (("cpk", ["call"]), {
-                    "selection": None, "lines": None, "shard": None, "source": None,
-                    "jobs": mutants.REMOTE_EXTRA_JOBS,
-                }),
-                (("cpk", ["call", "bool"]), {
-                    "selection": None, "lines": None, "shard": None, "source": None,
-                    "jobs": mutants.REMOTE_EXTRA_JOBS,
-                }),
-            ],
-        )
+            with self.subTest(argv=argv):
+                out = io.StringIO()
+                with (
+                    mock.patch.object(
+                        extra_mutants, "run_crate",
+                        lambda *a, **k: self.fail("the pass ran on a refused line"),
+                    ),
+                    contextlib.redirect_stdout(out),
+                ):
+                    self.assertEqual(mutants.main(argv), 1)
+                self.assertIn(
+                    "usage: mutants.py --remote-extra <crate> "
+                    "[--selection <path>] [--shard <k>/<n>] [--source <path>] [--diff <path>]",
+                    out.getvalue().splitlines(),
+                )
 
     def test_remote_extra_passes_its_selection_to_the_pass(self):
         """`--selection <path>` on `--remote-extra` names the coverage map the
@@ -1437,14 +1503,14 @@ class RemoteExtra(unittest.TestCase):
         ):
             self.assertEqual(
                 mutants.main(
-                    ["mutants.py", "--remote-extra", "cpk", "call",
+                    ["mutants.py", "--remote-extra", "cpk",
                      "--selection", "../run/selection.json"]
                 ),
                 0,
             )
         self.assertEqual(
             runs,
-            [(("cpk", ["call"]), {
+            [(("cpk", list(mutants.EXTRA_KINDS)), {
                 "selection": Path("../run/selection.json"),
                 "lines": None, "shard": None, "source": None,
                 "jobs": mutants.REMOTE_EXTRA_JOBS,
@@ -1464,10 +1530,10 @@ class RemoteExtra(unittest.TestCase):
             contextlib.redirect_stdout(io.StringIO()),
         ):
             for argv in (
-                ["mutants.py", "--remote-extra", "cpk", "call",
+                ["mutants.py", "--remote-extra", "cpk",
                  "--shard", "1/2", "--source", "../job/source",
                  "--selection", "../run/selection.json"],
-                ["mutants.py", "--remote-extra", "cpk", "call",
+                ["mutants.py", "--remote-extra", "cpk",
                  "--selection", "../run/selection.json",
                  "--shard", "1/2", "--source", "../job/source"],
             ):
@@ -1479,7 +1545,7 @@ class RemoteExtra(unittest.TestCase):
             "source": Path("../job/source"),
             "jobs": mutants.REMOTE_EXTRA_JOBS,
         }
-        self.assertEqual(runs, [(("cpk", ["call"]), expected)] * 2)
+        self.assertEqual(runs, [(("cpk", list(mutants.EXTRA_KINDS)), expected)] * 2)
 
     def test_remote_extra_passes_its_diff_s_changed_lines_to_the_pass(self):
         """A diff job's extra shard names the job's `in.diff`: `run_crate` gets
@@ -1529,7 +1595,7 @@ class RemoteExtra(unittest.TestCase):
                 )
             self.assertEqual(code, 1, bad)
             self.assertIn(
-                "usage: mutants.py --remote-extra <crate> [kinds...] "
+                "usage: mutants.py --remote-extra <crate> "
                 "[--selection <path>] [--shard <k>/<n>] [--source <path>] [--diff <path>]",
                 out.getvalue().splitlines(),
                 bad,
@@ -2369,7 +2435,7 @@ class DiffRun(unittest.TestCase):
 
 
 class Closure(unittest.TestCase):
-    """`mutants_diff --checked <crate> <commit>` records the commit `crate`'s
+    """`mutants_diff --checked <crate> [<commit>]` records the commit `crate`'s
     last triaged whole run was launched from in `.cargo/mutants_checked.toml`,
     and `mutants_diff --closure [crate ...]` runs the diff run over what
     changed in each crate since its own, a crate with none counted untested."""
@@ -2394,6 +2460,7 @@ class Closure(unittest.TestCase):
             mock.patch.object(mutants_diff, "ROOT", self.root),
             mock.patch.object(mutants_diff, "RESULTS", self.root / "mutants.diff"),
             mock.patch.object(mutants_diff, "CHECKED", self.checked),
+            mock.patch.object(mutants_diff, "ROLLING", self.root / "mutants.rolling"),
             mock.patch.object(
                 extra_mutants, "workspace_crates",
                 lambda root: dict(self.dirs),
@@ -2457,6 +2524,29 @@ class Closure(unittest.TestCase):
         ):
             code = mutants_diff.main(["mutants_diff.py", "--checked", *args])
         return code, calls, out.getvalue(), sha
+
+    def kept_run(
+        self, crate: str = "cpk", commit: str = "e" * 40, *,
+        code: int = 0, untested: list[str] = (),
+        extra_pass: bool | None = True, result: bool = True,
+    ) -> Path:
+        """A kept whole-crate run of `crate` under `ROLLING`: `launched_from.txt`
+        at `commit` (the `rev-parse` stub's sha by default) and, with `result`,
+        a `result.json` of `code` and `untested` and a `job.json` carrying
+        `extra_pass` unless it is None. Without `result` the folder holds
+        `launched_from.txt` alone, as a run filed before the driver does."""
+        run = mutants_diff.ROLLING / crate
+        run.mkdir(parents=True, exist_ok=True)
+        (run / "launched_from.txt").write_text(commit + "\n", encoding="utf-8")
+        if result:
+            (run / "result.json").write_text(
+                json.dumps({"code": code, "untested": untested}), encoding="utf-8"
+            )
+            (run / "job.json").write_text(
+                json.dumps({} if extra_pass is None else {"extra_pass": extra_pass}),
+                encoding="utf-8",
+            )
+        return run
 
     def test_checked_refuses_a_commit_that_is_no_ancestor_and_an_unknown_crate(self):
         self.checked.write_text(
@@ -2568,23 +2658,49 @@ class Closure(unittest.TestCase):
     def test_checked_reads_the_rolling_runs_commit_and_refuses_another(self):
         """`--checked <crate>` alone records the commit the crate's kept
         whole-crate run was launched from; a typed commit must be that one."""
-        launched = self.root / "mutants.rolling" / "cpk" / "launched_from.txt"
-        with mock.patch.object(mutants_diff, "ROLLING", self.root / "mutants.rolling"):
-            code, _, out, _ = self.checked_mode(("cpk",))
-            self.assertEqual(code, 1)
-            self.assertIn("no whole-crate run of cpk", out)
-            launched.parent.mkdir(parents=True)
-            launched.write_text("1" * 40 + "\n", encoding="utf-8")
-            # rev-parse answers "e" * 40: not the kept run's commit.
-            code, _, out, _ = self.checked_mode(("cpk", "HEAD"))
-            self.assertEqual(code, 1)
-            self.assertIn("launched from " + "1" * 40, out)
-            self.assertEqual(mutants_diff.read_checked(self.checked), {})
-            launched.write_text("e" * 40 + "\n", encoding="utf-8")
-            code, calls, out, sha = self.checked_mode(("cpk",))
+        code, _, out, _ = self.checked_mode(("cpk",))
+        self.assertEqual(code, 1)
+        self.assertIn("no whole-crate run of cpk", out)
+        self.kept_run(commit="1" * 40)
+        # rev-parse answers "e" * 40: not the kept run's commit.
+        code, _, out, _ = self.checked_mode(("cpk", "HEAD"))
+        self.assertEqual(code, 1)
+        self.assertIn("launched from " + "1" * 40, out)
+        self.assertIn("to record another run", out)
+        self.assertEqual(mutants_diff.read_checked(self.checked), {})
+        self.kept_run()
+        code, calls, out, sha = self.checked_mode(("cpk",))
         self.assertEqual(code, 0)
         self.assertIn(["git", "rev-parse", "--verify", sha + "^{commit}"], calls)
         self.assertEqual(mutants_diff.read_checked(self.checked), {"cpk": sha})
+
+    def test_checked_refuses_a_kept_run_that_measured_less_than_the_crate(self):
+        """A kept run that failed, left mutants untested or ran without its
+        extra pass is refused rather than recorded: the closure would
+        otherwise diff past lines nobody measured. A folder holding
+        `launched_from.txt` alone, a run filed before the driver, is refused
+        too; codes 0, 2 and 3 are recorded."""
+        for kwargs, why in (
+            ({"result": False}, "no result.json"),
+            ({"code": 1}, "exit code 1"),
+            ({"code": 4}, "exit code 4"),
+            ({"code": 2, "untested": ["one"]}, "1 mutant untested"),
+            ({"extra_pass": None}, "no extra pass"),
+            ({"extra_pass": False}, "no extra pass"),
+        ):
+            with self.subTest(**kwargs):
+                self.kept_run(**kwargs)
+                code, _, out, _ = self.checked_mode(("cpk",))
+                self.assertEqual(code, 1, out)
+                self.assertIn(why, out)
+                self.assertIn("just mutants cpk", out)
+                self.assertEqual(mutants_diff.read_checked(self.checked), {})
+        for run_code in (0, 2, 3):
+            with self.subTest(run_code=run_code):
+                self.kept_run(code=run_code)
+                code, _, _, sha = self.checked_mode(("cpk",))
+                self.assertEqual(code, 0)
+                self.assertEqual(mutants_diff.read_checked(self.checked), {"cpk": sha})
 
     def test_closure_with_nothing_changed_and_a_crate_unrecorded_runs_nothing(self):
         mutants_diff.write_checked("cpk", self.COMMITS["cpk"], self.checked)
@@ -2688,7 +2804,7 @@ class RemoteRefusal(unittest.TestCase):
         call, or `"disk"` for `remote_disk_use`'s) hangs, raising
         `TimeoutExpired` when it has a timeout and failing the test when not,
         since it would never return; with `disk_fails` the disk call exits 1,
-        and with `disk_oserror` it cannot start (no ssh to run).
+        and with `disk_oserror` it raises `OSError` instead of answering.
         Each unit probed goes to `self.probed`."""
         self.probed = []
 
@@ -2765,6 +2881,30 @@ class RemoteRefusal(unittest.TestCase):
             shard=0, lane_shard=False, free=mutants.REMOTE_FREE_FLOOR - 1
         ))
 
+    def test_remote_state_returns_the_clone_s_head_and_tree(self):
+        """`remote_state` reads the clone's `HEAD` and its tree in one call,
+        (None, None) without a clone, and raises when the call fails."""
+        def ssh(host, command, **kwargs):
+            return completed([host, command], kwargs, stdout="h\nt\n")
+
+        with mock.patch.object(mutants, "ssh", ssh):
+            self.assertEqual(mutants.remote_state("bonfire"), ("h", "t"))
+
+        def empty(host, command, **kwargs):
+            return completed([host, command], kwargs)
+
+        with mock.patch.object(mutants, "ssh", empty):
+            self.assertEqual(mutants.remote_state("bonfire"), (None, None))
+
+        def failed(host, command, **kwargs):
+            return completed([host, command], kwargs, 1, stderr="no such ref")
+
+        with (
+            mock.patch.object(mutants, "ssh", failed),
+            self.assertRaisesRegex(RuntimeError, "probing bonfire failed"),
+        ):
+            mutants.remote_state("bonfire")
+
 
 class GatesRemote(unittest.TestCase):
     """`just gates-remote` (`remote_gates.py`): the refusal, the snapshot's
@@ -2777,6 +2917,7 @@ class GatesRemote(unittest.TestCase):
         self, *, refusal=None, remote_tree="t2", remote_just="just 1.0",
         run_code=0, interrupt=False, hold="made", hold_code=0, busy_polls=0,
         poll_code=3, sleep=None, hang=(), release_code=0, write_code=0,
+        clean_code=0,
     ):
         """`remote_gates.main`'s seams stubbed: host `bonfire`, this tree `t`,
         the remote clone's `remote_tree`, `remote_refusal` answering `refusal`,
@@ -2786,8 +2927,11 @@ class GatesRemote(unittest.TestCase):
         call prints `hold` and exits `hold_code`; the shard unit's first
         `busy_polls` polls answer 0 (running), the next ones `poll_code`. The
         wait's sleep is the probe `sleep`, then `sleep(seconds)` when given.
-        The hold's deletion exits `release_code`. A call whose tag is in `hang`
-        (one `probe.calls` tags, or `version` for the just version probe)
+        The hold's deletion exits `release_code`, and the cleanup call exits
+        `clean_code` with the script's refusal line as its output. A call
+        whose tag is in `hang`
+        (one `probe.calls` tags, `version` for the just version probe, or
+        `stop` for the unit's stop call, which no probe tags)
         hangs: it raises `TimeoutExpired` when given a timeout, and fails the
         test when not, since it would never return.
         Yields `(probe, snapshotted, calls, out)`: `calls` holds each ssh's
@@ -2827,8 +2971,15 @@ class GatesRemote(unittest.TestCase):
                 probe("unit")
                 if interrupt:
                     raise KeyboardInterrupt
+            elif "systemctl stop" in remote:
+                hangs("stop", remote, kwargs)
             elif "bash -s" in remote:
                 probe("clean")
+                code, stdout = (
+                    clean_code,
+                    "a cargo or rustc process is building in the clone's tree; "
+                    "nothing done\n",
+                )
             return completed([host, remote], kwargs, code, stdout=stdout)
 
         def remote_refusal(host, lane_shard=True):
@@ -2856,7 +3007,7 @@ class GatesRemote(unittest.TestCase):
                     lambda tree: snapshotted.append(tree) or probe("snapshot") or "t",
                 ),
                 mock.patch.object(
-                    mutants, "remote_state", lambda host: (None, remote_tree, 8, "v")
+                    mutants, "remote_state", lambda host: (None, remote_tree)
                 ),
                 mock.patch.object(mutants, "transfer", lambda *a: probe("transfer")),
                 mock.patch.object(mutants, "remote_memory_max", lambda host: 2**30),
@@ -3067,6 +3218,93 @@ class GatesRemote(unittest.TestCase):
         remotes = [remote for remote, _stdin in calls]
         self.assertIn(f"sudo -n systemctl stop {mutants.GATES_UNIT}", remotes)
         self.assertNotIn("bash -s -- --delete", remotes)
+
+    def test_a_failed_cleanup_is_said_and_keeps_the_run_s_code(self):
+        """The cleanup's own output is printed when it fails; the run's code
+        stays the gates'."""
+        with self.gate(clean_code=1) as (probe, snapshotted, calls, out):
+            self.assertEqual(remote_gates.main([]), 0)
+        line = next(
+            line for line in out.getvalue().splitlines() if "cleanup" in line
+        )
+        # The whole line, so the script's output is shown as text, not as a
+        # bytes object's repr.
+        self.assertEqual(
+            line,
+            "the cleanup of the clone's build cache on bonfire failed (exit 1): "
+            "a cargo or rustc process is building in the clone's tree; nothing done",
+        )
+        with self.gate() as (probe, snapshotted, calls, out):
+            self.assertEqual(remote_gates.main([]), 0)
+        self.assertNotIn("cleanup", out.getvalue())
+
+    def test_a_stop_call_that_times_out_changes_nothing(self):
+        """The stop is best effort: one that hangs ends at its timeout, and
+        the run keeps its code and still deletes the hold."""
+        with self.gate(interrupt=True, hang=("stop",)) as (probe, snapshotted, calls, out):
+            self.assertEqual(remote_gates.main([]), 130)
+        remotes = [remote for remote, _stdin in calls]
+        self.assertIn(f"sudo -n systemctl stop {mutants.GATES_UNIT}", remotes)
+        tags = [tag for tag, _held in probe.calls]
+        self.assertNotIn("stop", tags)
+        self.assertEqual(tags[-1], "release")
+
+
+@unittest.skipUnless(sys.platform == "linux", "the script reads /proc")
+class RemoteCleanTarget(unittest.TestCase):
+    """`remote_clean_target.sh`, run against a temporary home: it refuses to
+    remove the clone's `target/` while a cargo or rustc process builds in the
+    clone's tree, and only then (a build elsewhere, a driver shard's in its
+    own copy of the tree, does not count)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name) / "home"
+        self.target = self.home / "studio-mutants" / "tree" / "target"
+        self.target.mkdir(parents=True)
+        (self.target / "CACHEDIR.TAG").write_text("", encoding="utf-8")
+        self.bin = Path(tmp.name) / "bin"
+        self.bin.mkdir()
+        # `systemctl is-active` answers 3 (inactive), so only a build in the
+        # clone's tree can refuse the removal.
+        (self.bin / "systemctl").write_text("#!/bin/bash\nexit 3\n", encoding="utf-8")
+        (self.bin / "systemctl").chmod(0o755)
+
+    def clean(self, *args: str) -> subprocess.CompletedProcess:
+        env = {
+            "HOME": str(self.home),
+            "PATH": f"{self.bin}:{os.environ['PATH']}",
+        }
+        return subprocess.run(
+            ["bash", str(remote_gates.CLEAN_TARGET), *args],
+            capture_output=True, text=True, env=env,
+        )
+
+    def test_only_a_build_in_the_clone_s_tree_refuses_the_removal(self):
+        cargo = self.bin / "cargo"
+        shutil.copy(shutil.which("sleep"), cargo)
+        building = subprocess.Popen(
+            [str(cargo), "60"], cwd=self.home / "studio-mutants" / "tree"
+        )
+        try:
+            refused = self.clean("--delete")
+            self.assertEqual(refused.returncode, 1, refused.stdout + refused.stderr)
+            self.assertIn("cargo or rustc", refused.stdout)
+            self.assertTrue(self.target.exists(), "the target was kept")
+        finally:
+            building.kill()
+            building.wait()
+        elsewhere = self.home / "studio-driver" / "tmp"
+        elsewhere.mkdir(parents=True)
+        building = subprocess.Popen([str(cargo), "60"], cwd=elsewhere)
+        try:
+            cleaned = self.clean("--delete")
+            self.assertEqual(cleaned.returncode, 0, cleaned.stdout + cleaned.stderr)
+            self.assertFalse(self.target.exists(), "the target was removed")
+        finally:
+            building.kill()
+            building.wait()
 
 
 class ExtraRun(unittest.TestCase):

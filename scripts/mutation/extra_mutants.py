@@ -28,8 +28,8 @@ location. An untested mutant (`build_outcome`, `test_outcome`) fails the run.
 run the converge kinds (`mutants.EXTRA_KINDS`) through `mutants.py --remote-extra`.
 `starved_<crate>.txt` lists each starved catch — a caught mutant whose test output
 shows a test stopped at the time limit and none failed — by its survivor line
-untagged, `log/` each catch's output as `<crate>_<index>.log`, `index` its place
-in the listing; a job's finish reads them from its `recheck-extra/` for its
+untagged, `log/` each catch's output as `<crate>_<index>.log`, `index` its 0-based
+place among the mutants the run ran; a job's finish reads them from its `recheck-extra/` for its
 `starved` list (`starved_lines`). `--list`
 only prints the mutants and their counts, without running anything. `--kind <name>`
 (repeatable) restricts the run or the listing to those kinds.
@@ -587,18 +587,22 @@ def run_crate(
     lines, and every gap — a missing file (one line printed), a line no entry
     covers, a `null` filter, a filter too long — falls back to the full suite,
     so a gap costs time and never hides a mutant; a file that cannot be read
-    is a wiring fault and stops the run. Writes `outcomes_<kinds>.tsv`
-    and `missed_<kinds>.txt` under `out` (`OUT_DIR`, the `extra_mutants.out/`
-    of the tree this script runs from, when None), plus
-    `missed_<crate>.txt`, the same survivors named by crate, which a mutation
-    driver job's finish reads from each of its extra shards, and
-    `starved_<crate>.txt`, one untagged survivor line per starved catch — a
-    caught mutant whose test output shows a test stopped at the time limit
-    and none failed, the test `mutants.starved_catches` applies to
-    cargo-mutants' logs — with `log/<crate>_<index>.log` holding each such
-    catch's output, `index` its place in the listing; the finish reads them
-    from the job's `recheck-extra/` (`starved_lines`). Returns (the
-    missed lines, the per-outcome counts, the wall seconds)."""
+    is a wiring fault and stops the run. Writes under `out` (`OUT_DIR`, the
+    `extra_mutants.out/` of the tree this script runs from, when None):
+
+    - `outcomes_<kinds>.tsv` and `missed_<kinds>.txt`;
+    - `missed_<crate>.txt`, the same survivors named by crate, which a
+      mutation driver job's finish reads from each of its extra shards;
+    - `starved_<crate>.txt`, one untagged survivor line per starved catch (a
+      caught mutant whose test output shows a test stopped at the time limit
+      and none failed, the test `mutants.starved_catches` applies to
+      cargo-mutants' logs), and `log/<crate>_<index>.log`, each such catch's
+      output, `index` its 0-based place among the mutants the run ran (the
+      listing after the exclusions and the `lines`, `only` and `shard`
+      filters); the finish reads them from the job's `recheck-extra/`
+      (`starved_lines`).
+
+    Returns (the missed lines, the per-outcome counts, the wall seconds)."""
     if out is None:
         out = OUT_DIR
     entries: list[dict] | None = None
@@ -742,8 +746,8 @@ def run_crate(
             finally:
                 free.put(copy_dir)
 
-        # Indexed by the row's place in the listing: the missed files list in
-        # that order whatever order the jobs finish in.
+        # Indexed by the row's place among the run's rows: the missed files list
+        # in that order whatever order the jobs finish in.
         outcomes: list[tuple[str, list[str], str | None] | None] = [None] * len(rows)
         failed: BaseException | None = None
         selected_count = 0

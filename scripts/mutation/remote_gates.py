@@ -145,7 +145,7 @@ def run_on_host(host: str, tree: str, command: list[str], run_line: str) -> int:
             return 1
         # The pre-wait tree, committed to `REMOTE_REF` here under the lock.
         mutants.snapshot(tree)
-        remote_head, remote_tree, _nproc, _version = mutants.remote_state(host)
+        remote_head, remote_tree = mutants.remote_state(host)
         if remote_tree == tree:
             print("remote tree up to date", flush=True)
         else:
@@ -210,11 +210,19 @@ def run_on_host(host: str, tree: str, command: list[str], run_line: str) -> int:
             # runs' free floor, so the next pipeline was refused every time: a
             # cold build costs those gates a few minutes, a refusal a whole run. The removal
             # itself stays under the remote lock: it deletes `target/` under the clone a
-            # launch's builds would write back into.
-            mutants.ssh(
+            # launch's builds would write back into. A failure is printed, not
+            # raised: the gates' own exit stands.
+            # Bytes in and out, not `text=True`, which refuses the script's bytes.
+            clean = mutants.ssh(
                 host, "bash -s -- --delete", input=CLEAN_TARGET.read_bytes(),
-                timeout=mutants.TRANSFER_TIMEOUT_SECONDS,
+                capture_output=True, timeout=mutants.TRANSFER_TIMEOUT_SECONDS,
             )
+            if clean.returncode != 0:
+                said = (clean.stdout + clean.stderr).decode(errors="replace").strip()
+                print(
+                    f"the cleanup of the clone's build cache on {host} failed "
+                    f"(exit {clean.returncode}): {said}"
+                )
     return code
 
 

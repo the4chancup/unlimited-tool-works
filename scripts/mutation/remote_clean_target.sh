@@ -5,7 +5,8 @@
 # under ~/studio-driver. Nothing else is touched.
 # Runs on the host: `ssh <host> "bash -s" < scripts/mutation/remote_clean_target.sh` for a dry run,
 # `ssh <host> "bash -s -- --delete" < scripts/mutation/remote_clean_target.sh` to remove. Refuses
-# while the gates or any cargo process runs.
+# while the gates run, or while a cargo or rustc process of the user builds in the clone's tree
+# (a driver shard's builds elsewhere, under ~/studio-driver, and does not count).
 set -u
 TARGET="$HOME/studio-mutants/tree/target"
 [ -d "$TARGET" ] || { echo "no $TARGET"; exit 0; }
@@ -13,9 +14,15 @@ TARGET="$HOME/studio-mutants/tree/target"
 if systemctl is-active --quiet studio-gates; then
   echo "studio-gates is running; nothing done"; exit 1
 fi
-if pgrep -u "$(id -u)" -x cargo >/dev/null || pgrep -u "$(id -u)" -x rustc >/dev/null; then
-  echo "a cargo or rustc process runs; nothing done"; exit 1
-fi
+TREE=$(readlink -f "$HOME/studio-mutants/tree")
+for pid in $(pgrep -u "$(id -u)" -x cargo; pgrep -u "$(id -u)" -x rustc); do
+  # A process that ends between the listing and the read is skipped.
+  cwd=$(readlink -f "/proc/$pid/cwd" 2>/dev/null) || continue
+  case "$cwd" in
+    "$TREE"|"$TREE/"*)
+      echo "a cargo or rustc process is building in $TREE; nothing done"; exit 1 ;;
+  esac
+done
 du -sh "$TARGET"
 if [ "${1:-}" = "--delete" ]; then
   rm -rf -- "$TARGET"

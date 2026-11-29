@@ -29,7 +29,7 @@ itself installs on first use there), rustup's `llvm-tools-preview` component
 added inside that tree so it lands on the pinned toolchain too (a driver
 job's coverage map needs both it and cargo-llvm-cov), `sudo -n systemd-run`
 for the ssh user, `ionice`,
-`tar`, `gzip`, `nproc`, `awk`, cgroup v2 (the unit's `memory.peak`) and `python3` 3.13 or later (`just gates`'
+`tar`, `gzip`, `awk`, cgroup v2 (the unit's `memory.peak`) and `python3` 3.13 or later (`just gates`'
 scripts; the extra kinds' `glob.translate` came in 3.13).
 """
 
@@ -203,8 +203,9 @@ REMOTE_TEST_MEMORY = 6 * 2**30
 # unit's memory cap.
 REMOTE_JOBSERVER_TASKS: int | None = None
 # Crates whose mutants never go to the remote because their builds outgrow the
-# cap even at one jobserver task. A mutation driver job of one stays on this
-# PC, its extra pass dropped and counted untested. Empty now: team_compiler
+# cap even at one jobserver task. The rolling job passes such a crate over; a
+# job of one queued otherwise stays on this PC and drops its extra shards, if
+# it had any, which its finish counts untested. Empty now: team_compiler
 # was listed after two of its builds were killed at 9 GiB, until the cause
 # turned out to be the host's tmpfs `/tmp`, where cargo-mutants put its two build copies
 # (`REMOTE_TMPDIR` below). If a crate's builds are killed again with the
@@ -407,7 +408,8 @@ def remove_tree(path: Path) -> None:
 def snapshot_source(tree: str):
     """Extract git `tree`, the run's snapshot, to a fresh folder under `LOCAL_TMPDIR` for the
     run's length and yield its path. Everything the run reads from the tree comes from there,
-    so it measures the tree it was given (a Windows recheck, the tree the VPS ran), whatever an
+    so it measures the tree it was given (the job's tree a recheck reruns,
+    `HEAD`'s for the rolling job's listing), whatever an
     edit or a merge changed in the live tree since. A fresh name per call, not one per process,
     so two copies open at once never share a folder. The folder is removed at the end; a
     removal that fails is a warning, never an error that would replace the finished run's
@@ -517,22 +519,19 @@ def snapshot(tree: str | None = None) -> str:
     return tree
 
 
-def remote_state(host: str) -> tuple[str | None, str | None, int, str]:
-    """The remote clone's HEAD and tree (None without a clone), its CPU count and
-    its cargo-mutants version, in one call. The binary is run directly (as
-    `cargo-mutants mutants`), since the host has no default toolchain for `cargo`.
+def remote_state(host: str) -> tuple[str | None, str | None]:
+    """The remote clone's HEAD and tree (None without a clone), in one call.
     Raises when the call fails or runs past `POLL_CALL_TIMEOUT_SECONDS`."""
     out = ssh(
         host,
-        f"git -C {REMOTE_BASE}/tree rev-parse HEAD 'HEAD^{{tree}}' 2>/dev/null || true; "
-        "nproc; ~/.cargo/bin/cargo-mutants mutants --version",
+        f"git -C {REMOTE_BASE}/tree rev-parse HEAD 'HEAD^{{tree}}' 2>/dev/null || true",
         capture_output=True, text=True, timeout=POLL_CALL_TIMEOUT_SECONDS,
     )
     if out.returncode != 0:
         raise RuntimeError(f"probing {host} failed:\n{out.stderr}")
     out = out.stdout.splitlines()
-    head, tree = (out[0], out[1]) if len(out) == 4 else (None, None)
-    return head, tree, int(out[-2]), out[-1].strip()
+    head, tree = (out[0], out[1]) if len(out) == 2 else (None, None)
+    return head, tree
 
 
 def transfer(host: str, remote_head: str | None) -> None:
@@ -844,11 +843,11 @@ def killed_builds(out_dir: Path) -> list[str]:
     a caught mutant, as intended: the mutant made the test blow up. A VPS
     unit's memory cap kills a rustc that outgrows it, and cargo-mutants files
     the failed build as unviable, so the mutant goes untested without a miss or
-    an error: at 3.z, 18 of a VPS run's 19 mutants, eframe's dependency
+    an error: 18 of a VPS run's 19 mutants went that way once, eframe's dependency
     tree outgrowing 6 GiB. Windows has no OOM killer: a rustc out of memory
     there aborts with "memory allocation of N bytes failed". A build that lost
-    its console fails to start with 0xC0000142 (4.y-conv: 273 of 274 mutants
-    filed unviable that way), and a full disk's write fails either OS.
+    its console fails to start with 0xC0000142 (273 of 274 mutants
+    filed unviable that way once), and a full disk's write fails either OS.
 
     Also those it filed as caught although nothing proves the tests caught it
     (`caught_by_tests` reads the outcome and the log the same way here):
@@ -1120,8 +1119,8 @@ CARGO_OUTCOMES = {
 
 
 def recheck_counts(filing: dict[str, str]) -> str:
-    """The lines a recheck filed (`filing`, a line to its `RECHECK_FILING`
-    filing) counted by filing, as its print line says them."""
+    """`filing`, a recheck's survivor lines to their `RECHECK_FILING` words,
+    counted by word as its print line says them."""
     filed = list(filing.values())
     return (
         f"{filed.count('caught')} caught, {filed.count('untested')} untested, "
@@ -1141,7 +1140,7 @@ def recheck_windows(
     map: the map, built on Linux, cannot name such a test. `--re` names each
     mutant escaped and anchored, `-p` `crate`, the job's own, `--output` the
     folder `out` (a folder in the driver's job folder, `recheck/`). It runs
-    on `tree`, the git tree the VPS ran, whose lines the survivors name.
+    on `tree`, the git tree the job ran, whose lines the survivors name.
 
     Returns each line of `missed` to its filing: its outcome's, through
     `CARGO_OUTCOMES` and `RECHECK_FILING`, except that a line `killed_builds`
@@ -1256,8 +1255,8 @@ def recheck_remote_extra(
     `recheck_windows_extra` on `tree` under the build slot, into `out`, where
     `rechecks_here` says so, else listed as not
     rechecked. Returns `recheck_windows_extra`'s filing of the lines it
-    reran: a line of `missed` it did not rerun is absent, and nothing is
-    when nothing reran. The slot is only taken past the early returns: a
+    reran; a line it did not rerun is absent, so the filing is empty when
+    nothing reran. The slot is only taken past the early returns: a
     finish whose extra survivors need no build never waits on it."""
     windows_extra = windows_only_extra(missed)
     if not windows_extra:
@@ -1335,7 +1334,7 @@ def estimate_seconds(crates: list[str]) -> float:
     then every mutant's cost over the two jobs. The baseline is the largest
     measured for any of the crates: a cold build of the mutated packages in a
     fresh copy of the tree, a minute where a mutant takes seconds, so it
-    dominates a small diff (3.z: 64 s of a 270 s run, while counting it as
+    dominates a small diff (once 64 s of a 270 s run, while counting it as
     one mutant estimated the run at 80 s)."""
     cache = load_cost_cache()
     costs = [cost_per_mutant(crate, cache) for crate in crates]
@@ -1354,10 +1353,10 @@ def update_cost_cache(out_dir: Path, crate: str) -> None:
     the run had at least 5 of them (below that the mean is noise): each
     listed mutant is one of these, and the mean carries what a median
     dropped, a timeout's whole test timeout and each job's first, cold build
-    (40-60 s at 3.z). The baseline's duration is recorded when the run
+    (40-60 s). The baseline's duration is recorded when the run
     decided at least one mutant. A run with a killed build changes nothing:
     its durations time
-    the failure, not the tests (4.y-conv: 273 builds lost their console in
+    the failure, not the tests (273 builds once lost their console in
     23 s), and would pull later estimates down."""
     path = out_dir / "outcomes.json"
     if not path.exists() or killed_builds(out_dir):
@@ -1442,8 +1441,9 @@ def record_extra_run(crate: str, counts: dict, seconds: float) -> None:
 
 def list_mutants(selection: list[str], config: Path, source: Path) -> list[dict]:
     """The mutants `cargo mutants <selection> --config config` would test in `source`
-    (the run's copy, `snapshot_source`; `selection` is `["-p", crate]` or a diff
-    run's `["--in-diff", path, "-p", crate]`), from
+    (the job's extracted tree, which `driver.queue` lists its shards and extra
+    pass on; `selection` is `["-p", crate]` or a diff run's
+    `["--in-diff", path, "-p", crate]`), from
     `--list --json` on this machine: each entry's `file` is the source path
     (slash-separated, relative to the tree, what examine/exclude globs match
     whole) and `name` the string the run's outcomes and missed.txt carry."""
@@ -1483,26 +1483,25 @@ def main(argv: list[str]) -> int:
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")
     usage = (
-        "usage: mutants.py --remote-extra <crate> [kinds...] "
+        "usage: mutants.py --remote-extra <crate> "
         "[--selection <path>] [--shard <k>/<n>] [--source <path>] [--diff <path>]"
     )
-    if argv[1:2] != ["--remote-extra"]:
+    if argv[1:2] != ["--remote-extra"] or len(argv) < 3:
         print(usage)
         return 1
     # A mutation driver job's extra shard runs this inside the VPS lane's
     # unit (`driver.extra_script`): `--shard` its (k, n) share, `--source`
     # the job's extracted tree — an archive, not a git repository, so no
     # git tree is read; `--diff` its diff, whose changed lines alone
-    # the pass tests, for a diff job; the
-    # kinds after the crate (EXTRA_KINDS when none) and `--selection`
+    # the pass tests, for a diff job; and `--selection`
     # naming the coverage map the job built first, each mutant's test
-    # phase running the tests covering its lines. The pass runs in copies
+    # phase running the tests covering its lines. The pass runs the
+    # `EXTRA_KINDS` mutants in copies
     # of `--source`, its output in `extra_mutants.out/`, where the shard
     # script's `mv` takes it.
     # No lock, no refusal: the unit is alone on its tree.
     import extra_mutants  # deferred: extra_mutants imports this module
 
-    kinds = []
     selection = source = shard = lines = None
     args = argv[3:]
     i = 0
@@ -1530,10 +1529,10 @@ def main(argv: list[str]) -> int:
                 shard = (int(parts[0]), int(parts[1]))
             i += 2
         else:
-            kinds.append(args[i])
-            i += 1
+            print(usage)
+            return 1
     _, counts, seconds = extra_mutants.run_crate(
-        argv[2], kinds or list(EXTRA_KINDS), selection=selection,
+        argv[2], list(EXTRA_KINDS), selection=selection,
         lines=lines, shard=shard, source=source, jobs=REMOTE_EXTRA_JOBS,
     )
     record_extra_run(argv[2], counts, seconds)

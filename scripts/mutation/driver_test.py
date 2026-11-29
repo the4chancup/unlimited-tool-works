@@ -543,7 +543,7 @@ class Driver(unittest.TestCase):
         the crate joins `NO_MUTANTS` with the commit it was listed at. fpk,
         whose extra pass alone lists one, is queued."""
         self.fake_vps()
-        rows = {"fpk": [["src/lib.rs", "8", "13", "bool", "true -> false"]]}
+        rows = {"fpk": [["src/lib.rs", "8", "13", "bool", "5", "false", "flip to false"]]}
         with (
             mock.patch.object(mutants, "list_mutants", lambda selection, config, source: []),
             mock.patch.object(
@@ -1675,7 +1675,7 @@ class Driver(unittest.TestCase):
                 return crate_rel, [], [], 0
             (root / crate_rel / "src").mkdir(parents=True)
             (root / crate_rel / "src" / "lib.rs").write_bytes(b"context\nadded\n")
-            return crate_rel, [["src/lib.rs", "8", "13", "bool", "true -> false"]], [], 0
+            return crate_rel, [["src/lib.rs", "8", "13", "bool", "2", "false", "flip to false"]], [], 0
 
         sleeps = []
 
@@ -2219,6 +2219,27 @@ class Driver(unittest.TestCase):
         self.assertEqual((spec["shards"], spec["extra"]), (2, 0))
         self.assert_local_job(job, 2)
         self.assertIn("extra pass needs the VPS", self.out.getvalue())
+
+    def test_a_job_queued_with_its_extra_pass_marks_its_job_json(self):
+        """A job queued with `extra=None`, which lists the pass (`just
+        mutants`, the rolling job, a diff job), writes `"extra_pass": true`;
+        a job not sent keeps it beside `extra_dropped`. One queued with
+        `extra=0` (`just driver queue <crate>` without `--extra`) writes no
+        such key."""
+        sent = self.queue_listing(self.ON_LINE_2)
+        self.assertIs(driver.read_job(sent)["extra_pass"], True)
+        self.assertNotIn("extra_pass", driver.read_job(self.queue("fpk", 1)))
+        with (
+            mock.patch.object(mutants, "remote_host", lambda: None),
+            mock.patch.object(
+                driver.extra_mutants, "listed",
+                lambda crate, root, kinds: (Path("crates/libs/fpc"), self.ON_LINE_2, [], 0),
+            ),
+        ):
+            dropped = self.queue("fpc", 1, extra=None)
+        spec = driver.read_job(dropped)
+        self.assertIs(spec["extra_pass"], True)
+        self.assertEqual((spec["shards"], spec["extra"], spec["extra_dropped"]), (1, 0, 1))
 
     def test_a_job_whose_extra_pass_was_dropped_finishes_untested(self):
         """Every shard exits 0 with no survivor: the job whose extra pass
@@ -3403,7 +3424,8 @@ class Driver(unittest.TestCase):
         """A Windows-only extra survivor the recheck's rerun caught by a
         test stopped at the time limit is counted as rechecked and joins
         `starved` after the shards' and the cargo-mutants recheck's, its
-        test output kept in `recheck-extra/log/<crate>_<index>.log`. One
+        test output kept in `recheck-extra/log/<crate>_<index>.log` (`index`
+        its place among the mutants the run ran). One
         whose output also names a failed test, or that shows no stopped
         test, lands in `rechecked` alone, its `starved_<crate>.txt` written
         empty. The `recheck-extra/` an earlier finish left is removed first:
@@ -3514,7 +3536,7 @@ class Driver(unittest.TestCase):
     def test_each_extra_recheck_starved_catch_keeps_its_own_log(self):
         """Two Windows-only extra survivors of one crate, both caught by a
         test stopped at the time limit: each gets its `log/<crate>_<index>.log`
-        (`index` its place in the listing) and its line in
+        (`index` its place among the mutants the run ran) and its line in
         `starved_<crate>.txt` and `starved`."""
         first = "crates/libs/elevation/src/windows.rs:10: [bool] flip to false"
         second = "crates/libs/elevation/src/windows.rs:11: [bool] flip to true"
