@@ -33,7 +33,8 @@ rationale. Structural points worth noting here:
 - the **Compiler** grows into the suite's one compiler for every export kind (team, refs,
   balls, stadium and billboard exports, each into its own CPK in one run), with a Balls arranger
   editing the ball list as the Refs arranger edits referee slots (DECISIONS 2026-11-09, "one
-  Compiler for every export kind"). It takes the name from 0.0.2, before the other kinds
+  Compiler for every export kind; balls get an arranger; stadiums and billboards become
+  exports"). It takes the name from 0.0.2, before the other kinds
   join: the sidebar, the window's title, the help chapter's title and a changelog entry's
   label say **The Compiler**, the article for the suite's one compiler, while a sentence says
   "the Compiler" (`Switch to the Compiler`), since a capital article inside a sentence reads

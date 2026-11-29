@@ -96,6 +96,13 @@ class Pointers(unittest.TestCase):
             ["Testing and verification", "Mutation runs"],
         )
 
+    def test_a_double_hash_mark_continues_like_a_single_one(self) -> None:
+        text = '# see CONTRIBUTING.md "Testing\n## and verification"'
+        self.assertEqual(
+            [p.title for p in pointers("scripts/tool.py", text)],
+            ["Testing and verification"],
+        )
+
     def test_a_docstring_line_wraps_without_a_mark(self) -> None:
         text = '""" see CONTRIBUTING.md "Testing\nand verification" """'
         self.assertEqual(
@@ -119,6 +126,13 @@ class Pointers(unittest.TestCase):
         self.assertEqual(pointers("docs/WORKLOG.md", 'see `a.md` "One\n\ntwo" is a quote'), [])
         self.assertEqual(pointers("crates/x/src/lib.rs", '// see `a.md` "One\nlet s = "two";'), [])
 
+    def test_a_title_blank_once_cleaned_is_no_pointer(self) -> None:
+        # The shape of scripts/pages/dev_cycle_map.py:33: two adjacent string literals, the
+        # first ending `RUNBOOK.md "`, read as a pointer whose title is the space between.
+        text = 'x = "the rules land in AGENTS.md or RUNBOOK.md "\n    "and DECISIONS.md"\n'
+        self.assertEqual(pointers("scripts/tool.py", text), [])
+        self.assertEqual(pointers("docs/x.md", '`a.md` " "'), [])
+
 
 class Anchors(unittest.TestCase):
     def test_every_anchor_form(self) -> None:
@@ -126,6 +140,25 @@ class Anchors(unittest.TestCase):
         titles = ["Pipeline", "5. Writer", "Writer", "Subfolders", "Rules", "Collars", "ATF"]
         for title in [*titles, "A window closed maximized reopens maximized"]:
             self.assertTrue(names_anchor(found, title), title)
+
+    def test_an_early_decision_heading_sets_its_scope_off_by_hyphens(self) -> None:
+        found = anchors(
+            "## 2026-09-12 - aesthetics export / Team compiler - shared textures - packed\n"
+            "## 2026-10-27 — pes-models — A window\n"
+        )
+        self.assertTrue(names_anchor(found, "shared textures - packed"))
+        self.assertFalse(names_anchor(found, "packed"))
+        self.assertTrue(names_anchor(found, "A window"))
+
+    def test_a_decision_heading_may_set_its_date_off_by_a_colon(self) -> None:
+        found = anchors("## 2026-11-14: no panel stretches unless it is allowed to\n")
+        self.assertTrue(names_anchor(found, "no panel stretches"))
+        self.assertFalse(names_anchor(found, "allowed to"))
+
+    def test_a_title_may_end_where_a_semicolon_follows(self) -> None:
+        found = {"The drafts take egui's spacing; the app keeps the defaults"}
+        self.assertTrue(names_anchor(found, "The drafts take egui's spacing"))
+        self.assertFalse(names_anchor(found, "The drafts take egui"))
 
     def test_a_fenced_heading_is_no_anchor(self) -> None:
         self.assertFalse(names_anchor(anchors(PLAN), "Not a heading inside a fence"))
@@ -136,6 +169,10 @@ class Anchors(unittest.TestCase):
         self.assertTrue(names_anchor(found, "Phase 5"))
         self.assertFalse(names_anchor(found, "Test"))
         self.assertFalse(names_anchor(found, "Phase 50"))
+
+    def test_a_whitespace_only_title_never_resolves(self) -> None:
+        self.assertFalse(names_anchor(anchors(PLAN), "   "))
+        self.assertFalse(names_anchor({"A heading"}, ""))
 
 
 class Problems(unittest.TestCase):
@@ -198,6 +235,85 @@ class Problems(unittest.TestCase):
         )
         self.assertEqual(self.check("crates/x/README.md", '`USAGE.md` "Flags"'), [])
 
+    def test_a_date_between_the_name_and_the_title(self) -> None:
+        self.assertEqual(self.check("docs/x.md", 'DECISIONS 2026-11-24 "Here"'), [])
+        self.assertEqual(
+            self.check("docs/x.md", 'DECISIONS 2026-11-24 "Gone"'),
+            ['docs/x.md:1: docs/DECISIONS.md has no "Gone"'],
+        )
+
+    def test_a_date_and_a_comma_between_the_name_and_the_title(self) -> None:
+        self.assertEqual(self.check("docs/x.md", 'DECISIONS 2026-11-24, "Here"'), [])
+        self.assertEqual(
+            self.check("docs/x.md", 'DECISIONS 2026-11-24, "Gone"'),
+            ['docs/x.md:1: docs/DECISIONS.md has no "Gone"'],
+        )
+
+    def test_a_possessive_path_names_a_pointer(self) -> None:
+        self.assertEqual(self.check("docs/x.md", '`WORKLOG.md`\'s "Here"'), [])
+        self.assertEqual(
+            self.check("docs/x.md", '`WORKLOG.md`\'s "Gone"'),
+            ['docs/x.md:1: docs/WORKLOG.md has no "Gone"'],
+        )
+
+    def test_a_possessive_link_names_a_pointer(self) -> None:
+        self.assertEqual(self.check("docs/x.md", '[spec](plans/core/gui.md)\'s "Cancellation"'), [])
+        self.assertEqual(
+            self.check("docs/x.md", '[spec](plans/core/gui.md)\'s "Gone"'),
+            ['docs/x.md:1: docs/plans/core/gui.md has no "Gone"'],
+        )
+
+    def test_a_links_closing_bracket_alone_names_a_pointer(self) -> None:
+        self.assertEqual(self.check("docs/x.md", '[spec](plans/core/gui.md) "Cancellation"'), [])
+        self.assertEqual(
+            self.check("docs/x.md", '[spec](plans/core/gui.md) "Gone"'),
+            ['docs/x.md:1: docs/plans/core/gui.md has no "Gone"'],
+        )
+
+    def test_a_first_title_in_brackets(self) -> None:
+        self.assertEqual(self.check("docs/x.md", '`AGENTS.md` ("Here")'), [])
+        self.assertEqual(
+            self.check("docs/x.md", '`AGENTS.md` ("Gone")'),
+            ['docs/x.md:1: AGENTS.md has no "Gone"'],
+        )
+
+    def test_an_escaped_quote_in_a_script_reads_as_a_quote(self) -> None:
+        self.assertEqual(
+            self.check("scripts/x.py", 'x = "(docs/CONTRIBUTING.md \\"Here\\")"'), []
+        )
+        self.assertEqual(
+            self.check("scripts/x.py", 'x = "(docs/CONTRIBUTING.md \\"Gone\\")"'),
+            ['scripts/x.py:1: docs/CONTRIBUTING.md has no "Gone"'],
+        )
+
+    def test_a_bare_names_missing_root_file_is_a_problem_wherever_it_stands(self) -> None:
+        (self.root / "CHANGELOG.md").unlink()
+        self.assertEqual(
+            self.check("scripts/x.py", '# CHANGELOG "Notes"'),
+            ["scripts/x.py:1: `CHANGELOG.md` names no file"],
+        )
+        self.assertEqual(self.check("scripts/x.py", '# `USAGE.md` "Flags"'), [])
+
+    def test_a_wrapped_pointer_keeps_the_forms_before_its_titles(self) -> None:
+        for name, shown in [
+            ("DECISIONS 2026-11-24", "docs/DECISIONS.md"),
+            ("RUNBOOK's", "docs/RUNBOOK.md"),
+            ("[spec](plans/core/gui.md)", "docs/plans/core/gui.md"),
+        ]:
+            with self.subTest(name=name):
+                self.assertEqual(
+                    self.check("docs/x.md", f'{name}\n"Gone"'),
+                    [f'docs/x.md:1: {shown} has no "Gone"'],
+                )
+        self.assertEqual(
+            self.check("docs/x.md", '`AGENTS.md` ("Here" and\n"Gone")'),
+            ['docs/x.md:1: AGENTS.md has no "Gone"'],
+        )
+        self.assertEqual(
+            self.check("docs/x.md", '`AGENTS.md` ("Here\nand Gone")'),
+            ['docs/x.md:1: AGENTS.md has no "Here and Gone"'],
+        )
+
     def test_a_pointer_into_the_scratch_folder_fails_where_its_file_exists_too(self) -> None:
         (self.root / ".tmp").mkdir()
         (self.root / ".tmp" / "rulings.md").write_text("## Round A3\n", encoding="utf-8")
@@ -230,6 +346,8 @@ class Problems(unittest.TestCase):
             ".github/workflows/a.yml", "justfile", "scripts/tool_test.py",
             "scripts/gates/doc_pointers.py", "docs/prototypes/x.js",
             "resources/x.py", "crates/x/target/lib.rs",
+            "scripts/nested/tool.py", "scripts/nested/tool_test.py",
+            "docs/LOG.md", ".cargo/nested/x.toml", ".config/nested/a.toml",
         ]:
             target = self.root / path
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -237,7 +355,8 @@ class Problems(unittest.TestCase):
         expected = {
             "AGENTS.md", "a.toml", "justfile",
             ".cargo/a.toml", ".config/a.toml", ".github/workflows/a.yml",
-            "scripts/tool.py", "docs/CONTRIBUTING.md", "docs/GLOSSARY.md",
+            "scripts/tool.py", "scripts/nested/tool.py", ".config/nested/a.toml",
+            "docs/CONTRIBUTING.md", "docs/GLOSSARY.md",
             "docs/PREVENTION.md", "docs/RUNBOOK.md", "docs/WORKLOG.md",
             "docs/plans/core/gui.md", "docs/spec/core/gui.md",
         }

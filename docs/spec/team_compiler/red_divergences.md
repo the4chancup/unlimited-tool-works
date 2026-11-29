@@ -473,7 +473,8 @@ check on record), or **Records disagree** (the repository states two different t
   `.../common/999/masterchef/sourceimages/` beside the unreferenced, respelled
   `.../common/999/sourceimages/`.
 - **Status:** Not checked.
-- **Stated in:** `tests/fixtures/tracer_refs/README.md` ("What the comparison found").
+- **Stated in:** `crates/tools/team_compiler/tests/fixtures/tracer_refs/README.md`
+  ("What the comparison found").
 
 ### RD-31: A mesh group without a bounding box gets one computed
 
@@ -605,7 +606,7 @@ check on record), or **Records disagree** (the repository states two different t
 - **Status:** Not checked.
 - **Stated in:** classes.md I25, I38; `spec/aesthetics_export/object_model.md`
   "File-type allowlist"; DECISIONS
-  2026-10-01 "aesthetics_export — 3.6 (b): allowlist, OS artifacts, scopes, eligibility".
+  2026-10-01 "3.6 (b): allowlist, OS artifacts, scopes, eligibility".
 
 ## Faces
 
@@ -1241,7 +1242,7 @@ check on record), or **Records disagree** (the repository states two different t
 - **Evidence:** none cited.
 - **Status:** Not checked.
 - **Stated in:** `spec/export_upgrader.md` step 10 "Unmigrated content"; DECISIONS
-  2026-10-19 "where 'never reached the game' stops being a leftover";
+  2026-10-19 "content that never reached a player in game is a leftover";
   `player_number_duplicate` in DECISIONS 2026-10-11's list.
 
 ### RD-83: Stray text inside an old `.mtl` is cleaned

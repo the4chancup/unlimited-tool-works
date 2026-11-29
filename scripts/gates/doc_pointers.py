@@ -1,17 +1,25 @@
 """Section-pointer check: `doc_pointers.py` (in `just gates`).
 
 A section pointer names a document and one or more places in it: `` `path.md` "Heading" ``, with
-or without the backticks. A root document may also be named bare — `RUNBOOK "Mutation runs"`
-names `docs/RUNBOOK.md`; `BARE` lists the names, each resolving to its file wherever the pointer
-stands. Further titles follow after `, `, ` and ` or ` or ` (`` `object_model.md` "Core types",
-"Player folders" ``), and a pointer the line end cuts continues on the next line: in a `.rs`
-file on the next comment line, in a `#`-comment file (a script, a `.toml`, a `.yml`, the
-justfile) past the next line's `#` marks — a mark with nothing after it ends the pointer, and a
-line with no mark continues as a document's does — and in a document on the next line's text.
+or without the backticks. Between the name and the first title may stand a Markdown link's
+closing `)` (`` [x](a.md) "Heading" ``), `'s` (`` `a.md`'s "Heading" ``, `` [x](a.md)'s
+"Heading" ``), a date with an optional comma (`` DECISIONS 2026-11-24, "Heading" ``), or an
+opening `(` (`` `a.md` ("Heading") ``). A word between them (`step 7 "Logo"`), and an escaped
+quote outside a Python file, make no pointer. A root document may also be named bare — `RUNBOOK
+"Mutation runs"` names `docs/RUNBOOK.md`; `BARE` lists the names, each resolving to its file
+wherever the pointer stands. Further titles follow after `, `, ` and ` or ` or ` (``
+`object_model.md` "Core types", "Player folders" ``), and a pointer the line end cuts continues
+on the next line: in a `.rs` file on the next comment line, in a `#`-comment file (a script, a
+`.toml`, a `.yml`, the justfile) past the next line's `#` marks — a mark with nothing after it
+ends the pointer, and a line with no mark continues as a document's does — and in a document on
+the next line's text. In a `.py` file `\"` reads as a quote, so a pointer inside a string
+literal is checked; keep the pointer inside a single literal — one split over two adjacent
+literals is not read.
 Every pointer in `AGENTS.md`, the documents under `docs/`, the `.rs` and `.md` files under
 `crates/`, the `.py` files under `scripts/`, the root's `*.toml` and `justfile`, `.cargo/`'s and
-`.config/`'s `.toml` files and `.github/`'s `.yml` files must resolve: its file exists and holds
-an anchor the title names. The scripts' `*_test.py` files and this file itself stay unread,
+`.config/`'s `.toml` files and `.github/`'s `.yml` files must resolve: it names an anchor its
+file holds. Its file must exist too, where the paragraph on resolving below makes a missing
+file a problem — not everywhere. The scripts' `*_test.py` files and this file itself stay unread,
 their pointers fixtures and examples; so do `docs/prototypes/`'s drafts and `resources/`'s
 files (a prototype's `.md` still enters through `docs/`), whose pointers name a plan by a bare
 file name that resolves from nowhere. `DECISIONS.md` and `LOG.md` are not checked either: they
@@ -21,9 +29,11 @@ The documents name a place by a heading, a bold run-in title (`**Subfolders.**`,
 line), the start of a paragraph or list item ("Rules:"), or a table row's first cell (a
 glossary term), so each of these is an anchor, with its list marker, bold markers and
 backticks removed, and a heading also without its number ("5. Writer" is also "Writer") or a
-decision entry's date and scope ("2026-10-27 — core — A window …" is also "A window …"). A
-title names an anchor equal to it or starting with it and then a space or `:`, `,`, `.`, so
-"Testing" names "Testing and verification". The check is for a pointer whose text is gone
+decision entry's date and scope ("2026-10-27 — core — A window …", with ` - ` as the early
+entries have it, or "2026-11-14: A window …", is also "A window …"). A
+title names an anchor equal to it or starting with it and then a space or `:`, `;`, `,`, `.`, so
+"Testing" names "Testing and verification"; a title blank once cleaned is no pointer, and no
+anchor is the empty string. The check is for a pointer whose text is gone
 from its file (a section moved to the other tree, renamed or deleted); leniency on the exact
 wording costs it nothing there.
 
@@ -33,7 +43,8 @@ base is how the worklog and the other working documents name a plan (`aatf_rules
 section of the spec is named with its tree (`spec/aatf_rules.md`), so a pointer never leaves
 the reader to guess which tree it means. A path that resolves nowhere is a problem only when
 the pointer is in `docs/` or `AGENTS.md`, or names `docs/`, `plans/` or `spec/`:
-`` `README.md` "Usage" `` in a crate is about that crate.
+`` `README.md` "Usage" `` in a crate is about that crate. A bare root-document name maps to
+the one file `BARE` gives it, so that file missing is a problem wherever the pointer stands.
 
 A pointer never names a file in the scratch folder `.tmp/`, wherever it is, even one that
 exists: `.tmp/` is gitignored, so its files exist on the machine that wrote them and in no
@@ -82,19 +93,28 @@ BARE = {
 TITLE = r'"[^"\n]{1,120}"'
 PATH = rf"(?<![\w/.])`?(?P<path>[\w./-]+\.(?:md|html)|{'|'.join(BARE)})`?[,;]?"
 TITLES = rf"{TITLE}(?:,? (?:and |or )?{TITLE})*"
-POINTER = re.compile(rf"{PATH} (?P<titles>{TITLES})")
-# A pointer the line end cuts: its path alone, its titles so far followed by the `,`, `and` or
-# `or` that joins the next one, or a title whose closing quote is on a later line. A complete
-# pointer ending the line is not cut: joining a next line that opens with a quoted phrase would
-# read that phrase as one more title.
-CUT = re.compile(rf"{PATH}(?: {TITLES}(?:,|,? and|,? or))?(?: \"[^\"]*)?$")
+# Between the name and the first title may stand a link's closing `)`, `'s` (a possessive
+# name or link), a date with an optional comma (`NAME 2026-11-24, "T"`), and an opening
+# `(` before the first title. A word between the two (`step 7 "Logo"`) is no pointer, and
+# neither is an escaped quote outside a Python file.
+POINTER = re.compile(rf"{PATH}\)?(?:'s)?(?: 20\d\d-\d\d-\d\d,?)? \(?(?P<titles>{TITLES})")
+# A pointer the line end cuts: its path alone (its link's `)` and `'s` or a date cut with it),
+# its titles so far followed by the `,`, `and` or `or` that joins the next one, or a title
+# whose closing quote is on a later line. A complete pointer ending the line is not cut:
+# joining a next line that opens with a quoted phrase would read that phrase as one more title.
+CUT = re.compile(
+    rf"{PATH}\)?(?:'s)?(?: 20\d\d-\d\d-\d\d,?)?"
+    rf"(?: \(?{TITLES}(?:,|,? and|,? or))?(?: \(?\"[^\"]*)?$"
+)
 COMMENT = re.compile(r"\s*//[/!]?\s*")
 HASH = re.compile(r"\s*#+\s*")
 QUOTED = re.compile(TITLE)
 HEADING = re.compile(r"^#+\s+(?P<title>.+?)\s*#*\s*$")
 NUMBER = re.compile(r"^\d+\.\s+")
-# A decision entry's heading opens with its date and scope; a pointer names it by its title.
-DECISION = re.compile(r"^\d{4}-\d{2}-\d{2} — [^—]+ — ")
+# A decision entry's heading opens with its date and scope, set off by dashes (the early
+# entries' ` - `, the later ones' ` — `), or with its date and a colon alone; a pointer names
+# it by its title.
+DECISION = re.compile(r"^\d{4}-\d{2}-\d{2}(?:: | [—-] .+? [—-] )")
 LIST_MARKER = re.compile(r"^\s*(?:[-*]|\d+\.)\s+")
 BOLD = re.compile(r"\*\*(?P<title>[^*]+?)\*\*")
 LINK = re.compile(r"\]\((?P<target>[^)\s#:]+\.md)(?:#[^)]*)?\)")
@@ -124,6 +144,7 @@ class Pointer:
     line: int
     path: str
     title: str
+    bare: bool
 
 
 def continuation(line: str, comment: re.Pattern[str] | None) -> str | None:
@@ -146,6 +167,11 @@ def pointers(source: str, text: str) -> list[Pointer]:
     comment = COMMENT if source.endswith(".rs") else None
     if source.endswith((".py", ".toml", ".yml")) or source == "justfile":
         comment = HASH
+    if source.endswith(".py"):
+        # A `\"` in a script's text is a quote inside one of its string literals, so a
+        # pointer written there is read (keep it inside a single literal: the adjacent
+        # literals' quotes alone read as a blank title, which is no pointer).
+        text = text.replace('\\"', '"')
     lines = text.splitlines()
     found = []
     for index, line in enumerate(lines):
@@ -161,9 +187,12 @@ def pointers(source: str, text: str) -> list[Pointer]:
         for match in POINTER.finditer(joined):
             if match.start() >= len(line):
                 break
+            bare = match["path"] in BARE
             path = BARE.get(match["path"], match["path"])
             for quoted in QUOTED.findall(match["titles"]):
-                found.append(Pointer(source, index + 1, path, quoted[1:-1]))
+                title = quoted[1:-1]
+                if clean(title):
+                    found.append(Pointer(source, index + 1, path, title, bare))
     return found
 
 
@@ -194,8 +223,10 @@ def anchors(text: str) -> set[str]:
 
 def names_anchor(found: set[str], title: str) -> bool:
     title = clean(title)
+    if not title:
+        return False
     return title in found or any(
-        anchor.startswith((title + " ", title + ":", title + ",", title + ".")) for anchor in found
+        anchor.startswith(tuple(title + mark for mark in " :;,.")) for anchor in found
     )
 
 
@@ -222,7 +253,7 @@ def problems(root: Path, found: list[Pointer]) -> list[str]:
         where = f"{pointer.source}:{pointer.line}"
         if target is None:
             in_docs = pointer.source.startswith("docs/") or pointer.source == "AGENTS.md"
-            if in_docs or pointer.path.startswith(("docs/", "plans/", "spec/")):
+            if in_docs or pointer.bare or pointer.path.startswith(("docs/", "plans/", "spec/")):
                 out.append(f"{where}: `{pointer.path}` names no file")
             continue
         if target not in cache:

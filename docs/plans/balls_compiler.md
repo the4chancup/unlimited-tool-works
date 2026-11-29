@@ -8,7 +8,8 @@ file from the same era as the original AET compiler batch. It compiles a **balls
 export** (the ball models, thumbnails, and menu list for PES's ball selection
 screen) into its own CPK. Platform context is in the [core plan](core/README.md).
 
-**It becomes two parts** (DECISIONS 2026-11-09, "one Compiler for every export kind"):
+**It becomes two parts** (DECISIONS 2026-11-09, "one Compiler for every export kind; balls
+get an arranger; stadiums and billboards become exports"):
 
 - the compile below ("Compilation pipeline", the bins, the CPK) is one export kind of the
   suite's one Compiler, which already compiles team and refs exports into their own CPKs;

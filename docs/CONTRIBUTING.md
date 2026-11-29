@@ -292,9 +292,10 @@ tracked file whose working copy has other line endings than `.gitattributes` ask
 --workspace` builds, run four binaries at once by `scripts/gates/run_tests.py` and then the
 doc-tests, `cargo check --target wasm32-unknown-unknown` for `studio_core` and every lib crate,
 and `just acceptance`, the acceptance-ID scanner in its `report` mode, and `just doc-pointers`,
-which fails on a pointer to a document's section, its path or a root document's bare name and
-then the quoted title, whose file or section is gone, or whose file is in the gitignored
-`.tmp/`, which no clone has, and `just
+which fails on a section pointer (a document's path or a root document's bare name, then the
+quoted title) whose section is gone, whose file is gone where a missing file is a problem (the
+pointer stands in `docs/` or `AGENTS.md`, names `docs/`, `plans/` or `spec/`, or names a root
+document bare), or which names the gitignored `.tmp/` no clone has, and `just
 comment-refs`, which fails on a code comment citing a plan, a decision, a step, a review, the
 commit a review or mutation run was made at, or who decided (in a Python docstring, only the
 last four), and `just colour-literals`, which fails on a colour written from literal values outside
@@ -323,7 +324,8 @@ the toolchain, `Cargo.lock`, `.cargo/` and `resources/` reach them all.
 How often each runs. A commit that touches only `docs/` or the root's `*.md` runs `just
 doc-pointers` and `just acceptance`; one that touches a draft (`docs/prototypes/`) also gets
 the drafts bundler's test. `scripts/commit.py` runs the bundler's test itself, the
-pointer gate on any commit changing a `.md` or `.html` file, the comment gate on any
+pointer gate on any commit changing a file it may read (a `.md`, `.html`, `.rs`, `.py`,
+`.toml` or `.yml` file or the `justfile`), the comment gate on any
 changing a `.rs`, `.toml` or `.py` file, and the wait-bound gate on any changing a script
 test (a `*_test.py` under `scripts/`), because a draft is often pushed for the maintainer
 before a checkpoint, and a broken pointer otherwise fails the next checkpoint long after.

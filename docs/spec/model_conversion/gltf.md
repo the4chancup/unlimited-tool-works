@@ -40,7 +40,7 @@ template injection stands.
 *several parts into one model* is a different operation, and it is **format-native on both
 engines**: `fmdl::ops::merge` for Fox, `pes_model::ops::merge` for pre-Fox (the `ingame_face`
 boots merge, and a shared link combined with local parts under `ingame_face`; see the [Aesthetics
-export spec](../aesthetics_export/README.md)'s "ingame_face marker"), with the same rules, so a
+export spec](../aesthetics_export/player_folders.md)'s "ingame_face marker"), with the same rules, so a
 same-format merge never round-trips through the IR.
 
 An earlier version of this spec routed the pre-Fox cases through the IR-level `merge_ir_parts`.

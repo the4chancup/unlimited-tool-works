@@ -189,7 +189,7 @@ Invoke the `karpathy-guidelines` skill before non-trivial work if it is availabl
 an assistant present: code, plan text and decision entries alike. Code the reviewer cannot follow
 and a plan section only the writing session understood are not done, whatever the gates say. When
 an outcome fails this test, say so and simplify before reporting. (The code half is
-`CONTRIBUTING.md`'s "boring Rust" intent; this is the standard it is accepted on.)
+`CONTRIBUTING.md`'s "Code style" intent; this is the standard it is accepted on.)
 
 **Prevention.** When a tool, script, step or your own output (a wrong count) fails,
 misleads or costs time (a retry, a workaround, a step done twice), and when a review concern
