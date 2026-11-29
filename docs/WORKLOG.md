@@ -39,7 +39,8 @@ One line per piece of work in flight; the items below hold the detail.
   `d4b5a`, `d4b5b` and `d4b5c`, merged, both lanes running them, their round `S2d4b`
   ruled, its fixes `d4b6` merged and deployed, their round `S3d4b` ruled and the
   SWE-2.1 loop ended, its fixes `fixs3d4b` merged, the Carbon loop's first round `P1d4b`
-  running, its part a's fixes `fixp1d4ba` merged;
+  ruled, its fixes in three slices, `fixp1d4ba` and `fixp1d4bb` merged and `fixp1d4bc`
+  next, before round `P2d4b`;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
@@ -83,12 +84,10 @@ One line per piece of work in flight; the items below hold the detail.
   commit (`pagestale`) are in, and both review rounds are ruled and fixed. So is a gate on
   the script tests' wait bounds (`waitbound`), and both its review round and the
   compaction hook's (`S1compactguard`) are ruled and fixed.
-- `2e26adcb` passed the checkpoint on 2026-11-28 (`just pipeline --local`, its one mutation
-  job, `studio`'s, run by the driver beside `save_editor`'s main pass), and its Linux gates
-  passed on WSL (`just gates-wsl`). So did `acccea8d`, `d4c0e9db`, `b5a75fcb` and
-  `da0d5623`, `8a7d98a0`, `5e9fa012`, `78670b85`, `32e17c76`, `557f7237`, `d95971a0` and
-  `3c3b984f`, `1b3fcfba`, `92789bde` and `682b8d19` on 2026-11-28, checkpoint and Linux
-  gates both.
+- The checkpoint's state is not copied here, since a copy kept by hand fell behind: the
+  last commit to pass the checkpoint is `refs/checkpoints/gated` (`python
+  scripts/gates/checkpoint.py status` prints it, with how far HEAD is past it), and each
+  `just pipeline` run's log ends with its verdict, the Linux gates' included.
 
 ### Where the work stands
 
@@ -1315,12 +1314,11 @@ and no phase closes with one outstanding.
     after a compaction (step 3 of the handover's order), a slip that recurred after earlier
     corrections. A gate is the stronger control. `~/.claude/tools/karpathy_gate.py` now
     marks the handover owed at a compaction in a folder holding `.tmp/lead/handover.md`, and
-    holds every call but a Read of a `RULES.md` or of the handover until the handover is
-    read. Its tests are in `karpathy_gate_test.py` (31 pass), and 16 wrong versions are all
-    red, with `--cover` passing over the share's diff (`.tmp/lead/perturb_handovergate.py`,
-    `cover_handovergate.py`). It is committed in claude-config-share as `06c1dd9` and
-    `d7c96ba`, awaiting the push yes. As the lead's own script it gets SWE-2 rounds until the
-    round rule ends them, rulings in `.tmp/lead/cycle/rulings_s1handovergate.md`:
+    refuses every call its hook sees, except a Read of a `RULES.md` or of the handover, until
+    the handover is read. Its tests are in `karpathy_gate_test.py`, its wrong versions in
+    `.tmp/lead/perturb_handovergate.py` (`--cover` through `cover_handovergate.py`); the
+    last round below gives their counts. As the lead's own script it got SWE-2 rounds until
+    the round rule ended them, rulings in `.tmp/lead/cycle/rulings_s1handovergate.md`:
     - [x] **S1handovergate** 2026-11-29, ruled: 15 concerns, 8 accepted, 1 of reach (a) (a
       test failing where the checkout and the temporary folder are on different drives), so
       the loop goes on. Fixed in `d7c96ba`, with `session_rules.py`'s claim that printing a
@@ -2155,7 +2153,7 @@ and no phase closes with one outstanding.
                 with a test that refuses one, the gates' unit observed, the recheck's command
                 read). The rulings file's list is the detail. If the zero-shard diff job
                 never finishes, that is a reach (a) and the SWE-2.1 loop reopens;
-              - [~] **P1d4b** Tier 1's Carbon loop over the driver, its first round over the
+              - [x] **P1d4b** 2026-11-29, ruled: Tier 1's Carbon loop over the driver, its first round over the
                 whole `d4b` surface, `a1ff65ca` to `7c0496c5` (the `pcmap` and gates commits
                 in the same range left to their own loops), in four parts from the worktree
                 `4cc-studio-temp/review_p1d4b` at `7c0496c5`, briefs and diffs made by
@@ -2169,10 +2167,16 @@ and no phase closes with one outstanding.
                 of reach (a), among them a crate folder taken as a crate by the one-crate
                 queue, the extra recheck reusing its folder on a retried finish, and the
                 driver tests' hand-built fakes; its two gaps are settled in the other parts'
-                briefs. Parts b, c and x launch at 09:04 (a reminder is set), one after the
-                other, the same way (`carbon_p1d4b_<part>.md`, log
-                `.tmp/lead/driver/p1d4b_<part>.log` in the worktree). The round's verdict
-                waits for all four. The lead's
+                briefs. Parts b, c and x ran 2026-11-29 from 09:04. Part b: 14 concerns, 8
+                accepted, none of reach (a). Part c: 12, 8 accepted, 1 of reach (a), the VPS
+                clone's cache cleanup refused beside a running shard. Part x: 13, 5 accepted,
+                2 of reach (a): a VPS shard's mutants of elevation's Windows-only file come
+                back missed with no Windows recheck, and a diff job from a worktree, for a
+                crate main does not have yet, files its survivors untested. The round's
+                verdict: 28 accepted, 3 of reach (a), so the Carbon loop goes on, with two
+                fix slices, sequenced since both reach `mutants.py` (the rulings file's
+                "Round 1's verdict" lists which concern goes in which), then round `P2d4b`.
+                The lead's
                 own nit, ruled with the round: the fake recheck in
                 `test_the_extra_recheck_s_starved_catches_are_listed_last` copies about fifteen
                 lines of its sibling starved-recheck test's, which a shared helper would hold. Rulings to
@@ -2188,9 +2192,55 @@ and no phase closes with one outstanding.
                   test files pass on Windows and on Linux. The lead fixed the timeout
                   test's matcher, which had let a command match two sites (rulings file,
                   "The lead's review of `fixp1d4ba`"). Nothing the VPS lane runs changed, so
-                  no deploy. This PC's driver restarts on it once its held lane's finish
-                  ends. The fixes of parts b, c and x make a second slice, launched from
-                  main;
+                  no deploy. This PC's driver was restarted on it. Its checkpoint passed:
+                  `just pipeline` on `d4ab604b`, the Linux gates included
+                  (`.tmp/pipeline_0432.log`);
+                - [x] **fixp1d4bb** 2026-11-29, merged `165626a9` (SWE-2, brief
+                  `.tmp/lead/driver/brief_fixp1d4bb.md`): the Windows-only lists name
+                  elevation's and the test runner's Windows-only code; the rolling job's
+                  crate list, the rechecks and the cost table read the job's own tree; the
+                  runner tests' isolation moves the driver folder and the locks; the finish
+                  takes the build lock only to rebuild; each run sizes its config in a file
+                  of its own. The lead read the whole diff and fixed four things: a test's
+                  assertion the sidekick dropped and did not report, the rolling test's
+                  unchecked tree, a dead variable, and six runner tests that failed on Linux
+                  once the lock moved under their platform patch. 18 wrong versions are red
+                  and `--cover` passes (`4cc-studio-temp/sk_fixp1d4bb/.tmp/fixp1d4bb/perturb{,_lead}.py`).
+                  The four test files pass on Windows and on the VPS's Linux (WSL's VM
+                  would not start for want of resources). Rulings file, "The lead's review
+                  of `fixp1d4bb`". Nothing the VPS lane runs changed, so no deploy. **This
+                  PC's driver restarts on it**: `hold-pc` is made and the watcher probes
+                  `.tmp/driver_pc.log` for its next "held by" line. When the probe fires:
+                  `python .tmp/lead/driver/stop_driver.py <its root pid>`, delete
+                  `$LOCALAPPDATA/4cc-studio/driver/hold-pc`, then `python
+                  ~/.claude/tools/run_detached.py .tmp/driver_pc.log just driver run`, and
+                  drop the probe. Then the checkpoint, `just pipeline` from main, detached
+                  and watched; if WSL's VM still will not start, `just pipeline --remote`;
+                - [ ] **fixp1d4bc** from `fixp1d4bb`'s merge (`165626a9`), next: brief it
+                  from the rulings file's "Round 1's verdict" list, its rejections' facts
+                  under the brief's `## Settled`. The checked command's refusals
+                  (a failed run, untested mutants, no extra pass), the VPS clone's cleanup
+                  counting only the clone's builds, the remote gates' and the runner's
+                  untested branches, and the texts parts b, c and x found. SWE-2;
+                - [ ] **barepointers** `just doc-pointers` checks only a pointer that names a
+                  `.md` file, so a bare `RUNBOOK "<heading>"` (part c found one naming a
+                  heading RUNBOOK does not have) passes unchecked: the check reads the bare
+                  form of the root documents' names too. A `scripts/gates/` change, owing one
+                  SWE-2 round. It follows `fixp1d4bc`'s merge, which fixes the pointer part c
+                  found, so the two never edit one file;
+                - [ ] **removedasserts** a review script listing every assertion line a diff
+                  removes from a test file, for the lead's diff review beside the report's
+                  list of removed assertions: `fixp1d4bb`'s report missed one its sidekick
+                  dropped while inserting a test. Under `scripts/review/`, with its test in
+                  both `just test` lists, owing one SWE-2 round;
+                - [ ] **docrefs** `just comment-refs` scans `#` comments only, so step and
+                  commit tags in docstrings pass (part b found six): it reads docstrings
+                  too, and fixes every hit that surfaces. A `scripts/gates/` change, owing
+                  one SWE-2 round. It follows `fixp1d4bc`'s merge, which removes part b's
+                  tags from the runner's docstrings;
+              - [ ] **P2d4b** the Carbon loop's second round, over both fix slices once
+                merged, its briefs' `## Settled` carrying round 1's rejections' facts (the
+                rulings file's prevention sections list them);
               SWE-2.1 High in five parts,
               a, b, c, d1, d2, from the worktree `4cc-studio-temp/review_d4b` at `e2dc13a4`,
               its briefs made by `.tmp/lead/driver/make_s1d4b.py`, findings in that
