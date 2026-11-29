@@ -289,8 +289,9 @@ tracked file whose working copy has other line endings than `.gitattributes` ask
 --workspace` builds, run four binaries at once by `scripts/gates/run_tests.py` and then the
 doc-tests, `cargo check --target wasm32-unknown-unknown` for `studio_core` and every lib crate,
 and `just acceptance`, the acceptance-ID scanner in its `report` mode, and `just doc-pointers`,
-which fails on a pointer to a document's section, its path and then the quoted title, whose file
-or section is gone, or whose file is in the gitignored `.tmp/`, which no clone has, and `just
+which fails on a pointer to a document's section, its path or a root document's bare name and
+then the quoted title, whose file or section is gone, or whose file is in the gitignored
+`.tmp/`, which no clone has, and `just
 comment-refs`, which fails on a code comment citing a plan, a decision, a step, a review or who
 decided, and `just colour-literals`, which fails on a colour written from literal values outside
 `studio_core`'s `theme.rs`, whose palette gives each colour its light value, and `just
