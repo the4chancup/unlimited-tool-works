@@ -3,6 +3,7 @@
 import contextlib
 import io
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -103,6 +104,81 @@ TWIN_BASE = "def f(x):\n    return x\n"
 TWIN = "def f(x):\n    if x:\n        return 1\n    return x\n"
 TWIN_SPAN = ("a.py", "    if x:\n")
 TWIN_EXEMPT = ("a.py", "if x:", "a reason")
+# The parts of a Python line beyond the branch it opens: the `(...)` groups of a string's
+# regex, each `|` at its own level giving the group one more alternative (2 and 4), an
+# `and`/`or` chain's operands (4), and the none of a `|` outside a string, of a group
+# holding none, of a comment's or of a string's text (5 to 8).
+PARTS_BASE = "def h(x):\n    return x\n"
+PARTS = (
+    "def h(x):\n"
+    '    alt = "(a|b)"\n'
+    '    nested = "(x (a|b) |y)"\n'
+    "    chain = a and b or c\n"
+    "    pipe = a | b\n"
+    '    single = "(ab)"\n'
+    "    note=1#and or\n"
+    '    esc = "x\\" and y"\n'
+    "    return x\n"
+)
+# A raw string's alternatives count at its top level too, as the non-empty pieces between
+# its `|`s (lines 2, 5 and 6): a continuation piece of an implicitly joined pattern is one
+# non-empty piece, no part (3), and a plain string's top-level `|` counts nothing either,
+# a shell pipe or a table row (4).
+RAWS_BASE = "def h(x):\n    return x\n"
+RAWS = (
+    "def h(x):\n"
+    '    kinds = r"\\bplans/|\\bcore plan\\b|\\bPhase \\d"\n'
+    '    cont = r"|\\b[1-9]\\d*\\.[a-z]\\b"\n'
+    '    plain = "a|b"\n'
+    '    both = r"(a|b)|c"\n'
+    '    raw = rb"a|b"\n'
+    "    return x\n"
+)
+# A docstring over three lines and an f-string over two: the lines inside read as code to
+# a check that sees one line at a time ("and" on 3, "or" on 4 and 6), until `tokenize`
+# shows they are inside multi-line strings and are owed nothing.
+DOC = (
+    "def f():\n"
+    '    """Does this and that,\n'
+    "    and continues here,\n"
+    '    or this."""\n'
+    '    other = f"""{x} and\n'
+    '    or here."""\n'
+    "    if a and b:\n"
+    "        return 1\n"
+)
+# Two one-line raw strings implicitly joined across two lines: each counts its own parts,
+# neither inside a multi-line string.
+JOINED = (
+    "p = (r\"(a|b)\"\n"
+    "     r\"|c|d\")\n"
+)
+# The same on a shell line: the commands of a `$(...)` joined by `;` (3, and 4 whose nested
+# `$(...)` inside quotes holds none), a `||` chain's operands (5) and an `&&` one's (10),
+# the `case` arm's patterns (12) and a one-pattern arm (13), and the branch forms `if`,
+# `elif`, `case` and `exit` (8, 9, 11 and 16). Line 6's `&&` sits in a comment and keeps it
+# a one-part branch (the comment is cut before the operands count); line 7 is a whole
+# comment, never read.
+SHELL_BASE = "#!/bin/sh\nx=1\n"
+SHELL = (
+    "#!/bin/sh\n"
+    "x=1\n"
+    "for pid in $(pgrep a; pgrep b); do\n"
+    '    ids=$(x "$(id)"; y)\n'
+    "    cwd=$(readlink x) || continue\n"
+    "    x=1 # a && b\n"
+    "    # for pid in $(a; b); do\n"
+    '    if [ "$pid" = x ]; then\n'
+    '    elif [ "$pid" = y ]; then\n'
+    "    ok=a && fallback=b\n"
+    '    case "$pid" in\n'
+    "        a|b|c)\n"
+    "        x)\n"
+    "            echo found ;;\n"
+    "    esac\n"
+    "    exit 1\n"
+    "done\n"
+)
 
 
 class Cover(unittest.TestCase):
@@ -113,9 +189,10 @@ class Cover(unittest.TestCase):
         `changed` (`guarded.py` holding CHANGED when not given), the test file with a branch
         added, `added`, files new to the index, `intent`, files added with `git add -N`,
         `untracked`, files written only, and `gitignore`, `.gitignore`'s text when given.
-        Each entry of `lists` is one list file: its perturbations' (file, old text) pairs and
-        its `UNCOVERED`. Returns the exit code and the lines printed for uncovered branches;
-        the whole output goes in `self.out`."""
+        Each entry of `lists` is one list file: its perturbations' (file, old text) pairs —
+        (file, old, new) when a wrong version's new text matters — and its `UNCOVERED`.
+        Returns the exit code and the lines printed for uncovered branches; the whole
+        output goes in `self.out`."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
@@ -145,8 +222,11 @@ class Cover(unittest.TestCase):
             git("add", "-N", name)
         paths = []
         for i, (olds, uncovered) in enumerate(lists):
-            perturbations = [(f"p{i}{j}", rel, old, "pass\n", "T")
-                             for j, (rel, old) in enumerate(olds)]
+            perturbations = [
+                (f"p{i}{j}", entry[0], entry[1],
+                 entry[2] if len(entry) > 2 else "pass\n", "T")
+                for j, entry in enumerate(olds)
+            ]
             path = root / f"list{i}.py"
             path.write_text(
                 f"ROOT = {str(root)!r}\nCOMMAND = []\nPERTURBATIONS = {perturbations!r}\n"
@@ -160,7 +240,7 @@ class Cover(unittest.TestCase):
                 code = perturb_check.main(["perturb_check.py", "--cover", "HEAD", *paths])
             finally:
                 self.out = out.getvalue()
-        return code, {line for line in self.out.splitlines() if "no perturbation" in line}
+        return code, {line for line in self.out.splitlines() if re.search(r":\d+: ", line)}
 
     def guarded(self, olds: list[str], uncovered) -> tuple[int, set[str]]:
         """`cover` over BASE and CHANGED, with one list perturbing `guarded.py`."""
@@ -172,9 +252,10 @@ class Cover(unittest.TestCase):
         self.assertEqual(lines, {
             "guarded.py:6: no perturbation spans `if x < 0:`",
             "guarded.py:7: no perturbation spans `continue`",
-            'guarded.py:9: no perturbation spans `command = "rm a && touch b"`',
+            'guarded.py:9: 0 of 2 parts spanned by a wrong version: '
+            'command = "rm a && touch b"',
         })
-        self.assertIn("3 new branch lines uncovered", self.out)
+        self.assertIn("3 new lines short of wrong versions", self.out)
 
     def test_a_line_owed_no_wrong_version_needs_its_reason(self):
         code, lines = self.guarded([FIRST_SKIP], [
@@ -193,7 +274,8 @@ class Cover(unittest.TestCase):
             "guarded.py:4: no perturbation spans `if x > 1:`",
             "guarded.py:6: no perturbation spans `if x < 0:`",
             "guarded.py:7: no perturbation spans `continue`",
-            'guarded.py:9: no perturbation spans `command = "rm a && touch b"`',
+            'guarded.py:9: 0 of 2 parts spanned by a wrong version: '
+            'command = "rm a && touch b"',
         })
 
     def test_an_exemption_is_not_spent_on_a_spanned_line(self):
@@ -201,14 +283,15 @@ class Cover(unittest.TestCase):
         _, lines = self.guarded([FIRST_SKIP], [("guarded.py", "continue", "a reason")])
         self.assertEqual(lines, {
             "guarded.py:6: no perturbation spans `if x < 0:`",
-            'guarded.py:9: no perturbation spans `command = "rm a && touch b"`',
+            'guarded.py:9: 0 of 2 parts spanned by a wrong version: '
+            'command = "rm a && touch b"',
         })
 
     def test_a_replaced_line_is_listed_at_its_own_number_and_the_removed_one_is_not(self):
         _, lines = self.cover([([], [])], base={"replaced.py": REPLACED_BASE},
                               changed={"replaced.py": REPLACED})
         self.assertEqual(lines, {"replaced.py:2: no perturbation spans `if x > 0:`"})
-        self.assertIn("1 new branch line uncovered", self.out)
+        self.assertIn("1 new line short of wrong versions", self.out)
 
     def test_each_kind_of_branch_is_listed_and_a_name_beginning_like_one_is_not(self):
         _, lines = self.cover([([], [])], base={"kinds.py": KINDS_BASE},
@@ -220,7 +303,7 @@ class Cover(unittest.TestCase):
             "kinds.py:7: no perturbation spans `if xs:`",
             "kinds.py:9: no perturbation spans `elif xs is None:`",
             "kinds.py:11: no perturbation spans `else:`",
-            'kinds.py:16: no perturbation spans `run = "a || b"`',
+            'kinds.py:16: 0 of 2 parts spanned by a wrong version: run = "a || b"',
         })
 
     def test_a_file_new_to_the_index_is_read(self):
@@ -298,10 +381,120 @@ class Cover(unittest.TestCase):
 
     def test_every_branch_spanned_passes(self):
         code, lines = self.guarded(
-            [FIRST_SKIP, "        if x < 0:\n            continue\n", '"rm a && touch b"'], []
+            [
+                FIRST_SKIP,
+                "        if x < 0:\n            continue\n",
+                '"rm a && touch b"',
+                '    command = "rm a && touch b"\n    total *= 2\n',
+            ],
+            [],
         )
         self.assertEqual((code, lines), (0, set()))
         self.assertIn("every new branch line is covered", self.out)
+
+    def test_each_part_of_a_python_line_is_counted(self):
+        # Lines 2 to 4 hold two or more parts each and are read whatever BRANCH says;
+        # lines 5 and 6 hold one part and no branch, and keep not counting.
+        _, lines = self.cover([([], [])], base={"parts.py": PARTS_BASE},
+                              changed={"parts.py": PARTS})
+        self.assertEqual(lines, {
+            'parts.py:2: 0 of 2 parts spanned by a wrong version: alt = "(a|b)"',
+            'parts.py:3: 0 of 4 parts spanned by a wrong version: nested = "(x (a|b) |y)"',
+            "parts.py:4: 0 of 3 parts spanned by a wrong version: chain = a and b or c",
+        })
+
+    def test_each_part_of_a_shell_line_is_counted(self):
+        _, lines = self.cover([([], [])], base={"script.sh": SHELL_BASE},
+                              changed={"script.sh": SHELL})
+        self.assertEqual(lines, {
+            "script.sh:3: 0 of 2 parts spanned by a wrong version: "
+            "for pid in $(pgrep a; pgrep b); do",
+            'script.sh:4: 0 of 2 parts spanned by a wrong version: ids=$(x "$(id)"; y)',
+            "script.sh:5: 0 of 2 parts spanned by a wrong version: "
+            "cwd=$(readlink x) || continue",
+            "script.sh:6: no perturbation spans `x=1 # a && b`",
+            'script.sh:8: no perturbation spans `if [ "$pid" = x ]; then`',
+            'script.sh:9: no perturbation spans `elif [ "$pid" = y ]; then`',
+            "script.sh:10: 0 of 2 parts spanned by a wrong version: "
+            "ok=a && fallback=b",
+            'script.sh:11: no perturbation spans `case "$pid" in`',
+            "script.sh:12: 0 of 3 parts spanned by a wrong version: a|b|c)",
+            "script.sh:13: no perturbation spans `x)`",
+            "script.sh:16: no perturbation spans `exit 1`",
+        })
+
+    def test_a_line_is_uncovered_while_fewer_wrong_versions_span_it_than_it_has_parts(self):
+        base, changed = {"parts.py": PARTS_BASE}, {"parts.py": PARTS}
+        line = '    alt = "(a|b)"\n'
+        _, lines = self.cover([([("parts.py", line)], [])],
+                              base=base, changed=changed)
+        self.assertIn(
+            'parts.py:2: 1 of 2 parts spanned by a wrong version: alt = "(a|b)"', lines)
+        _, lines = self.cover(
+            [([("parts.py", line), ("parts.py", f"def h(x):\n{line}")], [])],
+            base=base, changed=changed)
+        self.assertEqual({m for m in lines if m.startswith("parts.py:2:")}, set())
+
+    def test_a_wrong_version_spans_only_the_lines_it_changes(self):
+        # The old text holds lines 4 and 5; its new text changes line 4 only, so 5 is
+        # listed while 4 is not. (The default new text changes every line, which is why
+        # `test_every_branch_spanned_passes` spans each.)
+        old = "        if x > 1:\n            continue\n"
+        new = "        while x > 1:\n            continue\n"
+        _, lines = self.cover([([("guarded.py", old, new)], [])])
+        self.assertEqual(lines, {
+            "guarded.py:5: no perturbation spans `continue`",
+            "guarded.py:6: no perturbation spans `if x < 0:`",
+            "guarded.py:7: no perturbation spans `continue`",
+            'guarded.py:9: 0 of 2 parts spanned by a wrong version: '
+            'command = "rm a && touch b"',
+        })
+
+    def test_an_insertion_spans_the_old_line_it_precedes(self):
+        # The new text inserts a line between the two old lines: the insertion spans the
+        # second (line 5), so line 4 is listed.
+        old = "        if x > 1:\n            continue\n"
+        new = "        if x > 1:\n            total -= x\n            continue\n"
+        _, lines = self.cover([([("guarded.py", old, new)], [])])
+        self.assertEqual(lines, {
+            "guarded.py:4: no perturbation spans `if x > 1:`",
+            "guarded.py:6: no perturbation spans `if x < 0:`",
+            "guarded.py:7: no perturbation spans `continue`",
+            'guarded.py:9: 0 of 2 parts spanned by a wrong version: '
+            'command = "rm a && touch b"',
+        })
+
+    def test_a_raw_strings_top_level_alternatives_count(self):
+        _, lines = self.cover([([], [])], base={"raws.py": RAWS_BASE},
+                              changed={"raws.py": RAWS})
+        self.assertEqual(lines, {
+            'raws.py:2: 0 of 3 parts spanned by a wrong version: '
+            'kinds = r"\\bplans/|\\bcore plan\\b|\\bPhase \\d"',
+            'raws.py:5: 0 of 4 parts spanned by a wrong version: both = r"(a|b)|c"',
+            'raws.py:6: 0 of 2 parts spanned by a wrong version: raw = rb"a|b"',
+        })
+
+    def test_a_line_inside_a_multiline_string_is_owed_nothing(self):
+        # Lines 3 and 4 sit inside the docstring and 6 inside the f-string, all skipped;
+        # line 7, `if a and b:`, a branch with a two-operand chain, is listed.
+        _, lines = self.cover([([], [])], changed={"guarded.py": BASE},
+                              added={"doc.py": DOC})
+        self.assertEqual(lines, {
+            "doc.py:7: 0 of 2 parts spanned by a wrong version: if a and b:",
+        })
+
+    def test_a_string_implicitly_joined_is_not_a_multiline_string(self):
+        _, lines = self.cover([([], [])], changed={"guarded.py": BASE},
+                              added={"joined.py": JOINED})
+        self.assertEqual(lines, {
+            'joined.py:1: 0 of 2 parts spanned by a wrong version: p = (r"(a|b)"',
+            'joined.py:2: 0 of 2 parts spanned by a wrong version: r"|c|d")',
+        })
+
+    def test_an_unreadable_python_file_fails_loudly_naming_it(self):
+        with self.assertRaisesRegex(SystemExit, "bad.py: cannot read Python"):
+            self.cover([([], [])], changed={"guarded.py": BASE},
+                       added={"bad.py": "def broken(:\n"})
 
 
 class Write(unittest.TestCase):

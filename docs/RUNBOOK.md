@@ -1048,14 +1048,18 @@ race there (a split sending another tree's snapshot) misreports a crate's outcom
 test green. Unreviewed, `mutants_diff.py` once deleted the previous run's
 results whenever two runs followed each other. A test a
 change adds to one is shown to fail by `scripts/review/perturb_check.py` (a list of perturbations,
-each with its test, applied and undone one at a time). Its `--cover <base> <list>...` then
-lists each line the change adds that opens a branch (an `if` or an `except`, say, or a line
-holding `&&`, which mostly means a shell command) and that no perturbation's old text spans,
-since a list holds only the wrong versions its writer thought of. It fails until each such
-line has a perturbation, or a reason in the list's `UNCOVERED` that it needs none. It reads
-`git diff`, which leaves out a file the index does not hold, so it refuses while a new
-Python file is unstaged (an ignored file, a test and the lists given apart), and `git add -N
-<file>` puts the file in the diff.
+each with its test, applied and undone one at a time). A list holds only the wrong versions
+its writer thought of, so its `--cover <base> <list>...` then lists each line the change adds
+to a Python or shell file that fewer wrong versions change than the line is owed. A line that
+opens a branch (an `if` or an `except`, say, or a line holding `&&`, which mostly means a
+shell command) is owed one; a line of several parts (a pattern's alternatives, an `and`/`or`
+chain, a shell `case` arm's patterns, the commands of a `$(...)`) is owed one per part. A
+wrong version counts for the lines its new text changes, not for every line of
+its old text, and a line inside a multi-line string is owed none. It fails until each such
+line has its wrong versions, or a reason in the list's `UNCOVERED` that it needs none. It
+reads `git diff`, which leaves out a file the index does not hold, so it refuses while a new
+Python or shell file is unstaged (an ignored file, a test and the lists given apart), and
+`git add -N <file>` puts the file in the diff.
 **Three reviewer loops, cheapest first, one after the other.** SWE-2 runs its loop first, on
 its 2.1 release on High (`duck.py --reviewer swe21`), which in its trial found most of what
 the paid rounds accepted. SWE-2.1 stops replying once its session reaches 262K tokens, and
