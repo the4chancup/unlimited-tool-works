@@ -41,9 +41,9 @@ One line per piece of work in flight; the items below hold the detail.
   SWE-2.1 loop ended, its fixes `fixs3d4b` merged, the Carbon loop's first round `P1d4b`
   ruled, its fixes in three slices, all three merged, this PC's driver restarted on them
   and their checkpoint running, round `P2d4b` next; beside them `removedasserts` and
-  `coveruntracked`, two review scripts, merged, their rounds `S1removedasserts` running and
-  `S1coveruntracked` ruled, its fixes committed; `barepointers` running and `docrefs`
-  briefed, two gate slices;
+  `coveruntracked`, two review scripts, merged, `S1removedasserts` ruled and its fixes
+  `fixs1removedasserts` running, `S1coveruntracked` ruled and the loop closed;
+  `barepointers`, a gate slice, merged, and `docrefs` running;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
@@ -1313,7 +1313,11 @@ and no phase closes with one outstanding.
       loop runs on the fixed code since 20:46. The overseer joined claude-config-share as
       its own part, installed only when named (`c68b3dd`, `4038738`), less the slicer's test, which holds an email address the
       share refuses (the maintainer's file).
-  - [~] **launchcheck** the overseer's firings 49 and 51 found the lead launching
+  - [x] **launchcheck** 2026-11-29, in claude-config-share `7923384`, awaiting the push
+    yes. Its first use refused a launch beside one cargo job counted four times, since
+    cargo-mutants starts several builds: a job now counts once for its whole tree of cargo,
+    cargo-mutants and cargo-nextest processes. 31 wrong versions red, `--cover` passing
+    through `.tmp/lead/cover_launchcheck.py`. The overseer's firings 49 and 51 found the lead launching
     sidekicks and reviewers without reading the routing line in `accounts.md` or counting
     the running cargo jobs first, a rule that held on paper only. `~/.claude/tools/
     launchcheck.py <route>` prints the route's rows of the login table, the live login and
@@ -1324,6 +1328,8 @@ and no phase closes with one outstanding.
     Tests in `launchcheck_test.py` and `background_guard_test.py`, wrong versions in
     `.tmp/lead/perturb_launchcheck.py`. The lead's own script, in claude-config-share,
     owing SWE-2 rounds until the round rule ends them;
+    - [ ] **S1launchcheck** its first SWE-2 round (SWE-2.1 High), over the share's
+      `7923384` from a worktree of the clone, rulings to `.tmp/lead/rulings_launchcheck.md`;
   - [x] **handovergate** 2026-11-29, in claude-config-share `06c1dd9`, `d7c96ba` and `0dca8fd`, awaiting the push yes: the overseer's firing 41 found the lead skipping the handover read
     after a compaction (step 3 of the handover's order), a slip that recurred after earlier
     corrections. A gate is the stronger control. `~/.claude/tools/karpathy_gate.py` now
@@ -2246,7 +2252,12 @@ and no phase closes with one outstanding.
                   one run covering `36b7038f`, `09801e2f`, this merge and `999c205a`, held
                   until the restart on purpose, since its mutation jobs would otherwise have
                   run on the driver's old code. Then round `P2d4b`;
-                - [~] **barepointers** `just doc-pointers` checks only a pointer that names a
+                - [x] **barepointers** 2026-11-29, merged `7f498f03` (slice `e0e6c79e`):
+                  the lead read the whole diff and ran its tests on Windows and the VPS's
+                  Linux; the sidekick found six more broken bare pointers in the worklog,
+                  wrapped across a line end, which the census had read line by line, and the
+                  lead fixed them (`496aa5c8`). The item as briefed:
+                  `just doc-pointers` checked only a pointer that names a
                   `.md` file, in the documents and the crates, so part c's pointer, which named
                   RUNBOOK without `.md` from `.cargo/mutants.toml` and a heading RUNBOOK does
                   not have, passed unchecked twice over. The check now reads a root document
@@ -2258,6 +2269,9 @@ and no phase closes with one outstanding.
                   failing, all in this file and fixed by the lead. SWE-2, brief
                   `.tmp/lead/brief_barepointers.md`, worktree `4cc-studio-temp/sk_barepointers`,
                   owing one SWE-2 round;
+                  - [ ] **S1barepointers** its one SWE-2 round (SWE-2.1 High), from a worktree
+                    at its merge, once `docrefs` has merged, rulings to
+                    `.tmp/lead/rulings_barepointers.md`;
                 - [x] **removedasserts** 2026-11-29, merged `36b7038f` (SWE-2, brief
                   `.tmp/lead/brief_removedasserts.md`): `scripts/review/removed_asserts.py
                   <base> [<tree>]` lists every assertion line a diff removes from a Python
@@ -2269,10 +2283,21 @@ and no phase closes with one outstanding.
                   13 wrong versions (all red) and the tests on Windows and the VPS's Linux,
                   and added the test to both `just test` lists and the script to RUNBOOK's
                   diff review;
-                  - [~] **S1removedasserts** its one SWE-2 round (SWE-2.1 High), running, from the
-                    worktree `4cc-studio-temp/sk_removedasserts` at `36a74783`, brief and
-                    findings in its `.tmp/S1removedasserts/`, rulings to
-                    `.tmp/lead/rulings_removedasserts.md`;
+                  - [x] **S1removedasserts** 2026-11-29, its first SWE-2 round (SWE-2.1 High),
+                    from the worktree `4cc-studio-temp/sk_removedasserts` at `36a74783`, ruled
+                    in `.tmp/lead/rulings_removedasserts.md`: 16 of 19 accepted, four of them
+                    real lines the script misses (a match arm's macro, a helper's call, a
+                    `with` holding a second context, `self.fail(` inside an expression) and a
+                    crash on Windows when a removed line holds a character outside cp1252, so
+                    the loop runs another round;
+                  - [~] **fixs1removedasserts** the round's fixes (SWE-2, brief
+                    `.tmp/lead/brief_fixs1removedasserts.md`, worktree
+                    `4cc-studio-temp/sk_fixs1removedasserts` at `d0019554`), running; on its
+                    end, the lead reads the whole diff, reruns its wrong versions and its tests
+                    on Windows and the VPS's Linux, and merges;
+                  - [ ] **S2removedasserts** the loop's second round, over the fix slice, its
+                    brief's settled list stating where the script runs, the repository's plain
+                    paths and its formatting (round 1's brief gaps);
                 - [x] **coveruntracked** 2026-11-29, merged `09801e2f` (SWE-2, brief
                   `.tmp/lead/brief_coveruntracked.md`): `perturb_check.py --cover` reads
                   `git diff`, which leaves out a file the index does not hold, so over a new
@@ -2290,7 +2315,11 @@ and no phase closes with one outstanding.
                     docstrings and RUNBOOK's sentence carry the refusal's exceptions; the
                     message reads plainer. Six wrong versions red, the test file passing on
                     Windows and the VPS's Linux;
-                - [ ] **docrefs** `just comment-refs` scans `#` comments only, so step and
+                - [~] **docrefs** running (worktree `4cc-studio-temp/sk_docrefs` at
+                  `7f498f03`); on its end, the lead reads the whole diff, reruns its wrong
+                  versions and its tests on Windows and the VPS's Linux, merges, edits the two
+                  CONTRIBUTING sentences, then launches `S1barepointers` and this slice's
+                  round. `just comment-refs` scans `#` comments only, so step and
                   commit tags in docstrings pass (part b found six): it reads Python
                   docstrings too, for the history kinds only (a step, a review ID, a commit,
                   who decided), DECISIONS "the comment gate reads Python docstrings for
