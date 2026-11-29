@@ -665,8 +665,9 @@ crates as up to date (main's `gates-changed` once failed to compile against the 
 
 **At most three cargo builds at once, on the whole machine, and two is the aim**: a sidekick,
 a pipeline or this PC's mutation driver lane, a lead's gates or package tests and a release build
-each count as one. A sidekick or a pipeline counts for its whole run, since it builds whenever
-its work needs to, so the count is taken before each launch, against what is already running.
+each count as one. A sidekick, a pipeline or the driver lane counts for its whole run, since it
+builds whenever its work needs to, so the count is taken before each launch, against what is
+already running.
 A sidekick compiles for under a third of its run and reads and writes the rest, so with two
 jobs the CPU, the project's bottleneck, often has nothing to do: a third job is launched
 whenever work is ready for one, and only a fourth waits for a job to end. A running job is

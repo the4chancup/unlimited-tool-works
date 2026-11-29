@@ -43,11 +43,12 @@ RUST_ASSERT = re.compile(r"assert\w*!")
 # `.assert_refused(2, &["--coverage", "invalid value"]);`. The lookbehind
 # keeps a name holding `assert` further in (`is_assertion(`) out.
 ASSERT_CALL = re.compile(r"(?<!\w)assert\w*\(")
-# The line starts a `def`/`fn` definition, `pub` or `pub(...)` allowed
-# before the keyword: `def assert_page_committed(`, `pub fn
-# assert_refused(`, `pub(crate) fn assert_wrote_and_kept(`. The `\A`
-# anchors it, so a `search` cannot find a `fn ` inside a string.
-DEFINITION = re.compile(r"\A(?:pub(?:\([\w:]+\))?\s+)?(?:def|fn)\s")
+# The line starts the definition of an `assert`-named function, `pub` or
+# `pub(...)` allowed before the keyword: `def assert_page_committed(`,
+# `pub fn assert_refused(`, `pub(crate) fn assert_wrote_and_kept(`. The
+# `\A` anchors it, so a `search` cannot find a `fn ` inside a string; the
+# name keeps a one-line test method's own assertion listed.
+DEFINITION = re.compile(r"\A(?:pub(?:\([\w:]+\))?\s+)?(?:def|fn)\s+assert")
 
 
 def is_assertion(text: str) -> bool:
@@ -77,7 +78,8 @@ def removed_assertions(diff: str) -> list[tuple[str, int, str, bool]]:
     path, number = "", 0
     for line in diff.splitlines():
         if line.startswith("--- "):
-            found += [(path, n, t, r in added) for n, t, r in removed]
+            found += [(path, line_number, stripped, raw in added)
+                      for line_number, stripped, raw in removed]
             path, removed, added, number = line[4:].removeprefix("a/"), [], set(), 0
         elif line.startswith("+++ "):
             pass
@@ -90,7 +92,8 @@ def removed_assertions(diff: str) -> list[tuple[str, int, str, bool]]:
             number += 1
         elif line.startswith("+"):
             added.add(line[1:])
-    found += [(path, n, t, r in added) for n, t, r in removed]
+    found += [(path, line_number, stripped, raw in added)
+              for line_number, stripped, raw in removed]
     return found
 
 

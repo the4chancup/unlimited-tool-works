@@ -256,11 +256,12 @@ class RemovedAsserts(RepoCase):
     def test_an_assertion_anywhere_in_a_line_is_listed(self):
         # An assert-named call, `AssertionError(` or a Rust assert macro
         # counts anywhere in the stripped line: mid-line after a `)` or a
-        # `.`, inside a `with`, on a chain's own continuation line. A
-        # definition (`pub` and `pub(...)` forms included), an import of
-        # assert-named helpers, a name that merely holds `assert` and
-        # `except AssertionError:` do not; a `def`/`fn` keyword inside a
-        # string is no definition, so the `assertIn` holding one lists.
+        # `.`, inside a `with`, on a chain's own continuation line. The
+        # definition of an assert-named function (`pub` and `pub(...)` forms
+        # included), an import of assert-named helpers, a name that merely
+        # holds `assert` and `except AssertionError:` do not; a `def`/`fn`
+        # keyword inside a string is no definition, so the `assertIn` holding
+        # one lists, and a one-line test method's own assertion lists too.
         base = self.commit({
             "t.py": (
                 "import unittest\n"
@@ -279,6 +280,7 @@ class RemovedAsserts(RepoCase):
                 "        with self.assertRaisesRegex(ValueError, \"x\"):\n"
                 "            g()\n"
                 "        self.assertIn(f\"fn {function}(\", source, file)\n"
+                "    def test_b(self): self.assertEqual(x, 1)\n"
             ),
             "sub/t.rs": (
                 "use helpers::{assert_wrote_and_kept, assert_refused};\n"
@@ -317,7 +319,8 @@ class RemovedAsserts(RepoCase):
             "t.py:13: mock.Mock(side_effect=AssertionError(\"the baseline ran\")),\n"
             "t.py:14: with self.assertRaisesRegex(ValueError, \"x\"):\n"
             "t.py:16: self.assertIn(f\"fn {function}(\", source, file)\n"
-            "9 assertion lines removed\n")
+            "t.py:17: def test_b(self): self.assertEqual(x, 1)\n"
+            "10 assertion lines removed\n")
 
     def test_an_assertion_reindented_under_an_if_gets_no_note(self):
         # `assert x` moved under a new `if` keeps its stripped text but not

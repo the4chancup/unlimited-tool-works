@@ -82,12 +82,12 @@ One line per piece of work in flight; the items below hold the detail.
   calls after a compaction until the handover is read, ended its review loop and waits for
   the push yes; `launchcheck` and `barecommit`, a check before each launch and a refusal of a
   bare commit, are built, their round `S1launchcheck` ruled, its fixes
-  `fixs1launchcheck` made, their round `S2launchcheck` ruled and its fixes
-  `fixs2launchcheck` next; `mergepages`,
-  `commit.py` finishing a merge whose only conflicts are generated pages, committed, its
-  round `S1mergepages` ruled, its fixes `fixs1mergepages` committed and round
-  `S2mergepages` running; `stdinscript`, a refusal of a script read from a heredoc,
-  next; `idlecompact` waits on the maintainer's card.
+  `fixs1launchcheck` made, their round `S2launchcheck` ruled, its fixes
+  `fixs2launchcheck` made with `launchrecord` and `stdinscript` (refusals of a cut check
+  output and of a script read from a heredoc), and their round `S3launchcheck` next;
+  `mergepages`, `commit.py` finishing a merge whose only conflicts are generated pages,
+  committed, its round `S1mergepages` ruled, its fixes `fixs1mergepages` committed and
+  round `S2mergepages` running; `idlecompact` waits on the maintainer's card.
 - The Compiler's view (`GRID`), the main work, resumed now `LEAN` is closed: its log
   lines (`GRID/rest/loglines`) are done, their head and wrap (`a`), a line's right-click
   menu (`b`) and their spacing (`pitch`) merged with every review round closed, the last
@@ -1380,22 +1380,32 @@ and no phase closes with one outstanding.
       mutation lane goes uncounted between its shards, so the cargo limit can pass a fourth
       job. The rest are texts, the Opus route's login line and a form the launcher refuses.
       So the loop goes on;
-      - [ ] **fixs2launchcheck** the lead's fix, in claude-config-share: `driver.py` among
-        the job scripts, with a test reading RUNBOOK's list of jobs; the Opus route reads
-        the live Claude slot; the `--reviewer=` form and its test go; the refusal, the
-        sidekick skill and `sync.py`'s docstring and report say what the code does.
-        `accounts.md`'s date and its Astra-through-Devin rule are already fixed;
-      - [ ] **S3launchcheck** [after fixs2launchcheck] the loop's third round, its
-        `## Settled` adding the four gaps the rulings name;
+      - [x] **fixs2launchcheck** 2026-11-29, in claude-config-share `5e43359` and its private
+        part `ce3abf5`, awaiting the push yes: this PC's mutation driver lane counts as a job
+        for its whole run, with a test reading RUNBOOK's list of jobs; the Opus route reads
+        the live Claude slot; the `--reviewer=` form and its test are gone; the refusal, the
+        sidekick skill and `sync.py`'s docstring and report say what the code does;
+        `accounts.md`'s date and its Astra-through-Devin rule read plainly. 39 wrong versions
+        red (`.tmp/lead/perturb_fixs2launchcheck.py`, with `launchrecord`'s and
+        `stdinscript`'s), `--cover` passing, the texts read against the code listed in the
+        rulings file;
+      - [ ] **S3launchcheck** the loop's third round (SWE-2.1 High), over the share's
+        `5e43359` (`launchrecord` and `stdinscript` with it), from a worktree of the share at
+        that commit, its `## Settled` adding the four gaps the rulings name;
+    - [x] **launchrecord** 2026-11-29, in claude-config-share `5e43359` (with
+      `fixs2launchcheck`): the overseer's firing 57 found the lead cutting the launch
+      check's rows with `tail` and sending them to `/dev/null` at three launches.
+      `background_guard.py` now refuses a `launchcheck.py` whose standard output is piped or
+      redirected, alone or before a launch; reviewed in `S3launchcheck`;
     - [ ] **watchgap** a detached run the lead launched and never handed to the watcher is
       seen by nothing (2026-11-29: `partscover` ran unwatched for some minutes): a Stop-hook
       check, or `watch_args.py`, lists each live `run_detached.py` log the watcher's command
       lacks;
-    - [ ] **stdinscript** the overseer's firing 56 found the lead editing files through
+    - [x] **stdinscript** 2026-11-29, in claude-config-share `5e43359` (with
+      `fixs2launchcheck`): the overseer's firing 56 found the lead editing files through
       `python - <<'EOF'`, an interpreter reading its script from the heredoc, five times
-      in half an hour: `background_guard.py` refuses a heredoc that writes a script the
-      same call runs, but not this form. It refuses it too, with a test, in
-      claude-config-share beside `fixs2launchcheck`;
+      in half an hour. `background_guard.py` now refuses `python`, `bash` or `sh` given only
+      flags before a heredoc; reviewed in `S3launchcheck`;
     - [x] **mergepages** 2026-11-29, committed `905bff26`: a merge whose two sides both edited the worklog conflicts on the
       generated `docs/maintainer/roadmap.html` (2026-11-29, `fixs1barepointers`' merge): the
       lead rebuilt it by hand and committed the merge. `commit.py --merge` now redraws the
@@ -2460,9 +2470,13 @@ and no phase closes with one outstanding.
                     a hunk past line 9); the pattern comments' examples real lines, each
                     grepped by the lead at the review; RUNBOOK's and the docstring's "its
                     first line that reads as one"; the test class's third shape;
-                  - [~] **S4removedasserts** running, the loop's fourth round (SWE-2.1 High,
-                    from `4cc-studio-temp/review_s4ra` at `9ef75e6e`, brief, log and findings
-                    in its `.tmp/S4removedasserts/`);
+                  - [x] **S4removedasserts** 2026-11-29, the loop's fourth round (SWE-2.1
+                    High), from `4cc-studio-temp/review_s4ra` at `9ef75e6e`, ruled in
+                    `.tmp/lead/rulings_removedasserts.md`: two accepted, neither of reach (a),
+                    so the loop ends and owes no further round. The lead's closing fixes: the
+                    definition pattern exempts only an `assert`-named function's definition,
+                    so a one-line test method's own assertion lists (a fixture line of that
+                    shape); the note's one-letter names are full words;
                 - [x] **coveruntracked** 2026-11-29, merged `09801e2f` (SWE-2, brief
                   `.tmp/lead/brief_coveruntracked.md`): `perturb_check.py --cover` reads
                   `git diff`, which leaves out a file the index does not hold, so over a new
@@ -2490,7 +2504,10 @@ and no phase closes with one outstanding.
                   (`just pipeline --remote`, WSL's VM not starting), so both count as
                   landed; the next, over every merge past `604cdd02` (`fixs1docrefs`' and
                   `fixs1barepointers`' among them), passed at `4ac17f2e` (`just pipeline
-                  --remote`, WSL's VM not starting). The item
+                  --remote`, WSL's VM not starting); the next, over every merge past
+                  `4ac17f2e` (`fixs2docrefs`', `partscover`'s, `fixs3removedasserts`' and
+                  `fixp3d4b`'s), passed at `0a6efb7f` (`just pipeline --remote`, WSL's VM
+                  not starting), so they count as landed. The item
                   as briefed:
                   `just comment-refs` scanned `#` comments only, so step and
                   commit tags in docstrings pass (part b found six): it reads Python
