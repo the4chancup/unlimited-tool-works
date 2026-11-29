@@ -1,5 +1,6 @@
-"""dds_convert converge fixtures, second set: the NVTT v1 L8 header and TIFF
-alpha association. Writes only the files named here; does not touch the earlier sets.
+"""dds_convert fixtures, the set after `fixtures_dds_converge.py`'s: the NVTT v1 L8
+header and TIFF alpha association. Writes only the files named here; does not touch the
+earlier sets.
 
 - `l8_nvtt1.dds`: a 4x4 8-bit DDS with DDPF_RGB and r mask 0xff (DirectXTex's DDSPF_L8_NVTT1,
   "NVTT v1 wrote these with RGB instead of LUMINANCE"), decoded by texconv 2024.1.1.1 into

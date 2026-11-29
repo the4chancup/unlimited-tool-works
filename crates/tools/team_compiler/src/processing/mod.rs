@@ -649,7 +649,8 @@ mod tests {
             .collect()
     }
 
-    /// The tracer's player folder, every file the tracer fixture holds.
+    /// The tracer's player folder, `portrait.dds` apart: a folder's portrait is
+    /// planned as its own task, never a `files` entry.
     fn whole_player() -> ModelFolder {
         player(&[
             "boots.fmdl",

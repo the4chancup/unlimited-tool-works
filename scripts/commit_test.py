@@ -470,7 +470,7 @@ class CommitAll(unittest.TestCase):
                 target.write_text("x = 2\n", encoding="utf-8")
                 self.assert_refused(
                     self.commit_all(), head,
-                    "the comment gate failed")
+                    "the comment gate failed (above)")
                 target.write_text("x = 1\n", encoding="utf-8")
 
     def test_a_generator_that_fails_stops_the_commit(self) -> None:

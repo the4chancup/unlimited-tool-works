@@ -1,5 +1,6 @@
-"""dds_convert converge fixtures: the accepted formats the first set lacked, and two
-hand-built edge cases, each with texconv's decode as the expected output.
+"""dds_convert fixtures, the set after `fixtures_dds.py`'s: the accepted formats the
+first set lacked, and two hand-built edge cases, each with texconv's decode as the expected
+output.
 
 Run after fixtures_dds.py (reads its source.png from the fixtures folder); does not touch the
 first set's files.

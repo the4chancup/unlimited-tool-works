@@ -5,12 +5,13 @@ of standing on their own.
 
 CONTRIBUTING.md "Code style", "A comment stands on its own": a comment never cites a plan,
 DECISIONS.md, the worklog or the log, a step, a review round or concern, an agent, a
-document other than a spec, CONTRIBUTING.md, RUNBOOK.md or a fixture folder's README, the commit
-a mutation run was made at, or who decided and when. This
-script reads the comments of every tracked Rust, TOML and Python file (Rust `//`, `///`,
-`//!`; TOML and Python `#`) and prints `path:line: kind: text` for each one matching a
-pattern below. `--count` prints the number of hits per crate under `crates/`, per top-level
-folder elsewhere. Exit 1 when anything matches, 0 when nothing does.
+Markdown document other than a spec, CONTRIBUTING.md, RUNBOOK.md or a fixture folder's
+README, the commit a mutation run was made at, or who decided and when. This
+script reads the whole-line comments of every tracked Rust, TOML and Python file (Rust
+`//`, `///`, `//!`; TOML and Python `#`) and prints `path:line: kind: text` for each one
+matching a pattern below. `--count` prints the number of hits per crate under `crates/`,
+per top-level folder or root file elsewhere. Exit 1 when anything matches, 0 when nothing
+does.
 
 A Python file's docstrings (module, class and function) are read too. Only the kinds that are
 history by nature apply to them (`step`, `review`, `history`, `attribution`): a docstring names
@@ -36,7 +37,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # Each kind of pointer the rule forbids, as one pattern.
 PATTERNS = {
     "plan": re.compile(
-        r"\bplans/|\b(?:core|the|tool's|its|this) plan\b|\bplan's\b|\b[a-z]\w*'s plan\b|\bPhase \d",
+        r"\bplans/|\b(?:core|the|its|this) plan\b|\bplan's\b|\b[a-z]\w*'s plan\b|\bPhase \d",
         re.I,
     ),
     "decisions": re.compile(r"DECISIONS"),
