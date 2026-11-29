@@ -39,8 +39,10 @@ One line per piece of work in flight; the items below hold the detail.
   `d4b5a`, `d4b5b` and `d4b5c`, merged, both lanes running them, their round `S2d4b`
   ruled, its fixes `d4b6` merged and deployed, their round `S3d4b` ruled and the
   SWE-2.1 loop ended, its fixes `fixs3d4b` merged, the Carbon loop's first round `P1d4b`
-  ruled, its fixes in three slices, `fixp1d4ba` and `fixp1d4bb` merged and `fixp1d4bc`
-  next, before round `P2d4b`;
+  ruled, its fixes in three slices, all three merged, this PC's driver restarting on them
+  and their checkpoint after it, round `P2d4b` next; beside them `removedasserts` and
+  `coveruntracked`, two review scripts, merged, their rounds `S1removedasserts` running and
+  `S1coveruntracked` to rule;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
@@ -1310,6 +1312,13 @@ and no phase closes with one outstanding.
       loop runs on the fixed code since 20:46. The overseer joined claude-config-share as
       its own part, installed only when named (`c68b3dd`, `4038738`), less the slicer's test, which holds an email address the
       share refuses (the maintainer's file).
+  - [ ] **launchcheck** the overseer's firings 49 and 51 found the lead launching
+    sidekicks and reviewers without reading the routing line in `accounts.md` or counting
+    the running cargo jobs first, a rule that held on paper only. A launch helper prints
+    both, the routing line of the model it launches and the cargo and Devin counts, and the
+    lead's Bash hook refuses a `devin_sidekick.py`, `duck.py` or `run_claude_sidelead.py`
+    launch that the helper did not precede in the same command. The lead's own script, in
+    claude-config-share, owing SWE-2 rounds until the round rule ends them;
   - [x] **handovergate** 2026-11-29, in claude-config-share `06c1dd9`, `d7c96ba` and `0dca8fd`, awaiting the push yes: the overseer's firing 41 found the lead skipping the handover read
     after a compaction (step 3 of the handover's order), a slip that recurred after earlier
     corrections. A gate is the stronger control. `~/.claude/tools/karpathy_gate.py` now
@@ -2209,30 +2218,68 @@ and no phase closes with one outstanding.
                   The four test files pass on Windows and on the VPS's Linux (WSL's VM
                   would not start for want of resources). Rulings file, "The lead's review
                   of `fixp1d4bb`". Nothing the VPS lane runs changed, so no deploy. **This
-                  PC's driver restarts on it**: `hold-pc` is made and the watcher probes
-                  `.tmp/driver_pc.log` for its next "held by" line. When the probe fires:
-                  `python .tmp/lead/driver/stop_driver.py <its root pid>`, delete
+                  PC's driver was restarted on it. Its checkpoint passed: `just pipeline
+                  --remote` on `03f1bd50`, the Linux gates on the VPS, since WSL's VM still
+                  would not start (`.tmp/pipeline_1055.log`);
+                - [x] **fixp1d4bc** 2026-11-29, merged `843cc7fa` (SWE-2, brief
+                  `.tmp/lead/driver/brief_fixp1d4bc.md`): the checked command refuses a kept
+                  run that failed, left mutants untested or ran without its extra pass,
+                  which each job now records (`extra_pass`); the VPS clone's cleanup counts
+                  only the clone's builds, and the remote gates print a failed one;
+                  `remote_state` and `--remote-extra` lose their unused parts; tests for the
+                  remote gates' stop, the ssh bounds by name and the runner's usage refusal;
+                  and the texts parts b, c and x found. The lead read the whole diff and
+                  fixed one defect of its own brief: the cleanup's call read its output as
+                  text while sending bytes, which hangs on Windows, and the fake took it
+                  (rulings file, "The lead's review of `fixp1d4bc`"); `fakes.completed` now
+                  refuses input of the wrong kind. 22 wrong versions red on Windows, the
+                  cleanup script's two on the VPS's Linux, `--cover` passing, the four test
+                  files passing on both. The VPS lane needs no deploy: its units pass no
+                  kinds. **This PC's driver restarts on it**: `hold-pc` is made and the
+                  watcher probes `.tmp/driver_pc.log` (a count of its "held by" lines and
+                  its first line, 1 now). When the probe fires: `python
+                  .tmp/lead/driver/stop_driver.py <its root pid>`, delete
                   `$LOCALAPPDATA/4cc-studio/driver/hold-pc`, then `python
                   ~/.claude/tools/run_detached.py .tmp/driver_pc.log just driver run`, and
                   drop the probe. Then the checkpoint, `just pipeline` from main, detached
-                  and watched; if WSL's VM still will not start, `just pipeline --remote`;
-                - [ ] **fixp1d4bc** from `fixp1d4bb`'s merge (`165626a9`), next: brief it
-                  from the rulings file's "Round 1's verdict" list, its rejections' facts
-                  under the brief's `## Settled`. The checked command's refusals
-                  (a failed run, untested mutants, no extra pass), the VPS clone's cleanup
-                  counting only the clone's builds, the remote gates' and the runner's
-                  untested branches, and the texts parts b, c and x found. SWE-2;
+                  and watched (`--remote` if WSL's VM still will not start): one run covers
+                  `36b7038f`, `09801e2f` and this merge, held until the restart on purpose,
+                  since its mutation jobs would otherwise run on the driver's old code.
+                  Then round `P2d4b`, `barepointers` and `docrefs`;
                 - [ ] **barepointers** `just doc-pointers` checks only a pointer that names a
                   `.md` file, so a bare `RUNBOOK "<heading>"` (part c found one naming a
                   heading RUNBOOK does not have) passes unchecked: the check reads the bare
                   form of the root documents' names too. A `scripts/gates/` change, owing one
                   SWE-2 round. It follows `fixp1d4bc`'s merge, which fixes the pointer part c
                   found, so the two never edit one file;
-                - [ ] **removedasserts** a review script listing every assertion line a diff
-                  removes from a test file, for the lead's diff review beside the report's
-                  list of removed assertions: `fixp1d4bb`'s report missed one its sidekick
-                  dropped while inserting a test. Under `scripts/review/`, with its test in
-                  both `just test` lists, owing one SWE-2 round;
+                - [x] **removedasserts** 2026-11-29, merged `36b7038f` (SWE-2, brief
+                  `.tmp/lead/brief_removedasserts.md`): `scripts/review/removed_asserts.py
+                  <base> [<tree>]` lists every assertion line a diff removes from a Python
+                  or Rust file, for the lead's diff review beside the report's list of
+                  removed assertions (`fixp1d4bb`'s report missed one). The sidekick's
+                  three contradictions were right and applied: the brief's Rust pattern
+                  matched no bare `assert!`, its `-M` wrong version could not fail, and its
+                  count line read "1 assertion lines". The lead read the whole diff, ran the
+                  13 wrong versions (all red) and the tests on Windows and the VPS's Linux,
+                  and added the test to both `just test` lists and the script to RUNBOOK's
+                  diff review;
+                  - [~] **S1removedasserts** its one SWE-2 round (SWE-2.1 High), running, from the
+                    worktree `4cc-studio-temp/sk_removedasserts` at `36a74783`, brief and
+                    findings in its `.tmp/S1removedasserts/`, rulings to
+                    `.tmp/lead/rulings_removedasserts.md`;
+                - [x] **coveruntracked** 2026-11-29, merged `09801e2f` (SWE-2, brief
+                  `.tmp/lead/brief_coveruntracked.md`): `perturb_check.py --cover` reads
+                  `git diff`, which leaves out a file the index does not hold, so over a new
+                  script it passed having read none of its lines (`removedasserts`'
+                  sidekick saw it). It now refuses while the tree holds an untracked Python
+                  file that is not ignored, not a test and not one of its lists, naming
+                  `git add -N <file>`. The lead read the whole diff, ran its four wrong
+                  versions (all red) and its tests on Windows and the VPS's Linux, and added
+                  the refusal to RUNBOOK's sentence on `--cover`;
+                  - [~] **S1coveruntracked** its one SWE-2 round (SWE-2.1 High), ended, to rule,
+                    from the worktree `4cc-studio-temp/sk_coveruntracked` at `5c524eca`,
+                    brief and findings in its `.tmp/S1coveruntracked/`, rulings to
+                    `.tmp/lead/rulings_coveruntracked.md`;
                 - [ ] **docrefs** `just comment-refs` scans `#` comments only, so step and
                   commit tags in docstrings pass (part b found six): it reads docstrings
                   too, and fixes every hit that surfaces. A `scripts/gates/` change, owing
