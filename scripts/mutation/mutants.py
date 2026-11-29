@@ -65,60 +65,14 @@ REMOTE_REF = "refs/mutants/remote"
 EXTRA_KINDS = ("bool", "call", "literal", "normalize", "order")
 # missed.txt lines whose only catching tests are #[cfg(windows)]: they survive on
 # the VPS, which runs Linux, so a driver job's finish reruns them on this machine
-# when it is Windows (`recheck_windows`). The seed is deploy.rs's match guards
-# (deploy.rs:180, :409 and :565 survived on bonfire and were caught on rerun
-# here): sweep_run's lock arm is caught by
-# a_staging_whose_lock_cannot_be_opened_is_left (a lock path that is a folder
-# cannot be opened on Windows; Linux opens and locks folders), probe_download's
-# in-use arm by the held-open tests named below (a share-mode violation is not
-# ErrorKind::PermissionDenied, and nothing holds a file open on Linux),
-# promote_tree's removal arm by
-# a_previous_tree_that_cannot_be_removed_fails_the_promotion_and_is_not_overlaid
-# (FILE_SHARE_READ denies the delete on Windows). Matched by file and function,
-# never by line number, which drifts. studio_core's running-PES probe has a
-# `#[cfg(windows)]` arm (processes, image_path, probe) the VPS never
-# compiles, so its mutants all came back missed there; `probe` also names
-# the Linux and other-platform arms, which a rerun here leaves missed, as they are.
-# studio_core's log redaction matches the home folder in any letter case and with
-# either slash on Windows alone, and its test is `#[cfg(windows)]`.
-# studio_core's update temp-folder removal is caught only by
-# the_succeeded_mark_stays_beside_a_backup_that_cannot_be_removed, which is
-# `#[cfg(windows)]`: on Linux every test's backup deletes whole, so
-# remove_temp's mark write and remove_temp_folder's not-found arm have no
-# other catcher.
-# taskbar's set_relaunch and set_relaunch_values are `#[cfg(windows)]`, and so
-# is every test that reaches them: the VPS compiles neither, so their
-# mutants all come back missed there.
-# elevation's windows.rs (`#[cfg(windows)] mod windows;`), the test runner's
-# job.rs (`#[cfg(windows)] mod job;`) and its probe bin are Windows-only whole
-# (the probe compiles on Linux but `tests/runner.rs`, its only test, is
-# `#![cfg(windows)]`), so they match by file alone; the runner's `main`, `run`
-# and `run_inner` are `#[cfg(windows)]`, its `cap_bytes` is not (its test runs
-# on every platform).
-# elevation's `is_elevated` wrapper in lib.rs is `#[cfg(windows)]` — the unix
-# and other-platform arms share its name, so their lines match too and a rerun
-# here leaves them missed, as they are. pipeline's `available_memory` is the
-# same shape as `pes_process`'s probe: one arm per platform, the Windows arm's
-# mutants missed in the VPS's shards and rerun here.
-# deploy's probe_download in-use arm (an old CPK that cannot be opened is
-# probed as writable, the run meeting the lock at the rename) and compile's
-# deploy_failed `Rename` arm are reached only by the `#[cfg(windows)]`
-# held-open tests
-# an_old_cpk_held_open_is_old_cpk_locked_and_the_cpk_is_promoted,
-# a_locked_teams_part_is_old_cpk_locked_and_no_cpk_of_the_run_is_installed and
-# a_degraded_run_leaves_the_savefile_alone; preflight's probe loop fails on a
-# read-only old CPK only in the `#[cfg(windows)]` test
-# a_download_folder_that_denies_writes_is_reported_before_any_export_is_read.
-# team_compiler's upgrade `run` pushes the error of a delete that fails, which
-# a file held open makes only on Windows.
-# `hide_title_bar_icon`'s in-function mutants (its `replace` is excluded),
-# files.rs's `folder_command`/`select_command` Windows arms and studio's
-# `attach_parent_console` are `#[cfg(windows)]` code the VPS never compiles.
-# `windows_only`'s census in mutants_test.py scans the crates and fails on a
-# Windows-only item or test none of its tables accounts for (a row of
-# WINDOWS_ONLY_CASES, an exemption with its reason, or a
-# WINDOWS_ONLY_CATCHERS entry naming the code only that test reaches or why
-# it needs no rerun), naming the table to add it to.
+# when it is Windows (`recheck_windows`). Matched by file and function, never by
+# line number, which drifts. An entry for a function with an arm per platform
+# (`pes_process`'s `probe`, `is_elevated`, `available_memory`) matches the other
+# platforms' arms on purpose: a rerun leaves those missed, as they are. Each
+# entry's row, the tests that alone reach its code, and the code owed no entry
+# are `mutants_test.py`'s WINDOWS_ONLY_CASES, WINDOWS_ONLY_CATCHERS and
+# WINDOWS_ONLY_EXEMPT; the census there fails on a Windows-only item or test none
+# of them accounts for.
 WINDOWS_ONLY_TESTS = [
     re.compile(r"crates/libs/elevation/src/windows\.rs:\d+:\d+: "),
     re.compile(
@@ -127,11 +81,7 @@ WINDOWS_ONLY_TESTS = [
     ),
     re.compile(
         r"crates/tools/team_compiler/src/output/deploy\.rs:\d+:\d+: .* in "
-        r"(sweep_run|probe_download|promote_tree|preflight)$"
-    ),
-    re.compile(r"crates/tools/team_compiler/src/upgrade\.rs:\d+:\d+: .* in run$"),
-    re.compile(
-        r"crates/tools/team_compiler/src/compile\.rs:\d+:\d+: .* in deploy_failed$"
+        r"(sweep_run|probe_download|promote_tree)$"
     ),
     re.compile(
         r"crates/studio_core/src/pes_process\.rs:\d+:\d+: "
@@ -152,38 +102,25 @@ WINDOWS_ONLY_TESTS = [
         r"|.* in (set_relaunch|set_relaunch_values)$)"
     ),
     re.compile(
-        r"crates/studio_core/src/shell/window_size/mod\.rs:\d+:\d+: "
-        r".* in hide_title_bar_icon$"
-    ),
-    re.compile(
         r"crates/studio_core/src/files\.rs:\d+:\d+: "
         r".* in (folder_command|select_command)$"
     ),
     re.compile(r"crates/dev/test_runner/src/job\.rs:\d+:\d+: "),
     re.compile(
         r"crates/dev/test_runner/src/main\.rs:\d+:\d+: "
-        r"(replace (run|run_inner) -> |replace main with \(\)"
-        r"|.* in (main|run|run_inner)$)"
+        r"(replace (run|run_inner) -> |.* in (run|run_inner)$)"
     ),
     re.compile(r"crates/dev/test_runner/src/bin/probe\.rs:\d+:\d+: "),
     re.compile(
         r"crates/libs/pipeline/src/memory\.rs:\d+:\d+: "
         r"(replace available_memory -> |.* in available_memory$)"
     ),
-    re.compile(
-        r"crates/studio/src/main\.rs:\d+:\d+: "
-        r"(replace attach_parent_console with \(\)|.* in attach_parent_console$)"
-    ),
 ]
 # The extra kinds' missed lines (`path:line: [kind] in <fn>: ...`) in
 # Windows-only code get the same recheck as the cargo-mutants lines above:
 # matched in the extra pass's line shape, where a [timeout]/[untested] tag
-# before the kind does not match (only missed lines are rechecked).
-# elevation's windows.rs and the test runner's job.rs are `#[cfg(windows)]`
-# whole; the probe's file matches whole too, since only `tests/runner.rs`
-# (itself `#![cfg(windows)]`) drives it; the other entries give each
-# WINDOWS_ONLY_TESTS entry the same file and functions. An entry added to
-# either list gets its twin in the other.
+# before the kind does not match (only missed lines are rechecked). An entry
+# added to either list gets its twin in the other.
 _EXTRA_KIND = "(?:" + "|".join(EXTRA_KINDS) + ")"
 WINDOWS_ONLY_EXTRA = [
     re.compile(rf"crates/libs/elevation/src/windows\.rs:\d+: \[{_EXTRA_KIND}\] "),
@@ -193,15 +130,7 @@ WINDOWS_ONLY_EXTRA = [
     ),
     re.compile(
         rf"crates/tools/team_compiler/src/output/deploy\.rs:\d+: "
-        rf"\[{_EXTRA_KIND}\] in (sweep_run|probe_download|promote_tree|preflight):"
-    ),
-    re.compile(
-        rf"crates/tools/team_compiler/src/upgrade\.rs:\d+: "
-        rf"\[{_EXTRA_KIND}\] in run:"
-    ),
-    re.compile(
-        rf"crates/tools/team_compiler/src/compile\.rs:\d+: "
-        rf"\[{_EXTRA_KIND}\] in deploy_failed:"
+        rf"\[{_EXTRA_KIND}\] in (sweep_run|probe_download|promote_tree):"
     ),
     re.compile(
         rf"crates/studio_core/src/pes_process\.rs:\d+: "
@@ -224,26 +153,18 @@ WINDOWS_ONLY_EXTRA = [
         rf"\[{_EXTRA_KIND}\] in (set_relaunch|set_relaunch_values):"
     ),
     re.compile(
-        rf"crates/studio_core/src/shell/window_size/mod\.rs:\d+: "
-        rf"\[{_EXTRA_KIND}\] in hide_title_bar_icon:"
-    ),
-    re.compile(
         rf"crates/studio_core/src/files\.rs:\d+: "
         rf"\[{_EXTRA_KIND}\] in (folder_command|select_command):"
     ),
     re.compile(rf"crates/dev/test_runner/src/job\.rs:\d+: \[{_EXTRA_KIND}\] "),
     re.compile(
         rf"crates/dev/test_runner/src/main\.rs:\d+: "
-        rf"\[{_EXTRA_KIND}\] in (main|run|run_inner):"
+        rf"\[{_EXTRA_KIND}\] in (run|run_inner):"
     ),
     re.compile(rf"crates/dev/test_runner/src/bin/probe\.rs:\d+: \[{_EXTRA_KIND}\] "),
     re.compile(
         rf"crates/libs/pipeline/src/memory\.rs:\d+: "
         rf"\[{_EXTRA_KIND}\] in available_memory:"
-    ),
-    re.compile(
-        rf"crates/studio/src/main\.rs:\d+: "
-        rf"\[{_EXTRA_KIND}\] in attach_parent_console:"
     ),
 ]
 # `just gates-remote`'s unit (`remote_gates.py`), which the driver's VPS lane

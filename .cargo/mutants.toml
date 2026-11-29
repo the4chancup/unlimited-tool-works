@@ -92,9 +92,9 @@ exclude_re = [
     # on no tested OS. The Unix arm (`lib.rs:59`, `posix.rs`) stays in: `relaunch_is_unsupported`
     # kills it on Linux, and on Windows, where it does not compile, it is listed as missed like
     # `available_memory`'s arms below. Not excludable, accepted: the six SHELLEXECUTEINFOW field
-    # deletions, because cargo-mutants (27.1) applies neither `exclude_re` nor `--re` to "delete
-    # field" mutants (measured), and the not-windows-not-unix `is_elevated` arm, which compiles on
-    # no tested OS either.
+    # deletions, because cargo-mutants (27.1) filters no "delete field" mutant by name, through
+    # `exclude_re` or `--re`, so every run tests them (measured), and the not-windows-not-unix
+    # `is_elevated` arm, which compiles on no tested OS either.
     "elevation/src/(windows\\.rs:\\d+|lib\\.rs:(51|65)):\\d+: .*relaunch_elevated",
     # `studio_core::run_gui` and `studio`'s `run_gui_mode` open a native window and return
     # when it closes, which no test can do (the suite runs without a display, and a test that
@@ -333,6 +333,11 @@ exclude_re = [
     # command typed in a terminal prints there. Pinned by column, `main`
     # being long; `==` timed out and stays measured.
     "studio/src/main\\.rs:\\d+:19: replace > with (>=|<) in main",
+    # studio: `attach_parent_console` binds the process to the console of the terminal that
+    # started it, which only a real console shows: the CLI tests read the exe's output through
+    # pipes, which need none, so the empty body passes them on every platform. Its check is
+    # ST-RUN-04's manual run.
+    "studio/src/main\\.rs:\\d+:\\d+: replace attach_parent_console with \\(\\)",
     # studio: `print_events` gives the progress bar its terminal target at the first event that
     # gives the line its counters (`draw && !drawing`). The tests read the line's text from the
     # counters and draw to no terminal, so a bar that never gets its target passes them. Its

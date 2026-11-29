@@ -273,8 +273,8 @@ class Isolation(unittest.TestCase):
             mutants.ssh("bonfire", "true")
 
     def test_every_fake_completed_process_is_built_by_completed(self):
-        """`fakes.completed` builds each fake's `CompletedProcess`, in this
-        file and every `*_test.py` beside it: a hand-built one hands back
+        """`fakes.completed` builds each fake's `CompletedProcess`, in
+        `fakes.py` and every `*_test.py` beside it: a hand-built one hands back
         the output it was given whatever the faked call asked for, so a call
         that stopped asking for its output would still get it."""
         hand_built = []
@@ -294,13 +294,12 @@ class Isolation(unittest.TestCase):
         attribute of any value — is returned by line."""
         cases = [
             ("fakes.py",
+             "subprocess.CompletedProcess(args, 0)\n"
              "def completed(args, kwargs):\n"
-             "    return subprocess.CompletedProcess(args, 0)\n",
-             []),
-            ("fakes.py",
+             "    return subprocess.CompletedProcess(args, 0)\n"
              "def other():\n"
              "    return subprocess.CompletedProcess([], 0)\n",
-             [2]),
+             [1, 5]),
             ("x_test.py",
              "def completed():\n"
              "    return CompletedProcess([])\n",
@@ -1831,6 +1830,32 @@ def has_return_type(source: str, function: str) -> bool:
     return source[i + 1:].lstrip().startswith("->")
 
 
+def windows_only_uncovered(
+    rel: str, line: int, kind: str, name: str | None = None
+) -> str:
+    """The failure a Windows-only scan hit of `rel` at `line` gets when no
+    table of `WindowsOnly`'s census accounts for it, naming every table that
+    would cover it: `kind` "module" asks a `whole` WINDOWS_ONLY_CASES row or
+    WINDOWS_ONLY_EXEMPT, "function" (a marker inside one) the row's `functions`
+    or WINDOWS_ONLY_EXEMPT, "fn" (the function's own `#[cfg(windows)]` line)
+    the row's `functions` and `replaced` or WINDOWS_ONLY_EXEMPT, and "test"
+    WINDOWS_ONLY_CATCHERS. `name` is the function's or the test's key."""
+    if kind == "module":
+        return (
+            f"{rel}:{line}: Windows-only module in no whole WINDOWS_ONLY_CASES "
+            "row and no WINDOWS_ONLY_EXEMPT entry"
+        )
+    if kind == "test":
+        return (
+            f"{rel}:{line}: Windows-only test {name or '<file>'} in no "
+            "WINDOWS_ONLY_CATCHERS entry"
+        )
+    tables = "WINDOWS_ONLY_CASES row's functions" + (
+        " and replaced" if kind == "fn" else ""
+    )
+    return f"{rel}:{line}: {name} in no {tables} and no WINDOWS_ONLY_EXEMPT entry"
+
+
 class RecheckWindows(unittest.TestCase):
     """The Windows recheck of a driver job's survivors: the VPS's that only a
     Windows-only test catches and, once the coverage map has come, every
@@ -1850,11 +1875,8 @@ class RecheckWindows(unittest.TestCase):
         ("crates/libs/elevation/src/lib.rs", ["is_elevated"], False,
          ["is_elevated"]),
         ("crates/tools/team_compiler/src/output/deploy.rs",
-         ["sweep_run", "probe_download", "promote_tree", "preflight"], False,
+         ["sweep_run", "probe_download", "promote_tree"], False,
          []),
-        ("crates/tools/team_compiler/src/upgrade.rs", ["run"], False, []),
-        ("crates/tools/team_compiler/src/compile.rs",
-         ["deploy_failed"], False, []),
         ("crates/studio_core/src/pes_process.rs",
          ["processes", "image_path", "probe"], False,
          ["processes", "image_path", "probe"]),
@@ -1868,20 +1890,16 @@ class RecheckWindows(unittest.TestCase):
         ("crates/studio_core/src/shell/taskbar.rs",
          ["set_relaunch", "set_relaunch_values"], False,
          ["set_relaunch", "set_relaunch_values"]),
-        ("crates/studio_core/src/shell/window_size/mod.rs",
-         ["hide_title_bar_icon"], False, []),
         ("crates/studio_core/src/files.rs",
          ["folder_command", "select_command"], False, []),
         ("crates/dev/test_runner/src/job.rs",
          ["create_port", "create_job", "assign_self_to_job",
           "hit_memory_limit", "failed"], True, []),
-        ("crates/dev/test_runner/src/main.rs", ["main", "run", "run_inner"],
-         False, ["main", "run", "run_inner"]),
+        ("crates/dev/test_runner/src/main.rs", ["run", "run_inner"],
+         False, ["run", "run_inner"]),
         ("crates/dev/test_runner/src/bin/probe.rs", ["main", "parse"], True, []),
         ("crates/libs/pipeline/src/memory.rs", ["available_memory"], False,
          ["available_memory"]),
-        ("crates/studio/src/main.rs", ["attach_parent_console"], False,
-         ["attach_parent_console"]),
     ]
 
     ELEVATION_SURVIVOR = (
@@ -2438,34 +2456,22 @@ class RecheckWindows(unittest.TestCase):
         `run`, which no operator mutant can name: `in run` never occurs)."""
         cases = self.WINDOWS_ONLY_CASES
         self.assertEqual(len(mutants.WINDOWS_ONLY_EXTRA), len(cases))
-        # The other direction: a `WINDOWS_ONLY_TESTS` entry with no case here
-        # would have no extra-kind twin.
-        for pattern in mutants.WINDOWS_ONLY_TESTS:
-            self.assertTrue(
-                any(
-                    pattern.search(f"{file}:9:5: replace x -> bool with true in {function}")
-                    for file, functions, whole, _ in cases
-                    for function in functions
-                ),
-                pattern.pattern,
-            )
-        for pattern, (file, functions, whole, replaced) in zip(
-            mutants.WINDOWS_ONLY_EXTRA, cases
+        self.assertEqual(len(mutants.WINDOWS_ONLY_TESTS), len(cases))
+        for tests_pattern, pattern, (file, functions, whole, replaced) in zip(
+            mutants.WINDOWS_ONLY_TESTS, mutants.WINDOWS_ONLY_EXTRA, cases
         ):
             source = (REPOSITORY / file).read_text(encoding="utf-8")
             for function in replaced:
-                # The `replace <fn>` line's form is the signature's: `with ()`
-                # for a function returning nothing, `-> <type> with` for one
-                # declaring a return type.
-                form = (
-                    f"{file}:9:5: replace {function} -> bool with true"
-                    if has_return_type(source, function)
-                    else f"{file}:9:5: replace {function} with ()"
-                )
-                self.assertTrue(
-                    any(p.search(form) for p in mutants.WINDOWS_ONLY_TESTS),
-                    form,
-                )
+                # The `replace <fn>` line's form is the signature's: `->` for a
+                # function declaring a return type, `with ()` for one returning
+                # nothing. The other form is the line for the other kind of
+                # signature, which the entry must not match.
+                returned = has_return_type(source, function)
+                for form, expected in (
+                    (f"{file}:9:5: replace {function} -> bool with true", returned),
+                    (f"{file}:9:5: replace {function} with ()", not returned),
+                ):
+                    self.assertEqual(bool(tests_pattern.search(form)), expected, form)
             for function in functions:
                 # A `replace <fn>` branch is owed only for the row's
                 # `replaced`: for another function of the row it matches a
@@ -2475,16 +2481,10 @@ class RecheckWindows(unittest.TestCase):
                         f"{file}:9:5: replace {function} with ()",
                         f"{file}:9:5: replace {function} -> bool with true",
                     ):
-                        self.assertFalse(
-                            any(p.search(form) for p in mutants.WINDOWS_ONLY_TESTS),
-                            form,
-                        )
+                        self.assertFalse(tests_pattern.search(form), form)
                 self.assertIn(f"fn {function}(", source, file)
                 cargo_line = f"{file}:9:5: replace x -> bool with true in {function}"
-                self.assertTrue(
-                    any(p.search(cargo_line) for p in mutants.WINDOWS_ONLY_TESTS),
-                    cargo_line,
-                )
+                self.assertTrue(tests_pattern.search(cargo_line), cargo_line)
                 line = (
                     f"{file}:9: [call] in {function}: the push() statement is "
                     "deleted | removed: x.push(0);"
@@ -2506,6 +2506,32 @@ class RecheckWindows(unittest.TestCase):
                 else f"{file}:9: [call] in unrelated_function: x | removed: x();"
             )
             self.assertEqual(bool(pattern.search(unnamed)), whole, unnamed)
+            if not whole:
+                # Every `fn` of the file the row does not name (test code
+                # apart) is named by no entry of either list: the lists once
+                # kept functions whose mutants die on Linux.
+                test_lines = test_code_lines(source.splitlines())
+                others = {
+                    fn.group(1)
+                    for i, text in enumerate(source.splitlines())
+                    if i not in test_lines
+                    and (fn := FN_ITEM.search(text)) is not None
+                    and fn.group(1) not in functions
+                }
+                for name in others:
+                    for line in (
+                        f"{file}:9:5: replace x -> bool with true in {name}",
+                        f"{file}:9:5: replace {name} with ()",
+                    ):
+                        self.assertFalse(
+                            any(p.search(line) for p in mutants.WINDOWS_ONLY_TESTS),
+                            line,
+                        )
+                    extra_line = f"{file}:9: [call] in {name}: x | removed: x();"
+                    self.assertFalse(
+                        any(p.search(extra_line) for p in mutants.WINDOWS_ONLY_EXTRA),
+                        extra_line,
+                    )
 
     def test_has_return_type_reads_past_a_wrapped_or_nested_parameter_list(self):
         """`has_return_type` takes the `->` after the parameter list's own
@@ -2516,6 +2542,7 @@ class RecheckWindows(unittest.TestCase):
             ("fn f(x: u8) {\n", False),
             ("fn f(\n    x: u8,\n    y: u8,\n) -> Option<u64> {\n", True),
             ("fn f(g: impl Fn(u8)) -> bool {\n", True),
+            ("fn f(g: impl Fn(u8) -> bool) {\n", False),
         ]
         for source, expected in cases:
             self.assertEqual(has_return_type(source, "f"), expected, source)
@@ -2543,15 +2570,15 @@ class WindowsOnly(unittest.TestCase):
         ("crates/studio_core/src/shell/window_size/mod.rs", "wgpu_options"):
             "its `cfg!(windows)` is an argument to `window_backends`, whose "
             "arms the tests assert on every platform",
-    }
-
-    # (file, function) of a `#[cfg(windows)]` function whose own `replace`
-    # line `.cargo/mutants.toml` excludes: its `fn` line's hit is covered when
-    # the function is in its row's `functions`, without being in `replaced`.
-    WINDOWS_ONLY_REPLACE_EXCLUDED = {
         ("crates/studio_core/src/shell/window_size/mod.rs", "hide_title_bar_icon"):
             "its `replace hide_title_bar_icon with ()` line is excluded by "
-            ".cargo/mutants.toml; its in-function mutants have a row",
+            ".cargo/mutants.toml; its body holds no other mutant",
+        ("crates/dev/test_runner/src/main.rs", "main"):
+            "its `replace main with ()` line is excluded by "
+            ".cargo/mutants.toml; its one-line body holds no other mutant",
+        ("crates/studio/src/main.rs", "attach_parent_console"):
+            "its `replace attach_parent_console with ()` line is excluded by "
+            ".cargo/mutants.toml; its body holds no other mutant",
     }
 
     # (test file, enclosing test function — None for a `#![cfg(windows)]` file
@@ -2611,7 +2638,6 @@ class WindowsOnly(unittest.TestCase):
         ("crates/dev/test_runner/tests/runner.rs", None): (
             ("crates/dev/test_runner/src/bin/probe.rs", "main"),
             ("crates/dev/test_runner/src/bin/probe.rs", "parse"),
-            ("crates/dev/test_runner/src/main.rs", "main"),
             ("crates/dev/test_runner/src/main.rs", "run"),
             ("crates/dev/test_runner/src/main.rs", "run_inner"),
             ("crates/dev/test_runner/src/job.rs", "create_port"),
@@ -2712,7 +2738,8 @@ class WindowsOnly(unittest.TestCase):
             (("crates/tools/team_compiler/src/output/deploy.rs", "promote_tree"),),
         ("crates/tools/team_compiler/src/upgrade.rs",
          "a_ticked_cpk_whose_delete_fails_is_reported_dropped_with_the_error"):
-            (("crates/tools/team_compiler/src/upgrade.rs", "run"),),
+            "drives `run`'s failed-delete arm, which holds no mutant in either "
+            "tool",
         ("crates/tools/team_compiler/tests/cli/compile.rs",
          "a_previous_cpk_held_open_without_delete_sharing_fails_the_commit_and_is_kept"):
             "drives `promote`'s rename-over-held failure, whose line has no "
@@ -2720,23 +2747,20 @@ class WindowsOnly(unittest.TestCase):
         ("crates/tools/team_compiler/tests/cli/deploy.rs",
          "an_old_cpk_held_open_is_old_cpk_locked_and_the_cpk_is_promoted"): (
             ("crates/tools/team_compiler/src/output/deploy.rs", "probe_download"),
-            ("crates/tools/team_compiler/src/compile.rs", "deploy_failed"),
-        ),
-        ("crates/tools/team_compiler/tests/cli/deploy.rs",
-         "a_download_folder_that_denies_writes_is_reported_before_any_export_is_read"): (
-            ("crates/tools/team_compiler/src/output/deploy.rs", "probe_download"),
-            ("crates/tools/team_compiler/src/output/deploy.rs", "preflight"),
         ),
         ("crates/tools/team_compiler/tests/cli/multicpk.rs",
          "a_locked_teams_part_is_old_cpk_locked_and_no_cpk_of_the_run_is_installed"): (
             ("crates/tools/team_compiler/src/output/deploy.rs", "probe_download"),
-            ("crates/tools/team_compiler/src/compile.rs", "deploy_failed"),
         ),
         ("crates/tools/team_compiler/tests/cli/savefile.rs",
-         "a_degraded_run_leaves_the_savefile_alone"): (
-            ("crates/tools/team_compiler/src/output/deploy.rs", "probe_download"),
-            ("crates/tools/team_compiler/src/compile.rs", "deploy_failed"),
-        ),
+         "a_degraded_run_leaves_the_savefile_alone"):
+            "holds the old CPK open for `probe_download`'s in-use arm, but with "
+            "the arm's guard made `true` the run goes on without deploying, "
+            "exits 1 and leaves the save, which is all it asserts; the arm's "
+            "catchers are "
+            "`an_old_cpk_held_open_is_old_cpk_locked_and_the_cpk_is_promoted` "
+            "and "
+            "`a_locked_teams_part_is_old_cpk_locked_and_no_cpk_of_the_run_is_installed`",
         ("crates/tools/team_compiler/tests/cli/upgrade.rs",
          "a_cpk_held_open_stops_the_upgrade_naming_it_and_the_list_stays"):
             "drives `rename`'s failure line, which holds no mutant a Linux test "
@@ -2747,22 +2771,21 @@ class WindowsOnly(unittest.TestCase):
         """`windows_only` over every `crates/**/*.rs` (build scripts exempt:
         cargo-mutants lists no mutant there): each code hit is covered by a
         `WINDOWS_ONLY_CASES` row — its function in `functions`, and in
-        `replaced` when the hit is the `fn` item itself (a
-        `WINDOWS_ONLY_REPLACE_EXCLUDED` entry waives that), a module's file by
+        `replaced` when the hit is the `fn` item itself, a module's file by
         a `whole` row — or has a `WINDOWS_ONLY_EXEMPT` reason; each test key is
         in `WINDOWS_ONLY_CATCHERS`, whose named functions are row-covered. And
-        the other way: an EXEMPT entry exempting nothing a row misses, a
-        REPLACE_EXCLUDED entry waiving no `fn` line a row names, or a
-        CATCHERS key the scan does not find fails too, so a removed item
-        leaves no stale row."""
+        the other way: an EXEMPT entry exempting nothing a row misses, or a
+        CATCHERS key the scan does not find, fails too, so a removed item
+        leaves no stale row. Each function a non-`whole` row names is a scan
+        hit or named by a CATCHERS test, so a row function the code stops
+        reaching fails here."""
         cases = RecheckWindows.WINDOWS_ONLY_CASES
         whole = {file for file, _, whole, _ in cases if whole}
         rows = {file: (functions, replaced) for file, functions, _, replaced in cases}
         failures, hits, keys = [], set(), set()
-        # `fn_hits`: the (file, function) pairs a `#[cfg(windows)] fn` line
-        # found; `uncovered`: the hits no row covers, which an EXEMPT entry
-        # may claim.
-        fn_hits, uncovered = set(), set()
+        # `uncovered`: the hits no row covers, which an EXEMPT entry may
+        # claim.
+        uncovered = set()
         for path in sorted((REPOSITORY / "crates").rglob("*.rs")):
             if path.name == "build.rs":
                 continue
@@ -2786,31 +2809,28 @@ class WindowsOnly(unittest.TestCase):
                         uncovered.add((rel, None))
                         if (rel, None) not in self.WINDOWS_ONLY_EXEMPT:
                             failures.append(
-                                f"{rel}:{line}: Windows-only module in no whole WINDOWS_ONLY_CASES row"
+                                windows_only_uncovered(rel, line, "module")
                             )
                     continue
                 functions, replaced = rows.get(rel, ([], []))
                 is_fn_item = bool(FN_ITEM.search(lines[line - 1]))
-                if is_fn_item:
-                    fn_hits.add((rel, function))
                 if function in functions and (
-                    not is_fn_item
-                    or function in replaced
-                    or (rel, function) in self.WINDOWS_ONLY_REPLACE_EXCLUDED
+                    not is_fn_item or function in replaced
                 ):
                     continue
                 uncovered.add((rel, function))
                 if (rel, function) in self.WINDOWS_ONLY_EXEMPT:
                     continue
                 failures.append(
-                    f"{rel}:{line}: {function} in no WINDOWS_ONLY_CASES row "
-                    "and no WINDOWS_ONLY_EXEMPT entry"
+                    windows_only_uncovered(
+                        rel, line, "fn" if is_fn_item else "function", function
+                    )
                 )
             for line, key in tests:
                 keys.add((rel, key))
                 if (rel, key) not in self.WINDOWS_ONLY_CATCHERS:
                     failures.append(
-                        f"{rel}:{line}: Windows-only test {key or '<file>'} not in WINDOWS_ONLY_CATCHERS"
+                        windows_only_uncovered(rel, line, "test", key)
                     )
         for file, function in self.WINDOWS_ONLY_EXEMPT:
             if (file, function) not in hits:
@@ -2819,23 +2839,6 @@ class WindowsOnly(unittest.TestCase):
                 failures.append(
                     f"{file}: {function} in WINDOWS_ONLY_EXEMPT but a "
                     "WINDOWS_ONLY_CASES row covers its hit"
-                )
-        for file, function in self.WINDOWS_ONLY_REPLACE_EXCLUDED:
-            functions, replaced = rows.get(file, ([], []))
-            if (file, function) not in fn_hits:
-                failures.append(
-                    f"{file}: {function} in WINDOWS_ONLY_REPLACE_EXCLUDED "
-                    "but the scan finds no fn line for it"
-                )
-            elif function not in functions:
-                failures.append(
-                    f"{file}: {function} in WINDOWS_ONLY_REPLACE_EXCLUDED "
-                    "but no WINDOWS_ONLY_CASES row names it"
-                )
-            elif function in replaced:
-                failures.append(
-                    f"{file}: {function} in WINDOWS_ONLY_REPLACE_EXCLUDED "
-                    "but the row's replaced already covers it"
                 )
         for (file, key), value in self.WINDOWS_ONLY_CATCHERS.items():
             if (file, key) not in keys:
@@ -2849,7 +2852,42 @@ class WindowsOnly(unittest.TestCase):
                     failures.append(
                         f"{file}: {function} named by WINDOWS_ONLY_CATCHERS but in no WINDOWS_ONLY_CASES row"
                     )
+        catchers = {
+            (file, function)
+            for value in self.WINDOWS_ONLY_CATCHERS.values()
+            if not isinstance(value, str)
+            for file, function in value
+        }
+        for file, functions, is_whole, _ in cases:
+            for function in functions:
+                if not is_whole and (file, function) not in hits | catchers:
+                    failures.append(
+                        f"{file}: {function} in WINDOWS_ONLY_CASES but neither "
+                        "Windows-only code nor named by a WINDOWS_ONLY_CATCHERS "
+                        "test"
+                    )
         self.assertEqual(failures, [])
+
+    def test_windows_only_uncovered_names_each_table_that_would_cover_the_hit(self):
+        """`windows_only_uncovered` names every table that would cover its
+        hit: a module hit a `whole` WINDOWS_ONLY_CASES row or
+        WINDOWS_ONLY_EXEMPT, a function hit the row's `functions` (and
+        `replaced` for the `fn` line itself) or WINDOWS_ONLY_EXEMPT, a test
+        WINDOWS_ONLY_CATCHERS."""
+        module = windows_only_uncovered("a/b.rs", 9, "module")
+        self.assertIn("whole", module)
+        self.assertIn("WINDOWS_ONLY_CASES", module)
+        self.assertIn("WINDOWS_ONLY_EXEMPT", module)
+        function = windows_only_uncovered("a/b.rs", 9, "function", "f")
+        self.assertIn("functions", function)
+        self.assertNotIn("replaced", function)
+        self.assertIn("WINDOWS_ONLY_EXEMPT", function)
+        fn = windows_only_uncovered("a/b.rs", 9, "fn", "f")
+        self.assertIn("functions", fn)
+        self.assertIn("replaced", fn)
+        self.assertIn("WINDOWS_ONLY_EXEMPT", fn)
+        test = windows_only_uncovered("a/b.rs", 9, "test", "t")
+        self.assertIn("WINDOWS_ONLY_CATCHERS", test)
 
     def test_windows_only_a_cfg_test_mod_decl_covers_no_line_after_it(self):
         """A `#[cfg(test)] mod tests;` declaration opens no test region: the

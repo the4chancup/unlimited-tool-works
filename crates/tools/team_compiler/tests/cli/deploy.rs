@@ -253,12 +253,11 @@ fn without_a_pes_folder_the_run_is_pes_folder_not_found_and_the_cpk_is_promoted(
     assert!(!sandbox.root.join("PES").exists());
 }
 
-#[cfg(windows)]
+// Assumes a user that is not root, as CI's runner and the remote mutation unit are: root
+// opens a read-only file for writing.
 // TC-DEP-04
 #[test]
 fn a_download_folder_that_denies_writes_is_reported_before_any_export_is_read() {
-    // Windows only: the remote mutation runs build as root on Linux, and root ignores
-    // permissions, so a read-only file would not deny the write there.
     let twin = twin_cpk("deploy_unwritable_twin");
     let sandbox = Sandbox::new("deploy_unwritable");
     install_pes(&sandbox);

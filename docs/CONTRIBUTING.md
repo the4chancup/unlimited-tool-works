@@ -752,10 +752,12 @@ Requirements:
   Such mutants are named by file and function in `scripts/mutation/mutants.py`:
   cargo-mutants' in `WINDOWS_ONLY_TESTS`, the extra kinds' in `WINDOWS_ONLY_EXTRA`. A test in
   `scripts/mutation/mutants_test.py` scans the crates and fails on Windows-only code or a
-  Windows-only test that none of that file's tables accounts for — a row of
+  Windows-only test that none of that file's tables accounts for (a row of
   `WINDOWS_ONLY_CASES`, an exemption with its reason, or a `WINDOWS_ONLY_CATCHERS` entry
-  naming the code only that test reaches or why it needs no rerun — and its failure names the
-  table to add it to.
+  naming the code only that test reaches or why it needs no rerun), and the failure names
+  every table that would account for the item or test. `just windows-only-census` lists each
+  row's mutants as both tools print them: run it after changing a row, and fix each failure
+  line it prints or move the function it names to the exempt table.
   So a guard that refuses an input the standard library would accept (a leading `+`, which `u8::from_str`
   takes) still gets a test of its own when written: no run will ask for it (the color grammar
   once had none, with all its mutants caught).
