@@ -42,10 +42,10 @@ One line per piece of work in flight; the items below hold the detail.
   ruled, its fixes in three slices, all three merged, this PC's driver restarted on them
   and their checkpoint passed, round `P2d4b` ruled, its fixes in two slices, `fixp2d4ba`
   merged, `fixp2d4bb` merged, round `P3d4b` ruled and its fixes `fixp3d4b` merged,
-  round `P4d4b` ruled and its fixes `fixp4d4b` merged, round `P5d4b` running, and three review tools from its prevention,
+  round `P4d4b` ruled and its fixes `fixp4d4b` merged, round `P5d4b` ended and its rulings next, and three review tools from its prevention,
   `stalementions` and `copiedblocks` merged, their round `S1difftools` ruled and its fixes
-  `fixs1difftools` merged, round `S2difftools` ruled, its fixes `fixs2clones` and
-  `fixs2stalementions` running, `partscover` merged, its round `S1partscover` ruled and its
+  `fixs1difftools` merged, round `S2difftools` ruled, its fixes `fixs2clones` ended and
+  its review next, `fixs2stalementions` running, `partscover` merged, its round `S1partscover` ruled and its
   fixes `fixs1partscover` merged, round `S2partscover` running; beside them
   `removedasserts` and
   `coveruntracked`, two review scripts, merged, `S1removedasserts` ruled, its fixes
@@ -2648,7 +2648,12 @@ and no phase closes with one outstanding.
                       passing with a letter, an optional prefix, a folder or a refusal's
                       tail dropped, and texts saying more than the gate reads. So the loop
                       goes on;
-                      - [ ] **fixs4docrefs** the round's fixes (SWE-2), with its prevention:
+                      - [ ] **fixs4docrefs** the round's fixes (SWE-2; worktree
+                        `4cc-studio-temp/sk_fixs4docrefs` at `423f418f`, brief and inputs in
+                        its `.tmp/fixs4docrefs/`, made; launched with `--allow
+                        scripts/gates/ scripts/review/history_words justfile scripts/commit_test.py
+                        docs/ crates/ scripts/provenance/` once a cargo slot frees; `--cover`
+                        is the lead's to run, after staging `history_words.py`), with its prevention:
                         the lead's census becomes a recipe, `just history-words`
                         (`scripts/review/history_words.py`, from
                         `.tmp/lead/census_history_words.py`, its test in both `just test`
@@ -2733,8 +2738,8 @@ and no phase closes with one outstanding.
                   there; the lead's review in the rulings file, under "Round 4"): both test
                   files and `driver_test.py` passing on Windows, the two test files on the
                   VPS's Linux, 39 and 12 wrong versions red, the current `--cover` passing.
-                  Its checkpoint (`just pipeline --remote`, with `fixs1partscover`'s) is
-                  next, once a cargo slot frees; TC-DEP-04's Linux run is the
+                  Its checkpoint (`just pipeline --remote`, with `fixs1partscover`'s and
+                  `textsgrep`'s) is running over `423f418f`, log `.tmp/pipeline_2000.log`; TC-DEP-04's Linux run is the
                   checkpoint's. As briefed: the round's fixes, a SWE-2 slice on `scripts/mutation/`,
                   `.cargo/mutants.toml`, CONTRIBUTING's census paragraph and, with
                   `readonlytest` folded in, `tests/cli/deploy.rs`: `attach_parent_console`'s
@@ -2750,7 +2755,9 @@ and no phase closes with one outstanding.
                   them. Its prevention adds a recipe, `just windows-only-census`, that lists
                   both tools' mutants over each row's files and fails on a row's function no
                   mutant names. The rulings file, "Round 4", holds each ruling;
-                - [~] **P5d4b** running, the Carbon loop's fifth round, over `f04ba559`, its
+                - [~] **P5d4b** ended 2026-11-29 (report `.tmp/carbon_p5d4b.report.md` in
+                  its worktree), its rulings next, into `.tmp/lead/driver/rulings_p1d4b.md`
+                  as "Round 5 (P5d4b)"; the Carbon loop's fifth round, over `f04ba559`, its
                   brief made (`.tmp/lead/driver/make_p5d4b.py`) in the worktree
                   `4cc-studio-temp/review_p5d4b` at `e730b579` (`.tmp/carbon_p5d4b.md`, log
                   `.tmp/carbon_p5d4b.run.log` there), its `## Settled` adding: cargo-mutants
@@ -2898,7 +2905,9 @@ and no phase closes with one outstanding.
                       allowed and was stopped; the session resumed on `brief_r2.md` (log
                       `run_r2.log`, notes `brief_r2.md.notes.md`, both in its
                       `.tmp/fixs2stalementions/`; `denylist`);
-                    - [~] **fixs2clones** running, the round's fixes to `clones.py` and its
+                    - [~] **fixs2clones** ended 2026-11-29 (exit 0, report
+                      `.tmp/fixs2clones/brief.notes.md` in its worktree), the lead's review
+                      next; the round's fixes to `clones.py` and its
                       test (SWE-2, worktree `4cc-studio-temp/sk_fixs2clones` at `55b5cbf7`,
                       brief `.tmp/lead/brief_fixs2clones.md`, log and inputs in its
                       `.tmp/fixs2clones/`): the pool of a changed file's crate or of every
