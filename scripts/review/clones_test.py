@@ -202,6 +202,28 @@ class Diff(RepoCase):
             clones.print_diff(results)
         return out.getvalue()
 
+    def assert_copy_listed(self, arg1: str, arg2: str) -> None:
+        """The block twice, `find`'s argument `arg1` in the first copy and
+        `arg2` in the second added by the diff: one copy is listed."""
+        def block(arg):
+            return "\n".join(
+                f"    bounds = window.find({arg})" if "find(" in line else line
+                for line in PY_LINES
+            ) + "\n    # end of list\n"
+
+        one = "def helper_one(folder):\n" + block(arg1) + "    return total\n"
+        two = one + "\ndef helper_two(path, strict):\n" + block(arg2)
+        base = self.commit({"t.py": one})
+        self.write("t.py", two)
+        self.assertEqual(
+            self.listing(base),
+            "== t.py: 1 copy made by the diff\n"
+            "  2 copies x 12 lines:\n"
+            "    t.py:2-13\n"
+            "    t.py:18-29\n"
+            "1 file with copies\n",
+        )
+
     def test_a_python_copy_added_by_the_diff_is_listed_with_both_spans(self):
         base = self.commit({"t.py": PY_ONE})
         self.write("t.py", PY_TWO)
@@ -302,6 +324,75 @@ class Diff(RepoCase):
             "    t.py:18-29\n"
             "1 file with copies\n",
         )
+
+    def test_a_python_copy_differing_inside_a_single_quoted_string_is_listed(self):
+        # 'Save' and 'Open sesame' shape to the same `S`: the copies differ
+        # inside the string only, so the whole block still counts as one.
+        self.assert_copy_listed("'Save'", "'Open sesame'")
+
+    def test_a_python_copy_differing_inside_a_double_quoted_string_is_listed(self):
+        self.assert_copy_listed('"Save"', '"Open sesame"')
+
+    def test_a_python_copy_differing_inside_a_triple_quoted_string_is_listed(self):
+        # A quote inside the string reaches the triple-quote pattern: read as
+        # single-quoted strings, the two copies would shape apart.
+        for form in (("'''Save'''", "'''Open sesame'''"),
+                     ('"""Save"""', '"""Open sesame"""'),
+                     ("'''it's saved'''", "'''Open'''"),
+                     ('"""say "hi" now"""', '"""Open"""')):
+            with self.subTest(form=form):
+                self.assert_copy_listed(*form)
+
+    def test_a_python_copy_differing_inside_a_prefixed_string_is_listed(self):
+        # An `r`, `b`, `f` or `u` prefix or two, either case, keeps the `S`.
+        for form in (("r'Save'", "r'Open sesame'"),
+                     ("b'Save'", "b'Open sesame'"),
+                     ("f'Save'", "f'Open sesame'"),
+                     ("u'Save'", "u'Open sesame'"),
+                     ("rb'Save'", "rb'Open sesame'"),
+                     ("RB'Save'", "RB'Open sesame'"),
+                     ("F'Save'", "F'Open sesame'")):
+            with self.subTest(form=form):
+                self.assert_copy_listed(*form)
+
+    def test_a_comment_added_inside_an_existing_copy_lists_no_copy(self):
+        # Both copies are already in the base; the diff's only added line is
+        # a comment inside the second copy's span: no line of its shape is
+        # added, so the diff made no copy.
+        base = self.commit({"t.py": PY_TWO})
+        marker = PY_TWO.rfind("    delta = bounds.right - bounds.left")
+        self.write("t.py", PY_TWO[:marker] + "    # a note\n" + PY_TWO[marker:])
+        self.assertEqual(self.listing(base), "no copy made by the diff\n")
+
+    def test_a_touched_span_is_not_a_made_one(self):
+        # The diff adds the second copy but also a comment inside the first:
+        # the first span is touched, not made, so the header says one.
+        base = self.commit({"t.py": PY_ONE})
+        marker = PY_ONE.find("    delta = bounds.right - bounds.left")
+        touched = PY_ONE[:marker] + "    # a note\n" + PY_ONE[marker:]
+        self.write("t.py",
+                   touched + "\ndef helper_two(path, strict):\n" + PY_BLOCK)
+        self.assertEqual(
+            self.listing(base),
+            "== t.py: 1 copy made by the diff\n"
+            "  2 copies x 12 lines:\n"
+            "    t.py:2-14\n"
+            "    t.py:19-30\n"
+            "1 file with copies\n",
+        )
+
+    def test_diff_refuses_the_crate_mode_arguments(self):
+        # `--diff` is a mode of its own: it takes no `--across`, `--files`
+        # or crate path prefix, and argparse says so on its usage line.
+        for extra in (["--across"], ["--files"], ["libs/cpk"]):
+            err = io.StringIO()
+            with mock.patch.object(sys, "argv",
+                                   ["clones.py", "--diff", "b", *extra]), \
+                    contextlib.redirect_stderr(err), \
+                    self.assertRaises(SystemExit) as caught:
+                clones.main()
+            self.assertEqual(caught.exception.code, 2, extra)
+            self.assertIn("--diff", err.getvalue())
 
     def test_a_base_that_does_not_resolve_is_gits_error(self):
         self.commit({"t.py": PY_ONE})
