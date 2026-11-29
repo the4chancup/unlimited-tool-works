@@ -2246,12 +2246,18 @@ and no phase closes with one outstanding.
                   `36b7038f`, `09801e2f` and this merge, held until the restart on purpose,
                   since its mutation jobs would otherwise run on the driver's old code.
                   Then round `P2d4b`, `barepointers` and `docrefs`;
-                - [ ] **barepointers** `just doc-pointers` checks only a pointer that names a
-                  `.md` file, so a bare `RUNBOOK "<heading>"` (part c found one naming a
-                  heading RUNBOOK does not have) passes unchecked: the check reads the bare
-                  form of the root documents' names too. A `scripts/gates/` change, owing one
-                  SWE-2 round. It follows `fixp1d4bc`'s merge, which fixes the pointer part c
-                  found, so the two never edit one file;
+                - [~] **barepointers** `just doc-pointers` checks only a pointer that names a
+                  `.md` file, in the documents and the crates, so part c's pointer, which named
+                  RUNBOOK without `.md` from `.cargo/mutants.toml` and a heading RUNBOOK does
+                  not have, passed unchecked twice over. The check now reads a root document
+                  named bare (`AGENTS`, `CONTRIBUTING`, `RUNBOOK`, `WORKLOG`, `GLOSSARY`,
+                  `PREVENTION`, `DECISIONS`, `CHANGELOG`), and the scripts and config files
+                  too (`scripts/` but the tests and the gate itself, the root's and `.cargo/`'s
+                  TOML, `.config/`, `.github/`, `justfile`), with a `#` comment's wrap. A census
+                  (`.tmp/lead/census_barepointers.py`) found 125 bare pointers, 4 of them
+                  failing, all in this file and fixed by the lead. SWE-2, brief
+                  `.tmp/lead/brief_barepointers.md`, worktree `4cc-studio-temp/sk_barepointers`,
+                  owing one SWE-2 round;
                 - [x] **removedasserts** 2026-11-29, merged `36b7038f` (SWE-2, brief
                   `.tmp/lead/brief_removedasserts.md`): `scripts/review/removed_asserts.py
                   <base> [<tree>]` lists every assertion line a diff removes from a Python
@@ -3410,7 +3416,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] 8.18 the host's layout edit toggle (DECISIONS "The drafts' host gets a layout edit
     toggle"). Done 2026-10-25 (side-lead A, merged `139355d9`)
   - [ ] 8.19 the host's remarks, links and longest values (`core/gui.md` "The host's other
-    review aids"; DECISIONS "The drafts' host gets remarks, links, …"; after 8.18, with it on
+    review aids"; DECISIONS "The drafts' host gets remarks"; after 8.18, with it on
     track A or the top lead's): the URL fragment helper and every tool script's state keys,
     the Remark toggle and "Copy remarks", the extraction script and `assets/longest.js`
     (real values only) → verify: Playwright opens a link to a dialog's state and the capture
@@ -3435,7 +3441,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] 8.27 the notice in the bar's middle, in its kind's colour (DECISIONS "A notice sits in
     the bar's middle, in its kind's bright colour"; ST-BAR-02 to 04). Done 2026-10-25 (SWE-2)
   - [x] 8.28 the aesthetics lock behind the "Aesthetics from exports" setting, off by default
-    (DECISIONS "The aesthetics lock is a setting, …"; SE-GUI-35). Done 2026-10-25 (SWE-2)
+    (DECISIONS "The aesthetics lock is a setting"; SE-GUI-35). Done 2026-10-25 (SWE-2)
   - [x] 8.30 WITHDRAWN (the maintainer, 2026-10-28: "keep the Nation input as it is, with no
     label"); its draft stays on `side/drafts2`, unmerged
   - [x] 8.31 a click on the toolbar's `• unsaved changes` opens the list of the changes in a
@@ -3878,7 +3884,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] 0.0.2-poslayout (2026-11-14, `2ef1bfe4`) a `Pitch | Left | List` toggle under Playable positions, kept as the `positions_layout` setting; the grid where the draft puts it under the toggle (63.7 under the title, List 45.9); the unchosen rating letters in the normal text colour; SE-GUI-85 headless, the maintainer's look at the built window 2026-11-17: fine
   - [x] 0.0.2-teamdrop (2026-11-13, `923607d9`) `ALL` reads `All teams` in every team dropdown; the list's dropdown ends with All, 4cc, VGL and Invitational radio buttons, which narrow it and the list, remembered as the `team_category` setting; help page 02
   - [x] 0.0.2-presentation (2026-11-14, `7b2e9ea2` merging `3667be9b`, and `b222d710`) star and playing attitude are `settings.toml` keys under `appearance.presentation`, which the patch and the upgrader carry; the Comparator counts them and every motion as Aesthetics, Copy/swap stats leaves them to the target, a 0.0.1 Team TOML still imports; the Save editor's Presentation group under the lock
-  - [ ] 0.0.2-compilername (the maintainer, 2026-11-13; DECISIONS "named Compiler from 0.0.2")
+  - [ ] 0.0.2-compilername (the maintainer, 2026-11-13; DECISIONS "the Team compiler is named Compiler from 0.0.2")
     the Team compiler becomes the Compiler: the sidebar, title, help, messages and
     `quick_compile.bat`, the command-line id `compiler` and the settings table `[compiler]`,
     no alias; the crate keeps its name (`plans/core/README.md`, the Compiler bullet); then
