@@ -3078,9 +3078,9 @@ class Driver(unittest.TestCase):
 
     def test_the_vps_shards_survivors_in_the_new_windows_only_files_recheck(self):
         """The whole-file entries (`windows.rs`, `job.rs`, `probe.rs`) and
-        `main.rs`'s lines reach `recheck_survivors` — `run_inner`'s `replace`
-        and `run`'s `replace -> i32` among them; `cap_bytes`'s line does not:
-        it has a test on every platform."""
+        `main.rs`'s `run_inner` `replace` and `run`'s `replace -> i32` reach
+        `recheck_survivors`; `cap_bytes`'s line does not: it has a test on
+        every platform."""
         lines = [
             "crates/libs/elevation/src/windows.rs:43:5: replace is_elevated -> bool with false",
             "crates/dev/test_runner/src/job.rs:30:16: "
