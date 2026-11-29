@@ -269,8 +269,9 @@ mutants-checked crate *commit:
 extra-mutants crate *args:
     {{python}} scripts/mutation/extra_mutants.py {{crate}} {{args}}
 
-# The Windows-only lists' census: each WINDOWS_ONLY_CASES row's mutants as both tools list them, failing on a
-# row function no listed mutant names (builds the extra kinds' lister); run after changing a row
+# The Windows-only lists' census: each WINDOWS_ONLY_CASES row's mutants as both tools list them (builds the
+# extra kinds' lister), failing on a whole row no listed mutant matches and on a row function no matched
+# line names; run after changing a row
 windows-only-census:
     {{python}} scripts/mutation/windows_only_census.py
 

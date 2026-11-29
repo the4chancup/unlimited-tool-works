@@ -3,36 +3,41 @@
 For each row of `mutants_test.RecheckWindows.WINDOWS_ONLY_CASES` (imported:
 the rows live beside the tests that check the lists against them), the mutants
 each tool prints for the row's file: one `cargo mutants --list --workspace`
-with a `--file` per row's file, and the extra kinds' lister per crate the rows
-name, each of its rows shaped as `extra_mutants.missed_line` makes it. Row `i`
-pairs with `mutants.WINDOWS_ONLY_TESTS[i]` and `mutants.WINDOWS_ONLY_EXTRA[i]`:
-the lines each entry matches are printed under the row, and the row fails when
-a function of it (a non-`whole` row) is named by no matched line (`in
+with a `--file` per row's file, and the extra kinds' lister
+(`extra_mutants.listed`) per crate the rows' files live in, each of its rows
+shaped as `extra_mutants.missed_line` makes it. Row `i` pairs with
+`mutants.WINDOWS_ONLY_TESTS[i]` and `mutants.WINDOWS_ONLY_EXTRA[i]`: the lines
+each entry matches are printed under the row, and the row fails when a
+function of it (a non-`whole` row) is named by no matched line (`in
 <function>` at the end of a cargo-mutants line, `in <function>:` in an extra
-line, or `replace <function> ` for a function of the row's `replaced`), or when
-a `whole` row matches no line at all. Exits 1 when there is a failure line;
-every line is then fixed or its function moved to the exempt table.
+line, or `replace <function> ` for a function of the row's `replaced`), or
+when a `whole` row matches no line at all. Exits 1 when there is a failure
+line. How each failure is answered is CONTRIBUTING's "Testing and
+verification", under "Mutation runs".
 """
 
+import io
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "mutation"))
-sys.stdout.reconfigure(encoding="utf-8")
 
 import extra_mutants  # noqa: E402
 import mutants  # noqa: E402
 import mutants_test  # noqa: E402
 
 
-def crate_parts(file: str) -> tuple[str, Path]:
-    """(crate name, crate dir relative to the tree) of a `crates/...` file."""
-    parts = Path(file).parts
-    if parts[1] in ("libs", "dev", "tools"):
-        return parts[2], Path(*parts[:3])
-    return parts[1], Path(*parts[:2])
+def crate_of(path: Path, crates: dict[str, Path]) -> str:
+    """The workspace crate whose folder (`crates`' value, as
+    `extra_mutants.workspace_crates` gives it) holds the absolute `path`, by
+    `Path.is_relative_to`: a crate's name can be a prefix of another's
+    (`studio`, `studio_core`), which a string-prefix match misreads."""
+    for name, folder in crates.items():
+        if path.is_relative_to(folder):
+            return name
+    raise SystemExit(f"windows_only_census: no workspace crate holds {path}")
 
 
 def matched_lines(
@@ -93,29 +98,27 @@ def cargo_listed(files: list[str]) -> list[str]:
     return out.stdout.splitlines()
 
 
-def extra_listed(crates: dict[str, Path]) -> list[str]:
-    """The extra kinds' lines over each crate (`just extra-mutants <crate>
-    --list --kind ...`), each lister row shaped as `missed_line` makes it, the
-    excluded rows left out."""
-    kinds = [arg for kind in mutants.EXTRA_KINDS for arg in ("--kind", kind)]
+def extra_listed(files: list[str]) -> list[str]:
+    """The extra kinds' missed lines over each crate `files` live in:
+    `extra_mutants.listed` per crate, in name order, each listed row shaped
+    as `missed_line` makes it (the exclusions applied, as the pass applies
+    them)."""
+    crates = extra_mutants.workspace_crates(ROOT)
+    names = sorted({crate_of(ROOT / file, crates) for file in files})
     lines = []
-    for crate, crate_rel in crates.items():
-        out = subprocess.run(
-            ["just", "extra-mutants", crate, "--list", *kinds],
-            cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+    for crate in names:
+        crate_rel, rows, _, _ = extra_mutants.listed(
+            crate, ROOT, list(mutants.EXTRA_KINDS)
         )
-        if out.returncode != 0:
-            raise SystemExit(
-                f"{crate}: the lister failed:\n{out.stderr}{out.stdout}"
-            )
-        for line in out.stdout.splitlines():
-            fields = line.split("\t")
-            if len(fields) >= 7 and "(excluded)" not in fields[7:]:
-                lines.append(extra_mutants.missed_line(crate_rel, fields[:7]))
+        lines += [extra_mutants.missed_line(crate_rel, row) for row in rows]
     return lines
 
 
 def main() -> int:
+    # A mutant's description quotes the source, whose characters a Windows
+    # console's code page may lack. A test's StringIO has no `reconfigure`.
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")
     cases = mutants_test.RecheckWindows.WINDOWS_ONLY_CASES
     tests, extra = mutants.WINDOWS_ONLY_TESTS, mutants.WINDOWS_ONLY_EXTRA
     if not len(tests) == len(extra) == len(cases):
@@ -124,12 +127,9 @@ def main() -> int:
             f"WINDOWS_ONLY_TESTS, {len(extra)} WINDOWS_ONLY_EXTRA, "
             f"{len(cases)} WINDOWS_ONLY_CASES"
         )
-    crates = {}
-    for file, *_ in cases:
-        crate, crate_rel = crate_parts(file)
-        crates.setdefault(crate, crate_rel)
-    cargo_lines = cargo_listed([file for file, *_ in cases])
-    extra_lines = extra_listed(crates)
+    files = [file for file, *_ in cases]
+    cargo_lines = cargo_listed(files)
+    extra_lines = extra_listed(files)
     for (file, functions, whole, _), cargo_pattern, extra_pattern in zip(
         cases, tests, extra
     ):

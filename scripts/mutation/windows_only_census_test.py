@@ -1,11 +1,12 @@
-"""`windows_only_census.unmatched` over short strings: a row's two entries
-matched against the listed mutants, and a row function reported only when no
+"""`windows_only_census` over short strings: `unmatched`, a row's two entries
+matched against the listed mutants and a row function reported only when no
 matched line names it (` in <fn>` ending a cargo-mutants line, ` in <fn>:` in
 an extra line, `replace <fn> ` for `replaced` alone), or a `whole` row with no
-matched line."""
+matched line; and `crate_of`, a path's workspace crate by the crate folders."""
 
 import re
 import unittest
+from pathlib import Path
 
 import windows_only_census
 
@@ -99,6 +100,76 @@ class Unmatched(unittest.TestCase):
             [f"{FILE}: run: no listed mutant names it "
              "(the WINDOWS_ONLY_CASES row's function)"],
         )
+
+    def test_a_function_named_only_by_another_file_s_lines_is_reported(self):
+        """The row's entries match no line of `OTHER`: `run` read through
+        every listed line instead of `matched` would pass."""
+        rows, tests, extra = row(["run"])
+        failures = windows_only_census.unmatched(
+            rows, tests, extra,
+            [f"{OTHER}:9:5: delete ! in run"],
+            [f"{OTHER}:9: [call] in run: x | removed: x();"],
+        )
+        self.assertEqual(
+            failures,
+            [f"{FILE}: run: no listed mutant names it "
+             "(the WINDOWS_ONLY_CASES row's function)"],
+        )
+
+    def test_a_whole_row_with_a_matched_line_outside_its_functions_is_covered(self):
+        rows, tests, extra = row(["main", "parse"], whole=True)
+        self.assertEqual(
+            windows_only_census.unmatched(
+                rows, tests, extra,
+                [f"{FILE}:9:5: replace helper -> bool with true"], [],
+            ),
+            [],
+        )
+
+    def test_a_replace_line_for_a_longer_name_covers_it_alone(self):
+        """`replace run_inner ` names `run_inner`, not `run`: the trailing
+        space of `replace <fn> ` keeps a prefixed name out."""
+        rows, tests, extra = row(
+            ["run", "run_inner"], replaced=["run", "run_inner"]
+        )
+        failures = windows_only_census.unmatched(
+            rows, tests, extra,
+            [f"{FILE}:9:5: replace run_inner -> i32 with 0"], [],
+        )
+        self.assertEqual(
+            failures,
+            [f"{FILE}: run: no listed mutant names it "
+             "(the WINDOWS_ONLY_CASES row's function)"],
+        )
+
+
+class CrateOf(unittest.TestCase):
+    """`crate_of` over made-up paths: the crate folder that holds the path
+    wins, and a path under none raises."""
+
+    def test_a_path_under_one_crate_s_folder_gives_that_crate(self):
+        """`studio` comes first in `crates` and is a string prefix of
+        `studio_core`: a string-prefix match would answer `studio` for a
+        `studio_core` file, a path-component match does not."""
+        root = Path("/made/up/root")
+        crates = {
+            "studio": root / "crates" / "studio",
+            "studio_core": root / "crates" / "studio_core",
+        }
+        self.assertEqual(
+            windows_only_census.crate_of(
+                root / "crates" / "studio_core" / "src" / "files.rs", crates
+            ),
+            "studio_core",
+        )
+
+    def test_a_path_under_no_crate_s_folder_raises(self):
+        root = Path("/made/up/root")
+        crates = {"studio": root / "crates" / "studio"}
+        with self.assertRaises(SystemExit):
+            windows_only_census.crate_of(
+                root / "crates" / "elsewhere" / "x.rs", crates
+            )
 
 
 if __name__ == "__main__":
