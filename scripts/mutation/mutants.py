@@ -1158,7 +1158,8 @@ def recheck_windows_extra(missed: list[str], tree: str, out: Path) -> dict[str, 
     one `extra_mutants.run_crate` per crate the `missed` lines name, `only`
     restricting it to just them, on `tree`, the git tree the VPS's pass ran,
     whose lines they name. Each run writes into `out` (a folder in the
-    driver's job folder, `recheck-extra/`), never into the tree's
+    driver's job folder, `recheck-extra/`), removed first so a finish retried
+    reads no earlier run's leftovers; never into the tree's
     `extra_mutants.out/`.
 
     Returns each line of `missed`, as given, to its filing: the outcome its
@@ -1167,6 +1168,10 @@ def recheck_windows_extra(missed: list[str], tree: str, out: Path) -> dict[str, 
     not tested, and so is every line of a crate whose run raises."""
     import extra_mutants  # deferred: extra_mutants imports this module
 
+    # An earlier finish's results are not this one's: a rerun that fails
+    # before writing them would otherwise leave them to be read again.
+    if out.exists():
+        remove_tree(out)
     crates: dict[Path, list[str]] = {}
     for line in missed:
         crates.setdefault(crate_folder(line.split(":", 1)[0]), []).append(line)

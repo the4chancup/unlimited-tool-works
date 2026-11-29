@@ -17,6 +17,7 @@ from unittest import mock
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 import coverage_map  # noqa: E402
+from fakes import completed  # noqa: E402
 
 
 class ListedTests(unittest.TestCase):
@@ -311,11 +312,15 @@ class OneCoverage(unittest.TestCase):
                 (profiles / f"3-{pid}-0.profraw").write_bytes(b"")
             return 0, 100
 
-        failed = subprocess.CompletedProcess([], 1, "", "x")
         with (
             mock.patch.object(coverage_map, "run_test", side_effect=run_test),
             mock.patch.object(coverage_map, "llvm_tool", return_value="tool"),
-            mock.patch.object(coverage_map.subprocess, "run", return_value=failed),
+            mock.patch.object(
+                coverage_map.subprocess, "run",
+                side_effect=lambda args, **kwargs: completed(
+                    args, kwargs, 1, stderr="x"
+                ),
+            ),
         ):
             entry = coverage_map.one_coverage(3, self.TEST, {}, profiles, profiles, "src/", [])
         return entry["note"]
