@@ -56,7 +56,7 @@ One line per piece of work in flight; the items below hold the detail.
   its fixes `fixs1barepointers` merged and the loop ended with `S2barepointers`, its
   fixes committed,
   `S1docrefs` ruled and its fixes `fixs1docrefs` merged, `S2docrefs` ruled and its fixes
-  `fixs2docrefs` merged, round `S3docrefs` done, its rulings next;
+  `fixs2docrefs` merged, `S3docrefs` ruled and its fixes `fixs3docrefs` running;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
@@ -84,10 +84,12 @@ One line per piece of work in flight; the items below hold the detail.
   bare commit, are built, their round `S1launchcheck` ruled, its fixes
   `fixs1launchcheck` made, their round `S2launchcheck` ruled, its fixes
   `fixs2launchcheck` made with `launchrecord` and `stdinscript` (refusals of a cut check
-  output and of a script read from a heredoc), and their round `S3launchcheck` running;
+  output and of a script read from a heredoc), and their round `S3launchcheck` ruled, its
+  fixes `fixs3launchcheck` made and the loop ended (`partimports`, its prevention, open);
   `mergepages`, `commit.py` finishing a merge whose only conflicts are generated pages,
-  committed, its round `S1mergepages` ruled, its fixes `fixs1mergepages` committed and
-  round `S2mergepages` done, its rulings next; `idlecompact` waits on the maintainer's card.
+  committed, its round `S1mergepages` ruled, its fixes `fixs1mergepages` committed, round
+  `S2mergepages` ruled, its fixes `fixs2mergepages` merged and the loop ended;
+  `idlecompact` waits on the maintainer's card.
 - The Compiler's view (`GRID`), the main work, resumed now `LEAN` is closed: its log
   lines (`GRID/rest/loglines`) are done, their head and wrap (`a`), a line's right-click
   menu (`b`) and their spacing (`pitch`) merged with every review round closed, the last
@@ -1389,10 +1391,21 @@ and no phase closes with one outstanding.
         red (`.tmp/lead/perturb_fixs2launchcheck.py`, with `launchrecord`'s and
         `stdinscript`'s), `--cover` passing, the texts read against the code listed in the
         rulings file;
-      - [~] **S3launchcheck** running, the loop's third round (SWE-2.1 High), over the
-        share's `5e43359` (`launchrecord` and `stdinscript` with it), from the share's
-        worktree `4cc-studio-temp/review_lc3`, brief, log and findings in its
-        `.tmp/S3launchcheck/`, its `## Settled` adding the four gaps the rulings name;
+      - [x] **S3launchcheck** 2026-11-29, the loop's third round (SWE-2.1 High), over the
+        share's `5e43359`, from the share's worktree `4cc-studio-temp/review_lc3`, ruled in
+        `.tmp/lead/rulings_launchcheck.md`: 6 of 10 accepted, none of reach (a), so the loop
+        ends, and no review is owed after it. Accepted: `claude_account.py`, in `core`,
+        imports `usage_now.py`, which only `watch` ships; four texts stating less than the
+        code; the sidekick skill's launch commands lacking the check;
+        - [x] **fixs3launchcheck** 2026-11-29, in claude-config-share `3425b36` and its
+          private part's `85e0c63`, awaiting the push yes (the lead's): `usage_now.py`
+          ships in `core`; `is_job`'s and the guard's docstrings name what they count and
+          refuse; the skill's launch commands start with the check, each let through by
+          the guard and refused without it; `accounts.md`'s stale paragraph and its Astra
+          row; two nits. Both suites pass (74 tests);
+        - [ ] **partimports** `sync.py --check` refuses a part's Python file importing a
+          module of `~/.claude/` that no part installed with it ships (`core`'s files only
+          `core`'s), `S3launchcheck-1`'s prevention;
     - [x] **launchrecord** 2026-11-29, in claude-config-share `5e43359` (with
       `fixs2launchcheck`): the overseer's firing 57 found the lead cutting the launch
       check's rows with `tail` and sending them to `/dev/null` at three launches.
@@ -1429,10 +1442,20 @@ and no phase closes with one outstanding.
           uncommitted change; a test with a message body read by `%B`, and one where the inbox
           conflicts; the four scripts' texts and the inbox page's state the exception. Wrong
           versions through `perturb_check.py`, `--cover` passing, the tests on Linux too;
-        - [~] **S2mergepages** done, its rulings next, the loop's second round (SWE-2.1 High, from
-          `4cc-studio-temp/review_s2mp` at `2d788ac6`, brief, log and findings in its
-          `.tmp/S2mergepages/`), its `## Settled` holding the first round's two gaps and
-          `S2barepointers-3`, `S2barepointers-4` and `S2barepointers-9`'s;
+        - [x] **S2mergepages** 2026-11-29, the loop's second round (SWE-2.1 High, from
+          `4cc-studio-temp/review_s2mp` at `2d788ac6`), ruled in
+          `.tmp/lead/rulings_mergepages.md`: 5 of 8 accepted, none of reach (a), so the
+          loop ends, and no review is owed after it. Accepted: a cherry-pick's page
+          conflict committed by a refused `--merge`; untracked page inputs missed from a
+          subfolder; three tests passing on wrong versions;
+          - [x] **fixs2mergepages** 2026-11-29, merged `bb194874` (the lead's): `--merge`
+            finishes only a merge git started; with no paths, the untracked files come
+            from the whole tree, from its root; tests of a cherry-pick's conflict, an
+            untracked input outside the folder run from, the inbox's landing dates and
+            inputs checked before any redraw; the texts on which commits redraw a page
+            state the merge exception in one bracket. 11 wrong versions red
+            (`.tmp/lead/perturb_fixs2mergepages.py`), `--cover` passing, `commit_test.py`
+            passing on Windows and the VPS's Linux;
     - [ ] **textsgrep** (after `fixs1partscover` merges, which edits `perturb_check.py` too) rule 57's whole-repository grep for the texts that state a changed
       behaviour leaves no trace, and was skipped before `S1mergepages` (`S1mergepages-5`):
       `perturb_check.py --cover` refuses a list that names no `TEXTS` (the grep run and the
@@ -2564,9 +2587,29 @@ and no phase closes with one outstanding.
                     make the worktree `sk_fixs2docrefs`, and copy into its
                     `.tmp/fixs2docrefs/` the rulings file, `review_s2docrefs`' findings, and
                     `.tmp/lead/census_plan_words.py` with its output as `census.txt`;
-                  - [~] **S3docrefs** done, its rulings next, the loop's third round (SWE-2.1 High, from
-                    `4cc-studio-temp/review_s3docrefs` at `89e2339e`, brief, log and findings
-                    in its `.tmp/S3docrefs/`);
+                  - [x] **S3docrefs** 2026-11-29, the loop's third round (SWE-2.1 High, from
+                    `4cc-studio-temp/review_s3docrefs` at `89e2339e`), ruled in
+                    `.tmp/lead/rulings_docrefs.md`: 17 of 23 accepted, 6 of reach (a): real
+                    comments cite the project's history in prose ("a later phase's", "the
+                    same ruling's swap half", "until a slice's review found it"), which no
+                    pattern reads. The rest: alternatives no test isolates, `--count`
+                    misnaming `studio` and `studio_core`, texts stating less or more than the
+                    gate does. A pattern per prose word cannot close that class, so the gate
+                    now reads the pointer forms, and a census rules the prose words. So the
+                    loop goes on;
+                    - [~] **fixs3docrefs** running, the round's fixes (SWE-2, worktree
+                      `4cc-studio-temp/sk_fixs3docrefs` at `2bfdafc7`, brief
+                      `.tmp/lead/brief_fixs3docrefs.md`, log `.tmp/fixs3docrefs/run.log`
+                      there): the 18 prose citations the lead's census
+                      (`.tmp/lead/census_history_words.py`) ruled are rewritten; `lead's` and
+                      "the same ruling's" become patterns; one test per alternative; the
+                      texts say the gate reads pointer forms, one line at a time. On its end:
+                      the diff review, wrong versions through `perturb_check.py` with
+                      `--cover`, the tests on the VPS's Linux, the merge, then round
+                      `S4docrefs`;
+                    - [ ] **S4docrefs** [after fixs3docrefs] the loop's fourth round, its
+                      `## Settled` holding the six gaps `S3docrefs`' rulings name and the
+                      census's rulings;
                   - [ ] **ids** the gate reads the step and round IDs the worklog and the log
                     define (those holding a digit) and lists a comment or docstring line
                     citing one (`S1docrefs-1` to `S1docrefs-5`'s prevention). Open: a bare
