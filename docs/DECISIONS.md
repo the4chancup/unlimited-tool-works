@@ -20785,3 +20785,18 @@ would need a bound for a VPS that is off, while the full suite costs at most a s
 per job.
 Plan: no plan edit needed: the driver's design is its worklog item (`driver`), and RUNBOOK's
 paragraph on the VPS's selection is rewritten in the step `pcmap`.
+
+## 2026-11-29 — tooling — the comment gate reads Python docstrings for history tags only
+Decision: `just comment-refs` also reads the docstrings of every tracked Python file (module,
+class and function), for the kinds of pointer that are history by nature: a step tag, a review
+round or concern's ID, a commit a run was made at, and who decided and when. A docstring
+naming a plan, a decision, the worklog, a document or an agent is not listed. The review
+kind's agent words (the sidekick, the brief, a reviewer's name) become a kind of their own,
+`agent`, so the two can be told apart; comments keep every kind.
+Why: a script's docstring often names the document it reads or writes as its subject (the
+roadmap page is made from the worklog, the commit script runs the doc-pointer gate), so
+listing those would ask for rewrites that drop what the script does, while a step or a round
+ID in a docstring is always history. A census of the docstrings at the time found 113 lines
+under every kind, most of them such subjects, and 18 under the history kinds.
+Plan: no plan edit needed: the rule is `CONTRIBUTING.md` "A comment stands on its own", whose
+sentence on the gate names what it reads.

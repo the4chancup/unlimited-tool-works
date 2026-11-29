@@ -39,10 +39,11 @@ One line per piece of work in flight; the items below hold the detail.
   `d4b5a`, `d4b5b` and `d4b5c`, merged, both lanes running them, their round `S2d4b`
   ruled, its fixes `d4b6` merged and deployed, their round `S3d4b` ruled and the
   SWE-2.1 loop ended, its fixes `fixs3d4b` merged, the Carbon loop's first round `P1d4b`
-  ruled, its fixes in three slices, all three merged, this PC's driver restarting on them
-  and their checkpoint after it, round `P2d4b` next; beside them `removedasserts` and
+  ruled, its fixes in three slices, all three merged, this PC's driver restarted on them
+  and their checkpoint running, round `P2d4b` next; beside them `removedasserts` and
   `coveruntracked`, two review scripts, merged, their rounds `S1removedasserts` running and
-  `S1coveruntracked` ruled, its fixes committed;
+  `S1coveruntracked` ruled, its fixes committed; `barepointers` running and `docrefs`
+  briefed, two gate slices;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
@@ -1312,13 +1313,17 @@ and no phase closes with one outstanding.
       loop runs on the fixed code since 20:46. The overseer joined claude-config-share as
       its own part, installed only when named (`c68b3dd`, `4038738`), less the slicer's test, which holds an email address the
       share refuses (the maintainer's file).
-  - [ ] **launchcheck** the overseer's firings 49 and 51 found the lead launching
+  - [~] **launchcheck** the overseer's firings 49 and 51 found the lead launching
     sidekicks and reviewers without reading the routing line in `accounts.md` or counting
-    the running cargo jobs first, a rule that held on paper only. A launch helper prints
-    both, the routing line of the model it launches and the cargo and Devin counts, and the
-    lead's Bash hook refuses a `devin_sidekick.py`, `duck.py` or `run_claude_sidelead.py`
-    launch that the helper did not precede in the same command. The lead's own script, in
-    claude-config-share, owing SWE-2 rounds until the round rule ends them;
+    the running cargo jobs first, a rule that held on paper only. `~/.claude/tools/
+    launchcheck.py <route>` prints the route's rows of the login table, the live login and
+    the cargo jobs and Devin sessions running, and fails at the limits (three cargo jobs,
+    five Devin sessions); `background_guard.py` refuses a `devin_sidekick.py`, `duck.py` or
+    `run_claude_sidelead.py` launch that it does not precede in the same command, joined by
+    `&&` alone. The `sidekick` and `duck` skills and RULES.md's jobs line show the form.
+    Tests in `launchcheck_test.py` and `background_guard_test.py`, wrong versions in
+    `.tmp/lead/perturb_launchcheck.py`. The lead's own script, in claude-config-share,
+    owing SWE-2 rounds until the round rule ends them;
   - [x] **handovergate** 2026-11-29, in claude-config-share `06c1dd9`, `d7c96ba` and `0dca8fd`, awaiting the push yes: the overseer's firing 41 found the lead skipping the handover read
     after a compaction (step 3 of the handover's order), a slip that recurred after earlier
     corrections. A gate is the stronger control. `~/.claude/tools/karpathy_gate.py` now
@@ -2235,17 +2240,12 @@ and no phase closes with one outstanding.
                   refuses input of the wrong kind. 22 wrong versions red on Windows, the
                   cleanup script's two on the VPS's Linux, `--cover` passing, the four test
                   files passing on both. The VPS lane needs no deploy: its units pass no
-                  kinds. **This PC's driver restarts on it**: `hold-pc` is made and the
-                  watcher probes `.tmp/driver_pc.log` (a count of its "held by" lines and
-                  its first line, 1 now). When the probe fires: `python
-                  .tmp/lead/driver/stop_driver.py <its root pid>`, delete
-                  `$LOCALAPPDATA/4cc-studio/driver/hold-pc`, then `python
-                  ~/.claude/tools/run_detached.py .tmp/driver_pc.log just driver run`, and
-                  drop the probe. Then the checkpoint, `just pipeline` from main, detached
-                  and watched (`--remote` if WSL's VM still will not start): one run covers
-                  `36b7038f`, `09801e2f` and this merge, held until the restart on purpose,
-                  since its mutation jobs would otherwise run on the driver's old code.
-                  Then round `P2d4b`, `barepointers` and `docrefs`;
+                  kinds. **This PC's driver was restarted on it** (at `d0019554`). Its
+                  checkpoint runs: `just pipeline --remote` at `d0019554`, the Linux gates on
+                  the VPS since WSL's VM still will not start (`.tmp/pipeline_1155.log`),
+                  one run covering `36b7038f`, `09801e2f`, this merge and `999c205a`, held
+                  until the restart on purpose, since its mutation jobs would otherwise have
+                  run on the driver's old code. Then round `P2d4b`;
                 - [~] **barepointers** `just doc-pointers` checks only a pointer that names a
                   `.md` file, in the documents and the crates, so part c's pointer, which named
                   RUNBOOK without `.md` from `.cargo/mutants.toml` and a heading RUNBOOK does
@@ -2291,10 +2291,18 @@ and no phase closes with one outstanding.
                     message reads plainer. Six wrong versions red, the test file passing on
                     Windows and the VPS's Linux;
                 - [ ] **docrefs** `just comment-refs` scans `#` comments only, so step and
-                  commit tags in docstrings pass (part b found six): it reads docstrings
-                  too, and fixes every hit that surfaces. A `scripts/gates/` change, owing
-                  one SWE-2 round. It follows `fixp1d4bc`'s merge, which removes part b's
-                  tags from the runner's docstrings;
+                  commit tags in docstrings pass (part b found six): it reads Python
+                  docstrings too, for the history kinds only (a step, a review ID, a commit,
+                  who decided), DECISIONS "the comment gate reads Python docstrings for
+                  history tags only", and the review kind's agent words become a kind of
+                  their own. A census (`.tmp/lead/census_docrefs.py --history`) found 21 hits,
+                  each rewritten in the slice. SWE-2, brief `.tmp/lead/brief_docrefs.md`,
+                  worktree `4cc-studio-temp/sk_docrefs`, owing one SWE-2 round. It launches
+                  once `barepointers` merges, since one hit is in `doc_pointers.py`: rerun the
+                  census at the merged HEAD and paste its list into the brief first. The
+                  two CONTRIBUTING sentences on the gates (`just comment-refs` in "A comment
+                  stands on its own" and in "Testing and verification") are the lead's, after
+                  both merge;
               - [ ] **P2d4b** the Carbon loop's second round, over both fix slices once
                 merged, its briefs' `## Settled` carrying round 1's rejections' facts (the
                 rulings file's prevention sections list them);
@@ -3358,7 +3366,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `shell::version_label`. Done 2026-10-23 (with 8.11)
   - [x] 8.14 the shell's own icon font: `scripts/fonts/make_icons.py` builds
     `resources/fonts/icons.ttf` from the 13 tool SVGs and the Phosphor glyphs (DECISIONS "The
-    final icons approved; …"). Done (`581aef24`, merged `a87ae977`; Opus sidekick); the rail
+    final icons approved; the upgrader's folder turned"). Done (`581aef24`, merged `a87ae977`; Opus sidekick); the rail
     seen in the built window 2026-10-30
   - [ ] 8.15 (code done 2026-10-25 with 8.9f4c's rework r2; the built window's check open) the window's default to 1280 × 800 (the maintainer, 2026-10-25; `spec/core/gui.md`
     "The window's size", ST-WIN-01, ST-HELP-05; DECISIONS "Studio opens at 1280 × 800
@@ -3468,7 +3476,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     patch; no stripped saves")
     - [x] a the plans: stripped saves out, the full-look patch designed
       (`plans/pes_savefile/operations.md` "Aesthetics patch (new)"; DECISIONS "The full-look
-      patch writes the player's own appearance id…")
+      patch writes the player's own appearance id")
     - [x] b before 0.0.1, the Save editor: `strip-and-seed`, `check-stripped` and every
       stripped mark removed, `diff` gains the appearance id (SE-DIF-05), SE-GUI-20 withdrawn.
       Done 2026-10-30 (Opus sidekick, branch `s36b`)
@@ -3598,7 +3606,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] d `libs/aatf`'s violation texts and the other tools' catalogs and help
       - [x] d1 before 0.0.1: no GUI or CLI text prints an internal identifier (inventory
         `.tmp/phase_08/8_29d/inventory.md`): d1a the AATF rows in words (DECISIONS "Each
-        violation kind's name in words, …"), d1b below. Done 2026-10-30
+        violation kind's name in words"), d1b below. Done 2026-10-30
         - [x] d1b the rest of the inventory: d1b1 the fields no view draws (merged `5aaf3b12`),
           d1b2 below
           - [x] d1b2 2026-10-30 the team file notes, the badge's and quick actions' refusals,
@@ -3868,8 +3876,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     a player no roster holds offering none. The built window matches the draft (the lead,
     2026-11-14). The maintainer's look 2026-11-17: fine, the X's to be highlighted on hover
     (0.0.2-xhover)
-  - [x] 0.0.2-startdlg (the maintainer, 2026-11-14, in the built window; DECISIONS "a page that
-    looks like a dialog") the Ruleset editor draws its start page as a plain full page where the
+  - [x] 0.0.2-startdlg (the maintainer, 2026-11-14, in the built window; DECISIONS, its
+    entry of that day on the first start page) the Ruleset editor draws its start page as a plain full page where the
     draft shows a dialog; it becomes a page under the toolbar with its entries in the middle,
     framed and titled like the dialog, with no backdrop, so the sidebar still switches tools
     (RE-GUI-01); the draft follows. The page landed 2026-11-14 (SWE-2): `studio_core`'s
@@ -5173,7 +5181,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `plans/core/distribution.md` "The command line's notice"). Not run: a command against a
     served releases list printing a real offer (the tests cover the line in process)
   - [x] 0.0.2-se19 dropped 2026-11-11 (the maintainer: the tester's save is lost; DECISIONS
-    "0.0.2 holds every open 0.0.2 step"): the writer was found sound, and what the edit
+    "0.0.2 holds every open 0.0.2 step; the tester's PES 2019 report is dropped"): the writer was found sound, and what the edit
     flags gate in game is in `spec/pes_savefile/model.md` "What the player's edit flags gate
     in game"
   - [ ] 0.0.2-poc the first work after 0.0.1's cut (the maintainer, 2026-10-31): 8.36c and
@@ -5816,7 +5824,7 @@ request (2026-10-14), to show the members who offered to help shape the ruleset 
     VGL26)". Done 2026-10-15 (SWE-2)
 - [x] 20.1 Autumn 26 against the official 4ccEditor's Autumn 26 edition: six differences
   ruled against the wiki's `Appendix:Rules` (DECISIONS "Autumn 26 follows the wiki's written
-  rules…"). Done 2026-10-21
+  rules"). Done 2026-10-21
 - [x] 20.2 Autumn 26 takes the 4cc organizer's answers (DECISIONS 2026-10-22). Done
   2026-10-22
 - [x] 20.3 the Acceptance section (lead, 2026-10-23): `plans/ruleset_editor.md` "Acceptance",
