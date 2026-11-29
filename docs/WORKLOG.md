@@ -40,12 +40,12 @@ One line per piece of work in flight; the items below hold the detail.
   ruled, its fixes `d4b6` merged and deployed, their round `S3d4b` ruled and the
   SWE-2.1 loop ended, its fixes `fixs3d4b` merged, the Carbon loop's first round `P1d4b`
   ruled, its fixes in three slices, all three merged, this PC's driver restarted on them
-  and their checkpoint passed, round `P2d4b` next; beside them `removedasserts` and
+  and their checkpoint passed, round `P2d4b` running; beside them `removedasserts` and
   `coveruntracked`, two review scripts, merged, `S1removedasserts` ruled, its fixes
-  `fixs1removedasserts` merged and round `S2removedasserts` next, `S1coveruntracked` ruled
-  and the loop closed;
+  `fixs1removedasserts` merged and round `S2removedasserts` running, `S1coveruntracked`
+  ruled and the loop closed;
   `barepointers` and `docrefs`, two gate slices, merged, their rounds `S1barepointers` and
-  `S1docrefs` next;
+  `S1docrefs` running;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
@@ -69,7 +69,9 @@ One line per piece of work in flight; the items below hold the detail.
   and `live`, the loop, runs on the lead's session, on SWE-2.1 alone since 2026-11-28;
   its review round `S1live` is ruled and fixed. `handovergate`, a gate holding the lead's
   calls after a compaction until the handover is read, ended its review loop and waits for
-  the push yes; `idlecompact` waits on the maintainer's card.
+  the push yes; `launchcheck` and `barecommit`, a check before each launch and a refusal of a
+  bare commit, are built, their round `S1launchcheck` running; `idlecompact` waits on the
+  maintainer's card.
 - The Compiler's view (`GRID`), the main work, resumed now `LEAN` is closed: its log
   lines (`GRID/rest/loglines`) are done, their head and wrap (`a`), a line's right-click
   menu (`b`) and their spacing (`pitch`) merged with every review round closed, the last
@@ -1330,8 +1332,23 @@ and no phase closes with one outstanding.
     Tests in `launchcheck_test.py` and `background_guard_test.py`, wrong versions in
     `.tmp/lead/perturb_launchcheck.py`. The lead's own script, in claude-config-share,
     owing SWE-2 rounds until the round rule ends them;
-    - [ ] **S1launchcheck** its first SWE-2 round (SWE-2.1 High), over the share's
-      `7923384` from a worktree of the clone, rulings to `.tmp/lead/rulings_launchcheck.md`;
+    - [~] **S1launchcheck** its first SWE-2 round (SWE-2.1 High), over the share's
+      `7923384` and `10f9074` (`S1barecommit` with it), running from the clone's worktree
+      `4cc-studio-temp/review_lc`, rulings to `.tmp/lead/rulings_launchcheck.md`;
+  - [x] **barecommit** 2026-11-29, in claude-config-share `10f9074`, awaiting the push yes:
+    20 wrong versions red, `--cover` passing. The overseer's
+    firing 52 found the lead bringing a sidekick's branch up to main with a bare `git merge
+    --ff-only main`, after `scripts/commit.py --in` refused, where the script's own `--in
+    <worktree> --merge main` form was the route. `background_guard.py` now refuses a bare
+    `git commit` or `git merge` (`--abort` aside) where git runs in a repository holding
+    `scripts/commit.py`, the folder followed through each `cd` and a call's `git -C`, its
+    message naming the script's forms. Tests in `background_guard_test.py` (`BareCommit`),
+    wrong versions in `.tmp/lead/perturb_barecommit.py`, `--cover` through
+    `.tmp/lead/cover_barecommit.py`. The dev cycle chart's step texts name no launch or
+    commit route the change moves, so it needs no redraw. The lead's own script, owing SWE-2
+    rounds until the round rule ends them;
+    - [~] **S1barecommit** its first SWE-2 round (SWE-2.1 High), running inside
+      `S1launchcheck`'s run, both being `background_guard.py`'s, rulings in the same file;
   - [x] **handovergate** 2026-11-29, in claude-config-share `06c1dd9`, `d7c96ba` and `0dca8fd`, awaiting the push yes: the overseer's firing 41 found the lead skipping the handover read
     after a compaction (step 3 of the handover's order), a slip that recurred after earlier
     corrections. A gate is the stronger control. `~/.claude/tools/karpathy_gate.py` now
@@ -2271,8 +2288,8 @@ and no phase closes with one outstanding.
                   failing, all in this file and fixed by the lead. SWE-2, brief
                   `.tmp/lead/brief_barepointers.md`, worktree `4cc-studio-temp/sk_barepointers`,
                   owing one SWE-2 round;
-                  - [ ] **S1barepointers** its one SWE-2 round (SWE-2.1 High), from a worktree
-                    at its merge, once `docrefs` has merged, rulings to
+                  - [~] **S1barepointers** its one SWE-2 round (SWE-2.1 High), running from
+                    the worktree `4cc-studio-temp/review_gates2` at `9d0fc0c5`, rulings to
                     `.tmp/lead/rulings_barepointers.md`;
                 - [x] **removedasserts** 2026-11-29, merged `36b7038f` (SWE-2, brief
                   `.tmp/lead/brief_removedasserts.md`): `scripts/review/removed_asserts.py
@@ -2301,7 +2318,8 @@ and no phase closes with one outstanding.
                     holding no assertion, a helper called through a path). 20 wrong versions
                     red, `--cover` passing, the test file passing on Windows and the VPS's
                     Linux (rulings file, "The lead's review of `fixs1removedasserts`");
-                  - [ ] **S2removedasserts** the loop's second round, over the fix slice, its
+                  - [~] **S2removedasserts** running from the worktree
+                    `4cc-studio-temp/review_s2ra` at `bf142ff9`: the loop's second round, over the fix slice, its
                     brief's settled list stating where the script runs, the repository's plain
                     paths and its formatting (round 1's brief gaps);
                 - [x] **coveruntracked** 2026-11-29, merged `09801e2f` (SWE-2, brief
@@ -2340,12 +2358,19 @@ and no phase closes with one outstanding.
                   two CONTRIBUTING sentences on the gates (`just comment-refs` in "A comment
                   stands on its own" and in "Testing and verification") are the lead's, after
                   both merge;
-                  - [ ] **S1docrefs** its one SWE-2 round (SWE-2.1 High), from a worktree at
-                    the docs commit after its merge, CONTRIBUTING's two sentences included,
+                  - [~] **S1docrefs** its one SWE-2 round (SWE-2.1 High), running from the
+                    worktree `4cc-studio-temp/review_gates2` at `9d0fc0c5`, CONTRIBUTING's two sentences included,
                     rulings to `.tmp/lead/rulings_docrefs.md`;
-              - [ ] **P2d4b** the Carbon loop's second round, over both fix slices once
-                merged, its briefs' `## Settled` carrying round 1's rejections' facts (the
-                rulings file's prevention sections list them);
+              - [~] **P2d4b** the Carbon loop's second round, over the three fix slices'
+                merges in one brief (`.tmp/lead/driver/make_p2d4b.py`), its `## Settled`
+                carrying round 1's rejections' facts, from the worktree
+                `4cc-studio-temp/review_p2d4b` at `bf142ff9`. Ended 2026-11-29 with 16
+                concerns (report `review_p2d4b/.tmp/carbon_p2d4b.report.md`), to rule: each
+                checked against the code at `bf142ff9`, with reach and a brief gap for each
+                rejection, prevention lines citing the IDs `P2d4b-1` to `P2d4b-16` in full,
+                rulings to `.tmp/lead/driver/rulings_p1d4b.md` under a heading "Round 2
+                (P2d4b)". Five or more accepted, or any of reach (a), and the loop goes on
+                with a fix slice;
               SWE-2.1 High in five parts,
               a, b, c, d1, d2, from the worktree `4cc-studio-temp/review_d4b` at `e2dc13a4`,
               its briefs made by `.tmp/lead/driver/make_s1d4b.py`, findings in that
