@@ -165,20 +165,7 @@ def mark_checked(args: list[str]) -> int:
                 f"triage with `just mutants {crate}`"
             )
             return 1
-        if result["untested"]:
-            count = (
-                "1 mutant" if len(result["untested"]) == 1
-                else f"{len(result['untested'])} mutants"
-            )
-            print(
-                f"mutants_diff: {crate}'s kept whole-crate run left {count} "
-                f"untested: queue a run to triage with `just mutants {crate}`"
-            )
-            return 1
-        spec_path = run / "job.json"
-        spec = (
-            json.loads(spec_path.read_text(encoding="utf-8")) if spec_path.exists() else {}
-        )
+        spec = json.loads((run / "job.json").read_text(encoding="utf-8"))
         if spec.get("extra_pass") is not True:
             print(
                 f"mutants_diff: {crate}'s kept whole-crate run has no extra "
@@ -345,8 +332,9 @@ def wait_for(jobs: dict[str, str], done: Path, poll_seconds: float) -> dict[str,
     Each time the driver stops during the wait, it says so once and goes on
     waiting, since a restarted driver resumes the jobs. Each time this PC's
     lane is held (`driver.hold`), it says once what waits: a job that stayed
-    on this PC waits whole (the lane claims no shard), and a job whose
-    finish reruns survivors here is not finished (`driver.blocked`).
+    on this PC waits whole (the lane claims no shard, `driver.blocked`), and
+    a job whose finish reruns survivors here is not finished (`driver.settle`,
+    `builds_here`).
     No tree lock is held while it waits: this machine's driver takes the tree
     lock of the tree it runs from to file a whole-crate job, so a diff run holding
     it in that tree would stop the very driver it waits for."""

@@ -243,33 +243,55 @@ class Isolation(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "a test reached ssh"):
             mutants.ssh("bonfire", "true")
 
+    # The fake check's decoys, each a call it must flag: one in a `completed`
+    # of this file (only `fakes.py`'s own is exempt) and one by the bare name.
+    def completed(self):
+        return subprocess.CompletedProcess([])
+
+    def completed_by_name(self):
+        return CompletedProcess([])
+
     def test_every_fake_completed_process_is_built_by_completed(self):
         """`fakes.completed` builds each fake's `CompletedProcess`, in this
         file and every `*_test.py` beside it: a hand-built one hands back
         the output it was given whatever the faked call asked for, so a call
-        that stopped asking for its output would still get it."""
-        allowed = set()
+        that stopped asking for its output would still get it. The decoys
+        above prove each form of the call counts, and that the exemption is
+        `fakes.py`'s `completed` alone."""
+        def calls_completed(node: ast.AST) -> bool:
+            """`node` calls `CompletedProcess`, by an attribute of any value
+            or by the bare name."""
+            if not isinstance(node, ast.Call):
+                return False
+            func = node.func
+            return (
+                isinstance(func, ast.Attribute) and func.attr == "CompletedProcess"
+                or isinstance(func, ast.Name) and func.id == "CompletedProcess"
+            )
+
         hand_built = []
         for path in [SCRIPTS / "fakes.py", *sorted(SCRIPTS.glob("*_test.py"))]:
             tree = ast.parse(path.read_text(encoding="utf-8"))
-            if path.name == "fakes.py":
-                allowed = {
-                    id(child)
-                    for node in ast.walk(tree)
-                    if isinstance(node, ast.FunctionDef) and node.name == "completed"
-                    for child in ast.walk(node)
-                }
+            # `fakes.completed` builds one itself, exempt by its place.
+            exempt = (
+                [
+                    (func.lineno, func.end_lineno)
+                    for func in ast.walk(tree)
+                    if isinstance(func, ast.FunctionDef) and func.name == "completed"
+                ]
+                if path.name == "fakes.py" else []
+            )
             hand_built += [
                 f"{path.name}:{node.lineno}"
                 for node in ast.walk(tree)
-                if isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Attribute)
-                and node.func.attr == "CompletedProcess"
-                and isinstance(node.func.value, ast.Name)
-                and node.func.value.id == "subprocess"
-                and id(node) not in allowed
+                if calls_completed(node)
+                and not any(lo <= node.lineno <= hi for lo, hi in exempt)
             ]
-        self.assertEqual(hand_built, [])
+        decoys = [
+            f"mutants_test.py:{func.__code__.co_firstlineno + 1}"
+            for func in (self.completed, self.completed_by_name)
+        ]
+        self.assertEqual(hand_built, decoys)
 
     def test_a_fake_refuses_input_of_the_kind_its_call_does_not_read(self):
         """`completed` refuses bytes for a call that reads text and text for
@@ -3095,12 +3117,11 @@ class Closure(unittest.TestCase):
 
     def kept_run(
         self, crate: str = "cpk", commit: str = "e" * 40, *,
-        code: int = 0, untested: list[str] = (),
-        extra_pass: bool | None = True, result: bool = True,
+        code: int = 0, extra_pass: bool | None = True, result: bool = True,
     ) -> Path:
         """A kept whole-crate run of `crate` under `ROLLING`: `launched_from.txt`
         at `commit` (the `rev-parse` stub's sha by default) and, with `result`,
-        a `result.json` of `code` and `untested` and a `job.json` carrying
+        a `result.json` of `code` and a `job.json` carrying
         `extra_pass` unless it is None. Without `result` the folder holds
         `launched_from.txt` alone, as a run filed before the driver does."""
         run = mutants_diff.ROLLING / crate
@@ -3108,7 +3129,7 @@ class Closure(unittest.TestCase):
         (run / "launched_from.txt").write_text(commit + "\n", encoding="utf-8")
         if result:
             (run / "result.json").write_text(
-                json.dumps({"code": code, "untested": untested}), encoding="utf-8"
+                json.dumps({"code": code, "untested": []}), encoding="utf-8"
             )
             (run / "job.json").write_text(
                 json.dumps({} if extra_pass is None else {"extra_pass": extra_pass}),
@@ -3243,16 +3264,15 @@ class Closure(unittest.TestCase):
         self.assertEqual(mutants_diff.read_checked(self.checked), {"cpk": sha})
 
     def test_checked_refuses_a_kept_run_that_measured_less_than_the_crate(self):
-        """A kept run that failed, left mutants untested or ran without its
-        extra pass is refused rather than recorded: the closure would
-        otherwise diff past lines nobody measured. A folder holding
-        `launched_from.txt` alone, a run filed before the driver, is refused
-        too; codes 0, 2 and 3 are recorded."""
+        """A kept run that failed (a run that left mutants untested ends 1)
+        or ran without its extra pass is refused rather than recorded: the
+        closure would otherwise diff past lines nobody measured. A folder
+        holding `launched_from.txt` alone, a run filed before the driver, is
+        refused too; codes 0, 2 and 3 are recorded."""
         for kwargs, why in (
             ({"result": False}, "no result.json"),
             ({"code": 1}, "exit code 1"),
             ({"code": 4}, "exit code 4"),
-            ({"code": 2, "untested": ["one"]}, "1 mutant untested"),
             ({"extra_pass": None}, "no extra pass"),
             ({"extra_pass": False}, "no extra pass"),
         ):
@@ -3265,7 +3285,9 @@ class Closure(unittest.TestCase):
                 self.assertEqual(mutants_diff.read_checked(self.checked), {})
         for run_code in (0, 2, 3):
             with self.subTest(run_code=run_code):
+                self.checked.unlink(missing_ok=True)
                 self.kept_run(code=run_code)
+                self.assertEqual(mutants_diff.read_checked(self.checked), {})
                 code, _, _, sha = self.checked_mode(("cpk",))
                 self.assertEqual(code, 0)
                 self.assertEqual(mutants_diff.read_checked(self.checked), {"cpk": sha})
@@ -3485,7 +3507,11 @@ class GatesRemote(unittest.TestCase):
         self, *, refusal=None, remote_tree="t2", remote_just="just 1.0",
         run_code=0, interrupt=False, hold="made", hold_code=0, busy_polls=0,
         poll_code=3, sleep=None, hang=(), release_code=0, write_code=0,
-        clean_code=0,
+        clean_code=0, clean_stderr="",
+        clean_stdout=(
+            "a cargo or rustc process is building in the clone's tree; "
+            "nothing done\n"
+        ),
     ):
         """`remote_gates.main`'s seams stubbed: host `bonfire`, this tree `t`,
         the remote clone's `remote_tree`, `remote_refusal` answering `refusal`,
@@ -3496,7 +3522,8 @@ class GatesRemote(unittest.TestCase):
         `busy_polls` polls answer 0 (running), the next ones `poll_code`. The
         wait's sleep is the probe `sleep`, then `sleep(seconds)` when given.
         The hold's deletion exits `release_code`, and the cleanup call exits
-        `clean_code` with the script's refusal line as its output. A call
+        `clean_code`, printing `clean_stdout` (the script's refusal line by
+        default) and `clean_stderr`. A call
         whose tag is in `hang`
         (one `probe.calls` tags, `version` for the just version probe, or
         `stop` for the unit's stop call, which no probe tags)
@@ -3517,6 +3544,7 @@ class GatesRemote(unittest.TestCase):
             calls.append((remote, kwargs.get("input")))
             code = run_code if "systemd-run" in remote else 0
             stdout = remote_just if "--version" in remote else ""
+            stderr = ""
             if remote.startswith(f"[ -e {mutants.VPS_HOLD} ]"):
                 probe("hold")
                 hangs("hold", remote, kwargs)
@@ -3543,12 +3571,10 @@ class GatesRemote(unittest.TestCase):
                 hangs("stop", remote, kwargs)
             elif "bash -s" in remote:
                 probe("clean")
-                code, stdout = (
-                    clean_code,
-                    "a cargo or rustc process is building in the clone's tree; "
-                    "nothing done\n",
-                )
-            return completed([host, remote], kwargs, code, stdout=stdout)
+                code, stdout, stderr = clean_code, clean_stdout, clean_stderr
+            return completed(
+                [host, remote], kwargs, code, stdout=stdout, stderr=stderr
+            )
 
         def remote_refusal(host, lane_shard=True):
             # The gates' own refusal still covers a shard the lane started
@@ -3802,6 +3828,21 @@ class GatesRemote(unittest.TestCase):
             "the cleanup of the clone's build cache on bonfire failed (exit 1): "
             "a cargo or rustc process is building in the clone's tree; nothing done",
         )
+        # An ssh failure (exit 255) prints nothing on stdout and the ssh error
+        # on stderr, which is shown the same way.
+        with self.gate(
+            clean_code=255, clean_stdout="",
+            clean_stderr="ssh: connect to host bonfire port 22: Connection timed out",
+        ) as (probe, snapshotted, calls, out):
+            self.assertEqual(remote_gates.main([]), 0)
+        line = next(
+            line for line in out.getvalue().splitlines() if "cleanup" in line
+        )
+        self.assertEqual(
+            line,
+            "the cleanup of the clone's build cache on bonfire failed (exit 255): "
+            "ssh: connect to host bonfire port 22: Connection timed out",
+        )
         with self.gate() as (probe, snapshotted, calls, out):
             self.assertEqual(remote_gates.main([]), 0)
         self.assertNotIn("cleanup", out.getvalue())
@@ -3822,8 +3863,9 @@ class GatesRemote(unittest.TestCase):
 class RemoteCleanTarget(unittest.TestCase):
     """`remote_clean_target.sh`, run against a temporary home: it refuses to
     remove the clone's `target/` while a cargo or rustc process builds in the
-    clone's tree, and only then (a build elsewhere, a driver shard's in its
-    own copy of the tree, does not count)."""
+    clone's tree, and only then (a build elsewhere does not count: a driver
+    shard's in its own copy of the tree, or one in a folder whose name starts
+    with the tree's)."""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -3863,16 +3905,40 @@ class RemoteCleanTarget(unittest.TestCase):
         finally:
             building.kill()
             building.wait()
+        # A rustc building in a subfolder of the tree refuses it too, alone:
+        # the tree itself is not this process's folder.
+        rustc = self.bin / "rustc"
+        shutil.copy(shutil.which("sleep"), rustc)
+        crates = self.home / "studio-mutants" / "tree" / "crates" / "x"
+        crates.mkdir(parents=True)
+        building = subprocess.Popen([str(rustc), "60"], cwd=crates)
+        try:
+            refused = self.clean("--delete")
+            self.assertEqual(refused.returncode, 1, refused.stdout + refused.stderr)
+            self.assertIn("cargo or rustc", refused.stdout)
+            self.assertTrue(self.target.exists(), "the target was kept")
+        finally:
+            building.kill()
+            building.wait()
+        # Builds outside the tree do not count: a driver shard's in its own
+        # copy of the tree, and one in a folder sharing the tree's name.
         elsewhere = self.home / "studio-driver" / "tmp"
         elsewhere.mkdir(parents=True)
-        building = subprocess.Popen([str(cargo), "60"], cwd=elsewhere)
+        tree_other = self.home / "studio-mutants" / "tree-other"
+        tree_other.mkdir(parents=True)
+        buildings = [
+            subprocess.Popen([str(cargo), "60"], cwd=folder)
+            for folder in (elsewhere, tree_other)
+        ]
         try:
             cleaned = self.clean("--delete")
             self.assertEqual(cleaned.returncode, 0, cleaned.stdout + cleaned.stderr)
             self.assertFalse(self.target.exists(), "the target was removed")
         finally:
-            building.kill()
-            building.wait()
+            for building in buildings:
+                building.kill()
+            for building in buildings:
+                building.wait()
 
 
 class ExtraRun(unittest.TestCase):

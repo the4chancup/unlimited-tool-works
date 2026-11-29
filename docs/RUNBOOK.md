@@ -300,8 +300,8 @@ whole-crate run was launched from, which the run's `launched_from.txt` holds. On
 survivors are triaged, `just mutants-checked <crate>` records it there, reading the commit
 from the run's results in `mutants.rolling/<crate>/` unless one is named after the crate;
 while a kept run is there, a named commit must be that run's. It refuses a kept run that
-measured less than the crate: one with no `result.json`, a code other than 0, 2 or 3,
-mutants left untested, or no extra pass in its `job.json`.
+measured less than the crate: one with no `result.json`, a code other than 0, 2 or 3 (1
+meaning mutants went untested), or no extra pass in its `job.json`.
 `just mutants-closure [crate ...]` runs `mutants-diff` over what each crate (the named
 ones, or every workspace crate) changed since its recorded commit. A crate with no record
 is listed and makes the run exit 1, as untested mutants do, until a whole run of it is
@@ -530,7 +530,7 @@ Before each run, `just pipeline` runs it on main and the gate; a tree is cleared
 `target/` holds more than `pipeline.py`'s `TRIM_GB`, so neither needs it by hand.
 Before a pause of days, when only mutation runs will build, the gate's and main's `target/`
 can go whole: `python scripts/builds/clear_for_pause.py main gate` lists what it would remove,
-and `--apply` removes it. It keeps a running mutation run's config, the test timings
+and `--apply` removes it. It keeps the test timings
 (`run_tests_times.json`) and packed archives, and refuses a target a running process uses
 (113 GB on 2026-11-24).
 
@@ -552,7 +552,8 @@ Before the guard, the folder once held 50 GB (28.6 of them test leftovers, 27 th
 editor's pid-named copies of a fixture save), the disk was at 99% and a half lost five
 mutants. **The clone's build cache**, `~/studio-mutants/tree/target`, is removed by
 `scripts/mutation/remote_clean_target.sh` (its header has the two ssh lines: a dry run first,
-then `--delete`), which refuses while the gates or a cargo process runs. `just
+then `--delete`), which refuses while the gates run, or while a `cargo` or `rustc` process
+builds in the clone's tree. `just
 gates-remote` runs it when the whole gates end: their 30 GB cache left 42 GB free, under the
 floor, so every next pipeline was refused (twice on 2026-11-23), and the gates now start cold.
 The lead runs it by hand when the guard refuses with a cache left by `just remote`. Claude Code's auto-mode classifier refuses the two ssh lines unless the project's

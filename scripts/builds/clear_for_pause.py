@@ -5,9 +5,8 @@ of days, so long mutation runs get the disk: the next build there starts from no
 
 Without --apply it prints what it would remove and its size, a dry run. `clear_targets.py` is
 for finished worktrees and refuses these; `clear_caches.py` keeps their builds. Kept in each
-target: `mutants.local.toml` (a running mutation run passes it to cargo-mutants as its config),
-`run_tests_times.json` (measured test timings, which no build makes again), `CACHEDIR.TAG` and
-`dist/` (packed archives). A target is refused, with one line saying why (the exit code is
+target: `run_tests_times.json` (measured test timings, which no build makes again), `CACHEDIR.TAG`
+and `dist/` (packed archives). A target is refused, with one line saying why (the exit code is
 then 1), while a running process has its exe, its working folder or an argument under it,
 other than a path to a kept file.
 """
@@ -21,7 +20,7 @@ import psutil
 
 REPO = Path(__file__).resolve().parents[2]
 TEMP = REPO.parent / (REPO.name + "-temp")
-KEEP = {"mutants.local.toml", "run_tests_times.json", "CACHEDIR.TAG", "dist"}
+KEEP = {"run_tests_times.json", "CACHEDIR.TAG", "dist"}
 
 
 def users(target: Path) -> list[str]:
