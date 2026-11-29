@@ -2,7 +2,8 @@
 dependency between workspace crates as an arrow (normal dependencies only, not dev or build),
 read from `cargo metadata` so the picture is the manifests' truth. Hovering a crate highlights
 what it uses and what uses it. `scripts/commit.py` runs it for every commit but a merge
-that changes a `Cargo.toml` or this script, and puts the page in that commit; `just
+that changes a `Cargo.toml` or this script, and for a merge whose conflicts are generated pages
+alone, this one among them, and puts the page in that commit; `just
 crate-map` runs it by hand, from the repository root."""
 import html
 import json

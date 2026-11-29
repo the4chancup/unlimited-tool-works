@@ -64,7 +64,8 @@ counts together. A merge rebuilds no page: the branch's commits did, and the lea
 commit after it brings the roadmap and the inbox in step. The one exception is a merge whose
 only conflicts are pages a script writes (`finish_merge`): it redraws them from the merged
 inputs and makes the merge commit. A merge with any other conflict, or with a page that cannot
-be redrawn, is left unfinished.
+be redrawn or whose inputs have a change the merge leaves out, is left unfinished. While a
+merge is in progress, `--merge` starts none.
 
 Lead, sidekick, reviewer or script, nobody runs `git commit` or `git merge` with a message of
 their own any other way: a script that worded its own once made 49 commits no reader of the
@@ -155,6 +156,13 @@ def main(argv: list[str]) -> int:
         return 1
     warn_personal(message.read_text(encoding="utf-8"), "the message")
     if merge is not None:
+        # git would refuse to start this merge, and `finish_merge` would then commit the one in
+        # progress under this message, whatever branch it brought in.
+        in_progress = ["git", "rev-parse", "-q", "--verify", "MERGE_HEAD"]
+        if subprocess.run(in_progress, capture_output=True).returncode == 0:
+            print("commit: nothing merged; a merge is already in progress here: finish or "
+                  "abort it first")
+            return 1
         # A merge with nothing to bring in is a slip: run in the branch's own worktree (a `cd`
         # left behind), or the commit it follows failed. git only says "Already up to date".
         contained = ["git", "merge-base", "--is-ancestor", merge, "HEAD"]
@@ -229,17 +237,27 @@ def main(argv: list[str]) -> int:
 def finish_merge(message: Path, code: int) -> int:
     """After a merge that stopped with `code`: when its only conflicts are scripted pages,
     redraws each from the merged inputs and makes the merge commit. Otherwise, or when a page
-    cannot be redrawn, the merge is left unfinished. Both sides of a merge often edit the
-    worklog, and the roadmap page each side drew from it then conflicts, though git merged
-    the worklog itself."""
+    cannot be redrawn or one of its inputs has a change the merge leaves out, the merge is
+    left unfinished. Both sides of a merge often edit the worklog, and the roadmap page each
+    side drew from it then conflicts, though git merged the worklog itself."""
     conflicts = subprocess.run(["git", "diff", "--name-only", "--diff-filter=U"],
                                capture_output=True, text=True, check=True).stdout.splitlines()
-    scripts = {page: script for page, script, *_ in PAGES}
-    unscripted = [path for path in conflicts if path not in scripts]
+    entries = {page: (script, inputs) for page, script, inputs, _ in PAGES}
+    unscripted = [path for path in conflicts if path not in entries]
     if not conflicts or unscripted:
         return code
+    # As for a commit: a script reads the working copy, so an uncommitted input would be drawn
+    # into a page the merge commit holds. git starts a merge beside a change to a file it
+    # does not touch.
+    outside = left_out([])
     for page in conflicts:
-        if not passes(scripts[page]):
+        missing = [path for path in outside if rebuilds(path, entries[page][1])]
+        if missing:
+            print(f"commit: the merge is left unfinished; {page} would be drawn from changes "
+                  f"the merge leaves out: {', '.join(missing)}")
+            return 1
+    for page in conflicts:
+        if not passes(entries[page][0]):
             print(f"commit: the merge is left unfinished; {page} could not be redrawn (above)")
             return 1
         subprocess.run(["git", "add", "--", f":/{page}"], check=True)

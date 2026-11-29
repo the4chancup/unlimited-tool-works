@@ -534,13 +534,17 @@ class CommitAll(unittest.TestCase):
         self.assertTrue((self.repo / ".git" / "MERGE_HEAD").is_file())
 
     def test_a_merge_conflicting_only_on_pages_redraws_them_and_commits(self) -> None:
+        message = "chore(test): change the notes\n\nThe body, which the merge commit keeps.\n"
+        self.message.write_text(message, encoding="utf-8")
+        old = time.time() - 60
+        os.utime(self.message, (old, old))
         self.diverged(RUNNING_A, RUNNING_D)
         run = self.merge_side()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("commit: redrew docs/maintainer/roadmap.html", run.stdout)
         self.assertEqual(len(git(self.repo, "log", "-1", "--format=%P").split()), 2)
-        self.assertEqual(git(self.repo, "log", "-1", "--format=%s"),
-                         "chore(test): change the notes\n")
+        self.assertEqual(git(self.repo, "log", "-1", "--format=%B").rstrip("\n"),
+                         message.rstrip("\n"))
         page = git(self.repo, "show", "HEAD:docs/maintainer/roadmap.html")
         self.assertNotIn("<<<<<<<", page)
         for parent in ("HEAD^1", "HEAD^2"):
@@ -577,6 +581,57 @@ class CommitAll(unittest.TestCase):
         self.assertEqual(git(self.repo, "rev-parse", "HEAD"), head)
         self.assertFalse((self.repo / ".git" / "MERGE_HEAD").exists())
         self.assertNotIn("redrew", run.stdout)
+
+    def test_a_merge_in_progress_is_not_finished_by_another_merge(self) -> None:
+        # Once the first merge's other conflict is resolved only its page conflicts, which
+        # a second merge would redraw and commit under its own message.
+        self.diverged(RUNNING_A, RUNNING_D, notes=("side\n", "here\n"))
+        git(self.repo, "branch", "other", "side")
+        head = git(self.repo, "rev-parse", "HEAD")
+        self.assert_merge_left(self.merge_side(), head)
+        (self.repo / "notes.txt").write_text("merged\n", encoding="utf-8")
+        git(self.repo, "add", "notes.txt")
+        run = subprocess.run([sys.executable, str(SCRIPT), "--merge", "other", str(self.message)],
+                             cwd=self.repo, capture_output=True, text=True)
+        self.assert_merge_left(run, head)
+        self.assertIn("commit: nothing merged; a merge is already in progress here", run.stdout)
+
+    def test_a_page_input_the_merge_leaves_out_leaves_it_unfinished(self) -> None:
+        # git starts the merge: neither side touches the layout script.
+        self.diverged(RUNNING_A, RUNNING_D)
+        layout = self.repo / "scripts" / "pages" / "roadmap_layout.js"
+        with layout.open("a", encoding="utf-8", newline="\n") as file:
+            file.write("// uncommitted\n")
+        head = git(self.repo, "rev-parse", "HEAD")
+        run = self.merge_side()
+        self.assert_merge_left(run, head)
+        self.assertIn("docs/maintainer/roadmap.html would be drawn from changes the merge "
+                      "leaves out: scripts/pages/roadmap_layout.js", run.stdout)
+        unmerged = git(self.repo, "diff", "--name-only", "--diff-filter=U").split()
+        self.assertEqual(unmerged, ["docs/maintainer/roadmap.html"])
+
+    def test_a_merge_conflicting_only_on_the_inbox_redraws_it_with_its_own_script(self) -> None:
+        # Neither side edits a roadmap input, so the roadmap is not drawn at all: a finish that
+        # ran the roadmap's script for every page leaves the inbox's conflict in place.
+        self.commit_machinery()
+        base = git(self.repo, "branch", "--show-current").strip()
+        git(self.repo, "checkout", "-q", "-b", "side")
+        for page, card in (("tasks.html", "t2"), ("proposals.html", "p2")):
+            path = self.repo / "docs" / "maintainer" / page
+            path.write_text(path.read_text(encoding="utf-8") + f'<section class="entry" '
+                            f'id="{card}"><h3>Card {card}</h3></section>\n', encoding="utf-8")
+            run = self.commit_all()
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            git(self.repo, "checkout", "-q", base)
+        run = self.merge_side()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("commit: redrew docs/maintainer/inbox.html, the merge's only conflicts",
+                      run.stdout)
+        inbox = git(self.repo, "show", "HEAD:docs/maintainer/inbox.html")
+        self.assertNotIn("<<<<<<<", inbox)
+        for key in ("tasks#t2", "proposals#p2"):
+            self.assertIn(f'data-key="{key}"', inbox)
+        self.assertEqual(git(self.repo, "status", "--porcelain"), "")
 
     def test_a_commit_rebuilding_nothing_reports_no_scripted_lines(self) -> None:
         run = self.commit_all()

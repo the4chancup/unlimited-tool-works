@@ -9,7 +9,8 @@ For the lead: one pointer per card on the maintainer's card pages (questions.htm
 proposals.html, tasks.html, ui_decisions.html), newest first, so a card that lands
 while its page goes unread is still seen. scripts/pages/inbox.py writes the page, which
 is never edited by hand: scripts/commit.py runs it on every commit that changes one of
-the pages, the worklog or that script (a merge rebuilds nothing), and it runs by hand as `python
+the pages, the worklog or that script (a merge only when its conflicts are generated
+pages alone, this one among them), and it runs by hand as `python
 scripts/pages/inbox.py` from the repository's root. A pointer keeps the date it
 landed; it leaves the file once its card has left its page.
 -->
