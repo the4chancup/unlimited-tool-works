@@ -40,12 +40,13 @@ One line per piece of work in flight; the items below hold the detail.
   ruled, its fixes `d4b6` merged and deployed, their round `S3d4b` ruled and the
   SWE-2.1 loop ended, its fixes `fixs3d4b` merged, the Carbon loop's first round `P1d4b`
   ruled, its fixes in three slices, all three merged, this PC's driver restarted on them
-  and their checkpoint passed, round `P2d4b` running; beside them `removedasserts` and
+  and their checkpoint passed, round `P2d4b` ruled, its fixes in two slices, `fixp2d4ba`
+  running, `fixp2d4bb` after it; beside them `removedasserts` and
   `coveruntracked`, two review scripts, merged, `S1removedasserts` ruled, its fixes
   `fixs1removedasserts` merged and round `S2removedasserts` running, `S1coveruntracked`
   ruled and the loop closed;
-  `barepointers` and `docrefs`, two gate slices, merged, their rounds `S1barepointers` and
-  `S1docrefs` running;
+  `barepointers` and `docrefs`, two gate slices, merged, `S1barepointers` running,
+  `S1docrefs` ruled and its fixes `fixs1docrefs` to brief;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
@@ -2358,19 +2359,84 @@ and no phase closes with one outstanding.
                   two CONTRIBUTING sentences on the gates (`just comment-refs` in "A comment
                   stands on its own" and in "Testing and verification") are the lead's, after
                   both merge;
-                  - [~] **S1docrefs** its one SWE-2 round (SWE-2.1 High), running from the
-                    worktree `4cc-studio-temp/review_gates2` at `9d0fc0c5`, CONTRIBUTING's two sentences included,
-                    rulings to `.tmp/lead/rulings_docrefs.md`;
-              - [~] **P2d4b** the Carbon loop's second round, over the three fix slices'
-                merges in one brief (`.tmp/lead/driver/make_p2d4b.py`), its `## Settled`
-                carrying round 1's rejections' facts, from the worktree
-                `4cc-studio-temp/review_p2d4b` at `bf142ff9`. Ended 2026-11-29 with 16
-                concerns (report `review_p2d4b/.tmp/carbon_p2d4b.report.md`), to rule: each
-                checked against the code at `bf142ff9`, with reach and a brief gap for each
-                rejection, prevention lines citing the IDs `P2d4b-1` to `P2d4b-16` in full,
-                rulings to `.tmp/lead/driver/rulings_p1d4b.md` under a heading "Round 2
-                (P2d4b)". Five or more accepted, or any of reach (a), and the loop goes on
-                with a fix slice;
+                  - [x] **S1docrefs** 2026-11-29, its first SWE-2 round (SWE-2.1 High),
+                    from the worktree `4cc-studio-temp/review_gates2` at `9d0fc0c5`, ruled in
+                    `.tmp/lead/rulings_docrefs.md`: 17 concerns, 13 accepted, 4 of reach (a):
+                    eight lines in four files still cite a step or who decided, in forms the
+                    patterns miss (a hyphenated step such as `0.0.2-poc7`, a bare `4.16`, a
+                    dated choice); a round ID in the present shape (`S1docrefs`) passes
+                    too. So the loop goes on;
+                  - [ ] **fixs1docrefs** the eight lines rewritten; the `step` pattern reads
+                    a hyphenated step after "step", "slice" or "worklog", the `review` pattern
+                    a round ID of the present shape, `attribution` a dated choice; tests for a
+                    nested function, a line of two kinds, the agent words `Astra` and
+                    `SWE-2`, an indented hit's stripped text; the texts naming the gate (its
+                    summary and opening lines, `commit.py`'s message, CONTRIBUTING's
+                    docstring list, `deps_check.py`'s sentence). SWE-2, brief
+                    `.tmp/lead/brief_fixs1docrefs.md`, written, worktree
+                    `4cc-studio-temp/sk_fixs1docrefs` at `a48495f6` made, its launch waiting
+                    for a free Devin session (log `.tmp/fixs1docrefs/run.log` there).
+                    CONTRIBUTING's docstring list (about line 298) is the lead's, at the
+                    merge, since `fixp2d4ba` edits that file;
+                  - [ ] **S2docrefs** [after fixs1docrefs] the loop's second round, its
+                    `## Settled` adding: no tracked file starts with a byte-order mark and a
+                    loud failure on one is intended; a hit's line inside a docstring with
+                    escaped newlines is not weighed; words naming a kind of section cite
+                    nothing;
+                  - [ ] **ids** the gate reads the step and round IDs the worklog and the log
+                    define (those holding a digit) and lists a comment or docstring line
+                    citing one (`S1docrefs-1` to `S1docrefs-5`'s prevention). Open: a bare
+                    step such as `4.16` has a measurement's shape, so the design weighs the
+                    false hits a census of the IDs finds before it is briefed;
+              - [x] **P2d4b** 2026-11-29, the Carbon loop's second round, over the three
+                fix slices' merges in one brief (`.tmp/lead/driver/make_p2d4b.py`), from the
+                worktree `4cc-studio-temp/review_p2d4b` at `bf142ff9`, ruled in
+                `.tmp/lead/driver/rulings_p1d4b.md`, its second round: 16 concerns, 14
+                accepted, 1 of reach (a): the Windows-only lists still miss code a VPS
+                shard leaves uncompiled or tests only on Windows (`elevation`'s
+                `is_elevated`, `pipeline`'s `available_memory`, `studio_core`'s
+                `select_command`, `team_compiler`'s upgrade), so their mutants come back
+                survivors. The rest are tests that pass on a wrong version, stale texts, a
+                refusal no result reaches and a copied test. So the loop goes on: two fix
+                slices, sequenced since both reach `mutants_test.py` and `driver_test.py`,
+                then round `P3d4b`;
+                - [~] **fixp2d4ba** running in `4cc-studio-temp/sk_fixp2d4ba` (log
+                  `.tmp/fixp2d4ba/run.log` there): the Windows-only lists (`P2d4b-1`, `P2d4b-2`): every
+                  Windows-only item and the code each `#[cfg(windows)]` test alone catches
+                  get their entries in both lists, and a test scans the crates and fails on
+                  one no entry or exclusion covers, beside a table of the Windows-only
+                  tests, each with what it alone catches; the twin test checks each
+                  `replace <fn> -> ` branch. SWE-2, brief `.tmp/lead/driver/brief_fixp2d4ba.md`;
+                - [ ] **fixp2d4bb** [after fixp2d4ba] the rest of round 2's fixes (the
+                  rulings file's "Round 2's verdict"): the tests that pass on a wrong
+                  version, the stale texts, the unreachable refusal removed, the copied
+                  test's shared helper. Brief `.tmp/lead/driver/brief_fixp2d4bb.md`, written:
+                  fill its `<HEAD>` with `fixp2d4ba`'s merge, and check its line numbers
+                  there, before the launch;
+                - [ ] **P3d4b** [after fixp2d4bb] the Carbon loop's third round, over both
+                  slices, its `## Settled` adding that, when two refusals apply, which one
+                  speaks is not weighed while each names a valid way on (`P2d4b-14`'s gap);
+                - [ ] **partscover** `perturb_check.py` refuses while a changed line holds
+                  more parts (a pattern's alternatives, a shell `case`'s patterns, an
+                  `and`/`or` chain, a `$(...)`'s commands) than wrong versions span
+                  (`P2d4b-2` and `P2d4b-3`'s prevention), and reads shell scripts too. SWE-2,
+                  brief `.tmp/lead/brief_partscover.md`, written, launched like
+                  `stalementions`; owing one SWE-2 round;
+                - [ ] **stalementions** a `scripts/review/` lister that greps the
+                  repository for each name, path and phrase a diff's removed lines drop and
+                  lists the hits outside the diff, for the diff review (`P2d4b-7`,
+                  `P2d4b-8`, `P2d4b-10`'s prevention). SWE-2, brief
+                  `.tmp/lead/brief_stalementions.md`, written, its `<HEAD>` filled at the
+                  launch, which waits for a free Devin session; owing one SWE-2 round. The
+                  justfile's two test lists and RUNBOOK's list of review scripts are the
+                  lead's, at the merge;
+                - [ ] **copiedblocks** `scripts/review/clones.py`, which finds repeated code
+                  shapes in the crates' Rust, reads the scripts' Python too and takes
+                  `--diff <base>`, listing only the repeats that touch lines the diff adds,
+                  for the diff review (`P2d4b-16`'s prevention). SWE-2, brief
+                  `.tmp/lead/brief_copiedblocks.md`, written, launched like
+                  `stalementions`; owing one SWE-2 round; RUNBOOK's line on `clones.py` is
+                  the lead's, at the merge;
               SWE-2.1 High in five parts,
               a, b, c, d1, d2, from the worktree `4cc-studio-temp/review_d4b` at `e2dc13a4`,
               its briefs made by `.tmp/lead/driver/make_s1d4b.py`, findings in that
