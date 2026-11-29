@@ -41,16 +41,16 @@ One line per piece of work in flight; the items below hold the detail.
   SWE-2.1 loop ended, its fixes `fixs3d4b` merged, the Carbon loop's first round `P1d4b`
   ruled, its fixes in three slices, all three merged, this PC's driver restarted on them
   and their checkpoint passed, round `P2d4b` ruled, its fixes in two slices, `fixp2d4ba`
-  merged, `fixp2d4bb` next, and three review tools from its prevention,
+  merged, `fixp2d4bb` running, and three review tools from its prevention,
   `stalementions` and `copiedblocks` merged, their round `S1difftools` next, `partscover` to
   launch; beside them
   `removedasserts` and
   `coveruntracked`, two review scripts, merged, `S1removedasserts` ruled, its fixes
   `fixs1removedasserts` merged, round `S2removedasserts` ruled and its fixes
-  `fixs2removedasserts` merged and `S3removedasserts` next, `S1coveruntracked` ruled and
+  `fixs2removedasserts` merged and `S3removedasserts` running, `S1coveruntracked` ruled and
   the loop closed;
   `barepointers` and `docrefs`, two gate slices, merged, `S1barepointers` ruled and
-  its fixes `fixs1barepointers` next,
+  its fixes `fixs1barepointers` running,
   `S1docrefs` ruled and its fixes `fixs1docrefs` merged, `S2docrefs` running;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
@@ -2311,7 +2311,9 @@ and no phase closes with one outstanding.
                     decision cited with its date before the title, and a document's name with
                     an `'s` (one such pointer already stale), are never checked. So the loop
                     goes on;
-                  - [ ] **fixs1barepointers** the gate reads four more forms a census of the
+                  - [~] **fixs1barepointers** running in `4cc-studio-temp/sk_fixs1barepointers`
+                    at `b6bb5d46` (log `.tmp/fixs1barepointers/run.log` there): the gate
+                    reads four more forms a census of the
                     documents found (a date after the name, an `'s` after it or after a
                     Markdown link, a title in brackets, an escaped quote in a Python string:
                     183 more pointers, 31 of them failing, each fixed in the slice); a blank
@@ -2366,7 +2368,8 @@ and no phase closes with one outstanding.
                     lose none. The lead read the whole diff, fixed a comment and the
                     runbook's wrap, added two wrong versions (28 red, `--cover` passing), and
                     ran the tests on Windows and the VPS's Linux;
-                  - [ ] **S3removedasserts** the loop's third
+                  - [~] **S3removedasserts** running (SWE-2.1, in
+                    `4cc-studio-temp/review_s3ra` at `475d120a`), the loop's third
                     round, its `## Settled` adding that only the list's output is read by a
                     program (the usage and git's error are read on screen);
                 - [x] **coveruntracked** 2026-11-29, merged `09801e2f` (SWE-2, brief
@@ -2455,11 +2458,12 @@ and no phase closes with one outstanding.
                   helpers became one; `target_os = "windows"` is counted (the sidekick's
                   contradiction). 21 wrong versions red, `--cover` passing, the tests passing
                   on Windows and the VPS's Linux;
-                - [ ] **fixp2d4bb** [after fixp2d4ba] the rest of round 2's fixes (the
+                - [~] **fixp2d4bb** running in `4cc-studio-temp/sk_fixp2d4bb` at `b6bb5d46`
+                  (log `.tmp/fixp2d4bb/run.log` there): the rest of round 2's fixes (the
                   rulings file's "Round 2's verdict"): the tests that pass on a wrong
                   version, the stale texts, the unreachable refusal removed, the copied
                   test's shared helper. Brief `.tmp/lead/driver/brief_fixp2d4bb.md`, written:
-                  fill its `<HEAD>` with `e1e19778` (`fixp2d4ba`'s merge), and check its line numbers
+                  its `<HEAD>` filled with `b6bb5d46` (past `fixp2d4ba`'s merge), its line numbers checked
                   there, before the launch;
                 - [ ] **P3d4b** [after fixp2d4bb] the Carbon loop's third round, over both
                   slices, its `## Settled` adding that, when two refusals apply, which one
