@@ -36,6 +36,7 @@ import mutants_diff  # noqa: E402
 import select_tests  # noqa: E402
 import remote_gates  # noqa: E402
 import rm_mutant_copies  # noqa: E402
+from fakes import completed  # noqa: E402
 
 HEAD_TREE = subprocess.run(
     ["git", "rev-parse", "HEAD^{tree}"], cwd=SCRIPTS, capture_output=True, text=True, check=True
@@ -162,52 +163,36 @@ class Isolation(unittest.TestCase):
             mutants.ssh("bonfire", "true")
 
     def test_every_fake_completed_process_is_built_by_completed(self):
-        """`completed` builds each fake's `CompletedProcess`: a hand-built
-        one hands back the output it was given whatever the faked call
-        asked for, so a call that stopped asking for its output would
-        still get it."""
-        tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
-        allowed = {
-            id(child)
-            for node in ast.walk(tree)
-            if isinstance(node, ast.FunctionDef) and node.name == "completed"
-            for child in ast.walk(node)
-        }
-        hand_built = [
-            node.lineno
-            for node in ast.walk(tree)
-            if isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "CompletedProcess"
-            and isinstance(node.func.value, ast.Name)
-            and node.func.value.id == "subprocess"
-            and id(node) not in allowed
-        ]
+        """`fakes.completed` builds each fake's `CompletedProcess`, in this
+        file and every `*_test.py` beside it: a hand-built one hands back
+        the output it was given whatever the faked call asked for, so a call
+        that stopped asking for its output would still get it."""
+        allowed = set()
+        hand_built = []
+        for path in [SCRIPTS / "fakes.py", *sorted(SCRIPTS.glob("*_test.py"))]:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            if path.name == "fakes.py":
+                allowed = {
+                    id(child)
+                    for node in ast.walk(tree)
+                    if isinstance(node, ast.FunctionDef) and node.name == "completed"
+                    for child in ast.walk(node)
+                }
+            hand_built += [
+                f"{path.name}:{node.lineno}"
+                for node in ast.walk(tree)
+                if isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "CompletedProcess"
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "subprocess"
+                and id(node) not in allowed
+            ]
         self.assertEqual(hand_built, [])
 
 
 def mutant(name: str) -> dict:
     return {"Mutant": {"name": name}}
-
-
-def completed(
-    args, kwargs: dict, returncode: int = 0, stdout: str = "", stderr: str = ""
-) -> subprocess.CompletedProcess:
-    """What `subprocess.run(args, **kwargs)` returns for a process that
-    printed `stdout` and `stderr` and exited `returncode`, shaped as the real
-    call shapes it: with `capture_output`, the output as text when the call
-    passes `text=True` or an `encoding`, as bytes otherwise; without it, no
-    output (None); with `check=True`, a nonzero code raises
-    `CalledProcessError`. A fake of a `subprocess.run`-shaped call (an `ssh`,
-    a `git`) builds its result here, so a call that stops asking for its
-    output or its check fails as it would for real."""
-    out = err = None
-    if kwargs.get("capture_output"):
-        as_text = kwargs.get("text") or kwargs.get("encoding")
-        out, err = (stdout, stderr) if as_text else (stdout.encode(), stderr.encode())
-    if kwargs.get("check") and returncode != 0:
-        raise subprocess.CalledProcessError(returncode, args, out, err)
-    return subprocess.CompletedProcess(args, returncode, out, err)
 
 
 def cpk_package(root: Path) -> None:

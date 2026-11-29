@@ -62,8 +62,8 @@ Everything lives under `DRIVER`, one folder per machine shared by every tree
 
     guard.lock               held by the running driver for its whole life
     hold-<lane>              while it exists, the lane claims no new shard, and
-                             this PC's lane finishes no job whose finish
-                             builds here (`builds_here`)
+                             this PC's lane queues no rolling job and finishes
+                             no job whose finish builds here (`builds_here`)
     driver.log               the VPS lane's output, appended by its service
     bin/                     the VPS lane's scripts, installed by `deploy`
     tmp/                     the VPS lane's TMPDIR, emptied when the lane starts
@@ -281,7 +281,8 @@ def queue(
     moment = time.gmtime()
     job = DRIVER / "queue" / f"{time.strftime('%Y%m%dT%H%M%S', moment)}-{crate}"
     building = job.with_name(job.name + ".tmp")
-    building.mkdir(parents=True)
+    (DRIVER / "queue").mkdir(parents=True, exist_ok=True)
+    building.mkdir()
     sent = False
     # Nothing claims a `.tmp` job left in the queue, and the lane's start
     # removes one only once it is older than `STALE_SEND_SECONDS`: any
@@ -385,10 +386,10 @@ def mutant_args(job: Path, spec: dict) -> list[str]:
 
 
 def queue_rolling() -> Path | None:
-    """The rolling job's next crate queued: the workspace crate checked longest
-    ago (`pick`), leaving out `mutants.LOCAL_ONLY_CRATES`,
-    `mutants.EXCLUDED_CRATES` and each crate `NO_MUTANTS` records at `HEAD`'s
-    commit, read once here, as a rolling job with its extra pass. A crate
+    """The rolling job's next crate queued, as a rolling job with its extra
+    pass: the workspace crate checked longest ago (`pick`), leaving out
+    `mutants.LOCAL_ONLY_CRATES`, `mutants.EXCLUDED_CRATES` and each crate
+    `NO_MUTANTS` records at `HEAD`'s commit, read once here. A crate
     `queue` finds with no mutant to run at that commit joins `NO_MUTANTS`,
     and the next one is picked. Returns the job's folder, or None when
     nothing was queued: no VPS host is set, the job was not queued for
@@ -407,7 +408,7 @@ def queue_rolling() -> Path | None:
     while crates := {crate for crate in crates if NO_MUTANTS.get(crate) != head}:
         crate = pick(crates, checked, launched, commit_date)
         job = queue(crate, extra=None, rolling=True)
-        if job is not None or NO_MUTANTS.get(crate) != head:
+        if NO_MUTANTS.get(crate) != head:
             return job
     return None
 
@@ -912,8 +913,8 @@ def sudo(*args: str) -> subprocess.CompletedProcess:
 
 def hold() -> Path:
     """This lane's hold file (`hold-<lane>`): while it exists, the lane claims
-    no new shard, and this PC's lane finishes no job whose finish builds here
-    (`builds_here`)."""
+    no new shard, and this PC's lane queues no rolling job and finishes no
+    job whose finish builds here (`builds_here`)."""
     return DRIVER / f"hold-{LANE}"
 
 
@@ -1439,11 +1440,11 @@ def finish(job: Path) -> Path | None:
       (`extra_mutants.starved_lines`), whose count it prints when there
       are any.
 
-    Then remove its source and its fetched `selection.json`, and move it to
-    `done/`. A whole-crate job, the rolling job's or not, moves instead,
-    under the tree lock, to `mutants_diff.ROLLING/<crate>/`, the crate's
-    earlier one set aside as `<crate>.old`, and gets `launched_from.txt`,
-    its commit; only a diff job goes to `done/`. Returns the new folder, or
+    Then remove its source and its fetched `selection.json`, and move the
+    job: a diff job to `done/`; a whole-crate job, the rolling job's or
+    not, under the tree lock to `mutants_diff.ROLLING/<crate>/`, the
+    crate's earlier one set aside as `<crate>.old`, with `launched_from.txt`,
+    its commit, written last. Returns the new folder, or
     None while a shard is not done or the VPS folder is still there."""
     spec = read_job(job)
     if not ended(job, spec):
@@ -1587,8 +1588,8 @@ def take_shards(once: bool) -> int:
     the VPS is finished while a hold keeps the lane from claiming, unless
     its finish would build here. A job is finished by the next turn's
     settle, not right after its last shard: a hold made while the shard ran
-    applies to its finish too. Without
-    `once`, this PC's lane queues the rolling job (`queue_rolling`) when the
+    applies to its finish too. Without `once`, and while no hold is up, this
+    PC's lane queues the rolling job (`queue_rolling`) when the
     queue holds no job, and claims its first shard at once; when nothing was
     queued it tries again `ROLLING_RETRY_SECONDS` later."""
     recover()
@@ -1696,6 +1697,9 @@ def main(argv: list[str]) -> int:
     if options.command == "queue":
         if options.shards is not None and options.shards < 1:
             parser.error("--shards must be at least 1")
+        if options.crate not in extra_mutants.workspace_crates(mutants_diff.ROOT):
+            print(f"driver: no workspace crate named {options.crate}", flush=True)
+            return 1
         queued = queue(options.crate, options.shards, None if options.extra else 0)
         return 1 if queued is None else 0
     if options.command == "deploy":

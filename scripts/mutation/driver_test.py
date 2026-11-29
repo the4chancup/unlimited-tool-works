@@ -31,6 +31,7 @@ sys.path.insert(0, str(SCRIPTS))
 import driver  # noqa: E402
 import mutants  # noqa: E402
 import mutants_diff  # noqa: E402
+from fakes import completed  # noqa: E402
 
 HEAD_TREE = subprocess.run(
     ["git", "rev-parse", "HEAD^{tree}"], cwd=SCRIPTS, capture_output=True, text=True, check=True
@@ -94,6 +95,25 @@ def write_outcomes(out: Path, outcomes: list[dict]) -> None:
 def cargo_line(script: str) -> str:
     """The line of a VPS unit script that starts cargo-mutants."""
     return next(line for line in script.splitlines() if line.startswith(". ~/.cargo/env"))
+
+
+def catching_recheck(log_text: str):
+    """A `recheck_windows` fake filing every line it is given `caught`, each
+    outcome's log `log_text` written into the recheck's `mutants.out/log/`."""
+    def recheck(missed, tree, out=None):
+        recheck_out = out / "mutants.out"
+        (recheck_out / "log").mkdir(parents=True)
+        (recheck_out / "log" / "recheck.log").write_text(log_text, encoding="utf-8")
+        write_outcomes(recheck_out, [
+            {"scenario": {"Mutant": {"name": line}}, "summary": "CaughtMutant",
+             "log_path": "log/recheck.log",
+             "phase_results": [{"phase": "Test", "duration": 1.0,
+                                "process_status": {"Failure": 100}}]}
+            for line in missed
+        ])
+        return dict.fromkeys(missed, "caught")
+
+    return recheck
 
 
 class Driver(unittest.TestCase):
@@ -209,7 +229,7 @@ class Driver(unittest.TestCase):
         self.sudo_calls.append(args)
         if args[:2] == ("systemctl", "stop"):
             self.active.discard(args[2])
-        return subprocess.CompletedProcess(args, 0)
+        return completed(["sudo", "-n", *args], {})
 
     def run_unit(self, script: Path, memory_max: int) -> None:
         """A map unit (`map.sh`) writes what its script would for
@@ -290,8 +310,7 @@ class Driver(unittest.TestCase):
             self.ssh_calls.append(remote)
             self.ssh_timeouts.append(kwargs.get("timeout"))
             if self.vps_down:
-                nothing = "" if kwargs.get("text") else b""
-                return subprocess.CompletedProcess(remote, 255, nothing, nothing)
+                return completed([host, remote], kwargs, 255)
             if fail is not None and fail in remote:
                 remote = f"{remote} && false"
             if "input" not in kwargs:
@@ -378,7 +397,16 @@ class Driver(unittest.TestCase):
             })
             write_outcomes(out, outcomes)
             (out / "missed.txt").write_text(f"{survivor}\n", encoding="utf-8")
-        return subprocess.CompletedProcess(args, self.codes.get((crate, k), 0))
+        return completed(args, {}, self.codes.get((crate, k), 0))
+
+    def workspace_crates(self, *names: str):
+        """`workspace_crates` answering `names` under the tree it is asked
+        about: the crates a `driver.main queue` command can name (setUp's
+        patch fails the listing reaching `cargo metadata` anywhere else)."""
+        return mock.patch.object(
+            driver.extra_mutants, "workspace_crates",
+            lambda root: {name: root / name for name in names},
+        )
 
     def queue(
         self, crate: str = "cpk", shards: int | None = 3, stamp: str | None = None,
@@ -540,27 +568,26 @@ class Driver(unittest.TestCase):
 
     def test_a_whole_crate_job_is_not_queued_beside_one_of_its_crate(self):
         """Both finishes would file under `mutants.rolling/cpk/`, the later
-        overwriting the earlier: beside the rolling job's cpk job, a second
-        cpk job is refused before anything is extracted. Another crate's job
-        is queued as before. The queue lists a job that finished and moved
-        before its `job.json` is read (a folder with none), and passes it
-        over."""
+        overwriting the earlier: beside a whole-crate job of cpk, one queued
+        by hand or the rolling job's, a second cpk job is refused before
+        anything is extracted. Another crate's job is queued as before. The
+        queue lists a job that finished and moved before its `job.json` is
+        read (a folder with none), and passes it over."""
         gone = self.driver / "queue" / "20261128T090000-cpk"
         gone.mkdir(parents=True)
         first = self.queued_at("20261128T100000")
         self.assertIsNotNone(first, "the job gone before its read is passed over")
+        refusal = (
+            f"driver: cpk not queued: {first.name}, a whole-crate job of cpk, "
+            "is already queued\n"
+        )
+        self.assertIsNone(self.queued_at("20261128T100100"), "beside a hand-queued job")
         spec = driver.read_job(first)
         spec["rolling"] = True
         (first / "job.json").write_text(json.dumps(spec), encoding="utf-8")
-        self.assertIsNone(self.queued_at("20261128T100100"))
-        self.assertEqual(
-            self.out.getvalue().count(
-                f"driver: cpk not queued: {first.name}, a whole-crate job of cpk, "
-                "is already queued\n"
-            ),
-            1,
-        )
-        self.assertEqual(self.extracted, [HEAD_TREE], "nothing extracted for the second")
+        self.assertIsNone(self.queued_at("20261128T100100"), "beside the rolling job's")
+        self.assertEqual(self.out.getvalue().count(refusal), 2)
+        self.assertEqual(self.extracted, [HEAD_TREE], "nothing extracted for either")
         self.assertEqual(driver.jobs(), [gone, first])
         self.assertIsNotNone(self.queued_at("20261128T100100", "fpk"))
 
@@ -675,39 +702,9 @@ class Driver(unittest.TestCase):
                     p.search(self.WINDOWS_ONLY) for p in mutants.WINDOWS_ONLY_TESTS
                 ))
                 job = self.queue(shards=1, stamp=f"20261128T1100{i:02d}")
-                out = job / "shard-0" / "mutants.out"
-                (out / "log").mkdir(parents=True)
-                (out / "log" / "starved.log").write_text(shard_log, encoding="utf-8")
-                write_outcomes(out, [
-                    {"scenario": {"Mutant": {"name": "starved in cpk shard 0"}},
-                     "summary": "CaughtMutant", "log_path": "log/starved.log",
-                     "phase_results": [{"phase": "Test", "duration": 1.0,
-                                        "process_status": {"Failure": 100}}]},
-                    {"scenario": {"Mutant": {"name": self.WINDOWS_ONLY}},
-                     "summary": "MissedMutant"},
-                ])
-                (out / "missed.txt").write_text(f"{self.WINDOWS_ONLY}\n", encoding="utf-8")
-                # A fetched shard's own `log` is what marks it the VPS's.
-                (job / "shard-0" / "log").write_text("console\n", encoding="utf-8")
-                (job / "shard-0.done").write_text("2", encoding="utf-8")
-
-                def recheck(missed, tree, out=None, log_text=log_text):
-                    recheck_out = out / "mutants.out"
-                    (recheck_out / "log").mkdir(parents=True)
-                    (recheck_out / "log" / "recheck.log").write_text(
-                        log_text, encoding="utf-8"
-                    )
-                    write_outcomes(recheck_out, [
-                        {"scenario": {"Mutant": {"name": line}},
-                         "summary": "CaughtMutant", "log_path": "log/recheck.log",
-                         "phase_results": [{"phase": "Test", "duration": 1.0,
-                                            "process_status": {"Failure": 100}}]}
-                        for line in missed
-                    ])
-                    return dict.fromkeys(missed, "caught")
-
+                self.starved_vps_shard(job, 0, shard_log)
                 with (
-                    mock.patch.object(mutants, "recheck_windows", recheck),
+                    mock.patch.object(mutants, "recheck_windows", catching_recheck(log_text)),
                     mock.patch.object(driver, "ON_WINDOWS", True),
                 ):
                     self.assertEqual(driver.finish(job), self.filed(job))
@@ -1372,9 +1369,9 @@ class Driver(unittest.TestCase):
         def at_head(*args, **kwargs):
             # Both commits name HEAD's real tree, which the send archives.
             if args == ("rev-parse", "HEAD"):
-                return subprocess.CompletedProcess(args, 0, stdout=f"{head[0]}\n")
+                return completed(["git", *args], kwargs, 0, stdout=f"{head[0]}\n")
             if args == ("rev-parse", f"{head[0]}^{{tree}}"):
-                return subprocess.CompletedProcess(args, 0, stdout=f"{HEAD_TREE}\n")
+                return completed(["git", *args], kwargs, 0, stdout=f"{HEAD_TREE}\n")
             return git(*args, **kwargs)
 
         def list_mutants(selection, config, source):
@@ -1850,17 +1847,37 @@ class Driver(unittest.TestCase):
         self.assertEqual(option(self.calls[3], "--timeout"), "200")
 
     def test_main_queues_and_runs(self):
-        self.assertEqual(driver.main(["driver.py", "queue", "cpk", "--shards", "2"]), 0)
-        self.assertEqual(driver.main(["driver.py", "run", "--once"]), 0)
-        self.assertEqual([shard_of(args) for args in self.calls], ["0/2", "1/2"])
-        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
-            driver.main(["driver.py", "queue", "cpk", "--shards", "0"])
+        with self.workspace_crates("cpk", "fpk"):
+            self.assertEqual(driver.main(["driver.py", "queue", "cpk", "--shards", "2"]), 0)
+            self.assertEqual(driver.main(["driver.py", "run", "--once"]), 0)
+            self.assertEqual([shard_of(args) for args in self.calls], ["0/2", "1/2"])
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                driver.main(["driver.py", "queue", "cpk", "--shards", "0"])
+        self.assertEqual(list((self.driver / "queue").iterdir()), [])
+
+    def test_main_s_queue_refuses_a_name_that_is_no_workspace_crate(self):
+        """`crates/libs/cpk` is refused before `queue` builds a job for it:
+        its slashes would leave a nested folder in `queue/` that no lane's
+        claim or finish can read. `queue` called with one directly fails
+        loudly, on the parent its unflattened name's `.tmp` needs."""
+        with self.workspace_crates("cpk", "fpk"):
+            self.assertEqual(
+                driver.main(["driver.py", "queue", "crates/libs/cpk", "--shards", "2"]), 1
+            )
+        self.assertIn("driver: no workspace crate named crates/libs/cpk\n",
+                      self.out.getvalue())
+        self.assertEqual(list((self.driver / "queue").glob("*")), [])
+        with self.assertRaises(FileNotFoundError):
+            driver.queue("crates/libs/cpk", 1, 0)
         self.assertEqual(list((self.driver / "queue").iterdir()), [])
 
     def test_main_s_queue_exits_1_when_nothing_was_queued(self):
         """`queue` returns None for an excluded crate: the command fails, while
         a crate it queues exits 0."""
-        with mock.patch.object(mutants, "EXCLUDED_CRATES", frozenset({"cpk"})):
+        with (
+            self.workspace_crates("cpk", "fpk"),
+            mock.patch.object(mutants, "EXCLUDED_CRATES", frozenset({"cpk"})),
+        ):
             self.assertEqual(driver.main(["driver.py", "queue", "cpk", "--shards", "2"]), 1)
             self.assertEqual(driver.main(["driver.py", "queue", "fpk", "--shards", "2"]), 0)
         self.assertEqual([job.name.split("-")[-1] for job in driver.jobs()], ["fpk"])
@@ -1868,6 +1885,7 @@ class Driver(unittest.TestCase):
     def test_main_queues_an_extra_pass_and_deploys_to_the_host(self):
         queued, deployed = [], []
         with (
+            self.workspace_crates("cpk", "fpk"),
             mock.patch.object(driver, "queue", lambda *args: queued.append(args) or self.root),
             mock.patch.object(driver, "deploy", deployed.append),
         ):
@@ -2030,7 +2048,12 @@ class Driver(unittest.TestCase):
         self.assertEqual(driver.claim(), (job, 0))
         driver.run_shard(job, 0)
         self.vps_shard(remote, 1, {"log": "", "exit": "0 5\n"})
+        self.vps_map(remote, "0")
         driver.sync(job)
+        # The finish's `rm -rf` of the VPS's folder is a control call; the
+        # recheck it then reaches is this test's only survivor print.
+        with mock.patch.object(driver, "ON_WINDOWS", False):
+            driver.finish(job)
         driver.deploy("bonfire")
         folder = f"~/{driver.REMOTE_DRIVER}/queue/{job.name}"
         control, transfer = mutants.POLL_CALL_TIMEOUT_SECONDS, mutants.TRANSFER_TIMEOUT_SECONDS
@@ -2044,8 +2067,11 @@ class Driver(unittest.TestCase):
             (f"rm -rf {folder}/shard-0.pc", control),  # remove_remote
             (f"cd ~/{driver.REMOTE_DRIVER}/queue ", control),  # recover's orphan listing
             (f"ls -1 {folder}", control),  # sync's listing
+            (f"cat {folder}/map-exit", control),  # fetch_map's exit read
+            (f"gzip -c {folder}/selection.json", transfer),  # fetch_map's selection
             ("tar -cf -", transfer),  # fetch_shard
             ("shard-1.fetched", control),  # sync's mark
+            (f"rm -rf {folder}", control),  # finish's remote removal
             ("bin.new", transfer),  # deploy's scripts
             ("id -un", transfer),  # deploy's user
             ("tee /etc/systemd", transfer),  # deploy's unit
@@ -2053,7 +2079,16 @@ class Driver(unittest.TestCase):
         ]
         bounds: dict[str, set] = {}
         for command, timeout in calls:
-            (site,) = [phrase for phrase, _ in sites if phrase in command]
+            # The finish's `rm -rf {folder}` is a prefix of other sites' commands
+            # (the sync's mark, remove_remote's): it is matched whole, every other
+            # site by the one phrase the command contains.
+            if command == f"rm -rf {folder}":
+                site = command
+            else:
+                (site,) = [
+                    phrase for phrase, _ in sites
+                    if phrase != f"rm -rf {folder}" and phrase in command
+                ]
             bounds.setdefault(site, set()).add(timeout)
         self.assertEqual(bounds, {phrase: {bound} for phrase, bound in sites})
 
@@ -2314,6 +2349,24 @@ class Driver(unittest.TestCase):
                 "".join(f"{line}\n" for line in missed), encoding="utf-8"
             )
         (job / f"shard-{k}.done").write_text(str(code), encoding="utf-8")
+
+    def starved_vps_shard(self, job: Path, k: int, log_text: str) -> None:
+        """Shard `k` of `job` ended on the VPS (`ended_shard` with `WINDOWS_ONLY`
+        missed and code 2), its `mutants.out` also holding a caught mutant
+        whose log is `log_text`: a starved catch only when the log shows no
+        failed test."""
+        self.ended_shard(job, k, [self.WINDOWS_ONLY], 2, vps=True)
+        out = job / f"shard-{k}" / "mutants.out"
+        (out / "log").mkdir(parents=True)
+        (out / "log" / "starved.log").write_text(log_text, encoding="utf-8")
+        write_outcomes(out, [
+            {"scenario": {"Mutant": {"name": f"starved in cpk shard {k}"}},
+             "summary": "CaughtMutant", "log_path": "log/starved.log",
+             "phase_results": [{"phase": "Test", "duration": 1.0,
+                                "process_status": {"Failure": 100}}]},
+            {"scenario": {"Mutant": {"name": self.WINDOWS_ONLY}},
+             "summary": "MissedMutant"},
+        ])
 
     def mark_extra(self, job: Path, extra: int) -> None:
         """Give `job`'s job.json `extra` extra shards (its last `extra` shard
@@ -2708,7 +2761,7 @@ class Driver(unittest.TestCase):
 
         def refusing(host, remote, **kwargs):
             if remote.startswith("cat ") and remote.endswith("/map-exit"):
-                return subprocess.CompletedProcess(remote, 255, "", "")
+                return completed([host, remote], kwargs, 255)
             return fake(host, remote, **kwargs)
 
         with mock.patch.object(mutants, "ssh", refusing):
@@ -3236,50 +3289,44 @@ class Driver(unittest.TestCase):
         test output kept in `recheck-extra/log/<crate>_<index>.log`. One
         whose output also names a failed test, or that shows no stopped
         test, lands in `rechecked` alone, its `starved_<crate>.txt` written
-        empty: a stale file an earlier finish left is overwritten, not
-        kept."""
+        empty. The `recheck-extra/` an earlier finish left is removed first:
+        a stale file is not kept, and a rerun that writes nothing (its
+        listing raised, the survivors filed untested) leaves none."""
         starved_out = "     TIMEOUT [ 180.035s] (1/1) cpk tests::slow\n"
         failed_out = starved_out + "     FAIL [   3.125s] cpk tests::failed\n"
         # (rerun's test output, a starved catch in a shard and in the
-        # cargo-mutants recheck too, a stale `starved_<crate>.txt` left
-        # over, the expected `starved` list, the mutant a starved catch)
+        # cargo-mutants recheck too, a stale `starved_<crate>.txt` and log
+        # left over, the mutant listing raising, the expected `starved`
+        # list, the mutant a starved catch)
         cases = [
-            (starved_out, False, False, [self.WINDOWS_EXTRA], True),
-            (failed_out, False, False, [], False),
+            (starved_out, False, False, False, [self.WINDOWS_EXTRA], True),
+            (failed_out, False, False, False, [], False),
             ("     SIGKILL [   4.120s] ( 9/14) cpk tests::killed\n",
-             False, False, [], False),
-            (starved_out, True, False,
+             False, False, False, [], False),
+            (starved_out, True, False, False,
              ["starved in cpk shard 0", self.WINDOWS_ONLY, self.WINDOWS_EXTRA], True),
-            (failed_out, False, True, [], False),
+            (failed_out, False, True, False, [], False),
+            (starved_out, False, True, True, [], False),
         ]
-        for i, (test_out, all_starved, stale_file, expected, catch) in enumerate(cases):
+        for i, (test_out, all_starved, stale_file, listed_raises, expected,
+                catch) in enumerate(cases):
             with self.subTest(test_out=test_out):
                 job = self.queue(shards=2, stamp=f"20261128T1200{i:02d}")
                 self.mark_extra(job, 1)
                 if all_starved:
-                    self.ended_shard(job, 0, [self.WINDOWS_ONLY], 2, vps=True)
-                    out = job / "shard-0" / "mutants.out"
-                    (out / "log").mkdir(parents=True)
-                    (out / "log" / "starved.log").write_text(
-                        starved_out, encoding="utf-8"
-                    )
-                    write_outcomes(out, [
-                        {"scenario": {"Mutant": {"name": "starved in cpk shard 0"}},
-                         "summary": "CaughtMutant", "log_path": "log/starved.log",
-                         "phase_results": [{"phase": "Test", "duration": 1.0,
-                                            "process_status": {"Failure": 100}}]},
-                        {"scenario": {"Mutant": {"name": self.WINDOWS_ONLY}},
-                         "summary": "MissedMutant"},
-                    ])
+                    self.starved_vps_shard(job, 0, starved_out)
                 else:
                     self.ended_shard(job, 0, [], 0, vps=False)
                 self.ended_extra(job, 1, [self.WINDOWS_EXTRA], 0)
                 if stale_file:
                     recheck_extra = job / "recheck-extra"
-                    recheck_extra.mkdir()
+                    (recheck_extra / "log").mkdir(parents=True)
                     (recheck_extra / "starved_elevation.txt").write_text(
                         "crates/libs/elevation/src/windows.rs:99: [bool] left over\n",
                         encoding="utf-8",
+                    )
+                    (recheck_extra / "log" / "elevation_0.log").write_text(
+                        "left over\n", encoding="utf-8"
                     )
                 extract = self.extract_tree
 
@@ -3289,26 +3336,13 @@ class Driver(unittest.TestCase):
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes(b"flip to false\n")
 
-                def listed(crate, root, kinds):
+                def listed(crate, root, kinds, raises=listed_raises):
+                    if raises and crate == "elevation":
+                        raise RuntimeError("the lister failed")
                     rows = [["src/windows.rs", "0", "13", "bool", "10", "false",
                              "flip to false"]]
                     return (Path(f"crates/libs/{crate}"),
                             rows if crate == "elevation" else [], [], 0)
-
-                def recheck(missed, tree, out=None):
-                    recheck_out = out / "mutants.out"
-                    (recheck_out / "log").mkdir(parents=True)
-                    (recheck_out / "log" / "recheck.log").write_text(
-                        starved_out, encoding="utf-8"
-                    )
-                    write_outcomes(recheck_out, [
-                        {"scenario": {"Mutant": {"name": line}},
-                         "summary": "CaughtMutant", "log_path": "log/recheck.log",
-                         "phase_results": [{"phase": "Test", "duration": 1.0,
-                                            "process_status": {"Failure": 100}}]}
-                        for line in missed
-                    ])
-                    return dict.fromkeys(missed, "caught")
 
                 with (
                     mock.patch.object(mutants, "extract_tree", extract_tree),
@@ -3326,7 +3360,9 @@ class Driver(unittest.TestCase):
                             (mutants.TEST_RUN_FAILED, test_out),
                     ),
                     mock.patch.object(mutants, "rechecks_here", lambda: True),
-                    mock.patch.object(mutants, "recheck_windows", recheck),
+                    mock.patch.object(
+                        mutants, "recheck_windows", catching_recheck(starved_out)
+                    ),
                     mock.patch.object(driver, "ON_WINDOWS", True),
                 ):
                     self.assertEqual(driver.finish(job), self.filed(job))
@@ -3334,18 +3370,99 @@ class Driver(unittest.TestCase):
                 self.assertEqual(result["starved"], expected)
                 self.assertEqual(
                     result["rechecked"],
-                    ([self.WINDOWS_ONLY] if all_starved else []) + [self.WINDOWS_EXTRA],
+                    ([self.WINDOWS_ONLY] if all_starved else [])
+                    + ([] if listed_raises else [self.WINDOWS_EXTRA]),
                 )
+                if listed_raises:
+                    self.assertIn(self.WINDOWS_EXTRA, result["untested"])
                 recheck_extra = self.filed(job) / "recheck-extra"
-                self.assertEqual(
-                    (recheck_extra / "starved_elevation.txt").read_text(encoding="utf-8"),
-                    self.WINDOWS_EXTRA + "\n" if catch else "",
-                )
+                starved_file = recheck_extra / "starved_elevation.txt"
+                if listed_raises:
+                    self.assertFalse(starved_file.exists(), "the stale file went with it")
+                else:
+                    self.assertEqual(
+                        starved_file.read_text(encoding="utf-8"),
+                        self.WINDOWS_EXTRA + "\n" if catch else "",
+                    )
                 log = recheck_extra / "log" / "elevation_0.log"
                 if catch:
                     self.assertEqual(log.read_text(encoding="utf-8"), test_out)
                 else:
                     self.assertFalse(log.exists())
+
+    def test_each_extra_recheck_starved_catch_keeps_its_own_log(self):
+        """Two Windows-only extra survivors of one crate, both caught by a
+        test stopped at the time limit: each gets its `log/<crate>_<index>.log`
+        (`index` its place in the listing) and its line in
+        `starved_<crate>.txt` and `starved`."""
+        first = "crates/libs/elevation/src/windows.rs:10: [bool] flip to false"
+        second = "crates/libs/elevation/src/windows.rs:11: [bool] flip to true"
+        for line in (first, second):
+            self.assertTrue(
+                any(p.search(line) for p in mutants.WINDOWS_ONLY_EXTRA), line
+            )
+        source_text = b"flip to false\nflip to true\n"
+        self.assertEqual(source_text[0:13], b"flip to false")
+        self.assertEqual(source_text[14:26], b"flip to true")
+        job = self.queue(shards=2)
+        self.mark_extra(job, 1)
+        self.ended_shard(job, 0, [], 0, vps=False)
+        self.ended_extra(job, 1, [first, second], 0)
+        extract = self.extract_tree
+
+        def extract_tree(tree, dest):
+            extract(tree, dest)
+            target = dest / "crates/libs/elevation/src/windows.rs"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(source_text)
+
+        def listed(crate, root, kinds):
+            rows = [
+                ["src/windows.rs", "0", "13", "bool", "10", "false", "flip to false"],
+                ["src/windows.rs", "14", "26", "bool", "11", "true", "flip to true"],
+            ]
+            return (Path(f"crates/libs/{crate}"),
+                    rows if crate == "elevation" else [], [], 0)
+
+        def run_tests(crate, cwd, timeout, expression=None, jobs=None):
+            mutated = (cwd / "crates/libs/elevation/src/windows.rs").read_text(
+                encoding="utf-8"
+            ).splitlines()[0]
+            return mutants.TEST_RUN_FAILED, (
+                "     TIMEOUT [ 180.035s] (1/1) elevation tests::slow\n"
+                f"{mutated}\n"
+            )
+
+        with (
+            mock.patch.object(mutants, "extract_tree", extract_tree),
+            mock.patch.object(driver.extra_mutants, "listed", listed),
+            mock.patch.object(
+                driver.extra_mutants, "baseline_seconds", lambda crate, cwd, jobs: 1.0
+            ),
+            mock.patch.object(
+                driver.extra_mutants, "build", lambda crate, cwd, jobs: (0, "")
+            ),
+            mock.patch.object(driver.extra_mutants, "run_tests", run_tests),
+            mock.patch.object(mutants, "rechecks_here", lambda: True),
+            mock.patch.object(driver, "ON_WINDOWS", True),
+        ):
+            self.assertEqual(driver.finish(job), self.filed(job))
+        result = self.result(job)
+        self.assertEqual(result["starved"], [first, second])
+        self.assertEqual(result["rechecked"], [first, second])
+        recheck_extra = self.filed(job) / "recheck-extra"
+        self.assertEqual(
+            (recheck_extra / "starved_elevation.txt").read_text(encoding="utf-8"),
+            first + "\n" + second + "\n",
+        )
+        for index, applied in enumerate(("false", "flip to false")):
+            self.assertEqual(
+                (recheck_extra / "log" / f"elevation_{index}.log").read_text(
+                    encoding="utf-8"
+                ),
+                "     TIMEOUT [ 180.035s] (1/1) elevation tests::slow\n"
+                f"{applied}\n",
+            )
 
     def test_a_finish_s_move_denied_once_is_retried(self):
         """A handle on the job's folder (the antivirus) denies its move to
@@ -4065,8 +4182,10 @@ class Driver(unittest.TestCase):
         old, fresh = queue / "20261125T100000-cpk.tmp", queue / "20261127T100000-fpk.tmp"
         for building in (old, fresh):
             (building / "source").mkdir(parents=True)
-        day_ago = time.time() - driver.STALE_SEND_SECONDS - 3600
-        os.utime(old, (day_ago, day_ago))
+        now = time.time()
+        os.utime(old, (now - driver.STALE_SEND_SECONDS - 3600,) * 2)
+        # An hour short of the bound: only the past-due one is removed.
+        os.utime(fresh, (now - driver.STALE_SEND_SECONDS + 3600,) * 2)
         self.assertEqual(driver.run(once=True), 0)
         self.assertEqual([p.name for p in queue.iterdir()], [fresh.name])
 
@@ -4166,7 +4285,7 @@ class Driver(unittest.TestCase):
 
         def refusing(host, remote, **kwargs):
             if remote.startswith("rm -rf"):
-                return subprocess.CompletedProcess(remote, 1)
+                return completed([host, remote], kwargs, 1)
             return ssh(host, remote, **kwargs)
 
         with mock.patch.object(mutants, "ssh", refusing):
@@ -4196,7 +4315,9 @@ class Driver(unittest.TestCase):
         (self.driver / "tmp" / "left").write_text("", encoding="utf-8")
         self.active = {driver.SHARD_UNIT}
         with (
-            mock.patch.object(driver, "sudo", lambda *args: subprocess.CompletedProcess(args, 1)),
+            mock.patch.object(
+                driver, "sudo", lambda *args: completed(["sudo", "-n", *args], {}, 1)
+            ),
             self.assertRaisesRegex(RuntimeError, f"could not stop {driver.SHARD_UNIT}"),
         ):
             driver.recover()
