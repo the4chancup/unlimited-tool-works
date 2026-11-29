@@ -3078,14 +3078,16 @@ class Driver(unittest.TestCase):
 
     def test_the_vps_shards_survivors_in_the_new_windows_only_files_recheck(self):
         """The whole-file entries (`windows.rs`, `job.rs`, `probe.rs`) and
-        `main.rs`'s `run`/`run_inner` reach `recheck_survivors`; `cap_bytes`'s
-        line does not: it has a test on every platform."""
+        `main.rs`'s lines reach `recheck_survivors` — `run_inner`'s `replace`
+        and `run`'s `replace -> i32` among them; `cap_bytes`'s line does not:
+        it has a test on every platform."""
         lines = [
             "crates/libs/elevation/src/windows.rs:43:5: replace is_elevated -> bool with false",
             "crates/dev/test_runner/src/job.rs:30:16: "
             "replace create_job -> Result<HANDLE, String> with Ok(HANDLE(0))",
             "crates/dev/test_runner/src/main.rs:52:4: "
             "replace run_inner -> Result<i32, String> with Err(String::new())",
+            "crates/dev/test_runner/src/main.rs:38:1: replace run -> i32 with 0",
             "crates/dev/test_runner/src/bin/probe.rs:10:4: "
             "replace parse -> (usize, i32) with (0, 0)",
             "crates/dev/test_runner/src/main.rs:100:4: "
@@ -3094,7 +3096,7 @@ class Driver(unittest.TestCase):
         job = self.queue(shards=1)
         self.ended_shard(job, 0, lines, 2, vps=True)
         self.assertEqual(
-            driver.recheck_survivors(job, driver.read_job(job)), lines[:4]
+            driver.recheck_survivors(job, driver.read_job(job)), lines[:5]
         )
 
     def test_off_windows_the_vps_shards_windows_only_survivors_are_printed_not_rechecked(self):

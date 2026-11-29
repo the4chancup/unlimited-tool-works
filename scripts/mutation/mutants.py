@@ -94,14 +94,41 @@ EXTRA_KINDS = ("bool", "call", "literal", "normalize", "order")
 # elevation's windows.rs (`#[cfg(windows)] mod windows;`), the test runner's
 # job.rs (`#[cfg(windows)] mod job;`) and its probe bin are Windows-only whole
 # (the probe compiles on Linux but `tests/runner.rs`, its only test, is
-# `#![cfg(windows)]`), so they match by file alone; the runner's `run` and
-# `run_inner` are `#[cfg(windows)]`, its `cap_bytes` is not (its test runs on
-# every platform).
+# `#![cfg(windows)]`), so they match by file alone; the runner's `main`, `run`
+# and `run_inner` are `#[cfg(windows)]`, its `cap_bytes` is not (its test runs
+# on every platform).
+# elevation's `is_elevated` wrapper in lib.rs is `#[cfg(windows)]` — the unix
+# and other-platform arms share its name, so their lines match too and a rerun
+# here leaves them missed, as they are. pipeline's `available_memory` is the
+# same shape as `pes_process`'s probe: one arm per platform, the Windows arm's
+# mutants missed in the VPS's shards and rerun here.
+# deploy's install_all, preflight's probe loop and compile's deploy_failed and
+# promote arm are reached only when a deployment fails — a rename or write over
+# a held CPK, which only the `#[cfg(windows)]` CLI tests can make — so mutants
+# on those arms come back missed from the VPS; no Linux test calls
+# `deploy_failed` at all, so its `replace` line is Windows-only too.
+# team_compiler's upgrade `run` pushes the error of a delete that fails, which
+# a file held open makes only on Windows.
+# `run_gui`'s two `#[cfg(windows)]` calls (the `call` kind drops each),
+# `hide_title_bar_icon`'s in-function mutants (its `replace` is excluded),
+# files.rs's `folder_command`/`select_command` Windows arms, `is_elevated`'s
+# Windows arm and studio's `attach_parent_console` are `#[cfg(windows)]` code
+# the VPS never compiles. `windows_only`'s census in mutants_test.py scans the
+# crates and fails on a Windows-only item or test no entry here covers.
 WINDOWS_ONLY_TESTS = [
     re.compile(r"crates/libs/elevation/src/windows\.rs:\d+:\d+: "),
     re.compile(
+        r"crates/libs/elevation/src/lib\.rs:\d+:\d+: "
+        r"(replace is_elevated -> |.* in is_elevated$)"
+    ),
+    re.compile(
         r"crates/tools/team_compiler/src/output/deploy\.rs:\d+:\d+: .* in "
-        r"(sweep_run|probe_download|promote_tree)$"
+        r"(sweep_run|probe_download|promote_tree|install_all|preflight)$"
+    ),
+    re.compile(r"crates/tools/team_compiler/src/upgrade\.rs:\d+:\d+: .* in run$"),
+    re.compile(
+        r"crates/tools/team_compiler/src/compile\.rs:\d+:\d+: "
+        r"(replace deploy_failed -> |.* in (deploy_failed|promote)$)"
     ),
     re.compile(
         r"crates/studio_core/src/pes_process\.rs:\d+:\d+: "
@@ -122,12 +149,30 @@ WINDOWS_ONLY_TESTS = [
         r"(replace set_relaunch with \(\)|replace set_relaunch_values -> "
         r"|.* in (set_relaunch|set_relaunch_values)$)"
     ),
+    re.compile(r"crates/studio_core/src/shell/mod\.rs:\d+:\d+: .* in run_gui$"),
+    re.compile(
+        r"crates/studio_core/src/shell/window_size/mod\.rs:\d+:\d+: "
+        r".* in hide_title_bar_icon$"
+    ),
+    re.compile(
+        r"crates/studio_core/src/files\.rs:\d+:\d+: "
+        r".* in (folder_command|select_command)$"
+    ),
     re.compile(r"crates/dev/test_runner/src/job\.rs:\d+:\d+: "),
     re.compile(
         r"crates/dev/test_runner/src/main\.rs:\d+:\d+: "
-        r"(replace (run|run_inner) -> |.* in (run|run_inner)$)"
+        r"(replace (run|run_inner) -> |replace main with \(\)"
+        r"|.* in (main|run|run_inner)$)"
     ),
     re.compile(r"crates/dev/test_runner/src/bin/probe\.rs:\d+:\d+: "),
+    re.compile(
+        r"crates/libs/pipeline/src/memory\.rs:\d+:\d+: "
+        r"(replace available_memory -> |.* in available_memory$)"
+    ),
+    re.compile(
+        r"crates/studio/src/main\.rs:\d+:\d+: "
+        r"(replace attach_parent_console with \(\)|.* in attach_parent_console$)"
+    ),
 ]
 # The extra kinds' missed lines (`path:line: [kind] in <fn>: ...`) in
 # Windows-only code get the same recheck as the cargo-mutants lines above:
@@ -142,8 +187,21 @@ _EXTRA_KIND = "(?:" + "|".join(EXTRA_KINDS) + ")"
 WINDOWS_ONLY_EXTRA = [
     re.compile(rf"crates/libs/elevation/src/windows\.rs:\d+: \[{_EXTRA_KIND}\] "),
     re.compile(
+        rf"crates/libs/elevation/src/lib\.rs:\d+: "
+        rf"\[{_EXTRA_KIND}\] in is_elevated:"
+    ),
+    re.compile(
         rf"crates/tools/team_compiler/src/output/deploy\.rs:\d+: "
-        rf"\[{_EXTRA_KIND}\] in (sweep_run|probe_download|promote_tree):"
+        rf"\[{_EXTRA_KIND}\] in (sweep_run|probe_download|promote_tree"
+        rf"|install_all|preflight):"
+    ),
+    re.compile(
+        rf"crates/tools/team_compiler/src/upgrade\.rs:\d+: "
+        rf"\[{_EXTRA_KIND}\] in run:"
+    ),
+    re.compile(
+        rf"crates/tools/team_compiler/src/compile\.rs:\d+: "
+        rf"\[{_EXTRA_KIND}\] in (deploy_failed|promote):"
     ),
     re.compile(
         rf"crates/studio_core/src/pes_process\.rs:\d+: "
@@ -165,12 +223,31 @@ WINDOWS_ONLY_EXTRA = [
         rf"crates/studio_core/src/shell/taskbar\.rs:\d+: "
         rf"\[{_EXTRA_KIND}\] in (set_relaunch|set_relaunch_values):"
     ),
+    re.compile(
+        rf"crates/studio_core/src/shell/mod\.rs:\d+: \[{_EXTRA_KIND}\] in run_gui:"
+    ),
+    re.compile(
+        rf"crates/studio_core/src/shell/window_size/mod\.rs:\d+: "
+        rf"\[{_EXTRA_KIND}\] in hide_title_bar_icon:"
+    ),
+    re.compile(
+        rf"crates/studio_core/src/files\.rs:\d+: "
+        rf"\[{_EXTRA_KIND}\] in (folder_command|select_command):"
+    ),
     re.compile(rf"crates/dev/test_runner/src/job\.rs:\d+: \[{_EXTRA_KIND}\] "),
     re.compile(
         rf"crates/dev/test_runner/src/main\.rs:\d+: "
-        rf"\[{_EXTRA_KIND}\] in (run|run_inner):"
+        rf"\[{_EXTRA_KIND}\] in (main|run|run_inner):"
     ),
     re.compile(rf"crates/dev/test_runner/src/bin/probe\.rs:\d+: \[{_EXTRA_KIND}\] "),
+    re.compile(
+        rf"crates/libs/pipeline/src/memory\.rs:\d+: "
+        rf"\[{_EXTRA_KIND}\] in available_memory:"
+    ),
+    re.compile(
+        rf"crates/studio/src/main\.rs:\d+: "
+        rf"\[{_EXTRA_KIND}\] in attach_parent_console:"
+    ),
 ]
 # `just gates-remote`'s unit (`remote_gates.py`), which the driver's VPS lane
 # waits for: both would build on the host at once.
