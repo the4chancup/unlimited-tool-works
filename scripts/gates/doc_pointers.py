@@ -1,11 +1,20 @@
 """Section-pointer check: `doc_pointers.py` (in `just gates`).
 
-A section pointer names a Markdown file and one or more places in it: `` `path.md` "Heading" ``,
-with or without the backticks, further titles following after `, `, ` and ` or ` or `
-(`` `object_model.md` "Core types", "Player folders" ``). A pointer the line end cuts continues
-on the next line, in a `.rs` file on the next comment line. Every pointer in `AGENTS.md`, the
-documents under `docs/` and the `.rs` and `.md` files under `crates/` must resolve: its file
-exists and holds an anchor the title names. `DECISIONS.md` and `LOG.md` are not checked: they
+A section pointer names a document and one or more places in it: `` `path.md` "Heading" ``, with
+or without the backticks. A root document may also be named bare — `RUNBOOK "Mutation runs"`
+names `docs/RUNBOOK.md`; `BARE` lists the names, each resolving to its file wherever the pointer
+stands. Further titles follow after `, `, ` and ` or ` or ` (`` `object_model.md` "Core types",
+"Player folders" ``), and a pointer the line end cuts continues on the next line: in a `.rs`
+file on the next comment line, in a `#`-comment file (a script, a `.toml`, a `.yml`, the
+justfile) past the next line's `#` marks — a mark with nothing after it ends the pointer, and a
+line with no mark continues as a document's does — and in a document on the next line's text.
+Every pointer in `AGENTS.md`, the documents under `docs/`, the `.rs` and `.md` files under
+`crates/`, the `.py` files under `scripts/`, the root's `*.toml` and `justfile`, `.cargo/`'s and
+`.config/`'s `.toml` files and `.github/`'s `.yml` files must resolve: its file exists and holds
+an anchor the title names. The scripts' `*_test.py` files and this file itself stay unread,
+their pointers fixtures and examples; so do `docs/prototypes/`'s drafts and `resources/`'s
+files (a prototype's `.md` still enters through `docs/`), whose pointers name a plan by a bare
+file name that resolves from nowhere. `DECISIONS.md` and `LOG.md` are not checked either: they
 are append-only, so their old pointers stay as they were written.
 
 The documents name a place by a heading, a bold run-in title (`**Subfolders.**`, anywhere in a
@@ -58,8 +67,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
+# The root documents a pointer names bare, each to its file, wherever the pointer is. A
+# crate's `README` is its own, and `LOG` is a word in prose.
+BARE = {
+    "AGENTS": "AGENTS.md",
+    "CHANGELOG": "CHANGELOG.md",
+    "CONTRIBUTING": "docs/CONTRIBUTING.md",
+    "DECISIONS": "docs/DECISIONS.md",
+    "GLOSSARY": "docs/GLOSSARY.md",
+    "PREVENTION": "docs/PREVENTION.md",
+    "RUNBOOK": "docs/RUNBOOK.md",
+    "WORKLOG": "docs/WORKLOG.md",
+}
 TITLE = r'"[^"\n]{1,120}"'
-PATH = r"(?<![\w/.])`?(?P<path>[\w./-]+\.(?:md|html))`?[,;]?"
+PATH = rf"(?<![\w/.])`?(?P<path>[\w./-]+\.(?:md|html)|{'|'.join(BARE)})`?[,;]?"
 TITLES = rf"{TITLE}(?:,? (?:and |or )?{TITLE})*"
 POINTER = re.compile(rf"{PATH} (?P<titles>{TITLES})")
 # A pointer the line end cuts: its path alone, its titles so far followed by the `,`, `and` or
@@ -68,6 +89,7 @@ POINTER = re.compile(rf"{PATH} (?P<titles>{TITLES})")
 # read that phrase as one more title.
 CUT = re.compile(rf"{PATH}(?: {TITLES}(?:,|,? and|,? or))?(?: \"[^\"]*)?$")
 COMMENT = re.compile(r"\s*//[/!]?\s*")
+HASH = re.compile(r"\s*#+\s*")
 QUOTED = re.compile(TITLE)
 HEADING = re.compile(r"^#+\s+(?P<title>.+?)\s*#*\s*$")
 NUMBER = re.compile(r"^\d+\.\s+")
@@ -76,7 +98,7 @@ DECISION = re.compile(r"^\d{4}-\d{2}-\d{2} — [^—]+ — ")
 LIST_MARKER = re.compile(r"^\s*(?:[-*]|\d+\.)\s+")
 BOLD = re.compile(r"\*\*(?P<title>[^*]+?)\*\*")
 LINK = re.compile(r"\]\((?P<target>[^)\s#:]+\.md)(?:#[^)]*)?\)")
-SKIPPED = {"docs/DECISIONS.md", "docs/LOG.md"}
+SKIPPED = {"docs/DECISIONS.md", "docs/LOG.md", "scripts/gates/doc_pointers.py"}
 PAGES = "docs/maintainer"
 TAG = re.compile(r"<[^>\n]*>")
 # A relative target only: a scheme's `:` (`https:`) or a bare `#anchor` never matches.
@@ -104,17 +126,26 @@ class Pointer:
     title: str
 
 
-def continuation(line: str, code: bool) -> str | None:
+def continuation(line: str, comment: re.Pattern[str] | None) -> str | None:
     """The text a wrapped pointer continues with on `line`, or None when it cannot continue
-    there: a blank line, or in a `.rs` file a line that is not a comment."""
-    if code:
-        comment = COMMENT.match(line)
-        return line[comment.end() :].rstrip() if comment else None
+    there: a blank line, or in a `.rs` file a line that is not a comment. In a `#`-comment
+    file the next line is read past its `#` marks, a mark with nothing after it ends the
+    pointer, and a line with no mark continues as a document's line does (a Python
+    docstring)."""
+    if comment is COMMENT:
+        mark = comment.match(line)
+        return line[mark.end() :].rstrip() if mark else None
+    if comment is not None:
+        mark = comment.match(line)
+        if mark:
+            return line[mark.end() :].rstrip() or None
     return line.strip() or None
 
 
 def pointers(source: str, text: str) -> list[Pointer]:
-    code = source.endswith(".rs")
+    comment = COMMENT if source.endswith(".rs") else None
+    if source.endswith((".py", ".toml", ".yml")) or source == "justfile":
+        comment = HASH
     lines = text.splitlines()
     found = []
     for index, line in enumerate(lines):
@@ -122,7 +153,7 @@ def pointers(source: str, text: str) -> list[Pointer]:
         joined = line.rstrip()
         following = index + 1
         while following < len(lines) and CUT.search(joined):
-            more = continuation(lines[following], code)
+            more = continuation(lines[following], comment)
             if more is None:
                 break
             joined += " " + more
@@ -130,8 +161,9 @@ def pointers(source: str, text: str) -> list[Pointer]:
         for match in POINTER.finditer(joined):
             if match.start() >= len(line):
                 break
+            path = BARE.get(match["path"], match["path"])
             for quoted in QUOTED.findall(match["titles"]):
-                found.append(Pointer(source, index + 1, match["path"], quoted[1:-1]))
+                found.append(Pointer(source, index + 1, path, quoted[1:-1]))
     return found
 
 
@@ -254,6 +286,13 @@ def sources(root: Path) -> list[Path]:
     files += sorted((root / "docs").rglob("*.md"))
     files += sorted((root / "crates").rglob("*.rs"))
     files += sorted((root / "crates").rglob("*.md"))
+    files += sorted((root / "scripts").rglob("*.py"))
+    files += sorted(root.glob("*.toml"))
+    files += sorted((root / ".cargo").glob("*.toml"))
+    files += sorted((root / ".config").rglob("*.toml"))
+    files += sorted((root / ".github").rglob("*.yml"))
+    files += [root / "justfile"]
+    files = [f for f in files if not f.name.endswith("_test.py")]
     return [f for f in files if f.relative_to(root).as_posix() not in SKIPPED and "target" not in f.parts]
 
 

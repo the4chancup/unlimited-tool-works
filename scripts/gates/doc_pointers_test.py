@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from doc_pointers import anchors, broken_links, names_anchor, page_problems, page_text, pointers, problems
+from doc_pointers import anchors, broken_links, names_anchor, page_problems, page_text, pointers, problems, sources
 
 PLAN = """# The Compiler
 
@@ -29,6 +29,18 @@ Rules:
 ```
 """
 
+# The root documents a pointer names bare, each to its file, wherever the pointer is.
+ROOT_DOCS = {
+    "AGENTS": "AGENTS.md",
+    "CHANGELOG": "CHANGELOG.md",
+    "CONTRIBUTING": "docs/CONTRIBUTING.md",
+    "DECISIONS": "docs/DECISIONS.md",
+    "GLOSSARY": "docs/GLOSSARY.md",
+    "PREVENTION": "docs/PREVENTION.md",
+    "RUNBOOK": "docs/RUNBOOK.md",
+    "WORKLOG": "docs/WORKLOG.md",
+}
+
 
 class Pointers(unittest.TestCase):
     def test_one_title_with_or_without_backticks(self) -> None:
@@ -39,8 +51,21 @@ class Pointers(unittest.TestCase):
         found = pointers("x.md", '`b.md` "One", "Two" and "Three" or "Four"')
         self.assertEqual([p.title for p in found], ["One", "Two", "Three", "Four"])
 
+    def test_a_root_document_named_bare(self) -> None:
+        found = pointers("docs/x.md", 'see RUNBOOK "One" and `WORKLOG` "Two"')
+        self.assertEqual(
+            [(p.path, p.title) for p in found],
+            [("docs/RUNBOOK.md", "One"), ("docs/WORKLOG.md", "Two")],
+        )
+
     def test_a_quote_without_a_file_is_no_pointer(self) -> None:
         self.assertEqual(pointers("x.md", 'the word "One" alone'), [])
+
+    def test_no_pointer_without_a_file_or_a_bare_name(self) -> None:
+        self.assertEqual(pointers("docs/x.md", 'RUNBOOKS "Here"'), [])
+        self.assertEqual(pointers("docs/x.md", 'runbook "Here"'), [])
+        self.assertEqual(pointers("docs/x.md", 'README "Usage"'), [])
+        self.assertEqual(pointers("docs/x.md", 'RUNBOOK says "Here"'), [])
 
     def test_a_title_wrapped_in_a_comment_is_read_whole(self) -> None:
         text = '//! the bar (`spec/core/gui.md` "The status\n//! bar") stays\nfn main() {}'
@@ -54,6 +79,33 @@ class Pointers(unittest.TestCase):
             [(p.line, p.path, p.title) for p in found],
             [(1, "a.md", "One"), (1, "a.md", "Two"), (1, "a.md", "Three"), (3, "b.md", "Four")],
         )
+
+    def test_a_title_wrapped_in_a_hash_comment_is_read_whole(self) -> None:
+        text = 'exclude = [\n    (CONTRIBUTING.md "Testing\n    # and verification", "Mutation runs"),\n]'
+        for source in [".cargo/extra_mutants.toml", ".github/workflows/x.yml", "justfile"]:
+            with self.subTest(source=source):
+                self.assertEqual(
+                    [(p.line, p.title) for p in pointers(source, text)],
+                    [(2, "Testing and verification"), (2, "Mutation runs")],
+                )
+
+    def test_a_hash_comment_wrap_in_a_script(self) -> None:
+        text = '# see CONTRIBUTING.md "Testing\n# and verification", "Mutation runs"'
+        self.assertEqual(
+            [p.title for p in pointers("scripts/tool.py", text)],
+            ["Testing and verification", "Mutation runs"],
+        )
+
+    def test_a_docstring_line_wraps_without_a_mark(self) -> None:
+        text = '""" see CONTRIBUTING.md "Testing\nand verification" """'
+        self.assertEqual(
+            [p.title for p in pointers("scripts/tool.py", text)],
+            ["Testing and verification"],
+        )
+
+    def test_a_hash_mark_alone_ends_the_pointer(self) -> None:
+        text = '# see CONTRIBUTING.md "Testing\n#\n# and verification"'
+        self.assertEqual(pointers("scripts/tool.py", text), [])
 
     def test_a_wrapped_paragraph_in_a_document(self) -> None:
         found = pointers("docs/WORKLOG.md", 'see `core/gui.md` "The status\n  bar", then')
@@ -94,12 +146,38 @@ class Problems(unittest.TestCase):
         (self.root / "docs" / "spec" / "core").mkdir(parents=True)
         (self.root / "docs" / "plans" / "core" / "gui.md").write_text("## Cancellation\n", encoding="utf-8")
         (self.root / "docs" / "spec" / "core" / "gui.md").write_text("## Grid\n", encoding="utf-8")
+        for path in ROOT_DOCS.values():
+            target = self.root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("## Here\n", encoding="utf-8")
 
     def tearDown(self) -> None:
         self.dir.cleanup()
 
     def check(self, source: str, line: str) -> list[str]:
         return problems(self.root, pointers(source, line))
+
+    def test_a_root_document_named_bare_resolves_to_its_file(self) -> None:
+        for name, path in ROOT_DOCS.items():
+            with self.subTest(name=name):
+                self.assertEqual(self.check("docs/x.md", f'{name} "Here"'), [])
+                self.assertEqual(
+                    self.check("docs/x.md", f'{name} "Gone"'),
+                    [f'docs/x.md:1: {path} has no "Gone"'],
+                )
+
+    def test_a_bare_name_in_code_resolves_from_the_root(self) -> None:
+        self.assertEqual(self.check("crates/x/src/lib.rs", '// RUNBOOK "Here"'), [])
+        self.assertEqual(
+            self.check("crates/x/src/lib.rs", '// RUNBOOK "Gone"'),
+            ['crates/x/src/lib.rs:1: docs/RUNBOOK.md has no "Gone"'],
+        )
+
+    def test_a_bare_pointer_wrapped_across_a_line_end(self) -> None:
+        self.assertEqual(
+            self.check("docs/WORKLOG.md", 'see RUNBOOK\n"Gone"'),
+            ['docs/WORKLOG.md:1: docs/RUNBOOK.md has no "Gone"'],
+        )
 
     def test_a_bare_plan_path_resolves_under_plans(self) -> None:
         self.assertEqual(self.check("docs/WORKLOG.md", '`core/gui.md` "Cancellation"'), [])
@@ -145,6 +223,26 @@ class Problems(unittest.TestCase):
             self.check(source, '// the layout (`spec/core/gui.md`\n// "Gridlines")'),
             ['crates/x/src/lib.rs:1: docs/spec/core/gui.md has no "Gridlines"'],
         )
+
+    def test_sources_covers_the_scripts_and_the_config_files(self) -> None:
+        for path in [
+            "scripts/tool.py", "a.toml", ".cargo/a.toml", ".config/a.toml",
+            ".github/workflows/a.yml", "justfile", "scripts/tool_test.py",
+            "scripts/gates/doc_pointers.py", "docs/prototypes/x.js",
+            "resources/x.py", "crates/x/target/lib.rs",
+        ]:
+            target = self.root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("", encoding="utf-8")
+        expected = {
+            "AGENTS.md", "a.toml", "justfile",
+            ".cargo/a.toml", ".config/a.toml", ".github/workflows/a.yml",
+            "scripts/tool.py", "docs/CONTRIBUTING.md", "docs/GLOSSARY.md",
+            "docs/PREVENTION.md", "docs/RUNBOOK.md", "docs/WORKLOG.md",
+            "docs/plans/core/gui.md", "docs/spec/core/gui.md",
+        }
+        found = {f.relative_to(self.root).as_posix() for f in sources(self.root)}
+        self.assertEqual(found, expected)
 
     def test_a_link_names_a_file_beside_its_own(self) -> None:
         source = "docs/spec/core/README.md"
