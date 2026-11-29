@@ -1,8 +1,8 @@
 """Draw docs/web/dev_cycle.html: how work moves through the project, from a plan to a release.
 
 The stages and arrows are the tables below; edit them when AGENTS.md or RUNBOOK.md changes
-the process. `scripts/commit.py` runs this script for every commit but a merge that changes
-it, and for a merge whose conflicts are generated pages alone, this chart among them, and puts
+the process. `scripts/commit.py` runs this script for every commit that changes it (a
+merge only when its conflicts are generated pages alone, this chart among them) and puts
 the chart in that commit; `python scripts/pages/dev_cycle_map.py` runs it by
 hand. Each row of the chart is one
 participant (the maintainer, the documents, the lead, the sidekick, the reviewers, the checks,

@@ -610,28 +610,116 @@ class CommitAll(unittest.TestCase):
         unmerged = git(self.repo, "diff", "--name-only", "--diff-filter=U").split()
         self.assertEqual(unmerged, ["docs/maintainer/roadmap.html"])
 
+    def add_card(self, page: str, card: str, landed: str) -> None:
+        """Adds the entry `card` to the card page `page` through commit.py, which draws its
+        pointer into the inbox, then dates that pointer `landed` in a commit of its own: a
+        card that landed on an earlier day than the merge."""
+        path = self.repo / "docs" / "maintainer" / page
+        path.write_text(path.read_text(encoding="utf-8") + f'<section class="entry" '
+                        f'id="{card}"><h3>Card {card}</h3></section>\n', encoding="utf-8")
+        run = self.commit_all()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        key = f'data-key="{page.removesuffix(".html")}#{card}" data-landed="'
+        inbox = self.repo / "docs" / "maintainer" / "inbox.html"
+        text = inbox.read_text(encoding="utf-8")
+        start = text.index(key) + len(key)
+        inbox.write_text(text[:start] + landed + text[text.index('"', start):],
+                         encoding="utf-8", newline="\n")
+        git(self.repo, "commit", "-qam", "chore(test): an earlier landing")
+
     def test_a_merge_conflicting_only_on_the_inbox_redraws_it_with_its_own_script(self) -> None:
         # Neither side edits a roadmap input, so the roadmap is not drawn at all: a finish that
-        # ran the roadmap's script for every page leaves the inbox's conflict in place.
+        # ran the roadmap's script for every page leaves the inbox's conflict in place. Each
+        # side adds one card, landed on its own day, which a finish taking one side's inbox
+        # before the redraw would move to the merge's day.
         self.commit_machinery()
         base = git(self.repo, "branch", "--show-current").strip()
         git(self.repo, "checkout", "-q", "-b", "side")
-        for page, card in (("tasks.html", "t2"), ("proposals.html", "p2")):
-            path = self.repo / "docs" / "maintainer" / page
-            path.write_text(path.read_text(encoding="utf-8") + f'<section class="entry" '
-                            f'id="{card}"><h3>Card {card}</h3></section>\n', encoding="utf-8")
-            run = self.commit_all()
-            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-            git(self.repo, "checkout", "-q", base)
+        self.add_card("tasks.html", "t2", "2026-01-02")
+        git(self.repo, "checkout", "-q", base)
+        self.add_card("proposals.html", "p2", "2026-01-03")
         run = self.merge_side()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("commit: redrew docs/maintainer/inbox.html, the merge's only conflicts",
                       run.stdout)
         inbox = git(self.repo, "show", "HEAD:docs/maintainer/inbox.html")
         self.assertNotIn("<<<<<<<", inbox)
-        for key in ("tasks#t2", "proposals#p2"):
-            self.assertIn(f'data-key="{key}"', inbox)
+        for key, landed in (("tasks#t2", "2026-01-02"), ("proposals#p2", "2026-01-03")):
+            self.assertIn(f'data-key="{key}" data-landed="{landed}"', inbox)
         self.assertEqual(git(self.repo, "status", "--porcelain"), "")
+
+    def test_a_cherry_picks_page_conflict_is_left_to_it_by_a_merge(self) -> None:
+        # git refuses the merge over the cherry-pick's unmerged page, and the page is the
+        # cherry-pick's: finished, it would be committed under the merge's message.
+        self.diverged(RUNNING_A, RUNNING_D)
+        picked = subprocess.run(["git", "cherry-pick", "side"], cwd=self.repo,
+                                capture_output=True, text=True)
+        self.assertNotEqual(picked.returncode, 0, "premise: the cherry-pick stops")
+        git(self.repo, "branch", "other", "side")
+        head = git(self.repo, "rev-parse", "HEAD")
+        run = subprocess.run([sys.executable, str(SCRIPT), "--merge", "other", str(self.message)],
+                             cwd=self.repo, capture_output=True, text=True)
+        self.assertNotEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertNotIn("redrew", run.stdout)
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), head)
+        self.assertTrue((self.repo / ".git" / "CHERRY_PICK_HEAD").is_file())
+        unmerged = git(self.repo, "diff", "--name-only", "--diff-filter=U").split()
+        self.assertEqual(unmerged, ["docs/maintainer/roadmap.html"])
+
+    def add_crate(self, name: str) -> None:
+        """Writes the manifest of a crate `name` under `crates/`, untracked."""
+        manifest = self.repo / "crates" / name / "Cargo.toml"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text(f"# {name}\n", encoding="utf-8")
+
+    def test_an_untracked_page_input_outside_the_folder_run_from_leaves_the_merge(self) -> None:
+        # Each side adds a crate, so the crate map conflicts; the untracked manifest lies
+        # outside `docs/`, where the merge is run, and the stand-in map reads every manifest.
+        self.commit_generators()
+        base = git(self.repo, "branch", "--show-current").strip()
+        git(self.repo, "checkout", "-q", "-b", "side")
+        self.add_crate("a")
+        git(self.repo, "add", "-A")
+        run = self.commit_all()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        git(self.repo, "checkout", "-q", base)
+        # The checkout took the folder with the side's page; the stand-in map does not make it.
+        (self.repo / "docs" / "web").mkdir()
+        self.add_crate("b")
+        git(self.repo, "add", "-A")
+        run = self.commit_all()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.add_crate("local")
+        head = git(self.repo, "rev-parse", "HEAD")
+        run = subprocess.run([sys.executable, str(SCRIPT), "--merge", "side", str(self.message)],
+                             cwd=self.repo / "docs", capture_output=True, text=True)
+        self.assert_merge_left(run, head)
+        self.assertIn("docs/web/crate_map.html would be drawn from changes the merge leaves "
+                      "out: crates/local/Cargo.toml", run.stdout)
+
+    def test_inputs_are_checked_before_any_page_is_redrawn(self) -> None:
+        # Two pages conflict, the inbox first in git's order; only the roadmap's input is
+        # dirty. Checked page by page, the inbox would be redrawn and staged first.
+        self.commit_machinery()
+        self.worklog("".join(f"- [ ] **{name}** step {name}.\n" for name in "ABCD"))
+        git(self.repo, "commit", "-q", "-m", "chore(test): the worklog, no page drawn")
+        base = git(self.repo, "branch", "--show-current").strip()
+        git(self.repo, "checkout", "-q", "-b", "side")
+        self.edit("docs/WORKLOG.md", *RUNNING_A)
+        self.add_card("tasks.html", "t2", "2026-01-02")
+        git(self.repo, "checkout", "-q", base)
+        self.edit("docs/WORKLOG.md", *RUNNING_D)
+        self.add_card("proposals.html", "p2", "2026-01-03")
+        with (self.repo / "scripts" / "pages" / "roadmap_layout.js").open(
+                "a", encoding="utf-8", newline="\n") as file:
+            file.write("// uncommitted\n")
+        head = git(self.repo, "rev-parse", "HEAD")
+        run = self.merge_side()
+        self.assert_merge_left(run, head)
+        self.assertIn("docs/maintainer/roadmap.html would be drawn from changes the merge "
+                      "leaves out: scripts/pages/roadmap_layout.js", run.stdout)
+        unmerged = git(self.repo, "diff", "--name-only", "--diff-filter=U").split()
+        self.assertEqual(unmerged, ["docs/maintainer/inbox.html", "docs/maintainer/roadmap.html"])
 
     def test_a_commit_rebuilding_nothing_reports_no_scripted_lines(self) -> None:
         run = self.commit_all()
