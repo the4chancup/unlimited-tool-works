@@ -17,7 +17,9 @@ same second, ran the one before's code, and a perturbation looked caught or miss
 `perturb_check.py --cover <base> <list.py>...` runs nothing: it reads `git diff <base>` in the
 lists' `ROOT` (one tree for them all) and lists each line it adds to a Python file other than a
 test that opens a branch or a way out (`BRANCH`) and that no perturbation's old text spans (the
-line lies among the lines that text takes in the file), exiting 1 when there is one. A list
+line lies among the lines that text takes in the file), exiting 1 when there is one. It
+refuses on a Python file the index does not hold — `git diff` shows nothing of one — naming
+`git add -N <file>` as the fix. A test file and the lists given do not count. A list
 may name lines owed no wrong version in `UNCOVERED`, tuples of (file, the line stripped, the
 reason): each entry exempts one such line, so a text added twice needs two. A list that held
 only the wrong versions its writer thought of left new branches that no test fails without."""
@@ -74,8 +76,8 @@ def run_test(command: list[str], root: Path, test: str) -> subprocess.CompletedP
 def added_branches(root: Path, base: str) -> list[tuple[str, int, str]]:
     """The added lines that `BRANCH` matches, comments apart, of `git diff <base>` in `root`'s
     tree, in its Python files other than tests: (path, line number, the line stripped), in
-    the diff's order. A new file the index does not hold is not in the diff, so it is not
-    read."""
+    the diff's order. A file the index does not hold is not in the diff, so `cover` refuses
+    on one rather than leave it unread."""
     diff = subprocess.run(
         ["git", "diff", "-U0", "--no-color", base, "--", "*.py"], cwd=root,
         capture_output=True, text=True, encoding="utf-8", check=True,
@@ -107,6 +109,20 @@ def cover(base: str, lists: list[str]) -> int:
     root = Path(specs[0]["ROOT"])
     if any(Path(spec["ROOT"]) != root for spec in specs):
         raise SystemExit("perturb_check: --cover reads one tree: the lists name different ROOTs")
+    given = {Path(path).resolve() for path in lists}
+    untracked = [
+        name
+        for name in subprocess.run(
+            ["git", "ls-files", "--others", "--exclude-standard", "--", "*.py"],
+            cwd=root, capture_output=True, text=True, encoding="utf-8", check=True,
+        ).stdout.splitlines()
+        if not name.endswith("_test.py") and (root / name).resolve() not in given
+    ]
+    if untracked:
+        raise SystemExit(
+            f"perturb_check: --cover reads git diff, which holds no file the index does not "
+            f"have: {', '.join(untracked)}; stage each with git add -N <file> first"
+        )
     spans: dict[str, list[range]] = {}
     for spec in specs:
         for label, rel, old, _, _ in spec["PERTURBATIONS"]:
