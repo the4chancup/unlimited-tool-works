@@ -746,7 +746,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
     found no other tool for the suite: the rest are covered, a runtime piece (sider, DXVK),
     general-purpose, or for another game. Two Blender add-ons, Joshua502's stadium camera
     editor (`.fdc`) and MFG's kk2pes (other games' rigs onto PES bones), are in the Blender
-    project's `pes_models_plan.md` ("Community add-ons to take in"). The survey of
+    project's pes_models_plan.md (its "Community add-ons to take in" section). The survey of
     `C:/Data/4cc/Tools_4cc/` (SWE-2, `findings_c.md`) added two tools to "Unscheduled tools",
     a Video encoder for the cup's USM videos (the format in `plans/libs/usm.md`) and an Export
     viewer (MFG's FMDL-Viewer), two file kinds to the explorer (`.mtar`, `.fsop`), and a
@@ -1394,9 +1394,9 @@ and no phase closes with one outstanding.
       harness's real output cap;
   - [ ] **idlecompact** the rules disagree on compacting before a wait longer than the
     cache's hour: `RULES.md` says a wait is never a reason, the context-usage skill says to
-    compact then when work remains. It waits on the maintainer's card on `questions.html`
-    ("Compacting before a wait longer than the cache lasts"). Until the answer, the lead
-    keeps `RULES.md`'s rule;
+    compact then when work remains. It waits on the maintainer's card on
+    `maintainer/questions.html` ("Compacting before a wait longer than the cache lasts").
+    Until the answer, the lead keeps `RULES.md`'s rule;
 - [x] **WSLGATES** The pipeline's Linux gates on WSL rather than the VPS (the maintainer, 2026-11-26): the VPS is usually busy with whole-crate runs, so a
   pipeline waiting for it waits for nothing it needs. This PC has WSL 2 with Ubuntu 22.04,
   whose user `utwbuild` already has Rust and `just` at this machine's versions
@@ -2131,8 +2131,8 @@ and no phase closes with one outstanding.
                   `mutants_diff.py`'s `missed_all.txt` and old-run texts, S1d4b-b5, d1-1,
                   d1-3, d1-6 to d1-9, d2-1 to d2-16, `docs/maintainer/driver.html` removed.
                   From `d4b5b`'s review (`.tmp/lead/driver/rulings_d4b5b.md`): D4b5b-C4,
-                  RUNBOOK's "While a whole-crate run occupies the VPS, `--remote` must not
-                  run" (and the lead's checkpoint rule line) brought in line with the
+                  RUNBOOK's rule that `--remote` must not run while a whole-crate run
+                  occupies the VPS (and the lead's checkpoint rule line) brought in line with the
                   pre-check, which leaves a running shard to `just gates-remote`; D4b5b-C5,
                   `mutants.remote_memory_max`'s ssh call bounded, with a test that every
                   `mutants.ssh` call in `scripts/` names its `timeout`; D4b5b-O1, weighed
@@ -2864,7 +2864,7 @@ with a display.
 ### Phase 4 — Processing logic
 
 Done 2026-10-12. Spec now describes what exists: `docs/spec/core/development_plan.md` "Phase 4",
-`team_compiler/README.md` ("Phase 4 scope"; "Acceptance": 363 scenarios, 2 manual, 5
+`spec/team_compiler/README.md` ("Phase 4 scope"; "Acceptance": 363 scenarios, 2 manual, 5
 withdrawn, all proven, every CLI test citing one), `team_compiler/pipeline.md` (the walkthrough
 and "Run driver shapes"), `messages.md`, `settings.md`, `aesthetics_export/object_model.md`.
 Step detail (4.0-4.34; the 4.c Clef passes; the 4.y converge: the lead's audit and the export
@@ -4270,7 +4270,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     2026-11-15); `just doc-pointers` reads the pages
     - [x] 2026-11-15 the three pages: every entry of the two files, and the maintainer's lines
       of "Pending looks" as cards; every pointer moved, the two files removed
-    - [ ] the lead checks each look of `tasks.html`'s "Coming once the lead has checked them"
+    - [ ] the lead checks each look of `maintainer/tasks.html`'s "Coming once the lead has checked them"
       beside its draft (`scripts/built_window/`), each then a card with its capture pair
     - [x] a Linux bundle built from main for the Reset window card 2026-11-17: 0.0.2-rc.3 of
       `333ec0cb` (branch `linux-rc3` at `7febf590`, never merged), built on the VPS, in
@@ -5241,8 +5241,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     (`91f32ded`, SWE-2 and the lead; merge `6242c2ec`): the window sets its own relaunch
     command, name, icon and an application ID per copy, at every start
     (`plans/core/gui.md` "A new instance from the taskbar button", ST-WIN-05; DECISIONS
-    2026-11-12 "the window tells the Windows taskbar how to start it again" and "set at
-    every start, pinned or not"). The first build ended at every start with a corrupted
+    2026-11-12 "the window tells the Windows taskbar how to start it again" and "the taskbar's
+    relaunch properties are set at every start, pinned or not"). The first build ended at every start with a corrupted
     heap (the `windows` crate's `PROPVARIANT` has a destructor, so the borrowed string was
     freed twice); fixed in `33a6275c`, with a Windows test that sets the values on a real
     hidden window and reads them back
@@ -5310,7 +5310,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         preset or formation press stayed the target after Down moved to a player, so Ctrl+V
         wrote a hidden preset; a row reached with no click took no paste; a team's own
         Gameplan pasted back dirtied a save holding 255 in the bench's last nine (DECISIONS
-        2026-11-15 "refills the bench's last nine only when"); Ctrl+C over text selected in
+        2026-11-15 "A Team TOML import refills the bench's last nine only when it changes
+        the eleven or the twelve"); Ctrl+C over text selected in
         a label copied the save; three tests that could not fail (CRLF, formations off
         preset 1, a mixed notes tail); the lead's text: the help's Copy and paste section,
         the plan bullet's stale lines, two changelog lines (`4705095d`)
@@ -5743,7 +5744,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   fixtures with the draft's hash; `draft_compare.py`'s matching rules ported to Rust test
   support; one test per screen of its list. Then, if still worth it: `egui_kittest`
   (dev-dependency) for the colour and weight checks
-- [ ] after 0.0.2 (the maintainer, 2026-11-15; DECISIONS 2026-11-15 "a shirt number past
+- [ ] after 0.0.2 (the maintainer, 2026-11-15; DECISIONS 2026-11-15 "A shirt number past
   the target's range is clamped"): a team file import writes a shirt number past the target's
   range as the range's end, listed among its notes, in place of refusing the file
   (`plans/save_editor.md`, the paragraph starting "A shirt number past the target's range")
@@ -6290,7 +6291,7 @@ points there.
     and CONTRIBUTING's lines saying what is compared. 17 tests on Windows and Linux, 25 wrong
     versions red (`perturb_draftlayout.py`). No review owed.
 - resolved (2026-11-28) — **UNITCITE**: a scenario cited by a unit test (`gui_run`'s tests
-  citing `TC-GUI-34`), against CONTRIBUTING's "Unit tests cite none", passed every gate and
+  citing `TC-GUI-34`), against CONTRIBUTING's rule that unit tests cite none, passed every gate and
   `just citation-audit` (`P1loglines-3`). Sized by a census of the citations the acceptance
   scanner reads (`.tmp/lead/unitcite_census.py`): 932 in crates' `tests/`, 533 in view-test
   folders under `src/`, and 357 in other `src/` files across about 60 of them. Judged by
@@ -6809,7 +6810,7 @@ points there.
 - open 2026-11-11 (the census index, `.tmp/sidelead/sk_census.report.md`) — (1) 603 upgraded
   or Studio FMDLs still carry an old Common path in their strings that no texture reference
   uses (a raw-bytes search finds 8,783 files, the references 8,180): which tool leaves the
-  string, and whether the game reads it, is untraced. (2) `spec/export_upgrader.md`'s "6,053
+  string, and whether the game reads it, is untraced. (2) `spec/export_upgrader.md`'s census of "6,053
   FMDLs in export folders" names no folders, so no query reproduces it (the index reads
   4,793 with repositories skipped): restate it from the index. (3) The team library holds no
   `Collars` FMDL at all: the 146 counted for S-poc12s4 were copies under this repository's

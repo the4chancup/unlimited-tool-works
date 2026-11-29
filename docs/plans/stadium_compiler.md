@@ -28,7 +28,8 @@ It becomes the `stadium_compiler` tool crate in the suite.
 
 Stadiums and billboards are compiled as export kinds of the suite's one Compiler, beside team,
 refs and balls exports, not by a tool of their own (DECISIONS 2026-11-09, "one Compiler for
-every export kind"). The crate layout is settled when Phase 9 opens.
+every export kind; balls get an arranger; stadiums and billboards become exports"). The crate
+layout is settled when Phase 9 opens.
 
 Each kind goes into its own CPK in the run, so the old tool's "compile mode" (stadium CPK,
 billboard CPK, or both) becomes the Compiler's choice of what to compile.

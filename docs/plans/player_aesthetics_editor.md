@@ -363,7 +363,7 @@ glTF in the selection rule, so a stale `.fmdl` would silently win).
   `.model` state settings when FMDL geometry is preferred), merged by material
   name and part identity. Parts present in only one set convert plainly. The
   merge machinery is `model_convert`'s (see the [Model conversion
-  plan](model_conversion/gltf.md)'s "glTF export and dual-set superset merge").
+  plan](model_conversion/gltf.md)'s "glTF export (ir_to_gltf) and dual-set superset merge").
 - **Textures stay put.** Existing accepted image files (including DDS and FTEX) are kept and referenced externally
   from the generated `materials.toml` (allowed by the glTF image contract);
   nothing is re-encoded. The conversion emits a single `materials.toml` per

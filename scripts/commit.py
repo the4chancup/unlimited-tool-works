@@ -31,7 +31,8 @@ A commit that changes a file under `docs/prototypes/` first runs the drafts bund
 (`scripts/drafts/bundle_drafts_test.py`, under a second) and commits nothing when it fails:
 a draft is pushed for the maintainer to open on the project's pages, often before a
 checkpoint, and a template-literal image path once reached CI that way. A commit that
-changes a `.md` or `.html` file runs the doc-pointer gate (`scripts/gates/doc_pointers.py`,
+changes a file the doc-pointer gate may read (a `.md`, `.html`, `.rs`, `.py`, `.toml` or
+`.yml` file or the `justfile`) runs the gate (`scripts/gates/doc_pointers.py`,
 under a second) the same way: a broken pointer otherwise surfaces only at the next
 checkpoint, which then fails on a docs commit long since made. A commit that changes a `.rs`,
 `.toml` or `.py` file runs the comment gate (`scripts/gates/comment_refs.py`, a few seconds)
@@ -186,7 +187,11 @@ def main(argv: list[str]) -> int:
             print(f"commit: nothing committed; {failure} (above)")
             return 1
     scripted = [page for page, *_ in pages]
-    docs = scripted or any(path.endswith((".md", ".html")) for path in changed)
+    docs = scripted or any(
+        path == "justfile"
+        or path.endswith((".md", ".html", ".rs", ".py", ".toml", ".yml"))
+        for path in changed
+    )
     if docs and not passes("scripts/gates/doc_pointers.py"):
         print("commit: nothing committed; a doc pointer is broken (above)")
         return 1

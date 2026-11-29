@@ -81,8 +81,8 @@ class CommitAll(unittest.TestCase):
 
     def machinery(self) -> None:
         """The machinery the scripted pages' commits need, uncommitted: the roadmap
-        and inbox builds, stubs of the two doc gates an .md, .html or .py change
-        also runs, and the four card pages."""
+        and inbox builds, stubs of the two doc gates a file the gates read also
+        runs, and the four card pages."""
         (self.repo / "scripts" / "gates").mkdir(parents=True)
         (self.repo / "scripts" / "pages").mkdir(parents=True)
         shutil.copy(ROADMAP, self.repo / "scripts" / "pages" / "roadmap.py")
@@ -416,6 +416,37 @@ class CommitAll(unittest.TestCase):
                   "Unlimited Tool Works: the roadmap")
         self.assert_refused(self.commit_all(), head, "a doc pointer is broken")
 
+    def failing_pointer_gate(self, *paths: str) -> None:
+        """The page machinery's commit, then a commit replacing its passing pointer-gate
+        stub with a gate that fails and planting each of `paths`."""
+        self.commit_machinery()
+        (self.repo / "scripts" / "gates" / "doc_pointers.py").write_text(
+            "raise SystemExit(1)\n", encoding="utf-8")
+        for path in paths:
+            target = self.repo / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("x = 1\n", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "chore(test): a pointer gate that fails")
+
+    def test_a_file_the_pointer_gate_reads_runs_it(self) -> None:
+        # Every suffix the gate reads, and the justfile, runs it like a document's change does.
+        paths = ("docs/x.md", "x.html", "x.rs", "x.py",
+                 ".cargo/mutants.toml", ".github/workflows/x.yml", "justfile")
+        self.failing_pointer_gate(*paths)
+        for path in paths:
+            with self.subTest(path=path):
+                head = git(self.repo, "rev-parse", "HEAD")
+                target = self.repo / path
+                target.write_text("x = 2\n", encoding="utf-8")
+                self.assert_refused(self.commit_all(), head, "a doc pointer is broken")
+                target.write_text("x = 1\n", encoding="utf-8")
+
+    def test_a_file_the_pointer_gate_does_not_read_skips_it(self) -> None:
+        self.failing_pointer_gate()
+        (self.repo / "notes.txt").write_text("three\n", encoding="utf-8")
+        self.assertEqual(self.commit_all().returncode, 0)
+
     def test_a_generator_that_fails_stops_the_commit(self) -> None:
         self.commit_generators()
         head = git(self.repo, "rev-parse", "HEAD")
@@ -479,10 +510,11 @@ class CommitAll(unittest.TestCase):
 
     def commit_rust(self, text: str) -> subprocess.CompletedProcess[str]:
         """Commits a new `lib.rs` holding `text`, with the repository's toolchain pin, so
-        rustup finds the toolchain on a machine with no default, and a stub comment gate."""
+        rustup finds the toolchain on a machine with no default, and stub doc gates."""
         shutil.copy(SCRIPT.parent.parent / "rust-toolchain.toml", self.repo)
         (self.repo / "scripts" / "gates").mkdir(parents=True)
         (self.repo / "scripts" / "gates" / "comment_refs.py").write_text("", encoding="utf-8")
+        (self.repo / "scripts" / "gates" / "doc_pointers.py").write_text("", encoding="utf-8")
         (self.repo / "lib.rs").write_text(text, encoding="utf-8")
         git(self.repo, "add", "-A")
         return self.commit_all()
@@ -510,12 +542,13 @@ class CommitAll(unittest.TestCase):
     def commit_python(
         self, *paths: str, gate_passes: bool = False
     ) -> tuple[subprocess.CompletedProcess[str], str]:
-        """Commits new `paths` beside a passing comment gate and a wait-bound gate that
-        passes when `gate_passes`, else fails, after committing those two gate files;
-        returns the run and the HEAD before it."""
+        """Commits new `paths` beside a passing comment gate, a passing pointer gate and a
+        wait-bound gate that passes when `gate_passes`, else fails, after committing those
+        gate files; returns the run and the HEAD before it."""
         gates = self.repo / "scripts" / "gates"
         gates.mkdir(parents=True)
         (gates / "comment_refs.py").write_text("", encoding="utf-8")
+        (gates / "doc_pointers.py").write_text("", encoding="utf-8")
         verdict = "" if gate_passes else "raise SystemExit(1)\n"
         (gates / "wait_bounds.py").write_text(verdict, encoding="utf-8")
         git(self.repo, "add", "-A")

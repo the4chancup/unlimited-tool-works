@@ -210,8 +210,8 @@ This keeps the glTF self-contained (one file to manage, link, and pass through `
 and matches the Blender workflow: armatures export as native glTF skins automatically, with no
 separate SKL export step. The SKL binary layout and the
 skeleton-reconstruction rules for FMDL sources are in the [Model conversion
-spec](../spec/model_conversion/conversion.md) ("SKL binary format", "Skeleton reconstruction
-from FMDL").
+spec](../spec/model_conversion/conversion.md) ("SKL binary format") and its [glTF
+spec](../spec/model_conversion/gltf.md) ("Skeleton reconstruction from FMDL").
 
 ### File size and compression
 
