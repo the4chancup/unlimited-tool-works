@@ -19,7 +19,8 @@ lists' `ROOT` (one tree for them all) and lists each line it adds to a Python fi
 test that opens a branch or a way out (`BRANCH`) and that no perturbation's old text spans (the
 line lies among the lines that text takes in the file), exiting 1 when there is one. It
 refuses on a Python file the index does not hold — `git diff` shows nothing of one — naming
-`git add -N <file>` as the fix. A test file and the lists given do not count. A list
+`git add -N <file>` as the fix. An ignored file, a test file and the lists given do not
+count. A list
 may name lines owed no wrong version in `UNCOVERED`, tuples of (file, the line stripped, the
 reason): each entry exempts one such line, so a text added twice needs two. A list that held
 only the wrong versions its writer thought of left new branches that no test fails without."""
@@ -77,7 +78,7 @@ def added_branches(root: Path, base: str) -> list[tuple[str, int, str]]:
     """The added lines that `BRANCH` matches, comments apart, of `git diff <base>` in `root`'s
     tree, in its Python files other than tests: (path, line number, the line stripped), in
     the diff's order. A file the index does not hold is not in the diff, so `cover` refuses
-    on one rather than leave it unread."""
+    on one, unless it is ignored, a test or a list given, rather than leave it unread."""
     diff = subprocess.run(
         ["git", "diff", "-U0", "--no-color", base, "--", "*.py"], cwd=root,
         capture_output=True, text=True, encoding="utf-8", check=True,
@@ -120,8 +121,8 @@ def cover(base: str, lists: list[str]) -> int:
     ]
     if untracked:
         raise SystemExit(
-            f"perturb_check: --cover reads git diff, which holds no file the index does not "
-            f"have: {', '.join(untracked)}; stage each with git add -N <file> first"
+            f"perturb_check: --cover reads git diff, which leaves out a new file git does not "
+            f"track yet: {', '.join(untracked)}; mark each with git add -N <file> first"
         )
     spans: dict[str, list[range]] = {}
     for spec in specs:

@@ -126,6 +126,7 @@ class Cover(unittest.TestCase):
 
         def write(files):
             for name, text in files.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
                 (root / name).write_text(text, encoding="utf-8", newline="\n")
 
         git("init", "-q")
@@ -228,11 +229,17 @@ class Cover(unittest.TestCase):
         self.assertEqual(lines, {"added.py:2: no perturbation spans `if x:`"})
 
     def test_an_untracked_python_file_is_refused_naming_the_fix(self):
-        # An untracked file is not in `git diff`: the check refuses, naming each such file
-        # and the `git add -N` that puts it in the diff, before a line is printed.
-        with self.assertRaisesRegex(SystemExit, r"new\.py.*git add -N"):
-            self.cover([([], [])],
-                       untracked={"new.py": "def k(x):\n    if x:\n        return 1\n"})
+        # An untracked file is not in `git diff`: the check refuses, naming each such file,
+        # one in a folder included, and the `git add -N` that puts it in the diff, before a
+        # line is printed.
+        source = "def k(x):\n    if x:\n        return 1\n"
+        with self.assertRaises(SystemExit) as refused:
+            self.cover([([], [])], untracked={"sub/new.py": source, "other.py": source})
+        self.assertEqual(
+            str(refused.exception),
+            "perturb_check: --cover reads git diff, which leaves out a new file git does not "
+            "track yet: other.py, sub/new.py; mark each with git add -N <file> first",
+        )
         self.assertEqual(self.out, "")
 
     def test_a_file_held_with_intent_to_add_is_read(self):

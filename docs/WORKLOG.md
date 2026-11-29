@@ -42,7 +42,7 @@ One line per piece of work in flight; the items below hold the detail.
   ruled, its fixes in three slices, all three merged, this PC's driver restarting on them
   and their checkpoint after it, round `P2d4b` next; beside them `removedasserts` and
   `coveruntracked`, two review scripts, merged, their rounds `S1removedasserts` running and
-  `S1coveruntracked` to rule;
+  `S1coveruntracked` ruled, its fixes committed;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
@@ -2276,10 +2276,14 @@ and no phase closes with one outstanding.
                   `git add -N <file>`. The lead read the whole diff, ran its four wrong
                   versions (all red) and its tests on Windows and the VPS's Linux, and added
                   the refusal to RUNBOOK's sentence on `--cover`;
-                  - [~] **S1coveruntracked** its one SWE-2 round (SWE-2.1 High), ended, to rule,
+                  - [x] **S1coveruntracked** 2026-11-29, its one SWE-2 round (SWE-2.1 High),
                     from the worktree `4cc-studio-temp/sk_coveruntracked` at `5c524eca`,
-                    brief and findings in its `.tmp/S1coveruntracked/`, rulings to
-                    `.tmp/lead/rulings_coveruntracked.md`;
+                    ruled in `.tmp/lead/rulings_coveruntracked.md`: three accepted, so the
+                    loop ends and owes no further round. The refusal test now holds two
+                    untracked files, one in a subfolder, and asserts the whole message; the
+                    docstrings and RUNBOOK's sentence carry the refusal's exceptions; the
+                    message reads plainer. Six wrong versions red, the test file passing on
+                    Windows and the VPS's Linux;
                 - [ ] **docrefs** `just comment-refs` scans `#` comments only, so step and
                   commit tags in docstrings pass (part b found six): it reads docstrings
                   too, and fixes every hit that surfaces. A `scripts/gates/` change, owing

@@ -1048,7 +1048,8 @@ holding `&&`, which mostly means a shell command) and that no perturbation's old
 since a list holds only the wrong versions its writer thought of. It fails until each such
 line has a perturbation, or a reason in the list's `UNCOVERED` that it needs none. It reads
 `git diff`, which leaves out a file the index does not hold, so it refuses while a new
-Python file is unstaged, and `git add -N <file>` puts the file in the diff.
+Python file is unstaged (an ignored file, a test and the lists given apart), and `git add -N
+<file>` puts the file in the diff.
 **Three reviewer loops, cheapest first, one after the other.** SWE-2 runs its loop first, on
 its 2.1 release on High (`duck.py --reviewer swe21`), which in its trial found most of what
 the paid rounds accepted. SWE-2.1 stops replying once its session reaches 262K tokens, and
