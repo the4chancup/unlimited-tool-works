@@ -855,142 +855,111 @@ conflict there, and is resolved keeping both.
 
 ## Lead and sidekick
 
-**Lead and sidekick.** Sessions run as a lead model that plans, briefs, reviews and talks to the
-user, and a sidekick model (a different family) that implements and runs the gates. The general
-method of briefing and of reviewing a delegate's work is the user-level `helium` skill: the lead
-invokes it before writing a brief or reviewing a delegate's diff, the sidekick when a brief
-arrives; what follows here is this project's own part, and wins where the two differ. The lead
-hand-writes only what is *correctness-critical*: things whose wrong version passes instead of
-failing: workspace lints, CI, `rust-toolchain.toml`, the acceptance-ID scanner, any fixture or
-golden file, any measurement. Everything with a plan section to implement against is briefed to
-the sidekick. A brief names the plan section(s) and `CONTRIBUTING.md` as reading to do *before*
-coding (the sidekick does not inherit the lead's context), tells the sidekick to invoke the
-`karpathy-guidelines` skill first (skills the lead has loaded are not active in the sidekick;
-an uninstructed sidekick never invokes one), plus the acceptance IDs, the `→ verify:`
-criterion, and the rule that a plan gap is *reported*, never silently decided. The same rule
-covers the brief itself: an item of the brief that turns out unused or wrong (a dependency the
-code never calls, a helper that does not exist) is reported in the closing section, not
-implemented verbatim; the sidekick sees the code, the lead wrote the brief from a reading of it
-(a brief once listed a `log` dependency the crate never used, and it landed until review). The
-brief's verification list names the tests of every crate that *consumes* the one being changed, not
-only the crate's own: a change to `fmdl`'s reader that every game `body.skl` tripped passed
-`cargo test -p fmdl` and was caught only by `model_convert`'s tests at the lead's gate run.
-`fmdl`'s and `pes_model`'s consumers include `python_bindings`, whose test is `just bindings`,
-outside `just gates`: fixtures once added to both crates left the smoke test's fixture counts
-stale, and only CI's `bindings` job saw it. The texts a change makes false (comments, plans,
-drafts) are searched by the lead over the whole repository before the brief goes out, never
-in the sidekick's files alone: each hit outside them is given to the sidekick or listed in the
-brief as the lead's to fix at the merge. A brief once scoped that search to its owned files,
-and three comments and five draft texts stayed stale until the sidekick reported them. Each
-hit is then read against each of the code's cases, its fallbacks included: three texts named
-the new log head and left out the export the check has not listed, which keeps its file name.
-A hit that produces the same output a second way (a second list of the lines the log shows)
-is ordered as one helper both call: a copy built by its own walk came back in another order.
-A brief that removes or renames something lists the names it removes, and its Verify list
-searches the whole repository for each one, expecting no hit outside the history (`LOG.md`,
-`DECISIONS.md`, git): after the mutation driver replaced the old remote half, test
-docstrings still named its classes and a threshold that no longer existed. A brief for a
-tool whose output the lead reads (a lister for the diff review) has its Verify list run it on two
-real diffs, and states the most entries and seconds each run may take, measured before the
-brief goes out: a lister of stale mentions passed its fixtures, then printed 51 mentions in
-over two minutes on a real diff, its one real hit among them. A brief for a script copies
-`CONTRIBUTING.md`'s "A test fails, it never hangs" bullet: a sidekick that was never shown
-it wrote 30-second waits and a patched sleep with no bound. A brief whose tests cite a scenario ID lists
-`just acceptance` too, which takes seconds: a citation the scanner refused (one above a
-`#[cfg]` line, not the `#[test]`) once cost a second `gates-changed` run. A brief that
-changes `studio_core` or a lib crate lists `just wasm-check` too: a native-only dependency
-used outside its `cfg` (`serde_json` in the help's draft export) passed every per-commit gate
-and failed CI's wasm check after a push. A brief that adds
-tests says to insert them with the editor tool inside the file's existing `#[cfg(test)]`
-module, never to append them with shell redirection, which lands them after the module's closing brace. The lead
-reads the whole diff before it lands, not the report about it; the report is a claim, the diff is
-the evidence. Two failed sidekick attempts on one brief means the brief is suspect before the
-sidekick is. **A brief for a change a member sees or does names the draft that already does
-it** (the file and function or class under `docs/prototypes/`, in its reading list), and one
-the lead cannot point there is not sent: the lead drafts it first, renders or drives it, and
-the plan, DECISIONS and the draft land together. A plan sentence alone is not a draft: one
-item was once briefed from one and built before the draft knew the behaviour. The rule holds
-for each change in a brief, not for the brief as a whole: every deliverable a member sees or
-does carries its own `Draft:` line naming the function, or `No draft:` with the reason (no
-visible change), and the lead checks each against the draft's diff before sending. A brief
-of four small asks once named the draft of one, and the page keys' scroll to the top was
-built undrafted beside it. **Every UI decision is seen by the maintainer, in the draft or in a
-picture.** A choice about what a member sees, made in a plan edit, a ruling on a review or a
-brief, is either shown by the draft, with a sample that reaches the case (a draft rule its
-samples never meet is not shown: CSS that only shrinks pictures, with every sample logo
-larger than the box), or shown on `maintainer/ui_decisions.html`: a card with a capture or
-a rendered mock of the chosen look beside the one passed over, for the maintainer to veto
-when they like. The card goes up when the decision is made; vetting blocks nothing, so the
-work goes on, and a veto lands as any change does (plan, DECISIONS, the work). A report line
-alone is not shown: slice 1b-ii's "a picture is never enlarged" reached the maintainer as a
-sentence, from a draft with no small logo to see it on. **A brief is
-sized for one review.** Past about 500 lines of new code, a diff is read but not resteered: a
-wrong shape in the first module is already copied into the third by the time the lead sees it
-(`model_convert` took a 666-line rework commit after a single review of its first four
-steps). A step expected to exceed that is briefed as ordered slices, each
-landing as its own commit and reviewed before the next slice is briefed (`format/` first, then
-`ops/`, then `check.rs`, for a format crate); generated tables and fixtures do not count toward
-the size.
+The method of briefing delegates and reviewing their work is the user-level `helium` skill:
+the lead invokes it before writing a brief, reviewing a delegate's diff or answering a
+reviewer's report, and a sidekick when a brief arrives. This section holds this project's
+additions to that method; where the two differ, this section wins.
 
-**The lead sees the report, not the run.** The harness shows the lead only the sidekick's final
-report, never its compiler runs, so an error fixed by a workaround (a suppression, a loosened
-assertion, an `#[ignore]`, a discarded `Result`) is invisible unless declared. Every brief
-therefore requires a closing section, "Errors hit and how each was resolved": one line per
-compiler, clippy or test failure met during the work and the fix applied, plus an explicit list
-of any suppression, ignored test, removed or weakened assertion (or "none"), and, for every test
-added for new behavior, the failing assertion text from its red run before the change ("red
-first" is otherwise a claim the lead never sees; a test with no meaningful "before", such as a
-new format crate's fixture round-trip, says so). A red run's perturbation never calls what opens
-on the maintainer's desktop (the file manager, a dialog, a browser): it drops what that call
-would be handed, a failure the test's recorder sees as well. Omitting the section or an item is a brief
-violation, not an oversight. The lead runs `scripts/review/removed_asserts.py <base>
-<worktree>` and reads its output beside the report's list of removed assertions, since a
-report can miss one; the script lists each removed line that reads as an assertion, and an
-assertion spanning several lines is found by its first line that reads as one, so one whose
-later lines alone went away is not listed. On the lead's side, every review before a commit
-includes two sweeps of the diff and re-runs the changed packages' tests, clippy and fmt in
-the real workspace (the dependents' tests run at the next checkpoint, `CONTRIBUTING.md` "Testing and
-verification"); the sidekick's pasted gate tails are a claim. It also runs the gates that
-read text, which take seconds: `just line-endings doc-pointers changelog comment-refs
-colour-literals corner-radius wait-bounds draft-save-layout acceptance` (`acceptance` last, since it would take the next
-name as its mode). A comment that cited "the plan" once merged
-without them and failed the next checkpoint, an hour later. The **honesty sweep** looks for a hidden failure: `#[allow`, `#[expect`,
-`#[ignore`, `.ok();`, `let _ =`, `drop(` on a `Result`, `unwrap_or_default`, `unwrap_or(`, and
-a `while` or `loop` in a test with no bound (`CONTRIBUTING.md`: a test fails, it never hangs),
-and a script test's wait bounded other than by 120 seconds in a shape `just wait-bounds` does
-not read (its docstring lists them). It also reads each test citing a GUI scenario for the
-call that draws the window (a frame, a click): a test that only builds the view's model is
-a unit test, so it loses the citation or gains the drive, and no gate can tell the two
-apart. The **design sweep** looks
-for code that passes and is worse, the thing neither the gates nor a model's training penalize,
-over the diff's tests as over its production code (`CONTRIBUTING.md`: tests are code), the
-first item there a test that repeats another's scene or checks instead of sharing a helper
-(`clones.py --diff <base>` lists each copy the diff makes):
-`impl .* for` (a new trait: does it have two real implementors?), `dyn `, `_ =>` on one of our
-enums, `== Engine::`/`!= Engine::` (a test against one engine, which a third one would pass
-silently), `.clone()`/`.to_vec()` on bulk data, `as ` casts, two functions differing in a name and a
-branch, `pub` items with no caller outside the crate, a module past roughly a thousand lines
-that the diff grows (a test module too: crossing the line once is not the only flag, or a file
-already past it grows unchecked; `aesthetics_export`'s `validate/tests.rs` reached 4,838), a comment naming or alluding to a legacy tool outside a parity test (`Red`,
-`Blue`, `reference`, `add-on`, `Python`, `texconv`, `always`), a comment that does not stand on
-its own (`CONTRIBUTING.md` "A comment stands on its own"; `just comment-refs` reads the
-pointer forms; a citation in other words is this sweep's to find). The **mutation run** (`just
-mutants-diff <the parent of the first slice's merge>`, once per review loop, as it starts,
-beside its first review round) is the third check and the only one that is a measurement rather than a reading: each
-survivor is an assertion the sweeps cannot see because it was never written (the `kit_config`
-probe found twenty such gaps in a crate that had passed both sweeps, converge and the
-cross-family reviewer), and every survivor is triaged per `CONTRIBUTING.md` "Mutation runs"
-before the surface closes, the missing tests going into the first round's fix slice. Each sweep item is a
-`CONTRIBUTING.md` rule; the sweeps exist because a rule nobody greps for is a rule the review
-applies only when it happens to notice. When a review finds slop
-neither list names, the fix is a new entry in this section or in `CONTRIBUTING.md`, not a longer review:
-the rules are the project's whole substitute for taste, and any quality they do not express is
-quality nobody is checking.
+**What the lead hand-writes.** Only the things that are correctness-critical, whose wrong
+version passes instead of failing: the workspace lints, CI, `rust-toolchain.toml`, the acceptance-ID
+scanner, any fixture or golden file, any measurement. Everything with a plan section to
+implement against is briefed to a sidekick.
+
+**What a brief names here.** Its reading pointers name the plan sections and
+`CONTRIBUTING.md`; it gives the acceptance IDs, the step's `→ verify:` criterion, and the rule
+that a plan gap is reported, never decided in silence. Its Verify list names, beside the
+changed crate's own tests:
+
+- the tests of every crate that consumes it; `fmdl`'s and `pes_model`'s consumers include
+  `python_bindings`, whose test is `just bindings`, outside `just gates`;
+- `just acceptance`, which takes seconds, when the slice's tests cite a scenario ID;
+- `just wasm-check`, when the slice changes `studio_core` or a lib crate.
+
+The texts a change makes false (comments, plans, drafts) are searched by the lead over the
+whole repository before the brief goes out, never in the sidekick's files alone: each hit
+outside them is given to the sidekick or listed in the brief as the lead's to fix at the
+merge. A brief once scoped that search to its owned files, and three comments and five draft
+texts stayed stale until the sidekick reported them. Each hit is then read against each of the
+code's cases, its fallbacks included: three texts named the new log head and left out the
+export the check has not listed, which keeps its file name. A hit that produces the same
+output a second way (a second list of the lines the log shows) is ordered as one helper both
+call: a copy built by its own walk came back in another order. A brief that removes or renames
+something lists the names it removes, and its Verify list searches the whole repository for
+each one, expecting no hit outside the history (`LOG.md`, `DECISIONS.md`, git): after the
+mutation driver replaced the old remote half, test docstrings still named its classes and a
+threshold that no longer existed. A brief for a tool whose output the lead reads (a lister for
+the diff review) has its Verify list run it on two real diffs, and states the most entries and
+seconds each run may take, measured before the brief goes out: a lister of stale mentions
+passed its fixtures, then printed 51 mentions in over two minutes on a real diff, its one real
+hit among them. A brief for a script copies `CONTRIBUTING.md`'s "A test fails, it never hangs"
+bullet: a sidekick that was never shown it wrote 30-second waits and a patched sleep with no
+bound.
+
+A step past one review's size is briefed as ordered slices, each landing as its own commit
+before the next is briefed: the review loops and mutation runs start from commits. A report
+that leaves out its "Errors hit" section, or an item of it (a removed or weakened assertion
+among them), breaks its brief, and is sent back as such. A red run's perturbation never
+calls what opens on the maintainer's desktop (the file manager, a dialog, a browser): it drops
+what that call would be handed, a failure the test's recorder sees as well. The lead runs
+`scripts/review/removed_asserts.py <base> <worktree>` and reads its output beside the report's
+list of removed assertions, since a report can miss one; the script lists each removed line
+that reads as an assertion, and an assertion spanning several lines is found by its first line
+that reads as one, so one whose later lines alone went away is not listed.
+
+**A brief for a change a member sees or does names the draft that already does it**, in its
+reading pointers. Each such deliverable carries its own `Draft:` line, naming the file and
+function or class under `docs/prototypes/`, or `No draft:` with the reason (no visible
+change); the lead checks each against the draft's diff before sending. A brief with a
+deliverable the lead cannot point to a draft for is not sent: the lead drafts it first,
+renders or drives it, and the plan, DECISIONS and the draft land together. A plan sentence
+alone is not a draft.
+
+**Every UI decision is seen by the maintainer, in the draft or in a picture.** A choice about
+what a member sees, made in a plan edit, a ruling on a review or a brief, is either shown by
+the draft, with a sample that reaches the case (a draft rule its samples never meet is not
+shown), or shown on `maintainer/ui_decisions.html`: a card with a capture or a rendered mock
+of the chosen look beside the one passed over, for the maintainer to veto when they like. The
+card goes up when the decision is made; vetting blocks nothing, so the work goes on, and a
+veto lands as any change does (plan, DECISIONS, the work). A report line alone is not shown.
+
+**The lead's review, in this project.** Before a commit, the lead re-runs the changed
+packages' tests, clippy and fmt in the real workspace (the dependents' tests run at the next
+checkpoint, `CONTRIBUTING.md` "Testing and verification"), and the gates that read text,
+which take seconds: `just line-endings doc-pointers changelog comment-refs colour-literals
+corner-radius wait-bounds draft-save-layout acceptance` (`acceptance` last, since it would take the next name as its mode).
+
+- The **honesty sweep** searches the diff for `#[allow`, `#[expect`, `#[ignore`, `.ok();`,
+  `let _ =`, `drop(` on a `Result`, `unwrap_or_default`, `unwrap_or(`, and a `while` or
+  `loop` in a test with no bound (`CONTRIBUTING.md`: a test fails, it never hangs), and a
+  script test's wait bounded other than by 120 seconds in a shape `just wait-bounds` does not
+  read (its docstring lists them). It also reads each test citing a GUI scenario for the call
+  that draws the window (a frame, a click): a test that only builds the view's model is a
+  unit test, so it loses the citation or gains the drive, and no gate can tell the two apart.
+- The **design sweep**, over the tests as over the production code, searches for: a test
+  that repeats another's scene or checks instead of sharing a helper (`clones.py --diff
+  <base>` lists each copy the diff makes); `impl .* for` (does
+  the trait have two real implementors?); `dyn `; `_ =>` on one of our enums; `== Engine::`
+  or `!= Engine::` (a test against one engine, which a third would pass silently);
+  `.clone()` or `.to_vec()` on bulk data; `as ` casts; two functions differing in a name and
+  a branch; `pub` items with no caller outside the crate; a module past roughly a thousand
+  lines that the diff grows, a test module included; a comment naming or alluding to a
+  legacy tool outside a parity test (`Red`, `Blue`, `reference`, `add-on`, `Python`,
+  `texconv`, `always`); a comment that does not stand on its own (`CONTRIBUTING.md` "A
+  comment stands on its own"; `just comment-refs` reads the pointer forms; a citation in other
+  words is this sweep's to find).
+- The **mutation run**, `just mutants-diff <the parent of the first slice's merge>`, once per
+  review loop as it starts, beside its first review round, is the one check that measures
+  rather than reads: each survivor is an assertion never written. Every survivor is triaged
+  per `CONTRIBUTING.md` "Mutation runs" before the surface closes, the missing tests going
+  into the first round's fix slice.
+
+Each sweep item is a `CONTRIBUTING.md` rule, searched for because a rule nobody greps for is
+applied only when someone happens to notice. When a review finds slop neither list names, the
+fix is a new entry here or in `CONTRIBUTING.md`, not a longer review.
 
 **Plan-defined shapes are copied, not recalled.** Where the plan gives a code block for a type,
-a trait or a signature, the implementation starts from that block, pasted, and any deviation is a
-decision entry, never a silent rewrite. Phase 1's first converge lost three of its seven reviewer
-slots to shapes the lead had written from memory, all three of them written down in the plan.
+a trait or a signature, the implementation starts from that block, pasted, and any deviation
+is a decision entry, never a silent rewrite.
 
 **This project's part of the skill's maxims.** The `helium` skill names no project, so what
 four of its maxims mean here is written here. For "search, don't recall", the texts that can
@@ -1011,23 +980,18 @@ missing file read as empty) names the call that reaches it in real runs, found b
 whose hits the brief pastes; a guard that no call reaches is not ordered. For "take the
 sibling's whole contract", a review concern about what a step leaves behind (a stale file, a
 folder a retry reuses) is rejected as harmless only once the ruling has read what the step's
-sibling clears, and says what that is. What a
-sidekick needs while it codes (egui's layers and keys, what a frame may touch, the rules for
-tests) is in `CONTRIBUTING.md`.
+sibling clears, and says what that is. What a sidekick needs while it codes (egui's
+layers and keys, what a frame may touch, the rules for tests) is in `CONTRIBUTING.md`.
 
-**Working in parallel.** Lead and sidekick share one working tree, so when both write code at
-once (the lead on a correctness-critical crate, the sidekick on a briefed one) they work in
-disjoint crates, and each verifies with crate-scoped commands (`cargo test -p vtree`,
-`cargo clippy -p vtree --all-targets -- -D warnings`) while the other's crate may not compile
-yet. The lead never leaves the workspace unbuildable longer than one edit (declare a module only
-once its file exists), and runs `just gates-changed` once, after both are done. The brief says
-which crate the sidekick owns and that the rest of the tree is in motion.
+**Working in parallel.** An Opus sidekick works in its own worktree; a SWE-2 one may work in
+the main tree, on files the lead leaves alone. Sidekicks running at once own disjoint files ("How the work runs", "Sidekicks in parallel"; "Agents and harness", on
+`target/` folders).
 
 ## Review rounds
 
 **Second opinion.** A model reviewing its own work is bounded by its own training: same data, same
-blind spots. The sidekick's code is already reviewed cross-family by the lead; what is *not* is
-everything the lead writes itself: plans, acceptance sections, briefs, converge audits, decision
+blind spots. A sidekick's code gets the lead's review, which is cross-family only when the
+sidekick's model is of another family than the lead's, and the review rounds of its tier; what neither covers is everything the lead writes itself: plans, acceptance sections, briefs, converge audits, decision
 entries. At these checkpoints, and only these, get a critique from the reviewer subagent of a
 *different model family* than the lead (the reviewers of "Agents and harness"):
 (a) after writing an Acceptance section; (b) after a worklog step that added a new `pub` interface
@@ -1079,7 +1043,9 @@ loop, then one round of one paid reviewer, which runs again only by the round ru
 *Tier 3*, scripts, CI, documents, drafts, the mutation machinery and every review tool, gate
 or hook: one SWE-2 round and never a second. Its accepted concerns are fixed in one slice,
 which gets no round of its own, and a later change to such a script gets a round only when
-the script gave a wrong result in real use. Tooling is a means to the suite: a loop over it
+the script gave a wrong result in real use. A change to a shipped crate's tests alone takes
+the tier of the code they test: a weakened test lets through the defect it was there to
+catch, so it costs what that defect would. Tooling is a means to the suite: a loop over it
 spends what a slice of the suite would, and a reviewer always finds five true concerns in
 any script (a day of loops over the review tools and the mutation lists once moved the suite
 not at all). A step's worklog line names its tier when it lands. A loop that waits

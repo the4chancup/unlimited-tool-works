@@ -22,8 +22,7 @@ approach in production, in `Engines/stages/lib/dxt.py` + the `texture2ddecoder` 
   in pure Rust (no C dependencies). See the format matrix below.
 - **Encoding**: use `block_compression`'s Rust CPU backend for BC1, BC3, and BC7, rather than
   translating the stadium compiler's numpy encoder. Codec selection follows the PES-version and
-  texture-role rules below; the GPU BC7 backend is in `plans/libs/README.md` "First-release
-  desktop GPU BC7".
+  texture-role rules below; the GPU BC7 backend is in `plans/libs/README.md` "Desktop GPU BC7".
 - **DXT5nm handling**: a normal map that has to be encoded (a BC5 source on PES 15–18, or any
   normal-role source that is not already BC3, raster and BC7 included, on every version) becomes
   BC3 with X in alpha and Y in green, which is what both engines ship. Every Konami normal map
@@ -105,8 +104,7 @@ model-engine generation alone is therefore not the texture-codec selector.
 CPU's BC7 encoder spends 31.7 s of CPU on one 2048 × 2048 face's mip chain where BC3 spends
 128 ms (`.tmp/release_0_0_2/jxl_bench/findings.md`), a team's textures minutes of all-core
 time, while BC3 is what every legacy compiler shipped for those versions. The encoder stays
-in the crate, for the GPU path's fallback and its tests (`plans/libs/README.md` "First-release
-desktop GPU BC7", `plans/libs/dds_convert.md` for what changes once it is in).
+in the crate, for the GPU path's fallback and its tests (`plans/libs/README.md` "Desktop GPU BC7", `plans/libs/dds_convert.md` for what changes once it is in).
 
 Keep already-compatible compressed blocks when only DDS/FTEX container/header adaptation is needed.
 Normal/data textures retain their role-specific channel and codec requirements.
@@ -120,8 +118,7 @@ textures in BC3 for the older targets rather than promising unchanged quality. D
 its alpha stores a normal component, not opacity.
 
 **Selected encoder:** `block_compression` (reviewed release **0.10.0**) supplies the CPU
-encoder (the reference/fallback when the GPU step lands, `plans/libs/README.md` "First-release
-desktop GPU BC7"). It is built with `default-features = false` and `bc15`/`bc7`; the `wgpu`
+encoder (the reference/fallback when the GPU step lands, `plans/libs/README.md` "Desktop GPU BC7"). It is built with `default-features = false` and `bc15`/`bc7`; the `wgpu`
 feature joins with the GPU step and BC6H is not needed.
 
 Use basic opaque/alpha BC7 presets initially, preserving alpha when required, and tune against

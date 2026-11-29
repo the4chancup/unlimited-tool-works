@@ -379,7 +379,7 @@ merges regardless of source format.
 
 Keep model geometry conversion on the CPU and benchmark the port rather than promising specific
 latencies. Texture encoding is a separate workload: the [library crates spec](../libs/README.md) includes
-first-release desktop GPU BC7 for PNG-heavy PES 19–21 builds, with CPU fallback. That texture-only
+desktop GPU BC7 for PNG-heavy PES 19–21 builds, with CPU fallback. That texture-only
 exception does not change this spec's CPU geometry processing or deterministic model output.
 
 ---

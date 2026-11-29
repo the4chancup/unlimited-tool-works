@@ -139,7 +139,7 @@ implementations translated:
 - `ftex` + `dds_convert` (`image`, and `block_compression` for CPU BC1/BC3/BC7 encoding and for
   decoding): the CPU reference only.
 
-  The desktop GPU BC7 backend (`libs/README.md` "First-release desktop GPU BC7") is built in
+  The desktop GPU BC7 backend (`libs/README.md` "Desktop GPU BC7") is built in
   Phase 16, after 0.1.0, on top of Phase 4's texture step, not here. Every rule the plan gives it
   (bounded batches against the memory budget, cancellation, writer progress, one encoded result
   shared by all consumers, the fallback report) is pipeline integration, so a Phase 2 version
@@ -383,7 +383,7 @@ gates.
   - texture conversion with the CPU converter, plus WESYS wrapping and relocation to common
     (`textures`). Each worker converts one texture at a time, so the conversions in flight are
     bounded by the worker count. 0.1.0 ships CPU-only; the desktop GPU BC7 backend
-    (`libs/README.md` "First-release desktop GPU BC7") is built on this step in Phase 16.
+    (`libs/README.md` "Desktop GPU BC7") is built on this step in Phase 16.
     Stopping a cancelled run between textures is Phase 8's cancellation, which brings the Cancel
     that triggers it;
   - MTL / face XML / `materials.toml` editing (`xml_editing`);

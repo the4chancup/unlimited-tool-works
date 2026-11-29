@@ -20818,3 +20818,38 @@ it closed, and a reviewer always finds five true concerns in any script. The fir
 finds most of what matters, and a tool that fails in real use gets fixed then.
 Plan: no plan edit needed: the review tiers are `RUNBOOK.md` "Review rounds", edited, and
 the prevention rule `AGENTS.md` "Prevention", edited.
+
+## 2026-11-30 — development plan — 1.0.0 holds three of Phase 16's items; the encoder and the maintenance section may follow
+Decision (maintainer): 1.0.0 must hold the Linux bundle tested on a real machine, `UTW update`
+(the rest of the self-updater, *Update now* being built) and the web guide. The desktop GPU
+BC7 encoder and `AGENTS.md`'s maintenance-mode section can follow it.
+Why: without the encoder a compile still writes every texture, on the CPU (BC3 or BC1, no
+BC7); the per-surface
+compatibility rules the maintenance section carries out are already stated in the plan's
+"Releases", so 1.0.0's contracts hold without it.
+Plan: `core/development_plan.md` "Releases" and "Phase 16" edited; the "First-release"
+desktop GPU BC7 sections and their pointers are now "Desktop GPU BC7" across the plans and
+spec (`libs/README.md`, `team_compiler/README.md`, `core/README.md`, `libs/dds_convert.md`,
+`model_conversion/conversion.md`, `core/development_plan.md`).
+
+## 2026-11-30 — review — a change to a shipped crate's tests alone takes the tier of the code it tests
+Decision (maintainer): such a change is reviewed at the tier of the code its tests cover, not
+as a script's one SWE-2 round.
+Why: one round as for a script, because no release ships test code, misses that a test is
+what catches a defect in the code it covers: a weakened test lets that defect through, so it
+costs what the defect would.
+Plan: `RUNBOOK.md` "Review rounds" edited (the tiers' paragraph). `78670b85`, reviewed by
+one round before this, owes its paid round (worklog `P1waitbound_rs`).
+
+## 2026-11-30 — agents — `AGENTS.md` keeps what every agent reads; the lead's procedure moves to `docs/LEAD.md`
+Decision (maintainer): the split goes in as drafted, re-cut on today's texts: the paragraphs
+only the lead acts on (a step's end and commit, applying and logging a decision, prevention,
+looks, the turn's report) move word for word to `docs/LEAD.md`, which the lead reads whole at
+a session's start and after every compaction; `AGENTS.md` gains "Who reads what"; the
+runbook's "Lead and sidekick" keeps only this project's part of the briefing skill.
+Why: `AGENTS.md` is the one text every harness hands every agent unasked, under a 16 KB cap,
+so procedure only the lead follows spent the room every agent needs; a file the lead reads
+by rule costs the other agents nothing.
+Plan: `AGENTS.md`, `docs/LEAD.md` (new), `RUNBOOK.md` "Lead and sidekick" and "Review rounds"
+(its first paragraph: a sidekick's code is cross-family only when the sidekick is of another
+family than the lead).

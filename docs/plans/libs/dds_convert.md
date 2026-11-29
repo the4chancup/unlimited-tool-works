@@ -27,7 +27,7 @@ Built today (`spec/libs/dds_convert.md` "Target codecs and CPU encoder" and the
 BC7, and an uncompressed source stays uncompressed but for a normal map and a PES 15-17
 kit's main texture.
 
-Once the GPU BC7 encoder is wired in (`plans/libs/README.md` "First-release desktop GPU
+Once the GPU BC7 encoder is wired in (`plans/libs/README.md` "Desktop GPU
 BC7"), a compile for PES 19-21 encodes BC7 on the GPU; a machine with no usable GPU (or one
 that fails) keeps BC3/BC1 rather than falling back to the CPU's BC7, whose 31.7 s of CPU per
 2048 face is the reason none is encoded today.

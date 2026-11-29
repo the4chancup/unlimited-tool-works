@@ -91,7 +91,7 @@ match structures):
 
 What exists of this is in `spec/core/README.md` "GUI framework choice: egui".
 
-The suite also uses wgpu for first-release desktop GPU BC7 and the future 3D preview's
+The suite also uses wgpu for desktop GPU BC7 and the future 3D preview's
 `egui_wgpu` render callback. See the [Compiler plan](../team_compiler/README.md).
 
 Trade-offs accepted:

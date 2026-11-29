@@ -33,8 +33,9 @@ whether each such feature still has to be in 1.0.0 is being gone through (`WORKL
 **`0.x` releases are test releases.** They go to a restricted group of testers, who are told in
 person of every change that reaches them, so everything can still change. No released surface
 (export layout, `settings.toml`/`config.toml` keys, CLI flags and exit codes, finding codes) is
-a compatibility contract before 1.0.0, and the maintenance-mode procedure that would hold them
-to one is written for 1.0.0 (Phase 16).
+a compatibility contract before 1.0.0; from 1.0.0 on, each follows its rule below, and the
+maintenance-mode procedure that carries the rules out is written in Phase 16, after 1.0.0 if
+need be.
 
 So a rename or removal lands plain: no alias, shim or special refusal reads the old form, and
 no test names it. An old file gets whatever the format already does with any key it does not
@@ -662,19 +663,23 @@ from unintended conversion loss.
 ### Phase 16: Polish and distribution
 
 1.0.0 does not wait for this phase to close: it is cut at the Winter Cup's end with what is
-perfected by then ("Releases"). Which of the items below it must hold is open
-(`maintainer/questions.html`, "Which of Phase 16's items 1.0.0 must hold"). Release 0.1.0 already delivered the Windows `just release`
-recipe and `CHANGELOG.md`, Release 0.2.0 the first help chapters and the update check and notice
-with the teams-list merge; this phase completes them and writes the maintenance-mode section.
+perfected by then ("Releases"). Of the items below, 1.0.0 must hold the Linux bundle tested
+on a real machine, `UTW update` and the web guide; the desktop GPU BC7 encoder and the
+maintenance-mode section can follow it, since a compile without the encoder still writes
+every texture, on the CPU (BC3 or BC1), and the rule the section carries out (a migration or a clear refusal, never a
+silent reinterpretation) is already stated under "Releases". Release 0.1.0 already delivered
+the Windows `just release` recipe and `CHANGELOG.md`, Release 0.2.0 the first help chapters
+and the update check and notice with the teams-list merge; this phase completes them and
+writes the maintenance-mode section.
 
 - Release bundling: Linux tested on a real machine. Both bundles have been built since 0.0.1,
   by a CI workflow on a version tag into a draft GitHub Release, the Linux one's look so far
   taken in WSLg (DECISIONS 2026-11-02 "0.0.1 is built by CI; the release profile stays the
   default", which overrides 2026-11-01's; see `spec/core/distribution.md` "Release builds in CI",
   `distribution.md` "Changelog and version display")
-- Self-updater, the rest of it: the *Update now* option, download/verify/swap, `UTW
-  update` (see `distribution.md` "Distribution and updates")
-- Desktop GPU BC7 on Phase 4's texture step (`libs/README.md` "First-release desktop GPU BC7"):
+- Self-updater, the rest of it: `UTW update` (the *Update now* option, with its
+  download, check and swap, is built; see `distribution.md` "Distribution and updates")
+- Desktop GPU BC7 on Phase 4's texture step (`libs/README.md` "Desktop GPU BC7"):
   cold pipeline creation and upload/readback measured first, then bounded batches, the Auto/CPU
   setting and the fallback report
 - Documentation: every shipped tool's `help/` chapter written for members (a tool shipping in a
@@ -688,9 +693,10 @@ with the teams-list merge; this phase completes them and writes the maintenance-
   reference; the guide is where a member learns the layout before opening the app, because
   the export's flexibility is what a new manager gets wrong first
 - Maintenance mode: the `AGENTS.md` section on how the project changes once released is written
-  here, for 1.0.0, the first release whose surfaces are compatibility contracts (the `0.x`
+  here, near 1.0.0, the first release whose surfaces are compatibility contracts (the `0.x`
   releases go to testers told of every change in person; "Releases"), and not earlier: a
-  procedure written far ahead of its use goes stale. Agreed outline:
+  procedure written far ahead of its use goes stale. It may follow 1.0.0, whose contracts
+  hold by the per-surface rules under "Releases" meanwhile. Agreed outline:
   - the plans stay the spec, edited in place, and `DECISIONS.md` stays the decision (ADR) log,
     split per year past about 4-5k lines, with no per-file ADRs or ADR tooling
   - a fix is a failing regression test first, a plan edit only if behavior changes, and

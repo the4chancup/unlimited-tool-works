@@ -8,6 +8,15 @@ in one `egui` binary that also works as a CLI. What the suite does is specified 
 the codebase works, and what to do when the plan runs out. Before writing or changing code, read
 `docs/CONTRIBUTING.md` in full: architecture rules, code style, verification gates.
 
+## Who reads what
+
+Every agent reads this file. A delegate (a sidekick, a reviewer) also reads what its brief's
+"Before" items name, `docs/CONTRIBUTING.md` among them for code, and does not take
+`docs/LEAD.md` as instructions for itself. The lead, the session that plans, briefs, reviews
+and commits, also reads `docs/LEAD.md` whole at the start of every session and after every
+compaction: how a step ends and is committed, how a decision is applied and logged,
+prevention, and the turn's report.
+
 ## Working documents
 
 One job per document. Do not let content leak between them; two homes means they drift.
@@ -18,31 +27,16 @@ One job per document. Do not let content leak between them; two homes means they
 | `docs/plans/*.md` | Work not built yet, with the same layout and headings as the spec: the design of what comes next, its rationale, and the open phase's "Acceptance" sections. Written in the present tense (the folder says it is future), each file opening with a banner that says so; a section partly built keeps its heading in both trees, the plan's part pointing at the spec section it builds on |
 | `docs/CONTRIBUTING.md` | How code is structured, written and verified |
 | `docs/RUNBOOK.md` | How the lead runs the machinery: mutation runs and the VPS, the scratch folder, the agents and their harness limits, phases and releases, briefing and reviewing a sidekick, the review rounds' full rules |
+| `docs/LEAD.md` | The lead's procedure: how a step ends and is committed, decisions applied and logged, prevention, looks, the turn's report. Read whole by the lead at every session's start and after every compaction |
 | `docs/GLOSSARY.md` | One line per domain term, pointing at the spec or plan section that owns it |
 | `docs/WORKLOG.md` | *Where we are*: current status, phase/step checklist, current-state gotchas, open issues (the lead's and the sidekick's) |
 | `docs/LOG.md` | *What happened* up to 2026-11-11, frozen: since then the dated log is `git log` |
 | `docs/DECISIONS.md` | Choices made where the plan was silent (append-only) |
 | `docs/maintainer/*.html` | The maintainer's pages, cards with choice buttons: `questions` (what only the maintainer can answer: in-game behavior, cup practice, a preference; answers land in the plan and `DECISIONS.md`), `proposals` (usability ideas nobody asked for, vetoed or accepted; an unruled one is not built), `tasks` (tests and looks), `ui_decisions` (the lead's UI choices, pictured, for a veto that blocks nothing), `inbox` (generated, a pointer per card; never edited by hand) |
 
-**Before a step:** read the worklog's current status, then the plan section the step points at,
-from the document, not from memory. **After a step:** run the step's checkpoint gates
-(`CONTRIBUTING.md` "Testing and verification": what runs per commit, what at a checkpoint), collapse the
-closed step to one line (ID, date, commit, what it delivered), update "Current status",
-commit (`python scripts/commit.py <message file>`, the only way to commit or merge: it checks
-the message first). Once a release exists, a change a
-member would notice gets its `CHANGELOG.md` `[Unreleased]` line, unless its tool is one no
-release has presented yet (`CONTRIBUTING.md` "Commits"; `just changelog` checks).
-
-**Phases, releases and sidekicks** follow `docs/RUNBOOK.md`, read before doing what each
-covers: "Phases and releases" (a tool phase opens with its Acceptance section; a phase closes
-by converge, the spec move, the worklog collapse and the README; a release cut with phases
-open runs the converge first), "Lead and sidekick" (what the lead hand-writes, a brief's
-shape and its "Errors hit" section, the diff review's sweeps and mutation run) and "Review
-rounds" (the cross-family critique and when it stops).
-
 **This file stays under 16,000 bytes**: Devin injects 16 KB of it, Codex 32 KB, and a rule cut
-off is followed by nobody. New procedure goes to `RUNBOOK.md` or `CONTRIBUTING.md`, with a line
-here only when every agent needs it.
+off is followed by nobody. New procedure goes to `RUNBOOK.md`, `CONTRIBUTING.md` or, when only
+the lead acts on it, `docs/LEAD.md`, with a line here only when every agent needs it.
 
 ## Read order by task
 
@@ -155,31 +149,14 @@ oddity, or think of an improvement, do not ignore it and do not work around it s
 - the plan says X and you believe X is wrong (a contradiction is not a gap); never quietly "fix"
   the plan;
 - it touches game-facing output, export text formats, the savefile, the UI, or the CLI;
-- it needs a new dependency, a new crate, a crate-boundary move, `unsafe`, or a clippy opt-out;
+- it needs a new dependency, a new crate, a crate-boundary move, `unsafe`, or a clippy opt-out
+  (a dependency the plan already names, such as `rayon`, is accounted for, not new);
 - there are two reasonable options and no plan text picks one (user preference is involved).
 
-**A recommendation is applied, not asked.** When the lead already has
-a clear recommended choice for one of the cases above, it applies that choice and logs the
-decision (plan edit, then decision entry), and the turn report names it so the maintainer can
-reverse it. It stops to ask only when the choice is truly ambiguous (no option is clearly
-better on the evidence) or needs information only the maintainer has (in-game behavior, cup
-practice, a preference); such a question is written to `docs/maintainer/questions.html` (never
-with a recommended option: a question the lead can recommend an answer to is one it applies), with
-the worklog issue or step that waits on it pointing there, and the work goes on with whatever
-does not depend on it. The rule covers choices inside the work asked for. **Something nobody
-asked for** (a usability idea: a button, a shortcut, a default, a handoff between tools) is
-not applied, however clear the recommendation: it is written to `docs/maintainer/proposals.html`, with what
-it adds and what it costs, and waits for the maintainer's ruling there. An answer is open to discussion, an earlier one included: when the lead sees a
-reason against it (a case it breaks, a cost it carries, a simpler rule), it says so with the
-evidence before landing it, and the maintainer decides; an answer it agrees with needs no
-argument. New dependencies and `unsafe` still need a yes first; a dependency the
-plan already names (`rayon`, `crossbeam-channel`, ...) is accounted for, not new.
-
-Logging a decision means, in this order: edit the relevant plan section so the plan stays the
-source of truth (keep its "we do X, not Y, because Y causes Z" style), then append an entry to
-`docs/DECISIONS.md` (format at the top of that file) immediately, not at the end of the turn.
-Who decided and when is the entry's alone: no `(maintainer, <date>)` note in a plan, here or in
-`CONTRIBUTING.md`.
+A sidekick does not decide or log either kind of case itself: it says what it met in its
+report, never deciding it in silence, and the lead acts. A clear recommendation is applied and
+logged; only a truly open choice, or one needing information only the maintainer has, goes to
+the maintainer (`docs/LEAD.md` "Decisions").
 
 ## Conduct
 
@@ -190,18 +167,3 @@ an assistant present: code, plan text and decision entries alike. Code the revie
 and a plan section only the writing session understood are not done, whatever the gates say. When
 an outcome fails this test, say so and simplify before reporting. (The code half is
 `CONTRIBUTING.md`'s "Code style" intent; this is the standard it is accepted on.)
-
-**Prevention.** When a tool, script, step or your own output fails,
-misleads or costs time (a retry), and when a review concern is accepted, ask what change to
-the work's cycle would remove its cause (a brief's line, a skill, a gate), then act: a small
-fix inside what you may edit is made at once; a bigger one becomes a worklog issue, or a
-`proposals.html` card for a new idea. A workaround alone does not close it; the report names
-the fix. A concern found only by reviewing a tool, at no real-use cost, needs no
-change, and a new tool as that change needs the maintainer's yes.
-
-No look reaches the maintainer unchecked: the built window is captured beside its draft and
-compared first (`RUNBOOK.md` "Looks owed have one home each").
-
-End every turn that changed something with a short report: what changed, which gates ran and their
-result, what was not verified, second-opinion concerns and how each was answered, worklog steps
-updated, decisions logged in `docs/DECISIONS.md`, and open questions.

@@ -65,7 +65,7 @@ One line per piece of work in flight; the items below hold the detail.
   fixes committed,
   `S1docrefs` ruled and its fixes `fixs1docrefs` merged, `S2docrefs` ruled and its fixes
   `fixs2docrefs` merged, `S3docrefs` ruled and its fixes `fixs3docrefs` merged, round
-  `S4docrefs` ruled, its fixes `fixs4docrefs` merged, round `S5docrefs` ruled and its fixes `fixs5docrefs` running;
+  `S4docrefs` ruled, its fixes `fixs4docrefs` merged, round `S5docrefs` ruled and its fixes `fixs5docrefs` stopped by the freeze;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
@@ -94,15 +94,16 @@ One line per piece of work in flight; the items below hold the detail.
   `fixs1launchcheck` made, their round `S2launchcheck` ruled, its fixes
   `fixs2launchcheck` made with `launchrecord` and `stdinscript` (refusals of a cut check
   output and of a script read from a heredoc), and their round `S3launchcheck` ruled, its
-  fixes `fixs3launchcheck` made and the loop ended (`partimports`, its prevention, made, with `skipslicer`, its round `S1partimports` ruled, its fixes `fixs1partimports` made, round `S2partimports` ruled, its fixes `fixs2partimports` made, round `S3partimports` ruled and its fixes `fixs3partimports` running);
+  fixes `fixs3launchcheck` made and the loop ended (`partimports`, its prevention, made, with `skipslicer`, its round `S1partimports` ruled, its fixes `fixs1partimports` made, round `S2partimports` ruled, its fixes `fixs2partimports` made, round `S3partimports` ruled and its fixes `fixs3partimports` committed, share `2d6211b`);
   `mergepages`, `commit.py` finishing a merge whose only conflicts are generated pages,
   committed, its round `S1mergepages` ruled, its fixes `fixs1mergepages` committed, round
   `S2mergepages` ruled, its fixes `fixs2mergepages` merged and the loop ended;
-  `idlecompact` waits on the maintainer's card.
+  `idlecompact` closed by the maintainer's answer.
 - The Compiler's view (`GRID`), the main work, resumed now `LEAN` is closed: its log
   lines (`GRID/rest/loglines`) are done, their head and wrap (`a`), a line's right-click
   menu (`b`) and their spacing (`pitch`) merged with every review round closed, the last
-  `P1lineb`, which found no concerns. The view's next slice is `GRID/rest`'s next item.
+  `P1lineb`, which found no concerns. The view's next slice is `GRID/rest`'s next item,
+  which waits on the maintainer's card on the model; beside it `GRID/nohyphen` runs (SWE-2).
 - The rounds over the lead's own changes to its hooks and tools: `S1sedguard`,
   `S1skillgate`, `S1resumefinish` and `S1briefsettled` are ruled and fixed.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
@@ -199,7 +200,10 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        `frames_until` back to CONTRIBUTING's 120 s, and the comparator test that ran out at
        120 s in the 2026-11-21 checkpoint made not to wait on a loaded worker: SWE-2, one
        rework (the overlap test's comparator screen), merged `7082df7f`;
-     - [ ] **S-N2** [after N2] a SWE-2 subloop over N2's fixes;
+     - [~] **S-N2** [after N2] a SWE-2 subloop over N2's fixes: round 1 ended 2026-11-29
+       (SWE-2.1, worktree `4cc-studio-temp/review_sn2` at `ecf3f591`, brief, findings and
+       report `.tmp/swe_review_sn2.*` there); next the lead's rulings, in
+       `.tmp/duck_rulings.md` under a heading "S-N2 r1";
      - [ ] **carbon** [after S-N2] Carbon's loop (queued);
    - [x] **5d** [after 5c] the dialog's "Include earlier sessions" box and the help page's line (ST-REP-09,
      12), the draft's ending line settled (DECISIONS 2026-11-21 "an earlier session with no
@@ -484,9 +488,9 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
          (rulings `.tmp/lead/grid/rulings_loglines_a.md`); the tests rerun on Windows. The
          built log matched the draft's at the default size with a line long enough to wrap (a
          release build from `look_grid`, the portable copy's `co Midcup Map` given an orphaned
-         boots folder with a long name), apart from the spacing in `pitch`. Which model takes
-         the next slices is the maintainer's (`docs/maintainer/questions.html` "Which model
-         implements the Compiler's next slices")
+         boots folder with a long name), apart from the spacing in `pitch`. The Compiler's next
+         slices go to Opus, as the lead's rule sets until 0.0.2 closes (the maintainer,
+         2026-11-30)
          - [x] **S1loglines** its review rounds as shipped code: a SWE-2.1 loop over
            `2e716fbf..d1c2fdb2` against the brief and `plans/core/gui.md` "Wrapping with a
            hanging indent", then one paid round; its Linux run, the checkpoint of `d1c2fdb2`,
@@ -688,7 +692,16 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        ends the loop. Its fixes: the texts `d70e56ea`, and a player folder's `portrait.*`
        counted whatever its kind, EU-MDL-43 widened to `portrait_missing` (SWE-2,
        `f4a8ac22`)
-   - [ ] **nohyphen** Not urgent, a small slice of its own (SWE-2), after the view's or beside it: player
+   - [~] **nohyphen** 2026-11-29 (SWE-2, brief `.tmp/lead/grid/brief_nohyphen.md`, worktree
+     `4cc-studio-temp/sk_nohyphen`, from `ecf3f591`): landed first time, the lead's review of
+     the whole diff found nothing (its red runs in `brief_nohyphen.notes.md`); next the
+     lead's rerun of `aesthetics_export`, `team_compiler`, `export_upgrader` and `studio`
+     once a cargo slot frees, `just draft-help`, the merge with the docs below, and its one
+     SWE-2.1 round (shipped code). The lead's docs, written in main's tree
+     (the plan section into the spec's "Folder names" item, its Portraits paragraph and
+     "Player numbering"; the three `messages.md` rows; `export_upgrader.md`'s portrait line;
+     `plans/team_compiler/messages.md`'s `player_folder_number_invalid` bullet; scenarios
+     TC-ROS-13 and TC-KIT-37) and regenerates the drafts' help (`just draft-help`). Not urgent, a small slice of its own (SWE-2), after the view's or beside it: player
      numbering without the hyphen (`plans/aesthetics_export/player_folders.md`, the section of
      that name): `aesthetics_export`'s `conventions` (`folder_slot`, `folder_player_name`), the
      `Portraits/` names and the kit folders (`validate/kits.rs`), their tests, and the catalog
@@ -714,6 +727,12 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
    to 63), `[tactics.auto] substitution` and the appearance colours by name. The Save editor
    draft's sample Team TOML (`save_editor.js`, `"pes17/718"`) is the CLI's export of
    2026-11-21, so it is exported again once these land.
+   - [x] **lookup** 2026-11-29 (SWE-2; findings
+     `4cc-studio-temp/review_sn2/.tmp/swe_lookup_tomlnum.findings.md`, 205 lines, Q1 to Q6
+     and what it did not find): the 0.0.2 precedent, how the Save editor shows each field,
+     Marco's notes, and every reader of the numbers
+   - [ ] **plan** [after lookup] the plan section in `plans/pes_savefile/operations.md` "Team
+     TOML", then its slices
 10. [ ] **RESETWIN** Reset window's first click on Linux (the maintainer's check of 0.0.2-rc.3, 2026-11-17,
     "good enough for 0.0.2": the first click resets the window but the button stays, a second
     click changes nothing and the button goes, its pointer a hand; likely the window manager
@@ -892,44 +911,21 @@ and no phase closes with one outstanding.
       a catalog row's Effect against its When, and eight rules for tests and scripts. Three
       went into `RUNBOOK.md` "Lead and sidekick", as this project's part of two maxims. The
       other nine were stated already or are a maxim's own instance;
-  - [~] **reading** [after helium] who reads what, and what makes sure of it (the
-    maintainer, 2026-11-28: `AGENTS.md`'s cap means it should hold a few essential lines and
-    point to the files read after every compaction). `AGENTS.md` is the one text every
-    harness hands every agent unasked, so what leaves it loses that. About a third of its
-    16 KB is procedure only the lead follows (the documents' upkeep, "a recommendation is
-    applied", the decision log, prevention, the turn report). The step drafts the split for
-    the maintainer's read: `AGENTS.md` keeps what every agent needs and gains the room for
-    the project's essentials; the lead's part moves to a file the lead reads whole after
-    every compaction, as it reads `RULES.md`; a sidekick's reading stays the brief's
-    "Before" items. That read is a written rule, not a mechanism (the maintainer,
-    2026-11-28): the session-start hook that prints `RULES.md` reaches the lead as the
-    file's first 2 KB and a path, and the rules are too dense to shrink into what the
-    harness would show whole. It also
-    cuts `RUNBOOK.md` "Lead and sidekick" down to this project's own part, since much of it
-    retells the skill. Each text it rewrites gets another family's coverage review, old
-    against new, before it replaces the old one: the briefing skill's rewrite had dropped
-    three clauses that only such a review found (`PREVENTION.md`, the log's row of
-    2026-11-28). Drafted on 2026-11-28, on Opus, in `.tmp/lead/cycle/reading/`:
-    `split_agents.py` moves `AGENTS.md`'s lead-only paragraphs word for word into
-    `LEAD_draft.md` (a step's end and commit, decisions applied and logged, prevention, looks,
-    the turn's report), and `AGENTS_draft.md` gains "Who reads what", a pointer after "Stop
-    and ask" and the documents table's row; it is 12.8 KB, so about 3 KB is free for what the
-    maintainer wants every agent to read. `RUNBOOK_lead_draft.md` keeps the runbook section's
-    project part and drops what the skill states. Its coverage review, `S1reading` (one
-    SWE-2.1 High round, brief `.tmp/swe_review_reading.md` in `4cc-studio-temp/review_d4b`),
-    has run; the drafts are with the maintainer, and on their yes the lead's rules
-    (`RULES.md`) and the handover's routine name `docs/LEAD.md` among the files read after a
-    compaction. Whether the lead also reads `AGENTS.md` again after a compaction, which the
-    overseer asks and the lead has not done since Claude Code hands it back whole, waits on
-    the maintainer (`docs/maintainer/questions.html`, "Reading `AGENTS.md` again after a
-    compaction");
+  - [x] **reading** 2026-11-30 who reads what (DECISIONS 2026-11-30 "`AGENTS.md` keeps what
+    every agent reads"): the lead-only paragraphs of `AGENTS.md` moved word for word to
+    `docs/LEAD.md`, which the lead reads at a session's start and after every compaction
+    (`RULES.md` says so); `AGENTS.md` (13 KB) gained "Who reads what"; `RUNBOOK.md` "Lead and
+    sidekick" cut to this project's part of the briefing skill. The drafts of 2026-11-28 were
+    re-cut on the texts of 2026-11-30 (`split_agents.py` again, and the section's later
+    additions carried into the runbook cut word for word). `AGENTS.md` is not read again
+    after a compaction: Claude Code hands it back whole (the maintainer, 2026-11-30);
     - [x] **S1reading** 2026-11-28 the coverage review above, SWE-2.1 High: 23 findings, 19
       accepted and fixed in the drafts (rulings `.tmp/lead/cycle/reading/rulings_s1reading.md`),
       among them twelve clauses the shortening had lost, and "removed" restored to the
       `helium` skill's disclosure lists (claude-config-share `b560a28`). One round for a docs
       surface, so the loop is closed. The apply also corrects "Review rounds"' first
       paragraph, whose "the sidekick's code is already reviewed cross-family by the lead" is
-      false for an Opus sidekick (S1reading-9). The drafts now wait for the maintainer's read;
+      false for an Opus sidekick (S1reading-9), applied with the split;
   - [x] **backfill** 2026-11-28 two weeks of prevention lines counted by cause into the
     log's first table (`PREVENTION.md` "The log"; DECISIONS 2026-11-28 "the prevention log is
     two tables"), a draft for `review1`: 519 accepted concerns under 31 causes, the eight
@@ -1116,10 +1112,11 @@ and no phase closes with one outstanding.
                   changing a real run's outcome. The texts now say what the stalled-close
                   test catches, and `CONTRIBUTING.md` lets a Rust test mark the constant
                   its windows share. The census found no other Rust wait under 120
-                  seconds. The loop is closed. Whether a change to a shipped crate's tests
-                  alone takes one round waits on the maintainer
-                  (`docs/maintainer/questions.html`, "How deep a change to a shipped
-                  crate's tests alone is reviewed");
+                  seconds. That closes the SWE-2 loop: no concern changed a real run's
+                  outcome;
+                - [ ] **P1waitbound_rs** [after S1waitbound_rs] one paid round over the same
+                  diff: a change to a shipped crate's tests alone takes the tier of the code it
+                  tests (RUNBOOK "Review rounds", DECISIONS 2026-11-30), Tier 2 here;
       - [x] **pagestale** 2026-11-28 `scripts/commit.py` now redraws each generated page into
         the commit that changes its script (`scripts/pages/roadmap.py`, `inbox.py`,
         `dev_cycle_map.py`, `crate_map.py`), and the crate map into one that changes a
@@ -1139,13 +1136,13 @@ and no phase closes with one outstanding.
         reads heredoc bodies through the Claude hook's `without_heredoc_bodies`, and a parser
         that fails to load now blocks every heredoc, saying the guard is broken, where it
         used to allow everything in silence; `heredoc_guard_hook_test.py` beside it runs the
-        hook as Devin does, red against the old one. Neither file is in claude-config-share;
+        hook as Devin does, red against the old one. Both are in claude-config-share since
+        2026-11-30 (the maintainer's yes), with the Devin lead's other hooks (part `devin-lead`);
       - [x] **compactguard** 2026-11-28 a Claude Code hook, `~/.claude/tools/karpathy_gate.py`
         (claude-config-share `4cd2ef0`): after a compaction it refuses the first file edit
         until the `karpathy-guidelines` skill is invoked, since the skill had been skipped
-        after three compactions running. Its tests are in `karpathy_gate_test.py` beside it.
-        Whether it stays is the maintainer's call (`docs/maintainer/questions.html`, "The
-        hook that holds file edits after a compaction");
+        after three compactions running. Removed 2026-11-30 at the maintainer's answer: a
+        whole copy of the skill in context counts, after a compaction too;
         - [x] **S1compactguard** 2026-11-28 one SWE-2.1 High round over the hook and its tests,
           as for any script of the lead's own (rulings
           `.tmp/lead/cycle/rulings_s1compactguard.md`): 5 of 10 accepted. A subagent, which
@@ -1155,28 +1152,13 @@ and no phase closes with one outstanding.
           which the docstring and the questions card now say. Fixed in claude-config-share
           `1149d3c`; its tests fail on each wrong version tried (`perturb_check.py`, list
           `.tmp/lead/cycle/compactguard_perturbations.py`). The loop is closed;
-  - [~] **ONEZERO** 1.0.0's new meaning carried through the plans (DECISIONS 2026-11-28
-    "1.0.0 is cut when the Winter Cup ends"): `plans/core/development_plan.md` "Releases"
-    and "Phase 16" say it; every other mention of 1.0.0 or "first release" is read against
-    it and changed where it promised a feature for 1.0.0 or called 1.0.0 feature-complete.
-    A search on 2026-11-28 found them in `RUNBOOK.md`, `plans/aatf_rules.md`,
-    `plans/core/README.md`, `plans/core/architecture.md`, `plans/core/distribution.md`,
-    `plans/libs/README.md`, `plans/match_tracker/README.md`,
-    `plans/match_tracker/testing.md`, `plans/pes_savefile/operations.md`,
-    `plans/ruleset_editor.md`, `plans/stadium_compiler.md`, `spec/aatf_rules.md`,
-    `spec/core/distribution.md` and `spec/libs/dds_convert.md`. Phase 16's own items wait
-    for the maintainer's card ("Which of Phase 16's items 1.0.0 must hold"). Read on
-    2026-11-28, with a search for "first release" and "Phase 16" across every plan and spec:
-    only `spec/core/distribution.md` still tied 1.0.0 to Phase 16's end, now pointing at the
-    plan's "Releases". The rest either sets a rule from 1.0.0 on, which still holds, says a
-    tool comes "after the first release" or is "not a first-release gate", or belongs to the
-    card. Left for its answer: the desktop GPU BC7 encoder as a "first-release" target
-    (the section "First-release desktop GPU BC7" in `plans/libs/README.md`, and the texts
-    pointing at it in `plans/team_compiler/README.md`, `plans/core/README.md`,
-    `plans/core/development_plan.md`, `spec/core/development_plan.md`, `spec/core/README.md`,
-    `spec/libs/dds_convert.md`, `plans/libs/dds_convert.md` and
-    `spec/model_conversion/conversion.md`), and "Before the Linux bundle (1.0.0)" in
-    `plans/core/architecture.md`'s crash-report section;
+  - [x] **ONEZERO** 2026-11-30 1.0.0's new meaning carried through the plans (DECISIONS
+    2026-11-28 "1.0.0 is cut when the Winter Cup ends"): every mention of 1.0.0 or "first
+    release" read against it (2026-11-28); Phase 16's items settled by the maintainer
+    (DECISIONS 2026-11-30): the Linux bundle on a real machine, `UTW update` and the web
+    guide in 1.0.0, the desktop GPU BC7 encoder and the maintenance-mode section after it if
+    need be, its "First-release" texts now "Desktop GPU BC7"; "Before the Linux bundle
+    (1.0.0)" in `plans/core/architecture.md` stays, the bundle being in 1.0.0;
   - [ ] **testlist** [after review1] a test that every tracked `*_test.py` is named in the
     justfile, or in a list of exceptions that gives each one's reason. The justfile lists
     the script tests by hand, a test missing from it was found twice in reviews, and on
@@ -1319,8 +1301,9 @@ and no phase closes with one outstanding.
     (seen working). The lead acts on each item or answers it, and puts each item for the
     maintainer on the maintainer's pages. A new session needs the loop restarted on its id.
     Its one SWE-2 round is `S1live` below. The overseer's note that the lead read back
-    each script it writes before running it is disputed, and waits for the maintainer
-    (`docs/maintainer/questions.html` "Reading back a script the lead has just written"). The slicer's own round (planned under `think`) is not run: the
+    each script it writes before running it was settled by the maintainer (2026-11-30): the
+    check where it was typed is enough, and a script that deletes, moves or overwrites files
+    is read back first. The slicer's own round (planned under `think`) is not run: the
     maintainer has since changed the slicer and asked the lead not to read it, and ruling a
     round means reading it, so the slicer is the maintainer's to review. Also owed: for
     each note, how many of its items rest on a `THINK` line (the slicer's last paragraph
@@ -1584,11 +1567,9 @@ and no phase closes with one outstanding.
       on the gate. The tests cover each matched tool, name and session (34 pass, 23 wrong
       versions red, `--cover` passing). `session_rules.py` and memory `RULES.md` now state the
       harness's real output cap;
-  - [ ] **idlecompact** the rules disagree on compacting before a wait longer than the
-    cache's hour: `RULES.md` says a wait is never a reason, the context-usage skill says to
-    compact then when work remains. It waits on the maintainer's card on
-    `maintainer/questions.html` ("Compacting before a wait longer than the cache lasts").
-    Until the answer, the lead keeps `RULES.md`'s rule;
+  - [x] **idlecompact** 2026-11-30 the maintainer: the project's rules win, since the watcher
+    wakes the lead within the cache's hour, so no wait outlives the cache; the skill's sum
+    still holds where nothing wakes the lead;
   - [~] **compactfloor** written 2026-11-29, applying waits: `devin-patches-main`'s
     `patch_agent_compact.py` keeps each session's last `usage_update` (`used`, and
     `_meta["_claude/model"]`, which claude-agent-acp 0.113.0 attaches) and answers a
@@ -1632,6 +1613,48 @@ and no phase closes with one outstanding.
     (`verify_agent_compact_runtime.js`); correct the skill's sentence in the share. Applying
     it means restoring the old patch, patching the workbench and restarting Devin Desktop,
     which ends this session's runs in the IDE: it waits for the maintainer's go;
+- [x] **WSLPART** (Hyper-V cannot create WSL's VM partition) 2026-11-29, fixed by the reboot
+  of 2026-11-30; if WSL fails so again, `keepvm` below is next: WSL has not started since 10:45 (four pipelines that
+  day fell back to the VPS unremarked; `Wsl/Service/CreateInstance/CreateVm/HCS/
+  ERROR_NO_SYSTEM_RESOURCES`, reproduced by hand at 22:3x). Hyper-V's worker log (read by
+  the maintainer as admin, `C:\Data\bsod\hv_worker.txt`): every attempt is "Failed to create
+  partition: Insufficient system resources (0x800705AA)", so the hypervisor cannot create a
+  VM partition at all. Ruled out: the VM's size (8, 4 and 1 GB all fail), WSL's service
+  (`wsl --shutdown`, same), free memory (4.6 GB on the free and zero list, same).
+
+  The kernel pools are very large after 50 h up (nonpaged 5.7 GB, paged 12.9 GB, against 1.1
+  and 1.5 GB at boot; `C:\Data\bsod\mem_*.csv`), but they are no leak: they are the file
+  cache's metadata. A file written and closed keeps its file object, and the filters' records
+  on it (`FMfn` names; `SQSF`, the Storage QoS filter's, on C: alone), while its data may be
+  cached; a file with no data keeps none, and a delete frees them at once (one-off probes,
+  20,000 files each); a WPR trace of the four tags over a minute (`C:\Data\bsod\
+  pool_leak.wprp`) freed all but 15 of 871,000 file objects. The filters on the volumes
+  (`fltmc.txt`): Windows' own, SafeNet Sentinel's `aksdf` and Gaming Services' `gameflt`.
+
+  The hypothesis left, unproven: physical memory too fragmented for the contiguous memory a
+  new partition needs, the nonpaged pool's 5.7 GB being unmovable; it fits WSL starting on a
+  fresh boot and failing after two days of builds. The lead's session is not compacted before
+  this is settled (the maintainer, 2026-11-29). Owed:
+  - [x] **reboot** 2026-11-30 the maintainer restarted the PC; WSL then started at the first
+    try (`wsl.exe -d Ubuntu-22.04 -e true`, exit 0), which fits the fragmentation hypothesis
+    without proving it; the watcher, this PC's driver lane and the overseer were restarted.
+    It was owed (the maintainer's go: it stops every local run), once `0.0.2-similar`'s
+    1c-i sidekick, `REPRO5/S-N2`'s review and the checkpoint of `ecf3f591` have ended (the
+    maintainer, 2026-11-29: WSL is not needed meanwhile, the gates run on the VPS); the lead
+    tells the maintainer when they have. All three have, told 2026-11-29 ~23:25 (`ecf3f591`
+    passed the checkpoint and the Linux gates; S-N2's round and 1c-i ended). After the
+    reboot: restart the watcher, relaunch this PC's driver lane, and try WSL once
+    (`wsl.exe -d Ubuntu-22.04 -e true`). WSL should start after it;
+  - [x] **disk** done 2026-11-29 23:2x, C: at 87 GB free (it had been 34 GB, under the 40 GB floor): ran
+    `python .tmp/lead/clear_trial_targets.py <names>` (audited, its dry run read: it
+    removes only `target/` in the closed SWE-2.1 trial's worktrees, about 58 GB) on
+    `sk_logo_swe2 sk_logo_swe21 sk_logo_swe21x sk_scratch2_swe2 sk_scratch2_swe21
+    sk_scratch_swe2 sk_scratch_swe21 sk_scratch_swe21x swe21_tbm swe21_logo`; the probes and
+    the pool scripts are kept in `C:\Data\bsod` (`pooltags.py`, `pool_trend.py`,
+    `leak_probe5.py`); if it fails again after a day or two of builds, the build load's fragmentation is
+    the cause;
+  - [ ] **keepvm** [after reboot] only if the failure recurs: weigh WSL's `vmIdleTimeout`, so the gates
+    reuse a VM made at boot rather than ask for a partition late; check WSL's version first.
 - [x] **WSLGATES** The pipeline's Linux gates on WSL rather than the VPS (the maintainer, 2026-11-26): the VPS is usually busy with whole-crate runs, so a
   pipeline waiting for it waits for nothing it needs. This PC has WSL 2 with Ubuntu 22.04,
   whose user `utwbuild` already has Rust and `just` at this machine's versions
@@ -4788,7 +4811,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         the draft, then one paid round over 1a and 1b
       - [ ] 1c the locks: what the players do not share empty and locked, the cards' mixed
         mark, no Live AATF marks or Cards used badge, the Player menu's one-player entries
-        disabled (SE-GUI-92 but its edits)
+        disabled (SE-GUI-92 but its edits), in three SWE-2 slices (2026-11-29: new slices go
+        to SWE-2, split small):
+        - [~] **1c-i** the number fields of the edit set locked when unshared, the one-player
+          fields (Name, Shirt name, Shirt number, Age, Captain) always, no Live AATF marks or
+          Cards used badge (brief `.tmp/similar/brief_similar1c1.md`, worktree
+          `4cc-studio-temp/sk_similar1c1` from `ecf3f591`; ended 2026-11-29 ~23:25, exit 0,
+          report `.tmp/similar/brief_similar1c1.notes.md`; next the lead's review of the whole
+          diff, a rerun of `save_editor`'s tests, the merge, its one SWE-2.1 round)
+        - [ ] **1c-ii** [after 1c-i] the combos, the side toggles, the positions grid (none lit, no
+          registered mark when it differs) and Nation
+        - [ ] **1c-iii** [after 1c-ii] the cards' mixed mark (a helper beside `studio_core`'s
+          checkboxes) and the Player menu's one-player entries disabled, Copy/swap stats on
+          the first selected player
     - [ ] slice 2: the edits written to every selected player as one undo step (the fields,
       the quick actions, Set and Bump all stats, Ctrl+V)
   - [x] 0.0.2-flatpitch the two formation picture dialogs (8.33, 8.34; `plans/save_editor.md`
@@ -6600,8 +6635,8 @@ Steps are itemized when Phase 15 closes; four are fixed already:
   2026-10-15): Windows 10 x64 and Linux, `+crt-static`, `rhai` `only_i64` (16.w1-16.w3)
 
 - [ ] 16.x `dds_convert` GPU BC7 (deferred from 2.5b to Phase 4, decision entry 2026-09-21, then
-  past Release 0.1.0, decision entry 2026-09-28; spec `libs/README.md` "First-release desktop GPU
-  BC7"): `block_compression`'s wgpu backend on a Vulkan/Metal device, CPU fallback with the
+  past Release 0.1.0, decision entry 2026-09-28; plan `libs/README.md` "Desktop GPU
+  BC7"; it may follow 1.0.0): `block_compression`'s wgpu backend on a Vulkan/Metal device, CPU fallback with the
   fallback reason reported, cold pipeline creation and upload/readback measured first, then the
   texture step's bounded batches → verify: GPU and CPU outputs decode within the same tolerance
   on the `dds_convert` fixtures; the fallback path exercised by forcing no adapter
@@ -6609,7 +6644,7 @@ Steps are itemized when Phase 15 closes; four are fixed already:
     BC7 encoder is built ahead of 0.1.0"): `gpu::GpuEncoder`, `just gpu-tests`
   - [ ] 16.x b the Compiler's texture step on the encoder, after 0.1.0: the CPU starts at
     once and the GPU joins when its device is ready, started when the run has BC7 work
-    (`plans/libs/README.md` "First-release desktop GPU BC7"); start it after the window's
+    (`plans/libs/README.md` "Desktop GPU BC7"); start it after the window's
     renderer is up, a failed start this run's CPU fallback with its reason in the report
     (`.tmp/phase_16/16x/findings.md`, the transient adapter failure seen under load). The system log
     (checked 2026-10-21) has no driver reset at any of those failures (04:07, 04:15 and later
@@ -6753,14 +6788,9 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
-- open — **DRAFTACCOUNT**: the Save editor's draft shows a PES 2020 save under the Steam
-  account folder `76561199320748656`, and the PES 2019 and 2021 saves under the Konami ID
-  `292733975847239680`; the lead used an invented one in the Compiler's and the Export
-  upgrader's drafts instead. Both look real (2026-11-28): this PC's PES 2019 to 2021 save
-  folders hold account folders so named, and both are in `pes_savefile`'s fixture notes,
-  spec, tests and fixture scripts, pushed since 2026-09. Waits for the maintainer
-  (`docs/maintainer/questions.html` "The account numbers in the Save editor's draft"): if
-  they are real, they are replaced, and history is the maintainer's call since it is pushed.
+- resolved (2026-11-30) — **DRAFTACCOUNT**: the account folders in the Save editor's draft
+  (`76561199320748656`, `292733975847239680`) are generic, not the maintainer's (their
+  answer), so they stay, in the draft and in `pes_savefile`'s fixtures alike.
 - resolved (2026-11-28) — **LANEWATCH**: nothing watched the VPS lane. Its service failed at
   every start from 17:01 to 19:31 on 2026-11-28 (**DEPLOYSET**, below), restarted by systemd
   once a minute, and the lead saw it only when it read the lane's log before a deploy: the

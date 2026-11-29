@@ -34,9 +34,9 @@ Placement rules:
 
 ---
 
-## First-release GPU BC7
+## Desktop GPU BC7
 
-Desktop GPU BC7 for PES 19–21 uses `block_compression`'s library backend in the first release.
+Desktop GPU BC7 for PES 19–21 uses `block_compression`'s library backend once Phase 16 builds it.
 Auto is the default, with CPU fallback and an explicit CPU mode for reproducible builds.
 
 The [library crates plan](../libs/README.md) owns backend selection, startup, batching, memory,

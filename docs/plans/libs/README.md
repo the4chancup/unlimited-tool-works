@@ -2,9 +2,9 @@
 
 > **Plan:** work not built yet (the open phase's sections may be partly built). What the suite does now is described in `docs/spec/`.
 
-## First-release desktop GPU BC7
+## Desktop GPU BC7
 
-GPU BC7 for PES 19–21 is a first-release (1.0.0) target, using `block_compression`'s existing wgpu
+GPU BC7 for PES 19–21 is a Phase 16 item that may follow 1.0.0, using `block_compression`'s existing wgpu
 backend inside `dds_convert`, built in Phase 16 on the Compiler's texture step; Release 0.1.0
 ships the CPU encoder only (`plans/core/development_plan.md` "Releases").
 

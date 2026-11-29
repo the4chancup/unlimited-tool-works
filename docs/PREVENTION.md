@@ -7,7 +7,7 @@
 ## Why
 
 Every accepted review concern and every snag (a tool that failed, a retry, a step done twice)
-gets a prevention line (`AGENTS.md` "Prevention"): a brief rule, a skill line, a gate or a
+gets a prevention line (`docs/LEAD.md` "Prevention"): a brief rule, a skill line, a gate or a
 review sweep, written while looking at that one incident. Nothing looks across them, so a
 cause that keeps coming back gets a new line each time, and the lines pile up: every session
 and every brief pays to read them, whether they work or not.
@@ -190,7 +190,7 @@ row is edited afterwards.
 | 2026-11-28 | One home for a fact | Rulings | The gate's justfile and CONTRIBUTING lines said it checks the drafts' save paths, where it compares each version's folder, account level and file name; the lead's reading of those texts against the code listed its exits, not its nouns | 4: the reading list beside a gate's texts names what the gate compares, word for word (`texts_read_against_code.md`) | |
 | 2026-11-28 | One home for a fact | Brief | The brief for the Compiler log line's menu had a test of a double-click on a cell cite the menu's scenario, where a double-click is another scenario's case | 2, already there: `just citation-audit` asks, for each test and the scenario it cites, whether the test proves it | The sidekick, which reported it as a contradiction |
 | 2026-11-28 | Take the sibling's whole contract | Brief | The same brief ordered the pointer helpers shared with the right-click, and left their file off the owned list | None new: no script reads a brief's owned list | The sidekick, which edited the file and said so first in its report |
-| 2026-11-28 | A red run that acts on the desktop | Brief | The same brief's red run for that test called the real file manager, which would have opened a folder on the maintainer's screen | 3: a red run's perturbation drops what such a call is handed instead (`RUNBOOK.md`, "The lead sees the report, not the run") | The sidekick, which used that perturbation instead |
+| 2026-11-28 | A red run that acts on the desktop | Brief | The same brief's red run for that test called the real file manager, which would have opened a folder on the maintainer's screen | 3: a red run's perturbation drops what such a call is handed instead (`RUNBOOK.md`, "What a brief names here") | The sidekick, which used that perturbation instead |
 | 2026-11-28 | A command copied from a display | The lead's own shell | The lead restarted the watcher twice with the task list's one-line view of a command, where the hook's newline shows as a space: the priority wrapper took the real command as arguments and exited 0, so no watcher ran | 2: `lower_shell.py` refuses arguments, saying the hook adds it itself | A second look at the empty output |
 | 2026-11-28 | Name what differs elsewhere | Diff review and sweeps | A refactor made the mutation scripts import a helper from `scripts/gates/`, which the VPS lane's deploy does not install, so every test passed in the repository and the deployed lane failed at its first import | 2: a test deploys to the fake VPS and runs the installed `driver.py` from that tree alone (`driver_test.py`) | |
 | 2026-11-28 | A failure nobody watches | The lead's own runs | That lane failed at every start for over two hours, and nothing reported it: the watcher reads this PC's driver log alone | A tool: the lead's watcher takes `--probe <command>` and wakes the lead when its output changes; it probes the VPS service's restart count (`LANEWATCH`) | The lead read the lane's log before a deploy |
