@@ -11,7 +11,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import clones  # noqa: E402
-from removed_asserts_test import git  # noqa: E402
+from repo_case import RepoCase, git  # noqa: E402
 
 # Four acting lines, the block each test below copies.
 BLOCK = [
@@ -190,30 +190,10 @@ class PyShaped(unittest.TestCase):
             )
 
 
-class Diff(unittest.TestCase):
+class Diff(RepoCase):
     """Each test commits its base, edits the working copy, then reads
     `diff_clusters`' result through `print_diff` (one test runs `main` with a
     patched ROOT and argv instead)."""
-
-    def setUp(self) -> None:
-        self.dir = tempfile.TemporaryDirectory()
-        self.addCleanup(self.dir.cleanup)
-        self.repo = Path(self.dir.name) / "repo"
-        self.repo.mkdir()
-        git(self.repo, "init", "-q")
-
-    def write(self, name: str, text: str) -> None:
-        path = self.repo / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8", newline="\n")
-
-    def commit(self, files: dict[str, str]) -> str:
-        for name, text in files.items():
-            self.write(name, text)
-        git(self.repo, "add", "-A")
-        git(self.repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid",
-            "commit", "-q", "-m", "base")
-        return git(self.repo, "rev-parse", "HEAD")
 
     def listing(self, base: str, window: int = 4, long: int = 10) -> str:
         results = clones.diff_clusters(base, self.repo, window, long)

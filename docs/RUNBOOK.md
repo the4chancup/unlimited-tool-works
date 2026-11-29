@@ -483,7 +483,9 @@ with `just release`'s flags and checks it leaks no local path, and `scripts/rele
 `scripts/drafts/sgrep.py <file> <regex>` greps a draft past its embedded data rows. A review has
 `review_sweep.py <diff>` (the honesty and design sweeps' patterns over the added lines),
 `pure_move_check.py <base> <dir>` (a move changed no code line), `removed_asserts.py <base>
-[<tree>]` (each removed line that reads as an assertion), `clones.py` (repeated code
+[<tree>]` (each removed line that reads as an assertion), `stale_mentions.py <base> [<tree>]`
+(each name, path and phrase a diff's removed lines held that another tracked line still states),
+`clones.py` (repeated code
 shapes, for the design-health pass; with `--diff <base>`, the copies a diff makes, for the
 design sweep) and `acceptance_ids.py <ID or prefix>...` (a scenario's
 definition, citations and manual checks); a release, `win7_imports.py <exe>` (imports Windows 7

@@ -5,44 +5,18 @@ import io
 import os
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import stale_mentions  # noqa: E402
+from repo_case import RepoCase  # noqa: E402
 
 
-def git(repo: Path, *args: str) -> str:
-    return subprocess.run(["git", *args], cwd=repo, check=True,
-                          capture_output=True, text=True).stdout.strip()
-
-
-class StaleMentions(unittest.TestCase):
-    """Each test commits its own base (`setUp` only makes the repository),
-    edits the working copy, and runs `main` with its output captured (one
-    test runs the script as a process instead)."""
-
-    def setUp(self) -> None:
-        self.dir = tempfile.TemporaryDirectory()
-        self.addCleanup(self.dir.cleanup)
-        self.repo = Path(self.dir.name) / "repo"
-        self.repo.mkdir()
-        git(self.repo, "init", "-q")
-
-    def write(self, name: str, text: str) -> None:
-        path = self.repo / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8", newline="\n")
-
-    def commit(self, files: dict[str, str]) -> str:
-        for name, text in files.items():
-            self.write(name, text)
-        git(self.repo, "add", "-A")
-        git(self.repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid",
-            "commit", "-q", "-m", "base")
-        return git(self.repo, "rev-parse", "HEAD")
+class StaleMentions(RepoCase):
+    """Each test runs `main` with its output captured (one test runs the
+    script as a process instead)."""
 
     def run_main(self, *args: str) -> tuple[int, str]:
         out, err = io.StringIO(), io.StringIO()

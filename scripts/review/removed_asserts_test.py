@@ -5,45 +5,19 @@ import io
 import os
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import removed_asserts  # noqa: E402
+from repo_case import RepoCase, git  # noqa: E402
 
 
-def git(repo: Path, *args: str) -> str:
-    return subprocess.run(["git", *args], cwd=repo, check=True,
-                          capture_output=True, text=True).stdout.strip()
-
-
-class RemovedAsserts(unittest.TestCase):
-    """`setUp` only makes the repository: each test of a diff commits its
-    own base, edits the working copy and runs `main` with its output
-    captured. One test runs the script as a process instead, and one only
-    runs `main` with wrong arguments."""
-
-    def setUp(self) -> None:
-        self.dir = tempfile.TemporaryDirectory()
-        self.addCleanup(self.dir.cleanup)
-        self.repo = Path(self.dir.name) / "repo"
-        self.repo.mkdir()
-        git(self.repo, "init", "-q")
-
-    def write(self, name: str, text: str) -> None:
-        path = self.repo / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8", newline="\n")
-
-    def commit(self, files: dict[str, str]) -> str:
-        for name, text in files.items():
-            self.write(name, text)
-        git(self.repo, "add", "-A")
-        git(self.repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid",
-            "commit", "-q", "-m", "base")
-        return git(self.repo, "rev-parse", "HEAD")
+class RemovedAsserts(RepoCase):
+    """Each test of a diff runs `main` with its output captured. One test
+    runs the script as a process instead, and one only runs `main` with
+    wrong arguments."""
 
     def run_main(self, *args: str) -> tuple[int, str]:
         out, err = io.StringIO(), io.StringIO()

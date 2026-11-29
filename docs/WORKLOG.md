@@ -41,16 +41,17 @@ One line per piece of work in flight; the items below hold the detail.
   SWE-2.1 loop ended, its fixes `fixs3d4b` merged, the Carbon loop's first round `P1d4b`
   ruled, its fixes in three slices, all three merged, this PC's driver restarted on them
   and their checkpoint passed, round `P2d4b` ruled, its fixes in two slices, `fixp2d4ba`
-  running, `fixp2d4bb` after it, and three review tools from its prevention,
-  `stalementions` running, `copiedblocks` ended and to review, `partscover` to launch; beside them
+  merged, `fixp2d4bb` next, and three review tools from its prevention,
+  `stalementions` and `copiedblocks` merged, their round `S1difftools` next, `partscover` to
+  launch; beside them
   `removedasserts` and
   `coveruntracked`, two review scripts, merged, `S1removedasserts` ruled, its fixes
   `fixs1removedasserts` merged, round `S2removedasserts` ruled and its fixes
   `fixs2removedasserts` merged and `S3removedasserts` next, `S1coveruntracked` ruled and
   the loop closed;
   `barepointers` and `docrefs`, two gate slices, merged, `S1barepointers` ruled and
-  its fixes `fixs1barepointers` to brief,
-  `S1docrefs` ruled and its fixes `fixs1docrefs` merged, `S2docrefs` next;
+  its fixes `fixs1barepointers` next,
+  `S1docrefs` ruled and its fixes `fixs1docrefs` merged, `S2docrefs` running;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
@@ -2422,7 +2423,8 @@ and no phase closes with one outstanding.
                     diff, dropped a pattern suffix no match could see, added six wrong versions
                     (18 red, `--cover` passing), ran the tests on Windows and the VPS's Linux,
                     and wrote CONTRIBUTING's list of what the gate fails on;
-                  - [ ] **S2docrefs** [after fixs1docrefs] the loop's second round, its
+                  - [~] **S2docrefs** running (SWE-2.1, in `4cc-studio-temp/review_s2docrefs` at
+                    `4da1d2e4`), the loop's second round, its
                     `## Settled` adding: no tracked file starts with a byte-order mark and a
                     loud failure on one is intended; a hit's line inside a docstring with
                     escaped newlines is not weighed; words naming a kind of section cite
@@ -2444,19 +2446,20 @@ and no phase closes with one outstanding.
                 refusal no result reaches and a copied test. So the loop goes on: two fix
                 slices, sequenced since both reach `mutants_test.py` and `driver_test.py`,
                 then round `P3d4b`;
-                - [~] **fixp2d4ba** ended in `4cc-studio-temp/sk_fixp2d4ba`, to review (its first run hit
-                  SWE-2's output limit; the resumed one's report is `.tmp/fixp2d4ba/resume1.notes.md`
-                  there): the Windows-only lists (`P2d4b-1`, `P2d4b-2`): every
-                  Windows-only item and the code each `#[cfg(windows)]` test alone catches
-                  get their entries in both lists, and a test scans the crates and fails on
-                  one no entry or exclusion covers, beside a table of the Windows-only
-                  tests, each with what it alone catches; the twin test checks each
-                  `replace <fn> -> ` branch. SWE-2, brief `.tmp/lead/driver/brief_fixp2d4ba.md`;
+                - [x] **fixp2d4ba** 2026-11-29, merged `e1e19778` (SWE-2, brief
+                  `.tmp/lead/driver/brief_fixp2d4ba.md`): both Windows-only lists cover every
+                  Windows-only function (`P2d4b-1`, `P2d4b-2`), and a test scanning the crates
+                  fails on Windows-only code or a Windows-only test neither covers. The lead
+                  read the whole diff and fixed the scan: it skipped a `cfg!(windows)` arm
+                  inside a test (seven tests, unasked and unreported), and two near-twin
+                  helpers became one; `target_os = "windows"` is counted (the sidekick's
+                  contradiction). 21 wrong versions red, `--cover` passing, the tests passing
+                  on Windows and the VPS's Linux;
                 - [ ] **fixp2d4bb** [after fixp2d4ba] the rest of round 2's fixes (the
                   rulings file's "Round 2's verdict"): the tests that pass on a wrong
                   version, the stale texts, the unreachable refusal removed, the copied
                   test's shared helper. Brief `.tmp/lead/driver/brief_fixp2d4bb.md`, written:
-                  fill its `<HEAD>` with `fixp2d4ba`'s merge, and check its line numbers
+                  fill its `<HEAD>` with `e1e19778` (`fixp2d4ba`'s merge), and check its line numbers
                   there, before the launch;
                 - [ ] **P3d4b** [after fixp2d4bb] the Carbon loop's third round, over both
                   slices, its `## Settled` adding that, when two refusals apply, which one
@@ -2467,22 +2470,23 @@ and no phase closes with one outstanding.
                   (`P2d4b-2` and `P2d4b-3`'s prevention), and reads shell scripts too. SWE-2,
                   brief `.tmp/lead/brief_partscover.md`, written, launched like
                   `stalementions`; owing one SWE-2 round;
-                - [~] **stalementions** a `scripts/review/` lister that greps the
-                  repository for each name, path and phrase a diff's removed lines drop and
-                  lists the hits outside the diff, for the diff review (`P2d4b-7`,
-                  `P2d4b-8`, `P2d4b-10`'s prevention). SWE-2, brief
-                  `.tmp/lead/brief_stalementions.md`, running in `4cc-studio-temp/sk_stalementions`
-                  at `604cdd02` (log `.tmp/stalementions/run.log` there); owing one SWE-2 round. The
-                  justfile's two test lists and RUNBOOK's list of review scripts are the
-                  lead's, at the merge;
-                - [~] **copiedblocks** `scripts/review/clones.py`, which finds repeated code
-                  shapes in the crates' Rust, reads the scripts' Python too and takes
-                  `--diff <base>`, listing only the repeats that touch lines the diff adds,
-                  for the diff review (`P2d4b-16`'s prevention). SWE-2, brief
-                  `.tmp/lead/brief_copiedblocks.md`, ended in `4cc-studio-temp/sk_copiedblocks` at
-                  `604cdd02` (report `.tmp/copiedblocks/brief_copiedblocks.notes.md` there), to
-                  review and merge; owing one SWE-2 round; RUNBOOK's line on `clones.py` is
-                  the lead's, at the merge;
+                - [x] **stalementions** 2026-11-29, merged `6d853c1a` (SWE-2, brief
+                  `.tmp/lead/brief_stalementions.md`): `scripts/review/stale_mentions.py
+                  <base> [<tree>]` lists each name, path and phrase a diff's removed lines held
+                  that another tracked line still states (`P2d4b-7`, `P2d4b-8`, `P2d4b-10`'s
+                  prevention). The lead fixed its docstring's example and a doubled
+                  assignment, added a wrong version (41 red, `--cover` passing), the
+                  justfile's two lists and RUNBOOK's line;
+                - [x] **copiedblocks** 2026-11-29, merged `5fdbb150` (SWE-2, brief
+                  `.tmp/lead/brief_copiedblocks.md`): `clones.py --diff <base>` lists the
+                  copies a diff makes, Python files included (`P2d4b-16`'s prevention). The
+                  lead dropped two clauses no input reaches, made the count line singular for
+                  one copy with a test, and wrote RUNBOOK's two lines (18 red, `--cover`
+                  passing);
+                - [ ] **S1difftools** one SWE-2.1 round over `stalementions`, `copiedblocks`
+                  and the lead's `scripts/review/repo_case.py` (the three diff readers' tests'
+                  shared repository, a third copy made a class), from a worktree at the
+                  commit that lands `repo_case.py`;
               SWE-2.1 High in five parts,
               a, b, c, d1, d2, from the worktree `4cc-studio-temp/review_d4b` at `e2dc13a4`,
               its briefs made by `.tmp/lead/driver/make_s1d4b.py`, findings in that
