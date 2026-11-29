@@ -46,9 +46,9 @@ One line per piece of work in flight; the items below hold the detail.
   and Astra's loop `A1d4b` after them, and three review tools from its prevention,
   `stalementions` and `copiedblocks` merged, their round `S1difftools` ruled and its fixes
   `fixs1difftools` merged, round `S2difftools` ruled, its fixes `fixs2clones` and
-  `fixs2stalementions` merged, round `S3difftools` running, `partscover` merged, its round `S1partscover` ruled and its
+  `fixs2stalementions` merged, round `S3difftools` ruled and its fixes `fixs3clones` next, `partscover` merged, its round `S1partscover` ruled and its
   fixes `fixs1partscover` merged, round `S2partscover` ruled and its fixes `fixs2partscover`
-  ended, reading a Python file's tree and tokens, their review next; beside them
+  merged, reading a Python file's tree and tokens, round `S3partscover` next; beside them
   `removedasserts` and
   `coveruntracked`, two review scripts, merged, `S1removedasserts` ruled, its fixes
   `fixs1removedasserts` merged, round `S2removedasserts` ruled and its fixes
@@ -89,7 +89,7 @@ One line per piece of work in flight; the items below hold the detail.
   `fixs1launchcheck` made, their round `S2launchcheck` ruled, its fixes
   `fixs2launchcheck` made with `launchrecord` and `stdinscript` (refusals of a cut check
   output and of a script read from a heredoc), and their round `S3launchcheck` ruled, its
-  fixes `fixs3launchcheck` made and the loop ended (`partimports`, its prevention, made, with `skipslicer`, its round `S1partimports` ruled, its fixes `fixs1partimports` made, round `S2partimports` ruled, its fixes `fixs2partimports` made and round `S3partimports` running);
+  fixes `fixs3launchcheck` made and the loop ended (`partimports`, its prevention, made, with `skipslicer`, its round `S1partimports` ruled, its fixes `fixs1partimports` made, round `S2partimports` ruled, its fixes `fixs2partimports` made, round `S3partimports` ruled and its fixes `fixs3partimports` next);
   `mergepages`, `commit.py` finishing a merge whose only conflicts are generated pages,
   committed, its round `S1mergepages` ruled, its fixes `fixs1mergepages` committed, round
   `S2mergepages` ruled, its fixes `fixs2mergepages` merged and the loop ended;
@@ -1451,13 +1451,28 @@ and no phase closes with one outstanding.
                 places; the three nits. 32 tests, 21 wrong versions red
                 (`.tmp/lead/perturb_fixs2partimports.py`), `--cover` passing; the slicer and
                 its test stayed unread;
-              - [~] **S3partimports** running, launched 2026-11-29, the loop's third round
-                (SWE-2.1 High), over `1ada096`, from the share's worktree
-                `4cc-studio-temp/review_pi3` (made by `.tmp/lead/make_s3pi.py`; brief, log
-                and findings in its `.tmp/S3partimports/`; rulings to
-                `.tmp/lead/rulings_partimports.md`), its `## Settled` adding that a table
-                shape the share's `parts.toml` does not hold is rejected, and keeping the
-                slicer and its test out of the reviewer's reading;
+              - [x] **S3partimports** 2026-11-29, the loop's third round (SWE-2.1 High),
+                over `1ada096`, from the share's worktree `4cc-studio-temp/review_pi3`,
+                ruled in `.tmp/lead/rulings_partimports.md`: 15 of 16 concerns accepted
+                with its brief contradiction, 2 of reach (a) (a file no part ships is told
+                to be a pip install; a part with no README row is told to edit its row),
+                most of them tests that pass on wrong code. So the loop goes on. The
+                reviewer reports it opened neither slicer file;
+                - [ ] **fixs3partimports** the round's fixes, a SWE-2 sidekick in a
+                  worktree of the share, briefed from the rulings: the two messages, the
+                  two docstrings, the worker note's `find-file` made conditional,
+                  `sorted(required)`, `shared_sources()` skipping `UNREAD` with a test that
+                  fails if it opens one, and the nine missing tests the rulings list; its
+                  brief keeps the slicer and its test unread;
+                - [ ] **S4partimports** [after fixs3partimports] the loop's fourth round
+                  (SWE-2.1 High);
+              - [ ] **loopparts** (`S3partimports`' prevention) `perturb_check.py --cover`
+                owes each Python `for` (statement or comprehension) one wrong version that
+                reads its first item only, and each `all(...)` or `any(...)` call one, from
+                the syntax tree `fixs2partscover` reads; a slice after `S3partscover`;
+              - [ ] **skillneeds** (`S3partimports`' prevention) `sync.py --check` lists a
+                shared file whose text names a skill (`the `name` skill`) that its part
+                neither ships nor requires; a fix in the share after `fixs3partimports`;
     - [x] **denylist** 2026-11-29, in claude-config-share `c82e002`: `fixs2stalementions`'
       sidekick typed `git checkout`, then `git rm`, in a scratch repository, each refused and
       ending its run, and the lead's continuation brief named `git rm`, `git mv` and
@@ -1562,7 +1577,22 @@ and no phase closes with one outstanding.
     compact then when work remains. It waits on the maintainer's card on
     `maintainer/questions.html` ("Compacting before a wait longer than the cache lasts").
     Until the answer, the lead keeps `RULES.md`'s rule;
-  - [ ] **compactfloor** the overseer's firing 61: the lead compacted at about 338K, under
+  - [~] **compactfloor** written 2026-11-29, applying waits: `devin-patches-main`'s
+    `patch_agent_compact.py` keeps each session's last `usage_update` (`used`, and
+    `_meta["_claude/model"]`, which claude-agent-acp 0.113.0 attaches) and answers a
+    sentinel under `FLOOR_TOKENS` (350K; `FABLE_FLOOR_TOKENS`, 500K, for a model whose id
+    holds "fable") with `UNDER_FLOOR_TEXT` instead of `/compact`; a session with no `used`
+    yet compacts as before, and replayed or subagent usage is not counted. Its runtime test
+    gains V8 (both floors at the boundary, a model kept across updates, a subagent's and a
+    replayed usage, the session free after a refusal under v1 and v2), run through
+    `.tmp/compactfloor/run_runtime.py` in that folder on a stand-in bundle, since the
+    patcher (the old version too) no longer applies to the installed build: its
+    `client-message-id reader` anchor is gone, and `verify_patch.py` finds no clean
+    workbench original. 13 wrong versions red (`.tmp/compactfloor/perturb.py` there);
+    the two files' originals are kept beside them. The context-usage skill's sentence now
+    names the real constants and says an older patch has none. Applying it needs the
+    patcher ported to the installed build first, then the maintainer's go to restart
+    Devin Desktop. The item's history: the overseer's firing 61: the lead compacted at about 338K, under
     the 350K zone where the rule says go on, on the ground that the next step read new
     material, which the rule weighs only from 350K. Devin Desktop's patch refuses a
     sentinel under its floor (`patch_agent_compact.py`'s `FLOORS`); this terminal's patched
@@ -2910,34 +2940,23 @@ and no phase closes with one outstanding.
                       so the loop goes on. Most were Python shapes the one-line reader
                       misread, so the fixes change the frame (the rulings' "The frame");
                       `review_s2pc` can go;
-                    - [~] **fixs2partscover** ended 2026-11-29 (exit 0; report
-                      `.tmp/fixs2partscover/brief.notes.md` in the worktree, two wrong versions
-                      it kept green and explains in its section 6: `comment-start-dropped` and
-                      `holder-except`), its diff (three files, 624 lines added) for the lead's
-                      review next: the whole diff, its tests on Windows and the VPS's Linux,
-                      the wrong-version list, `--cover 8db6d502` and the census's before-and-
-                      after list read. Launched 2026-11-29 (SWE-2, worktree
-                      `4cc-studio-temp/sk_fixs2partscover` at `8db6d502`, brief
-                      `.tmp/lead/brief_fixs2partscover.md`, its copy, inputs and log
-                      `run.log` in the worktree's `.tmp/fixs2partscover/`, `--allow` its
-                      three files; a cumulative `--cover`, the Linux run and the census's
-                      reading are the lead's), the round's fixes: a Python file's owed
-                      lines come from its syntax tree and tokens, read once per file: each
-                      `and`/`or` operand owed on its own line, branches and ways out
-                      (`return`, `raise`, `sys.exit` among them) and each conditional
-                      expression by their nodes, each string by its token, joined fragments
-                      read as one string, a raw one as a pattern and any other for its
-                      `&&`/`||` chains alone, an f-string's replacement fields blanked. Shell
-                      keeps the line reader, gaining `else`, `break` and `continue`, a
-                      chain's operand owed on the line where it starts, and no comma split.
-                      New tests: the escape inside a regex class, shell lines that the branch
-                      forms' word boundary leaves unmatched, a joined pattern's first
-                      alternative. The texts the round found wrong are corrected. Its Verify runs the count over every
-                      tracked script's lines at the base and at the fix and lists each
-                      change with its reason. A `return` is owed only early (inside a branch,
-                      loop or `try`), so a function's last `return x` costs nothing. After
-                      its merge, memory `RULES.md`'s perturb rule is read against it;
-                    - [ ] **S3partscover** [after fixs2partscover] the loop's third round
+                    - [x] **fixs2partscover** 2026-11-29, merged `91cf3821` (SWE-2, session
+                      `verbose-sardine`, one rework; worktree
+                      `4cc-studio-temp/sk_fixs2partscover`, briefs, notes and census in its
+                      `.tmp/fixs2partscover/`): a Python file's owed lines come from its
+                      syntax tree and one `tokenize` pass. Each `and`/`or` leaf is owed on
+                      its row; a `raise`, `sys.exit`, an early `return`, a conditional
+                      expression and a comprehension's `if` are among the branches and ways
+                      out; joined fragments are read as one string, a raw one as a pattern
+                      and any other for its chains alone. Shell gains `else`, `break`,
+                      `continue` and a chain's carry across a line break, and an operand
+                      needs a non-space character. The lead's review (rulings file, "The
+                      lead's review of `fixs2partscover`") sent back four fixes; 52 tests
+                      pass on Windows and the VPS's Linux, 114 wrong versions red, `--cover
+                      8db6d502` passing; the census lists 1412 lines whose count changed,
+                      each by a rule of the briefs. Memory `RULES.md`'s perturb rule, read
+                      against it, still holds;
+                    - [ ] **S3partscover** the loop's third round, next
                       (SWE-2.1 High), its `## Settled` saying that a shape no script line
                       holds is rejected, however ordinary its syntax (such shapes asked for as
                       one closing list), and stating a shape of the scripts or a behaviour of
@@ -3071,13 +3090,23 @@ and no phase closes with one outstanding.
                       (today's tests and the overlap probe passing; on `libs/pes_savefile`
                       it listed 831 clusters against 253, pieces of the layout tables, so
                       the crate modes keep today's rule);
-                    - [~] **S3difftools** running, launched 2026-11-29, the loop's third round
-                      (SWE-2.1 High, from `4cc-studio-temp/review_s3dt` at `8db6d502`, made by
-                      `.tmp/lead/make_s3dt.py`; brief, inputs, log `run.log` and findings in its
-                      `.tmp/S3difftools/`; rulings to `.tmp/lead/rulings_difftools.md`), over
-                      both fix slices' merges, its `## Settled` adding that a hit is one line
-                      and why that suffices, and that a shape no tracked file holds is
-                      rejected;
+                    - [x] **S3difftools** 2026-11-29, the loop's third round (SWE-2.1 High,
+                      from `4cc-studio-temp/review_s3dt` at `8db6d502`), ruled in
+                      `.tmp/lead/rulings_difftools.md`: 16 of 17 accepted, 11 of reach (a),
+                      most of them string, char and HTML forms tracked files hold that the
+                      line readers miss, so the fixes change the frame (the rulings' "The
+                      frame": one whole-text Rust lexer in `clones.py`, Python's spans from
+                      `tokenize`). The loop goes on; `review_s3dt` can go;
+                      - [ ] **fixs3clones** the round's `clones.py` fixes (S3difftools-1,
+                        S3difftools-2, S3difftools-5, S3difftools-15, S3difftools-17 and the
+                        lexer), a sidekick slice briefed from the rulings, with the census
+                        the prevention asks for;
+                      - [ ] **fixs3stalementions** [after fixs3clones] the round's
+                        `stale_mentions.py` fixes (the rest), reading code lines' string
+                        spans from the merged lexer, with its census;
+                      - [ ] **S4difftools** [after fixs3stalementions] the loop's fourth round
+                        (SWE-2.1 High), its `## Settled` adding that a code kind's comments
+                        are read as `#` and `//` alone;
               SWE-2.1 High in five parts,
               a, b, c, d1, d2, from the worktree `4cc-studio-temp/review_d4b` at `e2dc13a4`,
               its briefs made by `.tmp/lead/driver/make_s1d4b.py`, findings in that
