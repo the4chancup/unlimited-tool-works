@@ -158,6 +158,22 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="compact-before-a-long-wait">
+  <h3>Compacting before a wait longer than the cache lasts</h3>
+  <p class="from">From: <code>WORKLOG.md</code>, <code>OVERSEER/idlecompact</code></p>
+  <p>Two of the lead's rules disagree. The project's rules say a wait is never a reason to
+  compact. The context-usage skill says to compact before a wait longer than an hour, the
+  cache's lifetime, when work remains after it. Its sums: once the cache expires, the next
+  message rewrites the whole context at the fresh price, which at 280K costs several times a
+  compaction. Either way, the lead first takes any work that can run during the wait.</p>
+  <p class="ask">Before such a wait, with no work left to take, shall the lead compact?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="yes, compact before a wait past the cache's hour"><b>Yes, compact before a wait past the cache's hour</b></label>
+    <label class="opt"><input type="radio" value="no, a wait is never a reason to compact"><b>No, a wait is never a reason to compact</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <section class="entry" id="slices-on-opus-or-swe2">
   <h3>Which model implements the Compiler's next slices</h3>
   <p class="from">From: <code>WORKLOG.md</code>, <code>GRID/rest/loglines</code></p>

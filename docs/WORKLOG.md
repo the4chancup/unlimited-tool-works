@@ -39,14 +39,14 @@ One line per piece of work in flight; the items below hold the detail.
   `d4b5a`, `d4b5b` and `d4b5c`, merged, both lanes running them, their round `S2d4b`
   ruled, its fixes `d4b6` merged and deployed, their round `S3d4b` ruled and the
   SWE-2.1 loop ended, its fixes `fixs3d4b` merged, the Carbon loop's first round `P1d4b`
-  running;
+  running, its part a's fixes `fixp1d4ba` merged;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
   round `P1pcmap` ruled, its fixes `fixp1pcmap` merged, the SWE-2.1 subloop over them,
   `S1p1pcmap`, ruled, its fixes `fixs1p1pcmap` committed, the Carbon round `P2pcmap`
   ruled and the Carbon loop ended, its fix `fixp2pcmap` merged inside `fixs3d4b`, the
-  Astra loop ended with `A1pcmap`, its fix `fixa1pcmap` joining `P1d4b`'s fix slice).
+  Astra loop ended with `A1pcmap`, its fix `fixa1pcmap` merged in `fixp1d4ba`).
 - The lighter tests (`LEAN`): resolved 2026-11-28. A whole `aatf` run's test phases halved
   with no new survivor, and `save_editor`'s suite summed 308 s of test time against 334 s
   (`LEAN/save_editor`), its reviews closed.
@@ -61,7 +61,9 @@ One line per piece of work in flight; the items below hold the detail.
 - The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
   `backtest` replayed a day's windows through Claude Opus and SWE-2.1 XHigh, both scored,
   and `live`, the loop, runs on the lead's session, on SWE-2.1 alone since 2026-11-28;
-  its review round `S1live` is ruled and fixed.
+  its review round `S1live` is ruled and fixed. `handovergate`, a gate holding the lead's
+  calls after a compaction until the handover is read, ended its review loop and waits for
+  the push yes; `idlecompact` waits on the maintainer's card.
 - The Compiler's view (`GRID`), the main work, resumed now `LEAN` is closed: its log
   lines (`GRID/rest/loglines`) are done, their head and wrap (`a`), a line's right-click
   menu (`b`) and their spacing (`pitch`) merged with every review round closed, the last
@@ -1309,6 +1311,30 @@ and no phase closes with one outstanding.
       loop runs on the fixed code since 20:46. The overseer joined claude-config-share as
       its own part, installed only when named (`c68b3dd`, `4038738`), less the slicer's test, which holds an email address the
       share refuses (the maintainer's file).
+  - [x] **handovergate** 2026-11-29, in claude-config-share `06c1dd9`, `d7c96ba` and `0dca8fd`, awaiting the push yes: the overseer's firing 41 found the lead skipping the handover read
+    after a compaction (step 3 of the handover's order), a slip that recurred after earlier
+    corrections. A gate is the stronger control. `~/.claude/tools/karpathy_gate.py` now
+    marks the handover owed at a compaction in a folder holding `.tmp/lead/handover.md`, and
+    holds every call but a Read of a `RULES.md` or of the handover until the handover is
+    read. Its tests are in `karpathy_gate_test.py` (31 pass), and 16 wrong versions are all
+    red, with `--cover` passing over the share's diff (`.tmp/lead/perturb_handovergate.py`,
+    `cover_handovergate.py`). It is committed in claude-config-share as `06c1dd9` and
+    `d7c96ba`, awaiting the push yes. As the lead's own script it gets SWE-2 rounds until the
+    round rule ends them, rulings in `.tmp/lead/cycle/rulings_s1handovergate.md`:
+    - [x] **S1handovergate** 2026-11-29, ruled: 15 concerns, 8 accepted, 1 of reach (a) (a
+      test failing where the checkout and the temporary folder are on different drives), so
+      the loop goes on. Fixed in `d7c96ba`, with `session_rules.py`'s claim that printing a
+      file makes it read;
+    - [x] **S2handovergate** 2026-11-29, ruled: 13 concerns, 10 accepted, none of reach
+      (a), so the loop ended, its fixes in `0dca8fd` owing no round, and no review is owed
+      on the gate. The tests cover each matched tool, name and session (34 pass, 23 wrong
+      versions red, `--cover` passing). `session_rules.py` and memory `RULES.md` now state the
+      harness's real output cap;
+  - [ ] **idlecompact** the rules disagree on compacting before a wait longer than the
+    cache's hour: `RULES.md` says a wait is never a reason, the context-usage skill says to
+    compact then when work remains. It waits on the maintainer's card on `questions.html`
+    ("Compacting before a wait longer than the cache lasts"). Until the answer, the lead
+    keeps `RULES.md`'s rule;
 - [x] **WSLGATES** The pipeline's Linux gates on WSL rather than the VPS (the maintainer, 2026-11-26): the VPS is usually busy with whole-crate runs, so a
   pipeline waiting for it waits for nothing it needs. This PC has WSL 2 with Ubuntu 22.04,
   whose user `utwbuild` already has Rust and `just` at this machine's versions
@@ -2151,6 +2177,20 @@ and no phase closes with one outstanding.
                 `test_the_extra_recheck_s_starved_catches_are_listed_last` copies about fifteen
                 lines of its sibling starved-recheck test's, which a shared helper would hold. Rulings to
                 `.tmp/lead/driver/rulings_p1d4b.md`;
+                - [x] **fixp1d4ba** 2026-11-29, merged `113f891f` (SWE-2, brief
+                  `.tmp/lead/driver/brief_fixp1d4ba.md`): part a's fixes, its two nits,
+                  `fixa1pcmap` and the lead's nit. The one-crate queue refuses a crate
+                  folder, the extra recheck clears its folder first, every fake process
+                  result in the scripts' tests goes through `fakes.completed`, and four
+                  tests fail on the wrong versions they let through. The lead read the whole
+                  diff and ran 16 wrong versions, all red, with `--cover` passing
+                  (`4cc-studio-temp/sk_fixp1d4ba/.tmp/fixp1d4ba/perturb{,_lead}.py`). The three
+                  test files pass on Windows and on Linux. The lead fixed the timeout
+                  test's matcher, which had let a command match two sites (rulings file,
+                  "The lead's review of `fixp1d4ba`"). Nothing the VPS lane runs changed, so
+                  no deploy. This PC's driver restarts on it once its held lane's finish
+                  ends. The fixes of parts b, c and x make a second slice, launched from
+                  main;
               SWE-2.1 High in five parts,
               a, b, c, d1, d2, from the worktree `4cc-studio-temp/review_d4b` at `e2dc13a4`,
               its briefs made by `.tmp/lead/driver/make_s1d4b.py`, findings in that
@@ -2293,7 +2333,7 @@ and no phase closes with one outstanding.
               rulings), log `.tmp/lead/driver/a1pcmap.log`, report
               `.tmp/astra_a1pcmap.report.md` there; its `## Settled` adds Round 4's two
               gaps and that a timed-out mutant is not rechecked;
-            - [ ] **fixa1pcmap** joins `P1d4b`'s fix slice, which owns `driver_test.py` too:
+            - [x] **fixa1pcmap** 2026-11-29, merged `113f891f` in `fixp1d4ba`, `P1d4b`'s first fix slice, which owns `driver_test.py` too:
               `test_the_extra_recheck_s_starved_catches_are_listed_last` gains a case with two
               Windows-only extra survivors in `elevation`, both caught by a test stopped at
               the time limit, each with its own output. It asserts both logs
