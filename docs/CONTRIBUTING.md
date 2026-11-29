@@ -188,7 +188,10 @@ exist yet (every Phase 2 crate), the plan's data-shape rules stand in for one.
   its fixture folder's `README.md`. A view's code may name the element of its draft it
   reproduces (`the draft's .lrow`): the draft is the view's specification. A test's
   acceptance-ID line is not a comment in this sense (below, "Testing"). `just comment-refs`
-  lists every comment that breaks the pointer half of this rule.
+  lists every comment that breaks the pointer half of this rule, and every line of a Python
+  docstring that cites a step, a review round or concern, the commit a mutation run was made at,
+  or who decided. A docstring may name the documents and agents its script works on, since they are
+  its subject.
 - No child→parent back-references, anywhere: pass resolved identity/context down as parameters; no
   `Rc<RefCell<_>>` graphs. `Arc` for sharing immutable leaf data across threads (textures,
   snapshots, wake callbacks) is not a parent reference and is what the plan intends.
@@ -293,7 +296,7 @@ which fails on a pointer to a document's section, its path or a root document's 
 then the quoted title, whose file or section is gone, or whose file is in the gitignored
 `.tmp/`, which no clone has, and `just
 comment-refs`, which fails on a code comment citing a plan, a decision, a step, a review or who
-decided, and `just colour-literals`, which fails on a colour written from literal values outside
+decided (in a Python docstring, only the last three), and `just colour-literals`, which fails on a colour written from literal values outside
 `studio_core`'s `theme.rs`, whose palette gives each colour its light value, and `just
 corner-radius`, which fails on a corner radius written as a number outside that same file, and
 `just wait-bounds`, which fails on a script test that bounds a wait by other than 120 seconds

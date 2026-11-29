@@ -40,10 +40,12 @@ One line per piece of work in flight; the items below hold the detail.
   ruled, its fixes `d4b6` merged and deployed, their round `S3d4b` ruled and the
   SWE-2.1 loop ended, its fixes `fixs3d4b` merged, the Carbon loop's first round `P1d4b`
   ruled, its fixes in three slices, all three merged, this PC's driver restarted on them
-  and their checkpoint running, round `P2d4b` next; beside them `removedasserts` and
-  `coveruntracked`, two review scripts, merged, `S1removedasserts` ruled and its fixes
-  `fixs1removedasserts` running, `S1coveruntracked` ruled and the loop closed;
-  `barepointers`, a gate slice, merged, and `docrefs` running;
+  and their checkpoint passed, round `P2d4b` next; beside them `removedasserts` and
+  `coveruntracked`, two review scripts, merged, `S1removedasserts` ruled, its fixes
+  `fixs1removedasserts` merged and round `S2removedasserts` next, `S1coveruntracked` ruled
+  and the loop closed;
+  `barepointers` and `docrefs`, two gate slices, merged, their rounds `S1barepointers` and
+  `S1docrefs` next;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
@@ -2247,8 +2249,8 @@ and no phase closes with one outstanding.
                   cleanup script's two on the VPS's Linux, `--cover` passing, the four test
                   files passing on both. The VPS lane needs no deploy: its units pass no
                   kinds. **This PC's driver was restarted on it** (at `d0019554`). Its
-                  checkpoint runs: `just pipeline --remote` at `d0019554`, the Linux gates on
-                  the VPS since WSL's VM still will not start (`.tmp/pipeline_1155.log`),
+                  checkpoint passed: `just pipeline --remote` at `d0019554`, the Linux gates
+                  on the VPS since WSL's VM still will not start (`.tmp/pipeline_1155.log`),
                   one run covering `36b7038f`, `09801e2f`, this merge and `999c205a`, held
                   until the restart on purpose, since its mutation jobs would otherwise have
                   run on the driver's old code. Then round `P2d4b`;
@@ -2290,11 +2292,15 @@ and no phase closes with one outstanding.
                     `with` holding a second context, `self.fail(` inside an expression) and a
                     crash on Windows when a removed line holds a character outside cp1252, so
                     the loop runs another round;
-                  - [~] **fixs1removedasserts** the round's fixes (SWE-2, brief
-                    `.tmp/lead/brief_fixs1removedasserts.md`, worktree
-                    `4cc-studio-temp/sk_fixs1removedasserts` at `d0019554`), running; on its
-                    end, the lead reads the whole diff, reruns its wrong versions and its tests
-                    on Windows and the VPS's Linux, and merges;
+                  - [x] **fixs1removedasserts** 2026-11-29, merged `bf142ff9` (SWE-2, brief
+                    `.tmp/lead/brief_fixs1removedasserts.md`): the script lists a match arm's
+                    macro, a helper's call, a `with` line's second context and `self.fail(`
+                    inside an expression, leaves out comments and definitions, and prints
+                    UTF-8 with LF line ends. The lead read the whole diff and added two
+                    fixture lines that two of its own wrong versions needed (a `with` line
+                    holding no assertion, a helper called through a path). 20 wrong versions
+                    red, `--cover` passing, the test file passing on Windows and the VPS's
+                    Linux (rulings file, "The lead's review of `fixs1removedasserts`");
                   - [ ] **S2removedasserts** the loop's second round, over the fix slice, its
                     brief's settled list stating where the script runs, the repository's plain
                     paths and its formatting (round 1's brief gaps);
@@ -2315,11 +2321,13 @@ and no phase closes with one outstanding.
                     docstrings and RUNBOOK's sentence carry the refusal's exceptions; the
                     message reads plainer. Six wrong versions red, the test file passing on
                     Windows and the VPS's Linux;
-                - [~] **docrefs** running (worktree `4cc-studio-temp/sk_docrefs` at
-                  `7f498f03`); on its end, the lead reads the whole diff, reruns its wrong
-                  versions and its tests on Windows and the VPS's Linux, merges, edits the two
-                  CONTRIBUTING sentences, then launches `S1barepointers` and this slice's
-                  round. `just comment-refs` scans `#` comments only, so step and
+                - [x] **docrefs** 2026-11-29, merged `18d9262c` (slice `20eafcd4`): the
+                  lead read the whole diff, added three fixture lines its own wrong versions
+                  needed, and fixed two rewrites that read wrong; 26 wrong versions red,
+                  `--cover` passing, the tests passing on Windows and the VPS's Linux, and
+                  CONTRIBUTING's two sentences on the gate now name the docstring reading
+                  (`.tmp/lead/rulings_docrefs.md`). The item as briefed:
+                  `just comment-refs` scanned `#` comments only, so step and
                   commit tags in docstrings pass (part b found six): it reads Python
                   docstrings too, for the history kinds only (a step, a review ID, a commit,
                   who decided), DECISIONS "the comment gate reads Python docstrings for
@@ -2332,6 +2340,9 @@ and no phase closes with one outstanding.
                   two CONTRIBUTING sentences on the gates (`just comment-refs` in "A comment
                   stands on its own" and in "Testing and verification") are the lead's, after
                   both merge;
+                  - [ ] **S1docrefs** its one SWE-2 round (SWE-2.1 High), from a worktree at
+                    the docs commit after its merge, CONTRIBUTING's two sentences included,
+                    rulings to `.tmp/lead/rulings_docrefs.md`;
               - [ ] **P2d4b** the Carbon loop's second round, over both fix slices once
                 merged, its briefs' `## Settled` carrying round 1's rejections' facts (the
                 rulings file's prevention sections list them);
