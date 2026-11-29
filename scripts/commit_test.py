@@ -21,6 +21,9 @@ sys.path.insert(0, str(SCRIPT.parent))
 from commit import PAGES, personal_matches  # noqa: E402
 
 GENERATED = {page for page, *_ in PAGES}
+# Two of the fixture's steps set running, one by each side of a merge.
+RUNNING_A = ("[ ] **A**", "[~] **A**")
+RUNNING_D = ("[ ] **D**", "[~] **D**")
 
 
 def git(repo: Path, *args: str) -> str:
@@ -484,6 +487,79 @@ class CommitAll(unittest.TestCase):
         self.assertEqual(len(git(self.repo, "log", "-1", "--format=%P").split()), 2)
         self.assertNotIn("docs/web/dev_cycle.html", git(self.repo, "ls-files"))
         self.assertFalse((self.repo / "docs" / "web" / "dev_cycle.html").exists())
+
+    def diverged(self, side: tuple[str, str], here: tuple[str, str],
+                 notes: tuple[str, str] = ("two\n", "two\n")) -> str:
+        """A branch `side` and the base each committing, through commit.py, one edit (old,
+        new) of a worklog of four steps, so each commit redraws the roadmap, and `notes.txt`
+        holding its text in `notes`; the base's name. Two steps set running conflict on a line
+        of the page, and on no line of the worklog."""
+        steps = "".join(f"- [ ] **{name}** step {name}.\n" for name in "ABCD")
+        self.commit_worklog(steps)
+        base = git(self.repo, "branch", "--show-current").strip()
+        git(self.repo, "checkout", "-q", "-b", "side")
+        for edit, text in zip((side, here), notes):
+            self.edit("docs/WORKLOG.md", *edit)
+            (self.repo / "notes.txt").write_text(text, encoding="utf-8")
+            run = self.commit_all()
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            git(self.repo, "checkout", "-q", base)
+        return base
+
+    def merge_side(self) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([sys.executable, str(SCRIPT), "--merge", "side", str(self.message)],
+                              cwd=self.repo, capture_output=True, text=True)
+
+    def assert_merge_left(self, run: subprocess.CompletedProcess[str], head: str) -> None:
+        """The merge stopped unfinished: HEAD as it was, git's merge still in progress."""
+        self.assertNotEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), head)
+        self.assertTrue((self.repo / ".git" / "MERGE_HEAD").is_file())
+
+    def test_a_merge_conflicting_only_on_pages_redraws_them_and_commits(self) -> None:
+        self.diverged(RUNNING_A, RUNNING_D)
+        run = self.merge_side()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("commit: redrew docs/maintainer/roadmap.html", run.stdout)
+        self.assertEqual(len(git(self.repo, "log", "-1", "--format=%P").split()), 2)
+        self.assertEqual(git(self.repo, "log", "-1", "--format=%s"),
+                         "chore(test): change the notes\n")
+        page = git(self.repo, "show", "HEAD:docs/maintainer/roadmap.html")
+        self.assertNotIn("<<<<<<<", page)
+        for parent in ("HEAD^1", "HEAD^2"):
+            self.assertNotEqual(page, git(self.repo, "show", f"{parent}:docs/maintainer/roadmap.html"))
+        self.assertEqual(git(self.repo, "status", "--porcelain"), "")
+
+    def test_a_merge_conflicting_on_another_file_too_is_left_unfinished(self) -> None:
+        # A file no page reads: a conflict in a page's input would stop the redraw by itself.
+        self.diverged(RUNNING_A, RUNNING_D, notes=("side\n", "here\n"))
+        head = git(self.repo, "rev-parse", "HEAD")
+        run = self.merge_side()
+        self.assert_merge_left(run, head)
+        self.assertNotIn("redrew", run.stdout)
+        unmerged = git(self.repo, "diff", "--name-only", "--diff-filter=U").split()
+        self.assertEqual(sorted(unmerged), ["docs/maintainer/roadmap.html", "notes.txt"])
+
+    def test_a_page_that_cannot_be_redrawn_leaves_the_merge_unfinished(self) -> None:
+        self.diverged(RUNNING_A, RUNNING_D)
+        (self.repo / "scripts" / "pages" / "roadmap.py").write_text(
+            "raise SystemExit(1)\n", encoding="utf-8")
+        git(self.repo, "commit", "-q", "-am", "chore(test): a roadmap build that fails")
+        head = git(self.repo, "rev-parse", "HEAD")
+        run = self.merge_side()
+        self.assert_merge_left(run, head)
+        self.assertIn("docs/maintainer/roadmap.html could not be redrawn", run.stdout)
+
+    def test_a_merge_git_refuses_before_starting_commits_nothing(self) -> None:
+        self.diverged(RUNNING_A, RUNNING_D)
+        self.edit("docs/WORKLOG.md", "step B.", "step B, uncommitted.")
+        git(self.repo, "add", "-A")
+        head = git(self.repo, "rev-parse", "HEAD")
+        run = self.merge_side()
+        self.assertNotEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), head)
+        self.assertFalse((self.repo / ".git" / "MERGE_HEAD").exists())
+        self.assertNotIn("redrew", run.stdout)
 
     def test_a_commit_rebuilding_nothing_reports_no_scripted_lines(self) -> None:
         run = self.commit_all()

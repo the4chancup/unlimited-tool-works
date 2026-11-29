@@ -1375,10 +1375,17 @@ and no phase closes with one outstanding.
       seen by nothing (2026-11-29: `partscover` ran unwatched for some minutes): a Stop-hook
       check, or `watch_args.py`, lists each live `run_detached.py` log the watcher's command
       lacks;
-    - [ ] **mergepages** a merge whose two sides both edited the worklog conflicts on the
+    - [~] **mergepages** a merge whose two sides both edited the worklog conflicts on the
       generated `docs/maintainer/roadmap.html` (2026-11-29, `fixs1barepointers`' merge): the
-      lead rebuilt it by hand and committed the merge. `commit.py --merge` could rebuild the
-      generated pages itself when they are the only conflicts, and refuse otherwise;
+      lead rebuilt it by hand and committed the merge. `commit.py --merge` now redraws the
+      generated pages when they are a merge's only conflicts and makes the merge commit; any
+      other conflict, or a page that cannot be redrawn, leaves the merge unfinished. The
+      lead's own change: 8 wrong versions red (`.tmp/lead/perturb_mergepages.py`), `--cover`
+      passing, `commit_test.py` passing on Windows and the VPS's Linux;
+      - [ ] **S1mergepages** its one SWE-2 round (SWE-2.1 High), from a worktree at its
+        commit, once a Devin session frees; its `## Settled`: a merge's message is checked
+        before git runs, and a page redrawn from merged inputs still lacks the merge's own
+        line in the roadmap's recent merges until the next worklog commit;
     - [x] **S1barecommit** 2026-11-29, ruled with `S1launchcheck`; its first SWE-2 round (SWE-2.1 High), running inside
       `S1launchcheck`'s run, both being `background_guard.py`'s, rulings in the same file;
   - [x] **handovergate** 2026-11-29, in claude-config-share `06c1dd9`, `d7c96ba` and `0dca8fd`, awaiting the push yes: the overseer's firing 41 found the lead skipping the handover read
