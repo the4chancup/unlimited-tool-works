@@ -1435,7 +1435,9 @@ def finish(job: Path) -> Path | None:
       pass `queue` dropped, and the survivors a recheck did not test;
     - the survivors the rechecks caught;
     - the catches `mutants.starved_catches` lists, the shards' then the
-      recheck run's, whose count it prints when there are any.
+      recheck run's, then `recheck-extra/`'s
+      (`extra_mutants.starved_lines`), whose count it prints when there
+      are any.
 
     Then remove its source and its fetched `selection.json`, and move it to
     `done/`. A whole-crate job, the rolling job's or not, moves instead,
@@ -1491,8 +1493,10 @@ def finish(job: Path) -> Path | None:
         code = mutants.run_code([code, 2])
     elif rechecked and code == 2:
         code = 0
-    starved = mutants.starved_catches(job) + mutants.starved_catches(
-        job / "recheck" / "mutants.out"
+    starved = (
+        mutants.starved_catches(job)
+        + mutants.starved_catches(job / "recheck" / "mutants.out")
+        + extra_mutants.starved_lines(job / "recheck-extra")
     )
     mutants_diff.replace_text(
         job / "result.json",

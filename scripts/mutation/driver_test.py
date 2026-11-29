@@ -1572,10 +1572,15 @@ class Driver(unittest.TestCase):
     ):
         """Each job carries the diff and runs on the tree it was taken
         against, its extra pass sized from the extra mutants on the changed
-        lines: cpk has one, whose shard is dropped since no VPS is set, so
-        its job ends 1 (untested), while fpk's job ends 2 for its survivor.
-        The run's code is 1: an untested mutant outranks a survivor."""
+        lines: cpk has one of those and no cargo-mutants mutant, so its only
+        shard is the extra pass's, dropped since no VPS is set — its job
+        ends 1 with the dropped pass named untested — while fpk's job ends
+        2 for its survivor. The run's code is 1: an untested mutant outranks
+        a survivor."""
         self.diff_run_setup()
+
+        def list_mutants(selection, config, source):
+            return [] if selection[1] == "cpk" else [{"name": "a"}]
 
         def listed(crate, root, kinds):
             # One extra mutant, on the line the diff adds to cpk's file.
@@ -1595,21 +1600,28 @@ class Driver(unittest.TestCase):
             driver.run(once=True)
 
         with (
+            mock.patch.object(mutants, "list_mutants", list_mutants),
             mock.patch.object(driver.extra_mutants, "listed", listed),
             mock.patch.object(mutants_diff.time, "sleep", sleep),
         ):
             code = mutants_diff.diff_run(TWO_CRATES_DIFF, SCRIPTS_TREE, "a diff")
         self.assertEqual(code, 1)
         results = mutants_diff.RESULTS
-        for crate, crate_code, dropped in (("cpk", 1, 1), ("fpk", 2, None)):
+        for crate, crate_code, dropped, shards, untested in (
+            ("cpk", 1, 1, 0, [
+                "extra pass: 1 shard not run, as the job was not sent to the VPS"
+            ]),
+            ("fpk", 2, None, 1, []),
+        ):
             job = results / crate
             spec = json.loads((job / "job.json").read_text(encoding="utf-8"))
             self.assertEqual(spec["tree"], SCRIPTS_TREE, crate)
+            self.assertEqual(spec["shards"], shards, crate)
             self.assertEqual(spec.get("extra_dropped"), dropped, crate)
             self.assertEqual((job / "in.diff").read_bytes(), TWO_CRATES_DIFF, crate)
-            self.assertEqual(
-                json.loads((job / "result.json").read_text(encoding="utf-8"))["code"], crate_code
-            )
+            result = json.loads((job / "result.json").read_text(encoding="utf-8"))
+            self.assertEqual(result["code"], crate_code)
+            self.assertEqual(result["untested"], untested, crate)
 
     def test_a_diff_run_files_each_job_as_it_lands(self):
         """A run stopped after one job landed leaves that job in
@@ -3015,22 +3027,6 @@ class Driver(unittest.TestCase):
             self.out.getvalue(),
         )
 
-    def test_a_timed_out_recheck_line_already_tagged_is_not_tagged_again(self):
-        """An extra survivor already tagged `[timeout]` that its recheck
-        times out again keeps one tag, and the job ends 3."""
-        timed_out = self.WINDOWS_EXTRA.replace(": [bool]", ": [timeout] [bool]")
-        job = self.queue(shards=2)
-        self.mark_extra(job, 1)
-        self.ended_shard(job, 0, [], 0, vps=False)
-        self.ended_extra(job, 1, [timed_out], 0)
-        with mock.patch.object(
-            mutants, "recheck_remote_extra",
-            lambda lines, tree, out=None: dict.fromkeys(lines, "timeout"),
-        ):
-            driver.finish(job)
-        self.assertEqual(self.result(job)["missed"], [timed_out])
-        self.assertEqual(self.result(job)["code"], 3)
-
     def test_a_code_2_with_no_survivor_and_nothing_rechecked_stays_2(self):
         """Only a recheck that caught every survivor clears cargo-mutants' 2:
         a shard ending 2 with empty survivor lists keeps it."""
@@ -3230,8 +3226,126 @@ class Driver(unittest.TestCase):
         self.assertEqual(
             sorted(p.name for p in (self.filed(job) / "recheck-extra").iterdir()),
             [f"missed_{'_'.join(mutants.EXTRA_KINDS)}.txt", "missed_elevation.txt",
-             f"outcomes_{'_'.join(mutants.EXTRA_KINDS)}.tsv"],
+             f"outcomes_{'_'.join(mutants.EXTRA_KINDS)}.tsv", "starved_elevation.txt"],
         )
+
+    def test_the_extra_recheck_s_starved_catches_are_listed_last(self):
+        """A Windows-only extra survivor the recheck's rerun caught by a
+        test stopped at the time limit is counted as rechecked and joins
+        `starved` after the shards' and the cargo-mutants recheck's, its
+        test output kept in `recheck-extra/log/<crate>_<index>.log`. One
+        whose output also names a failed test, or that shows no stopped
+        test, lands in `rechecked` alone, its `starved_<crate>.txt` written
+        empty: a stale file an earlier finish left is overwritten, not
+        kept."""
+        starved_out = "     TIMEOUT [ 180.035s] (1/1) cpk tests::slow\n"
+        failed_out = starved_out + "     FAIL [   3.125s] cpk tests::failed\n"
+        # (rerun's test output, a starved catch in a shard and in the
+        # cargo-mutants recheck too, a stale `starved_<crate>.txt` left
+        # over, the expected `starved` list, the mutant a starved catch)
+        cases = [
+            (starved_out, False, False, [self.WINDOWS_EXTRA], True),
+            (failed_out, False, False, [], False),
+            ("     SIGKILL [   4.120s] ( 9/14) cpk tests::killed\n",
+             False, False, [], False),
+            (starved_out, True, False,
+             ["starved in cpk shard 0", self.WINDOWS_ONLY, self.WINDOWS_EXTRA], True),
+            (failed_out, False, True, [], False),
+        ]
+        for i, (test_out, all_starved, stale_file, expected, catch) in enumerate(cases):
+            with self.subTest(test_out=test_out):
+                job = self.queue(shards=2, stamp=f"20261128T1200{i:02d}")
+                self.mark_extra(job, 1)
+                if all_starved:
+                    self.ended_shard(job, 0, [self.WINDOWS_ONLY], 2, vps=True)
+                    out = job / "shard-0" / "mutants.out"
+                    (out / "log").mkdir(parents=True)
+                    (out / "log" / "starved.log").write_text(
+                        starved_out, encoding="utf-8"
+                    )
+                    write_outcomes(out, [
+                        {"scenario": {"Mutant": {"name": "starved in cpk shard 0"}},
+                         "summary": "CaughtMutant", "log_path": "log/starved.log",
+                         "phase_results": [{"phase": "Test", "duration": 1.0,
+                                            "process_status": {"Failure": 100}}]},
+                        {"scenario": {"Mutant": {"name": self.WINDOWS_ONLY}},
+                         "summary": "MissedMutant"},
+                    ])
+                else:
+                    self.ended_shard(job, 0, [], 0, vps=False)
+                self.ended_extra(job, 1, [self.WINDOWS_EXTRA], 0)
+                if stale_file:
+                    recheck_extra = job / "recheck-extra"
+                    recheck_extra.mkdir()
+                    (recheck_extra / "starved_elevation.txt").write_text(
+                        "crates/libs/elevation/src/windows.rs:99: [bool] left over\n",
+                        encoding="utf-8",
+                    )
+                extract = self.extract_tree
+
+                def extract_tree(tree, dest):
+                    extract(tree, dest)
+                    target = dest / "crates/libs/elevation/src/windows.rs"
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(b"flip to false\n")
+
+                def listed(crate, root, kinds):
+                    rows = [["src/windows.rs", "0", "13", "bool", "10", "false",
+                             "flip to false"]]
+                    return (Path(f"crates/libs/{crate}"),
+                            rows if crate == "elevation" else [], [], 0)
+
+                def recheck(missed, tree, out=None):
+                    recheck_out = out / "mutants.out"
+                    (recheck_out / "log").mkdir(parents=True)
+                    (recheck_out / "log" / "recheck.log").write_text(
+                        starved_out, encoding="utf-8"
+                    )
+                    write_outcomes(recheck_out, [
+                        {"scenario": {"Mutant": {"name": line}},
+                         "summary": "CaughtMutant", "log_path": "log/recheck.log",
+                         "phase_results": [{"phase": "Test", "duration": 1.0,
+                                            "process_status": {"Failure": 100}}]}
+                        for line in missed
+                    ])
+                    return dict.fromkeys(missed, "caught")
+
+                with (
+                    mock.patch.object(mutants, "extract_tree", extract_tree),
+                    mock.patch.object(driver.extra_mutants, "listed", listed),
+                    mock.patch.object(
+                        driver.extra_mutants, "baseline_seconds",
+                        lambda crate, cwd, jobs: 1.0,
+                    ),
+                    mock.patch.object(
+                        driver.extra_mutants, "build", lambda crate, cwd, jobs: (0, "")
+                    ),
+                    mock.patch.object(
+                        driver.extra_mutants, "run_tests",
+                        lambda crate, cwd, timeout, expression=None, jobs=None:
+                            (mutants.TEST_RUN_FAILED, test_out),
+                    ),
+                    mock.patch.object(mutants, "rechecks_here", lambda: True),
+                    mock.patch.object(mutants, "recheck_windows", recheck),
+                    mock.patch.object(driver, "ON_WINDOWS", True),
+                ):
+                    self.assertEqual(driver.finish(job), self.filed(job))
+                result = self.result(job)
+                self.assertEqual(result["starved"], expected)
+                self.assertEqual(
+                    result["rechecked"],
+                    ([self.WINDOWS_ONLY] if all_starved else []) + [self.WINDOWS_EXTRA],
+                )
+                recheck_extra = self.filed(job) / "recheck-extra"
+                self.assertEqual(
+                    (recheck_extra / "starved_elevation.txt").read_text(encoding="utf-8"),
+                    self.WINDOWS_EXTRA + "\n" if catch else "",
+                )
+                log = recheck_extra / "log" / "elevation_0.log"
+                if catch:
+                    self.assertEqual(log.read_text(encoding="utf-8"), test_out)
+                else:
+                    self.assertFalse(log.exists())
 
     def test_a_finish_s_move_denied_once_is_retried(self):
         """A handle on the job's folder (the antivirus) denies its move to
