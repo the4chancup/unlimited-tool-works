@@ -19,7 +19,7 @@ class CommentRefsTest(unittest.TestCase):
         text = "\n".join(
             [
                 '// (core plan, "Phase 1"; see the window paragraph)',
-                "/// written as the plan's table says",
+                "/// written as plan's table says",
                 "//! `plans/save_editor.md` \"Tactics editor\"",
                 "// the Compiler's plan extends them",
                 "// the core plan renamed the pass",
@@ -30,6 +30,8 @@ class CommentRefsTest(unittest.TestCase):
                 "// the 0.0.1m2 audit",
                 "// Round S4's S4a-2, the row's band",
                 "// ruled in S1drivera-4",
+                "// S4-2 ruled it",
+                "// R4-2 ruled it",
                 "// Round S4 ruled it",
                 "// review A3-3 was rejected",
                 "// the sidekick's contradiction",
@@ -80,7 +82,8 @@ class CommentRefsTest(unittest.TestCase):
             self.kinds("crates/x/src/lib.rs", text),
             [
                 "plan", "plan", "plan", "plan", "plan", "plan", "decisions", "worklog", "step",
-                "step", "review", "review", "review", "review", "agent", "document", "document",
+                "step", "review", "review", "review", "review", "review", "review", "agent",
+                "document", "document",
                 "step", "step", "step", "step", "history", "agent", "agent", "step", "step",
                 "worklog", "step", "worklog", "review", "review", "review", "agent", "agent",
                 "plan", "plan", "plan", "attribution", "attribution", "attribution",
@@ -139,8 +142,11 @@ class CommentRefsTest(unittest.TestCase):
                 "// `pre-alpha` for 0.0.x, `alpha` for 0.y.z",
                 "// BAG VGL18.5's `player_XXX08.jpg` migrated",
                 '// docs/spec/core/gui.md "Shell layout"',
-                '# cargo-mutants configuration (CONTRIBUTING.md "Mutation runs")',
+                '// docs/CONTRIBUTING.md "Commits"',
+                '// docs/RUNBOOK.md "Review rounds"',
                 "// the provenance in tests/fixtures/README.md",
+                "// tests/fixtures/face_diff/README.md says how it was made",
+                "// pes_model/tests/fixtures/README.md lists it",
                 "// packed by the 0.0.2-pes14.1 release",
                 "// the 0.0.3-vgl27.1 bundle",
                 "// S3 of the rounds",
@@ -152,6 +158,13 @@ class CommentRefsTest(unittest.TestCase):
         )
         self.assertEqual(self.kinds("crates/x/src/lib.rs", text), [])
         self.assertEqual(self.kinds("scripts/x.py", '# RUNBOOK.md "Review rounds"'), [])
+        self.assertEqual(
+            self.kinds(
+                "Cargo.toml",
+                '# cargo-mutants configuration (CONTRIBUTING.md "Mutation runs")',
+            ),
+            [],
+        )
 
     def test_code_is_not_read_as_a_comment(self):
         self.assertEqual(self.kinds("crates/x/src/lib.rs", 'let path = "plans/x.md";'), [])
@@ -331,7 +344,10 @@ class MainTest(unittest.TestCase):
             {
                 "crates/libs/x/src/lib.rs": "// the core plan\n// Phase 8 renamed it\n",
                 "crates/studio_core/src/lib.rs": "// the core plan\n",
+                "crates/tools/y/src/lib.rs": "// the core plan\n",
+                "crates/dev/z/src/lib.rs": "// the core plan\n",
                 "scripts/x.py": "# the core plan\n",
+                "Cargo.toml": "# the core plan\n",
             },
             ("--count",),
         )
@@ -340,8 +356,11 @@ class MainTest(unittest.TestCase):
             [
                 "    2 crates/libs/x",
                 "    1 crates/studio_core",
+                "    1 crates/tools/y",
+                "    1 crates/dev/z",
                 "    1 scripts",
-                "4 comments or docstring lines citing the project's history",
+                "    1 Cargo.toml",
+                "7 comments or docstring lines citing the project's history",
             ],
         )
         self.assertEqual(code, 1)

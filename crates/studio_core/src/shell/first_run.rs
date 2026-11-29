@@ -1,7 +1,7 @@
 //! The first-run dialog, as the draft `docs/prototypes/index.html` draws it: a modal with no
 //! Cancel that asks where settings and data live (spec/core/distribution.md "Data location").
 //! It is drawn instead of any other window while the app has no data directory: the choice is
-//! needed to start. The browser build never asks, since it persists to browser storage, so
+//! needed to start. The browser build never asks, since it stores nothing, so
 //! there `FirstRun` is a stub that is never up.
 
 use std::path::PathBuf;

@@ -81,6 +81,7 @@ test:
     {{script_test}} scripts/mutation/coverage_map_test.py
     {{script_test}} scripts/mutation/driver_test.py
     {{script_test}} scripts/review/perturb_check_test.py
+    {{script_test}} scripts/review/history_words_test.py
     {{script_test}} scripts/review/clones_test.py
     {{script_test}} scripts/review/removed_asserts_test.py
     {{script_test}} scripts/review/stale_mentions_test.py
@@ -136,6 +137,7 @@ test-changed base="HEAD":
     {{script_test}} scripts/mutation/coverage_map_test.py
     {{script_test}} scripts/mutation/driver_test.py
     {{script_test}} scripts/review/perturb_check_test.py
+    {{script_test}} scripts/review/history_words_test.py
     {{script_test}} scripts/review/clones_test.py
     {{script_test}} scripts/review/removed_asserts_test.py
     {{script_test}} scripts/review/stale_mentions_test.py
@@ -197,6 +199,13 @@ changelog:
 comment-refs:
     {{script_test}} scripts/gates/comment_refs_test.py
     {{python}} scripts/gates/comment_refs.py
+
+# The history-word census's own test, then the census: every comment or docstring line
+# holding a word that may cite the project's history in prose, for the design sweep to
+# rule (not a gate: exits 0; RUNBOOK.md "Lead and sidekick")
+history-words:
+    {{script_test}} scripts/review/history_words_test.py
+    {{python}} scripts/review/history_words.py
 
 # Gate 8: the colour check's own tests, then the check (no colour is written from literal values
 # outside `studio_core`'s theme.rs, whose palette gives each colour its dark and its light value)
