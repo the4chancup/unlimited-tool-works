@@ -41,16 +41,19 @@ One line per piece of work in flight; the items below hold the detail.
   SWE-2.1 loop ended, its fixes `fixs3d4b` merged, the Carbon loop's first round `P1d4b`
   ruled, its fixes in three slices, all three merged, this PC's driver restarted on them
   and their checkpoint passed, round `P2d4b` ruled, its fixes in two slices, `fixp2d4ba`
-  merged, `fixp2d4bb` merged and round `P3d4b` next, and three review tools from its prevention,
-  `stalementions` and `copiedblocks` merged, their round `S1difftools` and `partscover` running; beside them
+  merged, `fixp2d4bb` merged and round `P3d4b` running, and three review tools from its prevention,
+  `stalementions` and `copiedblocks` merged, their round `S1difftools` running, `partscover`
+  in rework; beside them
   `removedasserts` and
   `coveruntracked`, two review scripts, merged, `S1removedasserts` ruled, its fixes
   `fixs1removedasserts` merged, round `S2removedasserts` ruled and its fixes
-  `fixs2removedasserts` merged and `S3removedasserts` running, `S1coveruntracked` ruled and
+  `fixs2removedasserts` merged, `S3removedasserts` ruled and its fixes `fixs3removedasserts`
+  next, `S1coveruntracked` ruled and
   the loop closed;
   `barepointers` and `docrefs`, two gate slices, merged, `S1barepointers` ruled and
-  its fixes `fixs1barepointers` ended and to review,
-  `S1docrefs` ruled and its fixes `fixs1docrefs` merged, `S2docrefs` running;
+  its fixes `fixs1barepointers` merged and `S2barepointers` running,
+  `S1docrefs` ruled and its fixes `fixs1docrefs` merged, `S2docrefs` ruled and its fixes
+  `fixs2docrefs` next;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
@@ -76,7 +79,7 @@ One line per piece of work in flight; the items below hold the detail.
   calls after a compaction until the handover is read, ended its review loop and waits for
   the push yes; `launchcheck` and `barecommit`, a check before each launch and a refusal of a
   bare commit, are built, their round `S1launchcheck` ruled, its fixes
-  `fixs1launchcheck` made and their round `S2launchcheck` next; `idlecompact` waits on the
+  `fixs1launchcheck` made and their round `S2launchcheck` running; `idlecompact` waits on the
   maintainer's card.
 - The Compiler's view (`GRID`), the main work, resumed now `LEAN` is closed: its log
   lines (`GRID/rest/loglines`) are done, their head and wrap (`a`), a line's right-click
@@ -1372,6 +1375,10 @@ and no phase closes with one outstanding.
       seen by nothing (2026-11-29: `partscover` ran unwatched for some minutes): a Stop-hook
       check, or `watch_args.py`, lists each live `run_detached.py` log the watcher's command
       lacks;
+    - [ ] **mergepages** a merge whose two sides both edited the worklog conflicts on the
+      generated `docs/maintainer/roadmap.html` (2026-11-29, `fixs1barepointers`' merge): the
+      lead rebuilt it by hand and committed the merge. `commit.py --merge` could rebuild the
+      generated pages itself when they are the only conflicts, and refuse otherwise;
     - [x] **S1barecommit** 2026-11-29, ruled with `S1launchcheck`; its first SWE-2 round (SWE-2.1 High), running inside
       `S1launchcheck`'s run, both being `background_guard.py`'s, rulings in the same file;
   - [x] **handovergate** 2026-11-29, in claude-config-share `06c1dd9`, `d7c96ba` and `0dca8fd`, awaiting the push yes: the overseer's firing 41 found the lead skipping the handover read
@@ -2319,9 +2326,13 @@ and no phase closes with one outstanding.
                     decision cited with its date before the title, and a document's name with
                     an `'s` (one such pointer already stale), are never checked. So the loop
                     goes on;
-                  - [~] **fixs1barepointers** ended 2026-11-29 (exit 0), its tree staged,
-                    to review, in `4cc-studio-temp/sk_fixs1barepointers` at `b6bb5d46` (log
-                    `.tmp/fixs1barepointers/run.log` there): the gate
+                  - [x] **fixs1barepointers** 2026-11-29, merged `4ac17f2e` (slice
+                    `207e8a6e`). The lead's review is in the rulings file ("The lead's
+                    review of `fixs1barepointers`"): the gate now also strips a decision
+                    heading's ` - scope - ` and `date: ` forms and ends a title at a `;`, which
+                    the worklog's last 14 failing pointers needed (fixed); 27 wrong versions
+                    red, `--cover` passing, 0 broken pointers, both test files passing on
+                    Windows and the VPS's Linux. The item as briefed: the gate
                     reads four more forms a census of the
                     documents found (a date after the name, an `'s` after it or after a
                     Markdown link, a title in brackets, an escaped quote in a Python string:
@@ -2338,7 +2349,11 @@ and no phase closes with one outstanding.
                     launches after `fixp2d4ba` merges (that slice edits the same file). At
                     its merge the lead fixes the census's failing pointers it leaves: the
                     worklog's past line 2280 and `docs/PREVENTION.md`'s;
-                  - [ ] **S2barepointers** [after fixs1barepointers] the loop's second round;
+                  - [~] **S2barepointers** running (SWE-2.1, in
+                    `4cc-studio-temp/review_s2bp` at `4ac17f2e`, brief and findings in its
+                    `.tmp/S2barepointers/`), the loop's second round; its brief pastes the gate's count of anchors per heading
+                    form of `DECISIONS.md` (`—`, `-`, a colon), so a form left unstripped
+                    shows (the lead's review's prevention);
                 - [x] **removedasserts** 2026-11-29, merged `36b7038f` (SWE-2, brief
                   `.tmp/lead/brief_removedasserts.md`): `scripts/review/removed_asserts.py
                   <base> [<tree>]` lists every assertion line a diff removes from a Python
@@ -2379,10 +2394,28 @@ and no phase closes with one outstanding.
                     lose none. The lead read the whole diff, fixed a comment and the
                     runbook's wrap, added two wrong versions (28 red, `--cover` passing), and
                     ran the tests on Windows and the VPS's Linux;
-                  - [~] **S3removedasserts** running (SWE-2.1, in
-                    `4cc-studio-temp/review_s3ra` at `475d120a`), the loop's third
-                    round, its `## Settled` adding that only the list's output is read by a
-                    program (the usage and git's error are read on screen);
+                  - [x] **S3removedasserts** 2026-11-29, the loop's third round (SWE-2.1
+                    High), from the worktree `4cc-studio-temp/review_s3ra` at `475d120a`,
+                    ruled in `.tmp/lead/rulings_removedasserts.md`: 7 of 9 accepted, one of
+                    reach (a): the "identical line is added" note is printed when only the
+                    stripped text matches, so an assertion moved under a new `if` reads as
+                    merely moved. The rest are wrong versions the tests pass (`match` for
+                    `search`, a comment guard's "contains", the hunk number's `+`), invented
+                    comment examples and three texts. So the loop goes on;
+                  - [ ] **fixs3removedasserts** the round's fixes: the note compares whole
+                    lines; real fixture lines that fail each wrong version (an assertion
+                    naming `fn ` in a string, one with a trailing comment in each language,
+                    a hunk past line 9); the pattern comments' examples real lines, each
+                    grepped by the lead at the review; RUNBOOK's and the docstring's "its
+                    first line that reads as one"; the test class's third shape. SWE-2,
+                    brief `.tmp/lead/brief_fixs3removedasserts.md`, written: at its launch
+                    fill `<HEAD>`, make the worktree `sk_fixs3removedasserts`, and copy into
+                    its `.tmp/fixs3removedasserts/` the rulings file and `review_s3ra`'s
+                    findings. It waits for a free cargo slot; at its review the lead greps
+                    each pattern comment's example;
+                  - [ ] **S4removedasserts** [after fixs3removedasserts] the loop's fourth
+                    round, its `## Settled` adding: a helper not named for an assertion is
+                    out by design; a one-line `if x: assert y` is out;
                 - [x] **coveruntracked** 2026-11-29, merged `09801e2f` (SWE-2, brief
                   `.tmp/lead/brief_coveruntracked.md`): `perturb_check.py --cover` reads
                   `git diff`, which leaves out a file the index does not hold, so over a new
@@ -2408,7 +2441,10 @@ and no phase closes with one outstanding.
                   (`.tmp/lead/rulings_docrefs.md`). Its checkpoint, with
                   `fixs1removedasserts`' (the merges past `d0019554`), passed at `604cdd02`
                   (`just pipeline --remote`, WSL's VM not starting), so both count as
-                  landed; `fixs1docrefs`' merge owes the next one. The item as briefed:
+                  landed; `fixs1docrefs`' merge owes the next one, running since 2026-11-29
+                  15:03 at `4ac17f2e` (`just pipeline --remote`, WSL's VM not starting, log
+                  `.tmp/pipeline_1503.log`); it covers every merge past `604cdd02`. The item
+                  as briefed:
                   `just comment-refs` scanned `#` comments only, so step and
                   commit tags in docstrings pass (part b found six): it reads Python
                   docstrings too, for the history kinds only (a step, a review ID, a commit,
@@ -2437,12 +2473,32 @@ and no phase closes with one outstanding.
                     diff, dropped a pattern suffix no match could see, added six wrong versions
                     (18 red, `--cover` passing), ran the tests on Windows and the VPS's Linux,
                     and wrote CONTRIBUTING's list of what the gate fails on;
-                  - [~] **S2docrefs** running (SWE-2.1, in `4cc-studio-temp/review_s2docrefs` at
-                    `4da1d2e4`), the loop's second round, its
-                    `## Settled` adding: no tracked file starts with a byte-order mark and a
-                    loud failure on one is intended; a hit's line inside a docstring with
-                    escaped newlines is not weighed; words naming a kind of section cite
-                    nothing;
+                  - [x] **S2docrefs** 2026-11-29, the loop's second round (SWE-2.1 High),
+                    from the worktree `4cc-studio-temp/review_s2docrefs` at `4da1d2e4`, ruled
+                    in `.tmp/lead/rulings_docrefs.md`: 9 of 15 accepted, one of reach (a):
+                    Rust comments citing a plan as "the Compiler's plan", "format plan" and
+                    the like, which the `plan` pattern misses. The rest are tests sharing
+                    one fixture between alternatives, an untested summary and refusal text,
+                    and texts (the docstring, the justfile, CONTRIBUTING, a provenance
+                    script) stating what the gate does not do. So the loop goes on;
+                  - [ ] **fixs2docrefs** the round's fixes: the plan citations rewritten from
+                    a census of every comment line holding "plan" outside the pattern, each
+                    ruled a citation or not, and the possessive shape added; one test per
+                    alternative of `review` and of `plan`, and per form of the summary and
+                    of `commit.py`'s refusal; the texts fixed, listed by a grep of
+                    `comment-refs`, `comment_refs` and the summary's words with the code's
+                    condition beside each; the capital `Slice`/`Worklog` and the tracer
+                    script's parenthetical (two nits). SWE-2, brief
+                    `.tmp/lead/brief_fixs2docrefs.md`, written: at its launch fill `<HEAD>`,
+                    make the worktree `sk_fixs2docrefs`, and copy into its
+                    `.tmp/fixs2docrefs/` the rulings file, `review_s2docrefs`' findings, and
+                    `.tmp/lead/census_plan_words.py` with its output as `census.txt`. It
+                    waits for a free cargo slot;
+                  - [ ] **S3docrefs** [after fixs2docrefs] the loop's third round, its
+                    `## Settled` adding: a string's `#` line read as a comment is a known
+                    loud false hit; the agent words and deciding verbs are the ones today's
+                    comments use; the round shape's false hits on short labels wait for
+                    `ids`;
                   - [ ] **ids** the gate reads the step and round IDs the worklog and the log
                     define (those holding a digit) and lists a comment or docstring line
                     citing one (`S1docrefs-1` to `S1docrefs-5`'s prevention). Open: a bare
@@ -2476,11 +2532,24 @@ and no phase closes with one outstanding.
                   rulings file ("The lead's review of `fixp2d4bb`"): the cleanup refusal's
                   three wrong versions red on the VPS's Linux, the sidekick's four rerun red,
                   both suites passing on Windows and Linux;
-                - [ ] **P3d4b** [after fixp2d4bb] the Carbon loop's third round, over both
-                  slices, its `## Settled` adding that, when two refusals apply, which one
-                  speaks is not weighed while each names a valid way on (`P2d4b-14`'s gap);
-                - [~] **partscover** running in `4cc-studio-temp/sk_partscover` at `3ba30d51`
-                  (log `.tmp/partscover/run.log` there): `perturb_check.py` refuses while a changed line holds
+                - [~] **P3d4b** running (Carbon, in `4cc-studio-temp/review_p3d4b`
+                  at `4ac17f2e`, brief `.tmp/carbon_p3d4b.md` there, made by
+                  `.tmp/lead/driver/make_p3d4b.py`, log `.tmp/review_p3d4b.log` there): the
+                  Carbon loop's third round, over both slices, its `## Settled` adding that,
+                  when two refusals apply, which one speaks is not weighed while each names a
+                  valid way on (`P2d4b-14`'s gap). Rulings to
+                  `.tmp/lead/driver/rulings_p1d4b.md`, a section "Round 3 (P3d4b)";
+                - [~] **partscover** in rework (SWE-2, resumed on
+                  `.tmp/partscover/brief_partscover_r1.md`, log `.tmp/partscover/run_r1.log`
+                  in `4cc-studio-temp/sk_partscover` at `3ba30d51`): its list gave every
+                  wrong version the whole module as its old text, so each "spanned" every
+                  line and `--cover` passed with most new lines untried. The rework makes a
+                  span the lines a wrong version changes, counts a raw string's top-level
+                  alternatives (the shape of `comment_refs.py`'s patterns), and redoes the
+                  list; at its merge the lead rewrites RUNBOOK's `--cover` sentence ("that no
+                  perturbation's old text spans") and the rules' line on it. The scratch
+                  worktrees `.tmp/partscover/at_843cc7fa` and `at_165626a9` inside it go with
+                  it. The item as briefed: `perturb_check.py` refuses while a changed line holds
                   more parts (a pattern's alternatives, a shell `case`'s patterns, an
                   `and`/`or` chain, a `$(...)`'s commands) than wrong versions span
                   (`P2d4b-2` and `P2d4b-3`'s prevention), and reads shell scripts too. SWE-2,
