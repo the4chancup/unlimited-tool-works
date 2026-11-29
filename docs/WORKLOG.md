@@ -45,9 +45,10 @@ One line per piece of work in flight; the items below hold the detail.
   round `P4d4b` ruled and its fixes `fixp4d4b` merged, round `P5d4b` ruled, which ends the Carbon loop, its fixes `fixp5d4b` next
   and Astra's loop `A1d4b` after them, and three review tools from its prevention,
   `stalementions` and `copiedblocks` merged, their round `S1difftools` ruled and its fixes
-  `fixs1difftools` merged, round `S2difftools` ruled, its fixes `fixs2clones` reviewed and
-  its rework running, `fixs2stalementions` merged, `partscover` merged, its round `S1partscover` ruled and its
-  fixes `fixs1partscover` merged, round `S2partscover` running; beside them
+  `fixs1difftools` merged, round `S2difftools` ruled, its fixes `fixs2clones` and
+  `fixs2stalementions` merged, round `S3difftools` running, `partscover` merged, its round `S1partscover` ruled and its
+  fixes `fixs1partscover` merged, round `S2partscover` ruled and its fixes `fixs2partscover`
+  running, reading a Python file's tree and tokens; beside them
   `removedasserts` and
   `coveruntracked`, two review scripts, merged, `S1removedasserts` ruled, its fixes
   `fixs1removedasserts` merged, round `S2removedasserts` ruled and its fixes
@@ -59,7 +60,7 @@ One line per piece of work in flight; the items below hold the detail.
   fixes committed,
   `S1docrefs` ruled and its fixes `fixs1docrefs` merged, `S2docrefs` ruled and its fixes
   `fixs2docrefs` merged, `S3docrefs` ruled and its fixes `fixs3docrefs` merged, round
-  `S4docrefs` ruled, its fixes `fixs4docrefs` running;
+  `S4docrefs` ruled, its fixes `fixs4docrefs` merged, round `S5docrefs` running;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
@@ -1507,7 +1508,8 @@ and no phase closes with one outstanding.
         `4cc-studio-temp/review_tg` at `b7253df4`), ruled in `.tmp/lead/rulings_textsgrep.md`:
         7 of 9 accepted, 1 of reach (a): a new untracked text is neither searched nor
         refused. So the loop goes on. `review_tg` can go;
-        - [ ] **fixs1textsgrep** the round's fixes (the lead's, from the rulings): the
+        - [ ] **fixs1textsgrep** made once `fixs2partscover` merges, since both edit
+          `perturb_check.py`, its docstring and RUNBOOK's `--cover` paragraph; the round's fixes (the lead's, from the rulings): the
           untracked refusal over every untracked file; tests for the first list's words
           dropped, two words in one list, a list with no words beside one with them, an
           upper-case near-miss, a folder's deeper file; the docstring, RUNBOOK and refusal
@@ -2681,12 +2683,14 @@ and no phase closes with one outstanding.
                       passing with a letter, an optional prefix, a folder or a refusal's
                       tail dropped, and texts saying more than the gate reads. So the loop
                       goes on;
-                      - [~] **fixs4docrefs** running, the round's fixes (SWE-2; worktree
-                        `4cc-studio-temp/sk_fixs4docrefs` at `423f418f`, brief, inputs and
-                        log `run.log` in its `.tmp/fixs4docrefs/`; launched 2026-11-29 with `--allow
-                        scripts/gates/ scripts/review/history_words justfile scripts/commit_test.py
-                        docs/ crates/ scripts/provenance/`; `--cover`
-                        is the lead's to run, after staging `history_words.py`), with its prevention:
+                      - [x] **fixs4docrefs** 2026-11-29, merged `8db6d502` (SWE-2; worktree
+                        `4cc-studio-temp/sk_fixs4docrefs`, brief and notes in its
+                        `.tmp/fixs4docrefs/`). The lead's review took the diff as it stood
+                        but for an em dash, two long docstring lines and CONTRIBUTING's
+                        pointer wording; 17, 6 and 61 tests pass on Windows and the VPS's
+                        Linux, 58 wrong versions red, `--cover` and `stale_mentions.py`
+                        passing. The census's four `converge` hits left name the
+                        acceptance gate's mode, a present term. The round's fixes, with its prevention:
                         the lead's census becomes a recipe, `just history-words`
                         (`scripts/review/history_words.py`, from
                         `.tmp/lead/census_history_words.py`, its test in both `just test`
@@ -2695,9 +2699,13 @@ and no phase closes with one outstanding.
                         own" and the gate's docstring; the brief dictates each wrong version
                         the findings name and pastes beside each rewritten line the code its
                         kept facts describe;
-                      - [ ] **S5docrefs** [after fixs4docrefs] the loop's fifth round (SWE-2.1
-                        High), its `## Settled` adding that the census recipe's hits are each
-                        ruled in the fix brief;
+                      - [~] **S5docrefs** running, launched 2026-11-29, the loop's fifth round
+                        (SWE-2.1 High, from `4cc-studio-temp/review_s5docrefs` at `8db6d502`,
+                        made by `.tmp/lead/make_s5docrefs.py`; brief, inputs, log `run.log` and
+                        findings in its `.tmp/S5docrefs/`; rulings to
+                        `.tmp/lead/rulings_docrefs.md`), its `## Settled` adding that the
+                        census's hits are candidates ruled one by one, and that a shape no
+                        tracked file holds is rejected;
                   - [ ] **ids** the gate reads the step and round IDs the worklog and the log
                     define (those holding a digit) and lists a comment or docstring line
                     citing one (`S1docrefs-1` to `S1docrefs-5`'s prevention). Open: a bare
@@ -2799,7 +2807,7 @@ and no phase closes with one outstanding.
                   census's failures are answered and what `replaced` holds; the census
                   re-lists the extra kinds through a subprocess. The worktree
                   `review_p5d4b` can go;
-                  - [ ] **fixp5d4b** the round's fixes, the loop's own, briefed once `fixs4docrefs` merges, as both edit CONTRIBUTING and the justfile (SWE-2; it changes
+                  - [ ] **fixp5d4b** the round's fixes, the loop's own, briefed from `8db6d502` or later, where `fixs4docrefs`' edits to CONTRIBUTING and the justfile are merged (SWE-2; it changes
                     `scripts/mutation/`, `docs/CONTRIBUTING.md` and the justfile), its brief
                     from the rulings: each accepted concern's fix, the census calling
                     `extra_mutants.listed`, the nit's `reconfigure` moved, and beside each
@@ -2849,15 +2857,40 @@ and no phase closes with one outstanding.
                       RUNBOOK's narrowing) and sent back `BRANCH`'s dead `&&|\|\|`
                       alternatives; 41 tests passing on Windows and the VPS's Linux, 50 wrong
                       versions red, `--cover` passing;
-                    - [~] **S2partscover** running, the loop's second round (SWE-2.1 High,
-                      from `4cc-studio-temp/review_s2pc` at `55b5cbf7`, brief, log and
-                      findings in its `.tmp/S2partscover/`, rulings to
-                      `.tmp/lead/rulings_partscover.md`),
-                      its `## Settled` stating the first round's gaps (how far a string is read
-                      as shell, what a wrong version is, a refusal costing one `UNCOVERED` line
-                      and ranking below a miss, the shapes the scripts hold, the lists run
-                      before `--cover`);
-                  - [ ] **patternparts** [after S1partscover/S2partscover] `--cover` counts a raw string's
+                    - [x] **S2partscover** 2026-11-29, the loop's second round (SWE-2.1 High,
+                      from `4cc-studio-temp/review_s2pc` at `55b5cbf7`), ruled in
+                      `.tmp/lead/rulings_partscover.md`: 17 of 23 accepted, 9 of reach (a),
+                      so the loop goes on. Most were Python shapes the one-line reader
+                      misread, so the fixes change the frame (the rulings' "The frame");
+                      `review_s2pc` can go;
+                    - [~] **fixs2partscover** running, launched 2026-11-29 (SWE-2, worktree
+                      `4cc-studio-temp/sk_fixs2partscover` at `8db6d502`, brief
+                      `.tmp/lead/brief_fixs2partscover.md`, its copy, inputs and log
+                      `run.log` in the worktree's `.tmp/fixs2partscover/`, `--allow` its
+                      three files; a cumulative `--cover`, the Linux run and the census's
+                      reading are the lead's), the round's fixes: a Python file's owed
+                      lines come from its syntax tree and tokens, read once per file: each
+                      `and`/`or` operand owed on its own line, branches and ways out
+                      (`return`, `raise`, `sys.exit` among them) and each conditional
+                      expression by their nodes, each string by its token, joined fragments
+                      read as one string, a raw one as a pattern and any other for its
+                      `&&`/`||` chains alone, an f-string's replacement fields blanked. Shell
+                      keeps the line reader, gaining `else`, `break` and `continue`, a
+                      chain's operand owed on the line where it starts, and no comma split.
+                      New tests: the escape inside a regex class, shell lines that the branch
+                      forms' word boundary leaves unmatched, a joined pattern's first
+                      alternative. The texts the round found wrong are corrected. Its Verify runs the count over every
+                      tracked script's lines at the base and at the fix and lists each
+                      change with its reason. A `return` is owed only early (inside a branch,
+                      loop or `try`), so a function's last `return x` costs nothing. After
+                      its merge, memory `RULES.md`'s perturb rule is read against it;
+                    - [ ] **S3partscover** [after fixs2partscover] the loop's third round
+                      (SWE-2.1 High), its `## Settled` saying that a shape no script line
+                      holds is rejected, however ordinary its syntax (such shapes asked for as
+                      one closing list), and stating a shape of the scripts or a behaviour of
+                      the check only beside the census output or the line of code that shows
+                      it;
+                  - [ ] **patternparts** [after S1partscover/S3partscover] `--cover` counts a raw string's
                     top-level alternatives alone, so the pointer gate's tests passed with an
                     optional comma inside a group dropped and an `if` made always true, neither
                     in a list (`S2barepointers-5`, `S2barepointers-7`'s prevention): it owes
@@ -2873,6 +2906,8 @@ and no phase closes with one outstanding.
                     comprehension's `for` clauses, each owing a wrong version that drops
                     its first item and one that drops the rest (`S1textsgrep-2`,
                     `S1textsgrep-3`: the search's words passed with the first list's dropped);
+                    and a pattern's anchors (`\b`, `^`, `$`), each owing one (`S2partscover-15`:
+                    the shell forms' tests passed with their closing `\b` dropped);
                   The history: the first rework did what
                   it was asked, but the check reads a multi-line docstring's middle and closing
                   lines as code, so its prose "and" and "or" became owed parts (four lines of
@@ -2965,25 +3000,27 @@ and no phase closes with one outstanding.
                       allowed and was stopped; the session resumed on `brief_r2.md` (log
                       `run_r2.log`, notes `brief_r2.md.notes.md`, both in its
                       `.tmp/fixs2stalementions/`; `denylist`);
-                    - [~] **fixs2clones** ended 2026-11-29 (exit 0, report
-                      `.tmp/fixs2clones/brief.notes.md` in its worktree), the lead's review
-                      done (38 tests pass; the crate mode's before and after checked): its
-                      rework `brief_r1.md` (beside the report, log `run_r1.log`) running,
-                      resumed 2026-11-29 on session `nervous-opera`, with `--allow
-                      scripts/review/clones.py scripts/review/clones_test.py`, for a cluster
-                      listed twice (once as part of itself), the cluster tail written twice,
-                      a third copy in the tests, an untested two-file claim, docstrings and
-                      dead lines; the round's fixes to `clones.py` and its
-                      test (SWE-2, worktree `4cc-studio-temp/sk_fixs2clones` at `55b5cbf7`,
-                      brief `.tmp/lead/brief_fixs2clones.md`, log and inputs in its
-                      `.tmp/fixs2clones/`): the pool of a changed file's crate or of every
+                    - [x] **fixs2clones** 2026-11-29, merged `83226df8` (SWE-2, one rework,
+                      for a cluster listed twice, once as part of itself, the cluster tail
+                      written twice, a third copy in the tests, an untested two-file claim,
+                      docstrings and dead lines; worktree `4cc-studio-temp/sk_fixs2clones`,
+                      briefs and notes in its `.tmp/fixs2clones/`). The lead dropped the
+                      subset test's second assertion, which could not fail once the first
+                      passed, and scoped `clusters`' subset sentence to `branch`. 40 tests
+                      pass on Windows and the VPS's Linux, every wrong version red, `--cover`
+                      passing, the crate mode's output unchanged. The fixes: the pool of a changed file's crate or of every
                       tracked `.py` file; Python shaped from the tokenizer; Rust's text read
                       whole; a cluster rule only `--diff` takes, from the lead's prototype
                       (today's tests and the overlap probe passing; on `libs/pes_savefile`
                       it listed 831 clusters against 253, pieces of the layout tables, so
                       the crate modes keep today's rule);
-                    - [ ] **S3difftools** [after fixs2clones, fixs2stalementions] the loop's third round, its `## Settled`
-                      adding that a hit is one line and why that suffices;
+                    - [~] **S3difftools** running, launched 2026-11-29, the loop's third round
+                      (SWE-2.1 High, from `4cc-studio-temp/review_s3dt` at `8db6d502`, made by
+                      `.tmp/lead/make_s3dt.py`; brief, inputs, log `run.log` and findings in its
+                      `.tmp/S3difftools/`; rulings to `.tmp/lead/rulings_difftools.md`), over
+                      both fix slices' merges, its `## Settled` adding that a hit is one line
+                      and why that suffices, and that a shape no tracked file holds is
+                      rejected;
               SWE-2.1 High in five parts,
               a, b, c, d1, d2, from the worktree `4cc-studio-temp/review_d4b` at `e2dc13a4`,
               its briefs made by `.tmp/lead/driver/make_s1d4b.py`, findings in that
