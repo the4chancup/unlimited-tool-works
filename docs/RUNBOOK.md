@@ -70,8 +70,8 @@ checkpoint alone; the Linux gates it leaves owed go on the handover until a full
 pipeline` runs them. Its checkpoint still sends its mutation jobs to the VPS, and a job that
 cannot be sent runs on this PC without its extra shards: when it had any, their mutants go
 untested and the checkpoint ends 1. When the VPS cannot take the mutation jobs either, `just pipeline
---local --no-mutants` skips the checkpoint's mutation run, and the next checkpoint's covers
-these commits too. A pass
+--local --no-mutants` skips the checkpoint's mutation run, and the next checkpoint whose mutation run is not
+skipped covers these commits too. A pass
 moves the same ref. A failure is fixed by a commit on top and the next run gates it, as a
 red CI run is handled. We do not run `just checkpoint` in main's own tree while there is
 other work to do: it froze the tree for the gates' length after every slice, with the
@@ -321,8 +321,10 @@ the tree the driver runs from, the crate's earlier one set aside as `<crate>.old
   this PC, where other work may have starved it, so look at their logs before trusting the
   catch;
 - `shard-<k>/` holds each shard's results;
-- `recheck/` holds the results and logs of the survivors this PC reran on the full suite
-  when the job finished (`recheck-extra/` those of the extra survivors);
+- `recheck/`, there when this PC reran survivors on the full suite as the job finished,
+  holds that rerun's results and logs;
+- `recheck-extra/`, there when it reran extra survivors in Windows-only code, holds their
+  outcomes and the lines still missed;
 - `launched_from.txt` holds the commit it ran from.
 
 Triaging its survivors ends with `just mutants-checked <crate>`, which moves the closure's
@@ -972,7 +974,7 @@ decision entry, never a silent rewrite. Phase 1's first converge lost three of i
 slots to shapes the lead had written from memory, all three of them written down in the plan.
 
 **This project's part of the skill's maxims.** The `helium` skill names no project, so what
-two of its maxims mean here is written here. For "search, don't recall", the texts that can
+three of its maxims mean here is written here. For "search, don't recall", the texts that can
 state a behaviour are: the spec and plan sections, the help topics, the message catalog's
 rows, tooltips and other UI strings, the comments the app writes into `settings.toml`,
 `config.toml` and `materials.toml`, the fixtures' READMEs, docstrings and comments. For a
@@ -984,7 +986,10 @@ they were read, reserved names, two folders claiming one slot, a row whose files
 leaves out (a referee export's logo), and a file packed with no folder of its own (a
 portrait for a slot with no player folder). A ruling that accepts a contradiction widening a
 fallback (a flag, a default, one more case it lets through) names, in the ruling, the fault
-the fallback would now hide on each path it reaches, or says why there is none. What a
+the fallback would now hide on each path it reaches, or says why there is none. For "run the
+brief's premises", a guard or branch a brief orders (a line already tagged left as it is, a
+missing file read as empty) names the call that reaches it in real runs, found by a search
+whose hits the brief pastes; a guard that no call reaches is not ordered. What a
 sidekick needs while it codes (egui's layers and keys, what a frame may touch, the rules for
 tests) is in `CONTRIBUTING.md`.
 

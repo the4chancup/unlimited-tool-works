@@ -1373,8 +1373,9 @@ def recheck(job: Path, spec: dict) -> dict[str, str]:
     `job/recheck/`, the survivors `recheck_survivors` lists: the VPS's that
     only a Windows-only test catches and, once the coverage map has come,
     every survivor of this PC's shards, whether or not that shard selected
-    its tests. Returns `mutants.recheck_windows`' filing of each line it
-    reran. Off Windows they are printed, none is rerun, and the filing is
+    its tests. Returns `mutants.recheck_windows`' filing, keyed by every
+    line it was given: a rerun that cannot start or finish files each of them
+    untested. Off Windows they are printed, none is rerun, and the filing is
     empty."""
     lines = recheck_survivors(job, spec)
     if not lines:

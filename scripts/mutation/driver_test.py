@@ -659,8 +659,9 @@ class Driver(unittest.TestCase):
 
     def test_a_recheck_s_starved_catches_are_listed_after_the_shards(self):
         """A survivor the recheck's full-suite rerun caught by a test stopped
-        at the time limit joins `starved` after the shards' own, counted in the
-        line said alike, and is listed when the shards have no starved catch;
+        at the time limit joins `starved` after the shards' own, is counted in
+        the printed notice too, and is listed when the shards have no starved
+        catch;
         a catch by a failed test is no starved catch."""
         starved_log = "     TIMEOUT [ 180.035s] (1/1) cpk tests::starved\n"
         failed_log = "     FAIL [   3.125s] cpk tests::failed\n"
@@ -3179,14 +3180,14 @@ class Driver(unittest.TestCase):
         self.assertIn("cpk done, exit 1: 1 missed or timed out, 1 untested", self.out.getvalue())
 
     def test_an_extra_shard_that_never_finished_its_pass_is_named_untested(self):
-        """A diff job's four extra shards, each exiting 0: shard 1 finished
-        its pass with a survivor; shard 2 never finished it (no
-        `extra_mutants.out`, as when its unit died before the move); shard 3
-        finished it with no mutant on the diff's lines in its share, so with
-        no missed file, which only a diff job's share can leave; shard 4 was
-        killed inside its unit after the pass wrote part of its missed file,
-        which the unit still moved, with no `run.json`. Shards 2 and 4 are
-        named untested, shard 4's lines still filed, and the job ends 1."""
+        """A diff job's four extra shards, each given exit 0 so that only
+        their files can make the job end 1: shard 1 finished its pass with a
+        survivor; shard 2 left no `extra_mutants.out`; shard 3 finished it
+        with no mutant on the diff's lines in its share, so with no missed
+        file, which only a diff job's share can leave; shard 4 left its missed
+        file but no `run.json`, as when the pass is stopped after writing the
+        one and before the other. Shards 2 and 4 are named untested, shard
+        4's lines still filed, and the job ends 1."""
         job = driver.queue("cpk", 5, 0, diff=TWO_CRATES_DIFF, tree=SCRIPTS_TREE)
         self.mark_extra(job, 4)
         self.ended_shard(job, 0, [], 0, vps=False)

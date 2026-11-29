@@ -230,7 +230,7 @@ STAND_IN = ROOT / "scripts" / "mutation" / (
     "select_tests.cmd" if os.name == "nt" else "select_tests.py"
 )
 # What a run costs on this machine, measured per crate from every shard this
-# PC's lane runs: the mean seconds of one mutant and the unmutated baseline's
+# PC's lane runs on the full suite: the mean seconds of one mutant and the unmutated baseline's
 # seconds. Kept per user, not in a tree's `target/`: the numbers are this
 # machine's, so the main tree and the mutants worktree share one table instead
 # of drifting apart, and deleting a `target/` to free disk loses none of it.
@@ -804,7 +804,8 @@ def killed_builds(out_dir: Path) -> list[str]:
     cargo-mutants reported unviable although their build failed outside the
     mutant's own compilation — killed or starved for reasons outside it, or
     failed another way (`unviable_build` rules it) — and those it filed as a
-    `Failure` (its cargo process ended by a signal), which no list holds, so
+    `Failure` (a cargo process that ended without an exit code, by a signal or
+    a status cargo-mutants does not classify), which no list holds, so
     the counts would come up short without a word. A test killed for memory is
     a caught mutant, as intended: the mutant made the test blow up. A VPS
     unit's memory cap kills a rustc that outgrows it, and cargo-mutants files
@@ -1073,8 +1074,8 @@ def untagged(line: str) -> str:
 
 # How a recheck files the outcome of a survivor it reran, by the outcome's word:
 # caught, still a survivor, a survivor that timed out (`timeout_tagged`), or not
-# tested. The extra pass writes these words itself (`extra_mutants.decided_lines`),
-# and `CARGO_OUTCOMES` turns cargo-mutants' into them. Both are read by index, so
+# tested. The extra pass writes these words itself (`extra_mutants.decided_lines`
+# reads them back), and `CARGO_OUTCOMES` turns cargo-mutants' into them. Both are read by index, so
 # an outcome with no entry fails loudly rather than being filed as anything.
 RECHECK_FILING = {
     "caught": "caught",
@@ -1084,7 +1085,8 @@ RECHECK_FILING = {
     "untested": "untested",
 }
 # cargo-mutants' summary of a mutant's outcome, in `outcomes.json`, as the word
-# `RECHECK_FILING` files. `Failure` is a mutant whose cargo process a signal ended
+# `RECHECK_FILING` files. `Failure` is a mutant one of whose cargo processes ended
+# without an exit code, by a signal or a status cargo-mutants does not classify
 # (`killed_builds`).
 CARGO_OUTCOMES = {
     "CaughtMutant": "caught",
@@ -1267,7 +1269,7 @@ def mutant_crate(file: str) -> str:
 def load_cost_cache() -> dict[str, dict[str, float]]:
     """`COST_CACHE`: `mutant` (crate -> mean seconds per mutant
     on this machine) and `baseline` (crate -> the baseline seconds of the last
-    shard here that ran it); empty tables when no run has written them yet.
+    shard here that ran it on the full suite); empty tables when no run has written them yet.
     Any other table a cache holds, which an older version wrote, is left out,
     so the next write drops it. A cache in the
     older flat form (crate -> median seconds per mutant) seeds `mutant` with

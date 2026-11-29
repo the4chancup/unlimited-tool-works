@@ -99,10 +99,10 @@ class Isolation(unittest.TestCase):
         """Each call of `mutants.ssh` in the scripts (`ssh(` inside
         `mutants.py`) names its `timeout`: a call that hangs with the link
         up, which ssh's keepalives never notice, would hang its command for
-        good. `timeout=None` is allowed at one call alone, meant to last:
-        the gates' unit's whole run in `remote_gates.py`, known by its
-        command (`systemd-run --unit=` the gates' unit, `--wait --pipe`).
-        Any other call naming `timeout=None` is unbounded."""
+        good. One call alone may pass `timeout=None`, since it is meant to
+        last: the whole gates run in `remote_gates.py`, recognized by its
+        `systemd-run --unit=` command with `--wait --pipe`. Any other call
+        passing `timeout=None` is unbounded."""
         def calls_ssh(node: ast.AST, in_mutants: bool) -> bool:
             if not isinstance(node, ast.Call):
                 return False
@@ -1560,8 +1560,8 @@ class RecheckWindows(unittest.TestCase):
         and one with no outcome: a proved catch is caught, a miss a survivor,
         a timeout a timeout, a clean unviable build (its own compile error,
         no killed-build sign) and a `Failure` not tested, as is the line with
-        no outcome. Only the `Failure` is one `killed_builds` lists, so the
-        table alone files the unviable line. An outcome of a mutant the
+        no outcome. Of these, `killed_builds` lists only the `Failure`, so
+        the table alone files the unviable line. An outcome of a mutant the
         recheck was not given is left out of the filing."""
         line = "crates/libs/cpk/src/lib.rs:{}:5: replace f -> u8 with 0".format
         caught, missed, timeout, unviable, failure, absent = (line(n) for n in range(10, 70, 10))
@@ -1831,8 +1831,8 @@ class RecheckWindows(unittest.TestCase):
 
     def test_each_extra_rerun_line_is_filed_by_its_own_outcome(self):
         """Two lines of one crate rerun, the first caught: the second is filed
-        by its outcome, through the table cargo-mutants' outcomes are filed
-        by too: caught, a survivor when missed, a timeout when timed out, and
+        by its outcome, through the same filing table as cargo-mutants'
+        outcomes: caught, a survivor when missed, a timeout when timed out, and
         not tested when unviable, untested or with no row at all (the run
         never reached it). The first line's catch holds whatever the
         second's outcome."""
@@ -2557,8 +2557,8 @@ class RemoteRefusal(unittest.TestCase):
 
     def test_a_disk_call_that_hangs_or_fails_reads_as_an_unreachable_host(self):
         """The disk call empties the host's tmp before it reads the disk, so
-        it carries a status call's timeout too. One that cannot start, for
-        want of ssh, reads the same."""
+        it carries a status call's timeout too. One that cannot start reads
+        the same."""
         self.assertEqual(self.refusal(hang="disk"), "cannot reach bonfire")
         self.assertEqual(self.refusal(disk_fails=True), "cannot reach bonfire")
         self.assertEqual(self.refusal(disk_oserror=True), "cannot reach bonfire")

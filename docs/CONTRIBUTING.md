@@ -722,7 +722,7 @@ Requirements:
   flips a `true`/`false` argument or struct field, the flags that land in a written file and
   that cargo-mutants never touches. A diff run runs them too, over the lines the diff
   changed, as its jobs' extra shards on the VPS: a crate with extra mutants on those lines
-  gets a job even with no cargo-mutants mutant, and a job that could not be sent to the VPS
+  gets a job even with no cargo-mutants mutant, unless it is in `mutants.EXCLUDED_CRATES`, and a job that could not be sent to the VPS
   runs on this PC without its extra shards; when it had any, its `result.json` lists the
   dropped pass among the untested mutants, and it ends with exit 1. Their survivors join the
   same `mutants.diff/missed_all.txt`.

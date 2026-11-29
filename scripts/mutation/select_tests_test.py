@@ -485,10 +485,11 @@ class Main(unittest.TestCase):
 
     def test_run_as_program(self):
         """`main` end to end: a filter of several terms reaches the fake cargo
-        as one argument, byte for byte, with `--no-tests=pass` when the variable
-        holds "1". On Windows the run goes through `select_tests.cmd` and the
-        cargo it starts is a `.cmd` of its own (a `.py` cannot be started
-        there); on POSIX `os.execvp` runs the script itself."""
+        as one argument, byte for byte, with `--no-tests=pass` when
+        `UTW_MUTANTS_NO_TESTS_PASS` holds "1". On Windows the run goes through
+        `select_tests.cmd` and the fake cargo it starts is a `.cmd` of its own
+        (a `.py` cannot be started there); on POSIX `os.execvp` runs the fake
+        cargo's `.py` directly."""
         expression = "(binary_id(=a) & test(=b)) | test(=c)"
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

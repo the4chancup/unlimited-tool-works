@@ -37,13 +37,15 @@ One line per piece of work in flight; the items below hold the detail.
   lane, merged; `d4b4`, the commands and the removal, merged and deployed; `S1d4b`, the
   round over the four, ruled, its fixes going into `d4b5` in three slices, all three,
   `d4b5a`, `d4b5b` and `d4b5c`, merged, both lanes running them, their round `S2d4b`
-  ruled, its fixes `d4b6` merged and deployed, their round `S3d4b` running;
+  ruled, its fixes `d4b6` merged and deployed, their round `S3d4b` ruled and the
+  SWE-2.1 loop ended, its fixes `fixs3d4b` next, then the Carbon loop `P1d4b`;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
   round `P1pcmap` ruled, its fixes `fixp1pcmap` merged, the SWE-2.1 subloop over them,
   `S1p1pcmap`, ruled, its fixes `fixs1p1pcmap` committed, the Carbon round `P2pcmap`
-  next).
+  ruled and the Carbon loop ended, its fix `fixp2pcmap` next, inside `fixs3d4b1`, then the
+  Astra loop `A1pcmap`).
 - The lighter tests (`LEAN`): resolved 2026-11-28. A whole `aatf` run's test phases halved
   with no new survivor, and `save_editor`'s suite summed 308 s of test time against 334 s
   (`LEAN/save_editor`), its reviews closed.
@@ -2088,15 +2090,33 @@ and no phase closes with one outstanding.
                 the empty-listing cache keyed by its commit, a dropped extra pass given its
                 `untested` entry, the tests of ten untested branches and one shared fake,
                 and the texts' carve-outs;
-              - [~] **S3d4b** the loop's next SWE-2.1 round, over `d4b6`'s merge `49eaa9af`,
-                launched 2026-11-29 in four parts from the worktree
+              - [x] **S3d4b** 2026-11-29, ruled (`.tmp/lead/driver/rulings_s3d4b.md`): 24
+                concerns, 11 accepted, none of reach (a), so the SWE-2.1 loop over the
+                driver ends, its fixes `fixs3d4b` owing no round; next owed, Tier 1's Carbon
+                loop (`P1d4b`). The lead fixed the texts in passing (a recheck's filing keyed by
+                every line given, the excluded crates' carve-out, the skipped checkpoint's
+                cover, cargo-mutants' `Failure`, a test's boundary states, six nits). It ran
+                in four parts from the worktree
                 `4cc-studio-temp/review_s3d4b` (briefs by `.tmp/lead/driver/make_s3d4b.py
                 49eaa9af`, inputs copied by `copy_s3d4b_inputs.py`): a, driver.py and the
                 small texts; b, driver_test.py; c, mutants.py, mutants_diff.py and the docs;
                 d, mutants_test.py. Logs `.tmp/lead/driver/s3d4b_<part>.log`, findings
                 `review_s3d4b/.tmp/swe_review_s3d4b_<part>.findings.md`, rulings to
-                `.tmp/lead/driver/rulings_s3d4b.md`. The loop ends when the round accepts
-                under five or none of reach (a); else a fix slice and `S4d4b`;
+                `.tmp/lead/driver/rulings_s3d4b.md`;
+              - [ ] **fixs3d4b** the round's code and test fixes, in two SWE-2 slices on
+                disjoint files, each from main after the lead's text fixes: `fixs3d4b1`
+                (`driver_test.py`, and `fixp2pcmap`'s code in `extra_mutants.py` and
+                `driver.py`: the already-tagged recheck test removed, the dropped pass's entry
+                asserted on a diff job with no cargo-mutants shard) and `fixs3d4b2`
+                (`mutants.py`, `mutants_test.py`: the already-tagged guard and the extra
+                recheck's untagging removed, the hand-built fakes moved onto `completed`
+                with a test that refuses one, the gates' unit observed, the recheck's command
+                read). The rulings file's list is the detail. If the zero-shard diff job
+                never finishes, that is a reach (a) and the SWE-2.1 loop reopens;
+              - [ ] **P1d4b** [after fixs3d4b] Tier 1's Carbon loop over the driver, its
+                brief's `## Settled` giving the three facts the S3d4b rejections lacked (a
+                turn delayed by one retry is no wrong result; the queue guard's loss is
+                harmless on a real home; the shared fake shapes only its callers' forms);
               SWE-2.1 High in five parts,
               a, b, c, d1, d2, from the worktree `4cc-studio-temp/review_d4b` at `e2dc13a4`,
               its briefs made by `.tmp/lead/driver/make_s1d4b.py`, findings in that
@@ -2212,12 +2232,21 @@ and no phase closes with one outstanding.
               copy `4cc-studio-temp/fixs1p1pcmap`, since the driver runs from main's scripts)
               and in WSL; three wrong versions (`.tmp/lead/driver/perturb_fixs1p1pcmap.py`)
               all red, `--cover` passing;
-            - [ ] **P2pcmap** the Carbon loop's second round, over `abc8b832` and
-              `fixs1p1pcmap`'s commit, its brief drafted (`.tmp/lead/driver/carbon_p2pcmap.md`,
-              its `{head}` and `{fix}` filled at launch, the two commits' diff written to
-              `.tmp/p2pcmap.diff` in its worktree with `rulings_s1pcmap.md` and
-              `shakespeare.md`); launched once a Devin session is free (`S3d4b`'s four parts
-              and the overseer hold five); then the Astra loop;
+            - [x] **P2pcmap** 2026-11-29, ruled (`.tmp/lead/driver/rulings_s1pcmap.md`,
+              Round 5): 5 concerns, 3 accepted, one of reach (a) (a Windows-only extra
+              survivor whose rerun here is starved is filed caught, never `starved`), so
+              the Carbon loop ends, its fixes `fixp2pcmap` owing no round; the lead fixed the
+              texts (the extra recheck's folder line, the cost cache's two descriptions, two
+              nits). It ran from the worktree
+              `4cc-studio-temp/review_p2pcmap` (prepared by `.tmp/lead/driver/prep_p2pcmap.py`:
+              the brief `.tmp/carbon_p2pcmap.md`, the two commits' diff `.tmp/p2pcmap.diff`,
+              `rulings_s1pcmap.md` and `shakespeare.md`), log `.tmp/lead/driver/p2pcmap.log`,
+              its report `.tmp/carbon_p2pcmap.report.md` there;
+            - [ ] **fixp2pcmap** P2pcmap-1's fix, inside `fixs3d4b1`: the extra pass tells a
+              catch by a test stopped at the time limit and keeps its log under its `out`,
+              and the finish lists `recheck-extra/`'s starved catches after `recheck/`'s;
+            - [ ] **A1pcmap** [after fixp2pcmap] the Astra loop over the whole `pcmap` surface
+              with its fixes;
           - [ ] **d5** [after d4] the logon task, each shard's tree copies in its own folder
             (deleted at start for shards not running), and `deep`'s open fixes triaged.
             To weigh with the logon task: the driver noticing that `scripts/mutation/`
