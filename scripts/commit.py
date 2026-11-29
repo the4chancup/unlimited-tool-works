@@ -158,8 +158,7 @@ def main(argv: list[str]) -> int:
     if merge is not None:
         # git would refuse to start this merge, and `finish_merge` would then commit the one in
         # progress under this message, whatever branch it brought in.
-        in_progress = ["git", "rev-parse", "-q", "--verify", "MERGE_HEAD"]
-        if subprocess.run(in_progress, capture_output=True).returncode == 0:
+        if merging():
             print("commit: nothing merged; a merge is already in progress here: finish or "
                   "abort it first")
             return 1
@@ -240,6 +239,10 @@ def finish_merge(message: Path, code: int) -> int:
     cannot be redrawn or one of its inputs has a change the merge leaves out, the merge is
     left unfinished. Both sides of a merge often edit the worklog, and the roadmap page each
     side drew from it then conflicts, though git merged the worklog itself."""
+    # A merge git refused leaves no merge to finish, though another operation (a stopped
+    # cherry-pick) may hold page conflicts of its own.
+    if not merging():
+        return code
     conflicts = subprocess.run(["git", "diff", "--name-only", "--diff-filter=U"],
                                capture_output=True, text=True, check=True).stdout.splitlines()
     entries = {page: (script, inputs) for page, script, inputs, _ in PAGES}
@@ -263,6 +266,12 @@ def finish_merge(message: Path, code: int) -> int:
         subprocess.run(["git", "add", "--", f":/{page}"], check=True)
     print(f"commit: redrew {', '.join(conflicts)}, the merge's only conflicts")
     return subprocess.run(["git", "commit", "-F", str(message)]).returncode
+
+
+def merging() -> bool:
+    """Whether a merge is in progress in the current tree."""
+    head = ["git", "rev-parse", "-q", "--verify", "MERGE_HEAD"]
+    return subprocess.run(head, capture_output=True).returncode == 0
 
 
 def left_out(rest: list[str]) -> list[str]:
@@ -338,10 +347,12 @@ def add_new(rest: list[str]) -> None:
 
 
 def untracked(paths: list[str]) -> list[str]:
-    """The files under `paths` (the whole tree when empty) git does not track and does not
-    ignore."""
+    """The files under `paths` git does not track and does not ignore, named as `paths` are,
+    from the current folder; with no paths, those of the whole tree, from its root.
+    `ls-files` alone lists only the current folder's, from it."""
+    scope = ["--", *paths] if paths else ["--full-name", "--", ":/"]
     return subprocess.run(
-        ["git", "ls-files", "--others", "--exclude-standard", "--", *paths],
+        ["git", "ls-files", "--others", "--exclude-standard", *scope],
         capture_output=True, text=True, check=True,
     ).stdout.splitlines()
 
