@@ -41,16 +41,15 @@ One line per piece of work in flight; the items below hold the detail.
   SWE-2.1 loop ended, its fixes `fixs3d4b` merged, the Carbon loop's first round `P1d4b`
   ruled, its fixes in three slices, all three merged, this PC's driver restarted on them
   and their checkpoint passed, round `P2d4b` ruled, its fixes in two slices, `fixp2d4ba`
-  merged, `fixp2d4bb` running, and three review tools from its prevention,
-  `stalementions` and `copiedblocks` merged, their round `S1difftools` next, `partscover` to
-  launch; beside them
+  merged, `fixp2d4bb` merged and round `P3d4b` next, and three review tools from its prevention,
+  `stalementions` and `copiedblocks` merged, their round `S1difftools` and `partscover` running; beside them
   `removedasserts` and
   `coveruntracked`, two review scripts, merged, `S1removedasserts` ruled, its fixes
   `fixs1removedasserts` merged, round `S2removedasserts` ruled and its fixes
   `fixs2removedasserts` merged and `S3removedasserts` running, `S1coveruntracked` ruled and
   the loop closed;
   `barepointers` and `docrefs`, two gate slices, merged, `S1barepointers` ruled and
-  its fixes `fixs1barepointers` running,
+  its fixes `fixs1barepointers` ended and to review,
   `S1docrefs` ruled and its fixes `fixs1docrefs` merged, `S2docrefs` running;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
@@ -76,8 +75,8 @@ One line per piece of work in flight; the items below hold the detail.
   its review round `S1live` is ruled and fixed. `handovergate`, a gate holding the lead's
   calls after a compaction until the handover is read, ended its review loop and waits for
   the push yes; `launchcheck` and `barecommit`, a check before each launch and a refusal of a
-  bare commit, are built, their round `S1launchcheck` ruled and its fixes
-  `fixs1launchcheck` next; `idlecompact` waits on the
+  bare commit, are built, their round `S1launchcheck` ruled, its fixes
+  `fixs1launchcheck` made and their round `S2launchcheck` next; `idlecompact` waits on the
   maintainer's card.
 - The Compiler's view (`GRID`), the main work, resumed now `LEAN` is closed: its log
   lines (`GRID/rest/loglines`) are done, their head and wrap (`a`), a line's right-click
@@ -1357,13 +1356,22 @@ and no phase closes with one outstanding.
     `.tmp/lead/cover_barecommit.py`. The dev cycle chart's step texts name no launch or
     commit route the change moves, so it needs no redraw. The lead's own script, owing SWE-2
     rounds until the round rule ends them;
-    - [ ] **fixs1launchcheck** the round's eleven accepted fixes (the rulings file), the
-      lead's, in the share: the route matched to the launcher, a pipeline and a sidekick
-      counted for their whole run, `cargo-clippy.exe` in the tree, a failed login read and a
-      missing private table failing or degrading, an assignment before `git` skipped, the
-      routes' rows, the texts; a share test for a public file reading a private one;
-    - [ ] **S2launchcheck** [after fixs1launchcheck] its `## Settled` naming the lead's
-      command forms and the launchers in use;
+    - [x] **fixs1launchcheck** 2026-11-29, in claude-config-share `3ee0a1a` and its private
+      part `660c4b4`, awaiting the push yes: the round's eleven accepted fixes (the rulings
+      file's "The lead's fix"). The guard matches the check's route to the launcher's
+      (`devin_sidekick.py` now checks as `swe-sidekick`); a sidekick and a pipeline count as a
+      cargo job for their whole run, so the cargo limit refuses only a sidekick's route; an
+      unreadable login fails the check; a missing login table is reported and skipped;
+      `sync.py --check` lists a public script naming a private file. 42 wrong versions red
+      (`.tmp/lead/perturb_fixs1launchcheck.py`), `--cover` passing;
+    - [~] **S2launchcheck** running (SWE-2.1, from the share's worktree
+      `4cc-studio-temp/review_lc2` at `3ee0a1a`, brief and findings in its
+      `.tmp/S2launchcheck/`), its `## Settled` naming the lead's command forms, the launchers
+      in use and the cargo limit's narrowing; rulings to `.tmp/lead/rulings_launchcheck.md`;
+    - [ ] **watchgap** a detached run the lead launched and never handed to the watcher is
+      seen by nothing (2026-11-29: `partscover` ran unwatched for some minutes): a Stop-hook
+      check, or `watch_args.py`, lists each live `run_detached.py` log the watcher's command
+      lacks;
     - [x] **S1barecommit** 2026-11-29, ruled with `S1launchcheck`; its first SWE-2 round (SWE-2.1 High), running inside
       `S1launchcheck`'s run, both being `background_guard.py`'s, rulings in the same file;
   - [x] **handovergate** 2026-11-29, in claude-config-share `06c1dd9`, `d7c96ba` and `0dca8fd`, awaiting the push yes: the overseer's firing 41 found the lead skipping the handover read
@@ -2311,8 +2319,9 @@ and no phase closes with one outstanding.
                     decision cited with its date before the title, and a document's name with
                     an `'s` (one such pointer already stale), are never checked. So the loop
                     goes on;
-                  - [~] **fixs1barepointers** running in `4cc-studio-temp/sk_fixs1barepointers`
-                    at `b6bb5d46` (log `.tmp/fixs1barepointers/run.log` there): the gate
+                  - [~] **fixs1barepointers** ended 2026-11-29 (exit 0), its tree staged,
+                    to review, in `4cc-studio-temp/sk_fixs1barepointers` at `b6bb5d46` (log
+                    `.tmp/fixs1barepointers/run.log` there): the gate
                     reads four more forms a census of the
                     documents found (a date after the name, an `'s` after it or after a
                     Markdown link, a title in brackets, an escaped quote in a Python string:
@@ -2326,7 +2335,9 @@ and no phase closes with one outstanding.
                     `<HEAD>`, make the worktree `sk_fixs1barepointers`, and copy in the
                     rulings file and the census (`.tmp/lead/census_barepointers3.txt`, as
                     `census.txt`). It edits `CONTRIBUTING.md`'s pointer sentence, so it
-                    launches after `fixp2d4ba` merges (that slice edits the same file);
+                    launches after `fixp2d4ba` merges (that slice edits the same file). At
+                    its merge the lead fixes the census's failing pointers it leaves: the
+                    worklog's past line 2280 and `docs/PREVENTION.md`'s;
                   - [ ] **S2barepointers** [after fixs1barepointers] the loop's second round;
                 - [x] **removedasserts** 2026-11-29, merged `36b7038f` (SWE-2, brief
                   `.tmp/lead/brief_removedasserts.md`): `scripts/review/removed_asserts.py
@@ -2458,17 +2469,18 @@ and no phase closes with one outstanding.
                   helpers became one; `target_os = "windows"` is counted (the sidekick's
                   contradiction). 21 wrong versions red, `--cover` passing, the tests passing
                   on Windows and the VPS's Linux;
-                - [~] **fixp2d4bb** running in `4cc-studio-temp/sk_fixp2d4bb` at `b6bb5d46`
-                  (log `.tmp/fixp2d4bb/run.log` there): the rest of round 2's fixes (the
-                  rulings file's "Round 2's verdict"): the tests that pass on a wrong
-                  version, the stale texts, the unreachable refusal removed, the copied
-                  test's shared helper. Brief `.tmp/lead/driver/brief_fixp2d4bb.md`, written:
-                  its `<HEAD>` filled with `b6bb5d46` (past `fixp2d4ba`'s merge), its line numbers checked
-                  there, before the launch;
+                - [x] **fixp2d4bb** 2026-11-29, merged `2d6a16b1` (SWE-2, brief
+                  `.tmp/lead/driver/brief_fixp2d4bb.md`): the rest of round 2's fixes, the
+                  tests that passed on a wrong version, the stale texts, the unreachable
+                  refusal removed, the copied scene one helper. The lead's review is in the
+                  rulings file ("The lead's review of `fixp2d4bb`"): the cleanup refusal's
+                  three wrong versions red on the VPS's Linux, the sidekick's four rerun red,
+                  both suites passing on Windows and Linux;
                 - [ ] **P3d4b** [after fixp2d4bb] the Carbon loop's third round, over both
                   slices, its `## Settled` adding that, when two refusals apply, which one
                   speaks is not weighed while each names a valid way on (`P2d4b-14`'s gap);
-                - [ ] **partscover** `perturb_check.py` refuses while a changed line holds
+                - [~] **partscover** running in `4cc-studio-temp/sk_partscover` at `3ba30d51`
+                  (log `.tmp/partscover/run.log` there): `perturb_check.py` refuses while a changed line holds
                   more parts (a pattern's alternatives, a shell `case`'s patterns, an
                   `and`/`or` chain, a `$(...)`'s commands) than wrong versions span
                   (`P2d4b-2` and `P2d4b-3`'s prevention), and reads shell scripts too. SWE-2,
@@ -2487,10 +2499,15 @@ and no phase closes with one outstanding.
                   lead dropped two clauses no input reaches, made the count line singular for
                   one copy with a test, and wrote RUNBOOK's two lines (18 red, `--cover`
                   passing);
-                - [ ] **S1difftools** one SWE-2.1 round over `stalementions`, `copiedblocks`
-                  and the lead's `scripts/review/repo_case.py` (the three diff readers' tests'
-                  shared repository, a third copy made a class), from a worktree at the
-                  commit that lands `repo_case.py`;
+                - [~] **S1difftools** running (SWE-2.1, in `4cc-studio-temp/review_s1dt` at
+                  `3ba30d51`, brief and findings in its `.tmp/S1difftools/`): one round over
+                  `stalementions`, `copiedblocks` and the lead's `scripts/review/repo_case.py`
+                  (the three diff readers' tests' shared repository, a third copy made a
+                  class). Its brief asks it to weigh `stale_mentions.py`'s noise on the two
+                  real cases (30 and 51 mentions listed, the second run over two minutes)
+                  and the exact-case drop of a restated mention against the case-blind
+                  search. Rulings to `.tmp/lead/rulings_difftools.md`; the scratch worktrees
+                  `4cc-studio-temp/s1dt_at_165626a9` and `s1dt_at_843cc7fa` go with it;
               SWE-2.1 High in five parts,
               a, b, c, d1, d2, from the worktree `4cc-studio-temp/review_d4b` at `e2dc13a4`,
               its briefs made by `.tmp/lead/driver/make_s1d4b.py`, findings in that
