@@ -649,7 +649,7 @@ mod tests {
             .collect()
     }
 
-    /// The tracer's player folder, every file the lead's fixture holds.
+    /// The tracer's player folder, every file the tracer fixture holds.
     fn whole_player() -> ModelFolder {
         player(&[
             "boots.fmdl",

@@ -496,8 +496,8 @@ fn a_target_less_or_opponent_target_shows_no_player_of_ours() {
     }
 }
 
-// The same ruling's kept half: a save already holding Tight Marking
-// shows it as the row's value, and drawing keeps it.
+// A save already holding Tight Marking shows it as the row's value,
+// and drawing keeps it.
 #[test]
 fn a_stored_tight_marking_shows_its_label_and_stays() {
     let mut window = Headless::sized(800.0, 900.0);

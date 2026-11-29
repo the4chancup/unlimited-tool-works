@@ -1,9 +1,9 @@
 """`just checkpoint` and `just checkpoint-status`: the one command a checkpoint is.
 
 A checkpoint (CONTRIBUTING.md "Testing and verification": the end of a review loop, a worklog
-step's close, a merge, before a push is asked for) used to be two commands and a hand-typed
-note of the last commit that passed, and it was skipped: three review loops closed on
-2026-11-11 with neither run, and a push went red on CI. Here it is one command, and the last
+step's close, a merge, before a push is asked for) run by hand is several commands and a
+hand-typed note of the last commit that passed: easy to skip or mistype, and a skipped one
+lets a push go red on CI. Here it is one command, and the last
 gated commit is a git ref the command moves itself, `refs/checkpoints/gated`, so nobody types
 it and anything can ask how far HEAD has run past it.
 

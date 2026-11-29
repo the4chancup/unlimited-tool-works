@@ -52,6 +52,28 @@ class CommentRefsTest(unittest.TestCase):
                 "// reworked in A1pcmap",
                 "// Astra flagged the band",
                 "// SWE-2 wrote the check",
+                "// the plan holds the layout",
+                "// its plan names the pass",
+                "// this plan holds the layout",
+                "// the maintainer asked for it",
+                "// the maintainer chose the layout",
+                "// the maintainer decided the layout",
+                "// the maintainer rejected it",
+                "// the maintainer ruled for it",
+                "// the maintainer wanted the wide one",
+                "// Step 4.18 moved it",
+                "// this brief names it",
+                "// its brief leaves it out",
+                "// a brief wrote it so",
+                "// every brief's shape",
+                "// round A1 ruled it",
+                "// the lead's fixture holds it",
+                "// a side-lead's target",
+                "// The same ruling's swap half",
+                "// The same finding's other half",
+                "// The same decision's other half",
+                "// The same concern's other half",
+                "// see LOG.md",
             ]
         )
         self.assertEqual(
@@ -61,6 +83,10 @@ class CommentRefsTest(unittest.TestCase):
                 "step", "review", "review", "review", "review", "agent", "document", "document",
                 "step", "step", "step", "step", "history", "agent", "agent", "step", "step",
                 "worklog", "step", "worklog", "review", "review", "review", "agent", "agent",
+                "plan", "plan", "plan", "attribution", "attribution", "attribution",
+                "attribution", "attribution", "attribution", "step", "agent", "agent",
+                "agent", "agent", "review", "agent", "agent", "review", "review", "review",
+                "review", "worklog",
             ],
         )
 
@@ -119,10 +145,13 @@ class CommentRefsTest(unittest.TestCase):
                 "// the 0.0.3-vgl27.1 bundle",
                 "// S3 of the rounds",
                 "// commit a1b2c3 renamed it",
+                "// a row's lead space",
+                "// The same grid's vertical",
                 'let s = "plans/x.md"; // not a whole-line comment',
             ]
         )
         self.assertEqual(self.kinds("crates/x/src/lib.rs", text), [])
+        self.assertEqual(self.kinds("scripts/x.py", '# RUNBOOK.md "Review rounds"'), [])
 
     def test_code_is_not_read_as_a_comment(self):
         self.assertEqual(self.kinds("crates/x/src/lib.rs", 'let path = "plans/x.md";'), [])
@@ -249,7 +278,7 @@ class CommentRefsTest(unittest.TestCase):
 
 
 class MainTest(unittest.TestCase):
-    def summary(self, files: dict[str, str]) -> tuple[int, list[str]]:
+    def summary(self, files: dict[str, str], argv: tuple = ()) -> tuple[int, list[str]]:
         """`main`'s exit code and printed lines on a tree holding only `files`,
         `tracked_files` and `ROOT` faked (`sys.stdout` is a TextIOWrapper, not a
         StringIO, so `main`'s `reconfigure` call lands)."""
@@ -263,7 +292,7 @@ class MainTest(unittest.TestCase):
                     mock.patch.object(
                         comment_refs, "tracked_files", lambda: list(files)), \
                     contextlib.redirect_stdout(out):
-                code = comment_refs.main([])
+                code = comment_refs.main(list(argv))
             out.flush()
             return code, out.buffer.getvalue().decode("utf-8").splitlines()
 
@@ -293,6 +322,26 @@ class MainTest(unittest.TestCase):
                 "crates/x/src/lib.rs:1: plan: // the core plan",
                 "crates/x/src/lib.rs:2: plan: // Phase 8 renamed it",
                 "2 comments or docstring lines citing the project's history",
+            ],
+        )
+        self.assertEqual(code, 1)
+
+    def test_count_groups_by_crate_under_crates_and_by_folder_elsewhere(self):
+        code, lines = self.summary(
+            {
+                "crates/libs/x/src/lib.rs": "// the core plan\n// Phase 8 renamed it\n",
+                "crates/studio_core/src/lib.rs": "// the core plan\n",
+                "scripts/x.py": "# the core plan\n",
+            },
+            ("--count",),
+        )
+        self.assertEqual(
+            lines,
+            [
+                "    2 crates/libs/x",
+                "    1 crates/studio_core",
+                "    1 scripts",
+                "4 comments or docstring lines citing the project's history",
             ],
         )
         self.assertEqual(code, 1)

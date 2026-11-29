@@ -36,11 +36,11 @@ changes a file the doc-pointer gate may read (a `.md`, `.html`, `.rs`, `.py`, `.
 under a second) the same way: a broken pointer otherwise surfaces only at the next
 checkpoint, which then fails on a docs commit long since made. A commit that changes a `.rs`,
 `.toml` or `.py` file runs the comment gate (`scripts/gates/comment_refs.py`, a few seconds)
-likewise: a test fixture's `# Worklog` line, read as a comment, once failed `just gates` on
-main from a merge until a slice's review found it. A commit that changes a script test (a
-`*_test.py` under `scripts/`) runs the wait-bound gate (`scripts/gates/wait_bounds.py`, under
-a second) likewise: a test waiting 20 seconds once passed its review and merged, and only
-the next checkpoint would have refused it. A merge runs none of these gates: each commit it
+likewise: a comment citing the project's history otherwise surfaces only at the next
+checkpoint, and a test fixture's `# Worklog` line reads as such a comment. A commit that
+changes a script test (a `*_test.py` under `scripts/`) runs the wait-bound gate
+(`scripts/gates/wait_bounds.py`, under a second) likewise: a test's over-long wait otherwise
+surfaces only at the next checkpoint. A merge runs none of these gates: each commit it
 brings in was made through this script. A commit that changes a `.rs` file runs
 rustfmt in check mode on the changed ones (`formatted`) and commits nothing when it would
 change one: an import out of order once passed the tests and clippy, and failed only the
@@ -209,7 +209,7 @@ def main(argv: list[str]) -> int:
         return 1
     sources = any(path.endswith((".rs", ".toml", ".py")) for path in changed)
     if sources and not passes("scripts/gates/comment_refs.py"):
-        print("commit: nothing committed; a comment or docstring line cites the project's history (above)")
+        print("commit: nothing committed; the comment gate failed (above)")
         return 1
     script_tests = any(
         path.startswith("scripts/") and path.endswith("_test.py") for path in changed

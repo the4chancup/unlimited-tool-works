@@ -67,7 +67,8 @@ fn own_heading(view: &SaveView, slot: u8) -> String {
 // Ctrl+click on a player row adds it to the selection or takes it out:
 // the selected one first, then the clicked rows. Taking out the group's
 // first row selects the next one; a plain click ends the group.
-// SE-GUI-93 (its Select all similar clause is another slice's)
+// SE-GUI-93 (its Select all similar clause is
+// `the_button_is_disabled_under_a_group_or_a_team_row`'s)
 #[test]
 fn ctrl_click_builds_the_group_and_a_plain_click_ends_it() {
     let (mut view, mut window) = gd_view("similar_93", 9);
@@ -242,8 +243,7 @@ fn the_group_ends_on_the_other_ways_of_selecting() {
 }
 
 // An undo keeps the group: the selected players stand through it, so
-// the next edit still writes to all of them (SE-GUI-92's undo is a
-// later slice's; the selection's part is this one's).
+// the next edit still writes to all of them (SE-GUI-92's undo).
 #[test]
 fn an_undo_keeps_the_group() {
     let (mut view, mut window) = gd_view("similar_undo", 9);

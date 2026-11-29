@@ -1,4 +1,4 @@
-"""Build the archives codec fixtures added at Phase 2 converge: the same `sample/` tree packed
+"""Build the archives codec fixtures: the same `sample/` tree packed
 by 7-Zip as a PPMd .7z (a codec the crate does not carry: a read error, not `Encrypted`), an
 entry-encrypted .7z whose header is readable (lists, fails at `read`), and a bzip2 .zip (lists,
 fails at `read` with the zip crate's own error). The tree is rebuilt from the committed
