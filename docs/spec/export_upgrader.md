@@ -462,8 +462,8 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    below: 2,248 of the 2,271 old portraits on the maintainer's machine). Red read NN as the two
    characters before `.dds` whatever stands between, so `player_736917.dds`, in four real `/o/`
    exports, is slot 17's. It is renamed `NN.dds`, a name the compiler accepts
-   (`portrait_name_invalid`: `NN`, alone or followed by ` - ` and any text, as a player folder
-   is named).
+   (`portrait_name_invalid`: `NN`, alone or followed by a space or a `-` and any text, as a
+   player folder is named).
 
    Red also packed a portrait of another texture format, renaming it to the game's `.dds` name
    with its bytes unchanged (BAG VGL18.5's `player_XXX08.jpg`, packed as `78808.dds`). A

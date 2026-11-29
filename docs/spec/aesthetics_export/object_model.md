@@ -219,7 +219,7 @@ eligible, roster-entry scope and disposition; confirmed 2026-09-30).
   | anywhere in `Common/` | model content (a subfolder's is read on PES 18-21 when a link names it or a linked model or `.mtl` brings it, `spec/team_compiler/pipeline.md` "Common") | `common_file_disallowed` |
   | directly in `Collars/` | model files (any model format; the game draws a collar with the kit texture, so it has no textures or materials of its own, `spec/team_compiler/pipeline.md` "Collars"); their `collar_<ID>` name is the compiler's to check, since which IDs exist depends on the target version (`collar_id_invalid`) | `file_type_disallowed` |
   | anywhere in `Kits/all/` | textures directly in it | `kit_all_file_ignored` |
-  | anywhere in `Portraits/` | textures named `NN` directly in it (`NN` a slot 01-23, alone or followed by ` - ` and any text, as a player folder is numbered) | `portrait_name_invalid` |
+  | anywhere in `Portraits/` | textures named `NN` directly in it (`NN` a slot 01-23, alone or followed by a space or a `-` and any text, as a player folder is numbered) | `portrait_name_invalid` |
   | at the root | `players.txt`, `notes.txt`, `colors.txt`, `README.txt`, `logo*` textures; a referee export also `refs.txt`, `ref_lists.txt`, `ref_marker.dds` | `root_file_unexpected` |
 
   A file below a subfolder the table does not name takes the code of the folder holding that
@@ -240,11 +240,24 @@ eligible, roster-entry scope and disposition; confirmed 2026-09-30).
   reports nothing. On 2026-10-01 the maintainer's team exports held 209 `Thumbs.db` and 16
   `desktop.ini` files inside model folders; as disallowed files, each would have dropped its folder
   under the default strict check.
-- **Folder names.** A player folder name (without `players.txt`) and a kit folder name are
-  `<head>[ - <label>]`: split at the first `-`, both sides trimmed. The head is the slot (decimal
-  `01`–`23`, or a `KitSlot`, or `all`); the label is the player name or the kit label, and a
-  player folder without one is named by its whole folder name, as every folder listed in
-  `players.txt` is. `03 - Jean-Pierre` is player 03, Jean-Pierre.
+- **Folder names.** A player folder's name (without `players.txt`) is read from its start: the
+  number, then either a hyphen with spaces around it optional and the player's name, or a space
+  and the name, or nothing. `15 - Snuffy`, `15-Snuffy`, `15 Snuffy` and `15` all claim slot 15
+  (decimal `01`–`23`, `5` as `05`). The name the `name = true` setting writes is what follows
+  the hyphen when one comes right after the number, else what follows the number:
+  `03 - Jean-Pierre` and `03 Jean-Pierre` both give `Jean-Pierre`. A folder with nothing after
+  its number is named by its whole name (`15` gives `15`), as every folder listed in
+  `players.txt` is. Anything
+  else right after the number (`15_Snuffy`) claims no slot, so the folder is dropped with
+  `player_folder_number_invalid`. A kit folder's name follows the same rule, its head a
+  `KitSlot` or `all`: `p1 Lakers` is slot `p1`, label `Lakers`, as `p1 - Lakers` is. The hyphen
+  form stays the one the documents show and the Export upgrader writes. Model folders carry no
+  number (a shared folder's name is what its link files name; a player's subfolders are free),
+  so the rule does not reach them.
+
+  We read the number first, not split at the first hyphen, because members name folders
+  `15 Snuffy`, which the split refused for a hyphen that carries no meaning, and a split would
+  cut a hyphenated name (`03 Jean-Pierre` gave the head `03 Jean`).
 - **Issue scope.** An issue's scope names the item its disposition acts on. `DropFile` issues are
   `File`-scoped; a disallowed file's `file_type_disallowed` is `Folder`-scoped in a player, shared
   or kit folder (the folder it drops) and `File`-scoped in `Collars/` (the file alone), one issue
@@ -283,13 +296,13 @@ eligible, roster-entry scope and disposition; confirmed 2026-09-30).
   their numbers (`File`, `DropFile`; the kit keeps the default icon).
 
   `Portraits/NN.*` maps to slot NN, the name read as a player folder's (`NN`, alone or followed
-  by ` - ` and any text). Two files of one slot there are `texture_stem_conflict` (the
+  by a space or a `-` and any text). Two files of one slot there are `texture_stem_conflict` (the
   context's `stem` the slot's `NN`), dropping both files. Any other name is
   `portrait_name_invalid`, `player_NN` included: the folder already says what the file is, and
   the `player_` prefix was the old format's, which the upgrader rewrites. The rule is the player
-  folder's (the stem split at its first `-`, both sides trimmed, the head all digits making a
-  slot), so `05-Bob.png` is slot 05 as a folder `05-Bob` is and `081.dds` is no slot 08: one
-  rule for the two places a member types a slot. `portrait_conflict` compares contents, so it
+  folder's (the stem read from its start, "Folder names" above), so `05 Bob.png` is slot 05 as
+  a folder `05 Bob` is and `081.dds` is no slot 08: one rule for the two places a member types
+  a slot. `portrait_conflict` compares contents, so it
   belongs to the deep pass.
 
   Every root file whose stem starts with `logo` is a logo candidate. `logo_file_invalid`,

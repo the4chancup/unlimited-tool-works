@@ -46,7 +46,8 @@ Players/
 
 **Player numbering.** A normal team player folder gets its number(s) in one of two ways:
 
-1. **In the folder name**: `NN - Name` with NN in 01–23, as above.
+1. **In the folder name**: `NN - Name`, `NN Name` or `NN` alone, with NN in 01–23
+   (`spec/aesthetics_export/object_model.md` "Validation semantics", its "Folder names" item).
 2. **Via a root `players.txt`**: lines of `NN <folder name>`; the listed folders then carry no
    number in their names. Sparse lists are allowed, and the same folder may be listed under multiple
    team slots. When `players.txt` is present it is authoritative: every player folder must be listed
@@ -584,7 +585,7 @@ error (`skl_merge_conflict`) that leaves that package out (`messages.md`).
 
 **Kits** live in a `Kits/` folder with one subfolder per kit (this per-kit granularity also drives
 the GUI's per-kit grid cells). A kit folder is named by its **slot**, optionally followed by a
-label in the same `<slot> - <label>` shape as player folders: `p1`, `p1 - Lakers`, `g1 - Goalie`.
+label as player folders are: `p1`, `p1 - Lakers`, `p1 Lakers`, `g1 - Goalie`.
 The slot part (`p1`–`p9`, `g1`, or `all`, case-insensitive) is all the compiler reads. The label
 is for the human: the GUI kit cell's tooltip and the Kit config editor's tab show it, and nothing
 is derived from it. Two folders resolving to the same slot (`p1/` and `p1 - Lakers/`) are an error

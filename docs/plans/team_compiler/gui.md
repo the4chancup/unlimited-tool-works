@@ -263,7 +263,7 @@ other columns, so on the rows with none the column reads as theirs, not as unuse
     so the mistake is named);
   - an old `Portraits/player_05.dds` (→ the player folder's portrait name);
   - a player folder `15_Snuffy` (→ `15 - Snuffy`; `15 Snuffy` is a valid name,
-    `plans/aesthetics_export/player_folders.md` "Player numbering without the hyphen").
+    `spec/aesthetics_export/object_model.md` "Validation semantics", its "Folder names" item).
 
   Each is a rename refused when the target name exists (the refusal says so), and the row
   revalidates as after any rename. The buttons are for a folder export only: inside an archive

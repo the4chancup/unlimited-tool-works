@@ -103,7 +103,8 @@ One line per piece of work in flight; the items below hold the detail.
   lines (`GRID/rest/loglines`) are done, their head and wrap (`a`), a line's right-click
   menu (`b`) and their spacing (`pitch`) merged with every review round closed, the last
   `P1lineb`, which found no concerns. The view's next slice is `GRID/rest`'s next item,
-  which waits on the maintainer's card on the model; beside it `GRID/nohyphen` runs (SWE-2).
+  which waits on the maintainer's card on the model; `GRID/nohyphen` is merged, its review
+  loop next.
 - The rounds over the lead's own changes to its hooks and tools: `S1sedguard`,
   `S1skillgate`, `S1resumefinish` and `S1briefsettled` are ruled and fixed.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
@@ -200,10 +201,14 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        `frames_until` back to CONTRIBUTING's 120 s, and the comparator test that ran out at
        120 s in the 2026-11-21 checkpoint made not to wait on a loaded worker: SWE-2, one
        rework (the overlap test's comparator screen), merged `7082df7f`;
-     - [~] **S-N2** [after N2] a SWE-2 subloop over N2's fixes: round 1 ended 2026-11-29
-       (SWE-2.1, worktree `4cc-studio-temp/review_sn2` at `ecf3f591`, brief, findings and
-       report `.tmp/swe_review_sn2.*` there); next the lead's rulings, in
-       `.tmp/duck_rulings.md` under a heading "S-N2 r1";
+     - [x] **S-N2** [after N2] 2026-11-30 a SWE-2 subloop over N2's fixes, one round
+       (SWE-2.1, `4cc-studio-temp/review_sn2` at `ecf3f591`; rulings under "S-N2 r1" in the
+       scratch folder's rulings file): 1 of 4 accepted, none of reach (a), so the subloop ends: no test read what
+       the real comparison worker sends;
+       - [~] **fixsn2** [after S-N2] the comparison worker's own test, and `compared`'s
+         panic naming a reply that never landed (SWE-2, brief `.tmp/brief_fixsn2.md`,
+         worktree `4cc-studio-temp/sk_fixsn2` from `2953e0a9`); the loop's fixes, owing
+         no round;
      - [ ] **carbon** [after S-N2] Carbon's loop (queued);
    - [x] **5d** [after 5c] the dialog's "Include earlier sessions" box and the help page's line (ST-REP-09,
      12), the draft's ending line settled (DECISIONS 2026-11-21 "an earlier session with no
@@ -460,7 +465,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      the right edges aligned. The draft's menu had stood 3.5 px past the arrow, its width
      measured while the window's edge squeezed it; fixed there and in the Export upgrader's
      More menu.
-   - [ ] **rest** [after 1c] The view's later slices:
+   - [ ] **rest** [after 1c] The view's later slices, each on Opus, the first from
+     2026-12-03 13:00 (the maintainer's go):
      - [ ] **rows** the row actions
      - [ ] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
        them)
@@ -692,21 +698,14 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        ends the loop. Its fixes: the texts `d70e56ea`, and a player folder's `portrait.*`
        counted whatever its kind, EU-MDL-43 widened to `portrait_missing` (SWE-2,
        `f4a8ac22`)
-   - [~] **nohyphen** 2026-11-29 (SWE-2, brief `.tmp/lead/grid/brief_nohyphen.md`, worktree
-     `4cc-studio-temp/sk_nohyphen`, from `ecf3f591`): landed first time, the lead's review of
-     the whole diff found nothing (its red runs in `brief_nohyphen.notes.md`); next the
-     lead's rerun of `aesthetics_export`, `team_compiler`, `export_upgrader` and `studio`
-     once a cargo slot frees, `just draft-help`, the merge with the docs below, and its one
-     SWE-2.1 round (shipped code). The lead's docs, written in main's tree
-     (the plan section into the spec's "Folder names" item, its Portraits paragraph and
-     "Player numbering"; the three `messages.md` rows; `export_upgrader.md`'s portrait line;
-     `plans/team_compiler/messages.md`'s `player_folder_number_invalid` bullet; scenarios
-     TC-ROS-13 and TC-KIT-37) and regenerates the drafts' help (`just draft-help`). Not urgent, a small slice of its own (SWE-2), after the view's or beside it: player
-     numbering without the hyphen (`plans/aesthetics_export/player_folders.md`, the section of
-     that name): `aesthetics_export`'s `conventions` (`folder_slot`, `folder_player_name`), the
-     `Portraits/` names and the kit folders (`validate/kits.rs`), their tests, and the catalog
-     texts of `player_folder_number_invalid`, `portrait_name_invalid` and `kit_folder_invalid`
-     in `messages/catalog.rs`.
+   - [x] **nohyphen** (2026-11-30, merge `1ec3ec1b`, SWE-2, landed first time): player
+     numbering without the hyphen. A player folder, a portrait or a kit folder reads its
+     number from the name's start (`15 Snuffy`, `15 - Snuffy`, `15-Snuffy`), and the three
+     findings' catalog texts and the spec say so (`spec/aesthetics_export/object_model.md`
+     "Validation semantics", its "Folder names" item; TC-ROS-13, TC-KIT-37)
+     - [ ] **S1nohyphen** [after nohyphen] its review loops, round S1 first (SWE-2.1), over
+       `2953e0a9..1ec3ec1b` and the docs commit after it: Tier 1, the three loops, since the
+       slot a folder claims decides which player's files the CPK holds
 7. [ ] **DRAFTS2** The drafts in two copies (the maintainer, 2026-11-17: a spec draft of what the build holds
    and a plan draft for prototyping, which the app's unbuilt sections open with `demo=1`. Git
    keeps the two: the spec draft is `docs/prototypes/` on main, which `draft_compare`, the
@@ -1613,48 +1612,17 @@ and no phase closes with one outstanding.
     (`verify_agent_compact_runtime.js`); correct the skill's sentence in the share. Applying
     it means restoring the old patch, patching the workbench and restarting Devin Desktop,
     which ends this session's runs in the IDE: it waits for the maintainer's go;
-- [x] **WSLPART** (Hyper-V cannot create WSL's VM partition) 2026-11-29, fixed by the reboot
-  of 2026-11-30; if WSL fails so again, `keepvm` below is next: WSL has not started since 10:45 (four pipelines that
-  day fell back to the VPS unremarked; `Wsl/Service/CreateInstance/CreateVm/HCS/
-  ERROR_NO_SYSTEM_RESOURCES`, reproduced by hand at 22:3x). Hyper-V's worker log (read by
-  the maintainer as admin, `C:\Data\bsod\hv_worker.txt`): every attempt is "Failed to create
-  partition: Insufficient system resources (0x800705AA)", so the hypervisor cannot create a
-  VM partition at all. Ruled out: the VM's size (8, 4 and 1 GB all fail), WSL's service
-  (`wsl --shutdown`, same), free memory (4.6 GB on the free and zero list, same).
-
-  The kernel pools are very large after 50 h up (nonpaged 5.7 GB, paged 12.9 GB, against 1.1
-  and 1.5 GB at boot; `C:\Data\bsod\mem_*.csv`), but they are no leak: they are the file
-  cache's metadata. A file written and closed keeps its file object, and the filters' records
-  on it (`FMfn` names; `SQSF`, the Storage QoS filter's, on C: alone), while its data may be
-  cached; a file with no data keeps none, and a delete frees them at once (one-off probes,
-  20,000 files each); a WPR trace of the four tags over a minute (`C:\Data\bsod\
-  pool_leak.wprp`) freed all but 15 of 871,000 file objects. The filters on the volumes
-  (`fltmc.txt`): Windows' own, SafeNet Sentinel's `aksdf` and Gaming Services' `gameflt`.
-
-  The hypothesis left, unproven: physical memory too fragmented for the contiguous memory a
-  new partition needs, the nonpaged pool's 5.7 GB being unmovable; it fits WSL starting on a
-  fresh boot and failing after two days of builds. The lead's session is not compacted before
-  this is settled (the maintainer, 2026-11-29). Owed:
-  - [x] **reboot** 2026-11-30 the maintainer restarted the PC; WSL then started at the first
-    try (`wsl.exe -d Ubuntu-22.04 -e true`, exit 0), which fits the fragmentation hypothesis
-    without proving it; the watcher, this PC's driver lane and the overseer were restarted.
-    It was owed (the maintainer's go: it stops every local run), once `0.0.2-similar`'s
-    1c-i sidekick, `REPRO5/S-N2`'s review and the checkpoint of `ecf3f591` have ended (the
-    maintainer, 2026-11-29: WSL is not needed meanwhile, the gates run on the VPS); the lead
-    tells the maintainer when they have. All three have, told 2026-11-29 ~23:25 (`ecf3f591`
-    passed the checkpoint and the Linux gates; S-N2's round and 1c-i ended). After the
-    reboot: restart the watcher, relaunch this PC's driver lane, and try WSL once
-    (`wsl.exe -d Ubuntu-22.04 -e true`). WSL should start after it;
-  - [x] **disk** done 2026-11-29 23:2x, C: at 87 GB free (it had been 34 GB, under the 40 GB floor): ran
-    `python .tmp/lead/clear_trial_targets.py <names>` (audited, its dry run read: it
-    removes only `target/` in the closed SWE-2.1 trial's worktrees, about 58 GB) on
-    `sk_logo_swe2 sk_logo_swe21 sk_logo_swe21x sk_scratch2_swe2 sk_scratch2_swe21
-    sk_scratch_swe2 sk_scratch_swe21 sk_scratch_swe21x swe21_tbm swe21_logo`; the probes and
-    the pool scripts are kept in `C:\Data\bsod` (`pooltags.py`, `pool_trend.py`,
-    `leak_probe5.py`); if it fails again after a day or two of builds, the build load's fragmentation is
-    the cause;
-  - [ ] **keepvm** [after reboot] only if the failure recurs: weigh WSL's `vmIdleTimeout`, so the gates
-    reuse a VM made at boot rather than ask for a partition late; check WSL's version first.
+- [x] **WSLPART** 2026-11-30 WSL's VM would not start from 2026-11-29 10:45, after 50 h up:
+  Hyper-V's worker log (event 3110) said every attempt "Failed to create partition:
+  Insufficient system resources (0x800705AA)", at any VM size and after `wsl --shutdown`,
+  with 4.6 GB free. The kernel pools were large (nonpaged 5.7 GB, paged 12.9 GB, against 1.1
+  and 1.5 GB at boot) but no leak: they were the file cache's file objects and the filters'
+  records on them, freed when a file is deleted. The reboot of 2026-11-30 fixed it, which fits
+  physical memory too fragmented for a new partition without proving it. If it happens again,
+  it is investigated then: the pools and available memory at that minute
+  (`C:\Data\bsod\mem_<boot>.csv`, every 30 s), the uptime and the worker log; one remedy to
+  weigh is WSL's `vmIdleTimeout`, so the gates reuse a VM made early. The probes are in
+  `C:\Data\bsod`.
 - [x] **WSLGATES** The pipeline's Linux gates on WSL rather than the VPS (the maintainer, 2026-11-26): the VPS is usually busy with whole-crate runs, so a
   pipeline waiting for it waits for nothing it needs. This PC has WSL 2 with Ubuntu 22.04,
   whose user `utwbuild` already has Rust and `just` at this machine's versions
@@ -4816,9 +4784,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [~] **1c-i** the number fields of the edit set locked when unshared, the one-player
           fields (Name, Shirt name, Shirt number, Age, Captain) always, no Live AATF marks or
           Cards used badge (brief `.tmp/similar/brief_similar1c1.md`, worktree
-          `4cc-studio-temp/sk_similar1c1` from `ecf3f591`; ended 2026-11-29 ~23:25, exit 0,
-          report `.tmp/similar/brief_similar1c1.notes.md`; next the lead's review of the whole
-          diff, a rerun of `save_editor`'s tests, the merge, its one SWE-2.1 round)
+          `4cc-studio-temp/sk_similar1c1` from `ecf3f591`; landed first time; the lead's
+          review of the whole diff, 2026-11-30 (`.tmp/similar/rulings_1c1.md`): its three
+          contradictions accepted, the brief's fixture values among them; the badge test's
+          "no run started" made able to fail, by the lead; next that fix's red run (in
+          `abilities.rs`'s `skills_panel`, `held_badge` ungated by hand: `a_group_draws_no_
+          cards_used_badge` must fail on "no badge run started"; undone by hand), a rerun of
+          `save_editor`'s tests with fmt and clippy once a cargo slot frees, the merge, its
+          one SWE-2.1 round)
         - [ ] **1c-ii** [after 1c-i] the combos, the side toggles, the positions grid (none lit, no
           registered mark when it differs) and Nation
         - [ ] **1c-iii** [after 1c-ii] the cards' mixed mark (a helper beside `studio_core`'s

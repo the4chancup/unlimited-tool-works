@@ -32,7 +32,8 @@ What exists of this is in `spec/team_compiler/messages.md` "Message structure".
     re-save as UTF-8 in Notepad).
   - `player_folder_number_invalid` gains no field, its text naming the rule, which never
     varies: the folder's name starts with a number from 1 to 23 (`05` and `5` alike), then
-    optionally a `-` and a name (`05 - Bob`, `05-Bob`), or the team uses a `players.txt`. A
+    optionally a space or a `-` and a name (`05 Bob`, `05 - Bob`, `05-Bob`), or the team uses
+    a `players.txt`. A
     form alone such as `NN - Name` would not do: `24 - Alice` has it and is refused.
   - `player_number_duplicate`: the other folders claiming the slot (one, unless three or more
     claim it).

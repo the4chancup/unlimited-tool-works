@@ -164,7 +164,7 @@ savefile messages are new.
 
 | ID | Sev | Condition | Consequence |
 |---|---|---|---|
-| `player_folder_number_invalid` | E | without `players.txt`, a team player folder's number is not in 01–23 | folder discarded (`DropFolder`) |
+| `player_folder_number_invalid` | E | without `players.txt`, a team player folder's name is not a number in 01–23, alone or followed by a space or a `-` and the name | folder discarded (`DropFolder`) |
 | `players_txt_slot_invalid` | E | a `players.txt` line's decimal slot is outside 01–23 (teams) / 01–35 (refs) | that `RosterEntry` assignment skipped (`DropSlot`) |
 | `player_number_duplicate` | E | without `players.txt`, two team folder names claim the same player slot | both conflicting folders discarded (`DropFolder` on each folder) |
 | `players_txt_missing` | E | referee export has no required root `players.txt` (nor a legacy `refs.txt` alias) | export skipped (`DropExport`) |
@@ -643,7 +643,7 @@ deferred until the cup next plays a pre-Fox version (worklog step 4.y-sub, slice
 
 | ID | Sev | Condition | Consequence |
 |---|---|---|---|
-| `kit_folder_invalid` | E | subfolder name doesn't parse as `<slot>[ - <label>]` with the slot in `p1`–`p9`, `g1`, `all` | kit discarded |
+| `kit_folder_invalid` | E | subfolder name is not a slot in `p1`–`p9`, `g1`, `all`, alone or followed by a space or a `-` and a label | kit discarded |
 | `kit_slot_duplicate` | E | two subfolders resolve to the same slot (`p1/` and `p1 - Lakers/`) | both discarded, never a pick |
 | `kit_textures_inherited` | I | a kit lacks stems that `all/` provides; lists them (`p3: back, leg, name from all/`) | textures inherited |
 | `kit_all_file_ignored` | W | `all/` holds something other than kit textures (`config.toml`, `colors.txt`, an `icon_<N>` marker, anything else) | file ignored |
@@ -668,7 +668,7 @@ deferred until the cup next plays a pre-Fox version (worklog step 4.y-sub, slice
 
 | ID | Sev | Condition | Consequence |
 |---|---|---|---|
-| `portrait_name_invalid` | E | a `Portraits/` file that is not a texture named `NN` with NN in 01–23 (alone or followed by ` - ` and any text, as a player folder is numbered) | file discarded |
+| `portrait_name_invalid` | E | a `Portraits/` file that is not a texture named `NN` with NN in 01–23 (alone or followed by a space or a `-` and any text, as a player folder is numbered) | file discarded |
 | `logo_file_invalid` | E | a root `logo*` file has an unknown tag in its stem, a disallowed format, or fails to decode in the deep pass | no logo emitted for the team (both files dropped as one unit: the game needs all three sizes) |
 | `logo_role_duplicate` | E | two files claim the same role (two `logo*`, or two `logo_small*`) | no logo emitted for the team |
 | `logo_small_without_main` | E | `logo_small*` present with no main `logo*` | no logo emitted (the small image is not a source for the large sizes) |
