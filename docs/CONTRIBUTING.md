@@ -296,9 +296,11 @@ which fails on a section pointer (a document's path or a root document's bare na
 quoted title) whose section is gone, whose file is gone where a missing file is a problem (the
 pointer stands in `docs/` or `AGENTS.md`, names `docs/`, `plans/` or `spec/`, or names a root
 document bare), or which names the gitignored `.tmp/` no clone has, and `just
-comment-refs`, which fails on a code comment citing a plan, a decision, a step, a review, the
-commit a review or mutation run was made at, or who decided (in a Python docstring, only the
-last four), and `just colour-literals`, which fails on a colour written from literal values outside
+comment-refs`, which fails on a code comment citing a plan, a decision, the worklog or the
+log, a document other than a spec, `CONTRIBUTING.md`, `RUNBOOK.md` or a fixture folder's
+README, an agent, a step, a review, the commit a mutation run was
+made at, or who decided (in a Python docstring, only the last four), and `just
+colour-literals`, which fails on a colour written from literal values outside
 `studio_core`'s `theme.rs`, whose palette gives each colour its light value, and `just
 corner-radius`, which fails on a corner radius written as a number outside that same file, and
 `just wait-bounds`, which fails on a script test that bounds a wait by other than 120 seconds

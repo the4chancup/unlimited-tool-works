@@ -216,13 +216,13 @@ fn the_separator_after_randomize_comes_with_a_document() {
     );
 }
 
-// The toolbar's widgets stand left to right as the editor's plan reads
+// The toolbar's widgets stand left to right as the draft draws
 // them — File, Edit, Randomize, then with a document the separator,
 // its name and Show preview — and each menu's entries top to bottom in
 // the same order: File's New from template…, Open…, Save, Save as…;
 // Edit's Undo, Redo.
 #[test]
-fn the_toolbar_and_its_menus_read_in_the_plans_order() {
+fn the_toolbar_and_its_menus_read_in_the_drafts_order() {
     let (ctx, _events, mut window, mut view) = fresh_blank();
     let frame = settled(&mut window, &mut view, &ctx);
     let bounds = |label: &str| {

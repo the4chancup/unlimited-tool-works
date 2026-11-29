@@ -450,6 +450,23 @@ class CommitAll(unittest.TestCase):
         (self.repo / "notes.txt").write_text("three\n", encoding="utf-8")
         self.assertEqual(self.commit_all().returncode, 0)
 
+    def test_a_file_the_comment_gate_reads_runs_it(self) -> None:
+        # A `.py` change runs the comment gate (the pointer gate stub passes) and
+        # its failure refuses the commit.
+        gates = self.repo / "scripts" / "gates"
+        gates.mkdir(parents=True)
+        (gates / "comment_refs.py").write_text(
+            "raise SystemExit(1)\n", encoding="utf-8")
+        (gates / "doc_pointers.py").write_text("", encoding="utf-8")
+        (self.repo / "x.py").write_text("x = 1\n", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "chore(test): a comment gate that fails")
+        head = git(self.repo, "rev-parse", "HEAD")
+        (self.repo / "x.py").write_text("x = 2\n", encoding="utf-8")
+        self.assert_refused(
+            self.commit_all(), head,
+            "a comment or docstring line cites the project's history")
+
     def test_a_generator_that_fails_stops_the_commit(self) -> None:
         self.commit_generators()
         head = git(self.repo, "rev-parse", "HEAD")

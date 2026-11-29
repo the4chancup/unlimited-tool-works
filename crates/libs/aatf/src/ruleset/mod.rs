@@ -1,6 +1,7 @@
 //! `Ruleset` and its types: a rules file's `RULESET` map as Rust, read by
 //! `from_data_block` and checked against the rules the types cannot carry.
-//! Plan: `spec/aatf_rules.md` "The ruleset schema", "Loading and validation".
+//! The schema and the checks: `spec/aatf_rules.md` "The ruleset schema",
+//! "Loading and validation".
 
 use std::collections::BTreeMap;
 

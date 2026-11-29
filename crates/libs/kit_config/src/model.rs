@@ -1,4 +1,4 @@
-//! The `KitConfig` struct and its field enums (kit_config_editor plan,
+//! The `KitConfig` struct and its field enums (`spec/kit_config_editor.md`
 //! "The format").
 
 use std::collections::BTreeMap;
@@ -238,8 +238,9 @@ pub(crate) const UNKNOWN_MASKS: [(u8, u8); 17] = [
 
 /// Every clamped field's limit for `version`: the field's bit width, except
 /// `name.y`, PES 21's units on every version, which the game bounds at 0-39
-/// on PES 21 and at 0-33 on PES <= 20 (their own 0-16; kit_config_editor
-/// plan, "Version differences"). This is the one table `validate`'s
+/// on PES 21 and at 0-33 on PES <= 20 (their own 0-16; the version
+/// differences of `spec/kit_config_editor.md` "The format"). This is the
+/// one table `validate`'s
 /// `kit_value_out_of_range` finding and `encode`'s clamp both read, so they
 /// cannot disagree.
 pub fn field_limits(version: PesVersion) -> [FieldLimit; 21] {

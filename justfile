@@ -189,9 +189,9 @@ changelog:
     {{script_test}} scripts/gates/changelog_tools_test.py
     {{python}} scripts/gates/changelog_tools.py
 
-# Gate 7: the comment check's own tests, then the check (no code comment or docstring line cites
-# a plan, a decision, a step, a review or who decided, instead of standing on its own:
-# CONTRIBUTING.md "Code style")
+# Gate 7: the comment check's own tests, then the check (no code comment or Python docstring
+# line cites the project's history, instead of standing on its own: CONTRIBUTING.md "Code
+# style")
 comment-refs:
     {{script_test}} scripts/gates/comment_refs_test.py
     {{python}} scripts/gates/comment_refs.py

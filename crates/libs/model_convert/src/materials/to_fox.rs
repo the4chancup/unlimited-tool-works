@@ -12,7 +12,7 @@ pub(crate) const NO_SHADOW_CAST_BIT: u8 = 1;
 /// Shadow flag bit for "renders nothing"; owned by `invisible`.
 pub(crate) const INVISIBLE_BIT: u8 = 2;
 
-/// The family's Fox defaults (format plan "Shader families", Fox columns).
+/// The family's Fox defaults (`spec/model_format.md` "Shader families", Fox columns).
 pub struct FoxDefaults {
     /// The default FMDL shader name.
     pub shader: &'static str,

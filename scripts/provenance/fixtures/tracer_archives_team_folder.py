@@ -2,8 +2,9 @@
 their own entries, with two kinds of change:
 
 - each entry in `REPLACED` takes the studio tracer's working copy: the respelled
-  `fcl_hair.fmdl` (first its `dummy_kit` directory named `common/team_folder/`, no
-  `000`; then the stand-in itself `team_kit`, `fmdl_team_kit.rs`).
+  `fcl_hair.fmdl`, respelled twice — its `dummy_kit` textures' directory
+  `common/000/` to `common/team_folder/` (by `fmdl_team_folder.rs`), then the
+  stand-in `dummy_kit` itself to `team_kit` (by `fmdl_team_kit.rs`);
   The archive's bytes must be the file's at HEAD (the pre-respell bytes) or already the
   working copy's;
 - each entry in `ADDED` is appended when the archive lacks it: the root

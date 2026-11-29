@@ -1,7 +1,13 @@
 """Tests for comment_refs.py: what each pattern lists and what it lets through."""
 
+import contextlib
+import io
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
+import comment_refs
 from comment_refs import hits_in
 
 
@@ -15,12 +21,17 @@ class CommentRefsTest(unittest.TestCase):
                 '// (core plan, "Phase 1"; see the window paragraph)',
                 "/// written as the plan's table says",
                 "//! `plans/save_editor.md` \"Tactics editor\"",
+                "// the Compiler's plan extends them",
+                "// the core plan renamed the pass",
+                "// Phase 8 renamed the pass",
                 "// DECISIONS 2026-10-27 \"No narrow-pane fallback\"",
                 "// the worklog's open issue",
                 "// 2.17f's conversion rules",
                 "// the 0.0.1m2 audit",
                 "// Round S4's S4a-2, the row's band",
                 "// ruled in S1drivera-4",
+                "// Round S4 ruled it",
+                "// review A3-3 was rejected",
                 "// the sidekick's contradiction",
                 '//! Stages 3 and 4 (`team_compiler/pipeline.md` "3. Per-model-folder")',
                 "// as `gui.md` says",
@@ -34,6 +45,8 @@ class CommentRefsTest(unittest.TestCase):
                 "// the stray drops of step 0.0.2-poc7",
                 "// the logos added at slice 0.0.2-logo a",
                 "// the respelling in worklog 0.0.2-poc12",
+                "// Slice 0.0.2-logo a added the root logo",
+                "// Worklog 0.0.2-poc12 respelled it",
                 "// reworked in S1docrefs",
                 "// reworked in P2d4b",
                 "// reworked in A1pcmap",
@@ -44,9 +57,10 @@ class CommentRefsTest(unittest.TestCase):
         self.assertEqual(
             self.kinds("crates/x/src/lib.rs", text),
             [
-                "plan", "plan", "plan", "decisions", "worklog", "step", "step", "review", "review",
-                "agent", "document", "document", "step", "step", "step", "step", "history", "agent",
-                "agent", "step", "step", "worklog", "review", "review", "review", "agent", "agent",
+                "plan", "plan", "plan", "plan", "plan", "plan", "decisions", "worklog", "step",
+                "step", "review", "review", "review", "review", "agent", "document", "document",
+                "step", "step", "step", "step", "history", "agent", "agent", "step", "step",
+                "worklog", "step", "worklog", "review", "review", "review", "agent", "agent",
             ],
         )
 
@@ -91,6 +105,7 @@ class CommentRefsTest(unittest.TestCase):
                 "// ST-WIN-02",
                 "// egui 0.37.0 applies the zoom at the next pass",
                 "// a planned tool, an airplane, the plane's normal",
+                "// steps 2-4's plan for the face",
                 "// 1.5 points wider",
                 "// within 1.3e-5 of the body's",
                 "// 2.5 times the width; at 1.5 points",
@@ -167,6 +182,8 @@ class CommentRefsTest(unittest.TestCase):
                 "maintainer, 2026-10-26 picked the layout.",
                 "S4a-2 and 4.7a share one line;",
                 "rebuilt at worklog 0.0.2-poc12.",
+                "Slice 0.0.2-logo a added the root logo;",
+                "Worklog 0.0.2-poc12 respelled it.",
                 '"""',
                 "# a comment from 4.7a, below the docstring",
             ]
@@ -174,7 +191,7 @@ class CommentRefsTest(unittest.TestCase):
         self.assertEqual(
             [(line, kind) for line, kind, _ in hits_in("scripts/x.py", text)],
             [(3, "review"), (4, "history"), (5, "attribution"), (6, "step"), (7, "step"),
-             (9, "step")],
+             (8, "step"), (9, "step"), (11, "step")],
         )
 
     def test_a_docstring_naming_its_subject_passes(self):
@@ -229,6 +246,56 @@ class CommentRefsTest(unittest.TestCase):
     def test_a_comment_matching_two_kinds_is_listed_once(self):
         hits = hits_in("crates/x/src/lib.rs", "// plans/x.md and DECISIONS")
         self.assertEqual([(line, kind) for line, kind, _ in hits], [(1, "plan")])
+
+
+class MainTest(unittest.TestCase):
+    def summary(self, files: dict[str, str]) -> tuple[int, list[str]]:
+        """`main`'s exit code and printed lines on a tree holding only `files`,
+        `tracked_files` and `ROOT` faked (`sys.stdout` is a TextIOWrapper, not a
+        StringIO, so `main`'s `reconfigure` call lands)."""
+        with tempfile.TemporaryDirectory() as root:
+            for path, text in files.items():
+                target = Path(root) / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text, encoding="utf-8")
+            out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8", newline="")
+            with mock.patch.object(comment_refs, "ROOT", Path(root)), \
+                    mock.patch.object(
+                        comment_refs, "tracked_files", lambda: list(files)), \
+                    contextlib.redirect_stdout(out):
+                code = comment_refs.main([])
+            out.flush()
+            return code, out.buffer.getvalue().decode("utf-8").splitlines()
+
+    def test_no_hit_prints_the_zero_summary_and_passes(self):
+        code, lines = self.summary({})
+        self.assertEqual(
+            lines, ["0 comments or docstring lines citing the project's history"])
+        self.assertEqual(code, 0)
+
+    def test_one_hit_is_listed_and_the_summary_takes_the_singular(self):
+        code, lines = self.summary({"crates/x/src/lib.rs": "// the core plan\n"})
+        self.assertEqual(
+            lines,
+            [
+                "crates/x/src/lib.rs:1: plan: // the core plan",
+                "1 comment or docstring line citing the project's history",
+            ],
+        )
+        self.assertEqual(code, 1)
+
+    def test_several_hits_take_the_plural_summary(self):
+        code, lines = self.summary(
+            {"crates/x/src/lib.rs": "// the core plan\n// Phase 8 renamed it\n"})
+        self.assertEqual(
+            lines,
+            [
+                "crates/x/src/lib.rs:1: plan: // the core plan",
+                "crates/x/src/lib.rs:2: plan: // Phase 8 renamed it",
+                "2 comments or docstring lines citing the project's history",
+            ],
+        )
+        self.assertEqual(code, 1)
 
 
 if __name__ == "__main__":

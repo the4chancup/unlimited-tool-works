@@ -19,13 +19,13 @@ use crate::messages::{Code, INPUT, UnmigratedReason, read_failed, tool_message, 
 use crate::players::{file_name, path_scope};
 use crate::source::SourceFailure;
 
-/// The channel distance past which two pixels differ (of 255), as plan step
-/// 7's rule names it.
+/// The channel distance past which two pixels differ (of 255), as
+/// `spec/export_upgrader.md` step 7's rule names it.
 const TOLERANCE: u8 = 32;
 /// The share of differing pixels past which the old small logo is a
 /// different drawing: measured on the 94 real `Logo/` pairs with this
 /// resampler, every downscale scored under it and every deliberate variant
-/// over (plan step 7).
+/// over (`spec/export_upgrader.md` step 7).
 const LOGO_SMALL_DISTINCT_SHARE: usize = 40;
 
 /// What step 7 makes of an export's `Portraits/`, `Collars/` and `Logo/`:

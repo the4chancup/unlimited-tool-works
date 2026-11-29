@@ -11,8 +11,9 @@ use crate::schema::fields::PlayerField;
 use crate::schema::ingame_face::IngameFaceField;
 use crate::schema::limits::{face_type_cap, motion_top};
 
-/// One TOML key of the table in the aesthetics export plan ("Player settings
-/// in exports"), in the table's order. `ALL` lists them in that order.
+/// One TOML key of the table in `spec/aesthetics_export/settings_toml.md`
+/// "Player settings in exports (settings.toml)", in the table's order.
+/// `ALL` lists them in that order.
 /// `BootsId`/`GlovesId` are the block's two top-level keys (`table` is ""):
 /// they sit beside `name`, outside every table the `appearance` walkers read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
