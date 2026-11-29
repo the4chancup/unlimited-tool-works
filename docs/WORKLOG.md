@@ -43,16 +43,16 @@ One line per piece of work in flight; the items below hold the detail.
   and their checkpoint passed, round `P2d4b` ruled, its fixes in two slices, `fixp2d4ba`
   merged, `fixp2d4bb` merged, round `P3d4b` ruled and its fixes `fixp3d4b` running, and three review tools from its prevention,
   `stalementions` and `copiedblocks` merged, their round `S1difftools` ruled and its fixes
-  `fixs1difftools` next, `partscover`
-  in rework; beside them
+  `fixs1difftools` running, `partscover`
+  merged and its round `S1partscover` next; beside them
   `removedasserts` and
   `coveruntracked`, two review scripts, merged, `S1removedasserts` ruled, its fixes
   `fixs1removedasserts` merged, round `S2removedasserts` ruled and its fixes
   `fixs2removedasserts` merged, `S3removedasserts` ruled and its fixes `fixs3removedasserts`
-  running, `S1coveruntracked` ruled and
+  ended, the lead's review next, `S1coveruntracked` ruled and
   the loop closed;
   `barepointers` and `docrefs`, two gate slices, merged, `S1barepointers` ruled and
-  its fixes `fixs1barepointers` merged and `S2barepointers` running,
+  its fixes `fixs1barepointers` merged and `S2barepointers` ended, its rulings next,
   `S1docrefs` ruled and its fixes `fixs1docrefs` merged, `S2docrefs` ruled and its fixes
   `fixs2docrefs` merged, round `S3docrefs` next;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
@@ -83,7 +83,8 @@ One line per piece of work in flight; the items below hold the detail.
   `fixs1launchcheck` made, their round `S2launchcheck` ruled and its fixes
   `fixs2launchcheck` next; `mergepages`,
   `commit.py` finishing a merge whose only conflicts are generated pages, committed, its
-  round `S1mergepages` ruled and its fixes `fixs1mergepages` next; `stdinscript`, a refusal of a script read from a heredoc,
+  round `S1mergepages` ruled, its fixes `fixs1mergepages` committed and round
+  `S2mergepages` next; `stdinscript`, a refusal of a script read from a heredoc,
   next; `idlecompact` waits on the maintainer's card.
 - The Compiler's view (`GRID`), the main work, resumed now `LEAN` is closed: its log
   lines (`GRID/rest/loglines`) are done, their head and wrap (`a`), a line's right-click
@@ -1408,7 +1409,9 @@ and no phase closes with one outstanding.
         the ordinary commit refuses; tests passing when the body is dropped or the roadmap's
         script runs for every page; four page scripts saying a merge redraws nothing. So the
         loop goes on;
-        - [ ] **fixs1mergepages** the lead's fix: `--merge` refuses while a merge is in
+        - [x] **fixs1mergepages** 2026-11-29, committed `2d788ac6`, 7 wrong versions red
+          (`.tmp/lead/perturb_fixs1mergepages.py`), `--cover` passing, the tests passing on
+          Windows and the VPS's Linux. The lead's fix: `--merge` refuses while a merge is in
           progress; the merge is left unfinished when an input of a page to redraw has an
           uncommitted change; a test with a message body read by `%B`, and one where the inbox
           conflicts; the four scripts' texts and the inbox page's state the exception. Wrong
@@ -2390,7 +2393,7 @@ and no phase closes with one outstanding.
                     launches after `fixp2d4ba` merges (that slice edits the same file). At
                     its merge the lead fixes the census's failing pointers it leaves: the
                     worklog's past line 2280 and `docs/PREVENTION.md`'s;
-                  - [~] **S2barepointers** running (SWE-2.1, in
+                  - [~] **S2barepointers** ended, its rulings next (SWE-2.1, in
                     `4cc-studio-temp/review_s2bp` at `4ac17f2e`, brief and findings in its
                     `.tmp/S2barepointers/`), the loop's second round; its brief pastes the gate's count of anchors per heading
                     form of `DECISIONS.md` (`—`, `-`, a colon), so a form left unstripped
@@ -2443,7 +2446,7 @@ and no phase closes with one outstanding.
                     merely moved. The rest are wrong versions the tests pass (`match` for
                     `search`, a comment guard's "contains", the hunk number's `+`), invented
                     comment examples and three texts. So the loop goes on;
-                  - [~] **fixs3removedasserts** running (SWE-2, in
+                  - [~] **fixs3removedasserts** ended, the lead's review next (SWE-2, in
                     `4cc-studio-temp/sk_fixs3removedasserts` at `c9ae65d6`, log
                     `.tmp/fixs3removedasserts/run.log` there): the round's fixes: the note compares whole
                     lines; real fixture lines that fail each wrong version (an assertion
@@ -2603,9 +2606,15 @@ and no phase closes with one outstanding.
                 - [ ] **P4d4b** [after fixp3d4b] the Carbon loop's fourth round, its
                   `## Settled` adding: the scan reads the shapes the crates hold today, and a
                   shape no Windows-only line has is not owed;
-                - [~] **partscover** in its second rework (SWE-2, resumed on
-                  `.tmp/partscover/brief_partscover_r2.md`, log `.tmp/partscover/run_r2.log`
-                  in `4cc-studio-temp/sk_partscover` at `3ba30d51`): the first rework did what
+                - [x] **partscover** 2026-11-29, merged `554764ae` (SWE-2, two reworks), with
+                  RUNBOOK's `--cover` sentence rewritten by the lead and the rules' line on it.
+                  The lead reran its 31 tests on Windows and the VPS's Linux, its 106 wrong
+                  versions (all red) and `--cover` (passing). The scratch worktrees
+                  `.tmp/partscover/at_843cc7fa` and `at_165626a9` inside it go with it;
+                  - [ ] **S1partscover** its one SWE-2 round, its `## Settled` adding: a
+                    docstring's first line holding an `(a|b)` example counts as a group (the
+                    rest of a multi-line string is owed nothing);
+                  The history: the first rework did what
                   it was asked, but the check reads a multi-line docstring's middle and closing
                   lines as code, so its prose "and" and "or" became owed parts (four lines of
                   `commit.py` on the lead's `mergepages` list, which the current check passes);
@@ -2647,7 +2656,9 @@ and no phase closes with one outstanding.
                   its real hit under 51 others in over two minutes; the copy lister misses a
                   copy differing inside a single-quoted string and calls a copy commented in
                   place "made". So the loop goes on;
-                  - [ ] **fixs1difftools** the round's fixes, in both scripts: words keep
+                  - [~] **fixs1difftools** running (SWE-2, in
+                    `4cc-studio-temp/sk_fixs1difftools` at `554764ae`, log
+                    `.tmp/fixs1difftools/run.log` there): the round's fixes, in both scripts: words keep
                     digits and apostrophes; a restatement is matched without case and across
                     a line break; the path pattern's extensions are read from the tracked
                     files; class, struct, enum, type and constant names are mentions; spans,
@@ -2662,7 +2673,7 @@ and no phase closes with one outstanding.
                     `.tmp/fixs1difftools/` the rulings file and `review_s1dt`'s findings. Its
                     Verify runs the lister on the two real cases from the worktrees
                     `4cc-studio-temp/s1dt_at_165626a9` and `s1dt_at_843cc7fa`, kept for it and
-                    removed after its merge. It waits for a free cargo slot;
+                    removed after its merge;
                   - [ ] **S2difftools** [after fixs1difftools] the loop's second round, its
                     `## Settled` adding: a copy sits at its sibling's depth, and a rewrapped
                     copy is not owed;
