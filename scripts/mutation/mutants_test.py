@@ -44,9 +44,10 @@ HEAD_TREE = subprocess.run(
 # Git's empty tree: a diff from it holds every file of the tree it is diffed with.
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
-# Where runs keep their results and this machine's cost table, pointed at a scratch folder for
-# the whole module: a test that reached `mutants.diff/` unpatched set a running run's results
-# aside. The scripts' `ROOT` stays the repository, where git runs and whose objects the
+# Where runs keep their results, this machine's cost table, the driver folder and the
+# lock files, pointed at a scratch folder for the whole module: a test that reached
+# `mutants.diff/` unpatched set a running run's results aside. The scripts' `ROOT` stays
+# the repository, where git runs and whose objects the
 # snapshot tests extract; a test that writes under it patches it itself.
 SCRATCH = tempfile.TemporaryDirectory()
 REPOSITORY = mutants.ROOT
@@ -63,6 +64,10 @@ ISOLATION = [
     mock.patch.object(mutants_diff, "ROLLING", Path(SCRATCH.name) / "mutants.rolling"),
     mock.patch.object(mutants, "COST_CACHE", Path(SCRATCH.name) / "mutants-cost.json"),
     mock.patch.object(mutants, "LOCAL_TMPDIR", Path(SCRATCH.name) / "copies"),
+    mock.patch.object(driver, "DRIVER", Path(SCRATCH.name) / "driver"),
+    mock.patch.object(mutants, "RUN_LOCK", Path(SCRATCH.name) / "mutants.lock"),
+    mock.patch.object(mutants, "REMOTE_LOCK", Path(SCRATCH.name) / "mutants.remote.lock"),
+    mock.patch.object(mutants, "COST_LOCK", Path(SCRATCH.name) / "mutants.cost.lock"),
     # A run's refusals ask the real host otherwise; a test that needs a host patches its own.
     mock.patch.object(mutants, "remote_host", lambda: None),
 ]
@@ -92,10 +97,26 @@ class Isolation(unittest.TestCase):
         scratch = Path(SCRATCH.name)
         for path in (
             mutants_diff.RESULTS, extra_mutants.OUT_DIR, mutants.COST_CACHE,
-            mutants.LOCAL_TMPDIR, mutants_diff.ROLLING,
+            mutants.LOCAL_TMPDIR, mutants_diff.ROLLING, driver.DRIVER,
+            mutants.RUN_LOCK, mutants.REMOTE_LOCK, mutants.COST_LOCK,
         ):
             self.assertTrue(path.is_relative_to(scratch), path)
         self.assertIsNone(mutants.remote_host())
+
+    def test_run_lock_s_default_resolves_the_patched_lock(self):
+        """`run_lock()` resolves `RUN_LOCK` when it is called: bound when the
+        module loaded, it would still open the user's real lock file under
+        this file's patch."""
+        opened = []
+        with (
+            mock.patch.object(
+                mutants, "try_lock", lambda handle: opened.append(handle.name) or True
+            ),
+            mock.patch.object(mutants, "unlock", lambda handle: None),
+        ):
+            with mutants.run_lock():
+                pass
+        self.assertEqual(opened, [str(Path(SCRATCH.name) / "mutants.lock")])
 
     def test_every_ssh_call_to_the_vps_names_its_timeout(self):
         """Each call of `mutants.ssh` in the scripts (`ssh(` inside
@@ -193,14 +214,6 @@ class Isolation(unittest.TestCase):
 
 def mutant(name: str) -> dict:
     return {"Mutant": {"name": name}}
-
-
-def cpk_package(root: Path) -> None:
-    """`crates/libs/cpk/Cargo.toml` under `root`, so `mutant_crate` names a
-    file under it `cpk` (the nearest `Cargo.toml` decides)."""
-    folder = root / "crates" / "libs" / "cpk"
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "Cargo.toml").write_text("")
 
 
 def write_run(
@@ -751,14 +764,15 @@ class TestCommand(unittest.TestCase):
 
 
 class CostCache(unittest.TestCase):
-    def update(self, root: Path) -> dict | None:
-        """The cache `update_cost_cache` over `root`'s `mutants.out` wrote, or None."""
+    def update(self, root: Path, crate: str = "cpk") -> dict | None:
+        """The cache `update_cost_cache` over `root`'s `mutants.out` wrote for
+        `crate`, or None."""
         saved = mutants.ROOT, mutants.COST_CACHE, mutants.COST_LOCK
         mutants.ROOT, mutants.COST_CACHE, mutants.COST_LOCK = (
             root, root / "cost.json", root / "mutants.cost.lock"
         )
         try:
-            mutants.update_cost_cache(root / "mutants.out")
+            mutants.update_cost_cache(root / "mutants.out", crate)
             if not mutants.COST_CACHE.exists():
                 return None
             return json.loads(mutants.COST_CACHE.read_text(encoding="utf-8"))
@@ -779,7 +793,6 @@ class CostCache(unittest.TestCase):
         real_replace = os.replace
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            cpk_package(root)
             write_run(root / "mutants.out", 1, outcomes)
             saved = mutants.ROOT, mutants.COST_CACHE
             mutants.ROOT, mutants.COST_CACHE = root, root / "cost.json"
@@ -795,7 +808,7 @@ class CostCache(unittest.TestCase):
                         lambda src, dst: probe("write") or real_replace(src, dst),
                     ),
                 ):
-                    mutants.update_cost_cache(root / "mutants.out")
+                    mutants.update_cost_cache(root / "mutants.out", "cpk")
             finally:
                 mutants.ROOT, mutants.COST_CACHE = saved
         self.assertEqual(
@@ -816,8 +829,6 @@ class CostCache(unittest.TestCase):
             ]
 
         with tempfile.TemporaryDirectory() as tmp:
-            # `mutant_crate` resolves the crate by the nearest Cargo.toml.
-            cpk_package(Path(tmp))
             out = Path(tmp) / "mutants.out"
             killed = "process didn't exit successfully (exit code: 0xc0000142)"
             write_run(out, 5, outcomes("Unviable"), {"log/m": killed})
@@ -843,7 +854,6 @@ class CostCache(unittest.TestCase):
         run = [("CaughtMutant", 100.0), ("MissedMutant", 300.0), *[("Unviable", 20.0)] * 4,
                ("Timeout", 900.0)]
         with tempfile.TemporaryDirectory() as tmp:
-            cpk_package(Path(tmp))
             write_run(
                 Path(tmp) / "mutants.out", 7,
                 [outcome(i, summary, seconds) for i, (summary, seconds) in enumerate(run)],
@@ -859,7 +869,6 @@ class CostCache(unittest.TestCase):
         fold writes those two alone."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            cpk_package(root)
             (root / "cost.json").write_text(
                 json.dumps({
                     "mutant": {"fpk": 1.5}, "baseline": {"fpk": 60.0},
@@ -884,6 +893,36 @@ class CostCache(unittest.TestCase):
             self.assertEqual(
                 self.update(root),
                 {"mutant": {"fpk": 1.5, "cpk": 2.0}, "baseline": {"fpk": 60.0, "cpk": 1.0}},
+            )
+
+    def test_a_run_that_decided_no_mutant_writes_no_baseline(self):
+        """A run stopped before any mutant's outcome (the baseline ran alone)
+        files nothing: its baseline, timed on a run that measured no mutant,
+        is not the crate's."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_run(root / "mutants.out", 1, [])
+            self.assertEqual(self.update(root), {"mutant": {}, "baseline": {}})
+
+    def test_the_costs_are_filed_under_the_job_s_crate(self):
+        """`crate` is the job's own: a job for a crate the checkout names
+        nothing of (a new one the job's tree adds, say) files its costs under
+        the name given, never the name a walk of the checkout would give."""
+        outcomes = [
+            {
+                "scenario": {
+                    "Mutant": {"name": f"m{i}", "file": "crates/libs/newcrate/src/lib.rs"}
+                },
+                "summary": "CaughtMutant", "phase_results": [{"duration": 1.0}],
+            }
+            for i in range(5)
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_run(root / "mutants.out", 5, outcomes)
+            self.assertEqual(
+                self.update(root, "newcrate"),
+                {"mutant": {"newcrate": 1.0}, "baseline": {"newcrate": 1.0}},
             )
 
 
@@ -919,7 +958,10 @@ class LocalSource(unittest.TestCase):
             mock.patch.object(mutants, "LOCAL_TMPDIR", Path(tmp)),
             mock.patch.object(mutants.subprocess, "run", run),
             # The snapshot holds no `.cargo/mutants.toml` to size.
-            mock.patch.object(mutants, "local_config", lambda source: Path(tmp) / "mutants.toml"),
+            mock.patch.object(
+                mutants, "local_config",
+                lambda source: contextlib.nullcontext(Path(tmp) / "mutants.toml"),
+            ),
         ):
             with mutants.snapshot_source(tree) as source:
                 mutants.local_mutants(["-p", "cpk", "--output", "elsewhere"], source)
@@ -956,7 +998,10 @@ class LocalSource(unittest.TestCase):
             mock.patch.dict(os.environ, environ),
             mock.patch.object(mutants, "LOCAL_TMPDIR", Path(tmp)),
             mock.patch.object(mutants.subprocess, "run", run),
-            mock.patch.object(mutants, "local_config", lambda source: Path(tmp) / "mutants.toml"),
+            mock.patch.object(
+                mutants, "local_config",
+                lambda source: contextlib.nullcontext(Path(tmp) / "mutants.toml"),
+            ),
             mock.patch.object(
                 mutants.shutil, "which", lambda name: cargo if name == "cargo" else None
             ),
@@ -1035,6 +1080,30 @@ class LocalSource(unittest.TestCase):
                 self.assertFalse(inner.exists())
                 self.assertTrue(outer.exists(), "the inner copy's removal took the run's")
             self.assertFalse(outer.exists())
+
+    def test_two_configs_held_at_once_are_two_files_each_gone_on_exit(self):
+        """`local_config` yields each call a file of its own under
+        `LOCAL_TMPDIR`, removed when its `with` ends: one fixed path would
+        have two runs overwrite each other's config."""
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source"
+            (source / ".cargo").mkdir(parents=True)
+            (source / ".cargo" / "mutants.toml").write_text(
+                'test_tool = "nextest"\n', encoding="utf-8"
+            )
+            with mock.patch.object(mutants, "LOCAL_TMPDIR", Path(tmp) / "copies"):
+                with mutants.local_config(source) as first:
+                    with mutants.local_config(source) as second:
+                        self.assertNotEqual(first, second)
+                        self.assertTrue(first.exists())
+                        self.assertTrue(second.exists())
+                        self.assertEqual(
+                            first.read_text(encoding="utf-8"),
+                            mutants.sized_config(os.cpu_count() or 2, source=source),
+                        )
+                    self.assertFalse(second.exists())
+                    self.assertTrue(first.exists(), "the inner exit removed the outer's")
+                self.assertFalse(first.exists())
 
     def test_a_copy_that_cannot_be_removed_warns_and_the_run_keeps_its_result(self):
         def stuck(path):
@@ -1529,12 +1598,11 @@ class RecheckWindows(unittest.TestCase):
                 mock.patch.multiple(
                     mutants,
                     local_mutants=local_mutants,
-                    mutant_crate=lambda file: "cpk",
                     snapshot_source=lambda tree: contextlib.nullcontext(root),
                 ),
                 contextlib.redirect_stdout(io.StringIO()),
             ):
-                filing = mutants.recheck_windows(missed, "sometree", root / "recheck")
+                filing = mutants.recheck_windows(missed, "cpk", "sometree", root / "recheck")
         self.assertEqual(
             filing, {missed[0]: "caught", missed[1]: "untested", missed[2]: "untested"}
         )
@@ -1555,13 +1623,12 @@ class RecheckWindows(unittest.TestCase):
                 mock.patch.multiple(
                     mutants,
                     local_mutants=local_mutants,
-                    mutant_crate=lambda file: "cpk",
                     snapshot_source=lambda tree: contextlib.nullcontext(root),
                 ),
                 contextlib.redirect_stdout(io.StringIO()),
             ):
                 try:
-                    return mutants.recheck_windows(missed, "sometree", root / "recheck")
+                    return mutants.recheck_windows(missed, "cpk", "sometree", root / "recheck")
                 finally:
                     self.killed = mutants.killed_builds(root / "recheck" / "mutants.out")
 
@@ -1632,12 +1699,11 @@ class RecheckWindows(unittest.TestCase):
                 mock.patch.multiple(
                     mutants,
                     local_mutants=local_mutants,
-                    mutant_crate=lambda file: "cpk",
                     snapshot_source=lambda tree: contextlib.nullcontext(root),
                 ),
                 contextlib.redirect_stdout(io.StringIO()),
             ):
-                filing = mutants.recheck_windows(missed, "sometree", out)
+                filing = mutants.recheck_windows(missed, "cpk", "sometree", out)
             killed = mutants.killed_builds(out / "mutants.out")
         self.assertEqual(killed, [])
         self.assertEqual(filing, {missed[0]: "untested"})
@@ -1662,52 +1728,27 @@ class RecheckWindows(unittest.TestCase):
                 mock.patch.multiple(
                     mutants,
                     local_mutants=local_mutants,
-                    mutant_crate=lambda file: "cpk",
                     snapshot_source=lambda tree: contextlib.nullcontext(root),
                 ),
                 contextlib.redirect_stdout(printed),
             ):
-                returned = mutants.recheck_windows(missed, "sometree", root / "recheck")
+                returned = mutants.recheck_windows(missed, "cpk", "sometree", root / "recheck")
         self.assertEqual(returned, dict.fromkeys(missed, "untested"))
         self.assertEqual(printed.getvalue().splitlines(), [
             "rechecking 2 survivors on this machine, on the full suite",
             f"the recheck could not start ({error}), so its mutants are filed untested",
         ])
 
-    def test_out_is_the_recheck_s_output(self):
-        """`out` is where the run's `--output` points and where its catches are
-        read."""
-        missed = ["crates/libs/cpk/src/lib.rs:10:5: replace pad -> usize with 0"]
-        outputs = []
-
-        def local_mutants(args, source):
-            out = Path(args[args.index("--output") + 1])
-            outputs.append(out)
-            write_run(out / "mutants.out", 1, [caught_outcome(missed[0], {"Failure": 100})])
-            return completed(args, {})
-
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            given = root / "queue" / "job" / "recheck"
-            with (
-                mock.patch.multiple(
-                    mutants,
-                    local_mutants=local_mutants,
-                    mutant_crate=lambda file: "cpk",
-                    snapshot_source=lambda tree: contextlib.nullcontext(root),
-                ),
-                contextlib.redirect_stdout(io.StringIO()),
-            ):
-                filing = mutants.recheck_windows(missed, "sometree", given)
-        self.assertEqual(outputs, [given])
-        self.assertEqual(filing, {missed[0]: "caught"})
-
-    def test_the_recheck_s_command_runs_each_crate_s_lines_on_the_snapshot(self):
-        """The cargo-mutants command names one `-p` per crate the `missed`
-        lines live in, `--re` matching each line whole, and `--output` the
-        `out` given, and it runs while the snapshot of the tree given is
-        open."""
-        missed = [self.ELEVATION_SURVIVOR, self.TEAMS_SURVIVOR]
+    def test_the_recheck_s_command_runs_the_job_s_lines_on_the_snapshot(self):
+        """The cargo-mutants command names `-p` the job's `crate` (a crate the
+        checkout names nothing of still gets its own name, never the folder a
+        walk of the checkout would give), `--re` matching each `missed` line
+        whole, and `--output` the `out` given, and it runs while the snapshot
+        of the tree given is open."""
+        missed = [
+            "crates/libs/newcrate/src/lib.rs:10:5: replace f -> u8 with 0",
+            "crates/libs/newcrate/src/read.rs:20:9: replace g -> u8 with 0",
+        ]
         entered, exited = [], []
 
         @contextlib.contextmanager
@@ -1728,7 +1769,7 @@ class RecheckWindows(unittest.TestCase):
             )
             self.assertEqual(
                 args,
-                ["-p", "elevation", "-p", "teams_list"]
+                ["-p", "newcrate"]
                 + [
                     "--re",
                     "^(" + "|".join(re.escape(line) for line in missed) + ")$",
@@ -1748,12 +1789,11 @@ class RecheckWindows(unittest.TestCase):
                 mock.patch.multiple(
                     mutants,
                     local_mutants=local_mutants,
-                    mutant_crate=lambda file: file.split("/")[2],
                     snapshot_source=snapshot_source,
                 ),
                 contextlib.redirect_stdout(io.StringIO()),
             ):
-                filing = mutants.recheck_windows(missed, "sometree", out)
+                filing = mutants.recheck_windows(missed, "newcrate", "sometree", out)
         self.assertEqual(filing, dict.fromkeys(missed, "caught"))
         self.assertEqual(exited, ["sometree"], "the snapshot never closed")
 
@@ -1792,13 +1832,14 @@ class RecheckWindows(unittest.TestCase):
                         mock.patch.multiple(
                             mutants,
                             local_mutants=local_mutants,
-                            mutant_crate=lambda file: "cpk",
                             snapshot_source=lambda tree: contextlib.nullcontext(root),
                         ),
                         contextlib.redirect_stdout(printed),
                     ):
                         self.assertEqual(
-                            mutants.recheck_windows([a, b], "sometree", root / "recheck"),
+                            mutants.recheck_windows(
+                                [a, b], "cpk", "sometree", root / "recheck"
+                            ),
                             returned,
                         )
                 self.assertEqual(
@@ -1811,13 +1852,13 @@ class RecheckWindows(unittest.TestCase):
         self, outcomes: dict[str, str], calls: list, raises: tuple[str, ...] = ()
     ):
         """`extra_mutants.run_crate` faked: each call recorded in `calls` as
-        (crate, tree, only, out). The run of a crate in `raises` raises as a
+        (crate, source, only, out). The run of a crate in `raises` raises as a
         failed baseline does. Any other run writes its outcome file under
         `out` afresh, as the real one does: a row for each line of `outcomes`
         (a line to its outcome) that its `only` holds."""
 
-        def run_crate(crate, kinds, tree=None, only=None, out=None):
-            calls.append((crate, tree, only, out))
+        def run_crate(crate, kinds, tree=None, only=None, source=None, out=None):
+            calls.append((crate, source, only, out))
             if crate in raises:
                 raise SystemExit("extra_mutants: the baseline failed")
             rows = []
@@ -1843,12 +1884,12 @@ class RecheckWindows(unittest.TestCase):
 
     def recheck_extra(
         self, outcomes: dict[str, str], missed: list[str] | None = None,
-        windows: bool = True, raises: tuple[str, ...] = (),
+        windows: bool = True, raises: tuple[str, ...] = (), crate: str = "elevation",
     ) -> tuple[dict[str, str], str, list[tuple]]:
         """`recheck_remote_extra` over `missed` (the elevation survivor alone
         when None) into a temporary `out`, on a machine that is Windows or
         not, with `extra_mutants.run_crate` faked (`extra_run_crate`): its
-        filing, what it printed, and each run's (crate, tree, only, whether
+        filing, what it printed, and each run's (crate, source, only, whether
         into `out`)."""
         calls = []
         printed = io.StringIO()
@@ -1856,28 +1897,46 @@ class RecheckWindows(unittest.TestCase):
             # Built before `os.name` is patched: under the patch, `Path` makes a
             # WindowsPath on Linux.
             out = Path(tmp) / "out"
+            self.source = Path(tmp).resolve() / "snapshot"
             with (
                 mock.patch.object(mutants.os, "name", "nt" if windows else "posix"),
+                # The build lock picks its OS call by `os.name`, patched above, so on
+                # Linux a real lock would reach for Windows' `msvcrt`. Its own test is
+                # `test_a_windows_only_extra_survivor_is_rerun_under_the_build_lock`.
+                mock.patch.object(mutants, "run_lock", lambda path=None: contextlib.nullcontext()),
+                mock.patch.object(
+                    mutants, "snapshot_source",
+                    lambda tree: contextlib.nullcontext(self.source),
+                ),
+                mock.patch.object(
+                    extra_mutants, "crate_dir",
+                    lambda name, root: root.resolve() / "crates" / "libs" / name,
+                ),
                 mock.patch.object(
                     extra_mutants, "run_crate", self.extra_run_crate(outcomes, calls, raises)
                 ),
                 contextlib.redirect_stdout(printed),
             ):
                 filing = mutants.recheck_remote_extra(
-                    missed or [self.ELEVATION_SURVIVOR], "sometree", out
+                    missed or [self.ELEVATION_SURVIVOR], crate, "sometree", out
                 )
-        calls = [(crate, tree, only, given == out) for crate, tree, only, given in calls]
+        calls = [
+            (called, source, only, given == out)
+            for called, source, only, given in calls
+        ]
         return filing, printed.getvalue(), calls
 
     def test_an_extra_survivor_in_windows_only_code_is_rerun_alone_here(self):
-        """Only the line in Windows-only code reruns, on the tree given and
-        into `out`; its catch is returned and said, and the line not rerun
-        is not in the filing."""
+        """Only the line in Windows-only code reruns, on a copy of the tree
+        given and into `out`; its catch is returned and said, and the line
+        not rerun is not in the filing."""
         filing, printed, calls = self.recheck_extra(
             {self.ELEVATION_SURVIVOR: "caught", self.TEAMS_SURVIVOR: "caught"},
             [self.ELEVATION_SURVIVOR, self.TEAMS_SURVIVOR],
         )
-        self.assertEqual(calls, [("elevation", "sometree", {self.ELEVATION_SURVIVOR}, True)])
+        self.assertEqual(
+            calls, [("elevation", self.source, {self.ELEVATION_SURVIVOR}, True)]
+        )
         self.assertEqual(filing, {self.ELEVATION_SURVIVOR: "caught"})
         self.assertIn(
             "rechecked on this machine (Windows-only extra mutants): "
@@ -1922,30 +1981,67 @@ class RecheckWindows(unittest.TestCase):
                 self.assertEqual(filing, {first: "caught", second: filed})
                 self.assertIn(counts, printed)
 
-    def test_an_extra_rerun_reads_each_crate_s_run_before_the_next(self):
-        """Two crates rerun one after the other into one `out`, each run
-        writing the outcome file afresh: a crate's file is read before the
-        next crate's run overwrites it."""
-        calls = []
-        run_crate = self.extra_run_crate(
-            {self.ELEVATION_SURVIVOR: "caught", self.TEAMS_SURVIVOR: "caught"}, calls
-        )
-        with (
-            tempfile.TemporaryDirectory() as tmp,
-            mock.patch.object(extra_mutants, "run_crate", run_crate),
-            contextlib.redirect_stdout(io.StringIO()),
-        ):
-            returned = mutants.recheck_windows_extra(
-                [self.ELEVATION_SURVIVOR, self.TEAMS_SURVIVOR], "sometree", Path(tmp)
-            )
-        self.assertEqual(
-            [(crate, only) for crate, _, only, _ in calls],
-            [("elevation", {self.ELEVATION_SURVIVOR}), ("teams_list", {self.TEAMS_SURVIVOR})],
-        )
-        self.assertEqual(
-            returned,
-            {self.ELEVATION_SURVIVOR: "caught", self.TEAMS_SURVIVOR: "caught"},
-        )
+    def test_a_windows_only_extra_survivor_is_rerun_under_the_build_lock(self):
+        """`recheck_remote_extra` holds `run_lock` for the rerun: this
+        machine's build slot, taken only once its early returns are past."""
+        calls, taken, held = [], [], []
+        record = None
+
+        def run_crate(*args, **kwargs):
+            held.append(set(record.held))
+            calls.append((args, kwargs))
+            return [], Counter(), 0.0
+
+        with tempfile.TemporaryDirectory() as tmp:
+            record = run_lock_recording(Path(tmp), taken)
+            with (
+                # Not `os.name`: the lock is taken for real, by this platform's call.
+                mock.patch.object(mutants, "rechecks_here", lambda: True),
+                mock.patch.object(mutants, "run_lock", record),
+                mock.patch.object(
+                    mutants, "snapshot_source",
+                    lambda tree: contextlib.nullcontext(Path(tmp) / "snapshot"),
+                ),
+                mock.patch.object(
+                    extra_mutants, "crate_dir",
+                    lambda name, root: root.resolve() / "crates" / "libs" / name,
+                ),
+                mock.patch.object(extra_mutants, "run_crate", run_crate),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                mutants.recheck_remote_extra(
+                    [self.ELEVATION_SURVIVOR], "elevation", "sometree", Path(tmp) / "out"
+                )
+        self.assertEqual(taken, ["mutants.lock"])
+        self.assertEqual(held, [{"mutants.lock"}],
+                         "the rerun ran under the build lock")
+        (args, kwargs) = calls[0]
+        self.assertEqual((args[0], kwargs["only"]),
+                         ("elevation", {self.ELEVATION_SURVIVOR}))
+
+    def test_an_extra_recheck_with_nothing_windows_only_runs_and_locks_nothing(self):
+        """A job's extra survivors being all ordinary (a `teams_list` line):
+        the recheck runs nothing, files nothing, prints nothing and takes no
+        lock: the build slot is only for a rerun that builds."""
+        taken = []
+        printed = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp:
+            with (
+                mock.patch.object(mutants, "run_lock", run_lock_recording(Path(tmp), taken)),
+                mock.patch.object(
+                    mutants, "snapshot_source",
+                    lambda tree: self.fail("the snapshot was opened"),
+                ),
+                mock.patch.object(
+                    extra_mutants, "run_crate",
+                    lambda *a, **k: self.fail("the extra pass ran"),
+                ),
+                contextlib.redirect_stdout(printed),
+            ):
+                filing = mutants.recheck_remote_extra(
+                    [self.TEAMS_SURVIVOR], "teams_list", "sometree", Path(tmp) / "out"
+                )
+        self.assertEqual((filing, printed.getvalue(), taken), ({}, "", []))
 
     def test_an_extra_rerun_that_cannot_start_leaves_its_crate_s_lines_untested(self):
         """Its baseline fails or the lister does not build (both `SystemExit`):
@@ -1962,16 +2058,44 @@ class RecheckWindows(unittest.TestCase):
             printed,
         )
 
+    def test_the_extra_recheck_names_the_job_s_crate_not_the_tree_s_own(self):
+        """`crate` is the job's own and its folder is read off the job's tree
+        (the snapshot), never off `ROOT`: a job for a crate the checkout
+        names nothing of still reruns its survivors under that name."""
+        line = "crates/libs/newcrate/src/x.rs:9: [call] in f: x"
+        calls = []
+        run_crate = self.extra_run_crate({line: "caught"}, calls)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            with (
+                mock.patch.object(
+                    mutants, "snapshot_source",
+                    lambda tree: contextlib.nullcontext(Path(tmp) / "snapshot"),
+                ),
+                mock.patch.object(
+                    extra_mutants, "crate_dir",
+                    lambda name, root: root.resolve() / "crates" / "libs" / name,
+                ),
+                mock.patch.object(extra_mutants, "run_crate", run_crate),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                filing = mutants.recheck_windows_extra([line], "newcrate", "sometree", out)
+        self.assertEqual([(crate, only) for crate, _, only, _ in calls],
+                         [("newcrate", {line})])
+        self.assertEqual(filing, {line: "caught"})
+
     def test_windows_only_extra_matches_its_files_untagged_lines_alone(self):
         """Each `WINDOWS_ONLY_EXTRA` entry matches a missed line of its file
         and functions (`path:line: [kind] in <fn>:`) — not the same line
         tagged `[timeout]` or `[untested]` (only missed lines are rechecked),
         a kind the pass does not run (`guard`), another file's line, or a
-        function the entry does not name; elevation's `windows.rs`, which is
-        `#[cfg(windows)]` whole, matching under any place at all. Each file
-        still defines its functions, and cargo-mutants' line for each is in
-        `WINDOWS_ONLY_TESTS` (elevation's aside): both lists once named two
-        files their functions had left, so they matched nothing."""
+        function the entry does not name; elevation's `windows.rs` and the test
+        runner's `job.rs` and `probe.rs`, which are Windows-only whole (the
+        probe builds on Linux but only `tests/runner.rs`, itself
+        `#![cfg(windows)]`, drives it), matching under any place at all. Each
+        file still defines its functions, and cargo-mutants' line for each is
+        in `WINDOWS_ONLY_TESTS`: both lists once named two files their
+        functions had left, so they matched nothing."""
         cases = [
             # (file, functions, whether any place in the file matches)
             ("crates/libs/elevation/src/windows.rs",
@@ -1988,6 +2112,11 @@ class RecheckWindows(unittest.TestCase):
              ["redact_any_spelling", "redact_home"], False),
             ("crates/studio_core/src/shell/taskbar.rs",
              ["set_relaunch", "set_relaunch_values"], False),
+            ("crates/dev/test_runner/src/job.rs",
+             ["create_port", "create_job", "assign_self_to_job",
+              "hit_memory_limit", "failed"], True),
+            ("crates/dev/test_runner/src/main.rs", ["run", "run_inner"], False),
+            ("crates/dev/test_runner/src/bin/probe.rs", ["main", "parse"], True),
         ]
         self.assertEqual(len(mutants.WINDOWS_ONLY_EXTRA), len(cases))
         # The other direction: a `WINDOWS_ONLY_TESTS` entry with no case here
@@ -1997,7 +2126,6 @@ class RecheckWindows(unittest.TestCase):
                 any(
                     pattern.search(f"{file}:9:5: replace x -> bool with true in {function}")
                     for file, functions, whole in cases
-                    if not whole
                     for function in functions
                 ),
                 pattern.pattern,
@@ -2008,12 +2136,11 @@ class RecheckWindows(unittest.TestCase):
             source = (REPOSITORY / file).read_text(encoding="utf-8")
             for function in functions:
                 self.assertIn(f"fn {function}(", source, file)
-                if not whole:
-                    cargo_line = f"{file}:9:5: replace x -> bool with true in {function}"
-                    self.assertTrue(
-                        any(p.search(cargo_line) for p in mutants.WINDOWS_ONLY_TESTS),
-                        cargo_line,
-                    )
+                cargo_line = f"{file}:9:5: replace x -> bool with true in {function}"
+                self.assertTrue(
+                    any(p.search(cargo_line) for p in mutants.WINDOWS_ONLY_TESTS),
+                    cargo_line,
+                )
                 line = (
                     f"{file}:9: [call] in {function}: the push() statement is "
                     "deleted | removed: x.push(0);"
