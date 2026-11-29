@@ -37,8 +37,8 @@ class CommentRefsTest(unittest.TestCase):
             self.kinds("crates/x/src/lib.rs", text),
             [
                 "plan", "plan", "plan", "decisions", "worklog", "step", "step", "review", "review",
-                "review", "document", "document", "step", "step", "step", "step", "history", "review",
-                "review",
+                "agent", "document", "document", "step", "step", "step", "step", "history", "agent",
+                "agent",
             ],
         )
 
@@ -96,6 +96,105 @@ class CommentRefsTest(unittest.TestCase):
     def test_code_is_not_read_as_a_comment(self):
         self.assertEqual(self.kinds("crates/x/src/lib.rs", 'let path = "plans/x.md";'), [])
         self.assertEqual(self.kinds("Cargo.toml", 'note = "the core plan"'), [])
+
+    def test_docstrings_of_each_scope_are_read(self):
+        text = "\n".join(
+            [
+                '"""Module docstring, from 4.7a.',
+                "",
+                "its third line, from 4.7a too.",
+                '"""',
+                "",
+                "class Fixture:",
+                '    """Class docstring, from 4.7a."""',
+                "",
+                "    def method(self):",
+                '        """Method docstring, from 4.7a."""',
+                "",
+                "async def watch():",
+                '    """Async docstring, from 4.7a."""',
+                "",
+                "def helper():",
+                '    """Function docstring, from 4.7a."""',
+            ]
+        )
+        self.assertEqual(
+            [(line, kind, comment) for line, kind, comment in hits_in("scripts/x.py", text)],
+            [
+                (1, "step", "Module docstring, from 4.7a."),
+                (3, "step", "its third line, from 4.7a too."),
+                (7, "step", "Class docstring, from 4.7a."),
+                (10, "step", "Method docstring, from 4.7a."),
+                (13, "step", "Async docstring, from 4.7a."),
+                (16, "step", "Function docstring, from 4.7a."),
+            ],
+        )
+
+    def test_a_docstring_is_read_for_the_history_kinds(self):
+        text = "\n".join(
+            [
+                '"""What the fixture holds.',
+                "",
+                "The first look asked for the second file (S4a-2); the run at",
+                "mutants-diff 95f20eac measured the first; the",
+                "maintainer, 2026-10-26 picked the layout.",
+                '"""',
+                "# a comment from 4.7a, below the docstring",
+            ]
+        )
+        self.assertEqual(
+            [(line, kind) for line, kind, _ in hits_in("scripts/x.py", text)],
+            [(3, "review"), (4, "history"), (5, "attribution"), (7, "step")],
+        )
+
+    def test_a_docstring_naming_its_subject_passes(self):
+        docstring = (
+            '"""Reads WORKLOG.md, the core plan and DECISIONS.md, writes notes.md; '
+            'the sidekick runs it."""'
+        )
+        self.assertEqual(hits_in("scripts/x.py", docstring), [])
+        comments = "\n".join(
+            [
+                "# reads WORKLOG.md",
+                "# the core plan",
+                "# DECISIONS",
+                "# notes.md",
+                "# the sidekick's run",
+            ]
+        )
+        self.assertEqual(
+            self.kinds("scripts/x.py", comments),
+            ["worklog", "plan", "decisions", "document", "agent"],
+        )
+
+    def test_a_string_that_is_not_a_docstring_passes(self):
+        text = "\n".join(
+            [
+                'TEXT = """Not a docstring, from 4.7a."""',
+                "",
+                "def f():",
+                "    x = 1",
+                '    """Not a docstring either, from 4.7a."""',
+                "    return x",
+                "",
+                "def stub():",
+                "    ...",
+                "",
+                "def call():",
+                '    print("Not a docstring, from 4.7a.")',
+            ]
+        )
+        self.assertEqual(hits_in("scripts/x.py", text), [])
+
+    def test_a_comment_line_inside_a_docstring_is_listed_once(self):
+        text = "\n".join(['"""', "# 4.7a notes", '"""'])
+        hits = hits_in("scripts/x.py", text)
+        self.assertEqual([(line, kind) for line, kind, _ in hits], [(2, "step")])
+
+    def test_an_unparseable_python_file_fails_naming_it(self):
+        with self.assertRaises(SystemExit) as caught:
+            hits_in("scripts/broken.py", "def broken(:\n")
+        self.assertIn("scripts/broken.py", str(caught.exception))
 
     def test_a_comment_matching_two_kinds_is_listed_once(self):
         hits = hits_in("crates/x/src/lib.rs", "// plans/x.md and DECISIONS")

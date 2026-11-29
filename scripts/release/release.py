@@ -278,7 +278,7 @@ def about_config(deny_toml: str, triple: str) -> str:
 def copyright_lines(text: str, shared: set[str]) -> list[str]:
     """A license copy's own notices: lines opening with "Copyright", "(c) <year>" or "©"
     that are not in every copy of the license (`shared`). "(c)" counts only with a year
-    after it: Apache-2.0's and MPL-2.0's bodies open lettered clauses with "(c)", which a
+    after it: the Apache-2.0 and MPL-2.0 bodies open lettered clauses with "(c)", which a
     copy missing the clause would leave unshared and printed as a crate's notice. A
     license's body has such lines too, the font license's "Copyright Holder(s)" definition
     among them, and they are in every copy; placeholders are license text as well (the
@@ -386,8 +386,8 @@ def c_flags_env(flags: list[str], platform: str, environ: dict[str, str]) -> dic
     `-ffile-prefix-map` on Linux: C and assembly a build script compiles through `cc`
     (ring's) keep their source paths in their debug info, which rustc's remap never
     rewrites. gcc and clang apply the last matching map, as rustc does, so the order
-    carries over. Each pair goes twice, the second as `-fdebug-prefix-map`: gcc 11 (Ubuntu
-    22.04's) hands only that spelling on to the assembler, which writes an assembly file's
+    carries over. Each pair goes twice, the second as `-fdebug-prefix-map`: gcc 11 (the one
+    Ubuntu 22.04 ships) hands only that spelling on to the assembler, which writes an assembly file's
     paths itself. Windows is left as it is: MSVC's cl takes no such flag, and its C debug
     info stays in the .pdb."""
     env = dict(environ)

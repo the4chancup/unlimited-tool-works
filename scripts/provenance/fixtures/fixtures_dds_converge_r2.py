@@ -1,4 +1,4 @@
-"""dds_convert converge fixtures, second review round (2.20d): the NVTT v1 L8 header and TIFF
+"""dds_convert converge fixtures, second set: the NVTT v1 L8 header and TIFF
 alpha association. Writes only the files named here; does not touch the earlier sets.
 
 - `l8_nvtt1.dds`: a 4x4 8-bit DDS with DDPF_RGB and r mask 0xff (DirectXTex's DDSPF_L8_NVTT1,

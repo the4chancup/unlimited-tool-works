@@ -1,4 +1,4 @@
-"""Writes the DpFileList fixtures (step 4.21, moved 8.9g): `cpk`'s tests/fixtures/dpfl/ (the
+"""Writes the DpFileList fixtures: `cpk`'s tests/fixtures/dpfl/ (the
 reader's: the three-entry list and copies of two real lists whose bytes outside the names are
 not zero) and team_compiler's tests/fixtures/dpfl/ (the three-entry list its working-bin walk's
 tests install).

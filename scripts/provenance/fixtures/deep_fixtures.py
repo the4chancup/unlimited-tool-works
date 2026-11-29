@@ -1,4 +1,4 @@
-"""Provenance of `crates/tools/team_compiler/tests/fixtures/deep/co Midcup Far.7z` (step 4.7a): a
+"""Provenance of `crates/tools/team_compiler/tests/fixtures/deep/co Midcup Far.7z`: a
 solid LZMA2 `.7z` export of team `/co/` holding `Players/05 - Striker/boots.fmdl`, the bytes
 of `boots_far.fmdl` beside it (written by `deep_far_vertex.rs`), and
 `Players/05 - Striker/glove_l.fmdl`, the tracer export's, which has no far vertex: 7-Zip

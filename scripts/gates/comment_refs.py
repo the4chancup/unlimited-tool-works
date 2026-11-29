@@ -10,12 +10,18 @@ script reads the comments of every tracked Rust, TOML and Python file (Rust `//`
 pattern below. `--count` prints the number of hits per top-level folder instead. Exit 1 when
 anything matches, 0 when nothing does.
 
+A Python file's docstrings (module, class and function) are read too. Only the kinds that are
+history by nature apply to them (`step`, `review`, `history`, `attribution`): a docstring names
+the documents and agents a script works on as its subject, which the other kinds' patterns
+cannot tell from a citation.
+
 The patterns aim at what the rule names, not at every use of the words: "plan" is matched as
 a word, so "planned" and "plane" pass; a step is a number, a dot, a number and a letter
 (`5.6e`, `0.0.1m2`), so a version (`0.37.0`) or an exponent (`1.3e-5`) passes; a Markdown
 file is matched unless its path starts at `spec/`.
 """
 
+import ast
 import re
 import subprocess
 import sys
@@ -49,8 +55,11 @@ PATTERNS = {
         r"[\w./-]*\.md\b"
     ),
     "review": re.compile(
-        r"\b[SAR]\d+[a-z0-9]*-\d+\b|\bround [SA]\d+\b|\bAstra\b|\bSWE-2\b|\bsidekick\b"
-        r"|\b(?:the|this|its|a) brief\b|\bbrief's\b",
+        r"\b[SAR]\d+[a-z0-9]*-\d+\b|\bround [SA]\d+\b",
+        re.I,
+    ),
+    "agent": re.compile(
+        r"\bAstra\b|\bSWE-2\b|\bsidekick\b|\b(?:the|this|its|a) brief\b|\bbrief's\b",
         re.I,
     ),
     # Who decided and when: "maintainer" with a date or a deciding verb after it. Anchored on
@@ -61,6 +70,11 @@ PATTERNS = {
         re.I,
     ),
 }
+
+# The kinds a docstring is read for: history by nature, in PATTERNS' order. A docstring names
+# the documents and agents a script works on as its subject, which the other kinds cannot tell
+# from a citation.
+DOCSTRING_KINDS = ("step", "history", "review", "attribution")
 
 # Files the rule does not apply to: this script and its test name the patterns themselves.
 SKIPPED = {"scripts/gates/comment_refs.py", "scripts/gates/comment_refs_test.py"}
@@ -77,11 +91,40 @@ def comment_of(line: str, suffix: str) -> str | None:
     return stripped if stripped.startswith("#") else None
 
 
+def docstring_lines(path: str, text: str) -> list[tuple[int, str]]:
+    """The (line number, stripped text) of every docstring line of `text`, the file at `path`:
+    the first-statement string of the module, each class and each function, async ones
+    included. A non-Python file has none; one that does not parse fails the gate naming it."""
+    if Path(path).suffix != ".py":
+        return []
+    try:
+        tree = ast.parse(text, filename=path)
+    except SyntaxError as error:
+        raise SystemExit(f"comment_refs: {path} does not parse: {error}") from error
+    lines = []
+    for node in ast.walk(tree):
+        if not isinstance(
+            node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+        ):
+            continue
+        first = node.body[0] if node.body else None
+        if not (
+            isinstance(first, ast.Expr)
+            and isinstance(first.value, ast.Constant)
+            and isinstance(first.value.value, str)
+        ):
+            continue
+        for offset, line in enumerate(first.value.value.splitlines()):
+            lines.append((first.value.lineno + offset, line.strip()))
+    return lines
+
+
 def hits_in(path: str, text: str) -> list[tuple[int, str, str]]:
-    """Every (line number, kind, comment) of `text` (the file at `path`) that a pattern matches;
-    a comment matching two kinds is listed once, under the first."""
+    """Every (line number, kind, text) of `text` (the file at `path`) that a pattern matches;
+    a comment is read for every kind, a docstring line for DOCSTRING_KINDS, and a line is
+    listed once, under the first kind that matches it."""
     suffix = Path(path).suffix
-    found = []
+    found, listed = [], set()
     for number, line in enumerate(text.splitlines(), start=1):
         comment = comment_of(line, suffix)
         if comment is None:
@@ -89,7 +132,16 @@ def hits_in(path: str, text: str) -> list[tuple[int, str, str]]:
         for kind, pattern in PATTERNS.items():
             if pattern.search(comment):
                 found.append((number, kind, comment))
+                listed.add(number)
                 break
+    for number, line in docstring_lines(path, text):
+        if number in listed:
+            continue
+        for kind in DOCSTRING_KINDS:
+            if PATTERNS[kind].search(line):
+                found.append((number, kind, line))
+                break
+    found.sort()
     return found
 
 

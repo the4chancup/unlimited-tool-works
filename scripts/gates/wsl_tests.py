@@ -10,7 +10,7 @@ In a worktree it first rewrites the worktree's `.git` link to name the git folde
 relative path, since some tests run git, and WSL's git cannot follow the Windows path
 (`C:/...`) that git on Windows writes there. Both gits follow the relative form, as they do a
 submodule's link. Newer git's own relative form is no help: it needs a repository extension
-that 22.04's git refuses. The link stays relative after the run; `git worktree move` does
+that the git of Ubuntu 22.04 refuses. The link stays relative after the run; `git worktree move` does
 not rewrite it, so a worktree moved afterwards needs `git worktree repair`.
 """
 

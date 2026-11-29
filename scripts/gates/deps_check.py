@@ -2,9 +2,7 @@
 
 Each guarded crate's normal (non-dev, non-build) dependency graph, over every target and with
 every feature enabled, may not contain `studio_core`, `studio`, any tool crate, `model_convert`,
-or any crate from the runtime denylist. A guarded crate that does not exist yet is skipped, so
-the check runs from Phase 1; its first real exercise is worklog step 2.6 (`fmdl`), which plants a
-denied dependency to prove the check goes red.
+or any crate from the runtime denylist. A guarded crate that does not exist is skipped.
 """
 
 import json

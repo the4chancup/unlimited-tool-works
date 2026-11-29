@@ -1,4 +1,4 @@
-"""`just extra-mutants <crate>`: run the mutants `cargo-mutants` lacks (worklog 5.0b).
+"""`just extra-mutants <crate>`: run the mutants `cargo-mutants` lacks.
 
 `crates/dev/extra_mutants` lists the kinds cargo-mutants never makes: `guard` (an `if`
 condition replaced with `false`), `literal` (an element removed from a literal list),

@@ -1,4 +1,4 @@
-"""Writes resources/templates/DpFileList.bin and resources/templates/placeholder.cpk (step 4.25).
+"""Writes resources/templates/DpFileList.bin and resources/templates/placeholder.cpk.
 
 DpFileList.bin is the official list the `upgrade-dpfl` command installs and every compile
 compares the installed list with: the entries of resources/templates/DpFileList.txt, in order,

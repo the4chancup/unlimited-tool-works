@@ -1,4 +1,4 @@
-"""Extract the pes_savefile interchange fixtures (2.17h) from the real files on the reference
+"""Extract the pes_savefile interchange fixtures from the real files on the reference
 machine, and print the literals the golden tests assert.
 
 - `pes18_texport.ted`, `pes19_texport.ted`, `pes21_texport.ted`: whole real Texport files (8-15 KB,

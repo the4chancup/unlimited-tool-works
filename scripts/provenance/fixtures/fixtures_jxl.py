@@ -1,4 +1,4 @@
-"""JPEG XL fixtures (0.0.2a): lossless and lossy encodes of existing PNG fixtures, by libjxl.
+"""JPEG XL fixtures: lossless and lossy encodes of existing PNG fixtures, by libjxl.
 
 Run with a Python holding `imagecodecs` (2026.10.10, libjxl 0.12.0), `numpy` and Pillow:
 
