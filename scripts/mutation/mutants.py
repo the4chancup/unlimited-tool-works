@@ -90,7 +90,7 @@ WINDOWS_ONLY_TESTS = [
     re.compile(r"crates/tools/export_upgrader/src/staging\.rs:\d+:\d+: .* in retry_while_locked$"),
     re.compile(
         r"crates/studio_core/src/updater/install\.rs:\d+:\d+: "
-        r".* in (remove_temp|remove_temp_folder)$"
+        r".* in remove_temp_folder$"
     ),
     re.compile(
         r"crates/studio_core/src/redact\.rs:\d+:\d+: "
@@ -103,7 +103,7 @@ WINDOWS_ONLY_TESTS = [
     ),
     re.compile(
         r"crates/studio_core/src/files\.rs:\d+:\d+: "
-        r".* in (folder_command|select_command)$"
+        r".* in select_command$"
     ),
     re.compile(r"crates/dev/test_runner/src/job\.rs:\d+:\d+: "),
     re.compile(
@@ -142,7 +142,7 @@ WINDOWS_ONLY_EXTRA = [
     ),
     re.compile(
         rf"crates/studio_core/src/updater/install\.rs:\d+: "
-        rf"\[{_EXTRA_KIND}\] in (remove_temp|remove_temp_folder):"
+        rf"\[{_EXTRA_KIND}\] in remove_temp_folder:"
     ),
     re.compile(
         rf"crates/studio_core/src/redact\.rs:\d+: "
@@ -154,7 +154,7 @@ WINDOWS_ONLY_EXTRA = [
     ),
     re.compile(
         rf"crates/studio_core/src/files\.rs:\d+: "
-        rf"\[{_EXTRA_KIND}\] in (folder_command|select_command):"
+        rf"\[{_EXTRA_KIND}\] in select_command:"
     ),
     re.compile(rf"crates/dev/test_runner/src/job\.rs:\d+: \[{_EXTRA_KIND}\] "),
     re.compile(

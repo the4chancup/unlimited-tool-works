@@ -754,8 +754,12 @@ Requirements:
   `WINDOWS_ONLY_CASES`, an exemption with its reason, or a `WINDOWS_ONLY_CATCHERS` entry
   naming the code only that test reaches or why it needs no rerun), and the failure names
   every table that would account for the item or test. `just windows-only-census` lists each
-  row's mutants as both tools print them: run it after changing a row, and fix each failure
-  line it prints or move the function it names to the exempt table.
+  row's mutants as both tools print them. It fails on a `whole` row that no listed mutant
+  matches, and on a function of any other row that no matched line names: run it after
+  changing a row. Each failure is answered in the tables. A stale entry is corrected. A
+  function or file that holds no Windows-only mutant leaves the row and the lists, and so
+  does each `WINDOWS_ONLY_CATCHERS` tuple's entry naming it; when the scan hits it, it goes
+  to the exempt table (a function that only a tuple put in the row has no hit to exempt).
   So a guard that refuses an input the standard library would accept (a leading `+`, which `u8::from_str`
   takes) still gets a test of its own when written: no run will ask for it (the color grammar
   once had none, with all its mutants caught).
