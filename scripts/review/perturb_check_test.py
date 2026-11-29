@@ -106,13 +106,16 @@ TWIN_EXEMPT = ("a.py", "if x:", "a reason")
 
 
 class Cover(unittest.TestCase):
-    def cover(self, lists, base=None, changed=None, added=None) -> tuple[int, set[str]]:
+    def cover(self, lists, base=None, changed=None, added=None, untracked=None,
+              intent=None, gitignore=None) -> tuple[int, set[str]]:
         """`--cover HEAD` over a repository whose commit holds the files `base` (name to
         text; `guarded.py` holding BASE when not given) and a test file, and whose tree holds
         `changed` (`guarded.py` holding CHANGED when not given), the test file with a branch
-        added, and `added`, files new to the index. Each entry of `lists` is one list file:
-        its perturbations' (file, old text) pairs and its `UNCOVERED`. Returns the exit code
-        and the lines printed for uncovered branches; the whole output goes in `self.out`."""
+        added, `added`, files new to the index, `intent`, files added with `git add -N`,
+        `untracked`, files written only, and `gitignore`, `.gitignore`'s text when given.
+        Each entry of `lists` is one list file: its perturbations' (file, old text) pairs and
+        its `UNCOVERED`. Returns the exit code and the lines printed for uncovered branches;
+        the whole output goes in `self.out`."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
@@ -131,9 +134,14 @@ class Cover(unittest.TestCase):
         git("add", "-A")
         git("commit", "-q", "-m", "base")
         write({"guarded.py": CHANGED} if changed is None else changed)
-        write({"guarded_test.py": "x = 1\nif x:\n    x = 2\n", **(added or {})})
+        write({"guarded_test.py": "x = 1\nif x:\n    x = 2\n", **(added or {}),
+               **(intent or {}), **(untracked or {})})
+        if gitignore is not None:
+            write({".gitignore": gitignore})
         for name in added or {}:
             git("add", name)
+        for name in intent or {}:
+            git("add", "-N", name)
         paths = []
         for i, (olds, uncovered) in enumerate(lists):
             perturbations = [(f"p{i}{j}", rel, old, "pass\n", "T")
@@ -147,8 +155,10 @@ class Cover(unittest.TestCase):
             paths.append(str(path))
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            code = perturb_check.main(["perturb_check.py", "--cover", "HEAD", *paths])
-        self.out = out.getvalue()
+            try:
+                code = perturb_check.main(["perturb_check.py", "--cover", "HEAD", *paths])
+            finally:
+                self.out = out.getvalue()
         return code, {line for line in self.out.splitlines() if "no perturbation" in line}
 
     def guarded(self, olds: list[str], uncovered) -> tuple[int, set[str]]:
@@ -216,6 +226,31 @@ class Cover(unittest.TestCase):
         _, lines = self.cover([([], [])], changed={"guarded.py": BASE},
                               added={"added.py": "def k(x):\n    if x:\n        return 1\n"})
         self.assertEqual(lines, {"added.py:2: no perturbation spans `if x:`"})
+
+    def test_an_untracked_python_file_is_refused_naming_the_fix(self):
+        # An untracked file is not in `git diff`: the check refuses, naming each such file
+        # and the `git add -N` that puts it in the diff, before a line is printed.
+        with self.assertRaisesRegex(SystemExit, r"new\.py.*git add -N"):
+            self.cover([([], [])],
+                       untracked={"new.py": "def k(x):\n    if x:\n        return 1\n"})
+        self.assertEqual(self.out, "")
+
+    def test_a_file_held_with_intent_to_add_is_read(self):
+        _, lines = self.cover([([], [])], changed={"guarded.py": BASE},
+                              intent={"new.py": "def k(x):\n    if x:\n        return 1\n"})
+        self.assertEqual(lines, {"new.py:2: no perturbation spans `if x:`"})
+
+    def test_an_untracked_test_file_is_not_refused(self):
+        code, lines = self.cover([([], [])], changed={"guarded.py": BASE},
+                                 untracked={"new_test.py": "def k(x):\n    if x:\n        return 1\n"})
+        self.assertEqual((code, lines), (0, set()))
+
+    def test_an_untracked_file_a_gitignore_names_is_not_refused(self):
+        code, lines = self.cover(
+            [([], [])], changed={"guarded.py": BASE},
+            untracked={"ignored.py": "def k(x):\n    if x:\n        return 1\n"},
+            gitignore="ignored.py\n")
+        self.assertEqual((code, lines), (0, set()))
 
     def test_a_span_or_an_exemption_in_one_file_leaves_the_same_line_of_another_listed(self):
         for name, olds, uncovered in (("span", [TWIN_SPAN], []), ("exemption", [], [TWIN_EXEMPT])):
