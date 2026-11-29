@@ -15,30 +15,46 @@ the same whole-second mtime, so a perturbation the size of the one before, writt
 same second, ran the one before's code, and a perturbation looked caught or missed for it.
 
 `perturb_check.py --cover <base> <list.py>...` runs nothing: it reads `git diff <base>` in the
-lists' `ROOT` (one tree for them all) and lists each line it adds to a Python file other than a
-test that opens a branch or a way out (`BRANCH`) and that no perturbation's old text spans (the
-line lies among the lines that text takes in the file), exiting 1 when there is one. It
-refuses on a Python file the index does not hold — `git diff` shows nothing of one — naming
-`git add -N <file>` as the fix. An ignored file, a test file and the lists given do not
-count. A list
+lists' `ROOT` (one tree for them all) and lists each line it adds to a Python or shell file
+other than a test that a wrong version could shorten — a branch or a way out (`BRANCH`), or
+a line of several parts (`parts`) — while fewer perturbations span it than it has parts (a
+perturbation spans the lines of its old text that its new text changes), exiting 1 when
+there is one. It refuses on a Python or shell file the index does not hold — `git diff` shows
+nothing of one — naming `git add -N <file>` as the fix. An ignored file, a test file and the
+lists given do not count. A list
 may name lines owed no wrong version in `UNCOVERED`, tuples of (file, the line stripped, the
 reason): each entry exempts one such line, so a text added twice needs two. A list that held
 only the wrong versions its writer thought of left new branches that no test fails without."""
 
+import difflib
+import io
 import os
 import re
 import runpy
 import subprocess
 import sys
 import time
+import tokenize
 from collections import Counter
 from pathlib import Path
 
 # A line that opens a branch or a way out: what a test must fail without. `&&` and `||`, taken
 # anywhere in a line that is not a comment, mostly stand for a shell command inside a Python
-# string, where a `;` in their place runs on past a failure; another line holding one (a
-# pattern, a message) gets an `UNCOVERED` reason.
-BRANCH = re.compile(r"^\s*(?:(?:if|elif|while|except)\b|else\s*:|continue\b|break\b)|&&|\|\|")
+# string or for a shell script's own chain, where a `;` in their place runs on past a failure;
+# another line holding one (a pattern, a message) gets an `UNCOVERED` reason.
+BRANCH = {
+    "python": re.compile(
+        r"^\s*(?:(?:if|elif|while|except)\b|else\s*:|continue\b|break\b)|&&|\|\|"
+    ),
+    "shell": re.compile(r"^\s*(?:if|elif|case|exit)\b|&&|\|\|"),
+}
+
+# The operator of an operand chain: `and`/`or` in Python code, `&&`/`||` in a shell command
+# (a Python string's, a shell line's outside its quotes).
+OPERAND = {
+    "python": re.compile(r"\b(?:and|or)\b"),
+    "shell": re.compile(r"&&|\|\|"),
+}
 
 # A handle on the file just tested (the antivirus, an indexer) can deny the replace for a
 # moment: once it ended a run with the perturbation still in place. `mutants.move_results`
@@ -74,38 +90,201 @@ def run_test(command: list[str], root: Path, test: str) -> subprocess.CompletedP
     )
 
 
-def added_branches(root: Path, base: str) -> list[tuple[str, int, str]]:
-    """The added lines that `BRANCH` matches, comments apart, of `git diff <base>` in `root`'s
-    tree, in its Python files other than tests: (path, line number, the line stripped), in
-    the diff's order. A file the index does not hold is not in the diff, so `cover` refuses
-    on one, unless it is ignored, a test or a list given, rather than leave it unread."""
+def masked_code(line: str, language: str) -> tuple[str, list[tuple[str, bool]]]:
+    """`line` with every string's content blanked and its `#` comment cut, beside each
+    string's (content, raw): raw when a Python string's prefix holds `r` (a raw string,
+    whose backslash is literal). A Python string can carry triple quotes; a shell `'...'` has no
+    escapes and a `#` comments out only at a word's start."""
+    masked, contents, i = list(line), [], 0
+    while i < len(line):
+        c = line[i]
+        if c == "#" and (language == "python" or i == 0 or line[i - 1] in " \t;|&()<>"):
+            break
+        if c not in "'\"":
+            i += 1
+            continue
+        word = i
+        while word > 0 and line[word - 1] in "rRbBfFuU":
+            word -= 1
+        quote = c * 3 if language == "python" and line.startswith(c * 3, i) else c
+        end = i + len(quote)
+        while end < len(line) and not line.startswith(quote, end):
+            end += 2 if line[end] == "\\" and (language == "python" or c == '"') else 1
+        contents.append(
+            (line[i + len(quote):end], language == "python" and "r" in line[word:i].lower())
+        )
+        masked[i + len(quote):end] = " " * (end - i - len(quote))
+        i = end + len(quote)
+    return "".join(masked[:i]), contents
+
+
+def string_parts(content: str, chains: bool, raw: bool) -> int:
+    """The parts inside one string: the alternatives of each `(...)` group holding a `|`
+    at the group's own level (`(a|b)` is 2, `(x (a|b) |y)` is 4); when `chains`, the
+    operands of an `&&`/`||` chain outside the groups; and, in a raw string, the non-empty
+    pieces between `|`s outside the groups (`r"a|b"` is 2, `r"|x"` is none)."""
+    count, ops, levels, tops = 0, 0, [], []
+    i = 0
+    while i < len(content):
+        c = content[i]
+        if c == "(":
+            levels.append(0)
+        elif c == ")" and levels:
+            opened = levels.pop()
+            count += opened + 1 if opened else 0
+        elif c == "|" and levels:
+            levels[-1] += 1
+        elif raw and c == "|":
+            tops.append(i)
+        elif chains and not levels and c in "&|" and content[i:i + 2] == c * 2:
+            ops += 1
+            i += 1
+        i += 1
+    if raw:
+        pieces = [
+            content[a:b].strip()
+            for a, b in zip([0] + [t + 1 for t in tops], tops + [len(content)])
+        ]
+        alternatives = sum(bool(p) for p in pieces)
+        count += alternatives if alternatives > 1 else 0
+    if ops:
+        count += ops + 1
+    return count
+
+
+def dollar_commands(code: str) -> int:
+    """The commands joined by `;` inside each `$(...)` of a `masked_code` shell line,
+    summed: `$(x; y)` is 2, a `$(...)` of one command is none."""
+    count, start = 0, 0
+    while (start := code.find("$(", start)) >= 0:
+        depth, commands, content = 1, 0, False
+        i = start + 2
+        while i < len(code) and depth:
+            c = code[i]
+            if c == "(":
+                depth += 1
+            elif c == ")":
+                depth -= 1
+            elif depth == 1 and c == ";":
+                commands += content
+                content = False
+            elif depth == 1 and not c.isspace():
+                content = True
+            i += 1
+        commands += content
+        count += commands if commands > 1 else 0
+        start += 2
+    return count
+
+
+def shell_arm(code: str) -> int:
+    """The patterns of the `case` arm a shell `code` line ends in (`a|b)` is 2), 0 when it
+    ends otherwise or its last `)` closes a `(` of its own. `code` has its strings blanked
+    and its comment cut (`masked_code`)."""
+    stripped = code.strip()
+    if not stripped.endswith(")"):
+        return 0
+    depth = 0
+    for c in stripped[:-1]:
+        depth += (c == "(") - (c == ")")
+        if depth < 0:
+            return 0
+    return stripped[:-1].count("|") + 1 if depth == 0 else 0
+
+
+def parts(line: str, language: str) -> int:
+    """The parts of `line` a wrong version drops one of, 1 when it has none: inside a
+    string, the alternatives of each `(...)` group holding a `|` at the group's own level,
+    and in a raw string the non-empty pieces between `|`s outside the groups; the operands
+    of an `and`/`or` chain in Python code, or of an `&&`/`||` chain (a Python string's, a
+    shell line's outside its quotes); in shell, the patterns of a `case` arm and the
+    commands of a `$(...)` joined by `;`."""
+    code, contents = masked_code(line, language)
+    count = sum(
+        string_parts(c, language == "python", raw) for c, raw in contents
+    )
+    ops = len(OPERAND[language].findall(code))
+    count += ops + 1 if ops else 0
+    if language == "shell":
+        count += dollar_commands(code)
+        arm = shell_arm(code)
+        count += arm if arm > 1 else 0
+    return max(1, count)
+
+
+def multiline_string_rows(path: Path, name: str) -> set[int]:
+    """The line numbers inside each multi-line string of the Python file `path`, from
+    `tokenize`: a `STRING` token's rows after its first through its last, and the same
+    across an f-string's `FSTRING_START`/`FSTRING_END` span. Those lines hold prose, not
+    code, so a diff line there is owed nothing. A file `tokenize` cannot read fails
+    loudly with its name: a `--cover` over a broken file proves nothing."""
+    try:
+        tokens = tokenize.generate_tokens(
+            io.StringIO(path.read_text(encoding="utf-8")).readline
+        )
+        rows, fstring = set(), []
+        fstring_start = getattr(tokenize, "FSTRING_START", -1)
+        fstring_end = getattr(tokenize, "FSTRING_END", -1)
+        for token in tokens:
+            if token.type == tokenize.STRING and token.end[0] > token.start[0]:
+                rows.update(range(token.start[0] + 1, token.end[0] + 1))
+            elif token.type == fstring_start:
+                fstring.append(token.start[0])
+            elif token.type == fstring_end:
+                started = fstring.pop()
+                if token.end[0] > started:
+                    rows.update(range(started + 1, token.end[0] + 1))
+        return rows
+    except (tokenize.TokenError, SyntaxError) as error:
+        raise SystemExit(f"perturb_check: {name}: cannot read Python: {error}") from error
+
+
+def added_owed_lines(root: Path, base: str) -> list[tuple[str, int, str, int]]:
+    """The added lines a wrong version is owed for, comments and lines inside multi-line
+    strings (`multiline_string_rows`) apart, of `git diff <base>` in `root`'s tree, in
+    its Python and shell files other than tests: (path, line number, the line stripped,
+    its `parts`), in the diff's order. A line is owed a wrong version per part: one for
+    opening a branch or a way out (`BRANCH` for its language, a `case` arm in shell), or
+    each of the parts `parts` counts when there are several, whatever `BRANCH` says.
+    A file the index does not hold is not in the diff, so `cover` refuses on one, unless
+    it is ignored, a test or a list given, rather than leave it unread."""
     diff = subprocess.run(
-        ["git", "diff", "-U0", "--no-color", base, "--", "*.py"], cwd=root,
+        ["git", "diff", "-U0", "--no-color", base, "--", "*.py", "*.sh"], cwd=root,
         capture_output=True, text=True, encoding="utf-8", check=True,
     ).stdout
-    found, path, number = [], None, 0
+    found, path, language, number, skip = [], None, "python", 0, set()
     for line in diff.splitlines():
         if line.startswith("+++ "):
             name = line[4:].removeprefix("b/")
-            path = None if name.endswith("_test.py") else name
+            language = "shell" if name.endswith(".sh") else "python"
+            path = None if name.endswith(("_test.py", "_test.sh")) else name
+            skip = set()
+            if path is not None and language == "python" and name != "/dev/null":
+                skip = multiline_string_rows(root / name, name)
         elif line.startswith("@@ "):
             number = int(re.match(r"@@ -\S+ \+(\d+)", line).group(1))
         elif line.startswith("+") and path is not None:
-            if BRANCH.search(line[1:]) and not line[1:].lstrip().startswith("#"):
-                found.append((path, number, line[1:].strip()))
+            text = line[1:]
+            if not text.lstrip().startswith("#") and number not in skip:
+                count = parts(text, language)
+                arm = language == "shell" and shell_arm(masked_code(text, "shell")[0]) > 0
+                if count > 1 or arm or BRANCH[language].search(text):
+                    found.append((path, number, text.strip(), count))
             number += 1
     return found
 
 
 def cover(base: str, lists: list[str]) -> int:
-    """Print each line `added_branches` finds, against `base` in the first list's `ROOT`,
-    that no perturbation of `lists` spans (the lines its old text takes in the file, where it
-    occurs once), and that no list's `UNCOVERED` (tuples of file, the line stripped, the
-    reason no wrong version is owed) exempts. The span, not the text: a line such as
-    `continue` or `else:` recurs, and another one's perturbation proves nothing of it. For
-    the same reason an exemption is one line's: each entry exempts the first line with its
-    file and text that no span covers and no earlier entry took. Returns 1 when any is left,
-    else 0."""
+    """Print each line `added_owed_lines` finds, against `base` in the first list's `ROOT`,
+    that fewer perturbations of `lists` span than it has parts (a perturbation spans the
+    lines of its old text, where it occurs once, that its new text changes: a replaced or
+    deleted old line, and the old line an insertion precedes; each perturbation counts
+    once), and that no list's `UNCOVERED` (tuples of file, the line stripped, the reason
+    no wrong version is owed) exempts. The span, not the text: a
+    line such as `continue` or `else:` recurs, and another one's perturbation proves
+    nothing of it. For the same reason an exemption is one line's: each entry exempts the
+    first line with its file and text left uncovered and no earlier entry took. Returns 1
+    when any is left, else 0."""
     specs = [runpy.run_path(path) for path in lists]
     root = Path(specs[0]["ROOT"])
     if any(Path(spec["ROOT"]) != root for spec in specs):
@@ -114,42 +293,61 @@ def cover(base: str, lists: list[str]) -> int:
     untracked = [
         name
         for name in subprocess.run(
-            ["git", "ls-files", "--others", "--exclude-standard", "--", "*.py"],
+            ["git", "ls-files", "--others", "--exclude-standard", "--", "*.py", "*.sh"],
             cwd=root, capture_output=True, text=True, encoding="utf-8", check=True,
         ).stdout.splitlines()
-        if not name.endswith("_test.py") and (root / name).resolve() not in given
+        if not name.endswith(("_test.py", "_test.sh"))
+        and (root / name).resolve() not in given
     ]
     if untracked:
         raise SystemExit(
             f"perturb_check: --cover reads git diff, which leaves out a new file git does not "
             f"track yet: {', '.join(untracked)}; mark each with git add -N <file> first"
         )
-    spans: dict[str, list[range]] = {}
+    spans: dict[str, list[set[int]]] = {}
     for spec in specs:
-        for label, rel, old, _, _ in spec["PERTURBATIONS"]:
+        for label, rel, old, new, _ in spec["PERTURBATIONS"]:
             text = (Path(spec["ROOT"]) / rel).read_text(encoding="utf-8")
             if text.count(old) != 1:
                 raise SystemExit(f"perturb_check: {label}: the old text occurs {text.count(old)} times")
             first = text.count("\n", 0, text.index(old)) + 1
+            old_lines = old.splitlines()
+            changed = set()
+            for tag, i1, i2, _, _ in difflib.SequenceMatcher(
+                None, old_lines, new.splitlines(), autojunk=False
+            ).get_opcodes():
+                if tag == "equal":
+                    continue
+                if i1 < i2:
+                    changed.update(range(i1, i2))
+                else:
+                    changed.add(min(i1, len(old_lines) - 1))
             spans.setdefault(Path(rel).as_posix(), []).append(
-                range(first, first + old.rstrip("\n").count("\n") + 1)
+                {first + i for i in changed}
             )
     exempt = Counter(
         (Path(rel).as_posix(), text)
         for spec in specs for rel, text, reason in spec.get("UNCOVERED", []) if reason.strip()
     )
     left = []
-    for path, number, text in added_branches(root, base):
-        if any(number in span for span in spans.get(path, [])):
+    for path, number, text, count in added_owed_lines(root, base):
+        spanned = sum(number in span for span in spans.get(path, []))
+        if spanned >= count:
             continue
         if exempt[(path, text)] > 0:
             exempt[(path, text)] -= 1
             continue
-        left.append((path, number, text))
-    for path, number, text in left:
-        print(f"{path}:{number}: no perturbation spans `{text}`")
+        left.append((path, number, text, count, spanned))
+    for path, number, text, count, spanned in left:
+        if count == 1:
+            print(f"{path}:{number}: no perturbation spans `{text}`")
+        else:
+            print(
+                f"{path}:{number}: {spanned} of {count} parts spanned "
+                f"by a wrong version: {text}"
+            )
     if left:
-        print(f"{len(left)} new branch line{'' if len(left) == 1 else 's'} uncovered")
+        print(f"{len(left)} new line{'' if len(left) == 1 else 's'} short of wrong versions")
     else:
         print("every new branch line is covered")
     return 1 if left else 0
