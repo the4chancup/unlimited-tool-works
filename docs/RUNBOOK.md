@@ -484,7 +484,8 @@ with `just release`'s flags and checks it leaks no local path, and `scripts/rele
 `review_sweep.py <diff>` (the honesty and design sweeps' patterns over the added lines),
 `pure_move_check.py <base> <dir>` (a move changed no code line), `removed_asserts.py <base>
 [<tree>]` (each removed line that reads as an assertion), `clones.py` (repeated code
-shapes, for the design-health pass) and `acceptance_ids.py <ID or prefix>...` (a scenario's
+shapes, for the design-health pass; with `--diff <base>`, the copies a diff makes, for the
+design sweep) and `acceptance_ids.py <ID or prefix>...` (a scenario's
 definition, citations and manual checks); a release, `win7_imports.py <exe>` (imports Windows 7
 lacks) and `bloat_compare.py <old> <new>` (two `cargo bloat --crates` tables); the bundled fonts,
 `cut_flex.py` and `symbols_used.py` (`resources/fonts/README.md`); a save or a binary,
@@ -957,7 +958,8 @@ a unit test, so it loses the citation or gains the drive, and no gate can tell t
 apart. The **design sweep** looks
 for code that passes and is worse, the thing neither the gates nor a model's training penalize,
 over the diff's tests as over its production code (`CONTRIBUTING.md`: tests are code), the
-first item there a test that repeats another's scene or checks instead of sharing a helper:
+first item there a test that repeats another's scene or checks instead of sharing a helper
+(`clones.py --diff <base>` lists each copy the diff makes):
 `impl .* for` (a new trait: does it have two real implementors?), `dyn `, `_ =>` on one of our
 enums, `== Engine::`/`!= Engine::` (a test against one engine, which a third one would pass
 silently), `.clone()`/`.to_vec()` on bulk data, `as ` casts, two functions differing in a name and a
