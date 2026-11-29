@@ -122,7 +122,7 @@ mod tests {
         );
     }
 
-    // The same ruling's swap half.
+    // A preset swap trades the whole presets.
     #[test]
     fn a_preset_swap_trades_the_whole_presets() {
         let mut session = open(PesVersion::Pes21, "tac_swap_preset");

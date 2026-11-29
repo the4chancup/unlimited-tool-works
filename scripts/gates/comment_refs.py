@@ -4,7 +4,8 @@ of standing on their own.
     python scripts/gates/comment_refs.py [--count]
 
 CONTRIBUTING.md "Code style", "A comment stands on its own": a comment never cites a plan,
-DECISIONS.md, the worklog or the log, a step, a review round or concern, an agent, the commit
+DECISIONS.md, the worklog or the log, a step, a review round or concern, an agent, a
+document other than a spec, CONTRIBUTING.md, RUNBOOK.md or a fixture folder's README, the commit
 a mutation run was made at, or who decided and when. This
 script reads the comments of every tracked Rust, TOML and Python file (Rust `//`, `///`,
 `//!`; TOML and Python `#`) and prints `path:line: kind: text` for each one matching a
@@ -19,6 +20,8 @@ cannot tell from a citation.
 The patterns aim at what the rule names, not at every use of the words: "plan" is matched as
 a word, so "planned" and "plane" pass. The shapes each kind reads and the near-misses it lets
 through (a version or an exponent where a step was meant) are in its pattern's comment below.
+Each pattern reads one line at a time: a citation phrased in other words, or wrapped over two
+lines, is a review's to find, not this gate's.
 """
 
 import ast
@@ -37,7 +40,7 @@ PATTERNS = {
         re.I,
     ),
     "decisions": re.compile(r"DECISIONS"),
-    "worklog": re.compile(r"\bWORKLOG\b|\bLOG\.md\b|\bworklog\b", re.I),
+    "worklog": re.compile(r"\bworklog\b|\bLOG\.md\b", re.I),
     # A letter after the number (`5.6e`, `0.0.1m2`, `3.w`), not a signed exponent (`1.3e-5`); a
     # bare number only where a word or a possessive marks it as a step ("step 4.18", "3.7's"),
     # since "1.5 points" cannot be told apart from "at 3.8" otherwise. `Slice`/`slice` and
@@ -65,14 +68,18 @@ PATTERNS = {
     # the worklog gives it today (`S1docrefs`, `P2d4b`, `A1pcmap`): a capital, digits, then a
     # lowercase letter and letters or digits. The capitals are pinned inside `re.I` with
     # `(?-i:...)`, since case-insensitive the shape hits hex (`a1b2c3`); the lowercase letter
-    # keeps a bare `S3` out, a name and not a citation.
+    # keeps a bare `S3` out, a name and not a citation. `same <word>'s` with a word
+    # from a round's vocabulary is the prose form that names no ID; `same grid's` is none.
     "review": re.compile(
         r"\b[SAR]\d+[a-z0-9]*-\d+\b|\bround [SA]\d+\b"
-        r"|(?-i:\b[SPA]\d+[a-z][a-z0-9]*\b)",
+        r"|(?-i:\b[SPA]\d+[a-z][a-z0-9]*\b)|\bsame (?:ruling|finding|decision|concern)'s\b",
         re.I,
     ),
+    # An agent by name or role, or the brief one worked from. `lead's` is possessive
+    # only (`side-lead's` reaches it through the hyphen); a row's "lead space" is none.
     "agent": re.compile(
-        r"\bAstra\b|\bSWE-2\b|\bsidekick\b|\b(?:the|this|its|a) brief\b|\bbrief's\b",
+        r"\bAstra\b|\bSWE-2\b|\bsidekick\b|\b(?:the|this|its|a) brief\b|\bbrief's\b"
+        r"|\blead's\b",
         re.I,
     ),
     # Who decided and when: "maintainer" with a date or a deciding verb after it, or one word
@@ -189,7 +196,13 @@ def main(argv: list[str]) -> int:
         for number, kind, comment in hits_in(path, text):
             total += 1
             parts = path.split("/")
-            per_folder["/".join(parts[:3]) if parts[0] == "crates" else parts[0]] += 1
+            if parts[0] != "crates":
+                folder = parts[0]
+            elif parts[1] in ("libs", "tools", "dev"):
+                folder = "/".join(parts[:3])
+            else:
+                folder = "/".join(parts[:2])
+            per_folder[folder] += 1
             if not count:
                 print(f"{path}:{number}: {kind}: {comment}")
     if count:

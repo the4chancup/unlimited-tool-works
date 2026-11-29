@@ -976,8 +976,8 @@ branch, `pub` items with no caller outside the crate, a module past roughly a th
 that the diff grows (a test module too: crossing the line once is not the only flag, or a file
 already past it grows unchecked; `aesthetics_export`'s `validate/tests.rs` reached 4,838), a comment naming or alluding to a legacy tool outside a parity test (`Red`,
 `Blue`, `reference`, `add-on`, `Python`, `texconv`, `always`), a comment that does not stand on
-its own (it cites a plan, a decision, a step or a review: `just comment-refs`; or it is a chain
-of parentheses a maintainer has to read twice). The **mutation run** (`just
+its own (`CONTRIBUTING.md` "A comment stands on its own"; `just comment-refs` reads the
+pointer forms, a citation in other words is this sweep's). The **mutation run** (`just
 mutants-diff <the parent of the first slice's merge>`, once per review loop, as it starts,
 beside its first review round) is the third check and the only one that is a measurement rather than a reading: each
 survivor is an assertion the sweeps cannot see because it was never written (the `kit_config`

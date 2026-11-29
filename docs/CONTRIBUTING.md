@@ -189,10 +189,12 @@ exist yet (every Phase 2 crate), the plan's data-shape rules stand in for one.
   its fixture folder's `README.md`. A view's code may name the element of its draft it
   reproduces (`the draft's .lrow`): the draft is the view's specification. A test's
   acceptance-ID line is not a comment in this sense (below, "Testing"). `just comment-refs`
-  lists every comment that breaks the pointer half of this rule, and every line of a Python
-  docstring that cites a step, a review round or concern, the commit a mutation run was made at,
-  or who decided. A docstring may name the documents and agents its script works on, since they are
-  its subject.
+  lists every comment that breaks the pointer half of this rule in one of the forms its
+  patterns read, and every line of a Python docstring that cites a step, a review round or
+  concern, the commit a mutation run was made at, or who decided. It reads one line at a
+  time: a citation phrased in other words, or wrapped over two lines, is a review's to find,
+  not the gate's. A docstring may name the documents and agents its script works on, since
+  they are its subject.
 - No child→parent back-references, anywhere: pass resolved identity/context down as parameters; no
   `Rc<RefCell<_>>` graphs. `Arc` for sharing immutable leaf data across threads (textures,
   snapshots, wake callbacks) is not a parent reference and is what the plan intends.

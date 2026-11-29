@@ -53,7 +53,7 @@ pub struct PipelineEventEnvelope {
 /// What a pipeline reports while it runs. Tool-neutral: team names, team ids and other
 /// tool-specific identity belong in tool state or in a `Message`'s context, not here.
 ///
-/// `Progress` and `Complete` are placeholder shapes, extended (run strip
+/// `Progress` and `Complete` are placeholder shapes, to be extended (run strip
 /// metrics, structured compile/deployment outcomes) before the views that need them are built.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PipelineEvent {

@@ -437,7 +437,7 @@ impl StudioApp {
         }
     }
 
-    /// The browser build has no settings file; its storage is the web phase's.
+    /// The browser build has no settings file; it stores nothing.
     #[cfg(target_arch = "wasm32")]
     fn save_settings(&mut self) {}
 
@@ -563,7 +563,7 @@ impl StudioApp {
         }
     }
 
-    /// The browser build checks nothing; its storage is the web phase's.
+    /// The browser build checks nothing; it stores nothing.
     #[cfg(target_arch = "wasm32")]
     fn poll_update(&mut self, _egui_ctx: &egui::Context) {}
 

@@ -9,7 +9,7 @@
 //! FTEX and DDS compared by what they decode to, the dropped `*.fpk.xml` named as such.
 //!
 //! A parity test fixes the expected class of every entry; this tool only names each entry's
-//! class, so a script can tally the classes over the library and the lead can diagnose each.
+//! class, so a script can tally the classes over the library and name the entries to diagnose.
 //!
 //! How an entry of Red's output is paired with ours, in order: the same path, Red's kit
 //! magic read as ours; a texture (`.ftex`, `.dds`) by file name among our textures, in the

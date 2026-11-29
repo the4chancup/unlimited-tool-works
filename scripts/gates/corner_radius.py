@@ -15,8 +15,8 @@ What passes:
   `#[cfg(test)]` block inside a source file is read, so a radius checked there reads the
   style like the code beside it.
 
-It was a test of `studio_core` until a slice whose Verify ran only its own crate's tests let
-a numbered radius through: a gate runs over every crate whichever crate changed.
+A test scoped to the crate that changed misses a numbered radius written in another: a gate
+runs over every crate whichever crate changed.
 
 The project's pages share the radius (`docs/spec/core/design.md` "Corners"): the
 maintainer's pages, the web pages and the scripts that generate some of them are read for

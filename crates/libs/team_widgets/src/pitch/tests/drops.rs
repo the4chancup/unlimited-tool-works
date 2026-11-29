@@ -1163,8 +1163,8 @@ fn a_release_within_the_click_distance_over_a_neighbour_is_a_click() {
     );
 }
 
-// The same finding's other half: past the click distance the release is
-// the drop, the snapped point written and no popover opened.
+// Past the click distance the release is the drop, the snapped point
+// written and no popover opened.
 #[test]
 fn a_release_past_the_click_distance_is_a_drop_not_a_click() {
     let mut window = Headless::sized(600.0, 450.0);
@@ -1205,8 +1205,7 @@ fn a_release_past_the_click_distance_is_a_drop_not_a_click() {
     assert_eq!(view.popover, None, "no popover opened");
 }
 
-// The same decision's other half: a marker released off the pitch
-// stays where he was.
+// A marker released off the pitch stays where he was.
 #[test]
 fn a_marker_released_off_the_pitch_changes_nothing() {
     let mut window = Headless::sized(600.0, 450.0);

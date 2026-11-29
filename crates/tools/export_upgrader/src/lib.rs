@@ -2,8 +2,8 @@
 //! player-folder format the Compiler reads (`spec/export_upgrader.md`).
 //!
 //! `Tool` registers the tool with the shell: its help chapter and its
-//! `export-upgrader` command line. The window is a later phase's; until then
-//! `view` shows a placeholder line. The migration itself lives in `upgrade`:
+//! `export-upgrader` command line. The window is not built; `view` shows a
+//! placeholder line. The migration itself lives in `upgrade`:
 //! the old export is read through `source`, its Note through `note`, the
 //! roster through `roster`, the player folders planned by `players` (a
 //! referee export's roster and folders by `referees`), the kit folders by
@@ -44,7 +44,7 @@ use studio_core::{CliError, HelpSection, HelpTopic, StudioTool, ToolContext};
 use crate::messages::TOOL_ID;
 
 /// The Export upgrader, as registered with the `studio` binary. No window
-/// state yet: the view arrives with the GUI phase.
+/// state yet: the view is a placeholder.
 #[derive(Default)]
 pub struct Tool;
 

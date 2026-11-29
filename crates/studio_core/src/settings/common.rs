@@ -615,11 +615,10 @@ pes_folder_path = '/games/Pro Evolution Soccer 20**'
     // settings (studio_core)" table (version 19, the `20**` folder, `exports/`,
     // 0 auto threads, 80.0, the update check) and `spec/core/distribution.md`'s
     // "Update state" table (`check_for_updates` true, `skipped_version` empty).
-    // `theme` is the dark preset, the default `spec/core/design.md` "Colours"
-    // names, `last_tool`
-    // and `last_run_version` empty on a first run, `window_main` empty until
-    // the first close. The hide IDs are the FPC convention's 55 and 11
-    // (`fpc::HideIds::CONVENTION`).
+    // `theme` is the dark preset the default `spec/core/design.md` "Colours"
+    // names; `last_tool` and `last_run_version` are empty on a first run,
+    // `window_main` empty until the first close. The hide IDs are the FPC
+    // convention's 55 and 11 (`fpc::HideIds::CONVENTION`).
     #[test]
     fn the_defaults_match_the_settings_tables() {
         // `pes_folder_path` is the shipped pattern on Windows and empty
