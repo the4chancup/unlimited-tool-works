@@ -660,20 +660,23 @@ class Driver(unittest.TestCase):
     def test_a_recheck_s_starved_catches_are_listed_after_the_shards(self):
         """A survivor the recheck's full-suite rerun caught by a test stopped
         at the time limit joins `starved` after the shards' own, counted in the
-        line said alike; a catch by a failed test is no starved catch."""
+        line said alike, and is listed when the shards have no starved catch;
+        a catch by a failed test is no starved catch."""
         starved_log = "     TIMEOUT [ 180.035s] (1/1) cpk tests::starved\n"
-        for i, (log_text, expected) in enumerate([
-            (starved_log, ["starved in cpk shard 0", self.WINDOWS_ONLY]),
-            ("     FAIL [   3.125s] cpk tests::failed\n", ["starved in cpk shard 0"]),
+        failed_log = "     FAIL [   3.125s] cpk tests::failed\n"
+        for i, (shard_log, log_text, expected) in enumerate([
+            (starved_log, starved_log, ["starved in cpk shard 0", self.WINDOWS_ONLY]),
+            (starved_log, failed_log, ["starved in cpk shard 0"]),
+            (failed_log, starved_log, [self.WINDOWS_ONLY]),
         ]):
-            with self.subTest(log=log_text):
+            with self.subTest(shard=shard_log, recheck=log_text):
                 self.assertTrue(any(
                     p.search(self.WINDOWS_ONLY) for p in mutants.WINDOWS_ONLY_TESTS
                 ))
                 job = self.queue(shards=1, stamp=f"20261128T1100{i:02d}")
                 out = job / "shard-0" / "mutants.out"
                 (out / "log").mkdir(parents=True)
-                (out / "log" / "starved.log").write_text(starved_log, encoding="utf-8")
+                (out / "log" / "starved.log").write_text(shard_log, encoding="utf-8")
                 write_outcomes(out, [
                     {"scenario": {"Mutant": {"name": "starved in cpk shard 0"}},
                      "summary": "CaughtMutant", "log_path": "log/starved.log",
@@ -718,13 +721,13 @@ class Driver(unittest.TestCase):
         self.assertEqual(
             said.count("1 caught only by a test stopped at the time limit "
                        "(starved in result.json)"),
-            1,
+            2,
         )
 
     def test_only_a_full_suite_shard_folds_its_costs_into_the_cache(self):
         """A shard that selected its tests by the coverage map timed only
-        those tests, not the suite: its costs are not folded in, while the
-        next job's full-suite shards are sized by them."""
+        those tests, not the suite: its costs are not folded in, while a
+        full-suite shard's are."""
         job = self.queue(shards=1)
         (job / "selection.json").write_text('{"mutants": []}\n', encoding="utf-8")
         self.assertEqual(driver.run_shard(*driver.claim()), 0)

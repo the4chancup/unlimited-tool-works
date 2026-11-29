@@ -241,7 +241,7 @@ one, and never more than the job has mutants. The estimate is the unmutated base
 each mutant's crate's measured mean seconds per mutant, cargo-mutants' two jobs running at
 once (the cost table,
 `%LOCALAPPDATA%/4cc-studio/mutants-cost.json`, `~/.cache/4cc-studio/` off Windows, refreshed
-by each shard this PC's lane runs; one per user rather than per tree, so the main tree and
+by each shard this PC's lane runs on the full suite; one per user rather than per tree, so the main tree and
 the mutants worktree share it and deleting a `target/` loses none of it; a never-run crate
 falls back to its size, a never-measured baseline to 60 s), because cost follows a crate's
 test suite, not the mutant count (0.7-1.4 s for most crates, 33-37 s for `pes_savefile`).
@@ -321,6 +321,8 @@ the tree the driver runs from, the crate's earlier one set aside as `<crate>.old
   this PC, where other work may have starved it, so look at their logs before trusting the
   catch;
 - `shard-<k>/` holds each shard's results;
+- `recheck/` holds the results and logs of the survivors this PC reran on the full suite
+  when the job finished (`recheck-extra/` those of the extra survivors);
 - `launched_from.txt` holds the commit it ran from.
 
 Triaging its survivors ends with `just mutants-checked <crate>`, which moves the closure's

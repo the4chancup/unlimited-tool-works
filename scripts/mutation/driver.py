@@ -1218,8 +1218,9 @@ def run_shard(job: Path, k: int) -> int:
     first shard of a job runs the baseline, and its timeout is kept for the
     lane's next shards, which skip it. This PC's lane builds under the build
     slot and folds the shard's timings into the cost table when the shard ran
-    the full suite: a selecting shard's timings measure only the tests its
-    mutants' lines cover, and would size later jobs' shards too small. The VPS
+    the full suite: a selecting shard's timings measure only the tests the
+    coverage map selects for its mutants, which would pull the crate's
+    measured cost down and cut later jobs into too few shards. The VPS
     lane runs the shard through `run_vps_shard`, and its timings, another
     machine's, are not folded. A sent job's marker on the VPS is removed once the shard is done
     here, best effort: `sync` retries. Returns the code."""

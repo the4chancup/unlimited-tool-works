@@ -37,13 +37,13 @@ One line per piece of work in flight; the items below hold the detail.
   lane, merged; `d4b4`, the commands and the removal, merged and deployed; `S1d4b`, the
   round over the four, ruled, its fixes going into `d4b5` in three slices, all three,
   `d4b5a`, `d4b5b` and `d4b5c`, merged, both lanes running them, their round `S2d4b`
-  ruled, its fixes `d4b6` merged and deployed, their round `S3d4b` next;
+  ruled, its fixes `d4b6` merged and deployed, their round `S3d4b` running;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
   round `P1pcmap` ruled, its fixes `fixp1pcmap` merged, the SWE-2.1 subloop over them,
-  `S1p1pcmap`, ruled, its fixes `fixs1p1pcmap` next, `d4b6` merged, then the Carbon
-  round `P2pcmap`).
+  `S1p1pcmap`, ruled, its fixes `fixs1p1pcmap` committed, the Carbon round `P2pcmap`
+  next).
 - The lighter tests (`LEAN`): resolved 2026-11-28. A whole `aatf` run's test phases halved
   with no new survivor, and `save_editor`'s suite summed 308 s of test time against 334 s
   (`LEAN/save_editor`), its reviews closed.
@@ -2088,13 +2088,15 @@ and no phase closes with one outstanding.
                 the empty-listing cache keyed by its commit, a dropped extra pass given its
                 `untested` entry, the tests of ten untested branches and one shared fake,
                 and the texts' carve-outs;
-              - [ ] **S3d4b** [after d4b6] the loop's next SWE-2.1 round, over `d4b6`'s merge,
-                from a worktree `4cc-studio-temp/review_s3d4b` there, its briefs made by
-                `.tmp/lead/driver/make_s3d4b.py <merge>` (the answers of `rulings_s2d4b.md`'s
-                "Brief gaps" under `## Settled`; its `PARTS` filled in from the merge's diff,
-                a part per ~650 lines), with `brief_d4b6.md`, the report as
-                `report_d4b6.md`, `rulings_s2d4b.md` and `shakespeare.md` copied into its
-                `.tmp/`;
+              - [~] **S3d4b** the loop's next SWE-2.1 round, over `d4b6`'s merge `49eaa9af`,
+                launched 2026-11-29 in four parts from the worktree
+                `4cc-studio-temp/review_s3d4b` (briefs by `.tmp/lead/driver/make_s3d4b.py
+                49eaa9af`, inputs copied by `copy_s3d4b_inputs.py`): a, driver.py and the
+                small texts; b, driver_test.py; c, mutants.py, mutants_diff.py and the docs;
+                d, mutants_test.py. Logs `.tmp/lead/driver/s3d4b_<part>.log`, findings
+                `review_s3d4b/.tmp/swe_review_s3d4b_<part>.findings.md`, rulings to
+                `.tmp/lead/driver/rulings_s3d4b.md`. The loop ends when the round accepts
+                under five or none of reach (a); else a fix slice and `S4d4b`;
               SWE-2.1 High in five parts,
               a, b, c, d1, d2, from the worktree `4cc-studio-temp/review_d4b` at `e2dc13a4`,
               its briefs made by `.tmp/lead/driver/make_s1d4b.py`, findings in that
@@ -2203,18 +2205,19 @@ and no phase closes with one outstanding.
             - [x] **S1p1pcmap** 2026-11-29, the SWE-2.1 subloop over the fixes (`abc8b832`):
               4 of 8 accepted, none of reach (a), so the subloop ends and its fixes owe no
               round. Rulings in the "Round 4" section of `.tmp/lead/driver/rulings_s1pcmap.md`;
-            - [ ] **fixs1p1pcmap** [after d4/d4b/d4b6] the lead's fixes of `S1p1pcmap`, made after
-              `d4b6` merges, since `d4b6` owns the same files and reworks the same test's
-              recheck fake: the RUNBOOK's cost-table sentence ("by each shard this PC's lane
-              runs on the full suite") and its list of a finished job's folders (gaining
-              `recheck/`), `run_shard`'s docstring (too few shards, not too small ones), the
-              cost test's docstring, and a starved-recheck subcase with no starved shard
-              catch, with its wrong version (the recheck read only when the shards have
-              starved catches) in a perturbation list and `perturb_check.py --cover` passing;
-            - [ ] **P2pcmap** [after fixs1p1pcmap] the Carbon loop's second round; then the
-              Astra loop. Its brief's `## Settled` says a mutant may stand in `starved` and
-              `untested` both, and that `finish` reads the recheck's folder whichever list fed
-              the recheck (Round 4's brief gaps);
+            - [x] **fixs1p1pcmap** 2026-11-29, committed with this line: the RUNBOOK's
+              cost-table sentence and its list of a finished job's folders (gaining
+              `recheck/`), `run_shard`'s and the cost test's docstrings, and a starved-recheck
+              subcase with no starved shard catch. The driver's tests pass on Windows (in the
+              copy `4cc-studio-temp/fixs1p1pcmap`, since the driver runs from main's scripts)
+              and in WSL; three wrong versions (`.tmp/lead/driver/perturb_fixs1p1pcmap.py`)
+              all red, `--cover` passing;
+            - [ ] **P2pcmap** the Carbon loop's second round, over `abc8b832` and
+              `fixs1p1pcmap`'s commit, its brief drafted (`.tmp/lead/driver/carbon_p2pcmap.md`,
+              its `{head}` and `{fix}` filled at launch, the two commits' diff written to
+              `.tmp/p2pcmap.diff` in its worktree with `rulings_s1pcmap.md` and
+              `shakespeare.md`); launched once a Devin session is free (`S3d4b`'s four parts
+              and the overseer hold five); then the Astra loop;
           - [ ] **d5** [after d4] the logon task, each shard's tree copies in its own folder
             (deleted at start for shards not running), and `deep`'s open fixes triaged.
             To weigh with the logon task: the driver noticing that `scripts/mutation/`
