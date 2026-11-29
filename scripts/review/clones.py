@@ -1,19 +1,26 @@
-"""Finds repeated code shapes in the workspace's Rust: CONTRIBUTING.md's "The third copy is a
-function", measured. Each line is reduced to its shape (every identifier `I`, every string `S`,
-every number `N`; keywords, punctuation and macros' `!` kept), lines that are only brackets,
-`use`/`mod` lines and attributes dropped, and comments removed. A run of at least `WINDOW` shaped
-lines found three or more times in one crate, or a run of at least `LONG` lines found twice,
-is a cluster. Clusters are listed per crate, non-test code first, ranked by the lines a helper
-would save ((copies - 1) x run length).
+"""Finds repeated code shapes: CONTRIBUTING.md's "The third copy is a function", measured. Each
+line is reduced to its shape (every identifier `I`, every string `S`, every number `N`; keywords,
+punctuation and macros' `!` kept); dropped are blank and brackets-only lines, the language's
+`use`/`mod`/`import` lines, attributes and decorators, and comment lines (Rust's comments are
+removed inline too, so a trailing one never reaches the shape). A run of at least `WINDOW`
+shaped lines found three or more times in one crate, or a run of at least `LONG` lines found
+twice, is a cluster. Clusters are listed per crate, non-test code first, ranked by the lines a
+helper would save ((copies - 1) x run length).
 
-Usage: clones.py [--window N] [--long N] [--across | --files] [<crate path prefix> ...] > report.txt
-(prefixes relative to crates/, e.g. `libs/aatf`; none: every crate). `--files` ranks the files
-holding test code instead, by how many of their test lines sit in a repeated run, with each
-file's length (the test design-health pass's worst-first list).
+Usage: clones.py [--window N] [--long N] [--across | --files] [--diff BASE] [<crate path prefix> ...] > report.txt
+(prefixes relative to crates/, e.g. `libs/aatf`; none: every crate). The crate modes read the
+crates' Rust. `--files` ranks the files holding test code instead, by how many of their test
+lines sit in a repeated run, with each file's length (the test design-health pass's worst-first
+list). `--diff BASE` reads the .rs and .py files `git diff BASE` adds lines to (the working copy,
+uncommitted edits included; a new file only once `git add` or `git add -N` has staged it) and
+lists only the copies the diff makes: per file, the clusters of `LONG` shaped lines or more with
+a copy on an added line.
 Tests: `python scripts/review/clones_test.py`.
 """
 import argparse
 import re
+import subprocess
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -126,12 +133,23 @@ def is_test_path(path: Path, crate: Path, modules: set) -> bool:
     )
 
 
+def collapse_same_shape(lines):
+    """`lines`, (line number, shape, ...) tuples, with each run of one shape collapsed to its
+    first: a table's rows (a list of records, a match's arms) are not copies, they count once."""
+    previous = None
+    for item in lines:
+        if item[1] == previous:
+            continue
+        previous = item[1]
+        yield item
+
+
 def shaped_lines(path: Path):
     """(line number, shape, is_test) of each significant line; in a source file, the lines from
     a `#[cfg(test)]` on count as test lines."""
     text = strip_comments(path.read_text(encoding="utf-8", errors="replace"))
     in_tests = False
-    previous = None
+    lines = []
     for number, line in enumerate(text.splitlines(), start=1):
         stripped = line.strip()
         if stripped.startswith("#[cfg(test)]"):
@@ -143,13 +161,86 @@ def shaped_lines(path: Path):
             or stripped.startswith(("#[", "#!["))
         ):
             continue
-        line_shape = shape(stripped)
-        # Consecutive lines of one shape are a table's rows (a list of records, a match's
-        # arms), not copies: they count once.
-        if line_shape == previous:
+        lines.append((number, shape(stripped), in_tests))
+    yield from collapse_same_shape(lines)
+
+
+def python_shaped_lines(path: Path):
+    """(line number, shape) of each significant line of a Python file: blank, brackets-only,
+    whole-line comment, `import`/`from` and decorator lines dropped."""
+    lines = []
+    for number, line in enumerate(
+        path.read_text(encoding="utf-8", errors="replace").splitlines(), start=1
+    ):
+        stripped = line.strip()
+        # BRACKETS_ONLY matches a blank line too.
+        if BRACKETS_ONLY.match(stripped) or stripped.startswith(("#", "@", "import ", "from ")):
             continue
-        previous = line_shape
-        yield number, line_shape, in_tests
+        lines.append((number, shape(stripped)))
+    yield from collapse_same_shape(lines)
+
+
+NEW_HUNK = re.compile(r"@@ -\S+ \+(\d+)")
+
+
+def diff_clusters(base, root, window, long):
+    """The copied runs `git diff <base>` makes in `root`'s working copy (uncommitted edits
+    included): [(path, copies on added lines, [(run length, spans)])] for each .rs and .py file
+    the diff adds lines to, the clusters of `long` shaped lines or more whose spans hold one.
+    Exits 1 on a git failure, with git's message."""
+    proc = subprocess.run(
+        ["git", "-C", str(root), "diff", "-U0", "--no-color", "-M", "--no-ext-diff", base],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    if proc.returncode != 0:
+        sys.stderr.write(proc.stderr)
+        sys.exit(1)
+    added = {}
+    path, number = None, 0
+    for line in proc.stdout.splitlines():
+        if line.startswith("+++ "):
+            path = line[4:].removeprefix("b/")
+        elif line.startswith("@@ "):
+            number = int(NEW_HUNK.match(line).group(1))
+        elif line.startswith("+"):
+            added.setdefault(path, set()).add(number)
+            number += 1
+    found = []
+    for path, numbers in added.items():
+        if not path.endswith((".rs", ".py")):
+            continue
+        full = Path(root) / path
+        if path.endswith(".rs"):
+            lines = [(n, s) for n, s, _ in shaped_lines(full)]
+        else:
+            lines = list(python_shaped_lines(full))
+        kept = []
+        copies = 0
+        for run, spans in clusters({path: lines}, window, long):
+            made = [s for s in spans if not numbers.isdisjoint(range(s[1], s[2] + 1))]
+            if run >= long and made:
+                kept.append((run, spans))
+                copies += len(made)
+        if kept:
+            found.append((path, copies, kept))
+    return found
+
+
+def print_diff(results):
+    """`diff_clusters`' result printed as the other modes print clusters: a header per file,
+    each cluster's copies and spans, then the file count."""
+    for path, copies, found in results:
+        print(f"== {path}: {copies} {'copy' if copies == 1 else 'copies'} made by the diff")
+        for run, spans in found:
+            print(f"  {len(spans)} copies x {run} lines:")
+            for span_path, first, last in spans:
+                print(f"    {span_path}:{first}-{last}")
+    if not results:
+        print("no copy made by the diff")
+    elif len(results) == 1:
+        print("1 file with copies")
+    else:
+        print(f"{len(results)} files with copies")
 
 
 def crates(prefixes):
@@ -260,8 +351,16 @@ def main():
         action="store_true",
         help="rank the files holding test code by their test lines inside a repeated run",
     )
+    parser.add_argument(
+        "--diff",
+        metavar="BASE",
+        help="list only the copies `git diff BASE` makes, per changed .rs or .py file",
+    )
     parser.add_argument("prefixes", nargs="*")
     args = parser.parse_args()
+    if args.diff is not None:
+        print_diff(diff_clusters(args.diff, ROOT, args.window, args.long))
+        return
     if args.across:
         pooled = {}
         for name, crate in crates(args.prefixes):
