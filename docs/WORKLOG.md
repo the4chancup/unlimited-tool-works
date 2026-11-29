@@ -42,13 +42,13 @@ One line per piece of work in flight; the items below hold the detail.
   ruled, its fixes in three slices, all three merged, this PC's driver restarted on them
   and their checkpoint passed, round `P2d4b` ruled, its fixes in two slices, `fixp2d4ba`
   merged, `fixp2d4bb` merged, round `P3d4b` ruled and its fixes `fixp3d4b` merged,
-  round `P4d4b` ruled and its fixes `fixp4d4b` merged, round `P5d4b` ruled, which ends the Carbon loop, its fixes `fixp5d4b` next
+  round `P4d4b` ruled and its fixes `fixp4d4b` merged, round `P5d4b` ruled, which ends the Carbon loop, its fixes `fixp5d4b` running,
   and Astra's loop `A1d4b` after them, and three review tools from its prevention,
   `stalementions` and `copiedblocks` merged, their round `S1difftools` ruled and its fixes
   `fixs1difftools` merged, round `S2difftools` ruled, its fixes `fixs2clones` and
   `fixs2stalementions` merged, round `S3difftools` running, `partscover` merged, its round `S1partscover` ruled and its
   fixes `fixs1partscover` merged, round `S2partscover` ruled and its fixes `fixs2partscover`
-  running, reading a Python file's tree and tokens; beside them
+  ended, reading a Python file's tree and tokens, their review next; beside them
   `removedasserts` and
   `coveruntracked`, two review scripts, merged, `S1removedasserts` ruled, its fixes
   `fixs1removedasserts` merged, round `S2removedasserts` ruled and its fixes
@@ -89,7 +89,7 @@ One line per piece of work in flight; the items below hold the detail.
   `fixs1launchcheck` made, their round `S2launchcheck` ruled, its fixes
   `fixs2launchcheck` made with `launchrecord` and `stdinscript` (refusals of a cut check
   output and of a script read from a heredoc), and their round `S3launchcheck` ruled, its
-  fixes `fixs3launchcheck` made and the loop ended (`partimports`, its prevention, made, with `skipslicer`, its round `S1partimports` ruled, its fixes `fixs1partimports` made and round `S2partimports` next);
+  fixes `fixs3launchcheck` made and the loop ended (`partimports`, its prevention, made, with `skipslicer`, its round `S1partimports` ruled, its fixes `fixs1partimports` made, round `S2partimports` ruled, its fixes `fixs2partimports` made and round `S3partimports` running);
   `mergepages`, `commit.py` finishing a merge whose only conflicts are generated pages,
   committed, its round `S1mergepages` ruled, its fixes `fixs1mergepages` committed, round
   `S2mergepages` ruled, its fixes `fixs2mergepages` merged and the loop ended;
@@ -1433,13 +1433,31 @@ and no phase closes with one outstanding.
               trust; the worker note's refused-commands sentence a list. 20 tests, 14 wrong
               versions red (`.tmp/lead/perturb_fixs1partimports.py`), `--cover` passing with
               every text its search finds ruled;
-            - [~] **S2partimports** running, the loop's second round (SWE-2.1 High), over
-              `c499cf8`, from the share's worktree `4cc-studio-temp/review_pi2` (made by
-              `.tmp/lead/make_s2pi.py`; brief, log and findings in its
-              `.tmp/S2partimports/`), its brief keeping the slicer and its test out of the
-              reviewer's reading, its `## Settled` adding the first round's gaps: the table
-              is checked by every `sync.py` run before the share is committed, and a file
-              that does not parse stopping the run is enough. `review_pi` can go;
+            - [x] **S2partimports** 2026-11-29, the loop's second round (SWE-2.1 High), over
+              `c499cf8`, from the share's worktree `4cc-studio-temp/review_pi2` (findings in
+              its `.tmp/S2partimports/`), ruled in `.tmp/lead/rulings_partimports.md`: 7 of
+              12 accepted, 2 of reach (a): `install.py accounts` in a public clone prints
+              "also installing ... core" before "nothing installed", and `watch` installed
+              alone stops at `import psutil`, which its README row does not name. So the
+              loop goes on. The reviewer reports it opened neither slicer file.
+              `review_pi` and `review_pi2` can go;
+              - [x] **fixs2partimports** 2026-11-29, in claude-config-share `1ada096`,
+                awaiting the push yes (the lead's): `install.py` refuses a part not in the
+                copy before its "also installing" line; README's `watch` row names `pip
+                install psutil`; `sync.py --check` lists a part's import of a third-party
+                module its README row does not name (`needs_gaps`); the installer tested
+                through a scratch home (`codex` with `devin`, `core`'s settings lines) and a
+                made-up share (`all`, a refused part); `duck.py`'s `from` form in both
+                places; the three nits. 32 tests, 21 wrong versions red
+                (`.tmp/lead/perturb_fixs2partimports.py`), `--cover` passing; the slicer and
+                its test stayed unread;
+              - [~] **S3partimports** running, launched 2026-11-29, the loop's third round
+                (SWE-2.1 High), over `1ada096`, from the share's worktree
+                `4cc-studio-temp/review_pi3` (made by `.tmp/lead/make_s3pi.py`; brief, log
+                and findings in its `.tmp/S3partimports/`; rulings to
+                `.tmp/lead/rulings_partimports.md`), its `## Settled` adding that a table
+                shape the share's `parts.toml` does not hold is rejected, and keeping the
+                slicer and its test out of the reviewer's reading;
     - [x] **denylist** 2026-11-29, in claude-config-share `c82e002`: `fixs2stalementions`'
       sidekick typed `git checkout`, then `git rm`, in a scratch repository, each refused and
       ending its run, and the lead's continuation brief named `git rm`, `git mv` and
@@ -1549,7 +1567,29 @@ and no phase closes with one outstanding.
     material, which the rule weighs only from 350K. Devin Desktop's patch refuses a
     sentinel under its floor (`patch_agent_compact.py`'s `FLOORS`); this terminal's patched
     path compacted. Find where the terminal reads `[[/compact]]` and give it the same
-    floor, measured the way `context_usage.py` measures;
+    floor, measured the way `context_usage.py` measures. Found 2026-11-29: the lead's
+    session runs in Devin Desktop through `claude-agent-acp`, and the sentinel is read by a
+    patch inside the chat client's bundle (`resources/app/out/vs/workbench/
+    windsurf-chat-client/index.js`, marker `agentcompact`), which holds no floor at all;
+    no copy of `patch_agent_compact.py` holds `FLOORS` either (the one in
+    `devin-patches-main/scripts` targets `workbench.desktop.main.js`, which `--status`
+    reports unpatched), so the context-usage skill's "backstop" sentence is wrong. The
+    applied patch is the older version, `Devin/_old/devin-patches/scripts/
+    patch_agent_compact.py` (its `REL_PATH` the chat client's bundle, the sentinel matched
+    anywhere in the turn's messages); `devin-patches-main`'s newer one (the sentinel alone
+    on the last line) was never applied. Next: add the floor to `devin-patches-main`'s
+    version, read from the session's `usage_update` the way `context_usage.py` counts
+    (the newest request's input and cache tokens). The adapter (0.113.0) sends `used` as
+    the last assistant message's input, output and both cache counts
+    (`dist/session-usage.js` `totalTokens`, sent from `dist/v1/acp-agent.js` and
+    `dist/v2/reports.js`), so it reads the same as `context_usage.py` plus one reply's
+    output; the hook keeps the session's last `used` from `V` and checks it in `H` before
+    sending `/compact`, answering "Not compacted: ..." under the floor (350K for Opus,
+    500K for Fable; where the hook learns the session's model is still to find, as
+    `attachUsageModel`'s name suggests but was not read), with its runtime check
+    (`verify_agent_compact_runtime.js`); correct the skill's sentence in the share. Applying
+    it means restoring the old patch, patching the workbench and restarting Devin Desktop,
+    which ends this session's runs in the IDE: it waits for the maintainer's go;
 - [x] **WSLGATES** The pipeline's Linux gates on WSL rather than the VPS (the maintainer, 2026-11-26): the VPS is usually busy with whole-crate runs, so a
   pipeline waiting for it waits for nothing it needs. This PC has WSL 2 with Ubuntu 22.04,
   whose user `utwbuild` already has Rust and `just` at this machine's versions
@@ -2807,7 +2847,14 @@ and no phase closes with one outstanding.
                   census's failures are answered and what `replaced` holds; the census
                   re-lists the extra kinds through a subprocess. The worktree
                   `review_p5d4b` can go;
-                  - [ ] **fixp5d4b** the round's fixes, the loop's own, briefed from `8db6d502` or later, where `fixs4docrefs`' edits to CONTRIBUTING and the justfile are merged (SWE-2; it changes
+                  - [~] **fixp5d4b** running, launched 2026-11-29 (SWE-2, brief
+                    `.tmp/lead/driver/brief_fixp5d4b.md`, worktree `4cc-studio-temp/sk_fixp5d4b`
+                    at `6f9a1e60` with the brief, the rulings and the report in its
+                    `.tmp/fixp5d4b/`, log `run.log` there, notes `brief.md.notes.md` or
+                    `brief.notes.md`). When it ends: the whole diff; its tests rerun on Windows
+                    and the VPS's Linux; Verify 3's census diff read; the wrong-version list run;
+                    `--cover 6f9a1e60`; each text read against Deliverable 7's table.
+                    The round's fixes, the loop's own (SWE-2; it changes
                     `scripts/mutation/`, `docs/CONTRIBUTING.md` and the justfile), its brief
                     from the rulings: each accepted concern's fix, the census calling
                     `extra_mutants.listed`, the nit's `reconfigure` moved, and beside each
@@ -2863,7 +2910,13 @@ and no phase closes with one outstanding.
                       so the loop goes on. Most were Python shapes the one-line reader
                       misread, so the fixes change the frame (the rulings' "The frame");
                       `review_s2pc` can go;
-                    - [~] **fixs2partscover** running, launched 2026-11-29 (SWE-2, worktree
+                    - [~] **fixs2partscover** ended 2026-11-29 (exit 0; report
+                      `.tmp/fixs2partscover/brief.notes.md` in the worktree, two wrong versions
+                      it kept green and explains in its section 6: `comment-start-dropped` and
+                      `holder-except`), its diff (three files, 624 lines added) for the lead's
+                      review next: the whole diff, its tests on Windows and the VPS's Linux,
+                      the wrong-version list, `--cover 8db6d502` and the census's before-and-
+                      after list read. Launched 2026-11-29 (SWE-2, worktree
                       `4cc-studio-temp/sk_fixs2partscover` at `8db6d502`, brief
                       `.tmp/lead/brief_fixs2partscover.md`, its copy, inputs and log
                       `run.log` in the worktree's `.tmp/fixs2partscover/`, `--allow` its
@@ -2906,6 +2959,10 @@ and no phase closes with one outstanding.
                     comprehension's `for` clauses, each owing a wrong version that drops
                     its first item and one that drops the rest (`S1textsgrep-2`,
                     `S1textsgrep-3`: the search's words passed with the first list's dropped);
+                    and each operand of a set expression (`names | {"core"}`) one wrong
+                    version that drops it (`S2partimports-1`, `S2partimports-10`,
+                    `S2partimports-11`, `S2partimports-12`: the share's installer passed
+                    with `core`'s union and the `all` filter's halves wrong);
                     and a pattern's anchors (`\b`, `^`, `$`), each owing one (`S2partscover-15`:
                     the shell forms' tests passed with their closing `\b` dropped);
                   The history: the first rework did what
