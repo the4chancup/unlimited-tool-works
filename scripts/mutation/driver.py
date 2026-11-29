@@ -296,9 +296,10 @@ def queue(
             record["diff"] = True
             (building / "in.diff").write_bytes(diff)
         if shards is None:
-            listed = mutants.list_mutants(
-                mutant_args(building, record), mutants.local_config(source), source
-            )
+            with mutants.local_config(source) as config:
+                listed = mutants.list_mutants(
+                    mutant_args(building, record), config, source
+                )
             # No shard is left without a mutant of its own, and a diff touching
             # no cargo-mutants mutant gets no cargo-mutants shard.
             shards = min(shard_count(mutants.estimate_seconds([crate] * len(listed))), len(listed))
@@ -389,7 +390,9 @@ def queue_rolling() -> Path | None:
     """The rolling job's next crate queued, as a rolling job with its extra
     pass: the workspace crate checked longest ago (`pick`), leaving out
     `mutants.LOCAL_ONLY_CRATES`, `mutants.EXCLUDED_CRATES` and each crate
-    `NO_MUTANTS` records at `HEAD`'s commit, read once here. A crate
+    `NO_MUTANTS` records at `HEAD`'s commit, read once here. The crates are
+    listed on a copy of `HEAD`'s tree (the tree the job's runs measure), so
+    an edit or a merge in the checkout cannot reach the list. A crate
     `queue` finds with no mutant to run at that commit joins `NO_MUTANTS`,
     and the next one is picked. Returns the job's folder, or None when
     nothing was queued: no VPS host is set, the job was not queued for
@@ -400,10 +403,11 @@ def queue_rolling() -> Path | None:
     head = mutants.git(
         "rev-parse", "HEAD", check=True, capture_output=True, text=True
     ).stdout.strip()
-    crates = (
-        set(extra_mutants.workspace_crates(mutants_diff.ROOT))
-        - mutants.LOCAL_ONLY_CRATES - mutants.EXCLUDED_CRATES
-    )
+    with mutants.snapshot_source(f"{head}^{{tree}}") as source:
+        crates = (
+            set(extra_mutants.workspace_crates(source))
+            - mutants.LOCAL_ONLY_CRATES - mutants.EXCLUDED_CRATES
+        )
     checked, launched = mutants_diff.read_checked(mutants_diff.CHECKED), launched_times()
     while crates := {crate for crate in crates if NO_MUTANTS.get(crate) != head}:
         crate = pick(crates, checked, launched, commit_date)
@@ -1267,7 +1271,7 @@ def run_shard(job: Path, k: int) -> int:
             timeout = extra_mutants.timeout_seconds(config, tests)
             mutants_diff.replace_text(baseline, json.dumps({"timeout": timeout}))
     if LANE == "pc" and not selects:
-        mutants.update_cost_cache(out)
+        mutants.update_cost_cache(out, spec["crate"])
     mutants_diff.replace_text(job / f"shard-{k}.done", str(code))
     (job / f"shard-{k}.{LANE}").unlink()
     host = sent_host(job)
@@ -1387,7 +1391,9 @@ def recheck(job: Path, spec: dict) -> dict[str, str]:
             print(f"  {line}", flush=True)
         return {}
     with mutants.run_lock():
-        filing = mutants.recheck_windows(lines, spec["tree"], out=job / "recheck")
+        filing = mutants.recheck_windows(
+            lines, spec["crate"], spec["tree"], out=job / "recheck"
+        )
     print(f"rechecked on this machine on the full suite: {mutants.recheck_counts(filing)}",
           flush=True)
     return filing
@@ -1463,19 +1469,18 @@ def finish(job: Path) -> Path | None:
     )
     untested = [*mutants.killed_builds(job), *unreached(job, spec), *untested]
     # The extra shards' survivors follow the cargo-mutants ones, in shard
-    # order; those in Windows-only code get the same rerun here, under the
-    # build slot and into the job's folder (`recheck_remote_extra` prints
-    # them and reruns nothing off Windows).
+    # order; those in Windows-only code get the same rerun here into the
+    # job's folder. `recheck_remote_extra` takes the build slot itself when
+    # it reruns; it prints them and reruns nothing off Windows.
     extra_missed, extra_untested = extra_survivors(job, spec)
     untested += extra_untested
     if dropped := spec.get("extra_dropped", 0):
         shards = "1 shard" if dropped == 1 else f"{dropped} shards"
         untested.append(f"extra pass: {shards} not run, as the job was not sent to the VPS")
     if extra_missed:
-        with mutants.run_lock():
-            extra_filing = mutants.recheck_remote_extra(
-                extra_missed, spec["tree"], out=job / "recheck-extra"
-            )
+        extra_filing = mutants.recheck_remote_extra(
+            extra_missed, spec["crate"], spec["tree"], out=job / "recheck-extra"
+        )
         extra_missed, extra_caught, extra_recheck_untested = file_rechecked(
             extra_missed, extra_filing
         )

@@ -91,7 +91,14 @@ EXTRA_KINDS = ("bool", "call", "literal", "normalize", "order")
 # taskbar's set_relaunch and set_relaunch_values are `#[cfg(windows)]`, and so
 # is every test that reaches them: the VPS compiles neither, so their
 # mutants all come back missed there.
+# elevation's windows.rs (`#[cfg(windows)] mod windows;`), the test runner's
+# job.rs (`#[cfg(windows)] mod job;`) and its probe bin are Windows-only whole
+# (the probe compiles on Linux but `tests/runner.rs`, its only test, is
+# `#![cfg(windows)]`), so they match by file alone; the runner's `run` and
+# `run_inner` are `#[cfg(windows)]`, its `cap_bytes` is not (its test runs on
+# every platform).
 WINDOWS_ONLY_TESTS = [
+    re.compile(r"crates/libs/elevation/src/windows\.rs:\d+:\d+: "),
     re.compile(
         r"crates/tools/team_compiler/src/output/deploy\.rs:\d+:\d+: .* in "
         r"(sweep_run|probe_download|promote_tree)$"
@@ -115,14 +122,22 @@ WINDOWS_ONLY_TESTS = [
         r"(replace set_relaunch with \(\)|replace set_relaunch_values -> "
         r"|.* in (set_relaunch|set_relaunch_values)$)"
     ),
+    re.compile(r"crates/dev/test_runner/src/job\.rs:\d+:\d+: "),
+    re.compile(
+        r"crates/dev/test_runner/src/main\.rs:\d+:\d+: "
+        r"(replace (run|run_inner) -> |.* in (run|run_inner)$)"
+    ),
+    re.compile(r"crates/dev/test_runner/src/bin/probe\.rs:\d+:\d+: "),
 ]
 # The extra kinds' missed lines (`path:line: [kind] in <fn>: ...`) in
 # Windows-only code get the same recheck as the cargo-mutants lines above:
 # matched in the extra pass's line shape, where a [timeout]/[untested] tag
 # before the kind does not match (only missed lines are rechecked).
-# elevation's windows.rs is #[cfg(windows)] whole; the other entries give
-# each WINDOWS_ONLY_TESTS entry the same file and functions. An entry added
-# to either list gets its twin in the other.
+# elevation's windows.rs and the test runner's job.rs are `#[cfg(windows)]`
+# whole; the probe's file matches whole too, since only `tests/runner.rs`
+# (itself `#![cfg(windows)]`) drives it; the other entries give each
+# WINDOWS_ONLY_TESTS entry the same file and functions. An entry added to
+# either list gets its twin in the other.
 _EXTRA_KIND = "(?:" + "|".join(EXTRA_KINDS) + ")"
 WINDOWS_ONLY_EXTRA = [
     re.compile(rf"crates/libs/elevation/src/windows\.rs:\d+: \[{_EXTRA_KIND}\] "),
@@ -150,6 +165,12 @@ WINDOWS_ONLY_EXTRA = [
         rf"crates/studio_core/src/shell/taskbar\.rs:\d+: "
         rf"\[{_EXTRA_KIND}\] in (set_relaunch|set_relaunch_values):"
     ),
+    re.compile(rf"crates/dev/test_runner/src/job\.rs:\d+: \[{_EXTRA_KIND}\] "),
+    re.compile(
+        rf"crates/dev/test_runner/src/main\.rs:\d+: "
+        rf"\[{_EXTRA_KIND}\] in (run|run_inner):"
+    ),
+    re.compile(rf"crates/dev/test_runner/src/bin/probe\.rs:\d+: \[{_EXTRA_KIND}\] "),
 ]
 # `just gates-remote`'s unit (`remote_gates.py`), which the driver's VPS lane
 # waits for: both would build on the host at once.
@@ -447,15 +468,17 @@ def tree_lock_path() -> Path:
 
 
 @contextlib.contextmanager
-def run_lock(path: Path = RUN_LOCK):
+def run_lock(path: Path | None = None):
     """Hold the file lock `path` names: a run that needs it while another run
     holds it waits rather than racing for what it guards. There are five,
     always taken in this order where a run needs more than one —
     `mutants_diff.diff_lock_path()` for the whole of a diff run,
-    `tree_lock_path()` for this tree's result folders, `RUN_LOCK` (the
-    default) for this machine's build slots, `REMOTE_LOCK` for the VPS's
-    clone and `REMOTE_REF`, and `COST_LOCK` innermost around the cost table's
-    fold. A diff run takes a lock of its own, never the tree lock for its
+    `tree_lock_path()` for this tree's result folders, `RUN_LOCK` for this
+    machine's build slots, `REMOTE_LOCK` for the VPS's clone and `REMOTE_REF`,
+    and `COST_LOCK` innermost around the cost table's fold. `RUN_LOCK` is the
+    default and is resolved at the call, not when the module loads, so a test
+    patching it holds the patched file. A diff run takes a lock of its own,
+    never the tree lock for its
     wait, because it holds its lock while it waits for this machine's
     driver, which takes the tree lock to file a whole-crate job. A lock is
     never taken twice at once by one process: a second handle on the same
@@ -466,6 +489,7 @@ def run_lock(path: Path = RUN_LOCK):
     commands would snapshot each run only when the one before ends. The lock
     is the OS's, released with the process, so a killed run leaves none
     behind."""
+    path = RUN_LOCK if path is None else path
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a+b") as handle:
         if not try_lock(handle):
@@ -630,15 +654,24 @@ def sized_config(cpus: int, *, source: Path) -> str:
     return "\n".join(lines) + "\n"
 
 
-def local_config(source: Path) -> Path:
-    """Write `target/mutants.local.toml` from `source`'s, sized for this machine's CPUs,
-    and return its path for `--config`."""
-    path = ROOT / "target" / "mutants.local.toml"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_suffix(".tmp")
-    temp.write_text(sized_config(os.cpu_count() or 2, source=source), encoding="utf-8")
-    os.replace(temp, path)
-    return path
+@contextlib.contextmanager
+def local_config(source: Path):
+    """`source`'s `.cargo/mutants.toml` (the run's copy of its tree) sized
+    for this machine's CPUs by `sized_config`, written to a file of its own
+    under `LOCAL_TMPDIR`, removed when the `with` ends: each run's `--config`
+    names its own file, so two runs never share one. A run killed while it
+    holds the file leaves it: one small file under `LOCAL_TMPDIR` that
+    nothing reads again."""
+    LOCAL_TMPDIR.mkdir(parents=True, exist_ok=True)
+    handle, path = tempfile.mkstemp(
+        dir=LOCAL_TMPDIR, prefix="mutants.local.", suffix=".toml"
+    )
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as file:
+            file.write(sized_config(os.cpu_count() or 2, source=source))
+        yield Path(path)
+    finally:
+        Path(path).unlink(missing_ok=True)
 
 
 def below_normal() -> dict:
@@ -696,15 +729,16 @@ def local_mutants(
         }
     # cargo-mutants itself, not `cargo mutants`: cargo sets `CARGO` to itself
     # for a subcommand, which would replace the stand-in.
-    return subprocess.run(
-        [
-            "cargo-mutants", "mutants", *args, "--dir", str(source),
-            "--jobs", str(JOBS), "--config", str(local_config(source)),
-        ],
-        cwd=source,
-        env=env,
-        **below_normal(),
-    )
+    with local_config(source) as config:
+        return subprocess.run(
+            [
+                "cargo-mutants", "mutants", *args, "--dir", str(source),
+                "--jobs", str(JOBS), "--config", str(config),
+            ],
+            cwd=source,
+            env=env,
+            **below_normal(),
+        )
 
 
 # The Windows status of a process that lost its console: it never starts.
@@ -1095,15 +1129,17 @@ def recheck_counts(filing: dict[str, str]) -> str:
     )
 
 
-def recheck_windows(missed: list[str], tree: str, out: Path) -> dict[str, str]:
-    """Rerun the `missed` survivors (missed.txt lines) in one cargo-mutants
-    run on this machine, on the full suite. They are the survivors of a
-    driver job that `driver.recheck_survivors` lists: a VPS shard's that a
+def recheck_windows(
+    missed: list[str], crate: str, tree: str, out: Path
+) -> dict[str, str]:
+    """Rerun the `missed` survivors (missed.txt lines) of `crate`'s job in
+    one cargo-mutants run on this machine, on the full suite. They are the
+    survivors a driver job's `driver.recheck_survivors` lists: a VPS shard's that a
     `#[cfg(windows)]` test may catch (WINDOWS_ONLY_TESTS) though Linux cannot
     run it, and, once the job's coverage map has come, every survivor of this
     machine's shards, whether or not that shard selected its tests by the
     map: the map, built on Linux, cannot name such a test. `--re` names each
-    mutant escaped and anchored, `-p` the crates they live in, `--output` the
+    mutant escaped and anchored, `-p` `crate`, the job's own, `--output` the
     folder `out` (a folder in the driver's job folder, `recheck/`). It runs
     on `tree`, the git tree the VPS ran, whose lines the survivors name.
 
@@ -1117,14 +1153,12 @@ def recheck_windows(missed: list[str], tree: str, out: Path) -> dict[str, str]:
     cargo-mutants could not be started (an `OSError`, such as Windows
     refusing a command line too long for it), its baseline failed with exit
     4, or it wrote no `outcomes.json`."""
-    crates = sorted({mutant_crate(line.split(":", 1)[0]) for line in missed})
     # An earlier recheck's results are not this one's: a run that fails before
     # cargo-mutants rotates them away would read them otherwise.
     if out.exists():
         remove_tree(out)
     pattern = "^(" + "|".join(re.escape(line) for line in missed) + ")$"
-    args = [arg for crate in crates for arg in ("-p", crate)]
-    args += ["--re", pattern, "--output", str(out)]
+    args = ["-p", crate, "--re", pattern, "--output", str(out)]
     print(f"rechecking {len(missed)} survivors on this machine, on the full suite", flush=True)
     with snapshot_source(tree) as source:
         try:
@@ -1153,52 +1187,48 @@ def recheck_windows(missed: list[str], tree: str, out: Path) -> dict[str, str]:
     return filing
 
 
-def recheck_windows_extra(missed: list[str], tree: str, out: Path) -> dict[str, str]:
-    """`recheck_windows` for the extra kinds' survivors (`WINDOWS_ONLY_EXTRA`):
-    one `extra_mutants.run_crate` per crate the `missed` lines name, `only`
-    restricting it to just them, on `tree`, the git tree the VPS's pass ran,
-    whose lines they name. Each run writes into `out` (a folder in the
-    driver's job folder, `recheck-extra/`), removed first so a finish retried
+def recheck_windows_extra(
+    missed: list[str], crate: str, tree: str, out: Path
+) -> dict[str, str]:
+    """`recheck_windows` for the extra kinds' survivors of `crate`'s job
+    (`WINDOWS_ONLY_EXTRA`): one `extra_mutants.run_crate` of `crate`, `only`
+    restricting it to just the `missed` lines, on `tree`, the git tree the
+    VPS's pass ran, whose lines they name. The crate's folder comes from a
+    copy of that tree, the way `run_crate` finds it, never from this
+    checkout. The run writes into `out` (a folder in the driver's job folder,
+    `recheck-extra/`), removed first so a finish retried
     reads no earlier run's leftovers; never into the tree's
     `extra_mutants.out/`.
 
-    Returns each line of `missed`, as given, to its filing: the outcome its
-    crate's run wrote for it (`extra_mutants.decided_lines`), through
+    Returns each line of `missed`, as given, to its filing: the outcome the
+    run wrote for it (`extra_mutants.decided_lines`), through
     `RECHECK_FILING`. A line with no outcome (the run never reached it) is
-    not tested, and so is every line of a crate whose run raises."""
+    not tested, and so is every line when the run raises."""
     import extra_mutants  # deferred: extra_mutants imports this module
 
     # An earlier finish's results are not this one's: a rerun that fails
     # before writing them would otherwise leave them to be read again.
     if out.exists():
         remove_tree(out)
-    crates: dict[Path, list[str]] = {}
-    for line in missed:
-        crates.setdefault(crate_folder(line.split(":", 1)[0]), []).append(line)
-    filing: dict[str, str] = {}
-    for folder in sorted(crates):
-        lines = crates[folder]
+    with snapshot_source(tree) as source:
         try:
+            crate_rel = extra_mutants.crate_dir(crate, source).relative_to(source.resolve())
             extra_mutants.run_crate(
-                folder.name, list(EXTRA_KINDS), tree,
-                only=set(lines), out=out,
+                crate, list(EXTRA_KINDS), only=set(missed), source=source, out=out
             )
         except (SystemExit, Exception) as error:
             # A traceback here would stop the job's finish over a rerun it
             # can do without: the lines are filed untested instead.
             print(
-                f"the recheck of {folder.name} did not finish ({error}), "
+                f"the recheck of {crate} did not finish ({error}), "
                 "so its survivors are filed untested"
             )
-            filing.update(dict.fromkeys(lines, "untested"))
-            continue
-        # Read before the next crate's run, which writes the same file.
-        decided = extra_mutants.decided_lines(
-            out, list(EXTRA_KINDS), folder.relative_to(ROOT)
-        )
-        for line in lines:
-            outcome = decided.get(line)
-            filing[line] = "untested" if outcome is None else RECHECK_FILING[outcome]
+            return dict.fromkeys(missed, "untested")
+    decided = extra_mutants.decided_lines(out, list(EXTRA_KINDS), crate_rel)
+    filing: dict[str, str] = {}
+    for line in missed:
+        outcome = decided.get(line)
+        filing[line] = "untested" if outcome is None else RECHECK_FILING[outcome]
     return filing
 
 
@@ -1218,13 +1248,17 @@ def rechecks_here() -> bool:
     return os.name == "nt"
 
 
-def recheck_remote_extra(missed: list[str], tree: str, out: Path) -> dict[str, str]:
-    """A remote extra pass's survivors (`missed`) in Windows-only code
-    (`windows_only_extra`), rerun here by `recheck_windows_extra` on `tree`,
-    into `out`, where `rechecks_here` says so, else listed as not
+def recheck_remote_extra(
+    missed: list[str], crate: str, tree: str, out: Path
+) -> dict[str, str]:
+    """A remote extra pass's survivors (`missed`) of `crate`'s job in
+    Windows-only code (`windows_only_extra`), rerun here by
+    `recheck_windows_extra` on `tree` under the build slot, into `out`, where
+    `rechecks_here` says so, else listed as not
     rechecked. Returns `recheck_windows_extra`'s filing of the lines it
     reran: a line of `missed` it did not rerun is absent, and nothing is
-    when nothing reran."""
+    when nothing reran. The slot is only taken past the early returns: a
+    finish whose extra survivors need no build never waits on it."""
     windows_extra = windows_only_extra(missed)
     if not windows_extra:
         return {}
@@ -1233,7 +1267,8 @@ def recheck_remote_extra(missed: list[str], tree: str, out: Path) -> dict[str, s
         for line in windows_extra:
             print(f"  {line}")
         return {}
-    filing = recheck_windows_extra(windows_extra, tree, out)
+    with run_lock():
+        filing = recheck_windows_extra(windows_extra, crate, tree, out)
     print(
         "rechecked on this machine (Windows-only extra mutants): " + recheck_counts(filing)
     )
@@ -1311,38 +1346,37 @@ def estimate_seconds(crates: list[str]) -> float:
     return baseline + sum(costs) / 2
 
 
-def update_cost_cache(out_dir: Path) -> None:
+def update_cost_cache(out_dir: Path, crate: str) -> None:
     """Fold the measured costs of the run in `out_dir`, a `mutants.out` this
-    machine wrote, into `COST_CACHE`. Per
-    crate, `mutant` is the mean of the summed phase durations over every mutant outcome,
+    machine wrote for `crate`'s job, into `COST_CACHE` under `crate`. `mutant`
+    is the mean of the summed phase durations over every mutant outcome,
     caught, missed, timed out or unviable alike, replacing the old value when
     the run had at least 5 of them (below that the mean is noise): each
     listed mutant is one of these, and the mean carries what a median
     dropped, a timeout's whole test timeout and each job's first, cold build
-    (40-60 s at 3.z). The baseline's duration is recorded for every crate the
-    run mutated. A run with a killed build changes nothing: its durations time
+    (40-60 s at 3.z). The baseline's duration is recorded when the run
+    decided at least one mutant. A run with a killed build changes nothing:
+    its durations time
     the failure, not the tests (4.y-conv: 273 builds lost their console in
     23 s), and would pull later estimates down."""
     path = out_dir / "outcomes.json"
     if not path.exists() or killed_builds(out_dir):
         return
-    durations: dict[str, list[float]] = {}
+    durations = []
     baseline = None
     for outcome in json.loads(path.read_text(encoding="utf-8"))["outcomes"]:
         scenario = outcome["scenario"]
         seconds = sum(phase["duration"] for phase in outcome["phase_results"])
         if isinstance(scenario, dict):
-            crate = mutant_crate(scenario["Mutant"]["file"])
-            durations.setdefault(crate, []).append(seconds)
+            durations.append(seconds)
         elif scenario == "Baseline":
             baseline = seconds
     with run_lock(COST_LOCK):
         cache = load_cost_cache()
-        for crate, values in durations.items():
-            if len(values) >= 5:
-                cache["mutant"][crate] = statistics.mean(values)
-            if baseline is not None:
-                cache["baseline"][crate] = baseline
+        if len(durations) >= 5:
+            cache["mutant"][crate] = statistics.mean(durations)
+        if durations and baseline is not None:
+            cache["baseline"][crate] = baseline
         COST_CACHE.parent.mkdir(parents=True, exist_ok=True)
         temp = COST_CACHE.with_suffix(".tmp")
         temp.write_text(json.dumps(cache, indent=1) + "\n", encoding="utf-8")
