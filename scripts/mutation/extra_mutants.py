@@ -25,7 +25,12 @@ excluded one is not), written as each is decided, so a run stopped midway keeps 
 timeouts and untested mutants the same way, tagged `[timeout]` or `[untested]` after the
 location. An untested mutant (`build_outcome`, `test_outcome`) fails the run.
 `missed_<crate>.txt` holds the same lines for a mutation driver job, whose extra shards
-run the converge kinds (`mutants.EXTRA_KINDS`) through `mutants.py --remote-extra`. `--list`
+run the converge kinds (`mutants.EXTRA_KINDS`) through `mutants.py --remote-extra`.
+`starved_<crate>.txt` lists each starved catch — a caught mutant whose test output
+shows a test stopped at the time limit and none failed — by its survivor line
+untagged, `log/` each catch's output as `<crate>_<index>.log`, `index` its place
+in the listing; a job's finish reads them from its `recheck-extra/` for its
+`starved` list (`starved_lines`). `--list`
 only prints the mutants and their counts, without running anything. `--kind <name>`
 (repeatable) restricts the run or the listing to those kinds.
 """
@@ -481,6 +486,18 @@ def decided_lines(out: Path, kinds: list[str], crate_rel: Path) -> dict[str, str
     return decided
 
 
+def starved_lines(out: Path) -> list[str]:
+    """The lines of every `starved_*.txt` under `out` (`run_crate` writes
+    one per crate), the files in name order; empty when `out` or the files
+    are missing. A driver job's finish lists them after the shards' and
+    the cargo-mutants recheck's starved catches."""
+    return [
+        line
+        for path in sorted(out.glob("starved_*.txt"))
+        for line in mutants.read_lines(path)
+    ]
+
+
 def listed(
     crate: str, root: Path, kinds: list[str]
 ) -> tuple[Path, list[list[str]], list[str], int]:
@@ -574,7 +591,13 @@ def run_crate(
     and `missed_<kinds>.txt` under `out` (`OUT_DIR`, the `extra_mutants.out/`
     of the tree this script runs from, when None), plus
     `missed_<crate>.txt`, the same survivors named by crate, which a mutation
-    driver job's finish reads from each of its extra shards. Returns (the
+    driver job's finish reads from each of its extra shards, and
+    `starved_<crate>.txt`, one untagged survivor line per starved catch — a
+    caught mutant whose test output shows a test stopped at the time limit
+    and none failed, the test `mutants.starved_catches` applies to
+    cargo-mutants' logs — with `log/<crate>_<index>.log` holding each such
+    catch's output, `index` its place in the listing; the finish reads them
+    from the job's `recheck-extra/` (`starved_lines`). Returns (the
     missed lines, the per-outcome counts, the wall seconds)."""
     if out is None:
         out = OUT_DIR
@@ -660,12 +683,17 @@ def run_crate(
             free.put(copy_dir)
         stop = threading.Event()
 
-        def decide(row: list[str]) -> tuple[str, bool | None] | None:
-            """One mutant's outcome and whether its test phase ran on its
-            filter (None for both when `stop` ended the run before it started,
-            for the flag alone when its build decided it — no test phase ran):
-            patched, built and tested in the copy this job holds
-            alone, the file restored either way."""
+        def decide(row: list[str]) -> tuple[str, bool | None, str | None] | None:
+            """One mutant's outcome, whether its test phase ran on its
+            filter, and that phase's output when the mutant is a starved
+            catch — a `caught` whose output shows a test stopped at the time
+            limit (`mutants.TIMEOUT_STATUS`) and none failed
+            (`mutants.FAIL_STATUS`), the test `mutants.starved_catches`
+            applies to cargo-mutants' logs. None for all three when `stop`
+            ended the run before it started, for the last two when the
+            mutant's build decided it — no test phase ran. Patched, built
+            and tested in the copy this job holds alone, the file restored
+            either way."""
             copy_dir = free.get()
             try:
                 if stop.is_set():
@@ -689,6 +717,7 @@ def run_crate(
                     expression, _ = select_tests.filter_for(
                         entries, (crate_rel / rel_path).as_posix(), first, last
                     )
+                starved_log = None
                 try:
                     apply_patch(
                         target, int(start), int(end), replacement, removed
@@ -697,18 +726,25 @@ def run_crate(
                     ran_selected = None
                     if decided is None:
                         ran_selected = expression is not None
-                        decided = test_outcome(
-                            *run_tests(crate, copy_dir, timeout, expression, jobs)
+                        code, test_out = run_tests(
+                            crate, copy_dir, timeout, expression, jobs
                         )
+                        decided = test_outcome(code, test_out)
+                        if (
+                            decided == "caught"
+                            and mutants.TIMEOUT_STATUS.search(test_out)
+                            and not mutants.FAIL_STATUS.search(test_out)
+                        ):
+                            starved_log = test_out
                 finally:
                     target.write_bytes(original)
-                return decided, ran_selected
+                return decided, ran_selected, starved_log
             finally:
                 free.put(copy_dir)
 
         # Indexed by the row's place in the listing: the missed files list in
         # that order whatever order the jobs finish in.
-        outcomes: list[tuple[str, list[str]] | None] = [None] * len(rows)
+        outcomes: list[tuple[str, list[str], str | None] | None] = [None] * len(rows)
         failed: BaseException | None = None
         selected_count = 0
         full_count = 0
@@ -730,13 +766,13 @@ def run_crate(
                     continue
                 if decided is None:
                     continue
-                outcome, ran_selected = decided
+                outcome, ran_selected, starved_log = decided
                 if ran_selected is True:
                     selected_count += 1
                 elif ran_selected is False:
                     full_count += 1
                 decided_count += 1
-                outcomes[index] = (outcome, rows[index])
+                outcomes[index] = (outcome, rows[index], starved_log)
                 with open(tsv, "a", encoding="utf-8", newline="\n") as rows_file:
                     rows_file.write(outcome + "\t" + "\t".join(rows[index]) + "\n")
                 print(
@@ -749,14 +785,30 @@ def run_crate(
         decided_outcomes = [outcome for outcome in outcomes if outcome is not None]
         missed = [
             missed_line(crate_rel, row, decided)
-            for decided, row in decided_outcomes
+            for decided, row, _ in decided_outcomes
             if decided in ("missed", "timeout", "untested")
         ]
         missed_text = "".join(text + "\n" for text in missed + stale)
         write_out(out / f"missed_{kinds_key}.txt", missed_text)
         write_out(out / f"missed_{crate}.txt", missed_text)
-        per_outcome = Counter(decided for decided, _ in decided_outcomes)
-        per_kind = Counter(row[3] for _, row in decided_outcomes)
+        starved = [
+            (index, outcome[1], outcome[2])
+            for index, outcome in enumerate(outcomes)
+            if outcome is not None and outcome[2] is not None
+        ]
+        # Always written, empty when there is no starved catch: a rerun into
+        # the same `out` (a finish retried) overwrites an earlier run's file
+        # rather than leaving it to be read again.
+        write_out(
+            out / f"starved_{crate}.txt",
+            "".join(missed_line(crate_rel, row) + "\n" for _, row, _ in starved),
+        )
+        if starved:
+            (out / "log").mkdir(exist_ok=True)
+            for index, _, log in starved:
+                write_out(out / "log" / f"{crate}_{index}.log", log)
+        per_outcome = Counter(decided for decided, _, _ in decided_outcomes)
+        per_kind = Counter(row[3] for _, row, _ in decided_outcomes)
         print(
             "outcomes: "
             + (", ".join(f"{name} {n}" for name, n in sorted(per_outcome.items())) or "none")

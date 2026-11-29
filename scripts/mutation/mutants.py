@@ -1046,11 +1046,8 @@ def timeout_lines(out_dir: Path) -> list[str]:
 
 def timeout_tagged(line: str) -> str:
     """`line`, a survivor's line, tagged `[timeout]` after its location, the form a
-    timed-out mutant is listed in among the survivors; a line already tagged is
-    returned as it is."""
+    timed-out mutant is listed in among the survivors."""
     location, _, what = line.partition(": ")
-    if what.startswith("[timeout] "):
-        return line
     return f"{location}: [timeout] {what}"
 
 
@@ -1061,15 +1058,6 @@ def run_code(codes: Iterable[int]) -> int:
     `untested` list. A baseline's 4 stays on top."""
     top = max(codes)
     return 1 if 1 in codes and top < 4 else top
-
-
-def untagged(line: str) -> str:
-    """`line`, a survivor's line, without the `[timeout]` tag
-    `timeout_tagged` and the extra pass put after its location."""
-    location, _, rest = line.partition(": ")
-    if not rest.startswith("[timeout] "):
-        return line
-    return f"{location}: {rest.removeprefix('[timeout] ')}"
 
 
 # How a recheck files the outcome of a survivor it reran, by the outcome's word:
@@ -1174,10 +1162,9 @@ def recheck_windows_extra(missed: list[str], tree: str, out: Path) -> dict[str, 
     `extra_mutants.out/`.
 
     Returns each line of `missed`, as given, to its filing: the outcome its
-    crate's run wrote for the line's untagged form (`untagged`,
-    `extra_mutants.decided_lines`), through `RECHECK_FILING`. A line with no
-    outcome (the run never reached it) is not tested, and so is every line of
-    a crate whose run raises."""
+    crate's run wrote for it (`extra_mutants.decided_lines`), through
+    `RECHECK_FILING`. A line with no outcome (the run never reached it) is
+    not tested, and so is every line of a crate whose run raises."""
     import extra_mutants  # deferred: extra_mutants imports this module
 
     crates: dict[Path, list[str]] = {}
@@ -1189,7 +1176,7 @@ def recheck_windows_extra(missed: list[str], tree: str, out: Path) -> dict[str, 
         try:
             extra_mutants.run_crate(
                 folder.name, list(EXTRA_KINDS), tree,
-                only={untagged(line) for line in lines}, out=out,
+                only=set(lines), out=out,
             )
         except (SystemExit, Exception) as error:
             # A traceback here would stop the job's finish over a rerun it
@@ -1205,7 +1192,7 @@ def recheck_windows_extra(missed: list[str], tree: str, out: Path) -> dict[str, 
             out, list(EXTRA_KINDS), folder.relative_to(ROOT)
         )
         for line in lines:
-            outcome = decided.get(untagged(line))
+            outcome = decided.get(line)
             filing[line] = "untested" if outcome is None else RECHECK_FILING[outcome]
     return filing
 

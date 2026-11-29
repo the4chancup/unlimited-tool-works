@@ -324,7 +324,8 @@ the tree the driver runs from, the crate's earlier one set aside as `<crate>.old
 - `recheck/`, there when this PC reran survivors on the full suite as the job finished,
   holds that rerun's results and logs;
 - `recheck-extra/`, there when it reran extra survivors in Windows-only code, holds their
-  outcomes and the lines still missed;
+  outcomes and the lines still missed; `log/` under it holds each starved catch's test
+  output;
 - `launched_from.txt` holds the commit it ran from.
 
 Triaging its survivors ends with `just mutants-checked <crate>`, which moves the closure's
