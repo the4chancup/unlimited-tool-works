@@ -2,7 +2,8 @@
 
 Each guarded crate's normal (non-dev, non-build) dependency graph, over every target and with
 every feature enabled, may not contain `studio_core`, `studio`, any tool crate, `model_convert`,
-or any crate from the runtime denylist. A guarded crate that does not exist is skipped.
+or any crate from the runtime denylist. A guarded crate that is not a workspace member is
+skipped.
 """
 
 import json

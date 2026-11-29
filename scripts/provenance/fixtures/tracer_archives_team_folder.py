@@ -2,11 +2,11 @@
 their own entries, with two kinds of change:
 
 - each entry in `REPLACED` takes the studio tracer's working copy: the respelled
-  `fcl_hair.fmdl` (worklog 0.0.2-poc12: first its `dummy_kit` directory named
-  `common/team_folder/`, no `000`; then the stand-in itself `team_kit`, `fmdl_team_kit.rs`).
+  `fcl_hair.fmdl` (first its `dummy_kit` directory named `common/team_folder/`, no
+  `000`; then the stand-in itself `team_kit`, `fmdl_team_kit.rs`).
   The archive's bytes must be the file's at HEAD (the pre-respell bytes) or already the
   working copy's;
-- each entry in `ADDED` is appended when the archive lacks it (slice 0.0.2-logo a): the root
+- each entry in `ADDED` is appended when the archive lacks it: the root
   `logo.png`, the `/4ccg/` logo of the Export upgrader's `co Spring` fixture, and the tracer
   player's own `portrait.dds`, so a test renaming an archive `Full` finds both. An entry
   already there must hold the same bytes.

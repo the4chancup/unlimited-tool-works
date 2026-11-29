@@ -31,6 +31,14 @@ class CommentRefsTest(unittest.TestCase):
                 "// excluded since mutants-diff 95f20eac",
                 "// the comparison the brief specifies",
                 "// (not the brief's row byte 10, asserted)",
+                "// the stray drops of step 0.0.2-poc7",
+                "// the logos added at slice 0.0.2-logo a",
+                "// the respelling in worklog 0.0.2-poc12",
+                "// reworked in S1docrefs",
+                "// reworked in P2d4b",
+                "// reworked in A1pcmap",
+                "// Astra flagged the band",
+                "// SWE-2 wrote the check",
             ]
         )
         self.assertEqual(
@@ -38,7 +46,7 @@ class CommentRefsTest(unittest.TestCase):
             [
                 "plan", "plan", "plan", "decisions", "worklog", "step", "step", "review", "review",
                 "agent", "document", "document", "step", "step", "step", "step", "history", "agent",
-                "agent",
+                "agent", "step", "step", "worklog", "review", "review", "review", "agent", "agent",
             ],
         )
 
@@ -50,10 +58,13 @@ class CommentRefsTest(unittest.TestCase):
                 "// the r1 shape the",
                 "// maintainer rejected), and wrapped across the list",
                 "# PES 19's slots (the maintainer's, 2026-10-10) are the last entries",
+                "// the maintainer's split (2026-10-27) puts the head first",
+                "// the maintainer's split 2026-10-27 puts the head first",
             ]
         )
         self.assertEqual(
-            self.kinds("crates/x/src/lib.rs", text), ["attribution", "attribution"]
+            self.kinds("crates/x/src/lib.rs", text),
+            ["attribution", "attribution", "attribution", "attribution"],
         )
         self.assertEqual(self.kinds("scripts/x.py", text.splitlines()[4]), ["attribution"])
 
@@ -63,6 +74,7 @@ class CommentRefsTest(unittest.TestCase):
                 "// starter's name in the maintainer's PES 2021 save, which ran 50 points",
                 "/// The maintainer's desk: an FHD primary at the origin at 100%",
                 "// the maintainer's value, written out so a slipped shift fails",
+                "// the maintainer's save",
             ]
         )
         self.assertEqual(self.kinds("crates/x/src/lib.rs", text), [])
@@ -88,6 +100,10 @@ class CommentRefsTest(unittest.TestCase):
                 '// docs/spec/core/gui.md "Shell layout"',
                 '# cargo-mutants configuration (CONTRIBUTING.md "Mutation runs")',
                 "// the provenance in tests/fixtures/README.md",
+                "// packed by the 0.0.2-pes14.1 release",
+                "// the 0.0.3-vgl27.1 bundle",
+                "// S3 of the rounds",
+                "// commit a1b2c3 renamed it",
                 'let s = "plans/x.md"; // not a whole-line comment',
             ]
         )
@@ -116,6 +132,15 @@ class CommentRefsTest(unittest.TestCase):
                 "",
                 "def helper():",
                 '    """Function docstring, from 4.7a."""',
+                "",
+                "def outer():",
+                '    """Outer docstring.',
+                "",
+                "        its indented line, from 4.7a.",
+                '    """',
+                "",
+                "    def inner():",
+                '        """Inner docstring, from 4.7a."""',
             ]
         )
         self.assertEqual(
@@ -127,6 +152,8 @@ class CommentRefsTest(unittest.TestCase):
                 (10, "step", "Method docstring, from 4.7a."),
                 (13, "step", "Async docstring, from 4.7a."),
                 (16, "step", "Function docstring, from 4.7a."),
+                (21, "step", "its indented line, from 4.7a."),
+                (25, "step", "Inner docstring, from 4.7a."),
             ],
         )
 
@@ -138,13 +165,16 @@ class CommentRefsTest(unittest.TestCase):
                 "The first look asked for the second file (S4a-2); the run at",
                 "mutants-diff 95f20eac measured the first; the",
                 "maintainer, 2026-10-26 picked the layout.",
+                "S4a-2 and 4.7a share one line;",
+                "rebuilt at worklog 0.0.2-poc12.",
                 '"""',
                 "# a comment from 4.7a, below the docstring",
             ]
         )
         self.assertEqual(
             [(line, kind) for line, kind, _ in hits_in("scripts/x.py", text)],
-            [(3, "review"), (4, "history"), (5, "attribution"), (7, "step")],
+            [(3, "review"), (4, "history"), (5, "attribution"), (6, "step"), (7, "step"),
+             (9, "step")],
         )
 
     def test_a_docstring_naming_its_subject_passes(self):

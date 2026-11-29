@@ -1,4 +1,5 @@
-"""List code comments that point at the project's history instead of standing on their own.
+"""List code comments and Python docstring lines that point at the project's history instead
+of standing on their own.
 
     python scripts/gates/comment_refs.py [--count]
 
@@ -36,13 +37,16 @@ PATTERNS = {
     "decisions": re.compile(r"DECISIONS"),
     "worklog": re.compile(r"\bWORKLOG\b|\bLOG\.md\b|\bworklog\b", re.I),
     # A letter after the number (`5.6e`, `0.0.1m2`, `3.w`), not a signed exponent (`1.3e-5`); a
-    # bare number only where the words make it a step ("step 4.18", "3.7's"), since "1.5 points"
-    # cannot be told apart from "at 3.8" otherwise. A letter right after the dot or a possessive
-    # needs a first number from 1, so versions pass (`0.y.z`, "egui 0.37's").
+    # bare number only where a word or a possessive marks it as a step ("step 4.18", "3.7's"),
+    # since "1.5 points" cannot be told apart from "at 3.8" otherwise. `slice` and `worklog`
+    # make one a step too, a hyphenated one included (`worklog 0.0.2-poc12`, `slice
+    # 0.0.2-logo a`): without the word that shape is a version (`0.0.2-pes14.1`). A letter
+    # right after the dot or a possessive needs a first number from 1, so versions pass
+    # (`0.y.z`, "egui 0.37's").
     "step": re.compile(
         r"\b\d+\.\d+(?:\.\d+)?(?!e[-+]\d)[a-z]\d*\b"
         r"|\b[1-9]\d*\.[a-z]\b"
-        r"|\b[Ss]tep \d+\.\d+"
+        r"|\b(?:[Ss]tep|slice|worklog) \d+\.\d+"
         r"|(?<![\w.])[1-9]\d*\.\d+'s\b"
     ),
     # A commit a review or a mutation run was made at.
@@ -54,19 +58,26 @@ PATTERNS = {
         r"(?!(?:docs/)?(?:spec/|CONTRIBUTING\.md|RUNBOOK\.md)|[\w./-]*fixtures/[\w./-]*README\.md)"
         r"[\w./-]*\.md\b"
     ),
+    # A round's concern or the round named (`S4a-2`, `round S4`), or a round ID in the shape
+    # the worklog gives it today (`S1docrefs`, `P2d4b`, `A1pcmap`): a capital, digits, then a
+    # lowercase letter and letters or digits. The capitals are pinned inside `re.I` with
+    # `(?-i:...)`, since case-insensitive the shape hits hex (`a1b2c3`); the lowercase letter
+    # keeps a bare `S3` out, a name and not a citation.
     "review": re.compile(
-        r"\b[SAR]\d+[a-z0-9]*-\d+\b|\bround [SA]\d+\b",
+        r"\b[SAR]\d+[a-z0-9]*-\d+\b|\bround [SA]\d+\b"
+        r"|(?-i:\b[SPA]\d+[a-z][a-z0-9]*\b)",
         re.I,
     ),
     "agent": re.compile(
         r"\bAstra\b|\bSWE-2\b|\bsidekick\b|\b(?:the|this|its|a) brief\b|\bbrief's\b",
         re.I,
     ),
-    # Who decided and when: "maintainer" with a date or a deciding verb after it. Anchored on
-    # the one word, since a wrapped comment leaves "the" on the line before; "the maintainer's
+    # Who decided and when: "maintainer" with a date or a deciding verb after it, or one word
+    # then a date, bracketed or not (`the maintainer's split (2026-10-27)`). Anchored on the
+    # one word, since a wrapped comment leaves "the" on the line before; "the maintainer's
     # save" or "desk" passes, naming where a value came from rather than who ruled.
     "attribution": re.compile(
-        r"\bmaintainer(?:'s)?,? (?:20\d\d-\d\d-\d\d\b|(?:asked|chose|decided|rejected|ruled|wanted)\b)",
+        r"\bmaintainer(?:'s)?,? (?:(?:\w+ )?\(?20\d\d-\d\d-\d\d\b|(?:asked|chose|decided|rejected|ruled|wanted)\b)",
         re.I,
     ),
 }
@@ -181,7 +192,10 @@ def main(argv: list[str]) -> int:
     if count:
         for folder, hits in per_folder.most_common():
             print(f"{hits:5} {folder}")
-    print(f"{total} comments point at a plan, a decision, a step or a review")
+    print(
+        f"{total} comment{'s' if total != 1 else ''} or docstring "
+        f"line{'s' if total != 1 else ''} citing the project's history"
+    )
     return 1 if total else 0
 
 

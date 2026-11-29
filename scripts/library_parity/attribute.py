@@ -100,7 +100,7 @@ class Job:
         stray = re.findall(r"leftover_dropped at (?:Boots|Gloves)/([kg]\d+)[^/\n]*/[^/\n]+\.fmdl$", self.upgrade, re.M)
         self.stray_slots = {self.item_slot[folder] for folder in stray if folder in self.item_slot}
         # The item folders and face slots holding a model the upgrade dropped far from the
-        # origin, or stripped of its anti-blur copies (0.0.2-poc7).
+        # origin, or stripped of its anti-blur copies.
         self.dropped = {code: ({i.lower() for i in re.findall(code + ITEM_MODEL, self.upgrade)},
                                set(re.findall(code + FACE_MODEL, self.upgrade)))
                         for code in ("model_far_dropped", "antiblur_dropped")}
@@ -213,8 +213,8 @@ def entry_lists(detail):
 
 def respelled(name):
     """A file name holding Red's kit magic (`u0782p1`, after Red's team fill) as the upgrade
-    writes it: `p0` as `kitn` and `pD` as `kitD`, a keeper's `g0`/`gD` as `gk_kitn`/`gk_kitD`
-    (0.0.2-poc11), and an author's own leading `kitD` token as `kit_texD` (0.0.2-poc9)."""
+    writes it: `p0` as `kitn` and `pD` as `kitD`, a keeper's `g0`/`gD` as `gk_kitn`/`gk_kitD`,
+    and an author's own leading `kitD` token as `kit_texD`."""
     stem, ext = os.path.splitext(name.lower())
     stem = re.sub(r"u0\w{3}p0", "kitn", stem)
     stem = re.sub(r"u0\w{3}p(\d)", r"kit\1", stem)
@@ -315,7 +315,7 @@ def cause_of(job, side, red, ours, class_, detail, version):
         return "error: " + ",".join(kit_errors)
     if slot is not None and job.errors.get(slot):
         return "error: " + ",".join(sorted(job.errors[slot]))
-    # The upgrade drops a model far from the origin (0.0.2-poc7, `model_far_dropped`); Red packs
+    # The upgrade drops a model far from the origin (`model_far_dropped`); Red packs
     # it, so its package lacks the model or differs in its members.
     if class_ in MISSING + ("fpk_differs", "relocated_id_differs") and model_owner(job, "model_far_dropped", lower):
         return "I37 a model far from the origin the upgrade drops (model_far_dropped): Red packs it"
@@ -407,7 +407,7 @@ def cause_of(job, side, red, ours, class_, detail, version):
         textures = re.search(r"textures (\[.*?\]) vs (\[.*?\])", detail)
         if textures and textures.group(1).lower() == textures.group(2).lower() and ", meshes" not in detail:
             return "I24 FMDL texture names keep their letter case (Red lowercases a kit-magic name)"
-    # The upgrade strips a model's anti-blur copies (0.0.2-poc7, `antiblur_dropped`):
+    # The upgrade strips a model's anti-blur copies (`antiblur_dropped`):
     # `red_parity` decodes both sides, so the meshes match and the mesh groups keep Red's
     # copies' entries.
     if class_ == "fmdl_differs" and detail.endswith("mesh groups") and model_owner(job, "antiblur_dropped", lower) and (

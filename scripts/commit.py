@@ -192,7 +192,7 @@ def main(argv: list[str]) -> int:
         return 1
     sources = any(path.endswith((".rs", ".toml", ".py")) for path in changed)
     if sources and not passes("scripts/gates/comment_refs.py"):
-        print("commit: nothing committed; a comment points at the project's history (above)")
+        print("commit: nothing committed; a comment or docstring line cites the project's history (above)")
         return 1
     script_tests = any(
         path.startswith("scripts/") and path.endswith("_test.py") for path in changed
