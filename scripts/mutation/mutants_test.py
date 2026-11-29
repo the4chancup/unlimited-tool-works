@@ -13,6 +13,7 @@ import io
 import json
 import math
 import os
+import re
 import signal
 import stat
 import subprocess
@@ -159,6 +160,30 @@ class Isolation(unittest.TestCase):
         replaces: a call here raises instead of reaching bonfire."""
         with self.assertRaisesRegex(AssertionError, "a test reached ssh"):
             mutants.ssh("bonfire", "true")
+
+    def test_every_fake_completed_process_is_built_by_completed(self):
+        """`completed` builds each fake's `CompletedProcess`: a hand-built
+        one hands back the output it was given whatever the faked call
+        asked for, so a call that stopped asking for its output would
+        still get it."""
+        tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
+        allowed = {
+            id(child)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef) and node.name == "completed"
+            for child in ast.walk(node)
+        }
+        hand_built = [
+            node.lineno
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "CompletedProcess"
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "subprocess"
+            and id(node) not in allowed
+        ]
+        self.assertEqual(hand_built, [])
 
 
 def mutant(name: str) -> dict:
@@ -902,7 +927,7 @@ class LocalSource(unittest.TestCase):
                 "file": (source / "snapshot_only.rs").read_text(encoding="utf-8"),
                 "outputs": [args[i + 1] for i, arg in enumerate(args) if arg == "--output"],
             })
-            return subprocess.CompletedProcess(args, 0)
+            return completed(args, kwargs)
 
         with (
             tempfile.TemporaryDirectory() as tmp,
@@ -939,7 +964,7 @@ class LocalSource(unittest.TestCase):
 
         def run(args, **kwargs):
             calls.append((args, kwargs["env"]))
-            return subprocess.CompletedProcess(args, 0)
+            return completed(args, kwargs)
 
         with (
             tempfile.TemporaryDirectory() as tmp,
@@ -1067,12 +1092,12 @@ class LocalSource(unittest.TestCase):
         def run(args, **kwargs):
             if args[:2] == ["cargo", "mutants"]:
                 cwds["crate listing"] = kwargs["cwd"]
-                return subprocess.CompletedProcess(args, 0, stdout="" if kwargs.get("text") else b"")
+                return completed(args, kwargs)
             if args[:2] == ["cargo", "metadata"]:
                 cwds["metadata"] = kwargs["cwd"]
                 manifest = Path(kwargs["cwd"]) / "crates" / "libs" / "fpc" / "Cargo.toml"
                 packages = [{"name": "fpc", "manifest_path": str(manifest)}]
-                return subprocess.CompletedProcess(args, 0, stdout=json.dumps({"packages": packages}))
+                return completed(args, kwargs, stdout=json.dumps({"packages": packages}))
             return real_run(args, **kwargs)
 
         with (
@@ -1511,7 +1536,7 @@ class RecheckWindows(unittest.TestCase):
                         "failed to initialize properly.",
                 },
             )
-            return subprocess.CompletedProcess(args, 0)
+            return completed(args, {})
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -1537,7 +1562,7 @@ class RecheckWindows(unittest.TestCase):
         def local_mutants(args, source):
             out = Path(args[args.index("--output") + 1])
             write_run(out / "mutants.out", len(missed), outcomes, logs=logs)
-            return subprocess.CompletedProcess(args, 0)
+            return completed(args, {})
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -1604,7 +1629,7 @@ class RecheckWindows(unittest.TestCase):
         missed = ["crates/libs/cpk/src/lib.rs:10:5: replace pad -> usize with 0"]
 
         def local_mutants(args, source):
-            return subprocess.CompletedProcess(args, 1)
+            return completed(args, {}, 1)
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -1674,7 +1699,7 @@ class RecheckWindows(unittest.TestCase):
             out = Path(args[args.index("--output") + 1])
             outputs.append(out)
             write_run(out / "mutants.out", 1, [caught_outcome(missed[0], {"Failure": 100})])
-            return subprocess.CompletedProcess(args, 0)
+            return completed(args, {})
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -1691,6 +1716,61 @@ class RecheckWindows(unittest.TestCase):
                 filing = mutants.recheck_windows(missed, "sometree", given)
         self.assertEqual(outputs, [given])
         self.assertEqual(filing, {missed[0]: "caught"})
+
+    def test_the_recheck_s_command_runs_each_crate_s_lines_on_the_snapshot(self):
+        """The cargo-mutants command names one `-p` per crate the `missed`
+        lines live in, `--re` matching each line whole, and `--output` the
+        `out` given, and it runs while the snapshot of the tree given is
+        open."""
+        missed = [self.ELEVATION_SURVIVOR, self.TEAMS_SURVIVOR]
+        entered, exited = [], []
+
+        @contextlib.contextmanager
+        def snapshot_source(tree):
+            """`mutants.snapshot_source` standing in: records the tree it was
+            given and whether its `with` block is open."""
+            entered.append(tree)
+            try:
+                yield Path("the snapshot's source")
+            finally:
+                exited.append(tree)
+
+        def local_mutants(args, source):
+            self.assertEqual(source, Path("the snapshot's source"))
+            self.assertEqual(
+                (entered, exited), (["sometree"], []),
+                "the run did not go on the snapshot of the tree given",
+            )
+            self.assertEqual(
+                args,
+                ["-p", "elevation", "-p", "teams_list"]
+                + [
+                    "--re",
+                    "^(" + "|".join(re.escape(line) for line in missed) + ")$",
+                    "--output",
+                    str(out),
+                ],
+            )
+            write_run(
+                out / "mutants.out", len(missed),
+                [caught_outcome(line, {"Failure": 100}) for line in missed],
+            )
+            return completed(args, {})
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "recheck"
+            with (
+                mock.patch.multiple(
+                    mutants,
+                    local_mutants=local_mutants,
+                    mutant_crate=lambda file: file.split("/")[2],
+                    snapshot_source=snapshot_source,
+                ),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                filing = mutants.recheck_windows(missed, "sometree", out)
+        self.assertEqual(filing, dict.fromkeys(missed, "caught"))
+        self.assertEqual(exited, ["sometree"], "the snapshot never closed")
 
     def test_a_recheck_returns_its_catches_and_the_lines_it_did_not_test(self):
         """A recheck of A and B, A's catch proved, files A caught: B is not
@@ -1718,7 +1798,7 @@ class RecheckWindows(unittest.TestCase):
                         [caught_outcome(a, {"Failure": 100}), *outcomes],
                         logs={"log/b.log": "error: could not compile `cpk`\nsignal 9 [killed]"},
                     )
-                    return subprocess.CompletedProcess(args, code)
+                    return completed(args, {}, code)
 
                 printed = io.StringIO()
                 with tempfile.TemporaryDirectory() as tmp:
@@ -1749,7 +1829,7 @@ class RecheckWindows(unittest.TestCase):
         (crate, tree, only, out). The run of a crate in `raises` raises as a
         failed baseline does. Any other run writes its outcome file under
         `out` afresh, as the real one does: a row for each line of `outcomes`
-        (an untagged line to its outcome) that its `only` holds."""
+        (a line to its outcome) that its `only` holds."""
 
         def run_crate(crate, kinds, tree=None, only=None, out=None):
             calls.append((crate, tree, only, out))
@@ -1857,12 +1937,10 @@ class RecheckWindows(unittest.TestCase):
                 self.assertEqual(filing, {first: "caught", second: filed})
                 self.assertIn(counts, printed)
 
-    def test_an_extra_rerun_matches_a_tagged_line_untagged_and_reads_each_crate_s_run(self):
-        """A `[timeout]`-tagged line reruns under its untagged form, and its
-        catch returns the line as given, tag included. Two crates rerun one
-        after the other into one `out`, each run writing the outcome file
-        afresh, so each is read before the next run."""
-        timed_out = self.ELEVATION_SURVIVOR.replace(": [call]", ": [timeout] [call]")
+    def test_an_extra_rerun_reads_each_crate_s_run_before_the_next(self):
+        """Two crates rerun one after the other into one `out`, each run
+        writing the outcome file afresh: a crate's file is read before the
+        next crate's run overwrites it."""
         calls = []
         run_crate = self.extra_run_crate(
             {self.ELEVATION_SURVIVOR: "caught", self.TEAMS_SURVIVOR: "caught"}, calls
@@ -1873,13 +1951,16 @@ class RecheckWindows(unittest.TestCase):
             contextlib.redirect_stdout(io.StringIO()),
         ):
             returned = mutants.recheck_windows_extra(
-                [timed_out, self.TEAMS_SURVIVOR], "sometree", Path(tmp)
+                [self.ELEVATION_SURVIVOR, self.TEAMS_SURVIVOR], "sometree", Path(tmp)
             )
         self.assertEqual(
             [(crate, only) for crate, _, only, _ in calls],
             [("elevation", {self.ELEVATION_SURVIVOR}), ("teams_list", {self.TEAMS_SURVIVOR})],
         )
-        self.assertEqual(returned, {timed_out: "caught", self.TEAMS_SURVIVOR: "caught"})
+        self.assertEqual(
+            returned,
+            {self.ELEVATION_SURVIVOR: "caught", self.TEAMS_SURVIVOR: "caught"},
+        )
 
     def test_an_extra_rerun_that_cannot_start_leaves_its_crate_s_lines_untested(self):
         """Its baseline fails or the lister does not build (both `SystemExit`):
@@ -2080,11 +2161,13 @@ class DiffRun(unittest.TestCase):
         """`mutants_diff` prints survivors, which quote any character of the
         source, as `mutants.py` does (`RemoteExtra`'s test of the same)."""
         console = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
-        failed = subprocess.CompletedProcess([], 1, stdout=b"", stderr=b"no")
         with (
             mock.patch.object(sys, "stdout", console),
             mock.patch.object(mutants, "working_tree", lambda: HEAD_TREE),
-            mock.patch.object(subprocess, "run", lambda *a, **k: failed),
+            mock.patch.object(
+                subprocess, "run",
+                lambda args, **kwargs: completed(args, kwargs, 1, stderr="no"),
+            ),
         ):
             self.assertEqual(mutants_diff.main(["mutants_diff.py"]), 1)
             print("✕")
@@ -2299,10 +2382,8 @@ class Closure(unittest.TestCase):
             if argv[1] == "diff":
                 crate = argv[-1].rsplit("/", 1)[-1]
                 if crate in failing:
-                    return subprocess.CompletedProcess(
-                        argv, 128, stdout=b"", stderr=b"fatal: bad object"
-                    )
-                return subprocess.CompletedProcess(argv, 0, stdout=diffs.get(crate, b""))
+                    return completed(argv, kwargs, 128, stderr="fatal: bad object")
+                return completed(argv, kwargs, stdout=diffs.get(crate, b"").decode())
             return self.fail(f"unexpected subprocess {argv}")
 
         ran = {}
@@ -2630,6 +2711,7 @@ class GatesRemote(unittest.TestCase):
             elif remote.startswith("cat > "):
                 code = write_code
             elif "systemd-run" in remote:
+                self.assertIn(f"--unit={mutants.GATES_UNIT}", remote)
                 probe("unit")
                 if interrupt:
                     raise KeyboardInterrupt
