@@ -890,7 +890,11 @@ is ordered as one helper both call: a copy built by its own walk came back in an
 A brief that removes or renames something lists the names it removes, and its Verify list
 searches the whole repository for each one, expecting no hit outside the history (`LOG.md`,
 `DECISIONS.md`, git): after the mutation driver replaced the old remote half, test
-docstrings still named its classes and a threshold that no longer existed. A brief for a script copies
+docstrings still named its classes and a threshold that no longer existed. A brief for a
+tool whose output the lead reads (a lister for the diff review) has its Verify list run it on two
+real diffs, and states the most entries and seconds each run may take, measured before the
+brief goes out: a lister of stale mentions passed its fixtures, then printed 51 mentions in
+over two minutes on a real diff, its one real hit among them. A brief for a script copies
 `CONTRIBUTING.md`'s "A test fails, it never hangs" bullet: a sidekick that was never shown
 it wrote 30-second waits and a patched sleep with no bound. A brief whose tests cite a scenario ID lists
 `just acceptance` too, which takes seconds: a citation the scanner refused (one above a
