@@ -1,14 +1,15 @@
 """The assertion lines a diff removes: `python scripts/review/removed_asserts.py <base> [<tree>]`.
 
 Prints, in the diff's order, `<path>:<line>: <text>` for each removed line
-whose stripped text reads as an assertion: Python's `assert `; a call at the
-line's start whose name holds `assert`, a path or attribute chain before it
-allowed (unittest's `self.assertX(`, helpers like `assert_refused(`, mock
-checks like `run.assert_called_once()`); `self.fail(` anywhere in the line;
-`self.assert` anywhere in a `with` line; and Rust's assert macros
-(`assert!`, `debug_assert!`, `pretty_assertions::assert_eq!` and their kin),
-a match arm's `=>` allowed before one. A comment line (`#` or `//`) never
-counts. `<path>` is the file's old path (renames are followed) and `<line>`
+whose stripped text reads as an assertion: Python's `assert` statement
+(`assert x`, `assert(x)`); `self.fail(` or `AssertionError(` anywhere in
+the line; a Rust assert macro anywhere (`assert!`, `assert_eq!`,
+`debug_assert!`, `pretty_assertions::assert_eq!` and their kin); or an
+`assert`-named call anywhere (unittest's `self.assertX(`, helpers like
+`assert_refused(`, `run.assert_called_once()`, a chain's `.assert_refused(`),
+unless the line defines one (`def assert_x(`, `pub fn assert_refused(`,
+`pub(crate) fn assert_y(`). A comment line (`#` or `//`) never counts.
+`<path>` is the file's old path (renames are followed) and `<line>`
 its number at `<base>`, read from each hunk's `@@ -a` and counted on
 through the hunk. A removed assertion whose text the diff also adds to the
 same file is still listed, marked ` (an identical line is added in this
@@ -30,33 +31,34 @@ import sys
 USAGE = "usage: removed_asserts.py <base> [<tree>]"
 NOTE = " (an identical line is added in this file)"
 HUNK = re.compile(r"@@ -(\d+)")
-# A macro name or `path::to::macro` whose name holds `assert` before the `!`:
-# `assert!`, `assert_eq!`, `debug_assert!`, `pretty_assertions::assert_eq!`.
-RUST_ASSERT = re.compile(r"^[\w:]*assert\w*!")
-# A call at the line's start whose name holds `assert`, a path or attribute
-# chain before it allowed: `assert_refused(out)`, `run.assert_called_once()`,
-# `self.host.assert_not_called()`. A definition (`def assert_x(`, `fn
-# assert_y(`) starts with a keyword, not the name.
-ASSERT_CALL = re.compile(r"^[\w.:]*assert\w*\(")
-# A unittest assertion in a `with` line: `with a, self.assertRaises(E):`.
-WITH_ASSERT = re.compile(r"self\.assert\w*\(")
+# A macro whose name holds `assert`, anywhere in the line: `assert!(ok)`,
+# `pretty_assertions::assert_eq!(a, b)`, `=> assert_eq!(function, "v")`.
+RUST_ASSERT = re.compile(r"assert\w*!")
+# A call whose name starts with `assert`, anywhere in the line: `assert_x(y)`,
+# `run.assert_called_once()`, `.assert_refused(2, &["s"])`. The lookbehind
+# keeps a name holding `assert` further in (`is_assertion(`) out.
+ASSERT_CALL = re.compile(r"(?<!\w)assert\w*\(")
+# The line starts a `def`/`fn` definition, `pub` or `pub(...)` allowed before
+# the keyword: `def assert_x(`, `pub(crate) fn assert_wrote(`, `pub fn
+# assert_refused(`.
+DEFINITION = re.compile(r"(?:pub(?:\([\w:]+\))?\s+)?(?:def|fn)\s")
 
 
 def is_assertion(text: str) -> bool:
     """`text`, a removed line stripped, reads as an assertion's first line:
-    Python's `assert `, an `assert`-named call at the line's start,
-    `self.fail(` anywhere, `self.assert` anywhere in a `with` line, or a
-    Rust assert macro (a match arm's `=>` before it allowed). A comment line
-    (`#`, `//`) is never one."""
+    Python's `assert` statement (`assert x`, `assert(x)`), `self.fail(` or
+    `AssertionError(` anywhere, a Rust assert macro anywhere, or an
+    `assert`-named call anywhere, unless the line defines one. A comment
+    line (`#`, `//`) is never one."""
     if text.startswith(("#", "//")):
         return False
-    after_arm = text.rsplit("=>", 1)[-1].lstrip()
     return (
         text.startswith("assert ")
         or "self.fail(" in text
-        or ASSERT_CALL.match(text) is not None
-        or RUST_ASSERT.match(after_arm) is not None
-        or (text.startswith("with ") and WITH_ASSERT.search(text) is not None)
+        or "AssertionError(" in text
+        or RUST_ASSERT.search(text) is not None
+        or (ASSERT_CALL.search(text) is not None
+            and DEFINITION.match(text) is None)
     )
 
 
@@ -86,9 +88,9 @@ def removed_assertions(diff: str) -> list[tuple[str, int, str, bool]]:
 
 
 def main(argv: list[str]) -> int:
-    # A removed line's text is quoted whole, any character of it; a pipe or
-    # console in Windows' cp1252 refuses some, and text mode writes CRLF
-    # there. A test's StringIO takes all and leaves the line ends alone.
+    # A removed line's text is printed whole, and Windows' cp1252 cannot
+    # print every character one can hold; text mode would also write CRLF
+    # line ends there. The isinstance guard leaves a test's StringIO alone.
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     if len(argv) not in (2, 3):

@@ -938,9 +938,9 @@ on the maintainer's desktop (the file manager, a dialog, a browser): it drops wh
 would be handed, a failure the test's recorder sees as well. Omitting the section or an item is a brief
 violation, not an oversight. The lead runs `scripts/review/removed_asserts.py <base>
 <worktree>` and reads its output beside the report's list of removed assertions, since a
-report can miss one; the script lists the first line of each assertion the diff removes
-from a Python or Rust file, so an assertion whose later lines alone went away is not
-listed. On the lead's side, every review before a commit includes two
+report can miss one; the script lists each removed line that reads as an assertion, and an
+assertion spanning several lines is found by its first, so one whose later lines alone went
+away is not listed. On the lead's side, every review before a commit includes two
 sweeps of the diff and re-runs the changed packages' tests, clippy and fmt in the real
 workspace (the dependents' tests run at the next checkpoint, `CONTRIBUTING.md` "Testing and
 verification"); the sidekick's pasted gate tails are a claim. It also runs the gates that

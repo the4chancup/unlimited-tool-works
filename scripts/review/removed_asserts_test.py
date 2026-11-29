@@ -20,9 +20,10 @@ def git(repo: Path, *args: str) -> str:
 
 
 class RemovedAsserts(unittest.TestCase):
-    """Each test commits its own base (`setUp` only makes the repository),
-    edits the working copy, and runs `main` with its output captured (one
-    test runs the script as a process instead)."""
+    """`setUp` only makes the repository: each test of a diff commits its
+    own base, edits the working copy and runs `main` with its output
+    captured. One test runs the script as a process instead, and one only
+    runs `main` with wrong arguments."""
 
     def setUp(self) -> None:
         self.dir = tempfile.TemporaryDirectory()
@@ -163,11 +164,11 @@ class RemovedAsserts(unittest.TestCase):
                               "2 assertion lines removed\n")
 
     def test_helper_calls_match_arms_and_midline_assertions_are_listed(self):
-        # An assert-named call starting the line, a Rust assert macro after
-        # a match arm's `=>`, a unittest assertion inside a `with` line and
-        # `self.fail(` inside an expression are removed assertions;
-        # comments, definitions, other macros, a string and a `with` line
-        # holding no assertion are not.
+        # An assert-named call, a Rust assert macro and `self.fail(` count
+        # anywhere in the line, not only at its start: after a match arm's
+        # `=>`, inside a `with` line and inside expressions. Comments,
+        # definitions, other macros, a string and a `with` line holding no
+        # assertion are not.
         base = self.commit({
             "t.py": (
                 "def assert_page_committed(self, run):\n"
@@ -223,6 +224,69 @@ class RemovedAsserts(unittest.TestCase):
             "t.rs:4: helpers::assert_refused(&out, 1, &[]);\n"
             "t.rs:6: CheckError::Values { function, .. } => assert_eq!(function, \"tier_values\"),\n"
             "9 assertion lines removed\n")
+
+    def test_an_assertion_anywhere_in_a_line_is_listed(self):
+        # An assert-named call, `AssertionError(` or a Rust assert macro
+        # counts anywhere in the stripped line: mid-line after a `)` or a
+        # `.`, inside a `with`, on a chain's own continuation line. A
+        # definition (`pub` and `pub(...)` forms included), an import of
+        # assert-named helpers, a name that merely holds `assert` and
+        # `except AssertionError:` do not.
+        base = self.commit({
+            "t.py": (
+                "import unittest\n"
+                "\n"
+                "\n"
+                "class T(unittest.TestCase):\n"
+                "    def test_a(self):\n"
+                "        try:\n"
+                "            f()\n"
+                "        except AssertionError:\n"
+                "            pass\n"
+                "        if is_assertion(inner) and found:\n"
+                "            mark()\n"
+                "        raise AssertionError(f\"unexpected git call {args}\")\n"
+                "        mock.Mock(side_effect=AssertionError(\"the baseline ran\")),\n"
+                "        with self.assertRaisesRegex(ValueError, \"x\"):\n"
+                "            g()\n"
+            ),
+            "sub/t.rs": (
+                "use helpers::{assert_wrote_and_kept, assert_refused};\n"
+                "\n"
+                "fn f() {\n"
+                "    assert_eq!(Comparison::from_keyword(\"=>\"), None);\n"
+                "    assert_ne!(a, b);\n"
+                "    check(&sandbox, \"EDIT\", &[\"--teams\", \"9999\"]).assert_refused(2, &[\"9999\"]);\n"
+                "    run(&sandbox, \"EDIT\")\n"
+                "        .assert_refused(2, &[\"--savefile\"]);\n"
+                "    let bundle = assert_wrote_and_kept(&view.recorder, &dir, &written, \"outputs/0-settings.toml\");\n"
+                "    panic!(\"x\");\n"
+                "    cfg!(debug_assertions);\n"
+                "    let g = AssertUnwindSafe(f());\n"
+                "    let assert_row_at = |i: usize| rows[i];\n"
+                "    // assert!(x)\n"
+                "}\n"
+                "pub(crate) fn assert_wrote_and_kept(\n"
+                "    view: &View) {\n"
+                "}\n"
+                "pub fn assert_refused(&self, exit_code: u8, names: &[&str]) {\n"
+                "}\n"
+            ),
+        })
+        self.write("t.py", "x = 1\n")
+        self.write("sub/t.rs", "fn f() {\n}\n")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+            "sub/t.rs:4: assert_eq!(Comparison::from_keyword(\"=>\"), None);\n"
+            "sub/t.rs:5: assert_ne!(a, b);\n"
+            "sub/t.rs:6: check(&sandbox, \"EDIT\", &[\"--teams\", \"9999\"]).assert_refused(2, &[\"9999\"]);\n"
+            "sub/t.rs:8: .assert_refused(2, &[\"--savefile\"]);\n"
+            "sub/t.rs:9: let bundle = assert_wrote_and_kept(&view.recorder, &dir, &written, \"outputs/0-settings.toml\");\n"
+            "t.py:12: raise AssertionError(f\"unexpected git call {args}\")\n"
+            "t.py:13: mock.Mock(side_effect=AssertionError(\"the baseline ran\")),\n"
+            "t.py:14: with self.assertRaisesRegex(ValueError, \"x\"):\n"
+            "8 assertion lines removed\n")
 
     def test_an_identical_added_line_is_noted_only_within_its_file(self):
         # b.py loses the text a.py gains earlier in the diff (no note), m.py
