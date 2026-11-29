@@ -106,7 +106,7 @@ TWIN_SPAN = ("a.py", "    if x:\n")
 TWIN_EXEMPT = ("a.py", "if x:", "a reason")
 # The parts of a Python line beyond the branch it opens: the `(...)` groups of a string's
 # regex, each `|` at its own level giving the group one more alternative (2 and 4), an
-# `and`/`or` chain's operands (4), and the none of a `|` outside a string, of a group
+# `and`/`or` chain's operands (3), and the none of a `|` outside a string, of a group
 # holding none, of a comment's or of a string's text (5 to 8).
 PARTS_BASE = "def h(x):\n    return x\n"
 PARTS = (
@@ -121,9 +121,9 @@ PARTS = (
     "    return x\n"
 )
 # A raw string's alternatives count at its top level too, as the non-empty pieces between
-# its `|`s (lines 2, 5 and 6): a continuation piece of an implicitly joined pattern is one
-# non-empty piece, no part (3), and a plain string's top-level `|` counts nothing either,
-# a shell pipe or a table row (4).
+# its `|`s (lines 2, 3, 5 and 6): a continuation piece of an implicitly joined pattern is one
+# non-empty piece, one part (3), a plain string's top-level `|` counts nothing either,
+# a shell pipe or a table row (4), and a raw string holding no `|` counts none (7).
 RAWS_BASE = "def h(x):\n    return x\n"
 RAWS = (
     "def h(x):\n"
@@ -132,6 +132,7 @@ RAWS = (
     '    plain = "a|b"\n'
     '    both = r"(a|b)|c"\n'
     '    raw = rb"a|b"\n'
+    '    bare = r"abc"\n'
     "    return x\n"
 )
 # A docstring over three lines and an f-string over two: the lines inside read as code to
@@ -156,8 +157,8 @@ JOINED = (
 # The same on a shell line: the commands of a `$(...)` joined by `;` (3, and 4 whose nested
 # `$(...)` inside quotes holds none), a `||` chain's operands (5) and an `&&` one's (10),
 # the `case` arm's patterns (12) and a one-pattern arm (13), and the branch forms `if`,
-# `elif`, `case` and `exit` (8, 9, 11 and 16). Line 6's `&&` sits in a comment and keeps it
-# a one-part branch (the comment is cut before the operands count); line 7 is a whole
+# `elif`, `case` and `exit` (8, 9, 11 and 16). Line 6's `&&` sits in a comment, which is
+# cut before the line is read, so the line is owed nothing; line 7 is a whole
 # comment, never read.
 SHELL_BASE = "#!/bin/sh\nx=1\n"
 SHELL = (
@@ -179,20 +180,79 @@ SHELL = (
     "    exit 1\n"
     "done\n"
 )
+# `remote_clean_target.sh`'s real lines: a shell branch form opens a branch at a command's
+# start after `;` (3) or `{` (4 and 5), while a `;` inside a string is no separator (6).
+SEMICOLON_BASE = "#!/bin/sh\nx=1\n"
+SEMICOLON = (
+    "#!/bin/sh\n"
+    "x=1\n"
+    'echo "studio-gates is running; nothing done"; exit 1\n'
+    '[ -d "$TARGET" ] || { echo "no $TARGET"; exit 0; }\n'
+    "{ exit 2; }\n"
+    'echo "a;b"\n'
+)
+# `derive_savefile_schema.py`'s real line: `continue` and `break` open a branch after `;`
+# too (3 and 4); inside a string (5) or a comment (6) they are none.
+STATEMENTS_BASE = "def f():\n    x = 1\n"
+STATEMENTS = (
+    "def f():\n"
+    "    x = 1\n"
+    "    walk.advance(1); continue\n"
+    "    y = f(); break\n"
+    '    s = "; continue"\n'
+    "    z = 1  # ; break\n"
+)
+# `clones.py`'s `ACTING` and `citation_audit.py`'s `RULING_ROW`, real lines whose patterns
+# hold escapes and `[...]` classes: a `\` escapes the next character and a class's inside
+# is skipped, so they count 12 and 2; a `(` inside a class (4) opens no group.
+PATTERNS_BASE = "import re\n"
+PATTERNS = (
+    "import re\n"
+    'ACTING = re.compile(r"\\(|(?<![=!<>])=(?![=>])|\\. I|\\b(if|let|match|for|while|return|loop)\\b|\\?")\n'
+    'RULING_ROW = re.compile(r"^\\| (?P<key>[0-9a-f]{16}) \\| (?P<verdict>accepted|rejected) \\|")\n'
+    'BRACKET = re.compile(r"a[(]b|c")\n'
+)
+# `clear_for_pause.py`'s and `select_tests.py`'s real lines: a `,` ends one `and`/`or`
+# chain and starts another, so line 2's three two-operand chains count 6 and line 3's two
+# count 4; the single chain of 4 still counts 3.
+CHAINS_BASE = "def f():\n    return 1\n"
+CHAINS = (
+    "def f():\n"
+    '    places = [proc.info["exe"] or "", proc.info["cwd"] or "", *(proc.info["cmdline"] or [])]\n'
+    '    lines = changed_lines(_read(source / file) or b"", _read(copy / file) or b"")\n'
+    "    chain = a and b or c\n"
+    "    return 1\n"
+)
+# `checkpoint.py`'s real dispatch: `match ...:` and `case ...:` open a branch (2 and 3),
+# a `match` name used otherwise does not (5).
+MATCH_BASE = "def f(argv):\n    return 0\n"
+MATCH = (
+    "def f(argv):\n"
+    "    match argv[1:]:\n"
+    '        case ["status"]:\n'
+    "            return status(None)\n"
+    "    match = FUNC.match(text)\n"
+    "    return match\n"
+)
+# A shell file `tokenize` cannot read: `echo don't && true` opens a single quote no line
+# ends, so the file is owed nothing past the `&&` line it holds.
+UNTERMINATED_BASE = "#!/bin/sh\n"
+UNTERMINATED = "#!/bin/sh\nx=1 && y=2\necho don't && true\n"
 
 
 class Cover(unittest.TestCase):
     def cover(self, lists, base=None, changed=None, added=None, untracked=None,
-              intent=None, gitignore=None) -> tuple[int, set[str]]:
+              intent=None, gitignore=None, deleted=None) -> tuple[int, set[str]]:
         """`--cover HEAD` over a repository whose commit holds the files `base` (name to
         text; `guarded.py` holding BASE when not given) and a test file, and whose tree holds
         `changed` (`guarded.py` holding CHANGED when not given), the test file with a branch
         added, `added`, files new to the index, `intent`, files added with `git add -N`,
-        `untracked`, files written only, and `gitignore`, `.gitignore`'s text when given.
-        Each entry of `lists` is one list file: its perturbations' (file, old text) pairs —
-        (file, old, new) when a wrong version's new text matters — and its `UNCOVERED`.
-        Returns the exit code and the lines printed for uncovered branches; the whole
-        output goes in `self.out`."""
+        `untracked`, files written only, `deleted`, names removed from the tree, and
+        `gitignore`, `.gitignore`'s text when given.
+        Each entry of `lists` is one list file: its perturbations' (file, old text) pairs
+        ((file, old, new) when a wrong version's new text matters) and its `UNCOVERED`.
+        Returns the exit code and the printed lines, one per line short of wrong
+        versions; the whole output goes in `self.out`."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
@@ -214,6 +274,8 @@ class Cover(unittest.TestCase):
         write({"guarded.py": CHANGED} if changed is None else changed)
         write({"guarded_test.py": "x = 1\nif x:\n    x = 2\n", **(added or {}),
                **(intent or {}), **(untracked or {})})
+        for name in deleted or []:
+            (root / name).unlink()
         if gitignore is not None:
             write({".gitignore": gitignore})
         for name in added or {}:
@@ -390,7 +452,7 @@ class Cover(unittest.TestCase):
             [],
         )
         self.assertEqual((code, lines), (0, set()))
-        self.assertIn("every new branch line is covered", self.out)
+        self.assertIn("every new line has its wrong versions", self.out)
 
     def test_each_part_of_a_python_line_is_counted(self):
         # Lines 2 to 4 hold two or more parts each and are read whatever BRANCH says;
@@ -412,7 +474,6 @@ class Cover(unittest.TestCase):
             'script.sh:4: 0 of 2 parts spanned by a wrong version: ids=$(x "$(id)"; y)',
             "script.sh:5: 0 of 2 parts spanned by a wrong version: "
             "cwd=$(readlink x) || continue",
-            "script.sh:6: no perturbation spans `x=1 # a && b`",
             'script.sh:8: no perturbation spans `if [ "$pid" = x ]; then`',
             'script.sh:9: no perturbation spans `elif [ "$pid" = y ]; then`',
             "script.sh:10: 0 of 2 parts spanned by a wrong version: "
@@ -470,6 +531,7 @@ class Cover(unittest.TestCase):
         self.assertEqual(lines, {
             'raws.py:2: 0 of 3 parts spanned by a wrong version: '
             'kinds = r"\\bplans/|\\bcore plan\\b|\\bPhase \\d"',
+            'raws.py:3: no perturbation spans `cont = r"|\\b[1-9]\\d*\\.[a-z]\\b"`',
             'raws.py:5: 0 of 4 parts spanned by a wrong version: both = r"(a|b)|c"',
             'raws.py:6: 0 of 2 parts spanned by a wrong version: raw = rb"a|b"',
         })
@@ -495,6 +557,115 @@ class Cover(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "bad.py: cannot read Python"):
             self.cover([([], [])], changed={"guarded.py": BASE},
                        added={"bad.py": "def broken(:\n"})
+
+    def test_shell_branch_forms_after_a_separator_count(self):
+        _, lines = self.cover([([], [])], base={"script.sh": SEMICOLON_BASE},
+                              changed={"script.sh": SEMICOLON})
+        self.assertEqual(lines, {
+            'script.sh:3: no perturbation spans '
+            '`echo "studio-gates is running; nothing done"; exit 1`',
+            'script.sh:4: 0 of 2 parts spanned by a wrong version: '
+            '[ -d "$TARGET" ] || { echo "no $TARGET"; exit 0; }',
+            'script.sh:5: no perturbation spans `{ exit 2; }`',
+        })
+
+    def test_python_statements_after_a_semicolon_count(self):
+        _, lines = self.cover([([], [])], base={"stmts.py": STATEMENTS_BASE},
+                              changed={"stmts.py": STATEMENTS})
+        self.assertEqual(lines, {
+            "stmts.py:3: no perturbation spans `walk.advance(1); continue`",
+            "stmts.py:4: no perturbation spans `y = f(); break`",
+        })
+
+    def test_escapes_and_classes_in_a_pattern_count(self):
+        _, lines = self.cover([([], [])], base={"patterns.py": PATTERNS_BASE},
+                              changed={"patterns.py": PATTERNS})
+        self.assertEqual(lines, {
+            "patterns.py:2: 0 of 12 parts spanned by a wrong version: "
+            'ACTING = re.compile(r"\\(|(?<![=!<>])=(?![=>])|\\. I|'
+            '\\b(if|let|match|for|while|return|loop)\\b|\\?")',
+            "patterns.py:3: 0 of 2 parts spanned by a wrong version: "
+            'RULING_ROW = re.compile(r"^\\| (?P<key>[0-9a-f]{16}) \\| '
+            '(?P<verdict>accepted|rejected) \\|")',
+            'patterns.py:4: 0 of 2 parts spanned by a wrong version: '
+            'BRACKET = re.compile(r"a[(]b|c")',
+        })
+
+    def test_each_chain_of_a_line_counts_its_own_operands(self):
+        _, lines = self.cover(
+            [([], [])],
+            base={"chains.py": CHAINS_BASE, "script.sh": "#!/bin/sh\n"},
+            changed={"chains.py": CHAINS,
+                     "script.sh": "#!/bin/sh\na && b; c && d\nx=1 && y=2\n"})
+        self.assertEqual(lines, {
+            "chains.py:2: 0 of 6 parts spanned by a wrong version: "
+            'places = [proc.info["exe"] or "", proc.info["cwd"] or "", '
+            '*(proc.info["cmdline"] or [])]',
+            "chains.py:3: 0 of 4 parts spanned by a wrong version: "
+            'lines = changed_lines(_read(source / file) or b"", '
+            '_read(copy / file) or b"")',
+            "chains.py:4: 0 of 3 parts spanned by a wrong version: chain = a and b or c",
+            "script.sh:2: 0 of 4 parts spanned by a wrong version: a && b; c && d",
+            "script.sh:3: 0 of 2 parts spanned by a wrong version: x=1 && y=2",
+        })
+
+    def test_python_match_and_case_open_a_branch(self):
+        _, lines = self.cover([([], [])], base={"match.py": MATCH_BASE},
+                              changed={"match.py": MATCH})
+        self.assertEqual(lines, {
+            "match.py:2: no perturbation spans `match argv[1:]:`",
+            'match.py:3: no perturbation spans `case ["status"]:`',
+        })
+
+    def test_a_comment_holds_no_branch(self):
+        # Line 3's `&&` sits in a comment and is owed nothing; line 4's sits in a string
+        # and stays two parts.
+        _, lines = self.cover(
+            [([], [])], base={"masked.py": "def f():\n    x = 1\n"},
+            changed={"masked.py": "def f():\n    x = 1\n    x = 1  # a && b\n"
+                                  '    cmd = "make && install"\n    return 1\n'})
+        self.assertEqual(lines, {
+            'masked.py:4: 0 of 2 parts spanned by a wrong version: '
+            'cmd = "make && install"',
+        })
+
+    def test_an_untracked_shell_file_is_refused_naming_the_fix(self):
+        with self.assertRaises(SystemExit) as refused:
+            self.cover([([], [])], untracked={"new.sh": "x=1 && y=2\n"})
+        self.assertEqual(
+            str(refused.exception),
+            "perturb_check: --cover reads git diff, which leaves out a new file git does "
+            "not track yet: new.sh; mark each with git add -N <file> first",
+        )
+        self.assertEqual(self.out, "")
+
+    def test_a_shell_file_tokenize_cannot_read_is_still_counted(self):
+        _, lines = self.cover([([], [])], base={"script.sh": UNTERMINATED_BASE},
+                              changed={"script.sh": UNTERMINATED})
+        self.assertEqual(lines, {
+            "script.sh:2: 0 of 2 parts spanned by a wrong version: x=1 && y=2",
+        })
+
+    def test_a_deleted_python_file_is_neither_read_nor_listed(self):
+        code, lines = self.cover(
+            [([], [])],
+            base={"guarded.py": BASE, "gone.py": "def g():\n    return 1\n"},
+            changed={"guarded.py": BASE}, deleted=["gone.py"])
+        self.assertEqual((code, lines), (0, set()))
+
+    def test_an_insertion_after_the_old_texts_last_line_spans_it(self):
+        # The new text appends a line after the two-line old text: the insertion spans
+        # the old text's last line (5), so line 4 is listed.
+        old = "        if x > 1:\n            continue\n"
+        new = "        if x > 1:\n            continue\n            total -= x\n"
+        _, lines = self.cover([([("guarded.py", old, new)], [])])
+        self.assertEqual(lines, {
+            "guarded.py:4: no perturbation spans `if x > 1:`",
+            "guarded.py:6: no perturbation spans `if x < 0:`",
+            "guarded.py:7: no perturbation spans `continue`",
+            'guarded.py:9: 0 of 2 parts spanned by a wrong version: '
+            'command = "rm a && touch b"',
+        })
 
 
 class Write(unittest.TestCase):

@@ -1058,11 +1058,12 @@ change adds to one is shown to fail by `scripts/review/perturb_check.py` (a list
 each with its test, applied and undone one at a time). A list holds only the wrong versions
 its writer thought of, so its `--cover <base> <list>...` then lists each line the change adds
 to a Python or shell file that fewer wrong versions change than the line is owed. A line that
-opens a branch (an `if` or an `except`, say, or a line holding `&&`, which mostly means a
-shell command) is owed one; a line of several parts (a pattern's alternatives, an `and`/`or`
-chain, a shell `case` arm's patterns, the commands of a `$(...)`) is owed one per part. A
+opens a branch or a way out (an `if`, an `except`, a `continue`, a shell `exit`) and
+holds nothing more is owed one; a line holding parts (a pattern's alternatives, an
+`and`/`or` or `&&`/`||` chain, a shell `case` arm's patterns, the commands of a
+`$(...)`) is owed one per part, whatever branch it also opens. A
 wrong version counts for the lines its new text changes, not for every line of
-its old text, and a line inside a multi-line string is owed none. It fails until each such
+its old text, and a line inside a multi-line Python string is owed none. It fails until each such
 line has its wrong versions, or a reason in the list's `UNCOVERED` that it needs none. It
 reads `git diff`, which leaves out a file the index does not hold, so it refuses while a new
 Python or shell file is unstaged (an ignored file, a test and the lists given apart), and
