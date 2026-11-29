@@ -1,4 +1,4 @@
-"""ftex converge fixtures (2.20d), each checked against pes-file-tools' reference reader.
+"""ftex converge fixtures, each checked against pes-file-tools' reference reader.
 
 - handbuilt_raw_frames.ftex: konami_bc1_bibs_metalness.dds with every frame stored raw
   (chunk count 0, compressed size 0), the storage Konami uses in ggx_lookup_rgba.ftex and

@@ -12,7 +12,7 @@ remapped path left, the C runtime linked statically).
 
 Run: python scripts/release/make_candidate.py <commit> [<destination folder name>]
 (the folder goes in `../4cc-studio-temp/`; default `candidate-<workspace version>`; a
-restaged candidate takes a new name, e.g. `candidate-0.0.1b`)
+restaged candidate takes a new name, e.g. `candidate-0.0.1-b`)
 """
 import shutil
 import subprocess

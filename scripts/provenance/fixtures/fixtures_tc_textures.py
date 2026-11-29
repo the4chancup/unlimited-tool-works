@@ -1,4 +1,4 @@
-"""team_compiler texture fixtures (step 4.6): raster sources of the formats a member may export,
+"""team_compiler texture fixtures: raster sources of the formats a member may export,
 and a BC7 DDS with a full mip chain, for the compile tests of every accepted image format."""
 import hashlib
 import os

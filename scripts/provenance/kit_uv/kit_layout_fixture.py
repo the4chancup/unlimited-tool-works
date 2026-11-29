@@ -1,4 +1,4 @@
-"""Writes the kit layout fixtures of team_compiler (step 4.10): a striped kit drawn for the
+"""Writes the kit layout fixtures of team_compiler: a striped kit drawn for the
 pre-Fox layout, and where the games' uniform models put each of its sock stripes in the Fox
 layout. The second file is the golden KIT_LAYOUT_REMAP is tested against, so nothing here
 reads the table: the centres come from the models alone (kit_uv_sock_angle.py's two

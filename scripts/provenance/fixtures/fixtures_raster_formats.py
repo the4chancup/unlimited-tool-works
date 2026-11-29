@@ -1,4 +1,4 @@
-"""dds_convert raster-format fixtures, sixth review round (2.20d): JPEG, BMP and WebP sources,
+"""dds_convert raster-format fixtures: JPEG, BMP and WebP sources,
 each with Pillow's decode (an independent reader) as the expected RGBA8. Writes only the files
 named here; does not touch the earlier sets.
 

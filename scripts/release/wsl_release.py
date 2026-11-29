@@ -2,7 +2,7 @@
 22.04 and copied into the target directory's `dist/`, beside the Windows bundle `just release`
 packs (RUNBOOK "A hand-given build").
 
-Ubuntu 22.04's C library (glibc 2.35) is the release workflow's floor, so the bundle starts
+The C library of Ubuntu 22.04 (glibc 2.35) is the release workflow's floor, so the bundle starts
 wherever a released one does; the VPS's build asks for 2.39. `wsl/build.sh` does the work as the
 build user (`wsl/setup.sh` makes it, once): it fetches the commit from this repository's git
 folder into its own clone, runs `just release` there, then checks the archive's checksum, that

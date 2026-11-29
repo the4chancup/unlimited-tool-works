@@ -1,4 +1,4 @@
-"""Provenance of `resources/bins/TeamColor.bin` and `UniColor.bin` (step 4.8) and of the layout
+"""Provenance of `resources/bins/TeamColor.bin` and `UniColor.bin` and of the layout
 `resources/bins/README.md` gives for them: checks that the two bundled bases are Red's
 (`Engines/bins/`, commit `c94e673`), measures their records, and compares them with the files
 in each PES install's `4cc_08_bins.cpk`.
