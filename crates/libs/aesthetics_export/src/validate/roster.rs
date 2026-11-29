@@ -364,6 +364,46 @@ mod tests {
         assert!(validated.players.is_empty());
     }
 
+    // TC-ROS-13
+    #[test]
+    fn a_space_or_no_separator_numbers_and_names_the_folder() {
+        let report = report(
+            "egg Midcup",
+            &[],
+            &[
+                "Players/15 Snuffy",
+                "Players/03 Jean-Pierre",
+                "Players/07_Bob",
+            ],
+            &[],
+        );
+        assert_eq!(
+            issues_of(&report),
+            vec![(
+                "player_folder_number_invalid",
+                scope_folder("Players/07_Bob"),
+                Disposition::DropFolder,
+            )]
+        );
+        let validated = report.validated.unwrap();
+        assert_eq!(validated.players.len(), 2);
+        let ValidatedRoster::Team(map) = &validated.roster else {
+            panic!("a team export");
+        };
+        assert_eq!(
+            map.keys().copied().map(PlayerSlot::get).collect::<Vec<_>>(),
+            vec![3, 15]
+        );
+        assert_eq!(
+            validated.players[map[&PlayerSlot::new(3).unwrap()].0].player_name,
+            "Jean-Pierre"
+        );
+        assert_eq!(
+            validated.players[map[&PlayerSlot::new(15).unwrap()].0].player_name,
+            "Snuffy"
+        );
+    }
+
     // TC-ROS-03
     #[test]
     fn two_folders_claiming_one_slot_are_both_dropped() {

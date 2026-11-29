@@ -1305,7 +1305,7 @@ const BUILD_HELP = {
           "code": "player_folder_number_invalid",
           "effect": "The folder is left out.",
           "severity": "Error",
-          "when": "Without `players.txt`, a player folder's number is not in 01-23."
+          "when": "Without `players.txt`, a player folder's name is not a number from 1 to 23, alone or followed by a space or a `-` and the player's name (`05`, `05 Bob`, `05 - Bob`)."
         },
         {
           "code": "player_number_duplicate",
@@ -1407,7 +1407,7 @@ const BUILD_HELP = {
           "code": "kit_folder_invalid",
           "effect": "The kit is left out.",
           "severity": "Error",
-          "when": "A `Kits/` subfolder's name is not `<slot>` or `<slot> - <label>` with the slot in `p1`-`p9`, `g1` or `all`."
+          "when": "A `Kits/` subfolder's name is not a slot (`p1`-`p9`, `g1` or `all`), alone or followed by a space or a `-` and a label (`p1`, `p1 Lakers`, `p1 - Lakers`)."
         },
         {
           "code": "kit_slot_duplicate",
@@ -1455,7 +1455,7 @@ const BUILD_HELP = {
           "code": "portrait_name_invalid",
           "effect": "The file is left out.",
           "severity": "Error",
-          "when": "A `Portraits/` file is not a texture named `NN` with NN in 01-23 (the `NN` alone, or followed by ` - ` and any text)."
+          "when": "A `Portraits/` file is not a texture named by a number from 1 to 23, alone or followed by a space or a `-` and any text (`05.dds`, `05 Bob.png`, `05 - Bob.png`)."
         },
         {
           "code": "portrait_missing",
@@ -2074,7 +2074,7 @@ const BUILD_HELP = {
           "code": "player_folder_number_invalid",
           "effect": "The run is not clean, so nothing is written.",
           "severity": "Error",
-          "when": "Without `players.txt`, a player folder's number is not in 01-23."
+          "when": "Without `players.txt`, a player folder's name is not a number from 1 to 23, alone or followed by a space or a `-` and the player's name (`05`, `05 Bob`, `05 - Bob`)."
         },
         {
           "code": "player_number_duplicate",
@@ -2176,7 +2176,7 @@ const BUILD_HELP = {
           "code": "kit_folder_invalid",
           "effect": "The run is not clean, so nothing is written.",
           "severity": "Error",
-          "when": "A `Kits/` subfolder's name is not `<slot>` or `<slot> - <label>` with the slot in `p1`-`p9`, `g1` or `all`."
+          "when": "A `Kits/` subfolder's name is not a slot (`p1`-`p9`, `g1` or `all`), alone or followed by a space or a `-` and a label (`p1`, `p1 Lakers`, `p1 - Lakers`)."
         },
         {
           "code": "kit_slot_duplicate",
@@ -2224,7 +2224,7 @@ const BUILD_HELP = {
           "code": "portrait_name_invalid",
           "effect": "The run is not clean, so nothing is written.",
           "severity": "Error",
-          "when": "A `Portraits/` file is not a texture named `NN` with NN in 01-23 (the `NN` alone, or followed by ` - ` and any text)."
+          "when": "A `Portraits/` file is not a texture named by a number from 1 to 23, alone or followed by a space or a `-` and any text (`05.dds`, `05 Bob.png`, `05 - Bob.png`)."
         },
         {
           "code": "portrait_missing",

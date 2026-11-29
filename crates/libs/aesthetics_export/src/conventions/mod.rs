@@ -79,24 +79,32 @@ pub fn is_os_artifact(name: &str) -> bool {
         .any(|known| name.eq_ignore_ascii_case(known))
 }
 
-/// A player or kit folder's `<head>[ - <label>]` split ("Validation
-/// semantics" → "Folder names"): the name before the first `-`, trimmed, and
-/// the trimmed remainder when it is non-empty.
+/// A player or kit folder's `<head>[<separator><label>]` split ("Validation
+/// semantics" → "Folder names"): after any leading whitespace the head is
+/// the run of ASCII alphanumerics. A `-` (spaces around it optional)
+/// introduces the label, else whitespace does; the label is trimmed, `None`
+/// when it trims to empty or the name ends at the head. Anything else right
+/// after the head (`15_Snuffy`) makes the trimmed name the head, with no
+/// label.
 pub fn split_folder_name(name: &str) -> (&str, Option<&str>) {
-    match name.split_once('-') {
-        Some((head, label)) => {
-            let label = label.trim();
-            (head.trim(), (!label.is_empty()).then_some(label))
-        }
-        None => (name.trim(), None),
-    }
+    let name = name.trim_start();
+    let head_len = name
+        .find(|c: char| !c.is_ascii_alphanumeric())
+        .unwrap_or(name.len());
+    let (head, rest) = name.split_at(head_len);
+    let label = match rest.trim_start().strip_prefix('-') {
+        Some(label) => label.trim(),
+        None if rest.starts_with(char::is_whitespace) => rest.trim(),
+        None => return (name.trim(), None),
+    };
+    (head, (!label.is_empty()).then_some(label))
 }
 
 /// The slot a player folder's or portrait's name claims ("Validation
 /// semantics" → "Folder names" and the `Portraits/` row): the
 /// `split_folder_name` head all ASCII digits making a `PlayerSlot` (`05`,
-/// `05 - Bob` and `05-Bob` alike read as slot 05; `081` is no slot 08,
-/// `player_05` no slot at all).
+/// `05 - Bob`, `05-Bob` and `05 Bob` alike read as slot 05; `081` is no slot
+/// 08, `05_Bob` and `player_05` no slot at all).
 pub fn folder_slot(name: &str) -> Option<PlayerSlot> {
     let (head, _) = split_folder_name(name);
     head.bytes()
@@ -107,10 +115,17 @@ pub fn folder_slot(name: &str) -> Option<PlayerSlot> {
 }
 
 /// The name a numbered player folder's `name = true` writes ("Validation
-/// semantics" → "Folder names"): its label after the first `-` (`15 -
-/// Snuffy` gives `Snuffy`), or the whole name when it has none.
+/// semantics" → "Folder names"): the `split_folder_name` label when the head
+/// is all digits (`03 - Jean-Pierre` and `03 Jean-Pierre` give
+/// `Jean-Pierre`), else the whole name (`15` gives `15`, `Snuffy Jones`
+/// gives `Snuffy Jones`).
 pub fn folder_player_name(folder_name: &str) -> &str {
-    split_folder_name(folder_name).1.unwrap_or(folder_name)
+    let (head, label) = split_folder_name(folder_name);
+    if !head.is_empty() && head.bytes().all(|byte| byte.is_ascii_digit()) {
+        label.unwrap_or(folder_name)
+    } else {
+        folder_name
+    }
 }
 
 #[cfg(test)]
@@ -141,8 +156,43 @@ mod tests {
     }
 
     #[test]
+    fn split_folder_name_reads_the_head_then_a_separator_then_the_label() {
+        for (name, expected) in [
+            ("15 - Snuffy", ("15", Some("Snuffy"))),
+            ("15-Snuffy", ("15", Some("Snuffy"))),
+            ("15 -Snuffy", ("15", Some("Snuffy"))),
+            ("15- Snuffy", ("15", Some("Snuffy"))),
+            ("15 Snuffy", ("15", Some("Snuffy"))),
+            ("15", ("15", None)),
+            ("15 ", ("15", None)),
+            ("15 - ", ("15", None)),
+            ("03 Jean-Pierre", ("03", Some("Jean-Pierre"))),
+            ("03 - Jean-Pierre", ("03", Some("Jean-Pierre"))),
+            (" p2", ("p2", None)),
+            ("p1 Lakers", ("p1", Some("Lakers"))),
+            ("15_Snuffy", ("15_Snuffy", None)),
+        ] {
+            assert_eq!(split_folder_name(name), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn folder_slot_claims_the_leading_number() {
+        for name in ["15 Snuffy", "15-Snuffy", "15"] {
+            assert_eq!(folder_slot(name), PlayerSlot::new(15), "{name}");
+        }
+        assert_eq!(folder_slot("5 Bob"), PlayerSlot::new(5));
+        for name in ["15_Snuffy", "24 Bob", "081", "Snuffy"] {
+            assert_eq!(folder_slot(name), None, "{name}");
+        }
+    }
+
+    #[test]
     fn folder_player_name_is_the_label_or_the_whole_name() {
         assert_eq!(folder_player_name("03 - Jean-Pierre"), "Jean-Pierre");
+        assert_eq!(folder_player_name("03 Jean-Pierre"), "Jean-Pierre");
+        assert_eq!(folder_player_name("15 Snuffy"), "Snuffy");
+        assert_eq!(folder_player_name("Snuffy Jones"), "Snuffy Jones");
         assert_eq!(folder_player_name("07"), "07");
     }
 }

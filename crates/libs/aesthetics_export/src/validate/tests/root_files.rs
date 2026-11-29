@@ -240,6 +240,7 @@ fn a_portrait_is_named_by_its_slot_as_a_player_folder_is() {
         "Portraits/05.dds",
         "Portraits/05 - Bob.png",
         "Portraits/05-Bob.png",
+        "Portraits/05 Bob.png",
     ] {
         let report = report("egg Midcup", &[(name, 9)], &[], &[]);
         assert_eq!(issue_codes(&report), vec![], "{name}");
@@ -254,6 +255,7 @@ fn a_portrait_name_the_slot_rule_refuses_is_invalid() {
         "Portraits/24.dds",
         "Portraits/081.dds",
         "Portraits/ab.dds",
+        "Portraits/05_Bob.dds",
         "Portraits/sub/05.dds",
     ] {
         let report = report("egg Midcup", &[(name, 9)], &[], &[]);
