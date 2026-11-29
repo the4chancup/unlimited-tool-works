@@ -277,6 +277,13 @@ class Problems(unittest.TestCase):
             ['docs/x.md:1: AGENTS.md has no "Gone"'],
         )
 
+    def test_a_links_closing_bracket_then_a_first_title_in_brackets(self) -> None:
+        self.assertEqual(self.check("docs/x.md", '[spec](plans/core/gui.md) ("Cancellation")'), [])
+        self.assertEqual(
+            self.check("docs/x.md", '[spec](plans/core/gui.md) ("Gone")'),
+            ['docs/x.md:1: docs/plans/core/gui.md has no "Gone"'],
+        )
+
     def test_an_escaped_quote_in_a_script_reads_as_a_quote(self) -> None:
         self.assertEqual(
             self.check("scripts/x.py", 'x = "(docs/CONTRIBUTING.md \\"Here\\")"'), []
@@ -284,6 +291,17 @@ class Problems(unittest.TestCase):
         self.assertEqual(
             self.check("scripts/x.py", 'x = "(docs/CONTRIBUTING.md \\"Gone\\")"'),
             ['scripts/x.py:1: docs/CONTRIBUTING.md has no "Gone"'],
+        )
+        for source in ("crates/x/src/lib.rs", "x.toml"):
+            with self.subTest(source=source):
+                text = 'x = "(docs/CONTRIBUTING.md \\"Gone\\")"'
+                self.assertEqual(self.check(source, text), [])
+
+    def test_a_pointer_split_over_two_literals_is_read_cut_at_the_split(self) -> None:
+        text = 'x = ("(docs/CONTRIBUTING.md \\"Ru"\n     "les\\")")'
+        self.assertEqual(
+            self.check("scripts/x.py", text),
+            ['scripts/x.py:1: docs/CONTRIBUTING.md has no "Ru"'],
         )
 
     def test_a_bare_names_missing_root_file_is_a_problem_wherever_it_stands(self) -> None:
@@ -293,12 +311,15 @@ class Problems(unittest.TestCase):
             ["scripts/x.py:1: `CHANGELOG.md` names no file"],
         )
         self.assertEqual(self.check("scripts/x.py", '# `USAGE.md` "Flags"'), [])
+        self.assertEqual(self.check("scripts/x.py", '# `CHANGELOG.md` "Notes"'), [])
 
     def test_a_wrapped_pointer_keeps_the_forms_before_its_titles(self) -> None:
         for name, shown in [
             ("DECISIONS 2026-11-24", "docs/DECISIONS.md"),
+            ("DECISIONS 2026-11-24,", "docs/DECISIONS.md"),
             ("RUNBOOK's", "docs/RUNBOOK.md"),
             ("[spec](plans/core/gui.md)", "docs/plans/core/gui.md"),
+            ("[spec](plans/core/gui.md)'s", "docs/plans/core/gui.md"),
         ]:
             with self.subTest(name=name):
                 self.assertEqual(
@@ -308,6 +329,10 @@ class Problems(unittest.TestCase):
         self.assertEqual(
             self.check("docs/x.md", '`AGENTS.md` ("Here" and\n"Gone")'),
             ['docs/x.md:1: AGENTS.md has no "Gone"'],
+        )
+        self.assertEqual(
+            self.check("docs/x.md", '[spec](plans/core/gui.md) ("Cancellation" and\n"Gone")'),
+            ['docs/x.md:1: docs/plans/core/gui.md has no "Gone"'],
         )
         self.assertEqual(
             self.check("docs/x.md", '`AGENTS.md` ("Here\nand Gone")'),

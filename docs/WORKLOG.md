@@ -41,7 +41,8 @@ One line per piece of work in flight; the items below hold the detail.
   SWE-2.1 loop ended, its fixes `fixs3d4b` merged, the Carbon loop's first round `P1d4b`
   ruled, its fixes in three slices, all three merged, this PC's driver restarted on them
   and their checkpoint passed, round `P2d4b` ruled, its fixes in two slices, `fixp2d4ba`
-  merged, `fixp2d4bb` merged, round `P3d4b` ruled and its fixes `fixp3d4b` running, and three review tools from its prevention,
+  merged, `fixp2d4bb` merged, round `P3d4b` ruled and its fixes `fixp3d4b` running
+  (resumed after the output limit), and three review tools from its prevention,
   `stalementions` and `copiedblocks` merged, their round `S1difftools` ruled and its fixes
   `fixs1difftools` running, `partscover`
   merged and its round `S1partscover` next; beside them
@@ -52,7 +53,8 @@ One line per piece of work in flight; the items below hold the detail.
   ended, the lead's review next, `S1coveruntracked` ruled and
   the loop closed;
   `barepointers` and `docrefs`, two gate slices, merged, `S1barepointers` ruled and
-  its fixes `fixs1barepointers` merged and `S2barepointers` ended, its rulings next,
+  its fixes `fixs1barepointers` merged and the loop ended with `S2barepointers`, its
+  fixes committed,
   `S1docrefs` ruled and its fixes `fixs1docrefs` merged, `S2docrefs` ruled and its fixes
   `fixs2docrefs` merged, round `S3docrefs` next;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
@@ -1418,7 +1420,11 @@ and no phase closes with one outstanding.
           versions through `perturb_check.py`, `--cover` passing, the tests on Linux too;
         - [ ] **S2mergepages** [after fixs1mergepages] the loop's second round, its
           `## Settled` adding: a card is written once, in one tree; a page git merges cleanly
-          waits for the next commit that changes its inputs, as before the change;
+          waits for the next commit that changes its inputs, as before the change; the
+          working copy's `commit.py` is the one that runs, so a commit that removes or renames
+          a check edits its call in the same tree; its triggers are an early catch behind the
+          checkpoint's `just gates`; `assert_refused` asserts the refusal's own words
+          (`S2barepointers-3`, `S2barepointers-4` and `S2barepointers-9`'s prevention);
     - [ ] **textsgrep** rule 57's whole-repository grep for the texts that state a changed
       behaviour leaves no trace, and was skipped before `S1mergepages` (`S1mergepages-5`):
       `perturb_check.py --cover` refuses a list that names no `TEXTS` (the grep run and the
@@ -2393,11 +2399,14 @@ and no phase closes with one outstanding.
                     launches after `fixp2d4ba` merges (that slice edits the same file). At
                     its merge the lead fixes the census's failing pointers it leaves: the
                     worklog's past line 2280 and `docs/PREVENTION.md`'s;
-                  - [~] **S2barepointers** ended, its rulings next (SWE-2.1, in
-                    `4cc-studio-temp/review_s2bp` at `4ac17f2e`, brief and findings in its
-                    `.tmp/S2barepointers/`), the loop's second round; its brief pastes the gate's count of anchors per heading
-                    form of `DECISIONS.md` (`—`, `-`, a colon), so a form left unstripped
-                    shows (the lead's review's prevention);
+                  - [x] **S2barepointers** 2026-11-29, the loop's second and last round
+                    (SWE-2.1 High, from `4cc-studio-temp/review_s2bp` at `4ac17f2e`), ruled in
+                    `.tmp/lead/rulings_barepointers.md`: 5 of 12 accepted, none of reach (a),
+                    so the loop ends; the lead made its fixes (the docstring says a pointer
+                    split over two literals or past a backslash is misread, five test cases,
+                    three docstring nits). A later review brief over the gate settles that a
+                    good pointer failing loudly in a shape no file uses is the writer's to
+                    rewrite;
                 - [x] **removedasserts** 2026-11-29, merged `36b7038f` (SWE-2, brief
                   `.tmp/lead/brief_removedasserts.md`): `scripts/review/removed_asserts.py
                   <base> [<tree>]` lists every assertion line a diff removes from a Python
@@ -2614,6 +2623,14 @@ and no phase closes with one outstanding.
                   - [ ] **S1partscover** its one SWE-2 round, its `## Settled` adding: a
                     docstring's first line holding an `(a|b)` example counts as a group (the
                     rest of a multi-line string is owed nothing);
+                  - [ ] **patternparts** [after S1partscover] `--cover` counts a raw string's
+                    top-level alternatives alone, so the pointer gate's tests passed with an
+                    optional comma inside a group dropped and an `if` made always true, neither
+                    in a list (`S2barepointers-5`, `S2barepointers-7`'s prevention): it owes
+                    each optional group and each alternative inside a group one wrong version,
+                    and a condition one each way (always taken, never taken), or an
+                    `UNCOVERED` reason; weigh first what it adds to the lists of
+                    `comment_refs.py` and `doc_pointers.py`;
                   The history: the first rework did what
                   it was asked, but the check reads a multi-line docstring's middle and closing
                   lines as code, so its prose "and" and "or" became owed parts (four lines of

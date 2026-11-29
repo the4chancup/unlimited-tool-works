@@ -13,17 +13,18 @@ on the next line: in a `.rs` file on the next comment line, in a `#`-comment fil
 `.toml`, a `.yml`, the justfile) past the next line's `#` marks — a mark with nothing after it
 ends the pointer, and a line with no mark continues as a document's does — and in a document on
 the next line's text. In a `.py` file `\"` reads as a quote, so a pointer inside a string
-literal is checked; keep the pointer inside a single literal — one split over two adjacent
-literals is not read.
+literal is checked; keep the pointer inside one literal, on one line — one split over two
+literals, or continued past a backslash at a line's end, is misread.
 Every pointer in `AGENTS.md`, the documents under `docs/`, the `.rs` and `.md` files under
-`crates/`, the `.py` files under `scripts/`, the root's `*.toml` and `justfile`, `.cargo/`'s and
-`.config/`'s `.toml` files and `.github/`'s `.yml` files must resolve: it names an anchor its
-file holds. Its file must exist too, where the paragraph on resolving below makes a missing
-file a problem — not everywhere. The scripts' `*_test.py` files and this file itself stay unread,
-their pointers fixtures and examples; so do `docs/prototypes/`'s drafts and `resources/`'s
-files (a prototype's `.md` still enters through `docs/`), whose pointers name a plan by a bare
-file name that resolves from nowhere. `DECISIONS.md` and `LOG.md` are not checked either: they
-are append-only, so their old pointers stay as they were written.
+`crates/`, the `.py` files under `scripts/`, the root's `*.toml` and `justfile`, the `.toml`
+files directly in `.cargo/` and anywhere under `.config/`, and `.github/`'s `.yml` files must
+resolve: it names an anchor its file holds. Its file must exist too, where the paragraph on
+resolving below makes a missing file a problem — not everywhere. The scripts' `*_test.py` files
+and this file itself stay unread, their pointers fixtures and examples; so do
+`docs/prototypes/`'s drafts and `resources/`'s files (a prototype's `.md` still enters through
+`docs/`), whose pointers name a plan by a bare file name that resolves from nowhere. The
+pointers in `DECISIONS.md` and `LOG.md` are not checked either: they are append-only, so their
+old pointers stay as they were written.
 
 The documents name a place by a heading, a bold run-in title (`**Subfolders.**`, anywhere in a
 line), the start of a paragraph or list item ("Rules:"), or a table row's first cell (a

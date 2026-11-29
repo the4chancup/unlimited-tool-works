@@ -84,8 +84,8 @@ class CommitAll(unittest.TestCase):
 
     def machinery(self) -> None:
         """The machinery the scripted pages' commits need, uncommitted: the roadmap
-        and inbox builds, stubs of the two doc gates a file the gates read also
-        runs, and the four card pages."""
+        and inbox builds, passing stubs of the pointer and comment gates (a commit of
+        a file they read runs them), and the four card pages."""
         (self.repo / "scripts" / "gates").mkdir(parents=True)
         (self.repo / "scripts" / "pages").mkdir(parents=True)
         shutil.copy(ROADMAP, self.repo / "scripts" / "pages" / "roadmap.py")
