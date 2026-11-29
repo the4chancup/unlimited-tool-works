@@ -72,7 +72,9 @@ Everything lives under `DRIVER`, one folder per machine shared by every tree
     queue/<job>/             <job> is <UTC %Y%m%dT%H%M%S>-<crate>; name order is queue order
       job.json               {"crate", "commit", "tree", "args", "shards", "extra",
                              "queued"}, and "rolling": true for a rolling job,
-                             "diff": true for a diff job; `commit` is the
+                             "diff": true for a diff job; "extra_pass": true for
+                             a job queued with the extra pass, kept when the
+                             pass's shards are dropped; `commit` is the
                              `HEAD` it was queued from, `tree` that commit's
                              tree, or a diff job's working tree; `extra`
                              counts the last shards, which run the extra
@@ -187,7 +189,7 @@ ROLLING_RETRY_SECONDS = 30 * 60
 STALE_SEND_SECONDS = 24 * 3600
 ON_WINDOWS = os.name == "nt"
 # Each memory figure a VPS shard's unit copies from its cgroup, and the name
-# the shard folder keeps it under, as a whole run's folder does.
+# the shard folder keeps it under.
 MEMORY_FILES = {"memory.peak": "memory_peak", "memory.events": "memory_events"}
 # The hosts whose last call failed, so an outage is printed once and not at
 # every turn.
@@ -241,6 +243,10 @@ def queue(
     A job with neither kind of mutant is not queued, before anything is
     sent; a whole-crate one records its crate in `NO_MUTANTS`, with the
     commit it read.
+    A job queued with the extra pass (`extra` None or a count) records
+    `"extra_pass": true` in `job.json`, kept when a job that stays drops the
+    pass's shards; one queued without (`extra` 0) has no such key, so the
+    record says whether the pass was the run's.
     The job is written under a `.tmp` name and moved to its name when
     complete (`mutants.move_results`), so a driver never sees half a job.
     Before the move it is sent to the VPS (`send`), unless no host is set or
@@ -292,6 +298,10 @@ def queue(
         source = building / "source"
         mutants.extract_tree(tree, source)
         record = {"crate": crate, "commit": commit, "tree": tree, "args": ["-p", crate]}
+        if extra != 0:
+            # Kept also when the job stays here and the pass's shards are
+            # dropped: the record then says the pass was this run's to run.
+            record["extra_pass"] = True
         if diff is not None:
             record["diff"] = True
             (building / "in.diff").write_bytes(diff)

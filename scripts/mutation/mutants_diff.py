@@ -8,7 +8,7 @@ review measures the tests of the code under review rather than the whole workspa
 Two other modes share the same run. `--closure [crate ...]` (`just mutants-closure`) diffs
 each crate — the named ones, or every workspace crate — since the commit
 `.cargo/mutants_checked.toml` records as the one its last triaged whole-crate run was
-launched from, instead of `base`; `--checked <crate> <commit>` (`just mutants-checked`)
+launched from, instead of `base`; `--checked <crate> [<commit>]` (`just mutants-checked`)
 writes that record once the run's survivors are triaged.
 
 The mutation driver (`driver.py`) runs the mutants, so it must be running on this machine
@@ -20,7 +20,7 @@ shards the extra kinds (`mutants.EXTRA_KINDS`, `extra_mutants.py`) on the change
 Each crate gets a job of its own, not one for the whole diff, because cargo-mutants
 times a mutant's tests out at a multiple of the baseline, and one run's baseline tests
 every crate it mutates: a hung mutant of a crate whose tests take two seconds waited out
-the slowest crate's suite (751 s at `mutants-diff 95f20eac`).
+the slowest crate's suite (751 s once).
 
 The command then waits for its jobs and moves each finished one from the driver's `done/`
 folder to `mutants.diff/<crate>/`. `mutants.diff/missed_all.txt` lists every crate's
@@ -108,7 +108,7 @@ def main(argv: list[str]) -> int:
     paths = argv[2:] or ["crates"]
     # Against the whole working tree as a tree object, not `git diff <base>`,
     # which leaves out untracked files: a new module's mutants would silently
-    # go unmeasured unless the tree was staged first (found at 3.8).
+    # go unmeasured unless the tree was staged first.
     # Bytes, not text: the file must be LF on both sides (text mode writes
     # CRLF on Windows).
     tree = mutants.working_tree()
@@ -127,7 +127,9 @@ def mark_checked(args: list[str]) -> int:
     """`--checked <crate> [<commit>]`: record `commit` as the one `crate`'s
     last triaged whole run was launched from, moving its `--closure` diff past
     it. Without `commit`, the crate's kept whole-crate run's; with one, it
-    must be that run's when the crate has one."""
+    must be that run's when the crate has one. A kept run that did not
+    measure the whole crate is refused: recording its commit would move the
+    closure's diff past lines nobody measured."""
     if len(args) not in (1, 2):
         print("usage: mutants_diff.py --checked <crate> [<commit>]")
         return 1
@@ -137,7 +139,8 @@ def mark_checked(args: list[str]) -> int:
         return 1
     # A kept run's commit is read, never typed: `HEAD`, the natural thing to
     # type at triage, would record lines the run never measured.
-    record = ROLLING / crate / "launched_from.txt"
+    run = ROLLING / crate
+    record = run / "launched_from.txt"
     launched = record.read_text(encoding="utf-8").strip() if record.exists() else None
     if len(args) == 1 and launched is None:
         print(
@@ -145,6 +148,44 @@ def mark_checked(args: list[str]) -> int:
             "the commit the run's `launched_from.txt` holds"
         )
         return 1
+    if launched is not None:
+        result_path = run / "result.json"
+        if not result_path.exists():
+            print(
+                f"mutants_diff: {crate}'s kept whole-crate run has no result.json "
+                f"(a run filed before the driver): queue a run to triage with "
+                f"`just mutants {crate}`"
+            )
+            return 1
+        result = json.loads(result_path.read_text(encoding="utf-8"))
+        if result["code"] not in (0, 2, 3):
+            print(
+                f"mutants_diff: {crate}'s kept whole-crate run ended with exit "
+                f"code {result['code']}: mutants went untested; queue a run to "
+                f"triage with `just mutants {crate}`"
+            )
+            return 1
+        if result["untested"]:
+            count = (
+                "1 mutant" if len(result["untested"]) == 1
+                else f"{len(result['untested'])} mutants"
+            )
+            print(
+                f"mutants_diff: {crate}'s kept whole-crate run left {count} "
+                f"untested: queue a run to triage with `just mutants {crate}`"
+            )
+            return 1
+        spec_path = run / "job.json"
+        spec = (
+            json.loads(spec_path.read_text(encoding="utf-8")) if spec_path.exists() else {}
+        )
+        if spec.get("extra_pass") is not True:
+            print(
+                f"mutants_diff: {crate}'s kept whole-crate run has no extra "
+                f"pass: a run to triage is queued by `just mutants {crate}`, "
+                "which runs the pass"
+            )
+            return 1
     commit = args[1] if len(args) == 2 else launched
     resolved = subprocess.run(
         ["git", "rev-parse", "--verify", f"{commit}^{{commit}}"],
@@ -159,8 +200,8 @@ def mark_checked(args: list[str]) -> int:
     if launched is not None and sha != launched:
         print(
             f"mutants_diff: {crate}'s kept whole-crate run was launched from {launched}, "
-            f"not {sha}: triage that run, or move `{record.parent}` aside to record a "
-            "run started by hand"
+            f"not {sha}: triage that run, or move `{record.parent}` aside to record "
+            "another run"
         )
         return 1
     ancestor = subprocess.run(
@@ -303,8 +344,9 @@ def wait_for(jobs: dict[str, str], done: Path, poll_seconds: float) -> dict[str,
     `RESULTS/<crate>/` as it does. Returns each crate's `result.json`.
     Each time the driver stops during the wait, it says so once and goes on
     waiting, since a restarted driver resumes the jobs. Each time this PC's
-    lane is held (`driver.hold`), it says once that a job whose finish needs
-    a Windows recheck waits for the hold to go.
+    lane is held (`driver.hold`), it says once what waits: a job that stayed
+    on this PC waits whole (the lane claims no shard), and a job whose
+    finish reruns survivors here is not finished (`driver.blocked`).
     No tree lock is held while it waits: this machine's driver takes the tree
     lock of the tree it runs from to file a whole-crate job, so a diff run holding
     it in that tree would stop the very driver it waits for."""
@@ -333,8 +375,9 @@ def wait_for(jobs: dict[str, str], done: Path, poll_seconds: float) -> dict[str,
         )
         held = say_when_begun(
             driver.hold().exists(), held,
-            f"mutants_diff: this PC's mutation lane is held by {driver.hold()}, so a job "
-            "whose finish reruns survivors on this PC waits until that file is deleted",
+            f"mutants_diff: this PC's mutation lane is held by {driver.hold()}: until it "
+            "is deleted a job that stayed on this PC waits whole, and one whose finish "
+            "reruns survivors here is not finished",
         )
         time.sleep(poll_seconds)
 

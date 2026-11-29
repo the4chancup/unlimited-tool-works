@@ -62,9 +62,12 @@ gates-wsl` builds in keeps its build between runs, so they take about six minute
 VPS's take eight, built cold. And WSL's setup installs CI's Python packages itself, where the
 VPS's are installed by hand. Wherever they run, they first hold that machine's mutation lane
 and wait for the shard it is running to end. When WSL's VM will not start, `just pipeline --remote` runs them on the
-VPS (`just gates-remote`): it first waits for another remote gates run to end, then
-refuses at once when the remote cannot be reached, is running other gates or is short of
-disk. A shard the VPS lane is running is no reason to refuse, since the gates wait for it.
+VPS (`just gates-remote`): it first waits for another remote gates run from this PC to end
+(the remote lock), then refuses at once when the remote cannot be reached, the host's gates
+unit is running or it is short of disk. A shard the VPS lane is running is no reason for the
+pipeline's check to refuse: `just gates-remote`, run after the checkpoint, holds the lane and
+waits for the shard to end, its own refusal still covering one the lane starts after the
+wait's last poll.
 When neither WSL nor the VPS can take the Linux gates, `just pipeline --local` runs the
 checkpoint alone; the Linux gates it leaves owed go on the handover until a full `just
 pipeline` runs them. Its checkpoint still sends its mutation jobs to the VPS, and a job that
@@ -72,7 +75,7 @@ cannot be sent runs on this PC without its extra shards: when it had any, their 
 untested and the checkpoint ends 1. When the VPS cannot take the mutation jobs either, `just pipeline
 --local --no-mutants` skips the checkpoint's mutation run, and the next checkpoint whose mutation run is not
 skipped covers these commits too. A pass
-moves the same ref. A failure is fixed by a commit on top and the next run gates it, as a
+moves the same ref, `refs/checkpoints/gated`. A failure is fixed by a commit on top and the next run gates it, as a
 red CI run is handled. We do not run `just checkpoint` in main's own tree while there is
 other work to do: it froze the tree for the gates' length after every slice, with the
 Linux gates' wait behind it, and the next slice stood still for both. What still waits for
@@ -260,8 +263,8 @@ out a bounded wait (the update dialog's tests wait up to 10 s for a frame, and a
 `updater::install` fails a dozen of them under a 20 s limit). A single test past 180 s is
 not a timeout but a catch: nextest stops it (CONTRIBUTING.md "A test fails, it never hangs"),
 so the timeouts left are runs in which each test ends in time but the whole run does not. A
-test starved that long would be filed as caught unseen; the worklog's `driver/d3` item watches
-for it once this PC's lane runs shards. A build
+test starved that long is filed as caught, and the job's finish lists each such catch in
+`result.json`'s `starved`. A build
 killed for memory (a VPS shard's cap) is filed by cargo-mutants as unviable, which hides
 an untested mutant: eframe's dependency tree once outgrew a 6 GiB cap and 12 remote mutants
 went untested that way, so a job's finish counts every killed build untested and fails the
@@ -296,7 +299,9 @@ and cargo-mutants files the mutant as unviable (once 273 of 274 in 23 s).
 whole-crate run was launched from, which the run's `launched_from.txt` holds. Once the run's
 survivors are triaged, `just mutants-checked <crate>` records it there, reading the commit
 from the run's results in `mutants.rolling/<crate>/` unless one is named after the crate;
-while a kept run is there, a named commit must be that run's.
+while a kept run is there, a named commit must be that run's. It refuses a kept run that
+measured less than the crate: one with no `result.json`, a code other than 0, 2 or 3,
+mutants left untested, or no extra pass in its `job.json`.
 `just mutants-closure [crate ...]` runs `mutants-diff` over what each crate (the named
 ones, or every workspace crate) changed since its recorded commit. A crate with no record
 is listed and makes the run exit 1, as untested mutants do, until a whole run of it is
