@@ -975,7 +975,7 @@ decision entry, never a silent rewrite. Phase 1's first converge lost three of i
 slots to shapes the lead had written from memory, all three of them written down in the plan.
 
 **This project's part of the skill's maxims.** The `helium` skill names no project, so what
-three of its maxims mean here is written here. For "search, don't recall", the texts that can
+four of its maxims mean here is written here. For "search, don't recall", the texts that can
 state a behaviour are: the spec and plan sections, the help topics, the message catalog's
 rows, tooltips and other UI strings, the comments the app writes into `settings.toml`,
 `config.toml` and `materials.toml`, the fixtures' READMEs, docstrings and comments. For a
@@ -990,7 +990,10 @@ fallback (a flag, a default, one more case it lets through) names, in the ruling
 the fallback would now hide on each path it reaches, or says why there is none. For "run the
 brief's premises", a guard or branch a brief orders (a line already tagged left as it is, a
 missing file read as empty) names the call that reaches it in real runs, found by a search
-whose hits the brief pastes; a guard that no call reaches is not ordered. What a
+whose hits the brief pastes; a guard that no call reaches is not ordered. For "take the
+sibling's whole contract", a review concern about what a step leaves behind (a stale file, a
+folder a retry reuses) is rejected as harmless only once the ruling has read what the step's
+sibling clears, and says what that is. What a
 sidekick needs while it codes (egui's layers and keys, what a frame may touch, the rules for
 tests) is in `CONTRIBUTING.md`.
 
