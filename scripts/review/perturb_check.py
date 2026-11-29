@@ -16,8 +16,8 @@ same second, ran the one before's code, and a perturbation looked caught or miss
 
 `perturb_check.py --cover <base> <list.py>...` runs nothing: it reads `git diff <base>` in the
 lists' `ROOT` (one tree for them all) and lists each line it adds to a Python or shell file
-other than a test that a wrong version could shorten — a branch or a way out (`BRANCH`), or
-a line of several parts (`parts`) — while fewer perturbations span it than it has parts (a
+other than a test that a wrong version could shorten (a branch or a way out, `BRANCH`, or
+a line of several parts, `parts`) while fewer perturbations span it than it has parts (a
 perturbation spans the lines of its old text that its new text changes), exiting 1 when
 there is one. It refuses on a Python or shell file the index does not hold — `git diff` shows
 nothing of one — naming `git add -N <file>` as the fix. An ignored file, a test file and the
@@ -38,15 +38,18 @@ import tokenize
 from collections import Counter
 from pathlib import Path
 
-# A line that opens a branch or a way out: what a test must fail without. `&&` and `||`, taken
-# anywhere in a line that is not a comment, mostly stand for a shell command inside a Python
-# string or for a shell script's own chain, where a `;` in their place runs on past a failure;
-# another line holding one (a pattern, a message) gets an `UNCOVERED` reason.
+# A line that opens a branch or a way out: what a test must fail without. Read on the
+# masked line: a `#` comment or a string's text holds no branch. Python's `continue` and
+# `break` open a way out after `;` too, and a `match` or `case` line ending in its colon
+# opens a branch; shell's branch forms match at a command's start, after `;` or `{` as
+# well as at the line's start. A line's own `&&`/`||` is a chain, counted by `parts`,
+# not a form here.
 BRANCH = {
     "python": re.compile(
-        r"^\s*(?:(?:if|elif|while|except)\b|else\s*:|continue\b|break\b)|&&|\|\|"
+        r"^\s*(?:(?:if|elif|while|except)\b|else\s*:)|(?:^|;)\s*(?:continue|break)\b"
+        r"|^\s*(?:match|case)\b.*:\s*$"
     ),
-    "shell": re.compile(r"^\s*(?:if|elif|case|exit)\b|&&|\|\|"),
+    "shell": re.compile(r"(?:^|[;{])\s*(?:if|elif|case|exit)\b"),
 }
 
 # The operator of an operand chain: `and`/`or` in Python code, `&&`/`||` in a shell command
@@ -121,13 +124,20 @@ def masked_code(line: str, language: str) -> tuple[str, list[tuple[str, bool]]]:
 def string_parts(content: str, chains: bool, raw: bool) -> int:
     """The parts inside one string: the alternatives of each `(...)` group holding a `|`
     at the group's own level (`(a|b)` is 2, `(x (a|b) |y)` is 4); when `chains`, the
-    operands of an `&&`/`||` chain outside the groups; and, in a raw string, the non-empty
-    pieces between `|`s outside the groups (`r"a|b"` is 2, `r"|x"` is none)."""
+    operands of an `&&`/`||` chain outside the groups; and, in a raw string holding a
+    top-level `|`, the non-empty pieces between `|`s outside the groups (`r"a|b"` is 2,
+    `r"|x"` is 1). A `\\` escapes the next character and a `[...]` class's inside is
+    skipped, so neither shapes a pattern's count."""
     count, ops, levels, tops = 0, 0, [], []
     i = 0
     while i < len(content):
         c = content[i]
-        if c == "(":
+        if c == "\\":
+            i += 1
+        elif c == "[":
+            while i < len(content) and content[i] != "]":
+                i += 2 if content[i] == "\\" else 1
+        elif c == "(":
             levels.append(0)
         elif c == ")" and levels:
             opened = levels.pop()
@@ -140,13 +150,12 @@ def string_parts(content: str, chains: bool, raw: bool) -> int:
             ops += 1
             i += 1
         i += 1
-    if raw:
+    if raw and tops:
         pieces = [
             content[a:b].strip()
             for a, b in zip([0] + [t + 1 for t in tops], tops + [len(content)])
         ]
-        alternatives = sum(bool(p) for p in pieces)
-        count += alternatives if alternatives > 1 else 0
+        count += sum(bool(p) for p in pieces)
     if ops:
         count += ops + 1
     return count
@@ -193,23 +202,25 @@ def shell_arm(code: str) -> int:
 
 
 def parts(line: str, language: str) -> int:
-    """The parts of `line` a wrong version drops one of, 1 when it has none: inside a
+    """The parts of `line` a wrong version drops one of, 0 when it has none: inside a
     string, the alternatives of each `(...)` group holding a `|` at the group's own level,
     and in a raw string the non-empty pieces between `|`s outside the groups; the operands
-    of an `and`/`or` chain in Python code, or of an `&&`/`||` chain (a Python string's, a
-    shell line's outside its quotes); in shell, the patterns of a `case` arm and the
+    of each `and`/`or` chain in Python code, or of each `&&`/`||` chain (a Python
+    string's, a shell line's outside its quotes), a `,` or `;` outside a string ending
+    one chain and starting another; in shell, the patterns of a `case` arm and the
     commands of a `$(...)` joined by `;`."""
     code, contents = masked_code(line, language)
     count = sum(
         string_parts(c, language == "python", raw) for c, raw in contents
     )
-    ops = len(OPERAND[language].findall(code))
-    count += ops + 1 if ops else 0
+    for piece in re.split(r"[,;]", code):
+        ops = len(OPERAND[language].findall(piece))
+        count += ops + 1 if ops else 0
     if language == "shell":
         count += dollar_commands(code)
         arm = shell_arm(code)
         count += arm if arm > 1 else 0
-    return max(1, count)
+    return count
 
 
 def multiline_string_rows(path: Path, name: str) -> set[int]:
@@ -241,11 +252,12 @@ def multiline_string_rows(path: Path, name: str) -> set[int]:
 
 def added_owed_lines(root: Path, base: str) -> list[tuple[str, int, str, int]]:
     """The added lines a wrong version is owed for, comments and lines inside multi-line
-    strings (`multiline_string_rows`) apart, of `git diff <base>` in `root`'s tree, in
-    its Python and shell files other than tests: (path, line number, the line stripped,
-    its `parts`), in the diff's order. A line is owed a wrong version per part: one for
-    opening a branch or a way out (`BRANCH` for its language, a `case` arm in shell), or
-    each of the parts `parts` counts when there are several, whatever `BRANCH` says.
+    Python strings (`multiline_string_rows`) apart, of `git diff <base>` in `root`'s tree,
+    in its Python and shell files other than tests: (path, line number, the line stripped,
+    the wrong versions it is owed), in the diff's order. A line holding parts is owed one
+    wrong version per part `parts` counts, and a line that only opens a branch or a way
+    out (`BRANCH` for its language, read on the masked line; a `case` arm in shell) is
+    owed one.
     A file the index does not hold is not in the diff, so `cover` refuses on one, unless
     it is ignored, a test or a list given, rather than leave it unread."""
     diff = subprocess.run(
@@ -266,10 +278,11 @@ def added_owed_lines(root: Path, base: str) -> list[tuple[str, int, str, int]]:
         elif line.startswith("+") and path is not None:
             text = line[1:]
             if not text.lstrip().startswith("#") and number not in skip:
+                code = masked_code(text, language)[0]
                 count = parts(text, language)
-                arm = language == "shell" and shell_arm(masked_code(text, "shell")[0]) > 0
-                if count > 1 or arm or BRANCH[language].search(text):
-                    found.append((path, number, text.strip(), count))
+                arm = language == "shell" and shell_arm(code) > 0
+                if count > 0 or arm or BRANCH[language].search(code):
+                    found.append((path, number, text.strip(), max(1, count)))
             number += 1
     return found
 
@@ -349,7 +362,7 @@ def cover(base: str, lists: list[str]) -> int:
     if left:
         print(f"{len(left)} new line{'' if len(left) == 1 else 's'} short of wrong versions")
     else:
-        print("every new branch line is covered")
+        print("every new line has its wrong versions")
     return 1 if left else 0
 
 
