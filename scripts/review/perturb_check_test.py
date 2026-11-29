@@ -250,7 +250,9 @@ class Cover(unittest.TestCase):
         `untracked`, files written only, `deleted`, names removed from the tree, and
         `gitignore`, `.gitignore`'s text when given.
         Each entry of `lists` is one list file: its perturbations' (file, old text) pairs
-        ((file, old, new) when a wrong version's new text matters) and its `UNCOVERED`.
+        ((file, old, new) when a wrong version's new text matters), its `UNCOVERED`, and
+        optionally its (`TEXTS_GREP`, `TEXTS`), `TEXTS_GREP` left out when None; without
+        them the list searches for a word no file holds.
         Returns the exit code and the printed lines, one per line short of wrong
         versions; the whole output goes in `self.out`."""
         tmp = tempfile.TemporaryDirectory()
@@ -283,16 +285,19 @@ class Cover(unittest.TestCase):
         for name in intent or {}:
             git("add", "-N", name)
         paths = []
-        for i, (olds, uncovered) in enumerate(lists):
+        for i, (olds, uncovered, *texts) in enumerate(lists):
             perturbations = [
                 (f"p{i}{j}", entry[0], entry[1],
                  entry[2] if len(entry) > 2 else "pass\n", "T")
                 for j, entry in enumerate(olds)
             ]
+            words, rulings = texts[0] if texts else (["no tracked file holds this"], [])
             path = root / f"list{i}.py"
             path.write_text(
                 f"ROOT = {str(root)!r}\nCOMMAND = []\nPERTURBATIONS = {perturbations!r}\n"
-                f"UNCOVERED = {uncovered!r}\n",
+                f"UNCOVERED = {uncovered!r}\n"
+                + (f"TEXTS_GREP = {words!r}\n" if words is not None else "")
+                + f"TEXTS = {rulings!r}\n",
                 encoding="utf-8",
             )
             paths.append(str(path))
@@ -652,6 +657,53 @@ class Cover(unittest.TestCase):
             base={"guarded.py": BASE, "gone.py": "def g():\n    return 1\n"},
             changed={"guarded.py": BASE}, deleted=["gone.py"])
         self.assertEqual((code, lines), (0, set()))
+
+    TEXTS_BASE = {"guarded.py": BASE, "docs/a.md": "the a.b check\n", "sub/b.md": "a.b\n",
+                  "subway.md": "a.b\n", "deep/c.md": "a.b\n", "blank.md": "a.b\n",
+                  "other.md": "the axb check\n", "zz.md": "zz\n"}
+
+    def texts(self, lists) -> tuple[int, set[str]]:
+        """`cover` over TEXTS_BASE with no line added, so only the texts decide; returns the
+        exit code and the names listed as unruled."""
+        code, _ = self.cover(lists, base=self.TEXTS_BASE, changed={"guarded.py": BASE},
+                             untracked={"loose.md": "a.b\n"})
+        return code, {line.split(":")[0] for line in self.out.splitlines()
+                      if line.endswith("with no ruling in TEXTS")}
+
+    def test_a_list_with_no_search_for_the_texts_is_refused(self):
+        with self.assertRaisesRegex(SystemExit, "owes the texts that state the changed"):
+            self.texts([([], [], (None, [("docs/a.md", "brought up to date")]))])
+        with self.assertRaisesRegex(SystemExit, "owes the texts that state the changed"):
+            self.texts([([], [], ([], []))])
+
+    def test_each_text_the_search_finds_needs_a_ruling(self):
+        # `sub/` takes the file under it, not the `subway` one; `deep` without its `/` takes
+        # nothing; a blank ruling counts for nothing; the search is for the fixed string, so `axb` is no
+        # hit, and an untracked file is not searched.
+        code, unruled = self.texts([([], [], (["a.b"], [
+            ("docs/a.md", "brought up to date"), ("sub/", "fixtures, unrelated"),
+            ("deep", "a folder named without its slash"), ("blank.md", " "),
+        ]))])
+        self.assertEqual((code, unruled), (1, {"subway.md", "deep/c.md", "blank.md"}))
+        self.assertIn("3 texts found and not ruled", self.out)
+
+    def test_every_text_found_and_ruled_passes(self):
+        code, unruled = self.texts([([], [], (["a.b"], [
+            ("docs/a.md", "up to date"), ("sub/", "x"), ("subway.md", "x"),
+            ("deep/", "x"), ("blank.md", "x"),
+        ]))])
+        self.assertEqual((code, unruled), (0, set()))
+        self.assertNotIn("not ruled", self.out)
+
+    def test_the_words_and_rulings_of_every_list_count(self):
+        # The second list's word alone finds the `zz` file; the second list rules what the
+        # first list's word finds.
+        code, unruled = self.texts([
+            ([], [], (["a.b"], [("blank.md", "x")])),
+            ([], [], (["zz"], [("docs/a.md", "x"), ("sub/", "x"), ("subway.md", "x"),
+                               ("deep/", "x")])),
+        ])
+        self.assertEqual((code, unruled), (1, {"zz.md"}))
 
     def test_an_insertion_after_the_old_texts_last_line_spans_it(self):
         # The new text appends a line after the two-line old text: the insertion spans

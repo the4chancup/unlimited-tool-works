@@ -24,7 +24,12 @@ nothing of one — naming `git add -N <file>` as the fix. An ignored file, a tes
 lists given do not count. A list
 may name lines owed no wrong version in `UNCOVERED`, tuples of (file, the line stripped, the
 reason): each entry exempts one such line, so a text added twice needs two. A list that held
-only the wrong versions its writer thought of left new branches that no test fails without."""
+only the wrong versions its writer thought of left new branches that no test fails without.
+
+`--cover` also owes the texts that state the changed behaviour (`unruled_texts`): some list
+gives `TEXTS_GREP`, the words of a search of the whole repository, and `TEXTS`, a ruling for
+each tracked file the search finds, or it refuses; each file found and not ruled is listed,
+and exits 1."""
 
 import difflib
 import io
@@ -296,8 +301,8 @@ def cover(base: str, lists: list[str]) -> int:
     no wrong version is owed) exempts. The span, not the text: a
     line such as `continue` or `else:` recurs, and another one's perturbation proves
     nothing of it. For the same reason an exemption is one line's: each entry exempts the
-    first line with its file and text left uncovered and no earlier entry took. Returns 1
-    when any is left, else 0."""
+    first line with its file and text left uncovered and no earlier entry took. Then prints
+    each text `unruled_texts` finds. Returns 1 when a line or a text is left, else 0."""
     specs = [runpy.run_path(path) for path in lists]
     root = Path(specs[0]["ROOT"])
     if any(Path(spec["ROOT"]) != root for spec in specs):
@@ -351,6 +356,7 @@ def cover(base: str, lists: list[str]) -> int:
             exempt[(path, text)] -= 1
             continue
         left.append((path, number, text, count, spanned))
+    unruled = unruled_texts(root, specs)
     for path, number, text, count, spanned in left:
         if count == 1:
             print(f"{path}:{number}: no perturbation spans `{text}`")
@@ -363,7 +369,43 @@ def cover(base: str, lists: list[str]) -> int:
         print(f"{len(left)} new line{'' if len(left) == 1 else 's'} short of wrong versions")
     else:
         print("every new line has its wrong versions")
-    return 1 if left else 0
+    for name in unruled:
+        print(f"{name}: a text the search finds, with no ruling in TEXTS")
+    if unruled:
+        print(f"{len(unruled)} text{'' if len(unruled) == 1 else 's'} found and not ruled")
+    return 1 if left or unruled else 0
+
+
+def unruled_texts(root: Path, specs: list[dict]) -> list[str]:
+    """The tracked files of `root` that a fixed-string search for the lists' `TEXTS_GREP`
+    words finds and no list's `TEXTS` rules: tuples of (a file, or a folder ending in `/`
+    for every file under it, and the ruling: brought up to date, or why not). Refuses when
+    no list gives a word: the texts that state a
+    changed behaviour are found by a search of the whole repository, which leaves no trace
+    unless its words and their rulings stand in the list."""
+    words = [word for spec in specs for word in spec.get("TEXTS_GREP", [])]
+    if not words:
+        raise SystemExit(
+            "perturb_check: --cover owes the texts that state the changed behaviour: give a "
+            "list TEXTS_GREP, the words of a whole-repository search for them, and TEXTS, a "
+            "(file or folder/, ruling) for each file the search finds"
+        )
+    ruled = [
+        Path(rel).as_posix() + ("/" if rel.endswith("/") else "")
+        for spec in specs for rel, ruling in spec.get("TEXTS", []) if ruling.strip()
+    ]
+    found = subprocess.run(
+        ["git", "grep", "-l", "-z", "-F", *[arg for word in words for arg in ("-e", word)]],
+        cwd=root, capture_output=True, text=True, encoding="utf-8",
+    )
+    if found.returncode > 1:
+        raise SystemExit(f"perturb_check: the texts' search failed: {found.stderr.strip()}")
+    return [
+        name for name in found.stdout.split("\0")
+        if name and not any(
+            name == rel or rel.endswith("/") and name.startswith(rel) for rel in ruled
+        )
+    ]
 
 
 def main(argv: list[str]) -> int:

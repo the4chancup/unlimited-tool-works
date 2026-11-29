@@ -1067,7 +1067,12 @@ its old text, and a line inside a multi-line Python string is owed none. It fail
 line has its wrong versions, or a reason in the list's `UNCOVERED` that it needs none. It
 reads `git diff`, which leaves out a file the index does not hold, so it refuses while a new
 Python or shell file is unstaged (an ignored file, a test and the lists given apart), and
-`git add -N <file>` puts the file in the diff.
+`git add -N <file>` puts the file in the diff. It also owes the texts that state the changed
+behaviour, since a search for them run by hand leaves no trace: a list gives `TEXTS_GREP`,
+the words it then searches the repository's tracked files for, and `TEXTS`, a ruling for
+each file that search finds (brought up to date, or why not; a folder ending in `/` takes
+every file under it). It refuses to run with no words, and fails while a file found has no
+ruling.
 **Three reviewer loops, cheapest first, one after the other.** SWE-2 runs its loop first, on
 its 2.1 release on High (`duck.py --reviewer swe21`), which in its trial found most of what
 the paid rounds accepted. SWE-2.1 stops replying once its session reaches 262K tokens, and
