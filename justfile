@@ -82,6 +82,7 @@ test:
     {{script_test}} scripts/review/perturb_check_test.py
     {{script_test}} scripts/review/clones_test.py
     {{script_test}} scripts/review/removed_asserts_test.py
+    {{script_test}} scripts/review/stale_mentions_test.py
     {{script_test}} scripts/drafts/bundle_drafts_test.py
     {{script_test}} scripts/drafts/draft_compare_test.py
     {{script_test}} scripts/census/census_test.py
@@ -135,6 +136,7 @@ test-changed base="HEAD":
     {{script_test}} scripts/review/perturb_check_test.py
     {{script_test}} scripts/review/clones_test.py
     {{script_test}} scripts/review/removed_asserts_test.py
+    {{script_test}} scripts/review/stale_mentions_test.py
     {{script_test}} scripts/drafts/bundle_drafts_test.py
     {{script_test}} scripts/drafts/draft_compare_test.py
     {{script_test}} scripts/census/census_test.py
