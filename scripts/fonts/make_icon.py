@@ -2,9 +2,9 @@
 caster of the reality marble Unlimited Tool Works is named after. Run once when the picture
 changes; the outputs are committed, so a build needs no image tool. Needs Pillow.
 
-The maintainer's split (2026-10-27): the whole picture, padded square, at 256, 64, 48 and 32
-pixels; at 24 and 16 a tighter square on the head, which ends above the outfit's black collar
-(row 1337 of the picture) and its red (row 1344), so the smallest sizes show the face alone.
+The crop each size takes: the whole picture, padded square, at 256, 64, 48 and 32 pixels; at
+24 and 16 a tighter square on the head, which ends above the outfit's black collar (row 1337
+of the picture) and its red (row 1344), so the smallest sizes show the face alone.
 
 - `icon.ico`: the executable's file icon, all six sizes (`studio`'s build script compiles it in
   on Windows).

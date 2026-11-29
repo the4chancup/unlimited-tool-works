@@ -295,8 +295,9 @@ and `just acceptance`, the acceptance-ID scanner in its `report` mode, and `just
 which fails on a pointer to a document's section, its path or a root document's bare name and
 then the quoted title, whose file or section is gone, or whose file is in the gitignored
 `.tmp/`, which no clone has, and `just
-comment-refs`, which fails on a code comment citing a plan, a decision, a step, a review or who
-decided (in a Python docstring, only the last three), and `just colour-literals`, which fails on a colour written from literal values outside
+comment-refs`, which fails on a code comment citing a plan, a decision, a step, a review, the
+commit a review or mutation run was made at, or who decided (in a Python docstring, only the
+last four), and `just colour-literals`, which fails on a colour written from literal values outside
 `studio_core`'s `theme.rs`, whose palette gives each colour its light value, and `just
 corner-radius`, which fails on a corner radius written as a number outside that same file, and
 `just wait-bounds`, which fails on a script test that bounds a wait by other than 120 seconds
