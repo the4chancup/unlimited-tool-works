@@ -34,6 +34,9 @@ class Shape(unittest.TestCase):
             "let I = I ( I , S ) + N ;",
         )
 
+    def test_a_lifetime_reduces_to_quoted_l(self):
+        self.assertEqual(clones.shape("let x: &'a str = s;"), "let I : & 'L I = I ;")
+
     def test_comments_are_blanked_and_the_line_count_kept(self):
         text = 'let a = "// kept"; // gone\n/* one\ntwo */ let b = 1;\n'
         stripped = clones.strip_comments(text)
@@ -41,6 +44,23 @@ class Shape(unittest.TestCase):
         self.assertIn('"// kept"', stripped)
         self.assertNotIn("gone", stripped)
         self.assertNotIn("two", stripped)
+
+    def test_a_multi_line_raw_strings_comment_marks_are_kept(self):
+        # The `"` inside the raw string's first line closes a plain-string
+        # read of it: `// z` is string text, not a comment start.
+        text = 'let a = r#"x" y // z\nw"#; // gone\n'
+        stripped = clones.strip_comments(text)
+        self.assertEqual(stripped.count("\n"), text.count("\n"))
+        self.assertIn('"x" y // z\nw"', stripped)
+        self.assertNotIn("gone", stripped)
+
+    def test_a_string_continued_over_a_line_end_is_one_string(self):
+        # Rust lets a `\` at a line end continue a string's text: the pair
+        # shapes one `S` on its first line, so `// z` stays string text.
+        text = 'let a = "x\\\n    y // z";\n'
+        stripped = clones.strip_comments(text)
+        self.assertEqual(stripped.count("\n"), text.count("\n"))
+        self.assertIn('"x\\\n    y // z"', stripped)
 
 
 class Clusters(unittest.TestCase):
@@ -63,6 +83,20 @@ class Clusters(unittest.TestCase):
         fields = ["pub width: f32,", "pub height: f32,", "pub name: String,", "pub id: u32,"]
         sequences = {name: sequence(fields) for name in ("a.rs", "b.rs", "c.rs")}
         self.assertEqual(clones.clusters(sequences, window=4, long=10), [])
+
+    def test_a_cluster_part_of_a_longer_one_is_not_listed(self):
+        # Three adjacent copies of the block: the pair's cluster is cut to the
+        # same 13 lines the trio's is, so it adds nothing and drops out.
+        funcs = (
+            ["def test_one():"] + PY_LINES
+            + ["def test_two():"] + PY_LINES
+            + ["def test_three():"] + PY_LINES
+        )
+        found = clones.clusters({"t.py": sequence(funcs)}, 4, 10, branch=True)
+        self.assertEqual(
+            found,
+            [(13, [("t.py", 1, 13), ("t.py", 14, 26), ("t.py", 27, 39)])],
+        )
 
 
 class FileRanking(unittest.TestCase):
@@ -159,6 +193,27 @@ MD_ONE = "# Notes\n" + PY_BLOCK
 MD_TWO = MD_ONE + "\n## Again\n" + PY_BLOCK
 
 
+def py_string_func(name: str, string: str) -> str:
+    """`name`'s function: `PY_LINES`' first five lines, `string` assigned to
+    `expected` (its text may span physical lines), then the next five."""
+    return (
+        f"def {name}():\n"
+        + "\n".join(PY_LINES[:5]) + "\n"
+        + f"    expected = {string}\n"
+        + "\n".join(PY_LINES[5:10]) + "\n"
+    )
+
+
+def rs_string_func(name: str, string: str) -> str:
+    """The same in Rust: `string` is a literal whose text may span lines."""
+    return (
+        f"fn {name}() {{\n"
+        + "\n".join(RS_LINES[:5]) + "\n"
+        + f"    let expected = {string};\n"
+        + "\n".join(RS_LINES[5:10]) + "\n}\n"
+    )
+
+
 class PyShaped(unittest.TestCase):
     def test_comment_import_and_decorator_lines_leave_the_shape_alone(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -175,7 +230,7 @@ class PyShaped(unittest.TestCase):
                 "result = value + 2\n"
                 "a = 0\n"
                 "b = 0\n"
-                "d += 1\n",  # shapes as `I + = N`: `+=` is not a compound token
+                "d += 1\n",  # `+=` is one operator token
                 encoding="utf-8", newline="\n",
             )
             self.assertEqual(
@@ -185,7 +240,7 @@ class PyShaped(unittest.TestCase):
                     (7, "I = {"),
                     (9, "I = I + N"),
                     (10, "I = N"),
-                    (12, "I + = N"),
+                    (12, "I += N"),
                 ],
             )
 
@@ -194,6 +249,15 @@ class Diff(RepoCase):
     """Each test commits its base, edits the working copy, then reads
     `diff_clusters`' result through `print_diff` (one test runs `main` with a
     patched ROOT and argv instead)."""
+
+    def write_rs_block(self, path: str) -> None:
+        """Writes a function holding `RS_LINES` at `path` and stages it."""
+        self.write(
+            path,
+            "fn helper_two(path: &str, strict: bool) {\n"
+            + "\n".join(RS_LINES) + "\n}\n",
+        )
+        git(self.repo, "add", "-N", path)
 
     def listing(self, base: str, window: int = 4, long: int = 10) -> str:
         results = clones.diff_clusters(base, self.repo, window, long)
@@ -249,6 +313,48 @@ class Diff(RepoCase):
             "1 file with copies\n",
         )
 
+    def test_a_python_copy_pasted_from_another_file_is_listed(self):
+        # Every tracked .py file is the pool: a.py's block counts as b.py's
+        # sibling, and both files' spans are listed.
+        base = self.commit({"a.py": PY_ONE})
+        self.write("b.py", "def helper_two(path, strict):\n" + PY_BLOCK)
+        git(self.repo, "add", "-N", "b.py")
+        self.assertEqual(
+            self.listing(base),
+            "== b.py: 1 copy made by the diff\n"
+            "  2 copies x 12 lines:\n"
+            "    a.py:2-13\n"
+            "    b.py:2-13\n"
+            "1 file with copies\n",
+        )
+
+    def test_a_cluster_made_in_two_changed_files_is_listed_under_each(self):
+        # The diff writes a copy into a.py and another into the new b.py: one
+        # cluster holds both made spans and shows under each file's header.
+        base = self.commit({"a.py": "tail = 1\n"})
+        self.write("a.py", PY_ONE)
+        self.write("b.py", "def helper_two(path, strict):\n" + PY_BLOCK)
+        git(self.repo, "add", "-N", "b.py")
+        cluster = (
+            "  2 copies x 12 lines:\n"
+            "    a.py:2-13\n"
+            "    b.py:2-13\n"
+        )
+        self.assertEqual(
+            self.listing(base),
+            "== a.py: 1 copy made by the diff\n" + cluster
+            + "== b.py: 1 copy made by the diff\n" + cluster
+            + "2 files with copies\n",
+        )
+
+    def test_a_copy_between_files_the_diff_did_not_touch_is_not_listed(self):
+        # a.py and b.py hold a copy apiece, but the diff's only added line is
+        # in c.py: no span in the cluster is made.
+        base = self.commit({"a.py": PY_ONE, "b.py": PY_TWO})
+        self.write("c.py", "tail = 1\n")
+        git(self.repo, "add", "-N", "c.py")
+        self.assertEqual(self.listing(base), "no copy made by the diff\n")
+
     def test_a_copy_in_lines_the_diff_did_not_touch_is_not_listed(self):
         # Both copies are already in the base; the diff's only added line is
         # past them, so the kept cluster's spans hold no added line.
@@ -300,6 +406,52 @@ class Diff(RepoCase):
             "    t.rs:18-29\n"
             "2 files with copies\n",
         )
+
+    def test_a_rust_copy_pasted_from_a_file_of_its_crate_is_listed(self):
+        # The .rs pool is the changed file's crate (the folder its Cargo.toml
+        # sits in): cratea/a.rs's block counts as b.rs's sibling.
+        base = self.commit({
+            "cratea/Cargo.toml": "[package]\n",
+            "cratea/a.rs": RS_ONE,
+        })
+        self.write_rs_block("cratea/b.rs")
+        self.assertEqual(
+            self.listing(base),
+            "== cratea/b.rs: 1 copy made by the diff\n"
+            "  2 copies x 12 lines:\n"
+            "    cratea/a.rs:2-13\n"
+            "    cratea/b.rs:2-13\n"
+            "1 file with copies\n",
+        )
+
+    def test_a_rust_copy_pasted_into_a_nested_file_of_its_crate_is_listed(self):
+        # The changed file sits a level under the Cargo.toml: the walk up
+        # finds cratea, so cratea/a.rs counts as b.rs's sibling.
+        base = self.commit({
+            "cratea/Cargo.toml": "[package]\n",
+            "cratea/a.rs": RS_ONE,
+        })
+        self.write_rs_block("cratea/src/b.rs")
+        self.assertEqual(
+            self.listing(base),
+            "== cratea/src/b.rs: 1 copy made by the diff\n"
+            "  2 copies x 12 lines:\n"
+            "    cratea/a.rs:2-13\n"
+            "    cratea/src/b.rs:2-13\n"
+            "1 file with copies\n",
+        )
+
+    def test_a_rust_copy_from_another_crates_file_is_not_listed(self):
+        # crateb/c.rs holds the only other copy; the changed file's pool is
+        # its own crate, so the diff made no copy.
+        base = self.commit({
+            "cratea/Cargo.toml": "[package]\n",
+            "cratea/a.rs": "fn alone() {}\n",
+            "crateb/Cargo.toml": "[package]\n",
+            "crateb/c.rs": RS_ONE,
+        })
+        self.write_rs_block("cratea/b.rs")
+        self.assertEqual(self.listing(base), "no copy made by the diff\n")
 
     def test_a_markdown_file_is_not_read(self):
         # The file holds the block's text twice, the second copy added by the
@@ -355,6 +507,99 @@ class Diff(RepoCase):
             with self.subTest(form=form):
                 self.assert_copy_listed(*form)
 
+    def test_a_python_copy_differing_inside_a_multi_line_string_is_listed(self):
+        # The copies differ only in the text of a triple-quoted string
+        # spanning lines: it shapes one `S` on its opening line and its inner
+        # lines shape nothing, so the whole copy still counts.
+        one = py_string_func(
+            "test_one", '"""first outcome\n    with one detail\n    """'
+        )
+        two = one + "\n" + py_string_func(
+            "test_two", '"""second outcome\n    """'
+        )
+        base = self.commit({"t.py": one})
+        self.write("t.py", two)
+        self.assertEqual(
+            self.listing(base),
+            "== t.py: 1 copy made by the diff\n"
+            "  2 copies x 12 lines:\n"
+            "    t.py:1-14\n"
+            "    t.py:16-28\n"
+            "1 file with copies\n",
+        )
+
+    def test_a_python_copy_differing_inside_an_fstring_is_listed(self):
+        # An f-string spanning lines is one `S` too, its fields' texts and
+        # their count inside it included.
+        one = py_string_func("test_one", 'f"""first {a} outcome\n    """')
+        two = one + "\n" + py_string_func(
+            "test_two", 'f"""second {x} and {y} outcome\n    """'
+        )
+        base = self.commit({"t.py": one})
+        self.write("t.py", two)
+        self.assertEqual(
+            self.listing(base),
+            "== t.py: 1 copy made by the diff\n"
+            "  2 copies x 12 lines:\n"
+            "    t.py:1-13\n"
+            "    t.py:15-27\n"
+            "1 file with copies\n",
+        )
+
+    def test_a_python_copy_differing_by_one_trailing_comment_is_listed(self):
+        # A comment added to one line of the paste shapes nothing: the run
+        # is no longer split there.
+        one = "def test_one():\n" + "\n".join(PY_LINES) + "\n"
+        commented = "\n".join(
+            line + "  # why" if index == 5 else line
+            for index, line in enumerate(PY_LINES)
+        ) + "\n"
+        two = one + "\ndef test_two():\n" + commented
+        base = self.commit({"t.py": one})
+        self.write("t.py", two)
+        self.assertEqual(
+            self.listing(base),
+            "== t.py: 1 copy made by the diff\n"
+            "  2 copies x 13 lines:\n"
+            "    t.py:1-13\n"
+            "    t.py:15-27\n"
+            "1 file with copies\n",
+        )
+
+    def test_a_rust_copy_differing_inside_a_multi_line_raw_string_is_listed(self):
+        # Same in Rust: the copies differ only inside a raw string that spans
+        # lines, one `S` on its opening line.
+        one = rs_string_func(
+            "test_one", 'r#"first outcome\nwith one detail\n"#'
+        )
+        two = one + "\n" + rs_string_func("test_two", 'r#"second outcome\n"#')
+        base = self.commit({"t.rs": one})
+        self.write("t.rs", two)
+        self.assertEqual(
+            self.listing(base),
+            "== t.rs: 1 copy made by the diff\n"
+            "  2 copies x 13 lines:\n"
+            "    t.rs:1-14\n"
+            "    t.rs:17-29\n"
+            "1 file with copies\n",
+        )
+
+    def test_a_rust_copy_differing_inside_a_two_line_string_is_listed(self):
+        # An ordinary Rust string can span lines too (a literal line end in
+        # the text): it shapes one `S` the same way.
+        one = rs_string_func("test_one", '"first outcome\nline"')
+        two = one + "\n" + rs_string_func("test_two", '"other\ntext"')
+        base = self.commit({"t.rs": one})
+        self.write("t.rs", two)
+        self.assertEqual(
+            self.listing(base),
+            "== t.rs: 1 copy made by the diff\n"
+            "  2 copies x 13 lines:\n"
+            "    t.rs:1-13\n"
+            "    t.rs:16-28\n"
+            "1 file with copies\n",
+        )
+
     def test_a_comment_added_inside_an_existing_copy_lists_no_copy(self):
         # Both copies are already in the base; the diff's only added line is
         # a comment inside the second copy's span: no line of its shape is
@@ -381,6 +626,41 @@ class Diff(RepoCase):
             "1 file with copies\n",
         )
 
+    def test_a_copy_followed_by_a_test_sharing_its_opening_is_listed(self):
+        # The existing next test opens with the copy's first `WINDOW` shapes,
+        # then diverges: the two real copies split off at the divergence as a
+        # cluster of their own, long enough to be listed.
+        body = "\n".join(PY_LINES) + "\n"
+        next_lines = "\n".join(PY_LINES[:3] + [
+            "    other = unrelated(total)",
+            "    extra = other + 10",
+            "    emit(extra)",
+        ]) + "\n"
+        one = f"def test_one():\n{body}"
+        tail = f"def test_next():\n{next_lines}"
+        base = self.commit({"t.py": one + "\n" + tail})
+        self.write("t.py", one + "\n" + f"def test_two():\n{body}\n" + tail)
+        self.assertEqual(
+            self.listing(base),
+            "== t.py: 1 copy made by the diff\n"
+            "  2 copies x 13 lines:\n"
+            "    t.py:1-13\n"
+            "    t.py:15-27\n"
+            "1 file with copies\n",
+        )
+        lines = list(clones.python_shaped_lines(self.repo / "t.py"))
+        self.assertEqual(
+            clones.clusters({"t.py": lines}, 4, 10, branch=True),
+            [
+                (13, [("t.py", 1, 13), ("t.py", 15, 27)]),
+                (4, [("t.py", 1, 4), ("t.py", 15, 18), ("t.py", 29, 32)]),
+            ],
+        )
+        self.assertEqual(
+            clones.clusters({"t.py": lines}, 4, 10, branch=False),
+            [(4, [("t.py", 1, 4), ("t.py", 15, 18), ("t.py", 29, 32)])],
+        )
+
     def test_diff_refuses_the_crate_mode_arguments(self):
         # `--diff` is a mode of its own: it takes no `--across`, `--files`
         # or crate path prefix, and argparse says so on its usage line.
@@ -393,6 +673,19 @@ class Diff(RepoCase):
                 clones.main()
             self.assertEqual(caught.exception.code, 2, extra)
             self.assertIn("--diff", err.getvalue())
+
+    def test_a_python_file_the_tokenizer_refuses_ends_the_run(self):
+        # An unterminated string is a file the tokenizer refuses: the run ends
+        # with `clones.py: <path>: <the error>` on stderr and exit 1.
+        base = self.commit({"t.py": PY_ONE})
+        self.write("t.py", PY_ONE + 'broken = """never closed\n')
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), \
+                self.assertRaises(SystemExit) as caught:
+            clones.diff_clusters(base, self.repo, 4, 10)
+        self.assertEqual(caught.exception.code, 1)
+        self.assertIn("t.py", err.getvalue())
+        self.assertTrue(err.getvalue().startswith("clones.py: "))
 
     def test_a_base_that_does_not_resolve_is_gits_error(self):
         self.commit({"t.py": PY_ONE})
