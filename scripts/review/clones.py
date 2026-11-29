@@ -1,11 +1,14 @@
 """Finds repeated code shapes: CONTRIBUTING.md's "The third copy is a function", measured. Each
 line is reduced to its shape (every identifier `I`, every string `S`, every number `N`; keywords,
-punctuation and macros' `!` kept); dropped are blank and brackets-only lines, the language's
-`use`/`mod`/`import` lines, attributes and decorators, and comment lines (Rust's comments are
-removed inline too, so a trailing one never reaches the shape). A run of at least `WINDOW`
-shaped lines found three or more times in one crate, or a run of at least `LONG` lines found
-twice, is a cluster. Clusters are listed per crate, non-test code first, ranked by the lines a
-helper would save ((copies - 1) x run length).
+punctuation and macros' `!` kept); dropped are lines no token starts on (blank lines, comment
+lines, the inner lines of a string that spans them), brackets-only lines, the language's
+`use`/`mod`/`import` lines, and attribute and decorator lines. Rust's comments are removed
+before its text is tokenized whole, so a `//` inside a multi-line string is string text and the
+string is one `S` on its opening line; Python is read through the stdlib `tokenize`, and this
+script shapes each string of any form (an f-string's fields included) the same way, comments
+dropped. A run of at least `WINDOW` shaped lines found three or more times in one crate, or a
+run of at least `LONG` lines found twice, is a cluster. Clusters are listed per crate, non-test
+code first, ranked by the lines a helper would save ((copies - 1) x run length).
 
 Usage: clones.py [--window N] [--long N] [--across | --files] [<crate path prefix> ...] > report.txt
        clones.py [--window N] [--long N] --diff BASE
@@ -14,15 +17,24 @@ crates' Rust. `--files` ranks the files holding test code instead, by how many o
 lines sit in a repeated run, with each file's length (the test design-health pass's worst-first
 list). `--diff BASE` is a mode of its own — it takes no other mode argument or prefix. It reads
 the .rs and .py files `git diff BASE` adds lines to (the working copy, uncommitted edits
-included; a new file only once `git add` or `git add -N` has staged it) and lists only the
-copies the diff makes: per file, the clusters of `LONG` shaped lines or more holding a span the
-diff made — every shaped line inside it an added line; the header counts those made spans.
+included; a new file only once `git add` or `git add -N` has staged it), shapes each changed
+file beside the files it may have been copied from — a changed .rs beside its crate's tracked
+.rs files, a changed .py beside every tracked .py file — and lists only the copies the diff
+makes: per file, the clusters of `LONG` shaped lines or more holding a span the diff made —
+every shaped line inside it an added line; the header counts those made spans, and a cluster
+with made spans in two changed files is listed under each. Only here do occurrences that share
+a run's start but not its whole run count: each group whose next window still shares a key
+extends on as a cluster of its own, and a run overlapping its own copies is cut to the gap when
+the gap is `WINDOW` or more; under it the overlapping copies drop, as in the crate modes.
 Tests: `python scripts/review/clones_test.py`.
 """
 import argparse
+import bisect
+import io
 import re
 import subprocess
 import sys
+import tokenize
 from collections import defaultdict
 from pathlib import Path
 
@@ -37,7 +49,7 @@ KEYWORDS = {
 }
 TOKEN = re.compile(
     r"""
-    (?P<string>b?r(?P<hashes>\#*)".*?"(?P=hashes)|b?"(?:\\.|[^"\\])*")
+    (?P<string>b?r(?P<hashes>\#*)"(?s:.*?)"(?P=hashes)|b?"(?:\\[\s\S]|[^"\\])*")
   | (?P<char>b?'(?:\\.|[^'\\])')
   | (?P<lifetime>'[A-Za-z_][A-Za-z0-9_]*)
   | (?P<number>\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?[A-Za-z0-9_]*|0x[0-9A-Fa-f_]+[A-Za-z0-9_]*)
@@ -45,20 +57,6 @@ TOKEN = re.compile(
   | (?P<punct>::|->|=>|==|!=|<=|>=|&&|\|\||\.\.=?|[^\sA-Za-z0-9_])
     """,
     re.VERBOSE,
-)
-# Python's token set: a string of every form (single, double and triple
-# quotes, an `r`, `b`, `f` or `u` prefix or two, either case) shapes to `S`;
-# no char or lifetime tokens, and punctuation reads one character at a time —
-# a copy and its pasted sibling punctuate alike, so compounding buys nothing.
-PY_TOKEN = re.compile(
-    r"(?P<string>(?i:[rbfu]{0,2})(?:"
-    r'""".*?"""|'
-    r"'''.*?'''|"
-    r'"[^"\\]*(?:\\.[^"\\]*)*"|'
-    r"'[^'\\]*(?:\\.[^'\\]*)*'))"
-    r"|(?P<number>\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?[A-Za-z0-9_]*)"
-    r"|(?P<ident>[A-Za-z_][A-Za-z0-9_]*)"
-    r"|(?P<punct>[^\sA-Za-z0-9_])"
 )
 BRACKETS_ONLY = re.compile(r"^[\s{}()\[\];,]*$")
 ACTING = re.compile(r"\(|(?<![=!<>])=(?![=>])|\. I|\b(if|let|match|for|while|return|loop)\b|\?")
@@ -103,25 +101,27 @@ def strip_comments(text: str) -> str:
     return "".join(out)
 
 
-def shape(line: str, token=TOKEN) -> str:
+def token_shape(match) -> str:
+    """One `TOKEN` match's shape: a string or char `S`, a number `N`, a
+    lifetime `'L`, a keyword itself, any other identifier `I`, punctuation
+    its text."""
+    kind = match.lastgroup
+    if kind == "string" or kind == "char":
+        return "S"
+    if kind == "number":
+        return "N"
+    if kind == "lifetime":
+        return "'L"
+    text = match.group(0)
+    if kind == "ident":
+        return text if text in KEYWORDS else "I"
+    return text
+
+
+def shape(line: str) -> str:
     """The line's shape: identifiers, strings and numbers replaced by one
-    letter each. `token` is the language's token pattern (`PY_TOKEN` for
-    Python, whose string forms differ)."""
-    parts = []
-    for match in token.finditer(line):
-        kind = match.lastgroup
-        text = match.group(0)
-        if kind == "string" or kind == "char":
-            parts.append("S")
-        elif kind == "number":
-            parts.append("N")
-        elif kind == "lifetime":
-            parts.append("'L")
-        elif kind == "ident":
-            parts.append(text if text in KEYWORDS else "I")
-        else:
-            parts.append(text)
-    return " ".join(parts)
+    letter each."""
+    return " ".join(token_shape(match) for match in TOKEN.finditer(line))
 
 
 CFG_TEST_MOD = re.compile(r"#\[cfg\(test\)\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([a-z]+\))?\s+)?mod\s+([a-z_0-9]+)\s*;")
@@ -164,49 +164,113 @@ def collapse_same_shape(lines):
 
 def shaped_lines(path: Path):
     """(line number, shape, is_test) of each significant line; in a source file, the lines from
-    a `#[cfg(test)]` on count as test lines."""
+    a `#[cfg(test)]` on count as test lines. The comment-stripped text is tokenized whole, each
+    token's shape on the line it starts on, so a string spanning lines is one `S` on its first
+    line and the lines it covers drop for want of a token starting on them."""
     text = strip_comments(path.read_text(encoding="utf-8", errors="replace"))
+    starts = [0]
+    for match in re.finditer("\n", text):
+        starts.append(match.end())
+    rows = defaultdict(list)
+    for match in TOKEN.finditer(text):
+        rows[bisect.bisect_right(starts, match.start())].append(token_shape(match))
+    physical = text.splitlines()
     in_tests = False
     lines = []
-    for number, line in enumerate(text.splitlines(), start=1):
-        stripped = line.strip()
+    for number in sorted(rows):
+        stripped = physical[number - 1].strip()
         if stripped.startswith("#[cfg(test)]"):
             in_tests = True
         if (
-            not stripped
-            or BRACKETS_ONLY.match(stripped)
+            BRACKETS_ONLY.match(stripped)
             or stripped.startswith(("use ", "pub use ", "pub(crate) use ", "mod ", "pub mod "))
             or stripped.startswith(("#[", "#!["))
         ):
             continue
-        lines.append((number, shape(stripped), in_tests))
+        lines.append((number, " ".join(rows[number]), in_tests))
     yield from collapse_same_shape(lines)
 
 
+FSTRING_START = getattr(tokenize, "FSTRING_START", -1)
+FSTRING_END = getattr(tokenize, "FSTRING_END", -1)
+TSTRING_START = getattr(tokenize, "TSTRING_START", -1)
+TSTRING_END = getattr(tokenize, "TSTRING_END", -1)
+
+
 def python_shaped_lines(path: Path):
-    """(line number, shape) of each significant line of a Python file: blank, brackets-only,
-    whole-line comment, `import`/`from` and decorator lines dropped."""
-    lines = []
-    for number, line in enumerate(
-        path.read_text(encoding="utf-8", errors="replace").splitlines(), start=1
-    ):
-        stripped = line.strip()
-        # BRACKETS_ONLY matches a blank line too.
-        if BRACKETS_ONLY.match(stripped) or stripped.startswith(("#", "@", "import ", "from ")):
-            continue
-        lines.append((number, shape(stripped, PY_TOKEN)))
+    """(line number, shape) of each significant line of a Python file, read through the
+    stdlib tokenizer: a string of any form is one `S` on the row it starts on (an f-string
+    or t-string, nested ones inside it included, the same), a number `N`, a name a keyword
+    or `I`, an operator its text; comments, line ends, indents and an f-string's middle are
+    nothing. A row drops when no token starts on it (a multi-line string's inner lines),
+    when its pieces are all brackets, `;` or `,`, or when its first token is `import`,
+    `from` or `@`.
+    A file the tokenizer refuses ends the run with the error on stderr."""
+    try:
+        tokens = tokenize.generate_tokens(
+            io.StringIO(path.read_text(encoding="utf-8", errors="replace")).readline
+        )
+        rows = {}
+        firsts = {}
+        inside = 0  # the f/t-strings being skipped, nested ones counted
+        for token in tokens:
+            if inside:
+                if token.type in (FSTRING_START, TSTRING_START):
+                    inside += 1
+                elif token.type in (FSTRING_END, TSTRING_END):
+                    inside -= 1
+                continue
+            if token.type == tokenize.STRING:
+                piece = "S"
+            elif token.type in (FSTRING_START, TSTRING_START):
+                piece = "S"
+                inside = 1
+            elif token.type == tokenize.NUMBER:
+                piece = "N"
+            elif token.type == tokenize.NAME:
+                piece = token.string if token.string in KEYWORDS else "I"
+            elif token.type in (tokenize.OP, tokenize.ERRORTOKEN):
+                piece = token.string
+            else:  # comments, line ends, indents, ENDMARKER, FSTRING_MIDDLE
+                continue
+            rows.setdefault(token.start[0], []).append(piece)
+            firsts.setdefault(token.start[0], token.string)
+    except (tokenize.TokenError, SyntaxError) as error:
+        sys.stderr.write(f"clones.py: {path}: {error}\n")
+        sys.exit(1)
+    lines = [
+        (number, " ".join(pieces))
+        for number, pieces in sorted(rows.items())
+        if not all(piece in "{}()[];," for piece in pieces)
+        and firsts[number] not in ("import", "from", "@")
+    ]
     yield from collapse_same_shape(lines)
 
 
 NEW_HUNK = re.compile(r"@@ -\S+ \+(\d+)")
 
 
+def crate_folder(path, root):
+    """The changed .rs file's crate: the nearest folder at or above it holding a
+    `Cargo.toml`, or its own folder when there is none. `path` is root-relative,
+    `root` the repository; the answer is the root-relative folder."""
+    folder = Path(path).parent
+    while not (Path(root) / folder / "Cargo.toml").exists():
+        if str(folder) in ("", ".") or folder.parent == folder:
+            return Path(path).parent
+        folder = folder.parent
+    return folder
+
+
 def diff_clusters(base, root, window, long):
     """The copied runs `git diff <base>` makes in `root`'s working copy (uncommitted edits
     included): [(path, made copies, [(run length, spans)])] for each .rs and .py file
-    the diff adds lines to, the clusters of `long` shaped lines or more with a span the
-    diff made — every shaped line inside it an added line. Exits 1 on a git failure,
-    with git's message."""
+    the diff adds lines to. Each changed file is shaped beside the files it may have
+    been copied from — a .rs file beside its crate's tracked .rs files (`crate_folder`),
+    a .py file beside every tracked .py file — and `clusters` runs once over each pool.
+    Listed per changed file are the clusters of `long` shaped lines or more holding a
+    span the diff made — every shaped line inside it an added line, and only spans in a
+    changed file can be made. Exits 1 on a git failure, with git's message."""
     proc = subprocess.run(
         ["git", "-C", str(root), "diff", "-U0", "--no-color", "-M", "--no-ext-diff", base],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -224,28 +288,57 @@ def diff_clusters(base, root, window, long):
         elif line.startswith("+"):
             added.setdefault(path, set()).add(number)
             number += 1
-    found = []
-    for path, numbers in added.items():
-        if not path.endswith((".rs", ".py")):
-            continue
-        full = Path(root) / path
-        if path.endswith(".rs"):
-            lines = [(n, s) for n, s, _ in shaped_lines(full)]
+    changed = [p for p in added if p.endswith((".rs", ".py"))]
+    if not changed:
+        return []
+    proc = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-z"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    if proc.returncode != 0:
+        sys.stderr.write(proc.stderr)
+        sys.exit(1)
+    tracked = proc.stdout.split("\0")
+    pools = defaultdict(list)  # the pool each changed file is clustered against
+    for p in changed:
+        pools[crate_folder(p, root) if p.endswith(".rs") else None].append(p)
+    made_in = defaultdict(list)
+    for key, paths in pools.items():
+        if key is None:
+            members = [f for f in tracked if f.endswith(".py")]
         else:
-            lines = list(python_shaped_lines(full))
-        kept = []
-        copies = 0
-        shaped = {number for number, _ in lines}
-        for run, spans in clusters({path: lines}, window, long):
-            made = [
-                s for s in spans
-                if all(number in numbers for number in shaped if s[1] <= number <= s[2])
+            prefix = key.as_posix()
+            prefix = "" if prefix == "." else prefix + "/"
+            members = [
+                f for f in tracked if f.startswith(prefix) and f.endswith(".rs")
             ]
-            if run >= long and made:
-                kept.append((run, spans))
-                copies += len(made)
-        if kept:
-            found.append((path, copies, kept))
+        sequences = {}
+        for member in members:
+            full = Path(root) / member
+            if member.endswith(".rs"):
+                sequences[member] = [(n, s) for n, s, _ in shaped_lines(full)]
+            else:
+                sequences[member] = list(python_shaped_lines(full))
+        shaped_in = {p: {n for n, _ in sequences[p]} for p in paths}
+        for run, spans in clusters(sequences, window, long, branch=True):
+            if run < long:
+                continue
+            for p in paths:
+                made = [
+                    s for s in spans
+                    if s[0] == p
+                    and all(n in added[p] for n in shaped_in[p] if s[1] <= n <= s[2])
+                ]
+                if made:
+                    made_in[p].append((run, spans, len(made)))
+    found = []
+    for p in changed:
+        entries = made_in.get(p)
+        if entries:
+            found.append(
+                (p, sum(count for _, _, count in entries),
+                 [(run, spans) for run, spans, _ in entries])
+            )
     return found
 
 
@@ -277,9 +370,51 @@ def crates(prefixes):
         yield name, crate
 
 
-def clusters(sequences, window, long):
+def cluster_spans(sequences, places, run, window, long, cut):
+    """(run, spans, places) for `places`, (file, start) pairs sharing a run of `run`
+    shaped lines, or None when they do not count: when `cut`, a run overlapping its own
+    copies in one file is cut to the smallest gap that is `window` or more; without it,
+    overlapping copies drop out. Declarations (an enum's variants, a struct's fields)
+    repeat a shape without being copied logic: a run counts only with two lines that
+    act (a call, an assignment, a field access, a control keyword)."""
+    places = sorted(places)
+    gaps = [b[1] - a[1] for a, b in zip(places, places[1:]) if a[0] == b[0]]
+    overlapping = [gap for gap in gaps if gap < run]
+    if cut and overlapping and min(overlapping) >= window:
+        run = min(overlapping)
+    else:
+        kept = []
+        for file, start in places:
+            if kept and kept[-1][0] == file and start < kept[-1][1] + run:
+                continue
+            kept.append((file, start))
+        places = kept
+    if len(places) < 2 or (len(places) < 3 and run < long):
+        return None
+    first_file, first_start = places[0]
+    acting = sum(
+        1
+        for _, line_shape in sequences[first_file][first_start:first_start + run]
+        if ACTING.search(line_shape)
+    )
+    if acting < 2:
+        return None
+    spans = [
+        (file, sequences[file][start][0], sequences[file][start + run - 1][0])
+        for file, start in places
+    ]
+    return run, spans, places
+
+
+def clusters(sequences, window, long, branch=False):
     """Maximal repeated runs over `sequences` ({file: [(line, shape)]}): each a tuple
-    (run length in shaped lines, [(file, first line, last line)])."""
+    (run length in shaped lines, [(file, first line, last line)]). With `branch`, a set
+    of places that stops extending together splits at the divergence: each group of two
+    or more whose next window shares a key extends on as a cluster of its own, from the
+    same start; and a run overlapping its own copies in one file is cut to the smallest
+    gap when that is `window` or more (under it, the copies are dropped as before).
+    With `branch` too, a cluster is not listed when one already found has a run at least
+    as long and holds every one of its places."""
     hashes = {}
     occurrences = defaultdict(list)
     for file, lines in sequences.items():
@@ -289,6 +424,9 @@ def clusters(sequences, window, long):
             keys.append(key)
             occurrences[key].append((file, start))
         hashes[file] = keys
+
+    if branch:
+        return branched_clusters(sequences, hashes, occurrences, window, long)
 
     def occurrence_set(file, start):
         if start < 0 or start >= len(hashes[file]):
@@ -313,35 +451,63 @@ def clusters(sequences, window, long):
                 break
             length += 1
         run = window + length
-        # A periodic run overlaps its own copies: keep the copies that do not overlap.
-        kept = []
-        for file, start in sorted(places):
-            if kept and kept[-1][0] == file and start < kept[-1][1] + run:
-                continue
-            kept.append((file, start))
-        places = kept
-        if len(places) < 2 or (len(places) < 3 and run < long):
+        outcome = cluster_spans(sequences, places, run, window, long, cut=False)
+        if outcome is None:
             continue
-        # Declarations (an enum's variants, a struct's fields) repeat a shape without being
-        # copied logic: a run counts only with two lines that act (a call, an assignment, a
-        # field access, a control keyword).
-        first_file, first_start = places[0]
-        acting = sum(
-            1
-            for _, line_shape in sequences[first_file][first_start:first_start + run]
-            if ACTING.search(line_shape)
-        )
-        if acting < 2:
-            continue
-        region = tuple(sorted(places))
+        run, spans, places = outcome
+        region = tuple(places)
         if region in seen:
             continue
         seen.add(region)
-        spans = []
-        for file, start in sorted(places):
-            lines = sequences[file]
-            spans.append((file, lines[start][0], lines[start + run - 1][0]))
         found.append((run, spans))
+    found.sort(key=lambda item: (len(item[1]) - 1) * item[0], reverse=True)
+    return found
+
+
+def branched_clusters(sequences, hashes, occurrences, window, long):
+    """`clusters`' `branch` path, over its hashing prelude."""
+    def key_at(file, start):
+        if start < 0 or start >= len(hashes[file]):
+            return None
+        return hashes[file][start]
+
+    found = []
+    found_regions = []
+
+    def emit(places, run):
+        outcome = cluster_spans(sequences, places, run, window, long, cut=True)
+        if outcome is None:
+            return
+        run, spans, places = outcome
+        if any(
+            found_run >= run and set(places) <= set(found_places)
+            for found_run, found_places in found_regions
+        ):
+            return
+        found_regions.append((run, places))
+        found.append((run, spans))
+
+    for key, places in occurrences.items():
+        if len(places) < 2:
+            continue
+        before = {key_at(f, s - 1) for f, s in places}
+        if len(before) == 1 and None not in before:
+            continue  # the windows before share a key: a run starting earlier holds these
+        stack = [(places, 0)]
+        while stack:
+            group, length = stack.pop()
+            while True:
+                following = defaultdict(list)
+                for f, s in group:
+                    following[key_at(f, s + length + 1)].append((f, s))
+                if len(following) == 1 and None not in following:
+                    length += 1
+                    continue
+                break
+            emit(group, window + length)
+            for next_key, sub in following.items():
+                if next_key is not None and len(sub) >= 2:
+                    stack.append((sub, length + 1))
     found.sort(key=lambda item: (len(item[1]) - 1) * item[0], reverse=True)
     return found
 
