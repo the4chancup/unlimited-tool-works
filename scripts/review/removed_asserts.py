@@ -11,16 +11,18 @@ unless the line defines one (`def assert_x(`, `pub fn assert_refused(`,
 `pub(crate) fn assert_y(`). A comment line (`#` or `//`) never counts.
 `<path>` is the file's old path (renames are followed) and `<line>`
 its number at `<base>`, read from each hunk's `@@ -a` and counted on
-through the hunk. A removed assertion whose text the diff also adds to the
-same file is still listed, marked ` (an identical line is added in this
-file)`: the same text in another test must not hide a deletion. The last
+through the hunk. A removed assertion whose line the diff also adds to
+the same file, indentation and trailing text included, is still listed,
+marked ` (an identical line is added in this file)`: the same line in
+another test must not hide a deletion. The last
 line is `1 assertion line removed` for one, `N assertion lines removed` for
 several, or `no assertion line removed`.
 
 `<tree>` (the current folder by default) is the working copy compared,
 uncommitted edits included; untracked files remove nothing and are not read.
 Only .py and .rs files are read. An assertion spread over several lines is
-found by its first: a kept first line whose later lines changed is not found.
+found by its first line that reads as one: when that line stays and only
+later lines change, the change is not found.
 """
 
 import io
@@ -31,17 +33,21 @@ import sys
 USAGE = "usage: removed_asserts.py <base> [<tree>]"
 NOTE = " (an identical line is added in this file)"
 HUNK = re.compile(r"@@ -(\d+)")
-# A macro whose name holds `assert`, anywhere in the line: `assert!(ok)`,
-# `pretty_assertions::assert_eq!(a, b)`, `=> assert_eq!(function, "v")`.
+# A macro whose name holds `assert`, anywhere in the line:
+# `assert_eq!(Comparison::from_keyword("=>"), None);`,
+# `debug_assert!(width <= 32, "a bit run is at most 32 bits");`,
+# `CheckError::Values { function, .. } => assert_eq!(function, "tier_values"),`.
 RUST_ASSERT = re.compile(r"assert\w*!")
-# A call whose name starts with `assert`, anywhere in the line: `assert_x(y)`,
-# `run.assert_called_once()`, `.assert_refused(2, &["s"])`. The lookbehind
+# A call whose name starts with `assert`, anywhere in the line:
+# `assert_patches_parse(text, &mutants);`, `run.assert_called_once()`,
+# `.assert_refused(2, &["--coverage", "invalid value"]);`. The lookbehind
 # keeps a name holding `assert` further in (`is_assertion(`) out.
 ASSERT_CALL = re.compile(r"(?<!\w)assert\w*\(")
-# The line starts a `def`/`fn` definition, `pub` or `pub(...)` allowed before
-# the keyword: `def assert_x(`, `pub(crate) fn assert_wrote(`, `pub fn
-# assert_refused(`.
-DEFINITION = re.compile(r"(?:pub(?:\([\w:]+\))?\s+)?(?:def|fn)\s")
+# The line starts a `def`/`fn` definition, `pub` or `pub(...)` allowed
+# before the keyword: `def assert_page_committed(`, `pub fn
+# assert_refused(`, `pub(crate) fn assert_wrote_and_kept(`. The `\A`
+# anchors it, so a `search` cannot find a `fn ` inside a string.
+DEFINITION = re.compile(r"\A(?:pub(?:\([\w:]+\))?\s+)?(?:def|fn)\s")
 
 
 def is_assertion(text: str) -> bool:
@@ -58,19 +64,20 @@ def is_assertion(text: str) -> bool:
         or "AssertionError(" in text
         or RUST_ASSERT.search(text) is not None
         or (ASSERT_CALL.search(text) is not None
-            and DEFINITION.match(text) is None)
+            and DEFINITION.search(text) is None)
     )
 
 
 def removed_assertions(diff: str) -> list[tuple[str, int, str, bool]]:
     """Each assertion line `diff` (a `-U0` diff) removes: (the file's old
     path, the line's number in the old file, the line stripped, whether the
-    same stripped text is added in the same file), in the diff's order."""
+    same line, indentation and trailing text included, is added in the
+    same file), in the diff's order."""
     found, removed, added = [], [], set()
     path, number = "", 0
     for line in diff.splitlines():
         if line.startswith("--- "):
-            found += [(path, n, t, t in added) for n, t in removed]
+            found += [(path, n, t, r in added) for n, t, r in removed]
             path, removed, added, number = line[4:].removeprefix("a/"), [], set(), 0
         elif line.startswith("+++ "):
             pass
@@ -79,11 +86,11 @@ def removed_assertions(diff: str) -> list[tuple[str, int, str, bool]]:
         elif line.startswith("-"):
             text = line[1:].strip()
             if is_assertion(text):
-                removed.append((number, text))
+                removed.append((number, text, line[1:]))
             number += 1
         elif line.startswith("+"):
-            added.add(line[1:].strip())
-    found += [(path, n, t, t in added) for n, t in removed]
+            added.add(line[1:])
+    found += [(path, n, t, r in added) for n, t, r in removed]
     return found
 
 

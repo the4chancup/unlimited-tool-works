@@ -15,9 +15,9 @@ from repo_case import RepoCase, git  # noqa: E402
 
 
 class RemovedAsserts(RepoCase):
-    """Each test of a diff runs `main` with its output captured. One test
-    runs the script as a process instead, and one only runs `main` with
-    wrong arguments."""
+    """Each test of a diff runs `main` with its output captured. One runs
+    it on a base that does not resolve, one runs the script as a process
+    instead, and one only runs `main` with wrong arguments."""
 
     def run_main(self, *args: str) -> tuple[int, str]:
         out, err = io.StringIO(), io.StringIO()
@@ -77,6 +77,37 @@ class RemovedAsserts(RepoCase):
         self.assertEqual(out, "t.py:5: self.assertEqual(1, 1)\n"
                               "t.py:6: self.assertEqual(1, 1)\n"
                               "2 assertion lines removed\n")
+
+    def test_an_assertion_in_a_hunk_starting_past_line_9_is_numbered(self):
+        # Nine inert lines push the hunk's start to 10, where a one-digit
+        # read of `@@ -10` would report line 1.
+        base = self.commit({"t.py": (
+            "import unittest\n"
+            "\n"
+            "\n"
+            "class T(unittest.TestCase):\n"
+            "    def test_a(self):\n"
+            "        x = 1\n"
+            "        y = 2\n"
+            "        z = 3\n"
+            "        w = 4\n"
+            "        self.assertEqual(1, 1)\n"
+        )})
+        self.write("t.py", (
+            "import unittest\n"
+            "\n"
+            "\n"
+            "class T(unittest.TestCase):\n"
+            "    def test_a(self):\n"
+            "        x = 1\n"
+            "        y = 2\n"
+            "        z = 3\n"
+            "        w = 4\n"
+        ))
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "t.py:10: self.assertEqual(1, 1)\n"
+                              "1 assertion line removed\n")
 
     def test_bare_assert_statements_are_listed(self):
         base = self.commit({"t.py": (
@@ -199,13 +230,37 @@ class RemovedAsserts(RepoCase):
             "t.rs:6: CheckError::Values { function, .. } => assert_eq!(function, \"tier_values\"),\n"
             "9 assertion lines removed\n")
 
+    def test_an_assertion_with_a_trailing_comment_is_listed(self):
+        # The guard reads a comment only at the line's start: an
+        # assertion's own trailing comment does not silence it.
+        base = self.commit({
+            "t.py": (
+                "def check(put):\n"
+                "    self.assertEqual(put[\"circles\"][\"A\"][\"cx\"], \"10\")   # A's lane's column\n"
+            ),
+            "t.rs": (
+                "fn f() {\n"
+                "    assert_eq!(chain[0].pixels[0], 10); // (0+4+16+20)/4\n"
+                "}\n"
+            ),
+        })
+        self.write("t.py", "def check(put):\n    return put\n")
+        self.write("t.rs", "fn f() {\n}\n")
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out,
+            "t.py:2: self.assertEqual(put[\"circles\"][\"A\"][\"cx\"], \"10\")   # A's lane's column\n"
+            "t.rs:2: assert_eq!(chain[0].pixels[0], 10); // (0+4+16+20)/4\n"
+            "2 assertion lines removed\n")
+
     def test_an_assertion_anywhere_in_a_line_is_listed(self):
         # An assert-named call, `AssertionError(` or a Rust assert macro
         # counts anywhere in the stripped line: mid-line after a `)` or a
         # `.`, inside a `with`, on a chain's own continuation line. A
         # definition (`pub` and `pub(...)` forms included), an import of
         # assert-named helpers, a name that merely holds `assert` and
-        # `except AssertionError:` do not.
+        # `except AssertionError:` do not; a `def`/`fn` keyword inside a
+        # string is no definition, so the `assertIn` holding one lists.
         base = self.commit({
             "t.py": (
                 "import unittest\n"
@@ -223,6 +278,7 @@ class RemovedAsserts(RepoCase):
                 "        mock.Mock(side_effect=AssertionError(\"the baseline ran\")),\n"
                 "        with self.assertRaisesRegex(ValueError, \"x\"):\n"
                 "            g()\n"
+                "        self.assertIn(f\"fn {function}(\", source, file)\n"
             ),
             "sub/t.rs": (
                 "use helpers::{assert_wrote_and_kept, assert_refused};\n"
@@ -260,7 +316,26 @@ class RemovedAsserts(RepoCase):
             "t.py:12: raise AssertionError(f\"unexpected git call {args}\")\n"
             "t.py:13: mock.Mock(side_effect=AssertionError(\"the baseline ran\")),\n"
             "t.py:14: with self.assertRaisesRegex(ValueError, \"x\"):\n"
-            "8 assertion lines removed\n")
+            "t.py:16: self.assertIn(f\"fn {function}(\", source, file)\n"
+            "9 assertion lines removed\n")
+
+    def test_an_assertion_reindented_under_an_if_gets_no_note(self):
+        # `assert x` moved under a new `if` keeps its stripped text but not
+        # its line: only an identical added line earns the note, so a
+        # reindented assertion lists plainly.
+        base = self.commit({"t.py": (
+            "def check(x):\n"
+            "    assert x == 1\n"
+        )})
+        self.write("t.py", (
+            "def check(x):\n"
+            "    if x:\n"
+            "        assert x == 1\n"
+        ))
+        code, out = self.run_main(base, str(self.repo))
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "t.py:2: assert x == 1\n"
+                              "1 assertion line removed\n")
 
     def test_an_identical_added_line_is_noted_only_within_its_file(self):
         # b.py loses the text a.py gains earlier in the diff (no note), m.py
