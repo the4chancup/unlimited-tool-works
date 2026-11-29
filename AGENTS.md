@@ -132,8 +132,8 @@ from. **No `git checkout -- <path>`, `git restore`, `git reset --hard` or `git s
 uncommitted work**: each discards whatever the index does not hold, and nothing in the reflog
 gets it back. A deliberate perturbation is undone with the editor tool, by hand; a git restore is
 allowed only after `git add -A` has given every file a blob to restore from. Never redirect to
-`nul` from bash: it creates a real file named `nul` that git cannot index (`RUNBOOK.md` "Agents
-and harness" deletes it); use `/dev/null` in bash, `$null` in PowerShell.
+`nul` from bash: it creates a real file named `nul` that git cannot index; use
+`/dev/null` in bash, `$null` in PowerShell.
 
 **Operations** are in `docs/RUNBOOK.md` (its sections are in the table at the top): read each
 section before starting what it covers.
@@ -191,12 +191,13 @@ and a plan section only the writing session understood are not done, whatever th
 an outcome fails this test, say so and simplify before reporting. (The code half is
 `CONTRIBUTING.md`'s "Code style" intent; this is the standard it is accepted on.)
 
-**Prevention.** When a tool, script, step or your own output (a wrong count) fails,
-misleads or costs time (a retry, a workaround, a step done twice), and when a review concern
-is accepted, step back and ask what change to the work's cycle would remove its
-cause (a brief's line, a skill, a gate), then act: a small fix inside what you may edit is
-made at once; a bigger one becomes a worklog issue, or a `proposals.html` card for a new idea.
-A workaround alone does not close it, and the turn's report names the fix or the entry.
+**Prevention.** When a tool, script, step or your own output fails,
+misleads or costs time (a retry), and when a review concern is accepted, ask what change to
+the work's cycle would remove its cause (a brief's line, a skill, a gate), then act: a small
+fix inside what you may edit is made at once; a bigger one becomes a worklog issue, or a
+`proposals.html` card for a new idea. A workaround alone does not close it; the report names
+the fix. A concern found only by reviewing a tool, at no real-use cost, needs no
+change, and a new tool as that change needs the maintainer's yes.
 
 No look reaches the maintainer unchecked: the built window is captured beside its draft and
 compared first (`RUNBOOK.md` "Looks owed have one home each").

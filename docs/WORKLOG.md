@@ -26,6 +26,11 @@ while it runs, so a maintainer who meets it in a report finds it on that line.
 
 One line per piece of work in flight; the items below hold the detail.
 
+- **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
+  review loops over the tooling end as they stand, their planned items are dropped, and the
+  stale-mention lister, the history-word census and `perturb_check.py --cover` are retired.
+  The work goes back to the suite. The lines below that describe tooling loops are history
+  until each is trimmed.
 - The workflow improvements before the suite resumes (`RESUME/optimize`): the mutation
   driver's slices (`driver/d3a`, a job's extra pass as extra shards, merged and deployed,
   its fixes `f1d3a` merged and reviewed; `d3b1`, the rolling job moved into the driver,
@@ -42,8 +47,8 @@ One line per piece of work in flight; the items below hold the detail.
   ruled, its fixes in three slices, all three merged, this PC's driver restarted on them
   and their checkpoint passed, round `P2d4b` ruled, its fixes in two slices, `fixp2d4ba`
   merged, `fixp2d4bb` merged, round `P3d4b` ruled and its fixes `fixp3d4b` merged,
-  round `P4d4b` ruled and its fixes `fixp4d4b` merged, round `P5d4b` ruled, which ends the Carbon loop, its fixes `fixp5d4b` running,
-  and Astra's loop `A1d4b` after them, and three review tools from its prevention,
+  round `P4d4b` ruled and its fixes `fixp4d4b` merged, round `P5d4b` ruled, which ends the Carbon loop, its fixes `fixp5d4b` merged,
+  and Astra's loop `A1d4b` next, and three review tools from its prevention,
   `stalementions` and `copiedblocks` merged, their round `S1difftools` ruled and its fixes
   `fixs1difftools` merged, round `S2difftools` ruled, its fixes `fixs2clones` and
   `fixs2stalementions` merged, round `S3difftools` ruled and its fixes `fixs3clones` next, `partscover` merged, its round `S1partscover` ruled and its
@@ -60,7 +65,7 @@ One line per piece of work in flight; the items below hold the detail.
   fixes committed,
   `S1docrefs` ruled and its fixes `fixs1docrefs` merged, `S2docrefs` ruled and its fixes
   `fixs2docrefs` merged, `S3docrefs` ruled and its fixes `fixs3docrefs` merged, round
-  `S4docrefs` ruled, its fixes `fixs4docrefs` merged, round `S5docrefs` running;
+  `S4docrefs` ruled, its fixes `fixs4docrefs` merged, round `S5docrefs` ruled and its fixes `fixs5docrefs` running;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
@@ -89,7 +94,7 @@ One line per piece of work in flight; the items below hold the detail.
   `fixs1launchcheck` made, their round `S2launchcheck` ruled, its fixes
   `fixs2launchcheck` made with `launchrecord` and `stdinscript` (refusals of a cut check
   output and of a script read from a heredoc), and their round `S3launchcheck` ruled, its
-  fixes `fixs3launchcheck` made and the loop ended (`partimports`, its prevention, made, with `skipslicer`, its round `S1partimports` ruled, its fixes `fixs1partimports` made, round `S2partimports` ruled, its fixes `fixs2partimports` made, round `S3partimports` ruled and its fixes `fixs3partimports` next);
+  fixes `fixs3launchcheck` made and the loop ended (`partimports`, its prevention, made, with `skipslicer`, its round `S1partimports` ruled, its fixes `fixs1partimports` made, round `S2partimports` ruled, its fixes `fixs2partimports` made, round `S3partimports` ruled and its fixes `fixs3partimports` running);
   `mergepages`, `commit.py` finishing a merge whose only conflicts are generated pages,
   committed, its round `S1mergepages` ruled, its fixes `fixs1mergepages` committed, round
   `S2mergepages` ruled, its fixes `fixs2mergepages` merged and the loop ended;
@@ -1458,19 +1463,26 @@ and no phase closes with one outstanding.
                 to be a pip install; a part with no README row is told to edit its row),
                 most of them tests that pass on wrong code. So the loop goes on. The
                 reviewer reports it opened neither slicer file;
-                - [ ] **fixs3partimports** the round's fixes, a SWE-2 sidekick in a
-                  worktree of the share, briefed from the rulings: the two messages, the
-                  two docstrings, the worker note's `find-file` made conditional,
-                  `sorted(required)`, `shared_sources()` skipping `UNREAD` with a test that
-                  fails if it opens one, and the nine missing tests the rulings list; its
-                  brief keeps the slicer and its test unread;
-                - [ ] **S4partimports** [after fixs3partimports] the loop's fourth round
+                - [x] **fixs3partimports** 2026-11-29, committed in the share `2d6211b`, no further round (the freeze): the round's fixes, a
+                  SWE-2 sidekick in the share's worktree `4cc-studio-temp/sk_fixs3partimports`
+                  at `4209e1a` (brief `.tmp/lead/brief_fixs3partimports.md`, its copy, the
+                  findings, the rulings and log `run.log` in the worktree's
+                  `.tmp/fixs3partimports/`): the two messages, the two docstrings, the
+                  worker note's `find-file` made conditional, `sorted(required)`,
+                  `shared_sources()` and `missed()`'s three reads skipping `UNREAD` with a
+                  test that fails if one opens it, and the nine missing tests the rulings
+                  list; its brief keeps the slicer and its test unread. When it ends: the
+                  whole diff, without opening the slicer's two files; `sync_test.py`
+                  rerun; its wrong-version list run; the worker note's change copied to
+                  the live `~/.claude/skills/sidekick/devin_sidekick.py` before the share
+                  commits it;
+                - [x] **S4partimports** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): [after fixs3partimports] the loop's fourth round
                   (SWE-2.1 High);
-              - [ ] **loopparts** (`S3partimports`' prevention) `perturb_check.py --cover`
+              - [x] **loopparts** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): (`S3partimports`' prevention) `perturb_check.py --cover`
                 owes each Python `for` (statement or comprehension) one wrong version that
                 reads its first item only, and each `all(...)` or `any(...)` call one, from
                 the syntax tree `fixs2partscover` reads; a slice after `S3partscover`;
-              - [ ] **skillneeds** (`S3partimports`' prevention) `sync.py --check` lists a
+              - [x] **skillneeds** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): (`S3partimports`' prevention) `sync.py --check` lists a
                 shared file whose text names a skill (`the `name` skill`) that its part
                 neither ships nor requires; a fix in the share after `fixs3partimports`;
     - [x] **denylist** 2026-11-29, in claude-config-share `c82e002`: `fixs2stalementions`'
@@ -1541,7 +1553,7 @@ and no phase closes with one outstanding.
         `4cc-studio-temp/review_tg` at `b7253df4`), ruled in `.tmp/lead/rulings_textsgrep.md`:
         7 of 9 accepted, 1 of reach (a): a new untracked text is neither searched nor
         refused. So the loop goes on. `review_tg` can go;
-        - [ ] **fixs1textsgrep** made once `fixs2partscover` merges, since both edit
+        - [x] **fixs1textsgrep** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): made once `fixs2partscover` merges, since both edit
           `perturb_check.py`, its docstring and RUNBOOK's `--cover` paragraph; the round's fixes (the lead's, from the rulings): the
           untracked refusal over every untracked file; tests for the first list's words
           dropped, two words in one list, a list with no words beside one with them, an
@@ -1549,7 +1561,7 @@ and no phase closes with one outstanding.
           saying the lists' keys count together and the words are fixed strings in exact
           case; `not in (0, 1)`; each `TEXTS` ruling naming the cases it was read against;
           its wrong versions through `perturb_check.py`, `--cover` passing, the test on Linux;
-        - [ ] **S2textsgrep** [after fixs1textsgrep] the loop's second round (SWE-2.1 High),
+        - [x] **S2textsgrep** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): [after fixs1textsgrep] the loop's second round (SWE-2.1 High),
           its `## Settled` adding: a mistaken word fails loudly or finds nothing, and a killed
           search exits with a positive code on Windows;
     - [x] **S1barecommit** 2026-11-29, ruled with `S1launchcheck`; its first SWE-2 round (SWE-2.1 High), running inside
@@ -2769,14 +2781,31 @@ and no phase closes with one outstanding.
                         own" and the gate's docstring; the brief dictates each wrong version
                         the findings name and pastes beside each rewritten line the code its
                         kept facts describe;
-                      - [~] **S5docrefs** running, launched 2026-11-29, the loop's fifth round
-                        (SWE-2.1 High, from `4cc-studio-temp/review_s5docrefs` at `8db6d502`,
-                        made by `.tmp/lead/make_s5docrefs.py`; brief, inputs, log `run.log` and
-                        findings in its `.tmp/S5docrefs/`; rulings to
-                        `.tmp/lead/rulings_docrefs.md`), its `## Settled` adding that the
-                        census's hits are candidates ruled one by one, and that a shape no
-                        tracked file holds is rejected;
-                  - [ ] **ids** the gate reads the step and round IDs the worklog and the log
+                      - [x] **S5docrefs** 2026-11-29, the loop's fifth round (SWE-2.1 High, from
+                        `4cc-studio-temp/review_s5docrefs` at `8db6d502`, findings in its
+                        `.tmp/S5docrefs/`), ruled in `.tmp/lead/rulings_docrefs.md`: 10 of 13
+                        accepted, 4 of reach (a), all words the census's list left out or
+                        narrowed (`plan`, `round`, the plural `findings`, `once` before a verb
+                        not on its hand list). The rest: tests passing with the plurals, the
+                        case flag or the per-word count dropped, or a file written, and two
+                        docstrings claiming more than the code reads. So the loop goes on;
+                        - [x] **fixs5docrefs** stopped mid-run and dropped 2026-11-29 (DECISIONS "machinery serves the suite"); was launched 2026-11-29 (SWE-2, worktree
+                          `4cc-studio-temp/sk_fixs5docrefs` at `5d785c1c`, brief
+                          `.tmp/lead/brief_fixs5docrefs.md`, its copy, the findings, the
+                          rulings and log `run.log` in its `.tmp/fixs5docrefs/`; when it ends:
+                          the whole diff, both suites on Windows and the VPS's Linux, the
+                          wrong-version list, `--cover 5d785c1c`, each rewritten line read
+                          against its code), the round's fixes: each `WORDS` entry its
+                          bare word and plural, `plan` and `round` added; a forms test refusing
+                          a word without bare, plural and capitalized inputs, with a real line
+                          per word; the eight `once` incident lines and the three "core plan"
+                          docstrings rewritten (the hazard without the event; the spec's
+                          section); the docstrings' scope and the three missing pattern
+                          comments; the count, case and no-file tests; the nits (redundant
+                          alternatives, RUNBOOK's clause, hits in line order);
+                        - [x] **S6docrefs** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): [after fixs5docrefs] the loop's sixth round (SWE-2.1
+                          High);
+                  - [x] **ids** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): the gate reads the step and round IDs the worklog and the log
                     define (those holding a digit) and lists a comment or docstring line
                     citing one (`S1docrefs-1` to `S1docrefs-5`'s prevention). Open: a bare
                     step such as `4.16` has a measurement's shape, so the design weighs the
@@ -2877,25 +2906,22 @@ and no phase closes with one outstanding.
                   census's failures are answered and what `replaced` holds; the census
                   re-lists the extra kinds through a subprocess. The worktree
                   `review_p5d4b` can go;
-                  - [~] **fixp5d4b** running, launched 2026-11-29 (SWE-2, brief
-                    `.tmp/lead/driver/brief_fixp5d4b.md`, worktree `4cc-studio-temp/sk_fixp5d4b`
-                    at `6f9a1e60` with the brief, the rulings and the report in its
-                    `.tmp/fixp5d4b/`, log `run.log` there, notes `brief.md.notes.md` or
-                    `brief.notes.md`). When it ends: the whole diff; its tests rerun on Windows
-                    and the VPS's Linux; Verify 3's census diff read; the wrong-version list run;
-                    `--cover 6f9a1e60`; each text read against Deliverable 7's table.
-                    The round's fixes, the loop's own (SWE-2; it changes
-                    `scripts/mutation/`, `docs/CONTRIBUTING.md` and the justfile), its brief
-                    from the rulings: each accepted concern's fix, the census calling
-                    `extra_mutants.listed`, the nit's `reconfigure` moved, and beside each
-                    text it changes the table of the census's failure lines and each
-                    resolution with the test's outcome after it, run;
-                  - [ ] **censusrun** [after fixp5d4b] `just windows-only-census` counts any
+                  - [x] **fixp5d4b** 2026-11-29, merged `5d785c1c` (SWE-2; worktree
+                    `4cc-studio-temp/sk_fixp5d4b`, brief and notes in its `.tmp/fixp5d4b/`), the
+                    loop's own fixes: the census's and the lists' tests fail on the round's wrong
+                    versions, the exempt table's check refuses an entry its row holds,
+                    `folder_command` goes to the exempt table and `remove_temp` leaves the
+                    lists, and the census calls `extra_mutants.listed` in process. The lead's
+                    review (rulings file, "The lead's review of `fixp5d4b`"): the three suites
+                    pass on Windows and the VPS's Linux, every wrong version red, `--cover`
+                    passing, the census's diff only the two functions' lines; CONTRIBUTING's
+                    census sentences reworded;
+                  - [x] **censusrun** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): [after fixp5d4b] `just windows-only-census` counts any
                     listed mutant naming a row's function, killed on Linux or not, compiling
                     or not (`P5d4b-5`, `P5d4b-6`'s prevention): it runs the rows' matched
                     mutants on Linux (the VPS) and fails on each one caught or unviable
                     there; weigh first the run's cost against how often a row changes;
-                - [ ] **A1d4b** [after P5d4b/fixp5d4b] Tier 1's third loop, Astra's, over the d4b
+                - [x] **A1d4b** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): [after P5d4b/fixp5d4b] Tier 1's third loop, Astra's, over the d4b
                   mutation machinery (the Carbon loop ended with `P5d4b`), with a SWE-2 loop
                   after each round; its `## Settled` from the rulings file's five rounds;
                 - [x] **readonlytest** 2026-11-29, merged in `fixp4d4b` (`f04ba559`): `tests/cli/deploy.rs`'s
@@ -2956,13 +2982,13 @@ and no phase closes with one outstanding.
                       8db6d502` passing; the census lists 1412 lines whose count changed,
                       each by a rule of the briefs. Memory `RULES.md`'s perturb rule, read
                       against it, still holds;
-                    - [ ] **S3partscover** the loop's third round, next
+                    - [x] **S3partscover** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): the loop's third round, next
                       (SWE-2.1 High), its `## Settled` saying that a shape no script line
                       holds is rejected, however ordinary its syntax (such shapes asked for as
                       one closing list), and stating a shape of the scripts or a behaviour of
                       the check only beside the census output or the line of code that shows
                       it;
-                  - [ ] **patternparts** [after S1partscover/S3partscover] `--cover` counts a raw string's
+                  - [x] **patternparts** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): [after S1partscover/S3partscover] `--cover` counts a raw string's
                     top-level alternatives alone, so the pointer gate's tests passed with an
                     optional comma inside a group dropped and an `if` made always true, neither
                     in a list (`S2barepointers-5`, `S2barepointers-7`'s prevention): it owes
@@ -3097,14 +3123,14 @@ and no phase closes with one outstanding.
                       line readers miss, so the fixes change the frame (the rulings' "The
                       frame": one whole-text Rust lexer in `clones.py`, Python's spans from
                       `tokenize`). The loop goes on; `review_s3dt` can go;
-                      - [ ] **fixs3clones** the round's `clones.py` fixes (S3difftools-1,
+                      - [x] **fixs3clones** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): the round's `clones.py` fixes (S3difftools-1,
                         S3difftools-2, S3difftools-5, S3difftools-15, S3difftools-17 and the
                         lexer), a sidekick slice briefed from the rulings, with the census
                         the prevention asks for;
-                      - [ ] **fixs3stalementions** [after fixs3clones] the round's
+                      - [x] **fixs3stalementions** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): [after fixs3clones] the round's
                         `stale_mentions.py` fixes (the rest), reading code lines' string
                         spans from the merged lexer, with its census;
-                      - [ ] **S4difftools** [after fixs3stalementions] the loop's fourth round
+                      - [x] **S4difftools** dropped 2026-11-29 (DECISIONS "machinery serves the suite"): [after fixs3stalementions] the loop's fourth round
                         (SWE-2.1 High), its `## Settled` adding that a code kind's comments
                         are read as `#` and `//` alone;
               SWE-2.1 High in five parts,

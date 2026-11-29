@@ -20800,3 +20800,21 @@ ID in a docstring is always history. A census of the docstrings at the time foun
 under every kind, most of them such subjects, and 18 under the history kinds.
 Plan: no plan edit needed: the rule is `CONTRIBUTING.md` "A comment stands on its own", whose
 sentence on the gate names what it reads.
+
+## 2026-11-29 — tooling — machinery serves the suite: one review round for tools, controls only for real-use failures
+Decision: scripts, documents, the mutation machinery and every review tool, gate or hook get
+one SWE-2 review round and never a second; its accepted concerns are fixed in one slice with
+no round of its own. A prevention control is owed only for a failure that reached real use
+(a wrong file, output or message a person met, or work time lost), and a new tool or gate as
+a control needs the maintainer's yes. The open review loops over the tooling end as they
+stand. The tools that only fed those loops are retired: the stale-mention lister, the
+history-word census and the cover check's `--cover` mode. The commit gates, the copy
+lister, the removed-assertion lister and the wrong-version runner stay as they are.
+Why: a day went on loops over the machinery (five Carbon rounds on the Windows-only mutant
+lists, six on the comment gate and its census, three on the share's installer, three on the
+cover check) while the suite did not move. Every accepted concern owed a control, a repeat a
+script or gate, and every new script a loop of its own, so each round made more tools than
+it closed, and a reviewer always finds five true concerns in any script. The first round
+finds most of what matters, and a tool that fails in real use gets fixed then.
+Plan: no plan edit needed: the review tiers are `RUNBOOK.md` "Review rounds", edited, and
+the prevention rule `AGENTS.md` "Prevention", edited.

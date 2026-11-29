@@ -483,10 +483,7 @@ with `just release`'s flags and checks it leaks no local path, and `scripts/rele
 `scripts/drafts/sgrep.py <file> <regex>` greps a draft past its embedded data rows. A review has
 `review_sweep.py <diff>` (the honesty and design sweeps' patterns over the added lines),
 `pure_move_check.py <base> <dir>` (a move changed no code line), `removed_asserts.py <base>
-[<tree>]` (each removed line that reads as an assertion), `stale_mentions.py <base> [<tree>]`
-(the other texts that still state what a diff's removed lines held; its docstring says what
-counts),
-`clones.py` (repeated code
+[<tree>]` (each removed line that reads as an assertion), `clones.py` (repeated code
 shapes, for the design-health pass; with `--diff <base>`, the copies a diff makes, for the
 design sweep) and `acceptance_ids.py <ID or prefix>...` (a scenario's
 definition, citations and manual checks); a release, `win7_imports.py <exe>` (imports Windows 7
@@ -977,8 +974,7 @@ that the diff grows (a test module too: crossing the line once is not the only f
 already past it grows unchecked; `aesthetics_export`'s `validate/tests.rs` reached 4,838), a comment naming or alluding to a legacy tool outside a parity test (`Red`,
 `Blue`, `reference`, `add-on`, `Python`, `texconv`, `always`), a comment that does not stand on
 its own (`CONTRIBUTING.md` "A comment stands on its own"; `just comment-refs` reads the
-pointer forms, while a citation in other words is this sweep's, which reads `just
-history-words`' hits on the lines the change touches). The **mutation run** (`just
+pointer forms; a citation in other words is this sweep's to find). The **mutation run** (`just
 mutants-diff <the parent of the first slice's merge>`, once per review loop, as it starts,
 beside its first review round) is the third check and the only one that is a measurement rather than a reading: each
 survivor is an assertion the sweeps cannot see because it was never written (the `kit_config`
@@ -1047,34 +1043,13 @@ catches because the gates run through it. The list: the mutation runs' `mutants.
 `mutants_diff.py` and `extra_mutants.py`; the test runner `run_tests.py`, `test_runner.py` and
 `crates/dev/test_runner`;
 `remote_gates.py`; `scripts/census/` and `scripts/library_parity/`; the release build's
-`release.py`, `build_remapped.py` and `make_candidate.py`. Their review is SWE-2 rounds at
-least (the same loop, until the round rule below ends it), Astra when a change reshapes how
-a run measures; the first review of each covers the whole script, later ones the changed
-functions and their callers. The mutation machinery, `scripts/mutation/`, gets Tier 1's
-three loops instead: its runs share two machines, five locks and state that resumes, so a
-race there (a split sending another tree's snapshot) misreports a crate's outcomes with every
-test green. Unreviewed, `mutants_diff.py` once deleted the previous run's
-results whenever two runs followed each other. A test a
-change adds to one is shown to fail by `scripts/review/perturb_check.py` (a list of perturbations,
-each with its test, applied and undone one at a time). A list holds only the wrong versions
-its writer thought of, so its `--cover <base> <list>...` then lists each line the change adds
-to a Python or shell file that fewer wrong versions change than the line is owed. A line that
-opens a branch or a way out (an `if`, an `except`, a `continue`, a `raise`, an early
-`return`, `sys.exit`, a conditional expression, a shell `else` or `exit`) and holds
-no counted part is owed one; a line holding parts (a pattern's alternatives, an
-`and`/`or` or `&&`/`||` chain, a shell `case` arm's patterns, the commands of a
-`$(...)`) is owed one per part, whatever branch it also opens. A
-wrong version counts for the lines its new text changes, not for every line of
-its old text, and a line a multi-line Python string covers is owed none. It fails until each such
-line has its wrong versions, or a reason in the list's `UNCOVERED` that it needs none. It
-reads `git diff`, which leaves out a file the index does not hold, so it refuses while a new
-Python or shell file is unstaged (an ignored file, a test and the lists given apart), and
-`git add -N <file>` puts the file in the diff. It also owes the texts that state the changed
-behaviour, since a search for them run by hand leaves no trace: a list gives `TEXTS_GREP`,
-the words it then searches the repository's tracked files for, and `TEXTS`, a ruling for
-each file that search finds (brought up to date, or why not; a folder ending in `/` takes
-every file under it). It refuses to run with no words, and fails while a file found has no
-ruling.
+`release.py`, `build_remapped.py` and `make_candidate.py`. Their review is one SWE-2 round per
+change, as Tier 3's below, and Astra's when a change reshapes how a run measures; the first
+review of each covers the whole script, later ones the changed functions and their callers.
+Unreviewed, `mutants_diff.py` once deleted the previous run's results whenever two runs
+followed each other. A test a change adds to one is shown to fail by
+`scripts/review/perturb_check.py` (a list of perturbations, each with its test, applied and
+undone one at a time), holding the few wrong versions the change's main path needs.
 **Three reviewer loops, cheapest first, one after the other.** SWE-2 runs its loop first, on
 its 2.1 release on High (`duck.py --reviewer swe21`), which in its trial found most of what
 the paid rounds accepted. SWE-2.1 stops replying once its session reaches 262K tokens, and
@@ -1101,9 +1076,13 @@ upgrader's output, the updater's swap, the "Report a problem" bundle, which the 
 debugs from, so a wrong one misleads the fix): the three loops above. *Tier 2*, other shipped code
 (a check and its messages, a view, the command line's surface): SWE-2's
 loop, then one round of one paid reviewer, which runs again only by the round rule.
-*Tier 3*, scripts, CI, documents and drafts: one SWE-2 round, a second only by that rule (a
-vital script, (e) above, keeps its own: SWE-2 rounds at least, Astra when a change reshapes
-how a run measures; the mutation machinery, Tier 1's three loops). A step's worklog line names its tier when it lands. A loop that waits
+*Tier 3*, scripts, CI, documents, drafts, the mutation machinery and every review tool, gate
+or hook: one SWE-2 round and never a second. Its accepted concerns are fixed in one slice,
+which gets no round of its own, and a later change to such a script gets a round only when
+the script gave a wrong result in real use. Tooling is a means to the suite: a loop over it
+spends what a slice of the suite would, and a reviewer always finds five true concerns in
+any script (a day of loops over the review tools and the mutation lists once moved the suite
+not at all). A step's worklog line names its tier when it lands. A loop that waits
 for its reviewer's usage stays queued until the usage comes back: the limits reset weekly at
 most, so the wait is bounded, and dropping the loop would lose its first round, the one that
 finds the most. We do not give every slice the full stack: ten loops were once queued, some over code a week old, while it was the first rounds

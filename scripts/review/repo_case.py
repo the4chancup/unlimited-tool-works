@@ -1,5 +1,5 @@
 """The temporary git repository the diff readers' tests (`removed_asserts_test.py`,
-`stale_mentions_test.py`, `clones_test.py`) work in: `setUp` only makes the repository, and
+`clones_test.py`) work in: `setUp` only makes the repository, and
 each test commits its own base and edits the working copy."""
 
 import subprocess
