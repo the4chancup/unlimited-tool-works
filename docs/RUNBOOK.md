@@ -477,7 +477,8 @@ with `just release`'s flags and checks it leaks no local path, and `scripts/rele
 <commit>` stages the unpacked bundle from it in `../4cc-studio-temp/candidate-<version>`;
 `scripts/drafts/sgrep.py <file> <regex>` greps a draft past its embedded data rows. A review has
 `review_sweep.py <diff>` (the honesty and design sweeps' patterns over the added lines),
-`pure_move_check.py <base> <dir>` (a move changed no code line), `clones.py` (repeated code
+`pure_move_check.py <base> <dir>` (a move changed no code line), `removed_asserts.py <base>
+[<tree>]` (each assertion line the diff removes), `clones.py` (repeated code
 shapes, for the design-health pass) and `acceptance_ids.py <ID or prefix>...` (a scenario's
 definition, citations and manual checks); a release, `win7_imports.py <exe>` (imports Windows 7
 lacks) and `bloat_compare.py <old> <new>` (two `cargo bloat --crates` tables); the bundled fonts,
@@ -930,7 +931,9 @@ first" is otherwise a claim the lead never sees; a test with no meaningful "befo
 new format crate's fixture round-trip, says so). A red run's perturbation never calls what opens
 on the maintainer's desktop (the file manager, a dialog, a browser): it drops what that call
 would be handed, a failure the test's recorder sees as well. Omitting the section or an item is a brief
-violation, not an oversight. On the lead's side, every review before a commit includes two
+violation, not an oversight. The lead reads the list of removed assertions beside
+`scripts/review/removed_asserts.py <base> <worktree>`, which prints every assertion line the
+diff removes from a Python or Rust file, since a report can miss one. On the lead's side, every review before a commit includes two
 sweeps of the diff and re-runs the changed packages' tests, clippy and fmt in the real
 workspace (the dependents' tests run at the next checkpoint, `CONTRIBUTING.md` "Testing and
 verification"); the sidekick's pasted gate tails are a claim. It also runs the gates that
