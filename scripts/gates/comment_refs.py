@@ -4,12 +4,12 @@ of standing on their own.
     python scripts/gates/comment_refs.py [--count]
 
 CONTRIBUTING.md "Code style", "A comment stands on its own": a comment never cites a plan,
-DECISIONS.md, the worklog or the log, a step, a review round or concern, an agent, or who
-decided and when. This
+DECISIONS.md, the worklog or the log, a step, a review round or concern, an agent, the commit
+a mutation run was made at, or who decided and when. This
 script reads the comments of every tracked Rust, TOML and Python file (Rust `//`, `///`,
 `//!`; TOML and Python `#`) and prints `path:line: kind: text` for each one matching a
-pattern below. `--count` prints the number of hits per top-level folder instead. Exit 1 when
-anything matches, 0 when nothing does.
+pattern below. `--count` prints the number of hits per crate under `crates/`, per top-level
+folder elsewhere. Exit 1 when anything matches, 0 when nothing does.
 
 A Python file's docstrings (module, class and function) are read too. Only the kinds that are
 history by nature apply to them (`step`, `review`, `history`, `attribution`): a docstring names
@@ -17,9 +17,8 @@ the documents and agents a script works on as its subject, which the other kinds
 cannot tell from a citation.
 
 The patterns aim at what the rule names, not at every use of the words: "plan" is matched as
-a word, so "planned" and "plane" pass; a step is a number, a dot, a number and a letter
-(`5.6e`, `0.0.1m2`), so a version (`0.37.0`) or an exponent (`1.3e-5`) passes; a Markdown
-file is matched unless its path starts at `spec/`.
+a word, so "planned" and "plane" pass. The shapes each kind reads and the near-misses it lets
+through (a version or an exponent where a step was meant) are in its pattern's comment below.
 """
 
 import ast
@@ -33,23 +32,27 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # Each kind of pointer the rule forbids, as one pattern.
 PATTERNS = {
-    "plan": re.compile(r"\bplans/|\b(?:core|the|tool's|its|this) plan\b|\bplan's\b|\bPhase \d", re.I),
+    "plan": re.compile(
+        r"\bplans/|\b(?:core|the|tool's|its|this) plan\b|\bplan's\b|\b[a-z]\w*'s plan\b|\bPhase \d",
+        re.I,
+    ),
     "decisions": re.compile(r"DECISIONS"),
     "worklog": re.compile(r"\bWORKLOG\b|\bLOG\.md\b|\bworklog\b", re.I),
     # A letter after the number (`5.6e`, `0.0.1m2`, `3.w`), not a signed exponent (`1.3e-5`); a
     # bare number only where a word or a possessive marks it as a step ("step 4.18", "3.7's"),
-    # since "1.5 points" cannot be told apart from "at 3.8" otherwise. `slice` and `worklog`
-    # make one a step too, a hyphenated one included (`worklog 0.0.2-poc12`, `slice
-    # 0.0.2-logo a`): without the word that shape is a version (`0.0.2-pes14.1`). A letter
+    # since "1.5 points" cannot be told apart from "at 3.8" otherwise. `Slice`/`slice` and
+    # `Worklog`/`worklog` make one a step too, a hyphenated one included (`worklog
+    # 0.0.2-poc12`, `slice 0.0.2-logo a`), `Slice` and `Worklog` so a sentence can open with
+    # one: without the word that shape is a version (`0.0.2-pes14.1`). A letter
     # right after the dot or a possessive needs a first number from 1, so versions pass
     # (`0.y.z`, "egui 0.37's").
     "step": re.compile(
         r"\b\d+\.\d+(?:\.\d+)?(?!e[-+]\d)[a-z]\d*\b"
         r"|\b[1-9]\d*\.[a-z]\b"
-        r"|\b(?:[Ss]tep|slice|worklog) \d+\.\d+"
+        r"|\b(?:[Ss]tep|[Ss]lice|[Ww]orklog) \d+\.\d+"
         r"|(?<![\w.])[1-9]\d*\.\d+'s\b"
     ),
-    # A commit a review or a mutation run was made at.
+    # The commit a mutation run was made at, given to `mutants-diff`.
     "history": re.compile(r"\bmutants-diff [0-9a-f]{7,40}\b"),
     # A Markdown file other than a spec file, the two tooling documents (what a tooling file's
     # comment may point at) or a fixture folder's README (its provenance): a plan, the worklog.

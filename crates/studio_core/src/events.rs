@@ -53,7 +53,7 @@ pub struct PipelineEventEnvelope {
 /// What a pipeline reports while it runs. Tool-neutral: team names, team ids and other
 /// tool-specific identity belong in tool state or in a `Message`'s context, not here.
 ///
-/// `Progress` and `Complete` are placeholder shapes: the Compiler's plan extends them (run strip
+/// `Progress` and `Complete` are placeholder shapes, extended (run strip
 /// metrics, structured compile/deployment outcomes) before the views that need them are built.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PipelineEvent {
@@ -108,7 +108,7 @@ pub enum PipelineEvent {
     // The run strip needs stage, elapsed time, files written, and memory in
     // use — more than `Progress` carries. Extend `Progress` with these fields
     // or add separate `StageChanged`/`MetricsUpdated` events before implementing
-    // the run strip view (see "Toolbar" in the Compiler's plan).
+    // the run strip view.
     /// Coarse run progress: `processed` of `total` units done.
     Progress {
         /// Units finished so far.
@@ -119,7 +119,7 @@ pub enum PipelineEvent {
     // The Compiler needs separate compile and deployment outcomes (rollback,
     // "artifacts built but installation failed"). Replace the boolean `success`
     // with structured CompileOutcome/DeploymentOutcome/CancellationOutcome before
-    // implementing the run-result semantics described in the Compiler's plan.
+    // implementing the run-result semantics.
     // At that point the placeholder folder-only counters below become task/scoped-
     // outcome counts, so typed non-folder tasks are represented in the summary.
     /// The run ended.

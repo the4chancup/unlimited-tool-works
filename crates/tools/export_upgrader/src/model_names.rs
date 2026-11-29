@@ -14,8 +14,9 @@ use aesthetics_export::common_link_name;
 
 use crate::face_xml::xml_folders;
 
-/// The type spellings the old export put first, tried in this order (plan
-/// step 7): `face_neck`/`pants_nocloth`'s own `_` is no letter the stem
+/// The type spellings the old export put first, tried in this order
+/// (`spec/export_upgrader.md` step 7): `face_neck`/`pants_nocloth`'s own `_` is
+/// no letter the stem
 /// must carry — matching skips `_`s on both sides.
 const TYPES: [&str; 10] = [
     "face_neck",

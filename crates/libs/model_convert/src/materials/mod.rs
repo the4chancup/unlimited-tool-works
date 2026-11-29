@@ -13,7 +13,8 @@ pub(crate) mod to_prefox;
 // conversion names, with the same answer the conversion itself gives.
 pub use family::{InferredFamily, from_fox_shader};
 
-/// The shader family: what a material *is*, engine-neutral (format plan "Shader families").
+/// The shader family: what a material *is*, engine-neutral (`spec/model_format.md` "Shader
+/// families").
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MaterialFamily {
     /// The standard lit material: skin, hair, cloth, boots.
@@ -26,7 +27,8 @@ pub enum MaterialFamily {
     Glass,
 }
 
-/// A canonical texture role (format plan "Textures"); each engine maps it to a sampler name.
+/// A canonical texture role (`spec/model_format.md` "Textures"); each engine maps it to a
+/// sampler name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum TextureRole {
     /// The diffuse/albedo map.
@@ -50,9 +52,9 @@ pub enum TextureRole {
 }
 
 /// A material: the engine-neutral core plus one optional table per engine. Mirrors the
-/// `materials.toml` schema (see the Unified model format plan). An engine table is `Some`
-/// when imported from that engine's format or from a toml that fills it; exporters derive a
-/// missing engine table from `family` via the shader-family defaults.
+/// `materials.toml` schema (see `spec/model_format.md` "`materials.toml` schema"). An engine
+/// table is `Some` when imported from that engine's format or from a toml that fills it;
+/// exporters derive a missing engine table from `family` via the shader-family defaults.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Material {
     /// The material's name (`face`, `boots`, ...); also the stem auto-detected textures

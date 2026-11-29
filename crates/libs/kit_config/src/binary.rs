@@ -1,4 +1,4 @@
-//! The 120-byte kit-config binary layout (kit_config_editor plan, "The
+//! The 120-byte kit-config binary layout (`spec/kit_config_editor.md` "The
 //! format"). Decode keeps every bit not yet decoded in
 //! `KitConfig::unknown` (per byte offset, known bits zeroed); encode writes
 //! the known fields and ORs the remainders back, so real configs round-trip

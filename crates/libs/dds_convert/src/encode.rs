@@ -15,7 +15,8 @@ use crate::mips::{self, Mip};
 use crate::{BlockCodec, ConvertError, Decoded, Target, TextureRole, alloc_len};
 
 /// Emits the DDS or FTEX bytes for `decoded` on `target`, per the codec
-/// rules of the conversion plan. `gpu`, when `Some`, runs the BC7 encodes on
+/// rules of `spec/libs/dds_convert.md` "Target codecs and CPU encoder".
+/// `gpu`, when `Some`, runs the BC7 encodes on
 /// the device with the fallback rules `crate::convert_with_gpu` documents;
 /// `None` encodes everything on the CPU.
 pub(crate) fn convert(
