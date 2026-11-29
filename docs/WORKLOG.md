@@ -42,10 +42,10 @@ One line per piece of work in flight; the items below hold the detail.
   ruled, its fixes in three slices, all three merged, this PC's driver restarted on them
   and their checkpoint passed, round `P2d4b` ruled, its fixes in two slices, `fixp2d4ba`
   merged, `fixp2d4bb` merged, round `P3d4b` ruled and its fixes `fixp3d4b` merged,
-  round `P4d4b` running, and three review tools from its prevention,
+  round `P4d4b` done, its rulings next, and three review tools from its prevention,
   `stalementions` and `copiedblocks` merged, their round `S1difftools` ruled and its fixes
   `fixs1difftools` merged, round `S2difftools` running, `partscover`
-  merged, its round `S1partscover` ruled and its fixes `fixs1partscover` running; beside them
+  merged, its round `S1partscover` ruled and its fixes `fixs1partscover` ended, their review next; beside them
   `removedasserts` and
   `coveruntracked`, two review scripts, merged, `S1removedasserts` ruled, its fixes
   `fixs1removedasserts` merged, round `S2removedasserts` ruled and its fixes
@@ -56,7 +56,8 @@ One line per piece of work in flight; the items below hold the detail.
   its fixes `fixs1barepointers` merged and the loop ended with `S2barepointers`, its
   fixes committed,
   `S1docrefs` ruled and its fixes `fixs1docrefs` merged, `S2docrefs` ruled and its fixes
-  `fixs2docrefs` merged, `S3docrefs` ruled and its fixes `fixs3docrefs` running;
+  `fixs2docrefs` merged, `S3docrefs` ruled and its fixes `fixs3docrefs` merged, round
+  `S4docrefs` next;
   `pcmap`, this PC's shards selecting each mutant's tests, merged, its first review round
   `S1pcmap` ruled, its fixes `fixpcmap` merged with the VPS lane's deploy fix, the
   SWE-2.1 loop ended with `S2pcmap`, its two fixes `fixs2pcmap` merged, the Carbon
@@ -2597,16 +2598,16 @@ and no phase closes with one outstanding.
                     gate does. A pattern per prose word cannot close that class, so the gate
                     now reads the pointer forms, and a census rules the prose words. So the
                     loop goes on;
-                    - [~] **fixs3docrefs** running, the round's fixes (SWE-2, worktree
-                      `4cc-studio-temp/sk_fixs3docrefs` at `2bfdafc7`, brief
-                      `.tmp/lead/brief_fixs3docrefs.md`, log `.tmp/fixs3docrefs/run.log`
-                      there): the 18 prose citations the lead's census
-                      (`.tmp/lead/census_history_words.py`) ruled are rewritten; `lead's` and
-                      "the same ruling's" become patterns; one test per alternative; the
-                      texts say the gate reads pointer forms, one line at a time. On its end:
-                      the diff review, wrong versions through `perturb_check.py` with
-                      `--cover`, the tests on the VPS's Linux, the merge, then round
-                      `S4docrefs`;
+                    - [x] **fixs3docrefs** 2026-11-29, merged `43993225` (SWE-2, brief
+                      `.tmp/lead/brief_fixs3docrefs.md`): the 18 prose citations the lead's
+                      census (`.tmp/lead/census_history_words.py`) ruled are rewritten;
+                      `lead's` and "the same ruling's" are patterns; one test per
+                      alternative, `--count` branch and commit-gate suffix; the texts say the
+                      gate reads pointer forms, one line at a time. The lead's review: each
+                      rewrite read against its code (the named test exists, SE-GUI-92's Undo
+                      clause is the test's), one docstring wording fixed; 38 wrong versions
+                      red, `--cover` passing, both test files passing on Windows and the
+                      VPS's Linux;
                     - [ ] **S4docrefs** [after fixs3docrefs] the loop's fourth round, its
                       `## Settled` holding the six gaps `S3docrefs`' rulings name and the
                       census's rulings;
@@ -2667,7 +2668,7 @@ and no phase closes with one outstanding.
                   CONTRIBUTING's sentence narrowed to what no Linux test reaches, each entry
                   dropped naming the Linux test that kills it; the "among them" docstring;
                   and a census of the mutants each extra entry matches;
-                - [~] **P4d4b** running, the Carbon loop's fourth round, over `fixp3d4b`'s merge, its
+                - [~] **P4d4b** done (11 findings), its rulings next, the Carbon loop's fourth round, over `fixp3d4b`'s merge, its
                   brief made (`.tmp/lead/driver/make_p4d4b.py`) in the worktree
                   `4cc-studio-temp/review_p4d4b` at `58f9a92b` (`.tmp/carbon_p4d4b.md`), its
                   `## Settled` adding: the scan reads the shapes the crates hold today, and a
@@ -2700,7 +2701,7 @@ and no phase closes with one outstanding.
                     `4cc-studio-temp/review_s1pc` at `554764ae`), ruled in
                     `.tmp/lead/rulings_partscover.md`: 15 of 29 accepted, 6 of reach (a), so
                     the loop goes on;
-                    - [~] **fixs1partscover** running, the round's fixes, a SWE-2 slice on
+                    - [~] **fixs1partscover** ended, its diff review next, the round's fixes, a SWE-2 slice on
                       `perturb_check.py` and its test (worktree
                       `4cc-studio-temp/sk_fixs1partscover` at `01465e2f`, brief
                       `.tmp/lead/brief_fixs1partscover.md`, log
