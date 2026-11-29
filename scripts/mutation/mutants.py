@@ -70,11 +70,9 @@ EXTRA_KINDS = ("bool", "call", "literal", "normalize", "order")
 # here): sweep_run's lock arm is caught by
 # a_staging_whose_lock_cannot_be_opened_is_left (a lock path that is a folder
 # cannot be opened on Windows; Linux opens and locks folders), probe_download's
-# access-denied arm by the held-open CLI tests
-# an_old_cpk_held_open_is_old_cpk_locked_and_the_cpk_is_promoted and
-# a_cpk_held_open_stops_the_upgrade_naming_it_and_the_list_stays (a share-mode
-# violation is not ErrorKind::PermissionDenied, and nothing holds a file open on
-# Linux), promote_tree's removal arm by
+# in-use arm by the held-open tests named below (a share-mode violation is not
+# ErrorKind::PermissionDenied, and nothing holds a file open on Linux),
+# promote_tree's removal arm by
 # a_previous_tree_that_cannot_be_removed_fails_the_promotion_and_is_not_overlaid
 # (FILE_SHARE_READ denies the delete on Windows). Matched by file and function,
 # never by line number, which drifts. studio_core's running-PES probe has a
@@ -102,19 +100,25 @@ EXTRA_KINDS = ("bool", "call", "literal", "normalize", "order")
 # here leaves them missed, as they are. pipeline's `available_memory` is the
 # same shape as `pes_process`'s probe: one arm per platform, the Windows arm's
 # mutants missed in the VPS's shards and rerun here.
-# deploy's install_all, preflight's probe loop and compile's deploy_failed and
-# promote arm are reached only when a deployment fails — a rename or write over
-# a held CPK, which only the `#[cfg(windows)]` CLI tests can make — so mutants
-# on those arms come back missed from the VPS; no Linux test calls
-# `deploy_failed` at all, so its `replace` line is Windows-only too.
+# deploy's probe_download in-use arm (an old CPK that cannot be opened is
+# probed as writable, the run meeting the lock at the rename) and compile's
+# deploy_failed `Rename` arm are reached only by the `#[cfg(windows)]`
+# held-open tests
+# an_old_cpk_held_open_is_old_cpk_locked_and_the_cpk_is_promoted,
+# a_locked_teams_part_is_old_cpk_locked_and_no_cpk_of_the_run_is_installed and
+# a_degraded_run_leaves_the_savefile_alone; preflight's probe loop fails on a
+# read-only old CPK only in the `#[cfg(windows)]` test
+# a_download_folder_that_denies_writes_is_reported_before_any_export_is_read.
 # team_compiler's upgrade `run` pushes the error of a delete that fails, which
 # a file held open makes only on Windows.
-# `run_gui`'s two `#[cfg(windows)]` calls (the `call` kind drops each),
 # `hide_title_bar_icon`'s in-function mutants (its `replace` is excluded),
-# files.rs's `folder_command`/`select_command` Windows arms, `is_elevated`'s
-# Windows arm and studio's `attach_parent_console` are `#[cfg(windows)]` code
-# the VPS never compiles. `windows_only`'s census in mutants_test.py scans the
-# crates and fails on a Windows-only item or test no entry here covers.
+# files.rs's `folder_command`/`select_command` Windows arms and studio's
+# `attach_parent_console` are `#[cfg(windows)]` code the VPS never compiles.
+# `windows_only`'s census in mutants_test.py scans the crates and fails on a
+# Windows-only item or test none of its tables accounts for (a row of
+# WINDOWS_ONLY_CASES, an exemption with its reason, or a
+# WINDOWS_ONLY_CATCHERS entry naming the code only that test reaches or why
+# it needs no rerun), naming the table to add it to.
 WINDOWS_ONLY_TESTS = [
     re.compile(r"crates/libs/elevation/src/windows\.rs:\d+:\d+: "),
     re.compile(
@@ -123,12 +127,11 @@ WINDOWS_ONLY_TESTS = [
     ),
     re.compile(
         r"crates/tools/team_compiler/src/output/deploy\.rs:\d+:\d+: .* in "
-        r"(sweep_run|probe_download|promote_tree|install_all|preflight)$"
+        r"(sweep_run|probe_download|promote_tree|preflight)$"
     ),
     re.compile(r"crates/tools/team_compiler/src/upgrade\.rs:\d+:\d+: .* in run$"),
     re.compile(
-        r"crates/tools/team_compiler/src/compile\.rs:\d+:\d+: "
-        r"(replace deploy_failed -> |.* in (deploy_failed|promote)$)"
+        r"crates/tools/team_compiler/src/compile\.rs:\d+:\d+: .* in deploy_failed$"
     ),
     re.compile(
         r"crates/studio_core/src/pes_process\.rs:\d+:\d+: "
@@ -137,8 +140,7 @@ WINDOWS_ONLY_TESTS = [
     re.compile(r"crates/tools/export_upgrader/src/staging\.rs:\d+:\d+: .* in retry_while_locked$"),
     re.compile(
         r"crates/studio_core/src/updater/install\.rs:\d+:\d+: "
-        r"(replace (remove_temp|remove_temp_folder) -> "
-        r"|.* in (remove_temp|remove_temp_folder)$)"
+        r".* in (remove_temp|remove_temp_folder)$"
     ),
     re.compile(
         r"crates/studio_core/src/redact\.rs:\d+:\d+: "
@@ -149,7 +151,6 @@ WINDOWS_ONLY_TESTS = [
         r"(replace set_relaunch with \(\)|replace set_relaunch_values -> "
         r"|.* in (set_relaunch|set_relaunch_values)$)"
     ),
-    re.compile(r"crates/studio_core/src/shell/mod\.rs:\d+:\d+: .* in run_gui$"),
     re.compile(
         r"crates/studio_core/src/shell/window_size/mod\.rs:\d+:\d+: "
         r".* in hide_title_bar_icon$"
@@ -192,8 +193,7 @@ WINDOWS_ONLY_EXTRA = [
     ),
     re.compile(
         rf"crates/tools/team_compiler/src/output/deploy\.rs:\d+: "
-        rf"\[{_EXTRA_KIND}\] in (sweep_run|probe_download|promote_tree"
-        rf"|install_all|preflight):"
+        rf"\[{_EXTRA_KIND}\] in (sweep_run|probe_download|promote_tree|preflight):"
     ),
     re.compile(
         rf"crates/tools/team_compiler/src/upgrade\.rs:\d+: "
@@ -201,7 +201,7 @@ WINDOWS_ONLY_EXTRA = [
     ),
     re.compile(
         rf"crates/tools/team_compiler/src/compile\.rs:\d+: "
-        rf"\[{_EXTRA_KIND}\] in (deploy_failed|promote):"
+        rf"\[{_EXTRA_KIND}\] in deploy_failed:"
     ),
     re.compile(
         rf"crates/studio_core/src/pes_process\.rs:\d+: "
@@ -222,9 +222,6 @@ WINDOWS_ONLY_EXTRA = [
     re.compile(
         rf"crates/studio_core/src/shell/taskbar\.rs:\d+: "
         rf"\[{_EXTRA_KIND}\] in (set_relaunch|set_relaunch_values):"
-    ),
-    re.compile(
-        rf"crates/studio_core/src/shell/mod\.rs:\d+: \[{_EXTRA_KIND}\] in run_gui:"
     ),
     re.compile(
         rf"crates/studio_core/src/shell/window_size/mod\.rs:\d+: "
