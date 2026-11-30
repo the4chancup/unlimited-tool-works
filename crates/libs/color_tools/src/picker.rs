@@ -180,8 +180,8 @@ fn format_hex(rgb: [u8; 3]) -> String {
 }
 
 /// The hex field's text parsed back: `#RRGGBB`, `0xRRGGBB` or a bare `RRGGBB`, the `x` and
-/// the hex letters in either case, surrounding space ignored; any other text is `None` (the field is put
-/// back to the current color).
+/// the hex letters in either case, surrounding space ignored; any other text is `None` (the
+/// field is put back to the current color).
 fn parse_hex(text: &str) -> Option<[u8; 3]> {
     let text = text.trim();
     let digits = text
