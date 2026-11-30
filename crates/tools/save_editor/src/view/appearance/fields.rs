@@ -394,7 +394,8 @@ fn palette_top(version: PesVersion, key: SettingKey) -> u8 {
 
 /// The words the Appearance screen shows for each of `key`'s values, in
 /// stored order (its combos and swatch hovers): a Labels kind's words
-/// column. Every key the screen draws as a combo or a palette is one.
+/// column. Every key passed here is one (the Outfielder gloves combo, a
+/// true/false key, draws its own words).
 pub(super) fn combo_options(key: SettingKey) -> Vec<String> {
     match key.spec().kind {
         Kind::Labels(pairs) => pairs.iter().map(|(_, words)| (*words).to_owned()).collect(),
