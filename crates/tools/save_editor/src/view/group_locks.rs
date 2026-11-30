@@ -2,20 +2,24 @@
 //! `lockGroupView` and `blank`): a value every player in the group
 //! shares is drawn and stays editable; a number box they do not share
 //! is drawn empty and locked, a choice (a combo, a toggle, a rating
-//! row) blank and live, rather than show the first player's own.
+//! row) blank and live, and a card only some of them hold drawn with
+//! the checkbox's mixed mark, rather than show the first player's own.
 
 use pes_savefile::interchange::team_toml::labels::ABILITY_STATS;
+use pes_savefile::model::player::PlayerSkills;
 
 use crate::session::Session;
 use crate::view::abilities::SMALL_STATS;
 
 /// Which of a group's fields the players do not share: `true` marks the
-/// field, the group's view drawing a number box empty and locked and a
-/// choice (a combo, a toggle, a rating row) blank but live. Built by
+/// field, the group's view drawing a number box empty and locked, a
+/// choice (a combo, a toggle, a rating row) blank but live, and a card
+/// checkbox's mixed mark. Built by
 /// `of` once a frame while a group is on. The small stats and ability
 /// stats are kept by their index in `SMALL_STATS` and
 /// `PlayerStats::abilities`, the positions' ratings by their index in
-/// `PlayerPositions::playable`.
+/// `PlayerPositions::playable`, the cards by `PlayerSkills`' own two
+/// arrays.
 #[derive(Default)]
 pub(crate) struct GroupLocks {
     pub(crate) height: bool,
@@ -37,12 +41,17 @@ pub(crate) struct GroupLocks {
     /// The playable positions' ratings, by `PlayerPositions::playable`'s
     /// index.
     pub(crate) playable: [bool; 13],
+    /// The skills and COM styles, a flag per card in `PlayerSkills`' own
+    /// two arrays: `true` where some row holds the card and the first
+    /// row does not, or the other way.
+    pub(crate) cards: PlayerSkills,
 }
 
 impl GroupLocks {
     /// The fields `group`'s players do not share, read off `session`: a
     /// field is `true` when any of them stores a different value than
-    /// the first row's. A row naming no player (an empty slot, a stale
+    /// the first row's — a card's flag when any row holds it and another
+    /// does not. A row naming no player (an empty slot, a stale
     /// id) is skipped.
     pub(crate) fn of(session: &Session, group: &[(u32, u8)]) -> GroupLocks {
         let player = |&(team, slot)| {
@@ -73,6 +82,12 @@ impl GroupLocks {
             }
             for (index, locked) in locks.playable.iter_mut().enumerate() {
                 *locked |= other.positions.playable[index] != first.positions.playable[index];
+            }
+            for (index, locked) in locks.cards.skills.iter_mut().enumerate() {
+                *locked |= other.skills.skills[index] != first.skills.skills[index];
+            }
+            for (index, locked) in locks.cards.com_styles.iter_mut().enumerate() {
+                *locked |= other.skills.com_styles[index] != first.skills.com_styles[index];
             }
         }
         locks
