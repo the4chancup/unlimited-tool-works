@@ -152,8 +152,14 @@ pub(super) fn label_position(
         })
 }
 
-pub(super) fn int_array<const N: usize>(item: &Item, key: &str) -> Result<[u8; N], TeamTomlError> {
-    ranged_array(item, key, 255, "an array of integers")
+/// An array of exactly `N` integers from 0 to 255; `expected` names the
+/// count (`"an array of eleven integers"`), as `ranged_array` says.
+pub(super) fn int_array<const N: usize>(
+    item: &Item,
+    key: &str,
+    expected: &'static str,
+) -> Result<[u8; N], TeamTomlError> {
+    ranged_array(item, key, 255, expected)
 }
 
 pub(super) fn color(item: &Item, key: &str) -> Result<TeamColor, TeamTomlError> {
@@ -162,8 +168,10 @@ pub(super) fn color(item: &Item, key: &str) -> Result<TeamColor, TeamTomlError> 
     Ok(TeamColor { red, green, blue })
 }
 
-/// An array of exactly `N` integers from 0 to `max`; any other form is
-/// `WrongType` with `expected`.
+/// An array of exactly `N` integers from 0 to `max`. A value that is no
+/// array, or an array of another length, is `WrongType` with `expected`; an
+/// element of the wrong type or past `max` is refused with `ranged`'s own
+/// error, which names what that element should be.
 fn ranged_array<const N: usize>(
     item: &Item,
     key: &str,

@@ -113,8 +113,9 @@ One line per piece of work in flight; the items below hold the detail.
   `FS1rgbshown` are committed, and Carbon's `C1rgbshown` is ruled, its fixes `FC1rgbshown`
   committed, the SWE-2 round `S2rgbshown` next); `uncolours`' SWE-2 loop ended
   with `S1uncolours`, whose fixes `FS1uncolours` are committed, and Carbon's round
-  `C1uncolours` is ruled, its fixes `FC1uncolours` committed and the SWE-2 round
-  `S2uncolours` over them running. `subst` is committed and its SWE-2 loop ended with `S1subst`,
+  `C1uncolours` is ruled, its fixes `FC1uncolours` committed, and the SWE-2 round
+  `S2uncolours` over them ruled, its fixes `FS2uncolours` committed and the round
+  `S3uncolours` next. `subst` is committed and its SWE-2 loop ended with `S1subst`,
   whose fixes `FS1subst` are committed; Carbon's round `C1subst` is ruled, its fixes
   `FC1subst` committed, and the SWE-2 round `S2subst` and Astra's `A1subst` found nothing,
   which closes its review. `named`'s
@@ -829,10 +830,23 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        83 to 21 (red on a division by 256: left 20, right 21); `ranged_array` shared by
        `int_array` and `color`; `channel_to_show`'s doc says it panics above 63; the spec's
        sample block shows `color_2`'s comment, and its goals heading says "not always"
-     - [~] **S2uncolours** the SWE-2 round owed after Carbon's, over FC1uncolours (`2fa565e2`),
-       launched 2026-11-30 from `4cc-studio-temp/review_uncolours_c` (brief, log and findings
-       `.tmp/swe_review_s2uncolours.*`); then Astra's `A1uncolours` over `ec4aeb33`,
-       `65651982` and `2fa565e2`
+     - [x] **S2uncolours** 2026-11-30 the SWE-2 round owed after Carbon's, over FC1uncolours
+       (`2fa565e2`): 5 accepted, one of reach (a) (rulings "Round S2uncolours"), so the SWE-2
+       loop goes on
+     - [x] **FS2uncolours** 2026-11-30 (each new assertion failed on its wrong version, made
+       by hand and undone; `players_to_join_attack`, a fourth caller the lead's first search
+       missed, names its three too) the lead's fixes, each as its ruling says: (1) `bench_order`
+       passes its text to the shared reader, so an element's own `WrongType` passes through,
+       with a row asserting `"an integer"` for `[1, "2", ...]`; (2) `ranged_array`'s doc
+       promises `expected` for a non-array or an array of another length only; (3)
+       `spec/pes_savefile/operations.md` about 393, "Gameplay values are the stored
+       numbers", except those the goals list converts; (4) each `int_array` caller passes a
+       text naming its count ("an array of eleven integers"), with a row for a short
+       `starting_eleven`; (5) the non-integer colour row expects `"an integer"`, the
+       table's `Option` gone. Red runs for 1, 4 and 5; then the round `S3uncolours`, then
+       Astra's `A1uncolours` over `ec4aeb33`, `65651982`, `2fa565e2` and the fixes
+     - [ ] **S3uncolours** the SWE-2 round over FS2uncolours' commit, from a worktree at it;
+       then Astra's `A1uncolours`
    - [x] **rgbshown** 2026-11-30 (`96e76cac`, `74168a27`) the Save editor shows a team colour's R, G and B
      from 0 to 63 beside its swatch (`10 20 30`, each padded to two places, no letters so the
      fields row keeps the Kit slots button: DECISIONS 2026-11-30 "a team colour's numbers show
@@ -867,7 +881,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [x] **C1rgbshown** 2026-11-30 Carbon's round over `96e76cac`, `74168a27` and
        FS1rgbshown: 8 accepted, none of reach (a) (rulings "Round C1rgbshown"), so Carbon's
        loop ends
-     - [x] **FC1rgbshown** 2026-11-30 (each new assertion failed on its wrong version, made
+     - [x] **FC1rgbshown** 2026-11-30 (`869f5f53`; each new assertion failed on its wrong version, made
        by hand and undone) the lead's fixes, each as its ruling says, then a SWE-2 loop over
        them, then Astra's `A1rgbshown`: (1) `help/05_team.md`: "A color opens a color
        picker", its R, G and B fields "show and take" the numbers, its other controls named

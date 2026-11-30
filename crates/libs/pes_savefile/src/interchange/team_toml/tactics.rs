@@ -306,8 +306,12 @@ fn slots_text<const N: usize>(stored: [u8; N]) -> String {
 }
 
 /// An array of slots as the file writes them, read back to the stored ones.
-fn slots<const N: usize>(item: &Item, key: &str) -> Result<[u8; N], TeamTomlError> {
-    Ok(int_array::<N>(item, key)?.map(slot_stored))
+fn slots<const N: usize>(
+    item: &Item,
+    key: &str,
+    expected: &'static str,
+) -> Result<[u8; N], TeamTomlError> {
+    Ok(int_array::<N>(item, key, expected)?.map(slot_stored))
 }
 
 /// One slot as the file writes it, read back to the stored one.
@@ -344,9 +348,13 @@ fn instruction_text(entry: &InstructionEntry) -> String {
 pub(super) fn parse_tactics(item: &Item) -> Result<TacticsSection, TeamTomlError> {
     let table = as_table(item, "tactics")?;
     let mut tactics = TacticsSection {
-        starting_eleven: opt(table, "tactics", "starting_eleven", slots)?,
+        starting_eleven: opt(table, "tactics", "starting_eleven", |item, key| {
+            slots::<11>(item, key, "an array of eleven integers")
+        })?,
         bench_order: opt(table, "tactics", "bench_order", bench_order)?,
-        players_to_join_attack: opt(table, "tactics", "players_to_join_attack", slots)?,
+        players_to_join_attack: opt(table, "tactics", "players_to_join_attack", |item, key| {
+            slots::<3>(item, key, "an array of three integers")
+        })?,
         ..TacticsSection::default()
     };
     if let Some(item) = table.get("set_pieces") {
@@ -528,7 +536,7 @@ fn parse_preset(item: &Item, path: &str) -> Result<PresetSection, TeamTomlError>
 /// marked opponent's starter as the file counts him (1 to 11) or 0 for none,
 /// read back to the stored formation slot (0 to 10, `NOBODY`).
 pub(super) fn man_marking(item: &Item, key: &str) -> Result<[u8; 11], TeamTomlError> {
-    let marking = int_array::<11>(item, key)?;
+    let marking = int_array::<11>(item, key, "an array of eleven integers")?;
     for &value in marking.iter() {
         if value > 11 {
             return Err(TeamTomlError::OutOfRange {
@@ -544,13 +552,7 @@ pub(super) fn man_marking(item: &Item, key: &str) -> Result<[u8; 11], TeamTomlEr
 /// `bench_order`'s twelve integers (the bench: the record's first
 /// twelve bench entries of twenty-one).
 pub(super) fn bench_order(item: &Item, key: &str) -> Result<[u8; 12], TeamTomlError> {
-    slots::<12>(item, key).map_err(|error| match error {
-        TeamTomlError::WrongType { key, .. } => TeamTomlError::WrongType {
-            key,
-            expected: "an array of twelve integers",
-        },
-        error => error,
-    })
+    slots::<12>(item, key, "an array of twelve integers")
 }
 
 pub(super) fn formation_players(

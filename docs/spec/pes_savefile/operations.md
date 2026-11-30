@@ -391,7 +391,9 @@ the team it is applied to (Texport uses the same rule), so a team's file imports
 and a file never carries a player id.
 
 Gameplay values are the **stored** numbers (the record's, ranges from the bit widths), because
-this is a dump, and the manager-facing reinterpreted numbers belong to `settings.toml`. What the
+this is a dump, and the manager-facing reinterpreted numbers belong to `settings.toml`. The
+exceptions are form, injury resistance and weak foot, which the goals list above writes one
+higher, as the game shows them. What the
 model already names canonically is written as a label: positions, playable ratings, the playing
 style, skills, COM styles, the advanced instructions, the style switches, the stronger
 foot/hand.

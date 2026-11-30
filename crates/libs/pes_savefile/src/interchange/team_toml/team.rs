@@ -1510,21 +1510,13 @@ mod tests {
     /// hex colour too), a four-element array, a non-integer element.
     #[test]
     fn a_colour_not_three_numbers_is_the_wrong_type() {
+        let array = "an array of three integers from 0 to 63";
         for (doc, expected) in [
-            (
-                "[team]\ncolor_1 = \"#285179\"\n",
-                Some("an array of three integers from 0 to 63"),
-            ),
-            (
-                "[team]\ncolor_1 = \"10, 20, 30\"\n",
-                Some("an array of three integers from 0 to 63"),
-            ),
-            (
-                "[team]\ncolor_1 = [10, 20, 30, 40]\n",
-                Some("an array of three integers from 0 to 63"),
-            ),
-            // A non-integer element fails inside `ranged`, with its text.
-            ("[team]\ncolor_1 = [10, \"20\", 30]\n", None),
+            ("[team]\ncolor_1 = \"#285179\"\n", array),
+            ("[team]\ncolor_1 = \"10, 20, 30\"\n", array),
+            ("[team]\ncolor_1 = [10, 20, 30, 40]\n", array),
+            // A non-integer element fails inside `ranged`, with its own text.
+            ("[team]\ncolor_1 = [10, \"20\", 30]\n", "an integer"),
         ] {
             match TeamToml::parse(doc) {
                 Err(TeamTomlError::WrongType {
@@ -1532,9 +1524,7 @@ mod tests {
                     expected: found,
                 }) => {
                     assert_eq!(key, "team.color_1", "{doc}");
-                    if let Some(expected) = expected {
-                        assert_eq!(found, expected, "{doc}");
-                    }
+                    assert_eq!(found, expected, "{doc}");
                 }
                 other => panic!("{doc}: expected WrongType, got {other:?}"),
             }
@@ -1564,6 +1554,48 @@ mod tests {
                 blue: 30,
             })
         );
+    }
+
+    /// A slot array of another length is refused naming its count, so a
+    /// member who left a starter out reads what is wrong; a wrong-typed
+    /// element is refused with its own error, not the array's.
+    #[test]
+    fn a_slot_arrays_error_names_its_count_and_an_elements_its_own() {
+        for (doc, key, expected) in [
+            (
+                "[tactics]\nstarting_eleven = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\n",
+                "tactics.starting_eleven",
+                "an array of eleven integers",
+            ),
+            (
+                "[tactics]\nbench_order = [1, 2, 3]\n",
+                "tactics.bench_order",
+                "an array of twelve integers",
+            ),
+            (
+                "[tactics]\nbench_order = [1, \"2\", 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]\n",
+                "tactics.bench_order",
+                "an integer",
+            ),
+            (
+                "[tactics.preset_1]\nman_marking = [0, 0, 0]\n",
+                "tactics.preset_1.man_marking",
+                "an array of eleven integers",
+            ),
+            (
+                "[tactics]\nplayers_to_join_attack = [1, 2]\n",
+                "tactics.players_to_join_attack",
+                "an array of three integers",
+            ),
+        ] {
+            match TeamToml::parse(doc) {
+                Err(TeamTomlError::WrongType {
+                    key: found,
+                    expected: text,
+                }) => assert_eq!((found.as_str(), text), (key, expected), "{doc}"),
+                other => panic!("{doc}: expected WrongType, got {other:?}"),
+            }
+        }
     }
 
     /// An array one element short of its fixed length is `WrongType` at its
