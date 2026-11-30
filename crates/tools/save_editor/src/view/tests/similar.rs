@@ -1,4 +1,8 @@
+use pes_savefile::interchange::team_toml::labels::ABILITY_STATS;
+
 use super::*;
+use crate::view::abilities::SMALL_STATS;
+use crate::view::group_locks::GroupLocks;
 use crate::view::similar;
 
 /// The fixture's /gd/ team's id; its roster places 10, 12, 13 and 19
@@ -403,7 +407,9 @@ fn assert_editable(nodes: &[accesskit::Node], label: &str, value: &str) {
 fn a_groups_view_locks_the_fields_outside_its_edit_set() {
     // The fixture's players are clones: the scenario's sharing is
     // written into the save — 10, 12, 17 and 19 at Height 175 and
-    // Speed 82 (Weight 80 and Age 20 they share already).
+    // Speed 82 (Weight 80 and Age 20 they share already), shirt number
+    // 30 on their four roster slots, and slot 9 the team's captain, so
+    // a Captain radio passed `captain` unchanged would draw ticked.
     let path = fixture(PesVersion::Pes21, "similar_locks");
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
     for id in [72210, 72212, 72217, 72219] {
@@ -411,17 +417,37 @@ fn a_groups_view_locks_the_fields_outside_its_edit_set() {
         player.basic.height = 175;
         player.stats.speed = 82;
     }
+    file.team_mut(GD).unwrap().tactics.set_pieces.captain = 9;
+    for slot in [9usize, 11, 16, 18] {
+        file.team_mut(GD).unwrap().roster[slot].number = 30;
+    }
     file.save(&path).unwrap();
     let mut view = SaveView::new();
     view.open(&path);
     view.team = TeamChoice::Team(GD);
     view.selected = Some(Selection::Player(GD, 9));
     let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
+    let team = view
+        .session
+        .as_ref()
+        .unwrap()
+        .file()
+        .team(GD)
+        .expect("the /gd/ team");
+    assert_eq!(
+        team.tactics.set_pieces.captain, 9,
+        "premise: slot 9 is the captain's"
+    );
     for (slot, id) in [(9, 72210), (11, 72212), (16, 72217), (18, 72219)] {
         assert_eq!(
             view.session.as_ref().unwrap().slot_player(GD, slot),
             Some(id),
             "premise: slot {slot} holds player {id}"
+        );
+        assert_eq!(
+            team.roster[usize::from(slot)].number,
+            30,
+            "premise: slot {slot}'s shirt number is the shared 30"
         );
         let entry = player_entry(&view, id);
         assert_eq!(
@@ -442,6 +468,12 @@ fn a_groups_view_locks_the_fields_outside_its_edit_set() {
             .all(|id| player_entry(&view, id).stats.abilities() == shared),
         "premise: the four share every ability stat"
     );
+
+    // Player 9 alone: the enabled Shirt number box's rect.
+    let nodes = draw(&mut window, &mut view);
+    let unlocked = control_right_of(&nodes, "Shirt number")
+        .bounds()
+        .expect("the enabled box's bounds");
 
     view.group = vec![(GD, 9), (GD, 11), (GD, 16), (GD, 18)];
     let nodes = draw(&mut window, &mut view);
@@ -468,10 +500,20 @@ fn a_groups_view_locks_the_fields_outside_its_edit_set() {
             "{label}: no (n/max) count is drawn"
         );
     }
-    // Shirt number and Age sit outside the set: locked although shared.
+    // Shirt number and Age sit outside the set: locked although shared,
+    // the stand-in box where the enabled one stood.
     assert_locked(&nodes, "Shirt number");
+    let locked = control_right_of(&nodes, "Shirt number")
+        .bounds()
+        .expect("the locked box's bounds");
+    assert!(
+        (locked.x1 - locked.x0 - (unlocked.x1 - unlocked.x0)).abs() <= 0.5
+            && (locked.x1 - unlocked.x1).abs() <= 0.5,
+        "the locked box keeps the enabled one's width and right edge"
+    );
     assert_locked(&nodes, "Age");
-    // Captain's radio: disabled and unticked.
+    // Captain's radio: disabled and unticked although the group's first
+    // row is the team's captain.
     let captain = right_of_label(&nodes, "Captain", Role::RadioButton)[0];
     assert!(
         captain.is_disabled() && captain.toggled() == Some(accesskit::Toggled::False),
@@ -479,15 +521,15 @@ fn a_groups_view_locks_the_fields_outside_its_edit_set() {
     );
 }
 
-// A field the players do not share locks empty; one they share stays
-// editable — Weight here, Height, Form, Injury Resistance and Speed
-// locked. A plain click on a row ends the group and shows that
-// player's own view.
+// A field the players do not share locks empty — Height, Form and
+// Speed here — while one they share stays editable: Weight, Injury
+// Resistance and the weak foot pair. A plain click on a row ends the
+// group and shows that player's own view.
 #[test]
 fn a_group_locks_only_the_fields_the_players_do_not_share() {
     // The fixture's players are clones: 05's differences are written
-    // into the save — Height 185, Speed 88 and his own Form and Injury
-    // Resistance, Weight 80 kept.
+    // into the save — Height 185, Speed 88 and his own Form, Weight 80
+    // and the clone's Injury Resistance kept.
     let path = fixture(PesVersion::Pes21, "similar_locks_unshared");
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
     {
@@ -495,7 +537,6 @@ fn a_group_locks_only_the_fields_the_players_do_not_share() {
         player.basic.height = 185;
         player.stats.speed = 88;
         player.stats.form = 5;
-        player.stats.injury_resistance = 1;
     }
     file.save(&path).unwrap();
     let mut view = SaveView::new();
@@ -520,9 +561,9 @@ fn a_group_locks_only_the_fields_the_players_do_not_share() {
         five.stats.form, ten.stats.form,
         "premise: 72205's Form differs"
     );
-    assert_ne!(
+    assert_eq!(
         five.stats.injury_resistance, ten.stats.injury_resistance,
-        "premise: 72205's Injury Resistance differs"
+        "premise: 72205's Injury Resistance is 72210's"
     );
     assert_eq!(
         player_entry(&view, 72212).basic.height,
@@ -532,10 +573,13 @@ fn a_group_locks_only_the_fields_the_players_do_not_share() {
 
     view.group = vec![(GD, 9), (GD, 11), (GD, 4)];
     let nodes = draw(&mut window, &mut view);
-    for label in ["Height", "Form", "Injury Resistance"] {
+    for label in ["Height", "Form"] {
         assert_locked(&nodes, label);
     }
     assert_editable(&nodes, "Weight", "80");
+    assert_editable(&nodes, "Injury Resistance", "1");
+    assert_editable(&nodes, "Weak Foot: Usage", "2");
+    assert_editable(&nodes, "Accuracy", "2");
     let nodes = scroll_into_view(&mut window, &mut view, |node| {
         node.role() == Role::Label && node.value() == Some("Speed")
     });
@@ -546,6 +590,126 @@ fn a_group_locks_only_the_fields_the_players_do_not_share() {
     let nodes = draw(&mut window, &mut view);
     assert_eq!(selected_places(&nodes), ["05"], "05 alone selected");
     assert_editable(&nodes, "Height", "185");
+}
+
+// `GroupLocks::of` compares every row with the first, across teams:
+// the four rows' heights are 175/175/185/185, so comparing only the
+// first two rows, or keeping only the last adjacent comparison (17 and
+// the last row share 185), leaves Height wrongly unlocked. Weight and
+// Weak Foot Usage differ on one row each; of the ability stats, 12's
+// first and the last row's last differ, the rest shared.
+#[test]
+fn group_locks_compare_every_row_with_the_first() {
+    // The fixture's players are clones: the case's values are written
+    // into the save — the heights above, Weight 90 on the last row,
+    // Weak Foot Usage 2 on 17, and 99 on 12's first and the last row's
+    // last ability stat. The fourth row is team 701's slot 0.
+    let path = fixture(PesVersion::Pes21, "similar_locks_first");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    for (id, height) in [(72210, 175), (72212, 175), (72217, 185), (70101, 185)] {
+        file.player_mut(id).unwrap().basic.height = height;
+    }
+    file.player_mut(70101).unwrap().basic.weight = 90;
+    file.player_mut(72217).unwrap().stats.weak_foot_usage = 2;
+    file.player_mut(72212).unwrap().stats.set_ability(0, 99);
+    let last = file.player(70101).unwrap().stats.abilities().len() - 1;
+    file.player_mut(70101).unwrap().stats.set_ability(last, 99);
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    let group = [(GD, 9), (GD, 11), (GD, 16), (701, 0)];
+    for (&(team, slot), id) in group.iter().zip([72210, 72212, 72217, 70101]) {
+        assert_eq!(
+            view.session.as_ref().unwrap().slot_player(team, slot),
+            Some(id),
+            "premise: ({team}, {slot}) holds player {id}"
+        );
+    }
+    let (one, two, three, four) = (
+        player_entry(&view, 72210),
+        player_entry(&view, 72212),
+        player_entry(&view, 72217),
+        player_entry(&view, 70101),
+    );
+    assert_eq!(
+        (
+            one.basic.height,
+            two.basic.height,
+            three.basic.height,
+            four.basic.height
+        ),
+        (175, 175, 185, 185),
+        "premise: the heights written"
+    );
+    assert_eq!(
+        (
+            one.basic.weight,
+            two.basic.weight,
+            three.basic.weight,
+            four.basic.weight
+        ),
+        (80, 80, 80, 90),
+        "premise: only the last row's weight differs"
+    );
+    let smalls = |entry: &PlayerEntry| SMALL_STATS.map(|small| (small.get)(&entry.stats));
+    let wfu = SMALL_STATS
+        .iter()
+        .position(|small| small.label == "Weak Foot Usage")
+        .expect("SMALL_STATS holds Weak Foot Usage");
+    assert_eq!(
+        smalls(&two),
+        smalls(&one),
+        "premise: 12's small stats are 10's"
+    );
+    assert_eq!(
+        smalls(&four),
+        smalls(&one),
+        "premise: the last row's small stats are 10's"
+    );
+    let mut three_smalls = smalls(&one);
+    three_smalls[wfu] = Some(2);
+    assert_eq!(
+        smalls(&three),
+        three_smalls,
+        "premise: 17 differs on Weak Foot Usage alone"
+    );
+    let one_abilities = one.stats.abilities();
+    assert_eq!(
+        three.stats.abilities(),
+        one_abilities,
+        "premise: 17's ability stats are 10's"
+    );
+    let mut two_abilities = one_abilities;
+    two_abilities[0] = Some(99);
+    assert_eq!(
+        two.stats.abilities(),
+        two_abilities,
+        "premise: 12 differs on the first ability stat alone"
+    );
+    let mut four_abilities = one_abilities;
+    four_abilities[last] = Some(99);
+    assert_eq!(
+        four.stats.abilities(),
+        four_abilities,
+        "premise: the last row differs on the last ability stat alone"
+    );
+
+    let locks = GroupLocks::of(view.session.as_ref().unwrap(), &group);
+    assert!(
+        locks.height,
+        "rows 3 and 4 share a height the first two do not"
+    );
+    assert!(locks.weight, "the last row's weight differs");
+    let mut small = [false; SMALL_STATS.len()];
+    small[wfu] = true;
+    assert_eq!(locks.small_stats, small, "only Weak Foot Usage locked");
+    let mut abilities = [false; ABILITY_STATS.len()];
+    abilities[0] = true;
+    abilities[last] = true;
+    assert_eq!(
+        locks.abilities, abilities,
+        "the first and the last ability stat locked"
+    );
 }
 
 // A held Live AATF check's field marks stay off a group's view — each

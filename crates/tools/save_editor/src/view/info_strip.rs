@@ -296,9 +296,8 @@ fn last_shown_slot(view: &SaveView, team_id: u32) -> Option<u8> {
 /// last-frame keyboard holder: a typed Nation pick's row is recorded
 /// on it so the frame's gesture-end check reads the pick's focus move
 /// as the gesture's own, not the keyboard leaving a widget. `locks` is
-/// the group's while one is on: the fields outside the set a group
-/// edits — the two names, their counts with them, and the shirt
-/// number's and age's boxes — draw empty and locked.
+/// the group's while one is on: the two names, their counts with them,
+/// and the shirt number's and age's boxes draw empty and locked.
 pub(super) fn general(
     ui: &mut egui::Ui,
     session: &mut Session,
