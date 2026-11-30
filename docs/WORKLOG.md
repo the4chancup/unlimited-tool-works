@@ -132,8 +132,8 @@ One line per piece of work in flight; the items below hold the detail.
   its fixes `FS5named` committed; Carbon's `C2named` accepted 14 (one of reach (a)), its
   fixes `FC2named` committed, the round `S6named` over them ended the SWE-2 loop, its fixes
   `FS6named` committed, Carbon's `C3named` ended Carbon's loop, its fixes `FC3named`
-  committed, the SWE-2.1 round `S7named` over them ended and to be ruled, then Astra's
-  `A1named`; `c`
+  committed, the SWE-2.1 round `S7named` over them ended the SWE-2 loop (18 accepted, none
+  of reach (a)), its fixes `FS7named` committed, then Astra's `A1named`; `c`
   landed on main, its samples written again and its look done (the base copy note the draft
   lacks is asked in `docs/maintainer/questions.html`); its review's SWE-2 loop ended with `S1skin`, whose fixes `FS1skin` are committed;
   Carbon's `C1skin` ended its loop, its fixes `FC1skin` committed, the round `S2skin` ended
@@ -1156,9 +1156,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [x] **C3named** 2026-11-30 Carbon's third round over `2183d384` and `8c562acf`: 11
        accepted, none of reach (a) (rulings "Round C3named", also
        `.tmp/lead/rulings_c3named.md`), so Carbon's loop ends
-     - [~] **S7named** (ended 2026-11-30, its 24 concerns in the findings file below, to be
-       ruled: rulings "Round S7named" with prevention, then its fixes `FS7named`, and the
-       loop goes on while a round accepts five or more with one of reach (a)) the SWE-2.1
+     - [x] **S7named** 2026-11-30 (18 of 24 accepted, none of reach (a), so the SWE-2 loop
+       ends; rulings "Round S7named", also `.tmp/lead/rulings_s7named.md`) the SWE-2.1
        round over FC3named (`20905a0a`), launched 2026-11-30 in
        `4cc-studio-temp/review_named_s7` (brief `.tmp/swe_review_s7named.md` there, log
        `.tmp/swe_review_s7named.run.log`, findings `.tmp/swe_review_s7named.findings.md`),
@@ -1168,6 +1167,27 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        (DECISIONS 2026-11-30 "a group of selected players edits the nation too" and
        "with several players selected, a choice they differ on stays live (P60)"); the SWE-2 loop until a round accepts
        under five or none of reach (a), then Astra's `A1named`
+     - [x] **FS7named** 2026-11-30 (`just gates-changed` green; the Generate test red on a
+       suffixed message, the draft's wheel guard red when removed, each undone by hand)
+       the lead's fixes of S7named, the loop's own (no round of their own),
+       each as its ruling says. Code: `OutOfRange::value`'s doc holds the refused value's
+       units (as written for a parse error; for a stored value the file's units for a
+       shifted numeric key, the stored number for a `Mapped`, `Labels` or `Bool` key), and
+       `RefusedValue::value`, `file_number`, `spec/pes_savefile/model.md`'s sketch and
+       `SettingsValueRefused` point at it; the Generate test compares the refusal label
+       equal. Texts: a DECISIONS entry superseding the nation entry's "empty and locked";
+       the upgrader spec's step 8 ("kept, never clamped"; the value in the file's units);
+       EU-SET-09 and SE-GUI-33 name the 8; SE-GUI-92 gains Nation, the unmarked registered
+       cell, a label's click and a pick on the blank Stronger foot; the group bullet gains
+       the blank Nation's list, Escape and undo, and the blank combo's wheel; the similar
+       window's "locked anyway" goes; `plans/aesthetics_export/settings_toml.md` names
+       `from_player_skipping` for Bring (a refused value not brought, named in the notice)
+       and its opening names the left-out value; the model spec's stock-band sentence; the
+       transplant bullet's per-file rule; the draft's `lockGroupView` header and its wheel
+       listener on a blank select. The sweep: `from_player\b` not followed by `_skipping`,
+       "as stored", "stored value", "locked anyway", "do not share", over docs, drafts and
+       code comments. Then gates over `pes_savefile`, `export_upgrader` and `save_editor`,
+       the Generate test's wrong version (a suffixed message) red, commit, then `A1named`
      - [x] **FC3named** 2026-11-30 (`20905a0a`, gates green over the four touched crates,
        3,837 tests; two wrong versions red, each undone by hand: `set`'s refusal reporting
        the stored byte, failing the three refusal tests on 15 for 8; the upgrader skipping
@@ -5407,8 +5427,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             `sk/similar1c2` at `9199d0c6`, brief `.tmp/fix_s1similar1c2.md` there, log
             `.tmp/fix_s1similar1c2.run.log`, report `.tmp/fix_s1similar1c2.md.notes.md`);
             on its end: the lead's review of the whole diff, each wrong version's red read,
-            the tests rerun (`save_editor`, `team_widgets`), the merge; then the step's one
-            paid round `P1c2` (Carbon), as `P1c1` was for 1c-i
+            the tests rerun (`save_editor`, `team_widgets`), the merge, then `just pipeline`
+            from main (held since 1c-ii's merge `1fd1cc2c` so one run covers it, these fixes
+            and FS7named); then the step's one paid round `P1c2` (Carbon), as `P1c1` was for
+            1c-i
           - [ ] **P1c2** [after FS1similar1c2] the step's one paid round (Carbon) over 1c-ii
             and its fixes
         - [ ] **1c-iii** [after 1c-ii] the cards' mixed mark (a helper beside `studio_core`'s

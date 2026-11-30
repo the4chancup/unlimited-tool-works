@@ -5034,9 +5034,10 @@ function dlgSimilar() {
       scope(displayName(team.name), false), scope("Every team", true))),
     [go, button("Cancel", closeWindow)]);
 }
-// Locks what the selected players do not share, and every field outside the stats they
-// are edited by, each shown empty (save_editor.md "Several players selected"). The
-// panels draw the first player's values; this pass takes back what is not all of theirs.
+// Takes back from a group's view what is not all of theirs (save_editor.md "Several
+// players selected"), the panels having drawn the first player's values: a number box
+// they do not share and every field outside the set are empty and locked, a choice they
+// differ on is blank and live, and a card some of them hold shows the mixed mark.
 function lockGroupView(root, players) {
   const same = get => players.every(x => JSON.stringify(get(x)) === JSON.stringify(get(players[0])));
   // A field outside the set, or a number box they do not share: empty and disabled.

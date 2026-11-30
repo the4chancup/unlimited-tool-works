@@ -421,8 +421,7 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
     ability stat, the ones Set stats writes. An unticked box leaves its fields out of the
     match. Height, weight, the weak foot, form, injury resistance, the playable positions,
     the playing style and the stronger foot and hand are never compared: a tier's players
-    share their abilities and cards while their heights and feet differ, and a field the
-    selected players do not share is locked anyway (below);
+    share their abilities and cards while their heights and feet differ;
   - `Look in`, two radio buttons: the player's team, by its name (the default), and `Every
     team`, since a cup save holds about 4,600 players, most of them on other teams;
   - `Select N players`, N counting him, and Cancel. When he alone matches, the button is
@@ -452,7 +451,11 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
     them as one undo step;
   - a number box they do not share is empty and locked, since it has no value to offer;
   - a combo, a toggle or a position's C B A they do not share shows no choice and stays
-    live: a pick writes it to every selected player as one undo step. When their
+    live: a pick writes it to every selected player as one undo step. The wheel over such
+    a combo does nothing, as it holds no choice to step from. A blank Nation's list opens
+    on no row, and its typed keys and picks work as for one player, each opening of the
+    list one undo step; Escape keeps the last pick, since no nation was held to put back.
+    When their
     registered positions differ, no position is marked registered, and a click on a
     position's label still registers it for all of them;
   - a skill or COM style only some of them hold shows its checkbox's mixed mark and stays
@@ -2511,7 +2514,7 @@ remaining use, a team with no export, is served by generating the export from th
   `ingame_face.toml` is not created, since the file marks the folder as wearing the in-game
   face, which the save cannot say: a face-model player's folder would lose its face. A donor
   value past its key's range refuses the update of the file holding that key, shown in the
-  preview, as Generate refuses its file; the other file is still updated.
+  preview, as Generate refuses its file; a file holding no such value is still updated.
 - **Preview before writing**: every file listed with the keys it changes, old → new, so a wrong
   team or slot is visible before it does damage.
 - Not under "Read-only aesthetics": writing the export is where a look is meant to change.
@@ -3796,9 +3799,10 @@ SE-GUI-33  GIVEN a player whose record has hair length 5 and iris 7
            GIVEN the PES 16 save's player 73105, whose goal_celebration_2 is 183, past every
                 range, WHEN Generate in-game face, then Generate settings.toml THEN
                 ingame_face.toml is written, his record's, and the settings.toml dialog shows
-                the refusal naming appearance.motion.goal_celebration_2 with Write disabled;
-                GIVEN him with that value valid and a lip size of 15, past -7 to 7, the other
-                way round
+                `appearance.motion.goal_celebration_2: 183 is outside 0 to 162` with Write
+                disabled; GIVEN him with that value valid and a lip size stored 15, past -7
+                to 7, the other way round, the in-game face dialog showing
+                `face.lip_size: 8 is outside -7 to 7`
 SE-GUI-34  manual  GIVEN a PES 21 player whose record has a non-default in-game face (long red
                          hair, blue iris, a slider moved), his settings.toml and
                          ingame_face.toml the view generated from it, then his record changed
@@ -3883,10 +3887,15 @@ SE-GUI-92  GIVEN /gd/'s players 10, 12, 17 and 19 selected together
            THEN it is titled `4 players`, the toggle's Appearance disabled; Height reads 175
                 and Speed 82, both editable; the Name and Shirt name boxes are empty and
                 locked; the Registered position combo, the Stronger foot toggle and the LB
-                and RB ratings show no choice and stay enabled; no AATF mark and no Cards
-                used badge are drawn; WHEN Speed is set
+                and RB ratings show no choice and stay enabled; no position cell is marked
+                registered; no AATF mark and no Cards used badge are drawn; WHEN Speed is set
                 to 85 THEN all four read 85, the unsaved changes list shows four Speed rows,
-                and one Undo puts all four back to 82, the four still selected
+                and one Undo puts all four back to 82, the four still selected; WHEN the
+                Stronger foot's Left is clicked, then LB's label THEN all four are
+                left-footed and registered LB, and two Undos put each one's own back;
+                GIVEN player 19's nation changed first, WHEN the four are selected THEN
+                Nation shows no choice and stays enabled, and a nation picked in its list is
+                all four's, one Undo putting each one's own back
 SE-GUI-93  GIVEN /gd/'s player 10 selected
            WHEN player 12's row is Ctrl+clicked
            THEN rows 10 and 12 are filled and the view is titled `2 players`; WHEN row 10 is

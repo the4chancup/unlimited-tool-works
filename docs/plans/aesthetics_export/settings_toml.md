@@ -11,7 +11,9 @@ What exists of this is in `spec/aesthetics_export/settings_toml.md` "Player sett
 The save editor view can also **generate** these TOML files from an existing savefile, giving teams
 a migration path from the current workflow. Generation (`PlayerSettings::from_player_skipping`,
 shared with the Export upgrader) writes every key the save's version holds, so a generated file
-reproduces the player as he is, whatever the defaults.
+reproduces the player as he is, whatever the defaults. A value past even its key's widest range
+is the one exception, left out: the Save editor refuses the file that holds the key, and the
+Export upgrader writes the rest of that file and reports the value.
 
 It emits `boots_id`/`gloves_id` only for a stored ID from 1 to 100:
 
@@ -89,9 +91,10 @@ default, over the edit.
   `write_names`, is not compared.
 - **Into the export at once.** A notice lists the players and keys ("3 players changed in PES:
   the motions of 07 - Snuffy, the face of 10 - Pepe") with **Bring into the exports**, which
-  writes the keys through `PlayerSettings::from_player`'s conversion with `toml_edit`, keeping
-  the files' comments: the motions and the appearance keys into `settings.toml`, the face, hair
-  and iris keys into `ingame_face.toml`.
+  writes the keys through `PlayerSettings::from_player_skipping`'s conversion with `toml_edit`,
+  keeping the files' comments: the motions and the appearance keys into `settings.toml`, the
+  face, hair and iris keys into `ingame_face.toml`. A value it refuses, past even its key's
+  widest range, is not brought, and the notice names it.
 
   A player whose folder holds a face model is asked first (he does not wear the in-game face).
   A key the member also changed in the file since the compile shows both values, and the member
@@ -110,7 +113,7 @@ Before this is built, an in-game check measures which keys an Edit-mode edit wri
 comparison's list above is read from Test 1 of the old stripped route, not measured key by
 key).
 
-The record-to-keys conversion is `pes_savefile`'s `PlayerSettings::from_player`, a lib both
+The record-to-keys conversion is `pes_savefile`'s `PlayerSettings::from_player_skipping`, a lib both
 tools already reach, never a copy in a tool crate: the Compiler finds and brings the
 edits, and one tool crate never depends on another.
 

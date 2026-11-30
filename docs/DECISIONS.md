@@ -21016,3 +21016,13 @@ scene it found and removes a scene it built. It then closes OBS only if `obs-sho
 it, never an OBS the user opened.
 Why: a check left OBS running on another collection, which the maintainer then found.
 Plan: `scripts/ingame/README.md`, its requirements for `obs-shot` and step 6 of a check.
+
+## 2026-11-30 — save_editor — a group's differing nation is blank and live, not locked
+Decision: when the selected players' nations differ, Nation shows no choice and stays live,
+as the P60 entry ("with several players selected, a choice they differ on stays live")
+rules for every choice field. Supersedes "empty and locked" in the entry "a group of
+selected players edits the nation too", written the same day before P60 was ruled.
+Why: the two entries gave the same state opposite behaviours; P60 came second and names
+Nation, and the plan and the build follow it.
+Plan: no plan edit needed: `plans/save_editor.md`'s bullet starting "**Several players
+selected.**" already says it.

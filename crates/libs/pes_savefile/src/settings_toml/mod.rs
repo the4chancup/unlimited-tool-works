@@ -474,8 +474,7 @@ pub struct NarrowedValue {
 pub struct RefusedValue {
     /// The key's dotted TOML path, as `NarrowedValue::key`.
     pub key: String,
-    /// The stored value in the file's units, as `range` is (a lip size stored
-    /// 15 is 8).
+    /// The stored value, as `SettingsError::OutOfRange::value` reports it.
     pub value: i64,
     /// The key's widest range as the file would write it ("0 to 162").
     pub range: String,
@@ -523,7 +522,11 @@ pub enum SettingsError {
     OutOfRange {
         /// The dotted path.
         key: String,
-        /// The value as written.
+        /// The value as written, for a parse error. Refusing a stored
+        /// value (`set`, `apply`, `from_player`), it is the number in the
+        /// file's units for a numeric key (a lip size stored 15 is 8), and
+        /// the stored number for a `Mapped`, `Labels` or `Bool` key, which
+        /// a file writes as an index, a label or a bool.
         value: i64,
         /// The range text ("-7 to 7", "1 to 10", "0 to 7").
         range: String,

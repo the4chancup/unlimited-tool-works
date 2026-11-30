@@ -133,11 +133,12 @@ pub(crate) fn toml_form(
     })
 }
 
-/// The number a file writes for `stored` under `kind`: shifted for a
-/// `Signed`, `OneBased` or `PlusOne` key, the stored number for any other
-/// (a `Mapped` key's preset id, a `Labels` key's index, a `Bool`'s 0 or
-/// 1). An `OutOfRange` built from a stored value reports this beside
-/// `range_text`, so the two share the file's units: a lip size stored
+/// `stored` as a number under `kind`: in the file's units for a numeric
+/// kind (shifted for a `Signed`, `OneBased` or `PlusOne` key, which the
+/// emitter writes as this), the stored number for a `Mapped`, `Labels`
+/// or `Bool` key, which a file writes as an index, a label or a bool.
+/// An `OutOfRange` built from a stored value reports this beside
+/// `range_text` (`SettingsError::OutOfRange::value`): a lip size stored
 /// 15 reads as 8, outside -7 to 7.
 pub(crate) fn file_number(kind: Kind, stored: u8) -> i64 {
     match kind {

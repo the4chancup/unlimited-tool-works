@@ -242,9 +242,10 @@ impl PlayerSettings {
     /// `from_player_skipping` refuses.
     pub fn from_player(player: &PlayerEntry) -> Result<Self, SettingsError>;
     /// `from_player` with each value the key's kind cannot represent left unset and listed
-    /// as a `RefusedValue` (its dotted key, the value and the range in the file's units, and
-    /// whether `ingame_face.toml` holds the key), so a caller writes the rest of the player
-    /// and reports the refused (the Save editor's two Generate actions, the Export upgrader).
+    /// as a `RefusedValue` (its dotted key, the value and the range as `OutOfRange` reports
+    /// them, and whether `ingame_face.toml` holds the key), so a caller writes the rest of the
+    /// player and reports the refused (the Save editor's two Generate actions, the Export
+    /// upgrader).
     pub fn from_player_skipping(
         player: &PlayerEntry,
     ) -> Result<(Self, Vec<RefusedValue>), SettingsError>;
@@ -522,7 +523,7 @@ The authorable appearance tables are one schema, which an export splits between 
 and `ingame_face.toml` and Team TOML holds whole.
 Full-fidelity Team TOML additionally preserves the save's boots/gloves IDs over their whole stored
 range as player-record data; generating an aesthetic export copies them into `settings.toml` only
-through `from_player`'s stock-band rule.
+through `from_player_skipping`'s stock-band rule.
 
 The crate also applies the **FPC enable/disable presets**, which `libs/fpc` owns: Full Player
 Customization invisibility, made of nonexistent boots/gloves IDs plus strip settings (their

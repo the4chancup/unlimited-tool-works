@@ -165,8 +165,8 @@ pub(crate) enum Code {
     CustomModelHidden,
     /// A stored value no key of a `settings.toml` or `ingame_face.toml` the
     /// upgrade writes for the player can hold, left out of that file
-    /// (`slot`, `name`, `key` the dotted key, `value` the stored value in
-    /// the file's units).
+    /// (`slot`, `name`, `key` the dotted key, `value` the stored value as
+    /// `pes_savefile`'s `RefusedValue::value` gives it).
     SettingsValueRefused,
     /// A player's `settings.toml` could not be generated at all (`slot`,
     /// `name`, `error` the failure's text).

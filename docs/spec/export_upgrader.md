@@ -968,7 +968,7 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    characters, **including name colour codes**, which the explicit string preserves
    byte-for-byte so a compile never strips them).
 
-   **Stored values.** A stored value is written as stored, since the player must look the same.
+   **Stored values.** A stored value is kept, never clamped, since the player must look the same.
    Real saves hold values past the ranges assumed for versions no game measured (79 players of
    the PES 18 fixture save, `cheek_type` 4 or 5 among them), and those ranges become the fields'
    bits ("Player settings in exports" in the
@@ -977,7 +977,8 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    A value past even a key's widest range cannot be written, the parser refusing it (a PES 16
    cup player stores `goal_celebration_2` 183, `spec/aesthetics_export/settings_toml.md`). That
    key is left out of the file holding it and reported (W, `settings_value_refused`: the slot,
-   the player's name, the dotted key and the stored value); an in-game face key's value in a
+   the player's name, the dotted key and its value, a number given in the file's units, so a
+   lip size stored 15 reads 8); an in-game face key's value in a
    folder without the marker, which gets no `ingame_face.toml`, is left out with no finding. A record whose file cannot be generated at all (a
    field read that fails) leaves his folder without one, reported `settings_not_generated` (E,
    the slot, the name and the error).
@@ -2097,7 +2098,8 @@ EU-SET-09  GIVEN a PES 16 save holding a player with a face folder who stores 18
                 and 183, and the exit code is 0; GIVEN two players holding a lip size of 15,
                 past -7 to 7, one with a face folder and one whose folder marks the in-game
                 face, the second also storing 183 in goal_celebration_2 THEN the warnings name
-                the second player's lip size and celebration, none the first's lip size; the
+                the second player's lip size, as 8 (the file's number for a stored 15), and
+                his celebration, none the first's lip size; the
                 first still gets his settings.toml, and the second his settings.toml and
                 ingame_face.toml, each holding his other keys without those two
 EU-SET-10  GIVEN a player with a face folder, and his save record

@@ -431,7 +431,7 @@ fn a_refused_value_blocks_only_its_own_file() {
         assert!(
             nodes
                 .iter()
-                .any(|node| node.value().is_some_and(|value| value.contains(refusal))),
+                .any(|node| node.value().is_some_and(|value| value == refusal)),
             "{refused_item} shows the refusal {refusal:?}"
         );
         assert!(

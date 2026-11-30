@@ -1156,6 +1156,8 @@ document.addEventListener("wheel", e => {
     return;
   }
   if (el.tagName === "SELECT") {
+    // A blank group combo (no option selected) holds no choice to step from.
+    if (el.selectedIndex < 0) return;
     const i = Math.min(el.options.length - 1, Math.max(0, el.selectedIndex + (down ? 1 : -1)));
     if (i === el.selectedIndex) return;
     el.selectedIndex = i;
