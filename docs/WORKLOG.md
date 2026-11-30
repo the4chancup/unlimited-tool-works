@@ -109,12 +109,15 @@ One line per piece of work in flight; the items below hold the detail.
 - Team TOML's numbers as the game shows them (`TOMLNUM`): `gamecheck` found that the game
   shows team colours as R, G and B from 0 to 63, so `uncolours` undid `colours`' hex, and
   the Save editor shows the numbers since `rgbshown` (both slices committed, the numbers
-  without letters; its Tier 1 review `S1rgbshown` next); `uncolours`' SWE-2 loop ended
+  without letters; its Tier 1 review's SWE-2 loop ended with `S1rgbshown`, whose fixes
+  `FS1rgbshown` are in their gates, Carbon's `C1rgbshown` next); `uncolours`' SWE-2 loop ended
   with `S1uncolours`, whose fixes `FS1uncolours` are committed, and Carbon's round
   `C1uncolours` is running. `subst` is committed and its SWE-2 loop ended with `S1subst`,
   whose fixes `FS1subst` are committed; Carbon's round `C1subst` is ruled, its fixes
-  `FC1subst` written and waiting for a cargo slot to commit. `named`'s slice `a` is
-  committed, `b` is running.
+  `FC1subst` committed, the SWE-2 round `S2subst` over them found nothing, and Astra's
+  round `A1subst` is running. `named`'s
+  slices `a` and `b` are committed, their review's round `S1named` is running, and `c` is
+  briefed next.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed.
 - The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
@@ -844,10 +847,18 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        and the row ran past the pane, the Kit slots button off its edge (12 tests failing,
        none weakened); the draft had the same fault, the lead's miss, its capture not
        critiqued for the row's end: the draft dropped the letters, and r1 followed it
-     - [~] **S1rgbshown** the Tier 1 review over `a` and `b` (`96e76cac`, `74168a27`):
-       its SWE-2 loop (SWE-2.1 High), then Carbon, then Astra, a SWE-2 loop after each paid
-       round. Round S1 launched 2026-11-30 from `4cc-studio-temp/review_uncolours` at
-       `74168a27` (brief, log and findings `.tmp/swe_review_rgbshown.*`)
+     - [x] **S1rgbshown** 2026-11-30 the Tier 1 review's SWE-2 round S1 over `a` and `b`
+       (SWE-2.1 High, at `74168a27`): 2 accepted, none of reach (a) (rulings "Round
+       S1rgbshown"), so the SWE-2 loop ends; then Carbon, then Astra, a SWE-2 loop after
+       each paid round
+     - [~] **FS1rgbshown** the lead's fixes: `prompt.rs`' two comments say "the numbers";
+       `colour_fields` in `view/tests/team.rs`, called by the three tests that found the
+       colour fields; the help paragraph says what the numbers are first; the layout test
+       renamed `the_colour_numbers_are_in_the_weak_grey`. Gates running, then the commit
+     - [ ] **C1rgbshown** Carbon's round over `96e76cac`, `74168a27` and FS1rgbshown, from a
+       worktree at the fixes' commit, its brief naming no command (the shape:
+       `4cc-studio-temp/review_uncolours_c/.tmp/carbon_review_uncolours.md`), its end a
+       `grep -c ^exit` probe added at the launch
    - [x] **subst** 2026-11-30 (SWE-2 with its rework r1, `2a96ae12`, applied on main)
      `[tactics.auto] substitution` by name, from a table of pairs in `pes_savefile`'s model
      (the file's name and the game's words: OFF, Very Late, Flexible, Very Early); the rule
@@ -874,10 +885,13 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        "or a stored number", with its test; (5) the emitted comment drops ": the Gameplan
        screen's choices" (`tactics.rs:115`, the test's `COMMENT`, the spec's sample line in
        `spec/pes_savefile/operations.md`)
-     - [~] **S2subst** round S2 of the SWE-2 loop owed after Carbon's round (SWE-2.1 High, at
-       `54f749a1`, over FC1subst's code and spec parts), launched 2026-11-30 from
-       `4cc-studio-temp/review_subst` (brief, log and findings
-       `.tmp/swe_review_s2subst.*`); when its loop ends, Astra's `A1subst`
+     - [x] **S2subst** 2026-11-30 round S2 of the SWE-2 loop owed after Carbon's round
+       (SWE-2.1 High, at `54f749a1`, over FC1subst's code and spec parts): no concerns
+       (rulings "Round S2subst"), so the SWE-2 loop ends
+     - [~] **A1subst** Astra's round over `2a96ae12`, `b9410270` and `54f749a1`, launched
+       2026-11-30 from `4cc-studio-temp/review_subst` (brief, log and report
+       `.tmp/duck_brief_a1subst.*`, its end a `grep -c ^exit` probe); after it, a SWE-2 loop
+       over its fixes if it accepts any
    - [ ] **named** [after plan] the ten named appearance keys as labels, in `settings.toml`
      and the Team TOML, each value shown in the game's words (DECISIONS 2026-11-30 "named
      values show in the game's words"; SWE-2; Tier 1): today's names until an in-game run
@@ -898,14 +912,16 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        casing rule); the four `ingame_face.toml` keys (`iris_color`, `eyebrow_style`,
        `hair.accessory_color`, `hair.pes15_type`) become labels; brief
        `.tmp/lead/brief_named_a.md`, launched at a free build slot from main's HEAD
-     - [~] **b** [after a] the five strip keys (`wrist_tape_color_left` and `_right`,
-       `spectacles`, `spectacles_color`, `gloves_color`) become labels; SWE-2, launched
-       2026-11-30 at `2c69f5d6` in `4cc-studio-temp/sk_named_b` (branch `sk/named-b`), brief
-       and log in its `.tmp/`. At the merge the lead: the spec's `settings.toml` block
-       (`spec/aesthetics_export/settings_toml.md`, the five lines, copied from the template
-       fixture), the draft's `SETTINGS_TEMPLATE` (as `.tmp/lead/draft_named_a.py` did
-       `INGAME_FACE_TEMPLATE`), and the CHANGELOG bullet "`ingame_face.toml`'s `iris_color`…"
-       extended to the five keys of `settings.toml`; then the Tier 1 review over `a` and `b`
+     - [x] **b** 2026-11-30 (SWE-2 at `2c69f5d6` in `4cc-studio-temp/sk_named_b`, applied
+       on main, `823509f6`; no contradictions; the lead copied the five lines into the spec's
+       `settings.toml` block and the draft's `SETTINGS_TEMPLATE` from the template fixture
+       by `.tmp/lead/draft_named_b.py`, and rewrote the CHANGELOG bullet to name both files'
+       keys) the five strip keys (`wrist_tape_color_left` and `_right`, `spectacles`,
+       `spectacles_color`, `gloves_color`) become labels
+     - [~] **S1named** the Tier 1 review over `a` and `b` (`2c69f5d6`, `823509f6`): its
+       SWE-2 loop (SWE-2.1 High), then Carbon, then Astra, a SWE-2 loop after each paid round.
+       Round S1 launched 2026-11-30 from `4cc-studio-temp/lookup_named` at `823509f6`
+       (brief, log and findings `.tmp/swe_review_named.*`)
      - [ ] **c** [after b] `skin_color` becomes a label: its per-version narrowing keeps a
        label list (seven names where the version has no custom skin); every report of a
        narrowed or capped skin names the value as the file writes it, not the stored number
@@ -913,7 +929,21 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        custom skin refused as an unknown label, where two `expect`s now assume a number); the
        texts that give the skin as 1 or 7 (the Save editor's help and messages, the
        Compiler's catalog) name it by its label; `named_values` goes with its last user.
-       Not briefed yet
+       Not briefed yet: the lead briefs it after the a+b review rounds are ruled and a
+       compaction. Design (the lead's, 2026-11-30): `NarrowedValue::value` (`i64`) and
+       `ImportNote::Capped`'s `from` and `to` (`u8`) become `String`s holding the value as
+       the file writes it (`7` for a motion, `"custom"` for the skin), so motions and face
+       types keep their numbers and only the skin changes; `version_kind`'s no-custom-skin
+       arm gives `Kind::Labels` of the first seven pairs. Readers at `823509f6` (searched,
+       to be searched again at the launch HEAD): `settings_toml/keys.rs` `version_kind`
+       (its `SkinColor` arm, about line 1633); `settings_toml/mod.rs` `NarrowedValue` (454)
+       and `narrow_to` (1060-1085, its `.as_integer().expect`); `interchange/team_toml/mod.rs`
+       `Capped` (390); `team_toml/player/mod.rs` 870, 889, 900 (the motion's `shown`, the face
+       type's reset, the skin's 7 to 1); `save_editor/src/messages.rs` 391 and its test 644;
+       `save_editor/src/view/interchange.rs` 662-674 and 1341; `team_compiler/src/deep/mod.rs`
+       503 (`settings_value_out_of_range`) and `tests/cli/bins.rs` 1573; the tests in
+       `settings_toml/tests/narrow.rs` and `team_toml/player/tests.rs` (322, 967, 1033,
+       2126-2143, 2239)
 10. [ ] **RESETWIN** Reset window's first click on Linux (the maintainer's check of 0.0.2-rc.3, 2026-11-17,
     "good enough for 0.0.2": the first click resets the window but the button stays, a second
     click changes nothing and the button goes, its pointer a hand; likely the window manager

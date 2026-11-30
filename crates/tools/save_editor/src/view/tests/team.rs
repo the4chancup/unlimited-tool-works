@@ -48,6 +48,28 @@ fn rgb_numbers(value: &str) -> bool {
         && chars.iter().all(|c| c.is_ascii_digit() || *c == ' ')
 }
 
+/// The team view's colour fields, left to right: Colour 1, then Colour 2
+/// (both stand on the fields' row).
+fn colour_fields(nodes: &[accesskit::Node]) -> Vec<&accesskit::Node> {
+    let mut fields: Vec<&accesskit::Node> = nodes
+        .iter()
+        .filter(|node| {
+            node.role() == Role::ColorWell
+                && node
+                    .label()
+                    .is_some_and(|label| label.starts_with("color field"))
+        })
+        .collect();
+    fields.sort_by(|a, b| {
+        a.bounds()
+            .expect("bounds")
+            .x0
+            .partial_cmp(&b.bounds().expect("bounds").x0)
+            .expect("ordered bounds")
+    });
+    fields
+}
+
 /// The rostered `(slot, player_id)` pairs of `team_id`, in slot order.
 fn rostered(view: &SaveView, team_id: u32) -> Vec<(usize, u32)> {
     team_entry(view, team_id)
@@ -198,21 +220,8 @@ fn the_team_fields_edit_and_save_and_the_colour_is_the_nearest_the_save_holds() 
 
     // Colour 1: the picker's hex field takes #FF8000; the save keeps 6
     // bits a channel, so the stored colour is the nearest the save holds.
-    // Both colour fields share the grid row, so Colour 1 is the leftmost.
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let field = nodes
-        .iter()
-        .filter(|node| {
-            node.role() == Role::ColorWell
-                && node
-                    .label()
-                    .is_some_and(|label| label.starts_with("color field"))
-        })
-        .min_by(|a, b| {
-            let x = |node: &&accesskit::Node| node.bounds().expect("bounds").x0;
-            x(a).partial_cmp(&x(b)).expect("ordered bounds")
-        })
-        .expect("the Colour 1 field");
+    let field = colour_fields(&nodes)[0];
     click(&mut window, field, &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let hex = nodes
@@ -283,22 +292,9 @@ fn the_pickers_rgb_fields_read_and_take_the_stored_channels() {
         "premise: Colour 1 is the stored (11, 20, 30)"
     );
 
-    // Colour 1's popup open (the leftmost colour field, as the save
-    // test's above): its R field reads the stored channel.
+    // Colour 1's popup open: its R field reads the stored channel.
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let field = nodes
-        .iter()
-        .filter(|node| {
-            node.role() == Role::ColorWell
-                && node
-                    .label()
-                    .is_some_and(|label| label.starts_with("color field"))
-        })
-        .min_by(|a, b| {
-            let x = |node: &&accesskit::Node| node.bounds().expect("bounds").x0;
-            x(a).partial_cmp(&x(b)).expect("ordered bounds")
-        })
-        .expect("the Colour 1 field");
+    let field = colour_fields(&nodes)[0];
     click(&mut window, field, &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let red = nodes
@@ -962,22 +958,7 @@ fn on_pes16_the_colours_manager_id_and_kit_slots_draw_disabled_with_their_versio
 
     // The two colour fields, disabled with "PES 17+": no edge either, as
     // a disabled control draws none.
-    let mut colours: Vec<&accesskit::Node> = nodes
-        .iter()
-        .filter(|node| {
-            node.role() == Role::ColorWell
-                && node
-                    .label()
-                    .is_some_and(|label| label.starts_with("color field"))
-        })
-        .collect();
-    colours.sort_by(|a, b| {
-        a.bounds()
-            .expect("bounds")
-            .x0
-            .partial_cmp(&b.bounds().expect("bounds").x0)
-            .expect("ordered bounds")
-    });
+    let colours = colour_fields(&nodes);
     assert_eq!(colours.len(), 2, "two colour fields");
     for field in &colours {
         assert!(field.is_disabled(), "the colour field is disabled");

@@ -112,8 +112,8 @@ fn the_title_is_the_teams_name_in_the_bodys_strong_weight() {
 // Each team colour's stored numbers beside its swatch are in the weak
 // grey, as the draft draws them, and in the monospace font.
 #[test]
-fn the_colour_codes_are_in_the_weak_grey() {
-    let path = fixture(PesVersion::Pes21, "team_colour_codes_weak");
+fn the_colour_numbers_are_in_the_weak_grey() {
+    let path = fixture(PesVersion::Pes21, "team_colour_numbers_weak");
     let mut view = SaveView::new();
     view.open(&path);
     let mut window = Headless::sized(DEFAULT_PANE.x, DEFAULT_PANE.y);

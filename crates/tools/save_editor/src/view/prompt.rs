@@ -755,7 +755,7 @@ fn put_cell(
     .inner
 }
 
-/// A colour value's swatch side and its gap to the hex (the draft's
+/// A colour value's swatch side and its gap to the numbers (the draft's
 /// `.chswatch`).
 const SWATCH: f32 = 12.0;
 const SWATCH_GAP: f32 = 5.0;
@@ -773,7 +773,7 @@ fn value_size(text: egui::Vec2, swatch: Option<egui::Color32>) -> egui::Vec2 {
 /// (the draft's `.chswatch`): a 12-point square of the colour, its
 /// corners the theme's radius, framed by the 1-point dark edge the
 /// appearance palettes' swatches draw, so a colour near the panel's own
-/// still shows its square, and 5 points clear of the hex. `size` is the
+/// still shows its square, and 5 points clear of the numbers. `size` is the
 /// text's galley size as the first frame measured it.
 fn draw_value(
     ui: &mut egui::Ui,
