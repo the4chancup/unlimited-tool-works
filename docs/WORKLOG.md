@@ -131,8 +131,8 @@ One line per piece of work in flight; the items below hold the detail.
   reach (a)), its fixes `FS4named` committed, the round `S5named` over them ended the loop,
   its fixes `FS5named` committed; Carbon's `C2named` accepted 14 (one of reach (a)), its
   fixes `FC2named` committed, the round `S6named` over them ended the SWE-2 loop, its fixes
-  `FS6named` committed, Carbon's `C3named` ended Carbon's loop, its fixes `FC3named` under
-  way; `c`
+  `FS6named` committed, Carbon's `C3named` ended Carbon's loop, its fixes `FC3named`
+  committed, the SWE-2.1 round `S7named` over them running, then Astra's `A1named`; `c`
   landed on main, its samples written again and its look done (the base copy note the draft
   lacks is asked in `docs/maintainer/questions.html`); its review's SWE-2 loop ended with `S1skin`, whose fixes `FS1skin` are committed;
   Carbon's `C1skin` ended its loop, its fixes `FC1skin` committed, the round `S2skin` ended
@@ -140,8 +140,9 @@ One line per piece of work in flight; the items below hold the detail.
   done. The checkpoint pipeline at `042f4587` (`TOMLNUM/checkpoint2`) passed.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed;
-  `1c-ii` (the combos, side toggles, positions grid and Nation on a group) is running on a
-  SWE-2 sidekick.
+  `1c-ii` (the combos, side toggles, positions grid and Nation on a group): its SWE-2
+  sidekick's diff is reviewed, and its rework for the maintainer's two rulings (the nation
+  edited, a choice they differ on live) is running.
 - The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
   `tchelp` is committed (`7d7d908c`) and passed the checkpoint.
 - The rounds over the lead's own changes to its hooks and tools: `S1sedguard`,
@@ -815,6 +816,15 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      `r4_24`), and R 10, G 20, B 30 set there is stored as 10, 20, 30. So team colours stay
      three numbers from 0 to 63 (DECISIONS 2026-11-30 "team colours stay three numbers"):
      `uncolours` and `rgbshown`, below
+     - [x] **obsclose** 2026-11-30 (the lead) r4 left OBS running, open on the `1080`
+       collection, which the maintainer found. Now `obs-shot` switches to `720pes`'s `PES`
+       scene (or builds a capture scene where that collection is missing), and the new
+       `obs-done` puts back what it found and closes OBS only if `obs-shot` started it
+       (DECISIONS 2026-11-30 "an in-game check leaves OBS as it found it"). Tested against
+       a fake OBS in scratch (five cases, five wrong versions red); the README's last step
+       of a check, which in-game runs follow, ends with `obs-done`
+       - [ ] **S1obsclose** its one SWE-2 round (SWE-2.1), from a review worktree at its
+         commit
    - [x] **colours** 2026-11-30 (SWE-2, merge `0fbedf7c`): team colours as the hex colour
      the Save editor shows, the conversion pair moved into `pes_savefile::model`; the rule in
      the spec's "Team TOML" goals, its CHANGELOG line under Important
@@ -1135,8 +1145,20 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [x] **C3named** 2026-11-30 Carbon's third round over `2183d384` and `8c562acf`: 11
        accepted, none of reach (a) (rulings "Round C3named", also
        `.tmp/lead/rulings_c3named.md`), so Carbon's loop ends
-     - [~] **FC3named** the lead's fixes of C3named, each as its ruling says, then a SWE-2
-       loop over them, then Astra's `A1named`. The code: one conversion of a stored value to
+     - [~] **S7named** the SWE-2.1 round over FC3named (`20905a0a`), launched 2026-11-30 in
+       `4cc-studio-temp/review_named_s7` (brief `.tmp/swe_review_s7named.md` there, log
+       `.tmp/swe_review_s7named.run.log`, findings `.tmp/swe_review_s7named.findings.md`),
+       from a review worktree at `20905a0a`, its brief shaped as S6named's (`.tmp/lead/swe_review_s6named.md`), the
+       diff and rulings by `.tmp/lead/prep_a1.py` (rounds C3named and S6named), its Settled
+       list naming the round's rulings and the maintainer's two rulings in the same commit
+       (DECISIONS 2026-11-30 "a group of selected players edits the nation too" and
+       "with several players selected, a choice they differ on stays live (P60)"); the SWE-2 loop until a round accepts
+       under five or none of reach (a), then Astra's `A1named`
+     - [x] **FC3named** 2026-11-30 (`20905a0a`, gates green over the four touched crates,
+       3,837 tests; two wrong versions red, each undone by hand: `set`'s refusal reporting
+       the stored byte, failing the three refusal tests on 15 for 8; the upgrader skipping
+       a marked folder's face file, failing EU-SET-09's on the empty marker) the lead's
+       fixes of C3named, each as its ruling says. The code: one conversion of a stored value to
        the file's number (the shift `document.rs` `toml_form` applies), used by every
        `OutOfRange` built from a stored value (`PlayerSettings::set`, `toml_form`'s strict
        sites), so a refusal reads `face.lip_size: 8 is outside -7 to 7`. Tests: the
@@ -5354,12 +5376,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             `4cc-studio-temp/sk_fp1c1` (branch `sk/fp1c1` at `50af40cf`). Every wrong
             version red
         - [~] **1c-ii** [after 1c-i] the combos, the side toggles, the positions grid (none lit, no
-          registered mark when it differs) and Nation: a SWE-2 sidekick running in
-          `4cc-studio-temp/sk_similar1c2` (branch `sk/similar1c2` at `7260bd4f`, brief
-          `.tmp/brief_similar1c2.md` there, log `.tmp/brief_similar1c2.run.log`, report
-          `.tmp/brief_similar1c2.notes.md`); on its end: the lead's review of the whole
-          diff (helium section 5), each wrong version's red read, the tests rerun; then a
-          rework on the same session for the maintainer's two rulings made while it ran
+          registered mark when it differs) and Nation: a SWE-2 sidekick, ended 2026-11-30
+          (its report lists no contradiction), in
+          `4cc-studio-temp/sk_similar1c2` (branch `sk/similar1c2`, fast-forwarded to
+          `20905a0a` under its work, brief `.tmp/brief_similar1c2.md` there, log
+          `.tmp/brief_similar1c2.run.log`, report `.tmp/brief_similar1c2.notes.md`); the
+          lead's review of its diff found it to its brief, one finding (loops over found
+          nodes asserting nothing when none is found: counts asserted first); its rework
+          running on the same session (session `congruous-cupcake`, brief
+          `.tmp/rework_similar1c2.md`, log `.tmp/rework_similar1c2.run.log`, report
+          `.tmp/rework_similar1c2.md.notes.md`; the playing-style picker in `team_widgets`
+          gains `blank`); on its end: the lead's review of the whole diff (helium section
+          5), each wrong version's red read, the tests rerun (`save_editor`,
+          `team_widgets`). The rework is for the maintainer's two rulings made while it ran
           (DECISIONS 2026-11-30 "a group of selected players edits the nation too" and
           "with several players selected, a choice they differ on stays live (P60)"; the
           draft's `lockGroupView` follows both, captured): Nation becomes a `GroupLocks`

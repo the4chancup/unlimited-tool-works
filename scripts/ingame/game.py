@@ -25,11 +25,16 @@ Each command is one process call, so whoever drives a check reads a screenshot b
   python scripts/ingame/game.py chars GAME TEXT          type TEXT into the game's open text
                                                          field (a file name), focus left alone;
                                                          the pad's A confirms it
-  python scripts/ingame/game.py obs-shot OUT.png [WIDTH]  OBS's frame of its program scene
+  python scripts/ingame/game.py obs-shot OUT.png [WIDTH]  OBS's frame of the games' capture scene
                                                          (WIDTH scales it, height in proportion),
-                                                         in OBS's in-game profile, switched to
-                                                         if another is on; starts OBS if it is
-                                                         not running
+                                                         in OBS's in-game profile and the
+                                                         `720pes` collection, switched to if
+                                                         another is on (with no such collection,
+                                                         a capture scene built in the open one);
+                                                         starts OBS if it is not running
+  python scripts/ingame/game.py obs-done                 put back what `obs-shot` changed in OBS,
+                                                         then close OBS if `obs-shot` started it;
+                                                         the last step of every check using OBS
   python scripts/ingame/game.py status GAME              is the game running, where is its window
   python scripts/ingame/game.py close GAME               terminate the game process (and Sider's)
 
@@ -45,30 +50,49 @@ a game file. Needs Windows, `mss` and `Pillow` (for `shot`), `pydirectinput` (fo
 
 import ctypes
 import ctypes.wintypes as wt
+import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 
 # Per game: the install folder, the game's executable in it, Sider's executable relative to it,
-# and the process name tasklist shows for the running game.
+# the process name tasklist shows for the running game, and its window's title (also its
+# window class), which an OBS Game Capture source matches.
 GAMES = {
     # No Sider (14, 15, 16, 18): used for save measurements, which load no CPK of ours.
-    "14": {"dir": "E:/PES2014", "exe": "PES2014.exe", "sider": None, "proc": "pes2014.exe"},
-    "15": {"dir": "G:/Games/PES2015", "exe": "PES2015.exe", "sider": None, "proc": "pes2015.exe"},
-    "16":{"dir": "G:/Games/PES2016", "exe": "PES2016.exe", "sider": None, "proc": "pes2016.exe"},
-    "17": {"dir": "E:/PES2017", "exe": "PES2017.exe", "sider": "Sider/sider.exe", "proc": "pes2017.exe"},
-    "18": {"dir": "G:/Games/PES2018", "exe": "PES2018.exe", "sider": None, "proc": "pes2018.exe"},
-    "19": {"dir": "G:/Games/PES2019", "exe": "PES2019.exe", "sider": "sider-5.4.2/sider.exe", "proc": "pes2019.exe"},
+    "14": {"dir": "E:/PES2014", "exe": "PES2014.exe", "sider": None, "proc": "pes2014.exe",
+           "title": "Pro Evolution Soccer 2014"},
+    "15": {"dir": "G:/Games/PES2015", "exe": "PES2015.exe", "sider": None, "proc": "pes2015.exe",
+           "title": "Pro Evolution Soccer 2015"},
+    "16": {"dir": "G:/Games/PES2016", "exe": "PES2016.exe", "sider": None, "proc": "pes2016.exe",
+           "title": "Pro Evolution Soccer 2016"},
+    "17": {"dir": "E:/PES2017", "exe": "PES2017.exe", "sider": "Sider/sider.exe", "proc": "pes2017.exe",
+           "title": "Pro Evolution Soccer 2017"},
+    "18": {"dir": "G:/Games/PES2018", "exe": "PES2018.exe", "sider": None, "proc": "pes2018.exe",
+           "title": "PRO EVOLUTION SOCCER 2018"},
+    "19": {"dir": "G:/Games/PES2019", "exe": "PES2019.exe", "sider": "sider-5.4.2/sider.exe", "proc": "pes2019.exe",
+           "title": "PRO EVOLUTION SOCCER 2019"},
     # No Sider in this install: it is used for team exports, which load no CPK of ours.
-    "20": {"dir": "G:/Games/PES2020", "exe": "PES2020.exe", "sider": None, "proc": "pes2020.exe"},
-    "21": {"dir": "E:/PES2021", "exe": "PES2021.exe", "sider": "sider/sider.exe", "proc": "pes2021.exe"},
+    "20": {"dir": "G:/Games/PES2020", "exe": "PES2020.exe", "sider": None, "proc": "pes2020.exe",
+           "title": "eFootball PES 2020"},
+    "21": {"dir": "E:/PES2021", "exe": "PES2021.exe", "sider": "sider/sider.exe", "proc": "pes2021.exe",
+           "title": "eFootball PES 2021 SEASON UPDATE"},
 }
 COMMANDS = ("launch", "shot", "keys", "pad", "chars", "status", "close")
-# OBS's WebSocket server (Tools > WebSocket Server Settings), authentication off, and the
-# profile made for in-game checks (a 1280x720 canvas), which `obs-shot` switches to.
+# OBS's WebSocket server (Tools > WebSocket Server Settings), authentication off; the profile
+# made for in-game checks (a 1280x720 canvas) and the maintainer's scene collection whose scene
+# holds a Game Capture source per game, which `obs-shot` switches to; and the scene it builds
+# in the open collection when that collection is missing, which `obs-done` removes.
 OBS = {"host": "localhost", "port": 4455, "password": "", "profile": "ATF720p60",
+       "collection": "720pes", "scene": "PES", "fallback_scene": "game.py capture",
        "exe": "C:/Program Files/obs-studio/bin/64bit/obs64.exe"}
+# What `obs-shot` changed in OBS, for `obs-done` to put back: the profile, collection and
+# program scene it found, whether it built the fallback scene, and the pid of an OBS it
+# started. Kept between the two commands' processes, outside any worktree, since every
+# worktree's checks drive the one OBS.
+OBS_STATE = os.path.join(tempfile.gettempdir(), "utw_game_obs.json")
 # Pad inputs by name: buttons, and stick directions as (stick, x, y) pushed fully. The menus
 # move with the d-pad in lists and the left stick in the top menus' tabs; the right stick turns
 # a player in Edit mode. Up is y -1.0, as the maintainer's ATF bot
@@ -347,9 +371,37 @@ def cmd_chars(game: dict[str, str], text: str) -> None:
     print(f"typed: {text}")
 
 
+def obs_state() -> dict:
+    """`OBS_STATE`'s record, empty when nothing is to be put back."""
+    try:
+        with open(OBS_STATE, encoding="utf-8") as handle:
+            return json.load(handle)
+    except FileNotFoundError:
+        return {}
+
+
+def save_obs_state(state: dict) -> None:
+    """Writes `state` to `OBS_STATE`, before the change it records is made, so a run cut short
+    midway still leaves `obs-done` what to put back."""
+    temporary = OBS_STATE + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as handle:
+        json.dump(state, handle)
+    os.replace(temporary, OBS_STATE)
+
+
+def obs_call(ws, request):
+    """`ws.call(request)`, stopping on a request OBS refused (a missing scene, a collection
+    that failed to load), which obs-websocket-py only marks in the reply."""
+    reply = ws.call(request)
+    if not reply.status:
+        raise SystemExit(f"OBS refused {reply.name} {reply.dataout}: {reply.datain}")
+    return reply
+
+
 def start_obs() -> None:
     """Starts OBS if it is not running, so it need not be left open between checks,
-    and waits until its WebSocket server answers with the loaded profile."""
+    and waits until its WebSocket server answers with the loaded profile. The pid of an OBS
+    started here is recorded, so `obs-done` closes that one and never one the user opened."""
     from obswebsocket import obsws, requests
     from obswebsocket.exceptions import ConnectionFailure
     if pids_of("obs64.exe"):
@@ -364,9 +416,10 @@ def start_obs() -> None:
                 os.remove(os.path.join(sentinels, name))
     # OBS finds its locale and plugins relative to the working folder, and fails to start from
     # any other.
-    subprocess.Popen([OBS["exe"]], cwd=os.path.dirname(OBS["exe"]),
-                     creationflags=subprocess.CREATE_NEW_PROCESS_GROUP
-                     | subprocess.CREATE_BREAKAWAY_FROM_JOB)
+    started = subprocess.Popen([OBS["exe"]], cwd=os.path.dirname(OBS["exe"]),
+                               creationflags=subprocess.CREATE_NEW_PROCESS_GROUP
+                               | subprocess.CREATE_BREAKAWAY_FROM_JOB)
+    save_obs_state({**obs_state(), "started_pid": started.pid})
     deadline = time.monotonic() + 60
     while time.monotonic() < deadline:
         time.sleep(2)
@@ -392,6 +445,97 @@ def start_obs() -> None:
     raise SystemExit("OBS started, but its WebSocket server did not answer within 60 s")
 
 
+# How long a Game Capture source takes to hook a running game once its scene loads: a shot
+# taken at once is black.
+OBS_HOOK_SECONDS = 3
+
+
+def prepare_obs_scene(ws, requests, state: dict) -> str:
+    """Makes the scene that captures the games OBS's program scene, and returns its name:
+    `OBS["scene"]` in the `OBS["collection"]` collection, switched to if another is open; when
+    the user has no such collection, `OBS["fallback_scene"]` in the open one, built with a Game
+    Capture source per `GAMES` entry. Each change is recorded in `state` before it is made."""
+    collections = obs_call(ws, requests.GetSceneCollectionList()).datain
+    collection = collections["currentSceneCollectionName"]
+    changed = False
+    if OBS["collection"] in collections["sceneCollections"]:
+        scene = OBS["scene"]
+        if collection != OBS["collection"]:
+            state.setdefault("collection", collection)
+            save_obs_state(state)
+            obs_call(ws, requests.SetCurrentSceneCollection(sceneCollectionName=OBS["collection"]))
+            print(f"OBS scene collection {collection!r} -> {OBS['collection']!r}")
+            changed = True
+    else:
+        scene = OBS["fallback_scene"]
+        scenes = [row["sceneName"] for row in obs_call(ws, requests.GetSceneList()).datain["scenes"]]
+        if scene not in scenes:
+            state["fallback"] = True
+            save_obs_state(state)
+            obs_call(ws, requests.CreateScene(sceneName=scene))
+            for key, game in GAMES.items():
+                window = f"{game['title']}:{game['title']}:{game['exe']}"
+                obs_call(ws, requests.CreateInput(
+                    sceneName=scene, inputName=f"{scene} {key}", inputKind="game_capture",
+                    inputSettings={"capture_mode": "window", "window": window},
+                    sceneItemEnabled=True))
+            print(f"OBS has no {OBS['collection']!r} collection: scene {scene!r} built in "
+                  f"{collection!r}")
+            changed = True
+    program = obs_call(ws, requests.GetCurrentProgramScene()).datain["currentProgramSceneName"]
+    if program != scene:
+        # `obs-done` puts the scene back before the collection, so in the collection it
+        # was recorded in.
+        state.setdefault("scene", program)
+        save_obs_state(state)
+        obs_call(ws, requests.SetCurrentProgramScene(sceneName=scene))
+        changed = True
+    if changed:
+        time.sleep(OBS_HOOK_SECONDS)
+    return scene
+
+
+def cmd_obs_done() -> None:
+    """Puts back what `obs-shot` changed in OBS (the program scene, the fallback scene removed,
+    the collection, the profile), then closes OBS if `start_obs` started it. With OBS closed
+    meanwhile, the record is kept for the next `obs-done`."""
+    from obswebsocket import obsws, requests
+    state = obs_state()
+    if not state:
+        print("OBS: nothing to put back")
+        return
+    if not pids_of("obs64.exe"):
+        print(f"OBS is not running: {OBS_STATE} kept for the next obs-done")
+        return
+    ws = obsws(OBS["host"], OBS["port"], OBS["password"])
+    ws.connect()
+    try:
+        if "scene" in state:
+            obs_call(ws, requests.SetCurrentProgramScene(sceneName=state["scene"]))
+        if state.get("fallback"):
+            for key in GAMES:
+                obs_call(ws, requests.RemoveInput(inputName=f"{OBS['fallback_scene']} {key}"))
+            obs_call(ws, requests.RemoveScene(sceneName=OBS["fallback_scene"]))
+        if "collection" in state:
+            obs_call(ws, requests.SetCurrentSceneCollection(sceneCollectionName=state["collection"]))
+        if "profile" in state:
+            obs_call(ws, requests.SetCurrentProfile(profileName=state["profile"]))
+    finally:
+        ws.disconnect()
+    print(f"OBS put back: {state}")
+    pid = state.get("started_pid")
+    if pid in pids_of("obs64.exe"):
+        # No /F: OBS closes as from its window, saving its settings and leaving no crash marker.
+        subprocess.run(["taskkill", "/PID", str(pid)], capture_output=True, check=False)
+        deadline = time.monotonic() + 30
+        while pid in pids_of("obs64.exe"):
+            if time.monotonic() > deadline:
+                raise SystemExit(f"OBS (pid {pid}) did not close within 30 s")
+            time.sleep(1)
+        print("OBS closed")
+    os.remove(OBS_STATE)
+
+
 def cmd_obs_shot(out: str, width: int | None) -> None:
     import base64
     from obswebsocket import obsws, requests
@@ -401,15 +545,20 @@ def cmd_obs_shot(out: str, width: int | None) -> None:
     try:
         # A streaming profile's canvas is up to 2560x1440, a frame too large for an agent to
         # read whole.
-        profile = ws.call(requests.GetProfileList()).datain["currentProfileName"]
+        # Each change records what it replaces first (`setdefault`: a later shot keeps the
+        # first one's record), for `obs-done`.
+        state = obs_state()
+        profile = obs_call(ws, requests.GetProfileList()).datain["currentProfileName"]
         if profile != OBS["profile"]:
-            ws.call(requests.SetCurrentProfile(profileName=OBS["profile"]))
+            state.setdefault("profile", profile)
+            save_obs_state(state)
+            obs_call(ws, requests.SetCurrentProfile(profileName=OBS["profile"]))
             print(f"OBS profile {profile!r} -> {OBS['profile']!r}")
-        scene = ws.call(requests.GetCurrentProgramScene()).datain["currentProgramSceneName"]
+        scene = prepare_obs_scene(ws, requests, state)
         fields = {"sourceName": scene, "imageFormat": "png"}
         if width:
             fields["imageWidth"] = width
-        data = ws.call(requests.GetSourceScreenshot(**fields)).datain["imageData"]
+        data = obs_call(ws, requests.GetSourceScreenshot(**fields)).datain["imageData"]
     finally:
         ws.disconnect()
     png = base64.b64decode(data.split(",", 1)[1])
@@ -439,9 +588,13 @@ def cmd_close(game: dict[str, str]) -> None:
 
 
 def main(args: list[str]) -> int:
-    # These name no game: OBS captures whatever its scene shows, and the pad is the system's.
+    # These name no game: OBS's capture scene draws whichever game runs, and the pad is the
+    # system's.
     if len(args) in (2, 3) and args[0] == "obs-shot":
         cmd_obs_shot(args[1], int(args[2]) if len(args) > 2 else None)
+        return 0
+    if args == ["obs-done"]:
+        cmd_obs_done()
         return 0
     if args == ["pad-serve"]:
         cmd_pad_serve()

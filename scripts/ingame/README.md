@@ -42,12 +42,16 @@ probably three across, with left and right moving one row; that is not yet tried
   `game.py launch` starts Sider first, then the game, not elevated.
 - For the pad: the ViGEmBus driver and `pip install vgamepad`, and the game's settings tool set
   to XInput controllers (with DirectInput and no pad assigned, the game ignores the pad).
-- For `obs-shot`: OBS with a Game Capture (or Window Capture) source of the game in its active
-  scene, a profile for in-game checks with a 1280x720 canvas (`obs-shot` switches to it), its
-  WebSocket server on (Tools > WebSocket Server Settings, port 4455, authentication off), and
-  `pip install obs-websocket-py`. OBS need not be left open: `obs-shot` starts it if it is not
-  running, and hands the focus back to the window that had it. OBS's path, the profile's name
-  and the server's settings are `OBS` in `game.py`.
+- For `obs-shot`: OBS with a profile for in-game checks with a 1280x720 canvas, the
+  maintainer's `720pes` scene collection, whose `PES` scene holds a Game Capture source for
+  each game, its WebSocket server on (Tools > WebSocket Server Settings, port 4455,
+  authentication off), and `pip install obs-websocket-py`. `obs-shot` switches to the profile
+  and the collection; on a PC with no `720pes` collection it builds a capture scene of its own
+  in the open one instead. OBS need not be left open: `obs-shot` starts it if it is not
+  running, and hands the focus back to the window that had it. `obs-done` puts back the
+  profile, collection and scene `obs-shot` found, removes the scene it built, and closes OBS
+  if `obs-shot` started it, never one the user opened. OBS's path, the names and the
+  server's settings are `OBS` in `game.py`.
 - For keys and the screen: `pip install mss Pillow pydirectinput` (`pydirectinput` sends
   DirectInput scan codes, the only keys the games read).
 - `install.py` knows the test slots of PES 16 and PES 17 (`download/4cc_90_test.cpk`), PES 19
@@ -120,7 +124,8 @@ Run every command from the repository root. Screenshots go under `.tmp/` (gitign
      moves a held player one unit per press where a stick push jumps several, so an edge reads
      to the unit; in a match, Replay is offered only once the ball has been kicked off.
 6. `python scripts/ingame/game.py close 17` (ends the game and Sider), then
-   `python scripts/ingame/game.py pad-stop` (unplugs the pad).
+   `python scripts/ingame/game.py pad-stop` (unplugs the pad) and
+   `python scripts/ingame/game.py obs-done` (puts OBS back as it was found).
 7. `python scripts/ingame/install.py revert 17` puts the slot's own file back. The kept copy
    stays in `.tmp/ingame/pes17/` for the next check.
 
