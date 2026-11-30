@@ -806,6 +806,31 @@ fn painted_text_color(
     galley_color(shape)
 }
 
+/// The painted text shapes whose galley text is exactly `text` (a mark's
+/// `✖` or `✔`).
+fn mark_shapes<'a>(
+    shapes: &'a [egui::epaint::ClippedShape],
+    text: &str,
+) -> Vec<&'a egui::epaint::TextShape> {
+    shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Text(shape) if shape.galley.job.text == text => Some(shape),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The view's field marks (`✖`, `⚠`, `ⓘ`) painted right of x 250 (the
+/// player list's own marks stand left of it).
+fn field_marks(shapes: &[egui::epaint::ClippedShape]) -> Vec<&egui::epaint::TextShape> {
+    ["\u{2716}", "\u{26a0}", "\u{24d8}"]
+        .into_iter()
+        .flat_map(|text| mark_shapes(shapes, text))
+        .filter(|shape| shape.pos.x > 250.0)
+        .collect()
+}
+
 /// The Live AATF mark text shapes (`✖` or `✔`) painted inside `bounds`
 /// (a list row's marks).
 fn marks_in_row(

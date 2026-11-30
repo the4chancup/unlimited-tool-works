@@ -41,10 +41,11 @@ use team_widgets::violations::Wording;
 
 use crate::session::Session;
 use crate::view::group_frame::{GROUP_GAP, stretch_to};
+use crate::view::group_locks::GroupLocks;
 use crate::view::worker::{Pending, WorkerResult};
 use crate::view::{
-    ActiveRules, BadgeKey, OwnBadge, Refusal, SaveView, edit_player, edit_team, info_strip,
-    live_marks, selected_player,
+    ActiveRules, BadgeKey, OwnBadge, Refusal, SaveView, edit_player, edit_team, group_on,
+    info_strip, live_marks, selected_player,
 };
 
 /// The Profile grid's registered-position combo.
@@ -224,15 +225,30 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
             .filter(|(id, _)| *id == team_id)
             .map(|(_, violations)| (violations, active))
     });
-    let marks = held.as_ref().map(|(violations, active)| live_marks::Marks {
-        violations,
-        slot,
-        team_id,
-        wording: Wording {
-            ruleset: active.rules.ruleset(),
-            version,
-        },
-    });
+    // While a group is on, the fields its players do not share lock
+    // (`locks`) and the view carries no field marks or badge: each
+    // player's own count may differ, so no one player's stands on the
+    // shared view.
+    let locks = if group_on(view.selected, &view.group) {
+        session
+            .as_ref()
+            .map(|session| GroupLocks::of(session, &view.group))
+    } else {
+        None
+    };
+    let marks = if locks.is_some() {
+        None
+    } else {
+        held.as_ref().map(|(violations, active)| live_marks::Marks {
+            violations,
+            slot,
+            team_id,
+            wording: Wording {
+                ruleset: active.rules.ruleset(),
+                version,
+            },
+        })
+    };
     let Some(session) = session.as_mut() else {
         return;
     };
@@ -279,7 +295,15 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         let mut first = column(ui, first_rect, |ui| {
             let general = panel(ui, spacing, "General info", None, 0.0, |ui| {
                 ui.spacing_mut().item_spacing.y = FIELD_SPACING;
-                info_strip::general(ui, session, team_id, slot, player_id, marks, focused);
+                info_strip::general(
+                    ui,
+                    session,
+                    team_id,
+                    slot,
+                    player_id,
+                    (marks, locks.as_ref()),
+                    focused,
+                );
             });
             let (captained, main) = panel_with(
                 ui,
@@ -287,11 +311,17 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                 "Main stats",
                 None,
                 0.0,
-                |ui, title| info_strip::captain_title(ui, title, captain),
+                |ui, title| info_strip::captain_title(ui, title, captain, locks.as_ref()),
                 |ui| {
                     ui.spacing_mut().item_spacing.y = FIELD_SPACING;
                     info_strip::main_stats(
-                        ui, session, player_id, &stats, &positions, version, marks,
+                        ui,
+                        session,
+                        player_id,
+                        &stats,
+                        &positions,
+                        version,
+                        (marks, locks.as_ref()),
                     );
                 },
             );
@@ -338,7 +368,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                         ),
                         badge,
                         session,
-                        (team_id, slot, marks),
+                        (team_id, slot, marks, locks.as_ref()),
                         &mut skills,
                         refusal,
                     );
@@ -395,7 +425,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                         ..egui::Margin::ZERO
                     })
                     .show(ui, |ui| {
-                        ability_stats(ui, session, player_id, &stats, marks);
+                        ability_stats(ui, session, player_id, &stats, (marks, locks.as_ref()));
                     });
             })]
         });
@@ -1177,13 +1207,15 @@ fn registered_outline(ui: &egui::Ui, rect: egui::Rect) {
 /// check's: a stat a violation is about carries its mark before its
 /// label's left edge, over the cell padding before it; every label starts
 /// at the column's left edge, so the stats' marks share one x whatever
-/// the labels' lengths.
+/// the labels' lengths. `locks` is the group's while one is on: a stat
+/// the players do not share is `locked_number` instead of
+/// `number_field`.
 fn ability_stats(
     ui: &mut egui::Ui,
     session: &mut Session,
     player_id: u32,
     stats: &PlayerStats,
-    marks: Option<live_marks::Marks<'_>>,
+    (marks, locks): (Option<live_marks::Marks<'_>>, Option<&GroupLocks>),
 ) {
     let abilities = stats.abilities();
     let version = session.version();
@@ -1202,18 +1234,22 @@ fn ability_stats(
                 };
                 match abilities[index] {
                     Some(value) => {
-                        number_field(
-                            ui,
-                            session,
-                            player_id,
-                            value,
-                            40..=99,
-                            move |player, shown| player.stats.set_ability(index, shown),
-                        );
-                        if let Some(marks) = marks {
-                            let stat = aatf::Stat::try_from(label.to_owned())
-                                .expect("ABILITY_STATS are stat names");
-                            marks.paint(ui, label_cell, live_marks::MarkedField::Stat(stat));
+                        if locks.is_some_and(|locks| locks.abilities[index]) {
+                            locked_number(ui, ui.spacing().interact_size);
+                        } else {
+                            number_field(
+                                ui,
+                                session,
+                                player_id,
+                                value,
+                                40..=99,
+                                move |player, shown| player.stats.set_ability(index, shown),
+                            );
+                            if let Some(marks) = marks {
+                                let stat = aatf::Stat::try_from(label.to_owned())
+                                    .expect("ABILITY_STATS are stat names");
+                                marks.paint(ui, label_cell, live_marks::MarkedField::Stat(stat));
+                            }
                         }
                     }
                     // The gated control keeps its cell too.
@@ -1239,47 +1275,53 @@ fn ability_stats(
 /// lands the kept one is drawn: the same player's (only the revision
 /// moved), nothing for another player or ruleset. `marks` is Live AATF's
 /// held check's: the header's mark, the skills' and the card budget's in
-/// one, stands after the header row's last item.
+/// one, stands after the header row's last item. `locks` is the group's
+/// while one is on: the badge is one player's, so none is drawn and no
+/// badge run is started.
 fn skills_panel(
     ui: &mut egui::Ui,
     (rules, aside): (Option<&ActiveRules>, Option<&[u8]>),
     badge: &mut Cards,
     session: &mut Session,
-    (team_id, slot, marks): (u32, u8, Option<live_marks::Marks<'_>>),
+    (team_id, slot, marks, locks): (u32, u8, Option<live_marks::Marks<'_>>, Option<&GroupLocks>),
     skills: &mut PlayerSkills,
     refusal: &mut Option<Refusal>,
 ) -> bool {
-    let held_badge = rules.and_then(|active| {
-        let key = BadgeKey {
-            revision: session.revision(),
-            team: team_id,
-            slot,
-            ruleset: active.key.clone(),
-        };
-        // One run in flight: a key that moves while a run is up waits for
-        // its reply (`settled` stays off, so `update` keeps polling
-        // without spawning), and the frame the reply lands on starts the
-        // queued run. A spawn waits for no settled edit: a wheel notch is
-        // a whole edit.
-        let can_start = badge.pending.is_none();
-        let waiting = badge.update(&key, true, can_start, |key| {
-            spawn_badge(ui.ctx(), session.file(), &active.rules, key.clone())
-        });
-        if waiting && badge.pending.is_none() {
-            // A run is due but none could start on this frame (the
-            // in-flight run's reply landed inside `update`): the next
-            // frame starts it, so ask for the frame rather than wait for
-            // input.
-            ui.ctx().request_repaint();
-        }
-        badge
-            .result
-            .as_ref()
-            .filter(|(held, _)| {
-                held.team == key.team && held.slot == key.slot && held.ruleset == key.ruleset
-            })
-            .map(|(_, own)| own)
-    });
+    let held_badge = if locks.is_some() {
+        None
+    } else {
+        rules.and_then(|active| {
+            let key = BadgeKey {
+                revision: session.revision(),
+                team: team_id,
+                slot,
+                ruleset: active.key.clone(),
+            };
+            // One run in flight: a key that moves while a run is up waits
+            // for its reply (`settled` stays off, so `update` keeps
+            // polling without spawning), and the frame the reply lands on
+            // starts the queued run. A spawn waits for no settled edit: a
+            // wheel notch is a whole edit.
+            let can_start = badge.pending.is_none();
+            let waiting = badge.update(&key, true, can_start, |key| {
+                spawn_badge(ui.ctx(), session.file(), &active.rules, key.clone())
+            });
+            if waiting && badge.pending.is_none() {
+                // A run is due but none could start on this frame (the
+                // in-flight run's reply landed inside `update`): the next
+                // frame starts it, so ask for the frame rather than wait
+                // for input.
+                ui.ctx().request_repaint();
+            }
+            badge
+                .result
+                .as_ref()
+                .filter(|(held, _)| {
+                    held.team == key.team && held.slot == key.slot && held.ruleset == key.ruleset
+                })
+                .map(|(_, own)| own)
+        })
+    };
     // A tier check that fails on him draws `Cards used` then a red click
     // line in the badge's place, opening its error in the refusal dialog
     // (the AATF check never runs the two functions the badge asks, so a
@@ -1537,6 +1579,18 @@ pub(super) fn gated_number(ui: &mut egui::Ui, tooltip: String) {
         )
     })
     .on_disabled_hover_text(tooltip);
+}
+
+/// The disabled stand-in for a field the group's view locks (the
+/// draft's `lockGroupView`'s emptied inputs): an empty box in the same
+/// rect the enabled control takes (`size`, its minimum: `interact_size`
+/// where a `DragValue` sizes itself, the pair rows' box where the
+/// control is added sized). No tooltip: a locked field is not gated on
+/// a version, it just has no one value to show.
+pub(super) fn locked_number(ui: &mut egui::Ui, size: egui::Vec2) {
+    number_box_look(ui, |ui| {
+        add_enabled(ui, false, egui::Button::new("").min_size(size))
+    });
 }
 
 /// The label of a field the save's version does not store: dimmed as its
