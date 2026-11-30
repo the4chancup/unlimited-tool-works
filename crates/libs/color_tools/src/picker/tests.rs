@@ -106,6 +106,14 @@ impl Headless {
         self.field(color, suggestions, pointer_at(pos, false))
     }
 
+    /// A single field over `color` with its popup opened by a click on the button,
+    /// returning the popup's nodes.
+    fn open(&mut self, color: &mut [u8; 3]) -> Vec<accesskit::Node> {
+        let (nodes, _) = self.field(color, &[], Vec::new());
+        self.click_at(centre(field_button(&nodes, 0)), color, &[]);
+        self.field(color, &[], Vec::new()).0
+    }
+
     /// One frame over two fields, returning the nodes and each field's output. The
     /// spacer keeps `b`'s button below `a`'s popup, so it stays clickable while `a`'s
     /// is open.
@@ -343,6 +351,20 @@ fn pointer_at(pos: egui::Pos2, pressed: bool) -> Vec<egui::Event> {
             pos,
             button: egui::PointerButton::Primary,
             pressed,
+            modifiers: egui::Modifiers::default(),
+        },
+    ]
+}
+
+/// One wheel notch at `at`, up for a positive `lines` and down for a negative one.
+fn wheel_notch(at: egui::Pos2, lines: f32) -> Vec<egui::Event> {
+    vec![
+        egui::Event::PointerMoved(at),
+        egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Line,
+            delta: egui::vec2(0.0, lines),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
             modifiers: egui::Modifiers::default(),
         },
     ]
@@ -779,18 +801,9 @@ fn a_typed_rgb_value_commits_on_enter() {
 fn a_wheel_notch_over_a_channel_commits_one_step() {
     let mut window = Headless::new();
     let mut color = [10, 20, 30];
-    let (nodes, _) = window.field(&mut color, &[], Vec::new());
-    window.click_at(centre(field_button(&nodes, 0)), &mut color, &[]);
-    let (nodes, _) = window.field(&mut color, &[], Vec::new());
+    let nodes = window.open(&mut color);
     let at = centre(spin_field(&nodes, "G "));
-    let notch = egui::Event::MouseWheel {
-        unit: egui::MouseWheelUnit::Line,
-        delta: egui::vec2(0.0, -1.0),
-        phase: egui::TouchPhase::Move,
-        source: egui::MouseWheelSource::Wheel,
-        modifiers: egui::Modifiers::default(),
-    };
-    let (_, out) = window.field(&mut color, &[], vec![egui::Event::PointerMoved(at), notch]);
+    let (_, out) = window.field(&mut color, &[], wheel_notch(at, -1.0));
     assert!(out.changed, "the notch commits");
     assert_eq!(color, [10, 19, 30], "a notch down takes one off G");
     let (_, out) = window.field(&mut color, &[], Vec::new());
@@ -805,9 +818,7 @@ fn a_63_top_shows_the_stored_channels() {
     let mut window = Headless::new();
     window.fields_top = 63;
     let mut color = [40, 80, 121];
-    let (nodes, _) = window.field(&mut color, &[], Vec::new());
-    window.click_at(centre(field_button(&nodes, 0)), &mut color, &[]);
-    let (nodes, _) = window.field(&mut color, &[], Vec::new());
+    let nodes = window.open(&mut color);
     for (prefix, expected) in [("R ", "R 10"), ("G ", "G 20"), ("B ", "B 30")] {
         assert_eq!(
             spin_field(&nodes, prefix).value(),
@@ -817,25 +828,35 @@ fn a_63_top_shows_the_stored_channels() {
     }
 }
 
-// A typed value is in the field's own units and scales back to 8 bits; the
-// channels the edit never touched keep their stored bytes, rescaled or not.
+// A typed value is in the field's own units and scales back to 8 bits, held
+// at the top past it as an 8-bit field holds 255; the channels the edit never
+// touched keep their stored bytes, rescaled or not.
 #[test]
 fn a_typed_channel_on_a_63_top_commits_scaled_and_leaves_the_others() {
-    let mut window = Headless::new();
-    window.fields_top = 63;
-    let mut color = [0, 80, 121];
-    let (nodes, _) = window.field(&mut color, &[], Vec::new());
-    window.click_at(centre(field_button(&nodes, 0)), &mut color, &[]);
-    let (nodes, _) = window.field(&mut color, &[], Vec::new());
-    window.click_at(centre(spin_field(&nodes, "R ")), &mut color, &[]);
-    window.field(&mut color, &[], type_text("12"));
-    let (_, out) = window.field(&mut color, &[], key(egui::Key::Enter));
-    assert!(out.changed, "the Enter commits");
-    assert_eq!(
-        color,
-        [49, 80, 121],
-        "12 on the 63 top is 49; G's 80 is no value of it and stays"
-    );
+    for (start, typed, expected, why) in [
+        (
+            [0, 80, 121],
+            "12",
+            [49, 80, 121],
+            "12 on the 63 top is 49; G's 80 is no value of it and stays",
+        ),
+        (
+            [0, 0, 0],
+            "70",
+            [255, 0, 0],
+            "70 is held at the top, which is 255",
+        ),
+    ] {
+        let mut window = Headless::new();
+        window.fields_top = 63;
+        let mut color = start;
+        let nodes = window.open(&mut color);
+        window.click_at(centre(spin_field(&nodes, "R ")), &mut color, &[]);
+        window.field(&mut color, &[], type_text(typed));
+        let (_, out) = window.field(&mut color, &[], key(egui::Key::Enter));
+        assert!(out.changed, "{typed}: the Enter commits");
+        assert_eq!(color, expected, "{why}");
+    }
 }
 
 // A wheel notch is one of the field's own steps, scaled back to 8 bits.
@@ -844,18 +865,9 @@ fn a_wheel_notch_on_a_63_top_steps_one_of_its_steps() {
     let mut window = Headless::new();
     window.fields_top = 63;
     let mut color = [40, 81, 121];
-    let (nodes, _) = window.field(&mut color, &[], Vec::new());
-    window.click_at(centre(field_button(&nodes, 0)), &mut color, &[]);
-    let (nodes, _) = window.field(&mut color, &[], Vec::new());
+    let nodes = window.open(&mut color);
     let at = centre(spin_field(&nodes, "G "));
-    let notch = egui::Event::MouseWheel {
-        unit: egui::MouseWheelUnit::Line,
-        delta: egui::vec2(0.0, -1.0),
-        phase: egui::TouchPhase::Move,
-        source: egui::MouseWheelSource::Wheel,
-        modifiers: egui::Modifiers::default(),
-    };
-    let (_, out) = window.field(&mut color, &[], vec![egui::Event::PointerMoved(at), notch]);
+    let (_, out) = window.field(&mut color, &[], wheel_notch(at, -1.0));
     assert!(out.changed, "the notch commits");
     assert_eq!(
         color,
@@ -864,21 +876,38 @@ fn a_wheel_notch_on_a_63_top_steps_one_of_its_steps() {
     );
 }
 
-// A value typed past the field's top is held at it, as an 8-bit field
-// holds 255.
+// At the top, a wheel notch up and an ArrowUp both hold the field there:
+// neither steps past it, so the colour and `changed` stay as they were.
 #[test]
-fn a_typed_channel_past_a_63_top_is_held_at_it() {
+fn a_63_top_holds_a_wheel_notch_and_an_arrow_up_at_it() {
     let mut window = Headless::new();
     window.fields_top = 63;
-    let mut color = [0, 0, 0];
-    let (nodes, _) = window.field(&mut color, &[], Vec::new());
-    window.click_at(centre(field_button(&nodes, 0)), &mut color, &[]);
-    let (nodes, _) = window.field(&mut color, &[], Vec::new());
+    let mut color = [255, 0, 0];
+    let nodes = window.open(&mut color);
+    let at = centre(spin_field(&nodes, "R "));
+    let (_, out) = window.field(&mut color, &[], wheel_notch(at, 1.0));
+    assert!(!out.changed, "a notch up at the top is no change");
+    assert_eq!(color, [255, 0, 0], "R stays at its top");
+
+    let mut window = Headless::new();
+    window.fields_top = 63;
+    let mut color = [254, 0, 0];
+    let nodes = window.open(&mut color);
+    assert_eq!(
+        spin_field(&nodes, "R ").value(),
+        Some("R 63"),
+        "premise: R reads its top"
+    );
     window.click_at(centre(spin_field(&nodes, "R ")), &mut color, &[]);
-    window.field(&mut color, &[], type_text("70"));
+    window.field(&mut color, &[], Vec::new());
+    let (_, out) = window.field(&mut color, &[], key(egui::Key::ArrowUp));
+    assert!(!out.changed, "the arrow is not a commit");
     let (_, out) = window.field(&mut color, &[], key(egui::Key::Enter));
-    assert!(out.changed, "the Enter commits");
-    assert_eq!(color, [255, 0, 0], "70 is held at the top, which is 255");
+    assert!(
+        !out.changed,
+        "an arrow up at the top leaves nothing to commit"
+    );
+    assert_eq!(color, [254, 0, 0], "R's byte stays as stored");
 }
 
 // One ArrowUp in the focused R field adds one, committed as a typed value is.

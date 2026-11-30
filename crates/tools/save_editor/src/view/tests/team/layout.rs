@@ -127,10 +127,7 @@ fn the_colour_numbers_are_in_the_weak_grey() {
         )
     };
     for label in ["Color 1", "Color 2"] {
-        let numbers = right_of_label(&nodes, label, Role::Label)
-            .into_iter()
-            .find(|node| node.value().is_some_and(rgb_numbers))
-            .unwrap_or_else(|| panic!("{label}'s numbers"))
+        let numbers = colour_numbers(&nodes, label)
             .value()
             .expect("the numbers' text")
             .to_owned();
@@ -269,10 +266,7 @@ fn the_id_cells_stand_their_paddings_apart() {
     open_team_view(&mut window, &mut view, 701);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
 
-    let colour_numbers_right = right_of_label(&nodes, "Color 2", Role::Label)
-        .into_iter()
-        .find(|node| node.value().is_some_and(rgb_numbers))
-        .expect("Color 2's numbers")
+    let colour_numbers_right = colour_numbers(&nodes, "Color 2")
         .bounds()
         .expect("bounds")
         .x1;

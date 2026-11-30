@@ -353,8 +353,9 @@ fn colour_unit(
                         stored;
                 });
             }
-            // The numbers are the channels the pick stores as, so the
-            // text reads the rounded-back stored value, not the pick itself.
+            // The numbers are read from the pick, as the channels it is
+            // stored as: `colors` still holds the value from before this
+            // frame's edit.
             ui.label(
                 egui::RichText::new(format_rgb(shown.map(channel_to_store)))
                     .monospace()

@@ -10,11 +10,11 @@ The name and short name fields keep only what the save can hold: the name up to
 the save's byte limit (an accented letter counts more than one), the short name
 up to three letters, shown upper case.
 
-A color opens the same picker as elsewhere. The numbers beside its field are its red,
-green and blue from 0 to 63, as the save stores them and as the game's Create Colour
-editor shows them. The picker's R, G and B fields take the same numbers. Its square and
-hex field can pick colors the save cannot hold exactly; the color written is then the
-nearest one it can.
+A color opens a color picker. The numbers beside its field are its red, green and blue
+from 0 to 63, as the save stores them and as the game's Create Colour editor shows them,
+and the picker's R, G and B fields show and take the same numbers. The picker's other
+controls (the square, the hue slider, the hex field and the recent colors) can pick colors
+the save cannot hold exactly; the color written is then the nearest one it can.
 
 **Kit slots**
 

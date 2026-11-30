@@ -39,13 +39,29 @@ fn type_text(window: &mut Headless, view: &mut SaveView, text: &str) {
 
 /// Whether `value` is a team colour's three stored channels as the view
 /// shows them (`format_rgb`'s `63 32  0`): three fields two places wide,
-/// parted by single spaces.
+/// parted by single spaces, each a number from 0 to 63 aligned right.
 fn rgb_numbers(value: &str) -> bool {
-    let chars: Vec<char> = value.chars().collect();
-    chars.len() == 8
-        && chars[2] == ' '
-        && chars[5] == ' '
-        && chars.iter().all(|c| c.is_ascii_digit() || *c == ' ')
+    let slot = |range: std::ops::Range<usize>| {
+        value.get(range).is_some_and(|text| {
+            text.trim_start()
+                .parse::<u8>()
+                .is_ok_and(|n| n <= 63 && format!("{n:>2}") == text)
+        })
+    };
+    value.len() == 8
+        && value.as_bytes()[2] == b' '
+        && value.as_bytes()[5] == b' '
+        && slot(0..2)
+        && slot(3..5)
+        && slot(6..8)
+}
+
+/// The numbers beside the colour field labelled `label` (`Color 1`).
+fn colour_numbers<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a accesskit::Node {
+    right_of_label(nodes, label, Role::Label)
+        .into_iter()
+        .find(|node| node.value().is_some_and(rgb_numbers))
+        .unwrap_or_else(|| panic!("{label}'s numbers"))
 }
 
 /// The team view's colour fields, left to right: Colour 1, then Colour 2
@@ -243,12 +259,35 @@ fn the_team_fields_edit_and_save_and_the_colour_is_the_nearest_the_save_holds() 
     );
     // The numbers beside the field are the stored channels, each padded
     // to two places.
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     assert!(
         nodes
             .iter()
             .any(|node| node.role() == Role::Label && node.value() == Some("63 32  0")),
         "the team bar shows 63 32  0"
+    );
+    // The team's row in the list draws the stored colour, not the pick.
+    let shown = egui::Color32::from_rgb(
+        pes_savefile::model::channel_to_show(63),
+        pes_savefile::model::channel_to_show(32),
+        pes_savefile::model::channel_to_show(0),
+    );
+    assert_ne!(
+        shown,
+        egui::Color32::from_rgb(0xFF, 0x80, 0x00),
+        "premise: the stored colour is not the pick"
+    );
+    let row = team_row(&nodes, &view, 701)
+        .bounds()
+        .expect("the row's bounds");
+    assert!(
+        shapes.iter().any(|clipped| matches!(
+            &clipped.shape,
+            egui::Shape::Rect(rect) if rect.fill == shown
+                && rect.rect.size() == egui::vec2(10.0, 10.0)
+                && (row.y0..=row.y1).contains(&f64::from(rect.rect.center().y))
+        )),
+        "team 701's row draws a {shown:?} swatch"
     );
 
     // Save; the reopened file holds the three values.
@@ -809,24 +848,8 @@ fn the_header_units_draw_inside_their_claims() {
                     .expect("the Short name field"),
             ),
         ),
-        span(
-            "Color 1",
-            right_x(
-                right_of_label(&nodes, "Color 1", Role::Label)
-                    .into_iter()
-                    .find(|node| node.value().is_some_and(rgb_numbers))
-                    .expect("Color 1's numbers"),
-            ),
-        ),
-        span(
-            "Color 2",
-            right_x(
-                right_of_label(&nodes, "Color 2", Role::Label)
-                    .into_iter()
-                    .find(|node| node.value().is_some_and(rgb_numbers))
-                    .expect("Color 2's numbers"),
-            ),
-        ),
+        span("Color 1", right_x(colour_numbers(&nodes, "Color 1"))),
+        span("Color 2", right_x(colour_numbers(&nodes, "Color 2"))),
         span(
             "Manager ID",
             right_x(

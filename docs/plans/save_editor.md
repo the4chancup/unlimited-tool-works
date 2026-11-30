@@ -3133,8 +3133,9 @@ SE-GUI-10  GIVEN the save open and a team's row clicked
                 is edited and the save saved THEN the reopened file holds the values;
                 GIVEN #FF8000 picked as color 1 THEN the
                 reopened team's color 1 is (63, 32, 0) and the team view shows it as
-                `63 32  0`, its row's swatch that color; WHEN 10 is typed in its picker's R
-                field THEN the stored red is 10, the other two unchanged
+                `63 32  0`, its row's swatch that color; GIVEN a color stored as (11, 20,
+                30) THEN its picker's R, G and B fields read 11, 20 and 30; WHEN 10 is typed
+                in its R field THEN the stored red is 10, the other two unchanged
 SE-GUI-11  GIVEN a player without FPC, his Appearance section open, and the aesthetics
                 editable (the setting off, or on with "Edit aesthetics anyway" switched on)
            WHEN Ctrl+I, or Hide default body, is used

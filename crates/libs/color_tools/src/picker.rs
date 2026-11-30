@@ -34,7 +34,8 @@ pub struct ColorFieldOutput {
 
 /// A color button that opens the suite's picker popup. `color` changes only on a
 /// finished gesture. `fields_top` is the R, G and B fields' top: 255 for an 8-bit
-/// colour, 63 for one stored in 6 bits per channel.
+/// colour, 63 for one stored in 6 bits per channel. It is 1 or more: the fields divide
+/// by it.
 pub fn color_field(
     ui: &mut Ui,
     id_salt: impl egui::AsIdSalt,

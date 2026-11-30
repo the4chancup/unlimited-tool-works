@@ -1393,6 +1393,14 @@ fn a_name_colour_pick_keeps_the_alpha() {
         Some("#CC9900"),
         "the picker opens on the code's channels"
     );
+    let red = find(&frame.nodes, "the picker's R field", |node| {
+        node.role() == Role::SpinButton && node.value().is_some_and(|value| value.starts_with("R "))
+    });
+    assert_eq!(
+        red.value(),
+        Some("R 204"),
+        "a tier colour's fields count to 255"
+    );
     click(&mut window, hex, &mut view, &ctx);
     type_replacing(&mut window, &mut view, &ctx, "#112233");
     window.frame(vec![key(egui::Key::Enter, egui::Modifiers::NONE)], |ui| {

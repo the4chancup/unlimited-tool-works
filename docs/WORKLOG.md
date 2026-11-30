@@ -110,7 +110,8 @@ One line per piece of work in flight; the items below hold the detail.
   shows team colours as R, G and B from 0 to 63, so `uncolours` undid `colours`' hex, and
   the Save editor shows the numbers since `rgbshown` (both slices committed, the numbers
   without letters; its Tier 1 review's SWE-2 loop ended with `S1rgbshown`, whose fixes
-  `FS1rgbshown` are committed, and Carbon's `C1rgbshown` has ended, its ruling next); `uncolours`' SWE-2 loop ended
+  `FS1rgbshown` are committed, and Carbon's `C1rgbshown` is ruled, its fixes `FC1rgbshown`
+  committed, the SWE-2 round `S2rgbshown` next); `uncolours`' SWE-2 loop ended
   with `S1uncolours`, whose fixes `FS1uncolours` are committed, and Carbon's round
   `C1uncolours` is ruled, its fixes `FC1uncolours` committed and the SWE-2 round
   `S2uncolours` over them running. `subst` is committed and its SWE-2 loop ended with `S1subst`,
@@ -863,11 +864,26 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        comments say "the numbers"; `colour_fields` in `view/tests/team.rs`, called by the
        three tests that found the colour fields; the help paragraph says what the numbers
        are first; the layout test renamed `the_colour_numbers_are_in_the_weak_grey`
-     - [~] **C1rgbshown** Carbon's round over `96e76cac`, `74168a27` and FS1rgbshown,
-       launched 2026-11-30 from `4cc-studio-temp/review_uncolours` at `1b727b26` (brief, log
-       and report `.tmp/carbon_review_rgbshown.*`, its end a `grep -c ^exit` probe added at
-       the launch); when it ends: its rulings, the lead's fixes `FC1rgbshown`, the SWE-2
-       round owed after it, then Astra's `A1rgbshown`
+     - [x] **C1rgbshown** 2026-11-30 Carbon's round over `96e76cac`, `74168a27` and
+       FS1rgbshown: 8 accepted, none of reach (a) (rulings "Round C1rgbshown"), so Carbon's
+       loop ends
+     - [x] **FC1rgbshown** 2026-11-30 (each new assertion failed on its wrong version, made
+       by hand and undone) the lead's fixes, each as its ruling says, then a SWE-2 loop over
+       them, then Astra's `A1rgbshown`: (1) `help/05_team.md`: "A color opens a color
+       picker", its R, G and B fields "show and take" the numbers, its other controls named
+       as one group; (2) `colour_unit`'s comment says why the text reads the pick, not
+       `colors`; (3) `color_field`'s doc: `fields_top` is 1 or more; (4) `picker/tests.rs`,
+       on a 63 top at `[255, 0, 0]`, a wheel notch up and ArrowUp then Enter leave the
+       colour and `changed` alone (wrong versions: each range at `0..=u8::MAX`); (5)
+       `ruleset_editor`'s tier colour test asserts `R 204` for `cc9900` (wrong version: 63
+       at `tiers.rs:375`); (6) SE-GUI-10 says the fields read and take 0 to 63, and its test
+       asserts the list row's swatch after `#FF8000`; (7) `rgb_numbers` takes three
+       right-aligned numbers from 0 to 63 only (wrong versions: left-aligned, eight spaces);
+       (8) the CHANGELOG line says the fields now show and take the numbers; (9) a `colour_numbers(nodes, label)` helper in the
+       team tests, a popup-opening helper in `picker/tests.rs`, the two typed-on-63 cases as
+       one table
+     - [ ] **S2rgbshown** the SWE-2 round owed after Carbon's, over FC1rgbshown's commit,
+       from a worktree at it; then Astra's `A1rgbshown`
    - [x] **subst** 2026-11-30 (SWE-2 with its rework r1, `2a96ae12`, applied on main)
      `[tactics.auto] substitution` by name, from a table of pairs in `pes_savefile`'s model
      (the file's name and the game's words: OFF, Very Late, Flexible, Very Early); the rule
@@ -929,7 +945,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        (SWE-2.1 High, at `823509f6`): 6 accepted, none of reach (a) (rulings "Round
        S1named"), so the SWE-2 loop ends; then Carbon, then Astra, a SWE-2 loop after each
        paid round
-     - [x] **FS1named** 2026-11-30 (each new assertion failed on its wrong version, made by
+     - [x] **FS1named** 2026-11-30 (`9c37079d`; each new assertion failed on its wrong version, made by
        hand and undone; the manifest's label form logged, DECISIONS 2026-11-30 "the Blender
        manifest carries a named key as a list of pairs") the lead's fixes, each as its ruling says: (1)
        `spec/pes_savefile/operations.md` 392-403, the Team TOML's stored-value sentence: a
@@ -7050,6 +7066,15 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- resolved (2026-11-30) — **COUNTPROBE**: three reviewers' ends, each waited on by a watcher
+  probe counting its log's `exit` lines (`grep -c ^exit <log>`), went unseen for up to 50
+  minutes. While a run goes, `grep -c` counts no line and exits 1, and the watcher took any
+  exit but 0 as no reading: the probe's first reading was the run's end, after which nothing
+  changed. Fixed: `watch.py` takes grep's exit 1 with its "0" as a reading, and its test runs
+  a real `grep -c` on a log before and after its `exit` line, red on the old check
+  (claude-config-share `f794d5f`).
+  - [ ] **S1countprobe** the lead's own script's round, one SWE-2.1 round (scripts' tier)
+    over `f794d5f`, the script having given a wrong result in real use; its fixes owe none
 - resolved (2026-11-30) — **UTWLOCK**: the lead's `help_cli` build on main failed with
   "failed to remove file `target\debug\utw.exe`". The cause: the in-game run `gamecheck`
   r4 swept the vanilla save's team ids with main's `target/debug/utw.exe save-editor
