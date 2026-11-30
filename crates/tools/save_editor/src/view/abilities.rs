@@ -344,6 +344,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                         &positions,
                         positions_layout,
                         grid_room,
+                        locks.as_ref(),
                     );
                 },
             );
@@ -897,8 +898,12 @@ fn layout_toggle(ui: &mut egui::Ui, layout: &mut PositionsLayout) {
 /// left of its ratings, the column centred (`#pos-grid.list`). The
 /// registered position's cell is outlined in the selection colour (the
 /// draft's `.poscell.reg`) in every layout. `playable[i]` is
-/// `POSITIONS[PLAYABLE_POSITIONS[i]]`'s rating. The grid takes the
-/// layout's own rows' height plus `room`, the stretch the tallest
+/// `POSITIONS[PLAYABLE_POSITIONS[i]]`'s rating. `locks` is the group's
+/// while one is on: a rating the players do not share draws blank — no
+/// square chosen — and live, and a registered position they do not
+/// share outlines no cell while the labels' clicks still register (the
+/// draft's `blank` and `reg` removed). The grid takes the layout's own
+/// rows' height plus `room`, the stretch the tallest
 /// column gave it on the last pass (`GRID_ROOM_ID`): Pitch and Left
 /// leave the panel shorter than List does, and the rows stand centred
 /// in the whole room under the toggle (the draft's `#pos-grid`
@@ -910,6 +915,7 @@ fn playable_positions(
     positions: &PlayerPositions,
     layout: &mut PositionsLayout,
     room: f32,
+    locks: Option<&GroupLocks>,
 ) {
     // `item_spacing.y` is consumed by the advance after each drawn row:
     // the gap under the toggle stands before `layout_toggle`, the rows'
@@ -976,7 +982,15 @@ fn playable_positions(
                             ui.spacing_mut().item_spacing.x = POS_CELL_GAP;
                             ui.add_space(lead_x(width));
                             for name in row {
-                                grid_cell(ui, session, player_id, positions, &mut playable, name);
+                                grid_cell(
+                                    ui,
+                                    session,
+                                    player_id,
+                                    positions,
+                                    &mut playable,
+                                    name,
+                                    locks,
+                                );
                             }
                         });
                     }
@@ -990,7 +1004,15 @@ fn playable_positions(
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 0.0;
                             ui.add_space(pad);
-                            list_row(ui, session, player_id, positions, &mut playable, name);
+                            list_row(
+                                ui,
+                                session,
+                                player_id,
+                                positions,
+                                &mut playable,
+                                name,
+                                locks,
+                            );
                         });
                     }
                 }
@@ -1001,7 +1023,10 @@ fn playable_positions(
 
 /// One `POSITION_ROWS` cell (the draft's `.poscell`): the position's
 /// label above its three ratings, both centred in the 62-wide cell, the
-/// registered position's outlined around it.
+/// registered position's outlined around it. `locks` is the group's
+/// while one is on: an unshared rating's squares draw blank and a
+/// registered position the players do not share outlines no cell (the
+/// draft's `blank` and `reg` removed), the label's click staying live.
 fn grid_cell(
     ui: &mut egui::Ui,
     session: &mut Session,
@@ -1009,8 +1034,10 @@ fn grid_cell(
     positions: &PlayerPositions,
     playable: &mut [u8; 13],
     name: &'static str,
+    locks: Option<&GroupLocks>,
 ) {
     let (index, at) = playable_index(name);
+    let registered_differs = locks.is_some_and(|locks| locks.registered);
     let cell = ui.vertical(|ui| {
         // The draft's `.poscell` 62px and `.rate`'s squares 2 apart:
         // `Button::selectable` is what `selectable_value` draws.
@@ -1044,10 +1071,17 @@ fn grid_cell(
             ui.spacing_mut().item_spacing.x = RATING_GAP;
             ui.spacing_mut().button_padding = egui::vec2(0.0, 0.0);
             ui.add_space((POS_CELL_WIDTH - RATINGS_WIDTH) / 2.0);
-            rating_squares(ui, session, player_id, playable, at);
+            rating_squares(
+                ui,
+                session,
+                player_id,
+                playable,
+                at,
+                locks.is_some_and(|locks| locks.playable[at]),
+            );
         });
     });
-    if index == usize::from(positions.registered) {
+    if !registered_differs && index == usize::from(positions.registered) {
         registered_outline(ui, cell.response.rect.expand(2.0));
     }
 }
@@ -1056,7 +1090,9 @@ fn grid_cell(
 /// position's label at the left of a fixed-width cell, its `C` `B` `A`
 /// at the right — the whole label cell the click target, as the draft's
 /// `.plabel` is — the registered position's outlined around the cell
-/// and its padding.
+/// and its padding. `locks` is the group's while one is on: an unshared
+/// rating's squares draw blank and a registered position the players
+/// do not share outlines no cell, the label cell's click staying live.
 fn list_row(
     ui: &mut egui::Ui,
     session: &mut Session,
@@ -1064,8 +1100,10 @@ fn list_row(
     positions: &PlayerPositions,
     playable: &mut [u8; 13],
     name: &'static str,
+    locks: Option<&GroupLocks>,
 ) {
     let (index, at) = playable_index(name);
+    let registered_differs = locks.is_some_and(|locks| locks.registered);
     let cell_min = ui.cursor().min;
     ui.add_space(LIST_CELL_PAD);
     // The label cell's click target is its whole box, so it is a hand-
@@ -1099,9 +1137,16 @@ fn list_row(
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = RATING_GAP;
         ui.spacing_mut().button_padding = egui::vec2(0.0, 0.0);
-        rating_squares(ui, session, player_id, playable, at);
+        rating_squares(
+            ui,
+            session,
+            player_id,
+            playable,
+            at,
+            locks.is_some_and(|locks| locks.playable[at]),
+        );
     });
-    if index == usize::from(positions.registered) {
+    if !registered_differs && index == usize::from(positions.registered) {
         // Around the whole cell, padding included (the draft's outline
         // sits on the `.poscell` box): the cell's 1 point above and
         // below the squares' row.
@@ -1133,7 +1178,10 @@ fn register_on_click(
 
 /// The position `at`'s `C` `B` `A` squares (the draft's `.rate`): the
 /// chosen one filled (`rating_colors`), a click on another writing
-/// `playable` back as one undoable edit. The letters not chosen draw
+/// `playable` back as one undoable edit. `blank` is the group's flag
+/// for `at` while one is on: the players' ratings differ, so the row
+/// draws no square chosen (a `held` no rating carries) and stays live,
+/// a pick writing as usual. The letters not chosen draw
 /// the normal text colour, darker than a resting button's own grey, so
 /// the chosen one stands out (the draft's `.rate:not(.off)
 /// .sel:not(.on)`): the row's resting colour is set to it inside, where
@@ -1145,11 +1193,15 @@ fn rating_squares(
     player_id: u32,
     playable: &mut [u8; 13],
     at: usize,
+    blank: bool,
 ) {
     ui.visuals_mut().widgets.inactive.fg_stroke.color = ui.visuals().text_color();
+    // A stored value past the table selects none; a blank row shows
+    // the same.
+    let held = if blank { u8::MAX } else { playable[at] };
     let unheld = studio_core::theme::unheld_edge(ui.visuals());
     for (label, rating) in RATING_LABELS {
-        let on = playable[at] == rating;
+        let on = held == rating;
         // The chosen square's edge is its fill's (`edge_color`), an
         // unchosen one's the panel's (`unheld_edge`).
         let (response, edge) = if on {

@@ -8,11 +8,13 @@ use pes_savefile::interchange::team_toml::labels::ABILITY_STATS;
 use crate::session::Session;
 use crate::view::abilities::SMALL_STATS;
 
-/// Which of a group's fields the players do not share: `true` locks the
-/// field, the group's view drawing it empty and disabled. Built by `of`
-/// once a frame while a group is on. The small stats and ability stats
-/// are kept by their index in `SMALL_STATS` and
-/// `PlayerStats::abilities`.
+/// Which of a group's fields the players do not share: `true` marks the
+/// field, the group's view drawing a number box empty and locked and a
+/// choice (a combo, a toggle, a rating row) blank but live. Built by
+/// `of` once a frame while a group is on. The small stats and ability
+/// stats are kept by their index in `SMALL_STATS` and
+/// `PlayerStats::abilities`, the positions' ratings by their index in
+/// `PlayerPositions::playable`.
 #[derive(Default)]
 pub(crate) struct GroupLocks {
     pub(crate) height: bool,
@@ -21,6 +23,19 @@ pub(crate) struct GroupLocks {
     pub(crate) small_stats: [bool; SMALL_STATS.len()],
     /// The ability stats, by `PlayerStats::abilities`' index.
     pub(crate) abilities: [bool; ABILITY_STATS.len()],
+    /// The nation.
+    pub(crate) nation: bool,
+    /// The registered position.
+    pub(crate) registered: bool,
+    /// The playing style.
+    pub(crate) playing_style: bool,
+    /// The stronger foot.
+    pub(crate) stronger_foot: bool,
+    /// The stronger hand.
+    pub(crate) stronger_hand: bool,
+    /// The playable positions' ratings, by `PlayerPositions::playable`'s
+    /// index.
+    pub(crate) playable: [bool; 13],
 }
 
 impl GroupLocks {
@@ -43,12 +58,20 @@ impl GroupLocks {
         for other in players {
             locks.height |= other.basic.height != first.basic.height;
             locks.weight |= other.basic.weight != first.basic.weight;
+            locks.nation |= other.basic.nationality != first.basic.nationality;
+            locks.registered |= other.positions.registered != first.positions.registered;
+            locks.playing_style |= other.positions.playing_style != first.positions.playing_style;
+            locks.stronger_foot |= other.positions.stronger_foot != first.positions.stronger_foot;
+            locks.stronger_hand |= other.positions.stronger_hand != first.positions.stronger_hand;
             for (index, small) in SMALL_STATS.iter().enumerate() {
                 locks.small_stats[index] |= (small.get)(&other.stats) != (small.get)(&first.stats);
             }
             let own = other.stats.abilities();
             for (index, locked) in locks.abilities.iter_mut().enumerate() {
                 *locked |= own[index] != shared[index];
+            }
+            for (index, locked) in locks.playable.iter_mut().enumerate() {
+                *locked |= other.positions.playable[index] != first.positions.playable[index];
             }
         }
         locks
