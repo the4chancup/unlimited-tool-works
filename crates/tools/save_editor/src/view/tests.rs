@@ -1414,6 +1414,45 @@ fn control_right_of<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a access
         .unwrap_or_else(|| panic!("no control right of {label:?}"))
 }
 
+/// The outline strokes' shapes, painted in the selection colour (the
+/// registered position's cell mark, the draft's `.poscell.reg`).
+fn outlines(shapes: &[egui::epaint::ClippedShape]) -> Vec<egui::epaint::RectShape> {
+    let selection = egui::Visuals::dark().selection.stroke.color;
+    shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(shape)
+                if shape.fill == egui::Color32::TRANSPARENT && shape.stroke.color == selection =>
+            {
+                Some(shape.clone())
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// The rect holding `position`'s cell widgets (its label over its C
+/// to A ratings, the cell's own edges 3.5 out on each side).
+fn cell_rect(nodes: &[accesskit::Node], position: &str) -> egui::Rect {
+    let label = nodes
+        .iter()
+        .find(|node| node.role() == Role::Label && node.value() == Some(position))
+        .unwrap_or_else(|| panic!("no label {position:?}"));
+    let ratings = rating_buttons(nodes, position);
+    let (x0, x1, top) = (
+        label.bounds().expect("bounds").x0 as f32,
+        label.bounds().expect("bounds").x1 as f32,
+        label.bounds().expect("bounds").y0 as f32,
+    );
+    egui::Rect::from_min_max(
+        egui::pos2(x0.min(ratings[0].bounds().expect("bounds").x0 as f32), top),
+        egui::pos2(
+            x1.max(ratings[2].bounds().expect("bounds").x1 as f32),
+            ratings[2].bounds().expect("bounds").y1 as f32,
+        ),
+    )
+}
+
 /// The disabled `-` button right of `label` (a gated number control).
 fn disabled_dash<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a accesskit::Node {
     right_of_label(nodes, label, Role::Button)

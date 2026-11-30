@@ -1,8 +1,10 @@
 use pes_savefile::interchange::team_toml::labels::{ABILITY_STATS, stat_name};
+use pes_savefile::schema::playstyle;
 
+use super::copy_stats::pick_option;
 use super::list::top_list_row;
 use super::*;
-use crate::view::abilities::SMALL_STATS;
+use crate::view::abilities::{PositionsLayout, SMALL_STATS, position_label};
 use crate::view::group_locks::GroupLocks;
 use crate::view::similar;
 
@@ -373,6 +375,20 @@ fn the_toggle_shows_stats_with_appearance_disabled_while_the_group_is_on() {
     let nodes = draw(&mut window, &mut view);
     assert!(appearance_shown(&nodes), "Appearance shown again");
     assert!(chosen(&nodes, "Appearance"), "its segment held again");
+}
+
+/// Asserts `label`'s field is the blank choice: enabled and carrying no
+/// value — not the shared one, not a disabled stand-in.
+fn assert_blank(nodes: &[accesskit::Node], label: &str) {
+    let field = control_right_of(nodes, label);
+    assert!(!field.is_disabled(), "{label}: the blank field is enabled");
+    assert!(
+        field.label().is_none_or(|text| text.is_empty())
+            && field.value().is_none_or(|value| value.is_empty()),
+        "{label}: the blank field shows nothing (label {:?}, value {:?})",
+        field.label(),
+        field.value()
+    );
 }
 
 /// Asserts `label`'s field is the locked stand-in: a disabled control
@@ -749,10 +765,29 @@ fn a_group_locks_only_the_fields_the_players_do_not_share() {
 fn group_locks_compare_every_row_with_the_first() {
     // The fixture's players are clones: the B rows' values are written
     // into the save — 17 and 19 at Height 185 and Weight 90, Weak Foot
-    // Usage's stored 2, and 99 on the first and the last ability stat.
+    // Usage's stored 2, 99 on the first and the last ability stat, their
+    // own nation, registered position and playing style, the other foot
+    // and hand, and another rating on the first and the last playable
+    // slot.
     let path = fixture(PesVersion::Pes21, "similar_locks_first");
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
-    let last = file.player(72210).unwrap().stats.abilities().len() - 1;
+    let ten = file.player(72210).unwrap().clone();
+    let last = ten.stats.abilities().len() - 1;
+    let style = (0..=u8::MAX)
+        .find(|&index| {
+            index != ten.positions.playing_style
+                && playstyle::decode(PesVersion::Pes21, index).is_ok()
+        })
+        .expect("a second listed style exists");
+    let nation = crate::nations::nations(PesVersion::Pes21)
+        .iter()
+        .map(|(id, _)| *id)
+        .find(|&id| id != ten.basic.nationality)
+        .expect("a second listed nation exists");
+    let hand = ten
+        .positions
+        .stronger_hand
+        .expect("premise: 72210's hand is stored");
     for id in [72217, 72219] {
         let player = file.player_mut(id).unwrap();
         player.basic.height = 185;
@@ -760,6 +795,13 @@ fn group_locks_compare_every_row_with_the_first() {
         player.stats.weak_foot_usage = 2;
         player.stats.set_ability(0, 99);
         player.stats.set_ability(last, 99);
+        player.positions.registered = (ten.positions.registered + 1) % 13;
+        player.positions.playing_style = style;
+        player.basic.nationality = nation;
+        player.positions.stronger_foot = 1 - ten.positions.stronger_foot;
+        player.positions.stronger_hand = Some(1 - hand);
+        player.positions.playable[0] = (ten.positions.playable[0] + 1) % 3;
+        player.positions.playable[12] = (ten.positions.playable[12] + 1) % 3;
     }
     file.save(&path).unwrap();
     let mut view = SaveView::new();
@@ -809,6 +851,48 @@ fn group_locks_compare_every_row_with_the_first() {
                 .map(|entry| entry.stats.abilities()[last].expect("stored"))
                 .collect(),
         ),
+        (
+            "the registered position",
+            entries
+                .iter()
+                .map(|entry| entry.positions.registered)
+                .collect(),
+        ),
+        (
+            "the playing style",
+            entries
+                .iter()
+                .map(|entry| entry.positions.playing_style)
+                .collect(),
+        ),
+        (
+            "the stronger foot",
+            entries
+                .iter()
+                .map(|entry| entry.positions.stronger_foot)
+                .collect(),
+        ),
+        (
+            "the stronger hand",
+            entries
+                .iter()
+                .map(|entry| entry.positions.stronger_hand.expect("stored"))
+                .collect(),
+        ),
+        (
+            "the first playable rating",
+            entries
+                .iter()
+                .map(|entry| entry.positions.playable[0])
+                .collect(),
+        ),
+        (
+            "the last playable rating",
+            entries
+                .iter()
+                .map(|entry| entry.positions.playable[12])
+                .collect(),
+        ),
     ] {
         let (a, b) = (values[0], values[2]);
         assert_ne!(a, b, "premise: {field}'s two values differ");
@@ -818,6 +902,19 @@ fn group_locks_compare_every_row_with_the_first() {
             "premise: {field} follows A A B B A A"
         );
     }
+    // The nation's IDs are u16, wider than the table's u8 fields': its
+    // own row, the same premise.
+    let nations: Vec<u16> = entries
+        .iter()
+        .map(|entry| entry.basic.nationality)
+        .collect();
+    let (a, b) = (nations[0], nations[2]);
+    assert_ne!(a, b, "premise: the nation's two values differ");
+    assert_eq!(
+        nations.as_slice(),
+        [a, a, b, b, a, a],
+        "premise: the nation follows A A B B A A"
+    );
 
     let locks = GroupLocks::of(view.session.as_ref().unwrap(), &group);
     assert!(locks.height, "rows 3 and 4 hold another height");
@@ -836,6 +933,537 @@ fn group_locks_compare_every_row_with_the_first() {
         locks.abilities, abilities,
         "the first and the last ability stat locked"
     );
+    assert!(locks.nation, "rows 3 and 4 hold another nation");
+    assert!(
+        locks.registered,
+        "rows 3 and 4 hold another registered position"
+    );
+    assert!(
+        locks.playing_style,
+        "rows 3 and 4 hold another playing style"
+    );
+    assert!(locks.stronger_foot, "rows 3 and 4 hold another foot");
+    assert!(locks.stronger_hand, "rows 3 and 4 hold another hand");
+    let mut playable = [false; 13];
+    playable[0] = true;
+    playable[12] = true;
+    assert_eq!(
+        locks.playable, playable,
+        "the first and the last playable rating locked"
+    );
+}
+
+// A choice the players differ on is blank and live, never disabled:
+// the Registered position, Playing style and Nation combos show no
+// text, Stronger foot holds neither side, and the LB and RB ratings
+// choose no square — and a pick writes as any edit does: the foot's
+// unheld side, 72217's LB rating, the SS label's click registering it,
+// and the Nation and Playing style lists' picks. A blank combo's wheel
+// steps nothing, there being no held item to step from. The shared
+// hand and CB rating show 72210's own. With the registered positions
+// differing no cell is outlined, the labels staying live — in the
+// List layout too.
+// SE-GUI-92
+#[test]
+fn a_groups_differing_choices_are_blank_and_live() {
+    // The fixture's players are clones: the differences are written into
+    // the save — 72212 another registered position and playing style,
+    // 72217 the other foot, another rating on the LB and RB slots
+    // (`playable`'s CF-to-GK order: 9 is CB, 10 LB, 11 RB) and another
+    // nation (the first listed ID other than 72210's — the first such ID
+    // keeps its row near the list's top, which the pick below needs).
+    let path = fixture(PesVersion::Pes21, "similar_blank_choices");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    let first = file.player(72210).unwrap().clone();
+    // Each written value is another one than 72210's, read off the clean
+    // file: a registered position that is also not SS (the test clicks
+    // SS's label), a style the version lists, the other foot, and the
+    // rating one on.
+    let ss = POSITIONS
+        .iter()
+        .position(|&name| name == "SS")
+        .expect("POSITIONS holds SS");
+    let registered = (0..POSITIONS.len() as u8)
+        .find(|&index| index != first.positions.registered && usize::from(index) != ss)
+        .expect("a third position exists");
+    let style = (0..=u8::MAX)
+        .find(|&index| {
+            index != first.positions.playing_style
+                && playstyle::decode(PesVersion::Pes21, index).is_ok()
+        })
+        .expect("a second listed style exists");
+    let nation = crate::nations::nations(PesVersion::Pes21)
+        .iter()
+        .map(|(id, _)| *id)
+        .find(|&id| id != first.basic.nationality)
+        .expect("a second listed nation exists");
+    {
+        let player = file.player_mut(72212).unwrap();
+        player.positions.registered = registered;
+        player.positions.playing_style = style;
+    }
+    {
+        let player = file.player_mut(72217).unwrap();
+        player.positions.stronger_foot = 1 - first.positions.stronger_foot;
+        player.positions.playable[10] = (first.positions.playable[10] + 1) % 3;
+        player.positions.playable[11] = (first.positions.playable[11] + 1) % 3;
+        player.basic.nationality = nation;
+    }
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.team = TeamChoice::Team(GD);
+    view.selected = Some(Selection::Player(GD, 9));
+    let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
+    for (slot, id) in [(9, 72210), (11, 72212), (16, 72217)] {
+        assert_eq!(
+            view.session.as_ref().unwrap().slot_player(GD, slot),
+            Some(id),
+            "premise: slot {slot} holds player {id}"
+        );
+    }
+    let (ten, twelve, seventeen) = (
+        player_entry(&view, 72210),
+        player_entry(&view, 72212),
+        player_entry(&view, 72217),
+    );
+    assert_ne!(
+        twelve.positions.registered, ten.positions.registered,
+        "premise: 72212's registered position differs"
+    );
+    assert_ne!(
+        twelve.positions.playing_style, ten.positions.playing_style,
+        "premise: 72212's playing style differs"
+    );
+    assert!(
+        playstyle::decode(PesVersion::Pes21, twelve.positions.playing_style).is_ok(),
+        "premise: 72212's style is one the version lists"
+    );
+    assert_ne!(
+        seventeen.positions.stronger_foot, ten.positions.stronger_foot,
+        "premise: 72217's foot differs"
+    );
+    for (at, position) in [(10usize, "LB"), (11, "RB")] {
+        assert_eq!(
+            seventeen.positions.playable[at],
+            (ten.positions.playable[at] + 1) % 3,
+            "premise: 72217's {position} rating is another one"
+        );
+    }
+    assert_ne!(
+        seventeen.basic.nationality, ten.basic.nationality,
+        "premise: 72217's nation is the other listed ID"
+    );
+    // Still shared across the group: the hand and the CB rating; and SS
+    // is none of the three's registered position — a label click writes
+    // nothing on the registered one's own label, so only another
+    // position's proves the labels register under the group.
+    for (id, entry) in [(72210, &ten), (72212, &twelve), (72217, &seventeen)] {
+        assert_eq!(
+            entry.positions.stronger_hand, ten.positions.stronger_hand,
+            "premise: {id}'s hand is 72210's"
+        );
+        assert_eq!(
+            entry.positions.playable[9], ten.positions.playable[9],
+            "premise: {id}'s CB rating is 72210's"
+        );
+        assert_ne!(
+            usize::from(entry.positions.registered),
+            ss,
+            "premise: {id} is not registered SS"
+        );
+    }
+    let hand = ten
+        .positions
+        .stronger_hand
+        .expect("premise: PES 21 stores the hand");
+    let foot = usize::from(ten.positions.stronger_foot);
+    let cb = usize::from(ten.positions.playable[9]);
+    assert!(cb <= 2, "premise: 72210's CB rating is a real one");
+
+    // Player 10 alone: the enabled combos' bounds.
+    let nodes = draw(&mut window, &mut view);
+    let enabled: Vec<accesskit::Rect> = ["Registered position", "Playing style", "Nation"]
+        .iter()
+        .map(|label| {
+            right_of_label(&nodes, label, Role::ComboBox)
+                .first()
+                .copied()
+                .unwrap_or_else(|| panic!("the {label} combo"))
+                .bounds()
+                .expect("the combo's bounds")
+        })
+        .collect();
+
+    view.group = vec![(GD, 9), (GD, 11), (GD, 16)];
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert_eq!(heading(&nodes), Some("3 players"), "the group is on");
+    for (label, before) in ["Registered position", "Playing style", "Nation"]
+        .iter()
+        .zip(enabled.iter())
+    {
+        assert_blank(&nodes, label);
+        let blank = right_of_label(&nodes, label, Role::ComboBox)
+            .first()
+            .copied()
+            .unwrap_or_else(|| panic!("the blank {label} combo"))
+            .bounds()
+            .expect("the blank combo's bounds");
+        assert_box_kept(before, &blank, label);
+    }
+    // Stronger foot: enabled, neither side held.
+    let sides = right_of_label(&nodes, "Stronger foot", Role::Button);
+    assert_eq!(sides.len(), 2, "the foot's two sides");
+    for side in sides {
+        assert!(!side.is_disabled(), "a foot side is enabled");
+        assert_eq!(
+            side.toggled(),
+            Some(accesskit::Toggled::False),
+            "neither foot side is held"
+        );
+    }
+    // LB's and RB's ratings: enabled, none chosen.
+    for position in ["LB", "RB"] {
+        let squares = rating_buttons(&nodes, position);
+        assert_eq!(squares.len(), 3, "{position}'s three squares");
+        for square in squares {
+            assert!(!square.is_disabled(), "{position}'s rating is enabled");
+            assert_eq!(
+                square.toggled(),
+                Some(accesskit::Toggled::False),
+                "{position}: no rating is chosen"
+            );
+        }
+    }
+    // CB's ratings: enabled, 72210's own chosen.
+    let squares = rating_buttons(&nodes, "CB");
+    assert_eq!(squares.len(), 3, "CB's three squares");
+    for (at, square) in squares.iter().enumerate() {
+        assert!(!square.is_disabled(), "CB's rating stays enabled");
+        let expected = if at == cb {
+            accesskit::Toggled::True
+        } else {
+            accesskit::Toggled::False
+        };
+        assert_eq!(square.toggled(), Some(expected), "72210's CB rating held");
+    }
+    // Stronger hand (shared): enabled, 72210's side held (sides are Left
+    // then Right, the stored index counts Right then Left).
+    let sides = right_of_label(&nodes, "Stronger hand", Role::Button);
+    assert_eq!(sides.len(), 2, "the hand's two sides");
+    for (at, side) in sides.iter().enumerate() {
+        assert!(!side.is_disabled(), "the hand's side stays enabled");
+        let expected = if at == 1 - usize::from(hand) {
+            accesskit::Toggled::True
+        } else {
+            accesskit::Toggled::False
+        };
+        assert_eq!(side.toggled(), Some(expected), "72210's hand side held");
+    }
+    assert!(
+        outlines(&shapes).is_empty(),
+        "no registered outline while the marks differ"
+    );
+
+    // A wheel notch over the blank Registered position combo: no held
+    // item to step from, so nothing is written.
+    let combo = right_of_label(&nodes, "Registered position", Role::ComboBox)
+        .first()
+        .copied()
+        .expect("the registered combo");
+    notch(&mut window, &mut view, centre(combo), false);
+    assert_eq!(
+        player_entry(&view, 72210).positions.registered,
+        ten.positions.registered,
+        "the notch stepped nothing"
+    );
+    assert!(
+        !view.session.as_ref().unwrap().can_undo(),
+        "the blank wheel pushed no undo entry"
+    );
+
+    // Each blank field still drawn blank on this frame, then its pick
+    // writes to 72210 as any edit does.
+    let nodes = draw(&mut window, &mut view);
+    let sides = right_of_label(&nodes, "Stronger foot", Role::Button);
+    assert_eq!(sides.len(), 2, "the foot's two sides");
+    assert!(
+        sides
+            .iter()
+            .all(|side| !side.is_disabled() && side.toggled() == Some(accesskit::Toggled::False)),
+        "the foot still blank"
+    );
+    // The side 72210 does not hold (sides are Left then Right, the
+    // stored index counting Right then Left).
+    click(&mut window, sides[foot], &mut view);
+    assert_eq!(
+        usize::from(player_entry(&view, 72210).positions.stronger_foot),
+        1 - foot,
+        "the pick wrote the other side"
+    );
+    assert_ne!(
+        player_entry(&view, 72210).positions.stronger_foot,
+        player_entry(&view, 72212).positions.stronger_foot,
+        "72212 keeping 72210's old foot, the group still differs"
+    );
+
+    let nodes = draw(&mut window, &mut view);
+    let squares = rating_buttons(&nodes, "LB");
+    assert_eq!(squares.len(), 3, "LB's three squares");
+    assert!(
+        squares
+            .iter()
+            .all(|square| !square.is_disabled()
+                && square.toggled() == Some(accesskit::Toggled::False)),
+        "LB still blank"
+    );
+    let lb = usize::from(seventeen.positions.playable[10]);
+    click(&mut window, squares[lb], &mut view);
+    assert_eq!(
+        player_entry(&view, 72210).positions.playable[10],
+        seventeen.positions.playable[10],
+        "the pick wrote 72217's rating"
+    );
+    assert_ne!(
+        player_entry(&view, 72210).positions.playable[10],
+        player_entry(&view, 72212).positions.playable[10],
+        "72212 keeping the old LB rating, the group still differs"
+    );
+
+    // The registered mark gone, the labels stay live: a click on the
+    // SS label registers it.
+    let nodes = draw(&mut window, &mut view);
+    let ss_label = nodes
+        .iter()
+        .find(|node| node.role() == Role::Label && node.value() == Some("SS"))
+        .expect("the SS label");
+    click(&mut window, ss_label, &mut view);
+    assert_eq!(
+        usize::from(player_entry(&view, 72210).positions.registered),
+        ss,
+        "the live label's click registered SS"
+    );
+
+    let nodes = draw(&mut window, &mut view);
+    assert_blank(&nodes, "Nation");
+    let nation_text = crate::nations::nations(PesVersion::Pes21)
+        .iter()
+        .find(|(id, _)| *id == nation)
+        .map(|(_, text)| text.as_str())
+        .expect("72217's nation is listed");
+    pick_option(
+        &mut window,
+        &mut view,
+        right_of_label(&nodes, "Nation", Role::ComboBox)
+            .first()
+            .copied()
+            .expect("the nation combo"),
+        nation_text,
+    );
+    assert_eq!(
+        player_entry(&view, 72210).basic.nationality,
+        seventeen.basic.nationality,
+        "the pick wrote 72217's nation"
+    );
+
+    let nodes = draw(&mut window, &mut view);
+    assert_blank(&nodes, "Playing style");
+    pick_option(
+        &mut window,
+        &mut view,
+        right_of_label(&nodes, "Playing style", Role::ComboBox)
+            .first()
+            .copied()
+            .expect("the style combo"),
+        &team_widgets::cards::playing_style_text(PesVersion::Pes21, twelve.positions.playing_style),
+    );
+    assert_eq!(
+        player_entry(&view, 72210).positions.playing_style,
+        twelve.positions.playing_style,
+        "the pick wrote 72212's style"
+    );
+
+    // The List layout: the same blanks and the same live labels — 72210
+    // registered SS now, the others still on their own, so no cell is
+    // outlined and another position's label registers him.
+    view.positions_layout = PositionsLayout::List;
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let squares = right_of_label(&nodes, "RB", Role::Button);
+    assert_eq!(squares.len(), 3, "List: RB's three squares");
+    for square in squares {
+        assert!(!square.is_disabled(), "List: RB's rating is enabled");
+        assert_eq!(
+            square.toggled(),
+            Some(accesskit::Toggled::False),
+            "List: RB: no rating is chosen"
+        );
+    }
+    let squares = right_of_label(&nodes, "CB", Role::Button);
+    assert_eq!(squares.len(), 3, "List: CB's three squares");
+    for square in squares {
+        assert!(!square.is_disabled(), "List: CB's rating stays enabled");
+    }
+    assert!(
+        outlines(&shapes).is_empty(),
+        "List: no registered outline while the marks differ"
+    );
+    // A position none of the three is registered at: its label cell
+    // takes the click and registers 72210 there.
+    let free = (0..POSITIONS.len())
+        .find(|&index| {
+            ![72210, 72212, 72217]
+                .into_iter()
+                .any(|id| usize::from(player_entry(&view, id).positions.registered) == index)
+        })
+        .expect("a position none of the three holds");
+    let free_label = nodes
+        .iter()
+        .find(|node| node.role() == Role::Label && node.value() == Some(POSITIONS[free]))
+        .expect("the free position's label cell");
+    click(&mut window, free_label, &mut view);
+    assert_eq!(
+        usize::from(player_entry(&view, 72210).positions.registered),
+        free,
+        "List: the live label cell's click registered 72210"
+    );
+}
+
+// A group differing on the hand alone blanks that one toggle — both
+// sides enabled, neither held — while every shared field stays live on
+// the first player's own values: the Registered position and Playing
+// style combos read his texts, Stronger foot holds his side, LB's
+// ratings hold his, and his registered cell keeps the only outline.
+// Nation shows his own too, a combo of the set like the others.
+#[test]
+fn a_group_sharing_all_but_the_hand_blanks_it_alone() {
+    // The fixture's players are clones: 72219 takes the other hand, and
+    // shares everything else the view draws.
+    let path = fixture(PesVersion::Pes21, "similar_locks_hand");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    let hand = file
+        .player(72210)
+        .unwrap()
+        .positions
+        .stronger_hand
+        .expect("premise: 72210's hand is stored");
+    file.player_mut(72219).unwrap().positions.stronger_hand = Some(1 - hand);
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.team = TeamChoice::Team(GD);
+    view.selected = Some(Selection::Player(GD, 9));
+    let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
+    for (slot, id) in [(9, 72210), (18, 72219)] {
+        assert_eq!(
+            view.session.as_ref().unwrap().slot_player(GD, slot),
+            Some(id),
+            "premise: slot {slot} holds player {id}"
+        );
+    }
+    let (ten, nineteen) = (player_entry(&view, 72210), player_entry(&view, 72219));
+    assert_ne!(
+        nineteen.positions.stronger_hand, ten.positions.stronger_hand,
+        "premise: 72219's hand differs"
+    );
+    assert_eq!(
+        nineteen.positions.registered, ten.positions.registered,
+        "premise: the registered position is shared"
+    );
+    assert_eq!(
+        nineteen.positions.playing_style, ten.positions.playing_style,
+        "premise: the playing style is shared"
+    );
+    assert_eq!(
+        nineteen.positions.stronger_foot, ten.positions.stronger_foot,
+        "premise: the foot is shared"
+    );
+    assert_eq!(
+        nineteen.positions.playable, ten.positions.playable,
+        "premise: every rating is shared"
+    );
+    assert_eq!(
+        nineteen.basic.nationality, ten.basic.nationality,
+        "premise: the nation is shared"
+    );
+    let foot = usize::from(ten.positions.stronger_foot);
+    let lb = usize::from(ten.positions.playable[10]);
+    assert!(lb <= 2, "premise: 72210's LB rating is a real one");
+
+    view.group = vec![(GD, 9), (GD, 18)];
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert_eq!(heading(&nodes), Some("2 players"), "the group is on");
+    // Stronger hand: enabled, neither side held.
+    let sides = right_of_label(&nodes, "Stronger hand", Role::Button);
+    assert_eq!(sides.len(), 2, "the hand's two sides");
+    for side in sides {
+        assert!(!side.is_disabled(), "a hand side is enabled");
+        assert_eq!(
+            side.toggled(),
+            Some(accesskit::Toggled::False),
+            "neither hand side is held"
+        );
+    }
+    // Stronger foot (shared): enabled, 72210's side held.
+    let sides = right_of_label(&nodes, "Stronger foot", Role::Button);
+    assert_eq!(sides.len(), 2, "the foot's two sides");
+    for (at, side) in sides.iter().enumerate() {
+        assert!(!side.is_disabled(), "the foot's side stays enabled");
+        let expected = if at == 1 - foot {
+            accesskit::Toggled::True
+        } else {
+            accesskit::Toggled::False
+        };
+        assert_eq!(side.toggled(), Some(expected), "72210's foot side held");
+    }
+    // The combos: enabled, each reading 72210's own text.
+    let registered = control_right_of(&nodes, "Registered position");
+    assert!(
+        !registered.is_disabled(),
+        "the registered combo stays enabled"
+    );
+    assert_eq!(
+        registered.value(),
+        Some(position_label(ten.positions.registered).as_str()),
+        "the registered combo reads 72210's"
+    );
+    let style = control_right_of(&nodes, "Playing style");
+    assert!(!style.is_disabled(), "the style combo stays enabled");
+    assert_eq!(
+        style.value(),
+        Some(
+            team_widgets::cards::playing_style_text(PesVersion::Pes21, ten.positions.playing_style)
+                .as_str()
+        ),
+        "the style combo reads 72210's"
+    );
+    // LB's ratings: enabled, 72210's own chosen.
+    let squares = rating_buttons(&nodes, "LB");
+    assert_eq!(squares.len(), 3, "LB's three squares");
+    for (at, square) in squares.iter().enumerate() {
+        assert!(!square.is_disabled(), "LB's rating stays enabled");
+        let expected = if at == lb {
+            accesskit::Toggled::True
+        } else {
+            accesskit::Toggled::False
+        };
+        assert_eq!(square.toggled(), Some(expected), "72210's LB rating held");
+    }
+    // One outline, around 72210's registered cell.
+    let strokes = outlines(&shapes);
+    assert_eq!(strokes.len(), 1, "exactly one registered outline");
+    let position = POSITIONS[usize::from(ten.positions.registered)];
+    assert!(
+        strokes[0].rect.contains_rect(cell_rect(&nodes, position)),
+        "the outline is around 72210's {position} cell, got {:?}",
+        strokes[0].rect
+    );
+    // Nation, a combo of the set like the others, shows 72210's.
+    let nation_text = crate::nations::nations(PesVersion::Pes21)
+        .iter()
+        .find(|(id, _)| *id == ten.basic.nationality)
+        .map(|(_, text)| text.as_str())
+        .expect("72210's nation is listed");
+    assert_editable(&nodes, "Nation", nation_text);
 }
 
 // A held Live AATF check's field marks stay off a group's view — each

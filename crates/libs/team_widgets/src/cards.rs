@@ -154,12 +154,17 @@ pub fn playing_style_text(version: pes_version::PesVersion, stored: u8) -> Strin
         .unwrap_or_else(|_| stored.to_string())
 }
 
-/// The playing-style choice, the version's styles only. Returns whether it changed.
+/// The playing-style choice, the version's styles only. `blank` shows no
+/// choice — the combo empty, no row marked in its list — while the pick
+/// stays live (a group's view of players differing on the style). The
+/// wheel then steps nothing, there being no held item to step from.
+/// Returns whether it changed.
 pub fn playing_style_picker(
     ui: &mut egui::Ui,
     id_salt: impl egui::AsIdSalt,
     version: pes_version::PesVersion,
     style: &mut u8,
+    blank: bool,
 ) -> bool {
     ui.push_id(id_salt, |ui| {
         // The version's styles in its stored order, not the canonical one:
@@ -172,20 +177,25 @@ pub fn playing_style_picker(
                 Some((index, style_label(style)))
             })
             .collect();
-        let selected = playing_style_text(version, *style);
+        let mut picked: Option<u8> = (!blank).then_some(*style);
+        let selected =
+            picked.map_or_else(String::new, |stored| playing_style_text(version, stored));
         let mut changed = false;
         let combo = egui::ComboBox::from_id_salt("playing style")
             .selected_text(selected)
             .show_ui(ui, |ui| {
                 for (index, label) in &styles {
-                    changed |= combo_item(ui, style, *index, label).changed();
+                    changed |= combo_item(ui, &mut picked, Some(*index), label).changed();
                 }
             })
             .response;
-        let indices = styles.iter().map(|(index, _)| *index);
-        if let Some(next) = step_choice(indices, style, wheel_steps(ui, &combo)) {
-            *style = next;
+        let indices = styles.iter().map(|(index, _)| Some(*index));
+        if let Some(next) = step_choice(indices, &picked, wheel_steps(ui, &combo)) {
+            picked = next;
             changed = true;
+        }
+        if let Some(stored) = picked {
+            *style = stored;
         }
         changed
     })
@@ -313,7 +323,7 @@ mod tests {
         ) -> (Vec<accesskit::Node>, bool) {
             let mut changed = None;
             let (nodes, _) = self.frame(events, |ui| {
-                changed = Some(playing_style_picker(ui, "style", version, style));
+                changed = Some(playing_style_picker(ui, "style", version, style, false));
             });
             (nodes, changed.expect("the picker ran"))
         }

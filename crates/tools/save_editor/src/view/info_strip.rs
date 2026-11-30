@@ -297,7 +297,9 @@ fn last_shown_slot(view: &SaveView, team_id: u32) -> Option<u8> {
 /// on it so the frame's gesture-end check reads the pick's focus move
 /// as the gesture's own, not the keyboard leaving a widget. `locks` is
 /// the group's while one is on: the two names, their counts with them,
-/// and the shirt number's and age's boxes draw empty and locked.
+/// and the shirt number's and age's boxes — the fields outside the set
+/// a group edits — draw empty and locked, and the nation draws blank
+/// when the players differ on it (`nation_row`).
 pub(super) fn general(
     ui: &mut egui::Ui,
     session: &mut Session,
@@ -545,7 +547,7 @@ pub(super) fn general(
         ui,
         session,
         player_id,
-        nation,
+        (!locks.is_some_and(|locks| locks.nation)).then_some(nation),
         schema.version,
         label_col,
         field_width,
@@ -698,7 +700,8 @@ fn number_box<N: egui::emath::Numeric + TryFrom<u64>>(
 /// Registered position, Playing style) on the label-left rows' column.
 /// `marks` is Live AATF's held check's, while it is the selected
 /// player's team's. `locks` is the group's while one is on: a box the
-/// players do not share is `locked_number` instead.
+/// players do not share is `locked_number` instead, and a combo or
+/// toggle they do not share draws blank and live (`combos`).
 pub(super) fn main_stats(
     ui: &mut egui::Ui,
     session: &mut Session,
@@ -800,7 +803,7 @@ pub(super) fn main_stats(
         positions,
         version,
         field_width,
-        marks,
+        (marks, locks),
     );
 }
 
@@ -908,7 +911,12 @@ fn run_pick(own: &[(u16, String)], run: &str) -> Option<u16> {
 /// the flush edge) — the open save's version's own nations `ID - NAME`
 /// ordered by ID (`nations::nations`). An ID the version lacks keeps
 /// its number, shown `ID - ?` first in the list until another is
-/// picked. The wheel over the closed combo steps through the entries,
+/// picked. `held` is `None` when the group's nations differ (the
+/// draft's `blank`): the combo shows no text, the open list holds no
+/// `ID - ?` row — it is one player's unlisted ID's, not a group's —
+/// opens at its top and marks no row, the wheel steps nothing since
+/// there is no held entry, and a typed run or a pick writes as usual.
+/// The wheel over the closed combo steps through the entries,
 /// as Registered position's does. Returns a typed pick's row id: it
 /// took the keyboard (`response.request_focus`), so the caller records
 /// it as the held widget.
@@ -916,26 +924,27 @@ fn nation_row(
     ui: &mut egui::Ui,
     session: &mut Session,
     player_id: u32,
-    held: u16,
+    held: Option<u16>,
     version: PesVersion,
     label_col: f32,
     field_width: f32,
 ) -> Option<egui::Id> {
-    let own = nations(version);
-    // The held ID's one lookup for the draw: `listed` is whether the
-    // version lists it, `text` its `ID - NAME` — or `ID - ?`, also the
-    // list's first row, where it does not.
-    let held_at = own.binary_search_by_key(&held, |(id, _)| *id).ok();
-    let listed = held_at.is_some();
-    let text = held_at.map_or_else(
-        || Cow::Owned(format!("{held} - ?")),
-        |at| Cow::Borrowed(own[at].1.as_str()),
-    );
     let mut focus = None;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
         let label = ui.label(NATION_LABEL);
         ui.add_space((label_col + LABEL_GAP - label.rect.width()).max(0.0));
+        let own = nations(version);
+        // The held ID's one lookup for the draw: `unlisted` is a held ID
+        // the version lacks, `text` its `ID - NAME` — `ID - ?` for an
+        // unlisted one, empty when there is none.
+        let held_at = held.and_then(|id| own.binary_search_by_key(&id, |(id, _)| *id).ok());
+        let unlisted = held.is_some() && held_at.is_none();
+        let text = match (held, held_at) {
+            (Some(_), Some(at)) => Cow::Borrowed(own[at].1.as_str()),
+            (Some(held), None) => Cow::Owned(format!("{held} - ?")),
+            (None, _) => Cow::Borrowed(""),
+        };
         let mut picked = held;
         // The entries' `ID - NAME` texts are `nations()`'s, built once
         // on first read; only `ID - ?` is built per frame, for the closed
@@ -1017,9 +1026,9 @@ fn nation_row(
                 let typed_pick = if used { run_pick(own, &run) } else { None };
                 ui.data_mut(|data| data.insert_temp(typed, (run, at)));
                 if let Some(next) = typed_pick {
-                    picked = next;
+                    picked = Some(next);
                 }
-                if !listed {
+                if unlisted {
                     let response = combo_item(ui, &mut picked, held, text.clone());
                     if !was_open {
                         response.scroll_to_me_animation(
@@ -1029,8 +1038,8 @@ fn nation_row(
                     }
                 }
                 for (id, row_text) in own {
-                    let response = combo_item(ui, &mut picked, *id, row_text);
-                    if !was_open && *id == held {
+                    let response = combo_item(ui, &mut picked, Some(*id), row_text);
+                    if !was_open && Some(*id) == held {
                         response.scroll_to_me_animation(
                             Some(egui::Align::Center),
                             egui::style::ScrollAnimation::none(),
@@ -1048,22 +1057,24 @@ fn nation_row(
                 // Escape puts back the nation the list opened on — the
                 // popup closes on it by itself — so the picks' undo
                 // entry ends where it started, with nothing left to
-                // take back.
+                // take back. A list opened blank has none to put back.
                 if was_open && ui.input(|input| input.key_pressed(egui::Key::Escape)) {
                     picked = ui.data(|data| data.get_temp(opened_with)).unwrap_or(held);
                 }
             });
         ui.data_mut(|data| data.insert_temp(open, combo.inner.is_some()));
-        let ids = (!listed)
+        let ids = unlisted
             .then_some(held)
             .into_iter()
-            .chain(own.iter().map(|(id, _)| *id));
+            .chain(own.iter().map(|(id, _)| Some(*id)));
         if let Some(next) = step_choice(ids, &picked, wheel_steps(ui, &combo.response)) {
             picked = next;
         }
-        if picked != held {
+        if let Some(next) = picked
+            && picked != held
+        {
             edit_player(session, player_id, combo.response.id.value(), |player| {
-                player.basic.nationality = picked;
+                player.basic.nationality = next;
             });
         }
     });
@@ -1115,7 +1126,10 @@ fn small_box(
 /// label is the column's "Registered position"), each `field_width`
 /// wide so it ends at the flush edge with the second half's boxes.
 /// `marks` is Live AATF's held check's: the marked rows' marks stand
-/// before their labels.
+/// before their labels. `locks` is the group's while one is on: a field
+/// the players do not share draws blank and live (the draft's `blank`)
+/// — the toggle with neither side held, the combo with no text and no
+/// row marked — its pick writing as usual.
 fn combos(
     ui: &mut egui::Ui,
     session: &mut Session,
@@ -1123,14 +1137,21 @@ fn combos(
     positions: &PlayerPositions,
     version: PesVersion,
     field_width: f32,
-    marks: Option<Marks<'_>>,
+    (marks, locks): (Option<Marks<'_>>, Option<&GroupLocks>),
 ) {
     egui::Grid::new("general combos")
         .num_columns(2)
         .spacing(egui::vec2(LABEL_GAP, FIELD_SPACING))
         .show(ui, |ui| {
             ui.label(STRONGER_FOOT_LABEL);
-            if let Some((side, key)) = side_row(ui, field_width, positions.stronger_foot) {
+            // The feet differing blanks the toggle: neither side held (a
+            // `held` no segment carries), its pick still live.
+            let foot = if locks.is_some_and(|locks| locks.stronger_foot) {
+                2
+            } else {
+                positions.stronger_foot
+            };
+            if let Some((side, key)) = side_row(ui, field_width, foot) {
                 edit_player(session, player_id, key, |player| {
                     player.positions.stronger_foot = side;
                 });
@@ -1147,7 +1168,12 @@ fn combos(
             }
             match positions.stronger_hand {
                 Some(stored) => {
-                    if let Some((side, key)) = side_row(ui, field_width, stored) {
+                    let hand = if locks.is_some_and(|locks| locks.stronger_hand) {
+                        2
+                    } else {
+                        stored
+                    };
+                    if let Some((side, key)) = side_row(ui, field_width, hand) {
                         edit_player(session, player_id, key, |player| {
                             player.positions.stronger_hand = Some(side);
                         });
@@ -1169,28 +1195,35 @@ fn combos(
             if let Some(marks) = marks {
                 marks.paint(ui, registered_label.rect, MarkedField::RegisteredPosition);
             }
-            let mut registered = positions.registered;
+            // The position differing blanks the combo (the draft's
+            // `blank`): `None` shows no text and marks no row, and the
+            // wheel steps nothing, there being no held item to step from.
+            let held: Option<u8> =
+                (!locks.is_some_and(|locks| locks.registered)).then_some(positions.registered);
+            let mut picked = held;
             let combo = egui::ComboBox::from_id_salt("abilities registered position")
-                .selected_text(position_label(registered))
+                .selected_text(held.map_or_else(String::new, position_label))
                 .width(field_width)
                 .show_ui(ui, |ui| {
                     for index in 0..POSITIONS.len() {
                         combo_item(
                             ui,
-                            &mut registered,
-                            index as u8,
+                            &mut picked,
+                            Some(index as u8),
                             position_label(index as u8),
                         );
                     }
                 });
-            let values = (0..=u8::MAX).take(POSITIONS.len());
+            let values = (0..POSITIONS.len()).map(|index| Some(index as u8));
             let steps = wheel_steps(ui, &combo.response);
-            if let Some(next) = step_choice(values, &registered, steps) {
-                registered = next;
+            if let Some(next) = step_choice(values, &picked, steps) {
+                picked = next;
             }
-            if registered != positions.registered {
+            if let Some(next) = picked
+                && picked != held
+            {
                 edit_player(session, player_id, combo.response.id.value(), |player| {
-                    player.positions.registered = registered;
+                    player.positions.registered = next;
                 });
             }
             ui.end_row();
@@ -1201,7 +1234,13 @@ fn combos(
             ui.scope(|ui| {
                 ui.spacing_mut().combo_width = field_width;
                 let mut style = positions.playing_style;
-                if cards::playing_style_picker(ui, "abilities playing style", version, &mut style) {
+                if cards::playing_style_picker(
+                    ui,
+                    "abilities playing style",
+                    version,
+                    &mut style,
+                    locks.is_some_and(|locks| locks.playing_style),
+                ) {
                     edit_player(
                         session,
                         player_id,
