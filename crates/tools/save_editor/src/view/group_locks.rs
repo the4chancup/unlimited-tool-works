@@ -1,7 +1,8 @@
-//! The fields a selected group locks (the draft's `lockGroupView`): a
-//! value every player in the group shares is drawn and stays editable;
-//! one they do not share is drawn empty and locked rather than show the
-//! first player's own.
+//! The fields a selected group marks unshared (the draft's
+//! `lockGroupView` and `blank`): a value every player in the group
+//! shares is drawn and stays editable; a number box they do not share
+//! is drawn empty and locked, a choice (a combo, a toggle, a rating
+//! row) blank and live, rather than show the first player's own.
 
 use pes_savefile::interchange::team_toml::labels::ABILITY_STATS;
 

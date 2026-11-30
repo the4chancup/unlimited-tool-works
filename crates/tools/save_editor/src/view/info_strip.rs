@@ -914,12 +914,12 @@ fn run_pick(own: &[(u16, String)], run: &str) -> Option<u16> {
 /// picked. `held` is `None` when the group's nations differ (the
 /// draft's `blank`): the combo shows no text, the open list holds no
 /// `ID - ?` row — it is one player's unlisted ID's, not a group's —
-/// opens at its top and marks no row, the wheel steps nothing since
+/// scrolls to no row and marks none, the wheel steps nothing since
 /// there is no held entry, and a typed run or a pick writes as usual.
-/// The wheel over the closed combo steps through the entries,
-/// as Registered position's does. Returns a typed pick's row id: it
-/// took the keyboard (`response.request_focus`), so the caller records
-/// it as the held widget.
+/// With a nation held, the wheel over the closed combo steps through
+/// the entries, as Registered position's does. Returns a typed pick's
+/// row id: it took the keyboard (`response.request_focus`), so the
+/// caller records it as the held widget.
 fn nation_row(
     ui: &mut egui::Ui,
     session: &mut Session,

@@ -225,8 +225,9 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
             .filter(|(id, _)| *id == team_id)
             .map(|(_, violations)| (violations, active))
     });
-    // While a group is on, the fields its players do not share lock
-    // (`locks`) and the view carries no field marks or badge: each
+    // While a group is on, the fields its players do not share are
+    // marked (`locks`): a number box empty and locked, a choice blank
+    // and live — and the view carries no field marks or badge: each
     // player's own count may differ, so no one player's stands on the
     // shared view.
     let locks = if group_on(view.selected, &view.group) {
@@ -902,8 +903,8 @@ fn layout_toggle(ui: &mut egui::Ui, layout: &mut PositionsLayout) {
 /// while one is on: a rating the players do not share draws blank — no
 /// square chosen — and live, and a registered position they do not
 /// share outlines no cell while the labels' clicks still register (the
-/// draft's `blank` and `reg` removed). The grid takes the layout's own
-/// rows' height plus `room`, the stretch the tallest
+/// draft's `blank`, the cell's `reg` class removed). The grid takes the
+/// layout's own rows' height plus `room`, the stretch the tallest
 /// column gave it on the last pass (`GRID_ROOM_ID`): Pitch and Left
 /// leave the panel shorter than List does, and the rows stand centred
 /// in the whole room under the toggle (the draft's `#pos-grid`
@@ -1026,7 +1027,8 @@ fn playable_positions(
 /// registered position's outlined around it. `locks` is the group's
 /// while one is on: an unshared rating's squares draw blank and a
 /// registered position the players do not share outlines no cell (the
-/// draft's `blank` and `reg` removed), the label's click staying live.
+/// draft's `blank`, the cell's `reg` class removed), the label's click
+/// staying live.
 fn grid_cell(
     ui: &mut egui::Ui,
     session: &mut Session,
