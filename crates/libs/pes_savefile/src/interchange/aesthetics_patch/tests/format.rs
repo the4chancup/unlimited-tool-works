@@ -38,7 +38,7 @@ gloves_id = 0
 
 [teams.players.05.appearance]
 skin_color = 4
-iris_color = 0
+iris_color = \"black\"
 
 [teams.players.05.appearance.physique]
 neck_length = 0
@@ -149,7 +149,7 @@ lower_lip_type = 0
 eyebrow_color_red = 14
 eyebrow_color_green = 10
 eyebrow_color_blue = 7
-eyebrow_style = 0
+eyebrow_style = \"normal\"
 eyebrow_density = 3
 eyebrow_thickness = 1
 facial_hair_color_red = 14
@@ -164,7 +164,7 @@ color_green = 10
 color_blue = 7
 color_preset = 0
 accessory = false
-accessory_color = 0
+accessory_color = \"white\"
 style = 1
 cropped_style = 1
 length = 2
@@ -648,7 +648,7 @@ fn refusals() {
 #[test]
 fn a_look_missing_one_key_of_its_version_is_refused() {
     let text = golden().to_toml().expect("the golden emits");
-    let gone = text.replace("iris_color = 0\n", "");
+    let gone = text.replace("iris_color = \"black\"\n", "");
     assert_ne!(gone, text, "premise: the line was there");
     let err = AestheticsPatch::parse(&gone).expect_err("a partial look is refused");
     match &err {

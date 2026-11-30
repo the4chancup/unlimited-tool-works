@@ -3778,7 +3778,7 @@ SE-GUI-33  GIVEN a player whose record has hair length 5 and iris 7
            WHEN settings.toml generation, then Generate in-game face, run on his folder from
                 the view
            THEN settings.toml holds no face, hair or iris key, and ingame_face.toml holds
-                iris_color = 7, [hair] length = 5 and every other key the save's version holds
+                iris_color = "blue", [hair] length = 5 and every other key the save's version holds
 SE-GUI-34  manual  GIVEN a PES 21 player whose record has a non-default in-game face (long red
                          hair, blue iris, a slider moved), his settings.toml and
                          ingame_face.toml the view generated from it, then his record changed

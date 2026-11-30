@@ -889,7 +889,7 @@ mod tests {
                 ("Players/03 - A/face_high.fmdl", clean_model()),
                 (
                     "Players/05 - B/ingame_face.toml",
-                    b"iris_color = 7\n[hair]\nlength = 5\n".to_vec(),
+                    b"iris_color = \"blue\"\n[hair]\nlength = 5\n".to_vec(),
                 ),
                 ("Players/07 - C/face_high.fmdl", clean_model()),
             ],
@@ -918,7 +918,7 @@ mod tests {
                     ("Players/03 - A/settings.toml", b"name = 5".to_vec()),
                     (
                         "Players/03 - A/ingame_face.toml",
-                        b"iris_color = 7\n".to_vec(),
+                        b"iris_color = \"blue\"\n".to_vec(),
                     ),
                 ],
                 "settings_toml_invalid",

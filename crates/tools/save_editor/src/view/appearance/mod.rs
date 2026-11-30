@@ -1325,10 +1325,9 @@ fn palette_row(
     stored: u8,
     set: impl Fn(&mut PlayerEntry, u8),
 ) {
-    // The swatch names once per row (each is `option_name`'s entry: the
-    // palette keys' `Kind::Number` ranges start at 0, so `combo_options`
-    // holds one entry per index up to the key's top, and every drawn
-    // index has one).
+    // The swatch names once per row (each is `option_name`'s entry: a
+    // palette key's values start at 0, so `combo_options` holds one entry
+    // per index up to the key's top, and every drawn index has one).
     let names = combo_options(palette.key);
     ui.push_id(("appearance palette", palette.label), |ui| {
         let item_gap = ui.spacing().item_spacing.x;

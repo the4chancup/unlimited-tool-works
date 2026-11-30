@@ -318,8 +318,10 @@ pub enum Kind {
     Mapped(&'static [u8]),
     /// Stored 0/1.
     Bool,
-    /// Stored value = index into the list.
-    Labels(&'static [&'static str]),
+    /// Stored value = index into the list of (name in the file, words on screen) pairs; the
+    /// words are written out, never made from the name, since the game's capitals follow no
+    /// rule.
+    Labels(&'static [(&'static str, &'static str)]),
 }
 
 impl Kind {
@@ -590,8 +592,20 @@ impl SettingKey {
             SettingKey::IrisColor => KeySpec {
                 table: KeyTable::Appearance,
                 name: "iris_color",
-                kind: Kind::Number { min: 0, max: 10 },
-                comment: "0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet",
+                kind: Kind::Labels(&[
+                    ("black", "Black"),
+                    ("dark_brown", "Dark brown"),
+                    ("brown", "Brown"),
+                    ("sable", "Sable"),
+                    ("navy_blue", "Navy blue"),
+                    ("charcoal", "Charcoal"),
+                    ("gray", "Gray"),
+                    ("blue", "Blue"),
+                    ("sienna", "Sienna"),
+                    ("green", "Green"),
+                    ("violet", "Violet"),
+                ]),
+                comment: "\"black\", \"dark_brown\", \"brown\", \"sable\", \"navy_blue\", \"charcoal\", \"gray\", \"blue\", \"sienna\", \"green\", \"violet\"",
                 default: Some(0),
             },
             SettingKey::NeckLength => physique("neck_length"),
@@ -611,7 +625,11 @@ impl SettingKey {
             SettingKey::Sleeves => KeySpec {
                 table: KeyTable::Strip,
                 name: "sleeves",
-                kind: Kind::Labels(&["seasonal", "short", "long"]),
+                kind: Kind::Labels(&[
+                    ("seasonal", "Seasonal"),
+                    ("short", "Short"),
+                    ("long", "Long"),
+                ]),
                 comment: "\"seasonal\", \"short\", \"long\"",
                 // The block's `sleeves = "short"`.
                 default: Some(1),
@@ -619,21 +637,34 @@ impl SettingKey {
             SettingKey::Inners => KeySpec {
                 table: KeyTable::Strip,
                 name: "inners",
-                kind: Kind::Labels(&["off", "normal", "turtleneck"]),
+                kind: Kind::Labels(&[
+                    ("off", "Off"),
+                    ("normal", "Normal"),
+                    ("turtleneck", "Turtleneck"),
+                ]),
                 comment: "\"off\", \"normal\", \"turtleneck\"",
                 default: Some(0),
             },
             SettingKey::Socks => KeySpec {
                 table: KeyTable::Strip,
                 name: "socks",
-                kind: Kind::Labels(&["standard", "long", "short"]),
+                kind: Kind::Labels(&[
+                    ("standard", "Standard"),
+                    ("long", "Long"),
+                    ("short", "Short"),
+                ]),
                 comment: "\"standard\", \"long\", \"short\"",
                 default: Some(0),
             },
             SettingKey::Undershorts => KeySpec {
                 table: KeyTable::Strip,
                 name: "undershorts",
-                kind: Kind::Labels(&["off", "short", "winter_long", "short_winter_long"]),
+                kind: Kind::Labels(&[
+                    ("off", "Off"),
+                    ("short", "Short"),
+                    ("winter_long", "Winter Long"),
+                    ("short_winter_long", "Short Winter Long"),
+                ]),
                 comment: "\"off\", \"short\", \"winter_long\" (none in summer, long in winter), \"short_winter_long\" (short in summer, long in winter)",
                 default: Some(0),
             },
@@ -642,7 +673,12 @@ impl SettingKey {
             SettingKey::WristTaping => KeySpec {
                 table: KeyTable::Strip,
                 name: "wrist_taping",
-                kind: Kind::Labels(&["off", "right", "left", "both"]),
+                kind: Kind::Labels(&[
+                    ("off", "Off"),
+                    ("right", "Right"),
+                    ("left", "Left"),
+                    ("both", "Both"),
+                ]),
                 comment: "\"off\", \"right\", \"left\", \"both\"",
                 default: Some(0),
             },
@@ -1162,8 +1198,8 @@ impl SettingKey {
             SettingKey::EyebrowStyle => KeySpec {
                 table: KeyTable::Face,
                 name: "eyebrow_style",
-                kind: Kind::Number { min: 0, max: 2 },
-                comment: "0 normal, 1 thick, 2 thin",
+                kind: Kind::Labels(&[("normal", "Normal"), ("thick", "Thick"), ("thin", "Thin")]),
+                comment: "\"normal\", \"thick\", \"thin\"",
                 default: Some(0),
             },
             SettingKey::EyebrowDensity => KeySpec {
@@ -1253,8 +1289,17 @@ impl SettingKey {
             SettingKey::HairAccessoryColor => KeySpec {
                 table: KeyTable::Hair,
                 name: "accessory_color",
-                kind: Kind::Number { min: 0, max: 7 },
-                comment: "0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan",
+                kind: Kind::Labels(&[
+                    ("white", "White"),
+                    ("dark_grey", "Dark grey"),
+                    ("red", "Red"),
+                    ("blue", "Blue"),
+                    ("yellow", "Yellow"),
+                    ("green", "Green"),
+                    ("magenta", "Magenta"),
+                    ("cyan", "Cyan"),
+                ]),
+                comment: "\"white\", \"dark_grey\", \"red\", \"blue\", \"yellow\", \"green\", \"magenta\", \"cyan\"",
                 default: Some(0),
             },
             SettingKey::HairStyle => KeySpec {
@@ -1337,8 +1382,14 @@ impl SettingKey {
             SettingKey::Pes15HairType => KeySpec {
                 table: KeyTable::Hair,
                 name: "pes15_type",
-                kind: Kind::Number { min: 0, max: 4 },
-                comment: "0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only",
+                kind: Kind::Labels(&[
+                    ("none", "None"),
+                    ("straight", "Straight"),
+                    ("wavy", "Wavy"),
+                    ("permed", "Permed"),
+                    ("dreadlocks", "Dreadlocks"),
+                ]),
+                comment: "\"none\" (skinhead, special), \"straight\", \"wavy\", \"permed\", \"dreadlocks\"; PES 15 only",
                 default: Some(1),
             },
             SettingKey::Pes15HairVariation => KeySpec {

@@ -1343,7 +1343,7 @@ fn the_key_specs_match_the_plan_table() {
         "\"\" = default (fpc_on: hidden; fpc_off: 0; no marker: 0, or the save's ID in a Midcup export); 0 to 100, a stock boots model; ignored when the folder has boots models or a boots link (pre-Fox face.xml boots do not count)",
         "\"\" = default (fpc_on: hidden; fpc_off: 0; no marker: 0, or the save's ID in a Midcup export); 0 to 100, a stock gloves model (0 = normal hands); ignored when the folder has gloves models or a gloves link (pre-Fox face.xml gloves do not count)",
         "0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)",
-        "0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet",
+        "\"black\", \"dark_brown\", \"brown\", \"sable\", \"navy_blue\", \"charcoal\", \"gray\", \"blue\", \"sienna\", \"green\", \"violet\"",
         "-7 to 7",
         "-7 to 7",
         "-7 to 7",
@@ -1445,7 +1445,7 @@ fn the_key_specs_match_the_plan_table() {
         "0 to 63",
         "0 to 63",
         "0 to 63",
-        "0 normal, 1 thick, 2 thin",
+        "\"normal\", \"thick\", \"thin\"",
         "0 to 3",
         "0 to 3",
         "0 to 63",
@@ -1458,7 +1458,7 @@ fn the_key_specs_match_the_plan_table() {
         "0 to 63",
         "0 custom (the color above), 1 to 8 the editor's presets",
         "true, false (PES 15: the game sets it with the variation)",
-        "0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan",
+        "\"white\", \"dark_grey\", \"red\", \"blue\", \"yellow\", \"green\", \"magenta\", \"cyan\"",
         "1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21",
         "1 to 6, 0 in some saves; PES 16 to 21",
         "1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21",
@@ -1470,7 +1470,7 @@ fn the_key_specs_match_the_plan_table() {
         "1 to 3, 0 in some saves; PES 16 to 21",
         "1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21",
         "1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only",
-        "0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only",
+        "\"none\" (skinhead, special), \"straight\", \"wavy\", \"permed\", \"dreadlocks\"; PES 15 only",
         "1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only",
     ];
     let tables = [
@@ -1495,7 +1495,18 @@ fn the_key_specs_match_the_plan_table() {
             spec.table
         );
         match spec.kind {
-            Kind::Labels(labels) => assert!(!labels.is_empty(), "{key:?} labels"),
+            Kind::Labels(labels) => {
+                assert!(!labels.is_empty(), "{key:?} labels");
+                for (name, words) in labels {
+                    assert!(
+                        name.bytes().all(|byte| byte.is_ascii_lowercase()
+                            || byte.is_ascii_digit()
+                            || byte == b'_'),
+                        "{key:?} label name {name:?}"
+                    );
+                    assert!(!words.is_empty(), "{key:?} label {name:?} words");
+                }
+            }
             Kind::OneBased { max } => assert!(max >= 1, "{key:?} one-based max"),
             Kind::Number { min, max } => assert!(min <= max, "{key:?} number range"),
             Kind::Signed { limit } => assert!(limit >= 1, "{key:?} signed limit"),
@@ -1522,7 +1533,7 @@ fn an_unset_settings_is_empty_and_default() {
 fn set_ingame_face_moves_the_face_keys_and_leaves_the_rest() {
     let mut settings = PlayerSettings::parse("[appearance]\nskin_color = 4\n").expect("parses");
     settings.set_ingame_face(IngameFaceSettings::parse("[hair]\nlength = 5\n").expect("parses"));
-    let face = IngameFaceSettings::parse("iris_color = 7\n").expect("parses");
+    let face = IngameFaceSettings::parse("iris_color = \"blue\"\n").expect("parses");
     settings.set_ingame_face(face.clone());
     assert_eq!(settings.appearance.skin_color, Some(4));
     assert_eq!(settings.appearance.iris_color, Some(7));

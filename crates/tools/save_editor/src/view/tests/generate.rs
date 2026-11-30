@@ -185,7 +185,7 @@ fn the_two_generate_actions_split_the_files_as_the_format_has_them() {
     let face_text = std::fs::read_to_string(dir.join("ingame_face.toml")).unwrap();
     let face = IngameFaceSettings::parse(&face_text).expect("ingame_face.toml parses");
     assert_eq!(face, expected_face, "the record's face, hair and iris");
-    assert!(face_text.contains("iris_color = 7"));
+    assert!(face_text.contains("iris_color = \"blue\""));
     assert!(
         face_text.lines().any(|line| line.starts_with("length = 5")),
         "[hair] length = 5 in {face_text}"

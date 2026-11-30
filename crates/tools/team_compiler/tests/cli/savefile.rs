@@ -100,7 +100,7 @@ fn a_deployed_run_applies_its_patch_to_the_savefile_and_keeps_a_bak() {
         &format!("{export}/Players/A/settings.toml"),
         toml05.as_bytes(),
     );
-    let face06 = "iris_color = 7\n[hair]\nlength = 5\n";
+    let face06 = "iris_color = \"blue\"\n[hair]\nlength = 5\n";
     sandbox.write(
         &format!("{export}/Players/B/ingame_face.toml"),
         face06.as_bytes(),
@@ -890,7 +890,10 @@ fn a_refused_settings_file_holds_back_the_look_and_keeps_the_task_s_boots_id() {
         &format!("{player07}/settings.toml"),
         b"[appearance]\nskin_color = 4\n[appearance.hair]\nlength = 5\n",
     );
-    sandbox.write(&format!("{player07}/ingame_face.toml"), b"iris_color = 7\n");
+    sandbox.write(
+        &format!("{player07}/ingame_face.toml"),
+        b"iris_color = \"blue\"\n",
+    );
     // Slot 08: an ingame_face.toml holding an unknown key.
     let player08 = format!("{export}/Players/08 - D");
     let face08 = "nonsense = 1\n";

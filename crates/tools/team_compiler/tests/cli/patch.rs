@@ -74,7 +74,10 @@ fn a_patch_that_settles_to_nothing_leaves_the_previous_cpk_and_patch_alone() {
     // folder's whole work — two boots parts, one paired with a skeleton and
     // one without, are `skl_merge_conflict`.
     sandbox.write(&format!("{folder}/settings.toml"), b"name = 5\n");
-    sandbox.write(&format!("{folder}/ingame_face.toml"), b"iris_color = 7\n");
+    sandbox.write(
+        &format!("{folder}/ingame_face.toml"),
+        b"iris_color = \"blue\"\n",
+    );
     conflicting_boots(&sandbox, folder);
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);

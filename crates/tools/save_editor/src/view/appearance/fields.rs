@@ -1,10 +1,7 @@
 //! The Appearance section's field tables and the helpers that read them: the
 //! control rows (`PHYSIQUE`, `STRIP_ENUMS`, `MOTIONS`), the palette colour
 //! tables, and the readers of `settings_toml`'s key spec that give each
-//! control its scale and its labels (`number_range`, `combo_options`,
-//! `named_values`).
-
-use std::ops::RangeInclusive;
+//! control its scale and its labels (`combo_options`, `named_values`).
 
 use pes_savefile::interchange::team_toml::labels::title_case;
 use pes_savefile::model::{PlayerAppearance, PlayerMotion};
@@ -342,10 +339,10 @@ const IRIS_COLORS: [[u8; 3]; 11] = [
 pub(crate) struct Palette {
     /// The swatch labels' stem (`"Skin"`, `"Gloves color"`).
     pub(crate) label: &'static str,
-    /// The settings key the entry names come from (`named_values`).
+    /// The settings key the entry names come from (`option_name`).
     pub(super) key: SettingKey,
-    /// The last entry index drawn (`key`'s `Number` max, skin's one less on
-    /// Fox).
+    /// The last entry index drawn (`combo_options`' last, skin's one less
+    /// on Fox).
     pub(super) top: u8,
     /// The swatch colours, `top` + 1 of them.
     pub(super) colors: &'static [[u8; 3]],
@@ -382,11 +379,11 @@ pub(crate) fn palette(version: PesVersion, key: SettingKey) -> Palette {
     }
 }
 
-/// `key`'s drawn top at `version`: its `Number` range's top on every
-/// palette but the skin's on Fox, which drops the Custom entry (the three
-/// pre-Fox versions alone have it).
+/// `key`'s drawn top at `version`: the last index of `combo_options`' list
+/// on every palette but the skin's on Fox, which drops the Custom entry
+/// (the three pre-Fox versions alone have it).
 fn palette_top(version: PesVersion, key: SettingKey) -> u8 {
-    let top = *number_range(key).end();
+    let top = u8::try_from(combo_options(key).len() - 1).expect("a palette's names fit u8");
     if key != SettingKey::SkinColor {
         return top;
     }
@@ -396,21 +393,12 @@ fn palette_top(version: PesVersion, key: SettingKey) -> u8 {
     }
 }
 
-/// `key`'s range as a `Kind::Number` (the palettes and the numbered ids);
-/// only the keys whose spec is a plain number range use it.
-pub(super) fn number_range(key: SettingKey) -> RangeInclusive<u8> {
-    let Kind::Number { min, max } = key.spec().kind else {
-        unreachable!("{key:?} is not a Number key")
-    };
-    min..=max
-}
-
 /// The option labels `key` edits by in `settings.toml` (the draft's combos
-/// and swatch hovers): a Labels kind's words title-cased, or the names its
+/// and swatch hovers): a Labels kind's words column, or the names its
 /// comment lists, or its range's numbers when it names none.
 pub(super) fn combo_options(key: SettingKey) -> Vec<String> {
     match key.spec().kind {
-        Kind::Labels(words) => words.iter().map(|word| title_case(word)).collect(),
+        Kind::Labels(pairs) => pairs.iter().map(|(_, words)| (*words).to_owned()).collect(),
         Kind::Number { min, max } => named_values(key)
             .map(|names| names.iter().map(|name| title_case(name)).collect())
             .unwrap_or_else(|| (min..=max).map(|index| index.to_string()).collect()),
@@ -499,22 +487,6 @@ mod tests {
                 "custom".to_owned(),
             ]),
         );
-        assert_eq!(
-            named_values(SettingKey::IrisColor),
-            Some(vec![
-                "black".to_owned(),
-                "dark brown".to_owned(),
-                "brown".to_owned(),
-                "sable".to_owned(),
-                "navy blue".to_owned(),
-                "charcoal".to_owned(),
-                "gray".to_owned(),
-                "blue".to_owned(),
-                "sienna".to_owned(),
-                "green".to_owned(),
-                "violet".to_owned(),
-            ]),
-        );
         let spectacles = Some(vec![
             "none".to_owned(),
             "rectangle rimless".to_owned(),
@@ -571,9 +543,37 @@ mod tests {
         );
     }
 
-    // The same source for a Labels key: the words title-cased.
+    // A Labels key's words column is the screen's, taken as is: the iris's
+    // two-word names capitalize only the first, while the undershorts'
+    // capitalize both — the game's capitals follow no rule, so no casing
+    // rule makes one column from the other.
     #[test]
-    fn combo_options_gives_the_labels_words_title_cased() {
+    fn combo_options_gives_the_screens_words() {
+        assert_eq!(
+            combo_options(SettingKey::IrisColor),
+            [
+                "Black",
+                "Dark brown",
+                "Brown",
+                "Sable",
+                "Navy blue",
+                "Charcoal",
+                "Gray",
+                "Blue",
+                "Sienna",
+                "Green",
+                "Violet",
+            ]
+        );
+        assert_eq!(
+            combo_options(SettingKey::Undershorts),
+            ["Off", "Short", "Winter Long", "Short Winter Long"]
+        );
+    }
+
+    // The same source for a strip key: the pair's words column, as is.
+    #[test]
+    fn combo_options_gives_a_labels_key_s_words() {
         assert_eq!(
             combo_options(SettingKey::Sleeves),
             ["Seasonal", "Short", "Long"]

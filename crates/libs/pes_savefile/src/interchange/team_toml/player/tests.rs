@@ -1659,6 +1659,45 @@ fn a_width_valid_stored_label_without_a_label_round_trips_as_an_integer() {
     assert_eq!(parsed, doc);
 }
 
+/// A stored iris past the eleven names emits as the integer and reparses
+/// to the same document, as the sleeves case above; one inside them emits
+/// its name.
+#[test]
+fn a_stored_iris_past_the_names_emits_as_the_integer() {
+    let (file, _) = open(PesVersion::Pes19);
+    let (team, _) = first_slot(&file);
+    // iris_color: names 0..=10, a 4-bit stored field — 12 fits the width.
+    let id = team
+        .roster
+        .iter()
+        .find(|slot| slot.player_id != 0)
+        .expect("a rostered slot")
+        .player_id;
+    for (stored, emitted) in [(12u8, "iris_color = 12"), (4, "iris_color = \"navy_blue\"")] {
+        let mut players: Vec<PlayerEntry> = file.players().to_vec();
+        players
+            .iter_mut()
+            .find(|player| player.id == id)
+            .expect("the player")
+            .appearance
+            .ingame_face
+            .set(IngameFaceField::IrisColor, stored)
+            .expect("inside the 4-bit field");
+        let refs: Vec<&PlayerEntry> = players.iter().collect();
+        let doc = TeamToml::from_team(PesVersion::Pes19, team, &refs).expect("from_team");
+        let text = doc.to_toml().expect("to_toml");
+        assert!(
+            text.lines().any(|line| line.starts_with(emitted)),
+            "{emitted} emits:\n{}",
+            text.lines()
+                .find(|line| line.contains("iris_color"))
+                .unwrap_or("(no iris_color line)")
+        );
+        let parsed = TeamToml::parse(&text).expect("reparses");
+        assert_eq!(parsed, doc);
+    }
+}
+
 /// A shirt number wider than the target's roster field is refused at
 /// apply (`write_roster` would fail after `apply` returned Ok), never
 /// clamped. PES 18's field is 8 bits; PES 19's is 16.

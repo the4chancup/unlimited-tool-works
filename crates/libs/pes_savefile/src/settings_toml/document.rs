@@ -125,11 +125,11 @@ pub(crate) fn toml_form(
             }
         },
         Kind::Bool => (stored != 0).into(),
-        // Strict mode's accepts_stored bounds `stored` to a label; stored
+        // Strict mode's accepts_stored bounds `stored` to a name; stored
         // mode falls back to the integer for a width-valid value with none.
         Kind::Labels(labels) => labels
             .get(usize::from(stored))
-            .map_or_else(|| i64::from(stored).into(), |label| (*label).into()),
+            .map_or_else(|| i64::from(stored).into(), |(name, _)| (*name).into()),
     })
 }
 
@@ -146,7 +146,7 @@ pub(crate) fn range_text(kind: Kind) -> String {
         Kind::Bool => "true, false".to_string(),
         Kind::Labels(labels) => labels
             .iter()
-            .map(|label| format!("\"{label}\""))
+            .map(|(name, _)| format!("\"{name}\""))
             .collect::<Vec<_>>()
             .join(", "),
     }
@@ -328,7 +328,7 @@ fn value(
             if let Some(text) = item.as_value().and_then(|v| v.as_str()) {
                 labels
                     .iter()
-                    .position(|label| *label == text)
+                    .position(|(name, _)| *name == text)
                     .map(|index| u8::try_from(index).expect("labels fit u8"))
                     .ok_or_else(|| SettingsError::UnknownLabel {
                         key: dotted.to_string(),

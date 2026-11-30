@@ -2870,7 +2870,7 @@ tables, TC-MOD-31, TC-MOD-83, TC-BIN-39 and TC-BIN-40.
 TC-SAV-18  GIVEN a /co/ export with no write_names marker whose slot 05 holds a face model and
                  a settings.toml setting skin_color = 4, one motion key and a name the save's
                  71405 does not carry, whose slot 06 holds an ingame_face.toml
-                 setting iris_color = 7 and [hair] length = 5, and whose players.txt maps a
+                 setting iris_color = "blue" and [hair] length = 5, and whose players.txt maps a
                  folder holding a face model and no settings file to 07 and 08; and a
                  savefile whose team 714 holds 71405 to 71408, 71405 in roster slot 06 and
                  71406 in slot 05, 71405's record holding appearance id -1 and base copy 7511
@@ -2903,7 +2903,7 @@ TC-SAV-21  GIVEN a savefile whose 71405 to 71408 records each hold an appearance
                  holds boots.fmdl and a settings.toml with a key of the wrong type, slot 06 an
                  ingame_face.toml that does not parse and a settings.toml setting
                  skin_color = 4, slot 07 a settings.toml with [appearance.hair] and an
-                 ingame_face.toml setting iris_color = 7, and slot 08 an ingame_face.toml
+                 ingame_face.toml setting iris_color = "blue", and slot 08 an ingame_face.toml
                  holding an unknown key; none with a marker
            WHEN it is checked, then compiled for PES 21
            THEN both runs report settings_toml_invalid for 05 and 07 and
@@ -3004,7 +3004,7 @@ TC-BIN-59  GIVEN four /co/ exports whose slot 05 settings.toml sets the stock ID
                 the authored boots_id 3, shared_folder_no_model names Boots/Crocs, and no
                 settings_model_id_conflict is reported (restates TC-BIN-41)
 TC-BIN-60  GIVEN /egg/ slot 05 holding face_high.fmdl and a settings.toml, and slot 06
-                 holding an ingame_face.toml setting iris_color = 7 and [hair] length = 5
+                 holding an ingame_face.toml setting iris_color = "blue" and [hair] length = 5
            WHEN the export is compiled for PES 21
            THEN 79205's [appearance] in the patch holds the template's defaults for every face,
                 hair and iris key, and 79206's holds iris 7 and hair length 5, its other face

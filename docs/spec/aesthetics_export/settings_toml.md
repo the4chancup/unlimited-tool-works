@@ -227,7 +227,7 @@ verbatim but for those headers:
 # game's default face. A key line starting with "#" is unset and shows that default:
 # delete the "#" to set it.
 
-iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [face]
 jawline = 0                     # -7 to 7
@@ -292,7 +292,7 @@ lower_lip_type = 0              # 0 to 2 (PES 15: 0 to 7; PES 20 and 21: 0 to 4)
 eyebrow_color_red = 14          # 0 to 63
 eyebrow_color_green = 10        # 0 to 63
 eyebrow_color_blue = 7          # 0 to 63
-eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+eyebrow_style = "normal"        # "normal", "thick", "thin"
 eyebrow_density = 3             # 0 to 3
 eyebrow_thickness = 1           # 0 to 3
 facial_hair_color_red = 14      # 0 to 63
@@ -307,7 +307,7 @@ color_green = 10                # 0 to 63
 color_blue = 7                  # 0 to 63
 color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 accessory = false               # true, false (PES 15: the game sets it with the variation)
-accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -319,7 +319,7 @@ side_back_style = 4             # 1 normal, 2 reduce body, 3 shorter sides, 4 cr
 hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 ```
 

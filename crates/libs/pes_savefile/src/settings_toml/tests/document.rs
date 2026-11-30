@@ -311,7 +311,6 @@ fn the_hair_keys_ranges_are_the_plans() {
         ("color_red", 0, 63),
         ("color_green", 0, 63),
         ("color_blue", 0, 63),
-        ("accessory_color", 0, 7),
         ("style", 0, 7),
         ("cropped_style", 0, 6),
         ("length", 0, 5),
@@ -322,7 +321,6 @@ fn the_hair_keys_ranges_are_the_plans() {
         ("hairline", 0, 3),
         ("forehead_width", 0, 3),
         ("pes15_length", 1, 6),
-        ("pes15_type", 0, 4),
         ("pes15_variation", 1, 82),
     ] {
         let range = format!("{min} to {max}");
@@ -796,7 +794,7 @@ fn accepts_stored_bounds_each_kind() {
         (Kind::PlusOne { max: 6 }, 0, 8),
         (Kind::Mapped(&[0, 5, 6, 7, 1, 3, 2, 8, 4]), 8, 9),
         (Kind::Bool, 1, 2),
-        (Kind::Labels(&["a", "b"]), 1, 2),
+        (Kind::Labels(&[("a", "A"), ("b", "B")]), 1, 2),
     ] {
         assert!(kind.accepts_stored(accepted), "{kind:?} {accepted}");
         assert!(!kind.accepts_stored(refused), "{kind:?} {refused}");
@@ -1100,9 +1098,10 @@ fn ingame_face_parse_of_an_empty_text_is_the_default() {
 
 #[test]
 fn ingame_face_parse_sets_only_the_written_keys() {
-    let face =
-        IngameFaceSettings::parse("iris_color = 7\n[face]\ncheek_type = 5\n[hair]\nlength = 5\n")
-            .expect("parses");
+    let face = IngameFaceSettings::parse(
+        "iris_color = \"blue\"\n[face]\ncheek_type = 5\n[hair]\nlength = 5\n",
+    )
+    .expect("parses");
     let appearance = ingame_face_as_appearance(&face);
     for key in SettingKey::ALL {
         if key.is_ingame_face() {
@@ -1152,11 +1151,11 @@ fn ingame_face_parse_reports_the_first_error_with_its_path() {
             },
         ),
         (
-            "iris_color = 11",
-            SettingsError::OutOfRange {
+            "iris_color = \"pink\"",
+            SettingsError::UnknownLabel {
                 key: "iris_color".to_string(),
-                value: 11,
-                range: "0 to 10".to_string(),
+                label: "pink".to_string(),
+                allowed: "\"black\", \"dark_brown\", \"brown\", \"sable\", \"navy_blue\", \"charcoal\", \"gray\", \"blue\", \"sienna\", \"green\", \"violet\"".to_string(),
             },
         ),
         (
@@ -1184,6 +1183,98 @@ fn ingame_face_parse_reports_the_first_error_with_its_path() {
     }
 }
 
+/// Each of the four `Kind::Labels` keys of the in-game face writes every
+/// stored index as its name and reads the name back to the index: the file
+/// carries the names, never the screen's words (`dark_brown`, not
+/// `Dark brown`).
+#[test]
+fn the_in_game_face_label_keys_write_and_read_every_name() {
+    for (key, names) in [
+        (
+            SettingKey::IrisColor,
+            [
+                "black",
+                "dark_brown",
+                "brown",
+                "sable",
+                "navy_blue",
+                "charcoal",
+                "gray",
+                "blue",
+                "sienna",
+                "green",
+                "violet",
+            ]
+            .as_slice(),
+        ),
+        (
+            SettingKey::EyebrowStyle,
+            ["normal", "thick", "thin"].as_slice(),
+        ),
+        (
+            SettingKey::HairAccessoryColor,
+            [
+                "white",
+                "dark_grey",
+                "red",
+                "blue",
+                "yellow",
+                "green",
+                "magenta",
+                "cyan",
+            ]
+            .as_slice(),
+        ),
+        (
+            SettingKey::Pes15HairType,
+            ["none", "straight", "wavy", "permed", "dreadlocks"].as_slice(),
+        ),
+    ] {
+        for (index, name) in names.iter().enumerate() {
+            let stored = u8::try_from(index).expect("a label index");
+            let mut face = IngameFaceSettings::default();
+            match key {
+                SettingKey::IrisColor => face.iris_color = Some(stored),
+                SettingKey::EyebrowStyle => face.face.eyebrow_style = Some(stored),
+                SettingKey::HairAccessoryColor => face.hair.accessory_color = Some(stored),
+                SettingKey::Pes15HairType => face.hair.pes15_type = Some(stored),
+                _ => unreachable!("{key:?} is not an in-game face label key"),
+            }
+            let text = face.to_toml().expect("emits");
+            let line = format!("{} = \"{name}\"", key.spec().name);
+            assert!(
+                text.lines().any(|l| l.starts_with(&line)),
+                "{key:?} {stored}: {line:?} in\n{text}"
+            );
+            let parsed = IngameFaceSettings::parse(&text).expect("the emitted text parses");
+            assert_eq!(
+                get_appearance(&ingame_face_as_appearance(&parsed), key),
+                Some(stored),
+                "{key:?} {name:?} back"
+            );
+        }
+    }
+}
+
+/// A label key takes its name alone: an integer where the file wants a
+/// string is `WrongType` (the Team TOML's stored ranges, which accept one,
+/// do not apply to `ingame_face.toml`).
+#[test]
+fn a_number_for_an_in_game_face_label_key_is_the_wrong_type() {
+    for (text, key) in [
+        ("iris_color = 7\n", "iris_color"),
+        ("[hair]\naccessory_color = 3\n", "hair.accessory_color"),
+    ] {
+        match IngameFaceSettings::parse(text) {
+            Err(SettingsError::WrongType { key: got, expected }) => {
+                assert_eq!(got, key, "{text:?}");
+                assert_eq!(expected, "a string");
+            }
+            other => panic!("{text:?}: expected WrongType, got {other:?}"),
+        }
+    }
+}
+
 /// The in-game face's keys are `ingame_face.toml`'s: one left in
 /// `settings.toml`, at either spelling of its old path, is an unknown key
 /// named as `settings.toml` spells it.
@@ -1192,7 +1283,10 @@ fn a_settings_toml_refuses_the_in_game_face_s_keys() {
     for (text, key) in [
         ("[appearance.hair]\nlength = 5\n", "appearance.hair"),
         ("[appearance.face]\ncheek_type = 5\n", "appearance.face"),
-        ("[appearance]\niris_color = 7\n", "appearance.iris_color"),
+        (
+            "[appearance]\niris_color = \"blue\"\n",
+            "appearance.iris_color",
+        ),
     ] {
         match PlayerSettings::parse(text) {
             Err(SettingsError::UnknownKey { key: got }) => assert_eq!(got, key, "{text:?}"),

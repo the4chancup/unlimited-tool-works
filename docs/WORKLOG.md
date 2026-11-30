@@ -112,7 +112,7 @@ One line per piece of work in flight; the items below hold the detail.
   is running); `uncolours`' SWE-2 loop ended with `S1uncolours`, whose fixes
   `FS1uncolours` are committed, and Carbon's round `C1uncolours` is next. `subst` is
   committed and its SWE-2 loop ended with `S1subst`, whose fixes `FS1subst` are committed;
-  Carbon's round `C1subst` is running. `named`'s slice `a` is running, `b` is briefed.
+  Carbon's round `C1subst` is running. `named`'s slice `a` is committed, `b` is next.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed.
 - The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
@@ -855,8 +855,13 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      ended 2026-11-30, read); `palette_top` and `number_range` read these keys as
      `Kind::Number` today. Three SWE-2 slices, one Tier 1 review over `a` and `b`
      together, another over `c`:
-     - [~] **a** (SWE-2, launched 2026-11-30 at `ec4aeb33` in `4cc-studio-temp/sk_named_a`,
-       branch `sk/named-a`, brief and log in its `.tmp/`) `Kind::Labels` holds pairs of the file's name and the screen's words (the five
+     - [x] **a** 2026-11-30 (SWE-2 at `ec4aeb33` in `4cc-studio-temp/sk_named_a`, applied
+       on main; the lead updated the spec's template block, the scenarios quoting
+       `iris_color = 7`, the draft's `INGAME_FACE_TEMPLATE`, a stale comment in
+       `view/appearance/mod.rs` the sidekick reported, and wrote the CHANGELOG line; its one
+       other contradiction accepted: `combo_options_gives_the_screens_words` passes on the
+       base, which reached the same words by `title_case`, and fails on both wrong versions)
+       `Kind::Labels` holds pairs of the file's name and the screen's words (the five
        label keys' words written out as they show today, `combo_options` reading them, no
        casing rule); the four `ingame_face.toml` keys (`iris_color`, `eyebrow_style`,
        `hair.accessory_color`, `hair.pes15_type`) become labels; brief
@@ -6971,6 +6976,10 @@ points there.
   (`git worktree remove --force`, the diff being on main), as a step of the merge. The run
   had no dry run, which the cleanup rule asks for: before the next cleanup,
   `clear_targets.py` gets a strictly parsed `--dry-run` that prints what it would remove.
+  At 39.4 GB the same day, the one-off `.tmp/lead/clear_applied_targets.py` (a dry run
+  unless `--apply`) cleared five such worktrees' `target/` whose whole diff applies in
+  reverse to main (30.4 GB; 62.4 GB free), leaving the worktrees; a second use makes it a
+  recipe, or the merge step above makes it unneeded.
 - resolved (2026-11-30) — **DRAFTACCOUNT**: the account folders in the Save editor's draft
   (`76561199320748656`, `292733975847239680`) are generic, not the maintainer's (their
   answer), so they stay, in the draft and in `pes_savefile`'s fixtures alike.

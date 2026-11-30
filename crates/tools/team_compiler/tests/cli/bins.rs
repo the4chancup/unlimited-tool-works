@@ -1673,7 +1673,10 @@ fn a_settings_toml_with_a_moved_key_is_invalid_and_gives_no_patch_entry() {
     // file is refused, so the patch holds no entry for him.
     let toml = "[appearance]\nskin_color = 4\n[appearance.hair]\nlength = 5\n";
     sandbox.write(&format!("{player}/settings.toml"), toml.as_bytes());
-    sandbox.write(&format!("{player}/ingame_face.toml"), b"iris_color = 7\n");
+    sandbox.write(
+        &format!("{player}/ingame_face.toml"),
+        b"iris_color = \"blue\"\n",
+    );
 
     for args in [&["check"][..], &["compile", "--no-deploy"][..]] {
         let run = sandbox.run(&pes21_settings(&sandbox), args);
@@ -1706,7 +1709,7 @@ fn an_ingame_face_toml_s_keys_reach_the_patch_beside_a_plain_one_s_defaults() {
     sandbox.write(&format!("{folder}/face_high.fmdl"), &clean_model());
     let toml = "[appearance]\nskin_color = 3\n";
     sandbox.write(&format!("{folder}/settings.toml"), toml.as_bytes());
-    let face_toml = "iris_color = 7\n[hair]\nlength = 5\n";
+    let face_toml = "iris_color = \"blue\"\n[hair]\nlength = 5\n";
     sandbox.write(
         &format!("{export}/Players/06 - B/ingame_face.toml"),
         face_toml.as_bytes(),
