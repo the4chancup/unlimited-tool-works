@@ -1060,7 +1060,11 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   - short name (`Short name`), its box taking three characters (the game shows a three-letter abbreviation;
     every version stores it in 4 bytes, so a longer one typed would not reach the game as
     typed),
-  - colours 1-2 (RGB, each colour's picker and its hex, labelled `Color 1` and `Color 2`),
+  - colours 1-2 (RGB, each colour's picker and its red, green and blue from 0 to 63 as the
+    game's Create Colour editor shows them, `R 10 G 20 B 30`, each number padded to two places
+    in the monospace face so the unit keeps one width while a colour is picked; labelled `Color 1` and
+    `Color 2`; `pes_savefile/operations.md` "Team TOML", the paragraph "Team colours stay
+    three numbers"),
   - manager ID (17+) and stadium ID,
   - and a **Kit slots…** button opening the kit slot assignments in a dialog (rarely edited,
     so not a panel that pushes the tactics down; a version that stores none says so in it).
@@ -1077,7 +1081,7 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
 
   The row's units stand 8 points apart, egui's item spacing, as in every row of the drafts
   (the Name and Short name labels are units of their own, 8 from their boxes). A colour's label,
-  picker and hex (the hex in the weak grey, the picker's swatch carrying the colour), or an
+  picker and numbers (the numbers in the weak grey, the picker's swatch carrying the colour), or an
   id's label and its box, stand a space apart (3 points). The ids' grid cells are padded 4
   points on each side (so 12 before Manager ID, 8 between the ids), and each id's box is 46 wide
   (the draft's `.info-grid` number box; egui's is 40).
@@ -1267,7 +1271,7 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   points inside the window's left edge.
 
   In the table, the prompt's and the popup's alike, a colour's old and new values each draw a
-  12-point swatch before the hex, so the rows carry the colour typed rather than as text.
+  12-point swatch before its numbers, so the rows carry the colour typed rather than as text.
 - Save with the save's own PES running asks first ("Writing a save while its game runs",
   below); another version's game asks nothing.
 - An open save keeps its own version in everything the editor does: its codec, its
@@ -3070,7 +3074,7 @@ SE-GUI-43  GIVEN the save open with a player's Height and Speed edited and team 
            WHEN the toolbar's `• unsaved changes` is clicked
            THEN a popup under it lists SE-GUI-05's table (three rows: the two fields named
                 with the player, old and new values as the view shows them, and the colour
-                whose old and new values each draw their swatch before the hex) and none of
+                whose old and new values each draw their swatch before their numbers) and none of
                 the prompt's save, discard and cancel; a click outside it, Esc, a second click
                 on the label or another edit closes it; GIVEN the Edit menu's Undo chosen
                 THEN it closes and a click on the label reopens it two rows long; a thin

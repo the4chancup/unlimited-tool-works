@@ -106,10 +106,11 @@ One line per piece of work in flight; the items below hold the detail.
   which waits on the maintainer's card on the model; `GRID/nohyphen` is merged, its SWE-2
   loop ended with `S1nohyphen`, Carbon's with `C1nohyphen`, whose fixes `FC1nohyphen` are
   committed, and Astra's round `A1nohyphen` found no concerns, which closes its review.
-- Team TOML's numbers as the game shows them (`TOMLNUM`): `colours` is merged but not
-  pushed, and is held, with `named` (no brief), on `gamecheck`, the PES 2017 run now
-  looking at how Edit mode shows each value. `subst` is committed, and its SWE-2 round
-  `S1subst` is next.
+- Team TOML's numbers as the game shows them (`TOMLNUM`): `gamecheck` found that the game
+  shows team colours as R, G and B from 0 to 63, so `uncolours` undid `colours`' hex, and
+  the Save editor shows the numbers once `rgbshown` lands (its slice `a` is running).
+  `subst` is committed, and its SWE-2 round `S1subst` is running; `named` is briefed next,
+  as two slices.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed.
 - The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
@@ -129,8 +130,8 @@ One line per piece of work in flight; the items below hold the detail.
   commit (`pagestale`) are in, and both review rounds are ruled and fixed. So is a gate on
   the script tests' wait bounds (`waitbound`), and both its review round and the
   compaction hook's (`S1compactguard`) are ruled and fixed.
-- A checkpoint is due (2026-11-30): `just pipeline` runs once `PROPOSALS/tchelp` is
-  committed.
+- The checkpoint after `PROPOSALS/tchelp` (`7d7d908c`) is running: `just pipeline`, its log
+  `.tmp/pipeline_7d7d.log`; its verdict is the log's end.
 - The checkpoint's state is not copied here, since a copy kept by hand fell behind: the
   last commit to pass the checkpoint is `refs/checkpoints/gated` (`python
   scripts/gates/checkpoint.py status` prints it, with how far HEAD is past it), and each
@@ -747,8 +748,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
    so the button ships as it is (DECISIONS 2026-11-23); this stays open until a PES 2019
    setup shows it again.
 9. [ ] **TOMLNUM** The rest of Team TOML's numbers as the game shows them, as 0.0.2 did for form, injury
-   resistance and weak foot: team colours in 8 bits as on screen (the file holds the save's 0
-   to 63), `[tactics.auto] substitution` and the appearance colours by name. The Save editor
+   resistance and weak foot: `[tactics.auto] substitution` and the appearance colours by
+   name, and team colours as the game shows them, R, G and B from 0 to 63. The Save editor
    draft's sample Team TOML (`save_editor.js`, `"pes17/718"`) is the CLI's export of
    2026-11-21, so it is exported again once these land.
    - [x] **lookup** 2026-11-29 (SWE-2; findings
@@ -760,8 +761,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      (DECISIONS 2026-11-30). The spec's sentence "Gameplay values are the stored numbers"
      already contradicts its own goals list; it is reworded when these sections move to the
      spec
-   - [~] **gamecheck** (SWE-2, session `cherry-dragon`, briefs `brief_gamecheck.md` and its
-     rework `brief_gamecheck_r3.md` in `4cc-studio-temp/gamecheck/.tmp/`, a detached worktree
+   - [x] **gamecheck** 2026-11-30 (SWE-2, session `cherry-dragon`, briefs `brief_gamecheck.md`,
+     its reworks `brief_gamecheck_r3.md` and `_r4.md` in `4cc-studio-temp/gamecheck/.tmp/`, a detached worktree
      at `0fbedf7c`; the findings in its `.tmp/gamecheck/findings.md`, captures in its
      `shots/`; the live save kept there as `live_before_gc`, put back at each run's end and
      checked, SHA-256 `842302a3…c59c`). Why: the maintainer, 2026-11-30: where a value is
@@ -774,25 +775,49 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      "named values show in the game's words"). Every team of the cup save has Team Colour
      greyed, an imported team's too, and the game has no way to create a team; Team Info
      shows the colours as two dots. The Strip palette's Create Colour editor shows R, G and
-     B sliders from 0 to 63, the save's own scale (`r3_43` to `r3_46`). Whether the Team Colour editor is that same 0 to 63 editor decides `colours`: hex
-     stays only if the game shows team colours no other way. So r4 (the maintainer's other
-     way): the lead turns the 4cc data packs off (`download/DpFileList.bin` set aside,
-     Sider not started) and sets the live save aside, a SWE-2 run opens a vanilla team's
-     Team Colour, sets a known colour and saves, and the lead restores both and reads the
-     stored value. Its steps: at a free build slot `python .tmp/lead/gc_r4_aside.py off`,
-     then launch `4cc-studio-temp/gamecheck/.tmp/brief_gamecheck_r4.md` resuming
-     `cherry-dragon`; at its end `gc_r4_aside.py restore` (the vanilla save kept in
-     `.tmp/gamecheck_r4/`, read with the CLI). Until r4 reports, `named` gets no brief and `colours` (merged,
-     unpushed) may be reverted
+     B sliders from 0 to 63, the save's own scale (`r3_43` to `r3_46`). r4 (ended
+     2026-11-30, the 4cc data packs and the cup save set aside by `.tmp/lead/gc_r4_aside.py`,
+     then restored and the live save's hash checked; the vanilla save kept as
+     `.tmp/gamecheck_r4/EDIT_vanilla`, its notes `brief_gamecheck_r4.notes.md`): on the
+     vanilla team PES UNITED (id 199), Team Colour opens the same Colour palette and
+     Create Colour editor as the strips', R, G and B sliders from 0 to 63 (`r4_18` to
+     `r4_24`), and R 10, G 20, B 30 set there is stored as 10, 20, 30. So team colours stay
+     three numbers from 0 to 63 (DECISIONS 2026-11-30 "team colours stay three numbers"):
+     `uncolours` and `rgbshown`, below
    - [x] **colours** 2026-11-30 (SWE-2, merge `0fbedf7c`): team colours as the hex colour
      the Save editor shows, the conversion pair moved into `pes_savefile::model`; the rule in
      the spec's "Team TOML" goals, its CHANGELOG line under Important
      - [x] **S1colours** 2026-11-30 round S1 of its SWE-2 loop (SWE-2.1 High, at
        `0fbedf7c`): 5 accepted, none a wrong colour for a real input (rulings "Round
        S1colours"), so the SWE-2 loop ends
-     - [ ] **FS1colours** [after gamecheck] S1colours' fixes (three refusal rows, the
-       exhaustive test on the pair alone, the widening's doc, the spec's claim, the
-       CHANGELOG's actor), held: if r4 reverts hex, most of them go with it; then Carbon
+     - [x] **FS1colours** 2026-11-30 dropped with the hex (`gamecheck`): the three refusal
+       rows, the spec's claim and the CHANGELOG's actor go with it; the two that bear on the
+       conversion pair, which stays (the 0 to 63 property tested on the pair directly, and
+       `channel_to_show`'s doc), move into `uncolours`
+   - [x] **uncolours** 2026-11-30 (SWE-2, brief
+     `4cc-studio-temp/sk_uncolours/.tmp/brief_uncolours.md`, applied on main; the lead wrote
+     the spec's goals bullet and dropped `colours`' CHANGELOG line) the Team TOML writes team colours as three numbers
+     from 0 to 63 again (`color_1 = [10, 20, 30]`), as before `colours`, its comment naming
+     the game's R, G and B sliders; the conversion pair stays in `pes_savefile::model` (the
+     Save editor's picker and swatches read it), with S1colours-4's test on the pair and
+     S1colours-5's doc; the spec's goals bullet and sample block say so, and `colours`'
+     CHANGELOG line goes (it is unreleased). SWE-2; Tier 1
+     - [ ] **S1uncolours** its SWE-2 loop's round S1 (Tier 1; then Carbon, then Astra),
+       from a worktree at its commit, after `S1subst` ends
+   - [~] **rgbshown** [after uncolours] the Save editor shows a team colour's R, G and B
+     from 0 to 63 beside its swatch (`R 10 G 20 B 30`, each padded to two places), in the
+     team view and the table of changes, where it shows a hex colour; the picker's R, G and
+     B fields read and take 0 to 63 for a team colour (`color_tools`' picker takes the
+     fields' top from its host); the help's team topic (`crates/tools/save_editor/help/05_team.md`, its paragraph "A
+     color opens the same picker") says so (`plans/save_editor.md`, the team view's colours 1-2;
+     `plans/libs/color_tools.md`, the popup's item 3). The draft is done (the lead,
+     2026-11-30, `save_editor.js`: `rgbText`, `pickerTop`; captured and probed with
+     `.tmp/lead/probe_rgb.py`); Tier 1, two SWE-2 slices:
+     - [~] **a** the picker's R, G and B fields take a top from the host (`color_field`'s
+       `fields_top`); SWE-2, launched 2026-11-30 at `7d7d908c` in
+       `4cc-studio-temp/sk_rgbshown_a` (branch `sk/rgbshown-a`), brief and log in its `.tmp/`
+     - [ ] **b** [after a] the Save editor shows the stored numbers and passes 63, the help's
+       paragraph; brief `.tmp/lead/brief_rgbshown_b.md`, from the HEAD with `a` merged
    - [x] **subst** 2026-11-30 (SWE-2 with its rework r1, `2a96ae12`, applied on main)
      `[tactics.auto] substitution` by name, from a table of pairs in `pes_savefile`'s model
      (the file's name and the game's words: OFF, Very Late, Flexible, Very Early); the rule
@@ -806,8 +831,18 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      reads the game's for each; then the two samples exported again. Its brief starts from
      subst's merge (the pairs table is its shape) and from the lookup of every reader of the
      ten keys (SWE-2.1, `4cc-studio-temp/lookup_named/.tmp/swe_lookup_named.findings.md`,
-     ended 2026-11-30, not yet read); `palette_top` and `number_range` read these keys as
-     `Kind::Number` today
+     ended 2026-11-30, read); `palette_top` and `number_range` read these keys as
+     `Kind::Number` today. Two SWE-2 slices, one Tier 1 review over both:
+     - [ ] **a** `Kind::Labels` holds pairs of the file's name and the screen's words (the five
+       label keys' words written out as they show today, `combo_options` reading them, no
+       casing rule); the four `ingame_face.toml` keys (`iris_color`, `eyebrow_style`,
+       `hair.accessory_color`, `hair.pes15_type`) become labels; brief
+       `.tmp/lead/brief_named_a.md`, launched at a free build slot from main's HEAD
+     - [ ] **b** [after a] `skin_color` and the five strip keys become labels: the skin's
+       per-version narrowing keeps a label list, the narrowing's report names the value as
+       the file wrote it (`NarrowedValue::value`), a hand-built patch's custom skin on a
+       version without one is an unknown label; the texts that give the skin as 1 or 7
+       (help, messages, catalog) name it by its label
 10. [ ] **RESETWIN** Reset window's first click on Linux (the maintainer's check of 0.0.2-rc.3, 2026-11-17,
     "good enough for 0.0.2": the first click resets the window but the button stays, a second
     click changes nothing and the button goes, its pointer a hand; likely the window manager
@@ -6883,12 +6918,12 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
-- open — **UTWLOCK**: on 2026-11-30 the lead's `help_cli` build on main failed with "failed
-  to remove file `target\debug\utw.exe`": a `utw.exe` started at 03:42:20 held it, and had
-  ended by 03:44 along with its parent, before it was traced. Not the driver lane (it was
-  mutating `team_widgets` in its own tree), and no lead script or in-game brief runs main's
-  `utw.exe`. Cause not found yet. The rerun passed. At the next sight, record the
-  process's command line and ancestors while it runs (`Get-CimInstance Win32_Process`).
+- resolved (2026-11-30) — **UTWLOCK**: the lead's `help_cli` build on main failed with
+  "failed to remove file `target\debug\utw.exe`". The cause: the in-game run `gamecheck`
+  r4 swept the vanilla save's team ids with main's `target/debug/utw.exe save-editor
+  export-toml`, hundreds of calls, and one held the binary while the build linked. The
+  rerun passed. The lead's first `gamecheck` brief had named main's binary; `RUNBOOK.md`'s
+  in-game paragraph now says such a brief names a copy in the run's own folder.
 - open — **JOBCOUNT**: `launchcheck.py` printed 2 cargo jobs at 02:51 on 2026-11-30 while three
   or four ran by the rule (the driver lane, the in-game run `gamecheck` r3, the sidekick
   `tchelp`, perhaps `subst`'s r1); at 03:41 it counted 3, the true count (the driver lane,

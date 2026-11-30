@@ -127,7 +127,7 @@ input[type=range]:focus { outline: none; }
    name and its values read without scrolling sideways (save_editor.md, the closing bullet). */
 .window[data-dlg="unsaved-changes"] { max-width: 90%; }
 #unsaved-changes td, #unsaved-changes th { white-space: pre; vertical-align: baseline; }
-/* A colour's old and new value: a 12-point swatch before the hex. */
+/* A colour's old and new value: a 12-point swatch before its numbers. */
 /* A dialog's labels and fields on egui::Grid's two columns (formGrid): the
    fields start at one x, 8 apart; their boxes 6 apart, as every form's (gui.md "Form
    grids"), and 6 above what follows the form. */
@@ -3587,12 +3587,12 @@ function unsavedChanges() {
         places(p => displayName(bt.players.find(x => x.id === p.id).name)),
         places(p => displayName(p.name)), () => restoreOrder(t, group), toTeam]);
     }
-    // A colour is one row with the hex the team view shows, not a row per
-    // stored channel.
+    // A colour is one row with the R, G and B the team view shows, not a row
+    // per stored channel.
     const skip = { players: undefined, color_1: undefined, color_2: undefined };
     for (const [key, label] of [["color_1", "Color 1"], ["color_2", "Color 2"]])
-      if (shownHex(bt[key]) !== shownHex(t[key]))
-        rows.push([t.name + " · " + label, shownHex(bt[key]).toUpperCase(), shownHex(t[key]).toUpperCase(),
+      if (rgbText(bt[key]) !== rgbText(t[key]))
+        rows.push([t.name + " · " + label, rgbText(bt[key]), rgbText(t[key]),
           () => { t[key] = clone(bt[key]); }, toTeam]);
     const out = [];
     flatDiff({ ...bt, ...skip }, { ...t, ...skip }, [], out);
@@ -3635,11 +3635,12 @@ function undoChange(item, revert, after) {
 function changesTable(popup, after) {
   const show = v => v === undefined || v === null ? "" : typeof v === "boolean" ? (v ? "on" : "off")
     : typeof v === "object" ? JSON.stringify(v) : String(v);
-  // A colour's value draws its swatch before the hex (the app's rows carry the
-  // colour itself; the draft reads it back from the hex).
-  const cell = v => { const s = show(v);
-    return h("td", { class: "mono" }, /^#[0-9A-F]{6}$/i.test(s)
-      ? h("span", { class: "chswatch", style: "background:" + s }) : null, s); };
+  // A colour's value draws its swatch before its numbers (the app's rows carry
+  // the colour itself; the draft reads it back from the numbers).
+  const cell = v => { const s = show(v), rgb = s.match(RGB_TEXT);
+    return h("td", { class: "mono" }, rgb
+      ? h("span", { class: "chswatch", style: "background:" + shownHex(rgb.slice(1).map(Number)) })
+      : null, s); };
   const changes = h("table", { class: "grid", id: "unsaved-changes" },
     h("tr", {}, h("th", {}, "Item"), h("th", {}, "Old value"), h("th", {}, "New value"),
       h("th", { class: "undo" }, "Undo")),
@@ -5965,9 +5966,9 @@ function teamFields(t) {
       cand => { const b = document.getElementById("team-" + key);
         if (b) b.style.background = cand ? rgbToHex(cand) : shownHex(t[key]); },
       D.pickerSugg ? PICKER_SAMPLE_SUGGESTIONS : [],
-      "Stored " + t[key].join(", ") + ", shown " + shown.toUpperCase());
+      "Stored " + t[key].join(", ") + ", shown " + shown.toUpperCase(), 63);
     return h("span", {}, label, " ", fld, " ",
-      h("span", { class: "mono weak" }, shown.toUpperCase()));
+      h("span", { class: "mono weak" }, rgbText(t[key])));
   };
   return named(h("div", { class: "row", id: "team-fields" },
     "Name", nameIn, "Short name", shortIn,
@@ -6415,8 +6416,14 @@ function pickerSyncFields(rgb) {
   const set = (id, v) => { const el = document.getElementById(id);
     if (el && el !== document.activeElement) el.value = v; };
   set("picker-hex", rgbToHex(rgb).toUpperCase());
-  set("picker-r", rgb[0]); set("picker-g", rgb[1]); set("picker-b", rgb[2]);
+  set("picker-r", toTop(rgb[0])); set("picker-g", toTop(rgb[1])); set("picker-b", toTop(rgb[2]));
 }
+// The R, G and B fields run from 0 to the host's top (255, or 63 for a team
+// colour, as the game's Create Colour editor shows it); the square, the strip
+// and the hex stay 8 bits. Set by the open popup.
+let pickerTop = 255;
+const toTop = c => Math.round(c * pickerTop / 255);
+const fromTop = v => Math.round(v * 255 / pickerTop);
 // A canvas drag: the part (square or strip) is locked at mousedown, each
 // move previews through the candidate callback, the release commits once.
 let pickerDrag = null;
@@ -6463,7 +6470,7 @@ document.addEventListener("click", e => {
 // edits), a candidate callback (the hover preview; null puts the committed
 // colour back) and its suggestion swatches (or none). The widget never reads
 // the host's model.
-function colorPicker(key, fieldId, shown, commit, candidate, suggestions, title) {
+function colorPicker(key, fieldId, shown, commit, candidate, suggestions, title, top = 255) {
   const hexNow = rgbToHex(shown).toUpperCase();
   if (S.picker && S.picker.key === key) S.picker.current = hexNow;
   const btn = h("button", { id: fieldId, class: "cbtn", title,
@@ -6478,9 +6485,10 @@ function colorPicker(key, fieldId, shown, commit, candidate, suggestions, title)
     } });
   return h("span", { class: "pkfield" }, btn,
     S.picker && S.picker.key === key
-      ? pickerPopup(shown, commit, candidate, suggestions) : null);
+      ? pickerPopup(shown, commit, candidate, suggestions, top) : null);
 }
-function pickerPopup(shown, commit, candidate, suggestions) {
+function pickerPopup(shown, commit, candidate, suggestions, top) {
+  pickerTop = top;
   const cv = h("canvas", { id: "picker-canvas", width: PK_W,
     height: PK_SV + PK_GAP + PK_HUE });
   drawPickerCanvas(cv, rgbToHsv(shown));
@@ -6502,16 +6510,16 @@ function pickerPopup(shown, commit, candidate, suggestions) {
   hexEl.addEventListener("blur", () => { if (hexEl.isConnected) commitHex(); });
   const fieldRgb = () => ["picker-r", "picker-g", "picker-b"]
     .map((id, i) => { const v = parseInt(document.getElementById(id).value, 10);
-      return Number.isNaN(v) ? shown[i] : v; });
-  const chan = (id, i) => h("input", { type: "number", id, min: 0, max: 255,
-    value: shown[i],
+      return Number.isNaN(v) ? shown[i] : fromTop(v); });
+  const chan = (id, i) => h("input", { type: "number", id, min: 0, max: pickerTop,
+    value: toTop(shown[i]),
     oninput: e => { const v = parseInt(e.target.value, 10);
-      if (!Number.isNaN(v) && v >= 0 && v <= 255) {
-        const rgb = fieldRgb(); rgb[i] = v;
+      if (!Number.isNaN(v) && v >= 0 && v <= pickerTop) {
+        const rgb = fieldRgb(); rgb[i] = fromTop(v);
         candidate(rgb); pickerSyncFields(rgb); } },
     onchange: e => { const v = parseInt(e.target.value, 10);
       if (!Number.isNaN(v)) { const rgb = fieldRgb();
-        rgb[i] = Math.min(255, Math.max(0, v)); commit(rgb); } } });
+        rgb[i] = fromTop(Math.min(pickerTop, Math.max(0, v))); commit(rgb); } } });
   const swatch = hex => h("span", { class: "swatch",
     style: "background:" + hex, title: hex,
     // Commit first: the render inside it updates S.picker.current, which
@@ -6537,6 +6545,11 @@ const PICKER_SAMPLE_SUGGESTIONS = ["#C8102E", "#FFFFFF", "#1D428A"];
 const chanToSave = c => Math.round(c * 63 / 255);
 const chanToShow = v => Math.round(v * 255 / 63);
 const shownHex = rgb => "#" + rgb.map(v => chanToShow(v).toString(16).padStart(2, "0")).join("");
+// A team colour as the game's Create Colour editor shows it: its stored channels, 0 to 63,
+// each padded to two places so the unit keeps one width while a colour is picked.
+// The pad is a no-break space, which HTML does not collapse.
+const rgbText = rgb => rgb.map((v, i) => "RGB"[i] + " " + String(v).padStart(2, " ")).join(" ");
+const RGB_TEXT = /^R\s+(\d+) G\s+(\d+) B\s+(\d+)$/;
 
 // ---- Tactics (SE-GUI-12, 25) ----
 // The tactics of "Tactics editor" in save_editor.md: the pitch is the editor

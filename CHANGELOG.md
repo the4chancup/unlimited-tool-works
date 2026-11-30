@@ -9,10 +9,6 @@
   passed. The Compiler no longer reads the `legacy_ids.toml` that mode wrote into upgraded
   exports: it warns about the file as about any unknown one, and gives their boots and gloves
   its own IDs. Delete the file from your exports.
-- **Save editor**: Team TOML files now write a team's colors as the hex color the Save
-  editor shows (`color_1 = "#7DEB3D"`), no longer as three numbers from 0 to 63. A Team TOML
-  that 0.0.2 exported from PES 2017 or later is refused because of its colors: export the
-  team again.
 
 ### Useful
 

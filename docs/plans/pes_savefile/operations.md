@@ -107,11 +107,9 @@ and the member exports the team again or deletes the two lines.
 **The rest of the numbers read as the screens show them.** 0.0.2 wrote form, injury
 resistance, weak foot and the roster slots as the game shows them, because a manager
 editing the file gets wrong a number unlike the one on screen
-(`spec/pes_savefile/operations.md` "Team TOML", its goals). Three kinds of value read as
+(`spec/pes_savefile/operations.md` "Team TOML", its goals). Two kinds of value read as
 the save stores them, and follow the same rule:
 
-- **Team colours** are built, written as the hex colour the Save editor shows (the same
-  goals).
 - **`[tactics.auto] substitution`** is built, written as the name of the Gameplan
   screen's choice (the same goals).
 - **A field whose every value has a name in the game's editor** is written as its name, as
@@ -137,18 +135,28 @@ So a file's name and the screen's words are two columns of one table in `pes_sav
 model, never one made from the other by a casing rule: the game's capitals follow no rule
 ("OFF" beside "Very Late").
 
+**Team colours stay three numbers from 0 to 63**, red, green and blue (`color_1 = [10, 20,
+30]`), as the save stores them, because that is how the game shows them: its Team Colour
+screen opens the same Create Colour editor as the strips', with R, G and B sliders from 0
+to 63. The Save editor follows, as above: beside a team colour's
+swatch it shows the three numbers, `R 10 G 20 B 30`, where it shows a hex colour today, and
+so does its table of changes. Its colour picker's R, G and B fields read and take the
+same 0 to 63 (`libs/color_tools.md`, the popup), and the field keeps the nearest colour the
+save holds, as it does today. We write the game's
+numbers, not a hex colour, because a hex colour is a number the game shows nowhere, so a
+manager who reads a colour off the game's editor and types it into the file would have to
+convert it.
+
 Until 1.0 the formats change without a migration. An old Team TOML still imports, since
-each of its numbers is a number as the save stores it, but its team colours, written as
-three numbers, are refused for their type. A `settings.toml` holding one of the old
+each of its numbers is a number as the save stores it. A `settings.toml` holding one of the old
 numbers is refused for its type too, and the comment beside the key names its values. The
 Export upgrader writes the names, since it writes through the same emitter.
 
 The sample Team TOML in the Save editor's draft (`"pes17/718"` in `save_editor.js`) and
-`aatf`'s `sample/team.toml` are exported again once the three land. The work lands as
-three slices, one per kind above. Each one's tests round-trip a stored value through every
-name and through a number past them, and show what an old file meets: a `settings.toml`
-number and a Team TOML's three-number colour refused, a Team TOML's other numbers read
-as stored.
+`aatf`'s `sample/team.toml` are exported again once both land. The work lands as two
+slices, one per kind above. Each one's tests round-trip a stored value through every name
+and through a number past them, and show what an old file meets: a `settings.toml` number
+refused, a Team TOML's numbers read as stored.
 
 ### Texport (read + write)
 

@@ -34,7 +34,11 @@ editor's team row 31 to 57 points right of the draft's.
    `0xRRGGBB` and a bare `RRGGBB`, in either case: the last two are Kit Manager's spellings,
    which kit makers paste from the tools they used with it. A text that reads as none of
    them is put back to the current color when it loses focus. The field shows `#RRGGBB`;
-3. the R, G and B fields, 0-255;
+3. the R, G and B fields, from 0 to the top the host gives: 255 for an 8-bit color, 63 for
+   the Save editor's team colors, which the game's own Create Colour editor shows from 0 to
+   63 (`plans/pes_savefile/operations.md` "Team TOML", the paragraph "Team colours stay three
+   numbers"). A number read off the game's editor is typed as it reads, and the field shows
+   the nearest the save holds. The square, the slider and the hex field stay 8 bits;
 4. the host's suggestion swatches;
 5. the recent colors.
 

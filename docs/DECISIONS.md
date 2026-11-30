@@ -20926,3 +20926,23 @@ Late"), so no casing function can produce them. PES 15's hair length starts at 1
 its place in the list from 0, so making it a label takes an offset no other label needs.
 Plan: `plans/pes_savefile/operations.md` "Team TOML", its paragraph "The rest of the numbers
 read as the screens show them".
+
+## 2026-11-30 — pes_savefile, save_editor — team colours stay three numbers from 0 to 63, as the game shows them; the Save editor shows them so
+Decision: a Team TOML writes each team colour as its red, green and blue from 0 to 63 (`color_1
+= [10, 20, 30]`), as the save stores them, and no longer as a hex colour: this replaces the
+hex part of the 2026-11-30 entry on Team TOML's colours. The Save editor shows the same three
+numbers beside a team colour's swatch (`R 10 G 20 B 30`), in the team view and in the table of
+changes, where it showed a hex colour. Its colour picker's R, G and B fields read and take the
+same 0 to 63 for a team colour (`color_tools`' picker takes the fields' top from its host, 255
+for an 8-bit colour), so a number read off the game's editor is typed as it reads; the
+picker's square, slider and hex field stay 8 bits, and the field keeps the nearest colour the
+save holds.
+Why: where the game shows a value the Save editor also shows, the game decides (the
+2026-11-30 entry on named values). PES 2017's Team Colour screen opens the same Create Colour
+editor as the strips', with R, G and B sliders from 0 to 63, and a colour set there to 10, 20
+and 30 is stored as those numbers (an in-game check on a vanilla team, with the 4cc data packs
+and the cup save set aside). The hex colour was chosen because the Save editor showed one, but
+the game shows a hex colour nowhere.
+Plan: `plans/pes_savefile/operations.md` "Team TOML", the paragraph "Team colours stay three
+numbers from 0 to 63"; `plans/save_editor.md`, the team view's colours 1-2;
+`plans/libs/color_tools.md`, the popup's R, G and B fields.

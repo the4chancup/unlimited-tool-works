@@ -6,7 +6,7 @@ use toml_edit::{Item, TableLike};
 
 use crate::codec::{TextMisfit, text_misfit};
 use crate::interchange::team_toml::{ImportNote, TeamTomlError};
-use crate::model::team::{KitSlot, TeamColor, channel_to_store};
+use crate::model::team::{KitSlot, TeamColor};
 use crate::settings_toml::document::padded;
 
 /// The TOML text of a `Some` value, or `neutral` for a `None` key.
@@ -174,20 +174,27 @@ pub(super) fn int_array<const N: usize>(item: &Item, key: &str) -> Result<[u8; N
 }
 
 pub(super) fn color(item: &Item, key: &str) -> Result<TeamColor, TeamTomlError> {
-    let digits = item
-        .as_value()
-        .and_then(|v| v.as_str())
-        .and_then(|text| text.strip_prefix('#'))
-        .filter(|d| d.len() == 6 && d.bytes().all(|b| b.is_ascii_hexdigit()))
-        .ok_or_else(|| TeamTomlError::WrongType {
+    let array =
+        item.as_value()
+            .and_then(|v| v.as_array())
+            .ok_or_else(|| TeamTomlError::WrongType {
+                key: key.to_string(),
+                expected: "an array of three 0 to 63 integers",
+            })?;
+    if array.len() != 3 {
+        return Err(TeamTomlError::WrongType {
             key: key.to_string(),
-            expected: "a hex colour such as \"#7DEB3D\"",
-        })?;
-    let pair = |i: usize| u8::from_str_radix(&digits[i..i + 2], 16).expect("checked hex digits");
+            expected: "an array of three 0 to 63 integers",
+        });
+    }
+    let mut channels = [0u8; 3];
+    for (channel, value) in channels.iter_mut().zip(array.iter()) {
+        *channel = ranged(&Item::Value(value.clone()), key, 0, 63)?;
+    }
     Ok(TeamColor {
-        red: channel_to_store(pair(0)),
-        green: channel_to_store(pair(2)),
-        blue: channel_to_store(pair(4)),
+        red: channels[0],
+        green: channels[1],
+        blue: channels[2],
     })
 }
 

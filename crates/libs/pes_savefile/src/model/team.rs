@@ -44,8 +44,8 @@ pub struct TeamColor {
     pub blue: u8,
 }
 
-/// The shown 8-bit channel for a stored 6-bit one (`v * 255 / 63` rounded,
-/// the widening of 5:6:5 colours the Compiler uses).
+/// The 8-bit channel a stored 6-bit one widens to (`v * 255 / 63`,
+/// rounded), for a picker, a swatch or any other 8-bit colour.
 pub fn channel_to_show(v: u8) -> u8 {
     u8::try_from((u16::from(v) * 255 + 31) / 63).expect("63 maps to 255")
 }
@@ -281,6 +281,20 @@ mod tests {
         let team = file.team_mut(701).expect("team 701");
         team.roster[0].player_id = 0;
         assert_eq!(team.roster_order_breaks(), vec![(1, 70101)]);
+    }
+
+    /// Every stored channel widens to 8 bits and narrows back to
+    /// itself: a picker or a swatch cannot disagree with the save. The
+    /// marks hold too: 0 widens to 0, 10 to 40, 63 to 255 (`v << 2`
+    /// would give 252, which narrows to 62).
+    #[test]
+    fn every_stored_channel_survives_the_pair() {
+        for v in 0..=63u8 {
+            assert_eq!(channel_to_store(channel_to_show(v)), v, "stored {v}");
+        }
+        assert_eq!(channel_to_show(0), 0);
+        assert_eq!(channel_to_show(10), 40);
+        assert_eq!(channel_to_show(63), 255);
     }
 
     /// `roster_set` grows the roster to the written slot (`i + 1`), so

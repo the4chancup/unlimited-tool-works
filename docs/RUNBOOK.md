@@ -633,8 +633,10 @@ screenshot-and-input turns, each one cheap for SWE-2 and costly for the lead, so
 does none of them. It builds the binary and compiles the CPK, then briefs the check like any
 other step: the scenario or question, the game and its test slot, the folder the screenshots
 go to (`.tmp/<step>/ingame/`), and, for each thing to look at,
-what a pass and a failure would look like. The sidekick runs `scripts/ingame/` (its README is
-the brief's reading): the pad and OBS only, never keys or the screen, which take the
+what a pass and a failure would look like. A brief that has the run read a save with the
+CLI names a copy of `utw.exe` in the run's own folder, never main's `target/debug/utw.exe`:
+while that binary runs, Windows keeps the file locked, so a build on main cannot replace it.
+The sidekick runs `scripts/ingame/` (its README is the brief's reading): the pad and OBS only, never keys or the screen, which take the
 maintainer's keyboard; `saves.py backup` before anything that changes a save and `restore`
 after; the game closed and `install.py revert` run at the end, pass or fail. Its report gives,
 per thing looked at, the verdict, the screenshot file that shows it, and what in the image
