@@ -146,6 +146,30 @@ fn the_window_opens_on_the_selected_player_and_the_list_under_it_takes_clicks() 
     assert!(view.copy_swap.is_some(), "the window stays open");
 }
 
+// With several players selected the window opens on the group's first —
+// the selected row — not another of them.
+#[test]
+fn under_a_group_the_window_opens_on_the_first_selected_player() {
+    let path = fixture(PesVersion::Pes21, "copy_window_group");
+    let mut view = SaveView::new();
+    view.open(&path);
+    select_gd_group(&mut view);
+    let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+
+    let nodes = open_window(&mut window, &mut view);
+    let label = slot_label(&player_entry(&view, 72210), 9);
+    assert_eq!(
+        row_combos(&nodes, "Source")[1].value(),
+        Some(label.as_str()),
+        "the Source opens on the group's first player"
+    );
+    assert_eq!(
+        destination_label(&nodes),
+        label,
+        "the Destination opens on the group's first player"
+    );
+}
+
 // The window's grid spaces its rows by the gap between their boxes, as the
 // draft's does: the Destination row's two dropdowns stand 6 under the
 // Source row's, 24 apart top to top.

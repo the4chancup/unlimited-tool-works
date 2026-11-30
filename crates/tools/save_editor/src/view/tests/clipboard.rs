@@ -2083,6 +2083,40 @@ fn the_edit_menus_copy_is_dead_when_ctrl_c_copies_nothing() {
     );
 }
 
+// Under a group a player row's Ctrl+C copies nothing — the group's
+// players hold their own stats, so no one copy stands for them — and
+// publishes no notice; the menu's Copy is dead while Paste, the row
+// still a target, stays enabled. The same row copies once the group is
+// cleared.
+#[test]
+fn under_a_group_a_player_rows_ctrl_c_copies_nothing() {
+    let path = fixture(PesVersion::Pes21, "clip_group");
+    let (mut window, mut view) = open_window(&path);
+    select_gd_group(&mut view);
+
+    assert_eq!(
+        ctrl_c(&mut window, &mut view),
+        None,
+        "Ctrl+C under the group copies nothing"
+    );
+    assert_eq!(notice(&view), None, "no copy publishes no notice");
+    let nodes = open_menu(&mut window, &mut view, "Edit", "Copy");
+    assert!(
+        menu_item(&nodes, "Copy").is_disabled(),
+        "the menu's Copy is dead under the group"
+    );
+    assert!(
+        !menu_item(&nodes, "Paste").is_disabled(),
+        "the row stays a target: Paste enabled"
+    );
+
+    view.group.clear();
+    assert!(
+        ctrl_c(&mut window, &mut view).is_some(),
+        "72210 alone copies"
+    );
+}
+
 // The entries, in order: Undo, Redo, a separator, Copy, Paste — each
 // with its shortcut text.
 // SE-GUI-56

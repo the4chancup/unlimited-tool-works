@@ -504,6 +504,119 @@ fn the_player_menu_is_one_menu_on_a_player_or_a_team_row() {
     );
 }
 
+// With several player rows selected the entries acting on one player
+// only — the FPC entry and the two Generate items — are disabled, the
+// one-player line on hover, which stands over the lock's line too; the
+// entries that act on the group stay enabled. On the player alone the
+// three are enabled.
+#[test]
+fn under_a_group_the_one_player_entries_are_disabled() {
+    /// The FPC entry's node, whichever of the two labels the menu draws.
+    fn fpc_item(nodes: &[accesskit::Node]) -> &accesskit::Node {
+        [
+            "Hide default body (Enable FPC)",
+            "Show default body (Disable FPC)",
+        ]
+        .into_iter()
+        .find_map(|label| {
+            nodes.iter().find(|node| {
+                node.role() == Role::Button && node.label().is_some_and(|l| l.starts_with(label))
+            })
+        })
+        .expect("the FPC entry")
+    }
+    let path = fixture(PesVersion::Pes21, "player_menu_group");
+    let mut view = SaveView::new();
+    view.open(&path);
+    select_gd_group(&mut view);
+    let mut window = Headless::new();
+
+    // On the player alone the three entries are enabled.
+    view.group.clear();
+    let nodes = open_menu(&mut window, &mut view, "Player", "Set all stats");
+    for item in [
+        fpc_item(&nodes),
+        menu_item(&nodes, "Generate settings.toml"),
+        menu_item(&nodes, "Generate in-game face"),
+    ] {
+        assert!(
+            !item.is_disabled(),
+            "{:?} enabled on the player alone",
+            item.label()
+        );
+    }
+
+    select_gd_group(&mut view);
+    let nodes = open_menu(&mut window, &mut view, "Player", "Set all stats");
+    for item in [
+        fpc_item(&nodes),
+        menu_item(&nodes, "Generate settings.toml"),
+        menu_item(&nodes, "Generate in-game face"),
+    ] {
+        assert!(
+            item.is_disabled(),
+            "{:?} disabled under the group",
+            item.label()
+        );
+        assert_eq!(
+            tooltip_containing(&mut window, &mut view, centre(item), "Acts on one player"),
+            Some("Acts on one player: select one row".to_string()),
+            "{:?}'s hover",
+            item.label()
+        );
+    }
+    for label in ["Set all stats", "Bump all stats", "Copy/swap stats"] {
+        assert!(
+            !menu_item(&nodes, label).is_disabled(),
+            "{label} stays enabled under the group"
+        );
+    }
+
+    // The lock on: the one-player line still stands over the ownership one.
+    view.aesthetics_from_exports = true;
+    assert!(view.aesthetics_locked(), "premise: the lock is on");
+    let nodes = open_menu(&mut window, &mut view, "Player", "Set all stats");
+    let fpc = fpc_item(&nodes);
+    assert_eq!(
+        tooltip_containing(&mut window, &mut view, centre(fpc), "Acts on one player"),
+        Some("Acts on one player: select one row".to_string()),
+        "under the group the lock's line does not show"
+    );
+}
+
+// Ctrl+I under a group does nothing, as its entry is disabled; the same
+// key toggles the player once the group is cleared.
+#[test]
+fn ctrl_i_does_nothing_under_a_group() {
+    let path = fixture(PesVersion::Pes21, "ctrl_i_group");
+    let mut view = SaveView::new();
+    view.open(&path);
+    select_gd_group(&mut view);
+    assert!(!view.aesthetics_locked(), "premise: the lock is off");
+    let mut window = Headless::new();
+    let before = player_entry(&view, 72210);
+
+    window.frame(vec![key(egui::Key::I, egui::Modifiers::CTRL, true)], |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    assert_eq!(
+        player_entry(&view, 72210),
+        before,
+        "Ctrl+I under the group changed nothing"
+    );
+    assert!(!view.session.as_ref().unwrap().is_dirty(), "nothing edited");
+
+    view.group.clear();
+    window.frame(vec![key(egui::Key::I, egui::Modifiers::CTRL, true)], |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    assert_ne!(
+        player_entry(&view, 72210),
+        before,
+        "with the group cleared Ctrl+I toggles 72210"
+    );
+}
+
 /// The painted text shape whose text is `text` exactly, the topmost below
 /// `below`.
 fn text_below<'a>(
