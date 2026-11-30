@@ -132,7 +132,8 @@ One line per piece of work in flight; the items below hold the detail.
   its fixes `FS5named` committed; Carbon's `C2named` accepted 14 (one of reach (a)), its
   fixes `FC2named` committed, the round `S6named` over them ended the SWE-2 loop, its fixes
   `FS6named` committed, Carbon's `C3named` ended Carbon's loop, its fixes `FC3named`
-  committed, the SWE-2.1 round `S7named` over them running, then Astra's `A1named`; `c`
+  committed, the SWE-2.1 round `S7named` over them ended and to be ruled, then Astra's
+  `A1named`; `c`
   landed on main, its samples written again and its look done (the base copy note the draft
   lacks is asked in `docs/maintainer/questions.html`); its review's SWE-2 loop ended with `S1skin`, whose fixes `FS1skin` are committed;
   Carbon's `C1skin` ended its loop, its fixes `FC1skin` committed, the round `S2skin` ended
@@ -141,7 +142,8 @@ One line per piece of work in flight; the items below hold the detail.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed;
   `1c-ii` (the combos, side toggles, positions grid and Nation on a group, blank and live
-  where the players differ) is merged, and its SWE-2 round `S1similar1c2` is running.
+  where the players differ) is merged, its SWE-2 round `S1similar1c2` ruled, which ends the
+  SWE-2 loop, and its fixes `FS1similar1c2` running; Carbon's `P1c2` follows.
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
   (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
   real use is the next in-game run.
@@ -832,6 +834,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
          first shot before the capture hooked; the fallback's sources were not fitted to
          the canvas and drew the cursor. Fixed in `FS1obsclose`, with no round of its own,
          each wrong version red against the fake
+       - [x] **FS1obsclose** 2026-11-30 (`1c5b6fdc`, the lead) the round's three fixes and
+         two nits (the README's command table, two docstring phrases)
    - [x] **colours** 2026-11-30 (SWE-2, merge `0fbedf7c`): team colours as the hex colour
      the Save editor shows, the conversion pair moved into `pes_savefile::model`; the rule in
      the spec's "Team TOML" goals, its CHANGELOG line under Important
@@ -1152,7 +1156,10 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [x] **C3named** 2026-11-30 Carbon's third round over `2183d384` and `8c562acf`: 11
        accepted, none of reach (a) (rulings "Round C3named", also
        `.tmp/lead/rulings_c3named.md`), so Carbon's loop ends
-     - [~] **S7named** the SWE-2.1 round over FC3named (`20905a0a`), launched 2026-11-30 in
+     - [~] **S7named** (ended 2026-11-30, its 24 concerns in the findings file below, to be
+       ruled: rulings "Round S7named" with prevention, then its fixes `FS7named`, and the
+       loop goes on while a round accepts five or more with one of reach (a)) the SWE-2.1
+       round over FC3named (`20905a0a`), launched 2026-11-30 in
        `4cc-studio-temp/review_named_s7` (brief `.tmp/swe_review_s7named.md` there, log
        `.tmp/swe_review_s7named.run.log`, findings `.tmp/swe_review_s7named.findings.md`),
        from a review worktree at `20905a0a`, its brief shaped as S6named's (`.tmp/lead/swe_review_s6named.md`), the
@@ -5391,10 +5398,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           playing-style picker gains `blank`. Thirteen wrong versions red; the lead's rerun:
           1,484 tests over `save_editor` and `team_widgets`, fmt and clippy clean. Owed: its
           look beside the draft's `lockGroupView`, with 1b's and 1c-iii's
-          - [~] **S1similar1c2** its SWE-2 loop's round S1 (SWE-2.1, two halves, at
-            `1fd1cc2c`), running in `4cc-studio-temp/review_similar1c2` (briefs
-            `.tmp/swe_review_1c2_a.md` and `_b.md` there, logs `.run.log` beside them,
-            findings `.findings.md`; the lead's rulings on the diff `.tmp/rulings_1c2.md`)
+          - [x] **S1similar1c2** 2026-11-30 its SWE-2 loop's round S1 (SWE-2.1, two halves,
+            at `1fd1cc2c`): 13 accepted, none of reach (a) (rulings "Round S1similar1c2"),
+            so the SWE-2 loop ends; missing tests per call site and arm, and four comments
+            left at "locked"
+          - [~] **FS1similar1c2** the round's fixes, owing no round: the same SWE-2 session
+            (`congruous-cupcake`) resumed in `4cc-studio-temp/sk_similar1c2` (branch
+            `sk/similar1c2` at `9199d0c6`, brief `.tmp/fix_s1similar1c2.md` there, log
+            `.tmp/fix_s1similar1c2.run.log`, report `.tmp/fix_s1similar1c2.md.notes.md`);
+            on its end: the lead's review of the whole diff, each wrong version's red read,
+            the tests rerun (`save_editor`, `team_widgets`), the merge; then the step's one
+            paid round `P1c2` (Carbon), as `P1c1` was for 1c-i
+          - [ ] **P1c2** [after FS1similar1c2] the step's one paid round (Carbon) over 1c-ii
+            and its fixes
         - [ ] **1c-iii** [after 1c-ii] the cards' mixed mark (a helper beside `studio_core`'s
           checkboxes) and the Player menu's one-player entries disabled, Copy/swap stats on
           the first selected player
