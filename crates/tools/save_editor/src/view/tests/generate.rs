@@ -355,6 +355,79 @@ fn a_player_at_minus_one_is_generated() {
     assert_eq!(parsed, expected, "the values are the record's");
 }
 
+// A value the record holds past its key's widest range refuses only the
+// file holding the key: the PES 16 fixture save's player 73105 stores 183
+// in `goal_celebration_2` (a real cup save's value), and the same player
+// edited to a valid celebration and a lip size of 15 (inside the field's 4
+// bits, past -7 to 7). Each case writes the other file first, then shows
+// its own file's refusal.
+#[test]
+fn a_refused_value_blocks_only_its_own_file() {
+    for (lip_15, written_item, written_file, refused_item, refused_key) in [
+        (
+            false,
+            "Generate in-game face",
+            "ingame_face.toml",
+            "Generate settings.toml",
+            "appearance.motion.goal_celebration_2",
+        ),
+        (
+            true,
+            "Generate settings.toml",
+            "settings.toml",
+            "Generate in-game face",
+            "face.lip_size",
+        ),
+    ] {
+        let test = format!("generate_refused_{lip_15}");
+        let mut view = SaveView::new();
+        view.open(&fixture(PesVersion::Pes16, &test));
+        let (team_id, slot) = {
+            let file = view.session.as_ref().unwrap().file();
+            file.teams()
+                .iter()
+                .find_map(|team| {
+                    let slot = team.roster.iter().position(|r| r.player_id == 73105)?;
+                    Some((team.id, slot as u8))
+                })
+                .expect("player 73105 is rostered")
+        };
+        view.team = TeamChoice::Team(team_id);
+        view.selected = Some(Selection::Player(team_id, slot));
+        if lip_15 {
+            let mut entry = player_entry(&view, 73105);
+            entry.motion.goal_celebration_2 = 0;
+            entry
+                .appearance
+                .ingame_face
+                .set(IngameFaceField::LipSize, 15)
+                .unwrap();
+            view.session.as_mut().unwrap().edit_players(vec![entry]);
+        }
+        let mut window = Headless::new();
+        let dir = crate::test_support::scratch(&test);
+        player_menu_item(&mut window, &mut view, written_item);
+        pick_and_write(&mut window, &mut view, dir.clone());
+        assert!(
+            dir.join(written_file).exists(),
+            "{written_item} writes beside the other file's refused value"
+        );
+        player_menu_item(&mut window, &mut view, refused_item);
+        let nodes = pick_folder(&mut window, &mut view, dir);
+        assert!(
+            nodes.iter().any(|node| {
+                node.value()
+                    .is_some_and(|value| value.contains(refused_key))
+            }),
+            "{refused_item} shows the refusal naming {refused_key}"
+        );
+        assert!(
+            node_labeled(&nodes, Role::Button, "Write").is_disabled(),
+            "{refused_item}: Write stays disabled"
+        );
+    }
+}
+
 // The preview is not a selectable text: hovering it leaves the usual
 // cursor, never the text cursor.
 #[test]

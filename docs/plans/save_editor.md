@@ -462,7 +462,7 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   Live AATF's marks and the Cards used badge are left out of the view, since each player's
   own count may differ; the list's rows keep their marks. The quick actions, Set all stats,
   Bump all stats and Ctrl+V act on every selected player, one undo step each, and Ctrl+C
-  copies nothing. The Player menu's FPC entry and Generate settings.toml are disabled, their
+  copies nothing. The Player menu's FPC entry and its two Generate items are disabled, their
   tooltip "Acts on one player: select one row", and Copy/swap stats opens on the first
   selected player. The unsaved changes list shows an edit to several players as one row per
   player, as it lists every edit.
@@ -2319,10 +2319,10 @@ files, so the editor's toggle and the compiler's markers cannot drift apart.
 
 ## Read-only aesthetics
 
-A player's aesthetics are owned by the team's export: `settings.toml` and the models decide them.
-On every engine the Compiler resolves them into an **aesthetics patch** (format in
-"Aesthetics patch" of the [Savefile plan](pes_savefile/operations.md)), and the save editor
-applies the patch. Hand-editing the same fields here would create the two-sources problem:
+A player's aesthetics are owned by the team's export: `settings.toml`, `ingame_face.toml` and
+the models decide them. On every engine the Compiler resolves them into an **aesthetics
+patch** (format in "Aesthetics patch" of the [Savefile plan](pes_savefile/operations.md)),
+and the save editor applies the patch. Hand-editing the same fields here would create the two-sources problem:
 the next patch silently overwrites the hand edit, or the hand edit silently diverges from the
 DLC.
 
@@ -2503,8 +2503,8 @@ remaining use, a team with no export, is served by generating the export from th
   folder refuses the whole run before anything is written, naming what is missing.
 - Each target folder's `settings.toml` and `ingame_face.toml` are updated in place through
   `toml_edit` (only the keys the donor's look carries are written; comments and every other key
-  stay), created when the folder has none; the keys and values are the ones `settings.toml`
-  generation writes for the same player.
+  stay), created when the folder has none; the keys and values are the ones Generate
+  settings.toml and Generate in-game face write for the same player.
 - **Preview before writing**: every file listed with the keys it changes, old → new, so a wrong
   team or slot is visible before it does damage.
 - Not under "Read-only aesthetics": writing the export is where a look is meant to change.
@@ -2665,7 +2665,10 @@ the editor exposes them as:
   since user-facing TOML is edited, never regenerated. `ingame_face.toml` is written whole,
   its values all the record's and its comments the template's, so there is nothing of the
   member's to keep. A `settings.toml` there that does not parse is shown as the error and
-  nothing is written, rather than replaced by the template.
+  nothing is written, rather than replaced by the template. A value the record holds past
+  its key's widest range (a PES 16 cup save's `goal_celebration_2` 183) refuses only the
+  file that holds the key, shown as that dialog's error; the other file is generated as
+  usual, since a value it does not hold cannot make it wrong.
 
 ---
 

@@ -1,10 +1,10 @@
 //! The Generate settings.toml / in-game face dialogs (the draft's
 //! `dlgSettings`/`dlgIngameFace`): two Player-menu actions, one
 //! per file a player folder holds, writing the player's look as
-//! `PlayerSettings::from_player` emits it. A save cannot say which players
-//! wear the in-game face (the cup keeps every "modified face" flag off), so
-//! the member picks the action per player: `settings.toml` carries no face,
-//! hair or iris key; `ingame_face.toml` is the whole in-game face.
+//! `PlayerSettings::from_player_skipping` reads it. A save cannot say which
+//! players wear the in-game face (the cup keeps every "modified face" flag
+//! off), so the member picks the action per player: `settings.toml` carries
+//! no face, hair or iris key; `ingame_face.toml` is the whole in-game face.
 //! The dialogs write no save, so the aesthetics lock does not gate them.
 
 use std::fmt;
@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use pes_savefile::EditFile;
 use pes_savefile::model::names::display_name;
-use pes_savefile::settings_toml::PlayerSettings;
+use pes_savefile::settings_toml::{PlayerSettings, RefusedValue, SettingsError};
 use studio_core::widgets::{add_enabled, modal, modal_buttons, text_box};
 use studio_core::{Notice, NoticeKind};
 
@@ -165,14 +165,15 @@ impl Generate {
     }
 }
 
-/// The file's text as Write would put it down: `PlayerSettings::from_player`
-/// emitted into the file's own template — for `settings.toml` into the
-/// folder's own file when one is there and parses (`update_toml`: its
-/// comments and every other key kept), else the template; for
-/// `ingame_face.toml` the record's face replacing whatever file is there.
-/// `Err`'s `shown` is the text the dialog draws where the preview stands:
-/// the first value `from_player` refuses, the existing file's read or
-/// parse error.
+/// The file's text as Write would put it down: the record's settings
+/// (`PlayerSettings::from_player_skipping`) emitted into the file's own
+/// template — for `settings.toml` into the folder's own file when one is
+/// there and parses (`update_toml`: its comments and every other key kept),
+/// else the template; for `ingame_face.toml` the record's face replacing
+/// whatever file is there. `Err`'s `shown` is the text the dialog draws
+/// where the preview stands: the first value of this file's keys the record
+/// holds past its range, the existing file's read or parse error. A refused
+/// value of the other file's keys does not block this one.
 fn text(
     file: &EditFile,
     player_id: u32,
@@ -180,7 +181,20 @@ fn text(
     folder: &Path,
 ) -> Result<String, PreviewError> {
     let player = file.player(player_id).expect("the dialog's player");
-    let settings = PlayerSettings::from_player(player).map_err(PreviewError::other)?;
+    let (settings, refused) =
+        PlayerSettings::from_player_skipping(player).map_err(PreviewError::other)?;
+    if let Some(RefusedValue {
+        key, value, range, ..
+    }) = refused
+        .into_iter()
+        .find(|value| value.ingame_face == (which == GenFile::IngameFace))
+    {
+        return Err(PreviewError::other(SettingsError::OutOfRange {
+            key,
+            value,
+            range,
+        }));
+    }
     match which {
         GenFile::IngameFace => settings
             .ingame_face()
@@ -218,11 +232,12 @@ fn text(
 
 /// The Generate dialog while `view.generate` holds one (the draft's
 /// `dlgSettings`/`dlgIngameFace` over one body): the folder field with its
-/// Pick button, the file's text in a monospace scroll area (the read, parse
-/// or `from_player` error in its place), Write — enabled only for an existing
-/// directory and a text that built — and Cancel. Write puts down exactly
-/// the previewed text and raises the shell notice; a failed write keeps
-/// the dialog open with the error under the buttons.
+/// Pick button, the file's text in a monospace scroll area (the read or
+/// parse error, or the file's refused value, in its place), Write —
+/// enabled only for an existing directory and a text that built — and
+/// Cancel. Write puts down exactly the previewed text and raises the shell
+/// notice; a failed write keeps the dialog open with the error under the
+/// buttons.
 pub(crate) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
     let SaveView {
         generate,

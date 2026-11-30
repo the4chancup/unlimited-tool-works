@@ -1578,7 +1578,7 @@ mod tests {
         );
         assert_eq!(
             row("file_type_disallowed").2,
-            "A file sits where its kind is not allowed, anywhere in a player or shared folder, in a kit folder, or in `Collars/`: its extension is disallowed, or, below a subfolder, it is a marker, a `settings.toml` or a per-player file."
+            "A file sits where its kind is not allowed, anywhere in a player or shared folder, in a kit folder, or in `Collars/`: its extension is disallowed, or, below a subfolder, it is a marker, a `settings.toml`, an `ingame_face.toml` or a per-player file."
         );
         assert_eq!(
             row("file_type_disallowed").3,

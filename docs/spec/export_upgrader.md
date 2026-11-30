@@ -917,7 +917,8 @@ to moving, flattening, or removing files describe that draft, not destructive ed
 
    A marked folder's `ingame_face.toml` is written beside it, filled the same way: the face run,
    the hair and the iris, every key the save's version holds (`settings_value_refused` covers
-   both files). A folder without the marker gets a `settings.toml` alone, without those keys.
+   both files). A folder without the marker gets a `settings.toml` alone, without those keys,
+   so a value of theirs past its range is not reported for it.
    Without a record to generate from (a failed `settings_not_generated`) the file is written
    empty, so the marker's effect survives.
 

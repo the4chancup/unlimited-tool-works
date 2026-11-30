@@ -1721,7 +1721,7 @@ fn an_integer_inside_a_named_keys_list_imports_as_stored() {
 
 /// The stored ranges that take an integer for a named key still take a
 /// name exactly: the screen's words and a name with another case are
-/// `UnknownLabel`, as in `settings.toml`.
+/// `UnknownLabel`, as in the export files.
 #[test]
 fn a_named_keys_screen_words_and_another_case_are_no_name() {
     use crate::settings_toml::SettingsError;

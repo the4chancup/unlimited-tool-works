@@ -478,6 +478,9 @@ pub struct RefusedValue {
     pub value: i64,
     /// The key's widest range as the file would write it ("0 to 162").
     pub range: String,
+    /// Whether the key is one `ingame_face.toml` holds (else `settings.toml`
+    /// does): a value refused blocks only its own file.
+    pub ingame_face: bool,
 }
 
 /// A `PlayerSettings` could not be produced or applied.
@@ -939,7 +942,10 @@ impl PlayerSettings {
     /// `from_player_skipping` collects, back as the error.
     pub fn from_player(player: &PlayerEntry) -> Result<Self, SettingsError> {
         let (settings, refused) = Self::from_player_skipping(player)?;
-        if let Some(RefusedValue { key, value, range }) = refused.into_iter().next() {
+        if let Some(RefusedValue {
+            key, value, range, ..
+        }) = refused.into_iter().next()
+        {
             return Err(SettingsError::OutOfRange { key, value, range });
         }
         Ok(settings)
@@ -965,8 +971,17 @@ impl PlayerSettings {
             };
             match settings.set(key, value) {
                 Ok(()) => {}
-                Err(SettingsError::OutOfRange { key, value, range }) => {
-                    refused.push(RefusedValue { key, value, range });
+                Err(SettingsError::OutOfRange {
+                    key: path,
+                    value,
+                    range,
+                }) => {
+                    refused.push(RefusedValue {
+                        key: path,
+                        value,
+                        range,
+                        ingame_face: key.is_ingame_face(),
+                    });
                 }
                 Err(error) => return Err(error),
             }

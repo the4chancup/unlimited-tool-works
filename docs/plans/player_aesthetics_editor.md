@@ -4,8 +4,8 @@
 
 Covers `tools/player_aesthetics_editor`, a convenience tool for viewing and
 tweaking a single player folder: browse the available exports' player folders,
-open one **in Blender** with everything pre-loaded, edit its `settings.toml`,
-and convert its models to glTF. It also specifies the **launch manifest**, the
+open one **in Blender** with everything pre-loaded, edit its `settings.toml` and
+`ingame_face.toml`, and convert its models to glTF. It also specifies the **launch manifest**, the
 contract between the Studio tool and the Blender-side loader.
 
 The loader is a module of the **all-in-one PES models extension** (working name
@@ -15,7 +15,7 @@ its release. The extension is planned with the Blender project, outside this
 repo (`blender_project/pes_models_plan.md`); this plan owns only the manifest
 contract and the Studio side.
 
-The export format and `settings.toml` schema are owned by the
+The export format and the `settings.toml` and `ingame_face.toml` schemas are owned by the
 [Aesthetics export plan](aesthetics_export/README.md); the IR/glTF machinery by the
 [Model conversion plan](model_conversion/README.md); FPC by the
 [Save editor plan](save_editor.md); platform context in the [core plan](core/README.md).
@@ -39,9 +39,9 @@ case of poking at one player:
 2. **View** its models in Blender: pre-assembled, categorized, with the
    generic PES body/kit shown or hidden according to the folder's FPC and strip
    settings, and per-mesh show/hide via Blender's native Outliner.
-3. **Edit** the folder's `settings.toml` (and `fpc_on`/`fpc_off` markers): quick edits in
-   the Studio panel, or in a Blender sidebar panel with the FPC/strip changes
-   reflected immediately in the viewport.
+3. **Edit** the folder's `settings.toml` and `ingame_face.toml` (and `fpc_on`/`fpc_off`
+   markers): quick edits in the Studio panel, or in a Blender sidebar panel with the
+   FPC/strip changes reflected immediately in the viewport.
 4. **Convert** the folder's models to glTF, in place: the migration path
    toward the unified authoring format.
 
@@ -104,7 +104,7 @@ Selecting a player folder shows its summary:
 - link targets and whether they resolve;
 - portrait presence;
 - `fpc_on`/`fpc_off` marker;
-- settings.toml presence.
+- `settings.toml` and `ingame_face.toml` presence.
 
 (Once `libs/model_viewport` exists, created with the Compiler's future 3D-preview
 feature and not for this tool, the summary also gains the quick approximate preview described
@@ -185,7 +185,7 @@ follow this rule; there is no second FPC boolean in `settings.toml`.
 
 **Conversion.** The "Convert to glTF" action (see below).
 
-Both the Studio settings panel and the Blender panel edit the same file; last writer wins, and
+Both the Studio settings panel and the Blender panel edit the same files; last writer wins, and
 the Studio form re-reads on focus (the suite's folder watcher makes this cheap).
 That is acceptable for a single-user convenience tool; no locking is attempted.
 
@@ -387,7 +387,7 @@ The point of planning this tool early, what moves where:
 |-------|------|--------|
 | `ir_to_gltf` exporter + dual-set superset merge | `libs/model_convert` | **New**: glTF was import-only until this tool; specced in the Model conversion plan |
 | Export/folder/link/settings parsing + validation | `libs/aesthetics_export` | Existing; gains this tool as a consumer |
-| Comment-preserving `settings.toml`/`materials.toml` writes | `toml_edit` dep, used from this tool | Existing workspace dependency (`pes_savefile`, `kit_config`), no new crate |
+| Comment-preserving `settings.toml`/`ingame_face.toml`/`materials.toml` writes | `toml_edit` dep, used from this tool | Existing workspace dependency (`pes_savefile`, `kit_config`), no new crate |
 | Base-model extraction from installed CPKs | this tool crate | Single consumer, stays in-tool per the guardrails |
 | In-app 3D viewport (`libs/model_viewport`) | future lib, created with the Compiler's 3D-preview feature | **Not created by this tool**; when it exists, this tool embeds it as a labeled approximate preview: the second consumer that justifies the crate |
 | Blender loader | module of the all-in-one `pes-models` extension, Blender 5.2 project (outside this repo) | New; consumes the manifest contract only; extension planned in `blender_project/pes_models_plan.md` |

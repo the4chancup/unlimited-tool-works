@@ -6,6 +6,7 @@
 use std::fs;
 
 use pes_savefile::EditFile;
+use pes_savefile::schema::ingame_face::IngameFaceField;
 use pes_savefile::settings_toml::{IngameFaceSettings, NameSetting, PlayerSettings};
 use pes_version::PesVersion;
 
@@ -357,4 +358,45 @@ fn an_unwritable_value_is_left_out_and_reported() {
     );
     assert_eq!(parsed.appearance.motion.goal_celebration_2, None);
     assert!(parsed.appearance.motion.goal_celebration_1.is_some());
+}
+
+// EU-SET-09
+#[test]
+fn a_refused_face_value_is_reported_only_for_a_folder_marking_the_face() {
+    let sandbox = Sandbox::new("set_refused_face");
+    // Slot 05 keeps his own face (no marker); slot 06 wears custom boots and
+    // has no face folder, so his folder marks the in-game face. Both hold a
+    // lip size of 15: inside the field's 4 bits, past -7 to 7.
+    face(&sandbox, "co Spring/Faces/XXX05 - PLACEHOLDER");
+    boots(&sandbox, "co Spring/Boots/k0430 - Crocs");
+    sandbox.save_edited("EDIT", PesVersion::Pes21, |file| {
+        wears(file, 71406, 430, 0);
+        for id in [71405, 71406] {
+            file.player_mut(id)
+                .unwrap()
+                .appearance
+                .ingame_face
+                .set(IngameFaceField::LipSize, 15)
+                .unwrap();
+        }
+    });
+    sandbox.complete_old("co Spring");
+
+    let run = upgrade(&sandbox, "co Spring", "EDIT");
+    assert_eq!(run.exit_code(), 0, "{}", run.stdout());
+    let stdout = run.stdout();
+    let refused: Vec<&str> = stdout
+        .lines()
+        .filter(|line| {
+            line.contains("settings_value_refused") && line.contains("key=face.lip_size")
+        })
+        .collect();
+    assert_eq!(refused.len(), 1, "{stdout}");
+    assert!(refused[0].contains("slot=06"), "{}", refused[0]);
+    let face = IngameFaceSettings::parse(
+        &fs::read_to_string(sandbox.path("co Full Spring/Players/06 - Crocs/ingame_face.toml"))
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(face.face.lip_size, None, "the refused value left out");
 }

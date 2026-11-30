@@ -217,10 +217,10 @@ install, not a DLC anyone recovers an export from.
     Decompiler restores: the one packed as it was where there is one, else the largest.
   - **The export's empty files** are listed by path, since a name without content has
     nothing to pack: its link files, and its markers (`fpc_on`, `fpc_off`, `icon_<N>`,
-    `pre-fox`, `fox`, `write_names`).
+    `pre-fox`, `fox`, `write_names`, an empty `ingame_face.toml`).
 - **The export's files that the CPK holds under no path of their own, as files**: its
-  settings (`settings.toml`, each kit's `config.toml`, each model folder's `materials.toml`),
-  its lists (`players.txt`, a refs export's `ref_lists.txt`) and its
+  settings (`settings.toml`, `ingame_face.toml`, each kit's `config.toml`, each model folder's
+  `materials.toml`), its lists (`players.txt`, a refs export's `ref_lists.txt`) and its
   `colors.txt`, `notes.txt` and `README.txt` files, at their paths relative to the export
   folder, beside the manifest. The rule is the general one, not the list: every file with
   content that the export model knows travels here unless the manifest already maps it to a
@@ -233,8 +233,9 @@ install, not a DLC anyone recovers an export from.
   go in and come out as they are (comments, blank lines, line endings), where an embedded copy
   needs escaping on the way in and out, and a member can take one out with any CPK tool.
 
-  The `settings.toml` matters beyond the folder names: the savefile settings reach the game
-  only through the aesthetics patch, so without it the save is the only place they survive.
+  The `settings.toml` and `ingame_face.toml` matter beyond the folder names: the savefile
+  settings reach the game only through the aesthetics patch, so without them the save is the
+  only place they survive, and `ingame_face.toml` is also the in-game face's marker.
 - **The replica it allows is the compiled one, not the sources**: a decompiled export
   recompiles, by the same Studio version, to the same CPK. A file packed as it was comes back
   exact, under its source's name even when it was packed under another (a pre-Fox model's

@@ -607,6 +607,18 @@ fn refusals() {
             }
             .into(),
         ),
+        // A named key holding a number is refused as the strict files
+        // refuse it, not read as a stored value as the Team TOML reads it.
+        (
+            doc(
+                "[[teams]]\nid = 714\nname = \"/co/\"\n\n[teams.players.05.appearance]\niris_color = 7\n",
+            ),
+            SettingsError::WrongType {
+                key: "teams[0].players.05.appearance.iris_color".to_string(),
+                expected: "a string",
+            }
+            .into(),
+        ),
         (
             doc("").replace("compiled = 2026-09-12T14:03:00Z", "compiled = \"x\""),
             SettingsError::WrongType {
@@ -657,25 +669,6 @@ fn a_look_missing_one_key_of_its_version_is_refused() {
         }
         other => panic!("{other:?}"),
     }
-}
-
-/// A named key holding a number is refused as the strict files refuse it,
-/// not read as a stored value as the Team TOML reads it: `golden()`'s text
-/// with `iris_color = 7` is `WrongType` at its path.
-#[test]
-fn a_named_key_holding_a_number_is_refused() {
-    let text = golden().to_toml().expect("the golden emits");
-    let numeric = text.replace("iris_color = \"black\"\n", "iris_color = 7\n");
-    assert_ne!(numeric, text, "premise: the line was there");
-    let err = AestheticsPatch::parse(&numeric).expect_err("a number is refused");
-    assert_eq!(
-        err.to_string(),
-        PatchError::from(SettingsError::WrongType {
-            key: "teams[0].players.05.appearance.iris_color".to_string(),
-            expected: "a string",
-        })
-        .to_string()
-    );
 }
 
 /// A key the patch's version does not store is `NotInThisVersion`, not a

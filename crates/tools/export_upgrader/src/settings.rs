@@ -12,9 +12,9 @@
 //! unset key gives the hide preset's ID; and name writing is opt-in, so
 //! the file gets `name = true` only when the folder-derived name equals the
 //! raw save name (a derived name cannot carry colour codes). A value no
-//! `settings.toml` can hold is left out and reported, not fatal. Loose mode
-//! (step 11) has no records: `loose_settings_files` writes a named folder's
-//! `name = true` alone.
+//! key of the folder's files can hold is left out and reported, not fatal.
+//! Loose mode (step 11) has no records: `loose_settings_files` writes a
+//! named folder's `name = true` alone.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -141,7 +141,12 @@ pub(crate) fn settings_files(
                 continue;
             }
         };
-        for value in &refused {
+        // A folder without the marker gets no `ingame_face.toml`, so the
+        // in-game face's values are no file's to report.
+        for value in refused
+            .iter()
+            .filter(|value| folder.ingame_face || !value.ingame_face)
+        {
             files.findings.push(tool_message(
                 Code::SettingsValueRefused,
                 Scope::Export { export_id: INPUT },

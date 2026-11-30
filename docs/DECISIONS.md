@@ -20973,3 +20973,12 @@ columns keeps the plugin free of its own copy of the names, as the schema's "no 
 reasoning on the Python side" rule asks, and lets its form show the same words as Studio's.
 Plan: `plans/player_aesthetics_editor.md`, the manifest's example and its `settings_schema`
 bullet.
+
+## 2026-11-30 — save_editor — a value past its key's range refuses only its own Generate file
+Decision: Generate settings.toml and Generate in-game face each refuse only a value of their
+own file's keys that the record holds past the key's widest range, showing it as the dialog's
+error; a refused value of the other file's keys is left to that file.
+Why: a check per file, not one over every key, because the two files hold disjoint keys and
+a value one file does not hold cannot make it wrong; refusing both would leave the PES 16 cup
+save's player whose `goal_celebration_2` is 183 with no in-game face file at all.
+Plan: `plans/save_editor.md`, the Generate paragraph starting "Both are Player-menu items".

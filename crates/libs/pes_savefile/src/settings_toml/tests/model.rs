@@ -1080,6 +1080,7 @@ fn from_player_skipping_leaves_an_unrepresentable_value_out() {
             key: "appearance.motion.goal_celebration_2".to_string(),
             value: 183,
             range: "0 to 162".to_string(),
+            ingame_face: false,
         }]
     );
     assert_eq!(settings.appearance.motion.goal_celebration_2, None);

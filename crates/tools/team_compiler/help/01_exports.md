@@ -784,7 +784,7 @@ and the player's models are still built. His look is left out of the patch, the 
 keys included, so the save keeps the look it has for him, while a bad `ingame_face.toml` still
 marks the in-game face. The in-game face's keys (`iris_color`, `[face]` and
 `[hair]`) are `ingame_face.toml`'s. A key left in `settings.toml` under its old name
-(`[appearance.face]`, `[appearance.hair]`) is an unknown key there.
+(`appearance.iris_color`, `[appearance.face]` or `[appearance.hair]`) is an unknown key there.
 
 **Kits drawn for the other games**
 

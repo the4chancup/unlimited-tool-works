@@ -533,8 +533,9 @@ fn build(
     Ok(next)
 }
 
-/// A settings `SettingsError`, which names a key as `settings.toml` does
-/// (`appearance.motion.free_kick`, `face.cheek_type`), moved under the
+/// A settings `SettingsError`, which names a key as its file does
+/// (`settings.toml`'s `appearance.motion.free_kick`, `ingame_face.toml`'s
+/// `face.cheek_type`), moved under the
 /// player's patch path (`teams[0].players.05`): a key of the in-game
 /// face's document (`face.…`, `hair.…`, `iris_color`) gains the
 /// `appearance` root the patch keeps it under.

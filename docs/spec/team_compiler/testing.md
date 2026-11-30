@@ -256,8 +256,9 @@ Key behavior areas:
     pre-Fox), including the no-existing-entry `kit_config_fpc_unpatched` warning;
   - logs/overrides/output path resolution in portable and user-config modes;
   - invalid-UTF-8 and empty `notes.txt`;
-  - invalid `settings.toml` leaving the player compiled with default settings while models
-    continue.
+  - an invalid `settings.toml` or `ingame_face.toml` leaving the player's look and the IDs his
+    settings would give out of the patch, so the save keeps its own, while his models still
+    build.
 - **Infrastructure**:
   - oversized memory requests, MemoryBudget wake-up stress with multiple oversized waiters, and
     automatic worker counts on one- and two-core hosts;

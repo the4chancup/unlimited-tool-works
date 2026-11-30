@@ -129,11 +129,14 @@ One line per piece of work in flight; the items below hold the detail.
   its fixes `FS2named` committed, the round `S3named` over them ruled (10 accepted, one of
   reach (a)), its fixes `FS3named` committed, the round `S4named` over them ruled (10 accepted, one of
   reach (a)), its fixes `FS4named` committed, the round `S5named` over them ended the loop,
-  its fixes `FS5named` committed, Carbon's `C2named` next; `c`
+  its fixes `FS5named` committed; Carbon's `C2named` accepted 14 (one of reach (a)), its
+  fixes `FC2named` in progress; `c`
   landed on main, its samples written again and its look done (the base copy note the draft
   lacks is asked in `docs/maintainer/questions.html`); its review's SWE-2 loop ended with `S1skin`, whose fixes `FS1skin` are committed;
-  Carbon's `C1skin` ended its loop, its fixes `FC1skin` committed, the round `S2skin` next. The checkpoint pipeline at `39ca5de7`
-  (`TOMLNUM/checkpoint`) passed.
+  Carbon's `C1skin` ended its loop, its fixes `FC1skin` committed, the round `S2skin` ended
+  the SWE-2 loop, its fixes `FS2skin` committed, Astra's `A1skin` found nothing: `c`'s review is
+  done. The checkpoint pipeline at `042f4587`
+  (`TOMLNUM/checkpoint2`) is running.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed.
 - The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
@@ -969,6 +972,9 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        no concerns (rulings "Round A1subst"), which closes `subst`'s Tier 1 review
    - [x] **checkpoint** 2026-11-30 `just pipeline` from main at `39ca5de7` passed, its Linux
      gates included, gating the slices and fixes since `7d7d908c`
+   - [~] **checkpoint2** 2026-11-30 `just pipeline` from main at `042f4587`, log
+     `.tmp/pipeline_042f.log`, gating the named keys' and the skin's slices and fixes since
+     `39ca5de7`; when it ends: a failure is read and fixed before the next commit lands
    - [ ] **named** [after plan] the ten named appearance keys as labels, in `settings.toml`
      and the Team TOML, each value shown in the game's words (DECISIONS 2026-11-30 "named
      values show in the game's words"; SWE-2; Tier 1): today's names until an in-game run
@@ -1078,16 +1084,33 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        overview rows, module, model and patch-flow texts name both export files; the
        face-type range, the `Mapped` exception, `PatchError`'s vocabulary and the
        presentation keys' file stated as the code has them; four nits
-     - [ ] **C2named** Carbon's second round over the fixes since `C1named` (`ccaf383a`,
-       `807825bb`, `0bce6455`, `a328a715`, `fa444779`), brief
-       `.tmp/lead/carbon_review_c2named.md` (`{FS5NAMED}` is `fa444779`). Launch: a detached
-       worktree `4cc-studio-temp/review_named_c2` at `fa444779`; `.tmp/lead/prep_a1.py`
-       writes `named_c2.diff` (`--commits` the five) and `rulings_named.md` (`--rounds
-       S1named C1named S2named S3named S4named S5named`); copy in
-       `~/.claude/rules/shakespeare.md` and the karpathy `SKILL.md` as
-       `.tmp/karpathy_guidelines.md`; read `devin_account.py quota` and accounts.md's Carbon
-       row; `launchcheck.py carbon && run_detached.py --in <wt> ... duck.py --reviewer carbon
-       .tmp/carbon_review_c2named.md`. Then a SWE-2 loop over its fixes, then Astra
+     - [x] **C2named** 2026-11-30 Carbon's second round over the fixes since `C1named`
+       (`ccaf383a`, `807825bb`, `0bce6455`, `a328a715`, `fa444779`): 14 accepted, one of
+       reach (a) (rulings "Round C2named", also `.tmp/lead/rulings_c2named.md`), so Carbon's
+       loop goes on
+     - [~] **FC2named** the lead's fixes of C2named, each as its ruling says, then a SWE-2
+       loop over them, then Carbon's `C3named` (its brief's Settled list names the fix
+       commits beside its surface: C2named-15's gap). The code part (C2named-1, C2named-2):
+       `settings_toml::RefusedValue` gains `pub ingame_face: bool` (its key's
+       `is_ingame_face`, set in `from_player_skipping`); the Save editor's
+       `view/generate.rs` `text` takes `from_player_skipping` and fails only on the first
+       refused value of its own file (`ingame_face == (which == GenFile::IngameFace)`), as
+       `OutOfRange`; the Export upgrader's `settings.rs` skips a refused `ingame_face` value
+       for a folder without the marker. Tests, each red on its wrong version first: in
+       `save_editor/src/view/tests/generate.rs`, the PES 16 fixture save's player 73105
+       (`goal_celebration_2` 183): Generate in-game face gives his file (wrong version:
+       `from_player`), Generate settings.toml still shows the refusal naming
+       `appearance.motion.goal_celebration_2`; in the upgrader's `tests/cli/settings.rs`
+       beside EU-SET-09, an unmarked folder whose record holds an in-game face value past
+       its range reports no `settings_value_refused` for it (wrong version: no skip), and a
+       marked one still does; `from_player_skipping`'s unit test asserts the new field. The
+       plan's Generate paragraph (`docs/plans/save_editor.md`, "Both are Player-menu
+       items") gains: a value the record holds past its key's widest range refuses its own
+       file only, shown as the error, the other file's keys never blocking it; then a
+       DECISIONS entry. The texts (C2named-3 to C2named-13, C2named-16's test move): each
+       site its ruling names, checked line by line before editing (a citation that does not
+       hold is re-ruled); the sweep: every `settings.toml` mention in the four tools' help
+       and catalogs and in the plans read by hand; the drafts' help regenerated
      - [x] **FS2named** 2026-11-30 (`807825bb`) the lead's fixes, then the round `S3named` over them, then Carbon's
        `C2named` once the SWE-2 loop ends: the spec's Team TOML appearance paragraph, its
        goals bullet and sample comment name both export files, state the range difference
@@ -1173,18 +1196,20 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
          the patch's `expect` reason, `toml_form`'s callers, three nits
        - [x] **C1skin** 2026-11-30 Carbon's round over `c` and `FS1skin` (`0f465638`): 3
          accepted, none of reach (a) (rulings "Round C1skin"), so Carbon's loop ends
-       - [~] **FC1skin** 2026-11-30 the lead's fixes of C1skin (gates green with FS5named,
+       - [x] **FC1skin** 2026-11-30 (`042f4587`) the lead's fixes of C1skin (gates green with FS5named,
          4,884 tests; each changed test red on its wrong version, undone by hand): the PES 21
          to 18 test's free kick past the widest range, so `capped_form`'s stored ranges show;
          the custom skin test parses its patch's text; `named_values` and `combo_options`'
          number arm removed (no caller since the skin became a label); two doc nits
-       - [ ] **S2skin** the SWE-2.1 round over FC1skin, brief `.tmp/lead/swe_review_s2skin.md`
-         (`{FC1SKIN}` its commit). Launch: `git add -A`, a detached worktree
-         `4cc-studio-temp/review_skin_s2` at FC1skin's commit; `.tmp/lead/prep_a1.py` writes
-         `fc1skin.diff` (its commit) and `rulings_named.md` (`--rounds S1named C1named S2named
-         S3named S4named S5named S1skin C1skin`); copy in `.tmp/lead/brief_named_c.md`;
-         `launchcheck.py swe21 && run_detached.py --in <wt> ... duck.py --reviewer swe21
-         .tmp/swe_review_s2skin.md`. Then the loop's next round or Astra
+       - [x] **S2skin** 2026-11-30 the SWE-2.1 round over FC1skin (`042f4587`): 2 accepted,
+         none of reach (a) (rulings "Round S2skin", also `.tmp/lead/rulings_s2skin.md`), so
+         the SWE-2 loop ends
+       - [x] **FS2skin** 2026-11-30 (`272f7663`) the lead's fixes of S2skin, the loop's own (no round of their own):
+         `range_text`'s doc lists `"-1 to 6"`; `combo_options`' doc says every key passed
+         to it is a Labels kind (the Outfielder gloves combo draws its own words)
+       - [x] **A1skin** 2026-11-30 Astra's round over `c` and its fixes (`3fe0fd10`,
+         `0f465638`, `042f4587`, `272f7663`): no concerns (rulings "Round A1skin"), so
+         Astra's loop ends with no fixes and `c`'s Tier 1 review is done
 10. [ ] **RESETWIN** Reset window's first click on Linux (the maintainer's check of 0.0.2-rc.3, 2026-11-17,
     "good enough for 0.0.2": the first click resets the window but the button stays, a second
     click changes nothing and the button goes, its pointer a hand; likely the window manager

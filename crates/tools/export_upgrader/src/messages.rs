@@ -163,9 +163,9 @@ pub(crate) enum Code {
     /// (step 8; `slot`, `name`, `key` the ID's own, `id` the worn ID,
     /// `written` the hide ID written). The run stays clean.
     CustomModelHidden,
-    /// A stored value no `settings.toml` key can hold, left out of the
-    /// player's file (`slot`, `name`, `key` the dotted key, `value` the
-    /// stored value).
+    /// A stored value no key of the player's `settings.toml` or
+    /// `ingame_face.toml` can hold, left out of the file holding the key
+    /// (`slot`, `name`, `key` the dotted key, `value` the stored value).
     SettingsValueRefused,
     /// A player's `settings.toml` could not be generated at all (`slot`,
     /// `name`, `error` the failure's text).
@@ -746,7 +746,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "file_type_disallowed",
         Severity::Error,
-        r#"A file sits where its kind is not allowed, anywhere in a player or shared folder, in a kit folder, or in `Collars/`: its extension is disallowed, or, below a subfolder, it is a marker, a `settings.toml` or a per-player file."#,
+        r#"A file sits where its kind is not allowed, anywhere in a player or shared folder, in a kit folder, or in `Collars/`: its extension is disallowed, or, below a subfolder, it is a marker, a `settings.toml`, an `ingame_face.toml` or a per-player file."#,
         r#"The run is not clean, so nothing is written."#,
     ),
     (
@@ -1344,7 +1344,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             row.2,
-            "A file sits where its kind is not allowed, anywhere in a player or shared folder, in a kit folder, or in `Collars/`: its extension is disallowed, or, below a subfolder, it is a marker, a `settings.toml` or a per-player file."
+            "A file sits where its kind is not allowed, anywhere in a player or shared folder, in a kit folder, or in `Collars/`: its extension is disallowed, or, below a subfolder, it is a marker, a `settings.toml`, an `ingame_face.toml` or a per-player file."
         );
         assert_eq!(row.3, "The run is not clean, so nothing is written.");
     }

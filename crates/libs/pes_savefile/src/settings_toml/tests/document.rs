@@ -1374,9 +1374,9 @@ fn ingame_face_parse_reports_the_first_error_with_its_path() {
     }
 }
 
-/// Each of the four `Kind::Labels` keys of the in-game face writes every
-/// stored index as its name and reads the name back to the index: the file
-/// carries the names, never the screen's words (`dark_brown`, not
+/// Each of the four `Kind::Labels` keys of the in-game face writes each
+/// index of its list as its name and reads the name back to the index: the
+/// file carries the names, never the screen's words (`dark_brown`, not
 /// `Dark brown`).
 #[test]
 fn the_in_game_face_label_keys_write_and_read_every_name() {

@@ -53,10 +53,11 @@ a music export alone keep working as they do. The names follow every export's ru
 names capitalized and file names lower case (`Players/`, `Kits/`, `settings.toml`).
 
 - **Each half owns its fields, so no field has two sources.** The aesthetics half owns the
-  looks (the player folders, `settings.toml`, kits, the team's root files). `tactics.toml` owns
-  names, gameplay and tactics, and carries no looks: an appearance table or a kit or colour key
-  in it is an export-check error naming the table. The Save editor's export offers the tactical
-  file without them (Team TOML's "absent = untouched" makes such a file valid).
+  looks (the player folders, `settings.toml`, `ingame_face.toml`, kits, the team's root
+  files). `tactics.toml` owns names, gameplay and tactics, and carries no looks: an appearance
+  table or a kit or colour key in it is an export-check error naming the table. The Save
+  editor's export offers the tactical file without them (Team TOML's "absent = untouched"
+  makes such a file valid).
 - **Names come from the tactical file when there is one.** The aesthetics patch writes names
   only for an export without `tactics.toml`, which keeps the autopilot teams' route (the
   `write_names` marker) as it is. A marker beside `tactics.toml` is a warning saying the

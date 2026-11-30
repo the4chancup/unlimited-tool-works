@@ -62,8 +62,8 @@ matters here because these files are the **only** route by which a team's aesthe
 game: the save editor's own appearance fields are read-only by default (see "Read-only
 aesthetics" in the [Save editor plan](../../plans/save_editor.md)).
 
-The **templates** are what a new player folder starts from: `settings.toml`'s, which the Export
-upgrader and the save editor generate, and `ingame_face.toml`'s, which the upgrader writes. They
+The **templates** are what a new player folder starts from: `settings.toml`'s and
+`ingame_face.toml`'s, which the Export upgrader and the save editor both generate. They
 therefore list every key, one per line, each followed on the same line by the comment that gives
 its range. Set keys appear with their value, unset ones as commented lines (the boots/gloves IDs
 as `""`, see below), so a team can see what is authorable without any other document. The blocks

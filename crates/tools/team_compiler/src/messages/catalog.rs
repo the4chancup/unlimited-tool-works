@@ -212,7 +212,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "ingame_face_toml_invalid",
         CatalogSeverity::Error,
         r#"A player's `ingame_face.toml` is not UTF-8 text or does not parse as the in-game face file (the line names the error)."#,
-        r#"Its keys are ignored, even with `pass_through` on. The player's look (his `settings.toml`'s keys included) and the boots and gloves IDs his settings would give are left out of the patch, so the save keeps the ones it has. His models still build, and an ID they or a link give is still written to the patch."#,
+        r#"Its keys are ignored, even with `pass_through` on, but the file still marks the in-game face. The player's look (his `settings.toml`'s keys included) and the boots and gloves IDs his settings would give are left out of the patch, so the save keeps the ones it has. His models still build, and an ID they or a link give is still written to the patch."#,
     ),
     (
         "settings_model_id_conflict",
@@ -1300,7 +1300,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "file_type_disallowed",
         CatalogSeverity::ErrorOrInfo,
-        r#"A file sits where its kind is not allowed, anywhere in a player or shared folder, in a kit folder, or in `Collars/`: its extension is disallowed, or, below a subfolder, it is a marker, a `settings.toml` or a per-player file."#,
+        r#"A file sits where its kind is not allowed, anywhere in a player or shared folder, in a kit folder, or in `Collars/`: its extension is disallowed, or, below a subfolder, it is a marker, a `settings.toml`, an `ingame_face.toml` or a per-player file."#,
         r#"With `strict_file_type_check` on, this is an Error and the folder is left out (in `Collars/`, only the file is left out). With it off, it is an Info and nothing is left out."#,
     ),
     (
