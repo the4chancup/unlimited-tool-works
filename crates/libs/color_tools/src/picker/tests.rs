@@ -373,14 +373,39 @@ fn type_text(text: &str) -> Vec<egui::Event> {
 
 #[test]
 fn parse_hex_reads_rrggbb_permissively() {
-    for text in ["#ff8000", "FF8000", " #Ff8000 "] {
+    for text in [
+        "#ff8000",
+        "0xff8000",
+        "0XFF8000",
+        " 0Xff8000 ",
+        "FF8000",
+        " #Ff8000 ",
+    ] {
         assert_eq!(
             parse_hex(text),
             Some([255, 128, 0]),
             "{text:?} should parse"
         );
     }
-    for text in ["#zz0000", "#fff", "ff80001"] {
+    // A red below 0x10: the digits start with `0`, as the `0x` prefix does.
+    for text in ["0080ff", "0x0080ff"] {
+        assert_eq!(
+            parse_hex(text),
+            Some([0, 128, 255]),
+            "{text:?} should parse"
+        );
+    }
+    for text in [
+        "#zz0000",
+        "#fff",
+        "0x",
+        "0xfff",
+        "#0xff8000",
+        "0x#ff8000",
+        "0x0xff8000",
+        "##ff8000",
+        "ff80001",
+    ] {
         assert_eq!(parse_hex(text), None, "{text:?} should not parse");
     }
 }
