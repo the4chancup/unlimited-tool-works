@@ -15,9 +15,7 @@ use crate::view::abilities::SMALL_STATS;
 /// `PlayerStats::abilities`.
 #[derive(Default)]
 pub(crate) struct GroupLocks {
-    /// Height.
     pub(crate) height: bool,
-    /// Weight.
     pub(crate) weight: bool,
     /// `SMALL_STATS`' fields, by index there.
     pub(crate) small_stats: [bool; SMALL_STATS.len()],
