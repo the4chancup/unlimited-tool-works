@@ -364,8 +364,8 @@ ingame-face parameters (which the legacy formats omit)). Goals:
     save stores it;
   - the star rating and the playing attitude, which the game never shows, are written as
     stored, from 0.
-- The per-player authorable appearance tables use the exact `PlayerSettings` schema from
-  `settings.toml`. Full player records additionally retain boots/gloves IDs over their whole
+- The per-player authorable appearance tables use the exact `PlayerSettings` schema: the
+  keys an export splits between `settings.toml` and `ingame_face.toml`. Full player records additionally retain boots/gloves IDs over their whole
   stored range for save interchange, at player level; `settings.toml`'s own top-level
   `boots_id`/`gloves_id` accept only the stock band (0 to 100).
 - Version-gated fields serialize as optional keys; importing into an older
@@ -398,16 +398,18 @@ What the model already names canonically is written as a label: positions, playa
 the playing style, skills, COM styles, the advanced instructions, the style switches, the
 stronger foot/hand, the automatic substitution setting.
 
-The `[players.NN.appearance]` table is `settings.toml`'s `[appearance]` table verbatim (same
-keys, same kinds, same ranges, parsed and emitted by `settings_toml`'s own parser and emitter),
-so a player's aesthetics can be pasted between the two files. There is one difference of policy,
-not of keys: Team TOML takes each field's whole *stored* range, as far as its bits go, in
-`settings.toml`'s units (real saves hold face types and celebrations past the editor's
-ranges, and a dump must carry them), where `settings.toml` keeps the editor ranges (decision
-entry, 2.17h-3). A key whose values are written by name (`iris_color`, `spectacles`)
-writes the value's name, as `settings.toml` does. A stored value past its list, which the
-field's bits can still hold, is written as its integer. On import such a key takes either form: a name, or an
-integer read as the stored value.
+The `[players.NN.appearance]` table holds the appearance keys an export splits between
+`settings.toml` and `ingame_face.toml`, with the same kinds and units, parsed and emitted by
+`settings_toml`'s own parser and emitter, so a player's aesthetics can be pasted between the
+Team TOML and the two files, each line into the file that owns its key. There is one
+difference of policy, not of keys: Team TOML takes each field's whole *stored* range, as far
+as its bits go (real saves hold face types and celebrations past the editor's ranges, and a
+dump must carry them), where the two files keep the editor ranges (decision entry, 2.17h-3).
+The hair colour preset is the exception: it is written as its place in the editor's list,
+so a stored preset the list lacks is refused. A key whose values are written by name
+(`iris_color`, `spectacles`) writes the value's name, as the two files do. A stored value
+past its list, which the field's bits can still hold, is written as its integer. On import
+such a key takes either form: a name, or an integer read as the stored value.
 
 ```toml
 # One team of one save. A key left out is left untouched on import, at every level.
@@ -545,7 +547,7 @@ strip = false
 
 [players.01.appearance]         # the comments give the game's editor range; an import accepts the stored range
 skin_color = 1
-# ... [players.01.appearance.physique] / .strip / .motion / .presentation / .face / .hair, as in settings.toml
+# ... [players.01.appearance.physique] / .strip / .motion / .presentation / .face / .hair, as in settings.toml and ingame_face.toml
 ```
 
 Skill names, in the model's slot order 0-40: `scissors_feint flip_flap marseille_turn sombrero

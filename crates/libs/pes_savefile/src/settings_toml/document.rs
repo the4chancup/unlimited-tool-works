@@ -213,7 +213,8 @@ fn lookup<'a>(
 /// `stored_ranges` is `team_toml`'s mode: the editor range is documentation,
 /// and any value the field's widest stored bit width can hold is accepted
 /// (a real save's face types and celebration numbers go past the selectable
-/// range, but not past the storage). A stored-mode refusal names the value
+/// range, but not past the storage); a `Mapped` key still takes only its
+/// list's places, in both modes. A stored-mode refusal names the value
 /// as written and the stored width in the file's units.
 fn value(
     dotted: &str,
@@ -457,7 +458,7 @@ pub(crate) enum AppearanceDocument {
     Settings,
     /// Team TOML's `[players.NN.appearance]`: bounds are each field's
     /// widest stored bit width (a real save's values go past the editor
-    /// ranges).
+    /// ranges), a `Mapped` key's list excepted.
     Team,
     /// A patch's `[teams.players.NN.appearance]`: the joined schema (every
     /// non-top key, as Team TOML) narrowed to the keys `version` holds —

@@ -118,14 +118,15 @@ One line per piece of work in flight; the items below hold the detail.
   `C1uncolours` is ruled, its fixes `FC1uncolours` committed, and the SWE-2 round
   `S2uncolours` over them ruled, its fixes `FS2uncolours` committed, the round
   `S3uncolours` ruled, which ends the SWE-2 loop, and its fixes `FS3uncolours` committed;
-  Astra's `A1uncolours` is ruled, which closes the review, its one fix `FA1uncolours` being
-  committed. `subst` is committed and its SWE-2 loop ended with `S1subst`,
+  Astra's `A1uncolours` is ruled, which closes the review, and its one fix `FA1uncolours`
+  is committed. `subst` is committed and its SWE-2 loop ended with `S1subst`,
   whose fixes `FS1subst` are committed; Carbon's round `C1subst` is ruled, its fixes
   `FC1subst` committed, and the SWE-2 round `S2subst` and Astra's `A1subst` found nothing,
   which closes its review. `named`'s
   slices `a` and `b` are committed, their review's SWE-2 loop ended with `S1named`, whose
   fixes `FS1named` are committed, Carbon's round `C1named` is ruled, its fixes `FC1named`
-  committed and the SWE-2 round `S2named` over them running; `c` is briefed after the
+  committed, the SWE-2 round `S2named` over them ruled (5 accepted, one of reach (a)) and
+  its fixes `FS2named` being committed, then the round `S3named`; `c` is briefed after the
   review. The checkpoint pipeline at `39ca5de7`
   (`TOMLNUM/checkpoint`) passed.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
@@ -865,7 +866,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [x] **A1uncolours** 2026-11-30 Astra's round over `ec4aeb33`, `65651982`,
        `2fa565e2`, `39ca5de7` and `2d5ff58f`: 1 accepted (rulings "Round A1uncolours"), so
        Astra's loop ends, which closes `uncolours`' Tier 1 review
-     - [~] **FA1uncolours** the loop's fix, owing no round: the pair's test doc says the
+     - [x] **FA1uncolours** 2026-11-30 (`ea661fe2`) the loop's fix, owing no round: the pair's test doc says the
        round-trip loop fails `v << 2` (63 widens to 252, back to 62), and only the bit
        replication survives it
    - [x] **rgbshown** 2026-11-30 (`96e76cac`, `74168a27`) the Save editor shows a team colour's R, G and B
@@ -1033,10 +1034,16 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        = 2` as stored 7 and 2 (wrong version: stored mode refusing an integer under the
        list's length); (9) the iris emission test reads its own player's line; the three
        refusal tests become rows of the two parse tables
-     - [~] **S2named** the SWE-2 round over FC1named (`ccaf383a`), launched 2026-11-30 from
-       `4cc-studio-temp/review_named_s2` (brief, log and findings
-       `.tmp/swe_review_s2named.*`); when it ends: its rulings; the SWE-2 loop goes on while
-       a round accepts five or more with one of reach (a), then Carbon's `C2named`
+     - [x] **S2named** 2026-11-30 the SWE-2 round over FC1named (`ccaf383a`): 5 accepted,
+       one of reach (a) (rulings "Round S2named"), so the SWE-2 loop goes on
+     - [~] **FS2named** the lead's fixes, then the round `S3named` over them, then Carbon's
+       `C2named` once the SWE-2 loop ends: the spec's Team TOML appearance paragraph, its
+       goals bullet and sample comment name both export files, state the range difference
+       once and name the hair colour preset as the exception; `document.rs`' two stored-mode
+       comments say a `Mapped` key takes only its list's places; the CHANGELOG line leaves a
+       comment's notes out (`0 none (skinhead, special)` becomes `"none"`) and is rewrapped;
+       the draft's `fillToml` comment says the real Generate refuses a past-list player; the
+       strip round-trip test's doc says five of the ten
      - [ ] **c** [after b] `skin_color` becomes a label: its per-version narrowing keeps a
        label list (seven names where the version has no custom skin); every report of a
        narrowed or capped skin names the value as the file writes it, not the stored number
