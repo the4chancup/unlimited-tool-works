@@ -138,7 +138,8 @@ and re-inventing placement per session.
 crates/tools/team_compiler/
 ├── Cargo.toml
 ├── help/               # the tool's help chapter (numbered Markdown topics)
-│   └── 01_command_line.md
+│   ├── 01_exports.md       # What goes in an export: each file and what it becomes
+│   └── 02_command_line.md  # Running from a terminal: commands, modes, exit codes
 ├── src/
 │   ├── lib.rs            # `Tool`: the StudioTool impl — wiring only, no logic
 │   ├── settings.rs       # TeamCompilerSettings, defaults
@@ -247,6 +248,14 @@ Placement rules:
   folder with a `mod.rs` and the same name, so paths in this spec stay valid.
 - No `utils.rs`, `helpers.rs`, or `misc.rs`. A helper belongs to the stage that uses it; one used by
   several stages belongs to `pipeline`.
+- **The help chapter has two topics, each found by its title.** "What goes in an export" holds
+  "What `compile` builds" through "Kit config values the game ignores or cannot hold": what
+  goes in an export and what each file becomes, which a member using the window needs as
+  much as one using a terminal. "Running from a terminal" holds the rest: the commands,
+  which exports a run reads, install errors, `upgrade-dpfl`, the modes, `multicpk_mode`,
+  the exit codes and the aesthetics patch. One topic would put the part a member opens the
+  terminal topic for after hundreds of lines of per-file rules, under a title a member
+  using the window would never open.
 
 ---
 

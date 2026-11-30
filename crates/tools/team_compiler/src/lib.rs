@@ -288,11 +288,18 @@ impl StudioTool for Tool {
     fn help(&self) -> HelpSection {
         HelpSection {
             title: "The Compiler",
-            topics: vec![HelpTopic {
-                slug: "command-line",
-                title: "Running from a terminal",
-                body: include_str!("../help/01_command_line.md"),
-            }],
+            topics: vec![
+                HelpTopic {
+                    slug: "exports",
+                    title: "What goes in an export",
+                    body: include_str!("../help/01_exports.md"),
+                },
+                HelpTopic {
+                    slug: "command-line",
+                    title: "Running from a terminal",
+                    body: include_str!("../help/02_command_line.md"),
+                },
+            ],
             messages: messages::catalog(),
         }
     }
@@ -326,5 +333,38 @@ mod tests {
             Some("4cc_99_test")
         );
         assert!(tool.targets_pes_version());
+    }
+
+    #[test]
+    fn the_help_has_the_export_topic_then_the_terminal_topic() {
+        let topics = Tool::new().help().topics;
+        let slugs_and_titles: Vec<(&str, &str)> = topics
+            .iter()
+            .map(|topic| (topic.slug, topic.title))
+            .collect();
+        assert_eq!(
+            slugs_and_titles,
+            vec![
+                ("exports", "What goes in an export"),
+                ("command-line", "Running from a terminal"),
+            ]
+        );
+
+        let export = topics[0].body;
+        assert!(export.starts_with("**What `compile` builds**"));
+        assert!(export.contains("**Kit config values the game ignores or cannot hold**"));
+        assert!(!export.contains("**Which exports a run reads**"));
+
+        let terminal = topics[1].body;
+        assert!(terminal.starts_with("The Compiler also runs without its window"));
+        assert!(terminal.contains("**Which exports a run reads**"));
+        assert!(terminal.contains("**Exit codes**"));
+        assert!(terminal.contains("### The aesthetics patch and your save"));
+        assert!(!terminal.contains("**What `compile` builds**"));
+        assert!(
+            !terminal
+                .lines()
+                .any(|line| line == "**The `overrides` folder**")
+        );
     }
 }

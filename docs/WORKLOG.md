@@ -108,13 +108,12 @@ One line per piece of work in flight; the items below hold the detail.
   committed, and Astra's round `A1nohyphen` found no concerns, which closes its review.
 - Team TOML's numbers as the game shows them (`TOMLNUM`): `colours` is merged but not
   pushed, and is held, with `named` (no brief), on `gamecheck`, the PES 2017 run now
-  looking at how Edit mode shows each value. `subst`'s rework `r1` (the screen in the
-  game's words) ended and is applied on main, uncommitted, its gates running.
+  looking at how Edit mode shows each value. `subst` is committed, and its SWE-2 round
+  `S1subst` is next.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
-  round `P1c1` is ruled, the slice `scroll` is committed, and P1c1's fixes `FP1c1` are reviewed and applied on
-  main, their gates running beside `subst`'s.
+  round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed.
 - The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
-  `tchelp` is reviewed and lands after `subst` and `FP1c1`.
+  `tchelp` is applied on main, its gates running.
 - The rounds over the lead's own changes to its hooks and tools: `S1sedguard`,
   `S1skillgate`, `S1resumefinish` and `S1briefsettled` are ruled and fixed.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
@@ -130,8 +129,8 @@ One line per piece of work in flight; the items below hold the detail.
   commit (`pagestale`) are in, and both review rounds are ruled and fixed. So is a gate on
   the script tests' wait bounds (`waitbound`), and both its review round and the
   compaction hook's (`S1compactguard`) are ruled and fixed.
-- A checkpoint is due (2026-11-30, at `50af40cf`): `just pipeline` takes the build slot
-  after `0.0.2-similar/FP1c1`'s.
+- A checkpoint is due (2026-11-30): `just pipeline` runs once `PROPOSALS/tchelp` is
+  committed.
 - The checkpoint's state is not copied here, since a copy kept by hand fell behind: the
   last commit to pass the checkpoint is `refs/checkpoints/gated` (`python
   scripts/gates/checkpoint.py status` prints it, with how far HEAD is past it), and each
@@ -794,19 +793,13 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [ ] **FS1colours** [after gamecheck] S1colours' fixes (three refusal rows, the
        exhaustive test on the pair alone, the widening's doc, the spec's claim, the
        CHANGELOG's actor), held: if r4 reverts hex, most of them go with it; then Carbon
-   - [~] **subst** [after colours] `[tactics.auto] substitution` by name, its table moved into
-     `pes_savefile`'s model (SWE-2, session `furtive-aura`, brief
-     `.tmp/brief_subst.md` in the worktree `4cc-studio-temp/sk_tomlsubst`, from `0fbedf7c`;
-     Tier 1). Its first run ended with `labels::sentence_case`; the rework
-     `4cc-studio-temp/sk_tomlsubst/.tmp/brief_subst_r1.md` makes the table pairs of the
-     file's name and the game's words (OFF, Very Late, Flexible, Very Early), drops
-     `sentence_case`, and updates the tests and the help's bullet. It ended 2026-11-30, every
-     red run as briefed; its diff is applied on main (the worktree's base is older than
-     main's help bundle), the bullet moved into the spec's goals, two CHANGELOG lines
-     added; the lead reruns fmt, clippy and the five crates' tests (message
-     `.tmp/lead/msg_subst.txt`) and commits. The draft offers Very Early only from PES 2017
-     (`version() >= 17`, since `1d2436d5`), while the plan says every version lists the
-     four: reported, not changed
+   - [x] **subst** 2026-11-30 (SWE-2 with its rework r1, `2a96ae12`, applied on main)
+     `[tactics.auto] substitution` by name, from a table of pairs in `pes_savefile`'s model
+     (the file's name and the game's words: OFF, Very Late, Flexible, Very Early); the rule
+     in the spec's "Team TOML" goals, its CHANGELOG line under Useful. The draft offers Very
+     Early only from PES 2017 (`version() >= 17`, since `1d2436d5`), while the plan says
+     every version lists the four: reported, not changed
+     - [~] **S1subst** its SWE-2 loop's round S1 (Tier 1; then Carbon, then Astra)
    - [ ] **named** [after plan] the ten named appearance keys as labels, in `settings.toml`
      and the Team TOML, each value shown in the game's words (DECISIONS 2026-11-30 "named
      values show in the game's words"; SWE-2; Tier 1): today's names until an in-game run
@@ -925,9 +918,11 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      test red on a late cut and on a swapped order. Its contradictions are accepted: the
      brief's `overrides` pointer and its test could not both hold (the test now checks no
      line is that subheading); and the export topic keeps passages written for the
-     terminal, below. It lands on main after `TOMLNUM/subst` and `FP1c1` commit (all three
-     touch `help.js`), with `just draft-help`, the Compiler's and `help_cli`'s tests rerun,
-     and the plan's help chapter item moved into the spec
+     terminal, below. Applied on main after `TOMLNUM/subst` and `FP1c1` (all three touch
+     `help.js`), the bundle rebuilt and the plan's help chapter item moved into the spec's
+     "Crate layout"; the lead's gates on main (`.tmp/tchelp_gates.log`: fmt, clippy, the
+     Compiler's lib tests, `help_cli`, the bundle test) then the commit (message
+     `.tmp/lead/msg_tchelp.txt`)
    - [ ] **tchelp2** [after GRID] the export topic's passages written for a
      terminal (a bad `refs_cpk_name` stopping "the command with exit code 2", the modes
      named in it, the install error's "exit code 1", and the section "What `check`
@@ -4906,7 +4901,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **P1c1** 2026-11-30 the step's one paid round (Carbon, over 1c-i and F1c1 at
             `055a4a3c`): 7 accepted, none a wrong outcome for a real input (rulings "Round
             P1c1"); its fixes in `FP1c1`, owing no round
-          - [ ] **FP1c1** [after scroll] (scroll edits the same test file) P1c1's fixes, one
+          - [x] **FP1c1** 2026-11-30 (SWE-2, `3654c9f4`, applied on main) P1c1's fixes, one
             SWE-2 slice, all in `view/tests/similar.rs`: a second drawn group where Weight,
             Injury Resistance and Weak Foot Usage differ and Height, Form and Accuracy are
             shared (the weak foot pair at distinct shared values); a shared ability stat
@@ -4917,9 +4912,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             field-mark test on a group sharing the marked Height (73401 with 73404); no Label
             starting "Cards used" under a group; `// SE-GUI-92` alone, and above the mark and
             badge tests. Brief `4cc-studio-temp/sk_fp1c1/.tmp/brief_fp1c1.md`, worktree
-            `4cc-studio-temp/sk_fp1c1` (branch `sk/fp1c1` at `50af40cf`). It ended
-            2026-11-30, every wrong version red; reviewed and applied on main with
-            `subst`'s diff, one gate run for both owed (message `.tmp/lead/msg_fp1c1.txt`)
+            `4cc-studio-temp/sk_fp1c1` (branch `sk/fp1c1` at `50af40cf`). Every wrong
+            version red
         - [ ] **1c-ii** [after 1c-i] the combos, the side toggles, the positions grid (none lit, no
           registered mark when it differs) and Nation
         - [ ] **1c-iii** [after 1c-ii] the cards' mixed mark (a helper beside `studio_core`'s
@@ -6889,6 +6883,19 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- open — **UTWLOCK**: on 2026-11-30 the lead's `help_cli` build on main failed with "failed
+  to remove file `target\debug\utw.exe`": a `utw.exe` started at 03:42:20 held it, and had
+  ended by 03:44 along with its parent, before it was traced. Not the driver lane (it was
+  mutating `team_widgets` in its own tree), and no lead script or in-game brief runs main's
+  `utw.exe`. Cause not found yet. The rerun passed. At the next sight, record the
+  process's command line and ancestors while it runs (`Get-CimInstance Win32_Process`).
+- open — **JOBCOUNT**: `launchcheck.py` printed 2 cargo jobs at 02:51 on 2026-11-30 while three
+  or four ran by the rule (the driver lane, the in-game run `gamecheck` r3, the sidekick
+  `tchelp`, perhaps `subst`'s r1); at 03:41 it counted 3, the true count (the driver lane,
+  whose `low_priority.py` wrapper and `driver.py` count once; the in-game run r4; a cargo
+  build of the lead's). Cause not found yet. What it cannot see by design: a lead's own gate
+  chain counts only while one of its cargo processes runs, not between its steps. At the
+  next launch where the count looks low, list the job processes beside it.
 - resolved (2026-11-30) — **DRAFTACCOUNT**: the account folders in the Save editor's draft
   (`76561199320748656`, `292733975847239680`) are generic, not the maintainer's (their
   answer), so they stay, in the draft and in `pes_savefile`'s fixtures alike.

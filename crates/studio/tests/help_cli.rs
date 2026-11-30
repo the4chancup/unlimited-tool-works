@@ -35,7 +35,11 @@ fn a_chapter_prints_its_markdown_ending_with_the_messages_table() {
     assert_eq!(output.status.code(), Some(0), "stderr: {}", stderr(&output));
     let stdout = stdout(&output);
     assert!(stdout.starts_with("# The Compiler\n"), "{stdout}");
+    assert!(stdout.contains("## What goes in an export"), "{stdout}");
     assert!(stdout.contains("## Running from a terminal"), "{stdout}");
+    let export_at = stdout.find("## What goes in an export");
+    let terminal_at = stdout.find("## Running from a terminal");
+    assert!(export_at < terminal_at, "{stdout}");
     assert!(
         stdout.contains(
             "| `export_extract_failed` | Error | The archive (`.zip` or `.7z`) cannot be opened, or a path inside it is unusable: it leads outside the archive, or two names differ only in letter case or Unicode form. | The export is not compiled. Repack the archive, or unpack it into a folder. |"
