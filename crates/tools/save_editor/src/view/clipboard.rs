@@ -31,7 +31,7 @@ use crate::session::Session;
 use crate::session::import_sections::{Sections, keep_sections};
 use crate::view::interchange::{NoteGroup, stage};
 use crate::view::multi_aatf;
-use crate::view::{SaveView, Selection, selected_player, selected_team_id};
+use crate::view::{SaveView, Selection, group_on, selected_player, selected_team_id};
 
 /// The Tactics selector the last press named for Ctrl+C and Ctrl+V
 /// (the draft's `clickKind`), its team's id with it; `None` means the
@@ -172,6 +172,16 @@ fn target(view: &SaveView) -> Option<Target> {
     }
 }
 
+/// The target Ctrl+C reads: `target`'s, except `None` for a player row
+/// while a group is on — the group's players hold their own stats, so
+/// no one copy stands for them.
+fn copy_target(view: &SaveView) -> Option<Target> {
+    match target(view)? {
+        Target::Player(..) if group_on(view.selected, &view.group) => None,
+        target => Some(target),
+    }
+}
+
 /// The Tactics view's shown preset and formation, each clamped to the
 /// three a team holds: what a preset or formation target copies or
 /// writes.
@@ -224,10 +234,10 @@ fn onto(file: &EditFile, target: &Target, shown: (usize, usize)) -> Option<Strin
     }
 }
 
-/// Ctrl+C: the copy `target` resolves, as its text on the system
+/// Ctrl+C: the copy `copy_target` resolves, as its text on the system
 /// clipboard, with the success notice naming the copy.
 pub(super) fn copy(ctx: &egui::Context, view: &mut SaveView) {
-    let Some(target) = target(view) else {
+    let Some(target) = copy_target(view) else {
         return;
     };
     let Some(session) = view.session.as_ref() else {
@@ -309,13 +319,13 @@ fn copied(file: &EditFile, target: &Target, shown: (usize, usize)) -> Option<(St
     Some((named, document))
 }
 
-/// Whether Ctrl+C on the target now copies something: the target
+/// Whether Ctrl+C on the target now copies something: `copy_target`
 /// resolves and `copied` builds its document (the export refuses a
 /// stats copy whose team holds a record it cannot write). The Edit
 /// menu's Copy is enabled on this answer alone, so the menu's state
 /// and the key cannot disagree.
 pub(super) fn can_copy(view: &SaveView) -> bool {
-    let Some(target) = target(view) else {
+    let Some(target) = copy_target(view) else {
         return false;
     };
     let Some(session) = view.session.as_ref() else {

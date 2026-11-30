@@ -1198,9 +1198,9 @@ fn toolbar(
     // or a team row's own): an aesthetics write, so a no-op under the
     // lock, and a no-op while a text field holds the keyboard (`typing`).
     let clear_flags_key = !typing && ui.input_mut(|input| consume_ctrl(input, egui::Key::F));
-    // Ctrl+I is the Player menu's FPC entry, the same lock as Ctrl+F;
-    // Ctrl+B opens the Bump dialog, a gameplay write the lock does not
-    // stop.
+    // Ctrl+I is the Player menu's FPC entry, the same lock as Ctrl+F —
+    // and a no-op under a group, where the entry is disabled; Ctrl+B
+    // opens the Bump dialog, a gameplay write the lock does not stop.
     let fpc_key = !typing && ui.input_mut(|input| consume_ctrl(input, egui::Key::I));
     let bump_key = !typing && ui.input_mut(|input| consume_ctrl(input, egui::Key::B));
     // Ctrl+O and a version's Ctrl+digit open as the File menu's opens do.
@@ -1402,6 +1402,7 @@ fn toolbar(
     }
     if fpc_key
         && !view.aesthetics_locked()
+        && !group_on(view.selected, &view.group)
         && let Ok(ids) = view.hide_ids
         && let Some((_, _, player_id)) = selected_player(view)
         && let Some(session) = view.session.as_mut()

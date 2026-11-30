@@ -26,7 +26,7 @@ use crate::session::team_ops::{BootsMode, GlovesMode};
 use crate::view::appearance::OWNERSHIP_TIP;
 use crate::view::generate;
 use crate::view::{
-    NUMBER_BOX, Panel, Refusal, SaveView, comparator, copy_stats, interchange, pictures,
+    NUMBER_BOX, Panel, Refusal, SaveView, comparator, copy_stats, group_on, interchange, pictures,
     refuse_save_being_read, selected_player, selected_team_id,
 };
 
@@ -145,6 +145,11 @@ pub(crate) fn team_menu(ui: &mut egui::Ui, view: &mut SaveView) {
     });
 }
 
+/// The disabled hover of the Player menu's one-player entries under a
+/// group — the FPC entry and the two Generate items, which act on the
+/// selected player alone.
+const ONE_PLAYER_TIP: &str = "Acts on one player: select one row";
+
 /// The Player menu button (the draft's `playerMenu`): the Set all stats and
 /// Bump all stats dialogs, the one FPC entry (its Ctrl+I drawn beside, its
 /// label the one of the two FPC actions it will do), the Copy/swap stats
@@ -156,8 +161,11 @@ pub(crate) fn team_menu(ui: &mut egui::Ui, view: &mut SaveView) {
 /// line on hover) or the hide ID is out of band (the error's text). On
 /// a team row every entry but Copy/swap stats… is disabled with the
 /// pick-a-player hover, since the window picks both players itself.
-/// With no save open or no row selected the whole menu is disabled, as
-/// the Team menu is.
+/// With several player rows selected (`group_on`) the one-player
+/// entries — the FPC entry and the two Generate items — are disabled
+/// with `ONE_PLAYER_TIP` on hover, ahead of the lock's line; the rest
+/// stay enabled. With no save open or no row selected the whole menu is
+/// disabled, as the Team menu is.
 pub(crate) fn player_menu(ui: &mut egui::Ui, view: &mut SaveView) {
     if view.session.is_none() || selected_team_id(view).is_none() {
         add_enabled_ui(ui, false, |ui| {
@@ -167,6 +175,7 @@ pub(crate) fn player_menu(ui: &mut egui::Ui, view: &mut SaveView) {
     }
     let player_id = selected_player(view).map(|(_, _, id)| id);
     let (unlocked, hide_ids) = (!view.aesthetics_locked(), view.hide_ids);
+    let grouped = group_on(view.selected, &view.group);
     // As on the Team menu: an out-of-band hide ID disables the entry
     // behind the error's text.
     let (fpc_ok, fpc_tip) = match hide_ids {
@@ -179,8 +188,17 @@ pub(crate) fn player_menu(ui: &mut egui::Ui, view: &mut SaveView) {
         };
         // The items acting on the selected player are disabled on a team
         // row with the reason on hover; Copy/swap stats… stays enabled —
-        // it picks its two players in its own dropdowns.
+        // it picks its two players in its own dropdowns. Under a group the
+        // one-player entries are disabled too, with the one-player line.
         let player_tip = "The Player menu acts on a player: pick a player row";
+        // The one-player entries' disabled hover: the pick-a-player
+        // line on a team row, else the one-player line — on a lone
+        // player they are enabled and the hover never shows.
+        let one_player_tip = if player_id.is_none() {
+            player_tip
+        } else {
+            ONE_PLAYER_TIP
+        };
         let player_entry = |ui: &mut egui::Ui, button: egui::Button<'_>| {
             add_enabled(ui, player_id.is_some(), button).on_disabled_hover_text(player_tip)
         };
@@ -213,14 +231,14 @@ pub(crate) fn player_menu(ui: &mut egui::Ui, view: &mut SaveView) {
         } else {
             "Hide default body (Enable FPC)"
         };
-        let fpc_tip = if player_id.is_none() {
-            player_tip
+        let fpc_tip = if player_id.is_none() || grouped {
+            one_player_tip
         } else {
             fpc_tip.as_str()
         };
         if add_enabled(
             ui,
-            player_id.is_some() && fpc_ok,
+            player_id.is_some() && !grouped && fpc_ok,
             egui::Button::new(fpc_label).shortcut_text("Ctrl+I"),
         )
         .on_disabled_hover_text(fpc_tip)
@@ -249,7 +267,13 @@ pub(crate) fn player_menu(ui: &mut egui::Ui, view: &mut SaveView) {
                 generate::GenFile::IngameFace,
             ),
         ] {
-            if player_entry(ui, egui::Button::new(label)).clicked()
+            if add_enabled(
+                ui,
+                player_id.is_some() && !grouped,
+                egui::Button::new(label),
+            )
+            .on_disabled_hover_text(one_player_tip)
+            .clicked()
                 && let Some(player_id) = player_id
             {
                 view.generate = Some(generate::Generate::new(player_id, file));

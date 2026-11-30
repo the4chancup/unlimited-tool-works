@@ -394,6 +394,27 @@ fn menu_item<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a accesskit::No
         .unwrap_or_else(|| panic!("no menu item {label:?}"))
 }
 
+/// /gd/'s places 10, 12 and 17 selected together, place 10 first, on the
+/// PES 2021 fixture `view` holds open: the list on /gd/, each place's
+/// player asserted (72210, 72212, 72217), the group asserted on.
+fn select_gd_group(view: &mut SaveView) {
+    view.team = TeamChoice::Team(722);
+    view.selected = Some(Selection::Player(722, 9));
+    for (slot, id) in [(9, 72210), (11, 72212), (16, 72217)] {
+        assert_eq!(
+            view.session.as_ref().unwrap().slot_player(722, slot),
+            Some(id),
+            "premise: place {} is player {id}",
+            slot + 1
+        );
+    }
+    view.group = vec![(722, 9), (722, 11), (722, 16)];
+    assert!(
+        group_on(view.selected, &view.group),
+        "premise: the group is on"
+    );
+}
+
 /// The label of the menu button named `menu`, as
 /// `studio_core::widgets::menu_button` draws it: the name, then the arrow.
 fn menu_label(menu: &str) -> String {
