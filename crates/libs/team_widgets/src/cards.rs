@@ -10,7 +10,7 @@ use pes_savefile::model::playstyle::PlayStyle;
 use pes_savefile::schema::fields::PlayerField;
 use pes_savefile::schema::{playstyle, schema_for};
 use studio_core::widgets::{
-    CHECKBOX_SPACING, add_enabled, checkbox, combo_item, step_choice, wheel_steps,
+    CHECKBOX_SPACING, add_enabled, checkbox, checkbox_mixed, combo_item, step_choice, wheel_steps,
 };
 
 /// A skills or COM styles column's width (the draft's `.skcols` 158px):
@@ -50,11 +50,17 @@ pub enum CardsBadge<'a> {
 /// indices into `names` to draw, in draw order; every card is drawn on every
 /// version; one the version cannot store stays in its cell, disabled
 /// with a `PES NN+` tooltip naming the first version that has it.
-/// Returns whether a card was ticked or unticked this frame.
+/// `mixed`, when given, is indexed as `cards` is and flags a card only
+/// some of a group's players hold: such a card's checkbox draws the
+/// mixed mark over a held box, so a click unticks it — the click
+/// reports a change, the untick written into `cards`. A card the
+/// version cannot store is never mixed, no player of the save holding
+/// it. Returns whether a card was ticked or unticked this frame.
 pub fn card_columns(
     ui: &mut egui::Ui,
     version: pes_version::PesVersion,
     cards: &mut [bool],
+    mixed: Option<&[bool]>,
     names: &[&'static str],
     shown: &[u8],
     field: impl Fn(u8) -> PlayerField,
@@ -77,8 +83,20 @@ pub fn card_columns(
                     let field = field(index);
                     let index = usize::from(index);
                     if fields.contains(&field) {
-                        changed |=
-                            checkbox(ui, &mut cards[index], card_name(names[index])).changed();
+                        if mixed.is_some_and(|mixed| mixed[index]) {
+                            // Checked under the mark, as the draft's
+                            // indeterminate: the click unticks it.
+                            let mut held = true;
+                            let response =
+                                checkbox_mixed(ui, &mut held, true, card_name(names[index]));
+                            if response.changed() {
+                                cards[index] = held;
+                                changed = true;
+                            }
+                        } else {
+                            changed |=
+                                checkbox(ui, &mut cards[index], card_name(names[index])).changed();
+                        }
                     } else {
                         // A card the version cannot store stays, disabled,
                         // its tooltip naming the first version that has it.
@@ -273,6 +291,7 @@ mod tests {
                         ui,
                         version,
                         &mut skills.skills,
+                        None,
                         &labels::SKILLS,
                         &all_indices(&labels::SKILLS),
                         PlayerField::Skill,
@@ -280,6 +299,7 @@ mod tests {
                         ui,
                         version,
                         &mut skills.com_styles,
+                        None,
                         &labels::COM_STYLES,
                         &all_indices(&labels::COM_STYLES),
                         PlayerField::ComStyle,
@@ -556,6 +576,7 @@ mod tests {
                 ui,
                 PesVersion::Pes21,
                 &mut skills.skills,
+                None,
                 &labels::SKILLS,
                 &shown,
                 PlayerField::Skill,
@@ -609,6 +630,82 @@ mod tests {
         assert_eq!(skills.skills, expected, "exactly index 28 flipped");
     }
 
+    // A card only some of a group's players hold (`mixed`) shows the
+    // checkbox's mixed mark and stays live: drawn checked under the mark,
+    // a click unticks it and the frame reports the change, the write
+    // landing on the card's own index — the flags index as `cards` does,
+    // not by the card's place in `shown`.
+    #[test]
+    fn a_mixed_card_shows_the_mark_and_a_click_unticks_it() {
+        let mut window = Headless::new();
+        // Heading, Double Touch and Interception: a subset, so a card's
+        // place in `shown` is not its index.
+        let shown: [u8; 3] = [6, 28, 38];
+        let mut cards = [false; 41];
+        cards[6] = true;
+        cards[38] = true;
+        let mut mixed = [false; 41];
+        mixed[6] = true;
+        mixed[28] = true;
+        let columns = |ui: &mut egui::Ui, cards: &mut [bool; 41]| {
+            card_columns(
+                ui,
+                PesVersion::Pes21,
+                cards,
+                Some(&mixed),
+                &labels::SKILLS,
+                &shown,
+                PlayerField::Skill,
+            )
+        };
+        let mut changed = None;
+        let (nodes, _) = window.frame(vec![], |ui| {
+            changed = Some(columns(ui, &mut cards));
+        });
+        assert_eq!(changed, Some(false), "an idle frame is no change");
+        for (label, toggled) in [
+            ("Heading", accesskit::Toggled::Mixed),
+            ("Double Touch", accesskit::Toggled::Mixed),
+            ("Interception", accesskit::Toggled::True),
+        ] {
+            assert_eq!(
+                entry(&nodes, Role::CheckBox, label).toggled(),
+                Some(toggled),
+                "{label}'s mark"
+            );
+        }
+
+        // A click on a mixed card (press and release frames, as
+        // `click_columns` does): the held flag under the mark flips to
+        // `false`, written to the card's own index, a change reported —
+        // Double Touch's write lands on an already-clear flag and still
+        // reports it.
+        for (label, index) in [("Heading", 6usize), ("Double Touch", 28)] {
+            let checkbox = entry(&nodes, Role::CheckBox, label);
+            let mut changed = None;
+            window.frame(pointer_at(centre(checkbox), true), |ui| {
+                changed = Some(columns(ui, &mut cards));
+            });
+            window.frame(pointer_at(centre(checkbox), false), |ui| {
+                changed = Some(changed.unwrap() | columns(ui, &mut cards));
+            });
+            assert!(changed.unwrap(), "{label}'s click is a change");
+            assert!(!cards[index], "{label}'s flag cleared");
+        }
+
+        // Interception's click unticks it as any card's does.
+        let interception = entry(&nodes, Role::CheckBox, "Interception");
+        let mut changed = None;
+        window.frame(pointer_at(centre(interception), true), |ui| {
+            changed = Some(columns(ui, &mut cards));
+        });
+        window.frame(pointer_at(centre(interception), false), |ui| {
+            changed = Some(changed.unwrap() | columns(ui, &mut cards));
+        });
+        assert!(changed.unwrap(), "the untick is a change");
+        assert!(!cards[38], "Interception's flag cleared");
+    }
+
     // The draft's `.skcols`: two 158-point columns 14 apart span the
     // literal 330, the width the host sizes their column from.
     #[test]
@@ -623,6 +720,7 @@ mod tests {
                     ui,
                     PesVersion::Pes21,
                     &mut skills.skills,
+                    None,
                     &labels::SKILLS,
                     &all_indices(&labels::SKILLS),
                     PlayerField::Skill,

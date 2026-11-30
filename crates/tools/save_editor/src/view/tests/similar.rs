@@ -767,8 +767,8 @@ fn group_locks_compare_every_row_with_the_first() {
     // into the save — 17 and 19 at Height 185 and Weight 90, Weak Foot
     // Usage's stored 2, 99 on the first and the last ability stat, their
     // own nation, registered position and playing style, the other foot
-    // and hand, and another rating on the first and the last playable
-    // slot.
+    // and hand, another rating on the first and the last playable slot,
+    // and the first and the last skill and COM style flipped.
     let path = fixture(PesVersion::Pes21, "similar_locks_first");
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
     let ten = file.player(72210).unwrap().clone();
@@ -802,6 +802,10 @@ fn group_locks_compare_every_row_with_the_first() {
         player.positions.stronger_hand = Some(1 - hand);
         player.positions.playable[0] = (ten.positions.playable[0] + 1) % 3;
         player.positions.playable[12] = (ten.positions.playable[12] + 1) % 3;
+        player.skills.skills[0] = !ten.skills.skills[0];
+        player.skills.skills[40] = !ten.skills.skills[40];
+        player.skills.com_styles[0] = !ten.skills.com_styles[0];
+        player.skills.com_styles[6] = !ten.skills.com_styles[6];
     }
     file.save(&path).unwrap();
     let mut view = SaveView::new();
@@ -893,6 +897,34 @@ fn group_locks_compare_every_row_with_the_first() {
                 .map(|entry| entry.positions.playable[12])
                 .collect(),
         ),
+        (
+            "the first skill",
+            entries
+                .iter()
+                .map(|entry| u8::from(entry.skills.skills[0]))
+                .collect(),
+        ),
+        (
+            "the last skill",
+            entries
+                .iter()
+                .map(|entry| u8::from(entry.skills.skills[40]))
+                .collect(),
+        ),
+        (
+            "the first COM style",
+            entries
+                .iter()
+                .map(|entry| u8::from(entry.skills.com_styles[0]))
+                .collect(),
+        ),
+        (
+            "the last COM style",
+            entries
+                .iter()
+                .map(|entry| u8::from(entry.skills.com_styles[6]))
+                .collect(),
+        ),
     ] {
         let (a, b) = (values[0], values[2]);
         assert_ne!(a, b, "premise: {field}'s two values differ");
@@ -951,6 +983,20 @@ fn group_locks_compare_every_row_with_the_first() {
         locks.playable, playable,
         "the first and the last playable rating locked"
     );
+    let mut skills = [false; 41];
+    skills[0] = true;
+    skills[40] = true;
+    assert_eq!(
+        locks.cards.skills, skills,
+        "the first and the last skill locked"
+    );
+    let mut com_styles = [false; 7];
+    com_styles[0] = true;
+    com_styles[6] = true;
+    assert_eq!(
+        locks.cards.com_styles, com_styles,
+        "the first and the last COM style locked"
+    );
 }
 
 // Each new field locks on its own comparison, not another's: one case
@@ -963,7 +1009,7 @@ fn group_locks_compare_every_row_with_the_first() {
 #[test]
 fn each_new_flag_locks_on_its_own_fields_difference() {
     type Write = fn(&mut PlayerEntry, &PlayerEntry);
-    let cases: [(&str, Write); 6] = [
+    let cases: [(&str, Write); 8] = [
         ("nation", |player, first| {
             player.basic.nationality = crate::nations::nations(PesVersion::Pes21)
                 .iter()
@@ -992,12 +1038,18 @@ fn each_new_flag_locks_on_its_own_fields_difference() {
         ("a playable rating", |player, first| {
             player.positions.playable[0] = (first.positions.playable[0] + 1) % 3;
         }),
+        ("a skill", |player, first| {
+            player.skills.skills[0] = !first.skills.skills[0];
+        }),
+        ("a COM style", |player, first| {
+            player.skills.com_styles[0] = !first.skills.com_styles[0];
+        }),
     ];
     let path = fixture(PesVersion::Pes21, "similar_flag_cases");
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
     let first = file.player(72210).unwrap().clone();
-    // The six filled slots besides 72210's own: each takes his entry
-    // whole (its own id kept) but for the case's one field.
+    // The filled slots besides 72210's own, one per case: each takes
+    // his entry whole (its own id kept) but for the case's one field.
     let slots: Vec<(u8, u32)> = file
         .team(GD)
         .unwrap()
@@ -1063,6 +1115,15 @@ fn each_new_flag_locks_on_its_own_fields_difference() {
         let mut playable = [false; 13];
         playable[0] = *field == "a playable rating";
         assert_eq!(locks.playable, playable, "{field}'s playable flags");
+        let mut skills = [false; 41];
+        skills[0] = *field == "a skill";
+        assert_eq!(locks.cards.skills, skills, "{field}'s skill flags");
+        let mut com_styles = [false; 7];
+        com_styles[0] = *field == "a COM style";
+        assert_eq!(
+            locks.cards.com_styles, com_styles,
+            "{field}'s COM style flags"
+        );
     }
 }
 
@@ -2787,3 +2848,5 @@ fn cards_match_on_the_skills_and_the_com_styles_both() {
     assert!(!matched.contains(&(GD, 11)), "12's COM styles differ");
     assert!(!matched.contains(&(GD, 12)), "13's skills differ");
 }
+
+mod cards;

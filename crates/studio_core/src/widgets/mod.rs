@@ -41,7 +41,8 @@ mod toolbar;
 mod wheel;
 
 pub use choice::{
-    RADIO_ICON_WIDTH, checkbox, checkbox_row, checkbox_without_text, radio, radio_value,
+    RADIO_ICON_WIDTH, checkbox, checkbox_mixed, checkbox_row, checkbox_without_text, radio,
+    radio_value,
 };
 pub use collapsing_header::collapsing_header;
 pub use combo::{combo_item, combo_label, combo_separator};
