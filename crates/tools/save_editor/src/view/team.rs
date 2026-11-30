@@ -336,7 +336,13 @@ fn colour_unit(
                 channel_to_show(colors[index].green),
                 channel_to_show(colors[index].blue),
             ];
-            let out = color_tools::picker::color_field(ui, ("team colour", index), &mut shown, &[]);
+            let out = color_tools::picker::color_field(
+                ui,
+                ("team colour", index),
+                &mut shown,
+                &[],
+                u8::MAX,
+            );
             if out.changed {
                 let stored = TeamColor {
                     red: channel_to_store(shown[0]),
@@ -361,7 +367,13 @@ fn colour_unit(
         }
         None => {
             add_enabled_ui(ui, false, |ui| {
-                color_tools::picker::color_field(ui, ("team colour", index), &mut [0, 0, 0], &[]);
+                color_tools::picker::color_field(
+                    ui,
+                    ("team colour", index),
+                    &mut [0, 0, 0],
+                    &[],
+                    u8::MAX,
+                );
                 // `Sense::CLICK` sends the hex through the widget colours
                 // the scope dims, as `gated_label` sends a field's label.
                 ui.add(

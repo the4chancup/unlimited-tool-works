@@ -9,6 +9,9 @@ struct Headless {
     ctx: egui::Context,
     /// The last frame's paint shapes (`FullOutput::shapes`), kept for assertions.
     shapes: Vec<egui::epaint::ClippedShape>,
+    /// The R/G/B fields' top every `color_field` call passes: `u8::MAX` unless a
+    /// test sets it.
+    fields_top: u8,
 }
 
 impl Headless {
@@ -21,6 +24,7 @@ impl Headless {
         Headless {
             ctx,
             shapes: Vec::new(),
+            fields_top: u8::MAX,
         }
     }
 
@@ -83,8 +87,9 @@ impl Headless {
         events: Vec<egui::Event>,
     ) -> (Vec<accesskit::Node>, ColorFieldOutput) {
         let mut output = None;
+        let fields_top = self.fields_top;
         let nodes = self.frame(events, |ui| {
-            output = Some(color_field(ui, "field", color, suggestions));
+            output = Some(color_field(ui, "field", color, suggestions, fields_top));
         });
         (nodes, output.expect("the field ran"))
     }
@@ -112,10 +117,11 @@ impl Headless {
     ) -> (Vec<accesskit::Node>, ColorFieldOutput, ColorFieldOutput) {
         let mut out_a = None;
         let mut out_b = None;
+        let fields_top = self.fields_top;
         let nodes = self.frame(events, |ui| {
-            out_a = Some(color_field(ui, "a", a, &[]));
+            out_a = Some(color_field(ui, "a", a, &[], fields_top));
             ui.add_space(400.0);
-            out_b = Some(color_field(ui, "b", b, &[]));
+            out_b = Some(color_field(ui, "b", b, &[], fields_top));
         });
         (
             nodes,
@@ -616,7 +622,7 @@ fn a_disabled_field_draws_no_outline() {
     let mut out = None;
     window.frame(Vec::new(), |ui| {
         studio_core::widgets::add_enabled_ui(ui, false, |ui| {
-            out = Some(color_field(ui, "field", &mut color, &[]));
+            out = Some(color_field(ui, "field", &mut color, &[], u8::MAX));
         });
     });
     let rect = out.expect("the field ran").response.rect;
@@ -790,6 +796,89 @@ fn a_wheel_notch_over_a_channel_commits_one_step() {
     let (_, out) = window.field(&mut color, &[], Vec::new());
     assert!(!out.changed, "changed fires on the notch's frame only");
     assert_eq!(color, [10, 19, 30]);
+}
+
+// A host storing fewer bits shows each channel on its own top: the save's
+// team colours are 6-bit and the game's own editor reads 0 to 63.
+#[test]
+fn a_63_top_shows_the_stored_channels() {
+    let mut window = Headless::new();
+    window.fields_top = 63;
+    let mut color = [40, 80, 121];
+    let (nodes, _) = window.field(&mut color, &[], Vec::new());
+    window.click_at(centre(field_button(&nodes, 0)), &mut color, &[]);
+    let (nodes, _) = window.field(&mut color, &[], Vec::new());
+    for (prefix, expected) in [("R ", "R 10"), ("G ", "G 20"), ("B ", "B 30")] {
+        assert_eq!(
+            spin_field(&nodes, prefix).value(),
+            Some(expected),
+            "the {prefix:?} field shows the channel on the 63 top"
+        );
+    }
+}
+
+// A typed value is in the field's own units and scales back to 8 bits; the
+// channels the edit never touched keep their stored bytes, rescaled or not.
+#[test]
+fn a_typed_channel_on_a_63_top_commits_scaled_and_leaves_the_others() {
+    let mut window = Headless::new();
+    window.fields_top = 63;
+    let mut color = [0, 80, 121];
+    let (nodes, _) = window.field(&mut color, &[], Vec::new());
+    window.click_at(centre(field_button(&nodes, 0)), &mut color, &[]);
+    let (nodes, _) = window.field(&mut color, &[], Vec::new());
+    window.click_at(centre(spin_field(&nodes, "R ")), &mut color, &[]);
+    window.field(&mut color, &[], type_text("12"));
+    let (_, out) = window.field(&mut color, &[], key(egui::Key::Enter));
+    assert!(out.changed, "the Enter commits");
+    assert_eq!(
+        color,
+        [49, 80, 121],
+        "12 on the 63 top is 49; G's 80 is no value of it and stays"
+    );
+}
+
+// A wheel notch is one of the field's own steps, scaled back to 8 bits.
+#[test]
+fn a_wheel_notch_on_a_63_top_steps_one_of_its_steps() {
+    let mut window = Headless::new();
+    window.fields_top = 63;
+    let mut color = [40, 81, 121];
+    let (nodes, _) = window.field(&mut color, &[], Vec::new());
+    window.click_at(centre(field_button(&nodes, 0)), &mut color, &[]);
+    let (nodes, _) = window.field(&mut color, &[], Vec::new());
+    let at = centre(spin_field(&nodes, "G "));
+    let notch = egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Line,
+        delta: egui::vec2(0.0, -1.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::default(),
+    };
+    let (_, out) = window.field(&mut color, &[], vec![egui::Event::PointerMoved(at), notch]);
+    assert!(out.changed, "the notch commits");
+    assert_eq!(
+        color,
+        [40, 77, 121],
+        "a notch down steps G's field 20 to 19: 77"
+    );
+}
+
+// A value typed past the field's top is held at it, as an 8-bit field
+// holds 255.
+#[test]
+fn a_typed_channel_past_a_63_top_is_held_at_it() {
+    let mut window = Headless::new();
+    window.fields_top = 63;
+    let mut color = [0, 0, 0];
+    let (nodes, _) = window.field(&mut color, &[], Vec::new());
+    window.click_at(centre(field_button(&nodes, 0)), &mut color, &[]);
+    let (nodes, _) = window.field(&mut color, &[], Vec::new());
+    window.click_at(centre(spin_field(&nodes, "R ")), &mut color, &[]);
+    window.field(&mut color, &[], type_text("70"));
+    let (_, out) = window.field(&mut color, &[], key(egui::Key::Enter));
+    assert!(out.changed, "the Enter commits");
+    assert_eq!(color, [255, 0, 0], "70 is held at the top, which is 255");
 }
 
 // One ArrowUp in the focused R field adds one, committed as a typed value is.
@@ -1220,7 +1309,7 @@ fn a_typed_hex_commits_when_the_popup_closes_between_frames() {
     // popup, and when the field returns its close rule commits the pending text and
     // joins it to the shared recents.
     window.frame(Vec::new(), |ui| {
-        color_field(ui, "b", &mut color_b, &[]);
+        color_field(ui, "b", &mut color_b, &[], u8::MAX);
     });
     let (_, out_a, _) = window.two_fields(&mut color_a, &mut color_b, Vec::new());
     assert!(
@@ -1253,7 +1342,7 @@ fn a_typed_channel_commits_when_the_popup_closes_between_frames() {
     window.two_fields(&mut color_a, &mut color_b, type_text("20"));
 
     window.frame(Vec::new(), |ui| {
-        color_field(ui, "b", &mut color_b, &[]);
+        color_field(ui, "b", &mut color_b, &[], u8::MAX);
     });
     let (_, out_a, _) = window.two_fields(&mut color_a, &mut color_b, Vec::new());
     assert!(
@@ -1394,7 +1483,7 @@ fn a_sibling_field_close_pushes_the_color_to_the_shared_recents() {
     events.extend(key(egui::Key::Enter));
     window.two_fields(&mut color_a, &mut color_b, events);
     window.frame(Vec::new(), |ui| {
-        color_field(ui, "a", &mut color_a, &[]);
+        color_field(ui, "a", &mut color_a, &[], u8::MAX);
     });
     let (_, _, _) = window.two_fields(&mut color_a, &mut color_b, Vec::new());
     let (nodes, _, _) = window.two_fields(&mut color_a, &mut color_b, Vec::new());
@@ -1939,7 +2028,7 @@ fn a_drag_after_a_typed_hex_through_a_window_focus_loss() {
     assert_eq!(color, [255, 128, 0], "still uncommitted");
 
     window.unfocused_frame(Vec::new(), |ui| {
-        color_field(ui, "field", &mut color, &[]);
+        color_field(ui, "field", &mut color, &[], u8::MAX);
     });
 
     press_and_drag_on_the_square(&mut window, &mut color, &nodes, [0, 255, 0]);
@@ -1958,7 +2047,7 @@ fn a_drag_after_a_typed_channel_through_a_window_focus_loss() {
     assert_eq!(color, [0, 0, 0], "the typed value is still pending");
 
     window.unfocused_frame(Vec::new(), |ui| {
-        color_field(ui, "field", &mut color, &[]);
+        color_field(ui, "field", &mut color, &[], u8::MAX);
     });
 
     press_and_drag_on_the_square(&mut window, &mut color, &nodes, [10, 0, 0]);

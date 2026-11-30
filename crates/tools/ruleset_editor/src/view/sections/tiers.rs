@@ -371,7 +371,8 @@ fn name_color_cell(ui: &mut egui::Ui, ruleset: &mut Ruleset, index: usize) {
         hex_channel(&code, 2..4),
         hex_channel(&code, 4..6),
     ];
-    let output = color_tools::picker::color_field(ui, ("tier name colour", index), &mut rgb, &[]);
+    let output =
+        color_tools::picker::color_field(ui, ("tier name colour", index), &mut rgb, &[], u8::MAX);
     output
         .response
         .on_hover_text("Color (the code's last two digits are the alpha)");

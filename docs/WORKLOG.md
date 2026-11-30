@@ -814,9 +814,11 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      `plans/libs/color_tools.md`, the popup's item 3). The draft is done (the lead,
      2026-11-30, `save_editor.js`: `rgbText`, `pickerTop`; captured and probed with
      `.tmp/lead/probe_rgb.py`); Tier 1, two SWE-2 slices:
-     - [~] **a** the picker's R, G and B fields take a top from the host (`color_field`'s
-       `fields_top`); SWE-2, launched 2026-11-30 at `7d7d908c` in
-       `4cc-studio-temp/sk_rgbshown_a` (branch `sk/rgbshown-a`), brief and log in its `.tmp/`
+     - [x] **a** 2026-11-30 the picker's R, G and B fields take a top from the host
+       (`color_field`'s `fields_top`); SWE-2 at `7d7d908c` in `4cc-studio-temp/sk_rgbshown_a`,
+       applied on main. Its one contradiction accepted: the brief missed a third caller, the
+       Ruleset editor's tier colour, which passes 255 (an M1 slip of the lead's, caught by
+       the sidekick at no cost)
      - [ ] **b** [after a] the Save editor shows the stored numbers and passes 63, the help's
        paragraph; brief `.tmp/lead/brief_rgbshown_b.md`, from the HEAD with `a` merged
    - [x] **subst** 2026-11-30 (SWE-2 with its rework r1, `2a96ae12`, applied on main)

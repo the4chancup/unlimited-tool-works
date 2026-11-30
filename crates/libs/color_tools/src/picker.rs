@@ -33,20 +33,27 @@ pub struct ColorFieldOutput {
 }
 
 /// A color button that opens the suite's picker popup. `color` changes only on a
-/// finished gesture.
+/// finished gesture. `fields_top` is the R, G and B fields' top: 255 for an 8-bit
+/// colour, 63 for one stored in 6 bits per channel.
 pub fn color_field(
     ui: &mut Ui,
     id_salt: impl egui::AsIdSalt,
     color: &mut [u8; 3],
     suggestions: &[[u8; 3]],
+    fields_top: u8,
 ) -> ColorFieldOutput {
-    ui.push_id(id_salt, |ui| field(ui, color, suggestions))
+    ui.push_id(id_salt, |ui| field(ui, color, suggestions, fields_top))
         .inner
 }
 
 /// The field over the pushed `id_salt` scope: the button, the popup, the open bookkeeping
 /// and the recent-colors rule on close.
-fn field(ui: &mut Ui, color: &mut [u8; 3], suggestions: &[[u8; 3]]) -> ColorFieldOutput {
+fn field(
+    ui: &mut Ui,
+    color: &mut [u8; 3],
+    suggestions: &[[u8; 3]],
+    fields_top: u8,
+) -> ColorFieldOutput {
     let popup_id = ui.make_persistent_id("picker popup");
     let state_id = ui.make_persistent_id("picker state");
     let was_open = Popup::is_id_open(ui.ctx(), popup_id);
@@ -87,7 +94,15 @@ fn field(ui: &mut Ui, color: &mut [u8; 3], suggestions: &[[u8; 3]]) -> ColorFiel
         .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
         .layout(Layout::top_down_justified(Align::Min))
         .show(|ui| {
-            popup_body(ui, popup_id, &mut state, color, &mut changed, suggestions);
+            popup_body(
+                ui,
+                popup_id,
+                &mut state,
+                color,
+                &mut changed,
+                suggestions,
+                fields_top,
+            );
         });
 
     let is_open = Popup::is_id_open(ui.ctx(), popup_id);
@@ -498,6 +513,17 @@ fn commit_working(state: &mut PickerState, color: &mut [u8; 3], changed: &mut bo
     }
 }
 
+/// `channel` (8 bits) in the R/G/B fields' own units: the nearest of `top`'s
+/// steps.
+fn channel_to_field(channel: u8, top: u8) -> u8 {
+    ((channel as u16 * top as u16 + 127) / 255) as u8
+}
+
+/// `value` in the fields' units back to 8 bits: the nearest byte.
+fn field_to_channel(value: u8, top: u8) -> u8 {
+    ((value as u16 * 255 + top as u16 / 2) / top as u16) as u8
+}
+
 /// One row of swatches (suggestions or recents): each previews into `hovered` while the
 /// pointer is on it; a click commits its color and closes the popup with it (egui's own
 /// popup close, so the field's ordinary close rules apply), reusing a color being the
@@ -536,6 +562,7 @@ fn popup_body(
     color: &mut [u8; 3],
     changed: &mut bool,
     suggestions: &[[u8; 3]],
+    fields_top: u8,
 ) {
     // Settle the text before anything else draws: a field focused on the last frame,
     // and a primary press this frame outside its rect, commits its pending text and
@@ -592,10 +619,12 @@ fn popup_body(
     let hex_lost_focus = hex_response.lost_focus();
     state.hex_focused = ui.memory(|memory| memory.has_focus(hex_id));
 
-    // R/G/B fields: typing moves the working color the popup shows (`update_while_editing`'s
-    // default; the host's own candidate is the preview in the gesture tail), and commits on
-    // Enter or focus loss (or through `commit_pending_text` when the popup closes first); a
-    // drag only previews until its release lands in the gesture below.
+    // R/G/B fields: each counts to `fields_top` in the host's own units (the square,
+    // the strip and the hex stay 8-bit). Typing moves the working color the popup shows
+    // (`update_while_editing`'s default; the host's own candidate is the preview in the
+    // gesture tail), and commits on Enter or focus loss (or through `commit_pending_text`
+    // when the popup closes first); a drag only previews until its release lands in the
+    // gesture below.
     let mut channels = rgb_of(state.hsva);
     let mut channel_changed = false;
     let mut channel_wheeled = false;
@@ -609,12 +638,25 @@ fn popup_body(
         .then_some(hex_response.rect);
     ui.horizontal(|ui| {
         for (index, prefix) in ["R ", "G ", "B "].iter().enumerate() {
-            let mut channel = channels[index];
-            let response = number_arrows(ui, &mut channel, 0..=u8::MAX, |ui, value| {
-                ui.add(number_box(DragValue::new(value).speed(0.5).prefix(*prefix)))
+            let mut field_value = channel_to_field(channels[index], fields_top);
+            let response = number_arrows(ui, &mut field_value, 0..=fields_top, |ui, value| {
+                ui.add(number_box(
+                    DragValue::new(value)
+                        .speed(0.5)
+                        .range(0..=fields_top)
+                        .prefix(*prefix),
+                ))
             });
-            let wheeled = step_number(&mut channel, number_wheel_steps(ui, &response), 0..=u8::MAX);
-            channels[index] = channel;
+            let wheeled = step_number(
+                &mut field_value,
+                number_wheel_steps(ui, &response),
+                0..=fields_top,
+            );
+            // Written back only on an edit: the shown step is not the byte, and a
+            // blind rescale would move the fields the member never touched.
+            if response.changed() || wheeled {
+                channels[index] = field_to_channel(field_value, fields_top);
+            }
             channel_changed |= response.changed() || wheeled;
             channel_wheeled |= wheeled;
             channel_focused |= ui.memory(|memory| memory.has_focus(response.id));
