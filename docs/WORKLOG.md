@@ -128,7 +128,8 @@ One line per piece of work in flight; the items below hold the detail.
   committed, the SWE-2 round `S2named` over them ruled (5 accepted, one of reach (a)) and
   its fixes `FS2named` committed, the round `S3named` over them ruled (10 accepted, one of
   reach (a)), its fixes `FS3named` committed, the round `S4named` over them running; `c`
-  landed on main, its draft look, the samples and its review `S1skin` next. The checkpoint pipeline at `39ca5de7`
+  landed on main and its samples are written again; its draft look's built side and its
+  review `S1skin` next. The checkpoint pipeline at `39ca5de7`
   (`TOMLNUM/checkpoint`) passed.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed.
@@ -1068,13 +1069,13 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        comment's notes out (`0 none (skinhead, special)` becomes `"none"`) and is rewrapped;
        the draft's `fillToml` comment says the real Generate refuses a past-list player; the
        strip round-trip test's doc says five of the ten
-     - [~] **c** [after b] `skin_color` becomes a label (a SWE-2 sidekick from `0bce6455`,
+     - [x] **c** 2026-11-30 (`3fe0fd10`, gates green, 4,885 tests) `skin_color` becomes a label (a SWE-2 sidekick from `0bce6455`,
        landed 2026-11-30 in 36 minutes, its one contradiction accepted: `capped_form` keeps a
        bare number for a stored value no document can write, as the base did, which only
        hand-built test sections reach; the lead folded the skin's round-trip test and the
        strip keys' into one helper, `assert_names_round_trip`, and cut `named_values` to a
        plain split, each wrong version red; applied on main with the spec, plan and CHANGELOG
-       texts and the draft's import note line; gates, then the commit; the readers' search, rerun at `0bce6455`, gave
+       texts and the draft's import note line; the readers' search, rerun at `0bce6455`, gave
        the same 204 hits as at `807825bb`, only lines in `team_toml/mod.rs` and
        `settings_toml/mod.rs` moved by one or two, which the brief names by symbol): its per-version narrowing keeps a
        label list (seven names where the version has no custom skin); every report of a
@@ -1105,15 +1106,28 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        503 (`settings_value_out_of_range`) and `tests/cli/bins.rs` 1573; the tests in
        `settings_toml/tests/narrow.rs` and `team_toml/player/tests.rs` (322, 967, 1033,
        2126-2143, 2239)
-       - [ ] **look** the draft's import note for a custom skin (`"custom" → "light"`, the
+       - [~] **look** the draft's import note for a custom skin (`"custom" → "light"`, the
          line `ixWarnings` writes), reached by importing the PES 17 sample team 718, whose
          Team TOML holds four custom skins, into a PES 18 to 21 save; captured and critiqued
-         beside the built window's note (`view/interchange.rs` `note_row`)
-       - [ ] **samples** the draft's samples written again from the build now every named
-         key has landed: `TEAM_TOML_TEXT` (its `skin_color = 1` and `= 7` lines and every
-         named key's comment), `SETTINGS_TEMPLATE`, `INGAME_FACE_TEMPLATE`, and the AATF
-         sample's commented lines (`crates/libs/aatf/sample/team.toml`, every named key's
-         old comment); each from the build's own output, never retyped
+         beside the built window's note (`view/interchange.rs` `note_row`). The draft's side
+         is captured (`.tmp/lead/look_skin_note.py`: the PES 2021 sample save, team 701, the
+         Import panel, 718.toml picked, the skin's group opened: four players, each
+         `"custom" → "light"`); the capture found the draft's own copy of the catalog text
+         (`IX_NOTE_TEXT`) still saying "the skin to 1", which the merge of `c` missed, now
+         "the skin to light" as `messages.rs` says (prevention: M1, the texts' search at `c`
+         did not reach the draft's copy of the catalog; none: found in the draft's look, no
+         member met it). The built window's side waits for a release build at HEAD
+         (`.tmp/lead/release_build_look.log`), then opens the maintainer's PES 2021 save
+         read-only, team 701, the Import panel and 718.toml (`.tmp/lead/samples/718.toml`)
+       - [x] **samples** 2026-11-30 (by `.tmp/lead/samples_named_c.py`; the AATF tests pass,
+         436) the draft's samples written again from the build now every named key has
+         landed: `TEAM_TOML_TEXT`'s `"pes17/718"` is the CLI's export of today (only format
+         lines changed, 233 of 5,168: the named keys, the team colours' comment, the auto
+         substitution's name), `SETTINGS_TEMPLATE` is the template fixture (the skin's line,
+         and the `[appearance.presentation]` section it had lacked since that section
+         landed), `INGAME_FACE_TEMPLATE` already matched its fixture, and the AATF sample's
+         commented lines of the ten keys (230: ten keys for each of 23 players) are the
+         templates' lines
        - [ ] **S1skin** the Tier 1 review of `c`: a SWE-2 loop (SWE-2.1 High), then Carbon,
          then Astra, a SWE-2 loop after each paid round
 10. [ ] **RESETWIN** Reset window's first click on Linux (the maintainer's check of 0.0.2-rc.3, 2026-11-17,

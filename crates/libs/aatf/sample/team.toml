@@ -296,8 +296,8 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.01.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.01.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -323,12 +323,12 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.01.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -405,7 +405,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -420,7 +420,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -432,7 +432,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.02]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -506,8 +506,8 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.02.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.02.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -533,12 +533,12 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.02.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -615,7 +615,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -630,7 +630,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -642,7 +642,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.03]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -716,8 +716,8 @@ com_styles = ["trickster", "mazing_run"] # "trickster" "mazing_run" "speeding_bu
 # strip = false
 
 [players.03.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.03.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -743,12 +743,12 @@ com_styles = ["trickster", "mazing_run"] # "trickster" "mazing_run" "speeding_bu
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.03.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -825,7 +825,7 @@ com_styles = ["trickster", "mazing_run"] # "trickster" "mazing_run" "speeding_bu
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -840,7 +840,7 @@ com_styles = ["trickster", "mazing_run"] # "trickster" "mazing_run" "speeding_bu
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -852,7 +852,7 @@ com_styles = ["trickster", "mazing_run"] # "trickster" "mazing_run" "speeding_bu
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.04]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -926,8 +926,8 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.04.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.04.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -953,12 +953,12 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.04.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -1035,7 +1035,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -1050,7 +1050,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -1062,7 +1062,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.05]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -1136,8 +1136,8 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.05.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.05.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -1163,12 +1163,12 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.05.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -1245,7 +1245,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -1260,7 +1260,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -1272,7 +1272,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.06]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -1346,8 +1346,8 @@ com_styles = ["speeding_bullet"] # "trickster" "mazing_run" "speeding_bullet" "i
 # strip = false
 
 [players.06.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.06.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -1373,12 +1373,12 @@ com_styles = ["speeding_bullet"] # "trickster" "mazing_run" "speeding_bullet" "i
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.06.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -1455,7 +1455,7 @@ com_styles = ["speeding_bullet"] # "trickster" "mazing_run" "speeding_bullet" "i
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -1470,7 +1470,7 @@ com_styles = ["speeding_bullet"] # "trickster" "mazing_run" "speeding_bullet" "i
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -1482,7 +1482,7 @@ com_styles = ["speeding_bullet"] # "trickster" "mazing_run" "speeding_bullet" "i
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.07]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -1556,8 +1556,8 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.07.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.07.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -1583,12 +1583,12 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.07.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -1665,7 +1665,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -1680,7 +1680,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -1692,7 +1692,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.08]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -1766,8 +1766,8 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # strip = false
 
 [players.08.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.08.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -1793,12 +1793,12 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.08.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -1875,7 +1875,7 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -1890,7 +1890,7 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -1902,7 +1902,7 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.09]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -1976,8 +1976,8 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.09.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.09.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -2003,12 +2003,12 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.09.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -2085,7 +2085,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -2100,7 +2100,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -2112,7 +2112,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.10]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -2186,8 +2186,8 @@ com_styles = ["speeding_bullet"] # "trickster" "mazing_run" "speeding_bullet" "i
 # strip = false
 
 [players.10.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.10.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -2213,12 +2213,12 @@ com_styles = ["speeding_bullet"] # "trickster" "mazing_run" "speeding_bullet" "i
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.10.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -2295,7 +2295,7 @@ com_styles = ["speeding_bullet"] # "trickster" "mazing_run" "speeding_bullet" "i
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -2310,7 +2310,7 @@ com_styles = ["speeding_bullet"] # "trickster" "mazing_run" "speeding_bullet" "i
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -2322,7 +2322,7 @@ com_styles = ["speeding_bullet"] # "trickster" "mazing_run" "speeding_bullet" "i
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.11]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -2396,8 +2396,8 @@ com_styles = ["speeding_bullet", "long_ranger"] # "trickster" "mazing_run" "spee
 # strip = false
 
 [players.11.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.11.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -2423,12 +2423,12 @@ com_styles = ["speeding_bullet", "long_ranger"] # "trickster" "mazing_run" "spee
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.11.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -2505,7 +2505,7 @@ com_styles = ["speeding_bullet", "long_ranger"] # "trickster" "mazing_run" "spee
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -2520,7 +2520,7 @@ com_styles = ["speeding_bullet", "long_ranger"] # "trickster" "mazing_run" "spee
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -2532,7 +2532,7 @@ com_styles = ["speeding_bullet", "long_ranger"] # "trickster" "mazing_run" "spee
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.12]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -2606,8 +2606,8 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.12.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.12.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -2633,12 +2633,12 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.12.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -2715,7 +2715,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -2730,7 +2730,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -2742,7 +2742,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.13]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -2816,8 +2816,8 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # strip = false
 
 [players.13.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.13.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -2843,12 +2843,12 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.13.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -2925,7 +2925,7 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -2940,7 +2940,7 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -2952,7 +2952,7 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.14]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -3026,8 +3026,8 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.14.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.14.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -3053,12 +3053,12 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.14.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -3135,7 +3135,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -3150,7 +3150,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -3162,7 +3162,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.15]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -3236,8 +3236,8 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.15.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.15.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -3263,12 +3263,12 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.15.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -3345,7 +3345,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -3360,7 +3360,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -3372,7 +3372,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.16]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -3446,8 +3446,8 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.16.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.16.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -3473,12 +3473,12 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.16.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -3555,7 +3555,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -3570,7 +3570,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -3582,7 +3582,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.17]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -3656,8 +3656,8 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # strip = false
 
 [players.17.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.17.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -3683,12 +3683,12 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.17.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -3765,7 +3765,7 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -3780,7 +3780,7 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -3792,7 +3792,7 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.18]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -3866,8 +3866,8 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.18.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.18.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -3893,12 +3893,12 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.18.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -3975,7 +3975,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -3990,7 +3990,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -4002,7 +4002,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.19]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -4076,8 +4076,8 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.19.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.19.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -4103,12 +4103,12 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.19.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -4185,7 +4185,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -4200,7 +4200,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -4212,7 +4212,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.20]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -4286,8 +4286,8 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.20.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.20.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -4313,12 +4313,12 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.20.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -4395,7 +4395,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -4410,7 +4410,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -4422,7 +4422,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.21]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -4496,8 +4496,8 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # strip = false
 
 [players.21.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.21.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -4523,12 +4523,12 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.21.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -4605,7 +4605,7 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -4620,7 +4620,7 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -4632,7 +4632,7 @@ com_styles = ["long_ball_expert"] # "trickster" "mazing_run" "speeding_bullet" "
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.22]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -4706,8 +4706,8 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.22.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.22.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -4733,12 +4733,12 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.22.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -4815,7 +4815,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -4830,7 +4830,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -4842,7 +4842,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
 
 [players.23]                    # roster slot 01 .. 40 (32 on PES 15-18)
@@ -4916,8 +4916,8 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # strip = false
 
 [players.23.appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
-# iris_color = 0                  # 0 black, 1 dark brown, 2 brown, 3 sable, 4 navy blue, 5 charcoal, 6 gray, 7 blue, 8 sienna, 9 green, 10 violet
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
+# iris_color = "black"            # "black", "dark_brown", "brown", "sable", "navy_blue", "charcoal", "gray", "blue", "sienna", "green", "violet"
 
 [players.23.appearance.physique]
 # neck_length = 0                 # -7 to 7
@@ -4943,12 +4943,12 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # untucked = true                 # true, false
 # ankle_taping = false            # true, false
 # wrist_taping = "off"            # "off", "right", "left", "both"
-# wrist_tape_color_left = 0       # 0 strip color, 1 white, 2 black, 3 beige
-# wrist_tape_color_right = 0      # 0 strip color, 1 white, 2 black, 3 beige
-# spectacles = 0                  # 0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame
-# spectacles_color = 0            # 0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise
+# wrist_tape_color_left = "strip_color" # "strip_color", "white", "black", "beige"
+# wrist_tape_color_right = "strip_color" # "strip_color", "white", "black", "beige"
+# spectacles = "none"             # "none", "rectangle_rimless", "rectangle_half_frame", "rectangle_full_frame", "oval_rimless", "oval_half_frame", "oval_full_frame", "round_full_frame"
+# spectacles_color = "white"      # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 # gloves = false                  # true, false (outfield player gloves)
-# gloves_color = 0                # 0 to 7
+# gloves_color = "white"          # "white", "black", "red", "blue", "yellow", "green", "pink", "turquoise"
 
 [players.23.appearance.motion]
 # hunching_dribbling = 1          # 1 to 3 (PES 20 and 21: 1 to 5)
@@ -5025,7 +5025,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # eyebrow_color_red = 14          # 0 to 63
 # eyebrow_color_green = 10        # 0 to 63
 # eyebrow_color_blue = 7          # 0 to 63
-# eyebrow_style = 0               # 0 normal, 1 thick, 2 thin
+# eyebrow_style = "normal"        # "normal", "thick", "thin"
 # eyebrow_density = 3             # 0 to 3
 # eyebrow_thickness = 1           # 0 to 3
 # facial_hair_color_red = 14      # 0 to 63
@@ -5040,7 +5040,7 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # color_blue = 7                  # 0 to 63
 # color_preset = 0                # 0 custom (the color above), 1 to 8 the editor's presets
 # accessory = false               # true, false (PES 15: the game sets it with the variation)
-# accessory_color = 0             # 0 white, 1 dark grey, 2 red, 3 blue, 4 yellow, 5 green, 6 magenta, 7 cyan
+# accessory_color = "white"       # "white", "dark_grey", "red", "blue", "yellow", "green", "magenta", "cyan"
 # style = 1                       # 1 normal, 2 dry, 3 mohican, 4 afro, 5 dreadlocks, 6 braided, 7 special, 0 in some saves; PES 16 to 21
 # cropped_style = 1               # 1 to 6, 0 in some saves; PES 16 to 21
 # length = 2                      # 1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21
@@ -5052,5 +5052,5 @@ com_styles = []                 # "trickster" "mazing_run" "speeding_bullet" "in
 # hairline = 1                    # 1 to 3, 0 in some saves; PES 16 to 21
 # forehead_width = 2              # 1 narrow, 2 normal, 3 wide, 0 in some saves; PES 16 to 21
 # pes15_length = 2                # 1 skinhead, 2 very short, 3 short, 4 medium, 5 long, 6 special; PES 15 only
-# pes15_type = 1                  # 0 none (skinhead, special), 1 straight, 2 wavy, 3 permed, 4 dreadlocks; PES 15 only
+# pes15_type = "straight"         # "none" (skinhead, special), "straight", "wavy", "permed", "dreadlocks"; PES 15 only
 # pes15_variation = 1             # 1 to 82, the editor's grid position (each length and type has its own grid); PES 15 only
