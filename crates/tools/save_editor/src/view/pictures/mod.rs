@@ -1226,7 +1226,7 @@ mod tests {
             [
                 ("Automatic settings", strong),
                 ("Substitution", text),
-                ("Off", strong),
+                ("OFF", strong),
                 ("Preset change", text),
                 ("Off", strong),
                 ("Offside trap", text),
@@ -1278,7 +1278,7 @@ mod tests {
             [
                 "Automatic settings",
                 "Substitution",
-                "Off",
+                "OFF",
                 "Preset change",
                 "Off",
                 "Offside trap",

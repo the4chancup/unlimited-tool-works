@@ -7,7 +7,9 @@
 //! `tactics` in place and answers whether it changed; the host decides
 //! what the change means.
 
-use pes_savefile::model::tactics::{TacticSliders, TacticStyle, TacticsPreset, TeamTactics};
+use pes_savefile::model::tactics::{
+    SUBSTITUTION_CHOICES, TacticSliders, TacticStyle, TacticsPreset, TeamTactics,
+};
 use pes_savefile::schema::fields::{
     FormationPart, InstructionPart, InstructionSide, PresetField, TacticsField,
 };
@@ -969,19 +971,20 @@ fn auto_row(
     });
 }
 
-/// The Substitution combo's offered choices (the draft's list): Off,
-/// Very late, Flexible and Very early, the four the game's screen
+/// The Substitution combo's offered choices (the draft's list): OFF,
+/// Very Late, Flexible and Very Early, the four the game's screen
 /// lists on every version, PES 2015 and 2016 included — every
-/// version's stored values are read as PES 21's.
+/// version's stored values are read as PES 21's. The pairs come from
+/// the model's `SUBSTITUTION_CHOICES`, so the screen and a Team TOML
+/// name the choices from one table.
 /// `substitution_text` words a stored value from it, so the combo, the
 /// unsaved-changes row and the picture cannot drift.
 fn substitution_choices() -> Vec<(u8, &'static str)> {
-    vec![
-        (0, "Off"),
-        (1, "Very late"),
-        (2, "Flexible"),
-        (3, "Very early"),
-    ]
+    SUBSTITUTION_CHOICES
+        .iter()
+        .enumerate()
+        .map(|(stored, (_, words))| (stored as u8, *words))
+        .collect()
 }
 
 /// A stored Substitution byte as the combo names it: its choice's label,

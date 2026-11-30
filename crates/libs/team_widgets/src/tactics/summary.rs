@@ -289,14 +289,14 @@ mod tests {
         assert_eq!(
             automatic_pairs(&tactics),
             [
-                ("Substitution", "Very early".to_owned()),
+                ("Substitution", "Very Early".to_owned()),
                 ("Preset change", "Off".to_owned()),
                 ("Offside trap", "On".to_owned()),
                 ("Attack/defence levels", "Off".to_owned()),
             ]
         );
         // PES 2016 stores no Attack/defence levels; the combo's four
-        // choices are every version's, so a stored 3 is Very early there
+        // choices are every version's, so a stored 3 is Very Early there
         // too.
         let mut tactics = fixture_tactics(PesVersion::Pes16);
         assert_eq!(
@@ -308,7 +308,7 @@ mod tests {
         assert_eq!(
             automatic_pairs(&tactics),
             [
-                ("Substitution", "Very early".to_owned()),
+                ("Substitution", "Very Early".to_owned()),
                 ("Preset change", "On".to_owned()),
                 ("Offside trap", "Off".to_owned()),
             ]

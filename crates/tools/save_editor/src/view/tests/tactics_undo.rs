@@ -623,16 +623,16 @@ fn a_substitution_pick_then_a_slider_drag_undo_as_two_entries() {
         .find(|(id, _)| *id == combo)
         .and_then(|(_, node)| node.bounds())
         .expect("the combo's bounds");
-    // The popup's "Very early", below the combo.
+    // The popup's "Very Early", below the combo.
     let item = ids
         .iter()
         .find(|(_, node)| {
             node.role() == Role::Button
-                && node.label() == Some("Very early")
+                && node.label() == Some("Very Early")
                 && node.bounds().is_some_and(|b| b.y0 > combo_bounds.y0)
         })
         .map(|(id, _)| *id)
-        .expect("the popup's Very early item");
+        .expect("the popup's Very Early item");
     action_click(&mut window, &mut view, item);
     let tactics = team_entry(&view, 701).tactics;
     assert_eq!(

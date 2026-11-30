@@ -200,8 +200,8 @@ no target clears the pick.
 
 **Automatic settings** holds:
 
-- the automatic substitution setting, a choice of the game's own names (Off,
-  Very late, Flexible or Very early, the same four on every version);
+- the automatic substitution setting, a choice of the game's own names (OFF,
+  Very Late, Flexible or Very Early, the same four on every version);
 - the offside trap;
 - the preset change;
 - the attack/defence levels (PES 2017 and later).

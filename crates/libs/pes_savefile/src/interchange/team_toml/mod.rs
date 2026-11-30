@@ -128,7 +128,9 @@ pub struct SetPiecesSection {
 /// `[tactics.auto]`: the auto-tactics flags.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct AutoSection {
-    /// Auto substitution (the stored byte; 255 = auto, PES 15+).
+    /// Auto substitution (the stored byte, PES 15+); the file spells
+    /// the Gameplan screen's four choices by name and any other byte as
+    /// its number.
     pub substitution: Option<u8>,
     /// Auto offside trap (PES 15+).
     pub offside_trap: Option<bool>,

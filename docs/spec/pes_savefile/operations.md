@@ -361,6 +361,12 @@ ingame-face parameters (which the legacy formats omit)). Goals:
     either case and refuses any other form, the three numbers of earlier versions included.
     We write a hex colour, not three numbers from 0 to 255, because the Save editor shows a
     hex colour beside the field, and any colour picker gives one;
+  - `[tactics.auto] substitution` is the name of the Gameplan screen's choice, `"off"`,
+    `"very_late"`, `"flexible"` or `"very_early"` (stored 0 to 3), from the same table of
+    pairs the screen reads its words from (`SUBSTITUTION_CHOICES` in
+    `pes_savefile::model::tactics`). A stored value that is none of the four is written as
+    its number, so a round trip keeps it, and an import takes a name or a number as the
+    save stores it;
   - the star rating and the playing attitude, which the game never shows, are written as
     stored, from 0.
 - The per-player authorable appearance tables use the exact `PlayerSettings` schema from
@@ -437,7 +443,7 @@ penalty = 10
 captain = 1
 
 [tactics.auto]
-substitution = 0                # as the game stores it
+substitution = "off"            # "off", "very_late", "flexible" or "very_early": the Gameplan screen's choices
 offside_trap = false
 preset_change = false
 attack_defence_levels = false   # PES 17 and later

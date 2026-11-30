@@ -216,6 +216,17 @@ pub struct TeamAutoFlags {
     pub attack_defence_levels: Option<bool>,
 }
 
+/// The auto-substitution choices as `(Team TOML name, screen words)`
+/// pairs: a `TeamAutoFlags::substitution` byte is its choice's index,
+/// and a byte past the four names none. The words are read off PES
+/// 2017's Gameplan screen; every version's screen lists the same four.
+pub const SUBSTITUTION_CHOICES: [(&str, &str); 4] = [
+    ("off", "OFF"),
+    ("very_late", "Very Late"),
+    ("flexible", "Flexible"),
+    ("very_early", "Very Early"),
+];
+
 impl TeamEntry {
     /// The model value a tactics bit run carries.
     pub(crate) fn tactics_get(&self, field: TacticsField) -> Result<u32, CodecError> {

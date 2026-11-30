@@ -10,7 +10,7 @@ use crate::interchange::team_toml::{
     SetPiecesSection, SlidersSection, StyleSection, TacticsSection, TeamTomlError,
 };
 use crate::model::instruction::Instruction;
-use crate::model::tactics::{AdvancedInstruction, FormationSlot, bench_fill};
+use crate::model::tactics::{AdvancedInstruction, FormationSlot, SUBSTITUTION_CHOICES, bench_fill};
 use crate::model::team::TeamEntry;
 use crate::schema::TacticsSchema;
 use crate::schema::fields::{PresetField, TacticsField};
@@ -110,9 +110,9 @@ pub(super) fn emit_tactics(
     emit(
         out,
         "substitution",
-        auto.substitution.map(|v| v.to_string()),
-        "255",
-        "as the game stores it",
+        auto.substitution.map(substitution_text),
+        "\"off\"",
+        "\"off\", \"very_late\", \"flexible\" or \"very_early\": the Gameplan screen's choices",
     );
     emit(
         out,
@@ -272,6 +272,34 @@ fn slot_stored(shown: u8) -> u8 {
     if shown == 0 { NOBODY } else { shown - 1 }
 }
 
+/// A stored substitution byte as the file writes it: its
+/// `SUBSTITUTION_CHOICES` name quoted, or the number itself when the byte
+/// is none of the Gameplan screen's four choices, so a round trip keeps
+/// it.
+fn substitution_text(stored: u8) -> String {
+    SUBSTITUTION_CHOICES
+        .get(usize::from(stored))
+        .map_or_else(|| stored.to_string(), |(name, _)| format!("\"{name}\""))
+}
+
+/// `substitution` read back to the stored byte: a `SUBSTITUTION_CHOICES`
+/// name, or an integer as the save stores it.
+fn substitution(item: &Item, key: &str) -> Result<u8, TeamTomlError> {
+    if let Some(name) = item.as_value().and_then(|v| v.as_str()) {
+        let labels = SUBSTITUTION_CHOICES.map(|(name, _)| name);
+        let index = label_position(name, key, &labels)?;
+        return Ok(u8::try_from(index).expect("four names fit u8"));
+    }
+    if item.as_value().is_some_and(|v| v.as_integer().is_some()) {
+        return u8_val(item, key);
+    }
+    Err(TeamTomlError::WrongType {
+        key: key.to_string(),
+        expected: "one of \"off\", \"very_late\", \"flexible\", \"very_early\", \
+                   or a stored number",
+    })
+}
+
 /// An array of stored slots as the file writes it.
 fn slots_text<const N: usize>(stored: [u8; N]) -> String {
     array_text(stored.map(slot_shown))
@@ -349,7 +377,7 @@ pub(super) fn parse_tactics(item: &Item) -> Result<TacticsSection, TeamTomlError
     if let Some(item) = table.get("auto") {
         let t = as_table(item, "tactics.auto")?;
         tactics.auto = AutoSection {
-            substitution: opt(t, "tactics.auto", "substitution", u8_val)?,
+            substitution: opt(t, "tactics.auto", "substitution", substitution)?,
             offside_trap: opt(t, "tactics.auto", "offside_trap", boolean)?,
             preset_change: opt(t, "tactics.auto", "preset_change", boolean)?,
             attack_defence_levels: opt(t, "tactics.auto", "attack_defence_levels", boolean)?,

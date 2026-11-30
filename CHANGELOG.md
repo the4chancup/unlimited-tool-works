@@ -18,6 +18,9 @@
 
 - **Save editor and Ruleset editor**: the color picker's hex field now also accepts
   `0xRRGGBB`, as Kit Manager writes colors.
+- **Save editor**: Team TOML files now write the automatic substitution setting by name
+  (`substitution = "very_late"`), no longer as the number the save stores. A file that
+  still holds a number imports as before.
 - **Compiler**: a player folder, a portrait or a kit folder can now be
   numbered with a space instead of a hyphen: `15 Snuffy`, `05 Bob.png`, `p1 Lakers`.
 - **Save editor**: typing the start of a nation's name in the open Nation list now picks it,

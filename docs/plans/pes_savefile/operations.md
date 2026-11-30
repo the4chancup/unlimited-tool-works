@@ -112,12 +112,8 @@ the save stores them, and follow the same rule:
 
 - **Team colours** are built, written as the hex colour the Save editor shows (the same
   goals).
-- **`[tactics.auto] substitution`** is written as the Save editor's Gameplan screen names
-  it: `"off"`, `"very_late"`, `"flexible"` or `"very_early"`, the four choices the screen
-  offers on every version. A stored value that is none of the four is written as its number,
-  as the screen shows it, so a round trip keeps it, and an import takes a name or a
-  number as the save stores it. The table of the four moves from
-  `team_widgets` into `pes_savefile`'s model, and the screen reads it there.
+- **`[tactics.auto] substitution`** is built, written as the name of the Gameplan
+  screen's choice (the same goals).
 - **A field whose every value has a name in the game's editor** is written as its name, as
   the appearance keys whose values are words already are (`sleeves = "short"`). They are
   `skin_color`, `iris_color`, `wrist_tape_color_left` and `wrist_tape_color_right`,

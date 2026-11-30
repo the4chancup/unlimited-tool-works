@@ -1973,8 +1973,8 @@ fn the_rest_of_the_terms() {
         term(TacticsField::AutoSubstitution, 0, 3),
         (
             "Substitution".to_owned(),
-            "Off".to_owned(),
-            "Very early".to_owned()
+            "OFF".to_owned(),
+            "Very Early".to_owned()
         )
     );
     assert_eq!(
@@ -2514,8 +2514,8 @@ fn popup_items<'a>(
     items
 }
 
-// The Substitution combo names the game's choices — Off, Very late,
-// Flexible and Very early, the four the game's screen lists on every
+// The Substitution combo names the game's choices — OFF, Very Late,
+// Flexible and Very Early, the four the game's screen lists on every
 // storing version, PES 2015 included (the field is PES 15+, so no
 // cell is gated) — in the stored order.
 #[test]
@@ -2539,7 +2539,7 @@ fn the_substitution_combo_names_the_games_choices() {
         let roster = roster_rows(&rows);
         let (before, _) = window.tactics(version, &mut tactics, &mut view, &roster, vec![]);
         let combo = control_right_of(&before, "Substitution", Role::ComboBox);
-        assert_eq!(combo.value(), Some("Off"), "{version:?}: the stored 0");
+        assert_eq!(combo.value(), Some("OFF"), "{version:?}: the stored 0");
         let (_, _) = click(
             &mut window,
             combo,
@@ -2558,10 +2558,10 @@ fn the_substitution_combo_names_the_games_choices() {
         assert_eq!(
             items,
             [
-                Some("Off"),
-                Some("Very late"),
+                Some("OFF"),
+                Some("Very Late"),
                 Some("Flexible"),
-                Some("Very early")
+                Some("Very Early")
             ],
             "{version:?}'s choices"
         );

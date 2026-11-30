@@ -811,6 +811,81 @@ mod tests {
         );
     }
 
+    /// `substitution` is written as the Gameplan screen's name for the
+    /// stored byte (`SUBSTITUTION_CHOICES`'s entry), and a byte past the
+    /// four names as its number; each parses back to the byte.
+    #[test]
+    fn substitution_is_written_by_its_screen_name() {
+        const COMMENT: &str = "\"off\", \"very_late\", \"flexible\" or \"very_early\": \
+                               the Gameplan screen's choices";
+        let (file, _) = open(PesVersion::Pes19);
+        let team = file.teams().first().expect("a team");
+        for (stored, body) in [
+            (0, "substitution = \"off\""),
+            (1, "substitution = \"very_late\""),
+            (2, "substitution = \"flexible\""),
+            (3, "substitution = \"very_early\""),
+            (7, "substitution = 7"),
+        ] {
+            let mut team = team.clone();
+            team.tactics.auto.substitution = Some(stored);
+            let text = TeamToml::from_team(PesVersion::Pes19, &team, &[])
+                .expect("from_team")
+                .to_toml()
+                .expect("to_toml");
+            let line = text
+                .lines()
+                .find(|line| line.starts_with("substitution"))
+                .expect("the emitted line");
+            assert_eq!(
+                line,
+                format!("{body}{}# {COMMENT}", " ".repeat(32 - body.len())).as_str(),
+                "stored {stored}"
+            );
+            let parsed = TeamToml::parse(&text).expect("the text parses back");
+            assert_eq!(
+                parsed.tactics.auto.substitution,
+                Some(stored),
+                "stored {stored}"
+            );
+        }
+    }
+
+    /// A `substitution` string that is none of the Gameplan screen's
+    /// four names is `UnknownLabel` listing them (the screen's "Very
+    /// late" spelling included); a value that is neither a string nor
+    /// an integer is `WrongType`.
+    #[test]
+    fn a_substitution_name_not_on_the_screen_is_refused() {
+        for name in ["Very late", "sometimes"] {
+            let err = TeamToml::parse(&format!("[tactics.auto]\nsubstitution = \"{name}\"\n"))
+                .expect_err("not a screen name");
+            assert!(
+                matches!(
+                    &err,
+                    TeamTomlError::UnknownLabel { key, label, allowed }
+                        if key == "tactics.auto.substitution"
+                            && label == name
+                            && allowed == "\"off\", \"very_late\", \"flexible\", \"very_early\""
+                ),
+                "{name}: {err:?}"
+            );
+        }
+        let err = TeamToml::parse("[tactics.auto]\nsubstitution = true\n")
+            .expect_err("a boolean is no name or number");
+        assert!(
+            matches!(
+                &err,
+                TeamTomlError::WrongType { key, expected }
+                    if key == "tactics.auto.substitution"
+                        && *expected
+                            == "one of \"off\", \"very_late\", \"flexible\", \"very_early\", \
+                               or a stored number"
+            ),
+            "{err:?}"
+        );
+    }
+
     /// `tactics.auto.substitution` is the stored setting byte, not a slot
     /// number: a non-zero value parses to exactly that value.
     #[test]
