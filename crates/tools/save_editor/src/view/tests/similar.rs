@@ -1,5 +1,6 @@
 use pes_savefile::interchange::team_toml::labels::ABILITY_STATS;
 
+use super::list::top_list_row;
 use super::*;
 use crate::view::abilities::SMALL_STATS;
 use crate::view::group_locks::GroupLocks;
@@ -1105,7 +1106,18 @@ fn the_window_counts_the_matches_as_the_boxes_and_scope_change() {
 // selected row is in the list.
 #[test]
 fn select_under_every_team_moves_the_selector_and_lists_every_row() {
-    let (mut view, mut window) = gd_view("similar_every_select", 9);
+    // The fixture's players are clones named PLACEHOLDER: a name of his
+    // own lets the anchor's row be found under All teams, where every
+    // team's place-10 row reads alike.
+    let path = fixture(PesVersion::Pes21, "similar_every_select");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    file.player_mut(72210).unwrap().name = "ZZ ANCHOR".to_owned();
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.team = TeamChoice::Team(GD);
+    view.selected = Some(Selection::Player(GD, 9));
+    let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
     // Premise: with the category on 4cc, some match is on a team it
     // leaves out (the fixture's clones reach the VGL teams).
     let p10 = player_entry(&view, 72210);
@@ -1143,9 +1155,29 @@ fn select_under_every_team_moves_the_selector_and_lists_every_row() {
         "the category widened to All"
     );
     assert_eq!(view.selected, Some(Selection::Player(GD, 9)));
+    // The Select asks the arrow keys' scroll: his row's bottom edge
+    // lands at the clip's on the next frame (`Reveal::Nearest`; `Top`
+    // would stand it at the top). His row is found by its label —
+    // every group row reports selected, so `toggled` does not name it.
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let position = POSITIONS
+        .get(usize::from(p10.positions.registered))
+        .copied()
+        .unwrap_or("?");
+    let label = format!("10 {position} {}", display_name(&p10.name));
+    let bounds = nodes
+        .iter()
+        .find(|node| player_row(node) && node.label() == Some(label.as_str()))
+        .and_then(accesskit::Node::bounds)
+        .unwrap_or_else(|| panic!("his row drawn under All teams: {label}"));
+    let clip = list_clip(&window, &shapes, bounds);
     assert!(
-        view.reveal_selected.is_none(),
-        "the Select asks no scroll of the list"
+        bounds.y0 >= f64::from(clip.top()) - 0.5 && bounds.y1 <= f64::from(clip.bottom()) + 0.5,
+        "his row inside the list's clip: {bounds:?} vs {clip:?}"
+    );
+    assert!(
+        (bounds.y1 - f64::from(clip.bottom())).abs() <= 1.0,
+        "his row at the clip's bottom edge, `Nearest` ({bounds:?} vs {clip:?})"
     );
     assert_eq!(
         view.group.first(),
@@ -1169,6 +1201,57 @@ fn select_under_every_team_moves_the_selector_and_lists_every_row() {
     for &row in &view.group {
         assert!(listed.contains(&row), "row {row:?} in the list");
     }
+}
+
+// The Select on the player's own team asks the same `Nearest` scroll,
+// and his row already shows: the list's top row is where it was and
+// his row is still inside the clip (SE-GUI-91's "the list has not
+// moved").
+#[test]
+fn select_on_the_team_keeps_the_list_where_it_is() {
+    let path = fixture(PesVersion::Pes21, "similar_select_keeps_list");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.team = TeamChoice::Team(GD);
+    view.selected = Some(Selection::Player(GD, 9));
+    let mut window = Headless::sized(DEFAULT_PANE.x, 400.0);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    // Premises: the list scrolls (not every rostered row is drawn), and
+    // his row is inside the clip and is not the clip's top row — so a
+    // `Top` scroll would move it.
+    let rostered = rostered(view.session.as_ref().unwrap().file().team(GD).unwrap()).len();
+    let drawn = nodes.iter().filter(|node| player_row(node)).count();
+    assert!(
+        drawn < rostered,
+        "premise: the list scrolls ({drawn} drawn of {rostered})"
+    );
+    let bounds = row_at(&nodes, "10 ").bounds().expect("his row's bounds");
+    let clip = list_clip(&window, &shapes, bounds);
+    assert!(
+        bounds.y0 >= f64::from(clip.top()) - 0.5 && bounds.y1 <= f64::from(clip.bottom()) + 0.5,
+        "premise: his row inside the clip ({bounds:?} vs {clip:?})"
+    );
+    assert!(
+        bounds.y0 > f64::from(clip.top()) + 1.0,
+        "premise: his row is not the clip's top row ({bounds:?} vs {clip:?})"
+    );
+    let top_before = top_list_row(&nodes);
+
+    let pairs = open_similar(&mut window, &mut view);
+    click(&mut window, select_button(&pairs), &mut view);
+    assert!(view.similar.is_none(), "Select closed the window");
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert_eq!(
+        top_list_row(&nodes),
+        top_before,
+        "the Select kept the list where it was"
+    );
+    let bounds = row_at(&nodes, "10 ").bounds().expect("his row's bounds");
+    let clip = list_clip(&window, &shapes, bounds);
+    assert!(
+        bounds.y0 >= f64::from(clip.top()) - 0.5 && bounds.y1 <= f64::from(clip.bottom()) + 0.5,
+        "his row still inside the clip ({bounds:?} vs {clip:?})"
+    );
 }
 
 // The Select under `Every team` keeps a category that already lists

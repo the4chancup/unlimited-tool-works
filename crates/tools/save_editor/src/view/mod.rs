@@ -169,9 +169,9 @@ pub(crate) struct SaveView {
     /// clears this. Set where the selection may land off screen: a row
     /// selected from elsewhere (an unsaved change, a violation, the
     /// Comparator, the import window), the keys and the page toggle that
-    /// walk the list, a team row's double click, an undo or a redo, and a pick in
+    /// walk the list, a team row's double click, an undo or a redo, a pick in
     /// the team selector or category that names a team or relists the
-    /// rows around the selection.
+    /// rows around the selection, and the similar players window's Select.
     reveal_selected: Option<Reveal>,
     /// The team view's Tactics state (`team_widgets`' `TacticsView`:
     /// the preset its panels edit, the formation its lists show, the

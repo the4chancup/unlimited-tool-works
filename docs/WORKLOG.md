@@ -104,12 +104,12 @@ One line per piece of work in flight; the items below hold the detail.
   menu (`b`) and their spacing (`pitch`) merged with every review round closed, the last
   `P1lineb`, which found no concerns. The view's next slice is `GRID/rest`'s next item,
   which waits on the maintainer's card on the model; `GRID/nohyphen` is merged, its SWE-2
-  loop ended with `S1nohyphen`, its fixes `FN1` merged, Carbon's round `C1nohyphen` is
-  ruled, and its fixes `FC1nohyphen` wait for a build slot to be tested.
+  loop ended with `S1nohyphen`, Carbon's with `C1nohyphen`, whose fixes `FC1nohyphen` are
+  committed; Astra's loop `A1nohyphen` is next.
 - Team TOML's numbers as the game shows them (`TOMLNUM`): `colours` is merged but not
   pushed, and is held, with `named` (no brief), on `gamecheck`, the PES 2017 run now
-  looking at how Edit mode shows each value. `subst` has a rework brief (`r1`, the screen in
-  the game's words) waiting for a free build slot.
+  looking at how Edit mode shows each value. `subst`'s rework `r1` (the screen in the
+  game's words) is running.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
   round `P1c1` is ruled, the slice `scroll` is running, and P1c1's fixes `FP1c1` follow it.
 - The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
@@ -722,13 +722,12 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [x] **C1nohyphen** 2026-11-30 Carbon's round over the step and FN1 (at `505ebb0e`):
        7 accepted, none a wrong outcome for a real export (rulings "Round C1nohyphen"), so
        Carbon's loop ends; its fixes in `FC1nohyphen`, owing no round
-     - [~] **FC1nohyphen** [after C1nohyphen] the round's fixes, written by the lead in main:
-       the CHANGELOG line credits the Compiler alone; the rule's name sentence ties the
-       hyphen to the number; the help's Portraits passage states the number rule; the
-       pipeline step and the save editor plan point at the rule; three comments read
-       `folder_player_name`/`folder_slot`; a `Kits/p1_Lakers` and a bare `Players/05` case.
-       Waiting for a build slot to run the tests, their red runs and `just draft-help`;
-       then committed, and Astra's loop (Tier 1) is next
+     - [x] **FC1nohyphen** 2026-11-30 (the lead, `19885840`) the round's fixes: the
+       CHANGELOG line credits the Compiler alone, the rule's texts and comments state the
+       code's rule, a `Kits/p1_Lakers` and a bare `Players/05` case (each seen red on its
+       wrong version)
+     - [ ] **A1nohyphen** [after FC1nohyphen] Astra's loop over the step, FN1 and FC1nohyphen
+       (Tier 1)
 7. [ ] **DRAFTS2** The drafts in two copies (the maintainer, 2026-11-17: a spec draft of what the build holds
    and a plan draft for prototyping, which the app's unbuilt sections open with `demo=1`. Git
    keeps the two: the spec draft is `docs/prototypes/` on main, which `draft_compare`, the
@@ -794,8 +793,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      Tier 1). Its first run ended with `labels::sentence_case`; the rework
      `4cc-studio-temp/sk_tomlsubst/.tmp/brief_subst_r1.md` makes the table pairs of the
      file's name and the game's words (OFF, Very Late, Flexible, Very Early), drops
-     `sentence_case`, and updates the tests and the help's bullet; it launches (resuming the
-     session) when a build slot frees. At its merge the lead moves the bullet into the spec
+     `sentence_case`, and updates the tests and the help's bullet; running since 2026-11-30
+     (session resumed, log `.tmp/brief_subst_r1.run.log` in the worktree). At its merge the lead moves the bullet into the spec
      and extends colours' CHANGELOG line. The draft offers Very Early only from PES 2017
      (`version() >= 17`, since `1d2436d5`), while the plan says every version lists the
      four: reported, not changed

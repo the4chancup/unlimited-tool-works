@@ -17,7 +17,7 @@ use team_widgets::names::{append_name, plain_format};
 
 use crate::session::cup::cup_teams;
 use crate::session::selection::{TeamCategory, TeamChoice};
-use crate::view::{SaveView, Selection};
+use crate::view::{Reveal, SaveView, Selection};
 
 /// Where the window's match looks (the draft's `Look in` radios): the
 /// player's team alone, or every cup team.
@@ -154,10 +154,11 @@ fn alike(player: &PlayerEntry, anchor: &PlayerEntry, boxes: Boxes) -> bool {
 /// `Select N players` (N counting him; `No other player matches`,
 /// disabled, when he alone matches) and Cancel. Escape or Cancel closes
 /// it, changing nothing. Select makes the match the group and him the
-/// selection; after `Every team` the selector moves to `All teams` and
-/// the filter is cleared, so every selected row is in the list (a
-/// category that leaves one of their teams out widens to `All`, as for
-/// a selection made elsewhere).
+/// selection, the list scrolling to his row the least that shows it;
+/// after `Every team` the selector moves to `All teams` and the filter
+/// is cleared, so every selected row is in the list (a category that
+/// leaves one of their teams out widens to `All`, as for a selection
+/// made elsewhere).
 pub(super) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
     let SaveView {
         session,
@@ -167,6 +168,7 @@ pub(super) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
         team,
         team_category,
         filter,
+        reveal_selected,
         ..
     } = view;
     let (Some(session), Some(similar)) = (session.as_ref(), similar.as_mut()) else {
@@ -252,6 +254,7 @@ pub(super) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
     if select {
         group.clone_from(&similar.matches);
         *selected = Some(Selection::Player(anchor.0, anchor.1));
+        *reveal_selected = Some(Reveal::Nearest);
         if similar.scope == Scope::All {
             *team = TeamChoice::All;
             // The row the click selects would be hidden by a filter
