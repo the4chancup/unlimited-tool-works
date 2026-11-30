@@ -17,8 +17,8 @@ use crate::validate::{
 use crate::{ExportCoverage, FileKind};
 
 /// `Portraits/NN.*`: a direct texture named by its slot as a player folder is
-/// (`folder_slot`: `NN`, alone or before ` - ` and any text; `05`, `05 - Bob`
-/// and `05-Bob` alike).
+/// (`folder_slot`: `NN`, alone or with a label after a hyphen or a space;
+/// `05`, `05 Bob`, `05 - Bob` and `05-Bob` alike).
 pub(crate) fn check_portraits(
     draft: &AestheticsExportDraft,
     context: &ValidationContext,

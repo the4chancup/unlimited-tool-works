@@ -85,10 +85,10 @@ pub struct SharedModelFolder {
     pub files: Vec<FileDescriptor>,
 }
 
-/// `FolderDraft` → `PlayerFolder`, no checks: `check_player` reports the
-/// folder's findings and `validate_with` applies the drops. The
-/// folder's name is the player name, whole under a roster file, else the
-/// `<head>[ - <label>]` split's label when present.
+/// `FolderDraft` → `PlayerFolder`, no checks: `check_player` reports the folder's
+/// findings and `validate_with` applies the drops. The folder's player name is its whole
+/// name under a roster file. Without one it is the label after the number when present,
+/// else the whole name.
 pub(crate) fn player_folder(draft: &FolderDraft, roster_file: bool) -> PlayerFolder {
     let name = draft.path.name();
     let player_name = if roster_file {
@@ -208,7 +208,7 @@ pub struct KitFolder {
     /// `Kits/p1` or `Kits/p1 - Lakers`, as the export spells it: the scope a consumer's kit
     /// findings name.
     pub path: ScopePath,
-    /// The free part after ` - `; GUI/editor display only.
+    /// The free part after the hyphen or space; GUI/editor display only.
     pub label: Option<String>,
     /// `config.toml` (absent → generated at compile time).
     pub config: Option<FileDescriptor>,

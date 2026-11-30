@@ -458,6 +458,24 @@ mod tests {
     }
 
     #[test]
+    fn a_roster_listing_names_the_whole_folder() {
+        let report = report(
+            "egg Midcup",
+            &[("players.txt", 10)],
+            &["Players/15 Snuffy"],
+            &[("players.txt", Ok(b"03 15 Snuffy"))],
+        );
+        assert_eq!(issues_of(&report), vec![]);
+        let validated = report.validated.unwrap();
+        assert_eq!(validated.players.len(), 1);
+        assert_eq!(validated.players[0].player_name, "15 Snuffy");
+        let ValidatedRoster::Team(map) = &validated.roster else {
+            panic!("a team export");
+        };
+        assert_eq!(map[&PlayerSlot::new(3).unwrap()], PlayerIndex(0));
+    }
+
+    #[test]
     fn one_folder_can_fill_several_slots() {
         let report = report(
             "egg Midcup",

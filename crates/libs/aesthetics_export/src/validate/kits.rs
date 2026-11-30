@@ -1,4 +1,4 @@
-//! The kit folders: the `<slot>[ - <label>]` grammar (`all/` aside), the
+//! The kit folders: how folder names claim slots and labels (`all/` aside), the
 //! allowlist, texture names, layout markers and the icon marker — the own
 //! findings — then the surviving `KitsFolder` with `all/` inheritance, a
 //! `Full` team export's missing kinds of kit added as empty folders.

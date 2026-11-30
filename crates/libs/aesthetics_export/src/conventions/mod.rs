@@ -166,7 +166,9 @@ mod tests {
             ("15", ("15", None)),
             ("15 ", ("15", None)),
             ("15 - ", ("15", None)),
+            ("15-", ("15", None)),
             ("03 Jean-Pierre", ("03", Some("Jean-Pierre"))),
+            ("03 Jean Pierre", ("03", Some("Jean Pierre"))),
             ("03 - Jean-Pierre", ("03", Some("Jean-Pierre"))),
             (" p2", ("p2", None)),
             ("p1 Lakers", ("p1", Some("Lakers"))),
@@ -191,6 +193,7 @@ mod tests {
     fn folder_player_name_is_the_label_or_the_whole_name() {
         assert_eq!(folder_player_name("03 - Jean-Pierre"), "Jean-Pierre");
         assert_eq!(folder_player_name("03 Jean-Pierre"), "Jean-Pierre");
+        assert_eq!(folder_player_name("03 Jean Pierre"), "Jean Pierre");
         assert_eq!(folder_player_name("15 Snuffy"), "Snuffy");
         assert_eq!(folder_player_name("Snuffy Jones"), "Snuffy Jones");
         assert_eq!(folder_player_name("07"), "07");
