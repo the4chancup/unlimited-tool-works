@@ -4,12 +4,13 @@
 //! the window's Save asks first while the save's own PES runs (SE-GUI-21's
 //! window rule) is covered here too.
 
+use pes_savefile::model::channel_to_show;
 use studio_core::{ShellRequest, StudioTool, ToolContext};
 
 use super::changes_popup::{X, assert_swatch_before, three_changes, x_of};
 use super::*;
 use crate::view::prompt::{self, Pending};
-use crate::view::team::{channel_to_show, format_hex};
+use crate::view::team::format_hex;
 
 /// A context and its request receiver, `tool`'s `hold_close` legs driven
 /// through `Tool::view` as the shell does.

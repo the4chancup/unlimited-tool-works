@@ -20,7 +20,7 @@ use crate::model::instruction::Instruction;
 use crate::model::names::display_name;
 use crate::model::player::PlayerEntry;
 use crate::model::tactics::AdvancedInstruction;
-use crate::model::team::{KitSlot, TeamColor, TeamEntry};
+use crate::model::team::{KitSlot, TeamColor, TeamEntry, channel_to_show};
 use crate::schema::fields::{PlayerText, TeamField, TeamText};
 use crate::schema::instruction;
 use crate::schema::schema_for;
@@ -339,15 +339,15 @@ fn emit_team(out: &mut String, team: &TeamSection) {
         out,
         "color_1",
         team.color_1.map(color_text),
-        "[0, 0, 0]",
-        "PES 17 and later; red, green, blue: 0 to 63 each",
+        "\"#000000\"",
+        "PES 17 and later; a hex colour, as the Save editor shows it",
     );
     emit(
         out,
         "color_2",
         team.color_2.map(color_text),
-        "[0, 0, 0]",
-        "PES 17 and later; red, green, blue: 0 to 63 each",
+        "\"#000000\"",
+        "PES 17 and later; a hex colour, as the Save editor shows it",
     );
     emit(
         out,
@@ -390,7 +390,12 @@ fn emit_team(out: &mut String, team: &TeamSection) {
 }
 
 fn color_text(c: TeamColor) -> String {
-    format!("[{}, {}, {}]", c.red, c.green, c.blue)
+    format!(
+        "\"#{:02X}{:02X}{:02X}\"",
+        channel_to_show(c.red),
+        channel_to_show(c.green),
+        channel_to_show(c.blue)
+    )
 }
 
 fn kit_slots_text(slots: [KitSlot; 10]) -> String {
@@ -1359,9 +1364,88 @@ mod tests {
         );
     }
 
+    /// A team colour is the hex the Save editor shows (`#RRGGBB`, either
+    /// case on import), each stored channel widened or narrowed between the
+    /// save's 6 bits and the hex's 8: the stored {31, 58, 15} is the shown
+    /// `#7DEB3D`, and `#123456` narrows to {4, 13, 21}.
+    #[test]
+    fn team_colours_read_as_hex() {
+        let expected = TeamColor {
+            red: 31,
+            green: 58,
+            blue: 15,
+        };
+        let doc = TeamToml::parse("[team]\ncolor_1 = \"#7DEB3D\"\ncolor_2 = \"#7deb3d\"\n")
+            .expect("parses");
+        assert_eq!(doc.team.color_1, Some(expected));
+        assert_eq!(doc.team.color_2, Some(expected));
+
+        let doc = TeamToml::parse("[team]\ncolor_1 = \"#123456\"\n").expect("parses");
+        assert_eq!(
+            doc.team.color_1,
+            Some(TeamColor {
+                red: 4,
+                green: 13,
+                blue: 21,
+            })
+        );
+
+        let (file, _) = open(PesVersion::Pes17);
+        let mut team = file.teams().first().expect("a team").clone();
+        team.colors = Some([expected, TeamColor::default()]);
+        let text = TeamToml::from_team(PesVersion::Pes17, &team, &[])
+            .expect("from_team")
+            .to_toml()
+            .expect("to_toml");
+        assert!(text.contains("color_1 = \"#7DEB3D\""), "{text}");
+    }
+
+    /// Every channel the save holds widens to the hex and narrows back to
+    /// itself: the file and the screen cannot disagree on a stored colour.
+    #[test]
+    fn every_stored_colour_round_trips() {
+        let (file, _) = open(PesVersion::Pes17);
+        let mut team = file.teams().first().expect("a team").clone();
+        for v in 0..=63u8 {
+            let colour = TeamColor {
+                red: v,
+                green: 63 - v,
+                blue: v,
+            };
+            team.colors = Some([colour, TeamColor::default()]);
+            let text = TeamToml::from_team(PesVersion::Pes17, &team, &[])
+                .expect("from_team")
+                .to_toml()
+                .expect("to_toml");
+            let parsed = TeamToml::parse(&text).expect("the emitted text reparses");
+            assert_eq!(parsed.team.color_1, Some(colour), "stored channel {v}");
+        }
+    }
+
+    /// A colour in any other form is `WrongType` at its key: an array, a
+    /// hex word without the `#`, a wrong digit count, a non-hex digit.
+    #[test]
+    fn a_colour_not_in_hex_is_the_wrong_type() {
+        for doc in [
+            "[team]\ncolor_1 = [31, 58, 15]\n",
+            "[team]\ncolor_1 = \"7DEB3D\"\n",
+            "[team]\ncolor_1 = \"#7DEB3\"\n",
+            "[team]\ncolor_1 = \"#7DEB3D0\"\n",
+            "[team]\ncolor_1 = \"#GGGGGG\"\n",
+        ] {
+            match TeamToml::parse(doc) {
+                Err(TeamTomlError::WrongType { key, expected }) => {
+                    assert_eq!(key, "team.color_1");
+                    assert_eq!(expected, "a hex colour such as \"#7DEB3D\"");
+                }
+                other => panic!("{doc}: expected WrongType, got {other:?}"),
+            }
+        }
+    }
+
     /// An array one element short of its fixed length is `WrongType` at its
     /// key, never read with the missing element defaulted: the starting
-    /// eleven, a team colour, the kit slots and an instruction pair.
+    /// eleven, the kit slots and an instruction pair.
     #[test]
     fn an_array_one_element_short_is_the_wrong_type() {
         let kit_slot = "{ number = 0, binding = 0 }";
@@ -1371,7 +1455,6 @@ mod tests {
                 "tactics.starting_eleven",
                 "[tactics]\nstarting_eleven = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\n".to_string(),
             ),
-            ("team.color_1", "[team]\ncolor_1 = [1, 2]\n".to_string()),
             (
                 "team.kit_slots",
                 format!(

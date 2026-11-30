@@ -4,11 +4,12 @@
 //! closes it.
 
 use pes_savefile::interchange::team_toml::TeamToml;
+use pes_savefile::model::channel_to_show;
 
 use super::list::top_list_row;
 use super::prompt::table_rows;
 use super::*;
-use crate::view::team::{channel_to_show, format_hex};
+use crate::view::team::format_hex;
 
 /// The label's text.
 const LABEL: &str = "\u{2022} unsaved changes";

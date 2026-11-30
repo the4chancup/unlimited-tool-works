@@ -15,7 +15,7 @@
 use std::ops::RangeInclusive;
 
 use pes_savefile::model::names::team_text_fits;
-use pes_savefile::model::{TeamColor, TeamEntry};
+use pes_savefile::model::{TeamColor, TeamEntry, channel_to_show, channel_to_store};
 use pes_savefile::schema::fields::{TeamField, TeamText};
 use pes_savefile::schema::{VersionSchema, first_version_with_team, schema_for};
 use pes_version::PesVersion;
@@ -538,18 +538,6 @@ fn field_max(schema: &VersionSchema, field: TeamField) -> u64 {
         .team
         .max_value(field)
         .expect("the field is stored by this version")
-}
-
-/// The shown 8-bit channel for a stored 6-bit one (`v * 255 / 63` rounded,
-/// the widening of 5:6:5 colours the Compiler uses).
-pub(super) fn channel_to_show(v: u8) -> u8 {
-    u8::try_from((u16::from(v) * 255 + 31) / 63).expect("63 maps to 255")
-}
-
-/// The stored 6-bit channel for a picked 8-bit one (`c * 63 / 255`
-/// rounded): a pick always lands on a value the save holds.
-fn channel_to_store(c: u8) -> u8 {
-    u8::try_from((u16::from(c) * 63 + 127) / 255).expect("255 maps to 63")
 }
 
 /// `rgb` as `#RRGGBB` upper-case (the picker control's own hex form).
