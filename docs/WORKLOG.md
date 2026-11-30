@@ -127,9 +127,10 @@ One line per piece of work in flight; the items below hold the detail.
   fixes `FS1named` are committed, Carbon's round `C1named` is ruled, its fixes `FC1named`
   committed, the SWE-2 round `S2named` over them ruled (5 accepted, one of reach (a)) and
   its fixes `FS2named` committed, the round `S3named` over them ruled (10 accepted, one of
-  reach (a)), its fixes `FS3named` committed, the round `S4named` over them running; `c`
-  landed on main and its samples are written again; its draft look's built side and its
-  review `S1skin` next. The checkpoint pipeline at `39ca5de7`
+  reach (a)), its fixes `FS3named` committed, the round `S4named` over them ruled (10 accepted, one of
+  reach (a)), its fixes `FS4named` in its gates; `c`
+  landed on main, its samples written again and its look done (the base copy note the draft
+  lacks is asked in `docs/maintainer/questions.html`); its review's first round `S1skin` running. The checkpoint pipeline at `39ca5de7`
   (`TOMLNUM/checkpoint`) passed.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed.
@@ -1057,10 +1058,19 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        table docs), kept, and two texts already right (the Compiler's
        `settings_toml_invalid` and TC-SAV-21, which say a face key in `settings.toml` is
        refused)
-     - [~] **S4named** the SWE-2 round over FS3named (`0bce6455`), launched 2026-11-30 from
-       `4cc-studio-temp/review_named_s4` (brief, log and findings
-       `.tmp/swe_review_s4named.*`); when it ends: its rulings; the loop goes on while a
-       round accepts five or more with one of reach (a), then Carbon's `C2named`
+     - [x] **S4named** 2026-11-30 the SWE-2 round over FS3named (`0bce6455`): 10 accepted,
+       one of reach (a) (the Compiler's `settings_toml_invalid` text naming the old
+       `[appearance.face]` paths as `ingame_face.toml`'s), rulings "Round S4named", so the
+       SWE-2 loop goes on
+     - [~] **FS4named** the lead's fixes of S4named, each as its ruling says, after a class
+       search (`.tmp/lead/class_s4named.py`, 43 hits, each read): the catalog's, spec's and
+       help's `settings_toml_invalid` text; `model.md`'s text forms, `to_toml`, "two files",
+       "two export files" and the Unchanged bullet; `operations.md` 12, 131, 693; the plan's
+       old-number refusal; the key table's, `NarrowedValue`'s, `Ownership`'s and
+       `IngameFaceSettings::parse`'s docs; the test docs' count. Gates running
+       (`.tmp/lead/fs4named_gates.log`); then committed, then the round `S5named` over it
+       (its Settled list says a heading citing `settings.toml` keeps its name), then
+       Carbon's `C2named` once the SWE-2 loop ends
      - [x] **FS2named** 2026-11-30 (`807825bb`) the lead's fixes, then the round `S3named` over them, then Carbon's
        `C2named` once the SWE-2 loop ends: the spec's Team TOML appearance paragraph, its
        goals bullet and sample comment name both export files, state the range difference
@@ -1106,7 +1116,16 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        503 (`settings_value_out_of_range`) and `tests/cli/bins.rs` 1573; the tests in
        `settings_toml/tests/narrow.rs` and `team_toml/player/tests.rs` (322, 967, 1033,
        2126-2143, 2239)
-       - [~] **look** the draft's import note for a custom skin (`"custom" → "light"`, the
+       - [x] **look** 2026-11-30 (the draft's and the built window's notes match: the same
+         catalog text and the same four slots, 01, 08, 22 and 23, each
+         `"custom" → "light"`; built side: a release build at `cf5667cd`, the PES 2020 save
+         opened read-only, since the maintainer's PES 2021 save holds no cup team, team 701,
+         Edit aesthetics anyway, Team > Import / export team file, 718.toml picked, captures in
+         `.tmp/lead/look_skin_note/built/`. One difference outside the skin: the build also
+         lists "Base copy edit flag · 23 players", a note the draft has never modelled, since
+         PES 2019 to 2021 store no base copy flag; asked in
+         `docs/maintainer/questions.html` "The base copy flag's import note, missing from
+         the draft", the draft untouched until answered) the draft's import note for a custom skin (`"custom" → "light"`, the
          line `ixWarnings` writes), reached by importing the PES 17 sample team 718, whose
          Team TOML holds four custom skins, into a PES 18 to 21 save; captured and critiqued
          beside the built window's note (`view/interchange.rs` `note_row`). The draft's side
@@ -1116,10 +1135,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
          (`IX_NOTE_TEXT`) still saying "the skin to 1", which the merge of `c` missed, now
          "the skin to light" as `messages.rs` says (prevention: M1, the texts' search at `c`
          did not reach the draft's copy of the catalog; none: found in the draft's look, no
-         member met it). The built window's side waits for a release build at HEAD
-         (`.tmp/lead/release_build_look.log`), then opens the maintainer's PES 2021 save
-         read-only, team 701, the Import panel and 718.toml (`.tmp/lead/samples/718.toml`)
-       - [x] **samples** 2026-11-30 (by `.tmp/lead/samples_named_c.py`; the AATF tests pass,
+         member met it).
+       - [x] **samples** 2026-11-30 (`cf5667cd`, by `.tmp/lead/samples_named_c.py`; the AATF tests pass,
          436) the draft's samples written again from the build now every named key has
          landed: `TEAM_TOML_TEXT`'s `"pes17/718"` is the CLI's export of today (only format
          lines changed, 233 of 5,168: the named keys, the team colours' comment, the auto
@@ -1128,8 +1145,13 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
          landed), `INGAME_FACE_TEMPLATE` already matched its fixture, and the AATF sample's
          commented lines of the ten keys (230: ten keys for each of 23 players) are the
          templates' lines
-       - [ ] **S1skin** the Tier 1 review of `c`: a SWE-2 loop (SWE-2.1 High), then Carbon,
-         then Astra, a SWE-2 loop after each paid round
+       - [~] **S1skin** the Tier 1 review of `c`: a SWE-2 loop (SWE-2.1 High), then Carbon,
+         then Astra, a SWE-2 loop after each paid round. Its first SWE-2.1 round launched
+         2026-11-30 from `4cc-studio-temp/review_skin_s1` at `cf5667cd` (brief, log and
+         findings `.tmp/swe_review_s1skin.*` there; brief `.tmp/lead/swe_review_s1skin.md`,
+         inputs by `.tmp/lead/prep_a1.py`); when it ends: its rulings ("Round S1skin" in
+         `.tmp/duck_rulings.md`), then the loop's next round while one accepts five or more
+         with one of reach (a), then Carbon
 10. [ ] **RESETWIN** Reset window's first click on Linux (the maintainer's check of 0.0.2-rc.3, 2026-11-17,
     "good enough for 0.0.2": the first click resets the window but the button stays, a second
     click changes nothing and the button goes, its pointer a hand; likely the window manager

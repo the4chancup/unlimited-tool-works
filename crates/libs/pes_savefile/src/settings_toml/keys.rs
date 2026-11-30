@@ -1,8 +1,8 @@
-//! The settings.toml key table: one `SettingKey` per key of the block in
+//! The key table of the two player export files, `settings.toml` and
+//! `ingame_face.toml`: one `SettingKey` per key of their blocks in
 //! `spec/aesthetics_export/settings_toml.md` "Player settings in exports
-//! (settings.toml)", in the block's order,
-//! with the block's tables, ranges, label lists and comments reproduced
-//! literally.
+//! (settings.toml)", in the joined schema's order, with the blocks' ranges,
+//! label lists and comments reproduced literally.
 
 use pes_version::PesVersion;
 
@@ -11,10 +11,10 @@ use crate::schema::fields::PlayerField;
 use crate::schema::ingame_face::IngameFaceField;
 use crate::schema::limits::{face_type_cap, motion_top};
 
-/// One TOML key of the table in `spec/aesthetics_export/settings_toml.md`
-/// "Player settings in exports (settings.toml)", in the table's order.
-/// `ALL` lists them in that order.
-/// `BootsId`/`GlovesId` are the block's two top-level keys (`table` is ""):
+/// One key of the two export files' table (`spec/aesthetics_export/settings_toml.md`
+/// "Player settings in exports (settings.toml)"). `ALL` lists them in the joined
+/// schema's order.
+/// `BootsId`/`GlovesId` are the `settings.toml` block's two top-level keys (`table` is ""):
 /// they sit beside `name`, outside every table the `appearance` walkers read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SettingKey {

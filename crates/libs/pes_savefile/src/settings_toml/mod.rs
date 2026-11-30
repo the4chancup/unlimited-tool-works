@@ -8,7 +8,7 @@
 //! `from_player`/`apply`.
 
 pub(crate) mod document;
-/// The settings.toml key table: `SettingKey` and its `KeySpec` columns.
+/// The export files' key table: `SettingKey` and its `KeySpec` columns.
 pub(crate) mod keys;
 
 #[cfg(test)]
@@ -449,8 +449,8 @@ pub struct IngameFaceSettings {
     pub hair: HairSettings,
 }
 
-/// One `settings.toml` value `PlayerSettings::narrow_to` reset to its key's
-/// default for the compile target: what the Compiler's
+/// One `settings.toml` or `ingame_face.toml` value `PlayerSettings::narrow_to`
+/// reset to its key's default for the compile target: what the Compiler's
 /// `settings_value_out_of_range` reports.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NarrowedValue {
@@ -1266,13 +1266,13 @@ fn write_appearance(
     Ok(())
 }
 
-/// Who owns a savefile field: authored through `settings.toml`, derived by the
-/// compiler, or gameplay data outside the file's scope. Test-side only so far:
+/// Who owns a savefile field: authored through the player's export files, derived
+/// by the compiler, or gameplay data outside the files' scope. Test-side only so far:
 /// the completeness test is its consumer.
 #[cfg(test)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Ownership {
-    /// An authorable `settings.toml` setting.
+    /// A setting authored in `settings.toml` or `ingame_face.toml`.
     Settings,
     /// Written by Studio's own tools, never authored in the file: the
     /// compiler's model ids, edit flags and base copy, and the Save editor's

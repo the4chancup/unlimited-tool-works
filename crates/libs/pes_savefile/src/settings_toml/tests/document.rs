@@ -1172,7 +1172,7 @@ fn ingame_face_as_appearance(face: &IngameFaceSettings) -> AppearanceSettings {
     }
 }
 
-/// `iris_color`, `[face]` and `[hair]` are 90 of the 130 keys.
+/// `iris_color`, `[face]` and `[hair]` are 90 of the key table's keys.
 #[test]
 fn the_ingame_face_is_90_keys() {
     assert_eq!(
@@ -1218,7 +1218,7 @@ fn ingame_face_default_emits_a_fully_commented_template() {
     );
 }
 
-/// The two files split the 130 keys: `settings.toml`'s parse holds every
+/// The two files split the key table: `settings.toml`'s parse holds every
 /// in-game face key `None` and every other its default, `ingame_face.toml`'s
 /// the reverse.
 #[test]

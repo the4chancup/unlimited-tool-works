@@ -9,8 +9,8 @@ written from a save of another version: `TeamToml::from_team` on the source save
 `TeamToml::apply` onto the target save, which converts when the document's `pes_version` differs
 from the target's (the rules of `apply` are under "Team TOML", below).
 
-The document carries canonical values (a playing style by name, a face or motion key as
-`settings.toml` names it), so conversion is a property of the import rather than an operation of
+The document carries canonical values (a playing style by name, a face or motion key as the
+export files name it), so conversion is a property of the import rather than an operation of
 its own. A second player-to-player converter would be a second copy of the same rules: the save
 editor's cross-version import is `from_team` and `apply`, one team at a time.
 
@@ -128,7 +128,7 @@ PES 17 to 19 are therefore wider than 20 and 21 on every type, measured or by th
 to 20 conversion resets a cheek 4 or 5, or a facial hair type past 19, like any face type past
 the target's cap.
 
-The `settings.toml` key table's widest range for each face key is derived from this table (the
+The export files' key table's widest range for each face key is derived from this table (the
 maximum over versions), so the two cannot drift.
 
 **Playing styles.** The stored value is a per-version index. The canonical `PlayStyle` enum
@@ -690,8 +690,8 @@ Rules of `apply`:
   nine as the save holds them, which some saves fill with 255, so importing a team's own
   export onto it changes nothing and leaves the save unedited.
 - The `appearance` table's keys alone, each as its stored value, go through `settings_toml`'s
-  shared writer. A key the table lacks keeps its value ("absent = untouched", where
-  `settings.toml` and the patch write every field), and the run's measured-unused bits keep the
+  shared writer. A key the table lacks keeps its value ("absent = untouched", where the two
+  export files and the patch write every field), and the run's measured-unused bits keep the
   save's values.
 - An import never sets a player's appearance id.
 - `base_copy_id` equal to the file's own player id (the file's team id × 100 + slot) becomes the

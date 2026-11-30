@@ -782,7 +782,8 @@ impl PlayerSettings {
 impl IngameFaceSettings {
     /// Reads an `ingame_face.toml` text: `iris_color` at the top level,
     /// `[face]` and `[hair]` — the key table's in-game face keys at their
-    /// `[appearance]` paths with the root dropped, in the same ranges. Every key
+    /// `[appearance]` paths with the root dropped, in the ranges `settings.toml`
+    /// takes (the widest per key). Every key
     /// is optional, an empty text the default face; anything the document
     /// does not hold is `UnknownKey` with its path.
     pub fn parse(text: &str) -> Result<Self, SettingsError> {

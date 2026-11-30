@@ -7,8 +7,8 @@ Part of the [Savefile spec](README.md).
 One version-independent model (`model/player.rs`, `model/team.rs`, `model/tactics.rs`),
 populated by whichever schema loaded the file. 4ccEditor's ~100-line manual `operator==` and
 `PlayerExport()`/`PlayerImport()` copy methods are derived `PartialEq`/`Clone`. The model has
-no serde derives, because every text form (Team TOML, `settings.toml`, Texport) is its own
-format with its own writer in `interchange/` and `settings_toml/`.
+no serde derives, because every text form (Team TOML, `settings.toml`, `ingame_face.toml`,
+Texport) is its own format with its own writer in `interchange/` and `settings_toml/`.
 
 ```rust
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -215,7 +215,7 @@ pub enum SettingKey { BootsId, GlovesId, SkinColor, IrisColor, NeckLength,
 /// `appearance.physique`, `.strip`, `.motion`, `.presentation`, `.face`, `.hair`) with the model's
 /// storage types (`u8`/`bool`): the string labels and the signed physique numbers exist
 /// only at the parse/emit boundary. A `None` appearance key applies its `KeySpec` default
-/// (the template's shown value), so a compiled player's look is his file and nothing else;
+/// (the template's shown value), so a compiled player's look is his two files and nothing else;
 /// `name`, `shirt_name` and the two stock IDs are the exceptions: `None` is not written —
 /// the IDs are the compiler's to resolve (the folder's models, the FPC marker). `boots_id`/
 /// `gloves_id` are top-level keys (0 to 100, the stock band, or `""` = `None`), outside
@@ -250,8 +250,9 @@ impl PlayerSettings {
     /// `NameSetting::FromFolder` is not applied: the caller (the Compiler)
     /// resolves it to `Explicit` first, since the folder rules are its.
     pub fn apply(&self, player: &mut PlayerEntry, version: PesVersion) -> Result<(), SettingsError>;
-    /// The complete template: every key in table order, set ones as values, unset ones
-    /// commented at their default, each with its range comment. `OutOfRange` for a value
+    /// The `settings.toml` template: every key the file holds, in table order, set ones as
+    /// values, unset ones commented at their default, each with its range comment; the
+    /// in-game face's keys are `IngameFaceSettings::to_toml`'s. `OutOfRange` for a value
     /// written directly into a public field that the key's kind cannot represent (the
     /// fields are plain data).
     pub fn to_toml(&self) -> Result<String, SettingsError>;
@@ -382,8 +383,9 @@ Offsets are relative to the run's first byte:
 
   PES 15's "Default" hairstyle is the edited-hair flag clear, which is a compiler-owned
   `PlayerField`.
-- **Unchanged:** `gloves` 0:0, `gloves_color` 0:1 w3, `skin_color` 23:0 w3, `iris_color` 42:0
-  w4.
+- **Unchanged:** `gloves` 0:0 and `gloves_color` 0:1 w3 (`settings.toml`'s
+  `[appearance.strip]`), `skin_color` 23:0 w3 (its `[appearance]`), `iris_color` 42:0 w4
+  (`ingame_face.toml`'s top level).
 - **Measured unused**, with the value each is written as (`UNUSED_FACE_BITS`):
   - every version: 3:4, 4:0 and 19:4 (4 bits each, 7), and 30:6 w2 (1);
   - PES 16 to 21: bytes 46 to 49 (0);
@@ -451,7 +453,7 @@ Cross-version conversion (a Team TOML import from another version) is where the 
 run meets the 50-byte one. The run is written key by key, and a key the target's layout does
 not hold is dropped with a note (`operations.md` "Cross-version player conversion").
 
-Every field is an `ingame_face.toml` key (the key table, ranges and defaults in
+Every field is a key of the two export files (the key table, ranges and defaults in
 `aesthetics_export/settings_toml.md`), so `[appearance.unknown]` is gone from the export files
 and Team TOML.
 

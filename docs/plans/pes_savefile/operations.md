@@ -150,15 +150,15 @@ manager who reads a colour off the game's editor and types it into the file woul
 convert it.
 
 Until 1.0 the formats change without a migration. An old Team TOML still imports, since
-each of its numbers is a number as the save stores it. A `settings.toml` holding one of the old
-numbers is refused for its type too, and the comment beside the key names its values. The
+each of its numbers is a number as the save stores it. A `settings.toml` or `ingame_face.toml`
+holding one of the old numbers is refused for its type too, and the comment beside the key names its values. The
 Export upgrader writes the names, since it writes through the same emitter.
 
 The sample Team TOML in the Save editor's draft (`"pes17/718"` in `save_editor.js`) and
 `aatf`'s `sample/team.toml` are exported again once both land. The work lands as two
 slices, one per kind above. Each one's tests round-trip a stored value through every name
-and through a number past them, and show what an old file meets: a `settings.toml` number
-refused, a Team TOML's numbers read as stored.
+and through a number past them, and show that a Team TOML's old numbers are read as stored;
+the appearance slice's also show a number in either export file refused.
 
 ### Texport (read + write)
 
