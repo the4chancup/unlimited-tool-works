@@ -135,7 +135,7 @@ One line per piece of work in flight; the items below hold the detail.
   committed, the SWE-2.1 round `S7named` over them ended the SWE-2 loop (18 accepted, none
   of reach (a)), its fixes `FS7named` committed (`edbde553`), Astra's `A1named` found
   nothing, so `a` and `b`'s review is done; the in-game run reading the game's words
-  (`words`) running; `c`
+  (`words`) finished its first session and holds its second until the maintainer says; `c`
   landed on main, its samples written again and its look done (the base copy note the draft
   lacks is asked in `docs/maintainer/questions.html`); its review's SWE-2 loop ended with `S1skin`, whose fixes `FS1skin` are committed;
   Carbon's `C1skin` ended its loop, its fixes `FC1skin` committed, the round `S2skin` ended
@@ -145,7 +145,11 @@ One line per piece of work in flight; the items below hold the detail.
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed;
   `1c-ii` (the combos, side toggles, positions grid and Nation on a group, blank and live
   where the players differ) is merged, its SWE-2 round `S1similar1c2` ruled, which ends the
-  SWE-2 loop, and its fixes `FS1similar1c2` merged; Carbon's `P1c2` running.
+  SWE-2 loop, and its fixes `FS1similar1c2` merged; Carbon's `P1c2` is ruled (7 accepted,
+  all in tests), its fixes `FP1c2` merged (`95d442e2`). `1c-iii` is merged in two halves
+  (the one-player entries `da3010b1`, the cards' mixed mark `f75c806a`); next its SWE-2
+  loop `S1similar1c3` and the look beside the draft. The checkpoint pipeline at
+  `26874b31` passed; one at `f75c806a` runs (`.tmp/pipeline_f75c.log`).
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
   (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
   real use is the next in-game run.
@@ -1315,7 +1319,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        - [x] **A1skin** 2026-11-30 Astra's round over `c` and its fixes (`3fe0fd10`,
          `0f465638`, `042f4587`, `272f7663`): no concerns (rulings "Round A1skin"), so
          Astra's loop ends with no fixes and `c`'s Tier 1 review is done
-     - [~] **words** the in-game run that reads the game's own words for the named keys'
+     - [ ] **words** [session 2 held until the maintainer says] the in-game run that reads the game's own words for the named keys'
        values (the screens show today's names until then), which `gamecheck` left to
        `named` from its r3: SWE-2 on PES 2017 (the decision's game; `hair.pes15_type`, PES
        15 alone, left out), launched 2026-11-30 in `4cc-studio-temp/named_words` at
@@ -1323,7 +1327,17 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        findings `.tmp/words/findings.md`, its report `.tmp/brief_words.md.notes.md`). On
        its end: the live save's hash checked against `842302a3…c59c` and OBS put back; the
        captures read against each label; then the pairs' words in `keys.rs` follow the
-       game's (a SWE-2 slice), and the draft and the samples are written again
+       game's (a SWE-2 slice), and the draft and the samples are written again.
+       2026-11-30: session 1 (looking only) finished, its findings in `findings.md`: skin,
+       iris, accessory and gloves colours are swatch pickers with no words (skin offers 6
+       swatches against 8 stored values); eyebrow style reads Normal, Thick, Thin; wrist
+       tape colour reads Strip Colour, White, Black, Beige, one control for both wrists;
+       spectacles have no Edit-mode screen. The maintainer needed OBS, so session 2 (one
+       choice per row, saved, pinned to stored numbers) was stopped at player 4, before
+       any save: the lead closed the game, put OBS back (`obs-done`), and put the live
+       save back (`saves.py put`), its hash `842302a3…c59c` unchanged. Session 2 waits
+       for the maintainer's word; it starts again from row 1, in a fresh session briefed
+       from these findings
 10. [ ] **RESETWIN** Reset window's first click on Linux (the maintainer's check of 0.0.2-rc.3, 2026-11-17,
     "good enough for 0.0.2": the first click resets the window but the button stays, a second
     click changes nothing and the button goes, its pointer a hand; likely the window manager
@@ -5456,18 +5470,63 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             from main (held since 1c-ii's merge `1fd1cc2c` so one run covers it, these fixes
             and FS7named); then the step's one paid round `P1c2` (Carbon), as `P1c1` was for
             1c-i
-          - [~] **P1c2** the step's one paid round (Carbon) over 1c-ii
-            and its fixes, launched 2026-11-30 in `4cc-studio-temp/review_p1c2` at `26874b31`
-            (brief `.tmp/carbon_review_p1c2.md` there, log `.tmp/carbon_review_p1c2.run.log`,
-            report `.tmp/carbon_review_p1c2.report.md`; diffs `91e12539` and `2922450c`,
-            rulings S1similar1c2 and the lead's); on its end: rulings "Round P1c2" with
-            prevention, its fixes owing no round; the checkpoint `just pipeline` at
-            `26874b31` runs beside it (`.tmp/pipeline_2687.log`)
-        - [ ] **1c-iii** [after 1c-ii] the cards' mixed mark (a helper beside `studio_core`'s
-          checkboxes) and the Player menu's one-player entries disabled, Copy/swap stats on
-          the first selected player
+          - [x] **P1c2** 2026-11-30 the step's one paid round (Carbon, over 1c-ii and
+            FS1similar1c2 at `26874b31`): 7 accepted, none a wrong outcome for a real input,
+            all in tests (rulings "Round P1c2"); its fixes in `FP1c2`, owing no round. The
+            checkpoint `just pipeline` at `26874b31` passed, the Linux gates with it
+            (`.tmp/pipeline_2687.log`)
+          - [x] **FP1c2** 2026-11-30 (SWE-2, `fde7e033`, merge `95d442e2`; its seven wrong
+            versions red in its report, the lead's rerun 1,488 tests, fmt, clippy; its two
+            contradictions accepted: the off-screen third nation picked through its AccessKit
+            action, and `ruleset_picker/import.rs`'s calls renamed with the helper) P1c2's
+            fixes, one SWE-2 slice, tests only: a blank Nation pick of a
+            nation none holds; the style picker's unblank wheel and a blank pick of the held
+            style tested in `team_widgets`; the hand-blank test's click moved last; a blank
+            list over an unlisted first nation; the Nation list's earlier opening seeded; the
+            flag-case test on one save; one shared open-list row finder. Brief
+            `.tmp/brief_fp1c2.md` in `4cc-studio-temp/sk_fp1c2` (branch `sk/fp1c2` at
+            `c70182d8`), log `.tmp/brief_fp1c2.run.log` there; launched 2026-11-30 once the
+            pipeline freed a cargo slot. On its end: the lead's review of the whole diff,
+            each wrong version's red read, the tests rerun (`save_editor`, `team_widgets`),
+            the merge; then 1c-iii-a's brief read against it and launched
+        - [x] **1c-iii** (2026-11-30, merges `da3010b1` and `f75c806a`) the cards' mixed mark and the one-player entries, in two SWE-2 slices
+          (2026-11-30: they own disjoint files, so the second need not wait for `P1c2`):
+          - [x] **1c-iii-a** 2026-11-30 (SWE-2, landed first time, `16639e67`, merge
+            `f75c806a`; its eight wrong versions red in its report, no contradictions; the
+            lead reworded `checkbox_mixed`'s doc off the save editor's terms, then reran
+            2,115 tests over `studio_core`, `team_widgets`, `save_editor`, fmt, clippy) the cards' mixed
+            mark: a `studio_core` checkbox with egui's mixed state painted blue with a 2-point
+            bar (the draft's `:indeterminate`), `team_widgets::card_columns` taking which
+            cards are mixed, `GroupLocks` gaining them, at the three call sites (Skills, the
+            ruleset's aside panel, COM playing styles); a mixed card's click unticks it (the
+            draft's "checked under the mark"), on the first player alone until slice 2. Its
+            brief `.tmp/brief_similar1c3a.md` in `4cc-studio-temp/sk_similar1c3a` (branch
+            `sk/similar1c3a` at `95d442e2`)
+          - [ ] **S1similar1c3** 1c-iii's SWE-2 loop over both halves (SWE-2.1, two halves:
+            `16639e67` and `5559810e`, from a worktree at `f75c806a`), then its one paid
+            round; its brief's Settled list says a cost paid once per click is no finding
+            (P1c2's rejection gap)
+          - [ ] **look** 1b's, 1c-ii's and 1c-iii's built window beside the draft's
+            `lockGroupView`, now that every lock is built
+          - [x] **1c-iii-b** 2026-11-30 (SWE-2, landed first time, `5559810e`, merge
+            `da3010b1`; its wrong versions red in its report, no contradictions; the lead
+            folded its four copies of the group's setup into `tests.rs`'s
+            `select_gd_group`, a planted Ctrl+I wrong version red through it, then reran
+            1,202 tests, fmt, clippy) the one-player entries under a group: the Player menu's FPC
+            entry and two Generate items disabled, their hover "Acts on one player: select
+            one row" (ahead of the lock's line); Ctrl+I nothing; Ctrl+C and the Edit menu's
+            Copy nothing for a player row; Copy/swap stats on the first selected player (a
+            test). Brief `.tmp/brief_similar1c3b.md` in `4cc-studio-temp/sk_similar1c3b`
+            (branch `sk/similar1c3b` at `c70182d8`), log `.tmp/brief_similar1c3b.run.log`
+            there
     - [ ] slice 2: the edits written to every selected player as one undo step (the fields,
-      the quick actions, Set and Bump all stats, Ctrl+V). The fields' "nothing changed"
+      the quick actions, Set and Bump all stats, Ctrl+V; a mixed card's click taking it from
+      all, the next giving it to all). Then **help**: the save editor's help pages say nothing
+      yet of Select all similar players, Ctrl+click or a group's view (`crates/tools/save_editor/help/`
+      has no such text, 2026-11-30); one SWE-2.1 XHigh text slice after slice 2, since
+      the help describes what a group's edits do and slice 2 changes that, before the
+      step closes; the step's `CHANGELOG.md` line goes with it (none of its slices wrote
+      one: a line before slice 2 would announce a group whose edits reach one player). The fields' "nothing changed"
       guards compare with the first player alone today (the combos' `picked != held`,
       `rating_squares`' `playable[at] != rating`, `register_on_click`'s registered index,
       `segment_row`'s held side): under a group a pick of the first player's own value
