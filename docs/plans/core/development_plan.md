@@ -32,10 +32,10 @@ whether each such feature still has to be in 1.0.0 is being gone through (`WORKL
 
 **`0.x` releases are test releases.** They go to a restricted group of testers, who are told in
 person of every change that reaches them, so everything can still change. No released surface
-(export layout, `settings.toml`/`config.toml` keys, CLI flags and exit codes, finding codes) is
-a compatibility contract before 1.0.0; from 1.0.0 on, each follows its rule below, and the
-maintenance-mode procedure that carries the rules out is written in Phase 16, after 1.0.0 if
-need be.
+(export layout, `settings.toml`/`ingame_face.toml`/`config.toml` keys, CLI flags and exit
+codes, finding codes) is a compatibility contract before 1.0.0; from 1.0.0 on, each follows its
+rule below, and the maintenance-mode procedure that carries the rules out is written in Phase
+16, after 1.0.0 if need be.
 
 So a rename or removal lands plain: no alias, shim or special refusal reads the old form, and
 no test names it. An old file gets whatever the format already does with any key it does not

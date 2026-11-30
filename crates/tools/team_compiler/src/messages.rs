@@ -127,8 +127,8 @@ pub(crate) enum Code {
     /// schema; the file is ignored and the folder's models still compile.
     SettingsTomlInvalid,
     /// A player's `ingame_face.toml` that is not UTF-8 text or does not parse as the in-game
-    /// face file; its keys are ignored, the file still marking the in-game face at the game's
-    /// default face.
+    /// face file; its keys are ignored, the file still marks the in-game face, and the patch
+    /// holds back the player's whole look, so the save keeps the one it has.
     IngameFaceTomlInvalid,
     /// A player's `settings.toml` sets `boots_id` or `gloves_id` for a category whose ID the
     /// compiler assigns, from the folder's standalone models or a link file: the

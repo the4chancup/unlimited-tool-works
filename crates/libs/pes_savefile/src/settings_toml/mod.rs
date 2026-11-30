@@ -984,7 +984,7 @@ impl PlayerSettings {
     ///
     /// Every appearance key writes: a `Some` its value, a `None` the key's
     /// default (`KeySpec::default`, the template's shown value), so a compiled
-    /// player's look is his file and nothing else. A key the target version
+    /// player's look is his two files and nothing else. A key the target version
     /// does not store (`held_on`) is skipped, set or not. The two stock IDs
     /// are the exceptions: a `Some` writes the ID, a `None` leaves the stored
     /// ID for the compiler to resolve. A `Some` the key's kind cannot
@@ -1274,11 +1274,11 @@ fn write_appearance(
 pub(crate) enum Ownership {
     /// A setting authored in `settings.toml` or `ingame_face.toml`.
     Settings,
-    /// Written by Studio's own tools, never authored in the file: the
+    /// Written by Studio's own tools, never authored in either file: the
     /// compiler's model ids, edit flags and base copy, and the Save editor's
     /// strip of the appearance id.
     CompilerOwned,
-    /// Gameplay data the file does not carry.
+    /// Gameplay data neither file carries.
     Gameplay,
 }
 

@@ -164,7 +164,7 @@ crates/tools/team_compiler/
 │   │   ├── texture.rs    #   texture checks from the header alone
 │   │   ├── materials.rs  #   a .mtl's texture lookup; which materials are mesh-used
 │   │   ├── pairings.rs   #   each model paired with the .mtl it binds
-│   │   ├── documents.rs  #   face_diff, config.toml, settings.toml, colors.txt
+│   │   ├── documents.rs  #   face_diff, config.toml, settings.toml, ingame_face.toml, colors.txt
 │   │   ├── portrait.rs   #   portrait size; a slot's two portraits compared
 │   │   └── collar.rs     #   collar_<ID> names for the target version
 │   ├── face_diff.rs      # face_diff.bin / face_diff.xml decode and check

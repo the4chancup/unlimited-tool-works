@@ -780,8 +780,9 @@ Both commands also read each player's `settings.toml`, and his `ingame_face.toml
 one. One that cannot be read (not UTF-8 text, a key it does not know, a value of the wrong type
 or outside the range its key allows) is reported as `settings_toml_invalid` or
 `ingame_face_toml_invalid`, naming the error. The file is ignored, even with `pass_through` on,
-and the player's models are still built. A bad `ingame_face.toml` still marks the in-game face,
-so the player wears the game's default face. The in-game face's keys (`iris_color`, `[face]` and
+and the player's models are still built. His look is left out of the patch, the other file's
+keys included, so the save keeps the look it has for him, while a bad `ingame_face.toml` still
+marks the in-game face. The in-game face's keys (`iris_color`, `[face]` and
 `[hair]`) are `ingame_face.toml`'s. A key left in `settings.toml` under its old name
 (`[appearance.face]`, `[appearance.hair]`) is an unknown key there.
 

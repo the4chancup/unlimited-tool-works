@@ -86,9 +86,9 @@ crates/libs/pes_savefile/src/
 │   ├── ingame_face.rs  #   IngameFace: the opaque run plus typed accessors
 │   ├── playstyle.rs    #   PlayStyle: the canonical playstyle enum
 │   └── names.rs        #   UTF-8 names, colour-code stripping (display_name)
-├── settings_toml/      # PlayerSettings (the settings.toml model) ↔ PlayerEntry merge
+├── settings_toml/      # PlayerSettings (the two player export files' model) ↔ PlayerEntry merge
 │   ├── mod.rs          #   PlayerSettings, AppearanceSettings, SettingsError, the classification tables
-│   ├── document.rs     #   the document text: header, keys, parse/emit/update; the shared [appearance] walkers
+│   ├── document.rs     #   the two document texts: header, keys, parse/emit/update; the shared [appearance] walkers
 │   ├── keys.rs         #   the SettingKey table (table, name, kind, comment, default)
 │   └── tests/          #   settings and template tests
 │       ├── mod.rs      #     the shared prelude

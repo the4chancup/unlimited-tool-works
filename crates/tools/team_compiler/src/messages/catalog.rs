@@ -205,7 +205,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "settings_toml_invalid",
         CatalogSeverity::Error,
-        r#"A player's `settings.toml` is not UTF-8 text or does not parse as the settings file (the line names the error). The in-game face's keys belong in `ingame_face.toml` (`iris_color`, `[face]` and `[hair]`), so one left here (`iris_color`, or a key under `[appearance.face]` or `[appearance.hair]`) is an unknown key."#,
+        r#"A player's `settings.toml` is not UTF-8 text or does not parse as the settings file (the line names the error). The in-game face's keys belong in `ingame_face.toml` (`iris_color`, `[face]` and `[hair]`), so one left here (`appearance.iris_color`, `[appearance.face]` or `[appearance.hair]`) is an unknown key."#,
         r#"The file is ignored, even with `pass_through` on. The player's look (his `ingame_face.toml`'s keys included) and the boots and gloves IDs his settings would give are left out of the patch, so the save keeps the ones it has. His models still build, and an ID they or a link give is still written to the patch."#,
     ),
     (

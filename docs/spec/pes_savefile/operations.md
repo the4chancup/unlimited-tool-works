@@ -128,7 +128,7 @@ PES 17 to 19 are therefore wider than 20 and 21 on every type, measured or by th
 to 20 conversion resets a cheek 4 or 5, or a facial hair type past 19, like any face type past
 the target's cap.
 
-The export files' key table's widest range for each face key is derived from this table (the
+The export files' key table's widest range for each face-type key is derived from this table (the
 maximum over versions), so the two cannot drift.
 
 **Playing styles.** The stored value is a per-version index. The canonical `PlayStyle` enum
@@ -392,7 +392,7 @@ the team it is applied to (Texport uses the same rule), so a team's file imports
 and a file never carries a player id.
 
 Gameplay values are the **stored** numbers (the record's, ranges from the bit widths), because
-this is a dump, and the manager-facing reinterpreted numbers belong to `settings.toml`. The
+this is a dump, and the manager-facing reinterpreted numbers belong to the export files. The
 exceptions are the numbers the goals list above writes as the game shows them: form, injury
 resistance and weak foot one higher, and a roster slot or a marked starter counted from 1.
 What the model already names canonically is written as a label: positions, playable ratings,
@@ -978,7 +978,7 @@ pub enum PatchSkip {
 }
 
 /// The refusals, each naming what failed; a key-level one (unknown, wrong type, out of
-/// range, a name too long) in `settings.toml`'s vocabulary, at the key's dotted path.
+/// range, a name too long) in `SettingsError`'s vocabulary, at the key's dotted path.
 pub enum PatchError {
     Toml(String),
     MissingKey { key: String },

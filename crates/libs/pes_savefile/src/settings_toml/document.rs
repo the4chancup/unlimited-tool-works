@@ -475,7 +475,8 @@ pub(crate) enum AppearanceDocument {
 
 impl AppearanceDocument {
     /// Team TOML's range mode: bounds are the field's widest stored bit
-    /// width, not the editor ranges the export files' key comments give.
+    /// width, not the editor ranges the export files' key comments give
+    /// (a `Mapped` key still takes only its list's places).
     fn stored_ranges(self) -> bool {
         matches!(self, Self::Team)
     }
@@ -683,7 +684,7 @@ impl PlayerSettings {
     }
 
     /// The template `settings.toml`: the spec block verbatim for a settings
-    /// where every key is `Some`; an unset key is its line commented out at
+    /// where every key the file holds is `Some`; an unset key is its line commented out at
     /// the key's default (`KeySpec::default`). `OutOfRange` for a value
     /// written directly into a public field that the key's kind cannot
     /// represent.
@@ -782,8 +783,8 @@ impl PlayerSettings {
 impl IngameFaceSettings {
     /// Reads an `ingame_face.toml` text: `iris_color` at the top level,
     /// `[face]` and `[hair]` — the key table's in-game face keys at their
-    /// `[appearance]` paths with the root dropped, in the ranges `settings.toml`
-    /// takes (the widest per key). Every key
+    /// `[appearance]` paths with the root dropped, each taking its widest range
+    /// over the versions, as `settings.toml`'s keys do. Every key
     /// is optional, an empty text the default face; anything the document
     /// does not hold is `UnknownKey` with its path.
     pub fn parse(text: &str) -> Result<Self, SettingsError> {

@@ -30,7 +30,8 @@ pub mod ops;
 pub mod portrait;
 /// Per-version field tables and section layouts, data only, no logic.
 pub mod schema;
-/// The `PlayerSettings` model behind export `settings.toml` files.
+/// The `PlayerSettings` model behind the player export files, `settings.toml`
+/// and `ingame_face.toml`.
 pub mod settings_toml;
 /// Fixture helpers shared by the crate's test modules.
 #[cfg(test)]

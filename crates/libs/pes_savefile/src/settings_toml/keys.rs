@@ -463,7 +463,7 @@ const STRIP_COLORS: &[(&str, &str)] = &[
 ];
 
 impl SettingKey {
-    /// Every key, in the spec table's order.
+    /// Every key, in the joined schema's order.
     pub const ALL: [SettingKey; 132] = [
         SettingKey::BootsId,
         SettingKey::GlovesId,
@@ -599,7 +599,7 @@ impl SettingKey {
         SettingKey::Pes15HairVariation,
     ];
 
-    /// The key's row in the spec table.
+    /// The key's row in the key table.
     pub fn spec(self) -> KeySpec {
         match self {
             SettingKey::BootsId => KeySpec {

@@ -41,8 +41,8 @@ The suite follows a **platform + plugins** model with strict modularity rules:
 │   └── libs/
 │       ├── pes_savefile/             # EDIT file codec: crypto, schema tables, player/team/
 │       │                             #   tactics model, interchange formats (Team TOML, Texport,
-│       │                             #   .4ccs/.4cct readers), save-to-save ops, settings.toml,
-│       │                             #   save discovery
+│       │                             #   .4ccs/.4cct readers), save-to-save ops, settings.toml and
+│       │                             #   ingame_face.toml, save discovery
 │       ├── cpk/                      # CPK read/write (includes CRILAYLA, used only here)
 │       ├── fpk/                      # FPK/FPKD read/write
 │       ├── fmdl/                     # FMDL (Fox model) read/write + FMDL mesh splitting,

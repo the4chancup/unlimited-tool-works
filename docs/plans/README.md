@@ -30,7 +30,7 @@ Compiler, the libraries, the savefile) holds only its unbuilt parts here.
 | [String editor](string_editor.md) | PES2021 STR Editor successor: browse and edit the games' `all.str` texts (low priority, plan only) |
 | [Video encoder](video_encoder.md) | `medianoche.exe` successor: the cup's USM videos (swipes, wipes, billboards) from a PNG sequence or a video file (unscheduled, plan only) |
 | [Gametips editor](gametips_editor.md) | Gametips scripts' successor: the cup's loading-screen tips, curated from the submission form's raw file and written into `all.str` (low priority, plan only) |
-| [Player aesthetics editor](player_aesthetics_editor.md) | Player-folder convenience editor: browse/launch into Blender via the `pes-models` extension's loader (manifest contract), settings.toml editing, in-place glTF conversion, base-model extraction |
+| [Player aesthetics editor](player_aesthetics_editor.md) | Player-folder convenience editor: browse/launch into Blender via the `pes-models` extension's loader (manifest contract), settings.toml and ingame_face.toml editing, in-place glTF conversion, base-model extraction |
 | [Unified model format](model_format.md) | The Studio's authoring format: glTF + `PES_bone`/`PES_mesh` extensions, material files (`materials.toml`, name matching, layering, `.common` links) and the complete material schema (shader families, canonical texture roles, per-engine tables) |
 | [Model conversion](model_conversion/README.md) | `model_convert` lib: IR, glTF (import + export), Blender integration, mesh splitting |
 | [Savefile](pes_savefile/README.md) | `pes_savefile` lib: crypto, schema-driven codec, player/team/tactics model, interchange formats |

@@ -26,8 +26,9 @@ These planned crates extend the spec's workspace tree:
 │   │   ├── balls_compiler/           # Balls export → ball selection CPK (own bins, own paths;
 │   │   │                             #   the format knowledge lives here, single consumer)
 │   │   ├── player_aesthetics_editor/ # Player-folder browser → Blender launch (manifest for the
-│   │   │                             #   pes-models extension's loader), settings.toml editing,
-│   │   │                             #   in-place glTF conversion, base-model extraction
+│   │   │                             #   pes-models extension's loader), settings.toml and
+│   │   │                             #   ingame_face.toml editing, in-place glTF conversion,
+│   │   │                             #   base-model extraction
 │   │   ├── team_creator/             # New-team wizard: roster file → legal Team TOML + export with
 │   │   │                             #   embedded starter heads; owns no format, hands off
 │   │   ├── ruleset_editor/           # AATF ruleset forms → rules file (libs/aatf's format)

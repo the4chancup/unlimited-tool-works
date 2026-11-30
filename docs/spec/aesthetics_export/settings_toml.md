@@ -29,7 +29,7 @@ markers) and nothing else. No earlier compile or installed save contributes to i
   (below).
 
 A compiled player is every player a kept player folder of a team export maps to, whatever his
-tasks' outcomes. A referee export's `settings.toml` reaches no patch yet (worklog issue). A
+tasks' outcomes. A referee export's settings files reach no patch yet (worklog issue). A
 `settings.toml`'s and an `ingame_face.toml`'s findings, a referee export's included, are reported
 by `check` and `compile` alike.
 
@@ -184,17 +184,17 @@ file sets (`player_folders.md` "`ingame_face` marker").
 The template's `[appearance.face]` table, `[appearance.hair]` table and `iris_color`, 90 of its
 keys, moved into it. In the file they are the top-level `iris_color` and the tables `[face]` and
 `[hair]`, with the same keys, ranges, defaults, per-version rules and comments. `skin_color`, the
-physique (head size included), the strip, the motions and the boots/gloves IDs stay in
-`settings.toml`, since a player with a face model wears them too. The keys moved because the game
-draws them on the in-game face alone (the marker paragraph holds the measurement): a player
-wearing a face model sets them for nothing.
+physique (head size included), the strip, the motions, the presentation keys and the
+boots/gloves IDs stay in `settings.toml`, since a player with a face model wears them too. The
+keys moved because the game draws them on the in-game face alone (the marker paragraph holds the
+measurement): a player wearing a face model sets them for nothing.
 
 **The document.** `pes_savefile`'s `settings_toml` module reads and writes it beside
 `settings.toml`, from the same key table. Its keys sit at their `[appearance]` paths with the root
-dropped (`iris_color`, `face.cheek_type`, `hair.length`), in the same ranges as `settings.toml`
-(the widest per key). Team TOML keeps all of them under `[players.NN.appearance]`, unchanged. The
-player's settings stay one value, joined from the two files, so a row or the patch is built from
-one `PlayerSettings`:
+dropped (`iris_color`, `face.cheek_type`, `hair.length`), each taking its widest range over the
+versions, as `settings.toml`'s keys do. Team TOML keeps all of them under
+`[players.NN.appearance]`, unchanged. The player's settings stay one value, joined from the two
+files, so a row or the patch is built from one `PlayerSettings`:
 
 ```rust
 /// A player's `ingame_face.toml`: the in-game face's keys, each `None` when absent.
@@ -468,7 +468,7 @@ shirt names do: only `shirt_name_from` keeps a byte free, for text it invents. T
 to read. In a `write_names` export a shared folder applies it to every mapped player, like
 `name`.
 
-Everything this file resolves reaches the savefile through the **aesthetics patch**:
+Everything these files resolve reaches the savefile through the **aesthetics patch**:
 
 - the `[appearance]` look (the motions inside it);
 - the resolved boots and gloves IDs;
@@ -482,8 +482,8 @@ for what it does, not for the team's status, because the two do not coincide.
 
 The patch is applied whole, with no team picker. Without the marker an export's `name` and
 `shirt_name` are not used, so a managed team's players keep the names their manager set in the
-save editor, and a generated file's names do no harm. No finding reports them unused: every
-generated file carries names, so it would fire on nearly every export.
+save editor, and a generated `settings.toml`'s names do no harm. No finding reports them unused:
+every generated `settings.toml` carries names, so it would fire on nearly every export.
 
 Compile-time flow:
 

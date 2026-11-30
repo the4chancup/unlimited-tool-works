@@ -117,7 +117,7 @@ pub enum PatchError {
         /// The suite's `ALLOCATION_SCHEME_VERSION`.
         suite: u32,
     },
-    /// A key-level problem, in `settings.toml`'s vocabulary.
+    /// A key-level problem, in `SettingsError`'s vocabulary.
     #[error(transparent)]
     Settings(#[from] SettingsError),
 }

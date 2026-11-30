@@ -26,7 +26,7 @@ about how the player's models render:
     current ID.
 - **Absent = no FPC preset applied**: the player's strip keys and boots/gloves IDs are what his
   `settings.toml` and its defaults say. No earlier FPC state survives a compile without the
-  marker, since a compiled player's appearance is his file and nothing else (see "Player
+  marker, since a compiled player's appearance is his two files and nothing else (see "Player
   settings in exports" in [settings.toml](settings_toml.md)). The exception is a `Midcup`
   export, where a boots or gloves ID the folder does not set keeps the save's current ID, so
   `fpc_off` is what resets a hidden player's IDs there. Model-derived ID assignments still apply.

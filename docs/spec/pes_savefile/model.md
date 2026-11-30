@@ -196,8 +196,8 @@ known code and is left alone.
   settings in exports").
 
 It has one exclusion, **compiler-owned**: the edit flags, the base-copy ID and the appearance id
-(derived from what was written). Export `settings.toml` neither accepts the excluded keys nor
-emits them when generated from a save.
+(derived from what was written). The export files neither accept the excluded keys nor emit
+them when generated from a save.
 
 ```rust
 /// `settings_toml`
@@ -209,7 +209,7 @@ pub enum NameSetting { FromFolder, Explicit(String) }
 /// keys between the game number and the stored value (-1); string-enum keys between the
 /// listed labels and the stored index.
 pub enum SettingKey { BootsId, GlovesId, SkinColor, IrisColor, NeckLength,
-                      /* … every key of the block, in its order */ LowerLipType }
+                      /* … every key of the two files' blocks */ }
 
 /// Every leaf is `Option`; the struct mirrors the TOML tables (top level, `appearance`,
 /// `appearance.physique`, `.strip`, `.motion`, `.presentation`, `.face`, `.hair`) with the model's
@@ -483,11 +483,11 @@ Cross-version conversion converts the run field by field between the layouts (`o
   boots/gloves IDs as `""`). So the files themselves show what can be authored, and "absent =
   untouched" stays true for the unset ones.
 
-The key table, its order, its comments and its ranges are the block in the
+The key table's rows, comments and ranges are the two files' template blocks in the
 [Aesthetics export spec](../aesthetics_export/settings_toml.md) ("Player settings in exports"),
-which the code reproduces literally. This matters because the patch workflow below makes
-the two files the *only* route by which a team's aesthetics reach the official save: a field
-they cannot express is a field nobody can set.
+which the code reproduces literally; `SettingKey::ALL` joins them in one order of its own. This
+matters because the patch workflow below makes the two files the *only* route by which a team's
+aesthetics reach the official save: a field they cannot express is a field nobody can set.
 
 `ops/fpc.rs` maps the `libs/fpc` presets onto a player and derives the interference inputs:
 

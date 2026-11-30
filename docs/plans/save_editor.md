@@ -7,10 +7,10 @@ The save editor (`crates/tools/save_editor`) is the successor to **4ccEditor** a
 enforces AATF rules, diffs saves (gameplay and aesthetics), handles team import/export (new
 Team TOML format, legacy `.4ccs`/`.4cct` import, Texport read/write) and FPC invisibility.
 
-It can also **generate `settings.toml` files from an existing savefile** (via `pes_savefile`'s
-`PlayerSettings` model). This gives teams a migration path from the manual-editing workflow to
-the [Compiler](team_compiler/README.md)'s compile-time aesthetics (written to the savefile
-through the aesthetics patch).
+It can also **generate `settings.toml` and `ingame_face.toml` files from an existing savefile**
+(via `pes_savefile`'s `PlayerSettings` model). This gives teams a migration path from the
+manual-editing workflow to the [Compiler](team_compiler/README.md)'s compile-time aesthetics
+(written to the savefile through the aesthetics patch).
 
 The savefile codec, the data model, and all interchange formats live in the `pes_savefile` lib
 crate; see the [Savefile plan](pes_savefile/README.md). Platform context is in the
