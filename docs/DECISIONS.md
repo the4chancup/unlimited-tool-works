@@ -20946,3 +20946,19 @@ the game shows a hex colour nowhere.
 Plan: `plans/pes_savefile/operations.md` "Team TOML", the paragraph "Team colours stay three
 numbers from 0 to 63"; `plans/save_editor.md`, the team view's colours 1-2;
 `plans/libs/color_tools.md`, the popup's R, G and B fields.
+
+## 2026-11-30 — save_editor — a team colour's numbers show without R, G and B letters
+Decision: the Save editor shows a team colour's stored red, green and blue as three padded
+numbers, `10 20 30`, in the team view and its table of changes, and not as `R 10 G 20 B 30`.
+This narrows the form in the 2026-11-30 entry "team colours stay three numbers from 0 to 63";
+the rest of that entry stands.
+Why: with the letters, each colour takes about 50 points more than the hex it replaced, so
+at the default window size the team view's fields row no longer holds the Kit slots button,
+which wraps to a line of its own and takes the Tactics' height (measured in the draft and in
+the build). The ids and the button stand on that row so the Tactics keep that height (the
+2026-10-27 entry "The team view's header on one row"). Without the letters the row fits with
+room to spare. The order is
+the picker's, whose fields are labelled R, G and B, and the help says what the numbers are.
+Plan: `plans/save_editor.md`, the team view's colours 1-2 and SE-GUI-10;
+`plans/pes_savefile/operations.md` "Team TOML", the paragraph "Team colours stay three
+numbers".

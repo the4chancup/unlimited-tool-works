@@ -437,7 +437,7 @@ penalty = 10
 captain = 1
 
 [tactics.auto]
-substitution = "off"            # "off", "very_late", "flexible" or "very_early": the Gameplan screen's choices
+substitution = "off"            # "off", "very_late", "flexible" or "very_early"
 offside_trap = false
 preset_change = false
 attack_defence_levels = false   # PES 17 and later

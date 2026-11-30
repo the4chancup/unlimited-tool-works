@@ -109,10 +109,12 @@ One line per piece of work in flight; the items below hold the detail.
 - Team TOML's numbers as the game shows them (`TOMLNUM`): `gamecheck` found that the game
   shows team colours as R, G and B from 0 to 63, so `uncolours` undid `colours`' hex, and
   the Save editor shows the numbers once `rgbshown` lands (its slice `a` is committed, `b`
-  is running); `uncolours`' SWE-2 loop ended with `S1uncolours`, whose fixes
-  `FS1uncolours` are committed, and Carbon's round `C1uncolours` is next. `subst` is
-  committed and its SWE-2 loop ended with `S1subst`, whose fixes `FS1subst` are committed;
-  Carbon's round `C1subst` is running. `named`'s slice `a` is committed, `b` is next.
+  is in its rework `r1`, the numbers now without letters); `uncolours`' SWE-2 loop ended
+  with `S1uncolours`, whose fixes `FS1uncolours` are committed, and Carbon's round
+  `C1uncolours` is running. `subst` is committed and its SWE-2 loop ended with `S1subst`,
+  whose fixes `FS1subst` are committed; Carbon's round `C1subst` is ruled, its fixes
+  `FC1subst` written and waiting for a cargo slot to commit. `named`'s slice `a` is
+  committed, `b` is running.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed.
 - The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
@@ -813,9 +815,16 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        with one comment, and a test of the commented example lines a PES 15 or 16 export
        writes (red on a stale `"#000000"`); the type error, the pair's doc and the spec
        bullet reworded
-     - [ ] **C1uncolours** Carbon's round over `ec4aeb33` and FS1uncolours
+     - [~] **C1uncolours** (running since 2026-11-30, brief and log in
+       `4cc-studio-temp/review_uncolours_c/.tmp/carbon_review_uncolours.*`) Carbon's round over `ec4aeb33` and FS1uncolours (`65651982`),
+       from a worktree at `65651982` with a diff of both commits' `crates`, `CHANGELOG.md` and
+       `docs/spec` parts; Carbon's brief names no command (`4cc-studio-temp/review_subst_c/.tmp/carbon_review_subst.md`
+       is its shape); its end is waited on by a `grep -c ^exit` probe added before the run
+       ends (a probe started after the `exit` line never fires)
    - [~] **rgbshown** [after uncolours] the Save editor shows a team colour's R, G and B
-     from 0 to 63 beside its swatch (`R 10 G 20 B 30`, each padded to two places), in the
+     from 0 to 63 beside its swatch (`10 20 30`, each padded to two places, no letters so the
+     fields row keeps the Kit slots button: DECISIONS 2026-11-30 "a team colour's numbers show
+     without R, G and B letters"), in the
      team view and the table of changes, where it shows a hex colour; the picker's R, G and
      B fields read and take 0 to 63 for a team colour (`color_tools`' picker takes the
      fields' top from its host); the help's team topic (`crates/tools/save_editor/help/05_team.md`, its paragraph "A
@@ -831,7 +840,13 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [~] **b** [after a] the Save editor shows the stored numbers and passes 63, the help's
        paragraph; SWE-2, launched 2026-11-30 at `96e76cac` in `4cc-studio-temp/sk_rgbshown_b`
        (branch `sk/rgbshown-b`), brief and log in its `.tmp/`; at the merge the lead rebuilds
-       the help bundle (`just draft-help`) and writes the CHANGELOG line
+       the help bundle (`just draft-help`) and writes the CHANGELOG line. Its first pass
+       (session `mini-pipe`) showed `R 10 G 20 B 30` and the row ran past the pane, the
+       Kit slots button off its edge (12 tests failing, none weakened); the draft had the
+       same fault, the lead's miss, its capture not critiqued for the row's end: the draft
+       now drops the letters and fits. Rework `r1` (`brief_rgbshown_b_r1.md`, the same
+       session, launched 2026-11-30): the letters dropped, the draft's new offsets, the
+       picker test's read on a non-zero channel
    - [x] **subst** 2026-11-30 (SWE-2 with its rework r1, `2a96ae12`, applied on main)
      `[tactics.auto] substitution` by name, from a table of pairs in `pes_savefile`'s model
      (the file's name and the game's words: OFF, Very Late, Flexible, Very Early); the rule
@@ -844,8 +859,21 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        screen's words and a case variant (`"Very Late"`, `"OFF"`), and both wrong imports
        (the name lower-cased before matching; the words column matched too), made by hand
        and undone, fail it; the export test's name and the table's doc reworded
-     - [~] **C1subst** Carbon's round over `2a96ae12` and FS1subst (`b9410270`), from
-       `4cc-studio-temp/review_subst_c`; then a SWE-2 loop on its fixes, then Astra
+     - [x] **C1subst** 2026-11-30 Carbon's round over `2a96ae12` and FS1subst
+       (`b9410270`): 4 accepted, none of reach (a) (rulings "Round C1subst"), so Carbon's loop
+       ends
+     - [~] **FC1subst** (written and red-run 2026-11-30: each changed or new test failed on
+       the old code or its wrong version, undone by hand; the green run, then the commit with
+       `.tmp/lead/msg_fc1subst.txt`, at a free cargo slot) the lead's fixes, then a SWE-2 loop over them, then Astra's
+       `A1subst`: (1) `team_widgets/src/tactics/mod.rs`, `substitution_choices`' doc drops
+       "(the draft's list)"; (2) `pes_savefile` `team_toml/team.rs`, a test that
+       `substitution = 0` and `= 2` import as stored 0 and 2 (wrong versions: integers taken
+       only past the four; 1 to 3 shifted as one-based); (3) a test that a document with no
+       substitution writes `# substitution = "off"` (wrong version: neutral `255` or
+       `"OFF"`); (4) `team_toml/tactics.rs`' WrongType `expected` ends "or an integer", not
+       "or a stored number", with its test; (5) the emitted comment drops ": the Gameplan
+       screen's choices" (`tactics.rs:115`, the test's `COMMENT`, the spec's sample line in
+       `spec/pes_savefile/operations.md`)
    - [ ] **named** [after plan] the ten named appearance keys as labels, in `settings.toml`
      and the Team TOML, each value shown in the game's words (DECISIONS 2026-11-30 "named
      values show in the game's words"; SWE-2; Tier 1): today's names until an in-game run
@@ -866,9 +894,14 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        casing rule); the four `ingame_face.toml` keys (`iris_color`, `eyebrow_style`,
        `hair.accessory_color`, `hair.pes15_type`) become labels; brief
        `.tmp/lead/brief_named_a.md`, launched at a free build slot from main's HEAD
-     - [ ] **b** [after a] the five strip keys (`wrist_tape_color_left` and `_right`,
-       `spectacles`, `spectacles_color`, `gloves_color`) become labels; brief
-       `.tmp/lead/brief_named_b.md`, from the HEAD with `a` merged
+     - [~] **b** [after a] the five strip keys (`wrist_tape_color_left` and `_right`,
+       `spectacles`, `spectacles_color`, `gloves_color`) become labels; SWE-2, launched
+       2026-11-30 at `2c69f5d6` in `4cc-studio-temp/sk_named_b` (branch `sk/named-b`), brief
+       and log in its `.tmp/`. At the merge the lead: the spec's `settings.toml` block
+       (`spec/aesthetics_export/settings_toml.md`, the five lines, copied from the template
+       fixture), the draft's `SETTINGS_TEMPLATE` (as `.tmp/lead/draft_named_a.py` did
+       `INGAME_FACE_TEMPLATE`), and the CHANGELOG bullet "`ingame_face.toml`'s `iris_color`…"
+       extended to the five keys of `settings.toml`; then the Tier 1 review over `a` and `b`
      - [ ] **c** [after b] `skin_color` becomes a label: its per-version narrowing keeps a
        label list (seven names where the version has no custom skin); every report of a
        narrowed or capped skin names the value as the file writes it, not the stored number

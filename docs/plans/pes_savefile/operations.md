@@ -139,7 +139,7 @@ model, never one made from the other by a casing rule: the game's capitals follo
 30]`), as the save stores them, because that is how the game shows them: its Team Colour
 screen opens the same Create Colour editor as the strips', with R, G and B sliders from 0
 to 63. The Save editor follows, as above: beside a team colour's
-swatch it shows the three numbers, `R 10 G 20 B 30`, where it shows a hex colour today, and
+swatch it shows the three numbers, `10 20 30`, where it shows a hex colour today, and
 so does its table of changes. Its colour picker's R, G and B fields read and take the
 same 0 to 63 (`libs/color_tools.md`, the popup), and the field keeps the nearest colour the
 save holds, as it does today. We write the game's

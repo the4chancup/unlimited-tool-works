@@ -6546,10 +6546,12 @@ const chanToSave = c => Math.round(c * 63 / 255);
 const chanToShow = v => Math.round(v * 255 / 63);
 const shownHex = rgb => "#" + rgb.map(v => chanToShow(v).toString(16).padStart(2, "0")).join("");
 // A team colour as the game's Create Colour editor shows it: its stored channels, 0 to 63,
-// each padded to two places so the unit keeps one width while a colour is picked.
-// The pad is a no-break space, which HTML does not collapse.
-const rgbText = rgb => rgb.map((v, i) => "RGB"[i] + " " + String(v).padStart(2, " ")).join(" ");
-const RGB_TEXT = /^R\s+(\d+) G\s+(\d+) B\s+(\d+)$/;
+// red, green and blue, each padded to two places so the unit keeps one width while a colour
+// is picked. No "R", "G" and "B" before them: with the letters the team view's fields row
+// is too wide for the Kit slots button at the default size, which wraps and takes the
+// Tactics' height. The pad is a no-break space, which HTML does not collapse.
+const rgbText = rgb => rgb.map(v => String(v).padStart(2, " ")).join(" ");
+const RGB_TEXT = /^\s*(\d+)\s+(\d+)\s+(\d+)$/;
 
 // ---- Tactics (SE-GUI-12, 25) ----
 // The tactics of "Tactics editor" in save_editor.md: the pitch is the editor

@@ -1061,8 +1061,10 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
     every version stores it in 4 bytes, so a longer one typed would not reach the game as
     typed),
   - colours 1-2 (RGB, each colour's picker and its red, green and blue from 0 to 63 as the
-    game's Create Colour editor shows them, `R 10 G 20 B 30`, each number padded to two places
-    in the monospace face so the unit keeps one width while a colour is picked; labelled `Color 1` and
+    game's Create Colour editor shows them, `10 20 30`, each number padded to two places
+    in the monospace face so the unit keeps one width while a colour is picked, with no R, G
+    and B letters, which would make the row too wide for the Kit slots button at the default
+    size; labelled `Color 1` and
     `Color 2`; `pes_savefile/operations.md` "Team TOML", the paragraph "Team colours stay
     three numbers"),
   - manager ID (17+) and stadium ID,
@@ -3130,8 +3132,9 @@ SE-GUI-10  GIVEN the save open and a team's row clicked
                 team holds LTZ, one undoable edit; WHEN its name, a color or the manager ID
                 is edited and the save saved THEN the reopened file holds the values;
                 GIVEN #FF8000 picked as color 1 THEN the
-                reopened team's color 1 is (63, 32, 0) and the team view shows it as #FF8200,
-                its row's swatch that color
+                reopened team's color 1 is (63, 32, 0) and the team view shows it as
+                `63 32  0`, its row's swatch that color; WHEN 10 is typed in its picker's R
+                field THEN the stored red is 10, the other two unchanged
 SE-GUI-11  GIVEN a player without FPC, his Appearance section open, and the aesthetics
                 editable (the setting off, or on with "Edit aesthetics anyway" switched on)
            WHEN Ctrl+I, or Hide default body, is used

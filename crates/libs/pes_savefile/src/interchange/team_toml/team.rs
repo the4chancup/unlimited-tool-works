@@ -807,8 +807,7 @@ mod tests {
     /// to the byte.
     #[test]
     fn substitution_is_written_by_its_file_name() {
-        const COMMENT: &str = "\"off\", \"very_late\", \"flexible\" or \"very_early\": \
-                               the Gameplan screen's choices";
+        const COMMENT: &str = "\"off\", \"very_late\", \"flexible\" or \"very_early\"";
         let (file, _) = open(PesVersion::Pes19);
         let team = file.teams().first().expect("a team");
         for (stored, body) in [
@@ -872,7 +871,7 @@ mod tests {
                     if key == "tactics.auto.substitution"
                         && *expected
                             == "one of \"off\", \"very_late\", \"flexible\", \"very_early\", \
-                               or a stored number"
+                               or an integer"
             ),
             "{err:?}"
         );
@@ -901,6 +900,33 @@ mod tests {
         let text = format!("{}substitution = {value}\n{}", &text[..start], &text[end..]);
         let parsed = TeamToml::parse(&text).expect("parses");
         assert_eq!(parsed.tactics.auto.substitution, Some(value));
+    }
+
+    /// A file written before `substitution` took names holds the stored
+    /// number, 0 to 3: it reads back as that number, not shifted.
+    #[test]
+    fn an_old_files_substitution_number_reads_as_stored() {
+        for stored in [0, 2] {
+            let parsed = TeamToml::parse(&format!("[tactics.auto]\nsubstitution = {stored}\n"))
+                .expect("parses");
+            assert_eq!(parsed.tactics.auto.substitution, Some(stored));
+        }
+    }
+
+    /// A document with no `substitution` writes the commented example
+    /// `# substitution = "off"`, the file's name and not the screen's.
+    #[test]
+    fn an_absent_substitution_writes_the_commented_example() {
+        let text = TeamToml::parse("[team]\n")
+            .expect("parses")
+            .to_toml()
+            .expect("to_toml");
+        let body = "substitution = \"off\"";
+        let line = format!(
+            "# {body}{}# \"off\", \"very_late\", \"flexible\" or \"very_early\"",
+            " ".repeat(32 - body.len())
+        );
+        assert!(text.lines().any(|l| l == line), "{line}\n{text}");
     }
 
     /// The manager id follows the team, as the base copy id follows the

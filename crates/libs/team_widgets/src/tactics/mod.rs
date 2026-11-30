@@ -971,7 +971,7 @@ fn auto_row(
     });
 }
 
-/// The Substitution combo's offered choices (the draft's list): OFF,
+/// The Substitution combo's offered choices: OFF,
 /// Very Late, Flexible and Very Early, the four the game's screen
 /// lists on every version, PES 2015 and 2016 included — every
 /// version's stored values are read as PES 21's. The pairs come from

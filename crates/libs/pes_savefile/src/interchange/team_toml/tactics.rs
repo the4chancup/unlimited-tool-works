@@ -112,7 +112,7 @@ pub(super) fn emit_tactics(
         "substitution",
         auto.substitution.map(substitution_text),
         "\"off\"",
-        "\"off\", \"very_late\", \"flexible\" or \"very_early\": the Gameplan screen's choices",
+        "\"off\", \"very_late\", \"flexible\" or \"very_early\"",
     );
     emit(
         out,
@@ -296,7 +296,7 @@ fn substitution(item: &Item, key: &str) -> Result<u8, TeamTomlError> {
     Err(TeamTomlError::WrongType {
         key: key.to_string(),
         expected: "one of \"off\", \"very_late\", \"flexible\", \"very_early\", \
-                   or a stored number",
+                   or an integer",
     })
 }
 
