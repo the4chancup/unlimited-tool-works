@@ -217,7 +217,7 @@ fn a_file_with_errors_is_refused_listing_its_findings() {
         "OK closed it"
     );
     let pairs = open_dropdown(&mut window, &mut tool, &ctx);
-    assert_eq!(popup_rows(&pairs), rows_with(&[]), "the list as it was");
+    assert_eq!(popup_labels(&pairs), rows_with(&[]), "the list as it was");
 
     // The refused file is a `could not read` step with its bytes kept —
     // not a `picked` one, the loader never took it.
@@ -280,7 +280,7 @@ fn a_clean_file_is_copied_listed_and_picked_and_a_reimport_replaces_it() {
     let nodes = nodes_of(&tool_frame(&mut window, &mut tool, &ctx, Vec::new()));
     assert_eq!(dropdown(&nodes).value(), Some("4cc Autumn 25"));
     let pairs = open_dropdown(&mut window, &mut tool, &ctx);
-    assert_eq!(popup_rows(&pairs), rows_with(&["4cc Autumn 25"]));
+    assert_eq!(popup_labels(&pairs), rows_with(&["4cc Autumn 25"]));
     let bounds = |label: &str| {
         pairs
             .iter()
@@ -333,7 +333,7 @@ fn a_clean_file_is_copied_listed_and_picked_and_a_reimport_replaces_it() {
         "Cancel wrote nothing"
     );
     let pairs = open_dropdown(&mut window, &mut tool, &ctx);
-    assert_eq!(popup_rows(&pairs), rows_with(&["4cc Autumn 25"]));
+    assert_eq!(popup_labels(&pairs), rows_with(&["4cc Autumn 25"]));
 
     // Esc is the question's Cancel too: it closes, the copy unchanged.
     click_in_dropdown(&mut window, &mut tool, &ctx, IMPORT_ROW);
@@ -369,7 +369,10 @@ fn a_clean_file_is_copied_listed_and_picked_and_a_reimport_replaces_it() {
         "the new copy is the ruleset in use"
     );
     let pairs = open_dropdown(&mut window, &mut tool, &ctx);
-    assert_eq!(popup_rows(&pairs), rows_with(&["4cc Autumn 25 corrected"]));
+    assert_eq!(
+        popup_labels(&pairs),
+        rows_with(&["4cc Autumn 25 corrected"])
+    );
 }
 
 /// An imported row whose description is longer than every built-in's
@@ -474,7 +477,7 @@ fn a_reimport_matching_two_imports_names_both() {
         "the other name's copy: {lines:?}"
     );
     let pairs = open_dropdown(&mut window, &mut tool, &ctx);
-    assert_eq!(popup_rows(&pairs), rows_with(&["/vg/ League 25"]));
+    assert_eq!(popup_labels(&pairs), rows_with(&["/vg/ League 25"]));
 }
 
 /// A file whose description a built-in ruleset has is refused naming the
@@ -672,7 +675,7 @@ fn the_x_asks_then_deletes_the_copy_and_falls_back_to_the_first_builtin() {
     let nodes = nodes_of(&tool_frame(&mut window, &mut tool, &ctx, Vec::new()));
     assert_eq!(dropdown(&nodes).value(), Some("4cc Autumn 26"));
     let pairs = open_dropdown(&mut window, &mut tool, &ctx);
-    assert_eq!(popup_rows(&pairs), rows_with(&[]), "the row is gone");
+    assert_eq!(popup_labels(&pairs), rows_with(&[]), "the row is gone");
     assert!(notices(&requests).is_empty(), "no notice");
 }
 

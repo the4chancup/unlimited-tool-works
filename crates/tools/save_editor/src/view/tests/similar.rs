@@ -425,35 +425,6 @@ fn assert_box_kept(before: &accesskit::Rect, after: &accesskit::Rect, label: &st
     );
 }
 
-/// The rows of a combo's open list: the Buttons inside its `ListBox`
-/// subtree (the player list's rows are Buttons too, so the subtree
-/// scopes the list's own out). `pairs` is a `frame_ids` frame's.
-fn popup_rows(pairs: &[(accesskit::NodeId, accesskit::Node)]) -> Vec<&accesskit::Node> {
-    let parent: HashMap<accesskit::NodeId, accesskit::NodeId> = pairs
-        .iter()
-        .flat_map(|(id, node)| node.children().iter().map(move |child| (*child, *id)))
-        .collect();
-    let by_id: HashMap<accesskit::NodeId, &accesskit::Node> =
-        pairs.iter().map(|(id, node)| (*id, node)).collect();
-    let in_listbox = |mut at: accesskit::NodeId| {
-        for _ in 0..64 {
-            if by_id[&at].role() == Role::ListBox {
-                return true;
-            }
-            let Some(id) = parent.get(&at) else {
-                return false;
-            };
-            at = *id;
-        }
-        panic!("a node deeper than 64")
-    };
-    pairs
-        .iter()
-        .filter(|(id, node)| node.role() == Role::Button && in_listbox(*id))
-        .map(|(_, node)| node)
-        .collect()
-}
-
 // A group's view is its players drawn as one, titled `N players`: a
 // field they all share shows its value and stays editable; the fields
 // outside the set a group edits — the names, their counts gone with
@@ -983,10 +954,11 @@ fn group_locks_compare_every_row_with_the_first() {
 }
 
 // Each new field locks on its own comparison, not another's: one case
-// per field — 72212 differing on it alone under the group — asserts
-// only that field's flag set, every other new flag clear. (The fields
-// the group's whole view already locks under one flag or another, the
-// number boxes' and abilities', need no per-flag case: the clones share
+// per field — a clone of 72210 on another filled /gd/ slot differing on
+// it alone under the group — asserts only that field's flag set, every
+// other flag clear, the older ones included. (The fields the group's
+// whole view already locks under one flag or another, the number
+// boxes' and abilities', need no per-flag case: the clones share
 // everything not written.)
 #[test]
 fn each_new_flag_locks_on_its_own_fields_difference() {
@@ -1021,20 +993,56 @@ fn each_new_flag_locks_on_its_own_fields_difference() {
             player.positions.playable[0] = (first.positions.playable[0] + 1) % 3;
         }),
     ];
-    for (field, write) in cases {
-        let path = fixture(PesVersion::Pes21, "similar_flag_cases");
-        let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
-        let first = file.player(72210).unwrap().clone();
-        write(file.player_mut(72212).unwrap(), &first);
-        file.save(&path).unwrap();
-        let mut view = SaveView::new();
-        view.open(&path);
+    let path = fixture(PesVersion::Pes21, "similar_flag_cases");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    let first = file.player(72210).unwrap().clone();
+    // The six filled slots besides 72210's own: each takes his entry
+    // whole (its own id kept) but for the case's one field.
+    let slots: Vec<(u8, u32)> = file
+        .team(GD)
+        .unwrap()
+        .roster
+        .iter()
+        .enumerate()
+        .filter(|(slot, roster)| *slot != 9 && roster.player_id != 0)
+        .take(cases.len())
+        .map(|(slot, roster)| (u8::try_from(slot).unwrap(), roster.player_id))
+        .collect();
+    assert_eq!(
+        slots.len(),
+        cases.len(),
+        "premise: /gd/ fills a slot per case"
+    );
+    for ((_, id), (_, write)) in slots.iter().zip(&cases) {
+        let mut cloned = first.clone();
+        cloned.id = *id;
+        *file.player_mut(*id).unwrap() = cloned;
+        write(file.player_mut(*id).unwrap(), &first);
+    }
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    for ((slot, id), (field, _)) in slots.iter().zip(&cases) {
         assert_eq!(
-            view.session.as_ref().unwrap().slot_player(GD, 11),
-            Some(72212),
-            "premise: slot 11 holds 72212"
+            view.session.as_ref().unwrap().slot_player(GD, *slot),
+            Some(*id),
+            "premise: slot {slot} holds {id}, 72210's clone"
         );
-        let locks = GroupLocks::of(view.session.as_ref().unwrap(), &[(GD, 9), (GD, 11)]);
+        let locks = GroupLocks::of(view.session.as_ref().unwrap(), &[(GD, 9), (GD, *slot)]);
+        assert!(
+            !locks.height && !locks.weight,
+            "{field}: the number boxes clear"
+        );
+        assert_eq!(
+            locks.small_stats,
+            [false; SMALL_STATS.len()],
+            "{field}: no small stat locked"
+        );
+        assert_eq!(
+            locks.abilities,
+            [false; ABILITY_STATS.len()],
+            "{field}: no ability stat locked"
+        );
         assert_eq!(
             (
                 locks.nation,
@@ -1044,16 +1052,16 @@ fn each_new_flag_locks_on_its_own_fields_difference() {
                 locks.stronger_hand
             ),
             (
-                field == "nation",
-                field == "registered",
-                field == "playing style",
-                field == "the stronger foot",
-                field == "the stronger hand"
+                *field == "nation",
+                *field == "registered",
+                *field == "playing style",
+                *field == "the stronger foot",
+                *field == "the stronger hand"
             ),
             "{field}: only its flag set"
         );
         let mut playable = [false; 13];
-        playable[0] = field == "a playable rating";
+        playable[0] = *field == "a playable rating";
         assert_eq!(locks.playable, playable, "{field}'s playable flags");
     }
 }
@@ -1097,7 +1105,8 @@ fn a_groups_differing_choices_are_blank_and_live() {
                 && playstyle::decode(PesVersion::Pes21, index).is_ok()
         })
         .expect("a second listed style exists");
-    let nation = crate::nations::nations(PesVersion::Pes21)
+    let own = crate::nations::nations(PesVersion::Pes21);
+    let nation = own
         .iter()
         .map(|(id, _)| *id)
         .find(|&id| id != first.basic.nationality)
@@ -1200,6 +1209,29 @@ fn a_groups_differing_choices_are_blank_and_live() {
         })
         .collect();
 
+    // His Nation list opened and closed while he is selected alone: the
+    // list keeps the nation it opened on for Escape, so the group's
+    // blank opening below must overwrite it, or a later Escape puts his
+    // own nation back.
+    click(
+        &mut window,
+        right_of_label(&nodes, "Nation", Role::ComboBox)
+            .first()
+            .copied()
+            .expect("the nation combo"),
+        &mut view,
+    );
+    window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    window.frame(
+        vec![key(egui::Key::Escape, egui::Modifiers::NONE, true)],
+        |ui| show(ui, &mut view, &|| Vec::new()),
+    );
+    assert_eq!(
+        player_entry(&view, 72210).basic.nationality,
+        ten.basic.nationality,
+        "the opened-and-closed list wrote nothing"
+    );
+
     view.group = vec![(GD, 9), (GD, 11), (GD, 16)];
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     assert_eq!(heading(&nodes), Some("3 players"), "the group is on");
@@ -1271,11 +1303,28 @@ fn a_groups_differing_choices_are_blank_and_live() {
     );
 
     // A wheel notch over each blank combo: no held item to step from,
-    // so nothing is written. The premise: 72210's registered position
-    // is not the list's last, or a step down from it could never land.
+    // so nothing is written. The premise: 72210's registered position,
+    // nation and playing style each sit before their list's last item,
+    // or a step down could never land and the notch would pass untested.
     assert!(
         usize::from(ten.positions.registered) + 1 < POSITIONS.len(),
         "premise: 72210's registered position is not the last item"
+    );
+    assert!(
+        own.iter()
+            .position(|(id, _)| *id == ten.basic.nationality)
+            .is_some_and(|at| at + 1 < own.len()),
+        "premise: 72210's nation is listed, and not the last"
+    );
+    let listed: Vec<u8> = (0..=u8::MAX)
+        .filter(|&index| playstyle::decode(PesVersion::Pes21, index).is_ok())
+        .collect();
+    assert!(
+        listed
+            .iter()
+            .position(|&index| index == ten.positions.playing_style)
+            .is_some_and(|at| at + 1 < listed.len()),
+        "premise: 72210's playing style is listed, and not the last"
     );
     for label in ["Registered position", "Nation", "Playing style"] {
         let combo = right_of_label(&nodes, label, Role::ComboBox)
@@ -1320,14 +1369,19 @@ fn a_groups_differing_choices_are_blank_and_live() {
         assert!(!rows.is_empty(), "{label}'s open list has rows");
         assert!(
             rows.iter()
-                .all(|row| row.toggled() != Some(accesskit::Toggled::True)),
+                .all(|(_, row)| row.toggled() != Some(accesskit::Toggled::True)),
             "{label}: no row marked while blank"
         );
         if label == "Nation" {
+            assert_eq!(
+                rows.len(),
+                own.len(),
+                "Nation: the listed nations alone are the rows"
+            );
             assert!(
                 !rows
                     .iter()
-                    .any(|row| row.label().is_some_and(|l| l.ends_with(" - ?"))),
+                    .any(|(_, row)| row.label().is_some_and(|l| l.ends_with(" - ?"))),
                 "Nation: no `ID - ?` row while blank"
             );
         }
@@ -1440,7 +1494,7 @@ fn a_groups_differing_choices_are_blank_and_live() {
         "the combo's pick registered 72210"
     );
 
-    let nation_text = crate::nations::nations(PesVersion::Pes21)
+    let nation_text = own
         .iter()
         .find(|(id, _)| *id == nation)
         .map(|(_, text)| text.as_str())
@@ -1465,7 +1519,6 @@ fn a_groups_differing_choices_are_blank_and_live() {
         .split_once(" - ")
         .map(|(_, name)| name)
         .expect("an `ID - NAME` text");
-    let own = crate::nations::nations(PesVersion::Pes21);
     let run = (1..=name.len())
         .find(|&len| {
             let run = name[..len].to_uppercase();
@@ -1498,19 +1551,42 @@ fn a_groups_differing_choices_are_blank_and_live() {
 
     let nodes = draw(&mut window, &mut view);
     assert_blank(&nodes, "Nation");
-    pick_option(
+    // A listed nation none of the three holds at this point, so the
+    // pick must change 72210's. Its row is off the open list's scroll
+    // (the solo opening centred 72210's own), so the pick goes through
+    // the row's AccessKit action — the pointer reaches only the drawn
+    // rows — and Escape closes the list after.
+    let (third, third_text) = own
+        .iter()
+        .find(|(id, _)| {
+            [72210, 72212, 72217]
+                .into_iter()
+                .all(|player| player_entry(&view, player).basic.nationality != *id)
+        })
+        .map(|(id, text)| (*id, text.as_str()))
+        .expect("a listed nation none of the three holds");
+    click(
         &mut window,
-        &mut view,
         right_of_label(&nodes, "Nation", Role::ComboBox)
             .first()
             .copied()
             .expect("the nation combo"),
-        nation_text,
+        &mut view,
+    );
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let (option, _) = popup_rows(&pairs)
+        .into_iter()
+        .find(|(_, node)| node.label() == Some(third_text))
+        .expect("the third nation's row");
+    action_click(&mut window, &mut view, option);
+    window.frame(
+        vec![key(egui::Key::Escape, egui::Modifiers::NONE, true)],
+        |ui| show(ui, &mut view, &|| Vec::new()),
     );
     assert_eq!(
         player_entry(&view, 72210).basic.nationality,
-        seventeen.basic.nationality,
-        "the pick wrote 72217's nation"
+        third,
+        "the pick wrote the nation none of the three held"
     );
 
     let nodes = draw(&mut window, &mut view);
@@ -1606,6 +1682,71 @@ fn a_groups_differing_choices_are_blank_and_live() {
     );
 }
 
+// The blank Nation list holds no `ID - ?` row even when the group's
+// first player's own nation is unlisted: the `?` row is one player's
+// unlisted ID's, not a group's — the list holds the version's listed
+// nations alone.
+#[test]
+fn a_groups_blank_nation_list_holds_no_unlisted_row() {
+    // 72210's nation written to an ID PES 2021's list does not hold;
+    // 72217's stays the clones' shared one, so the group still differs.
+    let path = fixture(PesVersion::Pes21, "similar_blank_unlisted");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    let own = crate::nations::nations(PesVersion::Pes21);
+    let unlisted = (0..=u16::MAX)
+        .find(|&id| !own.iter().any(|(nation, _)| *nation == id))
+        .expect("an ID the version's list lacks");
+    file.player_mut(72210).unwrap().basic.nationality = unlisted;
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.team = TeamChoice::Team(GD);
+    view.selected = Some(Selection::Player(GD, 9));
+    for (slot, id) in [(9, 72210), (16, 72217)] {
+        assert_eq!(
+            view.session.as_ref().unwrap().slot_player(GD, slot),
+            Some(id),
+            "premise: slot {slot} holds player {id}"
+        );
+    }
+    assert_eq!(
+        player_entry(&view, 72210).basic.nationality,
+        unlisted,
+        "premise: 72210's nation is the unlisted ID"
+    );
+    assert!(
+        own.iter()
+            .any(|(id, _)| *id == player_entry(&view, 72217).basic.nationality),
+        "premise: 72217's nation is a listed one"
+    );
+    let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
+
+    view.group = vec![(GD, 9), (GD, 16)];
+    let nodes = draw(&mut window, &mut view);
+    assert_blank(&nodes, "Nation");
+    click(
+        &mut window,
+        right_of_label(&nodes, "Nation", Role::ComboBox)
+            .first()
+            .copied()
+            .expect("the nation combo"),
+        &mut view,
+    );
+    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let rows = popup_rows(&pairs);
+    assert_eq!(
+        rows.len(),
+        own.len(),
+        "the blank list's rows are the listed nations alone"
+    );
+    assert!(
+        !rows
+            .iter()
+            .any(|(_, row)| row.label().is_some_and(|label| label.ends_with(" - ?"))),
+        "no `ID - ?` row in the blank list"
+    );
+}
+
 // A group differing on the hand alone blanks that one toggle — both
 // sides enabled, neither held — while every shared field stays live on
 // the first player's own values: the Registered position and Playing
@@ -1670,8 +1811,7 @@ fn a_group_sharing_all_but_the_hand_blanks_it_alone() {
     view.group = vec![(GD, 9), (GD, 18)];
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     assert_eq!(heading(&nodes), Some("2 players"), "the group is on");
-    // Stronger hand: enabled, neither side held, its pick writing the
-    // side 72210 does not hold.
+    // Stronger hand: enabled, neither side held.
     let sides = right_of_label(&nodes, "Stronger hand", Role::Button);
     assert_eq!(sides.len(), 2, "the hand's two sides");
     for side in sides.iter() {
@@ -1682,12 +1822,6 @@ fn a_group_sharing_all_but_the_hand_blanks_it_alone() {
             "neither hand side is held"
         );
     }
-    click(&mut window, sides[usize::from(hand)], &mut view);
-    assert_eq!(
-        player_entry(&view, 72210).positions.stronger_hand,
-        Some(1 - hand),
-        "the pick wrote the other side"
-    );
     // Stronger foot (shared): enabled, 72210's side held.
     let sides = right_of_label(&nodes, "Stronger foot", Role::Button);
     assert_eq!(sides.len(), 2, "the foot's two sides");
@@ -1777,6 +1911,16 @@ fn a_group_sharing_all_but_the_hand_blanks_it_alone() {
         .map(|(_, text)| text.as_str())
         .expect("72210's nation is listed");
     assert_editable(&nodes, "Nation", nation_text);
+
+    // The blank pick writes as any edit does: the side 72210 does not
+    // hold.
+    let sides = right_of_label(&nodes, "Stronger hand", Role::Button);
+    click(&mut window, sides[usize::from(hand)], &mut view);
+    assert_eq!(
+        player_entry(&view, 72210).positions.stronger_hand,
+        Some(1 - hand),
+        "the pick wrote the other side"
+    );
 }
 
 // A held Live AATF check's field marks stay off a group's view — each

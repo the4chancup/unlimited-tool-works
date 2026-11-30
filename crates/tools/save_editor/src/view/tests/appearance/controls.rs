@@ -960,26 +960,7 @@ fn the_wrist_tape_dropdown_lists_the_four_named_colours() {
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
 
     // The open list's rows are the Buttons inside the popup's `ListBox`.
-    let by_id: HashMap<accesskit::NodeId, &accesskit::Node> =
-        pairs.iter().map(|(id, node)| (*id, node)).collect();
-    let (list, _) = pairs
-        .iter()
-        .find(|(_, node)| node.role() == Role::ListBox)
-        .expect("the open list");
-    let mut rows = Vec::new();
-    let mut stack = vec![*list];
-    while let Some(id) = stack.pop() {
-        let node = by_id[&id];
-        stack.extend(node.children());
-        if node.role() == Role::Button {
-            rows.push((id, node));
-        }
-    }
-    rows.sort_by(|a, b| {
-        let y =
-            |row: &(accesskit::NodeId, &accesskit::Node)| row.1.bounds().expect("row bounds").y0;
-        y(a).partial_cmp(&y(b)).expect("ordered bounds")
-    });
+    let rows = popup_rows(&pairs);
     let labels: Vec<&str> = rows
         .iter()
         .map(|(_, node)| node.label().expect("a labeled row"))
