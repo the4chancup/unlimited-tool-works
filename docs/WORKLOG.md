@@ -111,26 +111,29 @@ One line per piece of work in flight; the items below hold the detail.
   the Save editor shows the numbers since `rgbshown` (both slices committed, the numbers
   without letters; its Tier 1 review's SWE-2 loop ended with `S1rgbshown`, whose fixes
   `FS1rgbshown` are committed, and Carbon's `C1rgbshown` is ruled, its fixes `FC1rgbshown`
-  committed, the SWE-2 round `S2rgbshown` running); `uncolours`' SWE-2 loop ended
+  committed, the SWE-2 round `S2rgbshown` ruled, which ends the loop, its fixes
+  `FS2rgbshown` being made, then Astra's `A1rgbshown`); `uncolours`' SWE-2 loop ended
   with `S1uncolours`, whose fixes `FS1uncolours` are committed, and Carbon's round
   `C1uncolours` is ruled, its fixes `FC1uncolours` committed, and the SWE-2 round
-  `S2uncolours` over them ruled, its fixes `FS2uncolours` committed and the round
-  `S3uncolours` running. `subst` is committed and its SWE-2 loop ended with `S1subst`,
+  `S2uncolours` over them ruled, its fixes `FS2uncolours` committed, the round
+  `S3uncolours` ruled, which ends the SWE-2 loop, and its fixes `FS3uncolours` being made;
+  then Astra's `A1uncolours`. `subst` is committed and its SWE-2 loop ended with `S1subst`,
   whose fixes `FS1subst` are committed; Carbon's round `C1subst` is ruled, its fixes
   `FC1subst` committed, and the SWE-2 round `S2subst` and Astra's `A1subst` found nothing,
   which closes its review. `named`'s
   slices `a` and `b` are committed, their review's SWE-2 loop ended with `S1named`, whose
-  fixes `FS1named` are committed, Carbon's round `C1named` is ruled and its fixes `FC1named`
-  are being made; `c` is briefed after them. The checkpoint pipeline at `39ca5de7`
-  (`TOMLNUM/checkpoint`) is running.
+  fixes `FS1named` are committed, Carbon's round `C1named` is ruled, its fixes `FC1named`
+  committed and the SWE-2 round `S2named` over them running; `c` is briefed after the
+  review. The checkpoint pipeline at `39ca5de7`
+  (`TOMLNUM/checkpoint`) passed.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed.
 - The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
   `tchelp` is committed (`7d7d908c`) and passed the checkpoint.
 - The rounds over the lead's own changes to its hooks and tools: `S1sedguard`,
   `S1skillgate`, `S1resumefinish` and `S1briefsettled` are ruled and fixed; the watcher's
-  count-probe fix (`COUNTPROBE`) is committed in the share and its round `S1countprobe` is
-  running.
+  count-probe fix (`COUNTPROBE`) and its round `S1countprobe`'s fixes are committed in the
+  share, not pushed.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
   first step, `CYCLE/helium`, rewrote the briefing skill as eight maxims, reviewed and
@@ -848,10 +851,14 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        `starting_eleven`; (5) the non-integer colour row expects `"an integer"`, the
        table's `Option` gone. Red runs for 1, 4 and 5; then the round `S3uncolours`, then
        Astra's `A1uncolours` over `ec4aeb33`, `65651982`, `2fa565e2` and the fixes
-     - [~] **S3uncolours** the SWE-2 round over FS2uncolours (`39ca5de7`), launched
-       2026-11-30 from `4cc-studio-temp/review_uncolours_c` (brief, log and findings
-       `.tmp/swe_review_s3uncolours.*`); when it ends: its rulings; then Astra's
-       `A1uncolours` once the SWE-2 loop ends
+     - [x] **S3uncolours** 2026-11-30 the SWE-2 round over FS2uncolours (`39ca5de7`): 3
+       accepted, none of reach (a) (rulings "Round S3uncolours"), so the SWE-2 loop ends
+     - [~] **FS3uncolours** the lead's fixes, the loop's, owing no round: the spec's
+       gameplay paragraph names the slots among its exceptions and the substitution among
+       its labels; the count table takes `man_marking`'s wrong-typed element (wrong
+       version: its errors mapped onto the array's text) and the 21-entry bench, the two
+       older copies gone; `ranged_array`'s doc says "outside 0 to `max`"; then Astra's
+       `A1uncolours` over `ec4aeb33`, `65651982`, `2fa565e2`, `39ca5de7` and these fixes
    - [x] **rgbshown** 2026-11-30 (`96e76cac`, `74168a27`) the Save editor shows a team colour's R, G and B
      from 0 to 63 beside its swatch (`10 20 30`, each padded to two places, no letters so the
      fields row keeps the Kit slots button: DECISIONS 2026-11-30 "a team colour's numbers show
@@ -901,10 +908,15 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        (8) the CHANGELOG line says the fields now show and take the numbers; (9) a `colour_numbers(nodes, label)` helper in the
        team tests, a popup-opening helper in `picker/tests.rs`, the two typed-on-63 cases as
        one table
-     - [~] **S2rgbshown** the SWE-2 round owed after Carbon's, over FC1rgbshown
-       (`869f5f53`), launched 2026-11-30 from `4cc-studio-temp/review_rgbshown` (brief, log
-       and findings `.tmp/swe_review_s2rgbshown.*`); when it ends: its rulings, then Astra's
-       `A1rgbshown` once the SWE-2 loop ends
+     - [x] **S2rgbshown** 2026-11-30 the SWE-2 round owed after Carbon's, over FC1rgbshown
+       (`869f5f53`): 3 accepted, none of reach (a) (rulings "Round S2rgbshown"), so the
+       SWE-2 loop ends
+     - [~] **FS2rgbshown** the lead's fixes, the loop's, owing no round: SE-GUI-10 and its
+       test on Colour 1 stored as (32, 20, 30), the R, G and B fields asserted, 33 typed
+       (wrong version: a top of 64); the row's two swatches sorted, the first Colour 1's
+       (wrong version: the colours drawn in reverse); four comments and a message reworded;
+       then Astra's `A1rgbshown` over `96e76cac`, `74168a27`, `1b727b26`, `869f5f53` and
+       these fixes
    - [x] **subst** 2026-11-30 (SWE-2 with its rework r1, `2a96ae12`, applied on main)
      `[tactics.auto] substitution` by name, from a table of pairs in `pes_savefile`'s model
      (the file's name and the game's words: OFF, Very Late, Flexible, Very Early); the rule
@@ -936,9 +948,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        (rulings "Round S2subst"), so the SWE-2 loop ends
      - [x] **A1subst** 2026-11-30 Astra's round over `2a96ae12`, `b9410270` and `54f749a1`:
        no concerns (rulings "Round A1subst"), which closes `subst`'s Tier 1 review
-   - [~] **checkpoint** `just pipeline` from main at `39ca5de7`, launched 2026-11-30 06:55
-     (log `.tmp/pipeline.log`, in the watcher), gating the slices and fixes since `7d7d908c`;
-     when it ends: read its verdict, and fix a failure before anything is pushed
+   - [x] **checkpoint** 2026-11-30 `just pipeline` from main at `39ca5de7` passed, its Linux
+     gates included, gating the slices and fixes since `7d7d908c`
    - [ ] **named** [after plan] the ten named appearance keys as labels, in `settings.toml`
      and the Team TOML, each value shown in the game's words (DECISIONS 2026-11-30 "named
      values show in the game's words"; SWE-2; Tier 1): today's names until an in-game run
@@ -994,8 +1005,9 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [x] **C1named** 2026-11-30 Carbon's round over `2c69f5d6`, `823509f6` and FS1named
        (`9c37079d`): 8 accepted, one of reach (a) (rulings "Round C1named"), so Carbon's loop
        goes on
-     - [~] **FC1named** the lead's fixes, each as its ruling says, then a SWE-2 loop over
-       them, then Carbon's `C2named`: (1) the draft's `fillToml` writes a label key's name
+     - [x] **FC1named** 2026-11-30 (`ccaf383a`; each new assertion failed on its wrong
+       version, made by hand and undone; the draft's previews probed and captured) the lead's
+       fixes, each as its ruling says, then a SWE-2 loop over them, then Carbon's `C2named`: (1) the draft's `fillToml` writes a label key's name
        for a stored number, past the list commented; (2) the CHANGELOG's Important bullet:
        the old comment's words in quotes, spaces as `_`; (3) `combo_options`' doc: the
        screen's words; (4) `plans/player_aesthetics_editor.md`: "a key written by name", the
@@ -1008,6 +1020,10 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        = 2` as stored 7 and 2 (wrong version: stored mode refusing an integer under the
        list's length); (9) the iris emission test reads its own player's line; the three
        refusal tests become rows of the two parse tables
+     - [~] **S2named** the SWE-2 round over FC1named (`ccaf383a`), launched 2026-11-30 from
+       `4cc-studio-temp/review_named_s2` (brief, log and findings
+       `.tmp/swe_review_s2named.*`); when it ends: its rulings; the SWE-2 loop goes on while
+       a round accepts five or more with one of reach (a), then Carbon's `C2named`
      - [ ] **c** [after b] `skin_color` becomes a label: its per-version narrowing keeps a
        label list (seven names where the version has no custom skin); every report of a
        narrowed or capped skin names the value as the file writes it, not the stored number
@@ -7112,10 +7128,10 @@ points there.
   changed. Fixed: `watch.py` takes grep's exit 1 with its "0" as a reading, and its test runs
   a real `grep -c` on a log before and after its `exit` line, red on the old check
   (claude-config-share `f794d5f`).
-  - [~] **S1countprobe** the lead's own script's round, one SWE-2.1 round (scripts' tier),
-    launched 2026-11-30 from `4cc-studio-temp/review_countprobe`, a share worktree at
-    `f794d5f` (brief, log and findings in its `.tmp/S1countprobe/`); when it ends: its
-    rulings, its accepted concerns fixed in one slice with no round of its own
+  - [x] **S1countprobe** 2026-11-30 the lead's own script's round, one SWE-2.1 round
+    (scripts' tier) at share `f794d5f`: 2 accepted (rulings "Round S1countprobe"), fixed in
+    share `b8bddb9` (a probe printing 1 and exiting 1 stays unread, red on the wrong
+    version; the usage text names the exception), with no round of its own
     over `f794d5f`, the script having given a wrong result in real use; its fixes owe none
 - resolved (2026-11-30) — **UTWLOCK**: the lead's `help_cli` build on main failed with
   "failed to remove file `target\debug\utw.exe`". The cause: the in-game run `gamecheck`

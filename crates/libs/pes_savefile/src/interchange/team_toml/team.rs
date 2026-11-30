@@ -1572,6 +1572,13 @@ mod tests {
                 "tactics.bench_order",
                 "an array of twelve integers",
             ),
+            // The record's whole bench of twenty-one, which the file no
+            // longer carries.
+            (
+                "[tactics]\nbench_order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]\n",
+                "tactics.bench_order",
+                "an array of twelve integers",
+            ),
             (
                 "[tactics]\nbench_order = [1, \"2\", 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]\n",
                 "tactics.bench_order",
@@ -1581,6 +1588,11 @@ mod tests {
                 "[tactics.preset_1]\nman_marking = [0, 0, 0]\n",
                 "tactics.preset_1.man_marking",
                 "an array of eleven integers",
+            ),
+            (
+                "[tactics.preset_1]\nman_marking = [0, \"1\", 0, 0, 0, 0, 0, 0, 0, 0, 0]\n",
+                "tactics.preset_1.man_marking",
+                "an integer",
             ),
             (
                 "[tactics]\nplayers_to_join_attack = [1, 2]\n",
@@ -1599,17 +1611,14 @@ mod tests {
     }
 
     /// An array one element short of its fixed length is `WrongType` at its
-    /// key, never read with the missing element defaulted: the starting
-    /// eleven, a team colour, the kit slots and an instruction pair.
+    /// key, never read with the missing element defaulted: a team colour,
+    /// the kit slots and an instruction pair (the slot arrays' rows, with
+    /// their texts, are in the table above).
     #[test]
     fn an_array_one_element_short_is_the_wrong_type() {
         let kit_slot = "{ number = 0, binding = 0 }";
         let instruction = "{ instruction = \"off\", player = 0 }";
         for (key, doc) in [
-            (
-                "tactics.starting_eleven",
-                "[tactics]\nstarting_eleven = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\n".to_string(),
-            ),
             ("team.color_1", "[team]\ncolor_1 = [1, 2]\n".to_string()),
             (
                 "team.kit_slots",
@@ -1870,26 +1879,6 @@ mod tests {
             .expect("applies");
         assert!(notes.is_empty(), "{notes:?}");
         assert_eq!(&target, team, "team {}", team.id);
-    }
-
-    /// `bench_order` holds the twelve of the bench: an array of another
-    /// length is refused, its message naming them.
-    #[test]
-    fn a_bench_order_of_another_length_is_refused() {
-        let entries: Vec<String> = (0..21).map(|n| n.to_string()).collect();
-        let err = TeamToml::parse(&format!(
-            "[tactics]\nbench_order = [{}]\n",
-            entries.join(", ")
-        ))
-        .expect_err("twenty-one entries");
-        assert!(
-            matches!(
-                &err,
-                TeamTomlError::WrongType { key, expected }
-                    if key == "tactics.bench_order" && expected.contains("twelve")
-            ),
-            "{err:?}"
-        );
     }
 
     /// The game shows a team's stored name only with the flag set, so an

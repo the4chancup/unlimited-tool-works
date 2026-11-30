@@ -392,11 +392,11 @@ and a file never carries a player id.
 
 Gameplay values are the **stored** numbers (the record's, ranges from the bit widths), because
 this is a dump, and the manager-facing reinterpreted numbers belong to `settings.toml`. The
-exceptions are form, injury resistance and weak foot, which the goals list above writes one
-higher, as the game shows them. What the
-model already names canonically is written as a label: positions, playable ratings, the playing
-style, skills, COM styles, the advanced instructions, the style switches, the stronger
-foot/hand.
+exceptions are the numbers the goals list above writes as the game shows them: form, injury
+resistance and weak foot one higher, and a roster slot or a marked starter counted from 1.
+What the model already names canonically is written as a label: positions, playable ratings,
+the playing style, skills, COM styles, the advanced instructions, the style switches, the
+stronger foot/hand, the automatic substitution setting.
 
 The `[players.NN.appearance]` table is `settings.toml`'s `[appearance]` table verbatim (same
 keys, same kinds, same ranges, parsed and emitted by `settings_toml`'s own parser and emitter),

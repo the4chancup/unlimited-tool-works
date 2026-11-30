@@ -170,8 +170,8 @@ pub(super) fn color(item: &Item, key: &str) -> Result<TeamColor, TeamTomlError> 
 
 /// An array of exactly `N` integers from 0 to `max`. A value that is no
 /// array, or an array of another length, is `WrongType` with `expected`; an
-/// element of the wrong type or past `max` is refused with `ranged`'s own
-/// error, which names what that element should be.
+/// element of the wrong type or outside 0 to `max` is refused with
+/// `ranged`'s own error, which names what that element should be.
 fn ranged_array<const N: usize>(
     item: &Item,
     key: &str,
