@@ -112,12 +112,14 @@ One line per piece of work in flight; the items below hold the detail.
   without letters; its Tier 1 review's SWE-2 loop ended with `S1rgbshown`, whose fixes
   `FS1rgbshown` are committed, and Carbon's `C1rgbshown` is ruled, its fixes `FC1rgbshown`
   committed, the SWE-2 round `S2rgbshown` ruled, which ends the loop, its fixes
-  `FS2rgbshown` being made, then Astra's `A1rgbshown`); `uncolours`' SWE-2 loop ended
+  `FS2rgbshown` committed, and Astra's `A1rgbshown` found nothing, which closes the
+  review); `uncolours`' SWE-2 loop ended
   with `S1uncolours`, whose fixes `FS1uncolours` are committed, and Carbon's round
   `C1uncolours` is ruled, its fixes `FC1uncolours` committed, and the SWE-2 round
   `S2uncolours` over them ruled, its fixes `FS2uncolours` committed, the round
   `S3uncolours` ruled, which ends the SWE-2 loop, and its fixes `FS3uncolours` committed;
-  Astra's `A1uncolours` is next. `subst` is committed and its SWE-2 loop ended with `S1subst`,
+  Astra's `A1uncolours` is ruled, which closes the review, its one fix `FA1uncolours` being
+  committed. `subst` is committed and its SWE-2 loop ended with `S1subst`,
   whose fixes `FS1subst` are committed; Carbon's round `C1subst` is ruled, its fixes
   `FC1subst` committed, and the SWE-2 round `S2subst` and Astra's `A1subst` found nothing,
   which closes its review. `named`'s
@@ -860,6 +862,12 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        version: its errors mapped onto the array's text) and the 21-entry bench, the two
        older copies gone; `ranged_array`'s doc says "outside 0 to `max`"; then Astra's
        `A1uncolours` over `ec4aeb33`, `65651982`, `2fa565e2`, `39ca5de7` and these fixes
+     - [x] **A1uncolours** 2026-11-30 Astra's round over `ec4aeb33`, `65651982`,
+       `2fa565e2`, `39ca5de7` and `2d5ff58f`: 1 accepted (rulings "Round A1uncolours"), so
+       Astra's loop ends, which closes `uncolours`' Tier 1 review
+     - [~] **FA1uncolours** the loop's fix, owing no round: the pair's test doc says the
+       round-trip loop fails `v << 2` (63 widens to 252, back to 62), and only the bit
+       replication survives it
    - [x] **rgbshown** 2026-11-30 (`96e76cac`, `74168a27`) the Save editor shows a team colour's R, G and B
      from 0 to 63 beside its swatch (`10 20 30`, each padded to two places, no letters so the
      fields row keeps the Kit slots button: DECISIONS 2026-11-30 "a team colour's numbers show
@@ -912,12 +920,16 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [x] **S2rgbshown** 2026-11-30 the SWE-2 round owed after Carbon's, over FC1rgbshown
        (`869f5f53`): 3 accepted, none of reach (a) (rulings "Round S2rgbshown"), so the
        SWE-2 loop ends
-     - [~] **FS2rgbshown** the lead's fixes, the loop's, owing no round: SE-GUI-10 and its
+     - [x] **FS2rgbshown** 2026-11-30 (`c0740f35`; both failed on their wrong versions, made
+       by hand and undone) the lead's fixes, the loop's, owing no round: SE-GUI-10 and its
        test on Colour 1 stored as (32, 20, 30), the R, G and B fields asserted, 33 typed
        (wrong version: a top of 64); the row's two swatches sorted, the first Colour 1's
        (wrong version: the colours drawn in reverse); four comments and a message reworded;
        then Astra's `A1rgbshown` over `96e76cac`, `74168a27`, `1b727b26`, `869f5f53` and
        these fixes
+     - [x] **A1rgbshown** 2026-11-30 Astra's round over `96e76cac`, `74168a27`,
+       `1b727b26`, `869f5f53` and `c0740f35`: no concerns (rulings "Round A1rgbshown"),
+       which closes `rgbshown`'s Tier 1 review
    - [x] **subst** 2026-11-30 (SWE-2 with its rework r1, `2a96ae12`, applied on main)
      `[tactics.auto] substitution` by name, from a table of pairs in `pes_savefile`'s model
      (the file's name and the game's words: OFF, Very Late, Flexible, Very Early); the rule

@@ -287,9 +287,9 @@ mod tests {
     /// Every stored channel widens to 8 bits and narrows back to
     /// itself: a picker or a swatch cannot disagree with the save. The
     /// marks hold too: 0 widens to 0, 10 to 40, 11 to 45, 63 to 255
-    /// (`v << 2` would give 252 for 63; the bit replication
-    /// `(v << 2) | (v >> 4)` would give 44 for 11, and both survive the
-    /// loop). A picker's channel narrows to the nearest stored one: 2
+    /// (`v << 2` would give 252 for 63, which narrows back to 62, so the
+    /// loop fails it; the bit replication `(v << 2) | (v >> 4)` would give
+    /// 44 for 11 and survives the loop). A picker's channel narrows to the nearest stored one: 2
     /// to 0 and 3 to 1 (`c >> 2`, which the loop cannot tell apart,
     /// would give 0 for both), and 83 (20.5 and a little) to 21, where a
     /// division by 256 in place of 255 gives 20.
