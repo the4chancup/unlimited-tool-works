@@ -25,7 +25,7 @@ Each command is one process call, so whoever drives a check reads a screenshot b
   python scripts/ingame/game.py chars GAME TEXT          type TEXT into the game's open text
                                                          field (a file name), focus left alone;
                                                          the pad's A confirms it
-  python scripts/ingame/game.py obs-shot OUT.png [WIDTH]  OBS's frame of the games' capture scene
+  python scripts/ingame/game.py obs-shot OUT.png [WIDTH]  OBS's frame of the scene capturing the games
                                                          (WIDTH scales it, height in proportion),
                                                          in OBS's in-game profile and the
                                                          `720pes` collection, switched to if
@@ -398,14 +398,15 @@ def obs_call(ws, request):
     return reply
 
 
-def start_obs() -> None:
+def start_obs() -> bool:
     """Starts OBS if it is not running, so it need not be left open between checks,
     and waits until its WebSocket server answers with the loaded profile. The pid of an OBS
-    started here is recorded, so `obs-done` closes that one and never one the user opened."""
+    started here is recorded, so `obs-done` closes that one and never one the user opened.
+    Returns whether it started OBS: its scenes have just loaded."""
     from obswebsocket import obsws, requests
     from obswebsocket.exceptions import ConnectionFailure
     if pids_of("obs64.exe"):
-        return
+        return False
     # Each OBS run leaves a marker here until it closes cleanly; one found at startup opens a
     # "Crash Detected" dialog that waits for a click. With no OBS running, every marker left
     # is stale. (OBS 32 dropped the --disable-shutdown-check flag that used to skip it.)
@@ -441,7 +442,7 @@ def start_obs() -> None:
                 user32.ShowWindow(window[0], 6)  # SW_MINIMIZE
                 user32.ShowWindow(window[0], 4)  # SW_SHOWNOACTIVATE
             print("OBS started")
-            return
+            return True
     raise SystemExit("OBS started, but its WebSocket server did not answer within 60 s")
 
 
@@ -450,11 +451,13 @@ def start_obs() -> None:
 OBS_HOOK_SECONDS = 3
 
 
-def prepare_obs_scene(ws, requests, state: dict) -> str:
-    """Makes the scene that captures the games OBS's program scene, and returns its name:
+def prepare_obs_scene(ws, requests, state: dict, started: bool) -> str:
+    """Sets OBS's program scene to the one that captures the games, and returns its name:
     `OBS["scene"]` in the `OBS["collection"]` collection, switched to if another is open; when
     the user has no such collection, `OBS["fallback_scene"]` in the open one, built with a Game
-    Capture source per `GAMES` entry. Each change is recorded in `state` before it is made."""
+    Capture source per `GAMES` entry fitted to the canvas. Each change is recorded in `state`
+    before it is made. `started` is whether OBS has just started, its scenes just loaded: like
+    a change, it waits `OBS_HOOK_SECONDS` before the shot."""
     collections = obs_call(ws, requests.GetSceneCollectionList()).datain
     collection = collections["currentSceneCollectionName"]
     changed = False
@@ -473,12 +476,22 @@ def prepare_obs_scene(ws, requests, state: dict) -> str:
             state["fallback"] = True
             save_obs_state(state)
             obs_call(ws, requests.CreateScene(sceneName=scene))
+            video = obs_call(ws, requests.GetVideoSettings()).datain
+            # Each source scaled to fit the canvas from its top left, as `720pes`'s are: at
+            # its own size a 1080p game would be cropped to the 720p canvas's corner. No
+            # cursor drawn, as in `720pes`: the game keeps the foreground through a check.
+            fit = {"positionX": 0, "positionY": 0, "alignment": 5,
+                   "boundsType": "OBS_BOUNDS_SCALE_INNER", "boundsAlignment": 0,
+                   "boundsWidth": video["baseWidth"], "boundsHeight": video["baseHeight"]}
             for key, game in GAMES.items():
                 window = f"{game['title']}:{game['title']}:{game['exe']}"
-                obs_call(ws, requests.CreateInput(
+                item = obs_call(ws, requests.CreateInput(
                     sceneName=scene, inputName=f"{scene} {key}", inputKind="game_capture",
-                    inputSettings={"capture_mode": "window", "window": window},
-                    sceneItemEnabled=True))
+                    inputSettings={"capture_mode": "window", "window": window,
+                                   "capture_cursor": False},
+                    sceneItemEnabled=True)).datain["sceneItemId"]
+                obs_call(ws, requests.SetSceneItemTransform(
+                    sceneName=scene, sceneItemId=item, sceneItemTransform=fit))
             print(f"OBS has no {OBS['collection']!r} collection: scene {scene!r} built in "
                   f"{collection!r}")
             changed = True
@@ -490,7 +503,7 @@ def prepare_obs_scene(ws, requests, state: dict) -> str:
         save_obs_state(state)
         obs_call(ws, requests.SetCurrentProgramScene(sceneName=scene))
         changed = True
-    if changed:
+    if changed or started:
         time.sleep(OBS_HOOK_SECONDS)
     return scene
 
@@ -539,7 +552,7 @@ def cmd_obs_done() -> None:
 def cmd_obs_shot(out: str, width: int | None) -> None:
     import base64
     from obswebsocket import obsws, requests
-    start_obs()
+    started = start_obs()
     ws = obsws(OBS["host"], OBS["port"], OBS["password"])
     ws.connect()
     try:
@@ -554,7 +567,7 @@ def cmd_obs_shot(out: str, width: int | None) -> None:
             save_obs_state(state)
             obs_call(ws, requests.SetCurrentProfile(profileName=OBS["profile"]))
             print(f"OBS profile {profile!r} -> {OBS['profile']!r}")
-        scene = prepare_obs_scene(ws, requests, state)
+        scene = prepare_obs_scene(ws, requests, state, started)
         fields = {"sourceName": scene, "imageFormat": "png"}
         if width:
             fields["imageWidth"] = width

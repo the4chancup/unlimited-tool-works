@@ -140,9 +140,11 @@ One line per piece of work in flight; the items below hold the detail.
   done. The checkpoint pipeline at `042f4587` (`TOMLNUM/checkpoint2`) passed.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed;
-  `1c-ii` (the combos, side toggles, positions grid and Nation on a group): its SWE-2
-  sidekick's diff is reviewed, and its rework for the maintainer's two rulings (the nation
-  edited, a choice they differ on live) is running.
+  `1c-ii` (the combos, side toggles, positions grid and Nation on a group, blank and live
+  where the players differ) is merged, and its SWE-2 round `S1similar1c2` is running.
+- In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
+  (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
+  real use is the next in-game run.
 - The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
   `tchelp` is committed (`7d7d908c`) and passed the checkpoint.
 - The rounds over the lead's own changes to its hooks and tools: `S1sedguard`,
@@ -261,8 +263,9 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      2026-11-21 "Report a problem's earlier sessions in the regular colour") merged
      `5583611a`, and seen in the release build beside the draft, box clear and ticked
      (2026-11-21): the earlier sessions in the regular colour, the `~` line weak.
-4. [ ] **0.0.2-similar** Select all similar players: slices 1a, 1b and 1c-i merged (the group,
-   the button and its window, the number fields' locks), 1c-ii, 1c-iii and slice 2 to build (code map `.tmp/similar/code_map.md`). Review rounds owed: every Carbon round a 0.0.2 step still
+4. [ ] **0.0.2-similar** Select all similar players: slices 1a, 1b, 1c-i and 1c-ii merged (the
+   group, the button and its window, the number fields' locks, the choices blank and live),
+   1c-iii and slice 2 to build (code map `.tmp/similar/code_map.md`). Review rounds owed: every Carbon round a 0.0.2 step still
    owes (Report a problem has had its whole review).
 5. [ ] **0.0.2-pes19** The PES 2019 check, and with it the readme's PES 2019 claim.
 6. [ ] **GRID** The Compiler's view in the build, unpolished, for the VGL organizer (the maintainer,
@@ -821,10 +824,14 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        scene (or builds a capture scene where that collection is missing), and the new
        `obs-done` puts back what it found and closes OBS only if `obs-shot` started it
        (DECISIONS 2026-11-30 "an in-game check leaves OBS as it found it"). Tested against
-       a fake OBS in scratch (five cases, five wrong versions red); the README's last step
+       a fake OBS in scratch (five cases, four wrong versions red; a fifth, a guard on
+       recording the scene, passed and the guard proved unneeded, so it went); the README's last step
        of a check, which in-game runs follow, ends with `obs-done`
-       - [ ] **S1obsclose** its one SWE-2 round (SWE-2.1), from a review worktree at its
-         commit
+       - [x] **S1obsclose** 2026-11-30 its one SWE-2 round (SWE-2.1, over `2fcec9a8`): 3
+         accepted of 12 (rulings "Round S1obsclose"): a start already on `720pes` took its
+         first shot before the capture hooked; the fallback's sources were not fitted to
+         the canvas and drew the cursor. Fixed in `FS1obsclose`, with no round of its own,
+         each wrong version red against the fake
    - [x] **colours** 2026-11-30 (SWE-2, merge `0fbedf7c`): team colours as the hex colour
      the Save editor shows, the conversion pair moved into `pes_savefile::model`; the rule in
      the spec's "Team TOML" goals, its CHANGELOG line under Important
@@ -5375,32 +5382,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             badge tests. Brief `4cc-studio-temp/sk_fp1c1/.tmp/brief_fp1c1.md`, worktree
             `4cc-studio-temp/sk_fp1c1` (branch `sk/fp1c1` at `50af40cf`). Every wrong
             version red
-        - [~] **1c-ii** [after 1c-i] the combos, the side toggles, the positions grid (none lit, no
-          registered mark when it differs) and Nation: a SWE-2 sidekick, ended 2026-11-30
-          (its report lists no contradiction), in
-          `4cc-studio-temp/sk_similar1c2` (branch `sk/similar1c2`, fast-forwarded to
-          `20905a0a` under its work, brief `.tmp/brief_similar1c2.md` there, log
-          `.tmp/brief_similar1c2.run.log`, report `.tmp/brief_similar1c2.notes.md`); the
-          lead's review of its diff found it to its brief, one finding (loops over found
-          nodes asserting nothing when none is found: counts asserted first); its rework
-          running on the same session (session `congruous-cupcake`, brief
-          `.tmp/rework_similar1c2.md`, log `.tmp/rework_similar1c2.run.log`, report
-          `.tmp/rework_similar1c2.md.notes.md`; the playing-style picker in `team_widgets`
-          gains `blank`); on its end: the lead's review of the whole diff (helium section
-          5), each wrong version's red read, the tests rerun (`save_editor`,
-          `team_widgets`). The rework is for the maintainer's two rulings made while it ran
+        - [x] **1c-ii** 2026-11-30 (SWE-2, one rework for the maintainer's two rulings made
+          while it ran, merge `1fd1cc2c`) Nation, the two combos, the side toggles and the
+          positions' ratings drawn blank and live where the selected players differ, the
+          registered outline dropped when their registered positions do, the labels live
           (DECISIONS 2026-11-30 "a group of selected players edits the nation too" and
-          "with several players selected, a choice they differ on stays live (P60)"; the
-          draft's `lockGroupView` follows both, captured): Nation becomes a `GroupLocks`
-          field; a combo (Nation, Registered position, Playing style), a toggle (the two
-          sides) or a position's ratings the players differ on is drawn live with no
-          choice shown, not disabled (a combo's wheel steps nothing while it is blank), a
-          pick writing as any edit does; with the registered position differing no cell is
-          outlined and the labels' clicks stay live; the tests flip from "disabled" to
-          "enabled, none chosen", T1 also writes another nation into 72217, T2's shared
-          Nation shows 72210's, and the wrong versions become "Nation blank always",
-          "a differing field disabled", "a differing field showing the first player's
-          choice", "the outline kept"; then the merge and the step's SWE-2 loop
+          "with several players selected, a choice they differ on stays live (P60)"); the
+          playing-style picker gains `blank`. Thirteen wrong versions red; the lead's rerun:
+          1,484 tests over `save_editor` and `team_widgets`, fmt and clippy clean. Owed: its
+          look beside the draft's `lockGroupView`, with 1b's and 1c-iii's
+          - [~] **S1similar1c2** its SWE-2 loop's round S1 (SWE-2.1, two halves, at
+            `1fd1cc2c`), running in `4cc-studio-temp/review_similar1c2` (briefs
+            `.tmp/swe_review_1c2_a.md` and `_b.md` there, logs `.run.log` beside them,
+            findings `.findings.md`; the lead's rulings on the diff `.tmp/rulings_1c2.md`)
         - [ ] **1c-iii** [after 1c-ii] the cards' mixed mark (a helper beside `studio_core`'s
           checkboxes) and the Player menu's one-player entries disabled, Copy/swap stats on
           the first selected player
