@@ -370,6 +370,278 @@ fn the_toggle_shows_stats_with_appearance_disabled_while_the_group_is_on() {
     assert!(chosen(&nodes, "Appearance"), "its segment held again");
 }
 
+/// Asserts `label`'s field is the locked stand-in: a disabled control
+/// carrying no value — not the shared one disabled.
+fn assert_locked(nodes: &[accesskit::Node], label: &str) {
+    let field = control_right_of(nodes, label);
+    assert!(field.is_disabled(), "{label}: the locked field is disabled");
+    assert!(
+        field.label().is_none_or(|text| text.is_empty())
+            && field.value().is_none_or(|value| value.is_empty()),
+        "{label}: the locked field is empty (label {:?}, value {:?})",
+        field.label(),
+        field.value()
+    );
+}
+
+/// Asserts `label`'s field draws `value` and is editable.
+fn assert_editable(nodes: &[accesskit::Node], label: &str, value: &str) {
+    let field = control_right_of(nodes, label);
+    assert!(
+        !field.is_disabled() && field.value() == Some(value),
+        "{label}: editable, showing {value}"
+    );
+}
+
+// A group's view is its players drawn as one, titled `N players`: a
+// field they all share shows its value and stays editable; the fields
+// outside the set a group edits — the names, their counts gone with
+// them, the shirt number, the age, the captain — draw empty and
+// locked.
+// SE-GUI-92 (its edit half is another slice's)
+#[test]
+fn a_groups_view_locks_the_fields_outside_its_edit_set() {
+    // The fixture's players are clones: the scenario's sharing is
+    // written into the save — 10, 12, 17 and 19 at Height 175 and
+    // Speed 82 (Weight 80 and Age 20 they share already).
+    let path = fixture(PesVersion::Pes21, "similar_locks");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    for id in [72210, 72212, 72217, 72219] {
+        let player = file.player_mut(id).unwrap();
+        player.basic.height = 175;
+        player.stats.speed = 82;
+    }
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.team = TeamChoice::Team(GD);
+    view.selected = Some(Selection::Player(GD, 9));
+    let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
+    for (slot, id) in [(9, 72210), (11, 72212), (16, 72217), (18, 72219)] {
+        assert_eq!(
+            view.session.as_ref().unwrap().slot_player(GD, slot),
+            Some(id),
+            "premise: slot {slot} holds player {id}"
+        );
+        let entry = player_entry(&view, id);
+        assert_eq!(
+            (
+                entry.basic.height,
+                entry.basic.weight,
+                entry.basic.age,
+                entry.stats.speed
+            ),
+            (175, 80, 20, 82),
+            "premise: {id} is 175/80, 20, Speed 82"
+        );
+    }
+    let shared = player_entry(&view, 72210).stats.abilities();
+    assert!(
+        [72212, 72217, 72219]
+            .into_iter()
+            .all(|id| player_entry(&view, id).stats.abilities() == shared),
+        "premise: the four share every ability stat"
+    );
+
+    view.group = vec![(GD, 9), (GD, 11), (GD, 16), (GD, 18)];
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(heading(&nodes), Some("4 players"));
+
+    // Height and Speed are shared: drawn, editable.
+    assert_editable(&nodes, "Height", "175");
+    let nodes = scroll_into_view(&mut window, &mut view, |node| {
+        node.role() == Role::Label && node.value() == Some("Speed")
+    });
+    assert_editable(&nodes, "Speed", "82");
+
+    // Name and Shirt name: empty, disabled, their counts gone.
+    let nodes = draw(&mut window, &mut view);
+    for label in ["Name", "Shirt name"] {
+        assert_locked(&nodes, label);
+        assert!(
+            !nodes.iter().any(|node| {
+                node.role() == Role::Label
+                    && node
+                        .value()
+                        .is_some_and(|value| value.starts_with(&format!("{label} (")))
+            }),
+            "{label}: no (n/max) count is drawn"
+        );
+    }
+    // Shirt number and Age sit outside the set: locked although shared.
+    assert_locked(&nodes, "Shirt number");
+    assert_locked(&nodes, "Age");
+    // Captain's radio: disabled and unticked.
+    let captain = right_of_label(&nodes, "Captain", Role::RadioButton)[0];
+    assert!(
+        captain.is_disabled() && captain.toggled() == Some(accesskit::Toggled::False),
+        "Captain's radio is disabled and unticked"
+    );
+}
+
+// A field the players do not share locks empty; one they share stays
+// editable — Weight here, Height, Form, Injury Resistance and Speed
+// locked. A plain click on a row ends the group and shows that
+// player's own view.
+#[test]
+fn a_group_locks_only_the_fields_the_players_do_not_share() {
+    // The fixture's players are clones: 05's differences are written
+    // into the save — Height 185, Speed 88 and his own Form and Injury
+    // Resistance, Weight 80 kept.
+    let path = fixture(PesVersion::Pes21, "similar_locks_unshared");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    {
+        let player = file.player_mut(72205).unwrap();
+        player.basic.height = 185;
+        player.stats.speed = 88;
+        player.stats.form = 5;
+        player.stats.injury_resistance = 1;
+    }
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.team = TeamChoice::Team(GD);
+    view.selected = Some(Selection::Player(GD, 9));
+    let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
+    for (slot, id) in [(9, 72210), (11, 72212), (4, 72205)] {
+        assert_eq!(
+            view.session.as_ref().unwrap().slot_player(GD, slot),
+            Some(id),
+            "premise: slot {slot} holds player {id}"
+        );
+    }
+    let (ten, five) = (player_entry(&view, 72210), player_entry(&view, 72205));
+    assert_eq!(
+        (five.basic.height, five.basic.weight, five.stats.speed),
+        (185, 80, 88),
+        "premise: 72205 is 185/80, Speed 88"
+    );
+    assert_ne!(
+        five.stats.form, ten.stats.form,
+        "premise: 72205's Form differs"
+    );
+    assert_ne!(
+        five.stats.injury_resistance, ten.stats.injury_resistance,
+        "premise: 72205's Injury Resistance differs"
+    );
+    assert_eq!(
+        player_entry(&view, 72212).basic.height,
+        ten.basic.height,
+        "premise: 72212 shares 72210's Height"
+    );
+
+    view.group = vec![(GD, 9), (GD, 11), (GD, 4)];
+    let nodes = draw(&mut window, &mut view);
+    for label in ["Height", "Form", "Injury Resistance"] {
+        assert_locked(&nodes, label);
+    }
+    assert_editable(&nodes, "Weight", "80");
+    let nodes = scroll_into_view(&mut window, &mut view, |node| {
+        node.role() == Role::Label && node.value() == Some("Speed")
+    });
+    assert_locked(&nodes, "Speed");
+
+    // A plain click on row 05: the group ends, 72205's own view drawn.
+    click(&mut window, row_at(&nodes, "05 "), &mut view);
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(selected_places(&nodes), ["05"], "05 alone selected");
+    assert_editable(&nodes, "Height", "185");
+}
+
+// A held Live AATF check's field marks stay off a group's view — each
+// player's own count may differ — while the list's row marks stay.
+#[test]
+fn a_group_draws_no_field_marks() {
+    let (mut view, mut window) = open_734_with("similar_locks_marks", &[73401], 183);
+    view.live_aatf = true;
+    live_checked(&mut window, &mut view, &[734]);
+    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert_eq!(
+        field_marks(&shapes).len(),
+        1,
+        "premise: 73401's field mark is drawn"
+    );
+    assert!(
+        view.session.as_ref().unwrap().slot_player(734, 1).is_some(),
+        "premise: slot 1 holds a teammate"
+    );
+
+    view.group = vec![(734, 0), (734, 1)];
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert!(
+        field_marks(&shapes).is_empty(),
+        "no field mark under a group"
+    );
+    let row = nodes
+        .iter()
+        .find(|node| {
+            player_row(node)
+                && node
+                    .label()
+                    .is_some_and(|label| label.contains("Muh Spooks"))
+        })
+        .expect("73401's row");
+    let marks = marks_in_row(&shapes, row.bounds().expect("bounds"));
+    assert!(
+        marks.iter().any(|mark| mark.galley.job.text == "\u{2716}"),
+        "73401's row keeps its cross"
+    );
+}
+
+/// The badge texts a frame's Skills header drew (`"<tier>: <non-free>
+/// of <limit>"`): the Label nodes of that shape.
+fn badge_labels(nodes: &[accesskit::Node]) -> Vec<&str> {
+    nodes
+        .iter()
+        .filter(|node| node.role() == Role::Label)
+        .filter_map(accesskit::Node::value)
+        .filter(|value| {
+            value.rsplit_once(": ").is_some_and(|(_, count)| {
+                count.split_once(" of ").is_some_and(|(non_free, limit)| {
+                    non_free.parse::<i32>().is_ok() && limit.parse::<u8>().is_ok()
+                })
+            })
+        })
+        .collect()
+}
+
+// The Cards used badge is one player's: drawn on his own view, it is
+// gone under a group of him and a teammate, and no badge run starts.
+#[test]
+fn a_group_draws_no_cards_used_badge() {
+    let path = fixture(PesVersion::Pes21, "similar_locks_badge");
+    let mut view = SaveView::new();
+    view.open(&path);
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(701, 0)),
+        "premise: the first cup player is selected"
+    );
+    assert!(
+        view.session.as_ref().unwrap().slot_player(701, 1).is_some(),
+        "premise: slot 1 holds a teammate"
+    );
+    let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+    workers_replied(&mut window, &mut view);
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert_eq!(
+        badge_labels(&nodes).len(),
+        1,
+        "premise: the badge is drawn for the player alone"
+    );
+
+    view.group = vec![(701, 0), (701, 1)];
+    // The save changes under the group, so a badge still keyed on the
+    // selected player would start a run for the new revision.
+    let id = view.session.as_ref().unwrap().slot_player(701, 0).unwrap();
+    crate::view::edit_player(view.session.as_mut().unwrap(), id, 1, |player| {
+        player.basic.age += 1;
+    });
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert!(view.cards.pending.is_none(), "no badge run started");
+    assert!(badge_labels(&nodes).is_empty(), "no badge under a group");
+}
+
 /// The Select all similar players button's node (the quick actions'
 /// head, under the list).
 fn similar_button(nodes: &[accesskit::Node]) -> &accesskit::Node {

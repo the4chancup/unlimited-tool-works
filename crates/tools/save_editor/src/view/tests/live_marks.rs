@@ -19,21 +19,6 @@ fn open_734(test: &str) -> (SaveView, Headless) {
     (view, Headless::sized(DEFAULT_PANE.x, 800.0))
 }
 
-/// The painted text shapes whose galley text is exactly `text` (a mark's
-/// `✖` or `✔`).
-fn mark_shapes<'a>(
-    shapes: &'a [egui::epaint::ClippedShape],
-    text: &str,
-) -> Vec<&'a egui::epaint::TextShape> {
-    shapes
-        .iter()
-        .filter_map(|clipped| match &clipped.shape {
-            egui::Shape::Text(shape) if shape.galley.job.text == text => Some(shape),
-            _ => None,
-        })
-        .collect()
-}
-
 /// `text`'s galley width at the body font: egui truncates at a character
 /// boundary, so a truncated galley may end up to one character short.
 fn body_text_width(window: &mut Headless, text: &str) -> f32 {
@@ -672,16 +657,6 @@ fn a_result_checked_under_another_ruleset_marks_nothing() {
         1,
         "Spring 26's result marks his row"
     );
-}
-
-/// The view's field marks (`✖`, `⚠`, `ⓘ`) painted right of x 250 (the
-/// player list's own marks stand left of it).
-fn field_marks(shapes: &[egui::epaint::ClippedShape]) -> Vec<&egui::epaint::TextShape> {
-    ["\u{2716}", "\u{26a0}", "\u{24d8}"]
-        .into_iter()
-        .flat_map(|text| mark_shapes(shapes, text))
-        .filter(|shape| shape.pos.x > 250.0)
-        .collect()
 }
 
 /// A field mark's centre: its glyph's galley's, the centre of the

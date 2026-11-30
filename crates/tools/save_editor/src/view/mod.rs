@@ -22,6 +22,7 @@ mod event_logo;
 mod file_menu;
 mod generate;
 mod group_frame;
+mod group_locks;
 mod info_strip;
 mod interchange;
 mod live_aatf;

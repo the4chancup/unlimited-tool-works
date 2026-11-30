@@ -30,8 +30,9 @@ use crate::session::Session;
 use crate::session::undo::RUN_PAUSE;
 use crate::view::abilities::{
     CELL_PADDING, PLAYING_STYLE_LABEL, REGISTERED_POSITION_LABEL, SMALL_STATS, STRONGER_FOOT_LABEL,
-    STRONGER_HAND_LABEL, SmallStat, gated_label, gating_tooltip, position_label,
+    STRONGER_HAND_LABEL, SmallStat, gated_label, gating_tooltip, locked_number, position_label,
 };
+use crate::view::group_locks::GroupLocks;
 use crate::view::live_marks::{MarkedField, Marks};
 use crate::view::{
     PlayerScreen, Reveal, SaveView, Selection, edit_player, edit_team, group_on, selected_player,
@@ -294,14 +295,17 @@ fn last_shown_slot(view: &SaveView, team_id: u32) -> Option<u8> {
 /// stands before its label (`Marks::paint`). `focused` is the view's
 /// last-frame keyboard holder: a typed Nation pick's row is recorded
 /// on it so the frame's gesture-end check reads the pick's focus move
-/// as the gesture's own, not the keyboard leaving a widget.
+/// as the gesture's own, not the keyboard leaving a widget. `locks` is
+/// the group's while one is on: the fields outside the set a group
+/// edits — the two names, their counts with them, and the shirt
+/// number's and age's boxes — draw empty and locked.
 pub(super) fn general(
     ui: &mut egui::Ui,
     session: &mut Session,
     team_id: u32,
     slot: u8,
     player_id: u32,
-    marks: Option<Marks<'_>>,
+    (marks, locks): (Option<Marks<'_>>, Option<&GroupLocks>),
     focused: &mut Option<egui::Id>,
 ) {
     let (mut name, stored_name, mut shirt, stored_shirt, nation, mut shirt_number, age, schema) = {
@@ -336,167 +340,203 @@ pub(super) fn general(
     let flush_x = flush_edge(ui);
     let field_width = flush_x - field_x;
 
-    // Each a label-left row: the `label (n/max)` label's rect taken at
-    // the row's left, the label itself painted after the field — the
-    // count follows the field's own text this frame (a TextEdit writes
-    // its buffer during `ui.add`), not the stored name. The field and
-    // its count carry one hover.
-    let overlong = stored_name.len() > portable_text_max(PlayerText::Name);
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = LABEL_GAP;
-        let (name_label_id, name_label) = ui.allocate_space(egui::vec2(
-            label_col,
-            ui.text_style_height(&egui::TextStyle::Body),
-        ));
-        let mut name_edit = egui::TextEdit::singleline(&mut name);
-        if overlong {
-            name_edit = name_edit.background_color(warning_tint(ui.visuals()));
-        }
-        let response = ui.add_sized(
-            [field_width, ui.spacing().interact_size.y],
-            text_box(name_edit),
-        );
-        // A name past what every version holds is drawn tinted with the
-        // cut PES 15 to 19 would make: a warning, never a block on Save.
-        let tip = if overlong {
-            format!(
-                "In PES 2019 and older the game cuts this name to «{}»",
-                shown_name(&crop_player_text(
-                    PesVersion::Pes19,
-                    PlayerText::Name,
-                    &stored_name
-                ))
-            )
-        } else {
-            format!(
-                "Up to {} bytes: one for a plain letter, two or more for an accented letter, \
-                 and ten for a color code (typed as \\x11c and eight hex digits).",
-                text_len(schema, PlayerText::Name)
-            )
-        };
-        counted_label(
-            ui,
-            name_label_id,
-            name_label,
-            NAME_LABEL,
-            (
-                name.replace("\\x11", "\x11").len(),
-                text_len(schema, PlayerText::Name),
-            ),
-            text_len(schema, PlayerText::Name).min(portable_text_max(PlayerText::Name)),
-        )
-        .on_hover_text(&tip);
-        if let Some(marks) = marks {
-            marks.paint(ui, name_label, MarkedField::Name);
-        }
-        let response = response.on_hover_text(&tip);
-        if response.changed() {
-            let raw = name.replace("\\x11", "\x11");
-            // An edit the codec would refuse is not pushed (the save's own
-            // field is the bound): the field shows the stored text again
-            // next frame.
-            if name_fits(schema.version, &raw) {
-                edit_player(session, player_id, response.id.value(), |player| {
-                    player.name = raw;
-                    player.edit_flags.player = true;
+    if locks.is_some() {
+        // Under a group these sit outside the set a group edits (the
+        // draft's `lockGroupView`): the name boxes draw empty and
+        // locked, their `(n/max)` counts with them, and the pair's two
+        // boxes lock the same way.
+        let mut empty = String::new();
+        for label in [NAME_LABEL, SHIRT_LABEL] {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = LABEL_GAP;
+                let (_, rect) = ui.allocate_space(egui::vec2(
+                    label_col,
+                    ui.text_style_height(&egui::TextStyle::Body),
+                ));
+                add_enabled_ui(ui, false, |ui| {
+                    ui.add_sized(
+                        [field_width, ui.spacing().interact_size.y],
+                        text_box(egui::TextEdit::singleline(&mut empty)),
+                    )
                 });
-            }
-        }
-    });
-
-    let shirt_overlong = stored_shirt.chars().count() > portable_text_max(PlayerText::ShirtName);
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = LABEL_GAP;
-        let (shirt_label_id, shirt_label) = ui.allocate_space(egui::vec2(
-            label_col,
-            ui.text_style_height(&egui::TextStyle::Body),
-        ));
-        let mut shirt_edit = egui::TextEdit::singleline(&mut shirt);
-        if shirt_overlong {
-            shirt_edit = shirt_edit.background_color(warning_tint(ui.visuals()));
-        }
-        let response = ui.add_sized(
-            [field_width, ui.spacing().interact_size.y],
-            text_box(shirt_edit),
-        );
-        let tip = if shirt_overlong {
-            "PES 2019 and older show 18 letters of a shirt name (PES 2016 shows 16)".to_owned()
-        } else {
-            // The limit the field enforces, not the field's whole capacity:
-            // the portable 18 binds on PES 20/21, its own 16 on PES 16, and
-            // the charset is single-byte (é passes, ł does not).
-            format!(
-                "Up to {} letters. Western European accents (é, ü, ñ) are fine, but other \
-                 letters and symbols are not.",
-                portable_text_max(PlayerText::ShirtName)
-                    .min(text_len(schema, PlayerText::ShirtName))
-            )
-        };
-        let shirt_limit =
-            portable_text_max(PlayerText::ShirtName).min(text_len(schema, PlayerText::ShirtName));
-        counted_label(
-            ui,
-            shirt_label_id,
-            shirt_label,
-            SHIRT_LABEL,
-            (shirt.chars().count(), shirt_limit),
-            shirt_limit,
-        )
-        .on_hover_text(&tip);
-        let response = response.on_hover_text(&tip);
-        if response.changed() {
-            // Upper-cased as typed, then the fit check (the portable limit
-            // or the version's own, whichever is shorter; a longer stored
-            // name shortens, never lengthens).
-            let upper = shirt.to_uppercase();
-            if shirt_name_edit_fits(schema.version, &stored_shirt, &upper) {
-                edit_player(session, player_id, response.id.value(), |player| {
-                    player.shirt_name = upper;
-                    player.edit_flags.player = true;
+                ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
+                    ui.label(label);
                 });
-            }
-        }
-    });
-
-    // The label-left pair on two halves: Shirt number on the first
-    // (its `edit_team` roster-number edit), Age on the second.
-    pair_row(ui, |ui| {
-        pair_half(ui, Half::First, NUMBER_LABEL, None, |ui| {
-            let range = 0..=roster_number_max(schema);
-            let mut response = number_arrows(ui, &mut shirt_number, range.clone(), |ui, value| {
-                ui.add_sized(
-                    [BOX_WIDTH, ui.spacing().interact_size.y],
-                    studio_core::widgets::number_box(
-                        egui::DragValue::new(value).range(range.clone()),
-                    ),
-                )
             });
-            if step_number(&mut shirt_number, number_wheel_steps(ui, &response), range) {
-                response.mark_changed();
+        }
+        pair_row(ui, |ui| {
+            pair_half(ui, Half::First, NUMBER_LABEL, None, |ui| {
+                locked_number(ui, egui::vec2(BOX_WIDTH, ui.spacing().interact_size.y));
+            });
+            pair_half(ui, Half::Second, AGE_LABEL, None, |ui| {
+                locked_number(ui, egui::vec2(BOX_WIDTH, ui.spacing().interact_size.y));
+            });
+        });
+    } else {
+        // Each a label-left row: the `label (n/max)` label's rect taken at
+        // the row's left, the label itself painted after the field — the
+        // count follows the field's own text this frame (a TextEdit writes
+        // its buffer during `ui.add`), not the stored name. The field and
+        // its count carry one hover.
+        let overlong = stored_name.len() > portable_text_max(PlayerText::Name);
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = LABEL_GAP;
+            let (name_label_id, name_label) = ui.allocate_space(egui::vec2(
+                label_col,
+                ui.text_style_height(&egui::TextStyle::Body),
+            ));
+            let mut name_edit = egui::TextEdit::singleline(&mut name);
+            if overlong {
+                name_edit = name_edit.background_color(warning_tint(ui.visuals()));
             }
+            let response = ui.add_sized(
+                [field_width, ui.spacing().interact_size.y],
+                text_box(name_edit),
+            );
+            // A name past what every version holds is drawn tinted with the
+            // cut PES 15 to 19 would make: a warning, never a block on Save.
+            let tip = if overlong {
+                format!(
+                    "In PES 2019 and older the game cuts this name to «{}»",
+                    shown_name(&crop_player_text(
+                        PesVersion::Pes19,
+                        PlayerText::Name,
+                        &stored_name
+                    ))
+                )
+            } else {
+                format!(
+                    "Up to {} bytes: one for a plain letter, two or more for an accented letter, \
+                 and ten for a color code (typed as \\x11c and eight hex digits).",
+                    text_len(schema, PlayerText::Name)
+                )
+            };
+            counted_label(
+                ui,
+                name_label_id,
+                name_label,
+                NAME_LABEL,
+                (
+                    name.replace("\\x11", "\x11").len(),
+                    text_len(schema, PlayerText::Name),
+                ),
+                text_len(schema, PlayerText::Name).min(portable_text_max(PlayerText::Name)),
+            )
+            .on_hover_text(&tip);
+            if let Some(marks) = marks {
+                marks.paint(ui, name_label, MarkedField::Name);
+            }
+            let response = response.on_hover_text(&tip);
             if response.changed() {
-                edit_team(session, team_id, response.id.value(), |team| {
-                    team.roster[usize::from(slot)].number = shirt_number;
-                });
+                let raw = name.replace("\\x11", "\x11");
+                // An edit the codec would refuse is not pushed (the save's own
+                // field is the bound): the field shows the stored text again
+                // next frame.
+                if name_fits(schema.version, &raw) {
+                    edit_player(session, player_id, response.id.value(), |player| {
+                        player.name = raw;
+                        player.edit_flags.player = true;
+                    });
+                }
             }
         });
-        pair_half(
-            ui,
-            Half::Second,
-            AGE_LABEL,
-            marks.map(|marks| (marks, MarkedField::Age)),
-            |ui| {
-                number_box(
-                    ui,
-                    session,
-                    player_id,
-                    age,
-                    max(schema, PlayerField::Age),
-                    |player, shown| player.basic.age = shown,
-                );
-            },
-        );
-    });
+
+        let shirt_overlong =
+            stored_shirt.chars().count() > portable_text_max(PlayerText::ShirtName);
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = LABEL_GAP;
+            let (shirt_label_id, shirt_label) = ui.allocate_space(egui::vec2(
+                label_col,
+                ui.text_style_height(&egui::TextStyle::Body),
+            ));
+            let mut shirt_edit = egui::TextEdit::singleline(&mut shirt);
+            if shirt_overlong {
+                shirt_edit = shirt_edit.background_color(warning_tint(ui.visuals()));
+            }
+            let response = ui.add_sized(
+                [field_width, ui.spacing().interact_size.y],
+                text_box(shirt_edit),
+            );
+            let tip = if shirt_overlong {
+                "PES 2019 and older show 18 letters of a shirt name (PES 2016 shows 16)".to_owned()
+            } else {
+                // The limit the field enforces, not the field's whole capacity:
+                // the portable 18 binds on PES 20/21, its own 16 on PES 16, and
+                // the charset is single-byte (é passes, ł does not).
+                format!(
+                    "Up to {} letters. Western European accents (é, ü, ñ) are fine, but other \
+                 letters and symbols are not.",
+                    portable_text_max(PlayerText::ShirtName)
+                        .min(text_len(schema, PlayerText::ShirtName))
+                )
+            };
+            let shirt_limit = portable_text_max(PlayerText::ShirtName)
+                .min(text_len(schema, PlayerText::ShirtName));
+            counted_label(
+                ui,
+                shirt_label_id,
+                shirt_label,
+                SHIRT_LABEL,
+                (shirt.chars().count(), shirt_limit),
+                shirt_limit,
+            )
+            .on_hover_text(&tip);
+            let response = response.on_hover_text(&tip);
+            if response.changed() {
+                // Upper-cased as typed, then the fit check (the portable limit
+                // or the version's own, whichever is shorter; a longer stored
+                // name shortens, never lengthens).
+                let upper = shirt.to_uppercase();
+                if shirt_name_edit_fits(schema.version, &stored_shirt, &upper) {
+                    edit_player(session, player_id, response.id.value(), |player| {
+                        player.shirt_name = upper;
+                        player.edit_flags.player = true;
+                    });
+                }
+            }
+        });
+
+        // The label-left pair on two halves: Shirt number on the first
+        // (its `edit_team` roster-number edit), Age on the second.
+        pair_row(ui, |ui| {
+            pair_half(ui, Half::First, NUMBER_LABEL, None, |ui| {
+                let range = 0..=roster_number_max(schema);
+                let mut response =
+                    number_arrows(ui, &mut shirt_number, range.clone(), |ui, value| {
+                        ui.add_sized(
+                            [BOX_WIDTH, ui.spacing().interact_size.y],
+                            studio_core::widgets::number_box(
+                                egui::DragValue::new(value).range(range.clone()),
+                            ),
+                        )
+                    });
+                if step_number(&mut shirt_number, number_wheel_steps(ui, &response), range) {
+                    response.mark_changed();
+                }
+                if response.changed() {
+                    edit_team(session, team_id, response.id.value(), |team| {
+                        team.roster[usize::from(slot)].number = shirt_number;
+                    });
+                }
+            });
+            pair_half(
+                ui,
+                Half::Second,
+                AGE_LABEL,
+                marks.map(|marks| (marks, MarkedField::Age)),
+                |ui| {
+                    number_box(
+                        ui,
+                        session,
+                        player_id,
+                        age,
+                        max(schema, PlayerField::Age),
+                        |player, shown| player.basic.age = shown,
+                    );
+                },
+            );
+        });
+    }
 
     // A typed pick's row takes the keyboard (`nation_row` returns its
     // id): the move is the pick's own gesture, recorded here as already
@@ -658,7 +698,8 @@ fn number_box<N: egui::emath::Numeric + TryFrom<u64>>(
 /// two sharing one label) — then the combos (Stronger foot and hand,
 /// Registered position, Playing style) on the label-left rows' column.
 /// `marks` is Live AATF's held check's, while it is the selected
-/// player's team's.
+/// player's team's. `locks` is the group's while one is on: a box the
+/// players do not share is `locked_number` instead.
 pub(super) fn main_stats(
     ui: &mut egui::Ui,
     session: &mut Session,
@@ -666,7 +707,7 @@ pub(super) fn main_stats(
     stats: &PlayerStats,
     positions: &PlayerPositions,
     version: PesVersion,
-    marks: Option<Marks<'_>>,
+    (marks, locks): (Option<Marks<'_>>, Option<&GroupLocks>),
 ) {
     let (height, weight) = {
         let player = session
@@ -683,14 +724,18 @@ pub(super) fn main_stats(
             HEIGHT_LABEL,
             marks.map(|marks| (marks, MarkedField::Height)),
             |ui| {
-                number_box(
-                    ui,
-                    session,
-                    player_id,
-                    height,
-                    max(schema, PlayerField::Height),
-                    |player, shown| player.basic.height = shown,
-                );
+                if locks.is_some_and(|locks| locks.height) {
+                    locked_number(ui, egui::vec2(BOX_WIDTH, ui.spacing().interact_size.y));
+                } else {
+                    number_box(
+                        ui,
+                        session,
+                        player_id,
+                        height,
+                        max(schema, PlayerField::Height),
+                        |player, shown| player.basic.height = shown,
+                    );
+                }
             },
         );
         pair_half(
@@ -699,47 +744,48 @@ pub(super) fn main_stats(
             WEIGHT_LABEL,
             marks.map(|marks| (marks, MarkedField::Weight)),
             |ui| {
-                number_box(
-                    ui,
-                    session,
-                    player_id,
-                    weight,
-                    max(schema, PlayerField::Weight),
-                    |player, shown| player.basic.weight = shown,
-                );
+                if locks.is_some_and(|locks| locks.weight) {
+                    locked_number(ui, egui::vec2(BOX_WIDTH, ui.spacing().interact_size.y));
+                } else {
+                    number_box(
+                        ui,
+                        session,
+                        player_id,
+                        weight,
+                        max(schema, PlayerField::Weight),
+                        |player, shown| player.basic.weight = shown,
+                    );
+                }
             },
         );
     });
     let pairs = [
+        [(1, MarkedField::InjuryResistance), (0, MarkedField::Form)],
         [
-            (&SMALL_STATS[1], MarkedField::InjuryResistance),
-            (&SMALL_STATS[0], MarkedField::Form),
-        ],
-        [
-            (&SMALL_STATS[2], MarkedField::WeakFootUsage),
-            (&SMALL_STATS[3], MarkedField::WeakFootAccuracy),
+            (2, MarkedField::WeakFootUsage),
+            (3, MarkedField::WeakFootAccuracy),
         ],
     ];
     for [(left, left_field), (right, right_field)] in pairs {
         pair_row(ui, |ui| {
-            pair_half(
-                ui,
-                Half::First,
-                left.shown,
-                marks.map(|marks| (marks, left_field)),
-                |ui| {
-                    small_box(ui, session, player_id, stats, left);
-                },
-            );
-            pair_half(
-                ui,
-                Half::Second,
-                right.shown,
-                marks.map(|marks| (marks, right_field)),
-                |ui| {
-                    small_box(ui, session, player_id, stats, right);
-                },
-            );
+            for (index, field, half) in [
+                (left, left_field, Half::First),
+                (right, right_field, Half::Second),
+            ] {
+                pair_half(
+                    ui,
+                    half,
+                    SMALL_STATS[index].shown,
+                    marks.map(|marks| (marks, field)),
+                    |ui| {
+                        if locks.is_some_and(|locks| locks.small_stats[index]) {
+                            locked_number(ui, egui::vec2(BOX_WIDTH, ui.spacing().interact_size.y));
+                        } else {
+                            small_box(ui, session, player_id, stats, &SMALL_STATS[index]);
+                        }
+                    },
+                );
+            }
         });
     }
 
@@ -771,9 +817,16 @@ const CAPTAIN_RADIO_RISE: f32 = 1.0;
 /// its 18-point box overhangs the bare title's row rather than growing
 /// it (the draft's `margin: -1.5px`), every row under standing where it
 /// would under a bare title. `captain` is whether the selected player's
-/// slot is the team's captain. Returns the radio's id value — the
-/// edit's undo merge key — on a click.
-pub(super) fn captain_title(ui: &mut egui::Ui, title: egui::Rect, captain: bool) -> Option<u64> {
+/// slot is the team's captain. `locks` is the group's while one is on:
+/// the captain belongs to one player's team, so the radio draws
+/// disabled and unticked whatever `captain` is. Returns the radio's id
+/// value — the edit's undo merge key — on a click.
+pub(super) fn captain_title(
+    ui: &mut egui::Ui,
+    title: egui::Rect,
+    captain: bool,
+    locks: Option<&GroupLocks>,
+) -> Option<u64> {
     let column = second_half_column(ui);
     let rect = egui::Rect::from_min_max(
         egui::pos2(flush_edge(ui) - BOX_WIDTH - LABEL_GAP - column, title.min.y),
@@ -808,7 +861,11 @@ pub(super) fn captain_title(ui: &mut egui::Ui, title: egui::Rect, captain: bool)
             );
             let response = ui
                 .scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
-                    radio(ui, captain, "")
+                    if locks.is_some() {
+                        add_enabled_ui(ui, false, |ui| radio(ui, false, "")).inner
+                    } else {
+                        radio(ui, captain, "")
+                    }
                 })
                 .inner;
             if response.clicked() {
