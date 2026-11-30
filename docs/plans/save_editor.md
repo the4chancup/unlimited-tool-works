@@ -435,7 +435,9 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   `Every team`, the team selector moves to `All teams` and the filter is cleared, so every
   selected row is in the list; a category that leaves one of their teams out widens to
   `All`, as for a selection made elsewhere (`Every team` is every cup team, whatever the
-  category). Ctrl+click on a player row adds it to the selection or takes
+  category). After Select the list scrolls to the player the window was opened on, as it does
+  when the arrow keys move the selection, since among thousands of rows he can be far off
+  screen; when he is in view already, nothing moves. Ctrl+click on a player row adds it to the selection or takes
   it out, a lone selected player included, so a selection can also be built without the
   window. Taking out all but one leaves that one selected as usual, and Ctrl+click on the
   last one does nothing. Any other way of selecting (a plain click on any row, Up or Down,

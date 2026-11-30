@@ -31,6 +31,15 @@ Placement rules:
   `docs/prototypes/tools/team_compiler.js` shows the grid with sample rows in every cell state, the
   toolbar with its split button, badge and run strip, and the log panel, and is refined with the
   maintainer before `view/grid.rs` is written.
+- The help chapter, one topic today (Running from a terminal, in
+  `crates/tools/team_compiler/help/01_command_line.md`), becomes two topics, each found by its title. "What goes in an export" holds
+  "What `compile` builds" through "Kit config values the game ignores or cannot hold": what
+  goes in an export and what each file becomes, which a member using the window needs as
+  much as one using a terminal. "Running from a terminal" keeps the rest: the commands,
+  which exports a run reads, install errors, `upgrade-dpfl`, the modes, `multicpk_mode`,
+  the exit codes and the aesthetics patch. We split it because the part a member opens the
+  terminal topic for starts after hundreds of lines of per-file rules, under a title a member
+  using the window would never open.
 
 ---
 

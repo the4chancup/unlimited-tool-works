@@ -81,3 +81,11 @@ Once the new version is in place, `Update ready` offers two buttons:
 The first time a new version starts, the status bar shows `Updated to` with its
 number and a `What's new` button. The button opens the What's new chapter of
 this help, which lists what changed, version by version.
+
+**Going back to the version you had**
+
+If the new version does not work for you, close the program, then copy the
+program file (`UTW.exe` on Windows, `utw` on Linux) from the `old` folder over
+the one in the program's folder. Only the version the last update replaced is
+kept there. The program will offer the new version again: `Skip this version`
+in the offer keeps it from doing so until a newer one is out.

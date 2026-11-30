@@ -417,8 +417,11 @@ version is broken" case that Red handles by preserving the entire old folder: th
 closes the program and copies the program file from `old/` over the one in the bundle's
 folder.
 
-A settings menu button that does the swap and relaunches is a proposal, not planned work
-(`maintainer/proposals.html` P51), and is not built while it is unruled.
+The help's Updates topic gives those steps by hand. We do not add a settings menu button
+that does the swap and restarts: it would need a confirmation, a version file kept in
+`old/` to name what it goes back to, a state for a restart a tool's close prompt cancels,
+and it would bring back the program alone, while the launchers and the readme stay the
+newer version's.
 
 ### Changelog and version display
 

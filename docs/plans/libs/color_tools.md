@@ -30,9 +30,10 @@ editor's team row 31 to 57 points right of the draft's.
 **The popup.** A click on the field opens the popup, which holds, top to bottom:
 
 1. egui's saturation-value square and hue slider, opaque (no export or save stores an alpha);
-2. the hex field, committed on Enter or when it loses focus. A text that does not read as
-   `#RRGGBB` (the `#` optional, either case) is put back to the current color when it loses
-   focus;
+2. the hex field, committed on Enter or when it loses focus. It reads `#RRGGBB`,
+   `0xRRGGBB` and a bare `RRGGBB`, in either case: the last two are Kit Manager's spellings,
+   which kit makers paste from the tools they used with it. A text that reads as none of
+   them is put back to the current color when it loses focus. The field shows `#RRGGBB`;
 3. the R, G and B fields, 0-255;
 4. the host's suggestion swatches;
 5. the recent colors.

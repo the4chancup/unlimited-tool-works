@@ -20870,3 +20870,42 @@ would be the same mistake. The label kind already writes a stored value past its
 number, so the dump stays lossless.
 Plan: `plans/pes_savefile/operations.md` "Team TOML", its paragraph "The rest of the numbers
 read as the screens show them".
+
+## 2026-11-30 — color_tools — the colour picker's hex field reads Kit Manager's spellings too (P42)
+Decision: the hex field reads `0xRRGGBB` and a bare `RRGGBB` beside `#RRGGBB`, in either case,
+and still shows `#RRGGBB` (the maintainer accepted proposal P42). A bare `RRGGBB` already
+reads; `0x` is the addition. The Team TOML's colours stay `#RRGGBB` alone.
+Why: kit makers paste colours from the tools they used with Kit Manager, which wrote the other
+two. A file format keeps one spelling, so the Team TOML does not follow.
+Plan: `plans/libs/color_tools.md` "The popup", its item 2.
+
+## 2026-11-30 — distribution — no Roll back button; the help gives the steps by hand (P51)
+Decision: no settings menu button swaps back to the program in `old/`; the help's Updates topic
+says how to copy it back by hand (the maintainer vetoed proposal P51, taking the help sentence
+instead).
+Why: the button needs a confirmation, a version file in `old/`, a state for a cancelled
+restart, and it brings back the program alone; the case is rare and the steps are two.
+Plan: `plans/core/distribution.md` "Rollback".
+
+## 2026-11-30 — team_compiler — the Compiler's help splits into two topics (P55)
+Decision: "What goes in an export" and "Running from a terminal" replace the one topic (the
+maintainer accepted proposal P55).
+Why: two thirds of the topic is what goes in an export, which a member using the window needs
+and would not look for under a terminal title, and the terminal part starts after it.
+Plan: `plans/team_compiler/README.md` "Crate layout", its help chapter item.
+
+## 2026-11-30 — team_compiler — P56 (the window saying Edit mode is closed) leaves as superseded
+Decision: the proposal leaves the page unbuilt: the plan already has the window ask the Save
+editor's Edit mode question (Update save, Skip) when a compile skips the save while the game
+runs, which is what P56 offered (the maintainer asked for it to be checked as obsolete).
+Why: one question in the plan already covers the case; a second route would be the same
+button twice.
+Plan: no plan edit needed: `plans/team_compiler/gui.md`'s `savefile_skipped_pes_running` item
+holds it.
+
+## 2026-11-30 — save_editor — after Select all similar players, the list scrolls to the player (P59)
+Decision: after Select, the list scrolls to the player the window was opened on, as it does
+when the arrow keys move the selection (the maintainer accepted proposal P59).
+Why: with Every team picked the list moves to All teams, thousands of rows, and the selected
+player can be far off screen.
+Plan: `plans/save_editor.md`, the bullet "Several players selected."

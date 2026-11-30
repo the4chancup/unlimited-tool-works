@@ -464,8 +464,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      the right edges aligned. The draft's menu had stood 3.5 px past the arrow, its width
      measured while the window's edge squeezed it; fixed there and in the Export upgrader's
      More menu.
-   - [ ] **rest** [after 1c] The view's later slices, each on Opus, the first from
-     2026-12-03 13:00 (the maintainer's go):
+   - [ ] **rest** [after 1c] The view's later slices, each on Opus, from the maintainer's go:
      - [ ] **rows** the row actions
      - [ ] **ids** the ID cell's editing and its tooltips (each variant's, as the draft gives
        them)
@@ -735,12 +734,24 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      (DECISIONS 2026-11-30). The spec's sentence "Gameplay values are the stored numbers"
      already contradicts its own goals list; it is reworded when these sections move to the
      spec
-   - [ ] **colours** [after plan] team colours as hex, the conversion pair moved into
-     `pes_savefile` (SWE-2; Tier 1, an interchange file)
-   - [ ] **subst** [after plan] `[tactics.auto] substitution` by name, its table moved into
-     `pes_savefile`'s model (SWE-2; Tier 1)
+   - [~] **colours** [after plan] team colours as hex, the conversion pair moved into
+     `pes_savefile` (SWE-2, brief `.tmp/tomlnum/brief_colours.md`, worktree
+     `4cc-studio-temp/sk_tomlcolours` from `1f1b48a2`; Tier 1, an interchange file); at its
+     merge the lead moves the bullet into the spec and writes its CHANGELOG line (Important)
+   - [ ] **subst** [after colours] `[tactics.auto] substitution` by name, its table moved into
+     `pes_savefile`'s model (`model/tactics.rs`, a public module, so no export line), its
+     tests in `team_toml/team.rs`'s module beside `a_non_zero_substitution_parses`, which
+     colours also edits, hence after it (SWE-2; Tier 1)
    - [ ] **named** [after plan] the ten named appearance keys as labels, in `settings.toml`
-     and the Team TOML (SWE-2; Tier 1); then the two samples exported again
+     and the Team TOML (SWE-2; Tier 1); then the two samples exported again. Open before its
+     brief: the Save editor names a label by `title_case` ("Winter Long", as the draft's
+     `titleCase` does), but these keys' names show today in sentence case ("Dark brown",
+     "Rectangle rimless", as the draft's `PALETTES` and `SPECTACLES`), read from their
+     comments by `fields.rs`'s `named_values`. Keeping the screens means either a label kind
+     of its own for them (an arm in every `Kind` match) or one sentence-case rule for every
+     label, which changes the undershorts' two multi-word labels on screen and in the draft
+     (a UI decision, shown on `ui_decisions.html`). `palette_top` and `number_range` also
+     read these keys as `Kind::Number`
 10. [ ] **RESETWIN** Reset window's first click on Linux (the maintainer's check of 0.0.2-rc.3, 2026-11-17,
     "good enough for 0.0.2": the first click resets the window but the button stays, a second
     click changes nothing and the button goes, its pointer a hand; likely the window manager
@@ -836,6 +847,16 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
     the lead's: the rulings line that ends a loop names the next review owed, a rework's
     merge updates its worklog line in the commit right after, and a run held for usage is a
     line of the lead's handover until it runs.
+18. [ ] **PROPOSALS** The proposals the maintainer ruled on 2026-11-30 (DECISIONS 2026-11-30):
+   - [ ] **hex0x** the colour picker's hex field reads `0xRRGGBB` too (P42;
+     `plans/libs/color_tools.md` "The popup", its item 2): `color_tools`' `parse_hex`, its
+     test (SWE-2, small; Tier 2)
+   - [ ] **rollhelp** the help's Updates topic gives the steps back to the old version by
+     hand (P51): written by the lead in main's tree, rides the next commit with `just
+     draft-help`
+   - [ ] **tchelp** the Compiler's help as two topics (P55; `plans/team_compiler/README.md`
+     "Crate layout", its help chapter item): the text moved, the topic list and the help
+     tests (SWE-2.1 XHigh, text-heavy; Tier 3, a document)
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
@@ -4796,6 +4817,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           The lead's review accepted its three contradictions, the brief's fixture values
           among them, and made the badge test's "no badge run started" able to fail (red with
           the gate removed by hand)
+          - [ ] **scroll** [after 1c-i] after Select, the list scrolls to the player the
+            window was opened on (P59; `plans/save_editor.md`, the bullet "Several players
+            selected."): the draft first, by the lead, then the build (SWE-2, small)
           - [~] **S1similar1c1** [after 1c-i] its review: Tier 2 (a view), SWE-2's loop over
             `ecf3f591..63368b56`, then one paid round; round S1 (SWE-2.1, two halves, running
             since 2026-11-30 in `4cc-studio-temp/review_similar1c1` at `63368b56`)

@@ -82,122 +82,6 @@ in <code>DECISIONS.md</code>.</p>
   <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
 </section>
 
-<section class="entry" id="p42">
-  <h3>P42: The color picker's hex field takes Kit Manager's spellings too</h3>
-  <p class="from">From: the Kit Manager audit (12.0a, 2026-10-27)</p>
-  <p>Kit makers paste colors from the tools they used with Kit Manager, which accepted
-  <code>0xRRGGBB</code> and bare <code>RRGGBB</code> (and nothing else, not even
-  <code>#RRGGBB</code>). The shared color picker's hex field is specified only as the TOML's
-  <code>#RRGGBB</code>.</p>
-  <p><b>Adds:</b> the hex field accepts <code>#RRGGBB</code>, <code>0xRRGGBB</code> and
-  <code>RRGGBB</code> alike in every tool that uses it, so a value pasted from an old habit is
-  taken instead of refused.</p>
-  <p><b>Costs:</b> one parse with three prefixes in <code>color_tools</code>. The field still
-  shows <code>#RRGGBB</code>.</p>
-  <div class="options">
-    <label class="opt"><input type="radio" value="accept"><b>Accept</b></label>
-    <label class="opt"><input type="radio" value="accept, after 0.0.2"><b>Accept, for after 0.0.2</b></label>
-    <label class="opt"><input type="radio" value="veto"><b>Veto</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
-</section>
-
-<section class="entry" id="p51">
-  <h3>P51: A button that goes back to the version an update replaced</h3>
-  <p class="from">From: the first plan (2026-09-13, <code>plans/core/distribution.md</code> "Rollback"), written after Red, which keeps the whole old folder when it updates. You never asked for it, and on 2026-11-12 didn't remember doing so.</p>
-  <p><b>Built already:</b> Update now leaves the program it replaced in the bundle's
-  <code>old/</code> folder, one version deep. A member can go back by hand: close the program,
-  and copy the program file from <code>old/</code> over the one in the bundle's folder.</p>
-  <p><b>Adds:</b> a "Roll back to previous version" button in the settings menu, which swaps
-  the two programs and restarts, for a member whose new version is broken. No member can reach
-  it in 0.0.2: 0.0.1 cannot update itself, so the first <code>old/</code> folder appears when
-  0.0.2 updates to its successor, and the button that matters then is the successor's.</p>
-  <p><b>Costs:</b> the plan's three lines leave most of it open, each a thing to build and for
-  a member to learn:</p>
-  <ul>
-    <li>a confirmation, since the program restarts;</li>
-    <li>what the button reads after a rollback, when <code>old/</code> holds the newer program:
-    naming the version needs a version file written beside the program in <code>old/</code>;</li>
-    <li>the state after the swap when a tool's close prompt cancels the restart: a reminder
-    like <code>Update ready</code>, and no update offered meanwhile;</li>
-    <li>only the program file goes back: the launchers and the readme stay the newer version's,
-    and a launcher passing an option the older program lacks fails.</li>
-  </ul>
-  <p>A cheaper cover for the same case: one sentence in the help's Updates chapter giving the
-  steps by hand above.</p>
-  <div class="options">
-    <label class="opt"><input type="radio" value="accept the button"><b>Accept the button</b></label>
-    <label class="opt"><input type="radio" value="veto, the help sentence instead"><b>Veto the button; add the help sentence instead</b></label>
-    <label class="opt"><input type="radio" value="veto"><b>Veto both</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
-</section>
-
-<section class="entry" id="p55">
-  <h3>P55: The Compiler's help as two topics</h3>
-  <p class="from">From: the text rereading of 2026-11-13 (worklog 0.0.2-text)</p>
-  <p>The Compiler's help is one topic, "Running from a terminal", of about 1,200 lines. Two
-  thirds of it is what goes in an export and what each file becomes, which a member using the
-  window needs as much as one using a terminal, and would not look for under that title. The
-  part a member opens the page for (the exports folder, <code>--export</code>,
-  <code>--no-deploy</code>, the modes, the exit codes) starts after 750 lines of per-file
-  rules.</p>
-  <p><b>Adds:</b> two topics, each findable by its title:</p>
-  <ul>
-    <li>"What goes in an export", from "What <code>compile</code> builds" through "Kit config
-    values the game ignores or cannot hold";</li>
-    <li>"Running from a terminal": the commands, which exports a run reads, install errors,
-    <code>upgrade-dpfl</code>, the modes, <code>multicpk_mode</code>, exit codes, the
-    aesthetics patch.</li>
-  </ul>
-  <p><b>Costs:</b> the text moves between two files, and the tool's topic list and the help
-  tests gain an entry. A link or search hit a member saved to the old topic's second half lands
-  on the new one.</p>
-  <div class="options">
-    <label class="opt"><input type="radio" value="accept"><b>Accept</b></label>
-    <label class="opt"><input type="radio" value="accept, after 0.0.2"><b>Accept, for after 0.0.2</b></label>
-    <label class="opt"><input type="radio" value="veto"><b>Veto</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
-</section>
-
-<section class="entry" id="p56">
-  <h3>P56: The window can say the game's Edit mode is closed</h3>
-  <p class="from">From: the text rereading of 2026-11-13</p>
-  <p>While the PES the save belongs to is running, a compile skips writing the save unless it
-  is run with <code>--edit-mode-closed</code>. The window's Compile button cannot add that
-  option, so from the window the only way to get the save written is to close the game, and
-  the message for a skipped save now says so.</p>
-  <p><b>Adds:</b> when a compile from the window skips the save for that reason, the message
-  (or a dialog) offers "Edit mode is closed, write the save", which writes the save alone, as
-  the option would.</p>
-  <p><b>Costs:</b> one more confirmation, whose wrong answer loses the save's changes when the
-  member leaves Edit mode (the reason the option exists), plus a save-only run from the window
-  and its tests.</p>
-  <div class="options">
-    <label class="opt"><input type="radio" value="accept"><b>Accept</b></label>
-    <label class="opt"><input type="radio" value="accept, after 0.0.2"><b>Accept, for after 0.0.2</b></label>
-    <label class="opt"><input type="radio" value="veto"><b>Veto</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
-</section>
-
-<section class="entry" id="p59">
-  <h3>P59: After Select all similar players, the list scrolls to the player</h3>
-  <p class="from">From: the build of Select all similar players (worklog 0.0.2-similar, slice 1b), 2026-11-22</p>
-  <p>With <b>Every team</b> picked, Select moves the list to All teams, thousands of rows, and
-  the list keeps its scroll, as the approved draft does. The player the window was opened on,
-  now selected, can be far off screen.</p>
-  <p><b>Adds:</b> after Select, the list scrolls to him, as it does when the selection moves by
-  the arrow keys. With his team picked under <b>Look in</b>, he is usually in view already, and nothing moves.</p>
-  <p><b>Costs:</b> a line in the build and the draft. The list may jump when Select is pressed.</p>
-  <div class="options">
-    <label class="opt"><input type="radio" value="accept"><b>Accept</b></label>
-    <label class="opt"><input type="radio" value="veto"><b>Veto</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
-</section>
-
 <h2>Ruled earlier</h2>
 <details>
   <summary>Each ruling's <code>DECISIONS.md</code> entry</summary>
@@ -214,6 +98,11 @@ in <code>DECISIONS.md</code>.</p>
     <li>P49, a Fielded position row's tooltip says where its click goes, and P50, the shortcuts work while a button holds the keyboard: accepted for 0.0.1 on 2026-11-02.</li>
     <li>P57, each built screen compared with its draft in the test suite: accepted for after 0.0.2 on 2026-11-15.</li>
     <li>P58, the Save editor's recent saves kept between runs, each labelled <code>[PES 2021] backups\EDIT00000000 - VGL26</code>: accepted for 0.0.2 on 2026-11-15, "The Save editor remembers its recent saves between runs".</li>
+    <li>P42, the colour picker's hex field reads Kit Manager's spellings: accepted 2026-11-30.</li>
+    <li>P51, a Roll back button: vetoed 2026-11-30, the help's Updates topic gives the steps instead.</li>
+    <li>P55, the Compiler's help as two topics: accepted 2026-11-30.</li>
+    <li>P56, the window saying Edit mode is closed: superseded 2026-11-30 by the plan's Edit mode question.</li>
+    <li>P59, the list scrolls to the player after Select all similar players: accepted 2026-11-30.</li>
   </ul>
 </details>
 
