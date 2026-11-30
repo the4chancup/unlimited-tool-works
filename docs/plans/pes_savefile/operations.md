@@ -104,6 +104,58 @@ file written before 0.0.2, which holds `star` and `playing_attitude` beside the 
 refused as any file with a key the import does not know is (`TeamTomlError::UnknownKey`),
 and the member exports the team again or deletes the two lines.
 
+**The rest of the numbers read as the screens show them.** 0.0.2 wrote form, injury
+resistance, weak foot and the roster slots as the game shows them, because a manager
+editing the file gets wrong a number unlike the one on screen
+(`spec/pes_savefile/operations.md` "Team TOML", its goals). Three kinds of value still read
+as the save stores them, and follow the same rule:
+
+- **Team colours** are written as the Save editor's colour field shows them, a hex colour:
+  `color_1 = "#7DEB3D"`. The save keeps 6 bits per channel, 0 to 63, which no screen or
+  colour picker shows. An export widens each channel to 8 bits, and an import narrows a
+  hex colour to the nearest colour the save can hold. Both use the Save editor's own pair
+  of conversions (`channel_to_show`, `channel_to_store`), which move out of the Save editor
+  into `pes_savefile`, beside `TeamColor`, so the file and the screen cannot disagree. Every
+  stored colour survives a round trip unchanged. A colour typed by hand comes back from the
+  next export as the nearest stored one (`#123456` reads back `#103555`), as a colour picked
+  in the Save editor does. The import takes `#RRGGBB` in either case, and refuses any other
+  form.
+
+  We write a hex colour, not three numbers from 0 to 255, because the Save editor shows a
+  hex colour beside the field, and any colour picker gives one.
+- **`[tactics.auto] substitution`** is written as the Save editor's Gameplan screen names
+  it: `"off"`, `"very_late"`, `"flexible"` or `"very_early"`, the four choices the screen
+  offers on every version. A stored value that is none of the four is written as its number,
+  as the screen shows it, so a round trip keeps it, and an import takes a name or a
+  number as the save stores it. The table of the four moves from
+  `team_widgets` into `pes_savefile`'s model, and the screen reads it there.
+- **A field whose every value has a name in the game's editor** is written as its name, as
+  the appearance keys whose values are words already are (`sleeves = "short"`). They are
+  `skin_color`, `iris_color`, `wrist_tape_color_left` and `wrist_tape_color_right`,
+  `spectacles` and `spectacles_color`, `gloves_color`, `eyebrow_style`,
+  `hair.accessory_color` and `hair.pes15_type`. Each name is its comment's words in
+  lower case, joined by `_` (`"dark_brown"`, `"rectangle_half_frame"`). The 6-bit colour
+  channels of the hair, eyebrows and facial hair stay numbers, since the game's editor
+  gives them as numbers, 0 to 63, as their comments say. These keys belong to `settings.toml`'s `[appearance]`
+  table, which the Team TOML carries verbatim, so `settings.toml` and the aesthetics patch
+  change with it. As with the label keys already there, the Team TOML's stored ranges
+  write a stored value past the names as its number, and its import takes a number as
+  the save stores it.
+
+The Save editor's screens do not change: the names they show are the ones they showed.
+Until 1.0 the formats change without a migration. An old Team TOML still imports, since
+each of its numbers is a number as the save stores it, but its team colours, written as
+three numbers, are refused for their type. A `settings.toml` holding one of the old
+numbers is refused for its type too, and the comment beside the key names its values. The
+Export upgrader writes the names, since it writes through the same emitter.
+
+The sample Team TOML in the Save editor's draft (`"pes17/718"` in `save_editor.js`) and
+`aatf`'s `sample/team.toml` are exported again once the three land. The work lands as
+three slices, one per kind above. Each one's tests round-trip a stored value through every
+name and through a number past them, and show what an old file meets: a `settings.toml`
+number and a Team TOML's three-number colour refused, a Team TOML's other numbers read
+as stored.
+
 ### Texport (read + write)
 
 What exists of this is in `spec/pes_savefile/operations.md` "Texport (read + write)". Planned

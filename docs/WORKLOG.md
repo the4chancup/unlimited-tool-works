@@ -205,10 +205,9 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        (SWE-2.1, `4cc-studio-temp/review_sn2` at `ecf3f591`; rulings under "S-N2 r1" in the
        scratch folder's rulings file): 1 of 4 accepted, none of reach (a), so the subloop ends: no test read what
        the real comparison worker sends;
-       - [~] **fixsn2** [after S-N2] the comparison worker's own test, and `compared`'s
-         panic naming a reply that never landed (SWE-2, brief `.tmp/brief_fixsn2.md`,
-         worktree `4cc-studio-temp/sk_fixsn2` from `2953e0a9`); the loop's fixes, owing
-         no round;
+       - [x] **fixsn2** [after S-N2] (2026-11-30, merge `0271fd2e`, SWE-2, landed first
+         time) the comparison worker's own test, and `compared`'s panic naming a reply that
+         never landed; the loop's fixes, owing no round;
      - [ ] **carbon** [after S-N2] Carbon's loop (queued);
    - [x] **5d** [after 5c] the dialog's "Include earlier sessions" box and the help page's line (ST-REP-09,
      12), the draft's ending line settled (DECISIONS 2026-11-21 "an earlier session with no
@@ -218,8 +217,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      2026-11-21 "Report a problem's earlier sessions in the regular colour") merged
      `5583611a`, and seen in the release build beside the draft, box clear and ticked
      (2026-11-21): the earlier sessions in the regular colour, the `~` line weak.
-4. [ ] **0.0.2-similar** Select all similar players: slices 1a and 1b merged (the group, the button
-   and its window), 1c and slice 2 to build (code map `.tmp/similar/code_map.md`). Review rounds owed: every Carbon round a 0.0.2 step still
+4. [ ] **0.0.2-similar** Select all similar players: slices 1a, 1b and 1c-i merged (the group,
+   the button and its window, the number fields' locks), 1c-ii, 1c-iii and slice 2 to build (code map `.tmp/similar/code_map.md`). Review rounds owed: every Carbon round a 0.0.2 step still
    owes (Report a problem has had its whole review).
 5. [ ] **0.0.2-pes19** The PES 2019 check, and with it the readme's PES 2019 claim.
 6. [ ] **GRID** The Compiler's view in the build, unpolished, for the VGL organizer (the maintainer,
@@ -703,7 +702,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      number from the name's start (`15 Snuffy`, `15 - Snuffy`, `15-Snuffy`), and the three
      findings' catalog texts and the spec say so (`spec/aesthetics_export/object_model.md`
      "Validation semantics", its "Folder names" item; TC-ROS-13, TC-KIT-37)
-     - [ ] **S1nohyphen** [after nohyphen] its review loops, round S1 first (SWE-2.1), over
+     - [~] **S1nohyphen** [after nohyphen] its review loops, round S1 first (SWE-2.1, running
+       since 2026-11-30 in `4cc-studio-temp/review_nohyphen` at `d35561ac`), over
        `2953e0a9..1ec3ec1b` and the docs commit after it: Tier 1, the three loops, since the
        slot a folder claims decides which player's files the CPK holds
 7. [ ] **DRAFTS2** The drafts in two copies (the maintainer, 2026-11-17: a spec draft of what the build holds
@@ -730,8 +730,17 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      `4cc-studio-temp/review_sn2/.tmp/swe_lookup_tomlnum.findings.md`, 205 lines, Q1 to Q6
      and what it did not find): the 0.0.2 precedent, how the Save editor shows each field,
      Marco's notes, and every reader of the numbers
-   - [ ] **plan** [after lookup] the plan section in `plans/pes_savefile/operations.md` "Team
-     TOML", then its slices
+   - [x] **plan** [after lookup] 2026-11-30, the lead: `plans/pes_savefile/operations.md`
+     "Team TOML", its paragraph "The rest of the numbers read as the screens show them"
+     (DECISIONS 2026-11-30). The spec's sentence "Gameplay values are the stored numbers"
+     already contradicts its own goals list; it is reworded when these sections move to the
+     spec
+   - [ ] **colours** [after plan] team colours as hex, the conversion pair moved into
+     `pes_savefile` (SWE-2; Tier 1, an interchange file)
+   - [ ] **subst** [after plan] `[tactics.auto] substitution` by name, its table moved into
+     `pes_savefile`'s model (SWE-2; Tier 1)
+   - [ ] **named** [after plan] the ten named appearance keys as labels, in `settings.toml`
+     and the Team TOML (SWE-2; Tier 1); then the two samples exported again
 10. [ ] **RESETWIN** Reset window's first click on Linux (the maintainer's check of 0.0.2-rc.3, 2026-11-17,
     "good enough for 0.0.2": the first click resets the window but the button stays, a second
     click changes nothing and the button goes, its pointer a hand; likely the window manager
@@ -4781,17 +4790,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         mark, no Live AATF marks or Cards used badge, the Player menu's one-player entries
         disabled (SE-GUI-92 but its edits), in three SWE-2 slices (2026-11-29: new slices go
         to SWE-2, split small):
-        - [~] **1c-i** the number fields of the edit set locked when unshared, the one-player
-          fields (Name, Shirt name, Shirt number, Age, Captain) always, no Live AATF marks or
-          Cards used badge (brief `.tmp/similar/brief_similar1c1.md`, worktree
-          `4cc-studio-temp/sk_similar1c1` from `ecf3f591`; landed first time; the lead's
-          review of the whole diff, 2026-11-30 (`.tmp/similar/rulings_1c1.md`): its three
-          contradictions accepted, the brief's fixture values among them; the badge test's
-          "no run started" made able to fail, by the lead; next that fix's red run (in
-          `abilities.rs`'s `skills_panel`, `held_badge` ungated by hand: `a_group_draws_no_
-          cards_used_badge` must fail on "no badge run started"; undone by hand), a rerun of
-          `save_editor`'s tests with fmt and clippy once a cargo slot frees, the merge, its
-          one SWE-2.1 round)
+        - [x] **1c-i** (2026-11-30, merge `63368b56`, SWE-2, landed first time) the number
+          fields of the edit set locked when unshared, the one-player fields (Name, Shirt
+          name, Shirt number, Age, Captain) always, no Live AATF marks or Cards used badge.
+          The lead's review accepted its three contradictions, the brief's fixture values
+          among them, and made the badge test's "no badge run started" able to fail (red with
+          the gate removed by hand)
+          - [~] **S1similar1c1** [after 1c-i] its review: Tier 2 (a view), SWE-2's loop over
+            `ecf3f591..63368b56`, then one paid round; round S1 (SWE-2.1, two halves, running
+            since 2026-11-30 in `4cc-studio-temp/review_similar1c1` at `63368b56`)
         - [ ] **1c-ii** [after 1c-i] the combos, the side toggles, the positions grid (none lit, no
           registered mark when it differs) and Nation
         - [ ] **1c-iii** [after 1c-ii] the cards' mixed mark (a helper beside `studio_core`'s

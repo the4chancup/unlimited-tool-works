@@ -20853,3 +20853,20 @@ by rule costs the other agents nothing.
 Plan: `AGENTS.md`, `docs/LEAD.md` (new), `RUNBOOK.md` "Lead and sidekick" and "Review rounds"
 (its first paragraph: a sidekick's code is cross-family only when the sidekick is of another
 family than the lead).
+
+## 2026-11-30 — pes_savefile — Team TOML's colours, auto substitution and named appearance values read as the screens show them
+Decision: team colours are written as a hex colour (`"#7DEB3D"`), widened and narrowed by the
+Save editor's own pair of conversions, moved into `pes_savefile`. `[tactics.auto]
+substitution` is written as the Gameplan screen's four names, or as its number when it is none
+of them. Every appearance key whose values each have a name (the skin, iris, wrist tape,
+spectacles, gloves and hair accessory colours, the spectacles, the eyebrow style and PES 15's
+hair type) becomes a label key in `settings.toml` and the Team TOML alike. The 6-bit hair,
+eyebrow and facial-hair channels stay numbers.
+Why: the 2026-11-18 rule, "a number unlike the one on screen is one managers get wrong", covers
+these too. We write a hex colour, not three numbers from 0 to 255, because the Save editor shows
+a hex colour beside the field and any colour picker gives one. Every named value follows the
+rule, not the colours alone, because three named fields left as numbers beside named colours
+would be the same mistake. The label kind already writes a stored value past its names as a
+number, so the dump stays lossless.
+Plan: `plans/pes_savefile/operations.md` "Team TOML", its paragraph "The rest of the numbers
+read as the screens show them".
