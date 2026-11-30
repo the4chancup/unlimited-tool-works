@@ -163,9 +163,10 @@ pub(crate) enum Code {
     /// (step 8; `slot`, `name`, `key` the ID's own, `id` the worn ID,
     /// `written` the hide ID written). The run stays clean.
     CustomModelHidden,
-    /// A stored value no key of the player's `settings.toml` or
-    /// `ingame_face.toml` can hold, left out of the file holding the key
-    /// (`slot`, `name`, `key` the dotted key, `value` the stored value).
+    /// A stored value no key of a `settings.toml` or `ingame_face.toml` the
+    /// upgrade writes for the player can hold, left out of that file
+    /// (`slot`, `name`, `key` the dotted key, `value` the stored value in
+    /// the file's units).
     SettingsValueRefused,
     /// A player's `settings.toml` could not be generated at all (`slot`,
     /// `name`, `error` the failure's text).
@@ -613,8 +614,8 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "settings_value_refused",
         Severity::Warning,
-        r#"A stored value that no key of the player's `settings.toml` or `ingame_face.toml` can hold (the line names the slot, the player, the key and the value)."#,
-        r#"It is left out of the file the key belongs to."#,
+        r#"A stored value that no key of a `settings.toml` or `ingame_face.toml` the upgrade writes for the player can hold (the line names the slot, the player, the key and the value)."#,
+        r#"It is left out of that file."#,
     ),
     (
         "settings_not_generated",

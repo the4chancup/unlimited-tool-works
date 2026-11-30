@@ -20982,3 +20982,27 @@ Why: a check per file, not one over every key, because the two files hold disjoi
 a value one file does not hold cannot make it wrong; refusing both would leave the PES 16 cup
 save's player whose `goal_celebration_2` is 183 with no in-game face file at all.
 Plan: `plans/save_editor.md`, the Generate paragraph starting "Both are Player-menu items".
+
+## 2026-11-30 — save_editor — a group of selected players edits the nation too
+Decision (the maintainer): the view of several selected players edits the nation with the
+Copy stats field set. When the players share a nation it is shown and editable; when they do
+not, it is empty and locked, as a combo of the set is. The name, the shirt name, the shirt
+number, the age and the captain stay locked.
+Why: a manager may move a whole roster off the game's default nation to the one country
+they all play for. The nation sat outside the set only because the set was Copy stats'.
+The fields that stay locked are each player's own (a name, a shirt number, an age), and a
+team has one captain.
+Plan: `plans/save_editor.md`, the bullet starting "**Several players selected.**".
+
+## 2026-11-30 — save_editor — with several players selected, a choice they differ on stays live (P60)
+Decision (the maintainer, accepting proposals P60 for every field it named): when the
+selected players differ on Nation, Registered position, Playing style, Stronger foot,
+Stronger hand or a position's C B A, the field shows no choice and stays live, and a pick
+writes it to every selected player as one undo step. With their registered positions
+differing no cell is outlined, and a position label's click still registers that position
+for all of them. A number box they differ on stays empty and locked.
+Why: a pick names the value it writes, as a card's click does, so a roster already on mixed
+nations, positions or feet can be set to one in a step; an empty number box has no value to
+offer.
+Plan: `plans/save_editor.md`, the bullet starting "**Several players selected.**", and
+SE-GUI-92.

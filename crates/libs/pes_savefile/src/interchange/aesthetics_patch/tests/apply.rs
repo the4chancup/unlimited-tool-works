@@ -633,9 +633,10 @@ fn a_motion_past_its_keys_range_but_inside_the_field_is_refused() {
     );
     let err = patch.apply(&mut save).expect_err("refused");
     match &err {
-        PatchError::Settings(SettingsError::OutOfRange { key, value, .. }) => {
+        PatchError::Settings(SettingsError::OutOfRange { key, value, range }) => {
             assert_eq!(key, "teams[0].players.05.appearance.motion.free_kick");
-            assert_eq!(*value, i64::from(stored));
+            // The file's number beside the file's range: stored 20 is 21.
+            assert_eq!((*value, range.as_str()), (21, "1 to 20"));
         }
         other => panic!("{other:?}"),
     }

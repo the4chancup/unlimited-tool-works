@@ -1058,8 +1058,10 @@ fn every_fixture_player_round_trips_through_his_settings() {
 
 /// The one fixture player whose stored value no key's range can hold (the
 /// PES 16 save's `goal_celebration_2` 183, found as the round trip above
-/// finds him): `from_player_skipping` leaves the key unset and reports the
-/// value, the rest of his settings filled; `from_player` still fails him.
+/// finds him), given a lip size past its range too: `from_player_skipping`
+/// leaves both keys unset and reports each in the file's units, the lip
+/// size as `ingame_face.toml`'s, the rest of his settings filled;
+/// `from_player` still fails him.
 #[test]
 fn from_player_skipping_leaves_an_unrepresentable_value_out() {
     let (file, _) = open(PesVersion::Pes16);
@@ -1072,22 +1074,43 @@ fn from_player_skipping_leaves_an_unrepresentable_value_out() {
                 .is_ok_and(|value| value == 183)
         })
         .expect("the fixture save's player storing 183 in goal_celebration_2");
+    // A lip size of 15 too, inside the field's 4 bits and past -7 to 7: an
+    // in-game face key's refusal, its number in the file's units (15 - 7).
+    let mut player = player.clone();
+    player
+        .appearance
+        .ingame_face
+        .set(IngameFaceField::LipSize, 15)
+        .unwrap();
     let (settings, refused) =
-        PlayerSettings::from_player_skipping(player).expect("from_player_skipping");
+        PlayerSettings::from_player_skipping(&player).expect("from_player_skipping");
     assert_eq!(
         refused,
-        vec![RefusedValue {
-            key: "appearance.motion.goal_celebration_2".to_string(),
-            value: 183,
-            range: "0 to 162".to_string(),
-            ingame_face: false,
-        }]
+        vec![
+            RefusedValue {
+                key: "appearance.motion.goal_celebration_2".to_string(),
+                value: 183,
+                range: "0 to 162".to_string(),
+                ingame_face: false,
+            },
+            RefusedValue {
+                key: "face.lip_size".to_string(),
+                value: 8,
+                range: "-7 to 7".to_string(),
+                ingame_face: true,
+            },
+        ]
     );
     assert_eq!(settings.appearance.motion.goal_celebration_2, None);
     assert!(settings.appearance.motion.goal_celebration_1.is_some());
+    assert_eq!(
+        settings.ingame_face().face.lip_size,
+        None,
+        "the refused lip size left unset"
+    );
     assert!(
         matches!(
-            PlayerSettings::from_player(player),
+            PlayerSettings::from_player(&player),
             Err(SettingsError::OutOfRange { .. })
         ),
         "from_player still refuses him"

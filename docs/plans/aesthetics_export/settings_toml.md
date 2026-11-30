@@ -9,9 +9,9 @@ Part of the [Aesthetics export plan](README.md). Section headings are unchanged 
 What exists of this is in `spec/aesthetics_export/settings_toml.md` "Player settings in exports (settings.toml)".
 
 The save editor view can also **generate** these TOML files from an existing savefile, giving teams
-a migration path from the current workflow. Generation (`PlayerSettings::from_player`, shared with
-the Export upgrader) writes every key the save's version holds, so a generated file reproduces
-the player as he is, whatever the defaults.
+a migration path from the current workflow. Generation (`PlayerSettings::from_player_skipping`,
+shared with the Export upgrader) writes every key the save's version holds, so a generated file
+reproduces the player as he is, whatever the defaults.
 
 It emits `boots_id`/`gloves_id` only for a stored ID from 1 to 100:
 

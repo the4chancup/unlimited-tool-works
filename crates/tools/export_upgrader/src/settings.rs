@@ -160,7 +160,7 @@ pub(crate) fn settings_files(
                 ],
             ));
         }
-        // `from_player` gives a stock ID (1 to 100) or `None`. A folder of
+        // `from_player_skipping` gives a stock ID (1 to 100) or `None`. A folder of
         // the category decides it instead; else an unclaimed custom ID's
         // category gets the hide ID the finding named; else a stored 0 is
         // written in a Midcup output, where an unset key keeps the
@@ -207,9 +207,8 @@ pub(crate) fn settings_files(
                     .written
                     .push((format!("{}/settings.toml", folder.path), text.into_bytes()));
                 // The in-game face's keys the `settings.toml` does not hold go
-                // to the file that marks it, filled from the same settings
-                // (a marked folder's `ingame_face.toml`; a failed generation
-                // leaves the marker's empty file).
+                // to the file that marks it, a marked folder's
+                // `ingame_face.toml`, filled from the same settings.
                 if folder.ingame_face {
                     let face = settings
                         .ingame_face()

@@ -409,16 +409,31 @@ fn a_refused_face_value_is_reported_only_for_a_folder_marking_the_face() {
         ],
         "{stdout}"
     );
+    // The lip size is reported in the file's units: stored 15 is 8.
+    assert!(
+        stdout
+            .lines()
+            .any(|line| line.contains("slot=06,") && line.ends_with("key=face.lip_size, value=8)")),
+        "{stdout}"
+    );
     // The unmarked folder still gets his `settings.toml`, the record's.
     let unmarked = settings(
         &sandbox,
         "co Full Spring/Players/05 - PLACEHOLDER/settings.toml",
     );
     assert!(unmarked.appearance.motion.goal_celebration_1.is_some());
+    // The marked folder gets both files, each the record's but for the
+    // refused value: an empty marker or a skipped file fails here.
+    let save = EditFile::load(&sandbox.path("EDIT")).unwrap();
+    let (record, _) = PlayerSettings::from_player_skipping(save.player(71406).unwrap()).unwrap();
     let face = IngameFaceSettings::parse(
         &fs::read_to_string(sandbox.path("co Full Spring/Players/06 - Crocs/ingame_face.toml"))
             .unwrap(),
     )
     .unwrap();
     assert_eq!(face.face.lip_size, None, "the refused value left out");
+    assert_eq!(face, record.ingame_face(), "his record's in-game face");
+    let marked = settings(&sandbox, "co Full Spring/Players/06 - Crocs/settings.toml");
+    assert_eq!(marked.appearance.motion.goal_celebration_2, None);
+    assert!(marked.appearance.motion.goal_celebration_1.is_some());
 }

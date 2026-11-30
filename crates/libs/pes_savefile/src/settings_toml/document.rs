@@ -103,15 +103,15 @@ pub(crate) fn toml_form(
     } else if !spec.kind.accepts_stored(stored) {
         return Err(SettingsError::OutOfRange {
             key: dotted(key),
-            value: i64::from(stored),
+            value: file_number(spec.kind, stored),
             range: range_text(spec.kind),
         });
     }
     Ok(match spec.kind {
-        Kind::Number { .. } => i64::from(stored).into(),
-        Kind::Signed { limit } => (i64::from(stored) - i64::from(limit)).into(),
-        Kind::OneBased { .. } => (i64::from(stored) + 1).into(),
-        Kind::PlusOne { .. } => (i64::from(stored) - 1).into(),
+        Kind::Number { .. }
+        | Kind::Signed { .. }
+        | Kind::OneBased { .. }
+        | Kind::PlusOne { .. } => file_number(spec.kind, stored).into(),
         // Stored mode's width check lets through a preset id the editor
         // never writes; it has no TOML index, so it is refused here.
         Kind::Mapped(map) => match map.iter().position(|id| *id == stored) {
@@ -131,6 +131,21 @@ pub(crate) fn toml_form(
             .get(usize::from(stored))
             .map_or_else(|| i64::from(stored).into(), |(name, _)| (*name).into()),
     })
+}
+
+/// The number a file writes for `stored` under `kind`: shifted for a
+/// `Signed`, `OneBased` or `PlusOne` key, the stored number for any other
+/// (a `Mapped` key's preset id, a `Labels` key's index, a `Bool`'s 0 or
+/// 1). An `OutOfRange` built from a stored value reports this beside
+/// `range_text`, so the two share the file's units: a lip size stored
+/// 15 reads as 8, outside -7 to 7.
+pub(crate) fn file_number(kind: Kind, stored: u8) -> i64 {
+    match kind {
+        Kind::Signed { limit } => i64::from(stored) - i64::from(limit),
+        Kind::OneBased { .. } => i64::from(stored) + 1,
+        Kind::PlusOne { .. } => i64::from(stored) - 1,
+        Kind::Number { .. } | Kind::Mapped(_) | Kind::Bool | Kind::Labels(_) => i64::from(stored),
+    }
 }
 
 /// The range text a `Kind` reports (`"0 to 7"`, `"-7 to 7"`, `"1 to 10"`,

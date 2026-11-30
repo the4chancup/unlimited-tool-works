@@ -364,37 +364,38 @@ fn a_player_at_minus_one_is_generated() {
 // SE-GUI-33
 #[test]
 fn a_refused_value_blocks_only_its_own_file() {
-    for (lip_15, written_item, written_file, refused_item, refused_key) in [
+    let mut view = SaveView::new();
+    view.open(&fixture(PesVersion::Pes16, "generate_refused"));
+    let (team_id, slot) = {
+        let file = view.session.as_ref().unwrap().file();
+        file.teams()
+            .iter()
+            .find_map(|team| {
+                let slot = team.roster.iter().position(|r| r.player_id == 73105)?;
+                Some((team.id, slot as u8))
+            })
+            .expect("player 73105 is rostered")
+    };
+    view.team = TeamChoice::Team(team_id);
+    view.selected = Some(Selection::Player(team_id, slot));
+    let mut window = Headless::new();
+    for (lip_15, written_item, written_file, refused_item, refusal) in [
         (
             false,
             "Generate in-game face",
             "ingame_face.toml",
             "Generate settings.toml",
-            "appearance.motion.goal_celebration_2",
+            "appearance.motion.goal_celebration_2: 183 is outside 0 to 162",
         ),
         (
             true,
             "Generate settings.toml",
             "settings.toml",
             "Generate in-game face",
-            "face.lip_size",
+            // Stored 15, the file's 8.
+            "face.lip_size: 8 is outside -7 to 7",
         ),
     ] {
-        let test = format!("generate_refused_{lip_15}");
-        let mut view = SaveView::new();
-        view.open(&fixture(PesVersion::Pes16, &test));
-        let (team_id, slot) = {
-            let file = view.session.as_ref().unwrap().file();
-            file.teams()
-                .iter()
-                .find_map(|team| {
-                    let slot = team.roster.iter().position(|r| r.player_id == 73105)?;
-                    Some((team.id, slot as u8))
-                })
-                .expect("player 73105 is rostered")
-        };
-        view.team = TeamChoice::Team(team_id);
-        view.selected = Some(Selection::Player(team_id, slot));
         if lip_15 {
             let mut entry = player_entry(&view, 73105);
             entry.motion.goal_celebration_2 = 0;
@@ -405,8 +406,7 @@ fn a_refused_value_blocks_only_its_own_file() {
                 .unwrap();
             view.session.as_mut().unwrap().edit_players(vec![entry]);
         }
-        let mut window = Headless::new();
-        let dir = crate::test_support::scratch(&test);
+        let dir = crate::test_support::scratch(&format!("generate_refused_{lip_15}"));
         player_menu_item(&mut window, &mut view, written_item);
         pick_and_write(&mut window, &mut view, dir.clone());
         // The file written is the record's, the other file's refused key
@@ -429,16 +429,22 @@ fn a_refused_value_blocks_only_its_own_file() {
         player_menu_item(&mut window, &mut view, refused_item);
         let nodes = pick_folder(&mut window, &mut view, dir);
         assert!(
-            nodes.iter().any(|node| {
-                node.value()
-                    .is_some_and(|value| value.contains(refused_key))
-            }),
-            "{refused_item} shows the refusal naming {refused_key}"
+            nodes
+                .iter()
+                .any(|node| node.value().is_some_and(|value| value.contains(refusal))),
+            "{refused_item} shows the refusal {refusal:?}"
         );
         assert!(
             node_labeled(&nodes, Role::Button, "Write").is_disabled(),
             "{refused_item}: Write stays disabled"
         );
+        // Closed as a member closes it, so the next arm opens on a clear view.
+        click(
+            &mut window,
+            node_labeled(&nodes, Role::Button, "Cancel"),
+            &mut view,
+        );
+        assert!(view.generate.is_none(), "Cancel closes the dialog");
     }
 }
 

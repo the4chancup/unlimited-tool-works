@@ -238,8 +238,16 @@ impl PlayerSettings {
     /// `boots_id`/`gloves_id` are the exception: `Some` only for a stored ID from 1 to 100 (0 is
     /// the game's default, an ID above 100 is custom content a folder owns), so they are never
     /// `OutOfRange`. Any other stored value the key's kind cannot represent (a 2-bit sleeves
-    /// field holding 3) is `OutOfRange` naming the key.
+    /// field holding 3) is `OutOfRange` naming the key: the first one
+    /// `from_player_skipping` refuses.
     pub fn from_player(player: &PlayerEntry) -> Result<Self, SettingsError>;
+    /// `from_player` with each value the key's kind cannot represent left unset and listed
+    /// as a `RefusedValue` (its dotted key, the value and the range in the file's units, and
+    /// whether `ingame_face.toml` holds the key), so a caller writes the rest of the player
+    /// and reports the refused (the Save editor's two Generate actions, the Export upgrader).
+    pub fn from_player_skipping(
+        player: &PlayerEntry,
+    ) -> Result<(Self, Vec<RefusedValue>), SettingsError>;
     /// Sets a stored value; `OutOfRange` when the key's kind cannot represent it, so a
     /// `PlayerSettings` built through `set` is always one the emitters can write.
     pub fn set(&mut self, key: SettingKey, value: u8) -> Result<(), SettingsError>;

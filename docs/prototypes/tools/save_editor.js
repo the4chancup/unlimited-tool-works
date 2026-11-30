@@ -240,11 +240,6 @@ input[type=range]:focus { outline: none; }
 .plist .qagrid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; }
 .plist .qagrid > .wide { grid-column: 1 / -1; }
 .plist .qagrid > .wide > button { width: 100%; }
-/* A field the selected players do not share, or one outside the stats they share: shown
-   empty and locked (save_editor.md "Several players selected"). */
-#player-page .locked { pointer-events: none; opacity: .55; }
-/* A position's label while the registered position is not shared: no click, its look kept. */
-#player-page .inert { pointer-events: none; }
 #page-toggle .sel.off { opacity: .55; }
 /* egui's mixed checkbox: a bar where the tick goes. */
 input[type=checkbox]:indeterminate { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cline x1='3' y1='7' x2='11' y2='7' stroke='%23c0deff' stroke-width='2'/%3E%3C/svg%3E"); }
@@ -5044,24 +5039,21 @@ function dlgSimilar() {
 // panels draw the first player's values; this pass takes back what is not all of theirs.
 function lockGroupView(root, players) {
   const same = get => players.every(x => JSON.stringify(get(x)) === JSON.stringify(get(players[0])));
+  // A field outside the set, or a number box they do not share: empty and disabled.
   const lock = el => {
     if (!el) return;
-    if (el.matches("input, select")) {
-      el.disabled = true;
-      if (el.matches("select")) el.selectedIndex = -1;
-      else if (el.matches("[type=checkbox], [type=radio]")) el.checked = false;
-      else el.value = "";
-    } else {
-      el.classList.add("locked");
-      el.querySelectorAll(".sel.on").forEach(x => x.classList.remove("on"));
-    }
+    el.disabled = true;
+    if (el.matches("[type=checkbox], [type=radio]")) el.checked = false;
+    else el.value = "";
   };
   // The name and the shirt name, their counts with them.
   lock(root.querySelector("#f-name"));
   lock(root.querySelector("#f-shirt"));
   root.querySelectorAll(".count").forEach(c => { c.textContent = ""; });
-  // General info's and Main stats' boxes, by their labels: the four outside the set
-  // (shirt number, nation, age, captain) always, the others when not shared.
+  // Captain, outside the set, in Main stats' title row.
+  lock(root.querySelector(".phead.captained input"));
+  // General info's and Main stats' boxes, by their labels: the two outside the set
+  // (shirt number, age) always, the others when not shared.
   const pairs = { "Height": x => x.height, "Weight": x => x.weight,
     "Injury Resistance": x => x.stats.injury_resistance, "Form": x => x.stats.form,
     "Weak Foot: Usage": x => x.stats.weak_foot_usage, "Accuracy": x => x.stats.weak_foot_accuracy };
@@ -5069,15 +5061,24 @@ function lockGroupView(root, players) {
     const get = pairs[pair.querySelector(".gl").textContent.trim()];
     if (!get || !same(get)) pair.querySelectorAll("input").forEach(lock);
   });
-  for (const [id, get] of [["f-regpos", x => x.positions.registered],
+  // A dropdown, a toggle or a position's rating they differ on shows no choice and
+  // stays live: a pick knows what to write to every one of them, where an empty
+  // number box has nothing to offer. The label clicks registering a position stay
+  // live too, but no cell is outlined.
+  const blank = el => {
+    if (!el) return;
+    if (el.matches("select")) el.selectedIndex = -1;
+    else el.querySelectorAll(".sel.on").forEach(x => x.classList.remove("on"));
+  };
+  for (const [id, get] of [["f-nation", x => x.nationality], ["f-regpos", x => x.positions.registered],
       ["f-style", x => x.positions.playing_style], ["f-foot", x => x.positions.stronger_foot],
       ["f-hand", x => x.positions.stronger_hand]])
-    if (!same(get)) lock(root.querySelector("#" + id));
+    if (!same(get)) blank(root.querySelector("#" + id));
   root.querySelectorAll("[data-stat]").forEach(i => { if (!same(x => x.stats[i.dataset.stat])) lock(i); });
   root.querySelectorAll("#pos-grid [data-pos]").forEach(cell => {
     const pos = cell.dataset.pos;
-    if (!same(x => x.positions.playable[pos])) lock(cell.querySelector(".rate"));
-    if (!same(x => x.positions.registered)) { cell.classList.remove("reg"); cell.querySelector(".plabel").classList.add("inert"); }
+    if (!same(x => x.positions.playable[pos])) blank(cell.querySelector(".rate"));
+    if (!same(x => x.positions.registered)) cell.classList.remove("reg");
   });
   // A card some of them hold: the mixed mark, live. Checked under the mark, so the
   // browser's click unticks it: the first click takes the card from every one of them,
@@ -5308,7 +5309,7 @@ function generalPanel(p, team) {
   // halving the field's width (the maintainer, 2026-10-26).
   const sides = (cur, setTo) => h("span", { class: "rate lr" }, ["left", "right"].map(v =>
     h("span", { class: "sel" + (cur === v ? " on" : ""),
-      onclick: () => { if (cur !== v) setTo(v); } }, titleCase(v))));
+      onclick: () => setTo(v) }, titleCase(v))));
   const foot = sides(p.positions.stronger_foot,
     v => { set(p, x => x.positions.stronger_foot, (x, v2) => x.positions.stronger_foot = v2, v, "stronger foot"); render(); });
   foot.id = "f-foot";

@@ -446,18 +446,20 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
 
   The view shows the selected players as one, titled `N players` (no id, no name), with the
   toggle's Appearance disabled, its tooltip "Appearance is one player's: select one row". It
-  edits the Copy stats field set ("Feature inventory", Player operations):
+  edits the Copy stats field set ("Feature inventory", Player operations) and the nation,
+  which a manager may set for a whole roster at once:
   - a field every selected player shares shows its value, and an edit writes it to all of
     them as one undo step;
-  - a field they do not share is empty and locked: a number box empty, a position's C B A
-    with none lit (and no position marked registered when the registered position
-    differs), a combo or a toggle with no choice shown;
+  - a number box they do not share is empty and locked, since it has no value to offer;
+  - a combo, a toggle or a position's C B A they do not share shows no choice and stays
+    live: a pick writes it to every selected player as one undo step. When their
+    registered positions differ, no position is marked registered, and a click on a
+    position's label still registers it for all of them;
   - a skill or COM style only some of them hold shows its checkbox's mixed mark and stays
     live: a click takes the card from every selected player, the next click gives it to
-    every one, each one undo step. A card is held or not, so a click knows what to write
-    to every player, where an empty number box has no value to offer;
-  - the fields outside the set (the name, the shirt name, the shirt number, the nation, the
-    age, the captain) are empty and locked.
+    every one, each one undo step;
+  - the fields outside the set (the name, the shirt name, the shirt number, the age, the
+    captain) are empty and locked.
 
   Live AATF's marks and the Cards used badge are left out of the view, since each player's
   own count may differ; the list's rows keep their marks. The quick actions, Set all stats,
@@ -2504,9 +2506,12 @@ remaining use, a team with no export, is served by generating the export from th
 - Each target folder's `settings.toml` and `ingame_face.toml` are updated in place through
   `toml_edit` (only the keys the donor's look carries are written; comments and every other key
   stay); the keys and values are the ones Generate settings.toml and Generate in-game face
-  write for the same player. A missing `settings.toml` is created. A missing
-  `ingame_face.toml` is not, since the file marks the folder as wearing the in-game face, which
-  the save cannot say: a face-model player's folder would lose its face.
+  write for the same player. A missing `settings.toml`, and an `ingame_face.toml` that is only
+  the empty marker, are written whole as Generate writes them, comments included. A missing
+  `ingame_face.toml` is not created, since the file marks the folder as wearing the in-game
+  face, which the save cannot say: a face-model player's folder would lose its face. A donor
+  value past its key's range refuses the update of the file holding that key, shown in the
+  preview, as Generate refuses its file; the other file is still updated.
 - **Preview before writing**: every file listed with the keys it changes, old → new, so a wrong
   team or slot is visible before it does damage.
 - Not under "Read-only aesthetics": writing the export is where a look is meant to change.
@@ -3876,9 +3881,10 @@ SE-GUI-91  GIVEN the PES 2021 save on /gd/ (722), its player 10 selected (LB; 12
 SE-GUI-92  GIVEN /gd/'s players 10, 12, 17 and 19 selected together
            WHEN the view is drawn
            THEN it is titled `4 players`, the toggle's Appearance disabled; Height reads 175
-                and Speed 82, both editable; the Name and Shirt name boxes, the Registered
-                position combo, the Stronger foot toggle and the LB and RB ratings are empty
-                and locked; no AATF mark and no Cards used badge are drawn; WHEN Speed is set
+                and Speed 82, both editable; the Name and Shirt name boxes are empty and
+                locked; the Registered position combo, the Stronger foot toggle and the LB
+                and RB ratings show no choice and stay enabled; no AATF mark and no Cards
+                used badge are drawn; WHEN Speed is set
                 to 85 THEN all four read 85, the unsaved changes list shows four Speed rows,
                 and one Undo puts all four back to 82, the four still selected
 SE-GUI-93  GIVEN /gd/'s player 10 selected

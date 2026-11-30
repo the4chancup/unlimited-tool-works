@@ -131,7 +131,8 @@ One line per piece of work in flight; the items below hold the detail.
   reach (a)), its fixes `FS4named` committed, the round `S5named` over them ended the loop,
   its fixes `FS5named` committed; Carbon's `C2named` accepted 14 (one of reach (a)), its
   fixes `FC2named` committed, the round `S6named` over them ended the SWE-2 loop, its fixes
-  `FS6named` committed, Carbon's `C3named` next; `c`
+  `FS6named` committed, Carbon's `C3named` ended Carbon's loop, its fixes `FC3named` under
+  way; `c`
   landed on main, its samples written again and its look done (the base copy note the draft
   lacks is asked in `docs/maintainer/questions.html`); its review's SWE-2 loop ended with `S1skin`, whose fixes `FS1skin` are committed;
   Carbon's `C1skin` ended its loop, its fixes `FC1skin` committed, the round `S2skin` ended
@@ -139,8 +140,8 @@ One line per piece of work in flight; the items below hold the detail.
   done. The checkpoint pipeline at `042f4587` (`TOMLNUM/checkpoint2`) passed.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed;
-  `1c-ii` (the combos, side toggles, positions grid and Nation on a group) is next, its SWE-2
-  brief to write.
+  `1c-ii` (the combos, side toggles, positions grid and Nation on a group) is running on a
+  SWE-2 sidekick.
 - The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
   `tchelp` is committed (`7d7d908c`) and passed the checkpoint.
 - The rounds over the lead's own changes to its hooks and tools: `S1sedguard`,
@@ -1131,13 +1132,22 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        S6named-4, 7, 9, 10, 15 to 21; the draft's in-game face row gated like its sibling
        (a capture of the draft's Player menu on a multi-selection, critiqued); the sweep of
        the phrases in the prevention line; gates; commit. Then Carbon's `C3named`
-     - [ ] **C3named** Carbon's third round over the named keys' fixes since `C2named`
-       (`2183d384`, `8c562acf`), from a review worktree at `8c562acf`, its
-       brief shaped as `4cc-studio-temp/review_named_c2/.tmp/carbon_review_c2named.md` (the
-       diff and the rulings written by `.tmp/lead/prep_a1.py`; its Settled list naming the
-       two fix commits, `from_player` kept for the tests and the planned "Bring into the
-       exports", an in-game face key's path `face.…`, and S6named-6's ruling); then a SWE-2
-       loop over its fixes if it accepts any
+     - [x] **C3named** 2026-11-30 Carbon's third round over `2183d384` and `8c562acf`: 11
+       accepted, none of reach (a) (rulings "Round C3named", also
+       `.tmp/lead/rulings_c3named.md`), so Carbon's loop ends
+     - [~] **FC3named** the lead's fixes of C3named, each as its ruling says, then a SWE-2
+       loop over them, then Astra's `A1named`. The code: one conversion of a stored value to
+       the file's number (the shift `document.rs` `toml_form` applies), used by every
+       `OutOfRange` built from a stored value (`PlayerSettings::set`, `toml_form`'s strict
+       sites), so a refusal reads `face.lip_size: 8 is outside -7 to 7`. Tests: the
+       Generate test asserts each arm's whole message on one opened save; the upgrader
+       test's slot 06 files compared with his record's; `from_player_skipping`'s unit test
+       also refuses lip size 15 as `ingame_face`. Texts: the upgrader's
+       `settings_value_refused` doc and catalog row (then `just draft-help`), its two
+       comments; `plans/core/development_plan.md` "Releases"' unknown-key sentence; the generation's
+       name in `plans/aesthetics_export/settings_toml.md` and `spec/pes_savefile/model.md`'s
+       sketch; EU-SET-09; the transplant bullet; the Appearance help's split. The sweep
+       reads catalogs, code comments and spec sketches for the same claims
      - [x] **FS2named** 2026-11-30 (`807825bb`) the lead's fixes, then the round `S3named` over them, then Carbon's
        `C2named` once the SWE-2 loop ends: the spec's Team TOML appearance paragraph, its
        goals bullet and sample comment name both export files, state the range difference
@@ -5343,13 +5353,34 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             badge tests. Brief `4cc-studio-temp/sk_fp1c1/.tmp/brief_fp1c1.md`, worktree
             `4cc-studio-temp/sk_fp1c1` (branch `sk/fp1c1` at `50af40cf`). Every wrong
             version red
-        - [ ] **1c-ii** [after 1c-i] the combos, the side toggles, the positions grid (none lit, no
-          registered mark when it differs) and Nation
+        - [~] **1c-ii** [after 1c-i] the combos, the side toggles, the positions grid (none lit, no
+          registered mark when it differs) and Nation: a SWE-2 sidekick running in
+          `4cc-studio-temp/sk_similar1c2` (branch `sk/similar1c2` at `7260bd4f`, brief
+          `.tmp/brief_similar1c2.md` there, log `.tmp/brief_similar1c2.run.log`, report
+          `.tmp/brief_similar1c2.notes.md`); on its end: the lead's review of the whole
+          diff (helium section 5), each wrong version's red read, the tests rerun; then a
+          rework on the same session for the maintainer's two rulings made while it ran
+          (DECISIONS 2026-11-30 "a group of selected players edits the nation too" and
+          "with several players selected, a choice they differ on stays live (P60)"; the
+          draft's `lockGroupView` follows both, captured): Nation becomes a `GroupLocks`
+          field; a combo (Nation, Registered position, Playing style), a toggle (the two
+          sides) or a position's ratings the players differ on is drawn live with no
+          choice shown, not disabled (a combo's wheel steps nothing while it is blank), a
+          pick writing as any edit does; with the registered position differing no cell is
+          outlined and the labels' clicks stay live; the tests flip from "disabled" to
+          "enabled, none chosen", T1 also writes another nation into 72217, T2's shared
+          Nation shows 72210's, and the wrong versions become "Nation blank always",
+          "a differing field disabled", "a differing field showing the first player's
+          choice", "the outline kept"; then the merge and the step's SWE-2 loop
         - [ ] **1c-iii** [after 1c-ii] the cards' mixed mark (a helper beside `studio_core`'s
           checkboxes) and the Player menu's one-player entries disabled, Copy/swap stats on
           the first selected player
     - [ ] slice 2: the edits written to every selected player as one undo step (the fields,
-      the quick actions, Set and Bump all stats, Ctrl+V)
+      the quick actions, Set and Bump all stats, Ctrl+V). The fields' "nothing changed"
+      guards compare with the first player alone today (the combos' `picked != held`,
+      `rating_squares`' `playable[at] != rating`, `register_on_click`'s registered index,
+      `segment_row`'s held side): under a group a pick of the first player's own value
+      must still reach the others (P60, DECISIONS 2026-11-30)
   - [x] 0.0.2-flatpitch the two formation picture dialogs (8.33, 8.34; `plans/save_editor.md`
     "Formation pictures", with the maintainer's additions of 2026-11-13; SE-GUI-86 to 89;
     DECISIONS 2026-11-14 "formation pictures are painted off screen by the view's own

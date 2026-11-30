@@ -8,10 +8,10 @@ player's name picks one of three screens: **Stats** shows his fields,
 **When it is locked**
 
 A player's look can belong to his team's export: the export's `settings.toml`,
-its `ingame_face.toml` for the face, hair and iris, and its models decide it,
-and the Compiler writes it into the save through the aesthetics patch. A hand
-edit here would be silently overwritten the next time the team is recompiled
-or patched.
+its `ingame_face.toml` for the face, hair and iris, and its models decide it.
+The Compiler writes that look into the save through the aesthetics patch, so a
+hand edit here would be silently overwritten the next time the team is
+recompiled or patched.
 
 That is what the **Aesthetics from exports** setting, in the Save editor's
 Settings section, is for. A cup whose looks are compiled from exports turns it

@@ -2097,8 +2097,9 @@ EU-SET-09  GIVEN a PES 16 save holding a player with a face folder who stores 18
                 and 183, and the exit code is 0; GIVEN two players holding a lip size of 15,
                 past -7 to 7, one with a face folder and one whose folder marks the in-game
                 face, the second also storing 183 in goal_celebration_2 THEN the warnings name
-                the second player's lip size and celebration, none the first's lip size, and
-                the first still gets his settings.toml
+                the second player's lip size and celebration, none the first's lip size; the
+                first still gets his settings.toml, and the second his settings.toml and
+                ingame_face.toml, each holding his other keys without those two
 EU-SET-10  GIVEN a player with a face folder, and his save record
            WHEN the export is upgraded
            THEN his settings.toml sets every key the save's version holds but the face, hair

@@ -16,7 +16,7 @@ mod tests;
 
 use pes_version::PesVersion;
 
-use document::{dotted, range_text, toml_form};
+use document::{dotted, file_number, range_text, toml_form};
 use keys::Source;
 
 use crate::codec::{CodecError, TextMisfit, text_max, text_misfit};
@@ -474,7 +474,8 @@ pub struct NarrowedValue {
 pub struct RefusedValue {
     /// The key's dotted TOML path, as `NarrowedValue::key`.
     pub key: String,
-    /// The stored value.
+    /// The stored value in the file's units, as `range` is (a lip size stored
+    /// 15 is 8).
     pub value: i64,
     /// The key's widest range as the file would write it ("0 to 162").
     pub range: String,
@@ -925,7 +926,7 @@ impl PlayerSettings {
         if !spec.kind.accepts_stored(value) {
             return Err(SettingsError::OutOfRange {
                 key: dotted(key),
-                value: i64::from(value),
+                value: file_number(spec.kind, value),
                 range: range_text(spec.kind),
             });
         }
@@ -1018,7 +1019,7 @@ impl PlayerSettings {
                 if !spec.kind.accepts_stored(value) {
                     return Err(SettingsError::OutOfRange {
                         key: dotted(key),
-                        value: i64::from(value),
+                        value: file_number(spec.kind, value),
                         range: range_text(spec.kind),
                     });
                 }

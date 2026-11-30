@@ -39,8 +39,9 @@ rule below, and the maintenance-mode procedure that carries the rules out is wri
 
 So a rename or removal lands plain: no alias, shim or special refusal reads the old form, and
 no test names it. An old file gets whatever the format already does with any key it does not
-know (a Team TOML, a `settings.toml` and an `ingame_face.toml` refuse it), and the tests that
-pin that for every unknown key cover the old one too. A test of the old name pins a contract
+know (a Team TOML and a player folder's `settings.toml` and `ingame_face.toml` refuse it, the
+program's own `settings.toml` keeps it unread), and the tests that pin that for every unknown
+key cover the old one too. A test of the old name pins a contract
 the version does not have: it is code to remove at 1.0.0, and the next rename copies it. The
 member's notice is the changelog's `### Important` line instead (`core/distribution.md`
 "Changelog and version display").
