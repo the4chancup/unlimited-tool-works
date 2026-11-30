@@ -1698,6 +1698,41 @@ fn a_stored_iris_past_the_names_emits_as_the_integer() {
     }
 }
 
+/// The stored ranges that take an integer for a named key still take a
+/// name exactly: the screen's words and a name with another case are
+/// `UnknownLabel`, as in `settings.toml`.
+#[test]
+fn a_named_keys_screen_words_and_another_case_are_no_name() {
+    use crate::settings_toml::SettingsError;
+
+    for (text, key, label) in [
+        (
+            "[players.01.appearance]\niris_color = \"Dark brown\"\n",
+            "players.01.appearance.iris_color",
+            "Dark brown",
+        ),
+        (
+            "[players.01.appearance]\niris_color = \"Dark_brown\"\n",
+            "players.01.appearance.iris_color",
+            "Dark_brown",
+        ),
+        (
+            "[players.01.appearance.strip]\nspectacles = \"Rectangle half frame\"\n",
+            "players.01.appearance.strip.spectacles",
+            "Rectangle half frame",
+        ),
+    ] {
+        match TeamToml::parse(text) {
+            Err(TeamTomlError::Settings(SettingsError::UnknownLabel {
+                key: got,
+                label: got_label,
+                ..
+            })) => assert_eq!((got.as_str(), got_label.as_str()), (key, label), "{text:?}"),
+            other => panic!("{text:?}: expected UnknownLabel, got {other:?}"),
+        }
+    }
+}
+
 /// A shirt number wider than the target's roster field is refused at
 /// apply (`write_roster` would fail after `apply` returned Ok), never
 /// clamped. PES 18's field is 8 bits; PES 19's is 16.

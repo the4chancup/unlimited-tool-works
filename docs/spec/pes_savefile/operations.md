@@ -401,7 +401,10 @@ keys, same kinds, same ranges, parsed and emitted by `settings_toml`'s own parse
 so a player's aesthetics can be pasted between the two files. There is one difference of policy,
 not of keys: Team TOML reads and writes the *stored* value of every field (real saves hold face
 types and celebrations past the editor's ranges, and a dump must carry them), where
-`settings.toml` keeps the editor ranges (decision entry, 2.17h-3).
+`settings.toml` keeps the editor ranges (decision entry, 2.17h-3). A key whose values have
+names (`iris_color`, `spectacles`) writes the value's name, as `settings.toml` does, and a
+stored value its list does not name, which the field's bits can still hold, as its integer.
+On import such a key takes either form: a name, or an integer read as the stored value.
 
 ```toml
 # One team of one save. A key left out is left untouched on import, at every level.

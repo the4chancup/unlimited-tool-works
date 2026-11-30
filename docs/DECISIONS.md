@@ -20962,3 +20962,14 @@ the picker's, whose fields are labelled R, G and B, and the help says what the n
 Plan: `plans/save_editor.md`, the team view's colours 1-2 and SE-GUI-10;
 `plans/pes_savefile/operations.md` "Team TOML", the paragraph "Team colours stay three
 numbers".
+
+## 2026-11-30 — player_aesthetics_editor — the Blender manifest carries a named key as a list of pairs
+Decision: in the manifest's `settings_schema`, a key whose values have names (`iris_color`,
+`spectacles`) has the `label` type and no range, with a `labels` list giving each value in
+stored order as a pair: the name the file writes, then the words the form shows for it.
+Why: these keys take names in `settings.toml` and `ingame_face.toml` now, not numbers, so an
+`int` entry with a range would have the plugin write numbers the parser refuses. Sending both
+columns keeps the plugin free of its own copy of the names, as the schema's "no export-format
+reasoning on the Python side" rule asks, and lets its form show the same words as Studio's.
+Plan: `plans/player_aesthetics_editor.md`, the manifest's example and its `settings_schema`
+bullet.

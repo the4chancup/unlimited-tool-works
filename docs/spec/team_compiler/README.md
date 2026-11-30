@@ -2879,8 +2879,9 @@ TC-SAV-18  GIVEN a /co/ export with no write_names marker whose slot 05 holds a 
                 player_table_missing is reported; the patch names the CPK and patch_written
                 names the patch; the patch's entries 05, 06, 07 and 08 each
                 hold an [appearance] with every key of PES 21's PlayerSettings schema, 05's skin
-                colour 4 and the motion key's value, 06's iris 7 and hair length 5, every other
-                key the template's default, and boots_id 0 and gloves_id 0, and 05's holds no
+                colour 4 and the motion key's value, 06's iris_color = "blue" and hair length
+                5, every other key the template's default, and boots_id 0 and gloves_id 0, and
+                05's holds no
                 name; in the savefile each of the four records' appearance block and motions
                 are his entry's, his appearance id and base-copy id his own id, 71405's name
                 as it was, every other byte of the payload
@@ -3007,8 +3008,8 @@ TC-BIN-60  GIVEN /egg/ slot 05 holding face_high.fmdl and a settings.toml, and s
                  holding an ingame_face.toml setting iris_color = "blue" and [hair] length = 5
            WHEN the export is compiled for PES 21
            THEN 79205's [appearance] in the patch holds the template's defaults for every face,
-                hair and iris key, and 79206's holds iris 7 and hair length 5, its other face
-                and hair keys the defaults (restates TC-BIN-47)
+                hair and iris key, and 79206's holds iris_color = "blue" and hair length 5, its
+                other face and hair keys the defaults (restates TC-BIN-47)
 TC-BIN-61  GIVEN a Midcup /co/ export whose only player folder, slot 05, holds an
                  ingame_face.toml setting a facial hair type and a settings.toml setting
                  boots_id = 12, and no model

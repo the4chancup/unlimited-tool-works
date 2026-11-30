@@ -644,7 +644,21 @@ fn the_strip_label_keys_write_and_read_every_name() {
             let parsed = PlayerSettings::parse(&text).expect("the emitted text parses");
             assert_eq!(parsed.get(key), Some(stored), "{key:?} {name:?} back");
         }
+        assert_list_ends(key, names.len());
     }
+}
+
+/// `key`'s list of names ends after `len` of them: the index past the last
+/// is refused, so an extra entry in the table fails the round trip above.
+fn assert_list_ends(key: SettingKey, len: usize) {
+    let past = u8::try_from(len).expect("a short list");
+    assert!(
+        matches!(
+            PlayerSettings::default().set(key, past),
+            Err(SettingsError::OutOfRange { .. })
+        ),
+        "{key:?}: the list holds more than {len} names"
+    );
 }
 
 /// A label key takes its name alone: an integer where the file wants a
@@ -658,6 +672,21 @@ fn a_number_for_a_strip_label_key_is_the_wrong_type() {
             assert_eq!(expected, "a string");
         }
         other => panic!("expected WrongType, got {other:?}"),
+    }
+}
+
+/// A strip label key takes the file's name alone: the screen's words
+/// (`Rectangle half frame`) are `UnknownLabel`.
+#[test]
+fn the_screens_words_for_a_strip_label_key_are_no_name() {
+    match PlayerSettings::parse("[appearance.strip]\nspectacles = \"Rectangle half frame\"\n") {
+        Err(SettingsError::UnknownLabel { key, label, .. }) => {
+            assert_eq!(
+                (key.as_str(), label.as_str()),
+                ("appearance.strip.spectacles", "Rectangle half frame")
+            );
+        }
+        other => panic!("expected UnknownLabel, got {other:?}"),
     }
 }
 
@@ -1219,9 +1248,12 @@ fn ingame_face_parse_sets_only_the_written_keys() {
     }
 }
 
+/// The `allowed` text of an `iris_color` refusal.
+const IRIS_NAMES: &str = "\"black\", \"dark_brown\", \"brown\", \"sable\", \"navy_blue\", \"charcoal\", \"gray\", \"blue\", \"sienna\", \"green\", \"violet\"";
+
 #[test]
 fn ingame_face_parse_reports_the_first_error_with_its_path() {
-    let cases: [(&str, SettingsError); 7] = [
+    let cases: [(&str, SettingsError); 9] = [
         (
             "skin_color = 4",
             SettingsError::UnknownKey {
@@ -1258,7 +1290,25 @@ fn ingame_face_parse_reports_the_first_error_with_its_path() {
             SettingsError::UnknownLabel {
                 key: "iris_color".to_string(),
                 label: "pink".to_string(),
-                allowed: "\"black\", \"dark_brown\", \"brown\", \"sable\", \"navy_blue\", \"charcoal\", \"gray\", \"blue\", \"sienna\", \"green\", \"violet\"".to_string(),
+                allowed: IRIS_NAMES.to_string(),
+            },
+        ),
+        // The names are matched exactly: the screen's words and a name
+        // with another case are no name.
+        (
+            "iris_color = \"Dark brown\"",
+            SettingsError::UnknownLabel {
+                key: "iris_color".to_string(),
+                label: "Dark brown".to_string(),
+                allowed: IRIS_NAMES.to_string(),
+            },
+        ),
+        (
+            "iris_color = \"Dark_brown\"",
+            SettingsError::UnknownLabel {
+                key: "iris_color".to_string(),
+                label: "Dark_brown".to_string(),
+                allowed: IRIS_NAMES.to_string(),
             },
         ),
         (
@@ -1356,6 +1406,7 @@ fn the_in_game_face_label_keys_write_and_read_every_name() {
                 "{key:?} {name:?} back"
             );
         }
+        assert_list_ends(key, names.len());
     }
 }
 

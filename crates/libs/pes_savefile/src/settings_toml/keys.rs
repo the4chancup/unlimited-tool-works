@@ -318,9 +318,9 @@ pub enum Kind {
     Mapped(&'static [u8]),
     /// Stored 0/1.
     Bool,
-    /// Stored value = index into the list of (name in the file, words on screen) pairs; the
-    /// words are written out, never made from the name, since the game's capitals follow no
-    /// rule.
+    /// Stored value = index into the list of pairs: the name the file writes, then the words
+    /// the Save editor shows for it. Both columns are spelled out in the table, never one made
+    /// from the other, since the game's capitals follow no rule.
     Labels(&'static [(&'static str, &'static str)]),
 }
 

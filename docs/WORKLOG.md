@@ -110,13 +110,15 @@ One line per piece of work in flight; the items below hold the detail.
   shows team colours as R, G and B from 0 to 63, so `uncolours` undid `colours`' hex, and
   the Save editor shows the numbers since `rgbshown` (both slices committed, the numbers
   without letters; its Tier 1 review's SWE-2 loop ended with `S1rgbshown`, whose fixes
-  `FS1rgbshown` are committed, and Carbon's `C1rgbshown` is running); `uncolours`' SWE-2 loop ended
+  `FS1rgbshown` are committed, and Carbon's `C1rgbshown` has ended, its ruling next); `uncolours`' SWE-2 loop ended
   with `S1uncolours`, whose fixes `FS1uncolours` are committed, and Carbon's round
-  `C1uncolours` is ruled, its fixes `FC1uncolours` in their gates. `subst` is committed and its SWE-2 loop ended with `S1subst`,
+  `C1uncolours` is ruled, its fixes `FC1uncolours` committed and the SWE-2 round
+  `S2uncolours` over them running. `subst` is committed and its SWE-2 loop ended with `S1subst`,
   whose fixes `FS1subst` are committed; Carbon's round `C1subst` is ruled, its fixes
-  `FC1subst` committed, the SWE-2 round `S2subst` over them found nothing, and Astra's
-  round `A1subst` is running. `named`'s
-  slices `a` and `b` are committed, their review's round `S1named` is running, and `c` is
+  `FC1subst` committed, and the SWE-2 round `S2subst` and Astra's `A1subst` found nothing,
+  which closes its review. `named`'s
+  slices `a` and `b` are committed, their review's SWE-2 loop ended with `S1named`, whose
+  fixes `FS1named` are committed, Carbon's round `C1named` is next, and `c` is
   briefed next.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed.
@@ -822,13 +824,14 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        (`65651982`): 5 accepted, none of reach (a) (rulings "Round C1uncolours"), so Carbon's
        loop ends. Its end went unseen for 50 minutes: a watcher restart in the minute it
        ended re-baselined its probe (prevention in the rulings)
-     - [~] **FC1uncolours** the lead's fixes: the pair's test reads 83 to 21 (red on a
-       division by 256: left 20, right 21); `ranged_array` shared by `int_array` and
-       `color`; `channel_to_show`'s doc says it panics above 63; the spec's sample block
-       shows `color_2`'s comment, and its goals heading says "not always". Gates running,
-       then the commit with `.tmp/lead/msg_fc1uncolours.txt`
-     - [ ] **S2uncolours** the SWE-2 round owed after Carbon's, over FC1uncolours; then
-       Astra's `A1uncolours` over `ec4aeb33`, `65651982` and FC1uncolours
+     - [x] **FC1uncolours** 2026-11-30 (`2fa565e2`) the lead's fixes: the pair's test reads
+       83 to 21 (red on a division by 256: left 20, right 21); `ranged_array` shared by
+       `int_array` and `color`; `channel_to_show`'s doc says it panics above 63; the spec's
+       sample block shows `color_2`'s comment, and its goals heading says "not always"
+     - [~] **S2uncolours** the SWE-2 round owed after Carbon's, over FC1uncolours (`2fa565e2`),
+       launched 2026-11-30 from `4cc-studio-temp/review_uncolours_c` (brief, log and findings
+       `.tmp/swe_review_s2uncolours.*`); then Astra's `A1uncolours` over `ec4aeb33`,
+       `65651982` and `2fa565e2`
    - [x] **rgbshown** 2026-11-30 (`96e76cac`, `74168a27`) the Save editor shows a team colour's R, G and B
      from 0 to 63 beside its swatch (`10 20 30`, each padded to two places, no letters so the
      fields row keeps the Kit slots button: DECISIONS 2026-11-30 "a team colour's numbers show
@@ -863,7 +866,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [~] **C1rgbshown** Carbon's round over `96e76cac`, `74168a27` and FS1rgbshown,
        launched 2026-11-30 from `4cc-studio-temp/review_uncolours` at `1b727b26` (brief, log
        and report `.tmp/carbon_review_rgbshown.*`, its end a `grep -c ^exit` probe added at
-       the launch)
+       the launch); when it ends: its rulings, the lead's fixes `FC1rgbshown`, the SWE-2
+       round owed after it, then Astra's `A1rgbshown`
    - [x] **subst** 2026-11-30 (SWE-2 with its rework r1, `2a96ae12`, applied on main)
      `[tactics.auto] substitution` by name, from a table of pairs in `pes_savefile`'s model
      (the file's name and the game's words: OFF, Very Late, Flexible, Very Early); the rule
@@ -893,10 +897,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [x] **S2subst** 2026-11-30 round S2 of the SWE-2 loop owed after Carbon's round
        (SWE-2.1 High, at `54f749a1`, over FC1subst's code and spec parts): no concerns
        (rulings "Round S2subst"), so the SWE-2 loop ends
-     - [~] **A1subst** Astra's round over `2a96ae12`, `b9410270` and `54f749a1`, launched
-       2026-11-30 from `4cc-studio-temp/review_subst` (brief, log and report
-       `.tmp/duck_brief_a1subst.*`, its end a `grep -c ^exit` probe); after it, a SWE-2 loop
-       over its fixes if it accepts any
+     - [x] **A1subst** 2026-11-30 Astra's round over `2a96ae12`, `b9410270` and `54f749a1`:
+       no concerns (rulings "Round A1subst"), which closes `subst`'s Tier 1 review
    - [ ] **named** [after plan] the ten named appearance keys as labels, in `settings.toml`
      and the Team TOML, each value shown in the game's words (DECISIONS 2026-11-30 "named
      values show in the game's words"; SWE-2; Tier 1): today's names until an in-game run
@@ -923,10 +925,34 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        by `.tmp/lead/draft_named_b.py`, and rewrote the CHANGELOG bullet to name both files'
        keys) the five strip keys (`wrist_tape_color_left` and `_right`, `spectacles`,
        `spectacles_color`, `gloves_color`) become labels
-     - [~] **S1named** the Tier 1 review over `a` and `b` (`2c69f5d6`, `823509f6`): its
-       SWE-2 loop (SWE-2.1 High), then Carbon, then Astra, a SWE-2 loop after each paid round.
-       Round S1 launched 2026-11-30 from `4cc-studio-temp/lookup_named` at `823509f6`
-       (brief, log and findings `.tmp/swe_review_named.*`)
+     - [x] **S1named** 2026-11-30 the Tier 1 review's SWE-2 round S1 over `a` and `b`
+       (SWE-2.1 High, at `823509f6`): 6 accepted, none of reach (a) (rulings "Round
+       S1named"), so the SWE-2 loop ends; then Carbon, then Astra, a SWE-2 loop after each
+       paid round
+     - [x] **FS1named** 2026-11-30 (each new assertion failed on its wrong version, made by
+       hand and undone; the manifest's label form logged, DECISIONS 2026-11-30 "the Blender
+       manifest carries a named key as a list of pairs") the lead's fixes, each as its ruling says: (1)
+       `spec/pes_savefile/operations.md` 392-403, the Team TOML's stored-value sentence: a
+       label key writes its file name, a width-valid value its list does not name its
+       integer, either form importing as the stored index; (2) `CHANGELOG.md`'s Important
+       bullet "these keys now take a value's name" also names an `aesthetics_patch.toml`
+       written before, refused, to be compiled again; (3) `spec/team_compiler/README.md`
+       TC-SAV-18 (about 2881) and TC-BIN-60 (about 3009): the THEN's "holds iris 7" in the
+       GIVEN's form; (4) `plans/player_aesthetics_editor.md` 212-214 and 243-249: the
+       manifest example's `iris_color` in a label form, or a numeric key in the example and
+       the label form an open point; (5) `aesthetics_patch/tests/format.rs`' refusals (from
+       about 490): a patch with `iris_color = 7`, `WrongType` at its path (wrong version:
+       the patch read in stored mode); (6) `settings_toml/tests/document.rs`: strict
+       refusals of `iris_color = "Dark brown"`, `"Dark_brown"` and `spectacles = "Rectangle
+       half frame"` as `UnknownLabel`, and the same refused by the Team TOML (wrong
+       versions: both columns matched; names matched case-blind); (7) the two round-trip
+       tests (`the_strip_label_keys_write_and_read_every_name` and the in-game face's, about
+       1294) also assert each key's label count equals the test's list (wrong version: an
+       extra entry); (8) `keys.rs` `Kind::Labels`' doc: both columns are spelled out in the
+       table. Red runs for 5 to 7, then the gates of `pes_savefile`, then the commit; then
+       Carbon's `C1named`
+     - [ ] **C1named** Carbon's round over `2c69f5d6`, `823509f6` and FS1named, from a
+       worktree at FS1named's commit; then a SWE-2 loop over its fixes, then Astra
      - [ ] **c** [after b] `skin_color` becomes a label: its per-version narrowing keeps a
        label list (seven names where the version has no custom skin); every report of a
        narrowed or capped skin names the value as the file writes it, not the stored number
