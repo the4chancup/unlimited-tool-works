@@ -46,7 +46,7 @@ Players/
 
 **Player numbering.** A normal team player folder gets its number(s) in one of two ways:
 
-1. **In the folder name**: `NN - Name`, `NN Name` or `NN` alone, with NN in 01–23
+1. **In the folder name**: the folder's name starts with its number (`01`–`23`)
    (`spec/aesthetics_export/object_model.md` "Validation semantics", its "Folder names" item).
 2. **Via a root `players.txt`**: lines of `NN <folder name>`; the listed folders then carry no
    number in their names. Sparse lists are allowed, and the same folder may be listed under multiple
@@ -584,12 +584,12 @@ The pre-Fox native merge compares `.model` bone matrices within a measured `1e-4
 error (`skl_merge_conflict`) that leaves that package out (`messages.md`).
 
 **Kits** live in a `Kits/` folder with one subfolder per kit (this per-kit granularity also drives
-the GUI's per-kit grid cells). A kit folder is named by its **slot**, optionally followed by a
-label as player folders are: `p1`, `p1 - Lakers`, `p1 Lakers`, `g1 - Goalie`.
-The slot part (`p1`–`p9`, `g1`, or `all`, case-insensitive) is all the compiler reads. The label
-is for the human: the GUI kit cell's tooltip and the Kit config editor's tab show it, and nothing
-is derived from it. Two folders resolving to the same slot (`p1/` and `p1 - Lakers/`) are an error
-(`kit_slot_duplicate`), not a pick.
+the GUI's per-kit grid cells). A kit folder's name starts with its **slot**, optionally followed
+by a label under the folder-name rule (`spec/aesthetics_export/object_model.md` "Validation
+semantics", its "Folder names" item). The slot part (`p1`–`p9`, `g1`, or `all`, case-insensitive)
+is all the compiler reads. The label is for the human: the GUI kit cell's tooltip and the Kit
+config editor's tab show it, and nothing is derived from it. Two folders resolving to the same
+slot (`p1/` and `p1 - Lakers/`) are an error (`kit_slot_duplicate`), not a pick.
 
 The special folder **`all/`** holds textures shared by every kit. For each kit, the effective
 texture set is the kit folder's own files plus every `all/` file whose stem the kit does not have
@@ -683,7 +683,7 @@ Kits/
 │   ├── kit_back.dds
 │   ├── kit_leg.dds
 │   └── kit_name.dds
-├── p1 - Lakers/              (slot, optionally ` - ` and a free label)
+├── p1 - Lakers/              (slot, optional label after either a hyphen or a space)
 │   ├── config.toml           (kit config — TOML; compiled to the game binary at compile time)
 │   ├── colors.txt            (the two menu colors; grammar under "Root files", "Colors")
 │   ├── icon_7                (optional empty marker: menu icon number, 0-23; absent = default 3)

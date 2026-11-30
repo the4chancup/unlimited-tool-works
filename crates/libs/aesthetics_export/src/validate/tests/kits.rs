@@ -21,11 +21,20 @@ fn kit_slots_and_labels_parse() {
 // TC-KIT-37
 #[test]
 fn a_space_separates_the_kit_slot_and_label_too() {
-    let report = report("egg Midcup", &[("Kits/p1 Lakers/kit.dds", 9)], &[], &[]);
-    assert_eq!(issue_codes(&report), vec![], "{:?}", report.issues);
-    let lakers = &report.validated.unwrap().kits.kits[&kit_config::KitSlot::P1];
-    assert_eq!(lakers.path.as_str(), "Kits/p1 Lakers");
-    assert_eq!(lakers.label.as_deref(), Some("Lakers"));
+    for (folder, label) in [("p1 Lakers", "Lakers"), ("p1 Los Angeles", "Los Angeles")] {
+        let folder_path = format!("Kits/{folder}");
+        let file_path = format!("{folder_path}/kit.dds");
+        let report = report("egg Midcup", &[(file_path.as_str(), 9)], &[], &[]);
+        assert_eq!(
+            issue_codes(&report),
+            vec![],
+            "{folder}: {:?}",
+            report.issues
+        );
+        let kit = &report.validated.unwrap().kits.kits[&kit_config::KitSlot::P1];
+        assert_eq!(kit.path.as_str(), folder_path, "{folder}");
+        assert_eq!(kit.label.as_deref(), Some(label), "{folder}");
+    }
 }
 
 #[test]

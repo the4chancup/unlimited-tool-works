@@ -192,9 +192,10 @@ adapted throughout to the new export format.
    Together the two passes cover these categories, adapted from Red's `export_check.py` to the
    new format:
    - **Nested folder fix**: `Players/Players/` and similar are auto-flattened with a warning.
-   - **Player folders**: normal teams are numbered via the folder name (`NN - Name`, 01–23) or
-     authoritative root `players.txt` mapping (01–23); referee exports require `players.txt`
-     mappings in 01–35 and may map the same folder to several slots (see "Player numbering").
+   - **Player folders**: normal teams are numbered via the folder name (`NN - Name`, `NN Name`
+     or `NN`, 01–23) or the authoritative root `players.txt` mapping (01–23); referee exports
+     require `players.txt` mappings in 01–35 and may map the same folder to several slots (see
+     "Player numbering").
      Duplicate slots are rejected; unnumbered-and-unlisted folders are rejected. Model files are
      categorized (face/boots/gloves) and validated per mode:
      - Fox: allowed FMDL names (`face_high`, `hair_high`, `oral`, `fcl_hair`, `boots`,
@@ -215,8 +216,9 @@ adapted throughout to the new export format.
      - Referee exports additionally permit `ref_marker.dds` and `ref_lists.txt` (the Fox
        referee hook's file; not read, not packed).
    - **Kits**:
-     - kit folder names must parse as `<slot>[ - <label>]` with the slot in `p1`–`p9`, `g1`,
-       `all` (`kit_folder_invalid`), one folder per slot (`kit_slot_duplicate` discards both);
+     - kit folder names must start with one of `p1`–`p9`, `g1` or `all`
+       (`kit_folder_invalid`) and may carry a label after a hyphen or a space; duplicate slots
+       are rejected (`kit_slot_duplicate` discards both);
      - `all/` textures are merged into every kit lacking the stem (`kit_textures_inherited`),
        and `all/` itself may hold nothing else (`kit_all_file_ignored`) and must have kits to
        serve (`kit_all_unused`); grammar and merge in "Kits" in the [Aesthetics export

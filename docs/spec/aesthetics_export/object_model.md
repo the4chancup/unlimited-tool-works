@@ -240,24 +240,23 @@ eligible, roster-entry scope and disposition; confirmed 2026-09-30).
   reports nothing. On 2026-10-01 the maintainer's team exports held 209 `Thumbs.db` and 16
   `desktop.ini` files inside model folders; as disallowed files, each would have dropped its folder
   under the default strict check.
-- **Folder names.** A player folder's name (without `players.txt`) is read from its start: the
-  number, then either a hyphen with spaces around it optional and the player's name, or a space
-  and the name, or nothing. `15 - Snuffy`, `15-Snuffy`, `15 Snuffy` and `15` all claim slot 15
-  (decimal `01`–`23`, `5` as `05`). The name the `name = true` setting writes is what follows
-  the hyphen when one comes right after the number, else what follows the number:
-  `03 - Jean-Pierre` and `03 Jean-Pierre` both give `Jean-Pierre`. A folder with nothing after
-  its number is named by its whole name (`15` gives `15`), as every folder listed in
-  `players.txt` is. Anything
-  else right after the number (`15_Snuffy`) claims no slot, so the folder is dropped with
-  `player_folder_number_invalid`. A kit folder's name follows the same rule, its head a
-  `KitSlot` or `all`: `p1 Lakers` is slot `p1`, label `Lakers`, as `p1 - Lakers` is. The hyphen
-  form stays the one the documents show and the Export upgrader writes. Model folders carry no
-  number (a shared folder's name is what its link files name; a player's subfolders are free),
-  so the rule does not reach them.
+- **Folder names.** A player folder's name (without `players.txt`) is read from its start,
+  spaces before the number ignored: the number, then either a hyphen and the player's name,
+  spaces around the hyphen optional, or a space and the name, or nothing. `15 - Snuffy`,
+  `15-Snuffy`, `15 Snuffy` and `15` all claim slot 15 (decimal `01`–`23`, `5` as `05`), and so
+  does `15 -`, a hyphen with nothing after it. The name the `name = true` setting writes is the
+  text after the hyphen, or after the space when there is no hyphen: `03 - Jean-Pierre` and
+  `03 Jean-Pierre` both give `Jean-Pierre`, and `03 Jean Pierre` gives `Jean Pierre`. A folder
+  with no name after its number is named by its whole name (`15` gives `15`), as every folder
+  listed in `players.txt` is. Anything else right after the number (`15_Snuffy`) claims no slot,
+  so the folder is dropped with `player_folder_number_invalid`. A kit folder's name follows the
+  same rule, its head a `KitSlot` or `all`: `p1 Lakers` is slot `p1`, label `Lakers`, as
+  `p1 - Lakers` is. The Export upgrader writes the hyphen form. Model folders carry no number (a shared folder's name is what its link files name; a
+  player's subfolders are free), so the rule does not reach them.
 
   We read the number first, not split at the first hyphen, because members name folders
-  `15 Snuffy`, which the split refused for a hyphen that carries no meaning, and a split would
-  cut a hyphenated name (`03 Jean-Pierre` gave the head `03 Jean`).
+  `15 Snuffy`, which the split refused for want of a hyphen, and a split would cut a hyphenated
+  name (`03 Jean-Pierre` gave the head `03 Jean`).
 - **Issue scope.** An issue's scope names the item its disposition acts on. `DropFile` issues are
   `File`-scoped; a disallowed file's `file_type_disallowed` is `Folder`-scoped in a player, shared
   or kit folder (the folder it drops) and `File`-scoped in `Collars/` (the file alone), one issue
@@ -322,7 +321,7 @@ crates/libs/aesthetics_export/src/
 ├── listing.rs          # CanonicalListing, SmallMetadata, ValidationContext: what the consumer supplies
 ├── slots.rs            # PlayerSlot, RefSlot
 ├── conventions/        # the export format as data, no logic
-│   ├── mod.rs          #   content-folder names, small-metadata names, OS artifacts, the `<head>[ - <label>]` split
+│   ├── mod.rs          #   content-folder names, small-metadata names, OS artifacts, the split of folder names into head and label
 │   ├── player_folder.rs#   the model-name suffix table (ModelSuffix) and the per-player singletons
 │   ├── kit_token.rs    #   the kitN / kit1–kit9 / kitF kit tokens in file stems (kit-dependent assets)
 │   └── file_types.rs   #   FileKind and the name → kind classification, the `.txt` tolerance
@@ -429,7 +428,7 @@ pub struct KitsFolder {
 pub struct KitFolder {
     pub path: ScopePath,                     // `Kits/p1` or `Kits/p1 - Lakers`, as the export spells it:
                                              // the scope a consumer's kit findings name
-    pub label: Option<String>,               // the free part after ` - `; GUI/editor display only
+    pub label: Option<String>,               // the free part after the hyphen or space; GUI/editor display only
     pub config: Option<FileDescriptor>,      // config.toml (absent → generated at compile time)
     pub colors: Option<FileDescriptor>,      // colors.txt (grammar: colors_txt.rs)
     pub icon: Option<u8>,                    // the icon_<N> marker's number, 0–23; None: absent or kit_icon_invalid (the default 3 applies)

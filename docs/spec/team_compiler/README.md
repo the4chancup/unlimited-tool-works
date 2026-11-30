@@ -534,7 +534,7 @@ TC-ROS-12  GIVEN a refs export whose players.txt maps one folder to slots 01, 20
                 is skipped
 TC-ROS-13  GIVEN no players.txt and player folders "15 Snuffy", "03 Jean-Pierre" and "07_Bob"
            WHEN the export is checked
-           THEN Snuffy is player 15 and Jean-Pierre player 03, each named so; 07_Bob reports
+           THEN Snuffy is player 15 and Jean-Pierre player 03; 07_Bob reports
                 player_folder_number_invalid and is dropped
 ```
 
@@ -1961,7 +1961,7 @@ TC-KIT-36  GIVEN a Midcup /co/ export whose p1/ holds kit.dds and config.toml an
                 installed ones
 TC-KIT-37  GIVEN a kit folder "p1 Lakers"
            WHEN the export is checked
-           THEN it is kit p1, labelled Lakers, with no finding
+           THEN it is kit p1 with no finding
 ```
 
 **Root files, Common and collars**
