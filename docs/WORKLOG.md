@@ -104,16 +104,16 @@ One line per piece of work in flight; the items below hold the detail.
   menu (`b`) and their spacing (`pitch`) merged with every review round closed, the last
   `P1lineb`, which found no concerns. The view's next slice is `GRID/rest`'s next item,
   which waits on the maintainer's card on the model; `GRID/nohyphen` is merged, its SWE-2
-  loop ended with `S1nohyphen`, and its fixes `FN1` are running, then Carbon's round.
+  loop ended with `S1nohyphen`, its fixes `FN1` merged, Carbon's round `C1nohyphen` is
+  ruled, and its fixes `FC1nohyphen` wait for a build slot to be tested.
 - Team TOML's numbers as the game shows them (`TOMLNUM`): `colours` is merged but not
-  pushed, and is held, with `subst` (ended, not merged) and `named` (no brief), on
-  `gamecheck`, the PES 2017 run now looking at how Edit mode shows each value.
-- Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are committed on their
-  branch, waiting for the lead's rerun and the merge; the paid round `P1c1` is running; the
-  slice `scroll`, whose brief is written, follows the merge.
-- The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` is committed on its branch, its
-  SWE-2 loop ended with `S1hex0x`, its paid round `P1hex0x` running, the lead's rerun and
-  the merge to come; `rollhelp` is merged; `tchelp` follows `FN1`.
+  pushed, and is held, with `named` (no brief), on `gamecheck`, the PES 2017 run now
+  looking at how Edit mode shows each value. `subst` has a rework brief (`r1`, the screen in
+  the game's words) waiting for a free build slot.
+- Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
+  round `P1c1` is ruled, the slice `scroll` is running, and P1c1's fixes `FP1c1` follow it.
+- The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
+  `tchelp` is briefed and launches when a build slot frees.
 - The rounds over the lead's own changes to its hooks and tools: `S1sedguard`,
   `S1skillgate`, `S1resumefinish` and `S1briefsettled` are ruled and fixed.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
@@ -714,13 +714,21 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        1, the three loops, since the slot a folder claims decides which player's files the CPK
        holds): 8 accepted, none a wrong outcome for a real input, so the SWE-2 loop ends with
        it (rulings "Round S1nohyphen" in the scratch folder's rulings file)
-     - [~] **FN1** [after S1nohyphen] its fixes, owing no round: the rule's text carries the
-       code's two tolerances (spaces before the number, a hyphen with nothing after), the texts
-       still stating the hyphen-only form point at the rule or show both forms, TC-ROS-13 and
-       TC-KIT-37 lose what a check cannot show, and two test gaps (SWE-2.1 XHigh, brief
-       `.tmp/lead/brief_fn1.md`, worktree `4cc-studio-temp/sk_fn1` from `0fbedf7c`, running
-       since 2026-11-30)
-     - [ ] **C1nohyphen** [after FN1] Carbon's round over the step and FN1, then Astra's
+     - [x] **FN1** 2026-11-30 (SWE-2.1 XHigh, merge `505ebb0e`) the round's fixes: the rule
+       carries the code's two tolerances, the texts showing the hyphen form alone point at it
+       or show both, TC-ROS-13 and TC-KIT-37 claim only what a check shows, three new tests;
+       its one contradiction accepted (the rule no longer says the documents show the hyphen
+       form alone, only that the Export upgrader writes it)
+     - [x] **C1nohyphen** 2026-11-30 Carbon's round over the step and FN1 (at `505ebb0e`):
+       7 accepted, none a wrong outcome for a real export (rulings "Round C1nohyphen"), so
+       Carbon's loop ends; its fixes in `FC1nohyphen`, owing no round
+     - [~] **FC1nohyphen** [after C1nohyphen] the round's fixes, written by the lead in main:
+       the CHANGELOG line credits the Compiler alone; the rule's name sentence ties the
+       hyphen to the number; the help's Portraits passage states the number rule; the
+       pipeline step and the save editor plan point at the rule; three comments read
+       `folder_player_name`/`folder_slot`; a `Kits/p1_Lakers` and a bare `Players/05` case.
+       Waiting for a build slot to run the tests, their red runs and `just draft-help`;
+       then committed, and Astra's loop (Tier 1) is next
 7. [ ] **DRAFTS2** The drafts in two copies (the maintainer, 2026-11-17: a spec draft of what the build holds
    and a plan draft for prototyping, which the app's unbuilt sections open with `demo=1`. Git
    keeps the two: the spec draft is `docs/prototypes/` on main, which `draft_compare`, the
@@ -763,11 +771,13 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      maintainer: on a new team, or a real team with the DLC off, which the lead does if no
      team can be created), opens the palette's made-by-hand editor, and pins the four
      substitution choices with one save; the player looks (`named`) wait for a run of
-     their own. How the game's Edit mode shows each value (the maintainer,
-     Edit mode shows each of these values (the maintainer,
-     2026-11-30: where a value is in both the game and the Save editor, the game decides,
-     and the Save editor follows it too). Nothing in the repo records it: the Save editor's
-     hex field was the colour picker's choice (DECISIONS 2026-10-19), never checked against a
+     their own. A first decision put every label in sentence case; the maintainer pointed
+     at the earlier ones it broke, so it was replaced, before any commit, by DECISIONS
+     2026-11-30 "named values show in the game's words" (where a value is in both the game
+     and the Save editor, the game decides): Auto Substitution reads OFF, Very Late,
+     Flexible, Very Early, the draft's combo already so; the named appearance values keep
+     today's names until `named`'s own check reads the game's. The Save editor's hex field
+     was the colour picker's choice (DECISIONS 2026-10-19), never checked against a
      game screen. A SWE-2 in-game run on PES 2017 (`E:\PES2017`) captures the team colour
      screen, the Gameplan's auto substitution and a player's skin, iris, spectacles and wrist
      tape screens, each beside its stored value. Until it reports, `subst` is not merged,
@@ -779,19 +789,24 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        `a5665956`, in `4cc-studio-temp/review_colours` at `0fbedf7c`; when it ends the lead
        rules it, then the loop's next round or Carbon
    - [~] **subst** [after colours] `[tactics.auto] substitution` by name, its table moved into
-     `pes_savefile`'s model, and `labels::sentence_case`, which named reuses (SWE-2, brief
+     `pes_savefile`'s model (SWE-2, session `furtive-aura`, brief
      `.tmp/tomlnum/brief_subst.md`, worktree `4cc-studio-temp/sk_tomlsubst` from `0fbedf7c`;
-     Tier 1); at its merge the lead moves the bullet into the spec and extends colours'
-     CHANGELOG line
+     Tier 1). Its first run ended with `labels::sentence_case`; the rework
+     `4cc-studio-temp/sk_tomlsubst/.tmp/brief_subst_r1.md` makes the table pairs of the
+     file's name and the game's words (OFF, Very Late, Flexible, Very Early), drops
+     `sentence_case`, and updates the tests and the help's bullet; it launches (resuming the
+     session) when a build slot frees. At its merge the lead moves the bullet into the spec
+     and extends colours' CHANGELOG line. The draft offers Very Early only from PES 2017
+     (`version() >= 17`, since `1d2436d5`), while the plan says every version lists the
+     four: reported, not changed
    - [ ] **named** [after plan] the ten named appearance keys as labels, in `settings.toml`
-     and the Team TOML, every label key's value shown in sentence case (DECISIONS
-     2026-11-30 "every label key's value shows in sentence case"; SWE-2; Tier 1); then the
-     two samples exported again. Drafted 2026-11-30 (`save_editor.js`'s `labelText` for the
-     label combos and change rows; the undershorts list captured open). Its brief starts
-     from subst's merge, which adds `labels::sentence_case`, and from the lookup of every
-     reader of the ten keys (SWE-2.1, `4cc-studio-temp/lookup_named/.tmp/swe_lookup_named.findings.md`,
-     ended 2026-11-30, not yet read); `palette_top` and `number_range` read these keys as `Kind::Number` today, and
-     the terms test pins "Winter Long"
+     and the Team TOML, each value shown in the game's words (DECISIONS 2026-11-30 "named
+     values show in the game's words"; SWE-2; Tier 1): today's names until an in-game run
+     reads the game's for each; then the two samples exported again. Its brief starts from
+     subst's merge (the pairs table is its shape) and from the lookup of every reader of the
+     ten keys (SWE-2.1, `4cc-studio-temp/lookup_named/.tmp/swe_lookup_named.findings.md`,
+     ended 2026-11-30, not yet read); `palette_top` and `number_range` read these keys as
+     `Kind::Number` today
 10. [ ] **RESETWIN** Reset window's first click on Linux (the maintainer's check of 0.0.2-rc.3, 2026-11-17,
     "good enough for 0.0.2": the first click resets the window but the button stays, a second
     click changes nothing and the button goes, its pointer a hand; likely the window manager
@@ -888,29 +903,18 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
     merge updates its worklog line in the commit right after, and a run held for usage is a
     line of the lead's handover until it runs.
 18. [ ] **PROPOSALS** The proposals the maintainer ruled on 2026-11-30 (DECISIONS 2026-11-30):
-   - [~] **hex0x** the colour picker's hex field reads `0xRRGGBB` too (P42;
-     `plans/libs/color_tools.md` "The popup", its item 2): `color_tools`' `parse_hex`, its
-     test (SWE-2, small; Tier 2). Brief `.tmp/lead/brief_hex0x.md` written (`0x` or `0X`,
-     reading "in either case" as the prefix's too). Ended 2026-11-30, committed on `sk/hex0x`
-     as `b348451b` with the lead's doc comment wording and a CHANGELOG line under Useful; the
-     lead's own rerun of fmt, clippy and the tests waits for a cargo slot, then the merge
-     - [x] **S1hex0x** 2026-11-30 round S1 of its SWE-2 loop (Tier 2), on SWE-2.1 High over
-       `b348451b`: none accepted, two nits fixed in `30bda5bd`, so the SWE-2 loop ends
-       (rulings "Round S1hex0x" in the scratch folder's rulings file)
-     - [x] **P1hex0x** 2026-11-30 the one paid round (Carbon) over `b348451b..30bda5bd`: 4
-       accepted, none a wrong outcome for a real input (rulings "Round P1hex0x"); its fixes,
-       made by the lead in the worktree, uncommitted: "color" in the CHANGELOG line, and
-       `"0080ff"`, `"0x0080ff"`, `" 0Xff8000 "`, `"0x0xff8000"` and `"##ff8000"` in the test.
-       Before the merge, with a cargo slot: red runs of `parse_hex` changed by hand to
-       `trim_start_matches('#')`, to strip `0x` before the trim, and to require `x` after a
-       leading `0`, each undone by hand; then fmt, clippy and the crate's tests, the commit and
-       the merge
+   - [x] **hex0x** 2026-11-30 (SWE-2, merge `d572d8da`) the colour picker's hex field reads
+     `0xRRGGBB` too (P42), its rounds S1hex0x (none accepted) and P1hex0x (four, fixed in
+     the branch, each new test case seen red on its wrong version) closed
    - [x] **rollhelp** 2026-11-30 (`caf39144`) the help's Updates topic gives the steps back to
      the old version by hand (P51)
    - [ ] **tchelp** [after GRID/nohyphen/FN1] (FN1 edits `01_command_line.md` too) the
      Compiler's help as two topics (P55; `plans/team_compiler/README.md` "Crate layout", its
      help chapter item): the text moved, the topic list and the help tests (SWE-2.1 XHigh,
-     text-heavy; Tier 3, a document)
+     text-heavy; Tier 3, a document). Brief `4cc-studio-temp/sk_tchelp/.tmp/brief_tchelp.md`,
+     worktree `4cc-studio-temp/sk_tchelp` (branch `sk/tchelp` at `1dffe3f8`), written
+     2026-11-30; it launches after `TOMLNUM/subst`'s rework, when a build slot frees. At its
+     merge the lead moves the plan's help chapter item into the spec
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
@@ -4871,34 +4875,34 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           The lead's review accepted its three contradictions, the brief's fixture values
           among them, and made the badge test's "no badge run started" able to fail (red with
           the gate removed by hand)
-          - [ ] **scroll** [after F1c1] after Select, the list scrolls to the player the
+          - [~] **scroll** [after F1c1] after Select, the list scrolls to the player the
             window was opened on (P59; `plans/save_editor.md`, the bullet "Several players
-            selected."). Drafted 2026-11-30 (`dlgSimilar`'s Select, the least scroll that
-            shows his row, as `selectRow` does; checked from player 722.23 with Every team,
-            and from 701.1, already in view, where nothing moves); the build next (SWE-2,
-            small), after F1c1, which edits the same test file. Brief
-            `.tmp/similar/brief_scroll.md` written (`Reveal::Nearest` set on Select; its
-            `{HEAD}` filled at launch, in a worktree `4cc-studio-temp/sk_scroll` from F1c1's
-            merge); `SE-GUI-91` gained the scroll's clause
+            selected."; `SE-GUI-91`'s scroll clause). Drafted 2026-11-30; SWE-2, brief
+            `.tmp/similar/brief_scroll.md` (`Reveal::Nearest` set on Select), running since
+            2026-11-30 in `4cc-studio-temp/sk_scroll` from `1dffe3f8`
           - [x] **S1similar1c1** 2026-11-30 its review's round S1 (SWE-2.1, two halves, at
             `63368b56`): 9 accepted, none a wrong outcome for a real input, so the SWE-2 loop
             ends with it (rulings "Round S1similar1c1" in the scratch folder's rulings file)
-          - [~] **F1c1** [after S1similar1c1] the round's fixes, one SWE-2 slice owing no round
-            (brief `.tmp/similar/brief_f1c1.md`, worktree `4cc-studio-temp/sk_f1c1` from
-            `0fbedf7c`):
-            a direct `GroupLocks::of` table test (four rows over two teams, each bit's field
-            unshared at one end and a shared neighbour editable), the group test's fixture
-            premises (only one of Form and Injury resistance differs; the captain on the
-            group's first slot; one shirt number on the four slots), a locked box's width
-            against its row's editable box, `general`'s doc saying only what it locks, the
-            two field docs on `GroupLocks` dropped. Ended 2026-11-30; the lead read the
-            whole diff and found nothing to change; committed on `sk/f1c1` as `055a4a3c`; the
-            lead's own rerun of the tests, fmt and clippy in the worktree waits for a cargo
-            slot, then the merge
-          - [~] **P1c1** [after F1c1] the step's one paid round (Carbon) over 1c-i and F1c1:
-            brief `4cc-studio-temp/review_p1c1/.tmp/carbon_review_p1c1.md` (a detached
-            worktree at `055a4a3c`, the two diffs and both rulings copied in), running since
-            2026-11-30
+          - [x] **F1c1** 2026-11-30 (SWE-2, merge `1dffe3f8`) the round's fixes: a direct
+            `GroupLocks::of` table test over two teams, the group tests' premises, a locked
+            box's width, two docs
+          - [x] **P1c1** 2026-11-30 the step's one paid round (Carbon, over 1c-i and F1c1 at
+            `055a4a3c`): 7 accepted, none a wrong outcome for a real input (rulings "Round
+            P1c1"); its fixes in `FP1c1`, owing no round
+          - [ ] **FP1c1** [after scroll] (scroll edits the same test file) P1c1's fixes, one
+            SWE-2 slice, all in `view/tests/similar.rs`: a second drawn group where Weight,
+            Injury Resistance and Weak Foot Usage differ and Height, Form and Accuracy are
+            shared (the weak foot pair at distinct shared values); a shared ability stat
+            asserted editable beside the locked Speed; the table test's rows on the pattern
+            A, A, B, B, A, A on every field it tests (so `=` and `^=` for `|=` fail); every
+            locked box measured against its enabled one (Name, Age, Height, Form, Speed, not
+            Shirt number alone: the brief lists each `locked_number` site from a search); the
+            field-mark test on a group sharing the marked Height (73401 with 73404); no Label
+            starting "Cards used" under a group; `// SE-GUI-92` alone, and above the mark and
+            badge tests. Brief `.tmp/similar/brief_fp1c1.md` (written 2026-11-30); at
+            scroll's merge the lead creates `4cc-studio-temp/sk_fp1c1` (branch `sk/fp1c1`)
+            from the merge, fills the brief's `<HEAD>`, copies it into the worktree's `.tmp/`
+            and launches it
         - [ ] **1c-ii** [after 1c-i] the combos, the side toggles, the positions grid (none lit, no
           registered mark when it differs) and Nation
         - [ ] **1c-iii** [after 1c-ii] the cards' mixed mark (a helper beside `studio_core`'s

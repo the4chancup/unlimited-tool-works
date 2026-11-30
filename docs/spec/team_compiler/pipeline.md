@@ -192,8 +192,8 @@ adapted throughout to the new export format.
    Together the two passes cover these categories, adapted from Red's `export_check.py` to the
    new format:
    - **Nested folder fix**: `Players/Players/` and similar are auto-flattened with a warning.
-   - **Player folders**: normal teams are numbered via the folder name (`NN - Name`, `NN Name`
-     or `NN`, 01–23) or the authoritative root `players.txt` mapping (01–23); referee exports
+   - **Player folders**: normal teams are numbered via the folder name, which starts with its
+     number (01–23), or the authoritative root `players.txt` mapping (01–23); referee exports
      require `players.txt` mappings in 01–35 and may map the same folder to several slots (see
      "Player numbering").
      Duplicate slots are rejected; unnumbered-and-unlisted folders are rejected. Model files are

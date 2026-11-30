@@ -18,7 +18,7 @@
 
 - **Save editor and Ruleset editor**: the color picker's hex field now also accepts
   `0xRRGGBB`, as Kit Manager writes colors.
-- **Compiler and Export upgrader**: a player folder, a portrait or a kit folder can now be
+- **Compiler**: a player folder, a portrait or a kit folder can now be
   numbered with a space instead of a hyphen: `15 Snuffy`, `05 Bob.png`, `p1 Lakers`.
 - **Save editor**: typing the start of a nation's name in the open Nation list now picks it,
   as typing its ID does, and Escape in the open list now puts back the nation it opened on.

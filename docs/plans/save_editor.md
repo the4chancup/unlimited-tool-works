@@ -1517,11 +1517,11 @@ Win32 original hurt the most):
      Preset change, Offside trap beside Attack/defence levels), its panel grown to the lists'
      bottom.
 
-     Substitution is a combo naming the game's choices. Measured in game: Off 0, Very late 1,
-     Flexible 2 on PES 15, 16 and 21, Very early 3 on PES 21. Every version's screen lists the
-     same four, Off, Very late, Flexible and Very early, in that order (looked at on PES 15,
-     16, 17, 18, 19, 20 and 21), so each version's stored values are read as PES 21's and the
-     combo offers the four. A stored value outside them is shown as its number, so the combo
+     Substitution is a combo naming the game's choices in the game's words. Measured in game:
+     OFF 0, Very Late 1, Flexible 2 on PES 15, 16 and 21, Very Early 3 on PES 21. Every
+     version's screen lists the same four in that order (looked at on PES 15, 16, 17, 18, 19,
+     20 and 21; the words are read off PES 2017's), so each version's stored values are read
+     as PES 21's and the combo offers the four. A stored value outside them is shown as its number, so the combo
      never misreports the save.
 
   The grid is laid out at the design width. A narrower window scales the whole UI with its
@@ -2489,7 +2489,8 @@ remaining use, a team with no export, is served by generating the export from th
 - Pick a donor save, then one of its teams by name (a combo that also takes typing).
 - The team's roster as checkboxes, one per filled slot, `NN name` (the slot, 01-23, and the
   display name): the roster slot is what identifies a player, as it names his folder in the
-  export (`NN - Name` or a root `players.txt`); shirt numbers are free text and identify nobody.
+  export (its folder name's number, or a root `players.txt`); shirt numbers are free text and
+  identify nobody.
 - The target is that team's own export in the exports folder, found the way the Compiler
   finds a team's export; each checked slot's player folder in it. Cross-team copies are out of
   scope (a member copies the TOML files by hand). A missing export or a checked slot with no

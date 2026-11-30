@@ -245,7 +245,8 @@ eligible, roster-entry scope and disposition; confirmed 2026-09-30).
   spaces around the hyphen optional, or a space and the name, or nothing. `15 - Snuffy`,
   `15-Snuffy`, `15 Snuffy` and `15` all claim slot 15 (decimal `01`–`23`, `5` as `05`), and so
   does `15 -`, a hyphen with nothing after it. The name the `name = true` setting writes is the
-  text after the hyphen, or after the space when there is no hyphen: `03 - Jean-Pierre` and
+  text after a hyphen that follows the number, or after the space when none does, spaces
+  around it trimmed: `03 - Jean-Pierre` and
   `03 Jean-Pierre` both give `Jean-Pierre`, and `03 Jean Pierre` gives `Jean Pierre`. A folder
   with no name after its number is named by its whole name (`15` gives `15`), as every folder
   listed in `players.txt` is. Anything else right after the number (`15_Snuffy`) claims no slot,
@@ -697,8 +698,8 @@ pub struct PlayerFolder {
     // regardless of how many slots point at it). Folder→slots, when needed
     // (process once, pack per slot), is derived by grouping the roster.
     pub path: vtree::ScopePath,     // `Players/03 - A`: the scope its issues and events name
-    pub player_name: String,        // the folder name without its `NN - ` number; under a roster
-                                    //   file, the whole folder name
+    pub player_name: String,        // the name "Folder names" reads from the folder name; under
+                                    //   a roster file, the whole folder name
     pub files: Vec<FileDescriptor>, // names, sizes, kinds — contents load later, per task
     pub links: Vec<SharedLink>,     // shared-folder link files (e.g. "Crocs.boots" → shared Boots/Crocs/);
                                     //   `.common` links (models, material files) are `files` entries

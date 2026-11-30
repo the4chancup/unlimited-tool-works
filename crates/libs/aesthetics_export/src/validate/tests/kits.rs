@@ -79,7 +79,7 @@ fn a_folder_name_with_no_kit_slot_is_invalid() {
     let report = report(
         "egg Midcup",
         &[],
-        &["Kits/p10", "Kits/x1", "Kits/home"],
+        &["Kits/p10", "Kits/x1", "Kits/home", "Kits/p1_Lakers"],
         &[],
     );
     assert_eq!(
@@ -88,11 +88,14 @@ fn a_folder_name_with_no_kit_slot_is_invalid() {
             ("kit_folder_invalid", Disposition::DropFolder),
             ("kit_folder_invalid", Disposition::DropFolder),
             ("kit_folder_invalid", Disposition::DropFolder),
+            ("kit_folder_invalid", Disposition::DropFolder),
         ]
     );
     assert_eq!(report.issues[0].scope, folder("Kits/home"));
     assert_eq!(report.issues[1].scope, folder("Kits/p10"));
-    assert_eq!(report.issues[2].scope, folder("Kits/x1"));
+    // A valid slot with anything but a hyphen or a space after it claims none.
+    assert_eq!(report.issues[2].scope, folder("Kits/p1_Lakers"));
+    assert_eq!(report.issues[3].scope, folder("Kits/x1"));
     assert!(report.validated.unwrap().kits.kits.is_empty());
 }
 

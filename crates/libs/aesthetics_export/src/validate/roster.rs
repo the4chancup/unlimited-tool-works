@@ -202,7 +202,7 @@ fn with_roster(
 }
 
 /// No roster file: a referee export is dropped; a team's folder names carry
-/// `NN - label` numbers.
+/// their numbers, as `folder_slot` reads them.
 fn without_roster(draft: &AestheticsExportDraft, issues: &mut Vec<ValidationIssue>) -> SlotMap {
     if draft.kind() == ExportKind::Referees {
         issues.push(issue(
@@ -374,6 +374,7 @@ mod tests {
                 "Players/15 Snuffy",
                 "Players/03 Jean-Pierre",
                 "Players/07_Bob",
+                "Players/05",
             ],
             &[],
         );
@@ -386,13 +387,17 @@ mod tests {
             )]
         );
         let validated = report.validated.unwrap();
-        assert_eq!(validated.players.len(), 2);
+        assert_eq!(validated.players.len(), 3);
         let ValidatedRoster::Team(map) = &validated.roster else {
             panic!("a team export");
         };
         assert_eq!(
             map.keys().copied().map(PlayerSlot::get).collect::<Vec<_>>(),
-            vec![3, 15]
+            vec![3, 5, 15]
+        );
+        assert_eq!(
+            validated.players[map[&PlayerSlot::new(5).unwrap()].0].player_name,
+            "05"
         );
         assert_eq!(
             validated.players[map[&PlayerSlot::new(3).unwrap()].0].player_name,

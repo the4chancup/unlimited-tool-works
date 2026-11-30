@@ -2904,9 +2904,9 @@ const TRI_SETTINGS = [["numbers_in_attack", "Numbers in attack", "Auto attack le
 const triLabel = tri => version() >= 17 ? tri[2] : tri[1];
 const TRI_CHOICES = ["Few", "Medium", "Many"];
 const FORMATIONS = ["Kick-off", "In-possession", "Out-of-possession"];
-// Auto substitution's stored 0-3 as the game names them (the Tactics
-// editor's combo says which versions offer Very early).
-const SUBSTITUTION_LABEL = ["Off", "Very late", "Flexible", "Very early"];
+// Auto substitution's stored 0-3 in the game's words (the Tactics
+// editor's combo says which versions offer Very Early).
+const SUBSTITUTION_LABEL = ["OFF", "Very Late", "Flexible", "Very Early"];
 // The six set-piece takers + captain (its own key on the team, as in the
 // model): [key, label]. Takers point at starting-eleven members.
 const SET_PIECES = [["free_kick_long", "Long free kick"],
@@ -5010,6 +5010,12 @@ function dlgSimilar() {
     S.sel = me;
     if (every) { S.teamSel = "all"; S.filter = ""; }
     closeWindow(); render(); updateLink();
+    // Among thousands of rows he can be far off screen: his row comes into view as an
+    // arrow key's move brings one (selectRow), after render's frame puts the scroll back.
+    requestAnimationFrame(() => {
+      const row = document.querySelector(`.plist .rows .prow[data-team="${me.team}"][data-slot="${me.slot}"]`);
+      if (row) row.scrollIntoView({ block: "nearest" });
+    });
   });
   const count = () => {
     const n = matches().length;
@@ -7580,8 +7586,8 @@ function tacticsTab(t) {
     h("input", { type: "checkbox", checked: S.pitchPortraits !== false, id: "pitch-portraits",
       onchange: e => { S.pitchPortraits = e.target.checked; drawPitch(t); } }),
     " Portraits");
-  // Auto substitution as the game names its choices (measured in-game: Off 0,
-  // Very late 1, Flexible 2 on PES 15, 16 and 21, Very early 3 on PES 21; PES
+  // Auto substitution in the game's words (measured in-game: OFF 0,
+  // Very Late 1, Flexible 2 on PES 15, 16 and 21, Very Early 3 on PES 21; PES
   // 17's screen lists the same four in 21's order; 18 to 20, between the two,
   // are taken to offer the four too, not yet looked at); a stored value
   // outside them is offered as its number, so the combo never misreports it.

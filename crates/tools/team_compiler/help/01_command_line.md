@@ -36,10 +36,10 @@ A model is boots when its name is `boots` or ends in `_boots`, such as `kit_boot
 
 **Portraits**
 
-A portrait is a `portrait` image in the player's folder, or an image named `NN` in the
-`Portraits` folder, numbered 01 to 23 as a player folder is (`05.dds`, `05 - Bob.dds` or
-`05 Bob.dds`). A file in `Portraits` that is not a texture named so, or any file in a
-subfolder of it, is `portrait_name_invalid` and is left out. A player with both gets one
+A portrait is a `portrait` image in the player's folder, or an image in the `Portraits`
+folder named by his number from 1 to 23, alone or followed by a space or a `-` and any text
+(`05.dds`, `05 - Bob.dds` or `05 Bob.png`). Any other file in `Portraits`, or any file
+in a subfolder of it, is `portrait_name_invalid` and is left out. A player with both gets one
 portrait when the two files are identical. Two that differ are the line `portrait_conflict`,
 and the whole export is skipped, since the compiler cannot tell which one is meant.
 

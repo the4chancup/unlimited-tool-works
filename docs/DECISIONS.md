@@ -20909,3 +20909,20 @@ when the arrow keys move the selection (the maintainer accepted proposal P59).
 Why: with Every team picked the list moves to All teams, thousands of rows, and the selected
 player can be far off screen.
 Plan: `plans/save_editor.md`, the bullet "Several players selected."
+
+## 2026-11-30 — save_editor, pes_savefile — named values show in the game's words; PES 15's hair length stays a number
+Decision: where the game shows a value the Save editor also shows, the Save editor writes it
+as the game does. Auto Substitution's choices read OFF, Very Late, Flexible and Very Early, as
+PES 2017's Gameplan screen writes them, in place of Off, Very late, Flexible and Very early.
+The named appearance values keep the names they show today until an in-game check reads the
+game's own words for each. A Team TOML's name (`"very_late"`) and the screen's words are two
+columns of one table, never one made from the other by a casing rule. `hair.pes15_length`,
+whose values each have a name, stays a number, an exception to the 2026-11-30 entry on named
+appearance values.
+Why: the maintainer: where a value is both in the game and in the Save editor, the game
+decides. The rule is the one the formation settings' choices (2026-11-18) and the AATF lists'
+names (2026-10-29) already follow. The game's capitals follow no rule ("OFF" beside "Very
+Late"), so no casing function can produce them. PES 15's hair length starts at 1, and a label is stored as
+its place in the list from 0, so making it a label takes an offset no other label needs.
+Plan: `plans/pes_savefile/operations.md` "Team TOML", its paragraph "The rest of the numbers
+read as the screens show them".

@@ -30,8 +30,8 @@ use super::links;
 pub struct PlayerFolder {
     /// The folder's path (`Players/03 - A`): the scope its issues name.
     pub path: vtree::ScopePath,
-    /// The folder name without its `NN - ` number; with a roster file the
-    /// whole folder name.
+    /// The name `folder_player_name` reads from the folder name (`15 - Snuffy`
+    /// and `15 Snuffy` give `Snuffy`); with a roster file the whole folder name.
     pub player_name: String,
     /// Names, sizes, kinds — contents load later, per task.
     pub files: Vec<FileDescriptor>,
