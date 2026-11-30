@@ -493,7 +493,7 @@ fn build(
                     key: key_path,
                     value: written
                         .as_integer()
-                        .expect("a value the version narrowed is a TOML integer"),
+                        .expect("Labels returned above; motions and face types are integers"),
                     range: range_text(kind),
                 }
                 .into());

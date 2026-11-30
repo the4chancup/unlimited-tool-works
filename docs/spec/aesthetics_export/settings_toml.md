@@ -398,9 +398,9 @@ in-game hair ranges were measured on PES 21 and are assumed for 16 to 20.
 The parser checks a value against the **widest** range of a key (a PES 16 file may legitimately
 be compiled for PES 21). The per-version narrowing is the compiler's finding at compile time, when
 the target version is known (`settings_value_out_of_range`). The value is then written as the
-key's default (a face type 0, a motion the template's value), as a cross-version player
-conversion resets a face type (`spec/pes_savefile/operations.md` "Cross-version player
-conversion"), and a `"custom"` skin the target has none of as `"light"`. The finding gives
+key's default: 0 for a face type, the template's value for a motion, and `"light"` for a
+`"custom"` skin the target lacks. A cross-version player conversion resets a face type the
+same way (`spec/pes_savefile/operations.md` "Cross-version player conversion"). The finding gives
 the value as the file wrote it (`"custom"`, or a number's digits) and the range as the version
 has it (the seven names left, for the skin).
 

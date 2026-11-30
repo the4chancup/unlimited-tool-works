@@ -83,9 +83,10 @@ fn a_deployed_run_applies_its_patch_to_the_savefile_and_keeps_a_bak() {
     let before_bytes = file.to_bytes(&TEST_SALT).unwrap();
     fs::write(&save, &before_bytes).unwrap();
     // The scenario's export, `players.txt` mapping every folder: slot 05's holds a face
-    // model and a settings.toml (skin colour 4, one motion key, and a name, which no
-    // `write_names` marker puts anywhere), slot 06's an `ingame_face.toml` (iris 7,
-    // hair length 5), and one settings-free folder of a face model stands for 07 and 08.
+    // model and a settings.toml (`skin_color = "olive"`, one motion key, and a name, which no
+    // `write_names` marker puts anywhere), slot 06's an `ingame_face.toml`
+    // (`iris_color = "blue"`, hair length 5), and one settings-free folder of a face model
+    // stands for 07 and 08.
     let export = "exports/co Full Looks";
     sandbox.write(
         &format!("{export}/players.txt"),

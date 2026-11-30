@@ -136,8 +136,8 @@ Planned files that do not exist yet:
       higher here (`v` 32: 130, where 4ccEditor shows 129). The difference is kept on
       purpose, since the stored value is what reaches the game.
     - A palette index (skin, iris, wrist tape, spectacles, gloves, hair accessory, as
-      `settings.toml`'s `skin_color`, `"white"` to `"custom"`) is a choice of its palette's entries, never a picker
-      whose free color no record can hold.
+      `settings.toml`'s `skin_color`, `"white"` to `"custom"`) is a choice of its palette's
+      entries, never a picker whose free color no record can hold.
 
 Placement rules for the planned parts:
 

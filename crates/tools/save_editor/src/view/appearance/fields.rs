@@ -12,7 +12,7 @@ use pes_version::{Engine, PesVersion};
 use crate::view::abilities::SmallStat;
 
 /// One `PlayerAppearance` field's row: `(label, key, get, set)` — `label` is
-/// the control's, `key` its `settings.toml` key (the scale and labels come
+/// the control's, `key` its settings key (the scale and labels come
 /// from it), `get`/`set` the stored accessors.
 pub(crate) type AppearanceField = (
     &'static str,
@@ -333,8 +333,8 @@ const IRIS_COLORS: [[u8; 3]; 11] = [
     [0x6A, 0x4B, 0x8A],
 ];
 
-/// What a palette row draws: the widget label's stem, the `settings.toml`
-/// key the entry names come from, the last index drawn and the swatch
+/// What a palette row draws: the widget label's stem, the settings key the
+/// entry names come from, the last index drawn and the swatch
 /// colours (the draft's approximations).
 pub(crate) struct Palette {
     /// The swatch labels' stem (`"Skin"`, `"Gloves color"`).
@@ -421,7 +421,7 @@ pub(crate) fn option_name(key: SettingKey, stored: u8) -> String {
         .unwrap_or_else(|| stored.to_string())
 }
 
-/// The value names `key`'s `settings.toml` comment lists (`"1 skinhead, 2
+/// The value names `key`'s comment in the key table lists (`"1 skinhead, 2
 /// very short, ..."`), one per value its `Kind::Number` range gives; `None`
 /// unless every `, `-separated part is `<n> <name>`, numbered in order from
 /// the range's first value (so not for a `"0 to N"` range comment).

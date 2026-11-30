@@ -57,8 +57,9 @@ not be taken as written prints one line:
 
 - a key the save's version has no field for (`import_key_not_in_version`);
 - a value it cannot store (`import_value_not_encodable`);
-- a face type above the target's cap or a custom skin (7) on a version that has none
-  (`import_value_capped`, which writes the face type as 0 and the skin as 1);
+- a face type above the target's cap, a motion above its last, or a custom skin on a version
+  that has none (`import_value_capped`, which writes the face type as 0, the motion as its
+  last and the skin as light);
 - a player table for an empty roster slot (`import_slot_empty`).
 
 Those lines do not change the exit code. A file with no `[team] id`, one naming a team the save

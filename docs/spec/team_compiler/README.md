@@ -2878,8 +2878,8 @@ TC-SAV-18  GIVEN a /co/ export with no write_names marker whose slot 05 holds a 
            THEN the CPK holds no PlayerAppearance.bin, BootsList.bin or GloveList.bin and no
                 player_table_missing is reported; the patch names the CPK and patch_written
                 names the patch; the patch's entries 05, 06, 07 and 08 each
-                hold an [appearance] with every key of PES 21's PlayerSettings schema, 05's skin
-                colour 4 and the motion key's value, 06's iris_color = "blue" and hair length
+                hold an [appearance] with every key of PES 21's PlayerSettings schema, 05's
+                skin_color = "olive" and the motion key's value, 06's iris_color = "blue" and hair length
                 5, every other key the template's default, and boots_id 0 and gloves_id 0, and
                 05's holds no
                 name; in the savefile each of the four records' appearance block and motions
@@ -2893,7 +2893,7 @@ TC-SAV-19  GIVEN a /co/ export whose slot 05 holds a settings.toml setting skin_
            WHEN it is compiled for PES 17
            THEN settings_model_id_conflict names slot 05's boots; the patch is written with
                 pes_version 17, its 71405 entry holding an [appearance] with every key of PES
-                17's PlayerSettings schema (skin colour 4, the motion key's value) and boots_id
+                17's PlayerSettings schema (skin_color = "olive", the motion key's value) and boots_id
                 625; in the savefile 71405's appearance block and motions are the entry's, his
                 boots id 625, his appearance id and base-copy id his own id, and the base-copy
                 flag clear; GIVEN the export carrying the write_names marker and slot 05's

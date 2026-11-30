@@ -30,8 +30,8 @@ pub(crate) enum Code {
     /// `import-toml`: a value the save's version cannot store (an instruction it lacks);
     /// written as off (`path`, `label`).
     ImportValueNotEncodable,
-    /// `import-toml`: a face type above the save's version's cap, or a skin the version has
-    /// no custom slot for; written as `to` (`path`, `from`, `to`).
+    /// `import-toml`: a face type above the save's version's cap, a motion above its last,
+    /// or a skin the version has no custom slot for; written as `to` (`path`, `from`, `to`).
     ImportValueCapped,
     /// `import-toml`: a `[players.NN]` whose roster slot is empty; skipped (`slot`).
     ImportSlotEmpty,

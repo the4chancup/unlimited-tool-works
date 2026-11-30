@@ -123,9 +123,9 @@ fn a_patch_that_settles_to_nothing_leaves_the_previous_cpk_and_patch_alone() {
 }
 
 /// TC-SAV-19's PES 17 export, `co Full Old` (both halves', the patch's and the savefile's),
-/// completed for PES 17: slot 05's `settings.toml` (`boots_id = 12`, skin colour 4, a motion
-/// key), and his link to `Boots/Crocs/`, a `.model` with its `.mtl` and texture. Returns the
-/// export's folder and the `settings.toml` text.
+/// completed for PES 17: slot 05's `settings.toml` (`boots_id = 12`, `skin_color = "olive"`,
+/// a motion key), and his link to `Boots/Crocs/`, a `.model` with its `.mtl` and texture.
+/// Returns the export's folder and the `settings.toml` text.
 pub(crate) fn pes17_crocs_export(sandbox: &Sandbox) -> (&'static str, &'static str) {
     let export = "exports/co Full Old";
     let toml = "boots_id = 12\n[appearance]\nskin_color = \"olive\"\n[appearance.motion]\nhunching_dribbling = 2\n";

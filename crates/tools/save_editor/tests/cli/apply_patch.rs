@@ -548,7 +548,7 @@ fn a_look_lands_whole_and_makes_the_record_his() {
         player.appearance_id = Some(STRIPPED_APPEARANCE_ID);
         player.appearance.base_copy_id = 7511;
     });
-    // The patch's entry: skin colour 4 and a free kick his record does not
+    // The patch's entry: `skin_color = "olive"` and a free kick his record does not
     // hold, every other key at its default, boots 643 and gloves 0.
     let free_kick = {
         let file = EditFile::load(&sandbox.path("EDIT")).unwrap();
@@ -733,7 +733,7 @@ fn the_look_and_boots_land_on_pre_fox_and_the_flag_clears() {
                 player.appearance_id = Some(STRIPPED_APPEARANCE_ID);
             }
         });
-        // The patch's entry for him: skin colour 4 and boots 625.
+        // The patch's entry for him: `skin_color = "olive"` and boots 625.
         let appearance = template(version, &[(SettingKey::SkinColor, 4)]);
         let text = patch_text(
             version,
