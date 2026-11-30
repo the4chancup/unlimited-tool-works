@@ -1453,6 +1453,46 @@ fn cell_rect(nodes: &[accesskit::Node], position: &str) -> egui::Rect {
     )
 }
 
+/// The rows of a combo's open list, their AccessKit ids and nodes, top
+/// to bottom then left to right: the Buttons inside its `ListBox`
+/// subtree (the player list's rows are Buttons too, so the subtree
+/// scopes the list's own out). `pairs` is a `frame_ids` frame's.
+fn popup_rows(
+    pairs: &[(accesskit::NodeId, accesskit::Node)],
+) -> Vec<(accesskit::NodeId, &accesskit::Node)> {
+    let parent: HashMap<accesskit::NodeId, accesskit::NodeId> = pairs
+        .iter()
+        .flat_map(|(id, node)| node.children().iter().map(move |child| (*child, *id)))
+        .collect();
+    let by_id: HashMap<accesskit::NodeId, &accesskit::Node> =
+        pairs.iter().map(|(id, node)| (*id, node)).collect();
+    let in_listbox = |mut at: accesskit::NodeId| {
+        for _ in 0..64 {
+            if by_id[&at].role() == Role::ListBox {
+                return true;
+            }
+            let Some(id) = parent.get(&at) else {
+                return false;
+            };
+            at = *id;
+        }
+        panic!("a node deeper than 64")
+    };
+    let mut rows: Vec<(accesskit::NodeId, &accesskit::Node)> = pairs
+        .iter()
+        .filter(|(id, node)| node.role() == Role::Button && in_listbox(*id))
+        .map(|(id, node)| (*id, node))
+        .collect();
+    rows.sort_by(|a, b| {
+        let key = |row: &(accesskit::NodeId, &accesskit::Node)| {
+            let bounds = row.1.bounds().expect("row bounds");
+            (bounds.y0, bounds.x0)
+        };
+        key(a).partial_cmp(&key(b)).expect("ordered bounds")
+    });
+    rows
+}
+
 /// The disabled `-` button right of `label` (a gated number control).
 fn disabled_dash<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a accesskit::Node {
     right_of_label(nodes, label, Role::Button)

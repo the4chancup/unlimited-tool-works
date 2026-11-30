@@ -65,29 +65,11 @@ pub(super) fn pick_option(
 ) {
     click(window, combo, view);
     let (_, nodes, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
-    let parent: HashMap<accesskit::NodeId, accesskit::NodeId> = nodes
-        .iter()
-        .flat_map(|(id, node)| node.children().iter().map(move |child| (*child, *id)))
-        .collect();
-    let by_id: HashMap<accesskit::NodeId, &accesskit::Node> =
-        nodes.iter().map(|(id, node)| (*id, node)).collect();
-    let in_listbox = |mut at: accesskit::NodeId| {
-        for _ in 0..64 {
-            if by_id[&at].role() == Role::ListBox {
-                return true;
-            }
-            let Some(id) = parent.get(&at) else {
-                return false;
-            };
-            at = *id;
-        }
-        panic!("a node deeper than 64")
-    };
-    let (option, _) = nodes
-        .iter()
-        .find(|(id, node)| node.label() == Some(label) && in_listbox(*id))
+    let (_, option) = popup_rows(&nodes)
+        .into_iter()
+        .find(|(_, node)| node.label() == Some(label))
         .unwrap_or_else(|| panic!("no {label:?} in the combo"));
-    click(window, by_id[option], view);
+    click(window, option, view);
 }
 
 /// The Destination row's player dropdown's shown text.

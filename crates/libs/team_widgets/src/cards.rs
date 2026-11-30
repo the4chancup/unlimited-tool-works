@@ -330,15 +330,17 @@ mod tests {
             (nodes, changed.expect("the picker ran"))
         }
 
-        /// A click at `pos` over the style picker (press frame, then release).
+        /// A click at `pos` over the style picker (press frame, then
+        /// release), `blank` as `style_picker`'s.
         fn click_style(
             &mut self,
             pos: egui::Pos2,
             version: PesVersion,
             style: &mut u8,
+            blank: bool,
         ) -> (Vec<accesskit::Node>, bool) {
-            self.style_picker(version, style, pointer_at(pos, true), false);
-            self.style_picker(version, style, pointer_at(pos, false), false)
+            self.style_picker(version, style, pointer_at(pos, true), blank);
+            self.style_picker(version, style, pointer_at(pos, false), blank)
         }
     }
 
@@ -1034,7 +1036,7 @@ mod tests {
             .iter()
             .find(|node| node.role() == Role::ComboBox)
             .expect("the combo");
-        let (_, changed) = window.click_style(centre(combo), PesVersion::Pes17, &mut style);
+        let (_, changed) = window.click_style(centre(combo), PesVersion::Pes17, &mut style, false);
         assert!(!changed, "opening the combo is no change");
         let (nodes, _) = window.style_picker(PesVersion::Pes17, &mut style, vec![], false);
         // `nodes` come back in `IdMap` order, not layout order: sort the open
@@ -1069,26 +1071,61 @@ mod tests {
 
         // The current style picked again: no change, the value unmoved.
         let item = entry(&nodes, Role::Button, "Anchor Man");
-        let (_, changed) = window.click_style(centre(item), PesVersion::Pes17, &mut style);
+        let (_, changed) = window.click_style(centre(item), PesVersion::Pes17, &mut style, false);
         assert!(!changed, "the current style picked again is no change");
         assert_eq!(style, 8);
 
-        let (_, changed) = window.click_style(centre(combo), PesVersion::Pes17, &mut style);
+        let (_, changed) = window.click_style(centre(combo), PesVersion::Pes17, &mut style, false);
         assert!(!changed, "reopening the combo is no change");
         let (nodes, _) = window.style_picker(PesVersion::Pes17, &mut style, vec![], false);
         let item = entry(&nodes, Role::Button, "Goal Poacher");
         let wanted = playstyle::encode(PesVersion::Pes17, PlayStyle::GoalPoacher)
             .expect("PES 17 has Goal Poacher");
         assert_ne!(style, wanted, "premise: the player is no Goal Poacher");
-        let (_, changed) = window.click_style(centre(item), PesVersion::Pes17, &mut style);
+        let (_, changed) = window.click_style(centre(item), PesVersion::Pes17, &mut style, false);
         assert!(changed, "the pick is a change");
         assert_eq!(style, wanted);
     }
 
+    // A wheel notch over the closed picker steps the held style one
+    // listed style a notch: a notch down lands on the next one and
+    // reports the change.
+    #[test]
+    fn a_wheel_notch_steps_the_held_style() {
+        let mut window = Headless::new();
+        // Player 70203 of the PES 17 fixture save; stored playing style 8,
+        // not the list's end (PES 17's styles are indexes 0 to 17).
+        let mut style = fixture_style(PesVersion::Pes17, 70203);
+        assert_eq!(style, 8, "premise: the stored style");
+        let next = (style + 1..=u8::MAX)
+            .find(|&index| playstyle::decode(PesVersion::Pes17, index).is_ok())
+            .expect("premise: a style is listed after his");
+        let (nodes, _) = window.style_picker(PesVersion::Pes17, &mut style, vec![], false);
+        let combo = nodes
+            .iter()
+            .find(|node| node.role() == Role::ComboBox)
+            .expect("the combo");
+        let notch = egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Line,
+            delta: egui::vec2(0.0, -1.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let (_, changed) = window.style_picker(
+            PesVersion::Pes17,
+            &mut style,
+            vec![egui::Event::PointerMoved(centre(combo)), notch],
+            false,
+        );
+        assert!(changed, "the notch is a change");
+        assert_eq!(style, next, "the notch stepped to the next listed style");
+    }
+
     // `blank` shows no choice and stays live: the closed combo empty and
     // enabled, no row marked in the open list, the wheel stepping
-    // nothing since there is no held item to step from, and a pick of a
-    // listed style setting it.
+    // nothing since there is no held item to step from, and a pick
+    // setting the style — the caller's own value still a change.
     #[test]
     fn a_blank_style_picker_shows_no_choice_and_stays_live() {
         let mut window = Headless::new();
@@ -1112,46 +1149,10 @@ mod tests {
             combo.value()
         );
 
-        // Opened: the version's rows drawn, none toggled (the popup
-        // draws from the frame after the click's release).
-        window.style_picker(
-            PesVersion::Pes17,
-            &mut style,
-            pointer_at(centre(combo), true),
-            true,
-        );
-        window.style_picker(
-            PesVersion::Pes17,
-            &mut style,
-            pointer_at(centre(combo), false),
-            true,
-        );
-        let (nodes, _) = window.style_picker(PesVersion::Pes17, &mut style, vec![], true);
-        let rows: Vec<&accesskit::Node> = nodes
-            .iter()
-            .filter(|node| node.role() == Role::Button)
-            .collect();
-        assert_eq!(rows.len(), 18, "PES 17's styles are the rows");
-        assert!(
-            rows.iter()
-                .all(|row| row.toggled() != Some(accesskit::Toggled::True)),
-            "no row marked while blank"
-        );
-
-        // The list closes on Escape, then a wheel notch over the closed
-        // combo: no held item to step from, so nothing changes.
-        window.style_picker(
-            PesVersion::Pes17,
-            &mut style,
-            vec![egui::Event::Key {
-                key: egui::Key::Escape,
-                physical_key: None,
-                pressed: true,
-                modifiers: egui::Modifiers::NONE,
-                repeat: false,
-            }],
-            true,
-        );
+        // A wheel notch over the closed combo: no held item to step
+        // from, so nothing changes — run before the list's first
+        // opening, while nothing holds the keyboard and a wrong step
+        // would land at once.
         let notch = egui::Event::MouseWheel {
             unit: egui::MouseWheelUnit::Line,
             delta: egui::vec2(0.0, -1.0),
@@ -1168,33 +1169,49 @@ mod tests {
         assert!(!changed, "the wheel steps nothing while blank");
         assert_eq!(style, 8, "the style unmoved");
 
+        // Opened: the version's rows drawn, none toggled (the popup
+        // draws from the frame after the click's release).
+        window.click_style(centre(combo), PesVersion::Pes17, &mut style, true);
+        let (nodes, _) = window.style_picker(PesVersion::Pes17, &mut style, vec![], true);
+        let rows: Vec<&accesskit::Node> = nodes
+            .iter()
+            .filter(|node| node.role() == Role::Button)
+            .collect();
+        assert_eq!(rows.len(), 18, "PES 17's styles are the rows");
+        assert!(
+            rows.iter()
+                .all(|row| row.toggled() != Some(accesskit::Toggled::True)),
+            "no row marked while blank"
+        );
+
+        // The list closes on Escape.
+        window.style_picker(
+            PesVersion::Pes17,
+            &mut style,
+            vec![egui::Event::Key {
+                key: egui::Key::Escape,
+                physical_key: None,
+                pressed: true,
+                modifiers: egui::Modifiers::NONE,
+                repeat: false,
+            }],
+            true,
+        );
+
+        // A pick of the style the caller passed in is still a change
+        // (blank has no held item to compare it to), the value unmoved.
+        window.click_style(centre(combo), PesVersion::Pes17, &mut style, true);
+        let (nodes, _) = window.style_picker(PesVersion::Pes17, &mut style, vec![], true);
+        let item = entry(&nodes, Role::Button, "Anchor Man");
+        let (_, changed) = window.click_style(centre(item), PesVersion::Pes17, &mut style, true);
+        assert!(changed, "the pick of the caller's style is a change");
+        assert_eq!(style, 8, "the picked style is the one passed in");
+
         // A pick of a listed style sets it and reports the change.
-        window.style_picker(
-            PesVersion::Pes17,
-            &mut style,
-            pointer_at(centre(combo), true),
-            true,
-        );
-        window.style_picker(
-            PesVersion::Pes17,
-            &mut style,
-            pointer_at(centre(combo), false),
-            true,
-        );
+        window.click_style(centre(combo), PesVersion::Pes17, &mut style, true);
         let (nodes, _) = window.style_picker(PesVersion::Pes17, &mut style, vec![], true);
         let item = entry(&nodes, Role::Button, "Goal Poacher");
-        window.style_picker(
-            PesVersion::Pes17,
-            &mut style,
-            pointer_at(centre(item), true),
-            true,
-        );
-        let (_, changed) = window.style_picker(
-            PesVersion::Pes17,
-            &mut style,
-            pointer_at(centre(item), false),
-            true,
-        );
+        let (_, changed) = window.click_style(centre(item), PesVersion::Pes17, &mut style, true);
         assert!(changed, "the pick is a change");
         assert_eq!(
             style,

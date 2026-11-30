@@ -47,37 +47,19 @@ fn dropdown(nodes: &[accesskit::Node]) -> &accesskit::Node {
 /// One open-dropdown row's label, `toggled` state and bounds.
 type DropdownRow = (String, Option<accesskit::Toggled>, accesskit::Rect);
 
-/// The open dropdown's row nodes, top to bottom: the Buttons inside its
-/// list box, an imported row's × right after its row.
+/// The open dropdown's row nodes, top to bottom: the labeled Buttons
+/// inside its list box, an imported row's × right after its row.
 fn popup_row_nodes(pairs: &[(accesskit::NodeId, accesskit::Node)]) -> Vec<&accesskit::Node> {
-    let by_id: HashMap<accesskit::NodeId, &accesskit::Node> =
-        pairs.iter().map(|(id, node)| (*id, node)).collect();
-    let (list, _) = pairs
-        .iter()
-        .find(|(_, node)| node.role() == Role::ListBox)
-        .expect("the dropdown's open list");
-    let mut rows: Vec<&accesskit::Node> = Vec::new();
-    let mut stack = vec![*list];
-    while let Some(id) = stack.pop() {
-        let node = by_id[&id];
-        stack.extend(node.children());
-        if node.role() == Role::Button && node.label().is_some() {
-            rows.push(node);
-        }
-    }
-    rows.sort_by(|a, b| {
-        let key = |node: &&accesskit::Node| {
-            let bounds = node.bounds().expect("row bounds");
-            (bounds.y0, bounds.x0)
-        };
-        key(a).partial_cmp(&key(b)).expect("ordered bounds")
-    });
-    rows
+    popup_rows(pairs)
+        .into_iter()
+        .map(|(_, node)| node)
+        .filter(|node| node.label().is_some())
+        .collect()
 }
 
-/// The open dropdown's rows, top to bottom: the Buttons inside its list
-/// box, an imported row's × right after its row.
-fn popup_rows(pairs: &[(accesskit::NodeId, accesskit::Node)]) -> Vec<String> {
+/// The open dropdown's rows' labels, top to bottom: the Buttons inside
+/// its list box, an imported row's × right after its row.
+fn popup_labels(pairs: &[(accesskit::NodeId, accesskit::Node)]) -> Vec<String> {
     popup_row_nodes(pairs)
         .into_iter()
         .map(|node| node.label().expect("a labeled row").to_owned())
@@ -247,7 +229,7 @@ fn the_dropdown_stands_left_of_live_aatf_and_lists_the_builtins() {
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let mut expected: Vec<&str> = BUILTINS.to_vec();
     expected.push(IMPORT_ROW);
-    assert_eq!(popup_rows(&pairs), expected, "the built-ins, in order");
+    assert_eq!(popup_labels(&pairs), expected, "the built-ins, in order");
 }
 
 // The closed dropdown is as wide as its widest row's text plus the
@@ -572,7 +554,7 @@ fn an_imported_copy_is_listed_after_the_builtins_and_picked() {
     let pairs = tool_frame(&mut window, &mut tool, &ctx, Vec::new());
     let mut expected: Vec<&str> = BUILTINS.to_vec();
     expected.extend(["Cup Rules", "Remove Cup Rules", IMPORT_ROW]);
-    assert_eq!(popup_rows(&pairs), expected);
+    assert_eq!(popup_labels(&pairs), expected);
 }
 
 // The wheel over the closed dropdown steps between the rulesets alone:
