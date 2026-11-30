@@ -133,7 +133,9 @@ One line per piece of work in flight; the items below hold the detail.
   fixes `FC2named` committed, the round `S6named` over them ended the SWE-2 loop, its fixes
   `FS6named` committed, Carbon's `C3named` ended Carbon's loop, its fixes `FC3named`
   committed, the SWE-2.1 round `S7named` over them ended the SWE-2 loop (18 accepted, none
-  of reach (a)), its fixes `FS7named` committed, then Astra's `A1named`; `c`
+  of reach (a)), its fixes `FS7named` committed (`edbde553`), Astra's `A1named` found
+  nothing, so `a` and `b`'s review is done; the in-game run reading the game's words
+  (`words`) running; `c`
   landed on main, its samples written again and its look done (the base copy note the draft
   lacks is asked in `docs/maintainer/questions.html`); its review's SWE-2 loop ended with `S1skin`, whose fixes `FS1skin` are committed;
   Carbon's `C1skin` ended its loop, its fixes `FC1skin` committed, the round `S2skin` ended
@@ -143,7 +145,7 @@ One line per piece of work in flight; the items below hold the detail.
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed;
   `1c-ii` (the combos, side toggles, positions grid and Nation on a group, blank and live
   where the players differ) is merged, its SWE-2 round `S1similar1c2` ruled, which ends the
-  SWE-2 loop, and its fixes `FS1similar1c2` running; Carbon's `P1c2` follows.
+  SWE-2 loop, and its fixes `FS1similar1c2` merged; Carbon's `P1c2` running.
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
   (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
   real use is the next in-game run.
@@ -1167,7 +1169,17 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        (DECISIONS 2026-11-30 "a group of selected players edits the nation too" and
        "with several players selected, a choice they differ on stays live (P60)"); the SWE-2 loop until a round accepts
        under five or none of reach (a), then Astra's `A1named`
-     - [x] **FS7named** 2026-11-30 (`just gates-changed` green; the Generate test red on a
+     - [x] **A1named** 2026-11-30 (no concerns, rulings "Round A1named": Astra's loop ends
+       with no fixes, and `a` and `b`'s Tier 1 review is done) Astra's round over the
+       twelve named-keys commits (`2c69f5d6` to
+       `edbde553`), launched 2026-11-30 on Codex in `4cc-studio-temp/review_named_a1` at
+       `edbde553` (brief `.tmp/duck_brief_a1named.md` there, log
+       `.tmp/duck_brief_a1named.run.log`, report `.tmp/duck_brief_a1named.report.md`; inputs
+       by `.tmp/lead/prep_a1.py`, rounds S1named to S7named and C1named to C3named); on its
+       end: rulings "Round A1named" with prevention; five or more accepted with one of reach
+       (a) mean its fixes, a SWE-2 loop over them, then Astra again; else the fixes close
+       the named keys' review
+     - [x] **FS7named** 2026-11-30 (`edbde553`, `just gates-changed` green; the Generate test red on a
        suffixed message, the draft's wheel guard red when removed, each undone by hand)
        the lead's fixes of S7named, the loop's own (no round of their own),
        each as its ruling says. Code: `OutOfRange::value`'s doc holds the refused value's
@@ -1303,6 +1315,15 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        - [x] **A1skin** 2026-11-30 Astra's round over `c` and its fixes (`3fe0fd10`,
          `0f465638`, `042f4587`, `272f7663`): no concerns (rulings "Round A1skin"), so
          Astra's loop ends with no fixes and `c`'s Tier 1 review is done
+     - [~] **words** the in-game run that reads the game's own words for the named keys'
+       values (the screens show today's names until then), which `gamecheck` left to
+       `named` from its r3: SWE-2 on PES 2017 (the decision's game; `hair.pes15_type`, PES
+       15 alone, left out), launched 2026-11-30 in `4cc-studio-temp/named_words` at
+       `26874b31` (brief `.tmp/brief_words.md` there, log `.tmp/brief_words.run.log`,
+       findings `.tmp/words/findings.md`, its report `.tmp/brief_words.md.notes.md`). On
+       its end: the live save's hash checked against `842302a3…c59c` and OBS put back; the
+       captures read against each label; then the pairs' words in `keys.rs` follow the
+       game's (a SWE-2 slice), and the draft and the samples are written again
 10. [ ] **RESETWIN** Reset window's first click on Linux (the maintainer's check of 0.0.2-rc.3, 2026-11-17,
     "good enough for 0.0.2": the first click resets the window but the button stays, a second
     click changes nothing and the button goes, its pointer a hand; likely the window manager
@@ -5422,7 +5443,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             at `1fd1cc2c`): 13 accepted, none of reach (a) (rulings "Round S1similar1c2"),
             so the SWE-2 loop ends; missing tests per call site and arm, and four comments
             left at "locked"
-          - [~] **FS1similar1c2** the round's fixes, owing no round: the same SWE-2 session
+          - [x] **FS1similar1c2** 2026-11-30 (`2922450c`, 26 minutes; the lead's rerun 1,486
+            tests, fmt, clippy; its 14 wrong versions red in its report; its one
+            contradiction accepted, the typed Nation run placed before the Nation pick so a
+            wrong Escape reverts visibly; the lead rewrapped three doc comments) the
+            round's fixes, owing no round: the same SWE-2 session
             (`congruous-cupcake`) resumed in `4cc-studio-temp/sk_similar1c2` (branch
             `sk/similar1c2` at `9199d0c6`, brief `.tmp/fix_s1similar1c2.md` there, log
             `.tmp/fix_s1similar1c2.run.log`, report `.tmp/fix_s1similar1c2.md.notes.md`);
@@ -5431,8 +5456,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             from main (held since 1c-ii's merge `1fd1cc2c` so one run covers it, these fixes
             and FS7named); then the step's one paid round `P1c2` (Carbon), as `P1c1` was for
             1c-i
-          - [ ] **P1c2** [after FS1similar1c2] the step's one paid round (Carbon) over 1c-ii
-            and its fixes
+          - [~] **P1c2** the step's one paid round (Carbon) over 1c-ii
+            and its fixes, launched 2026-11-30 in `4cc-studio-temp/review_p1c2` at `26874b31`
+            (brief `.tmp/carbon_review_p1c2.md` there, log `.tmp/carbon_review_p1c2.run.log`,
+            report `.tmp/carbon_review_p1c2.report.md`; diffs `91e12539` and `2922450c`,
+            rulings S1similar1c2 and the lead's); on its end: rulings "Round P1c2" with
+            prevention, its fixes owing no round; the checkpoint `just pipeline` at
+            `26874b31` runs beside it (`.tmp/pipeline_2687.log`)
         - [ ] **1c-iii** [after 1c-ii] the cards' mixed mark (a helper beside `studio_core`'s
           checkboxes) and the Player menu's one-player entries disabled, Copy/swap stats on
           the first selected player
