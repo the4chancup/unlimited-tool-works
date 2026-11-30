@@ -21006,3 +21006,13 @@ nations, positions or feet can be set to one in a step; an empty number box has 
 offer.
 Plan: `plans/save_editor.md`, the bullet starting "**Several players selected.**", and
 SE-GUI-92.
+
+## 2026-11-30 — scripts — an in-game check leaves OBS as it found it
+Decision (the maintainer): `obs-shot` captures through the maintainer's `720pes` scene
+collection, whose `PES` scene holds a Game Capture source per game, switching to it when
+another is open. When no such collection exists, it builds a capture scene of its own in the
+open one. `obs-done`, a check's last step, puts back the profile, collection and program
+scene it found and removes a scene it built. It then closes OBS only if `obs-shot` started
+it, never an OBS the user opened.
+Why: a check left OBS running on another collection, which the maintainer then found.
+Plan: `scripts/ingame/README.md`, its requirements for `obs-shot` and step 6 of a check.
