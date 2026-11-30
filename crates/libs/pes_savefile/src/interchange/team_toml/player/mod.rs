@@ -25,9 +25,9 @@ use crate::schema::ingame_face::INGAME_FACE_FIELDS;
 use crate::schema::limits::{face_type_cap, motion_top};
 use crate::schema::{bit_width, playstyle, portable_text_max, schema_for};
 use crate::settings_toml::document::{
-    AppearanceDocument, emit_appearance, leaf_path, padded, parse_appearance,
+    AppearanceDocument, emit_appearance, leaf_path, padded, parse_appearance, toml_form,
 };
-use crate::settings_toml::keys::{Kind, SettingKey, Source};
+use crate::settings_toml::keys::{SettingKey, Source};
 use crate::settings_toml::{
     AppearanceSettings, appearance_from, apply_appearance, get_appearance, held_on, set_appearance,
 };
@@ -831,8 +831,9 @@ fn apply_text(
 /// keys the target cannot hold are pre-adjusted on a clone: a `PlayerField`
 /// the version lacks, or a face or hair key of the other layout (`held_on`),
 /// is dropped with a `NotInThisVersion` note, a face type
-/// over `face_type_cap` resets to 0 with a `Capped` note, and skin 7 on a
-/// target without a custom skin becomes 1.
+/// over `face_type_cap` resets to 0 with a `Capped` note, and a custom skin
+/// on a target without one becomes `light`. A `Capped` note carries the
+/// two values as the document writes them.
 /// Same-version documents write the values as stored (a
 /// `SettingsError` — a `Some` the version lacks — propagates).
 fn apply_appearance_table(
@@ -860,17 +861,12 @@ fn apply_appearance_table(
                         // A motion past the target's top is capped, stored
                         // value against the stored top (`motion_top`'s
                         // units); the note reports the document's numbers
-                        // (a 1-based key's stored value plus one, a
-                        // celebration's as stored).
+                        // (`toml_form` adds the one a 1-based key shows).
                         set_appearance(&mut appearance, key, Some(top));
-                        let shown = |v: u8| match key.spec().kind {
-                            Kind::OneBased { .. } => v.saturating_add(1),
-                            _ => v,
-                        };
                         notes.push(ImportNote::Capped {
                             path: leaf,
-                            from: shown(value),
-                            to: shown(top),
+                            from: capped_form(key, value),
+                            to: capped_form(key, top),
                         });
                     }
                 }
@@ -888,8 +884,8 @@ fn apply_appearance_table(
                         set_appearance(&mut appearance, key, Some(0));
                         notes.push(ImportNote::Capped {
                             path: leaf,
-                            from: value,
-                            to: 0,
+                            from: capped_form(key, value),
+                            to: capped_form(key, 0),
                         });
                     }
                 }
@@ -899,8 +895,8 @@ fn apply_appearance_table(
             set_appearance(&mut appearance, SettingKey::SkinColor, Some(1));
             notes.push(ImportNote::Capped {
                 path: format!("{path}.appearance.skin_color"),
-                from: 7,
-                to: 1,
+                from: capped_form(SettingKey::SkinColor, 7),
+                to: capped_form(SettingKey::SkinColor, 1),
             });
         }
     }
@@ -931,6 +927,14 @@ fn apply_appearance_table(
     // Absent = untouched: no `write_unused`, unlike a settings apply.
     apply_appearance(&appearance, player)?;
     Ok(())
+}
+
+/// The `Capped` note's form of a stored value: the document's own TOML
+/// text (`toml_form` — a label's quoted name, a one-based motion's shown
+/// number), or the bare number for a stored value the document could not
+/// write, which only a hand-built section can hold.
+fn capped_form(key: SettingKey, value: u8) -> String {
+    toml_form(key, value, true).map_or_else(|_| value.to_string(), |form| form.to_string())
 }
 
 // ---------------------------------------------------------------------------

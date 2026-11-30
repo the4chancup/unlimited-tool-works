@@ -660,7 +660,7 @@ SE-TL-05   GIVEN a data directory whose teams_list.txt cannot be read (a folder 
 ```
 SE-PAT-07  GIVEN the PES 21 fixture save, a player whose record holds appearance id -1 and
                  base copy 7511, and a PES 21 patch whose entry for him holds an [appearance]
-                 setting skin_color = 4 and every other key at its default, boots_id = 643 and
+                 setting skin_color = "olive" and every other key at its default, boots_id = 643 and
                  gloves_id = 0
            WHEN apply-patch is run
            THEN his appearance block and motions hold the entry's values (the bits no key
@@ -682,13 +682,13 @@ SE-PAT-09  GIVEN the PES 21 fixture save, a player whose record holds base copy 
 SE-PAT-10  GIVEN the PES 17 and PES 16 fixture saves, a player of each whose record holds base
                  copy 7511 with the base-copy flag set (PES 17's also appearance id -1), and
                  for each a patch of its version whose entry for him holds an [appearance]
-                 setting skin_color = 4 and boots_id = 625
+                 setting skin_color = "olive" and boots_id = 625
            WHEN apply-patch is run on each
            THEN each save's player carries the entry's look and boots 625, his base copy his
                 own id with the flag clear, and PES 17's appearance id his own id; each exit
                 code is 0
 SE-PAT-11  GIVEN SE-PAT-07's save and patch with boots_id = 16384 (past the field's 14 bits),
-                 and apart with the [appearance]'s skin_color outside its range, its
+                 and apart with the [appearance]'s skin_color a name it does not list, its
                  skin_color removed, and a dribbling key added (a PES 20 and 21 key) in a PES
                  19 patch for the PES 19 fixture save
            WHEN apply-patch is run with each

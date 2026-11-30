@@ -1618,7 +1618,7 @@ fn a_settings_value_past_the_target_s_range_writes_the_key_s_default() {
 fn an_invalid_ingame_face_toml_is_reported_and_gives_no_patch_entry() {
     let sandbox = Sandbox::new("str_face_invalid");
     let export = "exports/co Midcup Faces";
-    let toml = "[appearance]\nskin_color = 4\n";
+    let toml = "[appearance]\nskin_color = \"olive\"\n";
     // Slot 05's `ingame_face.toml` is not TOML at all; slot 06's holds a key
     // the file does not know.
     for (slot, face_toml) in [("05 - A", "this is not toml"), ("06 - B", "nonsense = 1\n")] {
@@ -1671,7 +1671,7 @@ fn a_settings_toml_with_a_moved_key_is_invalid_and_gives_no_patch_entry() {
     let player = format!("{export}/Players/05 - A");
     // `[appearance.hair]` is an unknown key in `settings.toml` now: the whole
     // file is refused, so the patch holds no entry for him.
-    let toml = "[appearance]\nskin_color = 4\n[appearance.hair]\nlength = 5\n";
+    let toml = "[appearance]\nskin_color = \"olive\"\n[appearance.hair]\nlength = 5\n";
     sandbox.write(&format!("{player}/settings.toml"), toml.as_bytes());
     sandbox.write(
         &format!("{player}/ingame_face.toml"),
@@ -1707,7 +1707,7 @@ fn an_ingame_face_toml_s_keys_reach_the_patch_beside_a_plain_one_s_defaults() {
     let export = "exports/egg Midcup Keys";
     let folder = format!("{export}/Players/05 - A");
     sandbox.write(&format!("{folder}/face_high.fmdl"), &clean_model());
-    let toml = "[appearance]\nskin_color = 3\n";
+    let toml = "[appearance]\nskin_color = \"medium\"\n";
     sandbox.write(&format!("{folder}/settings.toml"), toml.as_bytes());
     let face_toml = "iris_color = \"blue\"\n[hair]\nlength = 5\n";
     sandbox.write(
@@ -1754,7 +1754,8 @@ fn a_failed_boots_task_gives_no_id_and_the_look_is_still_written() {
         &format!("{folder}/shirt.dds"),
         &tracer_player_file("shirt.dds"),
     );
-    let toml = "[appearance]\nskin_color = 3\n[appearance.motion]\nhunching_dribbling = 5\n";
+    let toml =
+        "[appearance]\nskin_color = \"medium\"\n[appearance.motion]\nhunching_dribbling = 5\n";
     sandbox.write(&format!("{folder}/settings.toml"), toml.as_bytes());
     // Slot 06's face compiles.
     sandbox.write(

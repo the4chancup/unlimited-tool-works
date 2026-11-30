@@ -41,7 +41,8 @@ fn an_authored_value_equal_to_the_preset_s_is_kept_and_unreported() {
 /// other authored skin is left alone.
 #[test]
 fn a_custom_skin_resets_and_reports_where_another_skin_is_left_alone() {
-    let mut settings = PlayerSettings::parse("[appearance]\nskin_color = 7\n").expect("parses");
+    let mut settings =
+        PlayerSettings::parse("[appearance]\nskin_color = \"custom\"\n").expect("parses");
     let overridden = settings.apply_fpc_preset(&::fpc::preset(
         ::fpc::Preset::Hide,
         ::fpc::HideIds::CONVENTION,
@@ -49,7 +50,8 @@ fn a_custom_skin_resets_and_reports_where_another_skin_is_left_alone() {
     assert_eq!(overridden, ["appearance.skin_color"]);
     assert_eq!(settings.get(SettingKey::SkinColor), Some(1));
 
-    let mut settings = PlayerSettings::parse("[appearance]\nskin_color = 3\n").expect("parses");
+    let mut settings =
+        PlayerSettings::parse("[appearance]\nskin_color = \"medium\"\n").expect("parses");
     assert_eq!(
         settings.apply_fpc_preset(&::fpc::preset(
             ::fpc::Preset::Hide,
@@ -65,7 +67,8 @@ fn a_custom_skin_resets_and_reports_where_another_skin_is_left_alone() {
 /// and set to 7, an authored custom skin kept and not reported.
 #[test]
 fn a_partial_hide_preset_reports_a_preset_skin_and_keeps_a_custom_one() {
-    let mut settings = PlayerSettings::parse("[appearance]\nskin_color = 3\n").expect("parses");
+    let mut settings =
+        PlayerSettings::parse("[appearance]\nskin_color = \"medium\"\n").expect("parses");
     let overridden = settings.apply_fpc_preset(&::fpc::preset(
         ::fpc::Preset::PartialHide,
         ::fpc::HideIds::CONVENTION,
@@ -73,7 +76,8 @@ fn a_partial_hide_preset_reports_a_preset_skin_and_keeps_a_custom_one() {
     assert_eq!(overridden, ["appearance.skin_color"]);
     assert_eq!(settings.get(SettingKey::SkinColor), Some(7));
 
-    let mut settings = PlayerSettings::parse("[appearance]\nskin_color = 7\n").expect("parses");
+    let mut settings =
+        PlayerSettings::parse("[appearance]\nskin_color = \"custom\"\n").expect("parses");
     assert_eq!(
         settings.apply_fpc_preset(&::fpc::preset(
             ::fpc::Preset::PartialHide,
@@ -102,6 +106,7 @@ fn the_strip_style_reads_the_file_s_keys_and_their_defaults() {
     assert_eq!(style.gloves_id, 11);
     assert_eq!(style.skin_color, ::fpc::SkinColor::Preset);
 
-    let settings = PlayerSettings::parse("[appearance]\nskin_color = 7\n").expect("parses");
+    let settings =
+        PlayerSettings::parse("[appearance]\nskin_color = \"custom\"\n").expect("parses");
     assert_eq!(settings.strip_style(0).skin_color, ::fpc::SkinColor::Custom);
 }

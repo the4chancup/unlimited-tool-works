@@ -11,8 +11,8 @@
   its own IDs. Delete the file from your exports.
 - **Compiler, Save editor and Export upgrader**: these keys now take a value's name
   (`spectacles = "oval_half_frame"`), no longer its number, so the files read without a
-  lookup: in `settings.toml`, the two wrist tape colors, `spectacles`, `spectacles_color`
-  and `gloves_color`; in `ingame_face.toml`, `iris_color`, `eyebrow_style` and the hair's
+  lookup: in `settings.toml`, `skin_color`, the two wrist tape colors, `spectacles`,
+  `spectacles_color` and `gloves_color`; in `ingame_face.toml`, `iris_color`, `eyebrow_style` and the hair's
   `accessory_color` and `pes15_type`. A file that still holds a number is refused: write
   the name its comment gives that number, in quotes and with `_` for each space, leaving
   out a note in brackets and everything from a `;` on (`2 rectangle half frame` becomes

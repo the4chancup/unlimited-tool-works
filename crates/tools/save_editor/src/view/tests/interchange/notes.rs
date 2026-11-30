@@ -68,7 +68,7 @@ fn a_file_of_another_version_lists_its_notes_in_words() {
             "import_value_capped",
             "The team file holds a value above what the save's version stores: a face type \
              above its cap, a motion above its last, or a custom skin it has no slot for. The \
-             value is lowered (the face type to 0, the motion to its last, the skin to 1), and \
+             value is lowered (the face type to 0, the motion to its last, the skin to light), and \
              the rest of the import is written.",
         ),
         (

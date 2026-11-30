@@ -37,7 +37,7 @@ boots_id = 143
 gloves_id = 0
 
 [teams.players.05.appearance]
-skin_color = 4
+skin_color = \"olive\"
 iris_color = \"black\"
 
 [teams.players.05.appearance.physique]
@@ -628,7 +628,7 @@ fn refusals() {
         ),
         (
             doc(
-                "[[teams]]\nid = 714\nname = \"/co/\"\n\n[teams.players.05.appearance.motion]\nskin_color = 1\n",
+                "[[teams]]\nid = 714\nname = \"/co/\"\n\n[teams.players.05.appearance.motion]\nskin_color = \"light\"\n",
             ),
             SettingsError::UnknownKey {
                 key: "teams[0].players.05.appearance.motion.skin_color".to_string(),

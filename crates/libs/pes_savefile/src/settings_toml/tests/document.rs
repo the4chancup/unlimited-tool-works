@@ -66,7 +66,7 @@ fn to_toml_of_a_default_is_a_fully_commented_template() {
     assert!(text.contains("# name = true"), "name is commented");
     // Every key's line carries its default, the template's shown value.
     for (name, prefix) in [
-        ("skin_color", "# skin_color = 1"),
+        ("skin_color", "# skin_color = \"light\""),
         ("neck_length", "# neck_length = 0"),
         ("hunching_dribbling", "# hunching_dribbling = 1"),
         ("untucked", "# untucked = true"),
@@ -335,7 +335,7 @@ fn the_hair_keys_ranges_are_the_plans() {
 
 #[test]
 fn parse_reports_the_first_error_with_its_key() {
-    let cases: [(&str, SettingsError); 15] = [
+    let cases: [(&str, SettingsError); 16] = [
         (
             "appearance.beard = 1",
             SettingsError::UnknownKey {
@@ -362,12 +362,22 @@ fn parse_reports_the_first_error_with_its_key() {
                 key: "appearance.strip.boots_id".to_string(),
             },
         ),
+        // A label key takes the file's name alone: the stored index is the
+        // wrong type (the Team TOML's stored ranges, which take one, do not
+        // apply to `settings.toml`).
         (
-            "[appearance]\nskin_color = 8\n",
-            SettingsError::OutOfRange {
+            "[appearance]\nskin_color = 7\n",
+            SettingsError::WrongType {
                 key: "appearance.skin_color".to_string(),
-                value: 8,
-                range: "0 to 7".to_string(),
+                expected: "a string",
+            },
+        ),
+        (
+            "[appearance]\nskin_color = \"grey\"\n",
+            SettingsError::UnknownLabel {
+                key: "appearance.skin_color".to_string(),
+                label: "grey".to_string(),
+                allowed: "\"white\", \"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\", \"custom\"".to_string(),
             },
         ),
         (
@@ -492,7 +502,7 @@ sleeves = \"short\"   # keep me\n\
 
 #[test]
 fn update_toml_keeps_an_inline_table_inline() {
-    let mut document: DocumentMut = "appearance = { skin_color = 1 }\n"
+    let mut document: DocumentMut = "appearance = { skin_color = \"light\" }\n"
         .parse()
         .expect("document parses");
     let mut settings = PlayerSettings::default();
@@ -642,28 +652,50 @@ fn the_strip_label_keys_write_and_read_every_name() {
             .as_slice(),
         ),
     ] {
-        for (index, name) in names.iter().enumerate() {
-            let stored = u8::try_from(index).expect("a label index");
-            let mut settings = PlayerSettings::default();
-            settings.set(key, stored).expect("in range");
-            let text = settings.to_toml().expect("emits");
-            let line = format!("{} = \"{name}\"", key.spec().name);
-            let strip = text
-                .split_once("[appearance.strip]\n")
-                .expect("a strip table")
-                .1
-                .split("\n[")
-                .next()
-                .expect("the table's lines");
-            assert!(
-                strip.lines().any(|l| l.starts_with(&line)),
-                "{key:?} {stored}: {line:?} in\n{text}"
-            );
-            let parsed = PlayerSettings::parse(&text).expect("the emitted text parses");
-            assert_eq!(parsed.get(key), Some(stored), "{key:?} {name:?} back");
-        }
-        assert_list_ends(key, names.len());
+        assert_names_round_trip(key, "[appearance.strip]", names);
     }
+}
+
+/// The skin's `Kind::Labels` key writes each index of its list as its name
+/// and reads the name back to the index, under `[appearance]` where it
+/// sits: the file carries the names, never the screen's words.
+#[test]
+fn the_skin_writes_and_reads_every_name() {
+    assert_names_round_trip(
+        SettingKey::SkinColor,
+        "[appearance]",
+        &[
+            "white", "light", "fair", "medium", "olive", "brown", "black", "custom",
+        ],
+    );
+}
+
+/// Each index of `key`'s list, set alone, emits `<key> = "<name>"` among
+/// `table`'s lines and parses back to the same index; the list ends after
+/// `names` (`assert_list_ends`). The names are the test's own, never read
+/// from the `KeySpec`.
+fn assert_names_round_trip(key: SettingKey, table: &str, names: &[&str]) {
+    for (index, name) in names.iter().enumerate() {
+        let stored = u8::try_from(index).expect("a label index");
+        let mut settings = PlayerSettings::default();
+        settings.set(key, stored).expect("in range");
+        let text = settings.to_toml().expect("emits");
+        let line = format!("{} = \"{name}\"", key.spec().name);
+        let lines = text
+            .split_once(&format!("{table}\n"))
+            .unwrap_or_else(|| panic!("a {table} table in\n{text}"))
+            .1
+            .split("\n[")
+            .next()
+            .expect("the table's lines");
+        assert!(
+            lines.lines().any(|l| l.starts_with(&line)),
+            "{key:?} {stored}: {line:?} in\n{text}"
+        );
+        let parsed = PlayerSettings::parse(&text).expect("the emitted text parses");
+        assert_eq!(parsed.get(key), Some(stored), "{key:?} {name:?} back");
+    }
+    assert_list_ends(key, names.len());
 }
 
 /// `key`'s list of names ends after `len` of them: the index past the last
@@ -1244,7 +1276,7 @@ const IRIS_NAMES: &str = "\"black\", \"dark_brown\", \"brown\", \"sable\", \"nav
 fn ingame_face_parse_reports_the_first_error_with_its_path() {
     let cases: [(&str, SettingsError); 11] = [
         (
-            "skin_color = 4",
+            "skin_color = \"olive\"",
             SettingsError::UnknownKey {
                 key: "skin_color".to_string(),
             },

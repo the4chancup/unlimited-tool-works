@@ -128,7 +128,7 @@ fn a_patch_that_settles_to_nothing_leaves_the_previous_cpk_and_patch_alone() {
 /// export's folder and the `settings.toml` text.
 pub(crate) fn pes17_crocs_export(sandbox: &Sandbox) -> (&'static str, &'static str) {
     let export = "exports/co Full Old";
-    let toml = "boots_id = 12\n[appearance]\nskin_color = 4\n[appearance.motion]\nhunching_dribbling = 2\n";
+    let toml = "boots_id = 12\n[appearance]\nskin_color = \"olive\"\n[appearance.motion]\nhunching_dribbling = 2\n";
     sandbox.write(
         &format!("{export}/Players/05 - A/settings.toml"),
         toml.as_bytes(),

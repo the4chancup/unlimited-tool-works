@@ -506,7 +506,7 @@ pub(crate) fn content_findings(
                         scope: IssueScope::Folder(player.path.clone()),
                         context: vec![
                             ("key", reset.key),
-                            ("value", reset.value.to_string()),
+                            ("value", reset.value),
                             ("range", reset.range),
                         ],
                         disposition: Disposition::Keep,

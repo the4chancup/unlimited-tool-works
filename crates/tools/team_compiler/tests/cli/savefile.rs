@@ -95,7 +95,7 @@ fn a_deployed_run_applies_its_patch_to_the_savefile_and_keeps_a_bak() {
         &format!("{export}/Players/A/face_high.fmdl"),
         &clean_model(),
     );
-    let toml05 = "name = \"Not His Name\"\n[appearance]\nskin_color = 4\n[appearance.motion]\nhunching_dribbling = 2\n";
+    let toml05 = "name = \"Not His Name\"\n[appearance]\nskin_color = \"olive\"\n[appearance.motion]\nhunching_dribbling = 2\n";
     sandbox.write(
         &format!("{export}/Players/A/settings.toml"),
         toml05.as_bytes(),
@@ -879,7 +879,7 @@ fn a_refused_settings_file_holds_back_the_look_and_keeps_the_task_s_boots_id() {
     let player06 = format!("{export}/Players/06 - B");
     sandbox.write(
         &format!("{player06}/settings.toml"),
-        b"[appearance]\nskin_color = 4\n",
+        b"[appearance]\nskin_color = \"olive\"\n",
     );
     let face06 = "this is not toml";
     sandbox.write(&format!("{player06}/ingame_face.toml"), face06.as_bytes());
@@ -888,7 +888,7 @@ fn a_refused_settings_file_holds_back_the_look_and_keeps_the_task_s_boots_id() {
     let player07 = format!("{export}/Players/07 - C");
     sandbox.write(
         &format!("{player07}/settings.toml"),
-        b"[appearance]\nskin_color = 4\n[appearance.hair]\nlength = 5\n",
+        b"[appearance]\nskin_color = \"olive\"\n[appearance.hair]\nlength = 5\n",
     );
     sandbox.write(
         &format!("{player07}/ingame_face.toml"),

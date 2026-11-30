@@ -20,7 +20,7 @@ use crate::settings_toml::document::{
     AppearanceDocument, emit_appearance, leaf_path, padded, parse_appearance, range_text, toml_form,
 };
 use crate::settings_toml::{
-    AppearanceSettings, KeyTable, PlayerSettings, SettingKey, SettingsError, check_text,
+    AppearanceSettings, KeyTable, Kind, PlayerSettings, SettingKey, SettingsError, check_text,
     get_appearance, held_on,
 };
 #[cfg(test)]
@@ -477,8 +477,20 @@ fn build(
                 // patch) has no form the file could write: `toml_form`
                 // refuses it.
                 let written = toml_form(key, stored, false).map_err(|err| at_player(path, err))?;
+                let key_path = leaf_path(&appearance_path, &spec);
+                if let Kind::Labels(_) = kind {
+                    return Err(SettingsError::UnknownLabel {
+                        key: key_path,
+                        label: written
+                            .as_str()
+                            .expect("a label kind's TOML form is its name string")
+                            .to_string(),
+                        allowed: range_text(kind),
+                    }
+                    .into());
+                }
                 return Err(SettingsError::OutOfRange {
-                    key: leaf_path(&appearance_path, &spec),
+                    key: key_path,
                     value: written
                         .as_integer()
                         .expect("a value the version narrowed is a TOML integer"),

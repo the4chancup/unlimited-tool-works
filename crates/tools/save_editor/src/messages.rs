@@ -241,7 +241,7 @@ const CATALOG: &[(Code, &str, &str)] = &[
     (
         Code::ImportValueCapped,
         r#"The team file holds a value above what the save's version stores: a face type above its cap, a motion above its last, or a custom skin it has no slot for."#,
-        r#"The value is lowered (the face type to 0, the motion to its last, the skin to 1), and the rest of the import is written."#,
+        r#"The value is lowered (the face type to 0, the motion to its last, the skin to light), and the rest of the import is written."#,
     ),
     (
         Code::ImportSlotEmpty,
@@ -392,8 +392,8 @@ pub(crate) fn import_note(note: &ImportNote) -> Message {
             Code::ImportValueCapped,
             vec![
                 ("path", path.clone()),
-                ("from", from.to_string()),
-                ("to", to.to_string()),
+                ("from", from.clone()),
+                ("to", to.clone()),
             ],
         ),
         ImportNote::EmptySlot { slot } => {
@@ -643,8 +643,8 @@ mod tests {
         assert_eq!(
             line(&import_note(&ImportNote::Capped {
                 path: path(),
-                from: 19,
-                to: 0
+                from: "19".to_owned(),
+                to: "0".to_owned()
             })),
             "Warning import_value_capped (path=players.03.stats.tight_possession, from=19, to=0)"
         );

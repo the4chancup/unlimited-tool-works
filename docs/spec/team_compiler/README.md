@@ -2868,7 +2868,7 @@ tables, TC-MOD-31, TC-MOD-83, TC-BIN-39 and TC-BIN-40.
 
 ```
 TC-SAV-18  GIVEN a /co/ export with no write_names marker whose slot 05 holds a face model and
-                 a settings.toml setting skin_color = 4, one motion key and a name the save's
+                 a settings.toml setting skin_color = "olive", one motion key and a name the save's
                  71405 does not carry, whose slot 06 holds an ingame_face.toml
                  setting iris_color = "blue" and [hair] length = 5, and whose players.txt maps a
                  folder holding a face model and no settings file to 07 and 08; and a
@@ -2887,7 +2887,7 @@ TC-SAV-18  GIVEN a /co/ export with no write_names marker whose slot 05 holds a 
                 as it was, every other byte of the payload
                 unchanged, and the previous file is the .bak (restates TC-SAV-01, TC-BIN-25,
                 TC-BIN-28)
-TC-SAV-19  GIVEN a /co/ export whose slot 05 holds a settings.toml setting skin_color = 4, a
+TC-SAV-19  GIVEN a /co/ export whose slot 05 holds a settings.toml setting skin_color = "olive", a
                  motion key and boots_id = 12, and links Boots/Crocs/ (boots.model and
                  boots.mtl), and savefile_path naming a PES 17 fixture save holding team 714
            WHEN it is compiled for PES 17
@@ -2903,7 +2903,7 @@ TC-SAV-21  GIVEN a savefile whose 71405 to 71408 records each hold an appearance
                  template default matches, and boots 7; and a Full /co/ export whose slot 05
                  holds boots.fmdl and a settings.toml with a key of the wrong type, slot 06 an
                  ingame_face.toml that does not parse and a settings.toml setting
-                 skin_color = 4, slot 07 a settings.toml with [appearance.hair] and an
+                 skin_color = "olive", slot 07 a settings.toml with [appearance.hair] and an
                  ingame_face.toml setting iris_color = "blue", and slot 08 an ingame_face.toml
                  holding an unknown key; none with a marker
            WHEN it is checked, then compiled for PES 21

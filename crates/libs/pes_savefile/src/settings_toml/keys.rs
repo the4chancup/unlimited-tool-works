@@ -436,6 +436,19 @@ const WRIST_TAPE_COLORS: &[(&str, &str)] = &[
     ("beige", "Beige"),
 ];
 
+/// The skin colours: the editor's seven presets, then the custom skin
+/// (the invisible body), which PES 15 to 17 alone have.
+const SKIN_COLORS: &[(&str, &str)] = &[
+    ("white", "White"),
+    ("light", "Light"),
+    ("fair", "Fair"),
+    ("medium", "Medium"),
+    ("olive", "Olive"),
+    ("brown", "Brown"),
+    ("black", "Black"),
+    ("custom", "Custom"),
+];
+
 /// The spectacles' and gloves' colours: the game lists the same eight for
 /// both, in the same order.
 const STRIP_COLORS: &[(&str, &str)] = &[
@@ -606,8 +619,8 @@ impl SettingKey {
             SettingKey::SkinColor => KeySpec {
                 table: KeyTable::Appearance,
                 name: "skin_color",
-                kind: Kind::Number { min: 0, max: 7 },
-                comment: "0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)",
+                kind: Kind::Labels(SKIN_COLORS),
+                comment: "\"white\", \"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\", \"custom\" (invisible body, PES 15 to 17 only)",
                 default: Some(1),
             },
             SettingKey::IrisColor => KeySpec {
@@ -1611,8 +1624,9 @@ impl SettingKey {
 
     /// The `Kind` `version` bounds the key to: the widest range narrowed to
     /// the version's own, from the same tables `spec` draws the widest from
-    /// (the measured motion tops, the face-type caps, and the custom skin
-    /// the PES 15 to 17 games alone have, `custom_skin_available`). `None`
+    /// (the measured motion tops, the face-type caps, and the skin's list
+    /// without its `custom` last pair where the version lacks it,
+    /// `custom_skin_available`). `None`
     /// for a key the version does not store (`held_on`): that is a drop with
     /// no finding, not a narrowing. Every key without a per-version table
     /// entry keeps its widest range, which every version holding it shares.
@@ -1641,7 +1655,9 @@ impl SettingKey {
             Source::Face(field) => match face_type_cap(version, field) {
                 Some(cap) => Kind::Number { min: 0, max: cap },
                 None if self == SettingKey::SkinColor && !fpc::custom_skin_available(version) => {
-                    Kind::Number { min: 0, max: 6 }
+                    // The seven presets, a slice of the one list: the
+                    // custom skin the version lacks is its last pair.
+                    Kind::Labels(&SKIN_COLORS[..7])
                 }
                 None => spec.kind,
             },

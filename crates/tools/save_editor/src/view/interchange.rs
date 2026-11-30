@@ -1340,13 +1340,24 @@ mod tests {
             (
                 ImportNote::Capped {
                     path: path("players.05.appearance.motion.free_kick"),
-                    from: 19,
-                    to: 15,
+                    from: "19".to_owned(),
+                    to: "15".to_owned(),
                 },
                 Some(5),
                 Some("HOW DO I?"),
                 "19 \u{2192} 15",
                 "Free kick motion",
+            ),
+            (
+                ImportNote::Capped {
+                    path: path("players.06.appearance.skin_color"),
+                    from: "\"custom\"".to_owned(),
+                    to: "\"light\"".to_owned(),
+                },
+                Some(6),
+                Some("IT'S SHIT"),
+                "\"custom\" \u{2192} \"light\"",
+                "Skin color",
             ),
             (
                 ImportNote::TextCropped {

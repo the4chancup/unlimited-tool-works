@@ -128,7 +128,7 @@ boots_id = ""                   # "" = default (fpc_on: hidden; fpc_off: 0; no m
 gloves_id = ""                  # "" = default (fpc_on: hidden; fpc_off: 0; no marker: 0, or the save's ID in a Midcup export); 0 to 100, a stock gloves model (0 = normal hands); ignored when the folder has gloves models or a gloves link (pre-Fox face.xml gloves do not count)
 
 [appearance]
-skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
+skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 
 [appearance.physique]
 neck_length = 0                 # -7 to 7
@@ -400,7 +400,9 @@ be compiled for PES 21). The per-version narrowing is the compiler's finding at 
 the target version is known (`settings_value_out_of_range`). The value is then written as the
 key's default (a face type 0, a motion the template's value), as a cross-version player
 conversion resets a face type (`spec/pes_savefile/operations.md` "Cross-version player
-conversion"), and a custom skin (7) the target has none of as 1.
+conversion"), and a `"custom"` skin the target has none of as `"light"`. The finding gives
+the value as the file wrote it (`"custom"`, or a number's digits) and the range as the version
+has it (the seven names left, for the skin).
 
 The value is not written as authored, because a motion beyond the target's range may not fit its
 field's bits (PES 18's two for `hunching_dribbling`), and one that fits is shown as the list's top

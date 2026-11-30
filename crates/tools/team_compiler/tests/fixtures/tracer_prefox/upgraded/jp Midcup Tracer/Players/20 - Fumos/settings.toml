@@ -15,7 +15,7 @@ boots_id = ""                   # "" = default (fpc_on: hidden; fpc_off: 0; no m
 gloves_id = ""                  # "" = default (fpc_on: hidden; fpc_off: 0; no marker: 0, or the save's ID in a Midcup export); 0 to 100, a stock gloves model (0 = normal hands); ignored when the folder has gloves models or a gloves link (pre-Fox face.xml gloves do not count)
 
 [appearance]
-# skin_color = 1                  # 0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)
+# skin_color = "light"            # "white", "light", "fair", "medium", "olive", "brown", "black", "custom" (invisible body, PES 15 to 17 only)
 
 [appearance.physique]
 # neck_length = 0                 # -7 to 7

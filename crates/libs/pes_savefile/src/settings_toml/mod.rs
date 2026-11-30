@@ -459,9 +459,10 @@ pub struct NarrowedValue {
     /// `face.facial_hair_type` in `ingame_face.toml`; a top-level key is just
     /// its name).
     pub key: String,
-    /// The value as the file wrote it: the TOML number (a one-based
-    /// motion's stored 4 reports its shown 5).
-    pub value: i64,
+    /// The value as the file wrote it: its TOML text (`7` a number,
+    /// `"custom"` a label's name with its quotes; a one-based motion's
+    /// stored 4 reports its shown 5).
+    pub value: String,
     /// The version's range as the file would write it ("1 to 3").
     pub range: String,
 }
@@ -1052,7 +1053,7 @@ impl PlayerSettings {
     /// inside its key's widest range but outside the version's own
     /// (`SettingKey::version_kind`) is reset to the key's `KeySpec` default
     /// (a face type 0, a motion the template's value, a custom skin the
-    /// target lacks as 1), and one `NarrowedValue` per reset key is
+    /// target lacks as `light`), and one `NarrowedValue` per reset key is
     /// returned, in the key table's order, for the Compiler's
     /// `settings_value_out_of_range`. A key the version does not store is
     /// left alone: the write drops it (`held_on`), with no finding. A stored
@@ -1076,8 +1077,7 @@ impl PlayerSettings {
                 key: dotted(key),
                 value: toml_form(key, stored, false)
                     .expect("inside the widest range, checked above")
-                    .as_integer()
-                    .expect("the kinds a version narrows all write a TOML integer"),
+                    .to_string(),
                 range: range_text(kind),
             });
             self.set(key, spec.default.expect("a key that narrows has one"))

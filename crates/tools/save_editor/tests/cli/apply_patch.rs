@@ -815,20 +815,26 @@ fn a_value_past_the_fields_range_refuses_the_patch_naming_it() {
         .apply("bad_boots.toml", "EDIT", "OUT")
         .assert_refused(2, &["teams[0].players.03.boots_id", "16384"]);
     assert!(!sandbox.path("OUT").exists());
-    // skin_color outside its range.
+    // skin_color a name the key does not list.
     fs::write(
         sandbox.path("bad_skin.toml"),
-        text("skin_color = 4", "skin_color = 9"),
+        text("skin_color = \"olive\"", "skin_color = \"grey\""),
     )
     .unwrap();
     sandbox
         .apply("bad_skin.toml", "EDIT", "OUT")
-        .assert_refused(2, &["teams[0].players.03.appearance.skin_color", "outside"]);
+        .assert_refused(
+            2,
+            &[
+                "teams[0].players.03.appearance.skin_color",
+                "unknown value \"grey\"",
+            ],
+        );
     assert!(!sandbox.path("OUT").exists());
     // skin_color removed: a key the version holds, missing.
     fs::write(
         sandbox.path("missing_skin.toml"),
-        text("skin_color = 4\n", ""),
+        text("skin_color = \"olive\"\n", ""),
     )
     .unwrap();
     sandbox

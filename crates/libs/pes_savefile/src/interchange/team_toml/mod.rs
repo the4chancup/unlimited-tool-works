@@ -386,15 +386,17 @@ pub enum ImportNote {
         /// The value's label.
         label: String,
     },
-    /// A face type above the target's cap, skin 7 into a no-custom-skin
-    /// version, or a motion above the target's top; capped to `to`.
+    /// A face type above the target's cap, a custom skin into a version
+    /// that lacks one, or a motion above the target's top; capped to `to`.
     Capped {
         /// The dotted key path.
         path: String,
-        /// The value as written.
-        from: u8,
-        /// The value written in its place.
-        to: u8,
+        /// The value as the document wrote it: the Team TOML's own TOML
+        /// text (`"custom"` a label's name with its quotes, a one-based
+        /// motion's shown number).
+        from: String,
+        /// The value written in its place, in the same form.
+        to: String,
     },
     /// A `[players.NN]` whose target roster slot is empty; skipped.
     EmptySlot {

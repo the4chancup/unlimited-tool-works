@@ -321,8 +321,8 @@ fn a_pes21_document_on_a_pes19_target_notes_and_caps() {
             note,
             ImportNote::Capped { path, from, to }
                 if path.ends_with(".appearance.face.facial_hair_type")
-                    && *from == over
-                    && *to == 0
+                    && *from == over.to_string()
+                    && *to == "0"
         )),
         "a Capped note for facial_hair_type, reset to 0: {notes:?}"
     );
@@ -966,8 +966,8 @@ fn a_face_type_over_the_cap_resets_and_at_the_cap_is_untouched() {
         notes,
         vec![ImportNote::Capped {
             path: format!("players.{:02}.appearance.face.facial_hair_type", slot + 1),
-            from: cap + 1,
-            to: 0,
+            from: (cap + 1).to_string(),
+            to: "0".to_string(),
         }]
     );
     assert_eq!(face_value(&players), 0);
@@ -1032,8 +1032,8 @@ fn skin_seven_resets_only_where_the_target_has_no_custom_skin() {
         notes,
         vec![ImportNote::Capped {
             path: format!("players.{:02}.appearance.skin_color", slot + 1),
-            from: 7,
-            to: 1,
+            from: "\"custom\"".to_string(),
+            to: "\"light\"".to_string(),
         }]
     );
     assert_ne!(before, 1, "a reset to 1 would be invisible");
@@ -2181,14 +2181,14 @@ fn a_pes21_document_on_a_pes18_target_converts() {
             note,
             ImportNote::Capped { path, from, to }
                 if path.ends_with(".appearance.face.facial_hair_type")
-                    && *from == over
-                    && *to == 0
+                    && *from == over.to_string()
+                    && *to == "0"
         )),
         "a Capped note for facial_hair_type, reset to 0: {notes:?}"
     );
     for (suffix, from, to) in [
-        (".appearance.motion.goal_celebration_1", 162u8, 127u8),
-        (".appearance.motion.free_kick", 20, 16),
+        (".appearance.motion.goal_celebration_1", "162", "127"),
+        (".appearance.motion.free_kick", "20", "16"),
     ] {
         assert!(
             notes.iter().any(|note| matches!(

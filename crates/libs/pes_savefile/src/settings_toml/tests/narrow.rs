@@ -24,7 +24,7 @@ fn a_face_type_over_the_target_s_cap_resets_to_0_and_reports() {
         narrowed,
         [NarrowedValue {
             key: "face.facial_hair_type".to_string(),
-            value: 15,
+            value: "15".to_string(),
             range: "0 to 12".to_string(),
         }]
     );
@@ -47,7 +47,7 @@ fn an_unmeasured_cap_is_the_fields_bits() {
                 settings.narrow_to(version),
                 [NarrowedValue {
                     key: "face.cheek_type".to_string(),
-                    value: 5,
+                    value: "5".to_string(),
                     range: "0 to 3".to_string(),
                 }],
                 "{version:?}"
@@ -72,7 +72,7 @@ fn a_motion_over_the_target_s_top_resets_to_the_template_s_value() {
         narrowed,
         [NarrowedValue {
             key: "appearance.motion.hunching_dribbling".to_string(),
-            value: 5,
+            value: "5".to_string(),
             range: "1 to 3".to_string(),
         }]
     );
@@ -89,32 +89,34 @@ fn a_celebration_over_the_target_s_top_resets() {
         narrowed,
         [NarrowedValue {
             key: "appearance.motion.goal_celebration_1".to_string(),
-            value: 162,
+            value: "162".to_string(),
             range: "0 to 127".to_string(),
         }]
     );
     assert_eq!(settings.get(SettingKey::GoalCelebration1), Some(0));
 }
 
-/// A custom skin (7) exists on PES 15 to 17 only: kept on 17, reset to the
-/// default 1 on 18 and reported against "0 to 6".
+/// A custom skin exists on PES 15 to 17 only: kept on 17, reset to the
+/// default `"light"` on 18 and reported with the file's own text — the name
+/// it wrote and the seven names the version keeps.
 #[test]
 fn a_custom_skin_resets_only_where_the_target_lacks_one() {
-    let mut settings =
-        PlayerSettings::parse("[appearance]\nskin_color = 7\n").expect("inside the widest range");
+    let mut settings = PlayerSettings::parse("[appearance]\nskin_color = \"custom\"\n")
+        .expect("inside the widest range");
     let narrowed = settings.narrow_to(PesVersion::Pes18);
     assert_eq!(
         narrowed,
         [NarrowedValue {
             key: "appearance.skin_color".to_string(),
-            value: 7,
-            range: "0 to 6".to_string(),
+            value: "\"custom\"".to_string(),
+            range: "\"white\", \"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\""
+                .to_string(),
         }]
     );
     assert_eq!(settings.get(SettingKey::SkinColor), Some(1));
 
-    let mut settings =
-        PlayerSettings::parse("[appearance]\nskin_color = 7\n").expect("inside the widest range");
+    let mut settings = PlayerSettings::parse("[appearance]\nskin_color = \"custom\"\n")
+        .expect("inside the widest range");
     assert_eq!(settings.narrow_to(PesVersion::Pes17), []);
     assert_eq!(settings.get(SettingKey::SkinColor), Some(7));
 }

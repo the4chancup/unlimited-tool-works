@@ -136,7 +136,7 @@ pub(crate) enum Code {
     SettingsModelIdConflict,
     /// A player's `settings.toml` or `ingame_face.toml` value inside its key's widest range but outside the compile
     /// target's (`PlayerSettings::narrow_to`): the key's default is written in its place (a face
-    /// type 0, a motion the template's value, a custom skin 7 as 1).
+    /// type 0, a motion the template's value, a `custom` skin as `light`).
     SettingsValueOutOfRange,
     /// A kept player folder of a `write_names` export, mapped to more than one player, whose
     /// `settings.toml` gives `name` or `shirt_name`: the name, when its check passes, goes to

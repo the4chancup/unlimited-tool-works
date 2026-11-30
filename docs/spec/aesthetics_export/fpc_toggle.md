@@ -20,8 +20,8 @@ about how the player's models render:
   they reach the game like every other setting, through the aesthetics patch.
 - **`fpc_off`**: applies the disable preset (visible defaults) instead. Since an absent key takes
   its default, it differs from no marker only in these cases:
-  - where an authored strip key, or an authored custom skin (7, PES 15 to 17, which the preset
-    resets to 1), would otherwise apply;
+  - where an authored strip key, or an authored custom skin (`"custom"`, PES 15 to 17, which
+    the preset resets to `"light"`), would otherwise apply;
   - in a `Midcup` export, where it writes the preset's IDs and no marker keeps the save's
     current ID.
 - **Absent = no FPC preset applied**: the player's strip keys and boots/gloves IDs are what his

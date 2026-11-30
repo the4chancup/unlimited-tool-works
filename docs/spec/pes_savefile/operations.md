@@ -547,7 +547,7 @@ physique = false
 strip = false
 
 [players.01.appearance]         # the comments give the game's editor range; an import accepts the stored range
-skin_color = 1
+skin_color = "light"
 # ... [players.01.appearance.physique] / .strip / .motion / .presentation / .face / .hair, as in settings.toml and ingame_face.toml
 ```
 
@@ -649,9 +649,10 @@ pub enum ImportNote {
     /// A label the target version cannot encode (a PES 18 instruction into 17, a style the
     /// target's list lacks); written as `off`/the list's rule.
     NotEncodable { path: String, label: String },
-    /// A face type above the target's cap (reset to 0, the 2.17f rule) or skin 7 into a
-    /// no-custom-skin version (reset to 1); `to` is what was written.
-    Capped { path: String, from: u8, to: u8 },
+    /// A face type above the target's cap (reset to 0, the 2.17f rule), a custom skin into a
+    /// version without one (reset to `"light"`), or a motion above the target's top; `from`
+    /// and `to` are the document's TOML text (`"custom"`, a one-based motion's shown number).
+    Capped { path: String, from: String, to: String },
     /// A `[players.NN]` whose target roster slot is empty; skipped.
     EmptySlot { slot: u8 },
     /// A player's `name`/`shirt_name` longer than the target's field, cut to it at whole
@@ -843,7 +844,7 @@ gloves_id = 0
 base_copy_id = 101334
 
 [teams.players.03.appearance]
-skin_color = 2
+skin_color = "fair"
 # … every key the version holds: the physique, strip, motion, presentation, face, hair and iris tables
 ```
 

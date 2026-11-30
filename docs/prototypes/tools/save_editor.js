@@ -9468,7 +9468,7 @@ function ixWarnings(d) {
             + ", from=" + x + ", to=0)");
       }
       if (ap.skin_color === 7 && !CUSTOM_SKIN(v))
-        warn("import_value_capped (path=" + key + ".appearance.skin_color, from=7, to=1)");
+        warn("import_value_capped (path=" + key + ".appearance.skin_color, from=\"custom\", to=\"light\")");
     }
   }
   return out;

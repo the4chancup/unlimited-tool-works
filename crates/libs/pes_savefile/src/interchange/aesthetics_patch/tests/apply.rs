@@ -548,6 +548,47 @@ fn a_motion_past_the_patch_versions_top_is_refused() {
     }
 }
 
+/// A custom skin exists on PES 15 to 17 only: a PES 18 patch's
+/// `skin_color = "custom"` parses against the widest list and is refused
+/// at apply naming the seven the version has, the save untouched.
+#[test]
+fn a_custom_skin_on_a_version_without_one_is_refused() {
+    let (mut save, _) = open(PesVersion::Pes18);
+    let before = save.players().to_vec();
+    let teams = save.teams().to_vec();
+    let patch = patch_at(
+        PesVersion::Pes18,
+        vec![team(
+            701,
+            BTreeMap::from([(
+                5,
+                look(AppearanceSettings {
+                    skin_color: Some(7),
+                    ..AppearanceSettings::default()
+                }),
+            )]),
+        )],
+    );
+    let err = patch.apply(&mut save).expect_err("refused");
+    match &err {
+        PatchError::Settings(SettingsError::UnknownLabel {
+            key,
+            label,
+            allowed,
+        }) => {
+            assert_eq!(key, "teams[0].players.05.appearance.skin_color");
+            assert_eq!(label, "custom");
+            assert_eq!(
+                allowed,
+                "\"white\", \"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\""
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(save.players(), &before[..]);
+    assert_eq!(save.teams(), &teams[..]);
+}
+
 /// The kind's range check the field's width does not see: `free_kick`
 /// stored 20 is past the key's `1 to 20` (`OneBased`, stored < 20) but
 /// inside PES 20/21's 5-bit `FreeKickMotion` field (holds 0 to 31).

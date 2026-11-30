@@ -1342,7 +1342,7 @@ fn the_key_specs_match_the_plan_table() {
     let comments: [&str; 132] = [
         "\"\" = default (fpc_on: hidden; fpc_off: 0; no marker: 0, or the save's ID in a Midcup export); 0 to 100, a stock boots model; ignored when the folder has boots models or a boots link (pre-Fox face.xml boots do not count)",
         "\"\" = default (fpc_on: hidden; fpc_off: 0; no marker: 0, or the save's ID in a Midcup export); 0 to 100, a stock gloves model (0 = normal hands); ignored when the folder has gloves models or a gloves link (pre-Fox face.xml gloves do not count)",
-        "0 white, 1 light, 2 fair, 3 medium, 4 olive, 5 brown, 6 black, 7 custom (invisible body, PES 15 to 17 only)",
+        "\"white\", \"light\", \"fair\", \"medium\", \"olive\", \"brown\", \"black\", \"custom\" (invisible body, PES 15 to 17 only)",
         "\"black\", \"dark_brown\", \"brown\", \"sable\", \"navy_blue\", \"charcoal\", \"gray\", \"blue\", \"sienna\", \"green\", \"violet\"",
         "-7 to 7",
         "-7 to 7",
@@ -1531,7 +1531,8 @@ fn an_unset_settings_is_empty_and_default() {
 /// them, a `None` included, and touches nothing else of the settings.
 #[test]
 fn set_ingame_face_moves_the_face_keys_and_leaves_the_rest() {
-    let mut settings = PlayerSettings::parse("[appearance]\nskin_color = 4\n").expect("parses");
+    let mut settings =
+        PlayerSettings::parse("[appearance]\nskin_color = \"olive\"\n").expect("parses");
     settings.set_ingame_face(IngameFaceSettings::parse("[hair]\nlength = 5\n").expect("parses"));
     let face = IngameFaceSettings::parse("iris_color = \"blue\"\n").expect("parses");
     settings.set_ingame_face(face.clone());

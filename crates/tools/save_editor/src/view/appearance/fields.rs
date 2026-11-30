@@ -421,29 +421,17 @@ pub(crate) fn option_name(key: SettingKey, stored: u8) -> String {
         .unwrap_or_else(|| stored.to_string())
 }
 
-/// The value names `key`'s `settings.toml` comment lists (`"0 white, 1
-/// black, ..."`), one per value its `Kind::Number` range gives; `None` when
-/// the comment names no per-value list (a `"0 to N"` range comment). An
-/// entry's parenthesised note (skin's "custom (invisible body, ...)") is
-/// not part of its name; a comma inside it does not start an entry — only a
-/// numeric prefix does.
+/// The value names `key`'s `settings.toml` comment lists (`"1 skinhead, 2
+/// very short, ..."`), one per value its `Kind::Number` range gives; `None`
+/// unless every `, `-separated part is `<n> <name>`, numbered in order from
+/// the range's first value (so not for a `"0 to N"` range comment).
+/// Only `hair.pes15_length`'s comment parses to a list today; a `;` note
+/// after its last name ("6 special; PES 15 only") is not part of the name.
 fn named_values(key: SettingKey) -> Option<Vec<String>> {
     let Kind::Number { min, max } = key.spec().kind else {
         return None;
     };
-    let mut entries: Vec<String> = Vec::new();
-    for part in key.spec().comment.split(", ") {
-        let starts_an_entry = part
-            .split(' ')
-            .next()
-            .is_some_and(|first| first.bytes().all(|byte| byte.is_ascii_digit()));
-        if starts_an_entry || entries.is_empty() {
-            entries.push(part.to_owned());
-        } else if let Some(last) = entries.last_mut() {
-            last.push_str(", ");
-            last.push_str(part);
-        }
-    }
+    let entries: Vec<&str> = key.spec().comment.split(", ").collect();
     if entries.len() != usize::from(max - min) + 1 {
         return None;
     }
@@ -454,15 +442,8 @@ fn named_values(key: SettingKey) -> Option<Vec<String>> {
             let (digits, name) = entry.split_once(' ')?;
             let entry_index = digits.parse::<u16>().ok()?;
             (entry_index == u16::from(min) + u16::try_from(index).ok()?)
-                // A name ends at a note: " (…)" after it, or "; …" after the
-                // list's last one ("6 special; PES 15 only").
-                .then(|| {
-                    name.split([';', '('])
-                        .next()
-                        .unwrap_or(name)
-                        .trim_end()
-                        .to_owned()
-                })
+                // A name ends at a "; …" note after the list's last one.
+                .then(|| name.split(';').next().unwrap_or(name).trim_end().to_owned())
         })
         .collect()
 }
@@ -470,25 +451,6 @@ fn named_values(key: SettingKey) -> Option<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    // The names the key comments carry, pinned in full so a reworded
-    // comment fails here instead of silently dropping the labels.
-    #[test]
-    fn named_values_gives_the_keys_full_name_lists() {
-        assert_eq!(
-            named_values(SettingKey::SkinColor),
-            Some(vec![
-                "white".to_owned(),
-                "light".to_owned(),
-                "fair".to_owned(),
-                "medium".to_owned(),
-                "olive".to_owned(),
-                "brown".to_owned(),
-                "black".to_owned(),
-                "custom".to_owned(),
-            ]),
-        );
-    }
 
     // A named list over a range that does not start at 0: the entry count is
     // `max - min + 1`, not `max + min + 1` (Pes15HairLength's 1 to 6).
@@ -525,7 +487,13 @@ mod tests {
             "Turquoise",
         ];
         const WRIST_TAPE_COLORS: [&str; 4] = ["Strip color", "White", "Black", "Beige"];
-        let cases: [(SettingKey, &[&str]); 14] = [
+        let cases: [(SettingKey, &[&str]); 15] = [
+            (
+                SettingKey::SkinColor,
+                &[
+                    "White", "Light", "Fair", "Medium", "Olive", "Brown", "Black", "Custom",
+                ],
+            ),
             (SettingKey::Sleeves, &["Seasonal", "Short", "Long"]),
             (SettingKey::Inners, &["Off", "Normal", "Turtleneck"]),
             (SettingKey::Socks, &["Standard", "Long", "Short"]),

@@ -884,7 +884,7 @@ mod tests {
             &[
                 (
                     "Players/03 - A/settings.toml",
-                    b"[appearance]\nskin_color = 4\n".to_vec(),
+                    b"[appearance]\nskin_color = \"olive\"\n".to_vec(),
                 ),
                 ("Players/03 - A/face_high.fmdl", clean_model()),
                 (
@@ -932,7 +932,7 @@ mod tests {
                 vec![
                     (
                         "Players/03 - A/settings.toml",
-                        b"[appearance]\nskin_color = 4\n".to_vec(),
+                        b"[appearance]\nskin_color = \"olive\"\n".to_vec(),
                     ),
                     ("Players/03 - A/ingame_face.toml", b"iris_color = ".to_vec()),
                 ],
