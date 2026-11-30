@@ -3849,7 +3849,10 @@ SE-GUI-91  GIVEN the PES 2021 save on /gd/ (722), its player 10 selected (LB; 12
                 Cards is unticked too THEN `Select 5 players`; WHEN Every team is chosen THEN
                 the count adds every other team's player with his ability stats; WHEN the
                 three are ticked again on /gd/ and Select is clicked THEN rows 10 and 19 are
-                filled and the view is titled `2 players`
+                filled and the view is titled `2 players`, and the list has not moved; WHEN
+                row 10 is clicked, the window opened again, Every team chosen and Select
+                clicked THEN the selector reads All teams and the list has scrolled just far
+                enough to show row 10, which stands at the list's bottom edge
 SE-GUI-92  GIVEN /gd/'s players 10, 12, 17 and 19 selected together
            WHEN the view is drawn
            THEN it is titled `4 players`, the toggle's Appearance disabled; Height reads 175
