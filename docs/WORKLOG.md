@@ -131,14 +131,16 @@ One line per piece of work in flight; the items below hold the detail.
   reach (a)), its fixes `FS4named` committed, the round `S5named` over them ended the loop,
   its fixes `FS5named` committed; Carbon's `C2named` accepted 14 (one of reach (a)), its
   fixes `FC2named` committed, the round `S6named` over them ended the SWE-2 loop, its fixes
-  `FS6named` in progress, then Carbon's `C3named`; `c`
+  `FS6named` committed, Carbon's `C3named` next; `c`
   landed on main, its samples written again and its look done (the base copy note the draft
   lacks is asked in `docs/maintainer/questions.html`); its review's SWE-2 loop ended with `S1skin`, whose fixes `FS1skin` are committed;
   Carbon's `C1skin` ended its loop, its fixes `FC1skin` committed, the round `S2skin` ended
   the SWE-2 loop, its fixes `FS2skin` committed, Astra's `A1skin` found nothing: `c`'s review is
   done. The checkpoint pipeline at `042f4587` (`TOMLNUM/checkpoint2`) passed.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
-  round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed.
+  round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed;
+  `1c-ii` (the combos, side toggles, positions grid and Nation on a group) is next, its SWE-2
+  brief to write.
 - The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
   `tchelp` is committed (`7d7d908c`) and passed the checkpoint.
 - The rounds over the lead's own changes to its hooks and tools: `S1sedguard`,
@@ -1116,7 +1118,11 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [x] **S6named** 2026-11-30 the SWE-2.1 round over FC2named (`2183d384`): 18
        accepted, none of reach (a) (rulings "Round S6named", also
        `.tmp/lead/rulings_s6named.md`), so the SWE-2 loop ends
-     - [~] **FS6named** the lead's fixes of S6named, the loop's own (no round of their own),
+     - [x] **FS6named** 2026-11-30 (`8c562acf`, gates green, 7,054 tests; three wrong
+       versions red, each undone by hand: the upgrader filter as `==`, the unmarked
+       player's file skipped, Generate in-game face writing the default face; the draft's
+       Player menu captured on a two-player selection, both Generate items greyed with the
+       one-player tooltip, as the build) the lead's fixes of S6named, the loop's own (no round of their own),
        each as its ruling says: the transplant plan and SE-GUI-14 create `ingame_face.toml`
        never, updating it only where the folder holds one; EU-SET-09 and SE-GUI-33 widened
        with the per-file refusal, the tests citing them; the tests: slot 05's
@@ -1126,7 +1132,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        (a capture of the draft's Player menu on a multi-selection, critiqued); the sweep of
        the phrases in the prevention line; gates; commit. Then Carbon's `C3named`
      - [ ] **C3named** Carbon's third round over the named keys' fixes since `C2named`
-       (`2183d384`, FS6named's commit), from a review worktree at FS6named's commit, its
+       (`2183d384`, `8c562acf`), from a review worktree at `8c562acf`, its
        brief shaped as `4cc-studio-temp/review_named_c2/.tmp/carbon_review_c2named.md` (the
        diff and the rulings written by `.tmp/lead/prep_a1.py`; its Settled list naming the
        two fix commits, `from_player` kept for the tests and the planned "Bring into the
