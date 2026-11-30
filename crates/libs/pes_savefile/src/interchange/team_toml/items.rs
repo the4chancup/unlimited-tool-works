@@ -179,12 +179,12 @@ pub(super) fn color(item: &Item, key: &str) -> Result<TeamColor, TeamTomlError> 
             .and_then(|v| v.as_array())
             .ok_or_else(|| TeamTomlError::WrongType {
                 key: key.to_string(),
-                expected: "an array of three 0 to 63 integers",
+                expected: "an array of three integers from 0 to 63",
             })?;
     if array.len() != 3 {
         return Err(TeamTomlError::WrongType {
             key: key.to_string(),
-            expected: "an array of three 0 to 63 integers",
+            expected: "an array of three integers from 0 to 63",
         });
     }
     let mut channels = [0u8; 3];

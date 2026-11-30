@@ -351,10 +351,10 @@ ingame-face parameters (which the legacy formats omit)). Goals:
     nobody);
   - the dribbling motion of PES 2020 and 2021, which the game's Motion screen leaves out,
     counts from 1 as the motions beside it do (stored from 0), in `settings.toml` too;
-  - a team colour is its red, green and blue from 0 to 63 each (`color_1 = [31, 58, 15]`),
-    as the game's Team Colour screen shows them on its R, G and B sliders, which are also
-    the numbers the save stores. The import takes three integers from 0 to 63 and refuses
-    any other form;
+  - a team colour is its red, green and blue from 0 to 63 each (`color_1 = [31, 58, 15]`).
+    The game's Team Colour screen shows the same numbers on its R, G and B sliders, and
+    they are the numbers the save stores. The import takes three integers from 0 to 63
+    and refuses any other form;
   - `[tactics.auto] substitution` is the name of the Gameplan screen's choice, `"off"`,
     `"very_late"`, `"flexible"` or `"very_early"` (stored 0 to 3), from the same table of
     pairs the screen reads its words from (`SUBSTITUTION_CHOICES` in

@@ -108,14 +108,15 @@ One line per piece of work in flight; the items below hold the detail.
   committed, and Astra's round `A1nohyphen` found no concerns, which closes its review.
 - Team TOML's numbers as the game shows them (`TOMLNUM`): `gamecheck` found that the game
   shows team colours as R, G and B from 0 to 63, so `uncolours` undid `colours`' hex, and
-  the Save editor shows the numbers once `rgbshown` lands (its slice `a` is running).
-  `subst` is committed and its SWE-2 loop ended with `S1subst`, whose fixes `FS1subst` are
-  committed; Carbon's round `C1subst` is next; `named`'s slices `a` and `b` are briefed, `a` waiting for a build
-  slot.
+  the Save editor shows the numbers once `rgbshown` lands (its slice `a` is committed, `b`
+  is running); `uncolours`' SWE-2 loop ended with `S1uncolours`, whose fixes
+  `FS1uncolours` are committed, and Carbon's round `C1uncolours` is next. `subst` is
+  committed and its SWE-2 loop ended with `S1subst`, whose fixes `FS1subst` are committed;
+  Carbon's round `C1subst` is running. `named`'s slice `a` is running, `b` is briefed.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed.
 - The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
-  `tchelp` is applied on main, its gates running.
+  `tchelp` is committed (`7d7d908c`) and passed the checkpoint.
 - The rounds over the lead's own changes to its hooks and tools: `S1sedguard`,
   `S1skillgate`, `S1resumefinish` and `S1briefsettled` are ruled and fixed.
 - The move to the 905P (`RESUME/migration`): postponed until the maintainer starts it.
@@ -803,8 +804,16 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      Save editor's picker and swatches read it), with S1colours-4's test on the pair and
      S1colours-5's doc; the spec's goals bullet and sample block say so, and `colours`'
      CHANGELOG line goes (it is unreleased). SWE-2; Tier 1
-     - [~] **S1uncolours** its SWE-2 loop's round S1 (Tier 1; then Carbon, then Astra),
-       SWE-2.1 High from `4cc-studio-temp/review_uncolours`, a worktree at its commit
+     - [x] **S1uncolours** 2026-11-30 its SWE-2 loop's round S1 (SWE-2.1 High, at
+       `ec4aeb33`): 4 accepted, none of reach (a) (rulings "Round S1uncolours"), so the SWE-2
+       loop ends
+     - [x] **FS1uncolours** 2026-11-30 the lead's fixes: the pair's test pins a widening and
+       a narrowing mark (11 to 45; 2 to 0 and 3 to 1), each wrong formula made by hand and
+       undone failing it (bit replication; `c >> 2`); the two colours emitted in one loop
+       with one comment, and a test of the commented example lines a PES 15 or 16 export
+       writes (red on a stale `"#000000"`); the type error, the pair's doc and the spec
+       bullet reworded
+     - [ ] **C1uncolours** Carbon's round over `ec4aeb33` and FS1uncolours
    - [~] **rgbshown** [after uncolours] the Save editor shows a team colour's R, G and B
      from 0 to 63 beside its swatch (`R 10 G 20 B 30`, each padded to two places), in the
      team view and the table of changes, where it shows a hex colour; the picker's R, G and
@@ -816,11 +825,13 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      `.tmp/lead/probe_rgb.py`); Tier 1, two SWE-2 slices:
      - [x] **a** 2026-11-30 the picker's R, G and B fields take a top from the host
        (`color_field`'s `fields_top`); SWE-2 at `7d7d908c` in `4cc-studio-temp/sk_rgbshown_a`,
-       applied on main. Its one contradiction accepted: the brief missed a third caller, the
+       applied on main, `96e76cac`. Its one contradiction accepted: the brief missed a third caller, the
        Ruleset editor's tier colour, which passes 255 (an M1 slip of the lead's, caught by
        the sidekick at no cost)
-     - [ ] **b** [after a] the Save editor shows the stored numbers and passes 63, the help's
-       paragraph; brief `.tmp/lead/brief_rgbshown_b.md`, from the HEAD with `a` merged
+     - [~] **b** [after a] the Save editor shows the stored numbers and passes 63, the help's
+       paragraph; SWE-2, launched 2026-11-30 at `96e76cac` in `4cc-studio-temp/sk_rgbshown_b`
+       (branch `sk/rgbshown-b`), brief and log in its `.tmp/`; at the merge the lead rebuilds
+       the help bundle (`just draft-help`) and writes the CHANGELOG line
    - [x] **subst** 2026-11-30 (SWE-2 with its rework r1, `2a96ae12`, applied on main)
      `[tactics.auto] substitution` by name, from a table of pairs in `pes_savefile`'s model
      (the file's name and the game's words: OFF, Very Late, Flexible, Very Early); the rule
@@ -829,11 +840,12 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      every version lists the four: reported, not changed
      - [x] **S1subst** 2026-11-30 its SWE-2 loop's round S1 (SWE-2.1 High, at `2a96ae12`):
        1 accepted, none of reach (a) (rulings "Round S1subst"), so the SWE-2 loop ends
-     - [x] **FS1subst** 2026-11-30 the lead's fixes: the refusal test also refuses the
+     - [x] **FS1subst** 2026-11-30 (`b9410270`) the lead's fixes: the refusal test also refuses the
        screen's words and a case variant (`"Very Late"`, `"OFF"`), and both wrong imports
        (the name lower-cased before matching; the words column matched too), made by hand
        and undone, fail it; the export test's name and the table's doc reworded
-     - [ ] **C1subst** [after FS1subst] Carbon's round over `2a96ae12` and FS1subst
+     - [~] **C1subst** Carbon's round over `2a96ae12` and FS1subst (`b9410270`), from
+       `4cc-studio-temp/review_subst_c`; then a SWE-2 loop on its fixes, then Astra
    - [ ] **named** [after plan] the ten named appearance keys as labels, in `settings.toml`
      and the Team TOML, each value shown in the game's words (DECISIONS 2026-11-30 "named
      values show in the game's words"; SWE-2; Tier 1): today's names until an in-game run
@@ -843,7 +855,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      ended 2026-11-30, read); `palette_top` and `number_range` read these keys as
      `Kind::Number` today. Three SWE-2 slices, one Tier 1 review over `a` and `b`
      together, another over `c`:
-     - [ ] **a** `Kind::Labels` holds pairs of the file's name and the screen's words (the five
+     - [~] **a** (SWE-2, launched 2026-11-30 at `ec4aeb33` in `4cc-studio-temp/sk_named_a`,
+       branch `sk/named-a`, brief and log in its `.tmp/`) `Kind::Labels` holds pairs of the file's name and the screen's words (the five
        label keys' words written out as they show today, `combo_options` reading them, no
        casing rule); the four `ingame_face.toml` keys (`iris_color`, `eyebrow_style`,
        `hair.accessory_color`, `hair.pes15_type`) become labels; brief
@@ -960,7 +973,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      the branch, each new test case seen red on its wrong version) closed
    - [x] **rollhelp** 2026-11-30 (`caf39144`) the help's Updates topic gives the steps back to
      the old version by hand (P51)
-   - [~] **tchelp** [after GRID/nohyphen/FN1] (FN1 edits `01_command_line.md` too) the
+   - [x] **tchelp** 2026-11-30 (`7d7d908c`, which passed the checkpoint) the
      Compiler's help as two topics (P55; `plans/team_compiler/README.md` "Crate layout", its
      help chapter item): the text moved, the topic list and the help tests (SWE-2.1 XHigh,
      text-heavy; Tier 3, a document). Brief `4cc-studio-temp/sk_tchelp/.tmp/brief_tchelp.md`,
@@ -6946,7 +6959,18 @@ points there.
   whose `low_priority.py` wrapper and `driver.py` count once; the in-game run r4; a cargo
   build of the lead's). Cause not found yet. What it cannot see by design: a lead's own gate
   chain counts only while one of its cargo processes runs, not between its steps. At the
-  next launch where the count looks low, list the job processes beside it.
+  next launch where the count looks low, list the job processes beside it. 04:20: a count
+  of 1 looked low and was right (`rgbshown-a` had ended, the driver lane was held between
+  shards), checked against the process list.
+- open — **SKTARGETS**: C: fell to 37.6 GB free on 2026-11-30 (the watcher's LOW).
+  `scripts/builds/clear_targets.py` cleared 39 merged worktrees' `target/` (back to 46.2 GB),
+  but skipped 11 whose trees hold uncommitted changes. Most of those are sidekick diffs the
+  lead applied on main as a patch (`sk_uncolours`, `sk_rgbshown_a`, `sk_tomlsubst`,
+  `sk_scroll`, `sk_tchelp`, `sk_fp1c1`), which by its check never become clean, so their
+  builds pile up. Fix to weigh: once a patch's commit lands, remove the worktree whole
+  (`git worktree remove --force`, the diff being on main), as a step of the merge. The run
+  had no dry run, which the cleanup rule asks for: before the next cleanup,
+  `clear_targets.py` gets a strictly parsed `--dry-run` that prints what it would remove.
 - resolved (2026-11-30) — **DRAFTACCOUNT**: the account folders in the Save editor's draft
   (`76561199320748656`, `292733975847239680`) are generic, not the maintainer's (their
   answer), so they stay, in the draft and in `pes_savefile`'s fixtures alike.

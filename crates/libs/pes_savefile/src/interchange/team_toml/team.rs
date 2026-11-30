@@ -335,20 +335,15 @@ fn emit_team(out: &mut String, team: &TeamSection) {
         "0",
         "",
     );
-    emit(
-        out,
-        "color_1",
-        team.color_1.map(color_text),
-        "[0, 0, 0]",
-        "PES 17 and later; red, green, blue: 0 to 63 each, as the game shows them",
-    );
-    emit(
-        out,
-        "color_2",
-        team.color_2.map(color_text),
-        "[0, 0, 0]",
-        "PES 17 and later; red, green, blue: 0 to 63 each, as the game shows them",
-    );
+    for (key, color) in [("color_1", team.color_1), ("color_2", team.color_2)] {
+        emit(
+            out,
+            key,
+            color.map(color_text),
+            "[0, 0, 0]",
+            "PES 17 and later; red, green, blue: 0 to 63 each, as the game shows them",
+        );
+    }
     emit(
         out,
         "kit_slots",
@@ -1436,6 +1431,24 @@ mod tests {
         );
     }
 
+    /// A document with no team colours (a PES 15 or 16 export) writes
+    /// each as the three-number example, commented out, with its
+    /// comment: both lines whole, so a stale copy of either fails.
+    #[test]
+    fn absent_team_colours_write_the_commented_example() {
+        let text = TeamToml::parse("[team]\n")
+            .expect("parses")
+            .to_toml()
+            .expect("to_toml");
+        for key in ["color_1", "color_2"] {
+            let line = format!(
+                "# {key} = [0, 0, 0]             # PES 17 and later; red, green, blue: \
+                 0 to 63 each, as the game shows them"
+            );
+            assert!(text.lines().any(|l| l == line), "{line}\n{text}");
+        }
+    }
+
     /// A team colour is the save's three channels, 0 to 63 each as the
     /// game's sliders show them: written `[10, 20, 30]`, parsed back to
     /// both colours unchanged.
@@ -1474,15 +1487,15 @@ mod tests {
         for (doc, expected) in [
             (
                 "[team]\ncolor_1 = \"#285179\"\n",
-                Some("an array of three 0 to 63 integers"),
+                Some("an array of three integers from 0 to 63"),
             ),
             (
                 "[team]\ncolor_1 = \"10, 20, 30\"\n",
-                Some("an array of three 0 to 63 integers"),
+                Some("an array of three integers from 0 to 63"),
             ),
             (
                 "[team]\ncolor_1 = [10, 20, 30, 40]\n",
-                Some("an array of three 0 to 63 integers"),
+                Some("an array of three integers from 0 to 63"),
             ),
             // A non-integer element fails inside `ranged`, with its text.
             ("[team]\ncolor_1 = [10, \"20\", 30]\n", None),
