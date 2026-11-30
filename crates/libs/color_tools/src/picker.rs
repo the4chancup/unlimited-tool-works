@@ -179,11 +179,16 @@ fn format_hex(rgb: [u8; 3]) -> String {
     format!("#{:02X}{:02X}{:02X}", rgb[0], rgb[1], rgb[2])
 }
 
-/// `#RRGGBB` parsed back: the `#` optional, either case, surrounding space ignored; any
-/// other text is `None` (the field is put back to the current color).
+/// The hex field's text parsed back: `#RRGGBB`, `0xRRGGBB` or a bare `RRGGBB`, letters in
+/// either case, surrounding space ignored; any other text is `None` (the field is put
+/// back to the current color).
 fn parse_hex(text: &str) -> Option<[u8; 3]> {
     let text = text.trim();
-    let digits = text.strip_prefix('#').unwrap_or(text);
+    let digits = text
+        .strip_prefix('#')
+        .or_else(|| text.strip_prefix("0x"))
+        .or_else(|| text.strip_prefix("0X"))
+        .unwrap_or(text);
     if digits.len() != 6 || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return None;
     }
