@@ -37,6 +37,17 @@ fn type_text(window: &mut Headless, view: &mut SaveView, text: &str) {
     );
 }
 
+/// Whether `value` is a team colour's three stored channels as the view
+/// shows them (`format_rgb`'s `63 32  0`): three fields two places wide,
+/// parted by single spaces.
+fn rgb_numbers(value: &str) -> bool {
+    let chars: Vec<char> = value.chars().collect();
+    chars.len() == 8
+        && chars[2] == ' '
+        && chars[5] == ' '
+        && chars.iter().all(|c| c.is_ascii_digit() || *c == ' ')
+}
+
 /// The rostered `(slot, player_id)` pairs of `team_id`, in slot order.
 fn rostered(view: &SaveView, team_id: u32) -> Vec<(usize, u32)> {
     team_entry(view, team_id)
@@ -221,13 +232,14 @@ fn the_team_fields_edit_and_save_and_the_colour_is_the_nearest_the_save_holds() 
         (63, 32, 0),
         "#FF8000 stores as the nearest 6-bit colour"
     );
-    // The hex beside the field reads the shown colour back: #FF8200.
+    // The numbers beside the field are the stored channels, each padded
+    // to two places.
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     assert!(
         nodes
             .iter()
-            .any(|node| node.role() == Role::Label && node.value() == Some("#FF8200")),
-        "the team bar shows #FF8200"
+            .any(|node| node.role() == Role::Label && node.value() == Some("63 32  0")),
+        "the team bar shows 63 32  0"
     );
 
     // Save; the reopened file holds the three values.
@@ -240,6 +252,75 @@ fn the_team_fields_edit_and_save_and_the_colour_is_the_nearest_the_save_holds() 
     assert_eq!(team.manager_id, Some(777));
     let color = team.colors.expect("colours")[0];
     assert_eq!((color.red, color.green, color.blue), (63, 32, 0));
+}
+
+// The picker's R, G and B fields read and take the stored channels, 0 to
+// 63, as the game's Create Colour editor shows them: a number read off
+// the game is typed as it reads. The picker's hex field stays 8-bit.
+// SE-GUI-10
+#[test]
+fn the_pickers_rgb_fields_read_and_take_the_stored_channels() {
+    let path = fixture(PesVersion::Pes21, "picker_stored_channels");
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+    open_team_view(&mut window, &mut view, 701);
+    let mut team = team_entry(&view, 701);
+    team.colors.as_mut().expect("PES 21 stores colours")[0] = pes_savefile::model::TeamColor {
+        red: 11,
+        green: 20,
+        blue: 30,
+    };
+    view.session.as_mut().unwrap().edit_team(1, team);
+    let before = [11, 20, 30];
+    assert_eq!(
+        team_entry(&view, 701).colors.map(|colors| [
+            colors[0].red,
+            colors[0].green,
+            colors[0].blue
+        ]),
+        Some(before),
+        "premise: Colour 1 is the stored (11, 20, 30)"
+    );
+
+    // Colour 1's popup open (the leftmost colour field, as the save
+    // test's above): its R field reads the stored channel.
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let field = nodes
+        .iter()
+        .filter(|node| {
+            node.role() == Role::ColorWell
+                && node
+                    .label()
+                    .is_some_and(|label| label.starts_with("color field"))
+        })
+        .min_by(|a, b| {
+            let x = |node: &&accesskit::Node| node.bounds().expect("bounds").x0;
+            x(a).partial_cmp(&x(b)).expect("ordered bounds")
+        })
+        .expect("the Colour 1 field");
+    click(&mut window, field, &mut view);
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let red = nodes
+        .iter()
+        .find(|node| node.role() == Role::SpinButton && node.label() == Some("R"))
+        .expect("the picker's R field");
+    assert_eq!(
+        red.value(),
+        Some("R 11"),
+        "the R field reads the stored channel (the wrong top reads R 45: 11 widened)"
+    );
+
+    // Click it, type 10, Enter: the stored red is 10, green and blue
+    // unchanged.
+    click(&mut window, red, &mut view);
+    type_text(&mut window, &mut view, "10");
+    let color = team_entry(&view, 701).colors.expect("colours")[0];
+    assert_eq!(
+        (color.red, color.green, color.blue),
+        (10, before[1], before[2]),
+        "10 stored, the other channels unchanged"
+    );
 }
 
 // The kit slots' grid spaces its rows by the gap between their boxes, as
@@ -737,8 +818,8 @@ fn the_header_units_draw_inside_their_claims() {
             right_x(
                 right_of_label(&nodes, "Color 1", Role::Label)
                     .into_iter()
-                    .find(|node| node.value().is_some_and(|v| v.starts_with('#')))
-                    .expect("Color 1's hex"),
+                    .find(|node| node.value().is_some_and(rgb_numbers))
+                    .expect("Color 1's numbers"),
             ),
         ),
         span(
@@ -746,8 +827,8 @@ fn the_header_units_draw_inside_their_claims() {
             right_x(
                 right_of_label(&nodes, "Color 2", Role::Label)
                     .into_iter()
-                    .find(|node| node.value().is_some_and(|v| v.starts_with('#')))
-                    .expect("Color 2's hex"),
+                    .find(|node| node.value().is_some_and(rgb_numbers))
+                    .expect("Color 2's numbers"),
             ),
         ),
         span(
@@ -942,29 +1023,29 @@ fn on_pes16_the_colours_manager_id_and_kit_slots_draw_disabled_with_their_versio
             "{label}'s label answers a hover with the same version"
         );
     }
-    // The hex beside a gated colour field is dimmed with it and answers
-    // the same hover.
-    let hexes: Vec<accesskit::Rect> = nodes
+    // The numbers beside a gated colour field are dimmed with it and
+    // answer the same hover.
+    let texts: Vec<accesskit::Rect> = nodes
         .iter()
-        .filter(|node| node.role() == Role::Label && node.value() == Some("#000000"))
+        .filter(|node| node.role() == Role::Label && node.value() == Some(" 0  0  0"))
         .filter_map(accesskit::Node::bounds)
         .collect();
-    assert_eq!(hexes.len(), 2, "the two colour fields' hexes");
-    for bounds in hexes {
+    assert_eq!(texts.len(), 2, "the two colour fields' numbers");
+    for bounds in texts {
         assert_eq!(
-            painted_text_color(&shapes, "#000000", bounds),
+            painted_text_color(&shapes, " 0  0  0", bounds),
             dimmed,
-            "the gated colour's hex dimmed with its field"
+            "the gated colour's numbers dimmed with its field"
         );
     }
-    let hex = nodes
+    let text = nodes
         .iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some("#000000"))
-        .expect("a gated colour's hex");
+        .find(|node| node.role() == Role::Label && node.value() == Some(" 0  0  0"))
+        .expect("a gated colour's numbers");
     assert_eq!(
-        tooltip_after_hover(&mut window, &mut view, centre(hex)),
+        tooltip_after_hover(&mut window, &mut view, centre(text)),
         Some("PES 17+".to_string()),
-        "the hex answers a hover with the same version"
+        "the numbers answer a hover with the same version"
     );
     // The Stadium ID, which every version stores: a live number showing
     // the team's own.

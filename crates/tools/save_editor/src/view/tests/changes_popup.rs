@@ -9,7 +9,7 @@ use pes_savefile::model::channel_to_show;
 use super::list::top_list_row;
 use super::prompt::table_rows;
 use super::*;
-use crate::view::team::format_hex;
+use crate::view::team::format_rgb;
 
 /// The label's text.
 const LABEL: &str = "\u{2022} unsaved changes";
@@ -99,22 +99,22 @@ fn label_and_popup(window: &mut Headless, view: &mut SaveView) -> (accesskit::Re
     (label, frames[0])
 }
 
-/// Asserts that the value cell reading `hex` among `nodes` paints its
+/// Asserts that the value cell reading `text` among `nodes` paints its
 /// swatch: a 12 × 12 rect filled `colour`, its corners the theme's radius,
-/// its 1-point stroke the theme's swatch edge, 5 points left of the hex and
+/// its 1-point stroke the theme's swatch edge, 5 points left of the cell and
 /// centred on its line.
 pub(super) fn assert_swatch_before(
     window: &Headless,
     nodes: &[&accesskit::Node],
     shapes: &[egui::epaint::ClippedShape],
-    hex: &str,
+    text: &str,
     colour: egui::Color32,
 ) {
     let cell = nodes
         .iter()
-        .find(|node| node.role() == Role::Label && node.value() == Some(hex))
+        .find(|node| node.role() == Role::Label && node.value() == Some(text))
         .and_then(|node| node.bounds())
-        .unwrap_or_else(|| panic!("no value cell {hex:?}"));
+        .unwrap_or_else(|| panic!("no value cell {text:?}"));
     let centre_y = (cell.y0 + cell.y1) / 2.0;
     let swatch = shapes
         .iter()
@@ -129,7 +129,7 @@ pub(super) fn assert_swatch_before(
             }
             _ => None,
         })
-        .unwrap_or_else(|| panic!("no swatch filled {colour:?} left of {hex:?} at {cell:?}"));
+        .unwrap_or_else(|| panic!("no swatch filled {colour:?} left of {text:?} at {cell:?}"));
     assert_eq!(
         swatch.rect.size(),
         egui::vec2(12.0, 12.0),
@@ -153,14 +153,14 @@ pub(super) fn assert_swatch_before(
     );
     assert!(
         (cell.x0 - f64::from(swatch.rect.max.x) - 5.0).abs() <= 0.5,
-        "5 points before the hex: swatch {:?}, cell {cell:?}",
+        "5 points before the cell: swatch {:?}, cell {cell:?}",
         swatch.rect
     );
 }
 
 /// The PES 21 fixture with player 70101's Height and Speed edited and
 /// team 701's colour 1 set to the stored channels 10, 20, 30; the old
-/// colour's shown channels.
+/// colour's stored channels.
 pub(super) fn three_changes(test: &str) -> (SaveView, [u8; 3]) {
     let path = fixture(PesVersion::Pes21, test);
     let mut view = SaveView::new();
@@ -186,7 +186,7 @@ pub(super) fn three_changes(test: &str) -> (SaveView, [u8; 3]) {
     colors[0].green = 20;
     colors[0].blue = 30;
     view.session.as_mut().unwrap().edit_team(3, team);
-    (view, old.map(channel_to_show))
+    (view, old)
 }
 
 // SE-GUI-43
@@ -210,9 +210,8 @@ fn the_labels_click_lists_the_changes_without_the_prompts_answers() {
     click_label(&mut window, &mut view);
     let (_, pairs, shapes) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let nodes = list_nodes(&pairs);
-    let old_hex = format_hex(old);
-    // The stored 10, 20, 30 shown as 8-bit channels: 40, 81, 121.
-    let new_hex = "#285179";
+    let old_text = format_rgb(old);
+    let new_text = "10 20 30";
     assert_eq!(
         table_rows(&nodes),
         [
@@ -228,8 +227,8 @@ fn the_labels_click_lists_the_changes_without_the_prompts_answers() {
             ),
             (
                 "/3/ · Color 1".to_owned(),
-                old_hex.clone(),
-                new_hex.to_owned()
+                old_text.clone(),
+                new_text.to_owned()
             ),
         ],
         "the prompt's three rows in its order"
@@ -250,19 +249,21 @@ fn the_labels_click_lists_the_changes_without_the_prompts_answers() {
         [Some(X); 3],
         "the list's only buttons are its rows' X's (SE-GUI-74)"
     );
-    let [red, green, blue] = old;
+    // The swatches stay the shown 8-bit colours: the stored 10, 20, 30
+    // as the picker's channels is 40, 81, 121.
+    let [red, green, blue] = old.map(channel_to_show);
     assert_swatch_before(
         &window,
         &nodes,
         &shapes,
-        &old_hex,
+        &old_text,
         egui::Color32::from_rgb(red, green, blue),
     );
     assert_swatch_before(
         &window,
         &nodes,
         &shapes,
-        new_hex,
+        new_text,
         egui::Color32::from_rgb(40, 81, 121),
     );
 }

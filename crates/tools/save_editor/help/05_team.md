@@ -10,9 +10,11 @@ The name and short name fields keep only what the save can hold: the name up to
 the save's byte limit (an accented letter counts more than one), the short name
 up to three letters, shown upper case.
 
-A color opens the same picker as elsewhere. The save keeps 64 steps per
-channel, so the color written is the nearest one the save can hold, and the hex
-beside the field shows what the save actually stores.
+A color opens the same picker as elsewhere, but its R, G and B fields run from 0 to 63,
+as the game's own Create Colour editor shows them, and the numbers beside the field are
+the same three, as the save stores them. The picker's square and hex field still work in
+the usual 256 steps per channel, so the color written is the nearest one the save can
+hold.
 
 **Kit slots**
 

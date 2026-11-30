@@ -22,6 +22,9 @@
 - **Save editor**: Team TOML files now write the automatic substitution setting by name
   (`substitution = "very_late"`), no longer as the number the save stores. A file that
   still holds a number imports as before.
+- **Save editor**: a team's colors now show as their red, green and blue from 0 to 63
+  (`10 20 30`), the numbers the game's Team Colour screen shows, no longer as a hex color.
+  The color picker's R, G and B fields take the same numbers for a team color.
 - **Compiler**: a player folder, a portrait or a kit folder can now be
   numbered with a space instead of a hyphen: `15 Snuffy`, `05 Bob.png`, `p1 Lakers`.
 - **Save editor**: typing the start of a nation's name in the open Nation list now picks it,

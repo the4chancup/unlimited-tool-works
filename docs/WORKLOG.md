@@ -862,9 +862,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [x] **C1subst** 2026-11-30 Carbon's round over `2a96ae12` and FS1subst
        (`b9410270`): 4 accepted, none of reach (a) (rulings "Round C1subst"), so Carbon's loop
        ends
-     - [~] **FC1subst** (written and red-run 2026-11-30: each changed or new test failed on
-       the old code or its wrong version, undone by hand; the green run, then the commit with
-       `.tmp/lead/msg_fc1subst.txt`, at a free cargo slot) the lead's fixes, then a SWE-2 loop over them, then Astra's
+     - [x] **FC1subst** 2026-11-30 (`54f749a1`; each changed or new test failed on the old
+       code or its wrong version, undone by hand) the lead's fixes, then a SWE-2 loop over them, then Astra's
        `A1subst`: (1) `team_widgets/src/tactics/mod.rs`, `substitution_choices`' doc drops
        "(the draft's list)"; (2) `pes_savefile` `team_toml/team.rs`, a test that
        `substitution = 0` and `= 2` import as stored 0 and 2 (wrong versions: integers taken
@@ -874,6 +873,10 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        "or a stored number", with its test; (5) the emitted comment drops ": the Gameplan
        screen's choices" (`tactics.rs:115`, the test's `COMMENT`, the spec's sample line in
        `spec/pes_savefile/operations.md`)
+     - [~] **S2subst** round S2 of the SWE-2 loop owed after Carbon's round (SWE-2.1 High, at
+       `54f749a1`, over FC1subst's code and spec parts), launched 2026-11-30 from
+       `4cc-studio-temp/review_subst` (brief, log and findings
+       `.tmp/swe_review_s2subst.*`); when its loop ends, Astra's `A1subst`
    - [ ] **named** [after plan] the ten named appearance keys as labels, in `settings.toml`
      and the Team TOML, each value shown in the game's words (DECISIONS 2026-11-30 "named
      values show in the game's words"; SWE-2; Tier 1): today's names until an in-game run

@@ -35,7 +35,7 @@ pub(super) enum HeaderUnit {
     Name,
     /// The `Short name` pair.
     Short,
-    /// `Color 1` (0) or `Color 2` (1), its picker and hex.
+    /// `Color 1` (0) or `Color 2` (1), its picker and stored numbers.
     Colour(usize),
     /// The `Manager ID` pair.
     Manager,
@@ -52,14 +52,15 @@ pub(super) enum HeaderUnit {
 pub(super) const TEAM_ROW: [(HeaderUnit, f32); 7] = [
     (HeaderUnit::Name, 182.0),
     (HeaderUnit::Short, 113.5),
-    (HeaderUnit::Colour(0), 119.5),
-    (HeaderUnit::Colour(1), 119.5),
+    (HeaderUnit::Colour(0), 126.5),
+    (HeaderUnit::Colour(1), 126.5),
     (HeaderUnit::Manager, 114.5),
     (HeaderUnit::Stadium, 111.0),
     (HeaderUnit::KitSlots, 64.0),
 ];
 /// A space at the body size: the gap the draft's text leaves between a
-/// colour's label, picker and hex, and between an id's label and its box.
+/// colour's label, picker and numbers, and between an id's label and its
+/// box.
 pub(super) const SPACE_GAP: f32 = 3.0;
 /// The padding on each side of the draft's id cells (the Manager and
 /// Stadium IDs are cells of one grid there).
@@ -310,9 +311,10 @@ fn short_pair(
 
 /// One team colour's unit (PES 17+): `color_tools`' picker with no
 /// suggestions, the stored 6-bit channels shown as 8 bits and back
-/// (`channel_to_show`/`channel_to_store`), the shown
-/// colour's upper-case hex beside it. On PES 15/16 the pair draws disabled
-/// with the `PES NN+` tooltip, in the same place.
+/// (`channel_to_show`/`channel_to_store`), its R, G and B fields
+/// counting to 63 as the game's Create Colour editor shows them, and the
+/// stored channels beside it (`format_rgb`). On PES 15/16 the pair draws
+/// disabled with the `PES NN+` tooltip, in the same place.
 fn colour_unit(
     ui: &mut egui::Ui,
     session: &mut Session,
@@ -336,13 +338,8 @@ fn colour_unit(
                 channel_to_show(colors[index].green),
                 channel_to_show(colors[index].blue),
             ];
-            let out = color_tools::picker::color_field(
-                ui,
-                ("team colour", index),
-                &mut shown,
-                &[],
-                u8::MAX,
-            );
+            let out =
+                color_tools::picker::color_field(ui, ("team colour", index), &mut shown, &[], 63);
             if out.changed {
                 let stored = TeamColor {
                     red: channel_to_store(shown[0]),
@@ -356,14 +353,13 @@ fn colour_unit(
                         stored;
                 });
             }
-            // The shown colour is the nearest the save holds, so the hex
-            // reads the rounded-back stored value, not the pick itself.
-            let display = [
-                channel_to_show(channel_to_store(shown[0])),
-                channel_to_show(channel_to_store(shown[1])),
-                channel_to_show(channel_to_store(shown[2])),
-            ];
-            ui.label(egui::RichText::new(format_hex(display)).monospace().weak());
+            // The numbers are the channels the pick stores as, so the
+            // text reads the rounded-back stored value, not the pick itself.
+            ui.label(
+                egui::RichText::new(format_rgb(shown.map(channel_to_store)))
+                    .monospace()
+                    .weak(),
+            );
         }
         None => {
             add_enabled_ui(ui, false, |ui| {
@@ -372,12 +368,13 @@ fn colour_unit(
                     ("team colour", index),
                     &mut [0, 0, 0],
                     &[],
-                    u8::MAX,
+                    63,
                 );
-                // `Sense::CLICK` sends the hex through the widget colours
-                // the scope dims, as `gated_label` sends a field's label.
+                // `Sense::CLICK` sends the numbers through the widget
+                // colours the scope dims, as `gated_label` sends a
+                // field's label.
                 ui.add(
-                    egui::Label::new(egui::RichText::new(format_hex([0, 0, 0])).monospace())
+                    egui::Label::new(egui::RichText::new(format_rgb([0, 0, 0])).monospace())
                         .sense(egui::Sense::CLICK),
                 );
             })
@@ -552,9 +549,13 @@ fn field_max(schema: &VersionSchema, field: TeamField) -> u64 {
         .expect("the field is stored by this version")
 }
 
-/// `rgb` as `#RRGGBB` upper-case (the picker control's own hex form).
-pub(super) fn format_hex(rgb: [u8; 3]) -> String {
-    format!("#{:02X}{:02X}{:02X}", rgb[0], rgb[1], rgb[2])
+/// `stored`'s channels, red, green and blue, as the game's Create Colour
+/// editor counts them, each padded to two places so the text keeps one
+/// width while a colour is picked — no letters, since with them the
+/// fields' row is too wide for the `Kit slots…` button at the default
+/// pane.
+pub(super) fn format_rgb(stored: [u8; 3]) -> String {
+    format!("{:>2} {:>2} {:>2}", stored[0], stored[1], stored[2])
 }
 
 /// A `label`/`DragValue` pair over `shown` in `range`; on a change `store`

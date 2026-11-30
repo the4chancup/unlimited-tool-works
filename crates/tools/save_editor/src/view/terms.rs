@@ -35,7 +35,7 @@ pub(crate) struct Term {
     /// `new` the same way.
     pub(super) new: String,
     /// A team colour's row only: the old and new colours as the team view
-    /// shows them, the changes table's swatches before the two hex values.
+    /// shows them, the changes table's swatches before the two values.
     /// Known from the field compared, never read back from the text, which
     /// a player's name could also spell.
     pub(super) swatches: Option<[egui::Color32; 2]>,
@@ -211,11 +211,12 @@ fn colour_index(diff: &TeamDiff) -> Option<usize> {
 }
 
 /// The view's one row for a team colour: the swatch's label, the two
-/// sides' hex (`colour_unit`'s `format_hex` over `channel_to_show`) and
-/// the two shown colours, read from `baseline`'s and `team`'s stored
-/// channels — the diffs the row merges only say the colour changed.
+/// sides' stored channels as the view shows them (`colour_unit`'s
+/// `format_rgb`) and the two shown colours, read from `baseline`'s and
+/// `team`'s stored channels — the diffs the row merges only say the
+/// colour changed.
 fn colour_term(baseline: &TeamEntry, team: &TeamEntry, colour: usize) -> Term {
-    let shown = |entry: &TeamEntry| {
+    let stored = |entry: &TeamEntry| {
         let colors = entry
             .colors
             .expect("a colour diff is emitted only where the version stores colours");
@@ -224,14 +225,19 @@ fn colour_term(baseline: &TeamEntry, team: &TeamEntry, colour: usize) -> Term {
             colors[colour].green,
             colors[colour].blue,
         ]
-        .map(channel_to_show)
     };
-    let (old, new) = (shown(baseline), shown(team));
-    let swatch = |[red, green, blue]: [u8; 3]| egui::Color32::from_rgb(red, green, blue);
+    let (old, new) = (stored(baseline), stored(team));
+    let swatch = |[red, green, blue]: [u8; 3]| {
+        egui::Color32::from_rgb(
+            channel_to_show(red),
+            channel_to_show(green),
+            channel_to_show(blue),
+        )
+    };
     Term {
         label: team::COLOUR_LABELS[colour].to_owned(),
-        old: team::format_hex(old),
-        new: team::format_hex(new),
+        old: team::format_rgb(old),
+        new: team::format_rgb(new),
         swatches: Some([swatch(old), swatch(new)]),
     }
 }

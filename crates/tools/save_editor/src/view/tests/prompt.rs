@@ -10,7 +10,7 @@ use studio_core::{ShellRequest, StudioTool, ToolContext};
 use super::changes_popup::{X, assert_swatch_before, three_changes, x_of};
 use super::*;
 use crate::view::prompt::{self, Pending};
-use crate::view::team::format_hex;
+use crate::view::team::format_rgb;
 
 /// A context and its request receiver, `tool`'s `hold_close` legs driven
 /// through `Tool::view` as the shell does.
@@ -485,11 +485,11 @@ fn a_teams_row_comes_after_the_players() {
     );
 }
 
-// A team colour's row draws each value's swatch before its hex,
+// A team colour's row draws each value's swatch before its text,
 // the toolbar's changes list's table and the prompt's being one.
 // SE-GUI-05
 #[test]
-fn the_prompts_colour_row_draws_a_swatch_before_each_hex() {
+fn the_prompts_colour_row_draws_a_swatch_before_each_value() {
     let path = fixture(PesVersion::Pes21, "prompt_colour_row");
     let mut view = SaveView::new();
     view.open(&path);
@@ -506,30 +506,31 @@ fn the_prompts_colour_row_draws_a_swatch_before_each_hex() {
     window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let (_, pairs, shapes) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let nodes = dialog_nodes(&pairs, "Unsaved changes");
-    let [red, green, blue] = stored.map(channel_to_show);
-    let old_hex = format_hex([red, green, blue]);
-    // The stored 10, 20, 30 shown as 8-bit channels: 40, 81, 121.
+    let old_text = format_rgb(stored);
     assert_eq!(
         table_rows(&nodes),
         [(
             "/3/ · Color 1".to_owned(),
-            old_hex.clone(),
-            "#285179".to_owned()
+            old_text.clone(),
+            "10 20 30".to_owned()
         )],
         "premise: the one colour row"
     );
+    // The swatches stay the shown 8-bit colours: the stored 10, 20, 30
+    // as the picker's channels is 40, 81, 121.
+    let [red, green, blue] = stored.map(channel_to_show);
     assert_swatch_before(
         &window,
         &nodes,
         &shapes,
-        &old_hex,
+        &old_text,
         egui::Color32::from_rgb(red, green, blue),
     );
     assert_swatch_before(
         &window,
         &nodes,
         &shapes,
-        "#285179",
+        "10 20 30",
         egui::Color32::from_rgb(40, 81, 121),
     );
 }

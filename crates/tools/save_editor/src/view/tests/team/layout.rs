@@ -109,8 +109,8 @@ fn the_title_is_the_teams_name_in_the_bodys_strong_weight() {
     );
 }
 
-// Each team colour's `#RRGGBB` beside its swatch is in the weak grey, as the
-// draft draws it, and in the monospace font.
+// Each team colour's stored numbers beside its swatch are in the weak
+// grey, as the draft draws them, and in the monospace font.
 #[test]
 fn the_colour_codes_are_in_the_weak_grey() {
     let path = fixture(PesVersion::Pes21, "team_colour_codes_weak");
@@ -127,21 +127,24 @@ fn the_colour_codes_are_in_the_weak_grey() {
         )
     };
     for label in ["Color 1", "Color 2"] {
-        let hex = right_of_label(&nodes, label, Role::Label)
+        let numbers = right_of_label(&nodes, label, Role::Label)
             .into_iter()
-            .find(|node| node.value().is_some_and(|v| v.starts_with('#')))
-            .unwrap_or_else(|| panic!("{label}'s hex"))
+            .find(|node| node.value().is_some_and(rgb_numbers))
+            .unwrap_or_else(|| panic!("{label}'s numbers"))
             .value()
-            .expect("the hex's text")
+            .expect("the numbers' text")
             .to_owned();
         assert_eq!(
-            painted_label_color(&nodes, &shapes, &hex),
+            painted_label_color(&nodes, &shapes, &numbers),
             weak,
-            "{label}'s {hex} in the weak grey"
+            "{label}'s {numbers} in the weak grey"
         );
-        let painted = label_shape(&nodes, &shapes, &hex);
+        let painted = label_shape(&nodes, &shapes, &numbers);
         for section in &painted.galley.job.sections {
-            assert_eq!(section.format.font_id, monospace, "{label}'s {hex} font");
+            assert_eq!(
+                section.format.font_id, monospace,
+                "{label}'s {numbers} font"
+            );
         }
     }
 }
@@ -228,21 +231,21 @@ fn the_rows_controls_stand_where_the_drafts_do_from_the_name_box() {
         (
             "Color 2's swatch",
             left_of("Color 2", Role::ColorWell),
-            439.9,
+            447.1,
         ),
-        ("the Manager ID label", label("Manager ID"), 527.5),
+        ("the Manager ID label", label("Manager ID"), 541.9),
         (
             "the Manager ID box",
             left_of("Manager ID", Role::SpinButton),
-            595.6,
+            610.0,
         ),
-        ("the Stadium ID label", label("Stadium ID"), 649.6),
+        ("the Stadium ID label", label("Stadium ID"), 664.0),
         (
             "the Stadium ID box",
             left_of("Stadium ID", Role::SpinButton),
-            714.3,
+            728.8,
         ),
-        ("the Kit slots button", kit_slots, 772.3),
+        ("the Kit slots button", kit_slots, 786.8),
     ];
     for (control, left, draft) in edges {
         assert!(
@@ -255,8 +258,8 @@ fn the_rows_controls_stand_where_the_drafts_do_from_the_name_box() {
 
 // The id cells' padding, 4 on each side, stands them apart exactly: the
 // Stadium ID label starts 8 past the Manager ID box (the two paddings, no
-// row gap between the cells) and the Manager ID label 12 past Color 2's hex
-// (the row's gap and Manager ID's padding).
+// row gap between the cells) and the Manager ID label 12 past Color 2's
+// numbers (the row's gap and Manager ID's padding).
 #[test]
 fn the_id_cells_stand_their_paddings_apart() {
     let path = fixture(PesVersion::Pes21, "team_id_cell_gaps");
@@ -266,10 +269,10 @@ fn the_id_cells_stand_their_paddings_apart() {
     open_team_view(&mut window, &mut view, 701);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
 
-    let colour_hex_right = right_of_label(&nodes, "Color 2", Role::Label)
+    let colour_numbers_right = right_of_label(&nodes, "Color 2", Role::Label)
         .into_iter()
-        .find(|node| node.value().is_some_and(|v| v.starts_with('#')))
-        .expect("Color 2's hex")
+        .find(|node| node.value().is_some_and(rgb_numbers))
+        .expect("Color 2's numbers")
         .bounds()
         .expect("bounds")
         .x1;
@@ -282,8 +285,8 @@ fn the_id_cells_stand_their_paddings_apart() {
         .x1;
     let gaps = [
         (
-            "Color 2's hex to the Manager ID label",
-            label_bounds(&nodes, "Manager ID").x0 - colour_hex_right,
+            "Color 2's numbers to the Manager ID label",
+            label_bounds(&nodes, "Manager ID").x0 - colour_numbers_right,
             12.0,
         ),
         (

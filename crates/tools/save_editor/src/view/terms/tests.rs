@@ -722,10 +722,10 @@ fn roster_rows<'a>(rows: &'a [(String, String, Option<u8>)]) -> Vec<RosterRow<'a
 }
 
 /// A team colour's three channel diffs merge into the swatch's one
-/// row: `Color 1`, the baseline's and the current's stored channels'
-/// hex as the view draws them.
+/// row: `Color 1`, the baseline's and the current's stored channels
+/// as the view draws them.
 #[test]
-fn a_colour_edit_is_one_hex_row() {
+fn a_colour_edit_is_one_row() {
     let version = PesVersion::Pes17;
     let baseline = team_701();
     assert_eq!(
@@ -769,7 +769,7 @@ fn a_colour_edit_is_one_hex_row() {
         ],
     );
     assert_eq!(terms.len(), 1, "the three channels merge");
-    assert_term(&terms[0].0, "Color 1", "#FFAA41", "#4182C2");
+    assert_term(&terms[0].0, "Color 1", "63 42 16", "16 32 48");
     assert_eq!(
         terms[0].1.len(),
         3,
@@ -792,13 +792,13 @@ fn a_colour_edit_is_one_hex_row() {
         }],
     );
     assert_eq!(terms.len(), 1);
-    assert_term(&terms[0].0, "Color 1", "#FFAA41", "#00AA41");
+    assert_term(&terms[0].0, "Color 1", "63 42 16", " 0 42 16");
 }
 
 /// Colour 2's three channels merge into its swatch's one row the same
 /// way.
 #[test]
-fn colour_2s_channels_merge_into_one_hex_row() {
+fn colour_2s_channels_merge_into_one_row() {
     let version = PesVersion::Pes17;
     let baseline = team_701();
     let stored = baseline
@@ -840,7 +840,7 @@ fn colour_2s_channels_merge_into_one_hex_row() {
         ],
     );
     assert_eq!(terms.len(), 1, "the three channels merge");
-    assert_term(&terms[0].0, "Color 2", "#000000", "#4182C2");
+    assert_term(&terms[0].0, "Color 2", " 0  0  0", "16 32 48");
 }
 
 /// A name edit's two diffs in `compare_teams`' order: the side-effect
