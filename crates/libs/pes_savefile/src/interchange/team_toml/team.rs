@@ -806,11 +806,12 @@ mod tests {
         );
     }
 
-    /// `substitution` is written as the Gameplan screen's name for the
-    /// stored byte (`SUBSTITUTION_CHOICES`'s entry), and a byte past the
-    /// four names as its number; each parses back to the byte.
+    /// `substitution` is written as the file's name of the Gameplan
+    /// screen's choice for the stored byte (`SUBSTITUTION_CHOICES`' first
+    /// column), and a byte past the four as its number; each parses back
+    /// to the byte.
     #[test]
-    fn substitution_is_written_by_its_screen_name() {
+    fn substitution_is_written_by_its_file_name() {
         const COMMENT: &str = "\"off\", \"very_late\", \"flexible\" or \"very_early\": \
                                the Gameplan screen's choices";
         let (file, _) = open(PesVersion::Pes19);
@@ -846,15 +847,16 @@ mod tests {
         }
     }
 
-    /// A `substitution` string that is none of the Gameplan screen's
-    /// four names is `UnknownLabel` listing them (the screen's "Very
-    /// late" spelling included); a value that is neither a string nor
-    /// an integer is `WrongType`.
+    /// A `substitution` string that is none of the file's four names is
+    /// `UnknownLabel` listing them: the screen's words ("Very Late",
+    /// "OFF") too, since the file takes its own column exactly as
+    /// written; a value that is neither a string nor an integer is
+    /// `WrongType`.
     #[test]
-    fn a_substitution_name_not_on_the_screen_is_refused() {
-        for name in ["Very late", "sometimes"] {
+    fn a_substitution_name_not_in_the_file_is_refused() {
+        for name in ["Very Late", "OFF", "sometimes"] {
             let err = TeamToml::parse(&format!("[tactics.auto]\nsubstitution = \"{name}\"\n"))
-                .expect_err("not a screen name");
+                .expect_err("not a file name");
             assert!(
                 matches!(
                     &err,

@@ -218,7 +218,7 @@ pub struct TeamAutoFlags {
 
 /// The auto-substitution choices as `(Team TOML name, screen words)`
 /// pairs: a `TeamAutoFlags::substitution` byte is its choice's index,
-/// and a byte past the four names none. The words are read off PES
+/// and a byte past the four is no choice. The words are read off PES
 /// 2017's Gameplan screen; every version's screen lists the same four.
 pub const SUBSTITUTION_CHOICES: [(&str, &str); 4] = [
     ("off", "OFF"),

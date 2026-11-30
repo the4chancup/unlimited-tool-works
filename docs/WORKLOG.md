@@ -109,8 +109,9 @@ One line per piece of work in flight; the items below hold the detail.
 - Team TOML's numbers as the game shows them (`TOMLNUM`): `gamecheck` found that the game
   shows team colours as R, G and B from 0 to 63, so `uncolours` undid `colours`' hex, and
   the Save editor shows the numbers once `rgbshown` lands (its slice `a` is running).
-  `subst` is committed, and its SWE-2 round `S1subst` is running; `named` is briefed next,
-  as two slices.
+  `subst` is committed and its SWE-2 loop ended with `S1subst`, whose fixes `FS1subst` are
+  committed; Carbon's round `C1subst` is next; `named`'s slices `a` and `b` are briefed, `a` waiting for a build
+  slot.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed.
 - The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
@@ -130,8 +131,8 @@ One line per piece of work in flight; the items below hold the detail.
   commit (`pagestale`) are in, and both review rounds are ruled and fixed. So is a gate on
   the script tests' wait bounds (`waitbound`), and both its review round and the
   compaction hook's (`S1compactguard`) are ruled and fixed.
-- The checkpoint after `PROPOSALS/tchelp` (`7d7d908c`) is running: `just pipeline`, its log
-  `.tmp/pipeline_7d7d.log`; its verdict is the log's end.
+- The checkpoint after `PROPOSALS/tchelp`: `7d7d908c` passed it, Linux gates included
+  (2026-11-30).
 - The checkpoint's state is not copied here, since a copy kept by hand fell behind: the
   last commit to pass the checkpoint is `refs/checkpoints/gated` (`python
   scripts/gates/checkpoint.py status` prints it, with how far HEAD is past it), and each
@@ -795,15 +796,15 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        conversion pair, which stays (the 0 to 63 property tested on the pair directly, and
        `channel_to_show`'s doc), move into `uncolours`
    - [x] **uncolours** 2026-11-30 (SWE-2, brief
-     `4cc-studio-temp/sk_uncolours/.tmp/brief_uncolours.md`, applied on main; the lead wrote
+     `4cc-studio-temp/sk_uncolours/.tmp/brief_uncolours.md`, `ec4aeb33`, applied on main; the lead wrote
      the spec's goals bullet and dropped `colours`' CHANGELOG line) the Team TOML writes team colours as three numbers
      from 0 to 63 again (`color_1 = [10, 20, 30]`), as before `colours`, its comment naming
      the game's R, G and B sliders; the conversion pair stays in `pes_savefile::model` (the
      Save editor's picker and swatches read it), with S1colours-4's test on the pair and
      S1colours-5's doc; the spec's goals bullet and sample block say so, and `colours`'
      CHANGELOG line goes (it is unreleased). SWE-2; Tier 1
-     - [ ] **S1uncolours** its SWE-2 loop's round S1 (Tier 1; then Carbon, then Astra),
-       from a worktree at its commit, after `S1subst` ends
+     - [~] **S1uncolours** its SWE-2 loop's round S1 (Tier 1; then Carbon, then Astra),
+       SWE-2.1 High from `4cc-studio-temp/review_uncolours`, a worktree at its commit
    - [~] **rgbshown** [after uncolours] the Save editor shows a team colour's R, G and B
      from 0 to 63 beside its swatch (`R 10 G 20 B 30`, each padded to two places), in the
      team view and the table of changes, where it shows a hex colour; the picker's R, G and
@@ -824,7 +825,13 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      in the spec's "Team TOML" goals, its CHANGELOG line under Useful. The draft offers Very
      Early only from PES 2017 (`version() >= 17`, since `1d2436d5`), while the plan says
      every version lists the four: reported, not changed
-     - [~] **S1subst** its SWE-2 loop's round S1 (Tier 1; then Carbon, then Astra)
+     - [x] **S1subst** 2026-11-30 its SWE-2 loop's round S1 (SWE-2.1 High, at `2a96ae12`):
+       1 accepted, none of reach (a) (rulings "Round S1subst"), so the SWE-2 loop ends
+     - [x] **FS1subst** 2026-11-30 the lead's fixes: the refusal test also refuses the
+       screen's words and a case variant (`"Very Late"`, `"OFF"`), and both wrong imports
+       (the name lower-cased before matching; the words column matched too), made by hand
+       and undone, fail it; the export test's name and the table's doc reworded
+     - [ ] **C1subst** [after FS1subst] Carbon's round over `2a96ae12` and FS1subst
    - [ ] **named** [after plan] the ten named appearance keys as labels, in `settings.toml`
      and the Team TOML, each value shown in the game's words (DECISIONS 2026-11-30 "named
      values show in the game's words"; SWE-2; Tier 1): today's names until an in-game run
@@ -832,17 +839,24 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      subst's merge (the pairs table is its shape) and from the lookup of every reader of the
      ten keys (SWE-2.1, `4cc-studio-temp/lookup_named/.tmp/swe_lookup_named.findings.md`,
      ended 2026-11-30, read); `palette_top` and `number_range` read these keys as
-     `Kind::Number` today. Two SWE-2 slices, one Tier 1 review over both:
+     `Kind::Number` today. Three SWE-2 slices, one Tier 1 review over `a` and `b`
+     together, another over `c`:
      - [ ] **a** `Kind::Labels` holds pairs of the file's name and the screen's words (the five
        label keys' words written out as they show today, `combo_options` reading them, no
        casing rule); the four `ingame_face.toml` keys (`iris_color`, `eyebrow_style`,
        `hair.accessory_color`, `hair.pes15_type`) become labels; brief
        `.tmp/lead/brief_named_a.md`, launched at a free build slot from main's HEAD
-     - [ ] **b** [after a] `skin_color` and the five strip keys become labels: the skin's
-       per-version narrowing keeps a label list, the narrowing's report names the value as
-       the file wrote it (`NarrowedValue::value`), a hand-built patch's custom skin on a
-       version without one is an unknown label; the texts that give the skin as 1 or 7
-       (help, messages, catalog) name it by its label
+     - [ ] **b** [after a] the five strip keys (`wrist_tape_color_left` and `_right`,
+       `spectacles`, `spectacles_color`, `gloves_color`) become labels; brief
+       `.tmp/lead/brief_named_b.md`, from the HEAD with `a` merged
+     - [ ] **c** [after b] `skin_color` becomes a label: its per-version narrowing keeps a
+       label list (seven names where the version has no custom skin); every report of a
+       narrowed or capped skin names the value as the file writes it, not the stored number
+       (`NarrowedValue::value`, `ImportNote::Capped`'s `from` and `to`, a hand-built patch's
+       custom skin refused as an unknown label, where two `expect`s now assume a number); the
+       texts that give the skin as 1 or 7 (the Save editor's help and messages, the
+       Compiler's catalog) name it by its label; `named_values` goes with its last user.
+       Not briefed yet
 10. [ ] **RESETWIN** Reset window's first click on Linux (the maintainer's check of 0.0.2-rc.3, 2026-11-17,
     "good enough for 0.0.2": the first click resets the window but the button stays, a second
     click changes nothing and the button goes, its pointer a hand; likely the window manager
