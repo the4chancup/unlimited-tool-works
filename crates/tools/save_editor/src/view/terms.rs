@@ -10,7 +10,7 @@
 use pes_savefile::interchange::team_toml::labels::{
     ABILITY_STATS, COM_STYLES, PLAYABLE_POSITIONS, POSITIONS, SKILLS, card_name, stat_name,
 };
-use pes_savefile::model::TeamEntry;
+use pes_savefile::model::{TeamEntry, channel_to_show};
 use pes_savefile::ops::compare::{PlayerDiff, TeamDiff};
 use pes_savefile::schema::fields::{
     ABILITY_FIELDS, PlayerField, PlayerText, RosterField, TeamField, TeamText,
@@ -224,7 +224,7 @@ fn colour_term(baseline: &TeamEntry, team: &TeamEntry, colour: usize) -> Term {
             colors[colour].green,
             colors[colour].blue,
         ]
-        .map(team::channel_to_show)
+        .map(channel_to_show)
     };
     let (old, new) = (shown(baseline), shown(team));
     let swatch = |[red, green, blue]: [u8; 3]| egui::Color32::from_rgb(red, green, blue);

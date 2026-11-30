@@ -175,9 +175,9 @@ fn the_team_row_paints_its_parts_over_its_fills() {
     for (index, (_rect, fill)) in swatches.iter().enumerate() {
         let color = colors[index];
         let expected = egui::Color32::from_rgb(
-            crate::view::team::channel_to_show(color.red),
-            crate::view::team::channel_to_show(color.green),
-            crate::view::team::channel_to_show(color.blue),
+            pes_savefile::model::channel_to_show(color.red),
+            pes_savefile::model::channel_to_show(color.green),
+            pes_savefile::model::channel_to_show(color.blue),
         );
         assert_eq!(*fill, expected, "colour {}'s swatch", index + 1);
     }

@@ -9,8 +9,8 @@ use egui::class::HasClasses as _;
 use egui::emath::GuiRounding as _;
 use pes_savefile::EditFile;
 use pes_savefile::interchange::team_toml::labels::POSITIONS;
-use pes_savefile::model::PlayerEntry;
 use pes_savefile::model::names::display_name;
+use pes_savefile::model::{PlayerEntry, channel_to_show};
 use studio_core::widgets::{
     combo_item, combo_separator, ink_span, radio_value, step_choice, text_box, wheel_steps,
 };
@@ -20,7 +20,6 @@ use crate::session::Session;
 use crate::session::cup::cup_teams;
 use crate::session::selection::{self, ListRow, Row, TeamCategory, TeamChoice};
 use crate::view::clipboard::{ClickKind, pressed};
-use crate::view::team::channel_to_show;
 use crate::view::{
     Reveal, SaveView, Selection, group_on, live_marks, quick_actions, reveal_for, selected_team_id,
 };

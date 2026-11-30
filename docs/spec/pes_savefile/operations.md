@@ -351,6 +351,16 @@ ingame-face parameters (which the legacy formats omit)). Goals:
     nobody);
   - the dribbling motion of PES 2020 and 2021, which the game's Motion screen leaves out,
     counts from 1 as the motions beside it do (stored from 0), in `settings.toml` too;
+  - a team colour is the hex colour the Save editor shows (`color_1 = "#7DEB3D"`), not the
+    save's 6 bits per channel, 0 to 63, which no screen or colour picker shows. An export
+    widens each channel to 8 bits, and an import narrows it to the nearest value the save
+    holds, both through the Save editor's own pair (`channel_to_show`, `channel_to_store`
+    in `pes_savefile::model`), so the file and the screen cannot disagree. Every stored
+    colour survives a round trip; a colour typed by hand comes back from the next export as
+    the nearest stored one (`#123456` reads back `#103555`). The import takes `#RRGGBB` in
+    either case and refuses any other form, the three numbers of earlier versions included.
+    We write a hex colour, not three numbers from 0 to 255, because the Save editor shows a
+    hex colour beside the field, and any colour picker gives one;
   - the star rating and the playing attitude, which the game never shows, are written as
     stored, from 0.
 - The per-player authorable appearance tables use the exact `PlayerSettings` schema from
@@ -402,8 +412,8 @@ name = "/98hu/"
 short_name = "I1"
 manager_id = 1000               # PES 17 and later
 stadium_id = 12
-color_1 = [31, 58, 15]          # PES 17 and later; red, green, blue: 0 to 63 each
-color_2 = [63, 63, 63]
+color_1 = "#7DEB3D"             # PES 17 and later; a hex colour, as the Save editor shows it
+color_2 = "#FFFFFF"
 kit_slots = [{ number = 0, binding = 0 }, ...]   # PES 17 only; as the game stores them
 
 [team.edit_flags]

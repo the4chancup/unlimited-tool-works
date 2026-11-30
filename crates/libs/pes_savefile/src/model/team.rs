@@ -44,6 +44,18 @@ pub struct TeamColor {
     pub blue: u8,
 }
 
+/// The shown 8-bit channel for a stored 6-bit one (`v * 255 / 63` rounded,
+/// the widening of 5:6:5 colours the Compiler uses).
+pub fn channel_to_show(v: u8) -> u8 {
+    u8::try_from((u16::from(v) * 255 + 31) / 63).expect("63 maps to 255")
+}
+
+/// The stored 6-bit channel for a shown 8-bit one (`c * 63 / 255`
+/// rounded): every shown channel narrows to a value the save holds.
+pub fn channel_to_store(c: u8) -> u8 {
+    u8::try_from((u16::from(c) * 63 + 127) / 255).expect("255 maps to 63")
+}
+
 /// The game's own "was edited" flags on the team record.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct TeamEditFlags {

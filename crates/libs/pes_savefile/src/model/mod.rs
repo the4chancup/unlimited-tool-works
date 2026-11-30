@@ -36,4 +36,7 @@ pub use tactics::{
     AdvancedInstruction, Formation, FormationSlot, SetPieceTakers, TacticSliders, TacticStyle,
     TacticsPreset, TeamAutoFlags, TeamTactics,
 };
-pub use team::{KitSlot, RosterSlot, TeamColor, TeamEditFlags, TeamEntry, roster_order_player_id};
+pub use team::{
+    KitSlot, RosterSlot, TeamColor, TeamEditFlags, TeamEntry, channel_to_show, channel_to_store,
+    roster_order_player_id,
+};
