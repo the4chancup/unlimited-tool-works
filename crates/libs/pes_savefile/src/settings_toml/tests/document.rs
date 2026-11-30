@@ -335,7 +335,7 @@ fn the_hair_keys_ranges_are_the_plans() {
 
 #[test]
 fn parse_reports_the_first_error_with_its_key() {
-    let cases: [(&str, SettingsError); 13] = [
+    let cases: [(&str, SettingsError); 15] = [
         (
             "appearance.beard = 1",
             SettingsError::UnknownKey {
@@ -392,6 +392,24 @@ fn parse_reports_the_first_error_with_its_key() {
                 key: "appearance.strip.sleeves".to_string(),
                 label: "medium".to_string(),
                 allowed: "\"seasonal\", \"short\", \"long\"".to_string(),
+            },
+        ),
+        // A label key takes the file's name alone: the screen's words are
+        // no name, and an integer is the wrong type (the Team TOML's stored
+        // ranges, which take one, do not apply to `settings.toml`).
+        (
+            "[appearance.strip]\nspectacles = \"Rectangle half frame\"\n",
+            SettingsError::UnknownLabel {
+                key: "appearance.strip.spectacles".to_string(),
+                label: "Rectangle half frame".to_string(),
+                allowed: "\"none\", \"rectangle_rimless\", \"rectangle_half_frame\", \"rectangle_full_frame\", \"oval_rimless\", \"oval_half_frame\", \"oval_full_frame\", \"round_full_frame\"".to_string(),
+            },
+        ),
+        (
+            "[appearance.strip]\nspectacles = 3\n",
+            SettingsError::WrongType {
+                key: "appearance.strip.spectacles".to_string(),
+                expected: "a string",
             },
         ),
         (
@@ -659,35 +677,6 @@ fn assert_list_ends(key: SettingKey, len: usize) {
         ),
         "{key:?}: the list holds more than {len} names"
     );
-}
-
-/// A label key takes its name alone: an integer where the file wants a
-/// string is `WrongType` (the Team TOML's stored ranges, which accept one,
-/// do not apply to `settings.toml`).
-#[test]
-fn a_number_for_a_strip_label_key_is_the_wrong_type() {
-    match PlayerSettings::parse("[appearance.strip]\nspectacles = 3\n") {
-        Err(SettingsError::WrongType { key, expected }) => {
-            assert_eq!(key, "appearance.strip.spectacles");
-            assert_eq!(expected, "a string");
-        }
-        other => panic!("expected WrongType, got {other:?}"),
-    }
-}
-
-/// A strip label key takes the file's name alone: the screen's words
-/// (`Rectangle half frame`) are `UnknownLabel`.
-#[test]
-fn the_screens_words_for_a_strip_label_key_are_no_name() {
-    match PlayerSettings::parse("[appearance.strip]\nspectacles = \"Rectangle half frame\"\n") {
-        Err(SettingsError::UnknownLabel { key, label, .. }) => {
-            assert_eq!(
-                (key.as_str(), label.as_str()),
-                ("appearance.strip.spectacles", "Rectangle half frame")
-            );
-        }
-        other => panic!("expected UnknownLabel, got {other:?}"),
-    }
 }
 
 #[test]
@@ -1253,7 +1242,7 @@ const IRIS_NAMES: &str = "\"black\", \"dark_brown\", \"brown\", \"sable\", \"nav
 
 #[test]
 fn ingame_face_parse_reports_the_first_error_with_its_path() {
-    let cases: [(&str, SettingsError); 9] = [
+    let cases: [(&str, SettingsError); 11] = [
         (
             "skin_color = 4",
             SettingsError::UnknownKey {
@@ -1291,6 +1280,23 @@ fn ingame_face_parse_reports_the_first_error_with_its_path() {
                 key: "iris_color".to_string(),
                 label: "pink".to_string(),
                 allowed: IRIS_NAMES.to_string(),
+            },
+        ),
+        // A label key takes its name alone: an integer is the wrong type
+        // (the Team TOML's stored ranges, which take one, do not apply to
+        // `ingame_face.toml`).
+        (
+            "iris_color = 7",
+            SettingsError::WrongType {
+                key: "iris_color".to_string(),
+                expected: "a string",
+            },
+        ),
+        (
+            "[hair]\naccessory_color = 3",
+            SettingsError::WrongType {
+                key: "hair.accessory_color".to_string(),
+                expected: "a string",
             },
         ),
         // The names are matched exactly: the screen's words and a name
@@ -1407,25 +1413,6 @@ fn the_in_game_face_label_keys_write_and_read_every_name() {
             );
         }
         assert_list_ends(key, names.len());
-    }
-}
-
-/// A label key takes its name alone: an integer where the file wants a
-/// string is `WrongType` (the Team TOML's stored ranges, which accept one,
-/// do not apply to `ingame_face.toml`).
-#[test]
-fn a_number_for_an_in_game_face_label_key_is_the_wrong_type() {
-    for (text, key) in [
-        ("iris_color = 7\n", "iris_color"),
-        ("[hair]\naccessory_color = 3\n", "hair.accessory_color"),
-    ] {
-        match IngameFaceSettings::parse(text) {
-            Err(SettingsError::WrongType { key: got, expected }) => {
-                assert_eq!(got, key, "{text:?}");
-                assert_eq!(expected, "a string");
-            }
-            other => panic!("{text:?}: expected WrongType, got {other:?}"),
-        }
     }
 }
 

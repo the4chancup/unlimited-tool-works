@@ -206,9 +206,8 @@ location per launch:
   "settings_toml": "C:/.../15 - Snuffy/settings.toml",
   "ingame_face_toml": "C:/.../15 - Snuffy/ingame_face.toml",
   "settings_schema": [
-    { "group": "ingame-face", "file": "ingame_face", "table": "hair", "key": "length",
-      "type": "int", "min": 0, "max": 5,
-      "doc": "1 shaven, 2 very short, 3 short, 4 medium, 5 long, 0 in some saves; PES 16 to 21" },
+    { "group": "physique", "file": "settings", "table": "appearance.physique",
+      "key": "neck_length", "type": "int", "min": -7, "max": 7, "doc": "-7 to 7" },
     { "group": "ingame-face", "file": "ingame_face", "table": "", "key": "iris_color",
       "type": "label", "labels": [ ["black", "Black"], ["dark_brown", "Dark brown"], "…" ],
       "doc": "\"black\", \"dark_brown\", …" },
@@ -245,9 +244,10 @@ location per launch:
   emitted by `pes_savefile` from the same tables that drive the Studio form. Each entry gives
   the group, the file that owns the key (`settings` or `ingame_face`, the manifest's
   `settings_toml` or `ingame_face_toml`) and its table there (empty for the file's top level),
-  the key, type, range, and the app-injected comment as `doc`. A key whose values have names
-  (`iris_color`, `spectacles`) has the `label` type and no range: its `labels` field lists each
-  value in stored order as a pair, the name the file writes and the words the form shows for it.
+  the key, type, range, and the app-injected comment as `doc`. A key whose values are written
+  by name (`iris_color`, `spectacles`) has the `label` type and no range: its `labels` field
+  lists each value in stored order as a pair, the name the file writes and the words the form
+  shows for it.
 
   The Blender panel builds its widgets from it, so the two forms show the same fields by
   construction and the plugin carries no copy of the schema (the "no export-format reasoning

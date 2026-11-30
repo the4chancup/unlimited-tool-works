@@ -393,9 +393,10 @@ fn palette_top(version: PesVersion, key: SettingKey) -> u8 {
     }
 }
 
-/// The option labels `key` edits by in `settings.toml` (the draft's combos
-/// and swatch hovers): a Labels kind's words column, or the names its
-/// comment lists, or its range's numbers when it names none.
+/// The words the Appearance screen shows for each of `key`'s values, in
+/// stored order (its combos and swatch hovers): a Labels kind's words
+/// column, or the names its comment lists, capitalized, or its range's
+/// numbers when it names none.
 pub(super) fn combo_options(key: SettingKey) -> Vec<String> {
     match key.spec().kind {
         Kind::Labels(pairs) => pairs.iter().map(|(_, words)| (*words).to_owned()).collect(),
@@ -509,37 +510,93 @@ mod tests {
     // A Labels key's words column is the screen's, taken as is: the iris's
     // two-word names capitalize only the first, while the undershorts'
     // capitalize both — the game's capitals follow no rule, so no casing
-    // rule makes one column from the other.
+    // rule makes one column from the other, and each key's words are
+    // written out here, in stored order.
     #[test]
     fn combo_options_gives_the_screens_words() {
-        assert_eq!(
-            combo_options(SettingKey::IrisColor),
-            [
-                "Black",
-                "Dark brown",
-                "Brown",
-                "Sable",
-                "Navy blue",
-                "Charcoal",
-                "Gray",
-                "Blue",
-                "Sienna",
-                "Green",
-                "Violet",
-            ]
-        );
-        assert_eq!(
-            combo_options(SettingKey::Undershorts),
-            ["Off", "Short", "Winter Long", "Short Winter Long"]
-        );
-    }
-
-    // The same source for a strip key: the pair's words column, as is.
-    #[test]
-    fn combo_options_gives_a_labels_key_s_words() {
-        assert_eq!(
-            combo_options(SettingKey::Sleeves),
-            ["Seasonal", "Short", "Long"]
-        );
+        const STRIP_COLORS: [&str; 8] = [
+            "White",
+            "Black",
+            "Red",
+            "Blue",
+            "Yellow",
+            "Green",
+            "Pink",
+            "Turquoise",
+        ];
+        const WRIST_TAPE_COLORS: [&str; 4] = ["Strip color", "White", "Black", "Beige"];
+        let cases: [(SettingKey, &[&str]); 14] = [
+            (SettingKey::Sleeves, &["Seasonal", "Short", "Long"]),
+            (SettingKey::Inners, &["Off", "Normal", "Turtleneck"]),
+            (SettingKey::Socks, &["Standard", "Long", "Short"]),
+            (
+                SettingKey::Undershorts,
+                &["Off", "Short", "Winter Long", "Short Winter Long"],
+            ),
+            (SettingKey::WristTaping, &["Off", "Right", "Left", "Both"]),
+            (SettingKey::WristTapeColorLeft, &WRIST_TAPE_COLORS),
+            (SettingKey::WristTapeColorRight, &WRIST_TAPE_COLORS),
+            (
+                SettingKey::Spectacles,
+                &[
+                    "None",
+                    "Rectangle rimless",
+                    "Rectangle half frame",
+                    "Rectangle full frame",
+                    "Oval rimless",
+                    "Oval half frame",
+                    "Oval full frame",
+                    "Round full frame",
+                ],
+            ),
+            (SettingKey::SpectaclesColor, &STRIP_COLORS),
+            (SettingKey::GlovesColor, &STRIP_COLORS),
+            (
+                SettingKey::IrisColor,
+                &[
+                    "Black",
+                    "Dark brown",
+                    "Brown",
+                    "Sable",
+                    "Navy blue",
+                    "Charcoal",
+                    "Gray",
+                    "Blue",
+                    "Sienna",
+                    "Green",
+                    "Violet",
+                ],
+            ),
+            (SettingKey::EyebrowStyle, &["Normal", "Thick", "Thin"]),
+            (
+                SettingKey::HairAccessoryColor,
+                &[
+                    "White",
+                    "Dark grey",
+                    "Red",
+                    "Blue",
+                    "Yellow",
+                    "Green",
+                    "Magenta",
+                    "Cyan",
+                ],
+            ),
+            (
+                SettingKey::Pes15HairType,
+                &["None", "Straight", "Wavy", "Permed", "Dreadlocks"],
+            ),
+        ];
+        for (key, words) in cases {
+            assert_eq!(combo_options(key), words, "{key:?}");
+        }
+        // Every Labels key has its row: one added later is not left out.
+        for key in SettingKey::ALL {
+            if matches!(key.spec().kind, Kind::Labels(_)) {
+                assert!(
+                    cases.iter().any(|(listed, _)| *listed == key),
+                    "{key:?} has no row"
+                );
+            }
+        }
     }
 }

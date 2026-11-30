@@ -14,7 +14,8 @@
   lookup: in `settings.toml`, the two wrist tape colors, `spectacles`, `spectacles_color`
   and `gloves_color`; in `ingame_face.toml`, `iris_color`, `eyebrow_style` and the hair's
   `accessory_color` and `pes15_type`. A file that still holds a number is refused: write
-  the name its comment lists. An `aesthetics_patch.toml` the Compiler wrote before this
+  the name its comment gives that number, in quotes and with `_` for each space (`2
+  rectangle half frame` becomes `"rectangle_half_frame"`). An `aesthetics_patch.toml` the Compiler wrote before this
   release is refused too: compile the export again for a new one. Team TOML files write
   the names too, and still import a number.
 

@@ -1667,12 +1667,15 @@ fn a_stored_iris_past_the_names_emits_as_the_integer() {
     let (file, _) = open(PesVersion::Pes19);
     let (team, _) = first_slot(&file);
     // iris_color: names 0..=10, a 4-bit stored field — 12 fits the width.
-    let id = team
+    let slot = team
         .roster
         .iter()
-        .find(|slot| slot.player_id != 0)
-        .expect("a rostered slot")
-        .player_id;
+        .position(|slot| slot.player_id != 0)
+        .expect("a rostered slot");
+    let id = team.roster[slot].player_id;
+    // The edited player's own tables: a teammate's iris line must not
+    // stand in for the edited one.
+    let own = format!("[players.{:02}.", slot + 1);
     for (stored, emitted) in [(12u8, "iris_color = 12"), (4, "iris_color = \"navy_blue\"")] {
         let mut players: Vec<PlayerEntry> = file.players().to_vec();
         players
@@ -1686,16 +1689,34 @@ fn a_stored_iris_past_the_names_emits_as_the_integer() {
         let refs: Vec<&PlayerEntry> = players.iter().collect();
         let doc = TeamToml::from_team(PesVersion::Pes19, team, &refs).expect("from_team");
         let text = doc.to_toml().expect("to_toml");
+        let line = text
+            .lines()
+            .skip_while(|line| !line.starts_with(&own))
+            .take_while(|line| !line.starts_with("[players.") || line.starts_with(&own))
+            .find(|line| line.starts_with("iris_color"));
         assert!(
-            text.lines().any(|line| line.starts_with(emitted)),
-            "{emitted} emits:\n{}",
-            text.lines()
-                .find(|line| line.contains("iris_color"))
-                .unwrap_or("(no iris_color line)")
+            line.is_some_and(|line| line.starts_with(emitted)),
+            "{emitted} emits in {own}: {line:?}"
         );
         let parsed = TeamToml::parse(&text).expect("reparses");
         assert_eq!(parsed, doc);
     }
+}
+
+/// An integer inside a named key's list, the form every Team TOML held
+/// before the names, imports as that stored value.
+#[test]
+fn an_integer_inside_a_named_keys_list_imports_as_stored() {
+    use crate::settings_toml::{SettingKey, get_appearance};
+
+    let doc = TeamToml::parse(
+        "[players.01.appearance]\niris_color = 7\n\
+         [players.01.appearance.strip]\nspectacles = 2\n",
+    )
+    .expect("integers inside the lists parse");
+    let appearance = &doc.players[&1].appearance;
+    assert_eq!(get_appearance(appearance, SettingKey::IrisColor), Some(7));
+    assert_eq!(get_appearance(appearance, SettingKey::Spectacles), Some(2));
 }
 
 /// The stored ranges that take an integer for a named key still take a

@@ -336,8 +336,9 @@ fn value(
                         allowed: range_text(kind),
                     })
             } else if stored_ranges {
-                // A width-valid value with no label round-trips as the
-                // integer the emitter wrote.
+                // Any width-valid integer is the stored value, inside the
+                // list or past it: the emitter writes one past the list as
+                // its integer, and an older file wrote every value so.
                 let value = integer("a label string or an integer")?;
                 wide(value, 0)
             } else {

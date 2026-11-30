@@ -401,12 +401,13 @@ foot/hand.
 The `[players.NN.appearance]` table is `settings.toml`'s `[appearance]` table verbatim (same
 keys, same kinds, same ranges, parsed and emitted by `settings_toml`'s own parser and emitter),
 so a player's aesthetics can be pasted between the two files. There is one difference of policy,
-not of keys: Team TOML reads and writes the *stored* value of every field (real saves hold face
-types and celebrations past the editor's ranges, and a dump must carry them), where
-`settings.toml` keeps the editor ranges (decision entry, 2.17h-3). A key whose values have
-names (`iris_color`, `spectacles`) writes the value's name, as `settings.toml` does, and a
-stored value its list does not name, which the field's bits can still hold, as its integer.
-On import such a key takes either form: a name, or an integer read as the stored value.
+not of keys: Team TOML takes each field's whole *stored* range, as far as its bits go, in
+`settings.toml`'s units (real saves hold face types and celebrations past the editor's
+ranges, and a dump must carry them), where `settings.toml` keeps the editor ranges (decision
+entry, 2.17h-3). A key whose values are written by name (`iris_color`, `spectacles`)
+writes the value's name, as `settings.toml` does. A stored value past its list, which the
+field's bits can still hold, is written as its integer. On import such a key takes either form: a name, or an
+integer read as the stored value.
 
 ```toml
 # One team of one save. A key left out is left untouched on import, at every level.

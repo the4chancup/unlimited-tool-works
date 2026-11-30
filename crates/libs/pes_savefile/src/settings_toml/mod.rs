@@ -82,7 +82,7 @@ impl NameField {
 pub struct AppearanceSettings {
     /// Skin colour.
     pub skin_color: Option<u8>,
-    /// Iris colour.
+    /// Iris colour (label index).
     pub iris_color: Option<u8>,
     /// `[appearance.physique]`.
     pub physique: PhysiqueSettings,
@@ -148,17 +148,17 @@ pub struct StripSettings {
     pub ankle_taping: Option<bool>,
     /// Wrist taping (label index).
     pub wrist_taping: Option<u8>,
-    /// Left wrist tape colour.
+    /// Left wrist tape colour (label index).
     pub wrist_tape_color_left: Option<u8>,
-    /// Right wrist tape colour.
+    /// Right wrist tape colour (label index).
     pub wrist_tape_color_right: Option<u8>,
-    /// Spectacles style.
+    /// Spectacles style (label index).
     pub spectacles: Option<u8>,
-    /// Spectacles frame colour.
+    /// Spectacles frame colour (label index).
     pub spectacles_color: Option<u8>,
     /// Player (outfield) gloves.
     pub gloves: Option<bool>,
-    /// Player gloves colour.
+    /// Player gloves colour (label index).
     pub gloves_color: Option<u8>,
 }
 
@@ -353,7 +353,7 @@ pub struct FaceSettings {
     pub eyebrow_color_green: Option<u8>,
     /// Eyebrow color blue, stored.
     pub eyebrow_color_blue: Option<u8>,
-    /// Eyebrow style, stored.
+    /// Eyebrow style (label index).
     pub eyebrow_style: Option<u8>,
     /// Eyebrow density, stored.
     pub eyebrow_density: Option<u8>,
@@ -386,7 +386,7 @@ pub struct HairSettings {
     pub color_preset: Option<u8>,
     /// Hair accessory worn.
     pub accessory: Option<bool>,
-    /// Accessory color, stored.
+    /// Accessory color (label index).
     pub accessory_color: Option<u8>,
     /// Style, stored.
     pub style: Option<u8>,
@@ -410,7 +410,7 @@ pub struct HairSettings {
     pub forehead_width: Option<u8>,
     /// Pes 15 length, stored.
     pub pes15_length: Option<u8>,
-    /// Pes 15 type, stored.
+    /// Pes 15 type (label index).
     pub pes15_type: Option<u8>,
     /// Pes 15 variation, stored.
     pub pes15_variation: Option<u8>,
@@ -439,7 +439,7 @@ pub struct PlayerSettings {
 /// absent.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct IngameFaceSettings {
-    /// Iris colour.
+    /// Iris colour (label index).
     pub iris_color: Option<u8>,
     /// `[face]`.
     pub face: FaceSettings,

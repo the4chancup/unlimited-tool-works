@@ -9895,8 +9895,16 @@ function fillToml(template, lookup) {
     if (sec) { section = sec[1]; return line; }
     const m = line.match(/^([a-z0-9_]+) = (.+?)(\s+#.*)?$/i);
     if (!m) return line;
-    const [, key, , comment] = m;
-    const val = lookup(section, key);
+    const [, key, shown, comment] = m;
+    let val = lookup(section, key);
+    // A key written by name, whose comment lists the names with the
+    // template's own among them: the sample holds its stored index, the file
+    // the name; an index past the list stays unset, as the real generator
+    // leaves a value the file cannot name.
+    if (typeof val === "number" && comment && shown.startsWith('"')) {
+      const names = [...comment.matchAll(/"([^"]+)"/g)].map(n => n[1]);
+      if (names.includes(shown.slice(1, -1))) val = names[val];
+    }
     return val === undefined ? "# " + line
       : key + " = " + tomlVal(val) + (comment || "");
   }).join("\n");
