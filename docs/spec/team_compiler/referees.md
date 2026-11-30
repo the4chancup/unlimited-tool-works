@@ -54,7 +54,7 @@ A referee folder with no face model gets the blank face, as a team player's does
 body brings his head: a full-body model split as boots, with the face folder only blanking the
 game's head (Red packed such a referee's `face/`, holding `face_diff.bin` alone, the same way).
 Without the blank face, the game's referee head floats over that body. A referee who should
-keep the game's head holds `ingame_face`, as a player does.
+keep the game's head holds `ingame_face.toml`, as a player does.
 
 **The referee body (`refkit`, PES 15-17).** Referee teams are full FPC, so a head-only
 referee shows no body unless his face lists one. The referee template tree ships one at
@@ -86,8 +86,8 @@ So that he is never dressed twice, three kinds of entry are left out:
 
 A partial body (his own shirt over the refkit's legs) is written by hand in his own xml,
 without `fpc_off`. A referee folder holding `fpc_off` and no face model gets the body in his
-blank face, so he shows a body with no head; with `ingame_face` as well, he has no face to carry
-it. On PES 18-21 the body waits for a Fox refkit the maintainer will make (worklog
+blank face, so he shows a body with no head; with `ingame_face.toml` as well, he has no face
+to carry it. On PES 18-21 the body waits for a Fox refkit the maintainer will make (worklog
 "Issues").
 
 What carries over from Red as compiler-internal behavior (invisible in the format):

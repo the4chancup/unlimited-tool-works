@@ -481,9 +481,9 @@ In game on PES 21 (worklog 5.5):
 - a stripped and seeded save shows the sampled players as before;
 - a compiled team's rows show (the strip-and-seed and the table rows this check exercised went
   at steps 8.36b and 8.36c);
-- an `ingame_face` player whose file sets none of the face and hair keys renders the default
-  face (without the marker a folder with no face model gets the blank face, no head;
-  `aesthetics_export/settings_toml.md`, the ingame-face run's rules).
+- a player marked with `ingame_face.toml` whose file sets none of the face and hair keys
+  renders the default face (without the marker a folder with no face model gets the blank
+  face, no head; `aesthetics_export/settings_toml.md`, the ingame-face run's rules).
 
 The gloves half waits on a FoxDen change that keeps the table's value (worklog issue; the table
 itself went at 8.36c, the gloves ID now travelling in the patch; its in-game check is 8.36d's).

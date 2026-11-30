@@ -2322,9 +2322,9 @@ files, so the editor's toggle and the compiler's markers cannot drift apart.
 A player's aesthetics are owned by the team's export: `settings.toml`, `ingame_face.toml` and
 the models decide them. On every engine the Compiler resolves them into an **aesthetics
 patch** (format in "Aesthetics patch" of the [Savefile plan](pes_savefile/operations.md)),
-and the save editor applies the patch. Hand-editing the same fields here would create the two-sources problem:
-the next patch silently overwrites the hand edit, or the hand edit silently diverges from the
-DLC.
+and the save editor applies the patch. Hand-editing the same fields here would create the
+two-sources problem: the next patch silently overwrites the hand edit, or the hand edit
+silently diverges from the DLC.
 
 That holds for a cup whose looks this suite's Compiler builds. A cup whose save is the
 looks' home (DBC7: PES 17, compiled with the old tooling) edits them in the save as 4ccEditor
@@ -2503,8 +2503,10 @@ remaining use, a team with no export, is served by generating the export from th
   folder refuses the whole run before anything is written, naming what is missing.
 - Each target folder's `settings.toml` and `ingame_face.toml` are updated in place through
   `toml_edit` (only the keys the donor's look carries are written; comments and every other key
-  stay), created when the folder has none; the keys and values are the ones Generate
-  settings.toml and Generate in-game face write for the same player.
+  stay); the keys and values are the ones Generate settings.toml and Generate in-game face
+  write for the same player. A missing `settings.toml` is created. A missing
+  `ingame_face.toml` is not, since the file marks the folder as wearing the in-game face, which
+  the save cannot say: a face-model player's folder would lose its face.
 - **Preview before writing**: every file listed with the keys it changes, old → new, so a wrong
   team or slot is visible before it does damage.
 - Not under "Read-only aesthetics": writing the export is where a look is meant to change.
@@ -2948,7 +2950,7 @@ dialogs are the same, function for function. The view builds up as:
 2. The team's fields + batch operations + FPC
 3. Tactics editor in `team_widgets` (pitch canvas last: everything else works without it)
 4. The Comparator panel and Live AATF (the transplant after Release 0.1.0)
-5. Interchange format dialogs (Team TOML, legacy import, Texport, settings.toml)
+5. Interchange format dialogs (Team TOML, legacy import, Texport, the two Generate actions)
 
 Verification:
 
@@ -3254,9 +3256,9 @@ SE-GUI-13  GIVEN the save open and a second save of the same version picked in t
 SE-GUI-14  GIVEN (after Release 0.1.0) the transplant panel, a donor save, one of its teams and
                 that team's export in the exports folder, slots 03 and 07 checked
            WHEN Preview, then Apply
-           THEN the preview lists the two folders' settings.toml and ingame_face.toml with each
-                changing key old → new, and Apply writes exactly those keys, the files' other
-                keys and comments untouched; GIVEN a checked slot with no folder in the export
+           THEN the preview lists the two folders' settings.toml and, where a folder holds
+                one, its ingame_face.toml, with each changing key old → new, and Apply writes
+                exactly those keys, the files' other keys and comments untouched; GIVEN a checked slot with no folder in the export
                 THEN the run is refused naming the slot, and nothing is written
 SE-GUI-15  GIVEN the PES 17 save open and no ruleset imported
            WHEN the toolbar's ruleset dropdown is opened
@@ -3785,7 +3787,13 @@ SE-GUI-33  GIVEN a player whose record has hair length 5 and iris 7
            WHEN settings.toml generation, then Generate in-game face, run on his folder from
                 the view
            THEN settings.toml holds no face, hair or iris key, and ingame_face.toml holds
-                iris_color = "blue", [hair] length = 5 and every other key the save's version holds
+                iris_color = "blue", [hair] length = 5 and every other key the save's version holds;
+           GIVEN the PES 16 save's player 73105, whose goal_celebration_2 is 183, past every
+                range, WHEN Generate in-game face, then Generate settings.toml THEN
+                ingame_face.toml is written, his record's, and the settings.toml dialog shows
+                the refusal naming appearance.motion.goal_celebration_2 with Write disabled;
+                GIVEN him with that value valid and a lip size of 15, past -7 to 7, the other
+                way round
 SE-GUI-34  manual  GIVEN a PES 21 player whose record has a non-default in-game face (long red
                          hair, blue iris, a slider moved), his settings.toml and
                          ingame_face.toml the view generated from it, then his record changed

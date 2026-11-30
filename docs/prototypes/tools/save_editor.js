@@ -6,7 +6,7 @@
 // the non-ability values stacked under them, the ability stats - with the
 // Appearance as a collapsing section below, the team view with the Tactics,
 // Live AATF, the Comparator / aesthetics-patch panels, and the
-// interchange dialogs with settings.toml generation), drawn only with what
+// interchange dialogs with the two Generate actions), drawn only with what
 // egui can draw (docs/plans/core/gui.md "Prototypes before implementation").
 // Its behaviour is faked with sample data transcribed from real saves and real
 // CLI runs; nothing is written, nothing reads the real libs. The PES selector
@@ -57,10 +57,11 @@
 // byte (the draft holds the checked team's text as a sample const; on the
 // other teams the button draws disabled, its tooltip saying the draft
 // holds no export text). A Texport export keeps the team's snapshot the
-// import side reads back, no bytes - the draft has no codec. settings.toml generation sits on the Player menu (the file is
-// per player folder, so it is a player action, not a team or savefile
-// one); its dialog's folder picker is the same rfd stub as Save as, and
-// the file the generation writes is shown in a scrollable <pre>.
+// import side reads back, no bytes - the draft has no codec. Generate
+// settings.toml and Generate in-game face sit on the Player menu (the files
+// are per player folder, so they are player actions, not team or savefile
+// ones); their dialog's folder picker is the same rfd stub as Save as, and
+// the file each writes is shown in a scrollable <pre>.
 // The formation pictures (worklog 8.33, 8.34): the Team menu writes one
 // PNG of the selected team's presets and formations, the Savefile menu one
 // per team of a range of ids, both painted by the pitch painter on a canvas
@@ -4225,7 +4226,7 @@ function playerMenu() {
     ["Copy/swap stats\u2026", winCopyStats],
     "-",
     ["Generate settings.toml\u2026", dlgSettings, off || groupOn(), tip || oneTip],
-    ["Generate in-game face\u2026", dlgIngameFace, off, tip],
+    ["Generate in-game face\u2026", dlgIngameFace, off || groupOn(), tip || oneTip],
   ], { frame0: true });
 }
 function teamMenu() {
@@ -9900,7 +9901,7 @@ function fillToml(template, lookup) {
     // A key written by name, whose comment lists the names with the
     // template's own among them: the sample holds its stored index, the file
     // the name. An index past the list is left commented here; the real
-    // Generate refuses such a player, a case no sample reaches.
+    // Generate refuses the file holding that key, a case no sample reaches.
     if (typeof val === "number" && comment && shown.startsWith('"')) {
       const names = [...comment.matchAll(/"([^"]+)"/g)].map(n => n[1]);
       if (names.includes(shown.slice(1, -1))) val = names[val];

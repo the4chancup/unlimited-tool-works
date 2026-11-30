@@ -2905,7 +2905,7 @@ TC-SAV-21  GIVEN a savefile whose 71405 to 71408 records each hold an appearance
                  ingame_face.toml that does not parse and a settings.toml setting
                  skin_color = "olive", slot 07 a settings.toml with [appearance.hair] and an
                  ingame_face.toml setting iris_color = "blue", and slot 08 an ingame_face.toml
-                 holding an unknown key; none with a marker
+                 holding an unknown key; none with an FPC marker
            WHEN it is checked, then compiled for PES 21
            THEN both runs report settings_toml_invalid for 05 and 07 and
                 ingame_face_toml_invalid for 06 and 08, each naming the file and the error

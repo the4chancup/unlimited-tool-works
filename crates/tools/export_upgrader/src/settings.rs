@@ -2,17 +2,18 @@
 //! rostered player's look as the save records it, generated through the same
 //! `PlayerSettings` the save editor writes, one file per output player folder;
 //! a marked folder's `ingame_face.toml` beside it, the in-game face's keys the
-//! `settings.toml` does not hold. `from_player`'s output is adjusted for what the export's folders
-//! already decide, a line each: a boots or gloves folder of his worn ID
-//! claims the category, so its key is left out whatever the record holds; a
-//! custom ID no folder claims becomes the hide ID of its kind, which the
-//! game shows as no model; a stored 0 stays unset in a Full output but is
-//! written `0` in a Midcup one,
-//! where an unset key keeps the installed ID, or under `fpc_on`, where an
-//! unset key gives the hide preset's ID; and name writing is opt-in, so
-//! the file gets `name = true` only when the folder-derived name equals the
-//! raw save name (a derived name cannot carry colour codes). A value no
-//! key of the folder's files can hold is left out and reported, not fatal.
+//! `settings.toml` does not hold. `from_player_skipping`'s output is adjusted
+//! for what the export's folders already decide, a line each: a boots or
+//! gloves folder of his worn ID claims the category, so its key is left out
+//! whatever the record holds; a custom ID no folder claims becomes the hide
+//! ID of its kind, which the game shows as no model; a stored 0 stays unset
+//! in a Full output but is written `0` in a Midcup one, where an unset key
+//! keeps the installed ID, or under `fpc_on`, where an unset key gives the
+//! hide preset's ID; and name writing is opt-in, so the file gets
+//! `name = true` only when the folder-derived name equals the raw save name
+//! (a derived name cannot carry colour codes). A value no key can hold is
+//! left out, not fatal, and reported when the folder gets the file holding
+//! its key.
 //! Loose mode (step 11) has no records: `loose_settings_files` writes a
 //! named folder's `name = true` alone.
 
@@ -123,8 +124,8 @@ pub(crate) fn settings_files(
             continue;
         };
         // The generation the save editor shares: a value past its key's
-        // widest range is left out and reported, any other failure loses
-        // the file.
+        // widest range is left out, and reported when the folder gets the
+        // file holding its key; any other failure loses the file.
         let (mut settings, refused) = match PlayerSettings::from_player_skipping(record) {
             Ok(generated) => generated,
             Err(error) => {

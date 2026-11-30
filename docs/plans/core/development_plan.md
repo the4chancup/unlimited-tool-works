@@ -40,10 +40,10 @@ rule below, and the maintenance-mode procedure that carries the rules out is wri
 So a rename or removal lands plain: no alias, shim or special refusal reads the old form, and
 no test names it. An old file gets whatever the format already does with any key it does not
 know (a Team TOML, a `settings.toml` and an `ingame_face.toml` refuse it), and the tests that
-pin that for every unknown key cover the old one too. A test of the old name pins a contract the version
-does not have: it is code to remove at 1.0.0, and the next rename copies it. The member's
-notice is the changelog's `### Important` line instead (`core/distribution.md` "Changelog and
-version display").
+pin that for every unknown key cover the old one too. A test of the old name pins a contract
+the version does not have: it is code to remove at 1.0.0, and the next rename copies it. The
+member's notice is the changelog's `### Important` line instead (`core/distribution.md`
+"Changelog and version display").
 
 What a tester would notice still gets its `CHANGELOG.md` line, which is what the personal
 notice is written from. The help chapters beyond the per-view topics, the update check and the
@@ -704,8 +704,9 @@ writes the maintenance-mode section.
   - a feature runs the phase procedure at small scale (acceptance scenarios, converge,
     present-tense rewrite), as Phases 17-18 already do
   - released surfaces become compatibility contracts
-    (`settings.toml`/`ingame_face.toml`/`config.toml` keys, CLI flags and exit codes, the export layout, finding codes, `.4ccm`): breaking one needs an
-    Export upgrader migration or a clear refusal, never a silent reinterpretation
+    (`settings.toml`/`ingame_face.toml`/`config.toml` keys, CLI flags and exit codes, the
+    export layout, finding codes, `.4ccm`): breaking one needs an Export upgrader migration
+    or a clear refusal, never a silent reinterpretation
   - converge runs per release over the commits since the last tag: the plan sections they
     touched, and `mutants-diff <last tag>`
 

@@ -393,8 +393,8 @@ The commands:
   save holds `/4ccg/` twice) is left out and reported as `teams_list_name_duplicate` (exit 1),
   since the list holds a name once and the save, not the list, is where the clash is fixed.
 
-AATF quick actions (`apply_tier`), the FPC toggle, `settings.toml` generation, Texport and the
-legacy imports have no command: they are GUI actions (Phase 8), and generation's batch form is
+AATF quick actions (`apply_tier`), the FPC toggle, the two Generate actions (`settings.toml`
+and in-game face), Texport and the legacy imports have no command: they are GUI actions (Phase 8), and generation's batch form is
 the Export upgrader's (Phase 6).
 
 ---

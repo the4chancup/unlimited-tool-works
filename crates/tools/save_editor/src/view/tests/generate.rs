@@ -361,6 +361,7 @@ fn a_player_at_minus_one_is_generated() {
 // edited to a valid celebration and a lip size of 15 (inside the field's 4
 // bits, past -7 to 7). Each case writes the other file first, then shows
 // its own file's refusal.
+// SE-GUI-33
 #[test]
 fn a_refused_value_blocks_only_its_own_file() {
     for (lip_15, written_item, written_file, refused_item, refused_key) in [
@@ -408,10 +409,23 @@ fn a_refused_value_blocks_only_its_own_file() {
         let dir = crate::test_support::scratch(&test);
         player_menu_item(&mut window, &mut view, written_item);
         pick_and_write(&mut window, &mut view, dir.clone());
-        assert!(
-            dir.join(written_file).exists(),
-            "{written_item} writes beside the other file's refused value"
-        );
+        // The file written is the record's, the other file's refused key
+        // left to that file.
+        let text = std::fs::read_to_string(dir.join(written_file))
+            .unwrap_or_else(|error| panic!("{written_item} writes its file: {error}"));
+        let (mut expected, refused) =
+            PlayerSettings::from_player_skipping(&player_entry(&view, 73105)).unwrap();
+        assert_eq!(refused.len(), 1, "premise: one refused value");
+        if lip_15 {
+            expected.set_ingame_face(IngameFaceSettings::default());
+            assert_eq!(PlayerSettings::parse(&text).unwrap(), expected, "{text}");
+        } else {
+            assert_eq!(
+                IngameFaceSettings::parse(&text).unwrap(),
+                expected.ingame_face(),
+                "{text}"
+            );
+        }
         player_menu_item(&mut window, &mut view, refused_item);
         let nodes = pick_folder(&mut window, &mut view, dir);
         assert!(

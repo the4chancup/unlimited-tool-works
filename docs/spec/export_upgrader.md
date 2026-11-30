@@ -918,9 +918,9 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    A marked folder's `ingame_face.toml` is written beside it, filled the same way: the face run,
    the hair and the iris, every key the save's version holds (`settings_value_refused` covers
    both files). A folder without the marker gets a `settings.toml` alone, without those keys,
-   so a value of theirs past its range is not reported for it.
-   Without a record to generate from (a failed `settings_not_generated`) the file is written
-   empty, so the marker's effect survives.
+   so a past-range value of one of those keys is not reported for that folder. Without a record
+   to generate from (loose mode, a referee export) the file is written empty, so the marker's
+   effect survives.
 
    **Boots and gloves IDs.** Custom boots/gloves IDs (above 100) are omitted: old IDs help
    resolve the wearers during migration, but the migrated models/links determine Studio's
@@ -976,8 +976,9 @@ to moving, flattening, or removing files describe that draft, not destructive ed
 
    A value past even a key's widest range cannot be written, the parser refusing it (a PES 16
    cup player stores `goal_celebration_2` 183, `spec/aesthetics_export/settings_toml.md`). That
-   key is left out of his file and reported (W, `settings_value_refused`: the slot, the player's
-   name, the dotted key and the stored value). A record whose file cannot be generated at all (a
+   key is left out of the file holding it and reported (W, `settings_value_refused`: the slot,
+   the player's name, the dotted key and the stored value); an in-game face key's value in a
+   folder without the marker, which gets no `ingame_face.toml`, is left out with no finding. A record whose file cannot be generated at all (a
    field read that fails) leaves his folder without one, reported `settings_not_generated` (E,
    the slot, the name and the error).
 
@@ -2093,7 +2094,11 @@ EU-SET-09  GIVEN a PES 16 save holding a player with a face folder who stores 18
                 goal_celebration_2
            WHEN his team's pre-Fox export is upgraded with it
            THEN his settings.toml has no goal_celebration_2 key, a warning names him, the key
-                and 183, and the exit code is 0
+                and 183, and the exit code is 0; GIVEN two players holding a lip size of 15,
+                past -7 to 7, one with a face folder and one whose folder marks the in-game
+                face, the second also storing 183 in goal_celebration_2 THEN the warnings name
+                the second player's lip size and celebration, none the first's lip size, and
+                the first still gets his settings.toml
 EU-SET-10  GIVEN a player with a face folder, and his save record
            WHEN the export is upgraded
            THEN his settings.toml sets every key the save's version holds but the face, hair

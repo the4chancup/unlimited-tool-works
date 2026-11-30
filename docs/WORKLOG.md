@@ -130,13 +130,13 @@ One line per piece of work in flight; the items below hold the detail.
   reach (a)), its fixes `FS3named` committed, the round `S4named` over them ruled (10 accepted, one of
   reach (a)), its fixes `FS4named` committed, the round `S5named` over them ended the loop,
   its fixes `FS5named` committed; Carbon's `C2named` accepted 14 (one of reach (a)), its
-  fixes `FC2named` in progress; `c`
+  fixes `FC2named` committed, the round `S6named` over them ended the SWE-2 loop, its fixes
+  `FS6named` in progress, then Carbon's `C3named`; `c`
   landed on main, its samples written again and its look done (the base copy note the draft
   lacks is asked in `docs/maintainer/questions.html`); its review's SWE-2 loop ended with `S1skin`, whose fixes `FS1skin` are committed;
   Carbon's `C1skin` ended its loop, its fixes `FC1skin` committed, the round `S2skin` ended
   the SWE-2 loop, its fixes `FS2skin` committed, Astra's `A1skin` found nothing: `c`'s review is
-  done. The checkpoint pipeline at `042f4587`
-  (`TOMLNUM/checkpoint2`) is running.
+  done. The checkpoint pipeline at `042f4587` (`TOMLNUM/checkpoint2`) passed.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed.
 - The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
@@ -972,9 +972,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        no concerns (rulings "Round A1subst"), which closes `subst`'s Tier 1 review
    - [x] **checkpoint** 2026-11-30 `just pipeline` from main at `39ca5de7` passed, its Linux
      gates included, gating the slices and fixes since `7d7d908c`
-   - [~] **checkpoint2** 2026-11-30 `just pipeline` from main at `042f4587`, log
-     `.tmp/pipeline_042f.log`, gating the named keys' and the skin's slices and fixes since
-     `39ca5de7`; when it ends: a failure is read and fixed before the next commit lands
+   - [x] **checkpoint2** 2026-11-30 `just pipeline` from main at `042f4587` passed, its Linux
+     gates included, gating the named keys' and the skin's slices and fixes since `39ca5de7`
    - [ ] **named** [after plan] the ten named appearance keys as labels, in `settings.toml`
      and the Team TOML, each value shown in the game's words (DECISIONS 2026-11-30 "named
      values show in the game's words"; SWE-2; Tier 1): today's names until an in-game run
@@ -1088,7 +1087,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        (`ccaf383a`, `807825bb`, `0bce6455`, `a328a715`, `fa444779`): 14 accepted, one of
        reach (a) (rulings "Round C2named", also `.tmp/lead/rulings_c2named.md`), so Carbon's
        loop goes on
-     - [~] **FC2named** the lead's fixes of C2named, each as its ruling says, then a SWE-2
+     - [x] **FC2named** 2026-11-30 (`2183d384`, gates green, 7,054 tests; both new tests red
+       on the old code) the lead's fixes of C2named, each as its ruling says, then a SWE-2
        loop over them, then Carbon's `C3named` (its brief's Settled list names the fix
        commits beside its surface: C2named-15's gap). The code part (C2named-1, C2named-2):
        `settings_toml::RefusedValue` gains `pub ingame_face: bool` (its key's
@@ -1110,7 +1110,28 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        DECISIONS entry. The texts (C2named-3 to C2named-13, C2named-16's test move): each
        site its ruling names, checked line by line before editing (a citation that does not
        hold is re-ruled); the sweep: every `settings.toml` mention in the four tools' help
-       and catalogs and in the plans read by hand; the drafts' help regenerated
+       and catalogs and in the plans read by hand (it found three more: the plan's
+       multi-select sentence, the development plan's unknown-key sentence, the upgrader
+       spec's unmarked folder); the drafts' help regenerated
+     - [x] **S6named** 2026-11-30 the SWE-2.1 round over FC2named (`2183d384`): 18
+       accepted, none of reach (a) (rulings "Round S6named", also
+       `.tmp/lead/rulings_s6named.md`), so the SWE-2 loop ends
+     - [~] **FS6named** the lead's fixes of S6named, the loop's own (no round of their own),
+       each as its ruling says: the transplant plan and SE-GUI-14 create `ingame_face.toml`
+       never, updating it only where the folder holds one; EU-SET-09 and SE-GUI-33 widened
+       with the per-file refusal, the tests citing them; the tests: slot 05's
+       `settings.toml` parsed, slot 06 also holding `goal_celebration_2` 183 and reported,
+       each Generate arm's written file compared with the record's; the docs and texts of
+       S6named-4, 7, 9, 10, 15 to 21; the draft's in-game face row gated like its sibling
+       (a capture of the draft's Player menu on a multi-selection, critiqued); the sweep of
+       the phrases in the prevention line; gates; commit. Then Carbon's `C3named`
+     - [ ] **C3named** Carbon's third round over the named keys' fixes since `C2named`
+       (`2183d384`, FS6named's commit), from a review worktree at FS6named's commit, its
+       brief shaped as `4cc-studio-temp/review_named_c2/.tmp/carbon_review_c2named.md` (the
+       diff and the rulings written by `.tmp/lead/prep_a1.py`; its Settled list naming the
+       two fix commits, `from_player` kept for the tests and the planned "Bring into the
+       exports", an in-game face key's path `face.…`, and S6named-6's ruling); then a SWE-2
+       loop over its fixes if it accepts any
      - [x] **FS2named** 2026-11-30 (`807825bb`) the lead's fixes, then the round `S3named` over them, then Carbon's
        `C2named` once the SWE-2 loop ends: the spec's Team TOML appearance paragraph, its
        goals bullet and sample comment name both export files, state the range difference

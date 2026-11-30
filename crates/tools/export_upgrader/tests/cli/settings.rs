@@ -366,7 +366,9 @@ fn a_refused_face_value_is_reported_only_for_a_folder_marking_the_face() {
     let sandbox = Sandbox::new("set_refused_face");
     // Slot 05 keeps his own face (no marker); slot 06 wears custom boots and
     // has no face folder, so his folder marks the in-game face. Both hold a
-    // lip size of 15: inside the field's 4 bits, past -7 to 7.
+    // lip size of 15: inside the field's 4 bits, past -7 to 7. Slot 06 also
+    // holds the PES 16 cup player's `goal_celebration_2` 183, a
+    // `settings.toml` key's value, reported whatever the marker.
     face(&sandbox, "co Spring/Faces/XXX05 - PLACEHOLDER");
     boots(&sandbox, "co Spring/Boots/k0430 - Crocs");
     sandbox.save_edited("EDIT", PesVersion::Pes21, |file| {
@@ -379,20 +381,40 @@ fn a_refused_face_value_is_reported_only_for_a_folder_marking_the_face() {
                 .set(IngameFaceField::LipSize, 15)
                 .unwrap();
         }
+        file.player_mut(71406).unwrap().motion.goal_celebration_2 = 183;
     });
     sandbox.complete_old("co Spring");
 
     let run = upgrade(&sandbox, "co Spring", "EDIT");
     assert_eq!(run.exit_code(), 0, "{}", run.stdout());
     let stdout = run.stdout();
-    let refused: Vec<&str> = stdout
+    let mut refused: Vec<(&str, &str)> = stdout
         .lines()
-        .filter(|line| {
-            line.contains("settings_value_refused") && line.contains("key=face.lip_size")
+        .filter(|line| line.contains("settings_value_refused"))
+        .map(|line| {
+            let slot = &line[line.find("slot=").unwrap()..][..7];
+            let key = line[line.find("key=").unwrap()..]
+                .split(',')
+                .next()
+                .unwrap();
+            (slot, key)
         })
         .collect();
-    assert_eq!(refused.len(), 1, "{stdout}");
-    assert!(refused[0].contains("slot=06"), "{}", refused[0]);
+    refused.sort();
+    assert_eq!(
+        refused,
+        [
+            ("slot=06", "key=appearance.motion.goal_celebration_2"),
+            ("slot=06", "key=face.lip_size"),
+        ],
+        "{stdout}"
+    );
+    // The unmarked folder still gets his `settings.toml`, the record's.
+    let unmarked = settings(
+        &sandbox,
+        "co Full Spring/Players/05 - PLACEHOLDER/settings.toml",
+    );
+    assert!(unmarked.appearance.motion.goal_celebration_1.is_some());
     let face = IngameFaceSettings::parse(
         &fs::read_to_string(sandbox.path("co Full Spring/Players/06 - Crocs/ingame_face.toml"))
             .unwrap(),

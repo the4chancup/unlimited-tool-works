@@ -479,7 +479,8 @@ pub struct RefusedValue {
     /// The key's widest range as the file would write it ("0 to 162").
     pub range: String,
     /// Whether the key is one `ingame_face.toml` holds (else `settings.toml`
-    /// does): a value refused blocks only its own file.
+    /// does), so a caller writing one of the files can leave out the other
+    /// file's refused values.
     pub ingame_face: bool,
 }
 
