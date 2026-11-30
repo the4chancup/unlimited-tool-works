@@ -277,17 +277,36 @@ fn the_team_fields_edit_and_save_and_the_colour_is_the_nearest_the_save_holds() 
         egui::Color32::from_rgb(0xFF, 0x80, 0x00),
         "premise: the stored colour is not the pick"
     );
+    // Colour 1's swatch is the row's first of two, left to right.
     let row = team_row(&nodes, &view, 701)
         .bounds()
         .expect("the row's bounds");
-    assert!(
-        shapes.iter().any(|clipped| matches!(
-            &clipped.shape,
-            egui::Shape::Rect(rect) if rect.fill == shown
-                && rect.rect.size() == egui::vec2(10.0, 10.0)
-                && (row.y0..=row.y1).contains(&f64::from(rect.rect.center().y))
-        )),
-        "team 701's row draws a {shown:?} swatch"
+    let mut swatches: Vec<&egui::epaint::RectShape> = shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(rect)
+                if rect.rect.size() == egui::vec2(10.0, 10.0)
+                    && (row.y0..=row.y1).contains(&f64::from(rect.rect.center().y))
+                    && (row.x0..=row.x1).contains(&f64::from(rect.rect.center().x)) =>
+            {
+                Some(rect)
+            }
+            _ => None,
+        })
+        .collect();
+    swatches.sort_by(|a, b| a.rect.min.x.total_cmp(&b.rect.min.x));
+    let fills: Vec<egui::Color32> = swatches.iter().map(|rect| rect.fill).collect();
+    let second = team_entry(&view, 701).colors.expect("colours")[1];
+    let second = egui::Color32::from_rgb(
+        pes_savefile::model::channel_to_show(second.red),
+        pes_savefile::model::channel_to_show(second.green),
+        pes_savefile::model::channel_to_show(second.blue),
+    );
+    assert_ne!(second, shown, "premise: Colour 2 is another colour");
+    assert_eq!(
+        fills,
+        [shown, second],
+        "team 701's row draws Colour 1, then Colour 2"
     );
 
     // Save; the reopened file holds the three values.
@@ -314,13 +333,16 @@ fn the_pickers_rgb_fields_read_and_take_the_stored_channels() {
     let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
     open_team_view(&mut window, &mut view, 701);
     let mut team = team_entry(&view, 701);
+    // Red 32 and up: a top of 64 reads below 32 as a top of 63 does, and
+    // parts from it from 32 on (32 reads 33 there); blue's 30 reads 29 on
+    // a top of 62.
     team.colors.as_mut().expect("PES 21 stores colours")[0] = pes_savefile::model::TeamColor {
-        red: 11,
+        red: 32,
         green: 20,
         blue: 30,
     };
     view.session.as_mut().unwrap().edit_team(1, team);
-    let before = [11, 20, 30];
+    let before = [32, 20, 30];
     assert_eq!(
         team_entry(&view, 701).colors.map(|colors| [
             colors[0].red,
@@ -328,33 +350,38 @@ fn the_pickers_rgb_fields_read_and_take_the_stored_channels() {
             colors[0].blue
         ]),
         Some(before),
-        "premise: Colour 1 is the stored (11, 20, 30)"
+        "premise: Colour 1 is the stored (32, 20, 30)"
     );
 
-    // Colour 1's popup open: its R field reads the stored channel.
+    // Colour 1's popup open: its R, G and B fields read the stored channels.
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let field = colour_fields(&nodes)[0];
     click(&mut window, field, &mut view);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let red = nodes
-        .iter()
-        .find(|node| node.role() == Role::SpinButton && node.label() == Some("R"))
-        .expect("the picker's R field");
-    assert_eq!(
-        red.value(),
-        Some("R 11"),
-        "the R field reads the stored channel (the wrong top reads R 45: 11 widened)"
-    );
+    let spin = |label: &str| {
+        nodes
+            .iter()
+            .find(|node| node.role() == Role::SpinButton && node.label() == Some(label))
+            .unwrap_or_else(|| panic!("the picker's {label} field"))
+    };
+    for (label, expected) in [("R", "R 32"), ("G", "G 20"), ("B", "B 30")] {
+        assert_eq!(
+            spin(label).value(),
+            Some(expected),
+            "the {label} field reads the stored channel"
+        );
+    }
 
-    // Click it, type 10, Enter: the stored red is 10, green and blue
+    // Click R, type 33, Enter: the stored red is 33, green and blue
     // unchanged.
+    let red = spin("R");
     click(&mut window, red, &mut view);
-    type_text(&mut window, &mut view, "10");
+    type_text(&mut window, &mut view, "33");
     let color = team_entry(&view, 701).colors.expect("colours")[0];
     assert_eq!(
         (color.red, color.green, color.blue),
-        (10, before[1], before[2]),
-        "10 stored, the other channels unchanged"
+        (33, before[1], before[2]),
+        "33 stored, the other channels unchanged"
     );
 }
 

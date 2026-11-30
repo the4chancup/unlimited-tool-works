@@ -116,8 +116,8 @@ One line per piece of work in flight; the items below hold the detail.
   with `S1uncolours`, whose fixes `FS1uncolours` are committed, and Carbon's round
   `C1uncolours` is ruled, its fixes `FC1uncolours` committed, and the SWE-2 round
   `S2uncolours` over them ruled, its fixes `FS2uncolours` committed, the round
-  `S3uncolours` ruled, which ends the SWE-2 loop, and its fixes `FS3uncolours` being made;
-  then Astra's `A1uncolours`. `subst` is committed and its SWE-2 loop ended with `S1subst`,
+  `S3uncolours` ruled, which ends the SWE-2 loop, and its fixes `FS3uncolours` committed;
+  Astra's `A1uncolours` is next. `subst` is committed and its SWE-2 loop ended with `S1subst`,
   whose fixes `FS1subst` are committed; Carbon's round `C1subst` is ruled, its fixes
   `FC1subst` committed, and the SWE-2 round `S2subst` and Astra's `A1subst` found nothing,
   which closes its review. `named`'s
@@ -853,7 +853,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        Astra's `A1uncolours` over `ec4aeb33`, `65651982`, `2fa565e2` and the fixes
      - [x] **S3uncolours** 2026-11-30 the SWE-2 round over FS2uncolours (`39ca5de7`): 3
        accepted, none of reach (a) (rulings "Round S3uncolours"), so the SWE-2 loop ends
-     - [~] **FS3uncolours** the lead's fixes, the loop's, owing no round: the spec's
+     - [x] **FS3uncolours** 2026-11-30 (`2d5ff58f`; the `man_marking` row failed on its
+       wrong version, made by hand and undone) the lead's fixes, the loop's, owing no round: the spec's
        gameplay paragraph names the slots among its exceptions and the substitution among
        its labels; the count table takes `man_marking`'s wrong-typed element (wrong
        version: its errors mapped onto the array's text) and the 21-entry bench, the two

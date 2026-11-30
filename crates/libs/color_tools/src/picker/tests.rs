@@ -828,9 +828,9 @@ fn a_63_top_shows_the_stored_channels() {
     }
 }
 
-// A typed value is in the field's own units and scales back to 8 bits, held
-// at the top past it as an 8-bit field holds 255; the channels the edit never
-// touched keep their stored bytes, rescaled or not.
+// A typed value is in the field's own units and scales back to 8 bits; a
+// value past the top is held at it, as an 8-bit field holds 255; the
+// channels the edit never touched keep their stored bytes, rescaled or not.
 #[test]
 fn a_typed_channel_on_a_63_top_commits_scaled_and_leaves_the_others() {
     for (start, typed, expected, why) in [
@@ -844,7 +844,7 @@ fn a_typed_channel_on_a_63_top_commits_scaled_and_leaves_the_others() {
             [0, 0, 0],
             "70",
             [255, 0, 0],
-            "70 is held at the top, which is 255",
+            "70 is held at 63, which writes back as 255",
         ),
     ] {
         let mut window = Headless::new();
@@ -889,6 +889,9 @@ fn a_63_top_holds_a_wheel_notch_and_an_arrow_up_at_it() {
     assert!(!out.changed, "a notch up at the top is no change");
     assert_eq!(color, [255, 0, 0], "R stays at its top");
 
+    // 254 reads as 63 but writes back as 255: a wrong step past the top,
+    // which the field clamps back to 63, still changes the byte on Enter.
+    // From 255 that write-back would change nothing and hide the step.
     let mut window = Headless::new();
     window.fields_top = 63;
     let mut color = [254, 0, 0];

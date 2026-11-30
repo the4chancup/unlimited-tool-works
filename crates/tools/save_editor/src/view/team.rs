@@ -353,9 +353,9 @@ fn colour_unit(
                         stored;
                 });
             }
-            // The numbers are read from the pick, as the channels it is
-            // stored as: `colors` still holds the value from before this
-            // frame's edit.
+            // `colors` still holds the value from before this frame's
+            // edit, so the numbers come from `shown`, the pick narrowed
+            // to the channels the save stores.
             ui.label(
                 egui::RichText::new(format_rgb(shown.map(channel_to_store)))
                     .monospace()
