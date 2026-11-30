@@ -532,7 +532,7 @@ pub(super) fn compare(
 /// the open save's clone costs ~4 ms on the PES 21 fixture (debug build,
 /// measured 2026-10-24), nothing against the ~600 ms run — then
 /// `compare`, the key riding the reply so the caller knows what landed.
-fn spawn_compare(
+pub(super) fn spawn_compare(
     ctx: &egui::Context,
     picked: &EditFile,
     open: &EditFile,
