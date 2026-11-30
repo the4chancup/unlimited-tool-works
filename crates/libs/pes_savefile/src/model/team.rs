@@ -45,7 +45,8 @@ pub struct TeamColor {
 }
 
 /// The 8-bit channel a stored 6-bit one widens to (`v * 255 / 63`,
-/// rounded), for the Save editor's picker and swatches.
+/// rounded), for the Save editor's picker and swatches. `v` is a stored
+/// channel, 0 to 63; a larger one panics.
 pub fn channel_to_show(v: u8) -> u8 {
     u8::try_from((u16::from(v) * 255 + 31) / 63).expect("63 maps to 255")
 }
@@ -290,7 +291,8 @@ mod tests {
     /// `(v << 2) | (v >> 4)` would give 44 for 11, and both survive the
     /// loop). A picker's channel narrows to the nearest stored one: 2
     /// to 0 and 3 to 1 (`c >> 2`, which the loop cannot tell apart,
-    /// would give 0 for both).
+    /// would give 0 for both), and 83 (20.5 and a little) to 21, where a
+    /// division by 256 in place of 255 gives 20.
     #[test]
     fn every_stored_channel_survives_the_pair() {
         for v in 0..=63u8 {
@@ -302,6 +304,7 @@ mod tests {
         assert_eq!(channel_to_show(63), 255);
         assert_eq!(channel_to_store(2), 0);
         assert_eq!(channel_to_store(3), 1);
+        assert_eq!(channel_to_store(83), 21);
     }
 
     /// `roster_set` grows the roster to the written slot (`i + 1`), so

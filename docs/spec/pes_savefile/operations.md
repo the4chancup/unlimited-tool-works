@@ -343,7 +343,8 @@ positions, motion, edit flags, and the complete aesthetics including the
 ingame-face parameters (which the legacy formats omit)). Goals:
 
 - Readable and editable in a text editor without opening Unlimited Tool Works.
-- A number reads as the game or the Save editor shows it, not as the save stores it:
+- A number reads as the game or the Save editor shows it, which is not always as the save
+  stores it:
   - form, injury resistance and weak foot, stored one lower, are written 1 to 8, 1 to 3
     and 1 to 4;
   - a roster slot in `[tactics]` counts from 1, as `[players.NN]` does, and a marked
@@ -413,7 +414,7 @@ short_name = "I1"
 manager_id = 1000               # PES 17 and later
 stadium_id = 12
 color_1 = [31, 58, 15]          # PES 17 and later; red, green, blue: 0 to 63 each, as the game shows them
-color_2 = [63, 63, 63]
+color_2 = [63, 63, 63]          # PES 17 and later; red, green, blue: 0 to 63 each, as the game shows them
 kit_slots = [{ number = 0, binding = 0 }, ...]   # PES 17 only; as the game stores them
 
 [team.edit_flags]

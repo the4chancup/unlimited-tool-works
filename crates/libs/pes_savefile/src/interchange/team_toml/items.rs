@@ -153,49 +153,39 @@ pub(super) fn label_position(
 }
 
 pub(super) fn int_array<const N: usize>(item: &Item, key: &str) -> Result<[u8; N], TeamTomlError> {
-    let array =
-        item.as_value()
-            .and_then(|v| v.as_array())
-            .ok_or_else(|| TeamTomlError::WrongType {
-                key: key.to_string(),
-                expected: "an array of integers",
-            })?;
-    let mut out = [0u8; N];
-    if array.len() != N {
-        return Err(TeamTomlError::WrongType {
-            key: key.to_string(),
-            expected: "an array of integers",
-        });
-    }
-    for (slot, value) in out.iter_mut().zip(array.iter()) {
-        *slot = ranged(&Item::Value(value.clone()), key, 0, 255)?;
-    }
-    Ok(out)
+    ranged_array(item, key, 255, "an array of integers")
 }
 
 pub(super) fn color(item: &Item, key: &str) -> Result<TeamColor, TeamTomlError> {
-    let array =
-        item.as_value()
-            .and_then(|v| v.as_array())
-            .ok_or_else(|| TeamTomlError::WrongType {
-                key: key.to_string(),
-                expected: "an array of three integers from 0 to 63",
-            })?;
-    if array.len() != 3 {
-        return Err(TeamTomlError::WrongType {
-            key: key.to_string(),
-            expected: "an array of three integers from 0 to 63",
-        });
+    let [red, green, blue] =
+        ranged_array(item, key, 63, "an array of three integers from 0 to 63")?;
+    Ok(TeamColor { red, green, blue })
+}
+
+/// An array of exactly `N` integers from 0 to `max`; any other form is
+/// `WrongType` with `expected`.
+fn ranged_array<const N: usize>(
+    item: &Item,
+    key: &str,
+    max: u8,
+    expected: &'static str,
+) -> Result<[u8; N], TeamTomlError> {
+    let wrong_type = || TeamTomlError::WrongType {
+        key: key.to_string(),
+        expected,
+    };
+    let array = item
+        .as_value()
+        .and_then(|v| v.as_array())
+        .ok_or_else(wrong_type)?;
+    if array.len() != N {
+        return Err(wrong_type());
     }
-    let mut channels = [0u8; 3];
-    for (channel, value) in channels.iter_mut().zip(array.iter()) {
-        *channel = ranged(&Item::Value(value.clone()), key, 0, 63)?;
+    let mut out = [0u8; N];
+    for (slot, value) in out.iter_mut().zip(array.iter()) {
+        *slot = ranged(&Item::Value(value.clone()), key, 0, i64::from(max))?;
     }
-    Ok(TeamColor {
-        red: channels[0],
-        green: channels[1],
-        blue: channels[2],
-    })
+    Ok(out)
 }
 
 pub(super) fn kit_slots(item: &Item, key: &str) -> Result<[KitSlot; 10], TeamTomlError> {

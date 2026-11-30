@@ -110,9 +110,9 @@ One line per piece of work in flight; the items below hold the detail.
   shows team colours as R, G and B from 0 to 63, so `uncolours` undid `colours`' hex, and
   the Save editor shows the numbers since `rgbshown` (both slices committed, the numbers
   without letters; its Tier 1 review's SWE-2 loop ended with `S1rgbshown`, whose fixes
-  `FS1rgbshown` are in their gates, Carbon's `C1rgbshown` next); `uncolours`' SWE-2 loop ended
+  `FS1rgbshown` are committed, and Carbon's `C1rgbshown` is running); `uncolours`' SWE-2 loop ended
   with `S1uncolours`, whose fixes `FS1uncolours` are committed, and Carbon's round
-  `C1uncolours` is running. `subst` is committed and its SWE-2 loop ended with `S1subst`,
+  `C1uncolours` is ruled, its fixes `FC1uncolours` in their gates. `subst` is committed and its SWE-2 loop ended with `S1subst`,
   whose fixes `FS1subst` are committed; Carbon's round `C1subst` is ruled, its fixes
   `FC1subst` committed, the SWE-2 round `S2subst` over them found nothing, and Astra's
   round `A1subst` is running. `named`'s
@@ -818,12 +818,17 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        with one comment, and a test of the commented example lines a PES 15 or 16 export
        writes (red on a stale `"#000000"`); the type error, the pair's doc and the spec
        bullet reworded
-     - [~] **C1uncolours** (running since 2026-11-30, brief and log in
-       `4cc-studio-temp/review_uncolours_c/.tmp/carbon_review_uncolours.*`) Carbon's round over `ec4aeb33` and FS1uncolours (`65651982`),
-       from a worktree at `65651982` with a diff of both commits' `crates`, `CHANGELOG.md` and
-       `docs/spec` parts; Carbon's brief names no command (`4cc-studio-temp/review_subst_c/.tmp/carbon_review_subst.md`
-       is its shape); its end is waited on by a `grep -c ^exit` probe added before the run
-       ends (a probe started after the `exit` line never fires)
+     - [x] **C1uncolours** 2026-11-30 Carbon's round over `ec4aeb33` and FS1uncolours
+       (`65651982`): 5 accepted, none of reach (a) (rulings "Round C1uncolours"), so Carbon's
+       loop ends. Its end went unseen for 50 minutes: a watcher restart in the minute it
+       ended re-baselined its probe (prevention in the rulings)
+     - [~] **FC1uncolours** the lead's fixes: the pair's test reads 83 to 21 (red on a
+       division by 256: left 20, right 21); `ranged_array` shared by `int_array` and
+       `color`; `channel_to_show`'s doc says it panics above 63; the spec's sample block
+       shows `color_2`'s comment, and its goals heading says "not always". Gates running,
+       then the commit with `.tmp/lead/msg_fc1uncolours.txt`
+     - [ ] **S2uncolours** the SWE-2 round owed after Carbon's, over FC1uncolours; then
+       Astra's `A1uncolours` over `ec4aeb33`, `65651982` and FC1uncolours
    - [x] **rgbshown** 2026-11-30 (`96e76cac`, `74168a27`) the Save editor shows a team colour's R, G and B
      from 0 to 63 beside its swatch (`10 20 30`, each padded to two places, no letters so the
      fields row keeps the Kit slots button: DECISIONS 2026-11-30 "a team colour's numbers show
@@ -851,14 +856,14 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        (SWE-2.1 High, at `74168a27`): 2 accepted, none of reach (a) (rulings "Round
        S1rgbshown"), so the SWE-2 loop ends; then Carbon, then Astra, a SWE-2 loop after
        each paid round
-     - [~] **FS1rgbshown** the lead's fixes: `prompt.rs`' two comments say "the numbers";
-       `colour_fields` in `view/tests/team.rs`, called by the three tests that found the
-       colour fields; the help paragraph says what the numbers are first; the layout test
-       renamed `the_colour_numbers_are_in_the_weak_grey`. Gates running, then the commit
-     - [ ] **C1rgbshown** Carbon's round over `96e76cac`, `74168a27` and FS1rgbshown, from a
-       worktree at the fixes' commit, its brief naming no command (the shape:
-       `4cc-studio-temp/review_uncolours_c/.tmp/carbon_review_uncolours.md`), its end a
-       `grep -c ^exit` probe added at the launch
+     - [x] **FS1rgbshown** 2026-11-30 (`1b727b26`) the lead's fixes: `prompt.rs`' two
+       comments say "the numbers"; `colour_fields` in `view/tests/team.rs`, called by the
+       three tests that found the colour fields; the help paragraph says what the numbers
+       are first; the layout test renamed `the_colour_numbers_are_in_the_weak_grey`
+     - [~] **C1rgbshown** Carbon's round over `96e76cac`, `74168a27` and FS1rgbshown,
+       launched 2026-11-30 from `4cc-studio-temp/review_uncolours` at `1b727b26` (brief, log
+       and report `.tmp/carbon_review_rgbshown.*`, its end a `grep -c ^exit` probe added at
+       the launch)
    - [x] **subst** 2026-11-30 (SWE-2 with its rework r1, `2a96ae12`, applied on main)
      `[tactics.auto] substitution` by name, from a table of pairs in `pes_savefile`'s model
      (the file's name and the game's words: OFF, Very Late, Flexible, Very Early); the rule
