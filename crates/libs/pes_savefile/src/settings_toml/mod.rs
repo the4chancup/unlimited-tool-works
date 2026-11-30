@@ -80,7 +80,7 @@ impl NameField {
 /// list.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct AppearanceSettings {
-    /// Skin colour.
+    /// Skin colour (label index).
     pub skin_color: Option<u8>,
     /// Iris colour (label index).
     pub iris_color: Option<u8>,

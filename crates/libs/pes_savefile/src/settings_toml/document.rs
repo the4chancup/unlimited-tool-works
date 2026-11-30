@@ -135,7 +135,8 @@ pub(crate) fn toml_form(
 
 /// The range text a `Kind` reports (`"0 to 7"`, `"-7 to 7"`, `"1 to 10"`,
 /// `"true, false"`, or the quoted label list). `pub(crate)` for the
-/// aesthetics patch, whose `OutOfRange` carries the same text.
+/// aesthetics patch, whose `OutOfRange` and `UnknownLabel` carry the same
+/// text.
 pub(crate) fn range_text(kind: Kind) -> String {
     match kind {
         Kind::Number { min, max } => format!("{min} to {max}"),

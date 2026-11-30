@@ -564,11 +564,14 @@ fn a_custom_skin_on_a_version_without_one_is_refused() {
                 5,
                 look(AppearanceSettings {
                     skin_color: Some(7),
-                    ..AppearanceSettings::default()
+                    ..AppearanceSettings::default().resolved(PesVersion::Pes18)
                 }),
             )]),
         )],
     );
+    let text = patch.to_toml().expect("emits");
+    assert!(text.contains("skin_color = \"custom\""), "{text}");
+    let patch = AestheticsPatch::parse(&text).expect("a PES 18 patch's custom skin parses");
     let err = patch.apply(&mut save).expect_err("refused");
     match &err {
         PatchError::Settings(SettingsError::UnknownLabel {

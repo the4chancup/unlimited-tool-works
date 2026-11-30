@@ -1,9 +1,8 @@
 //! The Appearance section's field tables and the helpers that read them: the
 //! control rows (`PHYSIQUE`, `STRIP_ENUMS`, `MOTIONS`), the palette colour
 //! tables, and the readers of `settings_toml`'s key spec that give each
-//! control its scale and its labels (`combo_options`, `named_values`).
+//! control its scale and its labels (`combo_options`).
 
-use pes_savefile::interchange::team_toml::labels::title_case;
 use pes_savefile::model::{PlayerAppearance, PlayerMotion};
 use pes_savefile::schema::fields::PlayerField;
 use pes_savefile::settings_toml::{Kind, SettingKey};
@@ -395,15 +394,12 @@ fn palette_top(version: PesVersion, key: SettingKey) -> u8 {
 
 /// The words the Appearance screen shows for each of `key`'s values, in
 /// stored order (its combos and swatch hovers): a Labels kind's words
-/// column, or the names its comment lists, capitalized, or its range's
-/// numbers when it names none.
+/// column. Every key the screen draws as a combo or a palette is one.
 pub(super) fn combo_options(key: SettingKey) -> Vec<String> {
     match key.spec().kind {
         Kind::Labels(pairs) => pairs.iter().map(|(_, words)| (*words).to_owned()).collect(),
-        Kind::Number { min, max } => named_values(key)
-            .map(|names| names.iter().map(|name| title_case(name)).collect())
-            .unwrap_or_else(|| (min..=max).map(|index| index.to_string()).collect()),
-        Kind::Signed { .. }
+        Kind::Number { .. }
+        | Kind::Signed { .. }
         | Kind::OneBased { .. }
         | Kind::PlusOne { .. }
         | Kind::Mapped(_)
@@ -421,53 +417,9 @@ pub(crate) fn option_name(key: SettingKey, stored: u8) -> String {
         .unwrap_or_else(|| stored.to_string())
 }
 
-/// The value names `key`'s comment in the key table lists (`"1 skinhead, 2
-/// very short, ..."`), one per value its `Kind::Number` range gives; `None`
-/// unless every `, `-separated part is `<n> <name>`, numbered in order from
-/// the range's first value (so not for a `"0 to N"` range comment).
-/// Only `hair.pes15_length`'s comment parses to a list today; a `;` note
-/// after its last name ("6 special; PES 15 only") is not part of the name.
-fn named_values(key: SettingKey) -> Option<Vec<String>> {
-    let Kind::Number { min, max } = key.spec().kind else {
-        return None;
-    };
-    let entries: Vec<&str> = key.spec().comment.split(", ").collect();
-    if entries.len() != usize::from(max - min) + 1 {
-        return None;
-    }
-    entries
-        .iter()
-        .enumerate()
-        .map(|(index, entry)| {
-            let (digits, name) = entry.split_once(' ')?;
-            let entry_index = digits.parse::<u16>().ok()?;
-            (entry_index == u16::from(min) + u16::try_from(index).ok()?)
-                // A name ends at a "; …" note after the list's last one.
-                .then(|| name.split(';').next().unwrap_or(name).trim_end().to_owned())
-        })
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    // A named list over a range that does not start at 0: the entry count is
-    // `max - min + 1`, not `max + min + 1` (Pes15HairLength's 1 to 6).
-    #[test]
-    fn named_values_counts_a_nonzero_mins_list() {
-        assert_eq!(
-            named_values(SettingKey::Pes15HairLength),
-            Some(vec![
-                "skinhead".to_owned(),
-                "very short".to_owned(),
-                "short".to_owned(),
-                "medium".to_owned(),
-                "long".to_owned(),
-                "special".to_owned(),
-            ]),
-        );
-    }
 
     // A Labels key's words column is the screen's, taken as is: the iris's
     // two-word names capitalize only the first, while the undershorts'

@@ -2168,9 +2168,11 @@ fn a_pes21_document_on_a_pes18_target_converts() {
     let first = doc.players.values_mut().next().expect("a player");
     first.appearance.face.facial_hair_type = Some(over);
     // A celebration past PES 18's shown top (127) and a free kick past its
-    // 4-bit field: both write at the target's top, each with its note.
+    // 4-bit field: both write at the target's top, each with its note. The
+    // free kick's 21 is past even PES 21's editor (1 to 20) but inside its
+    // 5-bit field, so its note shows it only through the stored ranges.
     first.appearance.motion.goal_celebration_1 = Some(162);
-    first.appearance.motion.free_kick = Some(19);
+    first.appearance.motion.free_kick = Some(20);
     let mut target_team = team18.clone();
     let mut targets: Vec<PlayerEntry> = file18.players().to_vec();
     let notes = doc
@@ -2188,7 +2190,7 @@ fn a_pes21_document_on_a_pes18_target_converts() {
     );
     for (suffix, from, to) in [
         (".appearance.motion.goal_celebration_1", "162", "127"),
-        (".appearance.motion.free_kick", "20", "16"),
+        (".appearance.motion.free_kick", "21", "16"),
     ] {
         assert!(
             notes.iter().any(|note| matches!(
