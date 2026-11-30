@@ -533,11 +533,12 @@ fn a_value_the_kind_cannot_represent_is_refused_everywhere() {
 }
 
 /// The wrist tape colours' range is the game's four (strip color, white,
-/// black, beige): 3 compiles to 3, one past it is the `0 to 3` refusal.
+/// black, beige): "beige" parses and applies as 3, and a colour of another
+/// list ("red", the gloves') is `UnknownLabel` naming the four.
 #[test]
 fn the_wrist_tape_colours_range_is_the_games_four() {
-    let parsed =
-        PlayerSettings::parse("[appearance.strip]\nwrist_tape_color_left = 3\n").expect("3 parses");
+    let parsed = PlayerSettings::parse("[appearance.strip]\nwrist_tape_color_left = \"beige\"\n")
+        .expect("\"beige\" parses");
     assert_eq!(parsed.appearance.strip.wrist_tape_color_left, Some(3));
     let mut player = find_player(
         &payload(PesVersion::Pes19),
@@ -549,12 +550,114 @@ fn the_wrist_tape_colours_range_is_the_games_four() {
         .expect("applies");
     assert_eq!(player.appearance.wrist_tape_color_left, 3);
 
-    match PlayerSettings::parse("[appearance.strip]\nwrist_tape_color_left = 4\n") {
-        Err(SettingsError::OutOfRange { key, value, range }) => {
+    match PlayerSettings::parse("[appearance.strip]\nwrist_tape_color_left = \"red\"\n") {
+        Err(SettingsError::UnknownLabel {
+            key,
+            label,
+            allowed,
+        }) => {
             assert_eq!(key, "appearance.strip.wrist_tape_color_left");
-            assert_eq!((value, range.as_str()), (4, "0 to 3"));
+            assert_eq!(
+                (label.as_str(), allowed.as_str()),
+                ("red", "\"strip_color\", \"white\", \"black\", \"beige\"")
+            );
         }
-        other => panic!("expected OutOfRange, got {other:?}"),
+        other => panic!("expected UnknownLabel, got {other:?}"),
+    }
+}
+
+/// The strip's five `Kind::Labels` keys write every stored index as its
+/// name and read the name back to the index: the file carries the names,
+/// never the screen's words (`rectangle_half_frame`, not
+/// `Rectangle half frame`).
+#[test]
+fn the_strip_label_keys_write_and_read_every_name() {
+    for (key, names) in [
+        (
+            SettingKey::WristTapeColorLeft,
+            ["strip_color", "white", "black", "beige"].as_slice(),
+        ),
+        (
+            SettingKey::WristTapeColorRight,
+            ["strip_color", "white", "black", "beige"].as_slice(),
+        ),
+        (
+            SettingKey::Spectacles,
+            [
+                "none",
+                "rectangle_rimless",
+                "rectangle_half_frame",
+                "rectangle_full_frame",
+                "oval_rimless",
+                "oval_half_frame",
+                "oval_full_frame",
+                "round_full_frame",
+            ]
+            .as_slice(),
+        ),
+        (
+            SettingKey::SpectaclesColor,
+            [
+                "white",
+                "black",
+                "red",
+                "blue",
+                "yellow",
+                "green",
+                "pink",
+                "turquoise",
+            ]
+            .as_slice(),
+        ),
+        (
+            SettingKey::GlovesColor,
+            [
+                "white",
+                "black",
+                "red",
+                "blue",
+                "yellow",
+                "green",
+                "pink",
+                "turquoise",
+            ]
+            .as_slice(),
+        ),
+    ] {
+        for (index, name) in names.iter().enumerate() {
+            let stored = u8::try_from(index).expect("a label index");
+            let mut settings = PlayerSettings::default();
+            settings.set(key, stored).expect("in range");
+            let text = settings.to_toml().expect("emits");
+            let line = format!("{} = \"{name}\"", key.spec().name);
+            let strip = text
+                .split_once("[appearance.strip]\n")
+                .expect("a strip table")
+                .1
+                .split("\n[")
+                .next()
+                .expect("the table's lines");
+            assert!(
+                strip.lines().any(|l| l.starts_with(&line)),
+                "{key:?} {stored}: {line:?} in\n{text}"
+            );
+            let parsed = PlayerSettings::parse(&text).expect("the emitted text parses");
+            assert_eq!(parsed.get(key), Some(stored), "{key:?} {name:?} back");
+        }
+    }
+}
+
+/// A label key takes its name alone: an integer where the file wants a
+/// string is `WrongType` (the Team TOML's stored ranges, which accept one,
+/// do not apply to `settings.toml`).
+#[test]
+fn a_number_for_a_strip_label_key_is_the_wrong_type() {
+    match PlayerSettings::parse("[appearance.strip]\nspectacles = 3\n") {
+        Err(SettingsError::WrongType { key, expected }) => {
+            assert_eq!(key, "appearance.strip.spectacles");
+            assert_eq!(expected, "a string");
+        }
+        other => panic!("expected WrongType, got {other:?}"),
     }
 }
 

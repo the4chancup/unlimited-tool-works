@@ -428,6 +428,27 @@ pub(crate) enum Source {
 
 const SEVEN: &str = "-7 to 7";
 
+/// The wrist tape colours, the left and right keys' shared list.
+const WRIST_TAPE_COLORS: &[(&str, &str)] = &[
+    ("strip_color", "Strip color"),
+    ("white", "White"),
+    ("black", "Black"),
+    ("beige", "Beige"),
+];
+
+/// The spectacles' and gloves' colours: the game lists the same eight for
+/// both, in the same order.
+const STRIP_COLORS: &[(&str, &str)] = &[
+    ("white", "White"),
+    ("black", "Black"),
+    ("red", "Red"),
+    ("blue", "Blue"),
+    ("yellow", "Yellow"),
+    ("green", "Green"),
+    ("pink", "Pink"),
+    ("turquoise", "Turquoise"),
+];
+
 impl SettingKey {
     /// Every key, in the spec table's order.
     pub const ALL: [SettingKey; 132] = [
@@ -685,37 +706,46 @@ impl SettingKey {
             SettingKey::WristTapeColorLeft => KeySpec {
                 table: KeyTable::Strip,
                 name: "wrist_tape_color_left",
-                kind: Kind::Number { min: 0, max: 3 },
-                comment: "0 strip color, 1 white, 2 black, 3 beige",
+                kind: Kind::Labels(WRIST_TAPE_COLORS),
+                comment: "\"strip_color\", \"white\", \"black\", \"beige\"",
                 default: Some(0),
             },
             SettingKey::WristTapeColorRight => KeySpec {
                 table: KeyTable::Strip,
                 name: "wrist_tape_color_right",
-                kind: Kind::Number { min: 0, max: 3 },
-                comment: "0 strip color, 1 white, 2 black, 3 beige",
+                kind: Kind::Labels(WRIST_TAPE_COLORS),
+                comment: "\"strip_color\", \"white\", \"black\", \"beige\"",
                 default: Some(0),
             },
             SettingKey::Spectacles => KeySpec {
                 table: KeyTable::Strip,
                 name: "spectacles",
-                kind: Kind::Number { min: 0, max: 7 },
-                comment: "0 none, 1 rectangle rimless, 2 rectangle half frame, 3 rectangle full frame, 4 oval rimless, 5 oval half frame, 6 oval full frame, 7 round full frame",
+                kind: Kind::Labels(&[
+                    ("none", "None"),
+                    ("rectangle_rimless", "Rectangle rimless"),
+                    ("rectangle_half_frame", "Rectangle half frame"),
+                    ("rectangle_full_frame", "Rectangle full frame"),
+                    ("oval_rimless", "Oval rimless"),
+                    ("oval_half_frame", "Oval half frame"),
+                    ("oval_full_frame", "Oval full frame"),
+                    ("round_full_frame", "Round full frame"),
+                ]),
+                comment: "\"none\", \"rectangle_rimless\", \"rectangle_half_frame\", \"rectangle_full_frame\", \"oval_rimless\", \"oval_half_frame\", \"oval_full_frame\", \"round_full_frame\"",
                 default: Some(0),
             },
             SettingKey::SpectaclesColor => KeySpec {
                 table: KeyTable::Strip,
                 name: "spectacles_color",
-                kind: Kind::Number { min: 0, max: 7 },
-                comment: "0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise",
+                kind: Kind::Labels(STRIP_COLORS),
+                comment: "\"white\", \"black\", \"red\", \"blue\", \"yellow\", \"green\", \"pink\", \"turquoise\"",
                 default: Some(0),
             },
             SettingKey::Gloves => bool_key("gloves", "true, false (outfield player gloves)", false),
             SettingKey::GlovesColor => KeySpec {
                 table: KeyTable::Strip,
                 name: "gloves_color",
-                kind: Kind::Number { min: 0, max: 7 },
-                comment: "0 white, 1 black, 2 red, 3 blue, 4 yellow, 5 green, 6 pink, 7 turquoise",
+                kind: Kind::Labels(STRIP_COLORS),
+                comment: "\"white\", \"black\", \"red\", \"blue\", \"yellow\", \"green\", \"pink\", \"turquoise\"",
                 default: Some(0),
             },
             SettingKey::HunchingDribbling => motion_1based(

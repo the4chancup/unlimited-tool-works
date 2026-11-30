@@ -108,8 +108,8 @@ One line per piece of work in flight; the items below hold the detail.
   committed, and Astra's round `A1nohyphen` found no concerns, which closes its review.
 - Team TOML's numbers as the game shows them (`TOMLNUM`): `gamecheck` found that the game
   shows team colours as R, G and B from 0 to 63, so `uncolours` undid `colours`' hex, and
-  the Save editor shows the numbers once `rgbshown` lands (its slice `a` is committed, `b`
-  is in its rework `r1`, the numbers now without letters); `uncolours`' SWE-2 loop ended
+  the Save editor shows the numbers since `rgbshown` (both slices committed, the numbers
+  without letters; its Tier 1 review `S1rgbshown` next); `uncolours`' SWE-2 loop ended
   with `S1uncolours`, whose fixes `FS1uncolours` are committed, and Carbon's round
   `C1uncolours` is running. `subst` is committed and its SWE-2 loop ended with `S1subst`,
   whose fixes `FS1subst` are committed; Carbon's round `C1subst` is ruled, its fixes
@@ -821,7 +821,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        `docs/spec` parts; Carbon's brief names no command (`4cc-studio-temp/review_subst_c/.tmp/carbon_review_subst.md`
        is its shape); its end is waited on by a `grep -c ^exit` probe added before the run
        ends (a probe started after the `exit` line never fires)
-   - [~] **rgbshown** [after uncolours] the Save editor shows a team colour's R, G and B
+   - [x] **rgbshown** 2026-11-30 (`96e76cac`, `74168a27`) the Save editor shows a team colour's R, G and B
      from 0 to 63 beside its swatch (`10 20 30`, each padded to two places, no letters so the
      fields row keeps the Kit slots button: DECISIONS 2026-11-30 "a team colour's numbers show
      without R, G and B letters"), in the
@@ -837,16 +837,17 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        applied on main, `96e76cac`. Its one contradiction accepted: the brief missed a third caller, the
        Ruleset editor's tier colour, which passes 255 (an M1 slip of the lead's, caught by
        the sidekick at no cost)
-     - [~] **b** [after a] the Save editor shows the stored numbers and passes 63, the help's
-       paragraph; SWE-2, launched 2026-11-30 at `96e76cac` in `4cc-studio-temp/sk_rgbshown_b`
-       (branch `sk/rgbshown-b`), brief and log in its `.tmp/`; at the merge the lead rebuilds
-       the help bundle (`just draft-help`) and writes the CHANGELOG line. Its first pass
-       (session `mini-pipe`) showed `R 10 G 20 B 30` and the row ran past the pane, the
-       Kit slots button off its edge (12 tests failing, none weakened); the draft had the
-       same fault, the lead's miss, its capture not critiqued for the row's end: the draft
-       now drops the letters and fits. Rework `r1` (`brief_rgbshown_b_r1.md`, the same
-       session, launched 2026-11-30): the letters dropped, the draft's new offsets, the
-       picker test's read on a non-zero channel
+     - [x] **b** 2026-11-30 (SWE-2 with its rework r1, at `96e76cac` in
+       `4cc-studio-temp/sk_rgbshown_b`, applied on main, `74168a27`; the lead rebuilt the
+       help bundle and wrote the CHANGELOG line under Useful) the Save editor shows the stored
+       numbers and passes 63, the help's paragraph. Its first pass showed `R 10 G 20 B 30`
+       and the row ran past the pane, the Kit slots button off its edge (12 tests failing,
+       none weakened); the draft had the same fault, the lead's miss, its capture not
+       critiqued for the row's end: the draft dropped the letters, and r1 followed it
+     - [~] **S1rgbshown** the Tier 1 review over `a` and `b` (`96e76cac`, `74168a27`):
+       its SWE-2 loop (SWE-2.1 High), then Carbon, then Astra, a SWE-2 loop after each paid
+       round. Round S1 launched 2026-11-30 from `4cc-studio-temp/review_uncolours` at
+       `74168a27` (brief, log and findings `.tmp/swe_review_rgbshown.*`)
    - [x] **subst** 2026-11-30 (SWE-2 with its rework r1, `2a96ae12`, applied on main)
      `[tactics.auto] substitution` by name, from a table of pairs in `pes_savefile`'s model
      (the file's name and the game's words: OFF, Very Late, Flexible, Very Early); the rule

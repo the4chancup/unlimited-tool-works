@@ -64,12 +64,12 @@ undershorts = \"off\"
 untucked = true
 ankle_taping = false
 wrist_taping = \"off\"
-wrist_tape_color_left = 0
-wrist_tape_color_right = 0
-spectacles = 0
-spectacles_color = 0
+wrist_tape_color_left = \"strip_color\"
+wrist_tape_color_right = \"strip_color\"
+spectacles = \"none\"
+spectacles_color = \"white\"
 gloves = false
-gloves_color = 0
+gloves_color = \"white\"
 
 [teams.players.05.appearance.motion]
 hunching_dribbling = 2

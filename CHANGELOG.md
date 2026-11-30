@@ -9,11 +9,13 @@
   passed. The Compiler no longer reads the `legacy_ids.toml` that mode wrote into upgraded
   exports: it warns about the file as about any unknown one, and gives their boots and gloves
   its own IDs. Delete the file from your exports.
-- **Compiler, Save editor and Export upgrader**: `ingame_face.toml`'s `iris_color`,
-  `eyebrow_style` and the hair's `accessory_color` and `pes15_type` now take a value's name
-  (`iris_color = "dark_brown"`), no longer its number, so the file reads without a lookup.
-  A file that still holds a number is refused: write the name its comment lists. Team TOML
-  files write the names too, and still import a number.
+- **Compiler, Save editor and Export upgrader**: these keys now take a value's name
+  (`spectacles = "oval_half_frame"`), no longer its number, so the files read without a
+  lookup: in `settings.toml`, the two wrist tape colors, `spectacles`, `spectacles_color`
+  and `gloves_color`; in `ingame_face.toml`, `iris_color`, `eyebrow_style` and the hair's
+  `accessory_color` and `pes15_type`. A file that still holds a number is refused: write
+  the name its comment lists. Team TOML files write the names too, and still import a
+  number.
 
 ### Useful
 

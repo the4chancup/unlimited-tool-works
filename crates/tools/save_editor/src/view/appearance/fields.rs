@@ -487,43 +487,6 @@ mod tests {
                 "custom".to_owned(),
             ]),
         );
-        let spectacles = Some(vec![
-            "none".to_owned(),
-            "rectangle rimless".to_owned(),
-            "rectangle half frame".to_owned(),
-            "rectangle full frame".to_owned(),
-            "oval rimless".to_owned(),
-            "oval half frame".to_owned(),
-            "oval full frame".to_owned(),
-            "round full frame".to_owned(),
-        ]);
-        assert_eq!(named_values(SettingKey::Spectacles), spectacles);
-        assert_eq!(
-            named_values(SettingKey::SpectaclesColor),
-            Some(vec![
-                "white".to_owned(),
-                "black".to_owned(),
-                "red".to_owned(),
-                "blue".to_owned(),
-                "yellow".to_owned(),
-                "green".to_owned(),
-                "pink".to_owned(),
-                "turquoise".to_owned(),
-            ]),
-        );
-        assert_eq!(
-            named_values(SettingKey::WristTapeColorLeft),
-            Some(vec![
-                "strip color".to_owned(),
-                "white".to_owned(),
-                "black".to_owned(),
-                "beige".to_owned(),
-            ]),
-        );
-        assert_eq!(
-            named_values(SettingKey::GlovesColor),
-            named_values(SettingKey::SpectaclesColor)
-        );
     }
 
     // A named list over a range that does not start at 0: the entry count is
