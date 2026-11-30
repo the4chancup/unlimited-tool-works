@@ -416,8 +416,10 @@ pub struct HairSettings {
     pub pes15_variation: Option<u8>,
 }
 
-/// A settings.toml's player: the two names, the two stock-model IDs and the
-/// appearance tables. The IDs are top-level keys, outside
+/// A player folder's settings, its two files joined: `settings.toml`'s two
+/// names, two stock-model IDs and appearance tables, and `ingame_face.toml`'s
+/// in-game face keys (`ingame_face` and `set_ingame_face` move those to and
+/// from that file). The IDs are top-level keys, outside
 /// `AppearanceSettings`, because Team TOML embeds the appearance tables
 /// beside its own player-level full-range IDs.
 #[derive(Debug, Clone, PartialEq, Default)]

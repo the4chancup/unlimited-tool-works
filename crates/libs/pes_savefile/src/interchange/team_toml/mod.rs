@@ -244,7 +244,8 @@ pub struct PlayerSection {
     pub skills: SkillsSection,
     /// `[players.NN.edit_flags]`.
     pub edit_flags: EditFlagsSection,
-    /// The appearance keys, in `settings.toml`'s nested shape.
+    /// The appearance keys of both export files, `settings.toml`'s and
+    /// `ingame_face.toml`'s, nested as `AppearanceSettings` holds them.
     pub appearance: AppearanceSettings,
 }
 

@@ -126,8 +126,9 @@ One line per piece of work in flight; the items below hold the detail.
   slices `a` and `b` are committed, their review's SWE-2 loop ended with `S1named`, whose
   fixes `FS1named` are committed, Carbon's round `C1named` is ruled, its fixes `FC1named`
   committed, the SWE-2 round `S2named` over them ruled (5 accepted, one of reach (a)) and
-  its fixes `FS2named` being committed, then the round `S3named`; `c` is briefed after the
-  review. The checkpoint pipeline at `39ca5de7`
+  its fixes `FS2named` committed, the round `S3named` over them ruled (10 accepted, one of
+  reach (a)), its fixes `FS3named` going in, then the round `S4named`; `c` is briefed and
+  launches from `FS3named`'s commit. The checkpoint pipeline at `39ca5de7`
   (`TOMLNUM/checkpoint`) passed.
 - Select all similar players (`0.0.2-similar`): `1c-i`'s fixes `F1c1` are merged, the paid
   round `P1c1` is ruled, and the slice `scroll` and P1c1's fixes `FP1c1` are committed.
@@ -1036,7 +1037,28 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        refusal tests become rows of the two parse tables
      - [x] **S2named** 2026-11-30 the SWE-2 round over FC1named (`ccaf383a`): 5 accepted,
        one of reach (a) (rulings "Round S2named"), so the SWE-2 loop goes on
-     - [~] **FS2named** the lead's fixes, then the round `S3named` over them, then Carbon's
+     - [x] **S3named** 2026-11-30 the SWE-2 round over FS2named (`807825bb`): 10 accepted,
+       one of reach (a) (the CHANGELOG's `;` note), rulings "Round S3named", so the SWE-2
+       loop goes on
+     - [~] **FS3named** the lead's fixes, then the round `S4named` over them: the
+       CHANGELOG and the plan's name rule drop everything from a `;` on, and the plan says
+       which file holds each of the ten keys; two `document.rs`
+       docs (`value`, `stored_ranges`), `PlayerSection::appearance`, `PlayerSettings` and
+       `IngameFaceSettings`' `parse` and `template` docs name both export files or the key
+       table; `model.md` (the face fields' file, the `[hair]` headings, the run's apply,
+       the two templates, the only route, the shared schema), `verification.md`'s template
+       check, `aesthetics_export/settings_toml.md`'s template lines, GLOSSARY's
+       `PlayerSettings`; the strip test's doc; the goals bullet rewrapped. The class search
+       (texts placing the in-game face's keys or the whole template in `settings.toml`, over
+       `docs/spec`, `docs/plans`, the three tools' and `pes_savefile`'s sources, CHANGELOG,
+       README, CONTRIBUTING) found besides those only paths of the joined schema
+       (`keys.rs`' per-key docs, `mod.rs`' `[appearance.face]` and `[appearance.hair]`
+       table docs), kept, and two texts already right (the Compiler's
+       `settings_toml_invalid` and TC-SAV-21, which say a face key in `settings.toml` is
+       refused)
+     - [ ] **S4named** the SWE-2 round over FS3named; the loop goes on while a round
+       accepts five or more with one of reach (a), then Carbon's `C2named`
+     - [x] **FS2named** 2026-11-30 (`807825bb`) the lead's fixes, then the round `S3named` over them, then Carbon's
        `C2named` once the SWE-2 loop ends: the spec's Team TOML appearance paragraph, its
        goals bullet and sample comment name both export files, state the range difference
        once and name the hair colour preset as the exception; `document.rs`' two stored-mode
@@ -1050,9 +1072,16 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        (`NarrowedValue::value`, `ImportNote::Capped`'s `from` and `to`, a hand-built patch's
        custom skin refused as an unknown label, where two `expect`s now assume a number); the
        texts that give the skin as 1 or 7 (the Save editor's help and messages, the
-       Compiler's catalog) name it by its label; `named_values` goes with its last user.
-       Not briefed yet: the lead briefs it after the a+b review rounds are ruled and a
-       compaction. Design (the lead's, 2026-11-30): `NarrowedValue::value` (`i64`) and
+       Compiler's catalog) name it by its label; `named_values` keeps `hair.pes15_length`
+       as its one user and loses the branches only the skin's comment reached. Briefed
+       (`.tmp/lead/brief_named_c.md`, a SWE-2 sidekick in `4cc-studio-temp/sk_named_c`),
+       launched from `FS3named`'s commit. At the
+       merge the lead does the spec and plan texts that give the skin as a number, the
+       drafts (the import's `import_value_capped` line and its sample skin, the Team TOML
+       and settings samples), and the AATF sample's commented comments
+       (`crates/libs/aatf/sample/team.toml`, every named key's). A report's value is the
+       file's TOML text, so the Save editor's import note reads `"custom" → "light"`: a UI
+       decision, seen in the draft at the merge. Design (the lead's, 2026-11-30): `NarrowedValue::value` (`i64`) and
        `ImportNote::Capped`'s `from` and `to` (`u8`) become `String`s holding the value as
        the file writes it (`7` for a motion, `"custom"` for the skin), so motions and face
        types keep their numbers and only the skin changes; `version_kind`'s no-custom-skin

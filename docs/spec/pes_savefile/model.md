@@ -152,9 +152,9 @@ them and 4ccEditor writes them. What the Save editor draws for them is ruled in
 ## Player settings model (settings.toml)
 
 The crate owns the `PlayerSettings` model behind the export format's
-`settings.toml` files (see "Player settings in exports" in the
+`settings.toml` and `ingame_face.toml` files (see "Player settings in exports" in the
 [Aesthetics export spec](../aesthetics_export/README.md)): parsing the TOML, applying it to a
-`PlayerEntry`, and the reverse, generating `settings.toml` from an existing
+`PlayerEntry`, and the reverse, generating the two files from an existing
 savefile (used by the save editor's migration feature and the Export upgrader).
 Keeping both directions next to the codec ensures the TOML schema and the
 savefile fields cannot drift apart.
@@ -291,8 +291,8 @@ the ranges of 16 to 21 need. Each extra high bit is 0 in every face the games or
 16 to 21. When one is set, the game draws past the models it ships, and PES 21 crashes on a set
 high bit of the cropped style. So the ranges of 16 to 21 keep these bits 0.
 
-The fields, as run byte:bit and width in bits, in `settings.toml`'s `[appearance.face]` unless
-said. Offsets are relative to the run's first byte:
+The fields, as run byte:bit and width in bits, in `ingame_face.toml`'s `[face]` unless said.
+Offsets are relative to the run's first byte:
 
 - **Sliders.** 4 bits each; the key is -7 to 7, stored plus 7. They exist on every version:
   - face: `jawline` 0:4, `jaw_height` 1:0, `cheekbones` 2:0, `cheekbone_height` 2:4,
@@ -352,7 +352,7 @@ said. Offsets are relative to the run's first byte:
   "Same as Hair Colour" in the editor copies the colour and stores no flag.
 - **`pes15_eye_white` 38:6 w2.** 0 to 3: higher values make the eye whites brighter. It is
   stored on every version but drawn by PES 15 only, and PES 15's editor has no control for it.
-- **`[appearance.hair]`, every version:**
+- **`[hair]`, every version:**
   - `color_red` 31:6, `color_green` 32:4, `color_blue` 33:2, 6 bits each;
   - `accessory` 39:0 w1 (on PES 15 the game sets it with the variation);
   - `accessory_color` 39:1 w3 (the eight colours of the gloves row);
@@ -361,7 +361,7 @@ said. Offsets are relative to the run's first byte:
   `color_preset` is 0 for the custom colour (the RGB above), or the editor's preset 1 to 8,
   stored through the game's internal ids: 1→5, 2→6, 3→7, 4→1, 5→3, 6→2, 7→8, 8→4. Choosing a
   preset keeps the stored RGB.
-- **`[appearance.hair]`, PES 16 to 21:**
+- **`[hair]`, PES 16 to 21:**
   - `style` 34:0 w4;
   - `cropped_style` 34:4 w4;
   - `length` 38:0 w3;
@@ -375,7 +375,7 @@ said. Offsets are relative to the run's first byte:
 
   Labels and stored values were measured on PES 21. PES 16 to 20 are assumed equal: every cup
   save stays inside them.
-- **`[appearance.hair]`, PES 15:**
+- **`[hair]`, PES 15:**
   - `pes15_variation` 34:0 w8, stored as the editor's grid position minus 1;
   - `pes15_length` 38:0 w3;
   - `pes15_type` 38:3 w3.
@@ -433,7 +433,7 @@ impl IngameFace {
     pub fn normalized(&self) -> Vec<u8>;
     // crate-internal: `unused()` (the run with every field of its layout zeroed: the
     // measured-unused bits, the comparator's `FaceRun` row) and `write_unused()` (writes
-    // `UNUSED_FACE_BITS` at the games' values, part of a settings.toml application).
+    // `UNUSED_FACE_BITS` at the games' values, part of `PlayerSettings::apply`).
 }
 ```
 
@@ -451,11 +451,11 @@ Cross-version conversion (a Team TOML import from another version) is where the 
 run meets the 50-byte one. The run is written key by key, and a key the target's layout does
 not hold is dropped with a note (`operations.md` "Cross-version player conversion").
 
-Every field is a `settings.toml` key (the key table, ranges and defaults in
-`aesthetics_export/settings_toml.md`), so `[appearance.unknown]` is gone from `settings.toml`
+Every field is an `ingame_face.toml` key (the key table, ranges and defaults in
+`aesthetics_export/settings_toml.md`), so `[appearance.unknown]` is gone from the export files
 and Team TOML.
 
-Applying a `settings.toml` writes the whole run (every key, absent ones at their default, and
+Applying a player's settings (`PlayerSettings::apply`) writes the whole run (every key, absent ones at their default, and
 every unused bit at its written value), so a compiled run holds nothing of the save, as for
 every other key. A Team TOML import keeps its "absent = untouched" rule, so the unused bits keep
 the save's values.
@@ -474,17 +474,18 @@ Cross-version conversion converts the run field by field between the layouts (`o
   carrier (a `PlayerField` row of the block's record, an `INGAME_FACE_FIELDS` row, or an
   `UNUSED_FACE_BITS` row) and that none of it is `Gameplay`, so no undecoded bit lies outside
   the run.
-- The generated template (the Export upgrader's and the save editor's `settings.toml` output,
-  and the blank template for a new player folder) lists **every** `SettingKey`, one per line,
-  each followed by the comment carrying its range: set ones with their value, unset ones as
-  commented lines (unset boots/gloves IDs as `""`). So the file itself shows what can be
-  authored, and "absent = untouched" stays true for the unset ones.
+- The two generated templates, `settings.toml`'s and `ingame_face.toml`'s (the Export
+  upgrader's and the save editor's output, and the blank templates for a new player folder),
+  list **every** `SettingKey` between them, one per line, each followed by the comment
+  carrying its range: set ones with their value, unset ones as commented lines (unset
+  boots/gloves IDs as `""`). So the files themselves show what can be authored, and "absent =
+  untouched" stays true for the unset ones.
 
 The key table, its order, its comments and its ranges are the block in the
 [Aesthetics export spec](../aesthetics_export/settings_toml.md) ("Player settings in exports"),
 which the code reproduces literally. This matters because the patch workflow below makes
-`settings.toml` the *only* route by which a team's aesthetics reach the official save: a field the
-file cannot express is a field nobody can set.
+the two files the *only* route by which a team's aesthetics reach the official save: a field
+they cannot express is a field nobody can set.
 
 `ops/fpc.rs` maps the `libs/fpc` presets onto a player and derives the interference inputs:
 
@@ -507,7 +508,8 @@ pub fn strip_style(player: &PlayerEntry) -> Result<fpc::StripStyle, FpcError>;
 pub fn is_fpc_player(player: &PlayerEntry, ids: fpc::HideIds) -> Result<bool, FpcError>;
 ```
 
-The authorable appearance tables are one schema shared by export `settings.toml` and Team TOML.
+The authorable appearance tables are one schema, which an export splits between `settings.toml`
+and `ingame_face.toml` and Team TOML holds whole.
 Full-fidelity Team TOML additionally preserves the save's boots/gloves IDs over their whole stored
 range as player-record data; generating an aesthetic export copies them into `settings.toml` only
 through `from_player`'s stock-band rule.

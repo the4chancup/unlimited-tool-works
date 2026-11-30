@@ -365,8 +365,9 @@ ingame-face parameters (which the legacy formats omit)). Goals:
   - the star rating and the playing attitude, which the game never shows, are written as
     stored, from 0.
 - The per-player authorable appearance tables use the exact `PlayerSettings` schema: the
-  keys an export splits between `settings.toml` and `ingame_face.toml`. Full player records additionally retain boots/gloves IDs over their whole
-  stored range for save interchange, at player level; `settings.toml`'s own top-level
+  keys an export splits between `settings.toml` and `ingame_face.toml`. Full player
+  records additionally retain boots/gloves IDs over their whole stored range for save
+  interchange, at player level; `settings.toml`'s own top-level
   `boots_id`/`gloves_id` accept only the stock band (0 to 100).
 - Version-gated fields serialize as optional keys; importing into an older
   version applies the cross-version conversion (caps + playstyle maps) with

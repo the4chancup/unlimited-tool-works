@@ -214,8 +214,8 @@ fn lookup<'a>(
 /// and any value the field's widest stored bit width can hold is accepted
 /// (a real save's face types and celebration numbers go past the selectable
 /// range, but not past the storage); a `Mapped` key still takes only its
-/// list's places, in both modes. A stored-mode refusal names the value
-/// as written and the stored width in the file's units.
+/// list's places, in both modes. Any other number past the stored width
+/// is refused with the value as written and the width in the file's units.
 fn value(
     dotted: &str,
     key: SettingKey,
@@ -475,7 +475,7 @@ pub(crate) enum AppearanceDocument {
 
 impl AppearanceDocument {
     /// Team TOML's range mode: bounds are the field's widest stored bit
-    /// width, not the editor ranges `settings.toml` documents.
+    /// width, not the editor ranges the export files' key comments give.
     fn stored_ranges(self) -> bool {
         matches!(self, Self::Team)
     }
@@ -781,8 +781,8 @@ impl PlayerSettings {
 
 impl IngameFaceSettings {
     /// Reads an `ingame_face.toml` text: `iris_color` at the top level,
-    /// `[face]` and `[hair]` — the `[appearance]` face run of a
-    /// `settings.toml` with the root dropped, in the same ranges. Every key
+    /// `[face]` and `[hair]` — the key table's in-game face keys at their
+    /// `[appearance]` paths with the root dropped, in the same ranges. Every key
     /// is optional, an empty text the default face; anything the document
     /// does not hold is `UnknownKey` with its path.
     pub fn parse(text: &str) -> Result<Self, SettingsError> {
@@ -798,8 +798,8 @@ impl IngameFaceSettings {
     }
 
     /// The template `ingame_face.toml`: the header, then the `iris_color`
-    /// line and the `[face]` and `[hair]` tables — `settings.toml`'s key
-    /// lines with the `[appearance]` root dropped. An unset key is its line
+    /// line and the `[face]` and `[hair]` tables — the key table's lines
+    /// with the `[appearance]` root dropped. An unset key is its line
     /// commented out at the key's default (`KeySpec::default`). `OutOfRange`
     /// for a value written directly into a public field that the key's kind
     /// cannot represent.

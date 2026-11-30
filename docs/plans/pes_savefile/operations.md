@@ -117,15 +117,17 @@ the save stores them, and follow the same rule:
   `skin_color`, `iris_color`, `wrist_tape_color_left` and `wrist_tape_color_right`,
   `spectacles` and `spectacles_color`, `gloves_color`, `eyebrow_style`,
   `hair.accessory_color` and `hair.pes15_type`. Each name is its comment's words in
-  lower case, joined by `_` (`"dark_brown"`, `"rectangle_half_frame"`). `hair.pes15_length`
-  stays a number, though each of its values has a name: its values start at 1, while a
-  label is stored as its place in the list, counted from 0. The 6-bit colour
-  channels of the hair, eyebrows and facial hair stay numbers, since the game's editor
-  gives them as numbers, 0 to 63, as their comments say. These keys belong to `settings.toml`'s `[appearance]`
-  table, which the Team TOML carries verbatim, so `settings.toml` and the aesthetics patch
-  change with it. As with the label keys already there, the Team TOML's stored ranges
-  write a stored value past the names as its number, and its import takes a number as
-  the save stores it.
+  lower case, joined by `_`, without a note in brackets or anything from a `;` on
+  (`"dark_brown"`, `"rectangle_half_frame"`, and `"none"` from `0 none (skinhead,
+  special)`). `hair.pes15_length` stays a number, though each of its values has a name:
+  its values start at 1, while a label is stored as its place in the list, counted from 0.
+  The 6-bit colour channels of the hair, eyebrows and facial hair stay numbers, since the
+  game's editor gives them as numbers, 0 to 63, as their comments say. `skin_color` and
+  the five strip keys are `settings.toml`'s and the other four `ingame_face.toml`'s; the
+  Team TOML and the aesthetics patch hold both files' keys, so they change with them. As
+  with the label keys those files already had, the Team TOML's stored ranges write a
+  stored value past the names as its number, and its import takes a number as the save
+  stores it.
 
 The Save editor shows each of these values in the game's own words, as it shows the
 formation settings' choices: Auto Substitution's four as PES 2017's Gameplan screen writes

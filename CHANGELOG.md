@@ -15,11 +15,11 @@
   and `gloves_color`; in `ingame_face.toml`, `iris_color`, `eyebrow_style` and the hair's
   `accessory_color` and `pes15_type`. A file that still holds a number is refused: write
   the name its comment gives that number, in quotes and with `_` for each space, leaving
-  out a note in brackets or after `;` (`2 rectangle half frame` becomes
-  `"rectangle_half_frame"`, `0 none (skinhead, special)` becomes `"none"`). An
-  `aesthetics_patch.toml` the Compiler wrote before this release is refused too: compile
-  the export again for a new one. Team TOML files write
-  the names too, and still import a number.
+  out a note in brackets and everything from a `;` on (`2 rectangle half frame` becomes
+  `"rectangle_half_frame"`, `0 none (skinhead, special)` becomes `"none"`, and `4
+  dreadlocks; PES 15 only` becomes `"dreadlocks"`). An `aesthetics_patch.toml` the
+  Compiler wrote before this release is refused too: compile the export again for a new
+  one. Team TOML files write the names too, and still import a number.
 
 ### Useful
 

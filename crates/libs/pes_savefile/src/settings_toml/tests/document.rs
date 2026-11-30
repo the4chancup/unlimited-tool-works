@@ -585,8 +585,8 @@ fn the_wrist_tape_colours_range_is_the_games_four() {
 }
 
 /// The strip's colour and spectacles `Kind::Labels` keys, five of its ten,
-/// write every stored index as its name and read the name back to the
-/// index: the file carries the names, never the screen's words
+/// write each index of their lists as its name and read the name back to
+/// the index: the file carries the names, never the screen's words
 /// (`rectangle_half_frame`, not `Rectangle half frame`).
 #[test]
 fn the_strip_label_keys_write_and_read_every_name() {

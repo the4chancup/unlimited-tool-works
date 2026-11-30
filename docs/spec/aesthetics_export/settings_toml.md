@@ -216,9 +216,9 @@ impl PlayerSettings {
 }
 ```
 
-Its template's key lines are `settings.toml`'s (the `iris_color` line, then the
-`[appearance.face]` and `[appearance.hair]` blocks under the headers `[face]` and `[hair]`),
-verbatim but for those headers:
+Its template's key lines are the key table's (the `iris_color` line, then the `face` and
+`hair` blocks), at their `[appearance]` paths with the root dropped, so under the headers
+`[face]` and `[hair]`:
 
 ```toml
 # ingame_face.toml, inside a player folder: the in-game face, which the game draws when

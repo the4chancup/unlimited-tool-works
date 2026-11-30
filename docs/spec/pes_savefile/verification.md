@@ -37,8 +37,9 @@ Part of the [Savefile spec](README.md).
   - the `settings` set equals `PlayerSettings`' fields;
   - every bit of the appearance block has exactly one carrier (a `PlayerField` row, an
     `INGAME_FACE_FIELDS` row, or an `UNUSED_FACE_BITS` row), with none of it `gameplay`;
-  - the generated template contains every `PlayerSettings` key (a commented line for each
-    unset one; `boots_id`/`gloves_id` as `""`, which parses back to unset).
+  - the two generated templates, `settings.toml`'s and `ingame_face.toml`'s, hold every
+    `PlayerSettings` key between them (a commented line for each unset one;
+    `boots_id`/`gloves_id` as `""`, which parses back to unset).
 - **Cross-implementation parity**: field values must match 4ccEditor's for the same save. The
   evidence is 4ccEditor's own `.4ccs` export of one team per version, taken by the maintainer
   from the save each payload fixture holds (`tests/fixtures/pesNN_parity.4ccs`): read against
