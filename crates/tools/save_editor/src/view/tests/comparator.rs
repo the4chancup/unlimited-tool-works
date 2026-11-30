@@ -12,6 +12,7 @@ use super::*;
 use crate::test_support::{
     TEST_SALT, assert_write_refused, assert_wrote_and_kept, cli_stdout, steps_with,
 };
+use crate::view::comparator::Line;
 
 /// The PES 17 fixture with `edit` applied, written under `dir` as `name`:
 /// the picked save the dialog stub returns.
@@ -102,12 +103,15 @@ fn pick_comparator_team(window: &mut Headless, view: &mut SaveView, name: &str) 
 /// checks' seam), so the test never waits on the worker's real thread,
 /// which a loaded machine can starve past any bound. Only the run's
 /// start is awaited, and a start is a frame's own work: a comparison
-/// that never starts fails rather than hangs. Returns the landing
-/// frame's node pairs.
+/// that never starts fails ("the comparison never ran") rather than
+/// hangs, and one whose delivered reply never lands fails the same way
+/// ("the comparison's reply never landed"). Returns the landing frame's
+/// node pairs.
 pub(super) fn compared(
     window: &mut Headless,
     view: &mut SaveView,
 ) -> Vec<(accesskit::NodeId, accesskit::Node)> {
+    let mut delivered = false;
     for _ in 0..30 {
         let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
         let session = view.session.as_ref().expect("an open save");
@@ -136,6 +140,7 @@ pub(super) fn compared(
             .as_ref()
             .is_some_and(|pending| pending.key == key)
         {
+            delivered = true;
             let real = view
                 .comparator
                 .comparison
@@ -158,6 +163,9 @@ pub(super) fn compared(
                 .send((real.key, reply))
                 .expect("the held channel is open");
         }
+    }
+    if delivered {
+        panic!("the comparison's reply never landed")
     }
     panic!("the comparison never ran")
 }
@@ -279,8 +287,19 @@ fn picked_pes21(dir: &Path) -> PathBuf {
 }
 
 /// Team 734's fixture save open with 73401's height edited to 183, the
-/// unedited fixture picked, the comparator open and its result landed:
-/// the pair the row tests build on.
+/// unedited fixture picked and the comparator open: the scene the
+/// comparison tests share, its comparison not yet awaited.
+fn picked_73401(test: &str) -> (SaveView, Headless) {
+    let (mut view, mut window) = open_734_with(test, &[73401], 183);
+    let dir = scratch_of(&view);
+    let picked = picked_save(&dir, "picked", |_| {});
+    view.panel = Some(Panel::Comparator);
+    pick(&mut window, &mut view, picked);
+    (view, window)
+}
+
+/// `picked_73401`'s scene with the comparison's result landed: the pair
+/// the row tests build on.
 fn compared_73401(
     test: &str,
 ) -> (
@@ -288,13 +307,68 @@ fn compared_73401(
     Headless,
     Vec<(accesskit::NodeId, accesskit::Node)>,
 ) {
-    let (mut view, mut window) = open_734_with(test, &[73401], 183);
-    let dir = scratch_of(&view);
-    let picked = picked_save(&dir, "picked", |_| {});
-    view.panel = Some(Panel::Comparator);
-    pick(&mut window, &mut view, picked);
+    let (mut view, mut window) = picked_73401(test);
     let pairs = compared(&mut window, &mut view);
     (view, window, pairs)
+}
+
+/// `lines` flattened to one text each, so a reply asserts against a
+/// comparison run on the test's own thread (`Line` carries no
+/// `PartialEq`: a head's `Rostered` has none to give it).
+fn texts(lines: &[Line]) -> Vec<String> {
+    lines
+        .iter()
+        .map(|line| match line {
+            Line::Heading(text) | Line::Head { text, .. } => text.clone(),
+            Line::Row {
+                label, old, new, ..
+            } => format!("{label}: {old} -> {new}"),
+            Line::Columns => "Columns".to_owned(),
+        })
+        .collect()
+}
+
+// The worker's own test: the other tests deliver `compared`'s reply
+// themselves, so a `spawn_compare` whose thread sent nothing, or sent
+// the wrong pair's comparison, passed them all. This one spawns the
+// real worker on a key the view never makes and reads its reply — the
+// key carried through, the pair compared the right way round.
+#[test]
+fn the_comparison_worker_sends_its_pairs_comparison() {
+    let (view, window) = picked_73401("comparator_worker_sends");
+    let picked = view
+        .comparator
+        .picked
+        .as_ref()
+        .expect("a picked save")
+        .1
+        .file();
+    let open = view.session.as_ref().expect("an open save").file();
+    let expected = crate::view::comparator::compare(picked, open, None);
+    let expected = texts(expected.as_ref().expect("the pair compares"));
+    assert!(
+        expected.iter().any(|text| text.contains(" -> ")),
+        "premise: the pair's comparison holds a field row, so a swapped \
+         pair cannot give equal texts"
+    );
+
+    let key = crate::view::comparator::CompareKey {
+        revision: 7,
+        picked: 9,
+        scope: None,
+    };
+    let pending = crate::view::comparator::spawn_compare(&window.ctx, picked, open, &key);
+    let (reply_key, result) = pending
+        .replies
+        .recv_timeout(Duration::from_secs(120))
+        .expect("the comparison worker never sent its reply");
+    assert_eq!(reply_key, key, "the worker's reply carries its key");
+    let lines = result.expect("the pair compares");
+    assert_eq!(
+        texts(&lines),
+        expected,
+        "the worker compared the pair it was handed"
+    );
 }
 
 /// Wheels over the comparator's list until a node holding `text` (a
