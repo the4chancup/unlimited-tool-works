@@ -149,7 +149,8 @@ One line per piece of work in flight; the items below hold the detail.
   all in tests), its fixes `FP1c2` merged (`95d442e2`). `1c-iii` is merged in two halves
   (the one-player entries `da3010b1`, the cards' mixed mark `f75c806a`); next its SWE-2
   loop `S1similar1c3` and the look beside the draft. The checkpoint pipeline at
-  `26874b31` passed; one at `f75c806a` runs (`.tmp/pipeline_f75c.log`).
+  `26874b31` passed; the one at `f75c806a` stopped at WSL's start (`WSLRES`) and runs
+  again with the VPS's Linux gates (`.tmp/pipeline_f75c_remote.log`).
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
   (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
   real use is the next in-game run.
@@ -2243,6 +2244,16 @@ and no phase closes with one outstanding.
     (`verify_agent_compact_runtime.js`); correct the skill's sentence in the share. Applying
     it means restoring the old patch, patching the workbench and restarting Devin Desktop,
     which ends this session's runs in the IDE: it waits for the maintainer's go;
+- [ ] **WSLRES** 2026-11-30 ~20:30 WSL's VM refused again (`HCS/ERROR_NO_SYSTEM_RESOURCES`,
+  the checkpoint pipeline at `f75c806a`), 20 h 36 min after the reboot that ended
+  `WSLPART`. At that minute: 4.7 GB available of 32 GB (3.1 to 3.3 GB at 20:15–20:16 in
+  `C:\Data\bsod\mem_20261129_2340.csv`), commit charge 53 to 56 GB against a 120 GB limit,
+  nonpaged pool 3.1 GB and paged 5.9 GB (`WSLPART` had 5.7 and 12.9 GB after 50 h);
+  rust-analyzer the largest process by working set. Hyper-V's worker log (event 3110)
+  needs an elevated read, not taken. Cause not found yet; low available memory fits, but
+  the refusal of 2026-11-27 came with 12 GB free. Next sighting or before: read the worker
+  log elevated, and weigh WSL's `vmIdleTimeout` (a VM made early and kept) as `WSLPART`
+  says. Fallback taken beside it: `just pipeline --remote` (`.tmp/pipeline_f75c_remote.log`)
 - [x] **WSLPART** 2026-11-30 WSL's VM would not start from 2026-11-29 10:45, after 50 h up:
   Hyper-V's worker log (event 3110) said every attempt "Failed to create partition:
   Insufficient system resources (0x800705AA)", at any VM size and after `wsl --shutdown`,
