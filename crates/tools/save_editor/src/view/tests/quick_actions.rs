@@ -365,10 +365,11 @@ fn open_701(test: &str) -> (PathBuf, SaveView, Headless) {
 }
 
 // The quick actions under the list on either selection: on a player row
-// they act on him; on a team row every control draws disabled with the
-// reason on hover, the Player menu's entries the same, and Ctrl+I and
-// Ctrl+B do nothing. There is no "Quick actions" heading and no `AATF…`
-// button (Live AATF is the window's check).
+// they act on him; on a team row the Make and Set stats controls draw
+// disabled with the reason on hover (`Select all similar players` reads
+// `Select one player first`), the Player menu's entries the same, and
+// Ctrl+I and Ctrl+B do nothing. There is no "Quick actions" heading and
+// no `AATF…` button (Live AATF is the window's check).
 // SE-GUI-37
 #[test]
 fn the_quick_actions_and_player_menu_disable_on_a_team_row() {
@@ -405,8 +406,9 @@ fn the_quick_actions_and_player_menu_disable_on_a_team_row() {
         "no AATF button"
     );
 
-    // The team row: every control disabled with the tooltip, and the
-    // Player menu's entries the same.
+    // The team row: the Make and Set stats controls disabled with the
+    // shared tooltip (`Select all similar players` reads `Select one
+    // player first`), and the Player menu's entries the same.
     open_team_view(&mut window, &mut view, 701);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     assert!(
@@ -842,10 +844,11 @@ fn the_quick_actions_reach_the_panes_bottom() {
     );
 }
 
-// The quick actions stand where the draft's do on either view: their rows'
-// tops at 684, 707 and 730 of the 1280 x 780 client, whose y the pane
-// shares, so 72, 49 and 26 over the pane's bottom (the status bar's line);
-// the last row then ends 6 over it, the draft's padding under the view.
+// The quick actions stand where the draft's do on either view: the Make
+// and Set stats rows' tops at 684, 707 and 730 of the 1280 x 780 client,
+// whose y the pane shares, so 72, 49 and 26 over the pane's bottom (the
+// status bar's line); the last row then ends 6 over it, the draft's
+// padding under the view.
 #[test]
 fn the_quick_actions_stand_where_the_drafts_do_on_either_view() {
     const ROWS: [[&str; 2]; 3] = [
@@ -995,6 +998,7 @@ fn the_quick_actions_fit_the_lists_width() {
         .and_then(accesskit::Node::bounds)
         .expect("a player row in the list");
     for label in [
+        "Select all similar players",
         "Make Gold",
         "Make Silver",
         "Make Bronze",
