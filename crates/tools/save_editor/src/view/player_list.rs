@@ -115,79 +115,10 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     // one box.
     let scroll = egui::style::ScrollStyle::solid();
     let frame_width = ui.available_width() - scroll.allocated_width();
-    let Some(session) = view.session.as_ref() else {
+    if view.session.is_none() {
         return;
-    };
-    let team_before = view.team;
-    let category_before = view.team_category;
-    let selected_before = view.selected;
-    ui.scope(|ui| {
-        ui.spacing_mut().combo_width = frame_width;
-        team_selector(
-            ui,
-            &mut view.team,
-            Some(&mut view.team_category),
-            session.file(),
-            "save_editor_team",
-        );
-    });
-    // Picking a team selects its team row, so the detail shows that team's
-    // view, its tactics with it: a manager who picks a team usually wants
-    // its tactics next — but not when the selection is already on that
-    // team, a selected player included: narrowing the list to his own
-    // team is a way to see his teammates, not to leave him. Picking All
-    // teams keeps the selection.
-    if view.team != team_before
-        && let TeamChoice::Team(id) = view.team
-        && selected_team_id(view) != Some(id)
-    {
-        view.selected = Some(Selection::Team(id));
-        view.group.clear();
     }
-    // A category pick: a team the new category leaves out gives way to
-    // All teams, and a selection it leaves out moves to the list's first
-    // player row (kept when it lists none).
-    if view.team_category != category_before {
-        if let TeamChoice::Team(id) = view.team
-            && !view.team_category.contains(id)
-        {
-            view.team = TeamChoice::All;
-        }
-        let selection_out = view.selected.is_some_and(|selection| {
-            let id = match selection {
-                Selection::Team(id) | Selection::Player(id, _) => id,
-            };
-            !view.team_category.contains(id)
-        });
-        if selection_out {
-            view.selected =
-                selection::list(session.file(), &view.team, &view.filter, view.team_category)
-                    .into_iter()
-                    .find_map(|row| match row {
-                        ListRow::Player(row) => Some(Selection::Player(row.team_id, row.slot)),
-                        ListRow::Team(_) => None,
-                    })
-                    .or(view.selected);
-            view.group.clear();
-        }
-    }
-    // A pick scrolls to the row still selected when it named a team, moved
-    // the selection or relisted the rows around it. Naming a team counts on
-    // its own: under a typed filter the team's row may already be selected
-    // and its rows already listed, yet scrolled off screen. Any other pick
-    // moves nothing.
-    if view.team != team_before || view.team_category != category_before {
-        let listed_before =
-            selection::list(session.file(), &team_before, &view.filter, category_before);
-        let listed_after =
-            selection::list(session.file(), &view.team, &view.filter, view.team_category);
-        let team_picked = view.team != team_before && matches!(view.team, TeamChoice::Team(_));
-        if view.selected.is_some()
-            && (team_picked || view.selected != selected_before || listed_before != listed_after)
-        {
-            view.reveal_selected = Some(reveal_for(view.selected));
-        }
-    }
+    team_picker(ui, view, frame_width, true);
     ui.add(text_box(
         egui::TextEdit::singleline(&mut view.filter)
             .hint_text("Team or player: name, shirt name or ID")
@@ -467,6 +398,97 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     );
 }
 
+/// The Team selector and what a pick in it moves: the combo `width`
+/// wide, then the selection and the scroll follow the pick. `with_all`
+/// gives it the `All teams` (or `… teams` of the picked category) entry;
+/// without it the list has no first entry — the Squad screen's selector,
+/// whose table shows one team, and a category pick whose list leaves the
+/// shown team out moves the selector to the category's first listed team
+/// rather than to All teams (the draft's `set`).
+pub(super) fn team_picker(ui: &mut egui::Ui, view: &mut SaveView, width: f32, with_all: bool) {
+    let Some(session) = view.session.as_ref() else {
+        return;
+    };
+    let team_before = view.team;
+    let category_before = view.team_category;
+    let selected_before = view.selected;
+    ui.scope(|ui| {
+        ui.spacing_mut().combo_width = width;
+        team_selector(
+            ui,
+            &mut view.team,
+            Some(&mut view.team_category),
+            session.file(),
+            "save_editor_team",
+            with_all,
+        );
+    });
+    // Picking a team selects its team row, so the detail shows that team's
+    // view, its tactics with it: a manager who picks a team usually wants
+    // its tactics next — but not when the selection is already on that
+    // team, a selected player included: narrowing the list to his own
+    // team is a way to see his teammates, not to leave him. Picking All
+    // teams keeps the selection.
+    if view.team != team_before
+        && let TeamChoice::Team(id) = view.team
+        && selected_team_id(view) != Some(id)
+    {
+        view.selected = Some(Selection::Team(id));
+        view.group.clear();
+    }
+    // A category pick: a team the new category leaves out gives way to
+    // All teams — or, with no All teams on this selector, to the
+    // category's first listed team — and a selection it leaves out moves
+    // to the list's first player row (kept when it lists none).
+    if view.team_category != category_before {
+        if let TeamChoice::Team(id) = view.team
+            && !view.team_category.contains(id)
+        {
+            view.team = if with_all {
+                TeamChoice::All
+            } else {
+                cup_teams(session.file())
+                    .find(|team| view.team_category.contains(team.id))
+                    .map_or(TeamChoice::All, |team| TeamChoice::Team(team.id))
+            };
+        }
+        let selection_out = view.selected.is_some_and(|selection| {
+            let id = match selection {
+                Selection::Team(id) | Selection::Player(id, _) => id,
+            };
+            !view.team_category.contains(id)
+        });
+        if selection_out {
+            view.selected =
+                selection::list(session.file(), &view.team, &view.filter, view.team_category)
+                    .into_iter()
+                    .find_map(|row| match row {
+                        ListRow::Player(row) => Some(Selection::Player(row.team_id, row.slot)),
+                        ListRow::Team(_) => None,
+                    })
+                    .or(view.selected);
+            view.group.clear();
+        }
+    }
+    // A pick scrolls to the row still selected when it named a team, moved
+    // the selection or relisted the rows around it. Naming a team counts on
+    // its own: under a typed filter the team's row may already be selected
+    // and its rows already listed, yet scrolled off screen. Any other pick
+    // moves nothing.
+    if view.team != team_before || view.team_category != category_before {
+        let listed_before =
+            selection::list(session.file(), &team_before, &view.filter, category_before);
+        let listed_after =
+            selection::list(session.file(), &view.team, &view.filter, view.team_category);
+        let team_picked = view.team != team_before && matches!(view.team, TeamChoice::Team(_));
+        if view.selected.is_some()
+            && (team_picked || view.selected != selected_before || listed_before != listed_after)
+        {
+            view.reveal_selected = Some(reveal_for(view.selected));
+        }
+    }
+}
+
 /// The step the page keys move by while the list holds at most one team
 /// row (a team picked): seven rows (the draft's `PAGE_ROWS`).
 const PAGE_ROWS: usize = 7;
@@ -608,7 +630,9 @@ fn row_rect(
 
 /// The team selector: `All teams`, or the category's name in `All`'s
 /// place (`4cc teams`, `VGL teams`, `Invitational teams`), then each cup
-/// team of `category` by name in the save's order. With `category`, the
+/// team of `category` by name in the save's order. `with_all` off leaves
+/// the first entry out (the Squad screen's selector, whose table shows
+/// one team). With `category`, the
 /// popup ends, under a separator, in the four radio buttons of
 /// `TeamCategory::CHOICES` (the draft's `.combo-foot`): the teams' scroll
 /// area above them is as tall as any dropdown's list, the footer's height
@@ -625,6 +649,7 @@ pub(super) fn team_selector(
     category: Option<&mut TeamCategory>,
     file: &EditFile,
     id_salt: &str,
+    with_all: bool,
 ) {
     let mut chosen = *choice;
     let shown = category.as_deref().copied().unwrap_or(TeamCategory::All);
@@ -688,7 +713,10 @@ pub(super) fn team_selector(
                     // `ComboBox` keeps the labels from wrapping, the
                     // narrow popup notwithstanding.
                     ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
-                    if combo_item(ui, &mut chosen, TeamChoice::All, all_label.as_str()).clicked() {
+                    if with_all
+                        && combo_item(ui, &mut chosen, TeamChoice::All, all_label.as_str())
+                            .clicked()
+                    {
                         ui.close();
                     }
                     for team in cup_teams(file) {
@@ -726,7 +754,9 @@ pub(super) fn team_selector(
     let teams = cup_teams(file)
         .filter(|team| shown.contains(team.id))
         .map(|team| TeamChoice::Team(team.id));
-    let choices = std::iter::once(TeamChoice::All).chain(teams);
+    let choices = std::iter::once(TeamChoice::All)
+        .filter(|_| with_all)
+        .chain(teams);
     // `wheel_steps`'s open-list guard looks for the `ComboBox` popup's
     // id (`<combo id>.with("popup")`): under `combo_id`, which the popup
     // is named from, it sees the open list and steps nothing while it
@@ -1251,12 +1281,18 @@ fn paint_row_text(
     }
 }
 
+/// A roster slot's place, `01` on: the `NN` of a player's id and of his
+/// export's `NN - Name` folder, not his shirt number (General info shows
+/// that). Two digits on every row, so the places line up with no column
+/// kept to right-align them. The player list's rows and the Squad
+/// screen's write it alike.
+pub(super) fn roster_place(slot: u8) -> String {
+    format!("{:02}", u32::from(slot) + 1)
+}
+
 /// A player row's three columns' text.
 struct RowText {
-    /// His place in the roster, the slot's `01` to `23`: the `NN` of his
-    /// id and of his export's `NN - Name` folder, not his shirt number
-    /// (General info shows that). Two digits on every row, so the places
-    /// line up with no column kept to right-align them.
+    /// His place in the roster ([`roster_place`]).
     place: String,
     /// His registered position's label, `?` when the slot holds no
     /// player.
@@ -1280,7 +1316,7 @@ fn row_text(player: Option<&PlayerEntry>, row: &Row, font: &egui::FontId) -> Row
         None => name.append("?", 0.0, plain_format(font.clone())),
     }
     RowText {
-        place: format!("{:02}", u32::from(row.slot) + 1),
+        place: roster_place(row.slot),
         position,
         name,
     }

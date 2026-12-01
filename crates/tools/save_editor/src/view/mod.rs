@@ -4,8 +4,11 @@
 //! title's toggle name: `Gameplan`, the team view (`team`), on a team
 //! row; the player's `Stats` — the three columns (`abilities` with
 //! `info_strip`'s General info and Main stats) — or `Appearance`
-//! (`appearance`) on a player row; every screen under the same title's
-//! row (`info_strip`) with the toggle at its left. Render-only over the
+//! (`appearance`) on a player row; the toggle's fourth segment, `Squad`
+//! (`squad`), shows the selected row's team whole, one row per player,
+//! with the player list hidden and the Team selector moved onto the
+//! title's row. Every screen stands under the same title's row (`info_strip`)
+//! with the toggle at its left. Render-only over the
 //! session's state: it opens a save, filters and selects players, reorders
 //! a team's list by drag (`Session::move_player`), edits the strip's fields through
 //! `Session::edit_player`/`edit_team` (one undo entry per gesture), saves, and
@@ -37,6 +40,7 @@ pub(crate) mod prompt;
 mod quick_actions;
 mod ruleset_picker;
 mod similar;
+mod squad;
 mod tactics;
 mod team;
 pub(crate) mod terms;
@@ -178,6 +182,13 @@ pub(crate) struct SaveView {
     /// `Gameplan`, is the team view a team row selects — the selection
     /// holds it, never this field.
     page: PlayerScreen,
+    /// The Squad screen is shown: the whole team in one table, the
+    /// player list hidden. The toggle's fourth segment.
+    squad: bool,
+    /// The Team selector stood on All teams when the Squad screen was
+    /// picked: leaving Squad puts it back there, while a team picked
+    /// in between stays.
+    squad_all: bool,
     /// Per team, the roster slot of the player last shown on it since the
     /// save opened (emptied on open): the row a player screen's segment
     /// selects from the team's row, the team's first filled slot when
@@ -589,6 +600,8 @@ impl SaveView {
             members_for: (None, Vec::new()),
             group_locks: None,
             page: PlayerScreen::Stats,
+            squad: false,
+            squad_all: false,
             last_shown: HashMap::new(),
             click_kind: None,
             reveal_selected: None,
@@ -748,7 +761,7 @@ impl SaveView {
 
     /// The open save's half of the view back to a start's — called by an
     /// open over it and by `close_save`: the selector, filter, selection
-    /// and player screen, the save's dialogs and popups, a refusal, the
+    /// and screen (Stats, the Squad screen left), the save's dialogs and popups, a refusal, the
     /// checks' and badges' worker results and runs in flight (a Live AATF
     /// reply landing after the drop changes nothing: its channel is
     /// dropped with them), and the welcome panel's scan, which the panel
@@ -758,6 +771,7 @@ impl SaveView {
         self.team = TeamChoice::All;
         self.filter.clear();
         self.page = PlayerScreen::Stats;
+        self.squad = false;
         self.last_shown.clear();
         self.click_kind = None;
         self.selected = None;
@@ -852,6 +866,12 @@ const TITLE_MARGIN: i8 = 6;
 /// spacing (3 points) under the toolbar band's line, so the combo stands 4
 /// under it, the draft's margin under the band.
 const LIST_TOP_MARGIN: i8 = 1;
+
+/// The player list's margin after its column (the draft's 4): with it the
+/// list pane spans `LIST_WIDTH` plus this, so the detail pane and the
+/// Squad screen's title stand `LIST_WIDTH + LIST_RIGHT_MARGIN` after the
+/// view's left edge.
+const LIST_RIGHT_MARGIN: i8 = 4;
 
 /// The room between the panes' bottom and the status bar (the draft's
 /// `.center.filled` bottom padding).
@@ -970,105 +990,116 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView, running: &dyn Fn() ->
         {
             view.group.clear();
         }
-        // No margin before the list, so its frame stands at the view's
-        // left edge, and 4 points after it: with no margin of the
-        // detail's own, the screens' frames stand the draft's 14 after
-        // the list's rows frame — its 10-point scroll bar strip and the
-        // 4. No separator line between the panes, as the draft draws
-        // none. No bottom margin: the quick actions' band is the panel's
-        // content's last item and runs to the pane's bottom, so the pane
-        // gets no scroll bar of its own.
-        let margin = egui::Margin {
-            left: 0,
-            right: 4,
-            top: LIST_TOP_MARGIN,
-            bottom: 0,
-        };
-        egui::Panel::left("save_editor_players")
-            // The draft's `.plist`: a 255-point column (the rows' frame and
-            // the scroll bar's strip), not resizable. egui's panel size
-            // counts its margins too. Under the design width the window
-            // scales instead of narrowing, and a list dragged wider would
-            // only take the views' room.
-            .resizable(false)
-            .show_separator_line(false)
-            .default_size(LIST_WIDTH + margin.sum().x)
-            .frame(egui::Frame::side_top_panel(ui.style()).inner_margin(margin))
-            .show(capped, |ui| player_list::show(ui, view));
-        // A row's click or Ctrl+click in the list may have moved the
-        // selection or the group since the members were resolved (the
-        // toolbar's undo met the resolve before the quick actions, the
-        // list's bottom panel drawn before the rows): resolve again, so
-        // the detail pane names the members of the selection it shows.
-        refresh_members(view);
-        // The detail pane reaches `PANE_BAR_MARGIN` less than the shell's
-        // margin into the right edge, for its scroll bar's strip (the
-        // draft's `.pane-bar` standing past the pane), as the panes reach
-        // into the bottom margin for `PANE_BOTTOM_MARGIN`.
-        let mut detail_rect = capped.available_rect_before_wrap();
-        detail_rect.max.x += f32::from(central_margin.right) - PANE_BAR_MARGIN;
-        let ui = &mut capped.new_child(egui::UiBuilder::new().max_rect(detail_rect));
-        // `TITLE_MARGIN` over the view's title. None at the sides: the
-        // frames take the draft's 14 after the list's frame from the list
-        // pane's own 4 and its scroll bar's strip, and end the draft's 14
-        // before the window's edge, the pane's bar strip past them. None
-        // at the bottom: the draft's `.detail` has no padding, a tall
-        // view's content ending at the pane's bottom.
-        let detail = egui::Frame::central_panel(ui.style()).inner_margin(egui::Margin {
-            left: 0,
-            right: 0,
-            top: TITLE_MARGIN,
-            bottom: 0,
-        });
-        egui::CentralPanel::default().frame(detail).show(ui, |ui| {
-            // egui's solid scroll bar, as the list's, stands 4 after the
-            // content in a 10-point strip: the strip is kept whether or
-            // not the pane scrolls, so the screens' frames end at one x
-            // — the content caps at the strip's left edge, and the bar,
-            // when it shows, fills the strip's 6, ending
-            // `PANE_BAR_MARGIN` before the window's edge.
-            ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
-            let content_width = ui.available_width() - ui.spacing().scroll.allocated_width();
-            egui::ScrollArea::vertical()
-                .auto_shrink([false, false])
-                .show(ui, |ui| {
-                    ui.set_max_width(content_width);
-                    match view.selected {
-                        Some(Selection::Team(_)) => team::show(ui, view),
-                        Some(Selection::Player(..)) | None => {
-                            // The pitch that owns the slot popover is gone
-                            // with the team view: close it here, since its
-                            // own outside-press handling no longer runs and
-                            // the arrows' gate reads it.
-                            view.tactics.close_popover();
-                            // The player last shown on his team is the row
-                            // the toggle's player screens go back to from
-                            // the team's row.
-                            if let Some((team_id, slot, _)) = selected_player(view) {
-                                view.last_shown.insert(team_id, slot);
-                            }
-                            // The title's row first, at the pane's left
-                            // edge: a toggle that stood elsewhere on
-                            // another screen would slip from under the
-                            // pointer.
-                            info_strip::show(ui, view);
-                            match view.page {
-                                // A group shows the Stats screen as one
-                                // view, its unshared fields blank,
-                                // whichever screen stood before
-                                // (`view.page` is not changed, so it
-                                // comes back when the group ends).
-                                PlayerScreen::Appearance
-                                    if !group_on(view.selected, &view.group) =>
-                                {
-                                    appearance::show(ui, view)
+        if view.squad {
+            // The Squad screen takes the panes' whole capped span: the
+            // player list and the detail pane are not drawn on it.
+            squad::show(capped, view);
+            // A pick in the screen's Team selector may have moved the
+            // selection since the members were resolved, as a row's
+            // click in the list does: resolve again, so the dialogs and
+            // the next frame's panes name the members of the selection.
+            refresh_members(view);
+        } else {
+            // No margin before the list, so its frame stands at the view's
+            // left edge, and 4 points after it: with no margin of the
+            // detail's own, the screens' frames stand the draft's 14 after
+            // the list's rows frame — its 10-point scroll bar strip and the
+            // 4. No separator line between the panes, as the draft draws
+            // none. No bottom margin: the quick actions' band is the panel's
+            // content's last item and runs to the pane's bottom, so the pane
+            // gets no scroll bar of its own.
+            let margin = egui::Margin {
+                left: 0,
+                right: LIST_RIGHT_MARGIN,
+                top: LIST_TOP_MARGIN,
+                bottom: 0,
+            };
+            egui::Panel::left("save_editor_players")
+                // The draft's `.plist`: a 255-point column (the rows' frame and
+                // the scroll bar's strip), not resizable. egui's panel size
+                // counts its margins too. Under the design width the window
+                // scales instead of narrowing, and a list dragged wider would
+                // only take the views' room.
+                .resizable(false)
+                .show_separator_line(false)
+                .default_size(LIST_WIDTH + margin.sum().x)
+                .frame(egui::Frame::side_top_panel(ui.style()).inner_margin(margin))
+                .show(capped, |ui| player_list::show(ui, view));
+            // A row's click or Ctrl+click in the list may have moved the
+            // selection or the group since the members were resolved (the
+            // toolbar's undo met the resolve before the quick actions, the
+            // list's bottom panel drawn before the rows): resolve again, so
+            // the detail pane names the members of the selection it shows.
+            refresh_members(view);
+            // The detail pane reaches `PANE_BAR_MARGIN` less than the shell's
+            // margin into the right edge, for its scroll bar's strip (the
+            // draft's `.pane-bar` standing past the pane), as the panes reach
+            // into the bottom margin for `PANE_BOTTOM_MARGIN`.
+            let mut detail_rect = capped.available_rect_before_wrap();
+            detail_rect.max.x += f32::from(central_margin.right) - PANE_BAR_MARGIN;
+            let ui = &mut capped.new_child(egui::UiBuilder::new().max_rect(detail_rect));
+            // `TITLE_MARGIN` over the view's title. None at the sides: the
+            // frames take the draft's 14 after the list's frame from the list
+            // pane's own 4 and its scroll bar's strip, and end the draft's 14
+            // before the window's edge, the pane's bar strip past them. None
+            // at the bottom: the draft's `.detail` has no padding, a tall
+            // view's content ending at the pane's bottom.
+            let detail = egui::Frame::central_panel(ui.style()).inner_margin(egui::Margin {
+                left: 0,
+                right: 0,
+                top: TITLE_MARGIN,
+                bottom: 0,
+            });
+            egui::CentralPanel::default().frame(detail).show(ui, |ui| {
+                // egui's solid scroll bar, as the list's, stands 4 after the
+                // content in a 10-point strip: the strip is kept whether or
+                // not the pane scrolls, so the screens' frames end at one x
+                // — the content caps at the strip's left edge, and the bar,
+                // when it shows, fills the strip's 6, ending
+                // `PANE_BAR_MARGIN` before the window's edge.
+                ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
+                let content_width = ui.available_width() - ui.spacing().scroll.allocated_width();
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        ui.set_max_width(content_width);
+                        match view.selected {
+                            Some(Selection::Team(_)) => team::show(ui, view),
+                            Some(Selection::Player(..)) | None => {
+                                // The pitch that owns the slot popover is gone
+                                // with the team view: close it here, since its
+                                // own outside-press handling no longer runs and
+                                // the arrows' gate reads it.
+                                view.tactics.close_popover();
+                                // The player last shown on his team is the row
+                                // the toggle's player screens go back to from
+                                // the team's row.
+                                if let Some((team_id, slot, _)) = selected_player(view) {
+                                    view.last_shown.insert(team_id, slot);
                                 }
-                                _ => abilities::show(ui, view),
+                                // The title's row first, at the pane's left
+                                // edge: a toggle that stood elsewhere on
+                                // another screen would slip from under the
+                                // pointer.
+                                info_strip::show(ui, view);
+                                match view.page {
+                                    // A group shows the Stats screen as one
+                                    // view, its unshared fields blank,
+                                    // whichever screen stood before
+                                    // (`view.page` is not changed, so it
+                                    // comes back when the group ends).
+                                    PlayerScreen::Appearance
+                                        if !group_on(view.selected, &view.group) =>
+                                    {
+                                        appearance::show(ui, view)
+                                    }
+                                    _ => abilities::show(ui, view),
+                                }
                             }
                         }
-                    }
-                });
-        });
+                    });
+            });
+        }
     }
     // After the panes, so the logo paints over their frames' fill where
     // the right column's frame starts under it.

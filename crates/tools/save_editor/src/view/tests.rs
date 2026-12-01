@@ -2494,6 +2494,7 @@ mod ruleset_picker;
 mod savefile;
 mod shell;
 mod similar;
+mod squad;
 mod stretch;
 mod strip;
 mod tactics;
