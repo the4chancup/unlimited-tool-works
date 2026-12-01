@@ -1,5 +1,8 @@
 use super::*;
 
+use pes_savefile::schema::schema_for;
+use team_widgets::cards::playing_style_text;
+
 use crate::session::cup::cup_teams;
 
 /// The PES 2021 fixture with /gd/'s players named `P<id>` (the fixture
@@ -52,18 +55,26 @@ fn radio<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a accesskit::Node {
 }
 
 /// The Squad screen's rows as drawn, top to bottom, as `(place, name)`
-/// pairs: the Labels sharing a row's y, sorted by it.
+/// pairs: the Labels sharing a row's y inside the frozen columns'
+/// cells (the place's column, the name's), sorted by it.
 fn squad_rows(nodes: &[accesskit::Node]) -> Vec<(String, String)> {
     let mut cells: Vec<&accesskit::Node> = nodes
         .iter()
         .filter(|node| {
             node.role() == Role::Label
-                && node.value().is_some_and(|value| {
-                    // The row's two cells: the name `P<id>` and its place.
-                    value
-                        .strip_prefix('P')
-                        .is_some_and(|rest| rest.parse::<u32>().is_ok())
-                        || (value.len() == 2 && value.parse::<u32>().is_ok())
+                && node.bounds().is_some_and(|bounds| {
+                    // The place cell stands left of the name's, which
+                    // ends before the Pos column's left edge.
+                    (bounds.x0 < 40.0
+                        && node
+                            .value()
+                            .is_some_and(|value| value.len() == 2 && value.parse::<u32>().is_ok()))
+                        || (bounds.x0 < 195.0
+                            && node.value().is_some_and(|value| {
+                                value
+                                    .strip_prefix('P')
+                                    .is_some_and(|rest| rest.parse::<u32>().is_ok())
+                            }))
                 })
         })
         .collect();
@@ -427,5 +438,591 @@ fn a_category_pick_on_squad_moves_to_its_first_listed_team() {
         selector_combo(nodes.iter()).value(),
         Some("/@/"),
         "the selector reads the category's first team"
+    );
+}
+
+/// The Squad screen's table cells of `name`'s row, in column order: the
+/// Label and RadioButton nodes whose centre is on the name label's row
+/// (the rows are 20 apart, so nothing of a neighbour's joins).
+fn row_cells<'a>(nodes: &'a [accesskit::Node], name: &str) -> Vec<&'a accesskit::Node> {
+    let name_node = nodes
+        .iter()
+        .find(|node| node.role() == Role::Label && node.value() == Some(name))
+        .unwrap_or_else(|| panic!("no row for {name:?}"));
+    let centre = {
+        let bounds = name_node.bounds().expect("the name's bounds");
+        (bounds.y0 + bounds.y1) / 2.0
+    };
+    let mut cells: Vec<&accesskit::Node> = nodes
+        .iter()
+        .filter(|node| {
+            matches!(node.role(), Role::Label | Role::RadioButton)
+                && node
+                    .bounds()
+                    .is_some_and(|b| ((b.y0 + b.y1) / 2.0 - centre).abs() < 10.0)
+        })
+        .collect();
+    cells.sort_by(|a, b| {
+        let x = |node: &&accesskit::Node| node.bounds().expect("bounds").x0;
+        x(a).partial_cmp(&x(b)).expect("ordered bounds")
+    });
+    cells
+}
+
+/// `bounds`' sides within `eps` of `other`'s.
+fn bounds_near(bounds: accesskit::Rect, other: accesskit::Rect, eps: f64) -> bool {
+    (bounds.x0 - other.x0).abs() < eps
+        && (bounds.y0 - other.y0).abs() < eps
+        && (bounds.x1 - other.x1).abs() < eps
+        && (bounds.y1 - other.y1).abs() < eps
+}
+
+/// The table's frame rect: the biggest `extreme_bg` fill among the
+/// painted shapes (the scroll bars' track is transparent).
+fn table_rect(shapes: &[egui::epaint::ClippedShape], extreme: egui::Color32) -> egui::Rect {
+    shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(rect) if rect.fill == extreme => Some(rect.rect),
+            _ => None,
+        })
+        .max_by(|a, b| a.area().partial_cmp(&b.area()).expect("ordered areas"))
+        .expect("the table's frame fill")
+}
+
+/// The title row's separator's right end: the lowest horizontal line
+/// above the table's top (`table`'s `min.y`).
+fn title_right(shapes: &[egui::epaint::ClippedShape], table_top: f32) -> f64 {
+    shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::LineSegment { points, .. }
+                if points[0].y == points[1].y && points[0].y < table_top =>
+            {
+                Some((points[0].y, f64::from(points[0].x.max(points[1].x))))
+            }
+            _ => None,
+        })
+        .max_by(|a, b| a.0.partial_cmp(&b.0).expect("ordered lines"))
+        .map(|(_, right)| right)
+        .expect("the title row's separator")
+}
+
+// The table's headings on /gd/: the frozen `#`, `Name`, `Pos`, the
+// group headings `General info` and `Main stats` in that order over
+// their columns, each column's heading in the Stats screen's order,
+// `Stronger hand` among them on PES 21.
+// SE-GUI-95
+#[test]
+fn the_squad_tables_headings() {
+    let path = fixture(PesVersion::Pes21, "squad_headings");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    // Wide enough that every column is in view.
+    let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
+    press_segment(&mut window, &mut view, "Squad");
+    let nodes = draw(&mut window, &mut view);
+
+    let heading = |text: &str| label_bounds(&nodes, text);
+    let (place, name, pos) = (heading("#"), heading("Name"), heading("Pos"));
+    assert!(
+        place.x0 < name.x0 && name.x0 < pos.x0,
+        "the frozen headings #, Name, Pos in order"
+    );
+    let (general, main) = (heading("General info"), heading("Main stats"));
+    assert!(
+        general.x0 < main.x0,
+        "the group headings in the Stats screen's order"
+    );
+    assert!(
+        general.y0 < place.y0,
+        "the group row stands over the column headings' row"
+    );
+    let order = [
+        "Shirt number",
+        "Age",
+        "Nation",
+        "Captain",
+        "Height",
+        "Weight",
+        "Injury Resistance",
+        "Form",
+        "Weak Foot Usage",
+        "Weak Foot Accuracy",
+        "Stronger foot",
+        "Stronger hand",
+        "Playing style",
+    ];
+    let xs: Vec<f64> = order.iter().map(|text| heading(text).x0).collect();
+    assert!(
+        xs.windows(2).all(|pair| pair[0] < pair[1]),
+        "the column headings in the Stats screen's order"
+    );
+    assert!(
+        pos.x1 <= xs[0],
+        "the frozen headings stand left of the columns'"
+    );
+    // Each group heading stands over its own first column.
+    assert!(
+        general.x0 >= xs[0] && general.x0 < xs[1],
+        "General info over its first column"
+    );
+    assert!(
+        main.x0 >= xs[3] && main.x0 < xs[4],
+        "Main stats over its first column"
+    );
+}
+
+// Player 72203's row reads his values in the columns' order — the
+// save's own numbers, the small stats shifted to the game's — and the
+// Captain radio is on in the team's captain's row alone.
+// SE-GUI-95
+#[test]
+fn a_row_reads_the_players_values() {
+    let path = gd_named("squad_cells");
+    let mut file = EditFile::load(&path).unwrap();
+    // Every /gd/ player is a clone: give 72203 a value of his own on
+    // each field the row shows, 72204's entry the template of the
+    // others', and read on another row the test must fail (its cells
+    // would read the next row's values).
+    {
+        let other = file.player(72204).unwrap().clone();
+        let player = file.player_mut(72203).unwrap();
+        player.basic.nationality = other.basic.nationality + 1;
+        player.basic.age = other.basic.age + 1;
+        player.basic.height = other.basic.height + 1;
+        player.basic.weight = other.basic.weight + 1;
+        player.stats.form = (other.stats.form + 1) % 8;
+        player.stats.injury_resistance = (other.stats.injury_resistance + 1) % 3;
+        player.stats.weak_foot_usage = (other.stats.weak_foot_usage + 1) % 4;
+        player.stats.weak_foot_accuracy = (other.stats.weak_foot_accuracy + 1) % 4;
+        player.positions.registered = (other.positions.registered + 1) % 13;
+        player.positions.stronger_foot = 1 - other.positions.stronger_foot;
+        player.positions.stronger_hand = other.positions.stronger_hand.map(|side| 1 - side);
+        // A style index whose name differs from the clones'.
+        player.positions.playing_style = (0..=u8::MAX)
+            .find(|index| {
+                playing_style_text(PesVersion::Pes21, *index)
+                    != playing_style_text(PesVersion::Pes21, other.positions.playing_style)
+            })
+            .expect("a differently named style");
+        let slot = file
+            .team(722)
+            .unwrap()
+            .roster
+            .iter()
+            .position(|slot| slot.player_id == 72203)
+            .expect("72203 rostered");
+        file.team_mut(722).unwrap().roster[slot].number = 97;
+        // The captaincy on a slot that is not 0, so "on for slot 0" is
+        // wrong.
+        let captain = file.team(722).unwrap().tactics.set_pieces.captain;
+        if captain == 0 {
+            file.team_mut(722).unwrap().tactics.set_pieces.captain = 4;
+        }
+        file.save(&path).unwrap();
+    }
+    let file = EditFile::load(&path).unwrap();
+    let team = file.team(722).unwrap();
+    let player = file.player(72203).unwrap();
+    let other = file.player(72204).unwrap();
+    let slot = team
+        .roster
+        .iter()
+        .position(|slot| slot.player_id == 72203)
+        .expect("72203 rostered");
+    let other_slot = team
+        .roster
+        .iter()
+        .position(|slot| slot.player_id == 72204)
+        .expect("72204 rostered");
+    for (name, his, theirs) in [
+        (
+            "shirt number",
+            team.roster[slot].number as u32,
+            team.roster[other_slot].number as u32,
+        ),
+        ("age", player.basic.age as u32, other.basic.age as u32),
+        (
+            "nationality",
+            player.basic.nationality as u32,
+            other.basic.nationality as u32,
+        ),
+        (
+            "height",
+            player.basic.height as u32,
+            other.basic.height as u32,
+        ),
+        (
+            "weight",
+            player.basic.weight as u32,
+            other.basic.weight as u32,
+        ),
+        ("form", player.stats.form as u32, other.stats.form as u32),
+        (
+            "injury resistance",
+            player.stats.injury_resistance as u32,
+            other.stats.injury_resistance as u32,
+        ),
+        (
+            "weak foot usage",
+            player.stats.weak_foot_usage as u32,
+            other.stats.weak_foot_usage as u32,
+        ),
+        (
+            "weak foot accuracy",
+            player.stats.weak_foot_accuracy as u32,
+            other.stats.weak_foot_accuracy as u32,
+        ),
+        (
+            "registered",
+            player.positions.registered as u32,
+            other.positions.registered as u32,
+        ),
+        (
+            "stronger foot",
+            player.positions.stronger_foot as u32,
+            other.positions.stronger_foot as u32,
+        ),
+        (
+            "stronger hand",
+            player.positions.stronger_hand.unwrap_or(9) as u32,
+            other.positions.stronger_hand.unwrap_or(9) as u32,
+        ),
+        (
+            "playing style",
+            player.positions.playing_style as u32,
+            other.positions.playing_style as u32,
+        ),
+    ] {
+        assert_ne!(his, theirs, "premise: 72203's {name} is his own");
+    }
+    let slot = slot as u8;
+    let captain = team.tactics.set_pieces.captain;
+    assert_ne!(captain, 0, "premise: the captain is not slot 0");
+
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, slot));
+    let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
+    press_segment(&mut window, &mut view, "Squad");
+    let nodes = draw(&mut window, &mut view);
+
+    let cells = row_cells(&nodes, "P72203");
+    let texts: Vec<Option<String>> = cells
+        .iter()
+        .map(|node| match node.role() {
+            Role::Label => node.value().map(str::to_owned),
+            Role::RadioButton => None,
+            role => panic!("a {role:?} in the row"),
+        })
+        .collect();
+    let expected: Vec<Option<String>> = vec![
+        Some(crate::view::player_list::roster_place(slot)),
+        Some("P72203".to_owned()),
+        Some(POSITIONS[usize::from(player.positions.registered)].to_owned()),
+        Some(team.roster[usize::from(slot)].number.to_string()),
+        Some(player.basic.age.to_string()),
+        Some(player.basic.nationality.to_string()),
+        None,
+        Some(player.basic.height.to_string()),
+        Some(player.basic.weight.to_string()),
+        Some((player.stats.injury_resistance + 1).to_string()),
+        Some((player.stats.form + 1).to_string()),
+        Some((player.stats.weak_foot_usage + 1).to_string()),
+        Some((player.stats.weak_foot_accuracy + 1).to_string()),
+        Some(
+            if player.positions.stronger_foot == 1 {
+                "L"
+            } else {
+                "R"
+            }
+            .to_owned(),
+        ),
+        Some(
+            if player.positions.stronger_hand == Some(1) {
+                "L"
+            } else {
+                "R"
+            }
+            .to_owned(),
+        ),
+        Some(playing_style_text(
+            PesVersion::Pes21,
+            player.positions.playing_style,
+        )),
+    ];
+    assert_eq!(texts, expected, "the row's cells in column order");
+
+    // The Captain radio is on in the captain's row alone.
+    let on: Vec<&accesskit::Node> = nodes
+        .iter()
+        .filter(|node| {
+            node.role() == Role::RadioButton && node.toggled() == Some(accesskit::Toggled::True)
+        })
+        .collect();
+    assert_eq!(on.len(), 1, "only the captain's row has its radio on");
+    let captain_name = format!("P{}", team.roster[usize::from(captain)].player_id);
+    let row = row_cells(&nodes, &captain_name);
+    assert!(
+        row.iter().any(|node| {
+            node.role() == Role::RadioButton && node.toggled() == Some(accesskit::Toggled::True)
+        }),
+        "the on radio is on the captain's row"
+    );
+}
+
+// On PES 15 there is no `Stronger hand` column (the version does not
+// store the field); every other heading stands.
+// SE-GUI-95
+#[test]
+fn pes15_has_no_stronger_hand_column() {
+    assert!(
+        !schema_for(PesVersion::Pes15)
+            .player_field_set()
+            .contains(&PlayerField::StrongerHand),
+        "premise: PES 15 does not store a stronger hand"
+    );
+    assert!(
+        schema_for(PesVersion::Pes21)
+            .player_field_set()
+            .contains(&PlayerField::StrongerHand),
+        "premise: PES 21 stores a stronger hand"
+    );
+    let path = fixture(PesVersion::Pes15, "squad_headings_15");
+    let file = EditFile::load(&path).unwrap();
+    let team = cup_teams(&file).next().expect("a cup team").id;
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(team, 0));
+    let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
+    press_segment(&mut window, &mut view, "Squad");
+    let nodes = draw(&mut window, &mut view);
+
+    assert!(
+        nodes
+            .iter()
+            .all(|node| node.value() != Some("Stronger hand")),
+        "no Stronger hand column on PES 15"
+    );
+    for text in [
+        "#",
+        "Name",
+        "Pos",
+        "General info",
+        "Main stats",
+        "Shirt number",
+        "Age",
+        "Nation",
+        "Captain",
+        "Height",
+        "Weight",
+        "Injury Resistance",
+        "Form",
+        "Weak Foot Usage",
+        "Weak Foot Accuracy",
+        "Stronger foot",
+        "Playing style",
+    ] {
+        label_bounds(&nodes, text);
+    }
+}
+
+// Scrolled to the table's right and bottom ends, the frozen columns and
+// both heading rows stand where they stood; the last row and the last
+// column come into view and the first row leaves it.
+// SE-GUI-95
+#[test]
+fn the_frozen_columns_and_headings_stay_put() {
+    let path = gd_named("squad_scrolled");
+    let file = EditFile::load(&path).unwrap();
+    // The last rostered slot's player (the last row) and the last
+    // column's heading.
+    let last = file
+        .team(722)
+        .unwrap()
+        .roster
+        .iter()
+        .rfind(|slot| slot.player_id != 0)
+        .expect("a last player")
+        .player_id;
+    let last_name = format!("P{last}");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    // Small enough that the table scrolls both ways.
+    let mut window = Headless::sized(560.0, 400.0);
+    press_segment(&mut window, &mut view, "Squad");
+    let nodes = draw(&mut window, &mut view);
+    assert!(
+        nodes
+            .iter()
+            .all(|node| node.value() != Some(last_name.as_str())),
+        "premise: the last row is below the fold"
+    );
+    assert!(
+        nodes
+            .iter()
+            .all(|node| node.value() != Some("Playing style")),
+        "premise: the last column is past the right edge"
+    );
+    let heading = |nodes: &[accesskit::Node], text: &str| label_bounds(nodes, text);
+    let before: Vec<accesskit::Rect> = ["#", "Name", "Pos", "Main stats"]
+        .iter()
+        .map(|text| heading(&nodes, text))
+        .collect();
+    // A frozen cell's x: a name's left edge.
+    let name_x = heading(&nodes, "P72202").x0;
+
+    // Wheel to both ends, the pointer over the table.
+    let at = egui::pos2(300.0, 300.0);
+    let wheel = || {
+        vec![
+            egui::Event::PointerMoved(at),
+            egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: egui::vec2(-400.0, -400.0),
+                phase: egui::TouchPhase::Move,
+                source: egui::MouseWheelSource::Wheel,
+                modifiers: egui::Modifiers::NONE,
+            },
+        ]
+    };
+    let mut nodes = Vec::new();
+    let mut in_view = false;
+    for _ in 0..60 {
+        let (_, drawn, _) = window.frame(wheel(), |ui| show(ui, &mut view, &|| Vec::new()));
+        nodes = drawn;
+        in_view = nodes
+            .iter()
+            .any(|node| node.value() == Some(last_name.as_str()))
+            && nodes
+                .iter()
+                .any(|node| node.value() == Some("Playing style"));
+        if in_view {
+            break;
+        }
+    }
+    assert!(in_view, "the table never reached its right and bottom ends");
+    // The wheel's rest drains over the next frames.
+    for _ in 0..20 {
+        nodes = drain_frame(&mut window, &mut view);
+        in_view = nodes
+            .iter()
+            .any(|node| node.value() == Some(last_name.as_str()))
+            && nodes
+                .iter()
+                .any(|node| node.value() == Some("Playing style"));
+    }
+    assert!(in_view, "the last row and column left the view again");
+
+    for (text, was) in ["#", "Name", "Pos"].iter().zip(before.iter()) {
+        assert!(
+            bounds_near(heading(&nodes, text), *was, 0.5),
+            "the {text} heading stands where it stood"
+        );
+    }
+    // The group row keeps its place: General info's name left the view
+    // with its columns, Main stats' sticks at the frozen columns' edge.
+    let main = heading(&nodes, "Main stats");
+    let place_x = heading(&nodes, "#").x0;
+    assert!(
+        (main.x0 - (place_x + 236.0)).abs() < 0.5 && main.y0 == before[3].y0,
+        "Main stats' group heading sticks at the frozen edge in its row"
+    );
+    assert!(
+        nodes
+            .iter()
+            .all(|node| node.value() != Some("General info")),
+        "General info's group heading scrolled out with its columns"
+    );
+    // The last row's cells: its name still at the frozen column's x.
+    assert!(
+        (label_bounds(&nodes, &last_name).x0 - name_x).abs() < 0.5,
+        "the name column stays at the left edge"
+    );
+    assert!(
+        nodes.iter().all(|node| node.value() != Some("P72202")),
+        "the first row is out of view"
+    );
+}
+
+// A window wider and taller than the default: the table's left and
+// right edges each move out by half the extra width past the head's,
+// and its bottom down by the extra height, while the Team selector and
+// the toggle's segments stay where they stand at the default.
+// SE-GUI-95
+#[test]
+fn the_table_takes_the_wider_window() {
+    let path = fixture(PesVersion::Pes21, "squad_wide");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let (extra_w, extra_h) = (400.0_f32, 120.0_f32);
+    let mut window = Headless::new();
+    press_segment(&mut window, &mut view, "Squad");
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let extreme = window.ctx.global_style().visuals.extreme_bg_color;
+    let table = table_rect(&shapes, extreme);
+    let selector = selector_combo(nodes.iter()).bounds().expect("bounds");
+    let segments = ["Stats", "Appearance", "Gameplan", "Squad"]
+        .iter()
+        .map(|label| segment(&nodes, label).bounds().expect("bounds"))
+        .collect::<Vec<_>>();
+    let head_right = title_right(&shapes, table.min.y);
+    let gaps = (
+        selector.x0 - f64::from(table.min.x),
+        f64::from(table.max.x) - head_right,
+    );
+
+    let mut window = Headless::sized(DEFAULT_PANE.x + extra_w, DEFAULT_PANE.y + extra_h);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let big = table_rect(&shapes, extreme);
+    let selector_big = selector_combo(nodes.iter()).bounds().expect("bounds");
+    let head_right_big = title_right(&shapes, big.min.y);
+    assert!(
+        (selector_big.x0 - f64::from(big.min.x) - (gaps.0 + f64::from(extra_w) / 2.0)).abs() < 0.5,
+        "the table's left edge moved out by half the extra width"
+    );
+    assert!(
+        (f64::from(big.max.x) - head_right_big - (gaps.1 + f64::from(extra_w) / 2.0)).abs() < 0.5,
+        "the table's right edge moved out by half the extra width"
+    );
+    assert!(
+        (f64::from(big.max.y - table.max.y) - f64::from(extra_h)).abs() < 0.5,
+        "the table's bottom moved down by the extra height"
+    );
+    for (label, was) in ["Stats", "Appearance", "Gameplan", "Squad"]
+        .iter()
+        .zip(segments.iter())
+    {
+        let now = segment(&nodes, label).bounds().expect("bounds");
+        assert!(
+            bounds_near(
+                now,
+                accesskit::Rect::new(
+                    was.x0 + f64::from(extra_w) / 2.0,
+                    was.y0,
+                    was.x1 + f64::from(extra_w) / 2.0,
+                    was.y1,
+                ),
+                0.5,
+            ),
+            "the {label} segment stays where it stands at the default"
+        );
+    }
+    assert!(
+        bounds_near(
+            selector_big,
+            accesskit::Rect::new(
+                selector.x0 + f64::from(extra_w) / 2.0,
+                selector.y0,
+                selector.x1 + f64::from(extra_w) / 2.0,
+                selector.y1,
+            ),
+            0.5,
+        ),
+        "the Team selector stays where it stands at the default"
     );
 }

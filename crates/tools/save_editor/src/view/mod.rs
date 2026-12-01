@@ -991,9 +991,12 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView, running: &dyn Fn() ->
             view.group.clear();
         }
         if view.squad {
-            // The Squad screen takes the panes' whole capped span: the
-            // player list and the detail pane are not drawn on it.
-            squad::show(capped, view);
+            // The Squad screen's head keeps the capped view's span and
+            // its table takes the panes' (the draft's `.squad-scroll`
+            // `100cqw`): a larger window's extra width, the same amount
+            // on each side of the head, and its extra height. The player
+            // list and the detail pane are not drawn on it.
+            squad::show(capped, view, panes);
             // A pick in the screen's Team selector may have moved the
             // selection since the members were resolved, as a row's
             // click in the list does: resolve again, so the dialogs and
