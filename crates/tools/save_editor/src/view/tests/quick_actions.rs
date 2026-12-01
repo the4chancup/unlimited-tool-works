@@ -673,12 +673,17 @@ fn a_failed_make_shows_the_refusal_and_changes_nothing() {
             .any(|node| node.value() == Some("Cannot apply the tier")),
         "the refusal dialog's heading"
     );
-    assert!(
-        nodes.iter().any(|node| {
+    let message = nodes
+        .iter()
+        .find_map(|node| {
             node.value()
-                .is_some_and(|value| value.contains("a staged failure"))
-        }),
-        "the error's text"
+                .filter(|value| value.contains("a staged failure"))
+        })
+        .expect("the error's text");
+    // One player selected: the error stands alone, headed by no member.
+    assert!(
+        message.starts_with("the check's script failed:"),
+        "the error's own text heads the message: {message}"
     );
 }
 

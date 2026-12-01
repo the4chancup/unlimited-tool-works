@@ -7,6 +7,7 @@
 
 use anyhow::anyhow;
 use pes_savefile::model::PlayerEntry;
+use pes_savefile::model::names::display_name;
 
 use crate::session::Session;
 
@@ -18,6 +19,10 @@ impl Session {
     /// `Every team` can span teams. A team that does not view, an empty
     /// slot, a failed reading or a failed `apply_tier` on any member is
     /// the error the view's refusal dialog shows; nobody is written.
+    /// With several members the error is headed by the member it met,
+    /// "<player> (<team>)", since the rules' error names the tier and the
+    /// rule but no player; an empty slot, which has no player to name,
+    /// and a one-member call leave the error as it is.
     pub(crate) fn apply_tier(
         &mut self,
         rules: &aatf::Rules,
@@ -26,25 +31,71 @@ impl Session {
     ) -> anyhow::Result<()> {
         let mut edited = Vec::with_capacity(members.len());
         for &(team_id, slot) in members {
-            let team = aatf::TeamView::new(&self.file, team_id)?;
-            let player_id = self
-                .slot_player(team_id, slot)
-                .ok_or_else(|| anyhow!("team {team_id}'s roster slot {slot} is empty"))?;
-            let reading = rules.team_reading(team)?;
-            let player = reading
-                .team()
-                .player(slot)
-                .expect("a filled roster slot views");
-            let mut entry = self
-                .file
-                .player(player_id)
-                .expect("a viewed player exists")
-                .clone();
-            rules.apply_tier(&reading, player, tier, &mut entry)?;
+            let entry = self
+                .tier_member(rules, team_id, slot, tier)
+                .map_err(|error| self.member_error(error, team_id, slot, members))?;
             edited.push(entry);
         }
         self.edit_players(edited);
         Ok(())
+    }
+
+    /// `apply_tier`'s work on one member: the tier's values written into
+    /// a clone of `team`/`slot`'s player entry, returned for the caller
+    /// to collect. The error is the member's own; the caller heads it
+    /// with him when the call holds several.
+    fn tier_member(
+        &self,
+        rules: &aatf::Rules,
+        team_id: u32,
+        slot: u8,
+        tier: &str,
+    ) -> anyhow::Result<PlayerEntry> {
+        let team = aatf::TeamView::new(&self.file, team_id)?;
+        let player_id = self
+            .slot_player(team_id, slot)
+            .ok_or_else(|| anyhow!("team {team_id}'s roster slot {slot} is empty"))?;
+        let reading = rules.team_reading(team)?;
+        let player = reading
+            .team()
+            .player(slot)
+            .expect("a filled roster slot views");
+        let mut entry = self
+            .file
+            .player(player_id)
+            .expect("a viewed player exists")
+            .clone();
+        rules.apply_tier(&reading, player, tier, &mut entry)?;
+        Ok(entry)
+    }
+
+    /// `error` `apply_tier` met on `team`/`slot`'s member, headed by him
+    /// ("<player> (<team>)") when `members` holds several, so the refusal
+    /// dialog names which of them it was. With one member the error is
+    /// returned as it is, and a member with no player to name (an empty
+    /// slot, or one the save lacks) gets no head either.
+    fn member_error(
+        &self,
+        error: anyhow::Error,
+        team_id: u32,
+        slot: u8,
+        members: &[(u32, u8)],
+    ) -> anyhow::Error {
+        if members.len() <= 1 {
+            return error;
+        }
+        let member = self
+            .slot_player(team_id, slot)
+            .and_then(|player_id| self.file.player(player_id))
+            .zip(self.file.team(team_id));
+        match member {
+            Some((player, team)) => error.context(format!(
+                "{} ({})",
+                display_name(&player.name),
+                display_name(&team.name)
+            )),
+            None => error,
+        }
     }
 
     /// Every ability stat the version has becomes `value` on each of
