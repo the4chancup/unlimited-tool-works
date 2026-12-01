@@ -854,12 +854,14 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         Some(Action::SelectTeam(id)) => {
             view.reveal_selected = Some(aatf_check::select_team(
                 id,
-                &mut view.selected,
-                &mut view.team,
-                &mut view.team_category,
-                &mut view.filter,
+                &mut aatf_check::ListPick {
+                    selected: &mut view.selected,
+                    group: &mut view.group,
+                    team: &mut view.team,
+                    team_category: &mut view.team_category,
+                    filter: &mut view.filter,
+                },
             ));
-            view.group.clear();
         }
         None => {}
     }

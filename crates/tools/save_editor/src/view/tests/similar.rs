@@ -32,9 +32,24 @@ fn row_at<'a>(nodes: &'a [accesskit::Node], place: &str) -> &'a accesskit::Node 
         .unwrap_or_else(|| panic!("no player row at place {place:?}"))
 }
 
-/// The places of the player rows reporting selected (`toggled`), in
+/// The player row whose label's name is `name` (the label's third word:
+/// `{place} {position} {name}`, a dirty row's `●` after it). A row's
+/// label carries no team, so a name unique in the list names the row.
+fn row_named<'a>(nodes: &'a [accesskit::Node], name: &str) -> &'a accesskit::Node {
+    nodes
+        .iter()
+        .find(|node| {
+            player_row(node)
+                && node
+                    .label()
+                    .is_some_and(|label| label.split_whitespace().nth(2) == Some(name))
+        })
+        .unwrap_or_else(|| panic!("no player row named {name:?}"))
+}
+
+/// The labels of the player rows reporting selected (`toggled`), in
 /// draw order (the update's nodes are unordered, so sorted by top).
-fn selected_places(nodes: &[accesskit::Node]) -> Vec<String> {
+fn selected_labels(nodes: &[accesskit::Node]) -> Vec<String> {
     let mut rows: Vec<&accesskit::Node> = nodes
         .iter()
         .filter(|node| player_row(node) && node.toggled() == Some(accesskit::Toggled::True))
@@ -44,11 +59,25 @@ fn selected_places(nodes: &[accesskit::Node]) -> Vec<String> {
         y(a).partial_cmp(&y(b)).expect("ordered bounds")
     });
     rows.iter()
-        .map(|node| {
-            node.label()
-                .and_then(|label| label.split_whitespace().next().map(str::to_owned))
-                .expect("a place")
-        })
+        .map(|node| node.label().expect("a player row's label").to_owned())
+        .collect()
+}
+
+/// The names of the selected rows, in draw order (each label's third
+/// word, as `row_named` reads it).
+fn selected_names(nodes: &[accesskit::Node]) -> Vec<String> {
+    selected_labels(nodes)
+        .iter()
+        .map(|label| label.split_whitespace().nth(2).expect("a name").to_owned())
+        .collect()
+}
+
+/// The places of the player rows reporting selected (`toggled`), in
+/// draw order (each label's first word).
+fn selected_places(nodes: &[accesskit::Node]) -> Vec<String> {
+    selected_labels(nodes)
+        .iter()
+        .map(|label| label.split_whitespace().next().expect("a place").to_owned())
         .collect()
 }
 
@@ -73,9 +102,10 @@ fn own_heading(view: &SaveView, slot: u8) -> String {
 
 // Ctrl+click on a player row adds it to the selection or takes it out:
 // the selected one first, then the clicked rows. Taking out the group's
-// first row selects the next one; a plain click ends the group.
-// SE-GUI-93 (its Select all similar clause is
-// `the_button_is_disabled_under_a_group_or_a_team_row`'s)
+// first row selects the next one; a plain click ends the group. Select
+// all similar's clause of SE-GUI-93 is
+// `the_button_is_disabled_under_a_group_or_a_team_row`'s.
+// SE-GUI-93
 #[test]
 fn ctrl_click_builds_the_group_and_a_plain_click_ends_it() {
     let (mut view, mut window) = gd_view("similar_93", 9);
@@ -127,6 +157,101 @@ fn ctrl_click_builds_the_group_and_a_plain_click_ends_it() {
         "the plain click selected 19 alone"
     );
     assert_eq!(heading(&nodes), Some(own_heading(&view, 18).as_str()));
+}
+
+// Ctrl+click takes a member out of the group wherever it sits: a middle
+// one leaves the others grouped, the first leaves the rest grouped
+// under the next one, selected.
+#[test]
+fn ctrl_click_takes_out_a_middle_member_then_the_first() {
+    let (mut view, mut window) = gd_view("similar_remove", 9);
+    let nodes = draw(&mut window, &mut view);
+    ctrl_click(&mut window, row_at(&nodes, "12 "), &mut view);
+    ctrl_click(&mut window, row_at(&nodes, "13 "), &mut view);
+    let nodes = ctrl_click(&mut window, row_at(&nodes, "17 "), &mut view);
+    assert_eq!(
+        view.group,
+        [(GD, 9), (GD, 11), (GD, 12), (GD, 16)],
+        "premise: 10, 12, 13 and 17 selected together"
+    );
+
+    // 12 out of the middle: 10, 13 and 17 stay grouped.
+    ctrl_click(&mut window, row_at(&nodes, "12 "), &mut view);
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(selected_places(&nodes), ["10", "13", "17"], "12 out");
+    assert_eq!(view.group, [(GD, 9), (GD, 12), (GD, 16)]);
+
+    // 10, the first, out: 13 and 17 grouped under 13's row, selected.
+    ctrl_click(&mut window, row_at(&nodes, "10 "), &mut view);
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(selected_places(&nodes), ["13", "17"], "10 out");
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(GD, 12)),
+        "the next entry became the selection"
+    );
+    assert_eq!(heading(&nodes), Some("2 players"));
+}
+
+// A Ctrl+click on a row earlier than the selected one adds it after it,
+// not before: the group's first entry stays the selected row.
+#[test]
+fn ctrl_click_on_an_earlier_row_appends_it() {
+    let (mut view, mut window) = gd_view("similar_earlier", 11);
+    let nodes = draw(&mut window, &mut view);
+    ctrl_click(&mut window, row_at(&nodes, "10 "), &mut view);
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(selected_places(&nodes), ["10", "12"], "both rows filled");
+    assert_eq!(heading(&nodes), Some("2 players"));
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(GD, 11)),
+        "12 still the selected row"
+    );
+    assert_eq!(view.group, [(GD, 11), (GD, 9)], "10 added after 12");
+}
+
+// Ctrl+click toggles a row of its own team: under All teams, where two
+// teams' rows can stand at one place, another team's row at a grouped
+// slot joins the group instead of taking the grouped row out.
+#[test]
+fn ctrl_click_groups_rows_across_teams() {
+    let path = fixture(PesVersion::Pes21, "similar_cross_team");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    // 701's slots 0 and 1 and 702's slot 1 renamed apart: a row's label
+    // carries no team, so the names tell the rows apart.
+    file.player_mut(70101).unwrap().name = "HOME".to_owned();
+    file.player_mut(70102).unwrap().name = "SECOND".to_owned();
+    let other_id = file.team(702).unwrap().roster[1].player_id;
+    assert_ne!(other_id, 0, "premise: 702's slot 1 rosters a player");
+    file.player_mut(other_id).unwrap().name = "OTHER".to_owned();
+    file.save(&path).unwrap();
+
+    let mut view = SaveView::new();
+    view.open(&path);
+    assert_eq!(view.team, TeamChoice::All, "open selects All teams");
+    view.selected = Some(Selection::Player(701, 0));
+    // Tall enough for team 702's block to be drawn under team 701's.
+    let mut window = Headless::sized(DEFAULT_PANE.x, 1100.0);
+    let nodes = draw(&mut window, &mut view);
+    ctrl_click(&mut window, row_named(&nodes, "SECOND"), &mut view);
+    let nodes = draw(&mut window, &mut view);
+    ctrl_click(&mut window, row_named(&nodes, "OTHER"), &mut view);
+    assert_eq!(
+        view.group,
+        [(701, 0), (701, 1), (702, 1)],
+        "702's slot 1 joined 701's two"
+    );
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(
+        selected_places(&nodes),
+        ["01", "02", "02"],
+        "the three rows filled"
+    );
+
+    // The same row clicked again leaves; the two of 701 stay grouped.
+    ctrl_click(&mut window, row_named(&nodes, "OTHER"), &mut view);
+    assert_eq!(view.group, [(701, 0), (701, 1)], "702's slot 1 out");
 }
 
 // The last selected row's Ctrl+click does nothing (one stays
@@ -279,6 +404,85 @@ fn an_undo_keeps_the_group() {
     assert_eq!(heading(&nodes), Some("2 players"));
 }
 
+// An undo or a redo of a roster move trades the players' records
+// between the slots: each row of the group follows its record to the
+// slot the step puts it in, so the players selected together stay
+// selected, the first still the selected row.
+#[test]
+fn an_undo_or_redo_of_a_move_keeps_the_group_on_its_players() {
+    let path = fixture(PesVersion::Pes21, "similar_undo_move");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    // /gd/'s slots 0, 4, 5 and 6 renamed apart: the move and its undo
+    // trade their records between the slots, and the names tell the
+    // rows apart.
+    for (slot, name) in [(0usize, "ZERO"), (4, "FOUR"), (5, "FIVE"), (6, "SIX")] {
+        let id = file.team(GD).unwrap().roster[slot].player_id;
+        file.player_mut(id).unwrap().name = name.to_owned();
+    }
+    file.save(&path).unwrap();
+
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.team = TeamChoice::Team(GD);
+    view.selected = Some(Selection::Player(GD, 0));
+    let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
+
+    // Slot 4's record moved to slot 6 (the records at 5 and 6 shift up
+    // one slot): the step the undo below takes back.
+    view.session
+        .as_mut()
+        .expect("the save opened")
+        .move_player(GD, 4, 6);
+    assert!(
+        view.session.as_ref().unwrap().can_undo(),
+        "premise: the move pushed an entry"
+    );
+
+    // The group forms on ZERO's and FIVE's rows, FIVE's record now
+    // holding slot 4 (place "05").
+    let nodes = draw(&mut window, &mut view);
+    ctrl_click(&mut window, row_at(&nodes, "05 "), &mut view);
+    assert_eq!(
+        view.group,
+        [(GD, 0), (GD, 4)],
+        "premise: ZERO and FIVE selected together"
+    );
+
+    // Ctrl+Z: the move taken back, FIVE's record lands on slot 5 and
+    // the group's second row follows it there.
+    window.frame(vec![key(egui::Key::Z, egui::Modifiers::CTRL, true)], |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(
+        selected_names(&nodes),
+        ["ZERO", "FIVE"],
+        "the two players picked still selected"
+    );
+    assert_eq!(
+        view.group,
+        [(GD, 0), (GD, 5)],
+        "FIVE's row followed its record to slot 5"
+    );
+    assert_eq!(heading(&nodes), Some("2 players"));
+
+    // Ctrl+Y: the move redone, FIVE's record back on slot 4.
+    window.frame(vec![key(egui::Key::Y, egui::Modifiers::CTRL, true)], |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(
+        selected_names(&nodes),
+        ["ZERO", "FIVE"],
+        "the same two players selected"
+    );
+    assert_eq!(
+        view.group,
+        [(GD, 0), (GD, 4)],
+        "FIVE's row followed its record back to slot 4"
+    );
+}
+
 // A group is on only while its first entry is the selected row: a
 // selection moved off it any other way — a write to `selected` that
 // knew nothing of the group — ends it for good, and moving the
@@ -331,6 +535,7 @@ fn group_on_needs_two_or_more_with_the_first_selected() {
 // While the group is on the toggle shows Stats as the screen —
 // whichever screen stood before — with Appearance disabled, its reason
 // on hover; the screen that stood before comes back when the group ends.
+// SE-GUI-92
 #[test]
 fn the_toggle_shows_stats_with_appearance_disabled_while_the_group_is_on() {
     let (mut view, mut window) = gd_view("similar_toggle", 9);

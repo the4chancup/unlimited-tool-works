@@ -332,14 +332,16 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
             };
             *reveal_selected = Some(aatf_check::select_player(
                 player,
-                selected,
-                team,
-                team_category,
-                filter,
+                &mut aatf_check::ListPick {
+                    selected,
+                    group,
+                    team,
+                    team_category,
+                    filter,
+                },
                 &entry.tactics,
                 tactics,
             ));
-            group.clear();
         }
         None => {}
     }

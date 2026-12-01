@@ -186,24 +186,28 @@ fn switch_to(view: &mut SaveView, index: usize) {
             };
             view.reveal_selected = Some(aatf_check::select_player(
                 player,
-                &mut view.selected,
-                &mut view.team,
-                &mut view.team_category,
-                &mut view.filter,
+                &mut aatf_check::ListPick {
+                    selected: &mut view.selected,
+                    group: &mut view.group,
+                    team: &mut view.team,
+                    team_category: &mut view.team_category,
+                    filter: &mut view.filter,
+                },
                 &entry.tactics,
                 &mut view.tactics,
             ));
-            view.group.clear();
         }
         Switch::Team(team_id) => {
             view.reveal_selected = Some(aatf_check::select_team(
                 team_id,
-                &mut view.selected,
-                &mut view.team,
-                &mut view.team_category,
-                &mut view.filter,
+                &mut aatf_check::ListPick {
+                    selected: &mut view.selected,
+                    group: &mut view.group,
+                    team: &mut view.team,
+                    team_category: &mut view.team_category,
+                    filter: &mut view.filter,
+                },
             ));
-            view.group.clear();
         }
     }
 }

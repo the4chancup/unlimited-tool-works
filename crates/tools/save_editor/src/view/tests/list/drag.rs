@@ -1444,6 +1444,34 @@ fn a_grouped_rows_float_is_painted_selected_as_its_row_is() {
     });
 }
 
+// A drop ends the group, as every other way of selecting does: the
+// member dragged onto the group's first row lands selected on it alone.
+#[test]
+fn a_drop_of_a_grouped_row_ends_the_group() {
+    let (_file, mut view, mut window, _visuals) =
+        mark_scene("drag_drop_group", DEFAULT_PANE.y, |_| {});
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    click(&mut window, row(&nodes, "02 CB SECOND"), &mut view);
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    ctrl_click(&mut window, row(&nodes, "06 CB SIXTH"), &mut view);
+    assert_eq!(
+        view.group,
+        [(701, 1), (701, 5)],
+        "premise: SECOND and SIXTH selected together"
+    );
+
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let from = centre(row(&nodes, "06 CB SIXTH"));
+    let onto = centre(row(&nodes, "02 CB SECOND"));
+    drag(&mut window, from, onto, &mut view);
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(701, 1)),
+        "the drop's row alone selected"
+    );
+    assert!(view.group.is_empty(), "the drop ended the group");
+}
+
 // The float is the row's own width — the list's span less the frame's
 // stroke on each side, the box `row_rect` lays the row in — so its name
 // is cut where the row's would be: 03's name overlong, held dragged 30

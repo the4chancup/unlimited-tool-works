@@ -224,14 +224,16 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
             .expect("a listed row's team is in the open file");
         *reveal_selected = Some(aatf_check::select_player(
             player,
-            selected,
-            team,
-            team_category,
-            filter,
+            &mut aatf_check::ListPick {
+                selected,
+                group,
+                team,
+                team_category,
+                filter,
+            },
             team_tactics,
             tactics,
         ));
-        group.clear();
     }
 }
 
