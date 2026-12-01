@@ -150,11 +150,14 @@ One line per piece of work in flight; the items below hold the detail.
   (the one-player entries `da3010b1`, the cards' mixed mark `f75c806a`); its SWE-2 loop
   ended at its first round `S1similar1c3` (12 accepted, none of reach (a)), its fixes
   `FS1similar1c3` merged (`da64bf78`), Carbon's `P1c3` ruled (5 accepted, all in tests), its
-  fixes `FP1c3` merged (`421f36eb`), and slice 2's first half `2a-i` (a group's field edits
-  reaching every selected player) is running; the look beside the draft is done, its
+  fixes `FP1c3` merged (`421f36eb`); slice 2's `2a-i` (a group's field edits reaching every
+  selected player) and `2a-ii` (the cards) are merged (`c0daa350`, `8bedc3a2`), their SWE-2
+  round `S1similar2a` running; the look beside the draft is done, its
   mixed mark's colour asked (`questions.html`), the window's gap above "Look in" fixed
   and merged (`lookgap`, `5bdeacfc`). The checkpoint pipeline at `f75c806a` stopped at WSL's start
-  (`WSLRES`) and passed with the VPS's Linux gates; the one at `da64bf78` passed on WSL.
+  (`WSLRES`) and passed with the VPS's Linux gates; the ones at `da64bf78` and `421f36eb`
+  passed on WSL, as did the one at `e7e26049` (2a-i merged); the one at `8bedc3a2` (2a-ii
+  merged) is running (`.tmp/pipeline_8bed.log`).
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
   (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
   real use is the next in-game run.
@@ -5695,13 +5698,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           fields: `edit_players`, the members threaded to each field write, the C B A square
           writing its one rating, the rating and register guards open where the players
           differ. Its SWE-2 round is owed with 2a-ii's
-        - [ ] **2a-ii** [after 2a-i] brief `.tmp/brief_similar2a2.md` in
-          `4cc-studio-temp/sk_similar2a2` (branch `sk/similar2a2` at `c0daa350`); its launch
-          refused at 3 cargo jobs (the pipeline running): launch it once one ends, with
-          `devin_sidekick.py --allow crates/` from that worktree. The cards: `card_columns` returns the clicked card, and
-          the three card panels write that one flag to every member (a mixed card's click
-          over a first player who lacks it must still write); the mixed-card test both ways
-          and `team_widgets`' test of the returned index
+        - [x] **2a-ii** 2026-12-01 (SWE-2, landed first time, `d86c47a4`, merge `8bedc3a2`;
+          its red runs and the whole-set wrong version in its report, the library tests'
+          red run a perturbation since the old signature cannot compile them; the lead's
+          rerun 1,825 tests, fmt, clippy) the cards: `card_columns` returns the clicked
+          card, and the three card panels write that one flag to every member, a mixed
+          card's click over a first player who lacks it included
+        - [~] **S1similar2a** the SWE-2 loop's round over 2a-i and 2a-ii (SWE-2.1, two
+          halves: a `09f7db18`, b `d86c47a4`), launched 2026-12-01 in
+          `4cc-studio-temp/review_similar2a` (detached at `8bedc3a2`), briefs
+          `.tmp/swe_review_2a_{a,b}.md` there, findings `.tmp/swe_review_2a_{a,b}.findings.md`
+          there; on its end: rule both into the rulings file's "Round S1similar2a", with
+          prevention; the loop goes on while a round accepts five or more or any of reach
+          (a), then one paid round (Tier 2)
       - [ ] **2b** [after 2a] the Make buttons, Set and Bump all stats (Ctrl+B too) and Ctrl+V
         on every selected player, each one sealed entry; the dialogs' lines and the paste's
         notice name "the N players" as the draft's `whoseStats` and `clipOnto` do
