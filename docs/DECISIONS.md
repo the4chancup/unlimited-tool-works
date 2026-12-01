@@ -21040,3 +21040,13 @@ ban on all tooling work, it leaves a real failure with one more written rule as 
 where a written rule has already failed to hold once. Notes about slips that cost nothing are noise that takes the
 maintainer's and the lead's attention.
 Plan: no plan edit needed: `docs/LEAD.md` "Prevention, looks and the turn's report" edited.
+
+## 2026-12-01 — save_editor — a Make button's hover names the group it acts on
+Decision: with several players selected, a Make button's hover reads `Give the 3 players the
+Gold tier's values from the AATF rules in use` (the count is the selection's); with one player
+it reads `Give this player …` as before. SE-GUI-92 now also states the Make buttons, Bump all
+stats, Ctrl+V and Ctrl+C under a group.
+Why: the click writes every selected player, so "this player" told a member with a group
+selected that it writes one; the count follows the dialogs' and the paste notice's "the 3
+players" wording rather than "the selected players", so all of a group's texts read alike.
+Plan: `plans/save_editor.md` SE-GUI-92 edited; the draft's `quickActions` edited.

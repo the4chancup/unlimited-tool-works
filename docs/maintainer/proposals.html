@@ -82,6 +82,25 @@ in <code>DECISIONS.md</code>.</p>
   <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="p61">
+  <h3>P61: A failed Make on several selected players names the player it failed on</h3>
+  <p class="from">From: a review of the save editor's Select all similar players (2026-12-01); <code>plans/save_editor.md</code> "Several players selected"</p>
+  <p>With several players selected, a Make button gives each of them the tier's values, and
+  if the rules fail on any one of them, nobody is changed and a dialog shows the rules' error.
+  That error names the tier and the rule, but not the player. A selection made under Every
+  team can hold dozens of players, so you cannot tell which one to look at.</p>
+  <p><b>Adds:</b> the failing player's name and team at the head of the dialog's message, when
+  several players are selected.</p>
+  <p><b>Costs:</b> one line of text in the dialog, and the name passed along with the error.
+  Nothing for one selected player, whose message stays as it is.</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="accept"><b>Accept</b></label>
+    <label class="opt"><input type="radio" value="accept, after 0.0.2"><b>Accept, for after 0.0.2</b></label>
+    <label class="opt"><input type="radio" value="veto"><b>Veto</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
+</section>
+
 <h2>Ruled earlier</h2>
 <details>
   <summary>Each ruling's <code>DECISIONS.md</code> entry</summary>

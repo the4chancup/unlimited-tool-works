@@ -5430,7 +5430,7 @@ function pageToggle() {
 }
 // One "Make X" per tier of the active ruleset in its order, plus Set stats
 // (SE-GUI-09), in two columns under the player list. They act on the selected
-// player, so a team row leaves them disabled with the reason on hover.
+// players, so a team row leaves them disabled with the reason on hover.
 function quickActions() {
   // A save listing no row (a stock save) leaves them disabled with no reason to hover.
   const off = isTeamSel() || !hasRows(), p = off ? null : groupOn() ? groupPlayer() : curPlayer();
@@ -5438,7 +5438,8 @@ function quickActions() {
   const input = h("input", { type: "number", id: "set-stats", value: 77, min: 0, max: 99,
     disabled: off, title: tip });
   const make = t => button("Make " + t.label, () => { eachSelected(p, x => applyTier(x, t), "Make " + t.label); render(); },
-    { disabled: off, title: tip || "Give this player the " + t.label + " tier's values from the AATF rules in use" });
+    { disabled: off, title: tip || "Give " + (p && p.group ? "the " + p.group.length + " players" : "this player")
+      + " the " + t.label + " tier's values from the AATF rules in use" });
   // The medal tiers in the left column, in the ruleset's order; the others,
   // then Set stats, in the right (the maintainer, 2026-10-26: Gold, Silver,
   // Bronze left, Goalkeeper and Regular right, under the official file).
