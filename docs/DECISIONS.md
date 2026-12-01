@@ -21129,3 +21129,15 @@ rows. Tying the active cell's row to the selected player gives Ctrl+click a firs
 start from, as in the player list.
 Plan: `plans/save_editor.md` "The Squad screen", the bullets "Several players selected" and
 "The selected player", and SE-GUI-108.
+
+## 2026-12-01 — gates — the WSL gates build beside a running shard
+Decision (the maintainer: a checkpoint "should never wait idly like this"): `just gates-wsl`
+still makes the mutation driver's PC lane hold, so the lane claims no new shard while the
+Linux gates run, but it no longer waits for the shard the lane is running. The gates build
+beside it, as the Windows gates of the same checkpoint already do.
+Why: a shard can run for hours (one `team_compiler` shard ran past two and a half), and the
+pipeline then did nothing for those hours while counting as one of this PC's cargo jobs, so
+every other build queued behind the one slot left. The wait came from the VPS's guards
+(`just gates-remote`), where the machine has no room for both; this PC has the room, and the
+cargo jobs' limit keeps the two within it. `just gates-remote` still waits on the VPS.
+Plan: `RUNBOOK.md`, the paragraph on the lanes' holds.

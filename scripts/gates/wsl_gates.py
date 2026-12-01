@@ -11,10 +11,11 @@ line saying why. Before the setup ever ran, WSL itself refuses the build user, w
 creates.
 
 The gates build on this PC's CPUs, as the mutation driver's PC lane does, so the run makes
-that lane's hold (`driver.hold()`) unless it is there, and takes this machine's build slot
-(`mutants.run_lock()`), which the lane's running shard holds: the run waits for that shard to
-end, and the lane claims no new one meanwhile. The hold is deleted when the run ends, unless
-it was there before.
+that lane's hold (`driver.hold()`) unless it is there: the lane claims no new shard while the
+gates run. The hold is deleted when the run ends, unless it was there before. The run does not
+wait for the lane's running shard (`mutants.run_lock()`), but builds beside it, as the Windows
+gates before it do: a shard can run for hours, and the cargo jobs' limit already keeps the
+two within this PC's room, where `just gates-remote` waits because the VPS has no such room.
 """
 
 import subprocess
@@ -26,7 +27,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mutation"))
 from wsl_release import BUILD_USER, DISTRO, git, wsl_path  # noqa: E402
 
 import driver  # noqa: E402
-import mutants  # noqa: E402
 from pipeline import TRIM_GB  # noqa: E402
 
 SCRIPT = Path(__file__).with_name("wsl_gates.sh")
@@ -49,10 +49,9 @@ def main(args: list[str]) -> int:
         # The maintainer's, or another run's: it stays.
         made = False
     try:
-        with mutants.run_lock():
-            return subprocess.run(["wsl.exe", "-d", DISTRO, "-u", BUILD_USER, "--", "bash",
-                                   wsl_path(str(SCRIPT)), wsl_path(git_dir), commit,
-                                   str(TRIM_GB)]).returncode
+        return subprocess.run(["wsl.exe", "-d", DISTRO, "-u", BUILD_USER, "--", "bash",
+                               wsl_path(str(SCRIPT)), wsl_path(git_dir), commit,
+                               str(TRIM_GB)]).returncode
     finally:
         if made:
             hold.unlink(missing_ok=True)
