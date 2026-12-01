@@ -3,7 +3,10 @@ reused under another name, `REUSED`) and the lead's
 look worktrees (`look_*`, a release build for a look), all regenerable, and of a hand-given
 build's worktree (`vgl27`).
 
-    python scripts/builds/clear_targets.py NAME...     NAME = a folder under 4cc-studio-temp, e.g. sk_nocup
+    python scripts/builds/clear_targets.py [--dry-run] NAME...     NAME = a folder under 4cc-studio-temp, e.g. sk_nocup
+
+`--dry-run` runs every check and prints what it would remove, removing nothing; run it first.
+A misspelled option stops the script rather than read as a NAME.
 
 Each NAME is checked first: its worktree's HEAD is in main, pes14 or a hand-given build's
 branch, its tree is clean, and no running process has an exe under its target. Everything in
@@ -12,6 +15,7 @@ build's go to its user with their SHA-256, which a new pack need not match. A NA
 fails a check is skipped with one line saying why (the exit code is then 1), and the others
 are still cleared.
 """
+import argparse
 import os
 import shutil
 import stat
@@ -46,8 +50,11 @@ def writable(func, path, _exc):
     func(path)
 
 
-names = sys.argv[1:]
-assert names, "name at least one worktree"
+parser = argparse.ArgumentParser(allow_abbrev=False)
+parser.add_argument("--dry-run", action="store_true")
+parser.add_argument("names", nargs="+", metavar="NAME")
+args = parser.parse_args()
+names = args.names
 targets = []
 refused = []
 for name in names:
@@ -82,6 +89,9 @@ for target in list(targets):
         targets.remove(target)
 
 for target in targets:
+    if args.dry_run:
+        print("would remove", target, "(dist/ kept)" if (target / "dist").exists() else "")
+        continue
     for entry in target.iterdir():
         if entry.name == "dist":
             continue

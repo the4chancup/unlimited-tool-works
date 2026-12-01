@@ -515,7 +515,8 @@ The logs alone are large: a `pes_savefile` whole-crate run once left about 20 Gi
 8.9 GiB local, 11 GiB fetched from the remote half), and the crate's next run sets them aside
 as `mutants.rolling/<crate>.old`.
 A sidekick tree's `target/` goes once its slice is merged and no rework is coming
-(`python scripts/builds/clear_targets.py sk_<step>`, which refuses an unmerged or unclean tree):
+(`python scripts/builds/clear_targets.py sk_<step>`, which refuses an unmerged or unclean tree,
+run first with `--dry-run`, which lists what it would remove):
 left for the next disk alarm, six finished trees held 108 GB on 2026-11-21.
 When C: fills, a finished tree's `target/` can go whole, and the main tree's `target/debug`
 once nothing builds there (254 GiB on 2026-10-26, mostly stale `deps`): cargo rebuilds them,

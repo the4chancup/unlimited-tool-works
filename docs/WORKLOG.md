@@ -150,7 +150,8 @@ One line per piece of work in flight; the items below hold the detail.
   (the one-player entries `da3010b1`, the cards' mixed mark `f75c806a`); its SWE-2 loop
   ended at its first round `S1similar1c3` (12 accepted, none of reach (a)), its fixes
   `FS1similar1c3` merged (`da64bf78`), Carbon's `P1c3` ruled (5 accepted, all in tests), its
-  fixes `FP1c3` running; the look beside the draft is done, its
+  fixes `FP1c3` merged (`421f36eb`), and slice 2's first half `2a-i` (a group's field edits
+  reaching every selected player) is running; the look beside the draft is done, its
   mixed mark's colour asked (`questions.html`), the window's gap above "Look in" fixed
   and merged (`lookgap`, `5bdeacfc`). The checkpoint pipeline at `f75c806a` stopped at WSL's start
   (`WSLRES`) and passed with the VPS's Linux gates; the one at `da64bf78` passed on WSL.
@@ -1363,7 +1364,11 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
          the boxes keep their width). No CHANGELOG line: a label's spelling. Owed: its one
          SWE-2 round (Tier 2's loop), `S1strip` below, and the paid round with the next
          slice's
-         - [ ] **S1strip** its SWE-2 round over `39684b71`
+         - [~] **S1strip** its SWE-2 round over `39684b71` and the draft's line (SWE-2.1),
+           launched 2026-12-01 in `4cc-studio-temp/review_strip` (detached at `f525850f`),
+           brief `.tmp/swe_review_strip.md` there, findings
+           `.tmp/swe_review_strip.findings.md` there; on its end: rule it into the rulings
+           file's "Round S1strip"
        - [ ] **swatch** waits on the maintainer's card `swatch-names`
 10. [ ] **RESETWIN** Reset window's first click on Linux (the maintainer's check of 0.0.2-rc.3, 2026-11-17,
     "good enough for 0.0.2": the first click resets the window but the button stays, a second
@@ -5616,11 +5621,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             file's "Round P1c3"): a wrong undo comment, `checkbox_mixed` untested in its own
             crate, the Copy/swap group test blind to the team, `click_columns` not built on
             `click_draw` as S1similar1c3a-3 ordered, a copy of `menu_item`
-          - [~] **FP1c3** P1c3's fixes, one SWE-2 slice, tests only, owing no round. Launched
-            2026-12-01 in `4cc-studio-temp/sk_fp1c3` (branch `sk/fp1c3` at `86fecebd`), brief
-            `.tmp/brief_fp1c3.md` there, log `.tmp/brief_fp1c3.run.log` there; on its end:
-            review the whole diff, rerun the three crates' tests, fmt and clippy, merge. Then
-            slice 2's brief (an Opus slice)
+          - [x] **FP1c3** 2026-12-01 (SWE-2, landed first time, `e28506a7`, merge `421f36eb`;
+            its two red runs pasted, the lead's rerun 4,793 tests, fmt, clippy) P1c3's fixes,
+            tests only, owing no round: `checkbox_mixed`'s mixed state and click tested in
+            `studio_core`, the Copy/swap group test's Team dropdowns, `click_columns` on
+            `click_draw`, `menu_item` in the toolbar test, the undo comment
           - [x] **look** 2026-12-01 1b's, 1c-ii's and 1c-iii's built window beside the
             draft's `lockGroupView` (release build at `db99d8d6`; captures in
             `.tmp/lead/look_1c3/draft/` and `built/`). Draft: PES 2017 /f/ player 4, then PES
@@ -5681,12 +5686,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         every edit a group's view makes, the call and undo key each passes, the guards,
         undo's merging (one key's pushes for several players in one frame are one entry
         already); pointers spot-checked
-      - [ ] **2a** [after FP1c3] the Stats screen's edits reach every selected player, one
-        undo step each: `edit_players`, the members threaded to each write, the C B A square
-        and the cards writing the changed element alone (`card_columns` returns the clicked
-        card), the rating and register guards open where the players differ. Opus slice,
-        brief `.tmp/similar/brief_similar2a.md` (its `<HEAD>` filled at launch, from main
-        with FP1c3 merged, worktree `4cc-studio-temp/sk_similar2a`)
+      - [ ] **2a** the Stats screen's edits reach every selected player, one undo step each,
+        in two SWE-2 slices (the Claude weekly usage past its pace, so not Opus; the Opus
+        draft of the whole is `.tmp/similar/brief_similar2a.md`)
+        - [~] **2a-i** the fields: `edit_players`, the members threaded to each field write,
+          the C B A square writing its one rating, the rating and register guards open where
+          the players differ. Launched 2026-12-01 in `4cc-studio-temp/sk_similar2a` (branch
+          `sk/similar2a` at `421f36eb`), brief `.tmp/brief_similar2a1.md` there, log
+          `.tmp/brief_similar2a1.run.log` there; on its end: the whole diff read, the tests
+          rerun, merge, then 2a-ii's brief from the merged HEAD
+        - [ ] **2a-ii** [after 2a-i] the cards: `card_columns` returns the clicked card, and
+          the three card panels write that one flag to every member (a mixed card's click
+          over a first player who lacks it must still write); the mixed-card test both ways
+          and `team_widgets`' test of the returned index
       - [ ] **2b** [after 2a] the Make buttons, Set and Bump all stats (Ctrl+B too) and Ctrl+V
         on every selected player, each one sealed entry; the dialogs' lines and the paste's
         notice name "the N players" as the draft's `whoseStats` and `clipOnto` do
@@ -7707,6 +7719,10 @@ points there.
   (`git worktree remove --force`, the diff being on main), as a step of the merge. The run
   had no dry run, which the cleanup rule asks for: before the next cleanup,
   `clear_targets.py` gets a strictly parsed `--dry-run` that prints what it would remove.
+  The next cleanup (2026-12-01, 36 to 80 GB free) still ran without it, the overseer's
+  firing 95 finding the miss; the option was then added (argparse, no abbreviations: a
+  misspelled option stops the script), its two tests red on the old script, a dry run that
+  deletes failing them, and the RUNBOOK's cleanup line names it.
   At 39.4 GB the same day, the one-off `.tmp/lead/clear_applied_targets.py` (a dry run
   unless `--apply`) cleared five such worktrees' `target/` whose whole diff applies in
   reverse to main (30.4 GB; 62.4 GB free), leaving the worktrees; a second use makes it a

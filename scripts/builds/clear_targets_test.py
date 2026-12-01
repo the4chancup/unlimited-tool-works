@@ -98,6 +98,21 @@ class ClearTargets(unittest.TestCase):
         self.assertIn("is in neither", out.stdout)
         self.assertTrue((tree / "target" / "debug" / "x").exists())
 
+    def test_a_dry_run_names_what_it_would_remove_and_removes_nothing(self):
+        tree = self.worktree("sk_clean")
+        out = self.run_script("--dry-run", "sk_clean")
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertIn("would remove", out.stdout)
+        self.assertIn("sk_clean", out.stdout)
+        self.assertTrue((tree / "target" / "debug" / "x").exists())
+
+    def test_a_misspelled_option_stops_the_script_and_removes_nothing(self):
+        tree = self.worktree("sk_clean")
+        out = self.run_script("sk_clean", "--dryrun")
+        self.assertNotEqual(out.returncode, 0)
+        self.assertIn("unrecognized arguments: --dryrun", out.stderr)
+        self.assertTrue((tree / "target" / "debug" / "x").exists())
+
     def test_a_name_outside_the_worktree_patterns_is_refused(self):
         tree = self.worktree("other")
         out = self.run_script("other")
