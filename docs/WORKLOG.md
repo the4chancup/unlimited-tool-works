@@ -156,14 +156,14 @@ One line per piece of work in flight; the items below hold the detail.
   (the Make buttons, Set and Bump all stats and Ctrl+V for a group) merged (`43a27cc1`); the
   next round `S2similar2a`, over 2b and the fixes, is ruled (12 accepted, three of reach
   (a)), its fixes `FS2similar2a` merged (`a75aa440`), the third round `S3similar2a`
-  running; the look beside the draft is done, its
+  running; the help pages and the CHANGELOG line merged (`help`, `53e235cb`), their round
+  `S1similarhelp` running; slice 2's look beside the draft done (`look2`); the look beside the draft is done, its
   mixed mark's colour asked (`questions.html`), the window's gap above "Look in" fixed
   and merged (`lookgap`, `5bdeacfc`). The checkpoint pipeline at `f75c806a` stopped at WSL's start
   (`WSLRES`) and passed with the VPS's Linux gates; the ones at `da64bf78` and `421f36eb`
   passed on WSL, as did the ones at `e7e26049` (2a-i merged) and `8bedc3a2` (2a-ii
-  merged), `59877270` (2b-i merged), `131b7ae0` (2b-ii merged) and `201599f0` (2a's review
-  fixes merged); the one at `a75aa440` (the second round's fixes) is running
-  (`.tmp/pipeline_a75a.log`).
+  merged), `59877270` (2b-i merged), `131b7ae0` (2b-ii merged), `201599f0` (2a's review
+  fixes merged) and `a75aa440` (the second round's fixes merged).
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
   (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
   real use is the next in-game run.
@@ -5768,6 +5768,34 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           teams), the notice and the Edit menu's Paste hover naming "N players" as the
           draft's `clipOnto` does; a paste from another version's notice counts every
           member's left-out values (the draft's `clipPaste` comment)
+      - [x] **look2** 2026-12-01 slice 2's built window beside the draft's `eachSelected`,
+        `whoseStats` and `clipOnto` (release build at `e891df19`; captures in
+        `.tmp/lead/look_2/draft/` and `.tmp/lead/look_2/`, the draft's by
+        `.tmp/lead/look_2/draft_capture.py`). Draft: PES 2021 /gd/ (722), 13's stats copied,
+        10 with 12, 17 and 19 Ctrl+clicked. Built: the PES 2017 save's copy, /gd/ 13's stats
+        copied, then 10's Select all similar players with Cards unticked (3 players, since
+        `gui.py` posts no Ctrl+click). Matching, each naming the group's count: Make Gold's
+        hover `Give the N players the Gold tier's values from the AATF rules in use`, Set all
+        stats' `Set all of the N players' ability stats to`, Bump all stats' `Add to all of
+        the N players' ability stats, each kept within 40 to 99`, the Edit menu's Copy greyed
+        and Paste's hover `Pastes the copied stats onto N players`, the notice `VAPORWAVE's
+        stats pasted onto N players.` with every member's row marked unsaved. No difference
+      - [x] **help** 2026-12-01 (SWE-2.1 XHigh, `4df4a062`, merge `53e235cb`) the help pages
+        for several selected players and the step's CHANGELOG line (`### Useful`): the
+        `Selecting several players` and `Editing several players` subsections in
+        `02_window.md`, and the sentences there, in `03_abilities.md` and in `06_player.md`
+        that said "the selected player" for an action that reaches every one. The session
+        reached SWE-2.1's 262K window (it read the eight view files the brief named whole),
+        and its SWE-2 High resume had every reply cut at the output limit, so no report: the
+        lead read the whole diff, checked its facts in the code (Captain a greyed empty radio,
+        the Set dialog's first member's Attacking Prowess, Stats shown whichever screen stood)
+        and made the three readings' edits. `help.js` regenerated with `just draft-help`.
+        Its one SWE-2 round (text) is owed: `S1similarhelp`
+        - [~] **S1similarhelp** its one SWE-2.1 round over `4df4a062` (the help pages and the
+          CHANGELOG line), with the Shakespeare readings, launched 2026-12-01 in the
+          `similar_help` worktree (brief and log `.tmp/swe_review_help.{md,run.log}` there);
+          on its end: rule it into the rulings file, prevention; its accepted concerns fixed
+          in one slice that gets no round
   - [x] 0.0.2-flatpitch the two formation picture dialogs (8.33, 8.34; `plans/save_editor.md`
     "Formation pictures", with the maintainer's additions of 2026-11-13; SE-GUI-86 to 89;
     DECISIONS 2026-11-14 "formation pictures are painted off screen by the view's own
