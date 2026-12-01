@@ -440,6 +440,9 @@ Top to bottom:
    A click on a rail entry switches tools without waiting for the hover, so the rail alone is
    enough to work with, and keyboard users get the same overlay on focus.
 
+   The opened sidebar is opaque from its first frame, every time it opens, with no fade-in:
+   the rail's widgets leave on that frame, so a fading sidebar would show dim and half empty.
+
    The opened sidebar stands above the view and below everything else (the draft's
    `#sb-open`):
    - **Under every window**: the help window, the Save editor's floating windows, the
@@ -1647,7 +1650,8 @@ ST-SIDE-02  GIVEN the GUI open on a tool
             THEN the full sidebar with its labels is drawn over the tool's left edge while the
                  pointer is on it, the tool's view keeping its position and width, and only the
                  rail is drawn once the pointer has left; a click on a rail entry switches to
-                 that tool without the hover
+                 that tool without the hover; WHEN the pointer rests on the rail a second time
+                 THEN the full sidebar is opaque from its first frame, as the first time
 ST-SIDE-03  GIVEN the selector at PES 21 and pes_folder_path resolving to a folder holding
                  PES2019.exe
             WHEN the sidebar is drawn

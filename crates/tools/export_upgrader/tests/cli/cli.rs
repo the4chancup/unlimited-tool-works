@@ -516,7 +516,7 @@ fn processed_runs(run: &Run) -> Vec<u64> {
         .collect()
 }
 
-// EU-CLI-11
+// EU-CLI-15
 #[test]
 fn an_export_stopping_inside_its_upgrade_is_still_counted_done() {
     let sandbox = Sandbox::new("cli_early_done");

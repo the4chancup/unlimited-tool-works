@@ -1501,15 +1501,16 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      named in it, the install error's "exit code 1", and the section "What `check`
      prints"): moved to "Running from a terminal", or reworded without command-line terms,
      once a member can read the topic from the window
-19. [ ] **CITFLAGS** The citation audit's flags outside `0.0.2-similar`: at `985fad5b`,
-    `just citation-audit` lists 23 new pairs under P 0.2 that no ruling covers (the
-    `SE-GUI-05` prompt tests, `SE-GUI-16`, `SE-GUI-26`, `SE-REP-08`, `TC-GUI-09`, `11`, `21`,
-    `24`, `TC-TEX-01`, `09`, `EU-CLI-11`, `ST-RUN-10` twice, `ST-SIDE-02`, `ST-REP-10`
-    among them; `snap.out/citations.md`). Each is ruled into
-    `scripts/gates/citation_rulings.md` as its own step's flags are (CONTRIBUTING "Citation
-    audit"): the scenario widened, the citation moved, or rejected with a reason. The lead's,
-    a few pairs at a time between steps; before the next review round over each crate's code
-    at the latest (RUNBOOK "Review rounds")
+19. [x] **CITFLAGS** The citation audit's 23 flags outside `0.0.2-similar` (at `985fad5b`),
+    ruled 2026-12-01 into `scripts/gates/citation_rulings.md`. Widened, with the plan's
+    prose where it stated none of it: `SE-GUI-05` (the prompt's table: its width, order,
+    swatches, items, and a refused Save), `SE-GUI-16`, `SE-GUI-26`, `SE-REP-08`, `TC-GUI-09`,
+    `TC-GUI-11`, `EU-CLI-15` and `ST-SIDE-02`. Citations moved (`TC-GUI-21` to `09`,
+    `EU-CLI-11` to `15`) or dropped (`TC-TEX-01` beside `TC-CHK-04`, and three unit tests in
+    `crash_dump.rs`, `gui_log.rs` and `repro/session.rs`, which cite none). Two rejected
+    (`TC-GUI-24`, `TC-TEX-09`, the latter as ruled 2026-11-12). Prevention: none, the audit
+    is the control and it caught them. The audit's own count of the day's rulings is in
+    the commit message
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.

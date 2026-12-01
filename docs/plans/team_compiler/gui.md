@@ -91,8 +91,10 @@ would drift apart.
   updates the team/ref row label. Run/output failures appear in the run strip and log, with
   run-abort state propagated to pending cells as described below.
 - **The detail window** shows one cell (a player, the portraits, a kit, or a team label for its
-  export's own messages): its folder, its state, and each message with the file, folder or
-  roster line it is about when it names one, and the catalog's When and Effect texts, then Open folder (when the cell has a folder to
+  export's own messages): its folder, its state (`Checking` while a check runs), and each
+  message with the file, folder or
+  roster line it is about when it names one, and the catalog's When and Effect texts (their
+  backticked words in the monospace font, as code), then Open folder (when the cell has a folder to
   open, below) and, for a finding with one obvious fix, the rename that fixes it. Its title
   bar names the team and the cell (`/co/ 03`); for a cell alone in its group, such as the
   portraits, the team and the group (`/co/ portraits`); for a team label, the team alone
@@ -530,7 +532,8 @@ A single primary action:
 - **Compile**: the only button in the default view. During a run it becomes **Cancel**.
 
   It is a **split button**: the main part runs the compile in the *current output mode*, the
-  arrow part opens the mode list (see "Output modes and targets" in the Writer section):
+  arrow part opens the mode list above it, the list's right edge at the arrow's (see "Output
+  modes and targets" in the Writer section):
   - **Compile** (normal, CPK);
   - **Compile for sideloading** (unpacked PES folder structure into the game folder's
     `livecpk\`, Red's steps 1+2; disabled on PES 15/16, where no runtime serves it);

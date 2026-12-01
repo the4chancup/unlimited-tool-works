@@ -1209,12 +1209,16 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   as wide as its widest row, up to nine tenths of the window, each row on one line, so a
   renamed player's long name reads in full without a sideways scroll; only a row wider than
   that scrolls. A thin line in the separators' stroke parts each row from the next, so a
-  long row's values stay with its item.
+  long row's values stay with its item. When the write behind Save is refused, the prompt
+  stays up and the save unsaved, with the refusal's dialog over it, so the member can still
+  cancel or discard.
 
   The table has one row per changed field against the file as opened or last saved (the dots'
   baseline, so an edit undone back is not listed), the players' rows first, then the teams'
-  own fields. A row is worded as the Comparator panel's are, in the views' terms: the item is
-  the player's display name (or the team's name) and the field's label as the view draws it,
+  own fields. The players run in the All teams list's order, and an edited player on no cup
+  team's roster, whom that list cannot place, comes after the rest, in ID order. A row is
+  worded as the Comparator panel's are, in the views' terms: the item is the player's
+  display name (or the team's name) and the field's label as the view draws it,
   the values as the view shows them. The table is computed when the prompt opens, not per
   frame; players through `pes_savefile`'s `compare_players`, teams through a team twin of it
   over the team, roster and tactics schemas.
@@ -2534,7 +2538,10 @@ the editor exposes them as:
 
   Import goes onto the team selected in the editor and offers the same section choices as
   4ccEditor's squad load (gameplay / aesthetics / tactics), and applies cross-version
-  conversion with a warning list when the file's version differs.
+  conversion with a warning list when the file's version differs. The dialog tells a picked
+  file's format by its extension, upper or lower case (`CO.TOML` reads as `co.toml` does):
+  `.toml` a Team TOML, `.4ccs` a squad file, `.4cct` a tactics file, any other name a
+  Texport.
 
   The window's sentences and labels are in the normal text colour, that of the Skills
   panel's labels, not the weak grey, which read too dark across a whole window of them. The
@@ -3049,7 +3056,16 @@ SE-GUI-05  GIVEN the save open with unsaved changes
                 was; save writes the edits to the open file, then closes or opens the other
                 save; discard closes or opens it and the open file is unchanged; GIVEN the
                 Compiler's view active when the window is closed THEN the close waits,
-                the Save editor becomes the active view and shows the same prompt
+                the Save editor becomes the active view and shows the same prompt;
+                GIVEN the write behind Save refused THEN the prompt stays up and the save
+                unsaved, the refusal's dialog over the prompt, its OK clickable;
+                the prompt holds its heading, the table and the three answers, no other
+                line; the players' rows come first, a player on no cup team's roster
+                after the others and those in ID order, then the teams' rows; a colour's
+                old and new values each draw their swatch before their numbers; a row's item
+                takes no click; GIVEN a 52-letter name's row THEN that row is one line
+                and the prompt at least as wide; GIVEN a 150-letter name's row THEN the
+                prompt is nine tenths of the window wide and the table scrolls sideways
 SE-GUI-73  GIVEN the save open and team 701's player on slot 04 dragged onto slot 07
            WHEN the unsaved changes list or the close prompt is opened
            THEN the move is one row, item team 701's name, label `Player order`, its old value
@@ -3729,7 +3745,8 @@ SE-GUI-16  GIVEN the save open on a team
                 target's), with a warning list when the file's version differs; GIVEN a PES 19
                 save on team 701 (/3/) and team 714's file with a 200-letter team name THEN
                 the lib's refusal is drawn under the choices Stats, Aesthetics and Gameplan,
-                in the error colour, Apply disabled, until Stats is unticked
+                in the error colour, Apply disabled, until Stats is unticked; GIVEN the
+                exported file picked as `CO.TOML` THEN the dialog reads it as a Team TOML
 SE-GUI-104 GIVEN a PES 19 save open on team 701 (/3/) and team 714's (/co/) Team TOML picked in
                 the interchange dialog
            WHEN `Select the team with this file's ID (714 /co/)` under the `Import into` line
@@ -4031,7 +4048,9 @@ SE-GUI-26  GIVEN two PES 21 saves and one PES 19 save under the test's Documents
                 in `<test folder>/backups`, and still does after the editor is started again
                 from the same settings, and WHEN that folder no longer exists THEN in the
                 newest discovered save's again; WHEN Save as… writes a new
-                path THEN the file replaced, if any, is kept once as its .bak; WHEN Ctrl+Shift+S
+                path THEN the file replaced, if any, is kept once as its .bak, and with the
+                save's own PES running SE-GUI-21's question asks first, its Save writing
+                the new path and leaving the opened file unchanged; WHEN Ctrl+Shift+S
                 is pressed with a save open, the Name field holding the keyboard, THEN the
                 Save as… picker opens
 SE-GUI-105 GIVEN the PES 2021 save open with one unsaved edit
@@ -4301,8 +4320,8 @@ SE-REP-08  GIVEN SE-REP-07's earlier session as the bundle a report keeps under 
            THEN the folder holds `inputs/0-<name>` and `outputs/0-<name>`, `<name>` the
                 save's file name, each byte for byte the save the session opened or wrote,
                 and it exits 0; GIVEN one byte of a decrypted section
-                changed, or the folder already holding a file, THEN it prints why, writes
-                nothing and exits 2
+                changed, the folder already holding a file, or a file that is not a zip
+                as the bundle, THEN it prints why, writes nothing and exits 2
 ```
 
 The full-look patch's `apply-patch` scenarios (SE-PAT-07 to 11) moved to

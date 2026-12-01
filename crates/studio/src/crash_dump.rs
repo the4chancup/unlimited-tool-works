@@ -1094,7 +1094,6 @@ mod tests {
 
     // A dump that fails appends the failure's line with its error, and a
     // folder holding no `utw.log` gets none.
-    // ST-RUN-10
     #[test]
     fn a_failed_dump_appends_the_failure_line_and_no_log_gets_none() {
         let dir = TestDir::new("dump_failed");

@@ -158,7 +158,7 @@ fn the_mask_is_emitted_on_pes_17_and_the_srm_on_pes_21_each_dropping_the_other()
     assert_eq!(maps, Vec::<&String>::new());
 }
 
-// TC-TEX-01, TC-CHK-04
+// TC-CHK-04
 #[test]
 fn a_pes_17_kits_uncompressed_mask_stays_uncompressed_while_its_main_texture_is_encoded() {
     let sandbox = Sandbox::new("prefox_kit_uncompressed");

@@ -1837,7 +1837,6 @@ mod tests {
     // A journal left with half a block past its last marker is cut back
     // there on adoption: the second writer's step lands where the
     // fragment sat and the bundle reads every whole block and it.
-    // ST-REP-10
     #[test]
     fn adoption_cuts_the_journal_back_to_its_last_marker() {
         let dir = TestDir::new("session_adopt_cut");

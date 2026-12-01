@@ -377,7 +377,11 @@ EU-CLI-15  GIVEN two exports named, the second of a team the save lacks
            WHEN `upgrade` runs with the progress line drawn
            THEN the line's exports counter reads 0/2 from its first frame and 2/2 at the end,
                 the refused export counted as done; the first export's parts counter is
-                drawn while it runs and gone from the last frame, the refused one having none
+                drawn while it runs and gone from the last frame, the refused one having none;
+                GIVEN instead exports whose upgrade stops before writing (a folder holding
+                nothing an old export holds, a name that is no team, an archive that does not
+                open, an archive whose Note does not read, a referee export with no
+                `refs.txt` or an unreadable one) THEN each counts as done once
 ```
 
 **Phase 8 scope.** Phase 8 delivers the view ("GUI"). What a scenario observes is what a frame

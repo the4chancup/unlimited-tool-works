@@ -227,8 +227,10 @@ TC-GUI-09  GIVEN a cell with findings and no cell pinned
            THEN the detail window opens on it, titled by the team and the cell (by the
                 group for a cell alone in its group: `/co/ portraits`), showing the folder
                 name, the cell's state (a blocked cell's, with the codes of the findings that
-                skip its export) and each finding's code, file and catalog text, worst
-                severity first, then by code; findings too many for the screen scroll inside
+                skip its export) and each finding's code, file and catalog text (its
+                backticked words in the monospace font), worst severity first, then by
+                code; GIVEN a check running THEN the state reads `Checking`, whatever the
+                cell's own; findings too many for the screen scroll inside
                 a window kept on screen, its buttons in view; WHEN the
                 pointer leaves the cell for empty grid THEN the window closes; WHEN it moves
                 onto another cell instead, one under the window included, THEN the window
@@ -266,8 +268,9 @@ TC-GUI-10  GIVEN a kit folder whose colors.txt parses and whose icon_<N> marker 
                 UniColor.bin colors instead
 TC-GUI-11  GIVEN the toolbar at rest
            WHEN the Compile button's arrow is clicked
-           THEN the list offers Compile, Compile for sideloading (disabled on PES 15 and 16),
-                Test output, Open output folder and Copy report; picking a mode relabels the main part and
+           THEN the list opens above the arrow, its right edge at the arrow's, and offers
+                Compile, Compile for sideloading (disabled on PES 15 and 16), Test output,
+                Open output folder and Copy report; picking a mode relabels the main part and
                 the next main-part click runs that mode; the mode is normal again at the next
                 launch; GIVEN Compile for sideloading picked on PES 2017 WHEN the version
                 switches to PES 2016 THEN the pick stays, its main part disabled with its

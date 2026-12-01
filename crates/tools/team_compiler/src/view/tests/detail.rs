@@ -134,7 +134,7 @@ fn a_player_s_window_draws_his_portrait_in_the_top_box() {
     );
 }
 
-// TC-GUI-21
+// TC-GUI-09
 #[test]
 fn the_label_s_window_shows_the_catalog_s_when_text() {
     let temp = sandbox("view_window_catalog");

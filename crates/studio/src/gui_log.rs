@@ -801,7 +801,6 @@ mod tests {
 
     // The log is append-mode, so a line the monitor appends from its own
     // process between two of the window's writes is kept rather than overwritten.
-    // ST-RUN-10
     #[test]
     fn open_log_appends_so_a_monitors_line_lands_between_the_windows() {
         let dir = TestDir::new("append");
