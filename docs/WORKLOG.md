@@ -147,12 +147,12 @@ One line per piece of work in flight; the items below hold the detail.
   where the players differ) is merged, its SWE-2 round `S1similar1c2` ruled, which ends the
   SWE-2 loop, and its fixes `FS1similar1c2` merged; Carbon's `P1c2` is ruled (7 accepted,
   all in tests), its fixes `FP1c2` merged (`95d442e2`). `1c-iii` is merged in two halves
-  (the one-player entries `da3010b1`, the cards' mixed mark `f75c806a`); its SWE-2 loop's
-  first round `S1similar1c3` runs (two halves); the look beside the draft is done, its
-  mixed mark's colour asked (`questions.html`), the window's gap above "Look in" owed
-  (`lookgap`). The checkpoint pipeline at
-  `26874b31` passed; the one at `f75c806a` stopped at WSL's start (`WSLRES`) and runs
-  again with the VPS's Linux gates (`.tmp/pipeline_f75c_remote.log`).
+  (the one-player entries `da3010b1`, the cards' mixed mark `f75c806a`); its SWE-2 loop
+  ended at its first round `S1similar1c3` (12 accepted, none of reach (a)), its fixes
+  `FS1similar1c3` next, then Carbon's `P1c3`; the look beside the draft is done, its
+  mixed mark's colour asked (`questions.html`), the window's gap above "Look in" fixed
+  and merged (`lookgap`, `5bdeacfc`). The checkpoint pipeline at `f75c806a` stopped at WSL's start
+  (`WSLRES`) and passed with the VPS's Linux gates.
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
   (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
   real use is the next in-game run.
@@ -2259,7 +2259,20 @@ and no phase closes with one outstanding.
   Windhawk's (memory "Windhawk lag"), an antivirus scan, a process started suspended and never
   resumed). Nothing watches the lane for this: the watcher ends on its log's "exit" line only.
   Next time: list the lane's stopped processes (`python .tmp/lead/pause_runs.py list`) and,
-  before resuming, read the process's modules for an injected DLL
+  before resuming, read the process's modules for an injected DLL. Second sight, 2026-12-01
+  ~01:05: the 00:46 resume had freed the `cl.exe` alone. Its `cargo-nextest` (the shard's
+  test build, started 19:02:55) was still suspended, and so was the checkpoint pipeline's
+  `mutants_diff.py` (started 20:26). Both were resumed by hand and went on (the lead resumed
+  them before reading their modules, against the line above). A third suspended process,
+  from another agent's run, was still stopped: a `7z.exe` started 00:39 with its parent gone.
+  Its loaded modules (`.tmp/lead/modules_of.py`) were only 19 from Windows plus Windhawk's
+  engine (`windhawk.dll` 1.7.3) and its `dark-menus` mod. So it froze during start-up, while
+  Windhawk was injecting into it. This points at Windhawk's injection into new processes
+  (inferred from one process; not yet seen on a build tool). The fix is a Windhawk setting
+  (exclude build and script processes from injection, or narrow the mods' "all processes"
+  targets), the maintainer's to make; the `7z.exe` was ended at the maintainer's word.
+  Control: the watcher probes `python .tmp/lead/stopped_probe.py` (stopped processes outside
+  Windows' own folders), so a frozen run wakes the lead within minutes instead of hours
 - [ ] **WSLRES** 2026-11-30 ~20:16 WSL's VM refused again (`HCS/ERROR_NO_SYSTEM_RESOURCES`,
   the checkpoint pipeline at `f75c806a`), 20 h 36 min after the reboot that ended
   `WSLPART`. At that minute: 4.7 GB available of 32 GB (3.1 to 3.3 GB at 20:15–20:16 in
@@ -2269,7 +2282,10 @@ and no phase closes with one outstanding.
   needs an elevated read, not taken. Cause not found yet; low available memory fits, but
   the refusal of 2026-11-27 came with 12 GB free. Next sighting or before: read the worker
   log elevated, and weigh WSL's `vmIdleTimeout` (a VM made early and kept) as `WSLPART`
-  says. Fallback taken beside it: `just pipeline --remote` (`.tmp/pipeline_f75c_remote.log`)
+  says. Fallback taken beside it: `just pipeline --remote` (`.tmp/pipeline_f75c_remote.log`),
+  which passed 2026-12-01 ~01:40: "35ff83a4 passed the checkpoint and the Linux gates" (the
+  VPS's `just gates` exit 0; `35ff83a4` is f75c806a plus a docs commit). Its run sat
+  suspended for hours on the way (`CLSTOP`)
 - [x] **WSLPART** 2026-11-30 WSL's VM would not start from 2026-11-29 10:45, after 50 h up:
   Hyper-V's worker log (event 3110) said every attempt "Failed to create partition:
   Insufficient system resources (0x800705AA)", at any VM size and after `wsl --shutdown`,
@@ -5529,17 +5545,24 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             draft's "checked under the mark"), on the first player alone until slice 2. Its
             brief `.tmp/brief_similar1c3a.md` in `4cc-studio-temp/sk_similar1c3a` (branch
             `sk/similar1c3a` at `95d442e2`)
-          - [~] **S1similar1c3** 1c-iii's SWE-2 loop over both halves (SWE-2.1, two halves:
-            `16639e67` and `5559810e`, from a worktree at `f75c806a`), then its one paid
-            round; its brief's Settled list says a cost paid once per click is no finding
-            (P1c2's rejection gap). Round S1 launched 2026-11-30 in
-            `4cc-studio-temp/review_similar1c3`: briefs `.tmp/swe_review_1c3_a.md` (the
-            cards' mixed mark) and `_b.md` (the one-player entries), logs `.tmp/swe_review_1c3_{a,b}.run.log`
-            there, findings `.tmp/swe_review_1c3_{a,b}.findings.md`; on their end, the rulings
-            ("Round S1similar1c3" in `.tmp/duck_rulings.md`), then its fixes or the paid round.
-            Suspended ~20:45 with every local run, at the maintainer's word, and resumed
-            2026-12-01 00:46 (`.tmp/lead/pause_runs.py`); if a Devin session no longer
-            answers, resume it on its findings
+          - [x] **S1similar1c3** 2026-12-01 1c-iii's SWE-2 loop, one round (SWE-2.1, two
+            halves over `16639e67` and `5559810e` at `f75c806a`, in
+            `4cc-studio-temp/review_similar1c3`; both sessions stalled from 20:30, cause not
+            found, and were resumed at 01:41 on their findings): 12 accepted, none of reach
+            (a), so the loop ends; 1 rejected (rulings "Round S1similar1c3" in
+            `.tmp/duck_rulings.md`). SE-GUI-92 widened with the mixed mark by the lead
+            (S1similar1c3a-4).
+          - [ ] **FS1similar1c3** the round's fixes in one slice, owing no round: the tests
+            the rulings order (an idle frame leaves the cards alone; a shared press-and-release
+            helper in `team_widgets`' card tests; `select_gd_group` in the save editor's
+            mixed-card test, which cites SE-GUI-92; a live click on Trickster and on Scissors
+            Feint; Ctrl+V and Ctrl+B under a group), and the texts (`checkbox_mixed`'s doc,
+            `abilities::show`'s `locks` comment, `clipboard`'s four Ctrl+C sentences, the
+            toolbar test's comment)
+          - [ ] **P1c3** 1c-iii's one paid round (Carbon, Tier 2), over 1c-iii, FS1similar1c3
+            and `lookgap`'s `3bd5fb43`; its brief's Settled list says an accessibility
+            description on a disabled entry is no finding while the drawn text is right
+            (S1similar1c3b-1's rejection gap)
           - [x] **look** 2026-12-01 1b's, 1c-ii's and 1c-iii's built window beside the
             draft's `lockGroupView` (release build at `db99d8d6`; captures in
             `.tmp/lead/look_1c3/draft/` and `built/`). Draft: PES 2017 /f/ player 4, then PES
@@ -5553,10 +5576,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             - the mixed mark's box, blue in the build and grey in the draft, where Chromium
               does not apply `:checked` to an indeterminate box: the maintainer's question card
               `mixed-mark-colour` (`questions.html`);
-            - [ ] **lookgap** the Select all similar players window: the draft leaves about 3
-              points more above "Look in" than the build (measured on the captures
-              `d2_window_unticked.png` and `b12_window_unticked.png`, to be measured exactly
-              in the slice): the build follows the draft, a small SWE-2 slice.
+            - [x] **lookgap** 2026-12-01 (SWE-2, landed first time, `3bd5fb43`, merge
+              `5bdeacfc`): the Select all similar players window's `Look in` row stands 10
+              under the Stats row, as the draft's DOM measures (the `.col` gap 4 plus the row's
+              `margin-top` 6), where the build left egui's 3; a test reads both gaps, its wrong
+              versions red at 3 and 13. Its one contradiction (the lead's predicted number for
+              one wrong version) accepted, no change. Captured beside the draft
+              (`.tmp/lead/look_1c3/built/g05c.png` and `draft/d2_window_unticked.png`): the
+              text rows now within 1 point of the draft's from "Match" to "Look in". One
+              difference left at the 2-point bound, not acted on: the buttons stand 2 points
+              higher than the draft's by the text (3 by the boxes), since the draft's `.row`
+              keeps its 3-point bottom margin above the buttons' 10, which `modal_buttons`
+              does not add. Its review rides with 1c-iii's loop: the next round over 1c-iii
+              covers `3bd5fb43`.
             Not checked: the disabled entries' hover text, which needs the real pointer and
             the foreground (a headless test covers its words). The draft's "Squad" toggle entry is
             8.49's, not built yet
@@ -7545,6 +7577,18 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- resolved (2026-11-30) — **WATCHSTOP**: the lead stopped the watcher to silence paused
+  runs, so nothing woke it within the prompt cache's hour, and a cron's wake paid for the
+  whole context afresh. Fixed: the Stop hook `watcher_check.py` blocks a turn's end once while
+  no watcher runs for the session (claude-config-share `fc89aa3`, 7 tests, the session check
+  and the project check each seen red when dropped by hand).
+  - [~] **S1watchercheck** the lead's own script's round, one SWE-2.1 round (scripts' tier)
+    over share `fc89aa3` (`watcher_check.py`, its test, `install.py` and `parts.toml`'s
+    `watch` part); its accepted concerns fixed in one slice that gets no round of its own.
+    Owed since the commit, made visible at the overseer's firing 92. Launched 2026-12-01
+    ~01:58 in `4cc-studio-temp/review_watchercheck`: brief, log and findings under
+    `.tmp/S1watchercheck/` there; on its end, the rulings ("Round S1watchercheck" in
+    `.tmp/duck_rulings.md`)
 - resolved (2026-11-30) — **COUNTPROBE**: three reviewers' ends, each waited on by a watcher
   probe counting its log's `exit` lines (`grep -c ^exit <log>`), went unseen for up to 50
   minutes. While a run goes, `grep -c` counts no line and exits 1, and the watcher took any

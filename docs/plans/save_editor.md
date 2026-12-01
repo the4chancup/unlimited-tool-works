@@ -3888,7 +3888,11 @@ SE-GUI-92  GIVEN /gd/'s players 10, 12, 17 and 19 selected together
                 and Speed 82, both editable; the Name and Shirt name boxes are empty and
                 locked; the Registered position combo, the Stronger foot toggle and the LB
                 and RB ratings show no choice and stay enabled; no position cell is marked
-                registered; no AATF mark and no Cards used badge are drawn; WHEN Speed is set
+                registered; no AATF mark and no Cards used badge are drawn; a skill or COM
+                playing style only some of the four hold shows its checkbox's mixed mark and
+                stays enabled, while one all four hold is ticked; WHEN such a card is clicked
+                THEN none of the four holds it, and the next click gives it to every one,
+                each one Undo; WHEN Speed is set
                 to 85 THEN all four read 85, the unsaved changes list shows four Speed rows,
                 and one Undo puts all four back to 82, the four still selected; WHEN the
                 Stronger foot's Left is clicked, then LB's label THEN all four are
