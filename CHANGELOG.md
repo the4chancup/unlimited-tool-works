@@ -43,9 +43,10 @@
   them to the file, for a problem that began before UTW was last opened, such as a crash.
 - **All tools**: when UTW stops on an error of its own, its dialog now asks for the log file
   first, with the file's path on a line of its own, and gives the error's details last.
-- **Save editor**: several players can now be selected and edited together. **Select all
-  similar players**, under the player list, selects the players like the selected one (a
-  tier's, say), and Ctrl+click adds a row to the selection or takes it out.
+- **Save editor**: several players can now be selected and their stats edited together. The
+  **Select all similar players** button, under the player list, opens a window that selects
+  the players like the selected one (a tier's, say), and Ctrl+click adds a row to the
+  selection or takes it out.
 
 ### New checks
 

@@ -1,6 +1,10 @@
 Clicking a player's row opens the player view: his id and name on top, then the **Stats**
 screen's three columns side by side. The toggle left of his name switches to **Appearance**.
 
+This topic describes one player's screen. With several players selected, the same screen
+edits all of them at once, and a field they do not share shows blank (see **Editing several
+players** in **The window**).
+
 **The three columns**
 
 The first column is his **General info**: name and shirt name, shirt number,

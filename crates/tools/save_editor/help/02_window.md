@@ -100,8 +100,9 @@ Each opening starts with the three boxes ticked and his team chosen.
 
 The button at the bottom, **Select 6 players** for example, selects every player who
 matches, its count including the one you started from. When nobody else matches, it reads
-**No other player matches** and is greyed out. With **Every team** chosen, the team
-dropdown moves to **All teams** and the filter empties, so every selected row is listed.
+**No other player matches** and is greyed out. After a selection made with **Every team**
+chosen, the filter empties and the team dropdown widens as far as it must to list every
+selected row.
 
 Ctrl+click on a player row adds it to the selection or takes it out. Taking out all but
 one leaves that one selected, and Ctrl+click on the last one does nothing. Any other way
@@ -114,7 +115,7 @@ The right side's title is the selected players' count, as in `6 players`, with n
 name. It shows the **Stats** screen, and **Appearance** is greyed out because it is one
 player's screen.
 
-The fields show whether the selected players share a value:
+The fields you can edit together show whether the selected players share a value:
 
 - A field whose value every selected player shares shows that value. Editing the field
   writes the new value to all of them.
@@ -126,8 +127,7 @@ The fields show whether the selected players share a value:
 A skill or COM playing style that only some of them hold shows a mixed mark in its checkbox.
 The first click takes the card from all of them, and the next click gives it to all of them.
 
-Name, Shirt name, Shirt number, Age and Captain belong to one player, so they are empty and
-greyed out. Every edit in this view reaches all the selected players as one undo step.
+Name, Shirt name, Shirt number, Age and Captain stay empty and greyed out. Every edit in this view reaches all the selected players as one undo step.
 
 **Undo and redo**
 
@@ -139,8 +139,8 @@ step.
 
 Ctrl+C copies the selected row, and Ctrl+V pastes it onto another selected row of the same
 kind: a player's row copies his stats (the fields the **Player** menu's **Copy/swap stats…**
-moves), and a team's row copies its Gameplan. With several players selected, Ctrl+C copies
-nothing, while Ctrl+V pastes the copied stats onto every selected player. Each paste is one
+moves), and a team's row copies its Gameplan. With several players selected, Ctrl+C does
+nothing, while Ctrl+V pastes a player's stats copied earlier onto every selected player. Each paste is one
 undo step, however many players it reaches. The **Edit** menu's **Copy** and **Paste** do the
 same as the two keys.
 
@@ -227,7 +227,7 @@ While it is on, the editor itself is marked too:
   its label, or after the panel's title when the row is about a whole panel (on Skills,
   after **Cards used**): a red `✖` for an error, an amber `⚠` for a warning and a blue `ⓘ`
   for a suggestion (hover over it to read its rows). When several players are selected,
-  these field marks are not shown, while the marks on the list's rows stay;
+  these field marks are not shown, while the marks on the list's rows still are;
 - on the tactics pitch, a player fielded at a position he is not rated A at has his portrait
   crossed out, on every formation the preset fields him at that position.
 

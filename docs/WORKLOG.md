@@ -157,8 +157,8 @@ One line per piece of work in flight; the items below hold the detail.
   next round `S2similar2a`, over 2b and the fixes, is ruled (12 accepted, three of reach
   (a)), its fixes `FS2similar2a` merged (`a75aa440`), the third round `S3similar2a`
   ruled (13 accepted, none of reach (a)), which ends the SWE-2 loop, its fixes
-  `FS3similar2a` next, then the paid round `P1similar2a`; the help pages and the CHANGELOG line merged (`help`, `53e235cb`), their round
-  `S1similarhelp` running; slice 2's look beside the draft done (`look2`), its Edit menu's width asked
+  `FS3similar2a` running, then the paid round `P1similar2a`; the help pages and the CHANGELOG line merged (`help`, `53e235cb`), their round
+  `S1similarhelp` ruled and its fixes committed; slice 2's look beside the draft done (`look2`), its Edit menu's width asked
   (`toolbar-menu-width`); the look beside the draft is done, its
   mixed mark's colour asked (`questions.html`), the window's gap above "Look in" fixed
   and merged (`lookgap`, `5bdeacfc`). The checkpoint pipeline at `f75c806a` stopped at WSL's start
@@ -5746,8 +5746,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           missed (SE-GUI-92 widened by the lead with Set stats and Set all stats, Paste's
           hover and the failed Make), four comments counting the members' resolves or
           naming undo, the fourth copy of the member ids, and three copied test setups
-        - [ ] **FS3similar2a** the round's fixes (one SWE-2 slice, tests and comments; the
-          loop's own, owing no round); brief `.tmp/similar/brief_fs3similar2a.md`
+        - [~] **FS3similar2a** the round's fixes (one SWE-2 slice, tests and comments; the
+          loop's own, owing no round), launched 2026-12-01 in the worktree
+          `4cc-studio-temp/fs3similar2a` (branch `sk/fs3similar2a` at `f69fa509`; brief and
+          log `.tmp/brief_fs3similar2a.{md,run.log}` there); on its end: the whole diff, the
+          rerun, merge, then `P1similar2a`
         - [ ] **P1similar2a** the one paid round over slice 2 (Tier 2), after
           `FS3similar2a` merges; its brief's Settled list carries `multi_aatf::counted`'s one
           branch (S3similar2a's rejection gap)
@@ -5802,11 +5805,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         the Set dialog's first member's Attacking Prowess, Stats shown whichever screen stood)
         and made the three readings' edits. `help.js` regenerated with `just draft-help`.
         Its one SWE-2 round (text) is owed: `S1similarhelp`
-        - [~] **S1similarhelp** its one SWE-2.1 round over `4df4a062` (the help pages and the
-          CHANGELOG line), with the Shakespeare readings, launched 2026-12-01 in the
-          `similar_help` worktree (brief and log `.tmp/swe_review_help.{md,run.log}` there);
-          on its end: rule it into the rulings file, prevention; its accepted concerns fixed
-          in one slice that gets no round
+        - [x] **S1similarhelp** 2026-12-01 its one SWE-2.1 round over `4df4a062`, ruled in
+          the rulings file's "Round S1similarhelp": 6 accepted, all wrong facts (the Generate
+          entries read as undoable, the locked fields' reason, the CHANGELOG's button
+          "selecting", the dropdown always reading All teams, Copy/swap following any click,
+          the Stats topic read alone), fixed by the lead with five nits in one commit owing
+          no round, which closes the help's review
   - [x] 0.0.2-flatpitch the two formation picture dialogs (8.33, 8.34; `plans/save_editor.md`
     "Formation pictures", with the maintainer's additions of 2026-11-13; SE-GUI-86 to 89;
     DECISIONS 2026-11-14 "formation pictures are painted off screen by the view's own
