@@ -1613,8 +1613,13 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
           2026-12-01, merge `7bbb0779` (SWE-2, landed first time); the lead's review made
           the rating cell's A and B take `rating_colors` (its red run seen), rulings in
           `.tmp/duck_rulings.md`; rerun fmt, clippy, 1,191 tests
-      - [ ] **s1c** [after s1b] the upward headings and their instant tooltips (SE-GUI-95's
-        rest)
+      - [~] **s1c** [after s1b] the upward headings and their instant tooltips (SE-GUI-95's
+        rest): the headings read upwards, so a column is as narrow as its values, the
+        headings row as tall as the longest; a position's code reads across; each heading's
+        full name shows in a tooltip the frame the pointer arrives. Brief
+        `.tmp/lead/brief_squad_s1c.md` (SWE-2), its measures of the draft taken by
+        `.tmp/look1/draft_heads.py`; SE-GUI-95 now states the upward headings and CB's
+        `Centre Back` tooltip
       - [ ] **s1d** [after s1c] the selection: the active cell, its row the selected
         player, Ctrl+click's rows filled (SE-GUI-108's selection clauses)
     - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks

@@ -1328,7 +1328,7 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   scrolls both ways. The name is not edited here, but on Stats.
 - **Headings** read upwards, so a column is only as wide as its values, and give their full
   name in a tooltip that opens at once, since a member scanning for a column cannot wait for
-  egui's usual delay. A position's heading is its code.
+  egui's usual delay. A position's heading is its code, read across.
 - **Showing columns.** A Show row over the table's right end has a box per group, then All
   and None, then "Only the cards each player has". That mode replaces the card groups'
   columns with each player's cards in order, the n-th card of every player in the n-th
@@ -3985,8 +3985,9 @@ SE-GUI-95  GIVEN the save open on /gd/, the official ruleset picked
                 Main stats, Playable positions, Ability stats, Skills, Tricks and COM playing
                 styles, in that order; Scissors Feint is a column of Tricks, not of Skills; Ability
                 stats has a Tight Possession and an Aggression column and Main stats a
-                Stronger hand column; WHEN the pointer rests on the Speed heading THEN its
-                tooltip `Speed` shows in that frame; WHEN the table is scrolled to its right
+                Stronger hand column; the Speed heading reads upwards and CB's across; WHEN
+                the pointer rests on the Speed heading THEN its tooltip `Speed` shows in that
+                frame, and on CB's `Centre Back`; WHEN the table is scrolled to its right
                 and bottom ends THEN the slot, name and Pos columns and both heading rows are
                 drawn where they were; GIVEN the PES 15 save instead THEN there is no Tight
                 Possession, Aggression, Physical Contact, Clearing, Reflexes, Coverage or
