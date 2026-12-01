@@ -14,7 +14,6 @@ import json
 import math
 import os
 import re
-import shutil
 import signal
 import stat
 import subprocess
@@ -4159,9 +4158,18 @@ class RemoteCleanTarget(unittest.TestCase):
             capture_output=True, text=True, env=env,
         )
 
+    def fake_build(self, name: str) -> Path:
+        """A process named `name` that runs until killed: a script, whose
+        process takes the script's name. A copy of `sleep` would not do: where
+        the coreutils are one multicall binary, a copy run as `cargo` finds no
+        tool of that name and exits at once."""
+        path = self.bin / name
+        path.write_text("#!/bin/bash\nwhile :; do sleep 0.2; done\n", encoding="utf-8")
+        path.chmod(0o755)
+        return path
+
     def test_only_a_build_in_the_clone_s_tree_refuses_the_removal(self):
-        cargo = self.bin / "cargo"
-        shutil.copy(shutil.which("sleep"), cargo)
+        cargo = self.fake_build("cargo")
         building = subprocess.Popen(
             [str(cargo), "60"], cwd=self.home / "studio-mutants" / "tree"
         )
@@ -4175,8 +4183,7 @@ class RemoteCleanTarget(unittest.TestCase):
             building.wait()
         # A rustc building in a subfolder of the tree refuses it too, alone:
         # the tree itself is not this process's folder.
-        rustc = self.bin / "rustc"
-        shutil.copy(shutil.which("sleep"), rustc)
+        rustc = self.fake_build("rustc")
         crates = self.home / "studio-mutants" / "tree" / "crates" / "x"
         crates.mkdir(parents=True)
         building = subprocess.Popen([str(rustc), "60"], cwd=crates)

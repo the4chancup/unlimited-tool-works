@@ -161,19 +161,24 @@ One line per piece of work in flight; the items below hold the detail.
   `FS3similar2a` merged (`9afc7317`, its checkpoint passed), the paid round `P1similar2a`
   ruled (6 accepted, none of reach (a)), which closes slice 2's reviews, its fixes
   `FP1similar2a` merged (`710475b5`, its checkpoint passed); the help pages and the CHANGELOG line merged (`help`, `53e235cb`), their round
-  `S1similarhelp` ruled and its fixes committed; slice 2's look beside the draft done (`look2`), its Edit menu's width asked
-  (`toolbar-menu-width`); the review that 1a and 1b never had is running, its SWE-2.1
-  round `S1ab` first, then Carbon's `P1ab`, held while Carbon is paused; the maintainer's
+  `S1similarhelp` ruled and its fixes committed; slice 2's look beside the draft done (`look2`), its Edit menu's width answered
+  (160 points, built in `warnmenu`); the review that 1a and 1b never had: its SWE-2.1
+  round `S1ab` ruled (22 accepted, one of reach (a)), its fixes `fixs1ab` next, then the
+  loop's next round; Carbon's `P1ab` held while Carbon is paused; the maintainer's
   answers of 2026-12-01 go into the build as `warnmenu` and `p61`; the look beside the draft is done, its
-  mixed mark's colour asked (`questions.html`), the window's gap above "Look in" fixed
+  mixed mark's colour answered (the warning colour, built in `warnmenu`), the buttons'
+  gap kept as built (the draft changed), the window's gap above "Look in" fixed
   and merged (`lookgap`, `5bdeacfc`). The checkpoint pipeline at `f75c806a` stopped at WSL's start
   (`WSLRES`) and passed with the VPS's Linux gates; the ones at `da64bf78` and `421f36eb`
   passed on WSL, as did the ones at `e7e26049` (2a-i merged) and `8bedc3a2` (2a-ii
   merged), `59877270` (2b-i merged), `131b7ae0` (2b-ii merged), `201599f0` (2a's review
   fixes merged) and `a75aa440` (the second round's fixes merged).
+- The Save editor's Squad screen (`SQUAD`): on the roadmap since 2026-12-01; `multi`,
+  editing the selected players' rows together, is in the plan, the draft and DECISIONS,
+  so its first slice `s1` is briefed next.
 - Report a problem's earlier sessions (`REPRO5`): Carbon's loop over slice 5c and its fixes
-  (`REPRO5/carbon`): its first round ended, its ruling next; further rounds held while
-  Carbon is paused.
+  (`REPRO5/carbon`): its first round ruled (6 accepted, none of reach (a)), which ends the
+  loop; its fixes `fixp1repro5` ended 2026-12-01, their diff and report to review.
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
   (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
   real use is the next in-game run.
@@ -289,10 +294,23 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [~] **carbon** [after S-N2] Carbon's loop over slice 5c, `unpack`, N2 and `fixsn2`,
        queued while Carbon's login was spent. Round 1 ran 2026-12-01 at `53902f18` in
        `4cc-studio-temp/review_repro5c` (brief and report
-       `.tmp/carbon_review_repro5c.{md,report.md}` there); its ruling, under "Round
-       P1repro5" in the rulings file, and its fixes are next. Carbon is paused after this
-       round (the maintainer, 2026-12-01), so the loop's next round is held until the
-       maintainer says;
+       `.tmp/carbon_review_repro5c.{md,report.md}` there), ruled under "Round P1repro5"
+       in the rulings file: 6 of 10 accepted, none of reach (a), so Carbon's loop on 5c
+       ends here (Carbon is paused from now on in any case);
+       - [~] **fixp1repro5** [ended 2026-12-01: SWE-2 in `4cc-studio-temp/sk_fixp1repro5` at
+         `20b678f3`, brief `.tmp/brief_fixp1repro5.md` there; diff and report reviewed
+         2026-12-01 (rulings under "The fix slice's review (fixp1repro5)"), my fix
+         `test_support::cli_run` added there, uncommitted; next, once a cargo slot is free,
+         `just cargo test -p save_editor --lib`, `-p studio_core --lib`, clippy and fmt in
+         that worktree, then commit and merge] the round's fixes, the loop's
+         own (no round of their own), one SWE-2 slice: the help page's and `cli.rs`' "every command names the save" excepting
+         `unpack-session`, the readme's `sessions/` line, the SE-REP-08 test running the
+         command, the SE-REP tests recording each session once, and four test gaps. Launched
+         once a cargo slot is free (`warnmenu` and `p61` hold two). The next review brief over
+         the repro bundles' code carries the round's three rejection gaps under Settled
+         (a packed form is read only from a folder this program wrote, behind zlib's
+         checksum; a cost a test pays only once it already fails is no finding; tool crates
+         are outside the wasm check, and `mod replay`'s `expect(dead_code)` is deliberate);
    - [x] **5d** [after 5c] the dialog's "Include earlier sessions" box and the help page's line (ST-REP-09,
      12), the draft's ending line settled (DECISIONS 2026-11-21 "an earlier session with no
      `[end]` reads "ending unknown""): merged `db2900cd`. Seen in the release build beside
@@ -304,7 +322,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
 4. [ ] **0.0.2-similar** Select all similar players: both slices merged, reviewed and past
    their checkpoints (the group and its window, the locks, the mixed cards, a group's edits
    reaching every player, the help pages). Open: the review over 1a and 1b, never run
-   (SWE-2.1's `S1ab` running, then Carbon's `P1ab`, held while Carbon is paused), and the
+   (SWE-2.1's `S1ab` ruled, its fixes `fixs1ab` next; Carbon's `P1ab` held while Carbon is paused), and the
    build of the maintainer's answers (`warnmenu`, `p61`).
 5. [ ] **0.0.2-pes19** The PES 2019 check, and with it the readme's PES 2019 claim.
 6. [ ] **GRID** The Compiler's view in the build, unpolished, for the VGL organizer (the maintainer,
@@ -1530,6 +1548,39 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
     (`TC-GUI-24`, `TC-TEX-09`, the latter as ruled 2026-11-12). Prevention: none, the audit
     is the control and it caught them. The audit's own count of the day's rulings is in
     the commit message
+20. [ ] **SQUAD** The Save editor's Squad screen, built now (the maintainer, 2026-12-01: its
+    draft stands as drafted with the maintainer on 2026-11-14; a few small changes they have
+    in mind go on top of the built work). Its plan, scenarios and slices are step 8.49
+    (below, Phase 8): four SWE-2 slices, each reviewed by a SWE-2.1 round, the paid round
+    held while Carbon is paused:
+    - [x] **multi** 2026-12-01 (the maintainer, 2026-12-01: "make sure it benefits from
+      multi-editing with edits limited to the selected players' rows, like what you have
+      been implementing recently") designed in the plan ("The Squad screen", the bullets
+      "Several players selected" and "The selected player"; SE-GUI-108), the draft's
+      `squadView` (`squadGroupRows`, `squadCells`, `pressRow`) and DECISIONS; the draft
+      driven through every step of SE-GUI-108 (`.tmp/squad/multi_draft.py`, captures
+      `.tmp/squad/multi_*.png`)
+    - [ ] **s1** the read-only table and the team selector, with the grid's trial
+      (`egui_extras`' `TableBuilder` beside a grid of our own, the simpler kept), and the
+      selection the later slices build on: the active cell, its row the selected player,
+      and Ctrl+click's rows filled (no edit yet). Split small for SWE-2 (Claude's weekly
+      usage over pace since 2026-11-29), each subslice briefed once the one before lands:
+      - [ ] **s1a** the toggle's Squad, the Team selector on its row without All teams
+        (`team_picker` shared with the list), the team's rows (place and name): SE-GUI-94.
+        Brief `.tmp/lead/brief_squad_s1a.md` ready; launch after `fixs1aba` merges (both
+        edit `view/mod.rs` and `view/tests.rs`), from that merge, in
+        `4cc-studio-temp/sk_squad_s1a`
+      - [ ] **s1b** [after s1a] the columns under their group headings, the frozen slot,
+        name and Pos columns and heading rows, the grid's trial, the wider layout: SE-GUI-95
+        but its headings' look
+      - [ ] **s1c** [after s1b] the upward headings and their instant tooltips (SE-GUI-95's
+        rest)
+      - [ ] **s1d** [after s1c] the selection: the active cell, its row the selected
+        player, Ctrl+click's rows filled (SE-GUI-108's selection clauses)
+    - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks
+    - [ ] **s3** [after s2] keys and block edits, the selected players' rows taking the
+      edits (SE-GUI-108's edit clauses)
+    - [ ] **s4** [after s3] the pick lists
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
@@ -2359,6 +2410,28 @@ and no phase closes with one outstanding.
     by the lead in `game.py`'s docstrings, owing no round. Its suggestion of ViGEm's
     `vigem_target_x360_get_user_index` was probed and rejected: with two virtual pads in
     slots 0 and 1, it read 0 for both (`.tmp/lead/pad_user_index_probe.py`)
+- [~] **CIFAKE** 2026-12-01 CI's Linux gates have failed on every push since 2026-11-29
+  (runs on `53902f18` and on 29 Nov's), at one script test,
+  `RemoteCleanTarget.test_only_a_build_in_the_clone_s_tree_refuses_the_removal`
+  (`scripts/mutation/mutants_test.py`, added in `19d65fb1`): the cleanup was not refused
+  while the test's fake `cargo` "built". It passes on WSL's Ubuntu 22.04, the runner is
+  `ubuntu-26.04`. Cause, inferred and not confirmed on the runner: the fake was a copy of
+  `sleep`, and Ubuntu 26.04's coreutils are a multicall binary that picks its tool by the
+  name it is run as, so a copy run as `cargo` exits at once and no build is seen. Fixed
+  2026-12-01 by making the fakes bash scripts named `cargo` and `rustc` that loop on
+  `sleep`, which stay alive under their own name on any Linux; WSL's run before the commit,
+  CI's next push confirms it, and the item closes then
+- [~] **IDLEGATE** 2026-12-01 the checkpoint pipeline over `7f50243a` passed its Windows
+  gates and its mutation diff run, then its Linux gates (`just gates-wsl`) waited from about
+  18:15 for the driver's PC lane to end its running `team_compiler` shard, one of 28, which
+  had already run two and a half hours: the pipeline did nothing for hours while counting as
+  a cargo job, so every other build queued behind one slot. The wait came from the guards
+  copied from `just gates-remote` (2026-11-28), which suit the VPS, not this PC. Stopped at
+  the maintainer's word ("It should never wait idly like this"), its lane hold removed by
+  hand (the kill skipped its cleanup). Fixed: `wsl_gates.py` keeps the lane's hold but no
+  longer waits for the running shard (DECISIONS 2026-12-01 "the WSL gates build beside a
+  running shard"); its test red on the old wait, green on Windows, run on Linux. Left: the
+  commit, then `just pipeline` again over main's HEAD
 - [ ] **WSLRES** 2026-11-30 ~20:16 WSL's VM refused again (`HCS/ERROR_NO_SYSTEM_RESOURCES`,
   the checkpoint pipeline at `f75c806a`), 20 h 36 min after the reboot that ended
   `WSLPART`. At that minute: 4.7 GB available of 32 GB (3.1 to 3.3 GB at 20:15–20:16 in
@@ -5251,8 +5324,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   height (`plans/save_editor.md` "The Squad screen"). Drafted with the maintainer
   2026-11-14 (`docs/prototypes/tools/save_editor.js` `squadView`); scenarios SE-GUI-94 to
   101. Left: the code, in four slices (the read-only table and the selector; sorting, the
-  Show row and Live AATF's marks; keys and block edits; the pick lists); no release named
-  yet. The grid: `egui_extras` is already linked (through
+  Show row and Live AATF's marks; keys and block edits; the pick lists), on the roadmap as
+  `SQUAD` since 2026-12-01. The grid: `egui_extras` is already linked (through
   `egui_commonmark`, the help window's), so using it costs no download and little size; its
   `TableBuilder` keeps a heading row in place and sizes columns to their content, but cannot
   freeze columns at the left. The first slice tries it (with the frozen columns painted at
@@ -5548,13 +5621,28 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `ffa45247`. Its surface is their code as it stands now, which the later slices
           and their rounds have reworked, so its brief names what those rounds settled.
           No SWE-2 round ran over them either, so Tier 2's SWE-2 loop comes first:
-          - [~] **S1ab** 2026-12-01 the SWE-2.1 round over 1a and 1b as they stand at
-            `53902f18`, two halves (a: 1a, b: 1b) in `4cc-studio-temp/review_similar1ab`,
-            briefs and findings `.tmp/swe_review_1ab_{a,b}.*` there, every earlier round
-            of the step copied in as `.tmp/rulings_similar.md`. When both end: rule them
-            under "Round S1ab" in the rulings file, then the loop's next round or, once
-            it ends, `P1ab` from a worktree at the fixes' merge. `P1ab` is held while
-            Carbon is paused (the maintainer, 2026-12-01), until the maintainer says
+          - [x] **S1ab** 2026-12-01 the SWE-2.1 round over 1a and 1b as they stand at
+            `53902f18`, two halves (a: 1a, b: 1b), ruled 2026-12-01 under "Round S1ab"
+            (`.tmp/duck_rulings.md`): 22 of 28 accepted, one of reach (a) (a group's other
+            rows left on their slots by an undo of a roster move; the plan and DECISIONS now
+            keep them on their players), so the SWE-2 loop goes on after the fixes.
+            `P1ab` is held while Carbon is paused (the maintainer, 2026-12-01), until the
+            maintainer says
+          - [ ] **fixs1ab** the round's fixes, two SWE-2 slices in turn (both edit
+            `view/tests/similar.rs`):
+            - [~] **fixs1aba** half a's (`S1aba-*`: the group following an undo of a move,
+              the group's clear moved into `aatf_check`'s select helpers, five tests, two
+              citations): SWE-2 running since 2026-12-01 in `4cc-studio-temp/sk_fixs1aba`
+              at `a2670a21` (brief and rulings in its `.tmp/`); on its end, the whole diff
+              and `.tmp/brief_fixs1aba.notes.md` there read against the rulings, tests
+              rerun, merge
+            - [ ] **fixs1abb** [after fixs1aba merges] half b's (`S1abb-*`: the similar
+              window's tests, three doc lines); brief to write from the rulings
+            - [ ] its SWE-2.1 round, the loop's next, from a worktree at the fixes' merge;
+              its brief carries under Settled that one selected player's lookup per frame
+              is the one-player view's own cost and no finding, and that the PES 2021
+              fixture is a real save whose clone rosters make groups of thousands (the
+              rejection gaps of S1aba-7, S1abb-1, S1abb-7 and S1abb-15)
       - [x] 1c the locks: what the players do not share empty and locked, the cards' mixed
         mark, no Live AATF marks or Cards used badge, the Player menu's one-player entries
         disabled (SE-GUI-92 but its edits), in three SWE-2 slices (2026-11-29: new slices go
@@ -5857,18 +5945,47 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         The maintainer's card `toolbar-menu-width` (`questions.html`), answered 2026-12-01:
         160, as the draft shows (DECISIONS 2026-12-01 "every toolbar menu is at least 160
         points wide"), built in `warnmenu` below
-      - [ ] **warnmenu** 2026-12-01 the maintainer's two look answers, one SWE-2 slice in
+      - [~] **warnmenu** (merged `7f50243a`, SWE-2, landed first time, no contradiction;
+        the lead merged its two copied test helpers into one, `open_on_click`, red with the
+        wrong widget passed; the lead's rerun 628 `studio_core` tests, clippy, fmt, the
+        consumers' tests in the sidekick's run. Its SWE-2.1 round `S1warnmenu` ruled
+        2026-12-01: four accepted, none of reach (a), which ends the SWE-2 loop; the
+        checkpoint pipeline at `7f50243a` running, log `.tmp/pipeline_7f50.log` (it gates
+        `p61` too; a pass is read, a failure investigated; the push waits for the
+        maintainer's next yes). Owed: the built window beside the draft (a release build,
+        `gui.py`), the mixed mark on a /gd/ group and the Edit menu open, each compared with
+        the draft's capture, once a cargo slot is free) 2026-12-01 the maintainer's two look answers, one SWE-2 slice in
         `studio_core`'s widgets: the mixed mark's box in the theme's warning colour, its bar
-        in the darkest field colour (`choice.rs`, `paint_checked_box`; DECISIONS 2026-12-01
+        in the theme's extreme field colour (`choice.rs`, `paint_checked_box`; DECISIONS 2026-12-01
         "the mixed mark's box is drawn in the warning colour"; the draft's mixed checkbox
         done, captured `.tmp/similar/draft_warnmark.png`), and every toolbar menu at least
         160 points wide with its frame (`menu_button.rs`; ST-COMBO-03 widened). Then its
         SWE-2 round; its paid round waits while Carbon is paused
-      - [ ] **p61** 2026-12-01 P61, accepted: with several players selected, a Make the
+        - [ ] **fixs1warnmenu** the round's fixes in `choice.rs` and `menu_button.rs`'s
+          tests (`S1warnmenu-1`, `-3`: the mixed box in both themes, the shapes kept in
+          order; `-4`: the comments' "darkest field colour" made the theme's extreme field
+          colour); the plan's ST-COMBO-03 and the draft's comment done by the lead. One
+          SWE-2 slice, brief `.tmp/lead/brief_fixs1warnmenu.md` ready (`<BASE>` filled at
+          launch, the rulings file copied into the worktree's `.tmp/`); launch from main's
+          HEAD in `4cc-studio-temp/sk_fixs1warnmenu` once a cargo slot is free; owes no round
+      - [~] **p61** (merged `20b678f3`, SWE-2, landed first time; the lead's rerun 1,159
+        tests, clippy, fmt; its contradiction accepted: the fixture names every player
+        `PLACEHOLDER`, so the batch test gives each member his own name. Its SWE-2.1 round
+        `S1p61` ruled 2026-12-01: five accepted, none of reach (a), which ends the SWE-2
+        loop; the paid round, when Carbon is back, carries under Settled that the head
+        covers every refusal met while making that player, the team's reads included, and
+        that a nameless player is no real input) 2026-12-01 P61, accepted: with several players selected, a Make the
         rules refuse for one of them names that player and his team at the head of the
         dialog's message (`session/player_ops.rs`' `apply_tier`; `plans/save_editor.md`
         "Several players selected"). One SWE-2 slice, then its SWE-2 round; its paid round
         waits while Carbon is paused
+        - [ ] **fixs1p61** the round's fixes in the two failed-Make tests (`S1p61-3` to
+          `-6`: a group across two teams, colour-coded names, the whole message compared,
+          Silver's premise asserted); SE-GUI-92's clause done by the lead. One SWE-2 slice,
+          brief `.tmp/lead/brief_fixs1p61.md` ready (the throw moved to /3/'s member, since
+          the ruling's input left the first member on /gd/; `<BASE>` filled at launch, the
+          rulings file copied into the worktree's `.tmp/`); launch from main's HEAD in
+          `4cc-studio-temp/sk_fixs1p61` once a cargo slot is free; owes no round
       - [x] **help** 2026-12-01 (SWE-2.1 XHigh, `4df4a062`, merge `53e235cb`) the help pages
         for several selected players and the step's CHANGELOG line (`### Useful`): the
         `Selecting several players` and `Editing several players` subsections in

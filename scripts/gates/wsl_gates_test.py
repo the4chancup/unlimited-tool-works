@@ -11,6 +11,9 @@ from unittest import mock
 
 import wsl_gates
 
+# On the path `wsl_gates` puts first, so imported after it.
+import mutants  # noqa: E402
+
 
 def git(repo: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True,
@@ -27,9 +30,9 @@ class Main(unittest.TestCase):
     def run_main(self, args: list[str], status: str = "", code: int = 0, held: bool = False):
         """`main(args)` with git answering `status` for the tree's state and `<hash of X>`
         for revision X, the driver's folder a scratch one (holding the PC lane's hold first
-        when `held`) and the build slot a recording lock; the wsl.exe call. What the run saw
-        when it started goes to `self.seen`: whether the hold existed and the locks held;
-        whether the hold existed when the lock was asked for, to `self.hold_at_lock`."""
+        when `held`) and the build slot a recording lock, so a run that took it shows; the
+        wsl.exe call. What the run saw when it started goes to `self.seen`: whether the hold
+        existed and the locks held."""
 
         def fake_git(*git_args: str) -> str:
             if git_args[:2] == ("rev-parse", "--path-format=absolute"):
@@ -43,7 +46,6 @@ class Main(unittest.TestCase):
 
         @contextlib.contextmanager
         def run_lock(*lock_args):
-            self.hold_at_lock = self.hold.exists()
             locks.append(lock_args)
             try:
                 yield
@@ -62,7 +64,7 @@ class Main(unittest.TestCase):
             mock.patch.object(wsl_gates, "git", fake_git),
             mock.patch.object(wsl_gates, "wsl_path", lambda path: f"<wsl {Path(path).name}>"),
             mock.patch.object(wsl_gates.driver, "DRIVER", self.driver),
-            mock.patch.object(wsl_gates.mutants, "run_lock", run_lock),
+            mock.patch.object(mutants, "run_lock", run_lock),
             mock.patch.object(wsl_gates.subprocess, "run", side_effect=fake_run) as run,
             mock.patch("sys.stdout") as out, mock.patch("sys.stderr") as err,
         ):
@@ -106,12 +108,13 @@ class Main(unittest.TestCase):
         run.assert_not_called()
         self.assertFalse(self.hold.exists(), "no hold made")
 
-    def test_the_run_holds_the_pc_lane_and_the_build_slot_and_frees_the_lane_after(self) -> None:
+    def test_the_run_holds_the_pc_lane_and_frees_it_after_without_waiting_for_its_shard(
+            self) -> None:
         code, _, _ = self.run_main([])
         self.assertEqual(code, 0)
-        # run_lock() with no argument: this machine's build slot, which a PC shard holds.
-        self.assertEqual(self.seen, {"hold": True, "locks": [()]})
-        self.assertTrue(self.hold_at_lock, "the lane is held before the wait for its shard")
+        # No run_lock(): this machine's build slot, which a PC shard holds for hours, is not
+        # waited for.
+        self.assertEqual(self.seen, {"hold": True, "locks": []})
         self.assertFalse(self.hold.exists(), "the hold it made is deleted")
 
     def test_a_failed_run_deletes_the_hold_it_made(self) -> None:
@@ -122,7 +125,7 @@ class Main(unittest.TestCase):
     def test_a_hold_that_was_there_before_stays(self) -> None:
         code, _, _ = self.run_main([], held=True)
         self.assertEqual(code, 0)
-        self.assertEqual(self.seen, {"hold": True, "locks": [()]})
+        self.assertEqual(self.seen, {"hold": True, "locks": []})
         self.assertTrue(self.hold.exists(), "a hold made before is not the run's to delete")
 
 

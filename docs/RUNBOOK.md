@@ -351,9 +351,9 @@ those only Windows can test, and, once the coverage map has come, those of this 
 the hold keeps free.
 `just gates-remote` and `just remote` make the VPS lane's hold
 themselves, wait for its running shard to end, and delete the hold when they end, unless it
-was there before. `just gates-wsl` does the same with the PC lane's hold, and waits for the
-lane's shard by taking the lock that every mutation run on this PC builds under
-(`mutants.RUN_LOCK`). Otherwise the PC lane's hold is made and deleted by hand.
+was there before. `just gates-wsl` does the same with the PC lane's hold, but does not wait
+for the lane's running shard: a shard can run for hours, and this PC has the room to build
+beside it, as the Windows gates do. Otherwise the PC lane's hold is made and deleted by hand.
 
 **When the maintainer's PC is suspect, the heavy runs go to the VPS.** Four
 `MEMORY_MANAGEMENT` bugchecks there (the last during a run, all four in `rustc.exe` at one

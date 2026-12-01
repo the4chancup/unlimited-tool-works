@@ -2229,7 +2229,8 @@ ST-COMBO-02 GIVEN a toolbar menu of three entries and a separator open
                  top and the last entry's bottom, the separator's 12 points aside, closes
                  the menu without an entry acting
 ST-COMBO-03 GIVEN a right-click menu of one entry open (a Compiler log line's), then the
-                 Save editor's Edit menu open from its toolbar
+                 Save editor's Edit menu open from its toolbar, then the Compiler's Compile
+                 arrow's menu, which opens upward
             WHEN each is drawn
             THEN its entries are 21 points high and the menu, its frame included, is 160
                  points wide; WHEN the right-click menu's entry is wider than that THEN the

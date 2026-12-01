@@ -351,7 +351,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
 
   A drop selects the moved player in his new slot, and an undo or a redo of the move, or the
   X on its row of the unsaved changes list, keeps the selection on him, in whichever slot
-  the step puts him. The selection names a slot, so
+  the step puts him. Players selected together stay selected the same way, each in the
+  slot the step puts him. The selection names a slot, so
   left where it was it would land on another player: after an undo, the panels beside the
   list would show the player who now holds the slot, not the one the member just moved.
 
@@ -1341,6 +1342,23 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
   changes the abilities. Escape drops what was typed. Space flips the selected cards to the
   opposite of the active cell's. Enter or a double-click on Registered position or Playing
   style opens its list, whose pick goes into the selected cells of that column.
+- **Several players selected.** Ctrl+click on a row's cell adds the row's player to the
+  players selected together, or takes him out, as in the player list ("Several players
+  selected" above); a selection made there comes to Squad with it. Their rows' number and name are
+  filled, and the selected cells are the block's columns in their rows and no other row:
+  typing with Enter, Space on a card, a list's pick and a click on a card's box write into
+  those cells, as one undo step, so a value lands on players far apart in the roster
+  without touching those between them. A card's box clicked flips that card for each of
+  them, to the opposite of the clicked one's. Left, Right and Tab move along their rows, and
+  Up, Down and Enter step from one of their rows to the next. Shift with Left or Right,
+  Shift+click or a drag along a row widen the block's columns. A click on another row's
+  cell ends the selection, as a plain click in the player list does, and so does the Team
+  selector. Squad shows one team, and its edits reach only the rows it shows: switching to
+  it drops the selected players of other teams from the selection.
+- **The selected player.** Without players selected together, the active cell's row is the
+  selected player: switching to Squad puts the active cell on his row (with several
+  selected together, on the first one's), in the column it was in, and switching back
+  shows the player whose row it was on.
 - **Sorting.** A heading's click sorts the rows by its column, greatest first (▼); a second
   click sorts smallest first (▲), a third goes back to the roster's order. Cards held sorts
   by how many. Ties keep the roster's order, and the sort moves no record. The sorted column
@@ -3933,7 +3951,8 @@ SE-GUI-92  GIVEN /gd/'s players 10, 12, 17 and 19 selected together
                 tier's values for his own data, one Undo putting all four back; GIVEN an
                 imported rules file whose Silver tier fails for player 12, WHEN Make Silver
                 is clicked THEN none of the four changes, Undo has nothing to undo, and the
-                `Cannot apply the tier` dialog shows the error; WHEN Set stats is clicked
+                `Cannot apply the tier` dialog shows the error, its message starting with
+                player 12's name and /gd/; WHEN Set stats is clicked
                 with 70 beside it THEN every ability stat of the four reads 70, one Undo;
                 WHEN the Player menu's Set all stats opens THEN its line reads `Set all of
                 the 4 players' ability stats to`, and its OK sets the four, one Undo; WHEN
@@ -4022,6 +4041,20 @@ SE-GUI-101 GIVEN Squad on /gd/, the official ruleset picked, Live AATF on and it
                 carries them; every column is as wide, and every row as tall, as with Live
                 AATF off; WHEN 72215's CB rating is set to A and the check returns THEN his Pos
                 cell carries no mark
+SE-GUI-108 GIVEN Squad on /gd/, 72203 holding Heading
+           WHEN 72203's Attacking Prowess is clicked, then 72206's and 72210's names
+                Ctrl+clicked
+           THEN those three rows' number and name are filled and no other row's, and their
+                Attacking Prowess cells are the selected ones, 72210's the active one; WHEN 88
+                is typed and Enter pressed THEN the three read 88 and 72204's and 72205's still
+                77, one Undo putting the three back to 77; WHEN Up is pressed THEN 72206's
+                Attacking Prowess is the active cell; WHEN 72210's Heading box is clicked THEN
+                all three hold Heading, one Undo putting each one's own back; WHEN 72215's Speed
+                is clicked THEN no row is filled and 72215's Speed alone is selected; GIVEN the
+                save on All teams, /gd/'s 72210 and 72212 and /e/'s 71701 selected together on
+                Stats, WHEN Squad is clicked THEN the selector reads /gd/, 72210's and 72212's
+                rows are filled and the active cell is on 72210's row; WHEN Stats is clicked
+                THEN the selector reads All teams and the view is titled `2 players`
 SE-GUI-26  GIVEN two PES 21 saves and one PES 19 save under the test's Documents folder, the
                  PES 19 one the newest, no folder remembered from an earlier open, and one of
                  the three opened earlier in the session

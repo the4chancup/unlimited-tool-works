@@ -21096,3 +21096,48 @@ name and team. With one player selected the message stays as it is.
 Why: a selection made under Every team can hold dozens of players, and the rules' error names
 the tier and the rule but not the player, so a member could not tell which one to look at.
 Plan: `plans/save_editor.md` "Several players selected" edited.
+
+## 2026-12-01 — save_editor — players selected together stay selected through an undo of a move
+Decision: an undo or a redo of a roster move, or the X on its row of the unsaved changes list,
+keeps every player selected together selected, each in the slot the step puts him, as it
+already keeps the one selected player.
+Why: the selection names roster slots, and such a step trades the players' records between
+the slots. Followed only for the first member, the group's other rows would name whoever then
+holds their slots, and the next edit would go to players the member never picked. Ending the
+group was the alternative, but it would drop a selection the member made, while the same step
+keeps a lone selected player.
+Plan: `plans/save_editor.md` "Player list", its drag-and-drop reordering (the paragraph starting "A drop selects
+the moved player") edited.
+
+## 2026-12-01 — save_editor — the Squad screen edits the players selected together, in their rows alone
+Decision (the maintainer asked for multi-editing on Squad, its edits limited to the selected
+players' rows; the lead chose the rest): Ctrl+click on a row of the Squad table adds the
+row's player to the players selected together or takes him out, as in the player list, and
+a selection made there comes to Squad with it. With players selected, the selected cells are
+the block's columns in their rows alone, so a typed value, Space on a card, a list's pick or
+a card's box clicked reaches them and none of the rows between. Up, Down and Enter step from
+one of their rows to the next. A click on another row's cell, or the Team selector, ends the
+selection. Switching to Squad drops the selected players of other teams. Without players
+selected together, the active cell's row is the selected player, so switching to Squad and
+back keeps him.
+Why: Squad shows one team, so an edit there reaching players it does not show would change
+rows the member cannot see; keeping them selected but out of reach was the alternative, but
+it would leave a selection that acts differently on each screen. A click on another row ends
+the selection as a plain click in the player list does, while a click among the selected
+rows only picks the column, since the member needs to reach a column without losing the
+rows. Tying the active cell's row to the selected player gives Ctrl+click a first row to
+start from, as in the player list.
+Plan: `plans/save_editor.md` "The Squad screen", the bullets "Several players selected" and
+"The selected player", and SE-GUI-108.
+
+## 2026-12-01 — gates — the WSL gates build beside a running shard
+Decision (the maintainer: a checkpoint "should never wait idly like this"): `just gates-wsl`
+still makes the mutation driver's PC lane hold, so the lane claims no new shard while the
+Linux gates run, but it no longer waits for the shard the lane is running. The gates build
+beside it, as the Windows gates of the same checkpoint already do.
+Why: a shard can run for hours (one `team_compiler` shard ran past two and a half), and the
+pipeline then did nothing for those hours while counting as one of this PC's cargo jobs, so
+every other build queued behind the one slot left. The wait came from the VPS's guards
+(`just gates-remote`), where the machine has no room for both; this PC has the room, and the
+cargo jobs' limit keeps the two within it. `just gates-remote` still waits on the VPS.
+Plan: `RUNBOOK.md`, the paragraph on the lanes' holds.
