@@ -341,7 +341,13 @@ fn type_number(window: &mut Headless, view: &mut SaveView, field: &accesskit::No
 
 /// `rules`' `apply_tier` on the roster slot's player of `view`'s save, as the
 /// click should leave his entry.
-fn tiered(view: &SaveView, rules: &aatf::Rules, team_id: u32, slot: u8, tier: &str) -> PlayerEntry {
+pub(super) fn tiered(
+    view: &SaveView,
+    rules: &aatf::Rules,
+    team_id: u32,
+    slot: u8,
+    tier: &str,
+) -> PlayerEntry {
     let file = view.session.as_ref().unwrap().file();
     let reading = rules
         .team_reading(aatf::TeamView::new(file, team_id).unwrap())
