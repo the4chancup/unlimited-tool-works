@@ -27,8 +27,9 @@ pub fn checkbox(
 /// [`checkbox`] with the mixed mark `mixed`, the draft's
 /// `indeterminate` for a value some of the things it stands for hold
 /// and others do not: the box filled blue as a checked one, a 2-point
-/// bar where the tick goes. The mark is paint only — a click still
-/// toggles `checked`, so drawn over a held value the click unticks it.
+/// bar where the tick goes. The mark does not change the click:
+/// `checked` still toggles, so drawn over a held value the click
+/// unticks it.
 /// With `mixed` off this is [`checkbox`].
 pub fn checkbox_mixed(
     ui: &mut egui::Ui,

@@ -227,9 +227,9 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     });
     // While a group is on, the fields its players do not share are
     // marked (`locks`): a number box empty and locked, a choice blank
-    // and live — and the view carries no field marks or badge: each
-    // player's own count may differ, so no one player's stands on the
-    // shared view.
+    // and live, a card checkbox mixed — and the view carries no field
+    // marks or badge: each player's own count may differ, so no one
+    // player's stands on the shared view.
     let locks = if group_on(view.selected, &view.group) {
         session
             .as_ref()

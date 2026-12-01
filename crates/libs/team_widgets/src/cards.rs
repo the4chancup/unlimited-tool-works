@@ -322,6 +322,20 @@ mod tests {
             self.columns(version, skills, pointer_at(pos, false))
         }
 
+        /// A click at `pos` over `draw`: the press frame, then the
+        /// release frame (`clicked()` lands on the release), returning
+        /// whether either frame's draw reported a card changed.
+        fn click_draw(
+            &mut self,
+            pos: egui::Pos2,
+            mut draw: impl FnMut(&mut egui::Ui) -> bool,
+        ) -> bool {
+            let mut changed = false;
+            self.frame(pointer_at(pos, true), |ui| changed |= draw(ui));
+            self.frame(pointer_at(pos, false), |ui| changed |= draw(ui));
+            changed
+        }
+
         /// One frame of `cards_used` over `badge`, returning the nodes and
         /// the painted shapes.
         fn badge(
@@ -617,14 +631,8 @@ mod tests {
 
         // A tick on the subset's last cell writes its own index, 28.
         let before = skills.skills;
-        let mut changed = None;
-        window.frame(pointer_at(centre(double_touch), true), |ui| {
-            changed = Some(subset(ui, &mut skills));
-        });
-        window.frame(pointer_at(centre(double_touch), false), |ui| {
-            changed = Some(changed.unwrap() | subset(ui, &mut skills));
-        });
-        assert!(changed.unwrap(), "the tick is a change");
+        let changed = window.click_draw(centre(double_touch), |ui| subset(ui, &mut skills));
+        assert!(changed, "the tick is a change");
         let mut expected = before;
         expected[28] = !expected[28];
         assert_eq!(skills.skills, expected, "exactly index 28 flipped");
@@ -658,11 +666,13 @@ mod tests {
                 PlayerField::Skill,
             )
         };
+        let before = cards;
         let mut changed = None;
         let (nodes, _) = window.frame(vec![], |ui| {
             changed = Some(columns(ui, &mut cards));
         });
         assert_eq!(changed, Some(false), "an idle frame is no change");
+        assert_eq!(cards, before, "an idle frame writes no card");
         for (label, toggled) in [
             ("Heading", accesskit::Toggled::Mixed),
             ("Double Touch", accesskit::Toggled::Mixed),
@@ -675,34 +685,21 @@ mod tests {
             );
         }
 
-        // A click on a mixed card (press and release frames, as
-        // `click_columns` does): the held flag under the mark flips to
+        // A click on a mixed card: the held flag under the mark flips to
         // `false`, written to the card's own index, a change reported —
         // Double Touch's write lands on an already-clear flag and still
         // reports it.
         for (label, index) in [("Heading", 6usize), ("Double Touch", 28)] {
             let checkbox = entry(&nodes, Role::CheckBox, label);
-            let mut changed = None;
-            window.frame(pointer_at(centre(checkbox), true), |ui| {
-                changed = Some(columns(ui, &mut cards));
-            });
-            window.frame(pointer_at(centre(checkbox), false), |ui| {
-                changed = Some(changed.unwrap() | columns(ui, &mut cards));
-            });
-            assert!(changed.unwrap(), "{label}'s click is a change");
+            let changed = window.click_draw(centre(checkbox), |ui| columns(ui, &mut cards));
+            assert!(changed, "{label}'s click is a change");
             assert!(!cards[index], "{label}'s flag cleared");
         }
 
         // Interception's click unticks it as any card's does.
         let interception = entry(&nodes, Role::CheckBox, "Interception");
-        let mut changed = None;
-        window.frame(pointer_at(centre(interception), true), |ui| {
-            changed = Some(columns(ui, &mut cards));
-        });
-        window.frame(pointer_at(centre(interception), false), |ui| {
-            changed = Some(changed.unwrap() | columns(ui, &mut cards));
-        });
-        assert!(changed.unwrap(), "the untick is a change");
+        let changed = window.click_draw(centre(interception), |ui| columns(ui, &mut cards));
+        assert!(changed, "the untick is a change");
         assert!(!cards[38], "Interception's flag cleared");
     }
 
