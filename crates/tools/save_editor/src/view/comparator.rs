@@ -374,6 +374,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                         None,
                         file,
                         "save_editor_comparator_team",
+                        true,
                     );
                 });
             }

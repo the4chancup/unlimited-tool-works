@@ -2,8 +2,9 @@ The **Appearance** screen holds a player's look, in groups from top to bottom:
 **Full Player Customization** with his skin and iris **Colors** at its right,
 his **Strip style**, his **Physique** with his **Motion** and the game's own
 **Edit flags** beside it, and last **Presentation**. The toggle beside the
-player's name picks one of three screens: **Stats** shows his fields,
-**Appearance** his look, and **Gameplan** his team's fields and tactics.
+player's name picks one of four screens: **Stats** shows his fields,
+**Appearance** his look, **Gameplan** his team's fields and tactics, and
+**Squad** his whole team in one table.
 
 **When it is locked**
 

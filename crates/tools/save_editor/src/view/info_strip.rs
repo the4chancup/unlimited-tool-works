@@ -38,8 +38,8 @@ use crate::view::abilities::{
 use crate::view::group_locks::GroupLocks;
 use crate::view::live_marks::{MarkedField, Marks};
 use crate::view::{
-    PlayerScreen, Reveal, SaveView, Selection, edit_player, edit_players, edit_team, group_on,
-    selected_player, selected_team_id,
+    PlayerScreen, Reveal, SaveView, Selection, TeamChoice, edit_player, edit_players, edit_team,
+    group_on, selected_player, selected_team_id,
 };
 
 /// The General info panel's Name field.
@@ -99,15 +99,16 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     view_title(ui, view, player_id, &name);
 }
 
-/// A view's title's row, the player's screens' and the team view's alike
-/// (the draft's `viewTitle`): the three screens' toggle (`page_toggle`),
-/// then `<id> <name>` — the id in the weak colour as the list draws ids,
-/// the name's colour codes drawn as the list draws them (`append_name`),
-/// its plain runs in the strong colour, all in the body text's size (the
-/// app installs no bold face) — and the separator under the row (the
-/// `.sep` the fields' row carried), which parts the title from the screen
-/// the toggle switches. While a group is selected (`group_on`) the title
-/// is `N players` alone: no one player's id or name.
+/// A view's title's row, drawn alike on the player's screens, the team
+/// view and the Squad screen (the draft's `viewTitle`): the screens'
+/// toggle (`page_toggle`), then `<id> <name>` — the id in the weak colour as the
+/// list draws ids, the name's colour codes drawn as the list draws them
+/// (`append_name`), its plain runs in the strong colour, all in the body
+/// text's size (the app installs no bold face) — and the separator under
+/// the row (the `.sep` the fields' row carried), which parts the title
+/// from the screen the toggle switches. While a group is selected
+/// (`group_on`) the title is `N players` alone: no one player's id or
+/// name — but not on Squad, which names the shown team.
 pub(super) fn view_title(ui: &mut egui::Ui, view: &mut SaveView, id: u32, name: &str) {
     // The row's room over it is the pane's `TITLE_MARGIN`, the panes' own
     // start and this half point — 9.5, the same as its room under it to
@@ -122,7 +123,7 @@ pub(super) fn view_title(ui: &mut egui::Ui, view: &mut SaveView, id: u32, name: 
             page_toggle(ui, view);
             let body = egui::TextStyle::Body.resolve(ui.style());
             let mut title = egui::text::LayoutJob::default();
-            if group_on(view.selected, &view.group) {
+            if group_on(view.selected, &view.group) && !view.squad {
                 // The group names its size alone: no one player's id or
                 // name (the draft's `N players`).
                 title.append(
@@ -160,13 +161,14 @@ pub(super) fn view_title(ui: &mut egui::Ui, view: &mut SaveView, id: u32, name: 
 /// its centre then stands 11.5 over the first frames' tops.
 const SEPARATOR_MARGIN: f32 = 7.0;
 
-/// One segment of the title's toggle: the two player screens and the
-/// team view.
+/// One segment of the title's toggle: the two player screens, the team
+/// view and the Squad screen.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Segment {
     Stats,
     Appearance,
     Gameplan,
+    Squad,
 }
 
 impl Segment {
@@ -176,37 +178,46 @@ impl Segment {
             Segment::Stats => "Stats",
             Segment::Appearance => "Appearance",
             Segment::Gameplan => "Gameplan",
+            Segment::Squad => "Squad",
         }
     }
 }
 
-/// The three screens' toggle at the title row's left (the draft's
-/// `pageToggle`): `Stats`, `Appearance` and `Gameplan` drawn as the
-/// tactics' numbers toggles draw their three choices (a point apart, the
+/// The screens' toggle at the title row's left (the draft's
+/// `pageToggle`): `Stats`, `Appearance`, `Gameplan` and `Squad` drawn as
+/// the tactics' numbers toggles draw their choices (a point apart, the
 /// `.sel` 5-point padding, the held one filled in the selection colour).
-/// `Gameplan` is held while a team row is selected, else the player
-/// screen shown (`view.page`) — `Stats` while a group is selected
-/// (`group_on`), whichever screen stood before: `view.page` is not
-/// changed, so it comes back when the group ends. Appearance is one
-/// player's, so its segment is disabled under a group, the reason on
-/// hover as the quick actions' disabled buttons carry theirs. A press
-/// on another segment moves the screen and, as a row's click does, the
-/// selection: `Gameplan` selects the selected row's team's row; a
-/// player screen from a team row selects the team's remembered or
-/// first filled slot — the list scrolling to show the row
-/// (`reveal_selected`). Not drawn with nothing selected.
+/// `Squad` is held while the Squad screen shows (`view.squad`), else
+/// `Gameplan` while a team row is selected, else the player screen shown
+/// (`view.page`) — `Stats` while a group is selected (`group_on`),
+/// whichever screen stood before: `view.page` is not changed, so it
+/// comes back when the group ends. Appearance is one player's, so its
+/// segment is disabled under a group, the reason on hover as the quick
+/// actions' disabled buttons carry theirs. A press on another segment
+/// moves the screen and, as a row's click does, the selection:
+/// `Gameplan` selects the selected row's team's row; a player screen
+/// from a team row selects the team's remembered or first filled slot —
+/// the list scrolling to show the row (`reveal_selected`). `Squad`
+/// switches to the team's table, the selector set to the selected row's
+/// team and the group trimmed to its players, and leaving it sets the
+/// selector back to All teams when it stood there before. Not drawn
+/// with nothing selected.
 fn page_toggle(ui: &mut egui::Ui, view: &mut SaveView) {
     let Some(team_id) = selected_team_id(view) else {
         return;
     };
     let grouped = group_on(view.selected, &view.group);
-    let on = match view.selected {
-        Some(Selection::Team(_)) => Segment::Gameplan,
-        _ if grouped => Segment::Stats,
-        Some(Selection::Player(..)) | None => match view.page {
-            PlayerScreen::Stats => Segment::Stats,
-            PlayerScreen::Appearance => Segment::Appearance,
-        },
+    let on = if view.squad {
+        Segment::Squad
+    } else {
+        match view.selected {
+            Some(Selection::Team(_)) => Segment::Gameplan,
+            _ if grouped => Segment::Stats,
+            Some(Selection::Player(..)) | None => match view.page {
+                PlayerScreen::Stats => Segment::Stats,
+                PlayerScreen::Appearance => Segment::Appearance,
+            },
+        }
     };
     let pressed = ui
         .scope(|ui| {
@@ -222,7 +233,12 @@ fn page_toggle(ui: &mut egui::Ui, view: &mut SaveView) {
                 studio_core::theme::edge_color(ui.visuals(), ui.visuals().selection.bg_fill);
             let unheld = studio_core::theme::unheld_edge(ui.visuals());
             let mut pressed = None;
-            for segment in [Segment::Stats, Segment::Appearance, Segment::Gameplan] {
+            for segment in [
+                Segment::Stats,
+                Segment::Appearance,
+                Segment::Gameplan,
+                Segment::Squad,
+            ] {
                 let response = if grouped && segment == Segment::Appearance {
                     add_enabled(ui, false, egui::Button::selectable(false, segment.label()))
                         .on_disabled_hover_text("Appearance is one player's: select one row")
@@ -252,7 +268,35 @@ fn page_toggle(ui: &mut egui::Ui, view: &mut SaveView) {
     if segment == on {
         return;
     }
+    // Leaving the Squad screen: the Team selector goes back to All
+    // teams if it stood there when Squad was picked, else it keeps the
+    // team the table showed last (the draft's `go`).
+    if segment != Segment::Squad && view.squad {
+        view.squad = false;
+        if view.squad_all {
+            view.team = TeamChoice::All;
+        }
+    }
     match segment {
+        Segment::Squad => {
+            // The table shows one team, so the selector moves to the
+            // selected row's. Of the players selected together only its
+            // own stay — Squad's edits reach only the rows it shows; the
+            // selected row's entry is the group's first, on that team, so
+            // it keeps its place.
+            view.squad_all = matches!(view.team, TeamChoice::All);
+            view.team = TeamChoice::Team(team_id);
+            if group_on(view.selected, &view.group) {
+                let kept: Vec<(u32, u8)> = view
+                    .group
+                    .iter()
+                    .copied()
+                    .filter(|&(team, _)| team == team_id)
+                    .collect();
+                view.group = if kept.len() >= 2 { kept } else { Vec::new() };
+            }
+            view.squad = true;
+        }
         Segment::Gameplan => {
             view.selected = Some(Selection::Team(team_id));
             view.group.clear();
