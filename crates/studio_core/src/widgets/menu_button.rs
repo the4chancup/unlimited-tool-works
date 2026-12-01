@@ -14,6 +14,19 @@ fn menu_style_meeting(style: &mut egui::Style) {
     rows_meet(&mut style.spacing);
 }
 
+/// A menu's least width with its frame: the draft's `.menu` `min-width`,
+/// which counts the border. Every menu takes it.
+const MENU_MIN_WIDTH: f32 = 160.0;
+
+/// Sets `ui`'s least width so the menu it lays out is `MENU_MIN_WIDTH`
+/// wide with its frame: the width less what the popup's frame adds on both
+/// sides, its margin and its stroke, read from the frame egui draws. A
+/// longer entry still widens the menu.
+fn menu_min_width(ui: &mut egui::Ui) {
+    let frame_width = egui::Frame::popup(ui.style()).total_margin().sum().x;
+    ui.set_min_width(MENU_MIN_WIDTH - frame_width);
+}
+
 /// A toolbar menu button: egui's menu button with `label` followed by ` ⏷`
 /// (U+23F7, the symbols font's), as the drafts draw every menu button. egui
 /// draws an arrow only on a submenu's button, and the arrow is what tells a
@@ -25,7 +38,8 @@ fn menu_style_meeting(style: &mut egui::Style) {
 /// done. The menu takes egui's menu style with that change (`rows_meet`);
 /// the rest of its configuration is the one egui would find for it, a
 /// menu bar's when the button sits in one. Inside a menu it still opens a
-/// menu, not a submenu.
+/// menu, not a submenu. The menu is at least `MENU_MIN_WIDTH` points wide
+/// with its frame, as every menu is; a longer entry widens it.
 pub fn menu_button<R>(
     ui: &mut egui::Ui,
     label: &str,
@@ -34,7 +48,10 @@ pub fn menu_button<R>(
     let config = MenuConfig::find(ui).style(menu_style_meeting);
     let (response, inner) = MenuButton::new(format!("{label} \u{23f7}"))
         .config(config)
-        .ui(ui, add_contents);
+        .ui(ui, |ui| {
+            menu_min_width(ui);
+            add_contents(ui)
+        });
     egui::InnerResponse::new(inner.map(|inner| inner.inner), response)
 }
 
@@ -44,8 +61,9 @@ pub fn menu_button<R>(
 /// a click on the widget opens it, one inside or
 /// outside it closes it, and a click on the widget while it is open closes
 /// it too. Styled as `menu_button`'s menu is, so its entries
-/// meet the same way; for a button that opens its menu upward rather than
-/// under itself (the Compile button's arrow, the log sitting below the toolbar).
+/// meet the same way and it takes the same least width; for a button that
+/// opens its menu upward rather than under itself (the Compile button's
+/// arrow, the log sitting below the toolbar).
 pub fn menu_above<R>(
     response: &egui::Response,
     add_contents: impl FnOnce(&mut egui::Ui) -> R,
@@ -54,21 +72,18 @@ pub fn menu_above<R>(
         .align(egui::RectAlign::TOP_END)
         .gap(2.0)
         .style(menu_style_meeting)
-        .show(add_contents)
+        .show(|ui| {
+            menu_min_width(ui);
+            add_contents(ui)
+        })
         .map(|inner| inner.inner)
 }
-
-/// A `context_menu`'s least width with its frame: the draft's `.menu`
-/// `min-width`, which counts the border.
-const CONTEXT_MENU_MIN_WIDTH: f32 = 160.0;
 
 /// The menu a right-click on `response`'s widget opens, at the pointer:
 /// egui's context menu with two changes. Its entries meet, as `menu_button`'s
 /// do, so a click between two entries acts on one of them instead of closing
-/// the menu with nothing done. And it is at least 160 points wide with its
-/// frame, as the draft's `.menu` is. The contents get that width less what
-/// the popup's frame adds on both sides, its margin and its stroke, read from
-/// the frame egui draws; a longer entry widens the menu. Returns
+/// the menu with nothing done. And it is at least `MENU_MIN_WIDTH` points
+/// wide with its frame, as every menu is; a longer entry widens it. Returns
 /// `add_contents`'s result while the menu is open, `None` while it is closed.
 pub fn context_menu<R>(
     response: &egui::Response,
@@ -82,8 +97,7 @@ pub fn context_menu<R>(
     popup
         .style(menu_style_meeting)
         .show(|ui| {
-            let frame_width = egui::Frame::popup(ui.style()).total_margin().sum().x;
-            ui.set_min_width(CONTEXT_MENU_MIN_WIDTH - frame_width);
+            menu_min_width(ui);
             add_contents(ui)
         })
         .map(|inner| inner.inner)
@@ -360,28 +374,45 @@ mod tests {
         ui.button("Set edited flag").clicked() | ui.button("Clear edited flag").clicked()
     }
 
-    /// A `menu_above` menu clicked open on the "Team" button: the last frame's
-    /// `Drawn`, the menu open in its aligned place.
-    fn open_above(ctx: &egui::Context) -> Drawn<bool> {
-        let first = frame(ctx, Vec::new(), Widget::MenuAbove, entry);
-        let pos = centre(button(&first.nodes, "Team").expect("the Team button"));
-        frame(ctx, pointer_at(pos, true), Widget::MenuAbove, entry);
-        frame(ctx, pointer_at(pos, false), Widget::MenuAbove, entry);
-        // A popup's first pass only measures; the next frame holds its place.
-        frame(ctx, Vec::new(), Widget::MenuAbove, entry);
-        let drawn = frame(ctx, Vec::new(), Widget::MenuAbove, entry);
-        assert!(
-            button(&drawn.nodes, "Set edited flag").is_some(),
-            "premise: the menu is open"
-        );
+    /// `widget`'s menu clicked open on its button, labelled `label`,
+    /// `contents` its menu: the last frame's `Drawn`, the menu open in
+    /// its place.
+    fn open_on_click<R>(
+        ctx: &egui::Context,
+        widget: Widget,
+        label: &str,
+        mut contents: impl FnMut(&mut egui::Ui) -> R,
+    ) -> Drawn<R> {
+        let first = frame(ctx, Vec::new(), widget, &mut contents);
+        let pos = centre(button(&first.nodes, label).expect("the menu's button"));
+        for events in [
+            pointer_at(pos, true),
+            pointer_at(pos, false),
+            // A popup's first pass only measures; the next frame holds its place.
+            Vec::new(),
+        ] {
+            frame(ctx, events, widget, &mut contents);
+        }
+        let drawn = frame(ctx, Vec::new(), widget, &mut contents);
+        assert!(drawn.returned.is_some(), "premise: the menu is open");
         drawn
+    }
+
+    /// A `menu_button` menu clicked open on the "Team ⏷" button.
+    fn open_button<R>(ctx: &egui::Context, contents: impl FnMut(&mut egui::Ui) -> R) -> Drawn<R> {
+        open_on_click(ctx, Widget::MenuButton, "Team \u{23f7}", contents)
+    }
+
+    /// A `menu_above` menu clicked open on the "Team" button.
+    fn open_above<R>(ctx: &egui::Context, contents: impl FnMut(&mut egui::Ui) -> R) -> Drawn<R> {
+        open_on_click(ctx, Widget::MenuAbove, "Team", contents)
     }
 
     // ST-COMBO-02
     #[test]
     fn the_upward_menus_entries_meet_as_a_downward_ones_do() {
         let ctx = themed();
-        let drawn = open_above(&ctx);
+        let drawn = open_above(&ctx, entry);
         let first = rect(button(&drawn.nodes, "Set edited flag").expect("the first entry"));
         let second = rect(button(&drawn.nodes, "Clear edited flag").expect("the second entry"));
         for entry in [first, second] {
@@ -438,10 +469,38 @@ mod tests {
         }
     }
 
+    // ST-COMBO-03
+    #[test]
+    fn a_toolbar_menu_is_160_wide_with_its_frame() {
+        let ctx = themed();
+        let drawn = open_button(&ctx, |ui| ui.button("Undo").clicked());
+        let menu = ctx
+            .memory(|memory| memory.area_rect(drawn.button.id.with("popup")))
+            .expect("the open menu's area");
+        assert!(
+            (menu.width() - 160.0).abs() <= 0.5,
+            "the menu is 160 wide with its frame: {menu:?}"
+        );
+    }
+
+    // ST-COMBO-03
+    #[test]
+    fn the_upward_menu_is_160_wide_with_its_frame() {
+        let ctx = themed();
+        let drawn = open_above(&ctx, |ui| ui.button("Undo").clicked());
+        let menu = ctx
+            .memory(|memory| memory.area_rect(drawn.button.id.with("popup")))
+            .expect("the open menu's area");
+        assert!(
+            (menu.width() - 160.0).abs() <= 0.5,
+            "the menu is 160 wide with its frame: {menu:?}"
+        );
+    }
+
     #[test]
     fn menu_above_opens_its_menu_two_points_above_the_buttons_right_edge() {
         let ctx = themed();
-        let drawn = open_above(&ctx);
+        let drawn = open_above(&ctx, entry);
         let menu = ctx
             .memory(|memory| memory.area_rect(drawn.button.id.with("popup")))
             .expect("the open menu's area");
@@ -459,7 +518,7 @@ mod tests {
     #[test]
     fn menu_above_returns_the_entry_s_result_and_closes_on_its_click() {
         let ctx = themed();
-        let drawn = open_above(&ctx);
+        let drawn = open_above(&ctx, entry);
         let pos = centre(button(&drawn.nodes, "Set edited flag").expect("the entry"));
         frame(&ctx, pointer_at(pos, true), Widget::MenuAbove, entry);
         let picked = frame(&ctx, pointer_at(pos, false), Widget::MenuAbove, entry);
@@ -474,7 +533,7 @@ mod tests {
     #[test]
     fn menu_above_closes_on_a_second_click_on_the_button() {
         let ctx = themed();
-        let drawn = open_above(&ctx);
+        let drawn = open_above(&ctx, entry);
         let pos = centre(button(&drawn.nodes, "Team").expect("the Team button"));
         frame(&ctx, pointer_at(pos, true), Widget::MenuAbove, entry);
         frame(&ctx, pointer_at(pos, false), Widget::MenuAbove, entry);

@@ -1,6 +1,7 @@
 //! The suite's checkbox and radio button: egui's own, laid out and sized as
 //! egui lays them, with a checked box or a selected radio button filled in the
-//! selection blue.
+//! selection blue. A box marked mixed is filled in the warning colour
+//! instead, its bar in the darkest field colour.
 //!
 //! The blue is painted over the box or circle egui has just drawn, in the
 //! hover and press states egui drew it in. egui's own hook for a checkbox's
@@ -26,10 +27,10 @@ pub fn checkbox(
 
 /// [`checkbox`] with the mixed mark `mixed`, the draft's
 /// `indeterminate` for a value some of the things it stands for hold
-/// and others do not: the box filled blue as a checked one, a 2-point
-/// bar where the tick goes. The mark does not change the click:
-/// `checked` still toggles, so drawn over a held value the click
-/// unticks it.
+/// and others do not: the box filled in the warning colour, a 2-point
+/// bar in the darkest field colour where the tick goes. The mark does
+/// not change the click: `checked` still toggles, so drawn over a held
+/// value the click unticks it.
 /// With `mixed` off this is [`checkbox`].
 pub fn checkbox_mixed(
     ui: &mut egui::Ui,
@@ -131,17 +132,17 @@ fn icon_rectangles(ui: &egui::Ui, response: &egui::Response) -> (egui::Rect, egu
         .icon_rectangles(egui::Rect::from_x_y_ranges(x_range, rect.y_range()))
 }
 
-/// The stroke `response`'s painted blue is edged with: at rest (`at_rest`)
-/// the selection's own edge, the control-edge rule on the blue fill; the
-/// theme's resting stroke is the rule on the resting grey, not on the blue.
-/// Hovered, pressed or focused the state's stroke stays. A disabled mark
-/// draws none: its scope's resting stroke is already none.
-fn blue_stroke(ui: &egui::Ui, response: &egui::Response) -> egui::Stroke {
+/// The stroke `response`'s painted `fill` is edged with: at rest
+/// (`at_rest`) the fill's own edge, the control-edge rule on it; the
+/// theme's resting stroke is the rule on the resting grey, not on the
+/// fill. Hovered, pressed or focused the state's stroke stays. A
+/// disabled mark draws none: its scope's resting stroke is already none.
+fn fill_stroke(ui: &egui::Ui, response: &egui::Response, fill: egui::Color32) -> egui::Stroke {
     let visuals = ui.style().interact(response);
     if super::at_rest(ui, response) {
         egui::Stroke::new(
             visuals.bg_stroke.width,
-            crate::theme::edge_color(ui.visuals(), ui.visuals().selection.bg_fill),
+            crate::theme::edge_color(ui.visuals(), fill),
         )
     } else {
         visuals.bg_stroke
@@ -150,19 +151,24 @@ fn blue_stroke(ui: &egui::Ui, response: &egui::Response) -> egui::Stroke {
 
 /// Paints a checked box over the one egui drew for `response`: the
 /// selection blue inside the state's border and corners, then the tick
-/// across the box's central 8 points, where egui draws its own — the
-/// mixed mark's bar across the same box when `mixed` (the draft's
-/// `indeterminate`).
+/// across the box's central 8 points, where egui draws its own. `mixed`
+/// (the draft's `indeterminate`) paints the box in the warning colour
+/// and a bar in the darkest field colour across the same box.
 fn paint_checked_box(ui: &egui::Ui, response: &egui::Response, mixed: bool) {
     let visuals = ui.style().interact(response);
     let selection = ui.visuals().selection;
+    let (fill, mark_color) = if mixed {
+        (ui.visuals().warn_fg_color, ui.visuals().extreme_bg_color)
+    } else {
+        (selection.bg_fill, selection.stroke.color)
+    };
     let (tick, frame) = icon_rectangles(ui, response);
     let painter = ui.painter();
     painter.rect(
         frame,
         visuals.corner_radius,
-        selection.bg_fill,
-        blue_stroke(ui, response),
+        fill,
+        fill_stroke(ui, response, fill),
         egui::StrokeKind::Inside,
     );
     let mark = if mixed {
@@ -170,7 +176,7 @@ fn paint_checked_box(ui: &egui::Ui, response: &egui::Response, mixed: bool) {
     } else {
         vec![tick.left_center(), tick.center_bottom(), tick.right_top()]
     };
-    painter.line(mark, egui::Stroke::new(TICK_WIDTH, selection.stroke.color));
+    painter.line(mark, egui::Stroke::new(TICK_WIDTH, mark_color));
 }
 
 /// Paints a selected radio button over the one egui drew for `response`:
@@ -185,7 +191,7 @@ fn paint_selected_radio(ui: &egui::Ui, response: &egui::Response) {
         frame.center(),
         frame.width() / 2.0 + visuals.expansion,
         selection.bg_fill,
-        blue_stroke(ui, response),
+        fill_stroke(ui, response, selection.bg_fill),
     );
     painter.circle_filled(dot.center(), dot.width() / 3.0, selection.stroke.color);
 }
@@ -225,6 +231,15 @@ mod tests {
     const TICK: egui::Color32 = egui::Color32::from_rgb(0xc0, 0xde, 0xff);
     /// The 1-point border a hovered box gets inside its edge.
     const HOVER_BORDER: egui::Color32 = egui::Color32::from_rgb(0x96, 0x96, 0x96);
+    /// The warning colour a mixed box is filled in, the dark theme's
+    /// `warn_fg_color`.
+    const WARN: egui::Color32 = egui::Color32::from_rgb(0xd2, 0x99, 0x22);
+    /// The 1-point edge a mixed box's warning fill takes at rest, 30
+    /// lighter than it (`edge_color`).
+    const WARN_EDGE: egui::Color32 = egui::Color32::from_rgb(0xf0, 0xb7, 0x40);
+    /// The darkest field colour the mixed mark's bar is drawn in, the dark
+    /// preset's `extreme_bg_color` (grey 10).
+    const BAR: egui::Color32 = egui::Color32::from_gray(10);
 
     /// A context with the suite's look installed, as the window has it.
     fn context() -> egui::Context {
@@ -373,23 +388,25 @@ mod tests {
             .to_vec()
     }
 
-    /// Asserts `area` holds a 14-point box filled blue at its left edge,
+    /// Asserts `area` holds a 14-point box filled `fill` at its left edge,
     /// stroked with `border` and rounded `corner`, and the 2-point `mark`
-    /// across it in the selection's text colour (`tick_points`, or
-    /// `bar_points` for the mixed mark).
+    /// across it in `mark_color` (`tick_points`, or `bar_points` for the
+    /// mixed mark).
     fn assert_checked_box(
         shapes: &[Shape],
         area: egui::Rect,
+        fill: egui::Color32,
+        mark_color: egui::Color32,
         border: egui::Stroke,
         corner: u8,
         mark: fn(egui::Pos2) -> Vec<egui::Pos2>,
     ) {
-        let blue: Vec<_> = rects_in(shapes, area)
+        let painted: Vec<_> = rects_in(shapes, area)
             .into_iter()
-            .filter(|rect| rect.fill == BLUE)
+            .filter(|rect| rect.fill == fill)
             .collect();
-        let [box_shape] = blue[..] else {
-            panic!("one blue box in {area:?}, not {blue:?}");
+        let [box_shape] = painted[..] else {
+            panic!("one {fill:?} box in {area:?}, not {painted:?}");
         };
         let expected = egui::Rect::from_center_size(
             egui::pos2(area.left() + 7.0, area.center().y),
@@ -402,20 +419,20 @@ mod tests {
         assert!(
             rects_in(shapes, area)
                 .iter()
-                .any(|rect| rect.fill != BLUE && rect.rect == expected),
-            "the blue covers egui's own box exactly"
+                .any(|rect| rect.fill != fill && rect.rect == expected),
+            "the fill covers egui's own box exactly"
         );
         assert_eq!(box_shape.stroke, border, "the box's border");
         assert_eq!(box_shape.stroke_kind, egui::StrokeKind::Inside);
         assert_eq!(box_shape.corner_radius, egui::CornerRadius::same(corner));
-        let ticks: Vec<_> = lines_in(shapes, area)
+        let marks: Vec<_> = lines_in(shapes, area)
             .into_iter()
-            .filter(|(_, color, _)| *color == TICK)
+            .filter(|(_, color, _)| *color == mark_color)
             .collect();
         assert_eq!(
-            ticks,
-            vec![(2.0, TICK, mark(expected.min))],
-            "one 2-point mark in the selection's text colour"
+            marks,
+            vec![(2.0, mark_color, mark(expected.min))],
+            "one 2-point mark in {mark_color:?}"
         );
     }
 
@@ -425,6 +442,8 @@ mod tests {
         assert_checked_box(
             &shapes,
             rects[0],
+            BLUE,
+            TICK,
             egui::Stroke::new(1.0, BLUE_EDGE),
             2,
             tick_points,
@@ -452,23 +471,46 @@ mod tests {
     }
 
     #[test]
-    fn a_hovered_checked_checkbox_keeps_its_blue_inside_the_hover_border() {
-        let probe = settled(None, two_checkboxes).1;
-        // The pointer over the label, right of the box: egui's response covers
-        // the whole row.
-        let pointer = probe[0].right_center() - egui::vec2(10.0, 0.0);
-        let (shapes, rects) = settled(Some(pointer), two_checkboxes);
-        assert_checked_box(
-            &shapes,
-            rects[0],
-            egui::Stroke::new(1.0, HOVER_BORDER),
-            2,
-            tick_points,
-        );
+    fn a_hovered_checkbox_keeps_its_fill_inside_the_hover_border() {
+        let scene = |ui: &mut egui::Ui| {
+            vec![
+                checkbox(ui, &mut true, "Show suggestions").rect,
+                checkbox_mixed(ui, &mut true, true, "Some hold it").rect,
+            ]
+        };
+        let probe = settled(None, scene).1;
+        for (index, fill, mark_color, mark) in [
+            (
+                0_usize,
+                BLUE,
+                TICK,
+                tick_points as fn(egui::Pos2) -> Vec<egui::Pos2>,
+            ),
+            (
+                1_usize,
+                WARN,
+                BAR,
+                bar_points as fn(egui::Pos2) -> Vec<egui::Pos2>,
+            ),
+        ] {
+            // The pointer over the label, right of the box: egui's response
+            // covers the whole row.
+            let pointer = probe[index].right_center() - egui::vec2(10.0, 0.0);
+            let (shapes, rects) = settled(Some(pointer), scene);
+            assert_checked_box(
+                &shapes,
+                rects[index],
+                fill,
+                mark_color,
+                egui::Stroke::new(1.0, HOVER_BORDER),
+                2,
+                mark,
+            );
+        }
     }
 
-    // A box marked mixed paints the checked box's blue with the bar where
-    // the tick goes, whatever the bool under it: `checkbox_mixed` paints
+    // A box marked mixed paints the warning fill with the bar where the
+    // tick goes, whatever the bool under it: `checkbox_mixed` paints
     // when `mixed` or the box is checked, the mark's shape following
     // `mixed` alone.
     #[test]
@@ -480,10 +522,11 @@ mod tests {
                 checkbox_mixed(ui, &mut true, false, "They all hold it").rect,
             ]
         });
-        let border = egui::Stroke::new(1.0, BLUE_EDGE);
-        assert_checked_box(&shapes, rects[0], border, 2, bar_points);
-        assert_checked_box(&shapes, rects[1], border, 2, bar_points);
-        assert_checked_box(&shapes, rects[2], border, 2, tick_points);
+        let warn = egui::Stroke::new(1.0, WARN_EDGE);
+        assert_checked_box(&shapes, rects[0], WARN, BAR, warn, 2, bar_points);
+        assert_checked_box(&shapes, rects[1], WARN, BAR, warn, 2, bar_points);
+        let blue = egui::Stroke::new(1.0, BLUE_EDGE);
+        assert_checked_box(&shapes, rects[2], BLUE, TICK, blue, 2, tick_points);
     }
 
     // The mark is a state the view's probes read, not only paint: a mixed
