@@ -578,18 +578,31 @@ class Timeline(unittest.TestCase):
         body = "".join(f"{'  ' * i}- [ ] **{id_}** step {id_}.\n" for i, id_ in enumerate(ids))
         svg = roadmap.timeline(parse(wl(body)), {}, TODAY)
         path = "/".join(ids)
-        label_x, label, desc_x = re.search(
+        label_x, label_title, label, desc_x = re.search(
             r'<g data-row="' + re.escape(path) + r'"[^>]*>.*?<text x="(\d+)" '
-            r'[^>]*font-weight="600"><title>[^<]*</title>([^<]*)</text>'
+            r'[^>]*font-weight="600"><title>([^<]*)</title>([^<]*)</text>'
             r'<text [^>]*><tspan x="(\d+)" ', svg).groups()
         self.assertEqual(label, "TOP/…/S2partimports/fixs2partimports")
         self.assertEqual(int(desc_x) - int(label_x), round(0.6 * 14 * len(label)) + 12)
         self.assertIn(f"<title>{path} step fixs2partimports.</title>", svg)
+        # Over the label its own tooltip shows: it opens with the whole path.
+        self.assertEqual(label_title.split("\n")[0], path)
 
-    def test_a_short_or_two_id_path_is_its_own_label(self) -> None:
-        self.assertEqual(roadmap.label("TOP/a/ab"), "TOP/a/ab")
-        two = "A" * 30 + "/" + "B" * 30
-        self.assertEqual(roadmap.label(two), two)
+    def test_a_labels_shortening_at_its_bounds(self) -> None:
+        for path, expected in [
+            ("TOP/a/ab", "TOP/a/ab"),
+            ("A" * 30 + "/" + "B" * 30, "A" * 30 + "/" + "B" * 30),    # two IDs stay whole
+            ("TOP/" + "m" * 29 + "/" + "l" * 6, "TOP/" + "m" * 29 + "/" + "l" * 6),  # 40
+            ("TOP/" + "m" * 30 + "/" + "l" * 6, "TOP/…/" + "l" * 6),               # 41
+            # The next ID exactly fills the cap, and the kept IDs stay in path order.
+            ("TESTSEL/adopt/extras/parity/driver/pcmap/fixa1pcmap",
+             "TESTSEL/…/parity/driver/pcmap/fixa1pcmap"),
+            # The leaf's parent would make 41: the leaf alone is kept.
+            ("OVERSEER/barecommit/S2launchcheck/S3launchcheck/partimports/S1partimports/"
+             "S2partimports/fixs2partimports", "OVERSEER/…/fixs2partimports"),
+        ]:
+            with self.subTest(path=path):
+                self.assertEqual(roadmap.label(path), expected)
 
     def test_a_long_description_wraps_under_its_first_line_and_pushes_the_rows_below(self) -> None:
         long = " ".join(["word"] * 60)

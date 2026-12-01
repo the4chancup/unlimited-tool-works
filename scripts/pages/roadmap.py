@@ -544,6 +544,10 @@ def timeline(roadmap: Roadmap, dates: dict[str, str], today: str) -> str:
         while parent is not None:
             groups.insert(0, f"{parent.path}: {plain(parent.text.rstrip(';,:'))}")
             parent = parent.parent
+        # The label's own tooltip, not the row's, shows over the label: a shortened label's
+        # opens with the whole path it hides.
+        if label(s.path) != s.path:
+            groups.insert(0, s.path)
         label_title = (f"<title>{html.escape(chr(10).join(groups))}</title>"
                        if groups else "")
         spans = "".join(f'<tspan x="{desc_x}" y="{LINE_HEIGHT * i}">{mono(part)}</tspan>'
