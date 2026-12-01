@@ -291,14 +291,38 @@ def check_pad_inputs(inputs: list[str]) -> None:
             raise SystemExit(f"a repeat count is a whole number: {item!r}")
 
 
+def xinput_slots() -> set[int]:
+    """The XInput slots, 0 to 3, a pad is plugged into."""
+
+    class State(ctypes.Structure):
+        _fields_ = [("packet", ctypes.c_uint32), ("buttons", ctypes.c_uint16),
+                    ("triggers", ctypes.c_uint8 * 2), ("sticks", ctypes.c_int16 * 4)]
+
+    state = State()
+    return {slot for slot in range(4)
+            if ctypes.windll.xinput1_4.XInputGetState(slot, ctypes.byref(state)) == 0}
+
+
 def cmd_pad_serve() -> None:
     """Plugs in one virtual pad and keeps it plugged in until `pad-stop`, playing each input
     list `pad` sends. One pad for the whole session, not one per `pad` call: a pad plugged in
-    and out at every call is never taken by the game as its controller."""
+    and out at every call is never taken by the game as its controller.
+
+    The pad must take XInput slot 0: PES 2017 ignored one in slot 1, behind a pad already
+    holding slot 0, and answered one in slot 0 (2026-12-01). With slot 0 held, it stops at
+    once and names the slots, rather than serve a pad whose presses reach nothing."""
     import socket
     import vgamepad as vg
+    held = xinput_slots()
     pad = vg.VX360Gamepad()
     time.sleep(PAD_CONNECT_SECONDS)
+    taken = sorted(xinput_slots() - held)
+    if taken != [0]:
+        del pad
+        raise SystemExit(f"pad-serve: the pad took XInput slot {taken or 'none'}, not 0: slots"
+                         f" {sorted(held)} were held already (a real controller, or a pad an"
+                         " earlier `pad-serve` left plugged in). Unplug or stop what holds"
+                         " slot 0, then start `pad-serve` again")
     with socket.create_server(("127.0.0.1", PAD_PORT)) as server:
         print(f"pad plugged in; serving on port {PAD_PORT}", flush=True)
         while True:

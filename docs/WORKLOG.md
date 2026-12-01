@@ -149,7 +149,7 @@ One line per piece of work in flight; the items below hold the detail.
   all in tests), its fixes `FP1c2` merged (`95d442e2`). `1c-iii` is merged in two halves
   (the one-player entries `da3010b1`, the cards' mixed mark `f75c806a`); its SWE-2 loop
   ended at its first round `S1similar1c3` (12 accepted, none of reach (a)), its fixes
-  `FS1similar1c3` merged (`da64bf78`), Carbon's `P1c3` next; the look beside the draft is done, its
+  `FS1similar1c3` merged (`da64bf78`), Carbon's `P1c3` running; the look beside the draft is done, its
   mixed mark's colour asked (`questions.html`), the window's gap above "Look in" fixed
   and merged (`lookgap`, `5bdeacfc`). The checkpoint pipeline at `f75c806a` stopped at WSL's start
   (`WSLRES`) and passed with the VPS's Linux gates.
@@ -1326,8 +1326,15 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        `named_words`, log `.tmp/brief_words2.run.log` there, findings
        `.tmp/words/findings2.md`; rows 1 to 11 of /out/, one choice per key per row, spectacles
        left out; ended 2026-12-01 02:19, exit 0: the live save's hash back to `842302a3…c59c`,
-       the game and OBS closed, the tree clean; its findings and captures not yet read (next,
-       as below); its `pad-serve` failure is `PADIDX`] the in-game run that reads the game's own words for the named keys'
+       the game and OBS closed, the tree clean; its `pad-serve` failure is `PADIDX`. Read by
+       the lead 2026-12-01 (findings `findings2.md`, captures checked: the tape, gloves and
+       iris screens): every key's screen order is its stored order. Eyebrow style's words
+       (Normal, Thick, Thin) match ours, wrist tape colour's match but "Strip Colour", which
+       we write "Strip color" (`words/strip`, next). Skin, iris, accessory and gloves colours
+       are swatches with no words and spectacles have no screen, so the plan's premise that
+       the game names every value is false for those five: asked in the maintainer's card
+       `swatch-names` (`questions.html`; `words/swatch` waits on it). The stored orders and
+       the headband drawn with `accessory` clear are in `spec/pes_savefile/model.md`] the in-game run that reads the game's own words for the named keys'
        values (the screens show today's names until then), which `gamecheck` left to
        `named` from its r3: SWE-2 on PES 2017 (the decision's game; `hair.pes15_type`, PES
        15 alone, left out), launched 2026-11-30 in `4cc-studio-temp/named_words` at
@@ -1346,6 +1353,17 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        save back (`saves.py put`), its hash `842302a3…c59c` unchanged. Session 2 waits
        for the maintainer's word; it starts again from row 1, in a fresh session briefed
        from these findings
+       - [~] **words/strip** the wrist tape colour's first choice reads "Strip Colour", the
+         game's words, in place of "Strip color": `settings_toml/keys.rs`'s label, and the
+         three Save editor tests stating it (`appearance/fields.rs`, `terms/tests.rs`,
+         `tests/appearance/controls.rs`); the draft's `wrist` list done by the lead
+         (uncommitted in main, captured: the boxes keep their width). SWE-2 slice launched
+         2026-12-01 in `4cc-studio-temp/sk_words_strip` (branch `sk/words_strip` at
+         `1f6ce71b`), brief `.tmp/brief_words_strip.md` there, log
+         `.tmp/brief_words_strip.run.log` there; on its end: the whole diff read, the tests
+         rerun, the merge with the draft's edit, then its one SWE-2 round (Tier 2's loop)
+         and the paid round with the next slice's
+       - [ ] **words/swatch** waits on the maintainer's card `swatch-names`
 10. [ ] **RESETWIN** Reset window's first click on Linux (the maintainer's check of 0.0.2-rc.3, 2026-11-17,
     "good enough for 0.0.2": the first click resets the window but the button stays, a second
     click changes nothing and the button goes, its pointer a hand; likely the window manager
@@ -2280,9 +2298,17 @@ and no phase closes with one outstanding.
   PES 2017; the run stopped the server and started a replacement of its own on the same
   port and protocol (`named_words/.tmp/words/w2_padserve.py`), whose pad took index 0 and
   worked. Not known: whether the game ignores index 1 or that pad sent nothing (the run's
-  notes, `named_words/.tmp/brief_words2.notes.md`, section 7). Next: read the replacement
-  beside `scripts/ingame/`'s server and find why the stock pad took index 1 (another pad
-  device held index 0?), then fix the harness
+  notes, `named_words/.tmp/brief_words2.notes.md`, section 7). Read 2026-12-01: the
+  replacement does what the stock server does, line for line, so the server was not the
+  cause. The run's own probe read XInput slots, so another pad held slot 0 when the stock
+  pad was plugged in, and was gone when the replacement was. What held it is not known
+  (cause not found): a real controller, or a pad left plugged in by an earlier server.
+  Reproduced: with slot 0 held, a new virtual pad takes slot 1. (`vgamepad`'s `get_index()`
+  reads 1 for a pad in slot 0, so it is no slot reading.) Fixed in the harness: `pad-serve`
+  reads the XInput slots before and after plugging its pad, and stops at once, naming the
+  held slots, when its pad did not take slot 0; both arms checked by hand with real pads
+  (a pad held in slot 0: refused, its pad in slot 1; slot 0 free: served, then `pad-stop`)
+  - [ ] **S1padidx** its one SWE-2 round (scripts' tier), owed by the lead's own commit
 - [ ] **WSLRES** 2026-11-30 ~20:16 WSL's VM refused again (`HCS/ERROR_NO_SYSTEM_RESOURCES`,
   the checkpoint pipeline at `f75c806a`), 20 h 36 min after the reboot that ended
   `WSLPART`. At that minute: 4.7 GB available of 32 GB (3.1 to 3.3 GB at 20:15–20:16 in
@@ -5576,10 +5602,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             Feint; Ctrl+V and Ctrl+B under a group), and the texts (`checkbox_mixed`'s doc,
             `abilities::show`'s `locks` comment, `clipboard`'s four Ctrl+C sentences, the
             toolbar test's comment)
-          - [ ] **P1c3** 1c-iii's one paid round (Carbon, Tier 2), over 1c-iii, FS1similar1c3
+          - [~] **P1c3** 1c-iii's one paid round (Carbon, Tier 2), over 1c-iii, FS1similar1c3
             and `lookgap`'s `3bd5fb43`; its brief's Settled list says an accessibility
             description on a disabled entry is no finding while the drawn text is right
-            (S1similar1c3b-1's rejection gap)
+            (S1similar1c3b-1's rejection gap). Launched 2026-12-01 in
+            `4cc-studio-temp/review_p1c3` (detached at `1f6ce71b`), brief
+            `.tmp/carbon_review_p1c3.md` there, log `.tmp/carbon_review_p1c3.run.log` there; on
+            its end: rule the report into the rulings file's "Round P1c3", with prevention
           - [x] **look** 2026-12-01 1b's, 1c-ii's and 1c-iii's built window beside the
             draft's `lockGroupView` (release build at `db99d8d6`; captures in
             `.tmp/lead/look_1c3/draft/` and `built/`). Draft: PES 2017 /f/ player 4, then PES
@@ -5601,11 +5630,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               one wrong version) accepted, no change. Captured beside the draft
               (`.tmp/lead/look_1c3/built/g05c.png` and `draft/d2_window_unticked.png`): the
               text rows now within 1 point of the draft's from "Match" to "Look in". One
-              difference left at the 2-point bound, not acted on: the buttons stand 2 points
+              difference left, past the 2-point bound by the boxes: the buttons stand 2 points
               higher than the draft's by the text (3 by the boxes), since the draft's `.row`
               keeps its 3-point bottom margin above the buttons' 10, which `modal_buttons`
-              does not add. Its review rides with 1c-iii's loop: the next round over 1c-iii
-              covers `3bd5fb43`.
+              does not add; asked in the maintainer's card `similar-buttons-gap`
+              (`questions.html`, 2026-12-01, after the overseer's firing 93). Its paid round is 1c-iii's `P1c3`, which covers `3bd5fb43`.
+              - [x] **S1lookgap** 2026-12-01 its SWE-2 round (SWE-2.1, Tier 2's loop, owed
+                before the paid round and launched beside it when the overseer's firing 93
+                found it skipped; worktree `4cc-studio-temp/review_lookgap` at `1f6ce71b`):
+                no findings, so the loop ends (rulings "Round S1lookgap")
             Not checked: the disabled entries' hover text, which needs the real pointer and
             the foreground (a headless test covers its words). The draft's "Squad" toggle entry is
             8.49's, not built yet
@@ -7605,11 +7638,14 @@ points there.
     shell stopped, still counts as a watcher), 3 rejected, 2 nits (rulings "Round
     S1watchercheck" in `.tmp/duck_rulings.md`; findings
     `4cc-studio-temp/review_watchercheck/.tmp/S1watchercheck/findings.md`)
-  - [ ] **FS1watchercheck** its fixes in one slice of the lead's in the share, owing no
-    round: a watcher counts only while its parent process lives (an orphan test blocked);
-    end-to-end allow tests (no `watch_cmd.sh`; a live dummy watcher); the block reason says
-    drop first, then restart, and a test asserts its literals; the install test asserts both
-    Stop hooks; `parts.toml`'s and README's `watch` descriptions; the two nits
+  - [x] **FS1watchercheck** 2026-12-01 (share `2817640`) its fixes in one slice of the
+    lead's in the share, owing no round. An orphaned watcher no longer counts: the hook reads
+    Git Bash's process table (`ps -el`) and drops a process whose Git Bash parent has ended.
+    The ruled fix, "while its parent process lives", would have passed the orphan, because a
+    stopped task leaves the watcher's Windows parent, Git Bash's exec stub, running too
+    (measured with a stand-in). Also: end-to-end allow tests, the reason's drop-then-restart
+    order tested, the install test's two Stop hooks, the `watch` descriptions, the nits.
+    Eight wrong versions red (`.tmp/lead/perturb_watchercheck.py`), and the install one
 - resolved (2026-11-30) — **COUNTPROBE**: three reviewers' ends, each waited on by a watcher
   probe counting its log's `exit` lines (`grep -c ^exit <log>`), went unseen for up to 50
   minutes. While a run goes, `grep -c` counts no line and exits 1, and the watcher took any

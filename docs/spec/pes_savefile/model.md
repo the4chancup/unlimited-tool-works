@@ -395,6 +395,11 @@ Offsets are relative to the run's first byte:
 - **Unchanged:** `gloves` 0:0 and `gloves_color` 0:1 w3 (`settings.toml`'s
   `[appearance.strip]`), `skin_color` 23:0 w3 (its `[appearance]`), `iris_color` 42:0 w4
   (`ingame_face.toml`'s top level).
+
+  PES 17's editor (measured 2026-12-01) offers these colours, and the hair accessory's, as
+  rows of swatches with no words, in stored order: skin 1 to 6 (0 and 7 have no swatch), iris
+  0 to 10, gloves and accessory 0 to 7. It drew the Special style's headband (variation 24)
+  with `accessory` clear, the colour stored all the same.
 - **Measured unused**, with the value each is written as (`UNUSED_FACE_BITS`):
   - every version: 3:4, 4:0 and 19:4 (4 bits each, 7), and 30:6 w2 (1);
   - PES 16 to 21: bytes 46 to 49 (0);

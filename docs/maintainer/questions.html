@@ -123,6 +123,61 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="similar-buttons-gap">
+  <h3>The Select all similar players window's buttons: 3 points higher than drafted</h3>
+  <p class="from">From: worklog 0.0.2-similar/1c-iii/look</p>
+  <p>In the Select all similar players window, the Select and Cancel buttons stand higher in
+  the build than in the draft: 2 points by their text, 3 by their boxes. Everything above them
+  matches within a point. The gap comes from the draft's last row, "Look in", which keeps a
+  3-point margin under it on top of the 10 points every window leaves above its buttons; the
+  build leaves only the 10.</p>
+  <div class="shots">
+    <figure><img src="img/similar-buttons-draft.png" alt="The draft's Select all similar players window">
+      <figcaption>The draft</figcaption></figure>
+    <figure><img src="img/similar-buttons-built.png" alt="The built Select all similar players window">
+      <figcaption>The built window</figcaption></figure>
+  </div>
+  <p class="ask">Should the build add the draft's 3 points above the buttons?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="keep as built"><b>No, keep it as built</b>
+      <div class="note">The draft is changed to match.</div></label>
+    <label class="opt"><input type="radio" value="as the draft shows"><b>Yes, as the draft shows</b>
+      <div class="note">The build adds 3 points above this window's buttons.</div></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
+<section class="entry" id="swatch-names">
+  <h3>Colours the game shows only as swatches: names or numbers</h3>
+  <p class="from">From: worklog TOMLNUM/named/words</p>
+  <p>Team TOML files give a name to each value of five appearance colours: skin, iris, hair
+  accessory, gloves and spectacles (<code>iris_color = "sable"</code>). The Save editor draws
+  four of them as swatches, and uses the same names when you hover over a swatch and in the
+  table of unsaved changes (an iris changed from Black to Sable). We named them on the understanding that
+  the game's editor does. An in-game check of PES 2017 found it does not: each is a row of
+  swatches with no words, as below, and the spectacles' colour has no Edit-mode screen at
+  all.</p>
+  <p>The swatches run in the stored order: the iris row's fourth swatch is stored value 3,
+  today's <code>"sable"</code>. Skin offers six swatches for eight stored values: white (0) and
+  custom (7) have none.</p>
+  <div class="shots">
+    <figure><img src="img/swatch-iris-game.png" alt="PES 2017's iris colour picker: eleven swatches, no words">
+      <figcaption>PES 2017, Iris Colour</figcaption></figure>
+    <figure><img src="img/swatch-skin-game.png" alt="PES 2017's skin colour picker: six swatches, no words">
+      <figcaption>PES 2017, Skin Colour</figcaption></figure>
+  </div>
+  <p class="ask">Should these five colours keep their names?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="keep the names"><b>Keep our names, in files and in the Save editor</b>
+      <div class="note">Nothing changes.</div></label>
+    <label class="opt"><input type="radio" value="names in files only"><b>Names in files, swatches alone in the Save editor</b>
+      <div class="note">A swatch's hover shows no name, and the table of unsaved changes shows the two swatches.</div></label>
+    <label class="opt"><input type="radio" value="numbers"><b>Numbers in files, swatches alone in the Save editor</b>
+      <div class="note">Files write the stored number (<code>iris_color = 3</code>), as before the names came in.</div></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <div class="picks">
   <button id="copy">Copy my answers</button>
   <button id="clear">Clear my answers</button>
