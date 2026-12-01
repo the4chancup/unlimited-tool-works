@@ -60,4 +60,5 @@ check reads it, from his stats, registered position and height.
 When no tier's condition holds for him, the badge says "No tier matches". The
 number goes red when he holds more than the limit. When the rules cannot read
 the player's tier, the badge's place reads "Tier check failed: click to see
-why.", and a click shows why.
+why.", and a click shows why. While several players are selected, the badge is
+not shown, because each selected player's count can differ.
