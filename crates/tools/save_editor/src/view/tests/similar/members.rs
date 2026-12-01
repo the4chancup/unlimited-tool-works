@@ -9,7 +9,7 @@ use super::*;
 // SE-GUI-92
 #[test]
 fn a_ctrl_click_adding_a_member_draws_the_new_groups_locks() {
-    // 72217's Height written off the clones' shared 180.
+    // 72217's Height written off the /gd/ clones' shared 180.
     let path = fixture(PesVersion::Pes21, "similar_members_ctrl_click");
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
     file.player_mut(72217).unwrap().basic.height = 185;

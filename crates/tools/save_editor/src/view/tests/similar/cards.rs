@@ -2,7 +2,7 @@ use super::*;
 
 /// The PES 2021 fixture save under `test`'s scratch folder, the /gd/
 /// trio's cards set: `holds` is `(player id, skill indices, COM style
-/// indices)` — the fixture's players are clones holding no cards,
+/// indices)` — /gd/'s players are clones holding no cards,
 /// asserted so the holds listed are all they carry.
 fn cards_fixture(test: &str, holds: &[(u32, &[usize], &[usize])]) -> PathBuf {
     let path = fixture(PesVersion::Pes21, test);

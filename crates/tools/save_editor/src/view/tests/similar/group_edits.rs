@@ -129,7 +129,7 @@ fn a_typed_number_writes_every_member_as_one_undo() {
 // SE-GUI-92
 #[test]
 fn a_differing_ratings_click_writes_its_one_rating_to_every_member() {
-    // The fixture's players are clones: 72217's LB and RB one rating on
+    // /gd/'s players are clones: 72217's LB and RB one rating on
     // from 72210's (`playable`'s CF-to-GK order: 9 is CB, 10 LB, 11 RB),
     // the CB rating still shared.
     let path = fixture(PesVersion::Pes21, "similar_group_edits_rating");
@@ -239,7 +239,7 @@ fn a_differing_ratings_click_writes_its_one_rating_to_every_member() {
 #[test]
 fn a_differing_registered_positions_label_click_registers_every_member() {
     // 72212 another registered position than 72210's; 72217 keeps the
-    // clones' own.
+    // /gd/ clones' own.
     let path = fixture(PesVersion::Pes21, "similar_group_edits_register");
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
     let first = file.player(72210).unwrap().clone();
