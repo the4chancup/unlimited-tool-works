@@ -35,8 +35,8 @@ pub(super) enum Scope {
 /// The window's three boxes and what each compares (the draft's
 /// `SIMILAR_BOXES`): `Position` the registered position, `Cards` the
 /// skills and the COM playing styles both, `Stats` the ability stats
-/// (the 25 Set stats writes). All ticked when the window opens; an
-/// unticked box leaves its fields out of the match.
+/// (the ability stats Set stats writes). All ticked when the window
+/// opens; an unticked box leaves its fields out of the match.
 #[derive(Clone, Copy)]
 pub(super) struct Boxes {
     /// `Position`: `positions.registered`.

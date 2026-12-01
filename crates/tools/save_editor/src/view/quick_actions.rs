@@ -1,5 +1,6 @@
-//! The quick actions (the draft's `.qacol`s): two columns under the
-//! player list — the medal tiers' "Make <tier>" buttons left in the
+//! The quick actions under the player list (the draft's `.qacol`s): the
+//! Select all similar players button heading the grid, then two
+//! columns — the medal tiers' "Make <tier>" buttons left in the
 //! ruleset's order, the other tiers' right then the Set stats cell (the
 //! Player menu's Set all stats in one click, 40 to 99). A Make button
 //! runs `Session::apply_tier`, the Set stats cell `set_all_stats`, each
@@ -87,8 +88,8 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
 
 /// The Select all similar players button heading the grid (the draft's
 /// `similarButton`): as wide as the two columns, a cell tall. Enabled on
-/// a player row with no group on; a team row, a group or an empty list
-/// leaves it disabled with the reason on hover. A click opens the
+/// a player row with no group on; a team row, a group or an empty save's
+/// list leaves it disabled with the reason on hover. A click opens the
 /// window on him.
 fn similar_button(ui: &mut egui::Ui, view: &mut SaveView) {
     let player = selected_player(view);

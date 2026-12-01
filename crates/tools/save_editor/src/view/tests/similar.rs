@@ -637,7 +637,7 @@ fn assert_box_kept(before: &accesskit::Rect, after: &accesskit::Rect, label: &st
 // SE-GUI-92
 #[test]
 fn a_groups_view_locks_the_fields_outside_its_edit_set() {
-    // The fixture's players are clones: the scenario's sharing is
+    // /gd/'s players are clones: the scenario's sharing is
     // written into the save — 10, 12, 17 and 19 at Height 175 and
     // Speed 82 (Weight 80 and Age 20 they share already), shirt number
     // 30 on their four roster slots, and slot 9 the team's captain, so
@@ -763,13 +763,13 @@ fn a_groups_view_locks_the_fields_outside_its_edit_set() {
 // SE-GUI-92
 #[test]
 fn a_group_locks_only_the_fields_the_players_do_not_share() {
-    // The fixture's players are clones: the differences are written
+    // /gd/'s players are clones: the differences are written
     // into the save — 05's Height 185, Speed 88 and his own Form; the
     // first group's Weak Foot Accuracy, shown 4 against the Usage's 2
     // (the pair shares one row, so a lock read for the wrong half
     // shows); and 19's own Weight, Injury Resistance and Weak Foot
-    // Usage beside 17's, the two keeping the clones' shared Height,
-    // Form and Weak Foot Accuracy.
+    // Usage beside 17's, the two keeping the /gd/ clones' shared
+    // Height, Form and Weak Foot Accuracy.
     let path = fixture(PesVersion::Pes21, "similar_locks_unshared");
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
     {
@@ -936,7 +936,7 @@ fn a_group_locks_only_the_fields_the_players_do_not_share() {
     assert_editable(&nodes, "Height", "185");
 
     // A second group, 17 and 19: the boxes 19 differs on lock; Height,
-    // Form and Accuracy stay editable on the clones' shared values.
+    // Form and Accuracy stay editable on the /gd/ clones' shared values.
     let shown = |label: &str, entry: &PlayerEntry| {
         let small = SMALL_STATS
             .iter()
@@ -965,10 +965,10 @@ fn a_group_locks_only_the_fields_the_players_do_not_share() {
 // 19 against 10, 12 and team 701's two — so a compare that assigns or
 // XORs where `of` accumulates, reads the first two rows alone, or
 // keeps only the last adjacent pair's leaves the field unlocked. Every
-// other field stays the clones' shared one.
+// other field stays the clone teams' shared one.
 #[test]
 fn group_locks_compare_every_row_with_the_first() {
-    // The fixture's players are clones: the B rows' values are written
+    // /gd/'s and 701's players are clones: the B rows' values are written
     // into the save — 17 and 19 at Height 185 and Weight 90, Weak Foot
     // Usage's stored 2, 99 on the first and the last ability stat, their
     // own nation, registered position and playing style, the other foot
@@ -1344,7 +1344,7 @@ fn each_new_flag_locks_on_its_own_fields_difference() {
 // SE-GUI-92
 #[test]
 fn a_groups_differing_choices_are_blank_and_live() {
-    // The fixture's players are clones: the differences are written into
+    // /gd/'s players are clones: the differences are written into
     // the save — 72212 another registered position and playing style,
     // 72217 the other foot, another rating on the LB and RB slots
     // (`playable`'s CF-to-GK order: 9 is CB, 10 LB, 11 RB) and another
@@ -2059,7 +2059,7 @@ fn a_groups_differing_choices_are_blank_and_live() {
 #[test]
 fn a_groups_blank_nation_list_holds_no_unlisted_row() {
     // 72210's nation written to an ID PES 2021's list does not hold;
-    // 72217's stays the clones' shared one, so the group still differs.
+    // 72217's stays the /gd/ clones' shared one, so the group still differs.
     let path = fixture(PesVersion::Pes21, "similar_blank_unlisted");
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
     let own = crate::nations::nations(PesVersion::Pes21);
@@ -2126,7 +2126,7 @@ fn a_groups_blank_nation_list_holds_no_unlisted_row() {
 // SE-GUI-92
 #[test]
 fn a_group_sharing_all_but_the_hand_blanks_it_alone() {
-    // The fixture's players are clones: 72219 takes the other hand, and
+    // /gd/'s players are clones: 72219 takes the other hand, and
     // shares everything else the view draws.
     let path = fixture(PesVersion::Pes21, "similar_locks_hand");
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
@@ -2568,11 +2568,12 @@ fn own_matches(
 #[test]
 fn the_window_counts_the_matches_as_the_boxes_and_scope_change() {
     let path = fixture(PesVersion::Pes21, "similar_91");
-    // The fixture's players are clones (all CB, all stats 77, no cards):
-    // the scenario's premise is written into the save — 10 and 19 alike
-    // on the three boxes as LBs, 12 and 17 on the stats and cards as
-    // RBs, 13 on the stats alone, and three of 835's on the stats, so
-    // Every team's count reaches a team outside the 4cc category.
+    // /gd/'s and 835's players are clones (all CB, all stats 77, no
+    // cards): the scenario's premise is written into the save — 10
+    // and 19 alike on the three boxes as LBs, 12 and 17 on the stats
+    // and cards as RBs, 13 on the stats alone, and three of 835's on
+    // the stats, so Every team's count reaches a team outside the 4cc
+    // category.
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
     let position =
         |name: &str| u8::try_from(POSITIONS.iter().position(|&p| p == name).unwrap()).unwrap();
@@ -2670,9 +2671,15 @@ fn the_window_counts_the_matches_as_the_boxes_and_scope_change() {
         }),
         "the `Match <name> on:` line"
     );
-    for label in ["Position", "Cards", "Stats"] {
+    for (label, whole) in [
+        ("Position", "Position (registered)"),
+        ("Cards", "Cards (skills, COM playing styles)"),
+        ("Stats", "Stats (ability stats)"),
+    ] {
+        let node = similar_checkbox(&pairs, label);
+        assert_eq!(node.label(), Some(whole), "{label}'s whole label");
         assert_eq!(
-            similar_checkbox(&pairs, label).toggled(),
+            node.toggled(),
             Some(accesskit::Toggled::True),
             "{label} ticked at open"
         );
@@ -2699,6 +2706,23 @@ fn the_window_counts_the_matches_as_the_boxes_and_scope_change() {
     let pairs = draw_pairs(&mut window, &mut view);
     assert_eq!(select_button(&pairs).label(), Some("Select 4 players"));
     click(&mut window, similar_checkbox(&pairs, "Cards"), &mut view);
+    let pairs = draw_pairs(&mut window, &mut view);
+    assert_eq!(select_button(&pairs).label(), Some("Select 5 players"));
+
+    // Stats unticked too — no box left: every /gd/ rostered row counts.
+    click(&mut window, similar_checkbox(&pairs, "Stats"), &mut view);
+    let pairs = draw_pairs(&mut window, &mut view);
+    let rostered_n = rostered(view.session.as_ref().unwrap().file().team(GD).unwrap()).len();
+    assert_ne!(
+        rostered_n, 5,
+        "premise: the no-box count is not the stats-only one"
+    );
+    assert_eq!(
+        select_button(&pairs).label(),
+        Some(format!("Select {rostered_n} players").as_str()),
+        "no box ticked counts every rostered row"
+    );
+    click(&mut window, similar_checkbox(&pairs, "Stats"), &mut view);
     let pairs = draw_pairs(&mut window, &mut view);
     assert_eq!(select_button(&pairs).label(), Some("Select 5 players"));
 
@@ -2735,11 +2759,12 @@ fn the_window_counts_the_matches_as_the_boxes_and_scope_change() {
 // selector moves to `All teams`, the typed filter is cleared and a
 // category that leaves one of the teams out widens to `All`, so every
 // selected row is in the list.
+// SE-GUI-91
 #[test]
 fn select_under_every_team_moves_the_selector_and_lists_every_row() {
-    // The fixture's players are clones named PLACEHOLDER: a name of his
-    // own lets the anchor's row be found under All teams, where every
-    // team's place-10 row reads alike.
+    // /gd/'s players are clones named PLACEHOLDER: a name of his own
+    // lets the anchor's row be found under All teams, where the clone
+    // teams' place-10 rows read alike.
     let path = fixture(PesVersion::Pes21, "similar_every_select");
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
     file.player_mut(72210).unwrap().name = "ZZ ANCHOR".to_owned();
@@ -2750,7 +2775,7 @@ fn select_under_every_team_moves_the_selector_and_lists_every_row() {
     view.selected = Some(Selection::Player(GD, 9));
     let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
     // Premise: with the category on 4cc, some match is on a team it
-    // leaves out (the fixture's clones reach the VGL teams).
+    // leaves out (the cup's clone teams reach the VGL range).
     let p10 = player_entry(&view, 72210);
     let expected = own_matches(
         view.session.as_ref().unwrap().file(),
@@ -2810,15 +2835,14 @@ fn select_under_every_team_moves_the_selector_and_lists_every_row() {
         (bounds.y1 - f64::from(clip.bottom())).abs() <= 1.0,
         "his row at the clip's bottom edge, `Nearest` ({bounds:?} vs {clip:?})"
     );
+    // The window's order: the anchor's row first, then every match in
+    // cup record order (`own_matches`'s).
+    let group: Vec<(u32, u8)> = std::iter::once((GD, 9))
+        .chain(expected.iter().copied().filter(|&row| row != (GD, 9)))
+        .collect();
     assert_eq!(
-        view.group.first(),
-        Some(&(GD, 9)),
-        "the group's first entry is the selected row"
-    );
-    assert_eq!(
-        view.group.len(),
-        expected.len(),
-        "every matching row in the group"
+        view.group, group,
+        "every matching row in the window's order"
     );
     let listed: std::collections::HashSet<(u32, u8)> = selection::rows(
         view.session.as_ref().unwrap().file(),
@@ -2836,8 +2860,8 @@ fn select_under_every_team_moves_the_selector_and_lists_every_row() {
 
 // The Select on the player's own team asks the same `Nearest` scroll,
 // and his row already shows: the list's top row is where it was and
-// his row is still inside the clip (SE-GUI-91's "the list has not
-// moved").
+// his row is still inside the clip — the list has not moved.
+// SE-GUI-91
 #[test]
 fn select_on_the_team_keeps_the_list_where_it_is() {
     let path = fixture(PesVersion::Pes21, "similar_select_keeps_list");
@@ -2965,9 +2989,10 @@ fn the_button_reads_no_other_player_matches_when_he_alone_matches() {
     );
 }
 
-// SE-GUI-93's clause: with several rows selected the button is
-// disabled, its tooltip `Select one player first`; on a team row the
-// same, on a lone player row enabled with the other tooltip.
+// With several rows selected the button is disabled, its tooltip
+// `Select one player first`; on a team row the same, on a lone player
+// row enabled with the other tooltip.
+// SE-GUI-93
 #[test]
 fn the_button_is_disabled_under_a_group_or_a_team_row() {
     let (mut view, mut window) = gd_view("similar_93_button", 11);
@@ -3056,12 +3081,49 @@ fn the_look_in_row_stands_10_under_the_boxes_as_drafted() {
     );
 }
 
+// The button heads the grid as its `.wide` row, as wide as the two
+// columns: its left edge at the left column's and the frame's, its
+// right edge at the frame's.
+#[test]
+fn the_button_spans_the_quick_actions_grid() {
+    let (mut view, mut window) = gd_view("similar_button_span", 9);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let frame = list_frame(&window, &shapes);
+    assert!(
+        (frame.width() - 245.0).abs() <= 1.0,
+        "premise: the default 245-point frame ({frame:?})"
+    );
+    let button = similar_button(&nodes)
+        .bounds()
+        .expect("the button's bounds");
+    let gold = node_labeled(&nodes, Role::Button, "Make Gold")
+        .bounds()
+        .expect("Make Gold's bounds");
+    assert!(
+        (button.x0 - gold.x0).abs() <= 1.0,
+        "the button's left edge at Make Gold's ({button:?} vs {gold:?})"
+    );
+    assert!(
+        (button.x0 - f64::from(frame.min.x)).abs() <= 1.0,
+        "the button's left edge at the frame's ({button:?} vs {frame:?})"
+    );
+    assert!(
+        (button.x1 - f64::from(frame.max.x)).abs() <= 1.0,
+        "the button's right edge at the frame's ({button:?} vs {frame:?})"
+    );
+}
+
 // Cancel and Escape close the window, the selection and the group
 // unchanged.
 #[test]
 fn cancel_and_escape_close_the_window_changing_nothing() {
     let (mut view, mut window) = gd_view("similar_cancel_escape", 9);
     let pairs = open_similar(&mut window, &mut view);
+    // A box and a scope the next opening does not keep.
+    click(&mut window, similar_checkbox(&pairs, "Cards"), &mut view);
+    let pairs = draw_pairs(&mut window, &mut view);
+    click(&mut window, similar_radio(&pairs, "Every team"), &mut view);
+    let pairs = draw_pairs(&mut window, &mut view);
     click(
         &mut window,
         prompt::modal_button(&pairs, "Select all similar players", "Cancel"),
@@ -3071,7 +3133,25 @@ fn cancel_and_escape_close_the_window_changing_nothing() {
     assert_eq!(view.selected, Some(Selection::Player(GD, 9)), "unchanged");
     assert!(view.group.is_empty(), "no group formed");
 
-    open_similar(&mut window, &mut view);
+    // A reopened window starts every box ticked and his team chosen.
+    let pairs = open_similar(&mut window, &mut view);
+    for label in ["Position", "Cards", "Stats"] {
+        assert_eq!(
+            similar_checkbox(&pairs, label).toggled(),
+            Some(accesskit::Toggled::True),
+            "{label} ticked at reopen"
+        );
+    }
+    assert_eq!(
+        similar_radio(&pairs, "/gd/").toggled(),
+        Some(accesskit::Toggled::True),
+        "/gd/ chosen at reopen"
+    );
+    assert_ne!(
+        similar_radio(&pairs, "Every team").toggled(),
+        Some(accesskit::Toggled::True),
+        "Every team off at reopen"
+    );
     window.frame(
         vec![key(egui::Key::Escape, egui::Modifiers::NONE, true)],
         |ui| show(ui, &mut view, &|| Vec::new()),
@@ -3143,8 +3223,17 @@ fn matching_the_anchor_first_and_every_team_adds_other_teams() {
         "the team's stat-equals, roster order"
     );
     let p10 = file.player(72210).unwrap();
-    let expected = own_matches(&file, p10, false, false, true).len();
-    assert_eq!(every.len(), expected, "every stat-equal row in the cup");
+    let expected: Vec<(u32, u8)> = std::iter::once((GD, 9))
+        .chain(
+            own_matches(&file, p10, false, false, true)
+                .into_iter()
+                .filter(|&row| row != (GD, 9)),
+        )
+        .collect();
+    assert_eq!(
+        every, expected,
+        "every stat-equal row in the cup, the anchor first"
+    );
     assert!(
         every.iter().any(|&(team_id, _)| team_id != GD),
         "other teams' rows added"
@@ -3163,10 +3252,10 @@ fn cards_match_on_the_skills_and_the_com_styles_both() {
             "premise: slot {slot} holds {id}"
         );
     }
-    // The fixture's /gd/ are clones with no cards: 12 gets a COM style
-    // 10 lacks, 13 a skill, and 19 is left equal on both.
-    file.player_mut(72212).unwrap().skills.com_styles[0] = true;
-    file.player_mut(72213).unwrap().skills.skills[0] = true;
+    // The fixture's /gd/ are clones with no cards: 12 gets the last COM
+    // style 10 lacks, 13 the last skill, and 19 is left equal on both.
+    file.player_mut(72212).unwrap().skills.com_styles[6] = true;
+    file.player_mut(72213).unwrap().skills.skills[40] = true;
     let cards = |id| {
         let skills = &file.player(id).unwrap().skills;
         (skills.skills, skills.com_styles)
@@ -3198,6 +3287,258 @@ fn cards_match_on_the_skills_and_the_com_styles_both() {
     assert!(matched.contains(&(GD, 18)), "19 matches");
     assert!(!matched.contains(&(GD, 11)), "12's COM styles differ");
     assert!(!matched.contains(&(GD, 12)), "13's skills differ");
+}
+
+// `matching` under Stats reads the whole ability line, not Speed
+// alone: 12, 10's equal on position, cards and Speed but a point apart
+// on the last ability stat, stays out.
+#[test]
+fn stats_match_on_every_ability_stat_not_speed_alone() {
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    let roster = &file.team(GD).unwrap().roster;
+    for (slot, id) in [(9, 72210), (11, 72212), (12, 72213)] {
+        assert_eq!(
+            roster[slot].player_id, id,
+            "premise: slot {slot} holds {id}"
+        );
+    }
+    let last = file.player(72210).unwrap().stats.abilities()[24];
+    assert!(
+        last.is_some(),
+        "premise: PES 21 stores the last ability stat"
+    );
+    file.player_mut(72212)
+        .unwrap()
+        .stats
+        .set_ability(24, last.unwrap() + 1);
+    let p10 = file.player(72210).unwrap();
+    let p12 = file.player(72212).unwrap();
+    assert_eq!(
+        p12.positions.registered, p10.positions.registered,
+        "premise: 12's position is 10's"
+    );
+    assert_eq!(
+        (p12.skills.skills, p12.skills.com_styles),
+        (p10.skills.skills, p10.skills.com_styles),
+        "premise: 12's cards are 10's"
+    );
+    assert_eq!(
+        p12.stats.speed, p10.stats.speed,
+        "premise: 12's Speed is 10's"
+    );
+    let differ: Vec<usize> = (0..25)
+        .filter(|&index| p12.stats.abilities()[index] != p10.stats.abilities()[index])
+        .collect();
+    assert_eq!(
+        differ,
+        [24],
+        "premise: the ability stats differ at the last alone"
+    );
+    let stats = similar::Boxes {
+        position: false,
+        cards: false,
+        stats: true,
+    };
+    let matched = similar::matching(&file, (GD, 9), stats, similar::Scope::Team);
+    assert!(
+        !matched.contains(&(GD, 11)),
+        "12's last ability stat differs"
+    );
+    assert!(matched.contains(&(GD, 12)), "13, unchanged, matches");
+}
+
+// `matching` under Every team scans the cup's teams alone: a save
+// holding a team outside the cup, as a save made from the stock game
+// holds the game's own clubs, adds none of its rows, though every one
+// is a rostered player a `file.teams()` scan would take.
+#[test]
+fn matching_under_every_team_skips_the_teams_outside_the_cup() {
+    use crate::test_support::cup_save::{
+        OUTSIDE_TEAM, assert_premises, outside_cup_file, outside_players,
+    };
+    let (file, unrostered) = outside_cup_file(PesVersion::Pes21);
+    assert_premises(&file, unrostered);
+    let rostered_ids: std::collections::HashSet<u32> = file
+        .team(OUTSIDE_TEAM)
+        .unwrap()
+        .roster
+        .iter()
+        .map(|slot| slot.player_id)
+        .collect();
+    for id in outside_players(&file) {
+        assert!(
+            rostered_ids.contains(&id),
+            "premise: {id} is on team {OUTSIDE_TEAM}'s roster"
+        );
+    }
+    let none = similar::Boxes {
+        position: false,
+        cards: false,
+        stats: false,
+    };
+    let matched = similar::matching(&file, (GD, 9), none, similar::Scope::All);
+    assert!(
+        matched.iter().all(|&(team_id, _)| team_id != OUTSIDE_TEAM),
+        "no row of the outside team"
+    );
+}
+
+// `matching` reads each ticked box's fields alone: a Weak Foot Usage, a
+// Form or a playing style apart — none of them a box's — leaves the row
+// in.
+#[test]
+fn matching_reads_only_the_ticked_boxes_fields() {
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    let roster = &file.team(GD).unwrap().roster;
+    for (slot, id) in [(9, 72210), (11, 72212), (12, 72213), (16, 72217)] {
+        assert_eq!(
+            roster[slot].player_id, id,
+            "premise: slot {slot} holds {id}"
+        );
+    }
+    let p10 = file.player(72210).unwrap().clone();
+    // Each of the three differs from 10 on a field no box reads: the
+    // value one on inside its range (Weak Foot Usage 0 to 3, Form 0 to
+    // 7, a style index the version lists).
+    let weak_foot = if p10.stats.weak_foot_usage < 3 {
+        p10.stats.weak_foot_usage + 1
+    } else {
+        p10.stats.weak_foot_usage - 1
+    };
+    let form = if p10.stats.form < 7 {
+        p10.stats.form + 1
+    } else {
+        p10.stats.form - 1
+    };
+    let style = if playstyle::decode(PesVersion::Pes21, p10.positions.playing_style + 1).is_ok() {
+        p10.positions.playing_style + 1
+    } else {
+        p10.positions.playing_style - 1
+    };
+    file.player_mut(72212).unwrap().stats.weak_foot_usage = weak_foot;
+    file.player_mut(72213).unwrap().stats.form = form;
+    file.player_mut(72217).unwrap().positions.playing_style = style;
+    type Get = fn(&PlayerEntry) -> u8;
+    let cases: [(u32, u8, &str, Get); 3] = [
+        (72212, 11, "Weak Foot Usage", |p| p.stats.weak_foot_usage),
+        (72213, 12, "Form", |p| p.stats.form),
+        (72217, 16, "playing style", |p| p.positions.playing_style),
+    ];
+    let all = similar::Boxes {
+        position: true,
+        cards: true,
+        stats: true,
+    };
+    let matched = similar::matching(&file, (GD, 9), all, similar::Scope::Team);
+    for (id, slot, field, get) in cases {
+        let player = file.player(id).unwrap();
+        assert_ne!(get(player), get(&p10), "premise: {id}'s {field} differs");
+        assert_eq!(
+            player.stats.abilities(),
+            p10.stats.abilities(),
+            "premise: {id}'s ability stats are 10's"
+        );
+        assert_eq!(
+            player.positions.registered, p10.positions.registered,
+            "premise: {id}'s registered position is 10's"
+        );
+        assert_eq!(
+            (player.skills.skills, player.skills.com_styles),
+            (p10.skills.skills, p10.skills.com_styles),
+            "premise: {id}'s cards are 10's"
+        );
+        assert!(matched.contains(&(GD, slot)), "{id}'s {field} is no box's");
+    }
+}
+
+// The `Match <name> on:` line draws the name's colour codes as they
+// are, as the view's heading does.
+#[test]
+fn the_match_line_draws_the_names_colour_codes() {
+    let path = fixture(PesVersion::Pes21, "similar_coded_name");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    file.player_mut(72210).unwrap().name = "\u{11}cc9002bffPEPSI".to_owned();
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.team = TeamChoice::Team(GD);
+    view.selected = Some(Selection::Player(GD, 9));
+    assert_eq!(
+        display_name(&player_entry(&view, 72210).name),
+        "PEPSI",
+        "premise: the coded name's display name"
+    );
+    let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
+    let nodes = draw(&mut window, &mut view);
+    click(&mut window, similar_button(&nodes), &mut view);
+    assert!(view.similar.is_some(), "the window opened");
+    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let shape = shapes
+        .iter()
+        .find_map(|clipped| match &clipped.shape {
+            egui::Shape::Text(shape) if shape.galley.job.text == "Match PEPSI on:" => Some(shape),
+            _ => None,
+        })
+        .expect("the `Match PEPSI on:` line painted");
+    let colour = |text: &str| {
+        shape
+            .galley
+            .job
+            .sections
+            .iter()
+            .find(|section| {
+                shape.galley.job.text[section.byte_range.start.0..section.byte_range.end.0] == *text
+            })
+            .map(|section| section.format.color)
+            .unwrap_or_else(|| panic!("no {text:?} run in the line"))
+    };
+    let pep = colour("PEPSI");
+    assert_eq!(
+        pep,
+        egui::Color32::from_rgba_unmultiplied(0xc9, 0x00, 0x2b, 0xff),
+        "the name's run in its code's colour"
+    );
+    assert_ne!(colour("Match "), pep, "`Match ` in the plain colour");
+}
+
+// The window opened under All teams still looks in the player's team:
+// the radio names it and the count is its roster's matches, not the
+// cup's.
+#[test]
+fn the_window_opened_under_all_teams_looks_in_the_players_team() {
+    let path = fixture(PesVersion::Pes21, "similar_all_teams_scope");
+    let mut view = SaveView::new();
+    view.open(&path);
+    assert_eq!(
+        view.team,
+        TeamChoice::All,
+        "premise: `open` leaves the selector on All teams"
+    );
+    view.selected = Some(Selection::Player(GD, 9));
+    let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
+    let boxes = similar::Boxes {
+        position: true,
+        cards: true,
+        stats: true,
+    };
+    let file = view.session.as_ref().unwrap().file();
+    let team_n = similar::matching(file, (GD, 9), boxes, similar::Scope::Team).len();
+    let every_n = similar::matching(file, (GD, 9), boxes, similar::Scope::All).len();
+    assert!(
+        team_n < every_n,
+        "premise: Every team adds matches ({team_n} vs {every_n})"
+    );
+    let pairs = open_similar(&mut window, &mut view);
+    assert_eq!(
+        similar_radio(&pairs, "/gd/").toggled(),
+        Some(accesskit::Toggled::True),
+        "/gd/ chosen under All teams"
+    );
+    assert_eq!(
+        select_button(&pairs).label(),
+        Some(format!("Select {team_n} players").as_str()),
+        "the count is /gd/'s"
+    );
 }
 
 mod batch;
