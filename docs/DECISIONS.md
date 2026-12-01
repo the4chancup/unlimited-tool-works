@@ -21155,3 +21155,17 @@ be painted at its scroll offset anyway, which is the whole of our own grid's wor
 would build the grid twice to keep the simpler of two versions that differ only by a dependency.
 Plan: no plan edit needed: `plans/save_editor.md` "The Squad screen" names no grid; the
 worklog's step 8.49 note on the trial is updated.
+
+## 2026-12-01 — development method — the method moves to its own repository, Bonsai
+Decision: the development method (the lead's procedure, the commit and acceptance gates, the
+review rounds, the maintainer pages, the mutation driver's lanes and the rules behind them)
+moves, piece by piece, to its own repository, Bonsai, which serves this project and another of
+the maintainer's. Each project pins a Bonsai version and upgrades it on purpose. A piece that
+moves is removed from this repository; its history keeps the old copy. The first step is an
+inventory of what is generic, what needs adapting and what stays this project's own.
+Why: the method kept one home, this repository, and a copy handed to the other project
+froze the day it was written while this one moved on. One home that both projects pin turns
+silent drift into a version difference each project chooses to close, not a live sync,
+which would let a change to the method break a project's CI behind its back.
+Plan: no plan edit needed: no plan section describes the method; `docs/LEAD.md`,
+`docs/RUNBOOK.md` and `docs/CONTRIBUTING.md` change as each piece moves.

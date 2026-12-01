@@ -165,7 +165,7 @@ One line per piece of work in flight; the items below hold the detail.
   (160 points, built in `warnmenu`); the review that 1a and 1b never had: its SWE-2.1
   round `S1ab` ruled (22 accepted, one of reach (a)), its fixes `fixs1ab` in two slices,
   both merged (`fixs1aba` `7e0a650b`, `fixs1abb` `1912327a`), the loop's next round
-  `S2ab` ruled, its fixes `fixs2ab` merged (`0cadb66e`) and `perfs2ab` committed (`5fb42e7e`), the next round `S3ab` ruled (13 accepted, one of reach (a)), its fixes `perfs3ab` (the lead's) and `fixs3ab` (SWE-2) under way, then `S4ab`; `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
+  `S2ab` ruled, its fixes `fixs2ab` merged (`0cadb66e`) and `perfs2ab` committed (`5fb42e7e`), the next round `S3ab` ruled (13 accepted, one of reach (a)), its fixes `perfs3ab` (`9afe8f56`) and `fixs3ab` merged (`28a76240`), the next round `S4ab` running; `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
   beside the draft, its fixes `fixs1warnmenu` merged (`0e9efa16`); Carbon's `P1ab` held while Carbon is paused; the maintainer's
   answers of 2026-12-01 go into the build as `warnmenu` and `p61`; the look beside the draft is done, its
   mixed mark's colour answered (the warning colour, built in `warnmenu`), the buttons'
@@ -180,7 +180,7 @@ One line per piece of work in flight; the items below hold the detail.
   its first slice `s1` is split for SWE-2, `s1a` merged (`093dcf17`), `s1b1` merged
   (`11a4efa5`), `s1b2` (the remaining column groups) merged (`7bbb0779`), both seen
   beside the draft and their differences fixed (`look1`, `09cd00cb`; `look2`); `s1c`,
-  the upward headings, is next.
+  the upward headings, running on SWE-2 since 2026-12-01.
 - Report a problem's earlier sessions (`REPRO5`): Carbon's loop over slice 5c ended with
   its first round, its fixes `fixp1repro5` merged 2026-12-01 (`28888ffe`).
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
@@ -1619,7 +1619,20 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
         full name shows in a tooltip the frame the pointer arrives. Brief
         `.tmp/lead/brief_squad_s1c.md` (SWE-2), its measures of the draft taken by
         `.tmp/look1/draft_heads.py`; SE-GUI-95 now states the upward headings and CB's
-        `Centre Back` tooltip
+        `Centre Back` tooltip. The sidekick finished 2026-12-01 in
+        `4cc-studio-temp/sk_squad_s1c` (report `.tmp/brief_squad_s1c.notes.md`, every red run
+        pasted); the lead's review is ruled in the scratch folder's rulings file ("The lead's
+        review of `s1c`"; SE-GUI-95 now says the tooltip shows "at once, with no hover delay", egui
+        drawing a new tooltip the frame after). Left to do: the lead replaced the sidekick's
+        workaround (the context's tooltip delay zeroed and put back) by
+        `response.show_tooltip_text` while hovered, which draws the label twice and fails
+        `a_headings_tooltip_opens_at_once` (left 3, right 2). Next: in `grid.rs`'s `heading`,
+        show it through `egui::containers::Tooltip::for_widget(&response).show(..)` (the path
+        `on_hover_text` takes, without the delay check) while `response.hovered()`, run the
+        test green, then red on a plain `on_hover_text`, then fmt, clippy and the crate's
+        tests in the worktree; commit with `.tmp/lead/msg_s1c.txt` (`commit.py --in`), merge
+        with `.tmp/lead/msg_merge_s1c.txt`; then the built window beside the draft
+        (`look3`, the headings and a tooltip)
       - [ ] **s1d** [after s1c] the selection: the active cell, its row the selected
         player, Ctrl+click's rows filled (SE-GUI-108's selection clauses)
     - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks
@@ -2475,8 +2488,37 @@ and no phase closes with one outstanding.
   hold paragraph names the commands. No driver restart or deploy owed: the commands run in
   a fresh process, and on the VPS as shell lines over ssh. A browser page like Cockpit was
   offered as a later step only if the maintainer wants one
-  - [ ] **S1driverctl** its one SWE-2.1 round, as for any script: over `5117afe3`, from a
-    worktree at main
+  - [x] **S1driverctl** its one SWE-2.1 round, as for any script: over `5117afe3`, ruled
+    2026-12-01 under "Round S1driverctl" in `.tmp/duck_rulings.md`: 9 of 11 accepted, one
+    changing what a real run shows (a sent job's PC line printed counts of markers only
+    the VPS holds)
+  - [~] **fixs1driverctl** the round's fixes, one SWE-2 slice with no round of its own: a
+    sent job's PC line says it is counted under the VPS, one line for a failed VPS call,
+    the status loop's guard over all its reads, and tests of the real marker shapes, the
+    active service, no host, each lane's choice and lines. Brief
+    `.tmp/lead/brief_fixs1driverctl.md`, in `4cc-studio-temp/sk_fixs1driverctl`; the
+    sidekick finished 2026-12-01 (report `.tmp/brief_fixs1driverctl.notes.md`). Next: the
+    lead reads the report and the whole diff, reruns `python -B
+    scripts/mutation/driver_test.py` and `just test-wsl scripts/mutation/driver_test.py`,
+    rules any contradiction, then commits (`commit.py --in`) and merges
+- [ ] **FACTORY** a project-agnostic home for the development method (the procedure, the
+  gates, the review rounds, the maintainer pages, the mutation driver's lanes), so this
+  project and another of the maintainer's stop drifting apart. Named Bonsai; decided with
+  the maintainer 2026-12-01 (DECISIONS): its own repository outside this one, each project
+  pinning a version and upgrading on purpose, what moves there removed from this
+  repository, extracted piece by piece as the other project needs each, per-toolchain
+  adapters. Open: how this repository's CI keeps the gates it runs once they live
+  elsewhere
+  - [~] **inv** the inventory: every script, recipe, gate, CI step, procedure document and
+    rule of the method sorted as generic, adaptable or this project's own, with what ties
+    each to this project; built by SWE-2 from the code, then the lead's proposal for the
+    maintainer to rule on before anything moves. Both searches finished 2026-12-01
+    (`4cc-studio-temp/review_inventory/.tmp/swe_inv_a.findings.md`: scripts, recipes, CI;
+    `swe_inv_b.findings.md`: the procedure documents, the rules, the agent tools; their
+    briefs beside them). Next: the lead checks a sample of their rows against the code,
+    then writes the proposal (a text for the maintainer: the Shakespeare readings): what
+    moves first, what stays, and the gates this repository's CI runs, which must stay
+    reachable from it, since this repository is public
 - [~] **CIFAKE** 2026-12-01 CI's Linux gates have failed on every push since 2026-11-29
   (runs on `53902f18` and on 29 Nov's), at one script test,
   `RemoteCleanTarget.test_only_a_build_in_the_clone_s_tree_refuses_the_removal`
@@ -5789,13 +5831,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             player table (S3aba-2's fix, the lead's, `view/mod.rs`'s `record_at`):
             2026-12-01, three following tests red on a version reading the raw id, not its
             record; fmt, clippy and the crate's 1,255 tests green
-          - [ ] **fixs3ab** the round's other fixes, one SWE-2 slice (brief
-            `.tmp/lead/brief_fixs3ab.md`): tests of the `Look in` label's and the Select
+          - [x] **fixs3ab** the round's other fixes, one SWE-2 slice (brief
+            `.tmp/lead/brief_fixs3ab.md`), 2026-12-01, merge `28a76240` (SWE-2, landed first
+            time; every red run pasted; the lead's review sent nothing back; rerun fmt,
+            clippy, 1,256 tests): tests of the `Look in` label's and the Select
             button's places, a team-scoped Select leaving the list's controls alone, every
             field the plan excludes from the match, the Every-team Select's writes on one
             team, the group rows' fill; the `Match` line 4 points over the boxes, as drafted;
             SE-GUI-08 cited; three quick-actions comments
-          - [ ] **S4ab** the loop's next SWE-2.1 round over 1a and 1b with these fixes; its
+          - [~] **S4ab** the loop's next SWE-2.1 round over 1a and 1b with these fixes, two
+            halves at `28a76240`, running since 2026-12-01 from
+            `4cc-studio-temp/review_similar4ab` (briefs, diffs and rulings in its `.tmp/`);
+            on their end: every concern ruled in `.tmp/duck_rulings.md`, prevention lines. Its
             brief settles S3aba-4's and S3aba-5's gaps (a wrong version is one the code's
             branches allow; a group ending early in a corner, its first row kept, is harmless)
       - [x] 1c the locks: what the players do not share empty and locked, the cards' mixed

@@ -3986,8 +3986,8 @@ SE-GUI-95  GIVEN the save open on /gd/, the official ruleset picked
                 styles, in that order; Scissors Feint is a column of Tricks, not of Skills; Ability
                 stats has a Tight Possession and an Aggression column and Main stats a
                 Stronger hand column; the Speed heading reads upwards and CB's across; WHEN
-                the pointer rests on the Speed heading THEN its tooltip `Speed` shows in that
-                frame, and on CB's `Centre Back`; WHEN the table is scrolled to its right
+                the pointer rests on the Speed heading THEN its tooltip `Speed` shows at once,
+                with no hover delay, and on CB's `Centre Back`; WHEN the table is scrolled to its right
                 and bottom ends THEN the slot, name and Pos columns and both heading rows are
                 drawn where they were; GIVEN the PES 15 save instead THEN there is no Tight
                 Possession, Aggression, Physical Contact, Clearing, Reflexes, Coverage or
