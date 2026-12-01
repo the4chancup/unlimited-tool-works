@@ -152,13 +152,14 @@ One line per piece of work in flight; the items below hold the detail.
   `FS1similar1c3` merged (`da64bf78`), Carbon's `P1c3` ruled (5 accepted, all in tests), its
   fixes `FP1c3` merged (`421f36eb`); slice 2's `2a-i` (a group's field edits reaching every
   selected player) and `2a-ii` (the cards) are merged (`c0daa350`, `8bedc3a2`), their SWE-2
-  round `S1similar2a` ruled (9 accepted, its fixes `FS1similar2a` running); `2b` (the
-  Make buttons, Set and Bump all stats and Ctrl+V for a group) merged (`43a27cc1`); the look beside the draft is done, its
+  round `S1similar2a` ruled (9 accepted, its fixes `FS1similar2a` merged, `f103ab7e`); `2b`
+  (the Make buttons, Set and Bump all stats and Ctrl+V for a group) merged (`43a27cc1`); the
+  next round `S2similar2a`, over 2b and the fixes, is running; the look beside the draft is done, its
   mixed mark's colour asked (`questions.html`), the window's gap above "Look in" fixed
   and merged (`lookgap`, `5bdeacfc`). The checkpoint pipeline at `f75c806a` stopped at WSL's start
   (`WSLRES`) and passed with the VPS's Linux gates; the ones at `da64bf78` and `421f36eb`
   passed on WSL, as did the ones at `e7e26049` (2a-i merged) and `8bedc3a2` (2a-ii
-  merged); the one at `59877270` (2b-i merged) is running (`.tmp/pipeline_5987.log`).
+  merged), `59877270` (2b-i merged) and `131b7ae0` (2b-ii merged).
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
   (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
   real use is the next in-game run.
@@ -5709,20 +5710,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (SWE-2.1, two halves), ruled in the rulings file's "Round S1similar2a": 9
           accepted, one of reach (a) (the members resolved per frame in several passes),
           so the loop goes on
-        - [~] **FS1similar2a** the round's fixes in one slice, each ruling's
-          words in the rulings file: the members resolved once per frame and read by every
-          reader (the Stats screen, `GroupLocks`, the quick actions, the Player menu,
-          Ctrl+B); the hand test clicking 72210's own side; Height and Form written under
-          a group; the changes list's Speed rows; `type_number` shared; three
-          `// SE-GUI-92` citations; the comments in `info_strip.rs`, `view/mod.rs`'s
-          screen switch and `edit_player`'s doc; launched 2026-12-01 (SWE-2) from
-          `43a27cc1`, brief `.tmp/similar/brief_fs1similar2a.md`, worktree
-          `4cc-studio-temp/sk_fs1similar2a`, log `.tmp/brief_fs1similar2a.run.log` there;
-          on its end: the whole diff read, rerun, merged, then `S2similar2a`'s brief
-        - [ ] **S2similar2a** [after FS1similar2a] the loop's next round, over the fixes and
-          2b together; its brief's Settled list carries the round's rejection gaps (the
-          rulings' prevention lines); the loop goes on while a round accepts five or more
-          or any of reach (a), then one paid round (Tier 2)
+        - [x] **FS1similar2a** 2026-12-01 (SWE-2, one rework, `00d078e4`, merge
+          `f103ab7e`; the lead's rerun 1,344 tests, fmt, clippy) the round's fixes: the
+          selected players looked up at the frame's start and again after the player list,
+          each only when the selection or the group changed, read by every reader; the
+          rework because the first run looked them up at the frame's start alone, so a
+          Ctrl+click adding a member drew the old group's locks (its red test); two
+          rework tests that egui's redraw of a frame with new widget ids kept green were
+          removed by the lead; the hand, Height, Form and Speed-row tests, `type_number`
+          shared, three `// SE-GUI-92` citations, three comments
+        - [~] **S2similar2a** the loop's next round (SWE-2.1, two halves: a over 2b, b over
+          the fixes), launched 2026-12-01 from the detached worktree
+          `4cc-studio-temp/review_similar2b` at `f103ab7e`, briefs and logs
+          `.tmp/swe_review_s2_{a,b}.{md,run.log}` there; its briefs' Settled lists carry the
+          last round's rejection gaps; on its end: rule both halves, prevention; the loop goes
+          on while a round accepts five or more or any of reach (a), then one paid round
+          (Tier 2)
       - [x] **2b** 2026-12-01 (merge `43a27cc1`) the Make buttons, Set and Bump all stats (Ctrl+B too) and Ctrl+V
         on every selected player, each one sealed entry; the dialogs' lines and the paste's
         notice name "the N players" as the draft's `whoseStats` and `clipOnto` do; in two
