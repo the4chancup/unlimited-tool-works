@@ -128,8 +128,8 @@ fn a_groups_unshared_card_shows_the_mixed_mark() {
 
     // A mixed card 72210 holds in each of the other panels — Scissors
     // Feint under Tricks, Trickster under COM playing styles: the click
-    // is live there too and unticks his own flag (an undo entry each,
-    // not undone here).
+    // is live there too and unticks his own flag (the two clicks merge
+    // into one undo entry, not undone here).
     assert!(skill(&view, 0), "premise: 72210 holds Scissors Feint");
     action_click(&mut window, &mut view, checkbox("Scissors Feint"));
     assert!(

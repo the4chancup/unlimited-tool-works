@@ -286,40 +286,20 @@ mod tests {
         ) -> (Vec<accesskit::Node>, bool) {
             let mut changed = None;
             let (nodes, _) = self.frame_at(time, events, |ui| {
-                changed = Some(
-                    card_columns(
-                        ui,
-                        version,
-                        &mut skills.skills,
-                        None,
-                        &labels::SKILLS,
-                        &all_indices(&labels::SKILLS),
-                        PlayerField::Skill,
-                    ) | card_columns(
-                        ui,
-                        version,
-                        &mut skills.com_styles,
-                        None,
-                        &labels::COM_STYLES,
-                        &all_indices(&labels::COM_STYLES),
-                        PlayerField::ComStyle,
-                    ),
-                );
+                changed = Some(draw_columns(ui, version, skills));
             });
             (nodes, changed.expect("the columns ran"))
         }
 
-        /// A click at `pos` over the columns: the press frame, then the
-        /// release frame whose result is returned (`clicked()` lands on
-        /// the release).
+        /// A click at `pos` over the columns — `click_draw` over their
+        /// draw.
         fn click_columns(
             &mut self,
             pos: egui::Pos2,
             version: PesVersion,
             skills: &mut PlayerSkills,
-        ) -> (Vec<accesskit::Node>, bool) {
-            self.columns(version, skills, pointer_at(pos, true));
-            self.columns(version, skills, pointer_at(pos, false))
+        ) -> bool {
+            self.click_draw(pos, |ui| draw_columns(ui, version, skills))
         }
 
         /// A click at `pos` over `draw`: the press frame, then the
@@ -376,6 +356,29 @@ mod tests {
             self.style_picker(version, style, pointer_at(pos, true), blank);
             self.style_picker(version, style, pointer_at(pos, false), blank)
         }
+    }
+
+    /// The columns' draw, shared by `columns_at` and `click_columns`:
+    /// the skills' `card_columns` then the COM styles', as the host
+    /// draws them; whether a card changed.
+    fn draw_columns(ui: &mut egui::Ui, version: PesVersion, skills: &mut PlayerSkills) -> bool {
+        card_columns(
+            ui,
+            version,
+            &mut skills.skills,
+            None,
+            &labels::SKILLS,
+            &all_indices(&labels::SKILLS),
+            PlayerField::Skill,
+        ) | card_columns(
+            ui,
+            version,
+            &mut skills.com_styles,
+            None,
+            &labels::COM_STYLES,
+            &all_indices(&labels::COM_STYLES),
+            PlayerField::ComStyle,
+        )
     }
 
     /// `names`' whole index range, the pickers' `shown` when no panel
@@ -748,13 +751,13 @@ mod tests {
         let (nodes, _) = window.columns(PesVersion::Pes17, &mut skills, vec![]);
         let checkbox = entry(&nodes, Role::CheckBox, &label);
 
-        let (_, changed) = window.click_columns(centre(checkbox), PesVersion::Pes17, &mut skills);
+        let changed = window.click_columns(centre(checkbox), PesVersion::Pes17, &mut skills);
         assert!(changed, "the tick is a change");
         assert!(skills.skills[index], "the flag is set");
         let (_, changed) = window.columns(PesVersion::Pes17, &mut skills, vec![]);
         assert!(!changed, "the next frame reports nothing new");
 
-        let (_, changed) = window.click_columns(centre(checkbox), PesVersion::Pes17, &mut skills);
+        let changed = window.click_columns(centre(checkbox), PesVersion::Pes17, &mut skills);
         assert!(changed, "the untick is a change");
         assert!(!skills.skills[index], "the flag is cleared");
     }
@@ -793,7 +796,7 @@ mod tests {
 
         // A click on the disabled cell changes nothing and reports no change.
         let held = skills15.skills[40];
-        let (_, changed) = window.click_columns(centre(cell), PesVersion::Pes15, &mut skills15);
+        let changed = window.click_columns(centre(cell), PesVersion::Pes15, &mut skills15);
         assert!(!changed);
         assert_eq!(skills15.skills[40], held);
     }
@@ -920,13 +923,13 @@ mod tests {
         let (nodes, _) = window.columns(PesVersion::Pes21, &mut skills, vec![]);
         let checkbox = entry(&nodes, Role::CheckBox, "Trickster");
 
-        let (_, changed) = window.click_columns(centre(checkbox), PesVersion::Pes21, &mut skills);
+        let changed = window.click_columns(centre(checkbox), PesVersion::Pes21, &mut skills);
         assert!(changed, "the tick is a change");
         assert!(skills.com_styles[0], "the flag is set");
         let (_, changed) = window.columns(PesVersion::Pes21, &mut skills, vec![]);
         assert!(!changed, "the next frame reports nothing new");
 
-        let (_, changed) = window.click_columns(centre(checkbox), PesVersion::Pes21, &mut skills);
+        let changed = window.click_columns(centre(checkbox), PesVersion::Pes21, &mut skills);
         assert!(changed, "the untick is a change");
         assert!(!skills.com_styles[0], "the flag is cleared");
     }
@@ -969,7 +972,7 @@ mod tests {
 
         let before = skills.skills;
         let cell = entry(&nodes, Role::CheckBox, &card_name(labels::SKILLS[skill]));
-        let (_, changed) = window.click_columns(centre(cell), PesVersion::Pes21, &mut skills);
+        let changed = window.click_columns(centre(cell), PesVersion::Pes21, &mut skills);
         assert!(changed, "the tick is a change");
         let mut expected = before;
         expected[skill] = true;
@@ -977,7 +980,7 @@ mod tests {
 
         let before = skills.com_styles;
         let cell = entry(&nodes, Role::CheckBox, &card_name(labels::COM_STYLES[com]));
-        let (_, changed) = window.click_columns(centre(cell), PesVersion::Pes21, &mut skills);
+        let changed = window.click_columns(centre(cell), PesVersion::Pes21, &mut skills);
         assert!(changed, "the tick is a change");
         let mut expected = before;
         expected[com] = true;

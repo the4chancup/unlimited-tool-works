@@ -511,20 +511,6 @@ fn the_player_menu_is_one_menu_on_a_player_or_a_team_row() {
 // the three are enabled.
 #[test]
 fn under_a_group_the_one_player_entries_are_disabled() {
-    /// The FPC entry's node, whichever of the two labels the menu draws.
-    fn fpc_item(nodes: &[accesskit::Node]) -> &accesskit::Node {
-        [
-            "Hide default body (Enable FPC)",
-            "Show default body (Disable FPC)",
-        ]
-        .into_iter()
-        .find_map(|label| {
-            nodes.iter().find(|node| {
-                node.role() == Role::Button && node.label().is_some_and(|l| l.starts_with(label))
-            })
-        })
-        .expect("the FPC entry")
-    }
     let path = fixture(PesVersion::Pes21, "player_menu_group");
     let mut view = SaveView::new();
     view.open(&path);
@@ -535,7 +521,7 @@ fn under_a_group_the_one_player_entries_are_disabled() {
     view.group.clear();
     let nodes = open_menu(&mut window, &mut view, "Player", "Set all stats");
     for item in [
-        fpc_item(&nodes),
+        menu_item(&nodes, "Hide default body (Enable FPC)"),
         menu_item(&nodes, "Generate settings.toml"),
         menu_item(&nodes, "Generate in-game face"),
     ] {
@@ -549,7 +535,7 @@ fn under_a_group_the_one_player_entries_are_disabled() {
     select_gd_group(&mut view);
     let nodes = open_menu(&mut window, &mut view, "Player", "Set all stats");
     for item in [
-        fpc_item(&nodes),
+        menu_item(&nodes, "Hide default body (Enable FPC)"),
         menu_item(&nodes, "Generate settings.toml"),
         menu_item(&nodes, "Generate in-game face"),
     ] {
@@ -576,7 +562,7 @@ fn under_a_group_the_one_player_entries_are_disabled() {
     view.aesthetics_from_exports = true;
     assert!(view.aesthetics_locked(), "premise: the lock is on");
     let nodes = open_menu(&mut window, &mut view, "Player", "Set all stats");
-    let fpc = fpc_item(&nodes);
+    let fpc = menu_item(&nodes, "Hide default body (Enable FPC)");
     assert_eq!(
         tooltip_containing(&mut window, &mut view, centre(fpc), "Acts on one player"),
         Some("Acts on one player: select one row".to_string()),
