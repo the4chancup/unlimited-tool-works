@@ -1854,17 +1854,18 @@ fn following_selection<R>(view: &mut SaveView, step: impl FnOnce(&mut Session) -
 /// The slot in `team_id`'s roster whose player holds `record`; `None`
 /// for a team the save lacks or a record no slot's player holds.
 fn slot_of_record(session: &Session, team_id: u32, record: u32) -> Option<u8> {
-    let team = session.file().team(team_id)?;
-    for slot in 0..team.roster.len() {
-        let slot = u8::try_from(slot).expect("a roster is at most 40 slots");
-        if session
-            .slot_player(team_id, slot)
-            .is_some_and(|id| session.record_of(id) == record)
-        {
-            return Some(slot);
-        }
-    }
-    None
+    // The roster's ids are read directly, not through `slot_player`: its
+    // check that a player carries the id scans the save's player table,
+    // once per slot per group member on every undo. Dropping it changes
+    // no answer: an id no player carries maps to itself, and since the
+    // editor never removes a player, it was never a player's record.
+    let slot = session
+        .file()
+        .team(team_id)?
+        .roster
+        .iter()
+        .position(|slot| slot.player_id != 0 && session.record_of(slot.player_id) == record)?;
+    Some(u8::try_from(slot).expect("a roster is at most 40 slots"))
 }
 
 /// The selected row's team id — a player row's team or a team row's own;

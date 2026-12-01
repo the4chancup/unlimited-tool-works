@@ -165,7 +165,7 @@ One line per piece of work in flight; the items below hold the detail.
   (160 points, built in `warnmenu`); the review that 1a and 1b never had: its SWE-2.1
   round `S1ab` ruled (22 accepted, one of reach (a)), its fixes `fixs1ab` in two slices,
   both merged (`fixs1aba` `7e0a650b`, `fixs1abb` `1912327a`), the loop's next round
-  `S2ab` ruled, its fixes `fixs2ab` running; `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
+  `S2ab` ruled, its fixes `fixs2ab` merged (`0cadb66e`) and `perfs2ab` committed, the next round `S3ab` next; `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
   beside the draft, its fixes `fixs1warnmenu` merged (`0e9efa16`); Carbon's `P1ab` held while Carbon is paused; the maintainer's
   answers of 2026-12-01 go into the build as `warnmenu` and `p61`; the look beside the draft is done, its
   mixed mark's colour answered (the warning colour, built in `warnmenu`), the buttons'
@@ -322,7 +322,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
 4. [ ] **0.0.2-similar** Select all similar players: both slices merged, reviewed and past
    their checkpoints (the group and its window, the locks, the mixed cards, a group's edits
    reaching every player, the help pages). Open: the review over 1a and 1b (SWE-2.1's
-   `S1ab` ruled and its fixes `fixs1ab` merged, its next round `S2ab` ruled, its fixes `fixs2ab` running; Carbon's
+   `S1ab` ruled and its fixes `fixs1ab` merged, its next round `S2ab` ruled, its fixes `fixs2ab` merged; Carbon's
    `P1ab` held while Carbon is paused), and the build of the maintainer's answers
    (`warnmenu`, its fixes `fixs1warnmenu` merged; `p61`, its fixes `fixs1p61` merged).
 5. [ ] **0.0.2-pes19** The PES 2019 check, and with it the readme's PES 2019 claim.
@@ -1577,15 +1577,16 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
       - [ ] **s1b** [after s1a] the columns under their group headings, the frozen slot,
         name and Pos columns and heading rows, the wider layout: SE-GUI-95 but its
         headings' look. Two slices:
-        - [ ] **s1b1** the grid: one scroll area both ways drawing the cells in view, the
+        - [x] **s1b1** the grid: one scroll area both ways drawing the cells in view, the
           frozen columns and both heading rows painted at its offset, the screen's wider
-          layout; General info's and Main stats' columns. Briefed
-          (`.tmp/lead/brief_squad_s1b1.md`); its worktree `4cc-studio-temp/sk_squad_s1b1`
-          is ready at `093dcf17`, the brief (base filled) in its `.tmp/`; the launch
-          (`launchcheck.py swe-sidekick && run_detached.py --in <wt>
-          .tmp/brief_squad_s1b1.run.log python devin_sidekick.py --allow
-          crates/tools/save_editor/src/view/ .tmp/brief_squad_s1b1.md`) was refused at five
-          Devin sessions: run it once one ends
+          layout; General info's and Main stats' columns. 2026-12-01, merge `11a4efa5`
+          (SWE-2, landed first time); the lead's review sent nothing back, its rulings on
+          the sidekick's five contradictions (the draft's sticky group names among them)
+          in `.tmp/duck_rulings.md`; rerun fmt, clippy, 1,245 tests
+        - [ ] **look1** [after s1b1] the built table captured beside the draft at the
+          default size and scrolled to both ends (`scripts/built_window/`), every
+          difference fixed or asked; it runs beside `s1b2`, whose files its fixes share, so
+          they land once `s1b2` merges
         - [ ] **s1b2** [after s1b1] Playable positions, Ability stats, Skills, the
           ruleset's Tricks or Free cards and COM playing styles, each version's own
       - [ ] **s1c** [after s1b] the upward headings and their instant tooltips (SE-GUI-95's
@@ -5718,17 +5719,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             `.tmp/duck_rulings.md`: all nine concerns accepted, one of reach (a) (an undo
             with a large group scans the save's player table per roster slot per member), so
             the loop goes on
-          - [~] **fixs2ab** the round's fixes, tests and one plainer change-tracking form in
+          - [x] **fixs2ab** the round's fixes, tests and one plainer change-tracking form in
             `view/similar.rs` and its tests (every group row following an undo, the first and
             another team's; the hints' colour; the controls' order; a Select with a box
             unticked; a reopening on another player; one helper for a premise loop copied
-            eight times). SWE-2, running since 2026-12-01 in `4cc-studio-temp/sk_fixs2ab` at
-            `de7e5f3f` (brief and rulings in its `.tmp/`); on its end: the whole diff and
-            notes reviewed, tests rerun, merge
-          - [ ] **perfs2ab** [after SQUAD/s1/s1b/s1b1] S2aba-3's fix, the lead's, in
-            `view/mod.rs` once `s1b1` (which owns part of that file) merges:
-            `slot_of_record` reads the team once and searches its roster's ids through
-            `record_of`, with no player lookup per slot; the following tests must stay green
+            nine times). 2026-12-01, merge `0cadb66e`, SWE-2, landed first time; the lead
+            moved the ninth copy, in `view/tests/similar/members.rs`, outside the brief's
+            owned files, onto the helper
+          - [x] **perfs2ab** an undo finding each group row's player without a scan of the
+            player table per roster slot (S2aba-3's fix, the lead's, in `view/mod.rs`):
+            2026-12-01, `slot_of_record` reads the roster's ids through `record_of`; four
+            following tests red on a version comparing ids, not records; fmt, clippy and
+            the crate's tests green
           - [ ] **S3ab** [after fixs2ab, perfs2ab] the loop's next SWE-2.1 round over the
             fixes
       - [x] 1c the locks: what the players do not share empty and locked, the cards' mixed
