@@ -19,6 +19,9 @@ use crate::session::cup::cup_teams;
 use crate::session::selection::{TeamCategory, TeamChoice};
 use crate::view::{Reveal, SaveView, Selection};
 
+/// The space under the boxes: the draft's `.col` `gap` plus the `Look in` row's `margin-top`.
+const LOOK_IN_GAP: f32 = 10.0;
+
 /// Where the window's match looks (the draft's `Look in` radios): the
 /// player's team alone, or every cup team.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -225,6 +228,7 @@ pub(super) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
                 similar.rematch(file);
             }
         });
+        ui.add_space(LOOK_IN_GAP - ui.spacing().item_spacing.y);
         // `Look in` and its radios on one row (the draft's `.row`).
         ui.horizontal(|ui| {
             ui.label("Look in");
