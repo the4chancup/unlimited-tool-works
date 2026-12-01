@@ -1138,6 +1138,160 @@ fn pes15_has_no_columns_for_what_it_does_not_store() {
     );
 }
 
+// The names stand at the Name column's left padding, as its heading
+// does (the draft's `.fz1` `text-align: left`), not centred in the
+// cell, each in its row's band; a name wider than the cell is cut at
+// its right padding.
+// SE-GUI-95
+#[test]
+fn the_names_stand_at_the_name_columns_left() {
+    let path = gd_named("squad_names_left");
+    // Within the save's name length, about twice the cell's width.
+    let long = "P72203 ".repeat(6);
+    {
+        let mut file = EditFile::load(&path).unwrap();
+        file.player_mut(72203).unwrap().name = long.clone();
+        file.save(&path).unwrap();
+    }
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
+    press_segment(&mut window, &mut view, "Squad");
+    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    let table = table_rect(&shapes, visuals.extreme_bg_color);
+    // The Name cell's text span: past the place column, inside the
+    // padding each side.
+    let left = table.min.x + 30.0 + 4.0;
+    let right = table.min.x + 30.0 + 158.0 - 4.0;
+    // Each painted text's own rect: a label's node spans its whole cell
+    // when the label is put centred, so only the paint shows where the
+    // text stands.
+    let painted = |wanted: &dyn Fn(&str) -> bool| -> Vec<egui::Rect> {
+        shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                egui::Shape::Text(shape) if wanted(&shape.galley.job.text) => {
+                    Some(shape.galley.rect.translate(shape.pos.to_vec2()))
+                }
+                _ => None,
+            })
+            .collect()
+    };
+    let names = painted(&|text| {
+        text == "Name"
+            || text
+                .strip_prefix('P')
+                .is_some_and(|rest| rest.parse::<u32>().is_ok())
+    });
+    assert_eq!(
+        names.len(),
+        23,
+        "premise: the heading and /gd/'s 22 short names"
+    );
+    for rect in &names {
+        assert!(
+            rect.width() < right - left - 20.0,
+            "premise: a name narrower than its cell"
+        );
+        assert!(
+            (rect.min.x - left).abs() < 0.5,
+            "a name at the cell's left padding, not at {}",
+            rect.min.x
+        );
+        // The heading's row starts 18 under the table's top, the rows
+        // 20 under it, each 20 high: a centre 10 into its band.
+        let centre = rect.center().y - table.min.y - 18.0;
+        assert!(
+            (centre.rem_euclid(20.0) - 10.0).abs() < 0.5,
+            "a name centred in its row's height"
+        );
+    }
+    let cut = painted(&|text| text.starts_with("P72203 P72203"));
+    assert_eq!(cut.len(), 1, "the long name painted once");
+    assert!(
+        (cut[0].min.x - left).abs() < 0.5 && cut[0].max.x <= right + 0.5,
+        "the long name from the left padding, cut at the right one: {:?}",
+        cut[0]
+    );
+}
+
+// The groups' left edges and the frozen columns' right edge end at the
+// last row's bottom when the rows end above the frame's (the draft's
+// edges are cell borders), and inside the frame when the rows run past
+// it.
+// SE-GUI-95
+#[test]
+fn the_edges_end_at_the_last_row() {
+    let path = gd_named("squad_edges_end");
+    // The vertical lines starting inside the table's rect (the window's
+    // other lines stand above it), and the table's rect, in a window
+    // `height` high.
+    let edges = |height: f32| {
+        let mut view = SaveView::new();
+        view.open(&path);
+        view.selected = Some(Selection::Player(722, 0));
+        let mut window = Headless::sized(1600.0, height);
+        press_segment(&mut window, &mut view, "Squad");
+        let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        let visuals = window.ctx.global_style().visuals.clone();
+        let table = table_rect(&shapes, visuals.extreme_bg_color);
+        let lines: Vec<(f32, f32)> = shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                egui::Shape::LineSegment { points, .. }
+                    if points[0].x == points[1].x
+                        && points[0].x > table.min.x
+                        && points[0].x < table.max.x
+                        && points[0].y.min(points[1].y) >= table.min.y - 0.5 =>
+                {
+                    Some((points[0].y.min(points[1].y), points[0].y.max(points[1].y)))
+                }
+                _ => None,
+            })
+            .collect();
+        (table, lines)
+    };
+    // /gd/'s 23 rows under the 18-high group row and the 20-high
+    // headings' row.
+    let rows_bottom = |table: egui::Rect| table.min.y + 18.0 + 20.0 + 23.0 * 20.0;
+
+    let (table, lines) = edges(DEFAULT_PANE.y);
+    assert!(
+        rows_bottom(table) < table.max.y - 20.0,
+        "premise: the rows end above the frame's bottom"
+    );
+    assert!(
+        lines.len() >= 3,
+        "premise: the frozen edge and the groups' edges in view, got {lines:?}"
+    );
+    for &(_, end) in &lines {
+        assert!(
+            (end - rows_bottom(table)).abs() < 0.5,
+            "an edge ends at the last row's bottom ({}), not at {end}",
+            rows_bottom(table)
+        );
+    }
+
+    let (table, lines) = edges(400.0);
+    assert!(
+        rows_bottom(table) > table.max.y,
+        "premise: the rows run past the frame's bottom"
+    );
+    assert!(
+        lines.len() >= 3,
+        "premise: the edges in view, got {lines:?}"
+    );
+    for &(_, end) in &lines {
+        assert!(
+            end <= table.max.y + 0.5,
+            "an edge ends inside the frame ({}), not at {end}",
+            table.max.y
+        );
+    }
+}
+
 // Scrolled to the table's right and bottom ends, the frozen columns and
 // both heading rows stand where they stood; the last row and the last
 // column come into view and the first row leaves it.

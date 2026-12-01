@@ -250,17 +250,20 @@ pub(super) fn show(
             ui.painter().hline(inner.min.x..=inner.max.x, y, faint);
         }
     }
+    // The edges are cell borders in the draft: they end at the last
+    // row's bottom, not the frame's, when the rows end above it.
+    let rows_bottom = (inner.min.y + content.y - shown_offset.y).min(inner.max.y);
     for &(first, _) in &runs {
         let x = inner.min.x + placed[first].x - shown_offset.x;
         if x >= inner.min.x + FROZEN {
-            ui.painter().vline(x, inner.min.y..=inner.max.y, edge);
+            ui.painter().vline(x, inner.min.y..=rows_bottom, edge);
         }
     }
     // The frozen columns' right edge, from the column headings' row
     // down: the group row's corner cell carries none.
     ui.painter().vline(
         inner.min.x + FROZEN,
-        inner.min.y + GROUP_HEIGHT..=inner.max.y,
+        inner.min.y + GROUP_HEIGHT..=rows_bottom,
         edge,
     );
     // The corner headings (the draft's `.sqheads` `fz` ths): `#` and
@@ -273,14 +276,13 @@ pub(super) fn show(
         ),
         egui::Label::new("#").wrap_mode(egui::TextWrapMode::Extend),
     );
-    ui.put(
+    put_left(
+        ui,
         egui::Rect::from_min_size(
             egui::pos2(inner.min.x + FROZEN_WIDTHS[0] + CELL_PAD, head_top),
             egui::vec2(FROZEN_WIDTHS[1] - 2.0 * CELL_PAD, HEAD_HEIGHT),
         ),
-        egui::Label::new(info_strip::NAME_LABEL)
-            .wrap_mode(egui::TextWrapMode::Extend)
-            .halign(egui::Align::Min),
+        egui::Label::new(info_strip::NAME_LABEL).wrap_mode(egui::TextWrapMode::Extend),
     );
     ui.put(
         egui::Rect::from_min_size(
@@ -362,12 +364,13 @@ pub(super) fn show(
             Some(player) => append_name(&mut name, &player.name, &body),
             None => name.append("?", 0.0, plain_format(body.clone())),
         }
-        frozen_ui.put(
+        put_left(
+            &mut frozen_ui,
             egui::Rect::from_min_size(
                 egui::pos2(inner.min.x + FROZEN_WIDTHS[0] + CELL_PAD, y),
                 egui::vec2(FROZEN_WIDTHS[1] - 2.0 * CELL_PAD, ROW_HEIGHT),
             ),
-            egui::Label::new(name).truncate().halign(egui::Align::Min),
+            egui::Label::new(name).truncate(),
         );
         let position = file
             .player(row.player_id)
@@ -386,6 +389,18 @@ pub(super) fn show(
         radius,
         visuals.widgets.noninteractive.bg_stroke,
         egui::StrokeKind::Inside,
+    );
+}
+
+/// `label` at `rect`'s left edge, centred in its height (the draft's
+/// `.fz1` `text-align: left`). Not `ui.put`: it centres the widget in
+/// the rect whatever the label's `halign`.
+fn put_left(ui: &mut egui::Ui, rect: egui::Rect, label: egui::Label) {
+    ui.scope_builder(
+        egui::UiBuilder::new()
+            .max_rect(rect)
+            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+        |ui| ui.add(label),
     );
 }
 

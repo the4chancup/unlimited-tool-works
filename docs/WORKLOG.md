@@ -177,8 +177,9 @@ One line per piece of work in flight; the items below hold the detail.
   fixes merged) and `a75aa440` (the second round's fixes merged).
 - The Save editor's Squad screen (`SQUAD`): on the roadmap since 2026-12-01; `multi`,
   editing the selected players' rows together, is in the plan, the draft and DECISIONS;
-  its first slice `s1` is split for SWE-2, `s1a` merged (`093dcf17`), `s1b1` briefed and
-  waiting for a Devin session.
+  its first slice `s1` is split for SWE-2, `s1a` merged (`093dcf17`), `s1b1` merged
+  (`11a4efa5`) and seen beside the draft (`look1`, two differences being fixed), `s1b2`
+  (the remaining column groups) merged (`7bbb0779`).
 - Report a problem's earlier sessions (`REPRO5`): Carbon's loop over slice 5c ended with
   its first round, its fixes `fixp1repro5` merged 2026-12-01 (`28888ffe`).
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
@@ -1589,17 +1590,20 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
           `.tmp/look1/draft_squad.py`; captures in `.tmp/look1/`): rows, fills, the place's
           weak colour, the frozen edge, the group lines and the radios match. Two
           differences, both the draft's to win, their fixes the lead's in `squad/grid.rs`
-          once `s1b2` (which edits it) merges, each with a test seen red. First, the names
+          (now, `s1b2` merged), each with a test seen red. First, the names
           are centred in the Name column, where the draft's `.fz1` sets them left at the
           cell's padding (`ui.put` centres a widget in its rect, whatever the label's
           `halign`). Second, the group edges and the frozen columns' right edge run below
           the last row to the table's bottom, where the draft's, being cell borders, end at
-          the last row's bottom
-        - [~] **s1b2** Playable positions, Ability stats, Skills, the
-          ruleset's Tricks or Free cards and COM playing styles, each version's own. SWE-2,
-          running since 2026-12-01 in `4cc-studio-temp/sk_squad_s1b2` at `5fb42e7e` (brief
-          `.tmp/lead/brief_squad_s1b2.md`); on its end: the whole diff and notes reviewed,
-          tests rerun, merge
+          the last row's bottom. Both fixed by the lead 2026-12-01
+          (`the_names_stand_at_the_name_columns_left`, `the_edges_end_at_the_last_row`, each
+          red on its wrong versions; fmt, clippy, 1,193 tests); the built window's capture
+          beside the draft after the fixes is owed before the item closes
+        - [x] **s1b2** Playable positions, Ability stats, Skills, the
+          ruleset's Tricks or Free cards and COM playing styles, each version's own.
+          2026-12-01, merge `7bbb0779` (SWE-2, landed first time); the lead's review made
+          the rating cell's A and B take `rating_colors` (its red run seen), rulings in
+          `.tmp/duck_rulings.md`; rerun fmt, clippy, 1,191 tests
       - [ ] **s1c** [after s1b] the upward headings and their instant tooltips (SE-GUI-95's
         rest)
       - [ ] **s1d** [after s1c] the selection: the active cell, its row the selected
@@ -2441,6 +2445,10 @@ and no phase closes with one outstanding.
     by the lead in `game.py`'s docstrings, owing no round. Its suggestion of ViGEm's
     `vigem_target_x360_get_user_index` was probed and rejected: with two virtual pads in
     slots 0 and 1, it read 0 for both (`.tmp/lead/pad_user_index_probe.py`)
+- [x] **PIPE5c54** the checkpoint pipeline over the day's merges (`fixs2ab`, `s1b1`,
+  `perfs2ab`), at `5c54d169`: passed 2026-12-01, the checkpoint and the Linux gates
+  (`.tmp/pipeline_5c54d169.log`); its two `studio_core` dead-code warnings in the wasm
+  check were in the runs before it too
 - [~] **DRIVERCTL** the mutation driver's state and pause from the console, asked by the
   maintainer (2026-12-01): `just driver status`, `hold` and `release`, each for this PC's
   lane, the VPS's or both at once. SWE-2, running since 2026-12-01 in
