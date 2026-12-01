@@ -48,7 +48,7 @@ use crate::view::group_locks::GroupLocks;
 use crate::view::worker::{Pending, WorkerResult};
 use crate::view::{
     ActiveRules, BadgeKey, OwnBadge, Refusal, SaveView, edit_players, edit_team, group_on,
-    info_strip, live_marks, selected_members, selected_player,
+    info_strip, live_marks, member_ids, selected_members, selected_player,
 };
 
 /// The Profile grid's registered-position combo.
@@ -216,10 +216,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     // stale slot — is skipped); the selected player alone with no group.
     // Resolved before the destructure below: `selected_members` reads
     // the whole view, which `session`'s `&mut` then blocks.
-    let players: Vec<u32> = selected_members(view)
-        .iter()
-        .map(|&(_, _, player_id)| player_id)
-        .collect();
+    let players = member_ids(selected_members(view));
     // Every widget id under the content is the player's within this open: a
     // DragValue's in-progress edit, a combo's popup and the pickers' state
     // never cross players — nor saves, since egui keys a TextEdit's undo

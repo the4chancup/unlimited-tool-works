@@ -14,9 +14,10 @@ use crate::view::abilities::SMALL_STATS;
 /// Which of a group's fields the players do not share: `true` marks the
 /// field, the group's view drawing a number box empty and locked, a
 /// choice (a combo, a toggle, a rating row) blank but live, and a card
-/// checkbox's mixed mark. Built by
-/// `of` once a frame while a group is on. The small stats and ability
-/// stats are kept by their index in `SMALL_STATS` and
+/// checkbox's mixed mark. `abilities::show` builds it with `of` when
+/// the group's members or the session's `revision()` change, and keeps
+/// it on the view between (`SaveView::group_locks`). The small stats
+/// and ability stats are kept by their index in `SMALL_STATS` and
 /// `PlayerStats::abilities`, the positions' ratings by their index in
 /// `PlayerPositions::playable`, the cards by `PlayerSkills`' own two
 /// arrays.
