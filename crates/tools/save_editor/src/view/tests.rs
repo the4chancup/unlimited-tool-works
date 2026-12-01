@@ -506,6 +506,23 @@ fn type_text(window: &mut Headless, view: &mut SaveView, text: &str) {
     );
 }
 
+/// `text` typed into `field`: a click to focus it, select all, the
+/// characters, then Enter to commit — the crate's number-typing gesture.
+fn type_number(window: &mut Headless, view: &mut SaveView, field: &accesskit::Node, text: &str) {
+    click(window, field, view);
+    window.frame(
+        vec![
+            key(egui::Key::A, egui::Modifiers::COMMAND, true),
+            egui::Event::Text(text.to_owned()),
+        ],
+        |ui| show(ui, view, &|| Vec::new()),
+    );
+    window.frame(
+        vec![key(egui::Key::Enter, egui::Modifiers::NONE, true)],
+        |ui| show(ui, view, &|| Vec::new()),
+    );
+}
+
 /// The row labeled `label` of the team whose row stands at `y` — the
 /// first same-labeled Button under it (`update.nodes` is unordered and
 /// rows of different teams can share the label).

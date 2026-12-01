@@ -13,8 +13,7 @@ use studio_core::widgets::{
 
 use crate::session::Session;
 use crate::view::{
-    NUMBER_BOX, Refusal, SaveView, group_on, selected_members, selected_player, similar,
-    surrender_focus,
+    NUMBER_BOX, Refusal, SaveView, group_on, selected_player, similar, surrender_focus,
 };
 
 /// The disabled controls' tooltip on a team selection.
@@ -36,7 +35,6 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     // The Select all similar players button heads the grid, the draft's
     // `.wide` row (its `similarButton`), as wide as the two columns.
     similar_button(ui, view);
-    let members = selected_members(view);
     // The columns' contents: the medal tiers left in the ruleset's order,
     // the others right then the Set stats cell (the draft's `.qacol`s).
     // The tiers are borrowed off `view.rules`; `session` and `refusal`
@@ -46,6 +44,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         rules,
         refusal,
         set_stats: stat_value,
+        members,
         ..
     } = view;
     let rules: &aatf::Rules = &rules
@@ -73,11 +72,11 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                 // column stays where it stands.
                 ui.set_min_width(cell.x);
                 for tier in tiers {
-                    tier_button(ui, session, refusal, rules, tier, &members, cell);
+                    tier_button(ui, session, refusal, rules, tier, members, cell);
                 }
                 // Set stats ends the right column, under the other tiers.
                 if index == 1 {
-                    set_stats_cell(ui, session, stat_value, &members, cell);
+                    set_stats_cell(ui, session, stat_value, members, cell);
                 }
             });
         }

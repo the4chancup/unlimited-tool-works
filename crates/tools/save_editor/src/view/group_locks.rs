@@ -48,19 +48,13 @@ pub(crate) struct GroupLocks {
 }
 
 impl GroupLocks {
-    /// The fields `group`'s players do not share, read off `session`: a
-    /// field is `true` when any of them stores a different value than
-    /// the first row's — a card's flag when any row holds it and another
-    /// does not. A row naming no player (an empty slot, a stale
-    /// id) is skipped.
-    pub(crate) fn of(session: &Session, group: &[(u32, u8)]) -> GroupLocks {
-        let player = |&(team, slot)| {
-            session
-                .slot_player(team, slot)
-                .and_then(|id| session.file().player(id))
-        };
+    /// The fields `players`' entries do not share, read off `session`:
+    /// a field is `true` when any of them stores a different value than
+    /// the first's — a card's flag when any holds it and another does
+    /// not. An id naming no player is skipped.
+    pub(crate) fn of(session: &Session, players: &[u32]) -> GroupLocks {
         let mut locks = GroupLocks::default();
-        let mut players = group.iter().filter_map(player);
+        let mut players = players.iter().filter_map(|&id| session.file().player(id));
         let Some(first) = players.next() else {
             return locks;
         };

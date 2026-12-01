@@ -28,17 +28,24 @@ fn a_shared_number_box_writes_every_member_as_one_undo() {
         .first()
         .copied()
         .expect("the Speed control");
-    click(&mut window, speed_box, &mut view);
-    window.frame(vec![egui::Event::Text("85".to_owned())], |ui| {
-        show(ui, &mut view, &|| Vec::new())
-    });
-    window.frame(
-        vec![key(egui::Key::Enter, egui::Modifiers::NONE, true)],
-        |ui| show(ui, &mut view, &|| Vec::new()),
-    );
+    type_number(&mut window, &mut view, speed_box, "85");
     for id in [72210, 72212, 72217] {
         assert_eq!(speed(&view, id), 85, "{id} holds the typed 85");
     }
+
+    // The unsaved changes list shows the write as one Speed row per
+    // member.
+    super::super::changes_popup::click_label(&mut window, &mut view);
+    let speed_rows: Vec<String> = super::super::changes_popup::list_rows(&mut window, &mut view)
+        .into_iter()
+        .filter(|(item, _, _)| item.ends_with(" · Speed"))
+        .map(|(item, _, _)| item)
+        .collect();
+    assert_eq!(
+        speed_rows.len(),
+        3,
+        "one Speed row per member: {speed_rows:?}"
+    );
 
     ctrl_z(&mut window, &mut view);
     for (id, own) in [(72210, before[0]), (72212, before[1]), (72217, before[2])] {
@@ -48,6 +55,70 @@ fn a_shared_number_box_writes_every_member_as_one_undo() {
         !view.session.as_ref().unwrap().can_undo(),
         "the three writes were one undo entry"
     );
+}
+
+/// `label`'s field typed over with `text` under the group `view` shows:
+/// the `members` ids asserted to share the field's shown value first
+/// (`read`), the typed one differing — then every member holding it,
+/// one Ctrl+Z putting each one's own back.
+fn typed_writes_every_member(
+    window: &mut Headless,
+    view: &mut SaveView,
+    members: &[u32],
+    label: &str,
+    text: &str,
+    read: impl Fn(&PlayerEntry) -> u8,
+) {
+    let before: Vec<u8> = members
+        .iter()
+        .map(|&id| read(&player_entry(view, id)))
+        .collect();
+    assert!(
+        before.iter().all(|&own| own == before[0]),
+        "premise: the group shares {label}"
+    );
+    let written = text.parse::<u8>().expect("a number");
+    assert_ne!(before[0], written, "premise: the typed {text} differs");
+
+    let nodes = draw(window, view);
+    type_number(window, view, control_right_of(&nodes, label), text);
+    for &id in members {
+        assert_eq!(
+            read(&player_entry(view, id)),
+            written,
+            "{id} holds the typed {text}"
+        );
+    }
+    ctrl_z(window, view);
+    for (&id, own) in members.iter().zip(&before) {
+        assert_eq!(
+            read(&player_entry(view, id)),
+            *own,
+            "one undo put {id}'s {label} back"
+        );
+    }
+    assert!(
+        !view.session.as_ref().unwrap().can_undo(),
+        "the three writes were one undo entry"
+    );
+}
+
+// A number field the group shares writes every member from a typed
+// value — a `number_box` field (Height) and a `small_box` one (Form)
+// alike — one Ctrl+Z putting each member's own back.
+// SE-GUI-92
+#[test]
+fn a_typed_number_writes_every_member_as_one_undo() {
+    let (mut view, mut window) = gd_view("similar_group_edits_number", 9);
+    select_gd_group(&mut view);
+    let members = [72210, 72212, 72217];
+    typed_writes_every_member(&mut window, &mut view, &members, "Height", "190", |entry| {
+        entry.basic.height
+    });
+    // Form's box draws the stored value one shifted up.
+    typed_writes_every_member(&mut window, &mut view, &members, "Form", "6", |entry| {
+        entry.stats.form + 1
+    });
 }
 
 // A square on a rating the group does not share: the row draws blank

@@ -250,7 +250,8 @@ fn the_group_ends_on_the_other_ways_of_selecting() {
 }
 
 // An undo keeps the group: the selected players stand through it, so
-// the next edit still writes to all of them (SE-GUI-92's undo).
+// the next edit still writes to all of them.
+// SE-GUI-92
 #[test]
 fn an_undo_keeps_the_group() {
     let (mut view, mut window) = gd_view("similar_undo", 9);
@@ -554,6 +555,7 @@ fn a_groups_view_locks_the_fields_outside_its_edit_set() {
 // Injury Resistance and the weak foot pair in the first, Height, Form
 // and `Accuracy` in the second. A plain click on a row ends the group
 // and shows that player's own view.
+// SE-GUI-92
 #[test]
 fn a_group_locks_only_the_fields_the_players_do_not_share() {
     // The fixture's players are clones: the differences are written
@@ -946,7 +948,10 @@ fn group_locks_compare_every_row_with_the_first() {
         "premise: the nation follows A A B B A A"
     );
 
-    let locks = GroupLocks::of(view.session.as_ref().unwrap(), &group);
+    let locks = GroupLocks::of(
+        view.session.as_ref().unwrap(),
+        &[72210, 72212, 72217, 72219, 70101, 70102],
+    );
     assert!(locks.height, "rows 3 and 4 hold another height");
     assert!(locks.weight, "rows 3 and 4 hold another weight");
     let wfu = SMALL_STATS
@@ -1078,7 +1083,7 @@ fn each_new_flag_locks_on_its_own_fields_difference() {
             Some(*id),
             "premise: slot {slot} holds {id}, 72210's clone"
         );
-        let locks = GroupLocks::of(view.session.as_ref().unwrap(), &[(GD, 9), (GD, *slot)]);
+        let locks = GroupLocks::of(view.session.as_ref().unwrap(), &[72210, *id]);
         assert!(
             !locks.height && !locks.weight,
             "{field}: the number boxes clear"
@@ -1918,6 +1923,7 @@ fn a_groups_blank_nation_list_holds_no_unlisted_row() {
 // style combos read his texts, Stronger foot holds his side, LB's
 // ratings hold his, and his registered cell keeps the only outline.
 // Nation shows his own too, a combo of the set like the others.
+// SE-GUI-92
 #[test]
 fn a_group_sharing_all_but_the_hand_blanks_it_alone() {
     // The fixture's players are clones: 72219 takes the other hand, and
@@ -2078,16 +2084,20 @@ fn a_group_sharing_all_but_the_hand_blanks_it_alone() {
     assert_editable(&nodes, "Nation", nation_text);
 
     // The blank pick writes to every member as one undo step: the side
-    // 72210 does not hold, which is 72219's own already.
+    // 72210 holds — the segments run the other side first — reaches
+    // 72219 too.
     let sides = right_of_label(&nodes, "Stronger hand", Role::Button);
-    click(&mut window, sides[usize::from(hand)], &mut view);
-    for id in [72210, 72219] {
-        assert_eq!(
-            player_entry(&view, id).positions.stronger_hand,
-            Some(1 - hand),
-            "{id} holds the picked side"
-        );
-    }
+    click(&mut window, sides[1 - usize::from(hand)], &mut view);
+    assert_eq!(
+        player_entry(&view, 72219).positions.stronger_hand,
+        Some(hand),
+        "72219 holds 72210's side"
+    );
+    assert_eq!(
+        player_entry(&view, 72210).positions.stronger_hand,
+        Some(hand),
+        "72210 keeps his own"
+    );
     ctrl_z(&mut window, &mut view);
     for (id, own) in [(72210, hand), (72219, 1 - hand)] {
         assert_eq!(
@@ -2993,3 +3003,4 @@ fn cards_match_on_the_skills_and_the_com_styles_both() {
 mod batch;
 mod cards;
 mod group_edits;
+mod members;

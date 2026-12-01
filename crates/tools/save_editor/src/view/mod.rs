@@ -149,6 +149,18 @@ pub(crate) struct SaveView {
     /// entry is the selected row (`group_on`); every other way of
     /// selecting empties it.
     group: Vec<(u32, u8)>,
+    /// The frame's members: `selected_members`' rows — the group's
+    /// `(team id, roster slot, player id)`, or the selected player's
+    /// alone — `slot_player` being a linear scan a per-frame reader
+    /// cannot afford over the group. `refresh_members` resolves them
+    /// at `show`'s start and again after the player list's draw, so the
+    /// detail pane's fields name the members of the selection it shows.
+    members: Vec<(u32, u8, u32)>,
+    /// The `selected` and `group` `members` was resolved for:
+    /// `refresh_members` resolves again only when they differ, an
+    /// unchanged frame running one comparison instead of `slot_player`'s
+    /// scans.
+    members_for: (Option<Selection>, Vec<(u32, u8)>),
     /// The player screen the title's toggle shows on a player row
     /// (`Stats` on a save's open). The toggle's third segment,
     /// `Gameplan`, is the team view a team row selects — the selection
@@ -561,6 +573,8 @@ impl SaveView {
             filter: String::new(),
             selected: None,
             group: Vec::new(),
+            members: Vec::new(),
+            members_for: (None, Vec::new()),
             page: PlayerScreen::Stats,
             last_shown: HashMap::new(),
             click_kind: None,
@@ -735,6 +749,8 @@ impl SaveView {
         self.click_kind = None;
         self.selected = None;
         self.group.clear();
+        self.members.clear();
+        self.members_for = (None, Vec::new());
         // View settings, not the save's: `scroll_names` and `portraits`
         // are the member's, so they survive (the rest is the save's:
         // back to preset 1 and kick-off).
@@ -896,6 +912,12 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView, running: &dyn Fn() ->
     // it on the next frame, the band already ending short.
     let logo_rect = event_logo::rect(ui, view, view_rect);
     let band_end = logo_rect.map(|logo| logo.left() - event_logo::RIGHT);
+    // The frame's members, resolved here so the readers under the
+    // toolbar (Ctrl+B included) never re-run `slot_player`'s scans over
+    // the group's rows; `refresh_members` resolves again after the
+    // player list's draw, where a row's click or an undo can have moved
+    // the selection.
+    refresh_members(view);
     toolbar(ui, view, running, band_end, view_rect);
     // The panes under the toolbar end `PANE_BOTTOM_MARGIN` over the
     // status bar, the draft's padding under the view, where the
@@ -958,6 +980,12 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView, running: &dyn Fn() ->
             .default_size(LIST_WIDTH + margin.sum().x)
             .frame(egui::Frame::side_top_panel(ui.style()).inner_margin(margin))
             .show(capped, |ui| player_list::show(ui, view));
+        // A row's click or ctrl+click in the list, or an undo's
+        // `following_selection` in the toolbar, may have moved the
+        // selection or the group since the members were resolved:
+        // resolve again, so the detail pane names the members of the
+        // selection it shows.
+        refresh_members(view);
         // The detail pane reaches `PANE_BAR_MARGIN` less than the shell's
         // margin into the right edge, for its scroll bar's strip (the
         // draft's `.pane-bar` standing past the pane), as the panes reach
@@ -1010,8 +1038,9 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView, running: &dyn Fn() ->
                             // pointer.
                             info_strip::show(ui, view);
                             match view.page {
-                                // A group shows the first player's Stats
-                                // screen whichever screen stood before
+                                // A group shows the Stats screen as one
+                                // view, its unshared fields blank,
+                                // whichever screen stood before
                                 // (`view.page` is not changed, so it
                                 // comes back when the group ends).
                                 PlayerScreen::Appearance
@@ -1413,8 +1442,8 @@ fn toolbar(
     }
     if bump_key {
         let members: Vec<u32> = selected_members(view)
-            .into_iter()
-            .map(|(_, _, player_id)| player_id)
+            .iter()
+            .map(|&(_, _, player_id)| player_id)
             .collect();
         if !members.is_empty()
             && let Some(session) = view.session.as_mut()
@@ -1694,7 +1723,7 @@ pub(crate) fn edit_players(
 
 /// `edit_players` for one player: `edit` runs once on his clone, and
 /// stays `FnOnce` so a caller can move a held value into the entry (the
-/// name boxes' `String`s, the cards write's `PlayerSkills`).
+/// name boxes' `String`s).
 pub(crate) fn edit_player(
     session: &mut Session,
     id: u32,
@@ -1796,12 +1825,34 @@ pub(crate) fn selected_player(view: &SaveView) -> Option<(u32, u8, u32)> {
     Some((team_id, slot, player_id))
 }
 
-/// The selected players' `(team_id, roster slot, player_id)` rows: under
-/// a group every member in `group`'s order, the first selected first, a
-/// row whose slot names no player skipped; otherwise `selected_player`'s
-/// one, or none. The Stats screen's edits and the batch actions (the Make
-/// buttons, Set stats, the stat dialogs) write to every player it lists.
-pub(crate) fn selected_members(view: &SaveView) -> Vec<(u32, u8, u32)> {
+/// The frame's members: the selected players' `(team_id, roster slot,
+/// player_id)` rows, which `refresh_members` resolves into
+/// `view.members` — under a group every member in `group`'s order, the
+/// first selected first; otherwise the selected player alone, or none.
+/// The Stats screen's edits and the batch actions (the Make buttons,
+/// Set stats, the stat dialogs) write to every player it lists.
+pub(crate) fn selected_members(view: &SaveView) -> &[(u32, u8, u32)] {
+    &view.members
+}
+
+/// `view.members` resolved again when the selection or the group moved
+/// since they were last resolved (`members_for`): `show` calls it before
+/// the toolbar and again after the player list's draw, where a row's
+/// click or an undo's `following_selection` can have moved either. An
+/// unchanged frame runs the one comparison, never `slot_player`'s
+/// scans.
+fn refresh_members(view: &mut SaveView) {
+    if view.members_for.0 == view.selected && view.members_for.1 == view.group {
+        return;
+    }
+    view.members = resolve_members(view);
+    view.members_for = (view.selected, view.group.clone());
+}
+
+/// `view.members` filled in: under a group every member in `group`'s
+/// order, a row whose slot names no player skipped; otherwise
+/// `selected_player`'s one, or none.
+fn resolve_members(view: &SaveView) -> Vec<(u32, u8, u32)> {
     if !group_on(view.selected, &view.group) {
         return selected_player(view).into_iter().collect();
     }
