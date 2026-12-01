@@ -26,6 +26,11 @@ while it runs, so a maintainer who meets it in a report finds it on that line.
 
 One line per piece of work in flight; the items below hold the detail.
 
+- **Development paused** since 2026-12-01 23:55, until the maintainer resumes it: no new
+  brief, review round or sidekick. The runs already going finish (`SQUAD/s1/s1d`'s
+  sidekick, `0.0.2-similar/1b/P1ab/S4ab`'s two halves), and their reviews wait for the
+  resume; the mutation driver keeps running.
+
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
   review loops over the tooling end as they stand, their planned items are dropped, and the
   stale-mention lister, the history-word census and `perturb_check.py --cover` are retired.
@@ -180,7 +185,11 @@ One line per piece of work in flight; the items below hold the detail.
   its first slice `s1` is split for SWE-2, `s1a` merged (`093dcf17`), `s1b1` merged
   (`11a4efa5`), `s1b2` (the remaining column groups) merged (`7bbb0779`), both seen
   beside the draft and their differences fixed (`look1`, `09cd00cb`; `look2`); `s1c`,
-  the upward headings, running on SWE-2 since 2026-12-01.
+  the upward headings, merged (`0a182559`) and seen beside the draft (`look3`); `s1d`, the
+  selection, running on SWE-2.1.
+- The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
+  lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
+  first").
 - Report a problem's earlier sessions (`REPRO5`): Carbon's loop over slice 5c ended with
   its first round, its fixes `fixp1repro5` merged 2026-12-01 (`28888ffe`).
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
@@ -1613,29 +1622,35 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
           2026-12-01, merge `7bbb0779` (SWE-2, landed first time); the lead's review made
           the rating cell's A and B take `rating_colors` (its red run seen), rulings in
           `.tmp/duck_rulings.md`; rerun fmt, clippy, 1,191 tests
-      - [~] **s1c** [after s1b] the upward headings and their instant tooltips (SE-GUI-95's
+      - [x] **s1c** [after s1b] the upward headings and their instant tooltips (SE-GUI-95's
         rest): the headings read upwards, so a column is as narrow as its values, the
         headings row as tall as the longest; a position's code reads across; each heading's
-        full name shows in a tooltip the frame the pointer arrives. Brief
-        `.tmp/lead/brief_squad_s1c.md` (SWE-2), its measures of the draft taken by
-        `.tmp/look1/draft_heads.py`; SE-GUI-95 now states the upward headings and CB's
-        `Centre Back` tooltip. The sidekick finished 2026-12-01 in
-        `4cc-studio-temp/sk_squad_s1c` (report `.tmp/brief_squad_s1c.notes.md`, every red run
-        pasted); the lead's review is ruled in the scratch folder's rulings file ("The lead's
-        review of `s1c`"; SE-GUI-95 now says the tooltip shows "at once, with no hover delay", egui
-        drawing a new tooltip the frame after). Left to do: the lead replaced the sidekick's
-        workaround (the context's tooltip delay zeroed and put back) by
-        `response.show_tooltip_text` while hovered, which draws the label twice and fails
-        `a_headings_tooltip_opens_at_once` (left 3, right 2). Next: in `grid.rs`'s `heading`,
-        show it through `egui::containers::Tooltip::for_widget(&response).show(..)` (the path
-        `on_hover_text` takes, without the delay check) while `response.hovered()`, run the
-        test green, then red on a plain `on_hover_text`, then fmt, clippy and the crate's
-        tests in the worktree; commit with `.tmp/lead/msg_s1c.txt` (`commit.py --in`), merge
-        with `.tmp/lead/msg_merge_s1c.txt`; then the built window beside the draft
-        (`look3`, the headings and a tooltip)
-      - [ ] **s1d** [after s1c] the selection: the active cell, its row the selected
-        player, Ctrl+click's rows filled (SE-GUI-108's selection clauses)
-    - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks
+        full name shows in a tooltip with no hover delay. 2026-12-01, merge `0a182559` (SWE-2;
+        the lead's review in the scratch folder's rulings file, "The lead's review of
+        `s1c`"): the lead replaced the sidekick's workaround (the context's tooltip delay
+        zeroed and put back) by egui's own tooltip shown while hovered
+        (`Tooltip::for_widget`), red on a plain `on_hover_text` (left 1, right 2); fmt,
+        clippy, 1,259 tests
+      - [x] **look3** [after s1c] the built window beside the draft: the upward headings and
+        a heading's tooltip. Seen 2026-12-01 at `0a182559` on the PES 2017 save, /tsab/ (the
+        draft by `.tmp/look3/draft_tips.py`; captures in `.tmp/look3/`): the headings read
+        upwards and the position codes across, as drafted; CB's tooltip `Centre Back` opens
+        at once below the pointer in the draft's frame. The two differences are the sort's,
+        moved to `s2`. The maintainer's PES 2021 save holds no cup team (`export-teams-list`:
+        "the save holds no cup team"), so the list is empty there; `scripts/built_window/`'s
+        README, which sent a check there by menu points that had moved, now says Ctrl+7 and
+        the PES 2017 save
+      - [~] **s1d** [after s1c] the selection: the active cell, its row the selected
+        player, Ctrl+click's rows filled (SE-GUI-108's selection clauses). Brief
+        `.tmp/lead/brief_squad_s1d.md` (SWE-2.1 Medium), running since 2026-12-01 in
+        `4cc-studio-temp/sk_squad_s1d` (log `.tmp/brief_squad_s1d.run.log` there). The
+        development pause (Now) holds its review until the maintainer resumes. On its end:
+        the lead's review of the whole diff (helium section 5), the red runs re-read, fmt,
+        clippy and the crate's tests rerun, then commit (`commit.py --in`) and merge
+    - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks. Its brief also
+      carries the draft's sort affordances `look3` saw missing: a hovered heading's text in
+      the strong colour (`.sqheads th:hover`), and its tooltip's sort hint after the name
+      ("Centre Back (click to sort greatest first)", the draft's `quickTip` call)
     - [ ] **s3** [after s2] keys and block edits, the selected players' rows taking the
       edits (SE-GUI-108's edit clauses). Its brief also makes the cards' boxes and the
       Captain radio live, as the draft's `.sqbox` and `.sqradio` are (a click toggles the
@@ -2492,15 +2507,12 @@ and no phase closes with one outstanding.
     2026-12-01 under "Round S1driverctl" in `.tmp/duck_rulings.md`: 9 of 11 accepted, one
     changing what a real run shows (a sent job's PC line printed counts of markers only
     the VPS holds)
-  - [~] **fixs1driverctl** the round's fixes, one SWE-2 slice with no round of its own: a
+  - [x] **fixs1driverctl** the round's fixes, one SWE-2 slice with no round of its own: a
     sent job's PC line says it is counted under the VPS, one line for a failed VPS call,
     the status loop's guard over all its reads, and tests of the real marker shapes, the
-    active service, no host, each lane's choice and lines. Brief
-    `.tmp/lead/brief_fixs1driverctl.md`, in `4cc-studio-temp/sk_fixs1driverctl`; the
-    sidekick finished 2026-12-01 (report `.tmp/brief_fixs1driverctl.notes.md`). Next: the
-    lead reads the report and the whole diff, reruns `python -B
-    scripts/mutation/driver_test.py` and `just test-wsl scripts/mutation/driver_test.py`,
-    rules any contradiction, then commits (`commit.py --in`) and merges
+    active service, no host, each lane's choice and lines. 2026-12-01, merge `2ffbc1a6`
+    (landed first time; the lead's review in the scratch folder's rulings file; 196 tests
+    on Windows and on Linux)
 - [ ] **FACTORY** a project-agnostic home for the development method (the procedure, the
   gates, the review rounds, the maintainer pages, the mutation driver's lanes), so this
   project and another of the maintainer's stop drifting apart. Named Bonsai; decided with
@@ -2515,10 +2527,11 @@ and no phase closes with one outstanding.
     maintainer to rule on before anything moves. Both searches finished 2026-12-01
     (`4cc-studio-temp/review_inventory/.tmp/swe_inv_a.findings.md`: scripts, recipes, CI;
     `swe_inv_b.findings.md`: the procedure documents, the rules, the agent tools; their
-    briefs beside them). Next: the lead checks a sample of their rows against the code,
-    then writes the proposal (a text for the maintainer: the Shakespeare readings): what
-    moves first, what stays, and the gates this repository's CI runs, which must stay
-    reachable from it, since this repository is public
+    briefs beside them). A sample of their rows checked against the code (the facts held,
+    line numbers a few off); the lead's proposal written 2026-12-01
+    (`.tmp/lead/bonsai_proposal.md`: what moves first, what stays, what CI keeps). Waiting
+    on the maintainer's ruling: questions page, "What moves to Bonsai first" (the order, and
+    where CI gets this repository's own checks)
 - [~] **CIFAKE** 2026-12-01 CI's Linux gates have failed on every push since 2026-11-29
   (runs on `53902f18` and on 29 Nov's), at one script test,
   `RemoteCleanTarget.test_only_a_build_in_the_clone_s_tree_refuses_the_removal`
@@ -5842,7 +5855,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [~] **S4ab** the loop's next SWE-2.1 round over 1a and 1b with these fixes, two
             halves at `28a76240`, running since 2026-12-01 from
             `4cc-studio-temp/review_similar4ab` (briefs, diffs and rulings in its `.tmp/`);
-            on their end: every concern ruled in `.tmp/duck_rulings.md`, prevention lines. Its
+            on their end (held by the development pause, Now, until the maintainer
+            resumes): every concern ruled in the scratch rulings file, prevention lines. Its
             brief settles S3aba-4's and S3aba-5's gaps (a wrong version is one the code's
             branches allow; a group ending early in a corner, its first row kept, is harmless)
       - [x] 1c the locks: what the players do not share empty and locked, the cards' mixed
