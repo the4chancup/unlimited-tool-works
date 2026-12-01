@@ -27,12 +27,14 @@ class Main(unittest.TestCase):
         self.driver = Path(self.dir.name) / "driver"
         self.hold = self.driver / f"hold-{wsl_gates.driver.LANE}"
 
-    def run_main(self, args: list[str], status: str = "", code: int = 0, held: bool = False):
+    def run_main(self, args: list[str], status: str = "", code: int = 0,
+                 held: str | None = None, raises: Exception | None = None):
         """`main(args)` with git answering `status` for the tree's state and `<hash of X>`
-        for revision X, the driver's folder a scratch one (holding the PC lane's hold first
-        when `held`) and the build slot a recording lock, so a run that took it shows; the
-        wsl.exe call. What the run saw when it started goes to `self.seen`: whether the hold
-        existed and the locks held."""
+        for revision X, the driver's folder a scratch one (holding the PC lane's hold first,
+        reading `held`, when `held` is given) and the build slot a recording lock, so a run
+        that took it shows; the wsl.exe call, which raises `raises` when given. What the run
+        saw when it started goes to `self.seen`: whether the hold existed and the locks held;
+        the hold's text goes to `self.seen_text`."""
 
         def fake_git(*git_args: str) -> str:
             if git_args[:2] == ("rev-parse", "--path-format=absolute"):
@@ -54,12 +56,15 @@ class Main(unittest.TestCase):
 
         def fake_run(command, **kwargs):
             self.seen = {"hold": self.hold.exists(), "locks": list(locks)}
+            self.seen_text = self.hold.read_text(encoding="utf-8") if self.hold.exists() else None
+            if raises is not None:
+                raise raises
             return subprocess.CompletedProcess(command, code)
 
-        if held:
+        if held is not None:
             self.driver.mkdir()
-            self.hold.touch()
-        self.verified, self.seen = [], None
+            self.hold.write_text(held, encoding="utf-8")
+        self.verified, self.seen, self.seen_text = [], None, None
         with (
             mock.patch.object(wsl_gates, "git", fake_git),
             mock.patch.object(wsl_gates, "wsl_path", lambda path: f"<wsl {Path(path).name}>"),
@@ -122,11 +127,37 @@ class Main(unittest.TestCase):
         self.assertTrue(self.seen["hold"])
         self.assertFalse(self.hold.exists())
 
+    def test_a_launch_that_raises_leaves_its_error_and_no_hold(self) -> None:
+        with self.assertRaises(KeyboardInterrupt):
+            self.run_main([], raises=KeyboardInterrupt())
+        self.assertTrue(self.seen["hold"])
+        self.assertFalse(self.hold.exists())
+
+    def test_the_hold_made_names_the_run_s_process(self) -> None:
+        self.run_main([])
+        self.assertEqual(self.seen_text, str(os.getpid()))
+
     def test_a_hold_that_was_there_before_stays(self) -> None:
-        code, _, _ = self.run_main([], held=True)
+        # Made by hand (empty), or by a run still going.
+        for held in ("", str(os.getpid())):
+            with self.subTest(held=held):
+                code, _, printed = self.run_main([], held=held)
+                self.assertEqual(code, 0)
+                self.assertEqual(self.seen, {"hold": True, "locks": []})
+                self.assertEqual(self.hold.read_text(encoding="utf-8"), held,
+                                 "a hold made before is not the run's to delete")
+                self.assertEqual(printed, "")
+                self.hold.unlink()
+                self.driver.rmdir()
+
+    def test_a_killed_run_s_hold_is_taken_over_and_deleted(self) -> None:
+        gone = subprocess.Popen([sys.executable, "-c", ""])
+        gone.wait()
+        code, _, printed = self.run_main([], held=str(gone.pid))
         self.assertEqual(code, 0)
-        self.assertEqual(self.seen, {"hold": True, "locks": []})
-        self.assertTrue(self.hold.exists(), "a hold made before is not the run's to delete")
+        self.assertEqual(self.seen_text, str(os.getpid()), "the run holds the lane itself")
+        self.assertFalse(self.hold.exists(), "deleted when the run ends")
+        self.assertIn(f"process {gone.pid}, which no longer runs", printed)
 
 
 @unittest.skipIf(sys.platform == "win32", "bash here may be WSL's; CI's Linux job runs it")

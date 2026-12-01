@@ -183,10 +183,10 @@ One line per piece of work in flight; the items below hold the detail.
   its first round, its fixes `fixp1repro5` merged 2026-12-01 (`28888ffe`).
 - The checkpoint pipeline no longer waits idle for a mutation shard (`IDLEGATE`): fixed
   `32c58dfb`, seen working in the pipeline over `28888ffe` (passed); its review round
-  `S1idlegate` ended, to rule.
+  `S1idlegate` ruled, its fixes (a killed run's hold taken over by the next run) to commit.
 - The roadmap page's timeline drawn readable again (`ROADMAPBRK`): a step's label past 40
-  characters is shortened, so the descriptions keep their column; committed with this
-  line, its one SWE-2 round `S1roadmapbrk` next.
+  characters is shortened, so the descriptions keep their column; committed `0407f566`,
+  its one SWE-2 round `S1roadmapbrk` next.
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
   (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
   real use is the next in-game run.
@@ -2412,7 +2412,7 @@ and no phase closes with one outstanding.
   targets), the maintainer's to make; the `7z.exe` was ended at the maintainer's word.
   Control: the watcher probes `python .tmp/lead/stopped_probe.py` (stopped processes outside
   Windows' own folders), so a frozen run wakes the lead within minutes instead of hours.
-  Probe fired 2026-12-01 ~20:00 on no run of ours: Firefox's `crashhelper.exe` (started
+  Probe fired 2026-12-01 ~19:48 on no run of ours: Firefox's `crashhelper.exe` (started
   19:47, its parent gone) with only itself and one Windows module loaded, so created
   suspended and never resumed once its Firefox exited; no Windhawk module. Left alone (the
   maintainer's browser), and the probe's baseline now holds it
@@ -2462,14 +2462,18 @@ and no phase closes with one outstanding.
   stopped by hand rarely, so no control). Relaunched 2026-12-01 over `28888ffe`
   (`.tmp/pipeline_2888.log`): it passed, its `just gates-wsl` building for 446 s while
   the driver's `team_compiler` shard 6 of 28 ran, so the fix holds in real use. Open only
-  for its review round:
+  for its review round's fixes:
   - [~] **S1idlegate** the one SWE-2.1 round `32c58dfb` owed as a gate change committed
-    without a sidekick, planned late (the overseer's note): ran 2026-12-01 from
-    `4cc-studio-temp/review_idlegate` at `7e0a650b` and ended (exit 0; brief and findings in
-    its `.tmp/`); next: ruled in `.tmp/duck_rulings.md` with prevention lines, its accepted
-    concerns fixed in one slice with no round of its own
+    without a sidekick: ran 2026-12-01 from `4cc-studio-temp/review_idlegate` at `7e0a650b`;
+    ruled in `.tmp/duck_rulings.md` (three accepted, three rejected, one nit), with
+    prevention lines. Its fixes, in one slice owing no round: `just gates-wsl` writes its
+    process ID into the lane's hold and takes over a hold whose process no longer runs (a
+    killed run's, which once had to be removed by hand); a test pins the hold's removal when
+    the launch raises; the docstring says the lane starts no new shard once it reads the
+    hold (a claim in flight can still start one). Tests red on the old code or on a
+    wrong version made by hand; green on Windows and on Linux; committed with this line
 - [~] **ROADMAPBRK** The roadmap page's timeline (`docs/maintainer/roadmap.html`, from
-  `scripts/pages/roadmap.py`) drawn readable again: fixed, to commit. The maintainer
+  `scripts/pages/roadmap.py`) drawn readable again: fixed, committed `0407f566`. The maintainer
   reported it broken 2026-12-01: bare `Phase N` labels down a long empty line, every name
   far off to the right. Cause: the descriptions' column starts past the longest row label,
   and a label is the step's whole path, which grows one level per review round

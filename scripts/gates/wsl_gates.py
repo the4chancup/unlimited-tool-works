@@ -11,16 +11,23 @@ line saying why. Before the setup ever ran, WSL itself refuses the build user, w
 creates.
 
 The gates build on this PC's CPUs, as the mutation driver's PC lane does, so the run makes
-that lane's hold (`driver.hold()`) unless it is there: the lane claims no new shard while the
-gates run. The hold is deleted when the run ends, unless it was there before. The run does not
-wait for the lane's running shard (`mutants.run_lock()`), but builds beside it, as the Windows
-gates before it do: a shard can run for hours, and the cargo jobs' limit already keeps the
-two within this PC's room, where `just gates-remote` waits because the VPS has no such room.
+that lane's hold (`driver.hold()`), naming its own process: the lane starts no new shard once
+it reads the hold. A hold already there stays when it was made by hand (empty) or by a run
+still going; one naming a process that no longer runs, a killed run's, is taken over. The run
+deletes the hold it made or took over when it ends.
+
+The run does not wait for the lane's running shard (`mutants.run_lock()`) but builds beside
+it, as the checkpoint's Windows gates do: a shard can run for hours, and the cargo jobs' limit
+keeps both builds within this PC's room. `just gates-remote`, by contrast, waits for the VPS
+lane's running shard, because the VPS has no room for both builds.
 """
 
+import os
 import subprocess
 import sys
 from pathlib import Path
+
+import psutil
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "release"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mutation"))
@@ -30,6 +37,24 @@ import driver  # noqa: E402
 from pipeline import TRIM_GB  # noqa: E402
 
 SCRIPT = Path(__file__).with_name("wsl_gates.sh")
+
+
+def take_hold(hold: Path) -> bool:
+    """Makes `hold`, naming this process, and returns True; returns False when it is there
+    already, made by hand (empty) or by a run still going, and stays. A hold naming a process
+    that no longer runs is a killed run's: this run takes it over and returns True."""
+    try:
+        with hold.open("x", encoding="utf-8") as file:
+            file.write(str(os.getpid()))
+        return True
+    except FileExistsError:
+        owner = hold.read_text(encoding="utf-8").strip()
+        if not owner.isdigit() or psutil.pid_exists(int(owner)):
+            return False
+    print(f"gates-wsl: {hold} was left by process {owner}, which no longer runs: "
+          "this run takes it over")
+    hold.write_text(str(os.getpid()), encoding="utf-8")
+    return True
 
 
 def main(args: list[str]) -> int:
@@ -42,12 +67,7 @@ def main(args: list[str]) -> int:
     git_dir = git("rev-parse", "--path-format=absolute", "--git-common-dir")
     hold = driver.hold()
     hold.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        hold.open("x").close()
-        made = True
-    except FileExistsError:
-        # The maintainer's, or another run's: it stays.
-        made = False
+    made = take_hold(hold)
     try:
         return subprocess.run(["wsl.exe", "-d", DISTRO, "-u", BUILD_USER, "--", "bash",
                                wsl_path(str(SCRIPT)), wsl_path(git_dir), commit,
