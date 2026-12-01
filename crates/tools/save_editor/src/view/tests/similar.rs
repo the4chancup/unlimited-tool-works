@@ -119,7 +119,7 @@ fn ctrl_click_builds_the_group_and_a_plain_click_ends_it() {
     // Ctrl+click player 12: rows 10 and 12 report selected, the view is
     // titled `2 players`.
     ctrl_click(&mut window, row_at(&nodes, "12 "), &mut view);
-    let nodes = draw(&mut window, &mut view);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     assert_eq!(selected_places(&nodes), ["10", "12"], "the group's rows");
     assert_eq!(heading(&nodes), Some("2 players"));
     assert_eq!(
@@ -127,6 +127,29 @@ fn ctrl_click_builds_the_group_and_a_plain_click_ends_it() {
         Some(Selection::Player(GD, 9)),
         "the group's first row stays selected"
     );
+    // Both group rows paint the selection fill, the neighbouring player
+    // rows none.
+    let selection = window
+        .ctx
+        .style_of(window.ctx.theme())
+        .visuals
+        .selection
+        .bg_fill;
+    let filled = |node: &accesskit::Node| {
+        let at = centre(node);
+        shapes.iter().any(|clipped| {
+            matches!(
+                &clipped.shape,
+                egui::Shape::Rect(shape) if shape.fill == selection && shape.rect.contains(at)
+            )
+        })
+    };
+    for place in ["10 ", "12 "] {
+        assert!(filled(row_at(&nodes, place)), "{place} filled");
+    }
+    for place in ["11 ", "13 "] {
+        assert!(!filled(row_at(&nodes, place)), "{place} unfilled");
+    }
 
     // Ctrl+click the group's first row: player 12 alone is selected,
     // his own view shown.
@@ -408,6 +431,7 @@ fn an_undo_keeps_the_group() {
 // between the slots: each row of the group follows its record to the
 // slot the step puts it in, so the players selected together stay
 // selected, the first still the selected row.
+// SE-GUI-08
 #[test]
 fn an_undo_or_redo_of_a_move_keeps_the_group_on_its_players() {
     let path = fixture(PesVersion::Pes21, "similar_undo_move");
@@ -487,6 +511,7 @@ fn an_undo_or_redo_of_a_move_keeps_the_group_on_its_players() {
 // several teams: an undo or a redo moves each member's row in its own
 // team — the selected first row's move included, and a move in another
 // member's team moving that row alone.
+// SE-GUI-08
 #[test]
 fn every_group_row_follows_its_player_across_teams() {
     let path = fixture(PesVersion::Pes21, "similar_undo_move_teams");
@@ -3047,6 +3072,57 @@ fn select_on_the_team_keeps_the_list_where_it_is() {
     );
 }
 
+// A Select on the team radio (the window's default) leaves the list's
+// controls alone: the selector, the typed filter and the category stay.
+// The `Every team` arm's writes are not a team-scoped Select's.
+#[test]
+fn select_on_the_team_leaves_the_selector_filter_and_category_alone() {
+    let (mut view, mut window) = gd_view("similar_team_select_keeps_controls", 9);
+    view.team_category = TeamCategory::FourCc;
+    // A filter the anchor's row passes: the start of his name.
+    let name = display_name(&player_entry(&view, 72210).name);
+    let filter = name[..4].to_owned();
+    view.filter = filter.clone();
+    assert!(
+        selection::rows(
+            view.session.as_ref().unwrap().file(),
+            &view.team,
+            &view.filter,
+            view.team_category,
+        )
+        .iter()
+        .any(|row| (row.team_id, row.slot) == (GD, 9)),
+        "premise: his row is listed"
+    );
+    let expected = similar::matching(
+        view.session.as_ref().unwrap().file(),
+        (GD, 9),
+        similar::Boxes {
+            position: true,
+            cards: true,
+            stats: true,
+        },
+        similar::Scope::Team,
+    );
+
+    let pairs = open_similar(&mut window, &mut view);
+    assert_eq!(
+        similar_radio(&pairs, "/gd/").toggled(),
+        Some(accesskit::Toggled::True),
+        "premise: his team chosen at open"
+    );
+    click(&mut window, select_button(&pairs), &mut view);
+    assert!(view.similar.is_none(), "Select closed the window");
+    assert_eq!(view.team, TeamChoice::Team(GD), "the selector unmoved");
+    assert_eq!(view.filter, filter, "the filter kept");
+    assert_eq!(
+        view.team_category,
+        TeamCategory::FourCc,
+        "the category kept"
+    );
+    assert_eq!(view.group, expected, "the Select made the group");
+}
+
 // The Select under `Every team` keeps a category that already lists
 // every matching row.
 #[test]
@@ -3078,12 +3154,28 @@ fn select_under_every_team_keeps_a_category_holding_every_match() {
         "premise: the 4cc category holds every match"
     );
     view.team_category = TeamCategory::FourCc;
+    // A typed filter his row passes: the Select clears it, so every
+    // selected row is in the list.
+    view.filter = display_name(&p10.name)[..4].to_owned();
+    assert!(
+        selection::rows(
+            view.session.as_ref().unwrap().file(),
+            &view.team,
+            &view.filter,
+            view.team_category,
+        )
+        .iter()
+        .any(|row| (row.team_id, row.slot) == (GD, 9)),
+        "premise: his row is listed"
+    );
     let pairs = open_similar(&mut window, &mut view);
     click(&mut window, similar_radio(&pairs, "Every team"), &mut view);
     let pairs = draw_pairs(&mut window, &mut view);
     assert_eq!(select_button(&pairs).label(), Some("Select 2 players"));
     click(&mut window, select_button(&pairs), &mut view);
     assert_eq!(view.group, [(GD, 9), (GD, 18)], "the Select made the group");
+    assert_eq!(view.team, TeamChoice::All, "the selector on All teams");
+    assert!(view.filter.is_empty(), "the filter cleared");
     assert_eq!(
         view.team_category,
         TeamCategory::FourCc,
@@ -3213,6 +3305,30 @@ fn the_look_in_row_stands_10_under_the_boxes_as_drafted() {
     let every = similar_radio(&pairs, "Every team")
         .bounds()
         .expect("the `Every team` radio's bounds");
+    let name = display_name(&player_entry(&view, 72210).name);
+    let match_line = similar_nodes(&pairs)
+        .into_iter()
+        .find(|node| {
+            node.role() == Role::Label && node.value() == Some(format!("Match {name} on:").as_str())
+        })
+        .and_then(accesskit::Node::bounds)
+        .expect("the `Match` line's bounds");
+    let look_in = similar_nodes(&pairs)
+        .into_iter()
+        .find(|node| node.role() == Role::Label && node.value() == Some("Look in"))
+        .and_then(accesskit::Node::bounds)
+        .expect("the `Look in` label's bounds");
+    let select = select_button(&pairs)
+        .bounds()
+        .expect("the Select button's bounds");
+    let cancel = prompt::modal_button(&pairs, "Select all similar players", "Cancel")
+        .bounds()
+        .expect("Cancel's bounds");
+    assert!(
+        (position.y0 - match_line.y1 - 4.0).abs() <= 0.5,
+        "the `Match` line stands 4 over the Position box: {}",
+        position.y0 - match_line.y1
+    );
     assert!(
         (radio.y0 - stats.y1 - 10.0).abs() <= 0.5,
         "`Look in` stands 10 under the Stats box: {}",
@@ -3228,8 +3344,16 @@ fn the_look_in_row_stands_10_under_the_boxes_as_drafted() {
         "the boxes' tops increase in the order Position, Cards, Stats"
     );
     assert!(
+        look_in.x1 <= radio.x0,
+        "the `Look in` label at or left of the team radio: {look_in:?} vs {radio:?}"
+    );
+    assert!(
         radio.x1 <= every.x0,
         "the team radio at or left of `Every team`: {radio:?} vs {every:?}"
+    );
+    assert!(
+        select.x1 <= cancel.x0,
+        "Select at or left of Cancel: {select:?} vs {cancel:?}"
     );
 }
 
@@ -3580,37 +3704,59 @@ fn matching_under_every_team_skips_the_teams_outside_the_cup() {
 
 // `matching` reads each ticked box's fields alone: a Weak Foot Usage, a
 // Form or a playing style apart — none of them a box's — leaves the row
-// in.
+// in, and so does one player a step apart on every other field the
+// boxes leave out, all of them at once (a version comparing any one of
+// them leaves him out).
 #[test]
 fn matching_reads_only_the_ticked_boxes_fields() {
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
     assert_slots_hold(
         &file,
         GD,
-        &[(9, 72210), (11, 72212), (12, 72213), (16, 72217)],
+        &[
+            (9, 72210),
+            (4, 72205),
+            (11, 72212),
+            (12, 72213),
+            (16, 72217),
+        ],
     );
     let p10 = file.player(72210).unwrap().clone();
-    // Each of the three differs from 10 on a field no box reads: the
-    // value one on inside its range (Weak Foot Usage 0 to 3, Form 0 to
-    // 7, a style index the version lists).
-    let weak_foot = if p10.stats.weak_foot_usage < 3 {
-        p10.stats.weak_foot_usage + 1
-    } else {
-        p10.stats.weak_foot_usage - 1
+    // Each of the four differs from 10 on fields no box reads, each value
+    // one step inside its range (Weak Foot Usage 0 to 3, Form 0 to 7, a
+    // style index the version lists; Height and Weight a byte each,
+    // Weak Foot Accuracy 0 to 3, Injury Resistance and a playable rating
+    // 0 to 2, the stronger foot and hand 0 or 1).
+    let step = |value: u8, max: u8| {
+        if value < max { value + 1 } else { value - 1 }
     };
-    let form = if p10.stats.form < 7 {
-        p10.stats.form + 1
-    } else {
-        p10.stats.form - 1
-    };
+    let weak_foot = step(p10.stats.weak_foot_usage, 3);
+    let form = step(p10.stats.form, 7);
     let style = if playstyle::decode(PesVersion::Pes21, p10.positions.playing_style + 1).is_ok() {
         p10.positions.playing_style + 1
     } else {
         p10.positions.playing_style - 1
     };
+    // A playable entry other than the registered position's.
+    let at = PLAYABLE_POSITIONS
+        .iter()
+        .position(|&position| position != usize::from(p10.positions.registered))
+        .expect("a playable entry other than the registered position's");
     file.player_mut(72212).unwrap().stats.weak_foot_usage = weak_foot;
     file.player_mut(72213).unwrap().stats.form = form;
     file.player_mut(72217).unwrap().positions.playing_style = style;
+    {
+        let five = file.player_mut(72205).unwrap();
+        five.basic.height = step(p10.basic.height, u8::MAX);
+        five.basic.weight = step(p10.basic.weight, u8::MAX);
+        five.stats.weak_foot_accuracy = step(p10.stats.weak_foot_accuracy, 3);
+        five.stats.injury_resistance = step(p10.stats.injury_resistance, 2);
+        five.positions.playable[at] = step(p10.positions.playable[at], 2);
+        five.positions.stronger_foot = step(p10.positions.stronger_foot, 1);
+        if let Some(hand) = p10.positions.stronger_hand {
+            five.positions.stronger_hand = Some(step(hand, 1));
+        }
+    }
     type Get = fn(&PlayerEntry) -> u8;
     let cases: [(u32, u8, &str, Get); 3] = [
         (72212, 11, "Weak Foot Usage", |p| p.stats.weak_foot_usage),
@@ -3623,9 +3769,8 @@ fn matching_reads_only_the_ticked_boxes_fields() {
         stats: true,
     };
     let matched = similar::matching(&file, (GD, 9), all, similar::Scope::Team);
-    for (id, slot, field, get) in cases {
-        let player = file.player(id).unwrap();
-        assert_ne!(get(player), get(&p10), "premise: {id}'s {field} differs");
+    // Premise: `id`'s player shares 10's fields on every box.
+    let boxes_hold = |id: u32, player: &PlayerEntry| {
         assert_eq!(
             player.stats.abilities(),
             p10.stats.abilities(),
@@ -3640,8 +3785,40 @@ fn matching_reads_only_the_ticked_boxes_fields() {
             (p10.skills.skills, p10.skills.com_styles),
             "premise: {id}'s cards are 10's"
         );
+    };
+    for (id, slot, field, get) in cases {
+        let player = file.player(id).unwrap();
+        assert_ne!(get(player), get(&p10), "premise: {id}'s {field} differs");
+        boxes_hold(id, player);
         assert!(matched.contains(&(GD, slot)), "{id}'s {field} is no box's");
     }
+    // 72205's premises: each remaining excluded field differs, and he
+    // matches on the boxes all the same.
+    let differs: [(&str, Get); 5] = [
+        ("Height", |p| p.basic.height),
+        ("Weight", |p| p.basic.weight),
+        ("Weak Foot Accuracy", |p| p.stats.weak_foot_accuracy),
+        ("Injury Resistance", |p| p.stats.injury_resistance),
+        ("the stronger foot", |p| p.positions.stronger_foot),
+    ];
+    let five = file.player(72205).unwrap();
+    for (field, get) in differs {
+        assert_ne!(get(five), get(&p10), "premise: 72205's {field} differs");
+    }
+    assert_ne!(
+        five.positions.playable[at], p10.positions.playable[at],
+        "premise: 72205's playable rating differs"
+    );
+    assert!(
+        p10.positions.stronger_hand.is_some(),
+        "premise: PES 21 stores the stronger hand"
+    );
+    assert_ne!(
+        five.positions.stronger_hand, p10.positions.stronger_hand,
+        "premise: 72205's stronger hand differs"
+    );
+    boxes_hold(72205, five);
+    assert!(matched.contains(&(GD, 4)), "72205's fields are no box's");
 }
 
 // The `Match <name> on:` line draws the name's colour codes as they

@@ -203,6 +203,9 @@ pub(super) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
         append_name(&mut line, &name, &body);
         line.append(" on:", 0.0, plain_format(body));
         ui.label(line);
+        // The draft's column gap reaches the `Match` line too: the label
+        // leaves only the default spacing, so the rest is added by hand.
+        ui.add_space(CHECKBOX_SPACING - ui.spacing().item_spacing.y);
         // The three boxes, the draft's rows a `CHECKBOX_SPACING` apart.
         // `changed |=` draws every widget each frame: an `||` chain's
         // short circuit would skip the widgets after the first changed.
