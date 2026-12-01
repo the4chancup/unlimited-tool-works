@@ -148,18 +148,32 @@ pub(crate) fn zip_entry(path: &Path, name: &str) -> Vec<u8> {
 /// The salt the written saves encrypt with (the CLI tests' own).
 pub(crate) const TEST_SALT: [u8; 320] = [7; 320];
 
-/// `save-editor <args>`'s stdout run in-process over `dir`: the run's
-/// events as `EventLines` writes them, newline-separated. The context is
-/// `tool_context`'s, so nothing reaches the developer's files.
-pub(crate) fn cli_stdout(dir: &Path, args: &[&str]) -> String {
+/// `save-editor <args>` parsed and run in-process over `dir` with the tool's default settings:
+/// the command's exit code or its refusal, and the run's events. The context is
+/// `tool_context`'s, and it is dropped before this returns, so the events end.
+pub(crate) fn cli_run(
+    dir: &Path,
+    args: &[&str],
+) -> (
+    Result<u8, studio_core::CliError>,
+    crossbeam_channel::Receiver<studio_core::PipelineEventEnvelope>,
+) {
     let mut settings = studio_core::Settings::default();
     settings.merge_defaults(crate::messages::TOOL_ID, &crate::settings::default_table());
     let (ctx, events_rx, _requests_rx) = tool_context(dir, settings);
     let matches = crate::cli::command()
         .try_get_matches_from(std::iter::once("save-editor").chain(args.iter().copied()))
         .expect("the arguments parse");
-    crate::cli::run(&matches, &ctx, crate::running_probe()).expect("the command runs");
-    drop(ctx);
+    let result = crate::cli::run(&matches, &ctx, crate::running_probe());
+    (result, events_rx)
+}
+
+/// `save-editor <args>`'s stdout run in-process over `dir`: the run's
+/// events as `EventLines` writes them, newline-separated. The context is
+/// `tool_context`'s, so nothing reaches the developer's files.
+pub(crate) fn cli_stdout(dir: &Path, args: &[&str]) -> String {
+    let (result, events_rx) = cli_run(dir, args);
+    result.expect("the command runs");
     let mut lines = studio_core::EventLines::new();
     let mut out = String::new();
     for envelope in events_rx.iter() {

@@ -2125,6 +2125,16 @@ mod tests {
         assert_eq!(names, ["2026-11-21-093215-4244", "2026-11-21-093015-4242"]);
     }
 
+    /// `read_bundle`'s error on `out` with `rebuild`, as its `{:#}` text
+    /// (a `Bundle` prints no `Debug`, so `unwrap_err` cannot be asked).
+    fn refusal(out: &Path, rebuild: impl Fn(&[u8]) -> anyhow::Result<Vec<u8>>) -> String {
+        let error = match read_bundle(out, rebuild) {
+            Ok(_) => panic!("the rebuilt bundle read"),
+            Err(error) => error,
+        };
+        format!("{error:#}")
+    }
+
     /// A session folder under `dir` holding one packed input of `file`,
     /// ended `Closed`.
     fn packed_folder(dir: &TestDir, file: SessionFile) -> PathBuf {
@@ -2206,7 +2216,8 @@ mod tests {
 
     // A `rebuild` whose output is not the kept file is refused naming
     // the entry — the rebuilt bytes take the row's size and SHA-256
-    // checks like a raw entry's do.
+    // checks like a raw entry's do — and one that fails is refused the
+    // same way, its error beside the entry's name.
     #[test]
     fn a_rebuilt_entry_mismatching_its_row_is_refused() {
         let dir = TestDir::new("session_bad_rebuild");
@@ -2224,14 +2235,22 @@ mod tests {
         fs::write(&out, session_bundle(&folder, None).unwrap()).unwrap();
 
         // The same size as the row's, so the SHA-256 is what differs.
-        let wrong = |_: &[u8]| -> anyhow::Result<Vec<u8>> { Ok(vec![0; 14]) };
-        let error = match read_bundle(&out, wrong) {
-            Ok(_) => panic!("the rebuilt bundle read"),
-            Err(error) => error,
-        };
-        let text = format!("{error:#}");
+        let text = refusal(&out, |_| Ok(vec![0; 14]));
         assert!(text.contains("rebuilt"), "{text}");
         assert!(text.contains("SHA-256"), "{text}");
+        assert!(
+            text.contains("inputs/0-EDIT00000000.packed"),
+            "the refusal names the entry: {text}"
+        );
+        // A rebuild of the wrong length: both sizes named.
+        let text = refusal(&out, |_| Ok(vec![0; 7]));
+        assert!(
+            text.contains("rebuilt is 7 bytes, the journal says 14"),
+            "{text}"
+        );
+        // A rebuild that fails: the entry named beside the error.
+        let text = refusal(&out, |_| Err(anyhow::anyhow!("no such form")));
+        assert!(text.contains("cannot rebuild"), "{text}");
         assert!(
             text.contains("inputs/0-EDIT00000000.packed"),
             "the refusal names the entry: {text}"

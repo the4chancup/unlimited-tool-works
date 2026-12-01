@@ -1214,24 +1214,64 @@ pub(crate) mod tests {
 
     // A packed keep queues the file's packed form — the raw bytes' own
     // size and SHA-256 beside it — while the bundle keeps the raw file
-    // and writes no `packed` key: `write_bundle` is as it was.
+    // and writes no `packed` key: `write_bundle` is as it was. The keep's
+    // index names the file's slot in the bundle's lists, a rewritten
+    // output path taking its own.
     #[test]
     fn a_packed_keep_queues_the_form_and_bundles_the_file() {
         let dir = scratch("keep_packed");
         let recorder = Recorder::default();
         let (tx, rx) = crossbeam_channel::unbounded();
         recorder.send_to(tx);
-        recorder.keep_input_packed(
-            "save-editor",
-            Path::new("a/EDIT00000000"),
-            Arc::from(&b"SAVE_BYTES"[..]),
-            b"PACKED_FORM".to_vec(),
+        assert_eq!(
+            recorder.keep_input_packed(
+                "save-editor",
+                Path::new("a/EDIT00000000"),
+                Arc::from(&b"SAVE_BYTES"[..]),
+                b"PACKED_FORM".to_vec(),
+            ),
+            0,
+            "the first packed input"
         );
-        recorder.keep_output_packed(
-            "save-editor",
-            Path::new("out/EDIT00000000"),
-            Arc::from(&b"WRITTEN"[..]),
-            b"PACKED_WRITTEN".to_vec(),
+        assert_eq!(
+            recorder.keep_input_packed(
+                "save-editor",
+                Path::new("b/EDIT00000000"),
+                Arc::from(&b"SECOND_INPUT"[..]),
+                b"PACKED_FORM_B".to_vec(),
+            ),
+            1,
+            "the second packed input"
+        );
+        assert_eq!(
+            recorder.keep_output_packed(
+                "save-editor",
+                Path::new("out/EDIT00000000"),
+                Arc::from(&b"WRITTEN"[..]),
+                b"PACKED_WRITTEN".to_vec(),
+            ),
+            0,
+            "the first packed output"
+        );
+        assert_eq!(
+            recorder.keep_output_packed(
+                "save-editor",
+                Path::new("out2/EDIT00000000"),
+                Arc::from(&b"WRITTEN_B"[..]),
+                b"PACKED_WRITTEN_B".to_vec(),
+            ),
+            1,
+            "a second path's packed output"
+        );
+        assert_eq!(
+            recorder.keep_output_packed(
+                "save-editor",
+                Path::new("out/EDIT00000000"),
+                Arc::from(&b"WRITTEN_AGAIN"[..]),
+                b"PACKED_AGAIN".to_vec(),
+            ),
+            0,
+            "the first path written again takes its own slot"
         );
         let out = dir.join("repro.zip");
         recorder.write_bundle(&out, "", &[], &[], None).unwrap();
@@ -1254,22 +1294,56 @@ pub(crate) mod tests {
             sha256, "d3fb2163b52a43f0ef3f73b889c4f6bc925950da789e4be415ac49311d86bb66",
             "the raw bytes' SHA-256 (b\"SAVE_BYTES\")"
         );
+        assert!(
+            matches!(
+                rx.try_recv(),
+                Ok(SessionMessage::Input {
+                    file: SessionFile::Packed { .. },
+                    ..
+                })
+            ),
+            "the second input's file is packed"
+        );
         let output = rx.try_recv().expect("the output message");
         let SessionMessage::Output { file, .. } = output else {
             panic!("an output message was sent")
         };
-        assert!(
-            matches!(
-                file,
-                SessionFile::Packed { size: 7, sha256, .. }
-                    if sha256 == "8f1c7519c3731203605ac4043e1231c0418561f1f3b00d48b320d2ddeea1b6d8"
-            ),
-            "the output's file is packed with the raw bytes' size and SHA-256"
+        let SessionFile::Packed {
+            packed,
+            size,
+            sha256,
+        } = file
+        else {
+            panic!("the output's file is packed")
+        };
+        assert_eq!(&*packed, b"PACKED_WRITTEN");
+        assert_eq!(size, 7, "the raw bytes' size");
+        assert_eq!(
+            sha256, "8f1c7519c3731203605ac4043e1231c0418561f1f3b00d48b320d2ddeea1b6d8",
+            "the raw bytes' SHA-256 (b\"WRITTEN\")"
         );
+        for _ in 0..2 {
+            assert!(
+                matches!(
+                    rx.try_recv(),
+                    Ok(SessionMessage::Output {
+                        file: SessionFile::Packed { .. },
+                        ..
+                    })
+                ),
+                "the later output messages are packed"
+            );
+        }
 
         let journal = zip_text(&out, "journal.toml");
         assert_eq!(zip_bytes(&out, "inputs/0-EDIT00000000"), b"SAVE_BYTES");
-        assert_eq!(zip_bytes(&out, "outputs/0-EDIT00000000"), b"WRITTEN");
+        assert_eq!(zip_bytes(&out, "inputs/1-EDIT00000000"), b"SECOND_INPUT");
+        assert_eq!(
+            zip_bytes(&out, "outputs/0-EDIT00000000"),
+            b"WRITTEN_AGAIN",
+            "the rewritten path's slot holds its second write"
+        );
+        assert_eq!(zip_bytes(&out, "outputs/1-EDIT00000000"), b"WRITTEN_B");
         let doc = journal_doc(&journal);
         let input_row = &doc["input"].as_array().unwrap()[0];
         assert_eq!(input_row["size"].as_integer(), Some(10), "{journal}");
