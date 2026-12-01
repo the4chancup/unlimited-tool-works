@@ -1364,11 +1364,10 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
          the boxes keep their width). No CHANGELOG line: a label's spelling. Owed: its one
          SWE-2 round (Tier 2's loop), `S1strip` below, and the paid round with the next
          slice's
-         - [~] **S1strip** its SWE-2 round over `39684b71` and the draft's line (SWE-2.1),
-           launched 2026-12-01 in `4cc-studio-temp/review_strip` (detached at `f525850f`),
-           brief `.tmp/swe_review_strip.md` there, findings
-           `.tmp/swe_review_strip.findings.md` there; on its end: rule it into the rulings
-           file's "Round S1strip"
+         - [x] **S1strip** 2026-12-01 its SWE-2 round over `39684b71` and the draft's line
+           (SWE-2.1): three findings, one accepted (the list's doc now says the file's
+           `strip_color` and the shown "Strip Colour" differ on purpose), fixed by the lead,
+           owing no round; the loop ends (rulings "Round S1strip")
        - [ ] **swatch** waits on the maintainer's card `swatch-names`
 10. [ ] **RESETWIN** Reset window's first click on Linux (the maintainer's check of 0.0.2-rc.3, 2026-11-17,
     "good enough for 0.0.2": the first click resets the window but the button stays, a second
@@ -5689,13 +5688,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **2a** the Stats screen's edits reach every selected player, one undo step each,
         in two SWE-2 slices (the Claude weekly usage past its pace, so not Opus; the Opus
         draft of the whole is `.tmp/similar/brief_similar2a.md`)
-        - [~] **2a-i** the fields: `edit_players`, the members threaded to each field write,
-          the C B A square writing its one rating, the rating and register guards open where
-          the players differ. Launched 2026-12-01 in `4cc-studio-temp/sk_similar2a` (branch
-          `sk/similar2a` at `421f36eb`), brief `.tmp/brief_similar2a1.md` there, log
-          `.tmp/brief_similar2a1.run.log` there; on its end: the whole diff read, the tests
-          rerun, merge, then 2a-ii's brief from the merged HEAD
-        - [ ] **2a-ii** [after 2a-i] the cards: `card_columns` returns the clicked card, and
+        - [x] **2a-i** 2026-12-01 (SWE-2, landed first time, `09f7db18`, merge `c0daa350`;
+          four red runs and four wrong versions in its report, the lead's rerun 1,335 tests,
+          fmt, clippy; its two contradictions accepted: `edit_players` takes `FnMut`, and
+          `players` replaces `player_id` in four functions for clippy's argument limit) the
+          fields: `edit_players`, the members threaded to each field write, the C B A square
+          writing its one rating, the rating and register guards open where the players
+          differ. Its SWE-2 round is owed with 2a-ii's
+        - [ ] **2a-ii** [after 2a-i] brief `.tmp/brief_similar2a2.md` in
+          `4cc-studio-temp/sk_similar2a2` (branch `sk/similar2a2` at `c0daa350`); its launch
+          refused at 3 cargo jobs (the pipeline running): launch it once one ends, with
+          `devin_sidekick.py --allow crates/` from that worktree. The cards: `card_columns` returns the clicked card, and
           the three card panels write that one flag to every member (a mixed card's click
           over a first player who lacks it must still write); the mixed-card test both ways
           and `team_widgets`' test of the returned index

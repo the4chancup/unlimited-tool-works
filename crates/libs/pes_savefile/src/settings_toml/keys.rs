@@ -428,7 +428,9 @@ pub(crate) enum Source {
 
 const SEVEN: &str = "-7 to 7";
 
-/// The wrist tape colours, the left and right keys' shared list.
+/// The wrist tape colours, the left and right keys' shared list. The shown
+/// words are the game's own ("Strip Colour"), while the file's name keeps
+/// its spelling (`strip_color`): the two differ on purpose.
 const WRIST_TAPE_COLORS: &[(&str, &str)] = &[
     ("strip_color", "Strip Colour"),
     ("white", "White"),
