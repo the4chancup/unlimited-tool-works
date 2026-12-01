@@ -1,0 +1,321 @@
+//! The Squad table's column model (the draft's `squadColumns`): the
+//! groups the Stats screen's panels map to, in their order — General
+//! info, Main stats, Playable positions, Ability stats, Skills, the
+//! ruleset's Tricks or Free cards and COM playing styles — and what a
+//! row's cell under one column reads. `grid` draws from it.
+
+use pes_savefile::interchange::team_toml::labels::{
+    ABILITY_STATS, COM_STYLES, POSITIONS, RATINGS, SKILLS, card_name, stat_name,
+};
+use pes_savefile::model::{PlayerEntry, TeamEntry};
+use pes_savefile::schema::fields::{ABILITY_FIELDS, PlayerField};
+use pes_savefile::schema::schema_for;
+use pes_version::PesVersion;
+use team_widgets::cards::playing_style_text;
+
+use crate::view::{ActiveRules, abilities, info_strip};
+
+/// A column group, the group row's headings in the Stats screen's
+/// panels' order.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Group {
+    /// The `info_strip::general` panel's fields.
+    General,
+    /// The `info_strip::main_stats` panel's, Captain first (the panel
+    /// draws it in its title's row).
+    Main,
+    /// The playable positions, a column per `POSITIONS` code.
+    Positions,
+    /// The ability stats, a column per `ABILITY_STATS` stat.
+    Abilities,
+    /// The player skills the ruleset sets no cards apart for.
+    Skills,
+    /// The ruleset's cards set apart, under the title
+    /// `abilities::aside_cards` names its group (`Tricks` or
+    /// `Free cards`).
+    Aside(&'static str),
+    /// The COM playing styles.
+    Com,
+}
+
+impl Group {
+    /// The group heading's text: the panel's title, or the aside
+    /// group's own.
+    pub(super) fn title(self) -> &'static str {
+        match self {
+            Group::General => "General info",
+            Group::Main => "Main stats",
+            Group::Positions => abilities::PLAYABLE_POSITIONS_LABEL,
+            Group::Abilities => "Ability stats",
+            Group::Skills => "Skills",
+            Group::Aside(title) => title,
+            Group::Com => "COM playing styles",
+        }
+    }
+}
+
+/// One column of the table's scrollable part (the draft's
+/// `squadColumns` entries): its group, its heading, the schema field
+/// gating it and how a player's cell reads.
+pub(super) struct Column {
+    /// The group row's heading the column stands under.
+    pub(super) group: Group,
+    /// The column heading's text.
+    pub(super) heading: String,
+    /// The player field whose schema entry keeps the column: a version
+    /// that does not store it gets no column (`None` for values every
+    /// save holds — the roster's shirt number, the team's captain).
+    field: Option<PlayerField>,
+    /// The cell's read (the draft's `kind` and `get`).
+    pub(super) cell: CellRead,
+}
+
+/// How a row's cell reads its player (the draft's `squadCellContent`).
+pub(super) enum CellRead {
+    /// `get`'s text: a number, a code, a side's `L`/`R` or a pick's name.
+    Text(fn(&RowRead) -> String),
+    /// One of `abilities::SMALL_STATS`' shown number — stored + shift,
+    /// the game's numbers the Main stats panel shows — its index there.
+    Small(usize),
+    /// The captain's radio: on in the team's captain's row alone.
+    Captain,
+    /// A playable position's rating letter, read at the position's
+    /// `playable` index (which is not its `POSITIONS` index).
+    Rating(usize),
+    /// An ability stat's stored number, its `ABILITY_STATS` index.
+    Ability(usize),
+    /// A skill's check, its `labels::SKILLS` index.
+    Skill(usize),
+    /// A COM playing style's check, its `labels::COM_STYLES` index.
+    ComStyle(usize),
+}
+
+/// A cell's content as the grid draws it.
+pub(super) enum Cell {
+    /// A text cell (the draft's `num`, `side` and `pick` contents).
+    Text(String),
+    /// The captain's radio, `on` in his row, drawn read-only.
+    Radio(bool),
+    /// A rating letter, its stored value (0 C, 1 B, 2 A).
+    Rating(u8),
+    /// A card's check, `on` when the player holds it, drawn read-only.
+    Check(bool),
+}
+
+/// What a cell's read looks at (the draft's `get(p)` widened: the shirt
+/// number and the captain sit on the team's record, a pick's name on
+/// the save's version).
+pub(super) struct RowRead<'a> {
+    /// The open save's version.
+    pub(super) version: PesVersion,
+    /// The shown team's record.
+    pub(super) team: &'a TeamEntry,
+    /// The row's player entry; `None` for a slot's dangling id.
+    pub(super) player: Option<&'a PlayerEntry>,
+    /// The row's roster slot.
+    pub(super) slot: u8,
+}
+
+/// `read`'s text for the row's player, `?` for a slot's dangling id.
+fn read(row: &RowRead, read: impl Fn(&PlayerEntry) -> String) -> String {
+    row.player.map_or_else(|| "?".to_owned(), read)
+}
+
+/// A stronger side's letter as the cell draws it (the draft's `side`
+/// kind): `L` for stored 1, `R` for 0.
+fn side(stored: u8) -> String {
+    if stored == 1 { "L" } else { "R" }.to_owned()
+}
+
+/// The rating cell's letter for `stored` (0 C, 1 B, 2 A): a value past
+/// the game's scale is spelled as its number, as `RATINGS` spells 3.
+pub(super) fn rating_letter(stored: u8) -> String {
+    RATINGS
+        .get(usize::from(stored))
+        .map_or_else(|| stored.to_string(), |letter| (*letter).to_owned())
+}
+
+/// The scrollable columns the table draws for `version` under `rules`
+/// (the draft's `squadColumns`), in the Stats screen's order: General
+/// info's fields in the panel's order, then Main stats' — Captain
+/// first, then Height and Weight, the four `SMALL_STATS` in the panel's
+/// pair order (Injury Resistance with Form, the two weak foot's), the
+/// foot and hand, the playing style — then the thirteen playable
+/// positions' ratings in `POSITIONS` order, the `ABILITY_STATS` stats
+/// in the game's order, the skills, the ruleset's apart cards under
+/// their own group when it names them (every skill under Skills when
+/// not), and the COM playing styles — a field the schema says the
+/// version does not store left out entirely, as the Stats screen's
+/// gating reads it.
+pub(super) fn columns(version: PesVersion, rules: Option<&ActiveRules>) -> Vec<Column> {
+    let stored = schema_for(version).player_field_set();
+    let text = |group, heading: &'static str, field, cell: fn(&RowRead) -> String| Column {
+        group,
+        heading: heading.to_owned(),
+        field,
+        cell: CellRead::Text(cell),
+    };
+    let mut columns = vec![
+        text(Group::General, info_strip::NUMBER_LABEL, None, |row| {
+            row.team
+                .roster
+                .get(usize::from(row.slot))
+                .map_or(0, |slot| slot.number)
+                .to_string()
+        }),
+        text(
+            Group::General,
+            info_strip::AGE_LABEL,
+            Some(PlayerField::Age),
+            |row| read(row, |p| p.basic.age.to_string()),
+        ),
+        text(
+            Group::General,
+            info_strip::NATION_LABEL,
+            Some(PlayerField::Nationality),
+            |row| read(row, |p| p.basic.nationality.to_string()),
+        ),
+        Column {
+            group: Group::Main,
+            heading: info_strip::CAPTAIN_LABEL.to_owned(),
+            field: None,
+            cell: CellRead::Captain,
+        },
+        text(
+            Group::Main,
+            info_strip::HEIGHT_LABEL,
+            Some(PlayerField::Height),
+            |row| read(row, |p| p.basic.height.to_string()),
+        ),
+        text(
+            Group::Main,
+            info_strip::WEIGHT_LABEL,
+            Some(PlayerField::Weight),
+            |row| read(row, |p| p.basic.weight.to_string()),
+        ),
+    ];
+    // The panel's pair rows read Injury Resistance | Form, then Weak
+    // Foot Usage | Accuracy: `SMALL_STATS` lists Form first.
+    for index in [1, 0, 2, 3] {
+        let small = &abilities::SMALL_STATS[index];
+        columns.push(Column {
+            group: Group::Main,
+            heading: small.label.to_owned(),
+            field: Some(small.field),
+            cell: CellRead::Small(index),
+        });
+    }
+    columns.push(text(
+        Group::Main,
+        abilities::STRONGER_FOOT_LABEL,
+        Some(PlayerField::StrongerFoot),
+        |row| read(row, |p| side(p.positions.stronger_foot)),
+    ));
+    columns.push(text(
+        Group::Main,
+        abilities::STRONGER_HAND_LABEL,
+        Some(PlayerField::StrongerHand),
+        |row| read(row, |p| side(p.positions.stronger_hand.unwrap_or(0))),
+    ));
+    columns.push(text(
+        Group::Main,
+        abilities::PLAYING_STYLE_LABEL,
+        Some(PlayerField::PlayingStyle),
+        |row| {
+            read(row, |p| {
+                playing_style_text(row.version, p.positions.playing_style)
+            })
+        },
+    ));
+    // A column a position, in `POSITIONS` order, the rating read at its
+    // `playable` index (`playable_index`: the two orders differ).
+    for &position in &POSITIONS {
+        let (_, at) = abilities::playable_index(position);
+        columns.push(Column {
+            group: Group::Positions,
+            heading: position.to_owned(),
+            field: Some(PlayerField::PlayablePosition(at as u8)),
+            cell: CellRead::Rating(at),
+        });
+    }
+    for (index, stat) in ABILITY_STATS.iter().enumerate() {
+        columns.push(Column {
+            group: Group::Abilities,
+            heading: stat_name(version, stat),
+            field: Some(ABILITY_FIELDS[index]),
+            cell: CellRead::Ability(index),
+        });
+    }
+    // The cards the ruleset keeps apart stand under their own group; a
+    // ruleset naming none leaves every skill under Skills.
+    let aside = rules.and_then(|active| abilities::aside_cards(active.rules.ruleset()));
+    let apart: &[u8] = aside.as_ref().map_or(&[], |(_, cards)| cards.as_slice());
+    for (index, skill) in SKILLS.iter().enumerate() {
+        if apart.contains(&(index as u8)) {
+            continue;
+        }
+        columns.push(Column {
+            group: Group::Skills,
+            heading: card_name(skill),
+            field: Some(PlayerField::Skill(index as u8)),
+            cell: CellRead::Skill(index),
+        });
+    }
+    if let Some((title, cards)) = &aside {
+        for &index in cards {
+            columns.push(Column {
+                group: Group::Aside(title),
+                heading: card_name(SKILLS[usize::from(index)]),
+                field: Some(PlayerField::Skill(index)),
+                cell: CellRead::Skill(usize::from(index)),
+            });
+        }
+    }
+    for (index, style) in COM_STYLES.iter().enumerate() {
+        columns.push(Column {
+            group: Group::Com,
+            heading: card_name(style),
+            field: Some(PlayerField::ComStyle(index as u8)),
+            cell: CellRead::ComStyle(index),
+        });
+    }
+    columns.retain(|column| column.field.is_none_or(|field| stored.contains(&field)));
+    columns
+}
+
+impl Column {
+    /// The row's cell under this column, `?` under a slot's dangling id
+    /// for a read that needs the player.
+    pub(super) fn cell(&self, row: &RowRead) -> Cell {
+        match self.cell {
+            CellRead::Text(get) => Cell::Text(get(row)),
+            CellRead::Small(index) => {
+                let small = &abilities::SMALL_STATS[index];
+                Cell::Text(read(row, |p| {
+                    // `get` answers `None` only on a version the field's
+                    // gate already dropped the column for.
+                    (small.get)(&p.stats)
+                        .map_or_else(|| "?".to_owned(), |v| (v + small.shift).to_string())
+                }))
+            }
+            CellRead::Captain => Cell::Radio(row.team.tactics.set_pieces.captain == row.slot),
+            CellRead::Rating(at) => match row.player {
+                Some(player) => Cell::Rating(player.positions.playable[at]),
+                None => Cell::Text("?".to_owned()),
+            },
+            CellRead::Ability(index) => Cell::Text(read(row, |p| {
+                // `abilities` answers `None` only on a version the field's
+                // gate already dropped the column for.
+                p.stats.abilities()[index].map_or_else(|| "?".to_owned(), |v| v.to_string())
+            })),
+            CellRead::Skill(index) => match row.player {
+                Some(player) => Cell::Check(player.skills.skills[index]),
+                None => Cell::Text("?".to_owned()),
+            },
+            CellRead::ComStyle(index) => match row.player {
+                Some(player) => Cell::Check(player.skills.com_styles[index]),
+                None => Cell::Text("?".to_owned()),
+            },
+        }
+    }
+}
