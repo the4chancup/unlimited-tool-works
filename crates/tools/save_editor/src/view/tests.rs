@@ -306,8 +306,8 @@ fn appearance_shown(nodes: &[accesskit::Node]) -> bool {
 /// `name` picked in the list's team selector: the combo clicked, its
 /// popup's `name` item picked through the AccessKit action — a popup
 /// item's bounds sit outside the window, where a pointer click lands on
-/// nothing.
-fn pick_team(window: &mut Headless, view: &mut SaveView, name: &str) {
+/// nothing. The pick frame's nodes are returned.
+fn pick_team(window: &mut Headless, view: &mut SaveView, name: &str) -> Vec<accesskit::Node> {
     // The popup can still be open on the first frame (its close lands a
     // frame after the item's action): click the combo only until the
     // item is drawn — clicking while it is open closes it. Bounded, so
@@ -318,8 +318,7 @@ fn pick_team(window: &mut Headless, view: &mut SaveView, name: &str) {
             .iter()
             .find(|(_, node)| node.role() == Role::Button && node.label() == Some(name))
         {
-            action_click(window, view, *item);
-            return;
+            return action_click(window, view, *item);
         }
         let combo = pairs
             .iter()
@@ -336,9 +335,13 @@ fn pick_team(window: &mut Headless, view: &mut SaveView, name: &str) {
 
 /// An AccessKit `Click` action on `id`: a click delivered as the
 /// accessibility event, for widgets a pointer click does not reach (a
-/// combo's popup items).
-fn action_click(window: &mut Headless, view: &mut SaveView, id: accesskit::NodeId) {
-    window.frame(
+/// combo's popup items). The click frame's nodes are returned.
+fn action_click(
+    window: &mut Headless,
+    view: &mut SaveView,
+    id: accesskit::NodeId,
+) -> Vec<accesskit::Node> {
+    let (_, nodes, _) = window.frame(
         vec![egui::Event::AccessKitActionRequest(
             accesskit::ActionRequest {
                 action: accesskit::Action::Click,
@@ -349,6 +352,7 @@ fn action_click(window: &mut Headless, view: &mut SaveView, id: accesskit::NodeI
         )],
         |ui| show(ui, view, &|| Vec::new()),
     );
+    nodes
 }
 
 /// An AccessKit `Focus` action on `id`: keyboard focus without a click.

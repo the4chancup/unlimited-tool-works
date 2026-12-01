@@ -158,9 +158,9 @@ pub(crate) struct SaveView {
     /// members of the selection it shows.
     members: Vec<(u32, u8, u32)>,
     /// The `selected` and `group` `members` was resolved for:
-    /// `refresh_members` resolves again only when they differ, an
-    /// unchanged frame running one comparison instead of `slot_player`'s
-    /// scans. The two alone key it: no edit writes a roster slot's
+    /// `refresh_members` resolves again only when they differ, each
+    /// unchanged call running one comparison and no lookup in the save.
+    /// The two alone key it: no edit writes a roster slot's
     /// player id while a save is open (a roster reorder trades the
     /// records between the ids), so `members` cannot move under an
     /// unchanged selection.
@@ -994,11 +994,11 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView, running: &dyn Fn() ->
             .default_size(LIST_WIDTH + margin.sum().x)
             .frame(egui::Frame::side_top_panel(ui.style()).inner_margin(margin))
             .show(capped, |ui| player_list::show(ui, view));
-        // A row's click or ctrl+click in the list, or an undo's
-        // `following_selection` in the toolbar, may have moved the
-        // selection or the group since the members were resolved:
-        // resolve again, so the detail pane names the members of the
-        // selection it shows.
+        // A row's click or Ctrl+click in the list may have moved the
+        // selection or the group since the members were resolved (the
+        // toolbar's undo met the resolve before the quick actions, the
+        // list's bottom panel drawn before the rows): resolve again, so
+        // the detail pane names the members of the selection it shows.
         refresh_members(view);
         // The detail pane reaches `PANE_BAR_MARGIN` less than the shell's
         // margin into the right edge, for its scroll bar's strip (the
@@ -1847,8 +1847,8 @@ pub(crate) fn selected_members(view: &SaveView) -> &[(u32, u8, u32)] {
     &view.members
 }
 
-/// `members`' player ids alone: the stat dialogs, Ctrl+B and the Set
-/// stats cell's `set_all_stats` write to every one.
+/// `members`' player ids alone: the Stats screen's edits, the stat
+/// dialogs (Ctrl+B's Bump included) and the Set stats cell take them.
 pub(crate) fn member_ids(members: &[(u32, u8, u32)]) -> Vec<u32> {
     members.iter().map(|&(_, _, id)| id).collect()
 }
@@ -1858,8 +1858,8 @@ pub(crate) fn member_ids(members: &[(u32, u8, u32)]) -> Vec<u32> {
 /// the toolbar and again after the player list's draw, and the list calls
 /// it before its quick actions — a row's click, the arrow keys' or the
 /// selector's pick, or an undo's `following_selection` can have moved
-/// either. An unchanged frame runs the one comparison, never
-/// `slot_player`'s scans. A resolve drops `view.group_locks`, which
+/// either. Each unchanged call runs the one comparison and no lookup in
+/// the save. A resolve drops `view.group_locks`, which
 /// holds only for the members it was computed on.
 fn refresh_members(view: &mut SaveView) {
     if view.members_for.0 == view.selected && view.members_for.1 == view.group {

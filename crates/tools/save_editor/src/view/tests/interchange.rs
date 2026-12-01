@@ -208,7 +208,9 @@ fn open_note_groups(window: &mut Headless, view: &mut SaveView) {
             })
             .map(|(id, _)| id);
         match closed {
-            Some(id) => action_click(window, view, id),
+            Some(id) => {
+                action_click(window, view, id);
+            }
             None => return,
         }
     }

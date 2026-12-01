@@ -36,7 +36,7 @@ pub(super) fn dialog_field<'a>(
     fields[0]
 }
 
-/// Opens the number dialog of `item` and types `value` into it, then OK.
+/// Opens the number dialog of `item` and answers it with `value`.
 pub(super) fn run_stat_dialog(
     window: &mut Headless,
     view: &mut SaveView,
@@ -46,6 +46,16 @@ pub(super) fn run_stat_dialog(
 ) {
     let nodes = open_menu(window, view, "Player", "Set all stats");
     click(window, menu_item(&nodes, item), view);
+    answer_stat_dialog(window, view, line, value);
+}
+
+/// Types `value` into the open number dialog showing `line`, then OK.
+pub(super) fn answer_stat_dialog(
+    window: &mut Headless,
+    view: &mut SaveView,
+    line: &str,
+    value: &str,
+) {
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
     let field = dialog_field(&pairs, line);
     click(window, field, view);
@@ -133,16 +143,7 @@ fn set_and_bump_stats_write_every_ability_as_one_undoable_edit() {
     window.frame(vec![key(egui::Key::B, egui::Modifiers::CTRL, true)], |ui| {
         show(ui, &mut view, &|| Vec::new())
     });
-    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let field = dialog_field(&pairs, &bump_line(&name));
-    click(&mut window, field, &mut view);
-    type_text(&mut window, &mut view, "10");
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(
-        &mut window,
-        node_labeled(&nodes, Role::Button, "OK"),
-        &mut view,
-    );
+    answer_stat_dialog(&mut window, &mut view, &bump_line(&name), "10");
     assert_abilities(&player_entry(&view, 70101), 99);
 
     // Set to 45, bump -10 through the menu: every ability clamps to 40.

@@ -3,9 +3,10 @@ use super::*;
 // A Ctrl+click adding a row to the group draws the new group's locks in
 // the click's own frame: Height, which only the new member differs on, is
 // already locked. The selected row stays the group's first, so this is
-// the frame the members' second resolve, after the list, must reach (a
-// click that selects another player draws new widget ids, and egui
-// redraws that frame from the start).
+// the frame the members' resolve after the list must reach (a click
+// that selects another player draws new widget ids, and egui redraws
+// that frame from the start).
+// SE-GUI-92
 #[test]
 fn a_ctrl_click_adding_a_member_draws_the_new_groups_locks() {
     // 72217's Height written off the clones' shared 180.
@@ -88,38 +89,7 @@ fn a_selection_moved_onto_a_team_row_disables_make_in_its_frame() {
     // A player selected again, then a team picked in the selector: the
     // pick's own frame moves the selection to the team's row.
     view.selected = Some(Selection::Player(GD, 0));
-    let mut pick_frame = None;
-    for _ in 0..10 {
-        let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-        if let Some((item, _)) = pairs
-            .iter()
-            .find(|(_, node)| node.role() == Role::Button && node.label() == Some("/f/"))
-        {
-            let (_, nodes, _) = window.frame(
-                vec![egui::Event::AccessKitActionRequest(
-                    accesskit::ActionRequest {
-                        action: accesskit::Action::Click,
-                        target_tree: accesskit::TreeId::ROOT,
-                        target_node: *item,
-                        data: None,
-                    },
-                )],
-                |ui| show(ui, &mut view, &|| Vec::new()),
-            );
-            pick_frame = Some(nodes);
-            break;
-        }
-        let combo = pairs
-            .iter()
-            .map(|(_, node)| node)
-            .find(|node| {
-                node.role() == Role::ComboBox
-                    && node.bounds().is_some_and(|bounds| bounds.x1 < 300.0)
-            })
-            .expect("the list's team selector");
-        click(&mut window, combo, &mut view);
-    }
-    let nodes = pick_frame.expect("the selector's pick frame");
+    let nodes = pick_team(&mut window, &mut view, "/f/");
     assert_eq!(
         view.selected,
         Some(Selection::Team(718)),

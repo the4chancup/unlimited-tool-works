@@ -1,4 +1,4 @@
-use super::super::player::{dialog_field, run_stat_dialog};
+use super::super::player::{answer_stat_dialog, run_stat_dialog};
 use super::super::quick_actions::tiered;
 use super::*;
 
@@ -43,6 +43,19 @@ fn assert_bumped(view: &SaveView, before: &[PlayerEntry], members: &[u32], by: u
     }
 }
 
+/// The PES 2021 fixture with `edit` applied, opened with the /gd/ group
+/// selected (`select_gd_group`) and its window made.
+fn edited_gd_group(test: &str, edit: impl FnOnce(&mut EditFile)) -> (SaveView, Headless) {
+    let path = fixture(PesVersion::Pes21, test);
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    edit(&mut file);
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    select_gd_group(&mut view);
+    (view, Headless::sized(DEFAULT_PANE.x, 1000.0))
+}
+
 // A Make click under a group reaches every member, each read off his own
 // team — the group spans /gd/ and /3/ here — and all four writes land as
 // one undo step. 72217's registered position is written apart (a field
@@ -51,21 +64,16 @@ fn assert_bumped(view: &SaveView, before: &[PlayerEntry], members: &[u32], by: u
 // SE-GUI-92
 #[test]
 fn a_make_reaches_every_member_from_his_own_team() {
-    let path = fixture(PesVersion::Pes21, "similar_batch_make_gold");
-    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
-    let gk = u8::try_from(
-        POSITIONS
-            .iter()
-            .position(|&name| name == "GK")
-            .expect("POSITIONS holds GK"),
-    )
-    .expect("a position index");
-    file.player_mut(72217).unwrap().positions.registered = gk;
-    file.save(&path).unwrap();
-    let mut view = SaveView::new();
-    view.open(&path);
-    select_gd_group(&mut view);
-    let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
+    let (mut view, mut window) = edited_gd_group("similar_batch_make_gold", |file| {
+        let gk = u8::try_from(
+            POSITIONS
+                .iter()
+                .position(|&name| name == "GK")
+                .expect("POSITIONS holds GK"),
+        )
+        .expect("a position index");
+        file.player_mut(72217).unwrap().positions.registered = gk;
+    });
     assert_eq!(
         view.session.as_ref().unwrap().slot_player(701, 0),
         Some(70101),
@@ -173,14 +181,7 @@ fn a_failed_make_writes_no_member() {
 fn set_stats_and_set_all_stats_write_every_member() {
     // Each member gets his own name, so a write of the first member's
     // whole entry onto the others shows.
-    let path = fixture(PesVersion::Pes21, "similar_batch_set");
-    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
-    own_names(&mut file);
-    file.save(&path).unwrap();
-    let mut view = SaveView::new();
-    view.open(&path);
-    select_gd_group(&mut view);
-    let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
+    let (mut view, mut window) = edited_gd_group("similar_batch_set", own_names);
     let members = [72210, 72212, 72217];
     let before: Vec<PlayerEntry> = members.iter().map(|&id| player_entry(&view, id)).collect();
     assert!(
@@ -246,16 +247,11 @@ fn set_stats_and_set_all_stats_write_every_member() {
 // SE-GUI-92
 #[test]
 fn bump_all_stats_moves_each_member_from_his_own() {
-    let path = fixture(PesVersion::Pes21, "similar_batch_bump");
-    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
-    let own = file.player(72210).unwrap().stats.attacking_prowess;
-    file.player_mut(72217).unwrap().stats.attacking_prowess = own + 3;
-    own_names(&mut file);
-    file.save(&path).unwrap();
-    let mut view = SaveView::new();
-    view.open(&path);
-    select_gd_group(&mut view);
-    let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
+    let (mut view, mut window) = edited_gd_group("similar_batch_bump", |file| {
+        let own = file.player(72210).unwrap().stats.attacking_prowess;
+        file.player_mut(72217).unwrap().stats.attacking_prowess = own + 3;
+        own_names(file);
+    });
     let members = [72210, 72212, 72217];
     let before: Vec<PlayerEntry> = members.iter().map(|&id| player_entry(&view, id)).collect();
     assert_eq!(
@@ -294,18 +290,11 @@ fn bump_all_stats_moves_each_member_from_his_own() {
     window.frame(vec![key(egui::Key::B, egui::Modifiers::CTRL, true)], |ui| {
         show(ui, &mut view, &|| Vec::new())
     });
-    let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let field = dialog_field(
-        &pairs,
-        "Add to all of the 3 players' ability stats, each kept within 40 to 99",
-    );
-    click(&mut window, field, &mut view);
-    type_text(&mut window, &mut view, "2");
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    click(
+    answer_stat_dialog(
         &mut window,
-        node_labeled(&nodes, Role::Button, "OK"),
         &mut view,
+        "Add to all of the 3 players' ability stats, each kept within 40 to 99",
+        "2",
     );
     assert_bumped(&view, &before, &members, 2);
 
