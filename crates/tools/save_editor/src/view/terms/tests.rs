@@ -454,14 +454,14 @@ fn the_strip_fields_rows() {
     assert_term(
         &row_term(version, &field(PlayerField::WristTapeColorLeft, 0, 3)),
         "Wrist tape left",
-        "Strip color",
+        "Strip Colour",
         "Beige",
     );
     assert_term(
         &row_term(version, &field(PlayerField::WristTapeColorRight, 5, 0)),
         "Wrist tape right",
         "5",
-        "Strip color",
+        "Strip Colour",
     );
     assert_term(
         &row_term(version, &field(PlayerField::SpectaclesColor, 0, 3)),
