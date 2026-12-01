@@ -1,5 +1,9 @@
 use super::*;
 
+use pes_savefile::interchange::team_toml::labels::{
+    ABILITY_STATS, COM_STYLES, RATINGS, SKILLS, card_name, stat_name,
+};
+use pes_savefile::schema::fields::ABILITY_FIELDS;
 use pes_savefile::schema::schema_for;
 use team_widgets::cards::playing_style_text;
 
@@ -442,8 +446,9 @@ fn a_category_pick_on_squad_moves_to_its_first_listed_team() {
 }
 
 /// The Squad screen's table cells of `name`'s row, in column order: the
-/// Label and RadioButton nodes whose centre is on the name label's row
-/// (the rows are 20 apart, so nothing of a neighbour's joins).
+/// Label, RadioButton and CheckBox nodes whose centre is on the name
+/// label's row (the rows are 20 apart, so nothing of a neighbour's
+/// joins).
 fn row_cells<'a>(nodes: &'a [accesskit::Node], name: &str) -> Vec<&'a accesskit::Node> {
     let name_node = nodes
         .iter()
@@ -456,10 +461,12 @@ fn row_cells<'a>(nodes: &'a [accesskit::Node], name: &str) -> Vec<&'a accesskit:
     let mut cells: Vec<&accesskit::Node> = nodes
         .iter()
         .filter(|node| {
-            matches!(node.role(), Role::Label | Role::RadioButton)
-                && node
-                    .bounds()
-                    .is_some_and(|b| ((b.y0 + b.y1) / 2.0 - centre).abs() < 10.0)
+            matches!(
+                node.role(),
+                Role::Label | Role::RadioButton | Role::CheckBox
+            ) && node
+                .bounds()
+                .is_some_and(|b| ((b.y0 + b.y1) / 2.0 - centre).abs() < 10.0)
         })
         .collect();
     cells.sort_by(|a, b| {
@@ -475,6 +482,81 @@ fn bounds_near(bounds: accesskit::Rect, other: accesskit::Rect, eps: f64) -> boo
         && (bounds.y0 - other.y0).abs() < eps
         && (bounds.x1 - other.x1).abs() < eps
         && (bounds.y1 - other.y1).abs() < eps
+}
+
+/// The column headings' row's y: the `#` heading's own.
+fn headings_y(nodes: &[accesskit::Node]) -> f64 {
+    label_bounds(nodes, "#").y0
+}
+
+/// The bounds of the column heading `text` (a Label in the column
+/// headings' row, not a cell with the same text — a position's code
+/// shows in the Pos cells too).
+fn heading_bounds(nodes: &[accesskit::Node], text: &str) -> accesskit::Rect {
+    let row = headings_y(nodes);
+    nodes
+        .iter()
+        .find(|node| {
+            node.role() == Role::Label
+                && node.value() == Some(text)
+                && node.bounds().is_some_and(|b| (b.y0 - row).abs() < 1.0)
+        })
+        .and_then(accesskit::Node::bounds)
+        .unwrap_or_else(|| panic!("no column heading {text:?}"))
+}
+
+/// Whether `text` heads a column.
+fn has_heading(nodes: &[accesskit::Node], text: &str) -> bool {
+    let row = headings_y(nodes);
+    nodes.iter().any(|node| {
+        node.role() == Role::Label
+            && node.value() == Some(text)
+            && node.bounds().is_some_and(|b| (b.y0 - row).abs() < 1.0)
+    })
+}
+
+/// The `(text, bounds)` pairs of the column headings, left to right
+/// (the frozen `#`, `Name`, `Pos` included — they head the frozen
+/// columns).
+fn column_headings(nodes: &[accesskit::Node]) -> Vec<(String, accesskit::Rect)> {
+    let row = headings_y(nodes);
+    let mut headings: Vec<(String, accesskit::Rect)> = nodes
+        .iter()
+        .filter(|node| {
+            node.role() == Role::Label && node.bounds().is_some_and(|b| (b.y0 - row).abs() < 1.0)
+        })
+        .filter_map(|node| {
+            node.bounds()
+                .and_then(|bounds| node.value().map(|value| (value.to_owned(), bounds)))
+        })
+        .collect();
+    headings.sort_by(|a, b| a.1.x0.partial_cmp(&b.1.x0).expect("ordered headings"));
+    headings
+}
+
+/// `name`'s row's cell under `heading`'s column: the `role` node whose
+/// centre is inside the column's span and the row's 20-point band.
+fn cell_in_row<'a>(
+    nodes: &'a [accesskit::Node],
+    name: &str,
+    heading: &str,
+    role: Role,
+) -> &'a accesskit::Node {
+    let column = heading_bounds(nodes, heading);
+    let row_y = {
+        let bounds = label_bounds(nodes, name);
+        (bounds.y0 + bounds.y1) / 2.0
+    };
+    nodes
+        .iter()
+        .find(|node| {
+            node.role() == role
+                && node.bounds().is_some_and(|b| {
+                    let (x, y) = ((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0);
+                    x >= column.x0 && x < column.x1 && (y - row_y).abs() < 10.0
+                })
+        })
+        .unwrap_or_else(|| panic!("no {role:?} under {heading:?} on {name:?}'s row"))
 }
 
 /// The table's frame rect: the biggest `extreme_bg` fill among the
@@ -705,7 +787,8 @@ fn a_row_reads_the_players_values() {
     let mut view = SaveView::new();
     view.open(&path);
     view.selected = Some(Selection::Player(722, slot));
-    let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
+    // Wide enough that every column of the table draws.
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
     press_segment(&mut window, &mut view, "Squad");
     let nodes = draw(&mut window, &mut view);
 
@@ -715,10 +798,18 @@ fn a_row_reads_the_players_values() {
         .map(|node| match node.role() {
             Role::Label => node.value().map(str::to_owned),
             Role::RadioButton => None,
+            Role::CheckBox => Some(
+                if node.toggled() == Some(accesskit::Toggled::True) {
+                    "on"
+                } else {
+                    "off"
+                }
+                .to_owned(),
+            ),
             role => panic!("a {role:?} in the row"),
         })
         .collect();
-    let expected: Vec<Option<String>> = vec![
+    let mut expected: Vec<Option<String>> = vec![
         Some(crate::view::player_list::roster_place(slot)),
         Some("P72203".to_owned()),
         Some(POSITIONS[usize::from(player.positions.registered)].to_owned()),
@@ -753,6 +844,60 @@ fn a_row_reads_the_players_values() {
             player.positions.playing_style,
         )),
     ];
+    // The other groups, from the save and the official ruleset's split
+    // of the cards (the view's ruleset is the official one): the
+    // positions' letters in POSITIONS order — the rating read at the
+    // position's `playable` index — the stats' numbers, and "on"/"off"
+    // per card column: the skills the ruleset does not set apart, its
+    // apart cards, then the COM styles.
+    let fields = schema_for(PesVersion::Pes21).player_field_set();
+    let aside = crate::view::abilities::aside_cards(aatf::Rules::official().ruleset())
+        .map(|(_, cards)| cards)
+        .unwrap_or_default();
+    expected.extend(POSITIONS.iter().enumerate().map(|(index, _)| {
+        let at = PLAYABLE_POSITIONS
+            .iter()
+            .position(|&p| p == index)
+            .expect("a playable index");
+        Some(RATINGS[usize::from(player.positions.playable[at])].to_owned())
+    }));
+    expected.extend(
+        ABILITY_STATS
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| fields.contains(&ABILITY_FIELDS[*index]))
+            .map(|(index, _)| {
+                Some(
+                    player.stats.abilities()[index]
+                        .expect("a stored stat")
+                        .to_string(),
+                )
+            }),
+    );
+    let check = |held: bool| Some(if held { "on" } else { "off" }.to_owned());
+    expected.extend(
+        SKILLS
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| {
+                fields.contains(&PlayerField::Skill(*index as u8))
+                    && !aside.contains(&(*index as u8))
+            })
+            .map(|(index, _)| check(player.skills.skills[index])),
+    );
+    expected.extend(
+        aside
+            .iter()
+            .filter(|index| fields.contains(&PlayerField::Skill(**index)))
+            .map(|&index| check(player.skills.skills[usize::from(index)])),
+    );
+    expected.extend(
+        COM_STYLES
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| fields.contains(&PlayerField::ComStyle(*index as u8)))
+            .map(|(index, _)| check(player.skills.com_styles[index])),
+    );
     assert_eq!(texts, expected, "the row's cells in column order");
 
     // The Captain radio is on in the captain's row alone.
@@ -771,6 +916,85 @@ fn a_row_reads_the_players_values() {
         }),
         "the on radio is on the captain's row"
     );
+}
+
+// The table's other groups on /gd/ under the official ruleset: the
+// group headings in the Stats screen's order through COM playing
+// styles, the positions' codes in POSITIONS order, the ability stats'
+// names, and Scissors Feint a column of Tricks, not of Skills.
+// SE-GUI-95
+#[test]
+fn the_other_groups_headings() {
+    let path = fixture(PesVersion::Pes21, "squad_headings_groups");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    // Wide enough that every column is in view.
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_segment(&mut window, &mut view, "Squad");
+    let nodes = draw(&mut window, &mut view);
+
+    let groups = [
+        "General info",
+        "Main stats",
+        "Playable positions",
+        "Ability stats",
+        "Skills",
+        "Tricks",
+        "COM playing styles",
+    ];
+    let xs: Vec<f64> = groups
+        .iter()
+        .map(|text| label_bounds(&nodes, text).x0)
+        .collect();
+    assert!(
+        xs.windows(2).all(|pair| pair[0] < pair[1]),
+        "the group headings in the Stats screen's order"
+    );
+    // Scissors Feint heads a column of the Tricks run: right of the
+    // Skills run's last column (Through Passing's) and left of COM
+    // playing styles' start — and it is the only one, no Skills
+    // column of the same name.
+    let scissors: Vec<accesskit::Rect> = nodes
+        .iter()
+        .filter_map(|node| {
+            (node.role() == Role::Label && node.value() == Some("Scissors Feint"))
+                .then(|| node.bounds())
+                .flatten()
+        })
+        .collect();
+    assert_eq!(scissors.len(), 1, "one Scissors Feint heading");
+    let through = heading_bounds(&nodes, "Through Passing");
+    assert!(
+        through.x0 < scissors[0].x0 && scissors[0].x0 < xs[6],
+        "Scissors Feint's heading stands under Tricks, past the last Skills column"
+    );
+    // The positions' codes head the Playable positions columns in
+    // POSITIONS order, GK first, CF last.
+    let positions: Vec<f64> = POSITIONS
+        .iter()
+        .map(|code| heading_bounds(&nodes, code).x0)
+        .collect();
+    assert!(
+        positions.windows(2).all(|pair| pair[0] < pair[1]),
+        "the positions' headings in POSITIONS order"
+    );
+    // The run stands under its group: after Main stats' last column,
+    // before Ability stats' first.
+    let playing_style = heading_bounds(&nodes, "Playing style");
+    let attacking = heading_bounds(&nodes, &stat_name(PesVersion::Pes21, "attacking_prowess"));
+    assert!(
+        playing_style.x1 <= positions[0],
+        "the positions stand after Main stats"
+    );
+    assert!(
+        *positions.last().expect("thirteen") < attacking.x0,
+        "the positions stand before Ability stats"
+    );
+    // The ability stats' columns carry the version's stat names.
+    for stat in ["tight_possession", "aggression"] {
+        heading_bounds(&nodes, &stat_name(PesVersion::Pes21, stat));
+    }
 }
 
 // On PES 15 there is no `Stronger hand` column (the version does not
@@ -829,6 +1053,91 @@ fn pes15_has_no_stronger_hand_column() {
     }
 }
 
+// On PES 15 the stats and the skills the version does not store have
+// no column: none of Tight Possession, Aggression, Physical Contact,
+// Clearing, Reflexes or Coverage (each asserted absent from its schema
+// and present in PES 21's), and no column for a skill its schema lacks.
+// SE-GUI-95
+#[test]
+fn pes15_has_no_columns_for_what_it_does_not_store() {
+    let fields15 = schema_for(PesVersion::Pes15).player_field_set();
+    let fields21 = schema_for(PesVersion::Pes21).player_field_set();
+    let gated = [
+        "tight_possession",
+        "aggression",
+        "physical_contact",
+        "clearing",
+        "reflexes",
+        "coverage",
+    ];
+    for stat in gated {
+        let index = ABILITY_STATS
+            .iter()
+            .position(|name| *name == stat)
+            .expect("an ability stat");
+        assert!(
+            !fields15.contains(&ABILITY_FIELDS[index]),
+            "premise: PES 15 lacks {stat}"
+        );
+        assert!(
+            fields21.contains(&ABILITY_FIELDS[index]),
+            "premise: PES 21 has {stat}"
+        );
+    }
+    // A skill PES 15 lacks whose heading no other column spells (the
+    // Heading stat's column carries that name too).
+    let (missing, missing_name) = SKILLS
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| !fields15.contains(&PlayerField::Skill(*index as u8)))
+        .map(|(index, skill)| (index, card_name(skill)))
+        .find(|(index, name)| {
+            ABILITY_STATS
+                .iter()
+                .all(|stat| stat_name(PesVersion::Pes15, stat) != *name)
+                && SKILLS
+                    .iter()
+                    .enumerate()
+                    .all(|(other, skill)| other == *index || card_name(skill) != *name)
+                && COM_STYLES.iter().all(|style| card_name(style) != *name)
+        })
+        .expect("a skill PES 15 lacks with a name of its own");
+    assert_eq!(
+        missing_name, "Heel Trick",
+        "premise: the first missing skill named for no other column"
+    );
+    let path = fixture(PesVersion::Pes15, "squad_columns_15");
+    let file = EditFile::load(&path).unwrap();
+    let team = cup_teams(&file).next().expect("a cup team").id;
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(team, 0));
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_segment(&mut window, &mut view, "Squad");
+    let nodes = draw(&mut window, &mut view);
+
+    // The other groups stand, minus the fields the version lacks.
+    for group in [
+        "Playable positions",
+        "Ability stats",
+        "Skills",
+        "Tricks",
+        "COM playing styles",
+    ] {
+        label_bounds(&nodes, group);
+    }
+    for stat in gated {
+        assert!(
+            !has_heading(&nodes, &stat_name(PesVersion::Pes15, stat)),
+            "no {stat} column on PES 15"
+        );
+    }
+    assert!(
+        !has_heading(&nodes, &missing_name),
+        "no {missing_name} column on PES 15 (skill {missing})"
+    );
+}
+
 // Scrolled to the table's right and bottom ends, the frozen columns and
 // both heading rows stand where they stood; the last row and the last
 // column come into view and the first row leaves it.
@@ -862,9 +1171,7 @@ fn the_frozen_columns_and_headings_stay_put() {
         "premise: the last row is below the fold"
     );
     assert!(
-        nodes
-            .iter()
-            .all(|node| node.value() != Some("Playing style")),
+        nodes.iter().all(|node| node.value() != Some("Long Ranger")),
         "premise: the last column is past the right edge"
     );
     let heading = |nodes: &[accesskit::Node], text: &str| label_bounds(nodes, text);
@@ -897,9 +1204,7 @@ fn the_frozen_columns_and_headings_stay_put() {
         in_view = nodes
             .iter()
             .any(|node| node.value() == Some(last_name.as_str()))
-            && nodes
-                .iter()
-                .any(|node| node.value() == Some("Playing style"));
+            && nodes.iter().any(|node| node.value() == Some("Long Ranger"));
         if in_view {
             break;
         }
@@ -911,9 +1216,7 @@ fn the_frozen_columns_and_headings_stay_put() {
         in_view = nodes
             .iter()
             .any(|node| node.value() == Some(last_name.as_str()))
-            && nodes
-                .iter()
-                .any(|node| node.value() == Some("Playing style"));
+            && nodes.iter().any(|node| node.value() == Some("Long Ranger"));
     }
     assert!(in_view, "the last row and column left the view again");
 
@@ -923,20 +1226,21 @@ fn the_frozen_columns_and_headings_stay_put() {
             "the {text} heading stands where it stood"
         );
     }
-    // The group row keeps its place: General info's name left the view
-    // with its columns, Main stats' sticks at the frozen columns' edge.
-    let main = heading(&nodes, "Main stats");
+    // The group row keeps its place: the earlier groups' names left the
+    // view with their columns; the last group's sticks at the frozen
+    // columns' edge while its run is only partly in view.
+    let com = heading(&nodes, "COM playing styles");
     let place_x = heading(&nodes, "#").x0;
     assert!(
-        (main.x0 - (place_x + 236.0)).abs() < 0.5 && main.y0 == before[3].y0,
-        "Main stats' group heading sticks at the frozen edge in its row"
+        (com.x0 - (place_x + 236.0)).abs() < 0.5 && com.y0 == before[3].y0,
+        "COM playing styles' group heading sticks at the frozen edge in its row"
     );
-    assert!(
-        nodes
-            .iter()
-            .all(|node| node.value() != Some("General info")),
-        "General info's group heading scrolled out with its columns"
-    );
+    for title in ["General info", "Main stats", "Playable positions"] {
+        assert!(
+            nodes.iter().all(|node| node.value() != Some(title)),
+            "{title}'s group heading scrolled out with its columns"
+        );
+    }
     // The last row's cells: its name still at the frozen column's x.
     assert!(
         (label_bounds(&nodes, &last_name).x0 - name_x).abs() < 0.5,
@@ -1024,5 +1328,285 @@ fn the_table_takes_the_wider_window() {
             0.5,
         ),
         "the Team selector stays where it stands at the default"
+    );
+}
+
+// In the fixture's edit 72203 gets an A at GK and a B at CB —
+// positions whose POSITIONS index differs from their `playable`
+// index — a Speed no other /gd/ player holds, and three cards (a
+// skill, the trick Scissors Feint and a COM style); his row reads the
+// letters, the stat and the checks on for those three cards alone,
+// the A cell filled the rating green, the B's the selection colour
+// and a C cell unfilled and weak.
+// SE-GUI-95
+#[test]
+fn a_row_reads_the_positions_stats_and_cards() {
+    let path = gd_named("squad_cells_cards");
+    let aside = crate::view::abilities::aside_cards(aatf::Rules::official().ruleset())
+        .map(|(_, cards)| cards)
+        .unwrap_or_default();
+    let scissors = SKILLS
+        .iter()
+        .position(|skill| *skill == "scissors_feint")
+        .expect("scissors_feint is a skill") as u8;
+    assert!(
+        aside.contains(&scissors),
+        "premise: the official ruleset makes Scissors Feint a trick"
+    );
+    let speed = ABILITY_STATS
+        .iter()
+        .position(|stat| *stat == "speed")
+        .expect("speed is an ability stat");
+    // GK and CB, whose POSITIONS indices (0, 1) are not their `playable`
+    // indices — a rating read at the POSITIONS index shows another
+    // position's letter.
+    let at_gk = PLAYABLE_POSITIONS
+        .iter()
+        .position(|&p| p == 0)
+        .expect("GK's playable index");
+    let at_cb = PLAYABLE_POSITIONS
+        .iter()
+        .position(|&p| p == 1)
+        .expect("CB's playable index");
+    assert_ne!(at_gk, 0, "premise: GK's indices differ");
+    assert_ne!(at_cb, 1, "premise: CB's indices differ");
+
+    let mut file = EditFile::load(&path).unwrap();
+    let (skill, com, speed_value) = {
+        let other = file.player(72204).unwrap().clone();
+        let held: Vec<u8> = file
+            .team(722)
+            .unwrap()
+            .roster
+            .iter()
+            .filter(|slot| slot.player_id != 0 && slot.player_id != 72203)
+            .filter_map(|slot| file.player(slot.player_id))
+            .filter_map(|player| player.stats.abilities()[speed])
+            .collect();
+        let value = (0..=u8::MAX)
+            .find(|value| !held.contains(value))
+            .expect("a Speed value no other /gd/ player holds");
+        let skill = (0..SKILLS.len())
+            .find(|&index| !aside.contains(&(index as u8)) && !other.skills.skills[index])
+            .expect("a non-trick skill 72204 lacks");
+        let com = (0..COM_STYLES.len())
+            .find(|&index| !other.skills.com_styles[index])
+            .expect("a COM style 72204 lacks");
+        // The premises against 72204, the template every other /gd/
+        // player clones: a cell read on his row would differ at every
+        // field the edit touches.
+        assert_ne!(
+            other.positions.playable[at_gk], 2,
+            "premise: 72204 has no A at GK"
+        );
+        assert_ne!(
+            other.positions.playable[at_cb], 1,
+            "premise: 72204 has no B at CB"
+        );
+        assert_ne!(
+            other.stats.abilities()[speed],
+            Some(value),
+            "premise: 72204's Speed differs"
+        );
+        assert!(
+            !other.skills.skills[skill],
+            "premise: 72204 lacks the skill"
+        );
+        assert!(
+            !other.skills.skills[usize::from(scissors)],
+            "premise: 72204 lacks Scissors Feint"
+        );
+        assert!(
+            !other.skills.com_styles[com],
+            "premise: 72204 lacks the COM style"
+        );
+        let player = file.player_mut(72203).unwrap();
+        player.positions.playable[at_gk] = 2;
+        player.positions.playable[at_cb] = 1;
+        player.stats.set_ability(speed, value);
+        player.skills = pes_savefile::model::PlayerSkills::default();
+        player.skills.skills[skill] = true;
+        player.skills.skills[usize::from(scissors)] = true;
+        player.skills.com_styles[com] = true;
+        // A read at the POSITIONS index must not land on the A or the B
+        // by chance.
+        assert_ne!(
+            player.positions.playable[0], 2,
+            "premise: no A read at GK's POSITIONS index"
+        );
+        assert_ne!(
+            player.positions.playable[1], 1,
+            "premise: no B read at CB's POSITIONS index"
+        );
+        file.save(&path).unwrap();
+        (skill, com, value)
+    };
+    let file = EditFile::load(&path).unwrap();
+    let player = file.player(72203).unwrap();
+    let slot = file
+        .team(722)
+        .unwrap()
+        .roster
+        .iter()
+        .position(|slot| slot.player_id == 72203)
+        .expect("72203 rostered") as u8;
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, slot));
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_segment(&mut window, &mut view, "Squad");
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+
+    // The letters and the stat.
+    assert_eq!(
+        cell_in_row(&nodes, "P72203", "GK", Role::Label).value(),
+        Some("A")
+    );
+    assert_eq!(
+        cell_in_row(&nodes, "P72203", "CB", Role::Label).value(),
+        Some("B")
+    );
+    assert_eq!(
+        cell_in_row(&nodes, "P72203", "CF", Role::Label).value(),
+        Some(RATINGS[usize::from(player.positions.playable[0])]),
+        "CF's letter reads his playable[0]"
+    );
+    let stat_heading = stat_name(PesVersion::Pes21, "speed");
+    assert_eq!(
+        cell_in_row(&nodes, "P72203", &stat_heading, Role::Label).value(),
+        Some(speed_value.to_string()).as_deref(),
+        "his Speed under its column"
+    );
+
+    // The checks: on for the three cards alone.
+    let cards = [
+        card_name(SKILLS[skill]),
+        card_name(SKILLS[usize::from(scissors)]),
+        card_name(COM_STYLES[com]),
+    ];
+    for heading in &cards {
+        assert_eq!(
+            cell_in_row(&nodes, "P72203", heading, Role::CheckBox).toggled(),
+            Some(accesskit::Toggled::True),
+            "{heading} checked"
+        );
+    }
+    let on = row_cells(&nodes, "P72203")
+        .iter()
+        .filter(|node| {
+            node.role() == Role::CheckBox && node.toggled() == Some(accesskit::Toggled::True)
+        })
+        .count();
+    assert_eq!(on, 3, "the three cards checked, every other check off");
+
+    // The fills: A on its green, B on the selection colour, a C cell
+    // unfilled with a weak letter.
+    let visuals = window.ctx.global_style().visuals.clone();
+    let palette = studio_core::theme::palette(&visuals);
+    let a = cell_in_row(&nodes, "P72203", "GK", Role::Label)
+        .bounds()
+        .expect("bounds");
+    let a_fill = rect_of_fill_at(&shapes, a, palette.rating_a_fill);
+    assert!(
+        (f64::from(a_fill.rect.min.x) - a.x0).abs() < 0.5
+            && (f64::from(a_fill.rect.max.x) - a.x1).abs() < 0.5
+            && (f64::from(a_fill.rect.min.y) - a.y0).abs() < 0.5
+            && (f64::from(a_fill.rect.max.y) - a.y1).abs() < 0.5,
+        "the A cell's own rect is filled the rating green"
+    );
+    let b = cell_in_row(&nodes, "P72203", "CB", Role::Label)
+        .bounds()
+        .expect("bounds");
+    rect_of_fill_at(&shapes, b, visuals.selection.bg_fill);
+    let c_index = (0..POSITIONS.len())
+        .find(|&index| {
+            let at = PLAYABLE_POSITIONS
+                .iter()
+                .position(|&p| p == index)
+                .expect("a playable index");
+            player.positions.playable[at] == 0
+        })
+        .expect("a C position of his");
+    let c = cell_in_row(&nodes, "P72203", POSITIONS[c_index], Role::Label);
+    assert_eq!(c.value(), Some("C"), "premise: an unfilled C cell");
+    let c_bounds = c.bounds().expect("bounds");
+    let c_centre = egui::pos2(
+        ((c_bounds.x0 + c_bounds.x1) / 2.0) as f32,
+        ((c_bounds.y0 + c_bounds.y1) / 2.0) as f32,
+    );
+    // The smallest opaque rect under it is the table's own fill: an A's
+    // green or a B's selection rect would cover the cell tighter.
+    let c_fill = shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(shape)
+                if shape.fill != egui::Color32::TRANSPARENT && shape.rect.contains(c_centre) =>
+            {
+                Some((shape.fill, shape.rect.area()))
+            }
+            _ => None,
+        })
+        .min_by(|a, b| a.1.partial_cmp(&b.1).expect("areas"))
+        .map(|(fill, _)| fill);
+    assert_eq!(
+        c_fill,
+        Some(visuals.extreme_bg_color),
+        "nothing but the table's fill under the C cell"
+    );
+    assert_eq!(
+        painted_text_color(&shapes, "C", c_bounds),
+        visuals.weak_text_color(),
+        "the C letter paints in the weak colour"
+    );
+}
+
+// The ruleset switched mid-session: under the official ruleset
+// Scissors Feint heads a Tricks column; under dbc7, which names
+// neither tricks nor free cards, the aside group is gone, Scissors
+// Feint heads a Skills column, and every column heading's rect equals
+// the one a fresh view opened under dbc7 draws — the widths measured
+// under the first ruleset were not kept for the second's columns.
+#[test]
+fn the_widths_follow_the_ruleset() {
+    let dbc7 = aatf::builtin("dbc7").expect("dbc7 is built in");
+    assert!(
+        crate::view::abilities::aside_cards(dbc7.ruleset()).is_none(),
+        "premise: dbc7 names no tricks and no free cards"
+    );
+    let path = fixture(PesVersion::Pes21, "squad_widths_ruleset");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_segment(&mut window, &mut view, "Squad");
+    let nodes = draw(&mut window, &mut view);
+    assert!(
+        label_value(&nodes, "Tricks"),
+        "premise: the official ruleset's Tricks group"
+    );
+
+    view.aatf_ruleset = "dbc7".to_owned();
+    let nodes = draw(&mut window, &mut view);
+    for title in ["Tricks", "Free cards"] {
+        assert!(!label_value(&nodes, title), "no {title} group under dbc7");
+    }
+    let expected = column_headings(&nodes);
+
+    let mut fresh = SaveView::new();
+    fresh.open(&path);
+    fresh.aatf_ruleset = "dbc7".to_owned();
+    fresh.selected = Some(Selection::Player(722, 0));
+    press_segment(&mut window, &mut fresh, "Squad");
+    let fresh_nodes = draw(&mut window, &mut fresh);
+    assert_eq!(
+        column_headings(&fresh_nodes),
+        expected,
+        "every column heading's rect equals a fresh view's under dbc7"
+    );
+    let scissors = heading_bounds(&nodes, "Scissors Feint");
+    let aggression = heading_bounds(&nodes, "Aggression");
+    assert!(
+        scissors.x0 >= aggression.x1 && scissors.x0 < label_bounds(&nodes, "COM playing styles").x0,
+        "Scissors Feint heads a Skills column (past Ability stats, before COM)"
     );
 }

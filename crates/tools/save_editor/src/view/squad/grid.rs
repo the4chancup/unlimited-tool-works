@@ -1,22 +1,20 @@
-//! The Squad screen's table (the draft's `squadTable`): the column
-//! model the grid draws from, then the grid itself: one `ScrollArea`
+//! The Squad screen's table (the draft's `squadTable`): one `ScrollArea`
 //! scrolling both ways over the table's whole size, drawing only the
-//! rows and columns in view, the frozen columns and the two heading
-//! rows painted over it at its offset so they stay where they are.
+//! rows and columns in view from the column model (`columns`), the
+//! frozen columns and the two heading rows painted over it at its
+//! offset so they stay where they are.
 
 use pes_savefile::EditFile;
 use pes_savefile::interchange::team_toml::labels::POSITIONS;
-use pes_savefile::model::{PlayerEntry, TeamEntry};
-use pes_savefile::schema::fields::PlayerField;
-use pes_savefile::schema::schema_for;
-use pes_version::PesVersion;
-use studio_core::widgets::{RADIO_ICON_WIDTH, add_enabled_ui, radio};
-use team_widgets::cards::playing_style_text;
+use pes_savefile::model::TeamEntry;
+use studio_core::widgets::{RADIO_ICON_WIDTH, add_enabled_ui, checkbox_without_text, radio};
 use team_widgets::names::{append_name, plain_format};
 
 use crate::session::Session;
 use crate::session::selection::{self, TeamCategory, TeamChoice};
-use crate::view::{abilities, info_strip, player_list};
+use crate::view::{ActiveRules, abilities, info_strip, player_list};
+
+use super::columns::{self, Cell, CellRead, RowRead};
 
 /// A body row's height (the draft's `#squad-table td` 20px).
 const ROW_HEIGHT: f32 = 20.0;
@@ -35,222 +33,36 @@ const FROZEN: f32 = FROZEN_WIDTHS[0] + FROZEN_WIDTHS[1] + FROZEN_WIDTHS[2];
 /// A cell's padding each side (the draft's `padding: 0 4px`).
 const CELL_PAD: f32 = 4.0;
 /// The egui memory id the measured column widths are kept under: one
-/// entry, the last team shown and the save's revision it measured.
+/// entry, the last team shown, the save's revision and the ruleset it
+/// measured — a ruleset change moves cards between Skills and the
+/// aside group, so the same widths would land on other columns.
 const WIDTHS_ID: &str = "save_editor squad column widths";
-
-/// A column group, the group row's headings in the Stats screen's
-/// panels' order.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Group {
-    /// The `info_strip::general` panel's fields.
-    General,
-    /// The `info_strip::main_stats` panel's, Captain first (the panel
-    /// draws it in its title's row).
-    Main,
-}
-
-impl Group {
-    /// The group heading's text: the panel's title.
-    fn title(self) -> &'static str {
-        match self {
-            Group::General => "General info",
-            Group::Main => "Main stats",
-        }
-    }
-}
-
-/// One column of the table's scrollable part (the draft's
-/// `squadColumns` entries): its group, its heading, the schema field
-/// gating it and how a player's cell reads.
-struct Column {
-    /// The group row's heading the column stands under.
-    group: Group,
-    /// The column heading's text.
-    heading: &'static str,
-    /// The player field whose schema entry keeps the column: a version
-    /// that does not store it gets no column (`None` for values every
-    /// save holds — the roster's shirt number, the team's captain).
-    field: Option<PlayerField>,
-    /// The cell's read (the draft's `kind` and `get`).
-    cell: CellRead,
-}
-
-/// How a row's cell reads its player (the draft's `squadCellContent`
-/// kinds this slice draws).
-enum CellRead {
-    /// `get`'s text: a number, a code, a side's `L`/`R` or a pick's name.
-    Text(fn(&RowRead) -> String),
-    /// One of `abilities::SMALL_STATS`' shown number — stored + shift,
-    /// the game's numbers the Main stats panel shows — its index there.
-    Small(usize),
-    /// The captain's radio: on in the team's captain's row alone.
-    Captain,
-}
-
-/// A cell's content as the grid draws it.
-enum Cell {
-    /// A text cell (the draft's `num`, `side` and `pick` contents).
-    Text(String),
-    /// The captain's radio, `on` in his row, drawn read-only.
-    Radio(bool),
-}
-
-/// What a cell's read looks at (the draft's `get(p)` widened: the shirt
-/// number and the captain sit on the team's record, a pick's name on
-/// the save's version).
-struct RowRead<'a> {
-    /// The open save's version.
-    version: PesVersion,
-    /// The shown team's record.
-    team: &'a TeamEntry,
-    /// The row's player entry; `None` for a slot's dangling id.
-    player: Option<&'a PlayerEntry>,
-    /// The row's roster slot.
-    slot: u8,
-}
-
-/// `read`'s text for the row's player, `?` for a slot's dangling id.
-fn read(row: &RowRead, read: impl Fn(&PlayerEntry) -> String) -> String {
-    row.player.map_or_else(|| "?".to_owned(), read)
-}
-
-/// A stronger side's letter as the cell draws it (the draft's `side`
-/// kind): `L` for stored 1, `R` for 0.
-fn side(stored: u8) -> String {
-    if stored == 1 { "L" } else { "R" }.to_owned()
-}
-
-/// The scrollable columns the table draws for `version` (the draft's
-/// `squadColumns`): General info's fields in the panel's order, then
-/// Main stats' — Captain first, then Height and Weight, the four
-/// `SMALL_STATS` in the panel's pair order (Injury Resistance with
-/// Form, the two weak foot's), the foot and hand, the playing style —
-/// a field the schema says the version does not store left out
-/// entirely, as the Stats screen's gating reads it.
-fn columns(version: PesVersion) -> Vec<Column> {
-    let stored = schema_for(version).player_field_set();
-    let text = |group, heading, field, cell: fn(&RowRead) -> String| Column {
-        group,
-        heading,
-        field,
-        cell: CellRead::Text(cell),
-    };
-    let mut columns = vec![
-        text(Group::General, info_strip::NUMBER_LABEL, None, |row| {
-            row.team
-                .roster
-                .get(usize::from(row.slot))
-                .map_or(0, |slot| slot.number)
-                .to_string()
-        }),
-        text(
-            Group::General,
-            info_strip::AGE_LABEL,
-            Some(PlayerField::Age),
-            |row| read(row, |p| p.basic.age.to_string()),
-        ),
-        text(
-            Group::General,
-            info_strip::NATION_LABEL,
-            Some(PlayerField::Nationality),
-            |row| read(row, |p| p.basic.nationality.to_string()),
-        ),
-        Column {
-            group: Group::Main,
-            heading: info_strip::CAPTAIN_LABEL,
-            field: None,
-            cell: CellRead::Captain,
-        },
-        text(
-            Group::Main,
-            info_strip::HEIGHT_LABEL,
-            Some(PlayerField::Height),
-            |row| read(row, |p| p.basic.height.to_string()),
-        ),
-        text(
-            Group::Main,
-            info_strip::WEIGHT_LABEL,
-            Some(PlayerField::Weight),
-            |row| read(row, |p| p.basic.weight.to_string()),
-        ),
-    ];
-    // The panel's pair rows read Injury Resistance | Form, then Weak
-    // Foot Usage | Accuracy: `SMALL_STATS` lists Form first.
-    for index in [1, 0, 2, 3] {
-        let small = &abilities::SMALL_STATS[index];
-        columns.push(Column {
-            group: Group::Main,
-            heading: small.label,
-            field: Some(small.field),
-            cell: CellRead::Small(index),
-        });
-    }
-    columns.push(text(
-        Group::Main,
-        abilities::STRONGER_FOOT_LABEL,
-        Some(PlayerField::StrongerFoot),
-        |row| read(row, |p| side(p.positions.stronger_foot)),
-    ));
-    columns.push(text(
-        Group::Main,
-        abilities::STRONGER_HAND_LABEL,
-        Some(PlayerField::StrongerHand),
-        |row| read(row, |p| side(p.positions.stronger_hand.unwrap_or(0))),
-    ));
-    columns.push(text(
-        Group::Main,
-        abilities::PLAYING_STYLE_LABEL,
-        Some(PlayerField::PlayingStyle),
-        |row| {
-            read(row, |p| {
-                playing_style_text(row.version, p.positions.playing_style)
-            })
-        },
-    ));
-    columns.retain(|column| column.field.is_none_or(|field| stored.contains(&field)));
-    columns
-}
-
-impl Column {
-    /// The row's cell under this column.
-    fn cell(&self, row: &RowRead) -> Cell {
-        match self.cell {
-            CellRead::Text(get) => Cell::Text(get(row)),
-            CellRead::Small(index) => {
-                let small = &abilities::SMALL_STATS[index];
-                Cell::Text(read(row, |p| {
-                    // `get` answers `None` only on a version the field's
-                    // gate already dropped the column for.
-                    (small.get)(&p.stats)
-                        .map_or_else(|| "?".to_owned(), |v| (v + small.shift).to_string())
-                }))
-            }
-            CellRead::Captain => Cell::Radio(row.team.tactics.set_pieces.captain == row.slot),
-        }
-    }
-}
 
 /// The columns' widths: each as wide as its widest text — the heading
 /// or a row's value — plus `CELL_PAD` each side (the draft's columns
-/// sized by content). Measured once per shown team at a save's revision
-/// and kept under `WIDTHS_ID`: a frame runs per input event, and the
-/// font pass over every column's every row is too much for one.
+/// sized by content). Measured once per shown team and ruleset at a
+/// save's revision and kept under `WIDTHS_ID`: a frame runs per input
+/// event, and the font pass over every column's every row is too much
+/// for one.
 fn widths(
     ui: &egui::Ui,
     session: &Session,
+    rules: Option<&ActiveRules>,
     team_id: u32,
-    cols: &[Column],
+    cols: &[columns::Column],
     rows: &[selection::Row],
     team: &TeamEntry,
 ) -> Vec<f32> {
     let id = egui::Id::unique(WIDTHS_ID);
     let revision = session.revision();
+    let ruleset = rules.map(|active| active.key.as_str());
     let kept = ui
         .ctx()
-        .data(|data| data.get_temp::<(u32, u64, Vec<f32>)>(id));
-    if let Some((at_team, at_revision, widths)) = kept
+        .data(|data| data.get_temp::<(u32, u64, Option<String>, Vec<f32>)>(id));
+    if let Some((at_team, at_revision, at_ruleset, widths)) = kept
         && at_team == team_id
         && at_revision == revision
+        && at_ruleset.as_deref() == ruleset
     {
         return widths;
     }
@@ -265,10 +77,12 @@ fn widths(
     let widths: Vec<f32> = cols
         .iter()
         .map(|column| {
-            let mut widest = galley(column.heading.to_owned());
-            if let CellRead::Captain = column.cell {
-                widest = widest.max(RADIO_ICON_WIDTH);
-            }
+            let mut widest = galley(column.heading.clone());
+            widest = match column.cell {
+                CellRead::Captain => widest.max(RADIO_ICON_WIDTH),
+                CellRead::Skill(_) | CellRead::ComStyle(_) => widest.max(ui.spacing().icon_width),
+                _ => widest,
+            };
             for row in rows {
                 let read = RowRead {
                     version: file.version(),
@@ -276,15 +90,28 @@ fn widths(
                     player: file.player(row.player_id),
                     slot: row.slot,
                 };
-                if let Cell::Text(text) = column.cell(&read) {
-                    widest = widest.max(galley(text));
+                match column.cell(&read) {
+                    Cell::Text(text) => widest = widest.max(galley(text)),
+                    Cell::Rating(stored) => {
+                        widest = widest.max(galley(columns::rating_letter(stored)));
+                    }
+                    Cell::Radio(_) | Cell::Check(_) => {}
                 }
             }
             widest + 2.0 * CELL_PAD
         })
         .collect();
-    ui.ctx()
-        .data_mut(|data| data.insert_temp(id, (team_id, revision, widths.clone())));
+    ui.ctx().data_mut(|data| {
+        data.insert_temp(
+            id,
+            (
+                team_id,
+                revision,
+                ruleset.map(str::to_owned),
+                widths.clone(),
+            ),
+        )
+    });
     widths
 }
 
@@ -304,7 +131,7 @@ fn last_row(bottom: f32, count: usize) -> usize {
 /// A column measured for this draw: its content-x and its width.
 struct Placed<'a> {
     /// The column it places.
-    column: &'a Column,
+    column: &'a columns::Column,
     /// Its left edge in content coordinates.
     x: f32,
     /// Its width.
@@ -330,6 +157,7 @@ impl Placed<'_> {
 pub(super) fn show(
     ui: &mut egui::Ui,
     session: &Session,
+    rules: Option<&ActiveRules>,
     generation: u64,
     team_id: u32,
     table: egui::Rect,
@@ -338,9 +166,9 @@ pub(super) fn show(
     let Some(team) = file.team(team_id) else {
         return;
     };
-    let cols = columns(file.version());
+    let cols = columns::columns(file.version(), rules);
     let rows = selection::rows(file, &TeamChoice::Team(team_id), "", TeamCategory::All);
-    let widths = widths(ui, session, team_id, &cols, &rows, team);
+    let widths = widths(ui, session, rules, team_id, &cols, &rows, team);
     // The scrollable columns laid out: each one's left edge in content
     // coordinates.
     let mut placed = Vec::with_capacity(cols.len());
@@ -504,7 +332,8 @@ pub(super) fn show(
                     egui::pos2(x, head_top),
                     egui::vec2(placed.w, HEAD_HEIGHT),
                 ),
-                egui::Label::new(placed.column.heading).wrap_mode(egui::TextWrapMode::Extend),
+                egui::Label::new(placed.column.heading.as_str())
+                    .wrap_mode(egui::TextWrapMode::Extend),
             );
         }
     }
@@ -605,6 +434,40 @@ fn cells(
                         ),
                         |ui| {
                             add_enabled_ui(ui, false, |ui| radio(ui, on, ""));
+                        },
+                    );
+                }
+                // A and B filled as the positions grid fills its chosen
+                // letter; C, which that grid fills grey, unfilled and weak
+                // here (the draft's `td.rc`), so the playable positions
+                // stand out in a column of letters.
+                Cell::Rating(stored) => {
+                    let (fill, color) = match stored {
+                        1 | 2 => {
+                            let (fill, text) = abilities::rating_colors(ui, stored);
+                            (Some(fill), text)
+                        }
+                        _ => (None, ui.visuals().weak_text_color()),
+                    };
+                    if let Some(fill) = fill {
+                        ui.painter().rect_filled(rect, 0.0, fill);
+                    }
+                    ui.put(
+                        rect,
+                        egui::Label::new(
+                            egui::RichText::new(columns::rating_letter(stored)).color(color),
+                        )
+                        .wrap_mode(egui::TextWrapMode::Extend),
+                    );
+                }
+                Cell::Check(on) => {
+                    let mut on = on;
+                    ui.scope_builder(
+                        egui::UiBuilder::new().max_rect(rect).layout(
+                            egui::Layout::centered_and_justified(egui::Direction::TopDown),
+                        ),
+                        |ui| {
+                            add_enabled_ui(ui, false, |ui| checkbox_without_text(ui, &mut on));
                         },
                     );
                 }

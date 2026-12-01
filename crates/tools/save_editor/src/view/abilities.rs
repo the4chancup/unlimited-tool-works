@@ -865,7 +865,7 @@ const LIST_CELL_WIDTH: f32 =
 /// with its foreground, C a grey square with the normal text — named
 /// outright, since a selected button's own text colour is the
 /// selection's foreground.
-fn rating_colors(ui: &egui::Ui, rating: u8) -> (egui::Color32, egui::Color32) {
+pub(super) fn rating_colors(ui: &egui::Ui, rating: u8) -> (egui::Color32, egui::Color32) {
     let palette = studio_core::theme::palette(ui.visuals());
     match rating {
         2 => (palette.rating_a_fill, palette.rating_a_text),
@@ -879,7 +879,7 @@ fn rating_colors(ui: &egui::Ui, rating: u8) -> (egui::Color32, egui::Color32) {
 
 /// `name`'s position byte (its `POSITIONS` index, as `registered` stores
 /// it) and its `playable` index — the label's index is not the array's.
-fn playable_index(name: &str) -> (usize, usize) {
+pub(super) fn playable_index(name: &str) -> (usize, usize) {
     let index = POSITIONS
         .iter()
         .position(|position| *position == name)
@@ -1527,7 +1527,7 @@ fn all_indices(names: &[&'static str]) -> Vec<u8> {
 /// since a card moving between panels as a player's tier changes would
 /// be harder to find. `None` when the ruleset names no such card: every
 /// skill then stays under Skills.
-fn aside_cards(ruleset: &aatf::Ruleset) -> Option<(&'static str, Vec<u8>)> {
+pub(super) fn aside_cards(ruleset: &aatf::Ruleset) -> Option<(&'static str, Vec<u8>)> {
     let mut indices: Vec<u8> = ruleset
         .card_groups
         .get("tricks")

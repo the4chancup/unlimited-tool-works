@@ -13,6 +13,7 @@ use crate::view::{
     info_strip, player_list, selected_team_id,
 };
 
+mod columns;
 mod grid;
 
 /// The room under the head's separator (the draft's `.squad-scroll`
@@ -92,5 +93,12 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
         egui::pos2(span.min.x, ui.cursor().min.y + TABLE_MARGIN),
         egui::pos2(span.max.x, ui.max_rect().max.y),
     );
-    grid::show(ui, session, view.generation, team_id, table);
+    grid::show(
+        ui,
+        session,
+        view.rules.as_ref(),
+        view.generation,
+        team_id,
+        table,
+    );
 }
