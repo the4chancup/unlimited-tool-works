@@ -1215,11 +1215,13 @@ fn toolbar(
     let close_key = !typing
         && view.session.is_some()
         && ui.input_mut(|input| consume_ctrl(input, egui::Key::W));
-    // Ctrl+C and Ctrl+V copy and paste what `target` resolves (the
-    // selected row, the shown preset, the shown formation). They arrive
-    // as `Event::Copy`/`Event::Paste`, never `Event::Key`, held off
-    // while a dialog is up or a text edit holds the keyboard — a field
-    // keeps its own copy and paste; a focused button does not hold them.
+    // Ctrl+C and Ctrl+V copy `copy_target` and paste onto `target`
+    // (the selected row, the shown preset, the shown formation) —
+    // `copy_target` is `target`, but none for a player row under a
+    // group. They arrive as `Event::Copy`/`Event::Paste`, never
+    // `Event::Key`, held off while a dialog is up or a text edit holds
+    // the keyboard — a field keeps its own copy and paste; a focused
+    // button does not hold them.
     // Ctrl+C is a label's own too while one of its texts is selected:
     // the selection's copy is the text, not the save's target. A paste
     // carries the system clipboard's text, which is the copy;

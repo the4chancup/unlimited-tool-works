@@ -2117,6 +2117,42 @@ fn under_a_group_a_player_rows_ctrl_c_copies_nothing() {
     );
 }
 
+// Paste stays live under a group: Ctrl+V writes the group's first
+// player (72212's stats written apart from the clones' in the fixture,
+// so the paste is a change).
+#[test]
+fn under_a_group_ctrl_v_pastes_onto_the_first_player() {
+    let path = fixture(PesVersion::Pes21, "clip_group_paste");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    file.player_mut(72212).unwrap().stats.speed = 42;
+    file.save(&path).unwrap();
+    let (mut window, mut view) = open_window(&path);
+
+    // /gd/'s player 12 alone selected: his stats are the copy's.
+    view.team = TeamChoice::Team(722);
+    view.selected = Some(Selection::Player(722, 11));
+    assert_eq!(
+        view.session.as_ref().unwrap().slot_player(722, 11),
+        Some(72212),
+        "premise: slot 11 holds 72212"
+    );
+    let copied = copy(&mut window, &mut view);
+
+    select_gd_group(&mut view);
+    let twelve = player_entry(&view, 72212).stats.abilities();
+    assert_ne!(
+        player_entry(&view, 72210).stats.abilities(),
+        twelve,
+        "premise: 72210's stats differ from 72212's"
+    );
+    ctrl_v(&mut window, &mut view, &copied);
+    assert_eq!(
+        player_entry(&view, 72210).stats.abilities(),
+        twelve,
+        "the paste wrote the group's first player"
+    );
+}
+
 // The entries, in order: Undo, Redo, a separator, Copy, Paste — each
 // with its shortcut text.
 // SE-GUI-56

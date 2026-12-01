@@ -1,7 +1,9 @@
-//! Ctrl+C and Ctrl+V, the draft's `clipCopy`/`clipPaste`, acting on the
-//! selected row (which Up and Down move without a click) or, while its
-//! team's row stays selected, on what the last press on a Tactics
-//! selector named: the shown preset or the shown formation.
+//! Ctrl+C and Ctrl+V, the draft's `clipCopy`/`clipPaste`: Ctrl+C reads
+//! `copy_target` (`target`, but none for a player row under a group)
+//! and Ctrl+V writes `target` — the selected row (which Up and Down
+//! move without a click) or, while its team's row stays selected, what
+//! the last press on a Tactics selector named: the shown preset or the
+//! shown formation.
 //!
 //! The copy is text on the system clipboard, so it pastes into another
 //! Save editor window, or into the same window after another save was
@@ -117,9 +119,9 @@ impl Kind {
     }
 }
 
-/// What Ctrl+C reads and Ctrl+V writes, resolved now: the selected
-/// row's stats or Gameplan, or the shown preset or formation on the
-/// selected team.
+/// What `copy_target` reads for Ctrl+C and Ctrl+V writes, resolved
+/// now: the selected row's stats or Gameplan, or the shown preset or
+/// formation on the selected team.
 enum Target {
     /// The selected player's team id and roster slot (counting from 0).
     Player(u32, u8),
@@ -153,12 +155,12 @@ impl Target {
     }
 }
 
-/// The target the open save's Ctrl+C reads and Ctrl+V writes: the
-/// selected row, which the arrows and page keys move without a press;
-/// or, while `click_kind` holds the selector a press named, the shown
-/// preset or formation on the selected team — the selector's team is
-/// then the selected row, `show` having cleared it the frame the
-/// selection left. `None` with nothing selected.
+/// The target `copy_target` starts from and the open save's Ctrl+V
+/// writes: the selected row, which the arrows and page keys move
+/// without a press; or, while `click_kind` holds the selector a press
+/// named, the shown preset or formation on the selected team — the
+/// selector's team is then the selected row, `show` having cleared it
+/// the frame the selection left. `None` with nothing selected.
 fn target(view: &SaveView) -> Option<Target> {
     match view.click_kind {
         Some(ClickKind::Preset(_)) => selected_team_id(view).map(Target::Preset),

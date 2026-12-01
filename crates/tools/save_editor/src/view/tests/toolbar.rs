@@ -507,8 +507,8 @@ fn the_player_menu_is_one_menu_on_a_player_or_a_team_row() {
 // With several player rows selected the entries acting on one player
 // only — the FPC entry and the two Generate items — are disabled, the
 // one-player line on hover, which stands over the lock's line too; the
-// entries that act on the group stay enabled. On the player alone the
-// three are enabled.
+// entries the group does not disable stay enabled. On the player alone
+// the three are enabled.
 #[test]
 fn under_a_group_the_one_player_entries_are_disabled() {
     /// The FPC entry's node, whichever of the two labels the menu draws.
@@ -584,8 +584,9 @@ fn under_a_group_the_one_player_entries_are_disabled() {
     );
 }
 
-// Ctrl+I under a group does nothing, as its entry is disabled; the same
-// key toggles the player once the group is cleared.
+// Ctrl+I under a group does nothing, as its entry is disabled — while
+// Ctrl+B, its entry enabled, still opens the Bump dialog. Ctrl+I toggles
+// the player once the group is cleared.
 #[test]
 fn ctrl_i_does_nothing_under_a_group() {
     let path = fixture(PesVersion::Pes21, "ctrl_i_group");
@@ -605,6 +606,16 @@ fn ctrl_i_does_nothing_under_a_group() {
         "Ctrl+I under the group changed nothing"
     );
     assert!(!view.session.as_ref().unwrap().is_dirty(), "nothing edited");
+
+    // Bump all stats' key stays live under the group, its entry enabled.
+    window.frame(vec![key(egui::Key::B, egui::Modifiers::CTRL, true)], |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    assert!(view.stat_num.is_some(), "Ctrl+B opens the Bump dialog");
+    view.stat_num = None;
+    // A frame without the dialog, so `modal_up` no longer reads the
+    // modal layer it drew last frame.
+    window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
 
     view.group.clear();
     window.frame(vec![key(egui::Key::I, egui::Modifiers::CTRL, true)], |ui| {
