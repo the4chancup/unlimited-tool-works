@@ -4123,7 +4123,8 @@ function clipPaste() {
   });
   // The paste names what it wrote and where. From a save of another PES version the
   // same line would end with what the target does not store or caps ("; 3 values PES
-  // 2017 does not store were left out"); the draft's clipboard holds one save's copies.
+  // 2017 does not store were left out"), counting every selected player's values when
+  // several are selected; the draft's clipboard holds one save's copies.
   publishNotice(S.clip.held[0].toUpperCase() + S.clip.held.slice(1) + " pasted onto " + clipOnto() + ".", null, "success");
   render();
 }

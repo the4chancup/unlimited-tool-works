@@ -152,12 +152,13 @@ One line per piece of work in flight; the items below hold the detail.
   `FS1similar1c3` merged (`da64bf78`), Carbon's `P1c3` ruled (5 accepted, all in tests), its
   fixes `FP1c3` merged (`421f36eb`); slice 2's `2a-i` (a group's field edits reaching every
   selected player) and `2a-ii` (the cards) are merged (`c0daa350`, `8bedc3a2`), their SWE-2
-  round `S1similar2a` running; the look beside the draft is done, its
+  round `S1similar2a` ruled (9 accepted, its fixes `FS1similar2a` running); `2b` (the
+  Make buttons, Set and Bump all stats and Ctrl+V for a group) merged (`43a27cc1`); the look beside the draft is done, its
   mixed mark's colour asked (`questions.html`), the window's gap above "Look in" fixed
   and merged (`lookgap`, `5bdeacfc`). The checkpoint pipeline at `f75c806a` stopped at WSL's start
   (`WSLRES`) and passed with the VPS's Linux gates; the ones at `da64bf78` and `421f36eb`
-  passed on WSL, as did the one at `e7e26049` (2a-i merged); the one at `8bedc3a2` (2a-ii
-  merged) is running (`.tmp/pipeline_8bed.log`).
+  passed on WSL, as did the ones at `e7e26049` (2a-i merged) and `8bedc3a2` (2a-ii
+  merged); the one at `59877270` (2b-i merged) is running (`.tmp/pipeline_5987.log`).
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
   (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
   real use is the next in-game run.
@@ -5704,16 +5705,48 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           rerun 1,825 tests, fmt, clippy) the cards: `card_columns` returns the clicked
           card, and the three card panels write that one flag to every member, a mixed
           card's click over a first player who lacks it included
-        - [~] **S1similar2a** the SWE-2 loop's round over 2a-i and 2a-ii (SWE-2.1, two
-          halves: a `09f7db18`, b `d86c47a4`), launched 2026-12-01 in
-          `4cc-studio-temp/review_similar2a` (detached at `8bedc3a2`), briefs
-          `.tmp/swe_review_2a_{a,b}.md` there, findings `.tmp/swe_review_2a_{a,b}.findings.md`
-          there; on its end: rule both into the rulings file's "Round S1similar2a", with
-          prevention; the loop goes on while a round accepts five or more or any of reach
-          (a), then one paid round (Tier 2)
-      - [ ] **2b** [after 2a] the Make buttons, Set and Bump all stats (Ctrl+B too) and Ctrl+V
+        - [x] **S1similar2a** 2026-12-01 the SWE-2 loop's first round over 2a-i and 2a-ii
+          (SWE-2.1, two halves), ruled in the rulings file's "Round S1similar2a": 9
+          accepted, one of reach (a) (the members resolved per frame in several passes),
+          so the loop goes on
+        - [~] **FS1similar2a** the round's fixes in one slice, each ruling's
+          words in the rulings file: the members resolved once per frame and read by every
+          reader (the Stats screen, `GroupLocks`, the quick actions, the Player menu,
+          Ctrl+B); the hand test clicking 72210's own side; Height and Form written under
+          a group; the changes list's Speed rows; `type_number` shared; three
+          `// SE-GUI-92` citations; the comments in `info_strip.rs`, `view/mod.rs`'s
+          screen switch and `edit_player`'s doc; launched 2026-12-01 (SWE-2) from
+          `43a27cc1`, brief `.tmp/similar/brief_fs1similar2a.md`, worktree
+          `4cc-studio-temp/sk_fs1similar2a`, log `.tmp/brief_fs1similar2a.run.log` there;
+          on its end: the whole diff read, rerun, merged, then `S2similar2a`'s brief
+        - [ ] **S2similar2a** [after FS1similar2a] the loop's next round, over the fixes and
+          2b together; its brief's Settled list carries the round's rejection gaps (the
+          rulings' prevention lines); the loop goes on while a round accepts five or more
+          or any of reach (a), then one paid round (Tier 2)
+      - [x] **2b** 2026-12-01 (merge `43a27cc1`) the Make buttons, Set and Bump all stats (Ctrl+B too) and Ctrl+V
         on every selected player, each one sealed entry; the dialogs' lines and the paste's
-        notice name "the N players" as the draft's `whoseStats` and `clipOnto` do
+        notice name "the N players" as the draft's `whoseStats` and `clipOnto` do; in two
+        SWE-2 slices (the Claude weekly usage past its pace); code map
+        `.tmp/similar/code_map2.md` sections 2 and 4 (the batch ops go through
+        `edit_players`/`edit_entries` under `SEALED_KEY`: one call for all members, or the
+        undo step splits); the draft's `eachSelected` is the look
+        - [x] **2b-i** 2026-12-01 (SWE-2, landed first time, `0b443875`, merge `59877270`;
+          four red runs and four wrong versions in its report, the lead's rerun 1,340
+          tests, fmt, clippy; its contradiction accepted: the fixture's teams are clones,
+          so a Make read through the first member's team cannot go red) the Make buttons,
+          the Set stats cell, Set and Bump all stats (Ctrl+B): `view::selected_members`,
+          the session's three operations taking every member in one write, a failed Make
+          writing nobody
+        - [x] **2b-ii** 2026-12-01 (SWE-2, landed first time, `347f1592`, merge `43a27cc1`;
+          three red runs and the per-team-entry wrong version in its report; the lead's
+          fixes: the group's setup one helper, `select_group`, its wrong version seen red,
+          the tests' scenario lines, and the older first-player-only paste test removed as
+          covered; the lead's rerun 1,342 tests, fmt, clippy) Ctrl+V's stats paste onto
+          every member, one sealed
+          `edit_entries` call over every member's team (a group under `Every team` spans
+          teams), the notice and the Edit menu's Paste hover naming "N players" as the
+          draft's `clipOnto` does; a paste from another version's notice counts every
+          member's left-out values (the draft's `clipPaste` comment)
   - [x] 0.0.2-flatpitch the two formation picture dialogs (8.33, 8.34; `plans/save_editor.md`
     "Formation pictures", with the maintainer's additions of 2026-11-13; SE-GUI-86 to 89;
     DECISIONS 2026-11-14 "formation pictures are painted off screen by the view's own
