@@ -53,9 +53,11 @@ pub enum CardsBadge<'a> {
 /// `mixed`, when given, is indexed as `cards` is and flags a card only
 /// some of a group's players hold: such a card's checkbox draws the
 /// mixed mark over a held box, so a click unticks it — the click
-/// reports a change, the untick written into `cards`. A card the
+/// reports the card's index, the untick written into `cards`. A card the
 /// version cannot store is never mixed, no player of the save holding
-/// it. Returns whether a card was ticked or unticked this frame.
+/// it. Returns the index into `cards` of the card a click ticked or
+/// unticked this frame, its new value written into `cards`; `None`
+/// when no card changed.
 pub fn card_columns(
     ui: &mut egui::Ui,
     version: pes_version::PesVersion,
@@ -64,9 +66,9 @@ pub fn card_columns(
     names: &[&'static str],
     shown: &[u8],
     field: impl Fn(u8) -> PlayerField,
-) -> bool {
+) -> Option<usize> {
     let fields = schema_for(version).player_field_set();
-    let mut changed = false;
+    let mut changed = None;
     let per_column = shown.len().div_ceil(2).max(1);
     ui.horizontal(|ui| {
         // The cards' labels in the fields' normal text colour — the
@@ -91,11 +93,11 @@ pub fn card_columns(
                                 checkbox_mixed(ui, &mut held, true, card_name(names[index]));
                             if response.changed() {
                                 cards[index] = held;
-                                changed = true;
+                                changed = Some(index);
                             }
-                        } else {
-                            changed |=
-                                checkbox(ui, &mut cards[index], card_name(names[index])).changed();
+                        } else if checkbox(ui, &mut cards[index], card_name(names[index])).changed()
+                        {
+                            changed = Some(index);
                         }
                     } else {
                         // A card the version cannot store stays, disabled,
@@ -266,13 +268,13 @@ mod tests {
     impl Headless {
         /// One frame of the card columns over `skills` — the skills' then
         /// the COM styles', as the host draws them — returning the nodes
-        /// and whether the frame changed a card.
+        /// and the index a click changed, in its own list.
         fn columns(
             &mut self,
             version: PesVersion,
             skills: &mut PlayerSkills,
             events: Vec<egui::Event>,
-        ) -> (Vec<accesskit::Node>, bool) {
+        ) -> (Vec<accesskit::Node>, Option<usize>) {
             self.columns_at(None, version, skills, events)
         }
 
@@ -283,7 +285,7 @@ mod tests {
             version: PesVersion,
             skills: &mut PlayerSkills,
             events: Vec<egui::Event>,
-        ) -> (Vec<accesskit::Node>, bool) {
+        ) -> (Vec<accesskit::Node>, Option<usize>) {
             let mut changed = None;
             let (nodes, _) = self.frame_at(time, events, |ui| {
                 changed = Some(draw_columns(ui, version, skills));
@@ -298,21 +300,21 @@ mod tests {
             pos: egui::Pos2,
             version: PesVersion,
             skills: &mut PlayerSkills,
-        ) -> bool {
+        ) -> Option<usize> {
             self.click_draw(pos, |ui| draw_columns(ui, version, skills))
         }
 
         /// A click at `pos` over `draw`: the press frame, then the
         /// release frame (`clicked()` lands on the release), returning
-        /// whether either frame's draw reported a card changed.
+        /// the changed card's index whichever frame reported it.
         fn click_draw(
             &mut self,
             pos: egui::Pos2,
-            mut draw: impl FnMut(&mut egui::Ui) -> bool,
-        ) -> bool {
-            let mut changed = false;
-            self.frame(pointer_at(pos, true), |ui| changed |= draw(ui));
-            self.frame(pointer_at(pos, false), |ui| changed |= draw(ui));
+            mut draw: impl FnMut(&mut egui::Ui) -> Option<usize>,
+        ) -> Option<usize> {
+            let mut changed = None;
+            self.frame(pointer_at(pos, true), |ui| changed = changed.or(draw(ui)));
+            self.frame(pointer_at(pos, false), |ui| changed = changed.or(draw(ui)));
             changed
         }
 
@@ -360,8 +362,12 @@ mod tests {
 
     /// The columns' draw, shared by `columns_at` and `click_columns`:
     /// the skills' `card_columns` then the COM styles', as the host
-    /// draws them; whether a card changed.
-    fn draw_columns(ui: &mut egui::Ui, version: PesVersion, skills: &mut PlayerSkills) -> bool {
+    /// draws them; the changed card's index in its own list.
+    fn draw_columns(
+        ui: &mut egui::Ui,
+        version: PesVersion,
+        skills: &mut PlayerSkills,
+    ) -> Option<usize> {
         card_columns(
             ui,
             version,
@@ -370,7 +376,8 @@ mod tests {
             &labels::SKILLS,
             &all_indices(&labels::SKILLS),
             PlayerField::Skill,
-        ) | card_columns(
+        )
+        .or(card_columns(
             ui,
             version,
             &mut skills.com_styles,
@@ -378,7 +385,7 @@ mod tests {
             &labels::COM_STYLES,
             &all_indices(&labels::COM_STYLES),
             PlayerField::ComStyle,
-        )
+        ))
     }
 
     /// `names`' whole index range, the pickers' `shown` when no panel
@@ -518,7 +525,7 @@ mod tests {
         // canonical skills.
         let mut skills = fixture_skills(PesVersion::Pes17, 70203);
         let (nodes, changed) = window.columns(PesVersion::Pes17, &mut skills, vec![]);
-        assert!(!changed);
+        assert_eq!(changed, None);
         let (drawn_skills, drawn_coms) = drawn_cards(&nodes);
         assert_eq!((drawn_skills.len(), drawn_coms.len()), (41, 7));
         let off = disabled(&nodes);
@@ -635,7 +642,7 @@ mod tests {
         // A tick on the subset's last cell writes its own index, 28.
         let before = skills.skills;
         let changed = window.click_draw(centre(double_touch), |ui| subset(ui, &mut skills));
-        assert!(changed, "the tick is a change");
+        assert_eq!(changed, Some(28), "the tick reports index 28");
         let mut expected = before;
         expected[28] = !expected[28];
         assert_eq!(skills.skills, expected, "exactly index 28 flipped");
@@ -674,7 +681,7 @@ mod tests {
         let (nodes, _) = window.frame(vec![], |ui| {
             changed = Some(columns(ui, &mut cards));
         });
-        assert_eq!(changed, Some(false), "an idle frame is no change");
+        assert_eq!(changed, Some(None), "an idle frame is no change");
         assert_eq!(cards, before, "an idle frame writes no card");
         for (label, toggled) in [
             ("Heading", accesskit::Toggled::Mixed),
@@ -689,20 +696,20 @@ mod tests {
         }
 
         // A click on a mixed card: the held flag under the mark flips to
-        // `false`, written to the card's own index, a change reported —
+        // `false`, written to the card's own index, the index reported —
         // Double Touch's write lands on an already-clear flag and still
         // reports it.
         for (label, index) in [("Heading", 6usize), ("Double Touch", 28)] {
             let checkbox = entry(&nodes, Role::CheckBox, label);
             let changed = window.click_draw(centre(checkbox), |ui| columns(ui, &mut cards));
-            assert!(changed, "{label}'s click is a change");
+            assert_eq!(changed, Some(index), "{label}'s click reports its index");
             assert!(!cards[index], "{label}'s flag cleared");
         }
 
         // Interception's click unticks it as any card's does.
         let interception = entry(&nodes, Role::CheckBox, "Interception");
         let changed = window.click_draw(centre(interception), |ui| columns(ui, &mut cards));
-        assert!(changed, "the untick is a change");
+        assert_eq!(changed, Some(38), "the untick reports index 38");
         assert!(!cards[38], "Interception's flag cleared");
     }
 
@@ -716,7 +723,7 @@ mod tests {
         let mut span = None;
         window.frame(vec![], |ui| {
             let drawn = ui.scope(|ui| {
-                card_columns(
+                let _changed = card_columns(
                     ui,
                     PesVersion::Pes21,
                     &mut skills.skills,
@@ -752,13 +759,13 @@ mod tests {
         let checkbox = entry(&nodes, Role::CheckBox, &label);
 
         let changed = window.click_columns(centre(checkbox), PesVersion::Pes17, &mut skills);
-        assert!(changed, "the tick is a change");
+        assert_eq!(changed, Some(index), "the tick reports the card's index");
         assert!(skills.skills[index], "the flag is set");
         let (_, changed) = window.columns(PesVersion::Pes17, &mut skills, vec![]);
-        assert!(!changed, "the next frame reports nothing new");
+        assert_eq!(changed, None, "the next frame reports nothing new");
 
         let changed = window.click_columns(centre(checkbox), PesVersion::Pes17, &mut skills);
-        assert!(changed, "the untick is a change");
+        assert_eq!(changed, Some(index), "the untick reports the same index");
         assert!(!skills.skills[index], "the flag is cleared");
     }
 
@@ -797,7 +804,7 @@ mod tests {
         // A click on the disabled cell changes nothing and reports no change.
         let held = skills15.skills[40];
         let changed = window.click_columns(centre(cell), PesVersion::Pes15, &mut skills15);
-        assert!(!changed);
+        assert_eq!(changed, None);
         assert_eq!(skills15.skills[40], held);
     }
 
@@ -924,13 +931,13 @@ mod tests {
         let checkbox = entry(&nodes, Role::CheckBox, "Trickster");
 
         let changed = window.click_columns(centre(checkbox), PesVersion::Pes21, &mut skills);
-        assert!(changed, "the tick is a change");
+        assert_eq!(changed, Some(0), "the tick reports the card's index");
         assert!(skills.com_styles[0], "the flag is set");
         let (_, changed) = window.columns(PesVersion::Pes21, &mut skills, vec![]);
-        assert!(!changed, "the next frame reports nothing new");
+        assert_eq!(changed, None, "the next frame reports nothing new");
 
         let changed = window.click_columns(centre(checkbox), PesVersion::Pes21, &mut skills);
-        assert!(changed, "the untick is a change");
+        assert_eq!(changed, Some(0), "the untick reports the same index");
         assert!(!skills.com_styles[0], "the flag is cleared");
     }
 
@@ -973,7 +980,7 @@ mod tests {
         let before = skills.skills;
         let cell = entry(&nodes, Role::CheckBox, &card_name(labels::SKILLS[skill]));
         let changed = window.click_columns(centre(cell), PesVersion::Pes21, &mut skills);
-        assert!(changed, "the tick is a change");
+        assert_eq!(changed, Some(skill), "the tick reports its own index");
         let mut expected = before;
         expected[skill] = true;
         assert_eq!(skills.skills, expected, "exactly that one flag changed");
@@ -981,7 +988,7 @@ mod tests {
         let before = skills.com_styles;
         let cell = entry(&nodes, Role::CheckBox, &card_name(labels::COM_STYLES[com]));
         let changed = window.click_columns(centre(cell), PesVersion::Pes21, &mut skills);
-        assert!(changed, "the tick is a change");
+        assert_eq!(changed, Some(com), "the tick reports its own index");
         let mut expected = before;
         expected[com] = true;
         assert_eq!(skills.com_styles, expected, "exactly that one flag changed");

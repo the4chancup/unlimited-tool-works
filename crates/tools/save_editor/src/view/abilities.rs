@@ -46,8 +46,8 @@ use crate::view::group_frame::{GROUP_GAP, stretch_to};
 use crate::view::group_locks::GroupLocks;
 use crate::view::worker::{Pending, WorkerResult};
 use crate::view::{
-    ActiveRules, BadgeKey, OwnBadge, Refusal, SaveView, edit_player, edit_players, edit_team,
-    group_on, info_strip, live_marks, selected_player,
+    ActiveRules, BadgeKey, OwnBadge, Refusal, SaveView, edit_players, edit_team, group_on,
+    info_strip, live_marks, selected_player,
 };
 
 /// The Profile grid's registered-position combo.
@@ -176,6 +176,16 @@ const SECOND_COLUMN_MIN: f32 = 350.0;
 /// estimate: the stats grid's 177.4 inside the frame.
 const THIRD_COLUMN_MIN: f32 = 191.4;
 
+/// Which of `PlayerSkills`' two card lists a clicked card sits in: a
+/// card click's write sets that list's one flag on every member.
+#[derive(Clone, Copy)]
+enum CardList {
+    /// `PlayerSkills::skills` (the Skills panel's and the aside panel's).
+    Skills,
+    /// `PlayerSkills::com_styles` (the COM playing styles panel's).
+    ComStyles,
+}
+
 /// The columns for the selected player, under `info_strip`'s title: the
 /// three columns side by side spanning the pane — Skills' and Ability
 /// stats' the width their content needs, General info's what they leave —
@@ -271,7 +281,9 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         return;
     };
     let generation = *generation;
-    let mut skills_changed = false;
+    // The card a click ticked or unticked this frame: its list, its
+    // index there and the new flag — a frame clicks one card at most.
+    let mut card_clicks: Vec<(CardList, usize, bool)> = vec![];
     ui.push_id(("player", generation, player_id), |ui| {
         let spacing = ui.spacing().item_spacing;
         // The fixed columns' widths are the last pass's measured ones
@@ -379,7 +391,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
             let mut panels = vec![panel_frame(ui, |ui| {
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing = spacing;
-                    skills_changed |= skills_panel(
+                    if let Some(index) = skills_panel(
                         ui,
                         (
                             rules.as_ref(),
@@ -390,7 +402,9 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                         (team_id, slot, marks, locks.as_ref()),
                         &mut skills,
                         refusal,
-                    );
+                    ) {
+                        card_clicks.push((CardList::Skills, index, skills.skills[index]));
+                    }
                 });
             })];
             if let Some((title, aside)) = aside.as_ref() {
@@ -401,7 +415,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                     marks.map(|marks| (marks, live_marks::MarkedField::AsideCards)),
                     card_box_inset(ui) - CARD_COLS_MARGIN,
                     |ui| {
-                        skills_changed |= cards::card_columns(
+                        if let Some(index) = cards::card_columns(
                             ui,
                             version,
                             &mut skills.skills,
@@ -409,7 +423,9 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                             &labels::SKILLS,
                             aside,
                             PlayerField::Skill,
-                        );
+                        ) {
+                            card_clicks.push((CardList::Skills, index, skills.skills[index]));
+                        }
                     },
                 ));
             }
@@ -420,7 +436,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                 marks.map(|marks| (marks, live_marks::MarkedField::ComStyles)),
                 card_box_inset(ui) - CARD_COLS_MARGIN,
                 |ui| {
-                    skills_changed |= cards::card_columns(
+                    if let Some(index) = cards::card_columns(
                         ui,
                         version,
                         &mut skills.com_styles,
@@ -428,7 +444,9 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                         &labels::COM_STYLES,
                         &all_indices(&labels::COM_STYLES),
                         PlayerField::ComStyle,
-                    );
+                    ) {
+                        card_clicks.push((CardList::ComStyles, index, skills.com_styles[index]));
+                    }
                 },
             ));
             panels
@@ -506,15 +524,16 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
             egui::pos2(third_rect.max.x, row_bottom),
         ));
     });
-    if skills_changed {
-        edit_player(
-            session,
-            player_id,
-            egui::Id::unique(("abilities cards", player_id)).value(),
-            move |player| {
-                player.skills = skills;
-            },
-        );
+    // A card click writes the clicked card's one flag to every member
+    // — nothing else of `skills`, the first player's clone: written
+    // whole it would put his other cards over a member's own. One key,
+    // so the pushes merge into a single undo entry (`edit_players`).
+    let key = egui::Id::unique(("abilities cards", player_id)).value();
+    for (list, index, held) in card_clicks {
+        edit_players(session, &players, key, move |player| match list {
+            CardList::Skills => player.skills.skills[index] = held,
+            CardList::ComStyles => player.skills.com_styles[index] = held,
+        });
     }
 }
 
@@ -1354,7 +1373,9 @@ fn ability_stats(
 /// check that fails on him draws the red click line that opens the
 /// error in `refusal`, then the checkboxes in their two columns, the
 /// skills but the `aside` indices (the aside panel's own).
-/// Returns whether a card was ticked this frame. The badge runs on a
+/// Returns the index into `skills.skills` of the card a click ticked or
+/// unticked this frame — its new value written into `skills` — `None`
+/// when no card changed. The badge runs on a
 /// worker thread under `cards`'s `BadgeKey`
 /// (`worker::WorkerResult`'s cycle) — a `Session::revision` bump, a
 /// selection change or another ruleset re-asks it — and until the answer
@@ -1372,7 +1393,7 @@ fn skills_panel(
     (team_id, slot, marks, locks): (u32, u8, Option<live_marks::Marks<'_>>, Option<&GroupLocks>),
     skills: &mut PlayerSkills,
     refusal: &mut Option<Refusal>,
-) -> bool {
+) -> Option<usize> {
     let held_badge = if locks.is_some() {
         None
     } else {
