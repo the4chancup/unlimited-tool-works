@@ -267,9 +267,7 @@ fn an_undo_keeps_the_group() {
         "premise: the edit pushed an entry"
     );
 
-    window.frame(vec![key(egui::Key::Z, egui::Modifiers::CTRL, true)], |ui| {
-        show(ui, &mut view, &|| Vec::new())
-    });
+    ctrl_z(&mut window, &mut view);
     assert_eq!(
         player_entry(&view, 72210).basic.age,
         before,
@@ -1130,9 +1128,10 @@ fn each_new_flag_locks_on_its_own_fields_difference() {
 // A choice the players differ on is blank and live, never disabled:
 // the Registered position, Playing style and Nation combos show no
 // text, Stronger foot holds neither side, and the LB and RB ratings
-// choose no square — and a pick writes as any edit does: the foot's
-// unheld side, 72217's LB rating, the SS label's click registering it,
-// and the Nation and Playing style lists' picks. A blank combo's wheel
+// choose no square — and a pick writes it to every member as one undo
+// step, one Ctrl+Z putting each one's own back: the foot's unheld
+// side, 72217's LB rating, the SS label's click registering it, and
+// the Nation and Playing style lists' picks. A blank combo's wheel
 // steps nothing, there being no held item to step from. The shared
 // hand and CB rating show 72210's own. With the registered positions
 // differing no cell is outlined, the labels staying live — in the
@@ -1230,9 +1229,10 @@ fn a_groups_differing_choices_are_blank_and_live() {
         "premise: 72217's nation is the other listed ID"
     );
     // Still shared across the group: the hand and the CB rating; and SS
-    // is none of the three's registered position — a label click writes
-    // nothing on the registered one's own label, so only another
-    // position's proves the labels register under the group.
+    // is none of the three's registered position — a label click on a
+    // position a member already holds writes it to the others alone, so
+    // a position none of the three holds proves the labels register
+    // every member under the group.
     for (id, entry) in [(72210, &ten), (72212, &twelve), (72217, &seventeen)] {
         assert_eq!(
             entry.positions.stronger_hand, ten.positions.stronger_hand,
@@ -1453,7 +1453,7 @@ fn a_groups_differing_choices_are_blank_and_live() {
     }
 
     // Each blank field still drawn blank on this frame, then its pick
-    // writes to 72210 as any edit does.
+    // writes to every member, one undo step putting each one's own back.
     let nodes = draw(&mut window, &mut view);
     let sides = right_of_label(&nodes, "Stronger foot", Role::Button);
     assert_eq!(sides.len(), 2, "the foot's two sides");
@@ -1466,16 +1466,25 @@ fn a_groups_differing_choices_are_blank_and_live() {
     // The side 72210 does not hold (sides are Left then Right, the
     // stored index counting Right then Left).
     click(&mut window, sides[foot], &mut view);
-    assert_eq!(
-        usize::from(player_entry(&view, 72210).positions.stronger_foot),
-        1 - foot,
-        "the pick wrote the other side"
-    );
-    assert_ne!(
-        player_entry(&view, 72210).positions.stronger_foot,
-        player_entry(&view, 72212).positions.stronger_foot,
-        "72212 keeping 72210's old foot, the group still differs"
-    );
+    for id in [72210, 72212, 72217] {
+        assert_eq!(
+            usize::from(player_entry(&view, id).positions.stronger_foot),
+            1 - foot,
+            "{id} holds the picked side"
+        );
+    }
+    ctrl_z(&mut window, &mut view);
+    for (id, own) in [
+        (72210, ten.positions.stronger_foot),
+        (72212, twelve.positions.stronger_foot),
+        (72217, seventeen.positions.stronger_foot),
+    ] {
+        assert_eq!(
+            player_entry(&view, id).positions.stronger_foot,
+            own,
+            "one undo put {id}'s own foot back"
+        );
+    }
 
     let nodes = draw(&mut window, &mut view);
     let squares = rating_buttons(&nodes, "LB");
@@ -1489,16 +1498,25 @@ fn a_groups_differing_choices_are_blank_and_live() {
     );
     let lb = usize::from(seventeen.positions.playable[10]);
     click(&mut window, squares[lb], &mut view);
-    assert_eq!(
-        player_entry(&view, 72210).positions.playable[10],
-        seventeen.positions.playable[10],
-        "the pick wrote 72217's rating"
-    );
-    assert_ne!(
-        player_entry(&view, 72210).positions.playable[10],
-        player_entry(&view, 72212).positions.playable[10],
-        "72212 keeping the old LB rating, the group still differs"
-    );
+    for id in [72210, 72212, 72217] {
+        assert_eq!(
+            player_entry(&view, id).positions.playable[10],
+            seventeen.positions.playable[10],
+            "{id} holds the picked rating"
+        );
+    }
+    ctrl_z(&mut window, &mut view);
+    for (id, own) in [
+        (72210, ten.positions.playable[10]),
+        (72212, twelve.positions.playable[10]),
+        (72217, seventeen.positions.playable[10]),
+    ] {
+        assert_eq!(
+            player_entry(&view, id).positions.playable[10],
+            own,
+            "one undo put {id}'s own rating back"
+        );
+    }
 
     // The registered mark gone, the labels stay live — hand cursor,
     // tooltip and click alike: a click on the SS label registers it.
@@ -1523,11 +1541,25 @@ fn a_groups_differing_choices_are_blank_and_live() {
         "the live label's tooltip"
     );
     click(&mut window, ss_label, &mut view);
-    assert_eq!(
-        usize::from(player_entry(&view, 72210).positions.registered),
-        ss,
-        "the live label's click registered SS"
-    );
+    for id in [72210, 72212, 72217] {
+        assert_eq!(
+            usize::from(player_entry(&view, id).positions.registered),
+            ss,
+            "{id} registered SS on the label's click"
+        );
+    }
+    ctrl_z(&mut window, &mut view);
+    for (id, own) in [
+        (72210, ten.positions.registered),
+        (72212, twelve.positions.registered),
+        (72217, seventeen.positions.registered),
+    ] {
+        assert_eq!(
+            player_entry(&view, id).positions.registered,
+            own,
+            "one undo put {id}'s own registered position back"
+        );
+    }
 
     // A pick in the blank Registered position combo itself: a position
     // none of the three holds.
@@ -1549,11 +1581,25 @@ fn a_groups_differing_choices_are_blank_and_live() {
             .expect("the registered combo"),
         &position_label(free),
     );
-    assert_eq!(
-        player_entry(&view, 72210).positions.registered,
-        free,
-        "the combo's pick registered 72210"
-    );
+    for id in [72210, 72212, 72217] {
+        assert_eq!(
+            player_entry(&view, id).positions.registered,
+            free,
+            "{id} registered at the combo's pick"
+        );
+    }
+    ctrl_z(&mut window, &mut view);
+    for (id, own) in [
+        (72210, ten.positions.registered),
+        (72212, twelve.positions.registered),
+        (72217, seventeen.positions.registered),
+    ] {
+        assert_eq!(
+            player_entry(&view, id).positions.registered,
+            own,
+            "one undo put {id}'s own registered position back"
+        );
+    }
 
     let nation_text = own
         .iter()
@@ -1595,25 +1641,41 @@ fn a_groups_differing_choices_are_blank_and_live() {
     window.frame(vec![egui::Event::Text(run)], |ui| {
         show(ui, &mut view, &|| Vec::new())
     });
-    assert_eq!(
-        player_entry(&view, 72210).basic.nationality,
-        nation,
-        "the typed run picked it"
-    );
+    for id in [72210, 72212, 72217] {
+        assert_eq!(
+            player_entry(&view, id).basic.nationality,
+            nation,
+            "{id} holds the typed run's pick"
+        );
+    }
     window.frame(
         vec![key(egui::Key::Escape, egui::Modifiers::NONE, true)],
         |ui| show(ui, &mut view, &|| Vec::new()),
     );
-    assert_eq!(
-        player_entry(&view, 72210).basic.nationality,
-        nation,
-        "Escape put nothing back: the pick stands"
-    );
+    for id in [72210, 72212, 72217] {
+        assert_eq!(
+            player_entry(&view, id).basic.nationality,
+            nation,
+            "{id}: Escape put nothing back, the pick stands"
+        );
+    }
+    ctrl_z(&mut window, &mut view);
+    for (id, own) in [
+        (72210, ten.basic.nationality),
+        (72212, twelve.basic.nationality),
+        (72217, seventeen.basic.nationality),
+    ] {
+        assert_eq!(
+            player_entry(&view, id).basic.nationality,
+            own,
+            "one undo put {id}'s own nation back"
+        );
+    }
 
     let nodes = draw(&mut window, &mut view);
     assert_blank(&nodes, "Nation");
     // A listed nation none of the three holds at this point, so the
-    // pick must change 72210's. Its row is off the open list's scroll
+    // pick must change theirs. Its row is off the open list's scroll
     // (the solo opening centred 72210's own), so the pick goes through
     // the row's AccessKit action — the pointer reaches only the drawn
     // rows — and Escape closes the list after.
@@ -1644,11 +1706,25 @@ fn a_groups_differing_choices_are_blank_and_live() {
         vec![key(egui::Key::Escape, egui::Modifiers::NONE, true)],
         |ui| show(ui, &mut view, &|| Vec::new()),
     );
-    assert_eq!(
-        player_entry(&view, 72210).basic.nationality,
-        third,
-        "the pick wrote the nation none of the three held"
-    );
+    for id in [72210, 72212, 72217] {
+        assert_eq!(
+            player_entry(&view, id).basic.nationality,
+            third,
+            "{id} holds the nation none of the three held"
+        );
+    }
+    ctrl_z(&mut window, &mut view);
+    for (id, own) in [
+        (72210, ten.basic.nationality),
+        (72212, twelve.basic.nationality),
+        (72217, seventeen.basic.nationality),
+    ] {
+        assert_eq!(
+            player_entry(&view, id).basic.nationality,
+            own,
+            "one undo put {id}'s own nation back"
+        );
+    }
 
     let nodes = draw(&mut window, &mut view);
     assert_blank(&nodes, "Playing style");
@@ -1661,16 +1737,30 @@ fn a_groups_differing_choices_are_blank_and_live() {
             .expect("the style combo"),
         &team_widgets::cards::playing_style_text(PesVersion::Pes21, twelve.positions.playing_style),
     );
-    assert_eq!(
-        player_entry(&view, 72210).positions.playing_style,
-        twelve.positions.playing_style,
-        "the pick wrote 72212's style"
-    );
+    for id in [72210, 72212, 72217] {
+        assert_eq!(
+            player_entry(&view, id).positions.playing_style,
+            twelve.positions.playing_style,
+            "{id} holds the picked style"
+        );
+    }
+    ctrl_z(&mut window, &mut view);
+    for (id, own) in [
+        (72210, ten.positions.playing_style),
+        (72212, twelve.positions.playing_style),
+        (72217, seventeen.positions.playing_style),
+    ] {
+        assert_eq!(
+            player_entry(&view, id).positions.playing_style,
+            own,
+            "one undo put {id}'s own style back"
+        );
+    }
 
     // The List layout: the same blanks and the same live labels — LB
-    // and RB still differ on their ratings (72212 keeps the old LB
-    // value), CB's stays 72210's own, no cell is outlined and another
-    // position's label registers him.
+    // and RB still differ on their ratings (the picks above were each
+    // undone), CB's stays 72210's own, no cell is outlined and another
+    // position's label registers every member there.
     view.positions_layout = PositionsLayout::List;
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     for position in ["LB", "RB"] {
@@ -1708,7 +1798,7 @@ fn a_groups_differing_choices_are_blank_and_live() {
         "List: no registered outline while the marks differ"
     );
     // A position none of the three is registered at: its label cell
-    // takes the click and registers 72210 there.
+    // takes the click and registers every member there.
     let free = (0..POSITIONS.len())
         .find(|&index| {
             ![72210, 72212, 72217]
@@ -1736,11 +1826,25 @@ fn a_groups_differing_choices_are_blank_and_live() {
         "List: the live label cell's tooltip"
     );
     click(&mut window, free_label, &mut view);
-    assert_eq!(
-        usize::from(player_entry(&view, 72210).positions.registered),
-        free,
-        "List: the live label cell's click registered 72210"
-    );
+    for id in [72210, 72212, 72217] {
+        assert_eq!(
+            usize::from(player_entry(&view, id).positions.registered),
+            free,
+            "List: {id} registered at the live label cell's click"
+        );
+    }
+    ctrl_z(&mut window, &mut view);
+    for (id, own) in [
+        (72210, ten.positions.registered),
+        (72212, twelve.positions.registered),
+        (72217, seventeen.positions.registered),
+    ] {
+        assert_eq!(
+            player_entry(&view, id).positions.registered,
+            own,
+            "List: one undo put {id}'s own registered position back"
+        );
+    }
 }
 
 // The blank Nation list holds no `ID - ?` row even when the group's
@@ -1973,15 +2077,25 @@ fn a_group_sharing_all_but_the_hand_blanks_it_alone() {
         .expect("72210's nation is listed");
     assert_editable(&nodes, "Nation", nation_text);
 
-    // The blank pick writes as any edit does: the side 72210 does not
-    // hold.
+    // The blank pick writes to every member as one undo step: the side
+    // 72210 does not hold, which is 72219's own already.
     let sides = right_of_label(&nodes, "Stronger hand", Role::Button);
     click(&mut window, sides[usize::from(hand)], &mut view);
-    assert_eq!(
-        player_entry(&view, 72210).positions.stronger_hand,
-        Some(1 - hand),
-        "the pick wrote the other side"
-    );
+    for id in [72210, 72219] {
+        assert_eq!(
+            player_entry(&view, id).positions.stronger_hand,
+            Some(1 - hand),
+            "{id} holds the picked side"
+        );
+    }
+    ctrl_z(&mut window, &mut view);
+    for (id, own) in [(72210, hand), (72219, 1 - hand)] {
+        assert_eq!(
+            player_entry(&view, id).positions.stronger_hand,
+            Some(own),
+            "one undo put {id}'s own back"
+        );
+    }
 }
 
 // A held Live AATF check's field marks stay off a group's view — each
@@ -2877,3 +2991,4 @@ fn cards_match_on_the_skills_and_the_com_styles_both() {
 }
 
 mod cards;
+mod group_edits;

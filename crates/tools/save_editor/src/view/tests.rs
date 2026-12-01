@@ -377,6 +377,13 @@ fn key(key: egui::Key, modifiers: egui::Modifiers, pressed: bool) -> egui::Event
     }
 }
 
+/// A Ctrl+Z frame: the undo's keypress, one undo step taken back.
+fn ctrl_z(window: &mut Headless, view: &mut SaveView) {
+    window.frame(vec![key(egui::Key::Z, egui::Modifiers::CTRL, true)], |ui| {
+        show(ui, view, &|| Vec::new())
+    });
+}
+
 /// The Button whose label starts with `label` (a menu item's label carries
 /// its shortcut text after the name). The welcome panel draws the same
 /// opens under the menu, so the leftmost match answers: a menu popup

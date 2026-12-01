@@ -7,8 +7,9 @@
 //! the Nation combo — and Main stats under it, Captain in its title's
 //! row, the pair rows on the same halves so every box of both panels
 //! lines up, then the combos whose labels share one column. Each
-//! control edits a copy of the entry and, when it changes, pushes it
-//! under its own `egui::Id` (the undo stack's merge key).
+//! control edits a copy of each selected player's entry and, when it
+//! changes, pushes it under its own `egui::Id` (the undo stack's merge
+//! key) — under a group, every selected row's entry as one undo step.
 
 use std::borrow::Cow;
 
@@ -35,8 +36,8 @@ use crate::view::abilities::{
 use crate::view::group_locks::GroupLocks;
 use crate::view::live_marks::{MarkedField, Marks};
 use crate::view::{
-    PlayerScreen, Reveal, SaveView, Selection, edit_player, edit_team, group_on, selected_player,
-    selected_team_id,
+    PlayerScreen, Reveal, SaveView, Selection, edit_player, edit_players, edit_team, group_on,
+    selected_player, selected_team_id,
 };
 
 /// The General info panel's Name field.
@@ -299,16 +300,19 @@ fn last_shown_slot(view: &SaveView, team_id: u32) -> Option<u8> {
 /// the group's while one is on: the two names, their counts with them,
 /// and the shirt number's and age's boxes — the fields outside the set
 /// a group edits — draw empty and locked, and the nation draws blank
-/// when the players differ on it (`nation_row`).
+/// when the players differ on it (`nation_row`). `players` is the
+/// members a field write reaches — the group's, or the selected one's
+/// alone — its first the player the view draws.
 pub(super) fn general(
     ui: &mut egui::Ui,
     session: &mut Session,
     team_id: u32,
     slot: u8,
-    player_id: u32,
+    players: &[u32],
     (marks, locks): (Option<Marks<'_>>, Option<&GroupLocks>),
     focused: &mut Option<egui::Id>,
 ) {
+    let player_id = players[0];
     let (mut name, stored_name, mut shirt, stored_shirt, nation, mut shirt_number, age, schema) = {
         let file = session.file();
         let player = file.player(player_id).expect("the selected player");
@@ -529,7 +533,7 @@ pub(super) fn general(
                     number_box(
                         ui,
                         session,
-                        player_id,
+                        players,
                         age,
                         max(schema, PlayerField::Age),
                         |player, shown| player.basic.age = shown,
@@ -546,7 +550,7 @@ pub(super) fn general(
     if let Some(row) = nation_row(
         ui,
         session,
-        player_id,
+        players,
         (!locks.is_some_and(|locks| locks.nation)).then_some(nation),
         schema.version,
         label_col,
@@ -665,14 +669,14 @@ pub(super) fn label_width(ui: &egui::Ui, label: &str) -> f32 {
 }
 
 /// One pair's 54-wide `DragValue` over `shown` capped at `max`; a change
-/// pushes the player's entry with `set` applied.
+/// pushes each of `players`' entries with `set` applied.
 fn number_box<N: egui::emath::Numeric + TryFrom<u64>>(
     ui: &mut egui::Ui,
     session: &mut Session,
-    player_id: u32,
+    players: &[u32],
     shown: N,
     max: u64,
-    set: impl FnOnce(&mut PlayerEntry, N),
+    set: impl Fn(&mut PlayerEntry, N),
 ) {
     let mut shown = shown;
     let range = N::from_f64(0.0)..=N::try_from(max).unwrap_or(N::MAX);
@@ -686,7 +690,7 @@ fn number_box<N: egui::emath::Numeric + TryFrom<u64>>(
         response.mark_changed();
     }
     if response.changed() {
-        edit_player(session, player_id, response.id.value(), |player| {
+        edit_players(session, players, response.id.value(), |player| {
             set(player, shown);
         });
     }
@@ -701,16 +705,19 @@ fn number_box<N: egui::emath::Numeric + TryFrom<u64>>(
 /// `marks` is Live AATF's held check's, while it is the selected
 /// player's team's. `locks` is the group's while one is on: a box the
 /// players do not share is `locked_number` instead, and a combo or
-/// toggle they do not share draws blank and live (`combos`).
+/// toggle they do not share draws blank and live (`combos`). `players`
+/// is the members a field write reaches — the group's, or the selected
+/// one's alone — its first the player the view draws.
 pub(super) fn main_stats(
     ui: &mut egui::Ui,
     session: &mut Session,
-    player_id: u32,
+    players: &[u32],
     stats: &PlayerStats,
     positions: &PlayerPositions,
     version: PesVersion,
     (marks, locks): (Option<Marks<'_>>, Option<&GroupLocks>),
 ) {
+    let player_id = players[0];
     let (height, weight) = {
         let player = session
             .file()
@@ -732,7 +739,7 @@ pub(super) fn main_stats(
                     number_box(
                         ui,
                         session,
-                        player_id,
+                        players,
                         height,
                         max(schema, PlayerField::Height),
                         |player, shown| player.basic.height = shown,
@@ -752,7 +759,7 @@ pub(super) fn main_stats(
                     number_box(
                         ui,
                         session,
-                        player_id,
+                        players,
                         weight,
                         max(schema, PlayerField::Weight),
                         |player, shown| player.basic.weight = shown,
@@ -783,7 +790,7 @@ pub(super) fn main_stats(
                         if locks.is_some_and(|locks| locks.small_stats[index]) {
                             locked_number(ui, egui::vec2(BOX_WIDTH, ui.spacing().interact_size.y));
                         } else {
-                            small_box(ui, session, player_id, stats, &SMALL_STATS[index]);
+                            small_box(ui, session, players, stats, &SMALL_STATS[index]);
                         }
                     },
                 );
@@ -799,7 +806,7 @@ pub(super) fn main_stats(
     combos(
         ui,
         session,
-        player_id,
+        players,
         positions,
         version,
         field_width,
@@ -917,18 +924,22 @@ fn run_pick(own: &[(u16, String)], run: &str) -> Option<u16> {
 /// scrolls to no row and marks none, the wheel steps nothing since
 /// there is no held entry, and a typed run or a pick writes as usual.
 /// With a nation held, the wheel over the closed combo steps through
-/// the entries, as Registered position's does. Returns a typed pick's
-/// row id: it took the keyboard (`response.request_focus`), so the
-/// caller records it as the held widget.
+/// the entries, as Registered position's does. `players` is the members
+/// a pick writes — the group's, or the selected one's alone — its
+/// first the player the view draws, whose id salts the row's state.
+/// Returns a typed pick's row id: it took the keyboard
+/// (`response.request_focus`), so the caller records it as the held
+/// widget.
 fn nation_row(
     ui: &mut egui::Ui,
     session: &mut Session,
-    player_id: u32,
+    players: &[u32],
     held: Option<u16>,
     version: PesVersion,
     label_col: f32,
     field_width: f32,
 ) -> Option<egui::Id> {
+    let player_id = players[0];
     let mut focus = None;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
@@ -1073,7 +1084,7 @@ fn nation_row(
         if let Some(next) = picked
             && picked != held
         {
-            edit_player(session, player_id, combo.response.id.value(), |player| {
+            edit_players(session, players, combo.response.id.value(), |player| {
                 player.basic.nationality = next;
             });
         }
@@ -1089,7 +1100,7 @@ fn nation_row(
 fn small_box(
     ui: &mut egui::Ui,
     session: &mut Session,
-    player_id: u32,
+    players: &[u32],
     stats: &PlayerStats,
     small: &SmallStat,
 ) {
@@ -1114,7 +1125,7 @@ fn small_box(
         response.mark_changed();
     }
     if response.changed() {
-        edit_player(session, player_id, response.id.value(), move |player| {
+        edit_players(session, players, response.id.value(), move |player| {
             (small.set)(&mut player.stats, shown - small.shift);
         });
     }
@@ -1129,16 +1140,18 @@ fn small_box(
 /// before their labels. `locks` is the group's while one is on: a field
 /// the players do not share draws blank and live (the draft's `blank`)
 /// — the toggle with neither side held, the combo with no text and no
-/// row marked — its pick writing as usual.
+/// row marked — its pick writing to each of `players`' entries as one
+/// undo step.
 fn combos(
     ui: &mut egui::Ui,
     session: &mut Session,
-    player_id: u32,
+    players: &[u32],
     positions: &PlayerPositions,
     version: PesVersion,
     field_width: f32,
     (marks, locks): (Option<Marks<'_>>, Option<&GroupLocks>),
 ) {
+    let player_id = players[0];
     egui::Grid::new("general combos")
         .num_columns(2)
         .spacing(egui::vec2(LABEL_GAP, FIELD_SPACING))
@@ -1152,7 +1165,7 @@ fn combos(
                 positions.stronger_foot
             };
             if let Some((side, key)) = side_row(ui, field_width, foot) {
-                edit_player(session, player_id, key, |player| {
+                edit_players(session, players, key, |player| {
                     player.positions.stronger_foot = side;
                 });
             }
@@ -1174,7 +1187,7 @@ fn combos(
                         stored
                     };
                     if let Some((side, key)) = side_row(ui, field_width, hand) {
-                        edit_player(session, player_id, key, |player| {
+                        edit_players(session, players, key, |player| {
                             player.positions.stronger_hand = Some(side);
                         });
                     }
@@ -1222,7 +1235,7 @@ fn combos(
             if let Some(next) = picked
                 && picked != held
             {
-                edit_player(session, player_id, combo.response.id.value(), |player| {
+                edit_players(session, players, combo.response.id.value(), |player| {
                     player.positions.registered = next;
                 });
             }
@@ -1241,9 +1254,9 @@ fn combos(
                     &mut style,
                     locks.is_some_and(|locks| locks.playing_style),
                 ) {
-                    edit_player(
+                    edit_players(
                         session,
-                        player_id,
+                        players,
                         egui::Id::unique(("abilities playing style", player_id)).value(),
                         |player| {
                             player.positions.playing_style = style;
