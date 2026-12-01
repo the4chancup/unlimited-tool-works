@@ -162,8 +162,9 @@ pub(crate) struct SaveView {
     /// unchanged call running one comparison and no lookup in the save.
     /// The two alone key it: no edit writes a roster slot's
     /// player id while a save is open (a roster reorder trades the
-    /// records between the ids), so `members` cannot move under an
-    /// unchanged selection.
+    /// records between the ids, and `following_selection` moves the
+    /// selection's and the group's slots to where they land), so
+    /// `members` cannot move under an unchanged selection.
     members_for: (Option<Selection>, Vec<(u32, u8)>),
     /// The group's `GroupLocks` as last computed, with the session's
     /// `revision()` they were computed at: `refresh_members` drops them
@@ -1771,37 +1772,65 @@ pub(crate) fn edit_team(
 /// leave it on whoever then holds the slot: the record of the selected
 /// slot's player is read before `step`, and the slot in the same team
 /// whose player holds it after (a move never crosses teams, so the
-/// search stays in the one roster). A step that trades nothing finds the
-/// record where it was; a selection that is not a player row, or a slot
-/// holding no player, is left alone.
+/// search stays in the one roster, `slot_of_record`). While a group is
+/// on each of its rows follows the same way, so the players selected
+/// together stay selected, each in the slot the step puts him, the first
+/// still the selected row. A step that trades nothing finds the records
+/// where they were; a selection that is not a player row, a slot holding
+/// no player, or a group that is not on is left alone.
 fn following_selection<R>(view: &mut SaveView, step: impl FnOnce(&mut Session) -> R) -> Option<R> {
     let session = view.session.as_mut()?;
-    let followed = match view.selected {
-        Some(Selection::Player(team_id, slot)) => session
+    let record_at = |team_id: u32, slot: u8| {
+        session
             .slot_player(team_id, slot)
-            .map(|id| (team_id, session.record_of(id))),
+            .map(|id| session.record_of(id))
+    };
+    let followed = match view.selected {
+        Some(Selection::Player(team_id, slot)) => {
+            record_at(team_id, slot).map(|record| (team_id, record))
+        }
         _ => None,
+    };
+    let members: Vec<Option<u32>> = if group_on(view.selected, &view.group) {
+        view.group
+            .iter()
+            .map(|&(team_id, slot)| record_at(team_id, slot))
+            .collect()
+    } else {
+        Vec::new()
     };
     let result = step(session);
     if let Some((team_id, record)) = followed
-        && let Some(team) = session.file().team(team_id)
+        && let Some(slot) = slot_of_record(session, team_id, record)
     {
-        for slot in 0..team.roster.len() {
-            let slot = u8::try_from(slot).expect("a roster is at most 40 slots");
-            if session
-                .slot_player(team_id, slot)
-                .is_some_and(|id| session.record_of(id) == record)
-            {
-                let landed = Some(Selection::Player(team_id, slot));
-                if view.selected != landed {
-                    view.selected = landed;
-                    view.reveal_selected = Some(Reveal::Nearest);
-                }
-                break;
-            }
+        let landed = Some(Selection::Player(team_id, slot));
+        if view.selected != landed {
+            view.selected = landed;
+            view.reveal_selected = Some(Reveal::Nearest);
+        }
+    }
+    for (entry, record) in view.group.iter_mut().zip(members) {
+        if let Some(slot) = record.and_then(|record| slot_of_record(session, entry.0, record)) {
+            *entry = (entry.0, slot);
         }
     }
     Some(result)
+}
+
+/// The slot in `team_id`'s roster whose player holds `record`; `None`
+/// for a team the save lacks or a record no slot's player holds.
+fn slot_of_record(session: &Session, team_id: u32, record: u32) -> Option<u8> {
+    let team = session.file().team(team_id)?;
+    for slot in 0..team.roster.len() {
+        let slot = u8::try_from(slot).expect("a roster is at most 40 slots");
+        if session
+            .slot_player(team_id, slot)
+            .is_some_and(|id| session.record_of(id) == record)
+        {
+            return Some(slot);
+        }
+    }
+    None
 }
 
 /// The selected row's team id — a player row's team or a team row's own;

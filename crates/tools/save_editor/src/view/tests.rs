@@ -325,14 +325,7 @@ fn pick_team(window: &mut Headless, view: &mut SaveView, name: &str) -> Vec<acce
         {
             return action_click(window, view, *item);
         }
-        let combo = pairs
-            .iter()
-            .map(|(_, node)| node)
-            .find(|node| {
-                node.role() == Role::ComboBox
-                    && node.bounds().is_some_and(|bounds| bounds.x1 < 300.0)
-            })
-            .expect("the list's team selector");
+        let combo = selector_combo(pairs.iter().map(|(_, node)| node));
         click(window, combo, view);
     }
     panic!("the team selector never showed {name:?}");
@@ -1197,9 +1190,9 @@ fn assert_combo_width(window: &Headless, combo: &accesskit::Node, labels: &[Stri
 }
 
 /// The team selector's combo: the list panel's leftmost.
-fn selector_combo(nodes: &[accesskit::Node]) -> &accesskit::Node {
+fn selector_combo<'a>(nodes: impl IntoIterator<Item = &'a accesskit::Node>) -> &'a accesskit::Node {
     nodes
-        .iter()
+        .into_iter()
         .filter(|node| node.role() == Role::ComboBox)
         .min_by(|a, b| {
             let x = |node: &&accesskit::Node| node.bounds().map(|r| r.x0).unwrap_or(f64::MAX);

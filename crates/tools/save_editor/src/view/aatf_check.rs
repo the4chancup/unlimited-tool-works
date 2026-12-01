@@ -96,35 +96,49 @@ pub(super) fn current_team(team: TeamChoice, selected: Option<Selection>) -> Opt
     }
 }
 
+/// The view state a row's click moves, bundled as the fields the jump's
+/// callers hand the helpers together: `selected` and `group`, then
+/// `team`, `team_category` and `filter`, the list's own narrowing, which
+/// the click widens so the list shows the row it selects.
+pub(super) struct ListPick<'a> {
+    /// The selected row.
+    pub(super) selected: &'a mut Option<Selection>,
+    /// The player rows selected together, the selected one first.
+    pub(super) group: &'a mut Vec<(u32, u8)>,
+    /// The selector's choice.
+    pub(super) team: &'a mut TeamChoice,
+    /// The selector's category.
+    pub(super) team_category: &'a mut TeamCategory,
+    /// The filter box's text.
+    pub(super) filter: &'a mut String,
+}
+
 /// A row's click for a team itself (the unsaved changes list's team and
 /// `Player order` rows, the team file panel's own-team button): the
-/// team's own row selected, the selector moved to it unless it reads All
-/// teams and a category that leaves it out widened to `All` (the list
-/// must show the row it selects), the filter cleared as `select_player`
-/// clears it. Returns `Reveal::Top`, a team row's reveal.
-pub(super) fn select_team(
-    team_id: u32,
-    selected: &mut Option<Selection>,
-    team: &mut TeamChoice,
-    category: &mut TeamCategory,
-    filter: &mut String,
-) -> Reveal {
-    *selected = Some(Selection::Team(team_id));
-    if *team != TeamChoice::All {
-        *team = TeamChoice::Team(team_id);
+/// team's own row selected, the group ended, the selector moved to the
+/// team unless it reads All teams and a category that leaves it out
+/// widened to `All` (the list must show the row it selects), the filter
+/// cleared as `select_player` clears it. Returns `Reveal::Top`, a team
+/// row's reveal.
+pub(super) fn select_team(team_id: u32, pick: &mut ListPick<'_>) -> Reveal {
+    *pick.selected = Some(Selection::Team(team_id));
+    pick.group.clear();
+    if *pick.team != TeamChoice::All {
+        *pick.team = TeamChoice::Team(team_id);
     }
-    if !category.contains(team_id) {
-        *category = TeamCategory::All;
+    if !pick.team_category.contains(team_id) {
+        *pick.team_category = TeamCategory::All;
     }
-    filter.clear();
+    pick.filter.clear();
     Reveal::Top
 }
 
 /// A click on a row naming a player — a violation's (the Live AATF
 /// dock's or Multi-team AATF's), the Comparator's, the patch table's or
-/// the unsaved changes list's: the player selected, the selector moved to
-/// his team unless it reads All teams and a category that leaves it out
-/// widened to `All` (the list must show the row it selects).
+/// the unsaved changes list's: the player selected, the group ended,
+/// the selector moved to his team unless it reads All teams and a
+/// category that leaves it out widened to `All` (the list must show the
+/// row it selects).
 /// A `FieldedNotA` row selects his team's row instead (the pitch his
 /// cross is on is the team view's), the named preset shown on the first
 /// of its fielded formations whose slot for his starting-eleven index
@@ -134,14 +148,11 @@ pub(super) fn select_team(
 /// the list for.
 pub(super) fn select_player(
     player: SelectedPlayer,
-    selected: &mut Option<Selection>,
-    team: &mut TeamChoice,
-    category: &mut TeamCategory,
-    filter: &mut String,
+    pick: &mut ListPick<'_>,
     team_tactics: &TeamTactics,
     tactics_view: &mut TacticsView,
 ) -> Reveal {
-    *selected = match player.fielded {
+    *pick.selected = match player.fielded {
         Some(fielded) => {
             tactics_view.preset = usize::from(fielded.preset).saturating_sub(1).min(2);
             let preset = &team_tactics.presets[tactics_view.preset];
@@ -164,16 +175,17 @@ pub(super) fn select_player(
         }
         None => Some(Selection::Player(player.team_id, player.slot)),
     };
-    if *team != TeamChoice::All {
-        *team = TeamChoice::Team(player.team_id);
+    pick.group.clear();
+    if *pick.team != TeamChoice::All {
+        *pick.team = TeamChoice::Team(player.team_id);
     }
-    if !category.contains(player.team_id) {
-        *category = TeamCategory::All;
+    if !pick.team_category.contains(player.team_id) {
+        *pick.team_category = TeamCategory::All;
     }
     // As `open` clears it: the row the click selects would be hidden by a
     // filter matching nothing.
-    filter.clear();
-    reveal_for(*selected)
+    pick.filter.clear();
+    reveal_for(*pick.selected)
 }
 
 /// The issue count the callers draw: the Error and Warning violations of
@@ -316,5 +328,49 @@ mod tests {
         assert_eq!(issues(&check_with(aatf::Severity::Error)), 1);
         assert_eq!(issues(&check_with(aatf::Severity::Warning)), 1);
         assert_eq!(issues(&check_with(aatf::Severity::Suggestion)), 0);
+    }
+
+    // A row's click ends the group: each helper empties it. The player
+    // the click selects is the group's own first entry and the team is
+    // its player's, so `selected` changes nothing or only its kind. A
+    // lost clear would keep the group on its stale rows, the member's
+    // next edit landing on whoever holds them.
+    #[test]
+    fn a_rows_click_ends_the_group() {
+        let mut selected = Some(Selection::Player(701, 0));
+        let mut group = vec![(701, 0), (701, 4)];
+        select_player(
+            SelectedPlayer {
+                team_id: 701,
+                slot: 0,
+                fielded: None,
+            },
+            &mut ListPick {
+                selected: &mut selected,
+                group: &mut group,
+                team: &mut TeamChoice::All,
+                team_category: &mut TeamCategory::All,
+                filter: &mut String::new(),
+            },
+            &TeamTactics::default(),
+            &mut TacticsView::default(),
+        );
+        assert_eq!(selected, Some(Selection::Player(701, 0)));
+        assert!(group.is_empty(), "select_player emptied the group");
+
+        let mut selected = Some(Selection::Player(701, 0));
+        let mut group = vec![(701, 0), (701, 4)];
+        select_team(
+            701,
+            &mut ListPick {
+                selected: &mut selected,
+                group: &mut group,
+                team: &mut TeamChoice::All,
+                team_category: &mut TeamCategory::All,
+                filter: &mut String::new(),
+            },
+        );
+        assert_eq!(selected, Some(Selection::Team(701)));
+        assert!(group.is_empty(), "select_team emptied the group");
     }
 }
