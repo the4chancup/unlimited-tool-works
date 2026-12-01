@@ -21096,3 +21096,15 @@ name and team. With one player selected the message stays as it is.
 Why: a selection made under Every team can hold dozens of players, and the rules' error names
 the tier and the rule but not the player, so a member could not tell which one to look at.
 Plan: `plans/save_editor.md` "Several players selected" edited.
+
+## 2026-12-01 — save_editor — players selected together stay selected through an undo of a move
+Decision: an undo or a redo of a roster move, or the X on its row of the unsaved changes list,
+keeps every player selected together selected, each in the slot the step puts him, as it
+already keeps the one selected player.
+Why: the selection names roster slots, and such a step trades the players' records between
+the slots. Followed only for the first member, the group's other rows would name whoever then
+holds their slots, and the next edit would go to players the member never picked. Ending the
+group was the alternative, but it would drop a selection the member made, while the same step
+keeps a lone selected player.
+Plan: `plans/save_editor.md` "Player list", its drag-and-drop reordering (the paragraph starting "A drop selects
+the moved player") edited.
