@@ -3,9 +3,9 @@
 //! ruleset's order, the other tiers' right then the Set stats cell (the
 //! Player menu's Set all stats in one click, 40 to 99), each a
 //! `Session::apply_tier` as one undoable edit. They act on the selected
-//! player, so a team row leaves them disabled with the reason on hover. A
-//! failed `apply_tier` leaves the player as he was and shows the error in
-//! the refusal dialog.
+//! players, so a team row leaves them disabled with the reason on hover. A
+//! failed `apply_tier` leaves the players as they were and shows the error
+//! in the refusal dialog.
 
 use studio_core::widgets::{
     add_enabled_ui, number_arrows, number_box, number_wheel_steps, step_number,
@@ -13,7 +13,8 @@ use studio_core::widgets::{
 
 use crate::session::Session;
 use crate::view::{
-    NUMBER_BOX, Refusal, SaveView, group_on, selected_player, similar, surrender_focus,
+    NUMBER_BOX, Refusal, SaveView, group_on, selected_members, selected_player, similar,
+    surrender_focus,
 };
 
 /// The disabled controls' tooltip on a team selection.
@@ -35,7 +36,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     // The Select all similar players button heads the grid, the draft's
     // `.wide` row (its `similarButton`), as wide as the two columns.
     similar_button(ui, view);
-    let player = selected_player(view);
+    let members = selected_members(view);
     // The columns' contents: the medal tiers left in the ruleset's order,
     // the others right then the Set stats cell (the draft's `.qacol`s).
     // The tiers are borrowed off `view.rules`; `session` and `refusal`
@@ -72,11 +73,11 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                 // column stays where it stands.
                 ui.set_min_width(cell.x);
                 for tier in tiers {
-                    tier_button(ui, session, refusal, rules, tier, player, cell);
+                    tier_button(ui, session, refusal, rules, tier, &members, cell);
                 }
                 // Set stats ends the right column, under the other tiers.
                 if index == 1 {
-                    set_stats_cell(ui, session, stat_value, player, cell);
+                    set_stats_cell(ui, session, stat_value, &members, cell);
                 }
             });
         }
@@ -115,19 +116,19 @@ fn similar_button(ui: &mut egui::Ui, view: &mut SaveView) {
 }
 
 /// One "Make <tier>" cell of a column: a
-/// `Session::apply_tier` as one undoable edit, the tier's name on hover
-/// (also the elided label's name), a failed run leaving the player as he
-/// was with the error in `refusal`.
+/// `Session::apply_tier` on the selected players as one undoable edit,
+/// the tier's name on hover (also the elided label's name), a failed run
+/// leaving them as they were with the error in `refusal`.
 fn tier_button(
     ui: &mut egui::Ui,
     session: &mut Option<Session>,
     refusal: &mut Option<Refusal>,
     rules: &aatf::Rules,
     tier: &aatf::Tier,
-    player: Option<(u32, u8, u32)>,
+    members: &[(u32, u8, u32)],
     size: egui::Vec2,
 ) {
-    let enabled = player.is_some();
+    let enabled = !members.is_empty();
     let button = add_enabled_ui(ui, enabled, |ui| {
         ui.add_sized(
             size,
@@ -147,9 +148,12 @@ fn tier_button(
         return;
     }
     surrender_focus(ui);
-    if let Some((team_id, slot, _)) = player
-        && let Some(session) = session.as_mut()
-        && let Err(error) = session.apply_tier(rules, team_id, slot, &tier.id)
+    let members: Vec<(u32, u8)> = members
+        .iter()
+        .map(|&(team_id, slot, _)| (team_id, slot))
+        .collect();
+    if let Some(session) = session.as_mut()
+        && let Err(error) = session.apply_tier(rules, &members, &tier.id)
     {
         *refusal = Some(Refusal {
             title: "Cannot apply the tier",
@@ -165,10 +169,10 @@ fn set_stats_cell(
     ui: &mut egui::Ui,
     session: &mut Option<Session>,
     stat_value: &mut u8,
-    player: Option<(u32, u8, u32)>,
+    members: &[(u32, u8, u32)],
     size: egui::Vec2,
 ) {
-    let enabled = player.is_some();
+    let enabled = !members.is_empty();
     ui.allocate_ui(size, |ui| {
         ui.horizontal(|ui| {
             // The button elides past its room, the same rule as the Make
@@ -188,10 +192,10 @@ fn set_stats_cell(
             };
             if response.clicked() {
                 surrender_focus(ui);
-                if let Some((_, _, player_id)) = player
-                    && let Some(session) = session.as_mut()
-                {
-                    session.set_all_stats(player_id, *stat_value);
+                let players: Vec<u32> =
+                    members.iter().map(|&(_, _, player_id)| player_id).collect();
+                if let Some(session) = session.as_mut() {
+                    session.set_all_stats(&players, *stat_value);
                 }
             }
             // The field's `min_size` sets its width: a `DragValue`'s own

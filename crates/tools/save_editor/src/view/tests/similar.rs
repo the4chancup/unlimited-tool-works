@@ -2990,5 +2990,6 @@ fn cards_match_on_the_skills_and_the_com_styles_both() {
     assert!(!matched.contains(&(GD, 12)), "13's skills differ");
 }
 
+mod batch;
 mod cards;
 mod group_edits;

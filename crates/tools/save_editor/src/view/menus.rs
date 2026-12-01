@@ -27,7 +27,7 @@ use crate::view::appearance::OWNERSHIP_TIP;
 use crate::view::generate;
 use crate::view::{
     NUMBER_BOX, Panel, Refusal, SaveView, comparator, copy_stats, group_on, interchange, pictures,
-    refuse_save_being_read, selected_player, selected_team_id,
+    refuse_save_being_read, selected_members, selected_player, selected_team_id,
 };
 
 /// The Team menu button (the draft's `teamMenu`): Set edited flag, the
@@ -174,6 +174,10 @@ pub(crate) fn player_menu(ui: &mut egui::Ui, view: &mut SaveView) {
         return;
     }
     let player_id = selected_player(view).map(|(_, _, id)| id);
+    let member_ids: Vec<u32> = selected_members(view)
+        .into_iter()
+        .map(|(_, _, id)| id)
+        .collect();
     let (unlocked, hide_ids) = (!view.aesthetics_locked(), view.hide_ids);
     let grouped = group_on(view.selected, &view.group);
     // As on the Team menu: an out-of-band hide ID disables the entry
@@ -203,9 +207,9 @@ pub(crate) fn player_menu(ui: &mut egui::Ui, view: &mut SaveView) {
             add_enabled(ui, player_id.is_some(), button).on_disabled_hover_text(player_tip)
         };
         if player_entry(ui, egui::Button::new("Set all stats\u{2026}")).clicked()
-            && let Some(player_id) = player_id
+            && !member_ids.is_empty()
         {
-            view.stat_num = Some(StatNum::set_all(session, player_id));
+            view.stat_num = Some(StatNum::set_all(session, &member_ids));
             ui.close();
         }
         if player_entry(
@@ -213,9 +217,9 @@ pub(crate) fn player_menu(ui: &mut egui::Ui, view: &mut SaveView) {
             egui::Button::new("Bump all stats\u{2026}").shortcut_text("Ctrl+B"),
         )
         .clicked()
-            && let Some(player_id) = player_id
+            && !member_ids.is_empty()
         {
-            view.stat_num = Some(StatNum::bump(session, player_id, view.bump));
+            view.stat_num = Some(StatNum::bump(session, &member_ids, view.bump));
             ui.close();
         }
         // The label names what the press will do, from the reading
@@ -799,51 +803,62 @@ enum StatNumOp {
 }
 
 /// A stat number dialog's state (`view.stat_num` while it is open): which
-/// operation OK runs, the player it runs on, the line above the field and
+/// operation OK runs, the players it runs on, the line above the field and
 /// the field's value.
 pub(crate) struct StatNum {
     /// Which operation OK runs.
     op: StatNumOp,
-    /// The player the operation runs on.
-    player_id: u32,
-    /// The line over the field (names the player).
+    /// The players the operation runs on — every selected row's player,
+    /// so a group's writes land as one undo entry.
+    players: Vec<u32>,
+    /// The line over the field (names the player or the group).
     line: String,
     /// The field's value.
     value: i32,
 }
 
+/// Who the dialog's line names: `the N players'` under a group, the
+/// first member's own name otherwise (the draft's `whoseStats`).
+fn whose_stats(name: &str, count: usize) -> String {
+    if count > 1 {
+        format!("the {count} players'")
+    } else {
+        format!("{}'s", display_name(name))
+    }
+}
+
 impl StatNum {
-    /// Set all stats as it opens on `player_id`: N in 40 to 99, prefilled
-    /// with his Attacking Prowess, the first ability stat.
-    fn set_all(session: &Session, player_id: u32) -> StatNum {
+    /// Set all stats as it opens on `players`: N in 40 to 99, prefilled
+    /// with the first member's Attacking Prowess, the first ability stat.
+    fn set_all(session: &Session, players: &[u32]) -> StatNum {
         let player = session
             .file()
-            .player(player_id)
+            .player(players[0])
             .expect("the selected player");
         StatNum {
             op: StatNumOp::Set,
-            player_id,
+            players: players.to_vec(),
             line: format!(
-                "Set all of {}'s ability stats to",
-                display_name(&player.name)
+                "Set all of {} ability stats to",
+                whose_stats(&player.name, players.len())
             ),
             value: i32::from(player.stats.attacking_prowess),
         }
     }
 
-    /// Bump all stats as it opens on `player_id`: N in -10 to 10,
+    /// Bump all stats as it opens on `players`: N in -10 to 10,
     /// prefilled with `last` (the last N used in this window, `view.bump`).
-    pub(crate) fn bump(session: &Session, player_id: u32, last: i32) -> StatNum {
+    pub(crate) fn bump(session: &Session, players: &[u32], last: i32) -> StatNum {
         let player = session
             .file()
-            .player(player_id)
+            .player(players[0])
             .expect("the selected player");
         StatNum {
             op: StatNumOp::Bump,
-            player_id,
+            players: players.to_vec(),
             line: format!(
-                "Add to all of {}'s ability stats, each kept within 40 to 99",
-                display_name(&player.name)
+                "Add to all of {} ability stats, each kept within 40 to 99",
+                whose_stats(&player.name, players.len())
             ),
             value: last,
         }
@@ -870,14 +885,14 @@ impl StatNum {
         match self.op {
             StatNumOp::Set => {
                 session.set_all_stats(
-                    self.player_id,
+                    &self.players,
                     u8::try_from(self.value).expect("the range holds 40 to 99"),
                 );
                 None
             }
             StatNumOp::Bump => {
                 session.bump_stats(
-                    self.player_id,
+                    &self.players,
                     i8::try_from(self.value).expect("the range holds -10 to 10"),
                 );
                 Some(self.value)

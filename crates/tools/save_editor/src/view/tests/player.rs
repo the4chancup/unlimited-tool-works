@@ -24,7 +24,7 @@ pub(super) fn rostered(view: &SaveView, team_id: u32) -> Vec<(usize, u32)> {
 /// The number dialog's value field: the one number box of the dialog
 /// showing the sentence `line` (the page behind the dialog draws number
 /// boxes of its own). `pairs` is `frame_ids`' output.
-fn dialog_field<'a>(
+pub(super) fn dialog_field<'a>(
     pairs: &'a [(accesskit::NodeId, accesskit::Node)],
     line: &str,
 ) -> &'a accesskit::Node {
@@ -37,7 +37,7 @@ fn dialog_field<'a>(
 }
 
 /// Opens the number dialog of `item` and types `value` into it, then OK.
-fn run_stat_dialog(
+pub(super) fn run_stat_dialog(
     window: &mut Headless,
     view: &mut SaveView,
     item: &str,

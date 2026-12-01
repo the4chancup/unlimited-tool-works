@@ -1411,11 +1411,16 @@ fn toolbar(
     {
         session.toggle_fpc(player_id, ids);
     }
-    if bump_key
-        && let Some((_, _, player_id)) = selected_player(view)
-        && let Some(session) = view.session.as_mut()
-    {
-        view.stat_num = Some(menus::StatNum::bump(session, player_id, view.bump));
+    if bump_key {
+        let members: Vec<u32> = selected_members(view)
+            .into_iter()
+            .map(|(_, _, player_id)| player_id)
+            .collect();
+        if !members.is_empty()
+            && let Some(session) = view.session.as_mut()
+        {
+            view.stat_num = Some(menus::StatNum::bump(session, &members, view.bump));
+        }
     }
     if let Some(shortcut) = open_key {
         file_menu::open_shortcut(view, shortcut);
@@ -1789,6 +1794,26 @@ pub(crate) fn selected_player(view: &SaveView) -> Option<(u32, u8, u32)> {
     };
     let player_id = view.session.as_ref()?.slot_player(team_id, slot)?;
     Some((team_id, slot, player_id))
+}
+
+/// The selected players' `(team_id, roster slot, player_id)` rows: under
+/// a group every member in `group`'s order, the first selected first, a
+/// row whose slot names no player skipped; otherwise `selected_player`'s
+/// one, or none. The Stats screen's edits and the batch actions (the Make
+/// buttons, Set stats, the stat dialogs) write to every player it lists.
+pub(crate) fn selected_members(view: &SaveView) -> Vec<(u32, u8, u32)> {
+    if !group_on(view.selected, &view.group) {
+        return selected_player(view).into_iter().collect();
+    }
+    view.group
+        .iter()
+        .filter_map(|&(team_id, slot)| {
+            view.session
+                .as_ref()
+                .and_then(|session| session.slot_player(team_id, slot))
+                .map(|player_id| (team_id, slot, player_id))
+        })
+        .collect()
 }
 
 /// The selected row's `(team_id, save's version, team's entry cloned)`:

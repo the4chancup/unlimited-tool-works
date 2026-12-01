@@ -1,9 +1,9 @@
 //! The Player menu's operations and the quick actions' `apply_tier`: the
 //! four stat operations, the FPC hide/show/toggle and the tier write, each
-//! one sealed `edit_players` undo entry. egui-free, so the operations are
-//! testable without a frame; the lock's part (the
-//! FPC items' disabled state) is the view's to apply, not these
-//! functions'.
+//! one sealed `edit_players` undo entry, several selected players in that
+//! one call, so they undo as one step. egui-free, so the operations are
+//! testable without a frame; the lock's part (the FPC items' disabled
+//! state) is the view's to apply, not these functions'.
 
 use anyhow::anyhow;
 use pes_savefile::model::PlayerEntry;
@@ -11,70 +11,85 @@ use pes_savefile::model::PlayerEntry;
 use crate::session::Session;
 
 impl Session {
-    /// One "Make <tier>" click in the quick actions: `Rules::apply_tier` on
-    /// the roster slot's player, as one sealed `edit_players` entry, the
-    /// team read once for it (`Rules::team_reading`). A team that does
-    /// not view, an empty slot, a failed reading or a failed `apply_tier`
-    /// is the error the view's refusal dialog shows; the player is
-    /// untouched.
+    /// One "Make <tier>" click in the quick actions: `Rules::apply_tier`
+    /// on every member's roster slot's player, all written as one sealed
+    /// `edit_players` entry. Each member's own team is read for him
+    /// (`Rules::team_reading` on his `team_id`): a selection made under
+    /// `Every team` can span teams. A team that does not view, an empty
+    /// slot, a failed reading or a failed `apply_tier` on any member is
+    /// the error the view's refusal dialog shows; nobody is written.
     pub(crate) fn apply_tier(
         &mut self,
         rules: &aatf::Rules,
-        team_id: u32,
-        slot: u8,
+        members: &[(u32, u8)],
         tier: &str,
     ) -> anyhow::Result<()> {
-        let team = aatf::TeamView::new(&self.file, team_id)?;
-        let player_id = self
-            .slot_player(team_id, slot)
-            .ok_or_else(|| anyhow!("team {team_id}'s roster slot {slot} is empty"))?;
-        let reading = rules.team_reading(team)?;
-        let player = reading
-            .team()
-            .player(slot)
-            .expect("a filled roster slot views");
-        let mut edited = self
-            .file
-            .player(player_id)
-            .expect("a viewed player exists")
-            .clone();
-        rules.apply_tier(&reading, player, tier, &mut edited)?;
-        self.edit_players(vec![edited]);
+        let mut edited = Vec::with_capacity(members.len());
+        for &(team_id, slot) in members {
+            let team = aatf::TeamView::new(&self.file, team_id)?;
+            let player_id = self
+                .slot_player(team_id, slot)
+                .ok_or_else(|| anyhow!("team {team_id}'s roster slot {slot} is empty"))?;
+            let reading = rules.team_reading(team)?;
+            let player = reading
+                .team()
+                .player(slot)
+                .expect("a filled roster slot views");
+            let mut entry = self
+                .file
+                .player(player_id)
+                .expect("a viewed player exists")
+                .clone();
+            rules.apply_tier(&reading, player, tier, &mut entry)?;
+            edited.push(entry);
+        }
+        self.edit_players(edited);
         Ok(())
     }
 
-    /// Every ability stat the version has becomes `value` (the dialog's
-    /// Set all stats: `set_ability` over the 25, a `None` one stays
-    /// `None`). Weak foot, form and injury are not ability stats and stay;
-    /// no edit flag is set, as the player view's own fields set none.
-    pub(crate) fn set_all_stats(&mut self, player_id: u32, value: u8) {
-        let Some(mut edited) = self.file.player(player_id).cloned() else {
-            return;
-        };
-        for index in 0..edited.stats.abilities().len() {
-            edited.stats.set_ability(index, value);
-        }
-        self.edit_players(vec![edited]);
+    /// Every ability stat the version has becomes `value` on each of
+    /// `players`, all written as one sealed `edit_players` entry (the
+    /// dialog's Set all stats: `set_ability` over the 25, a `None` one
+    /// stays `None`). Weak foot, form and injury are not ability stats
+    /// and stay; no edit flag is set, as the player view's own fields
+    /// set none.
+    pub(crate) fn set_all_stats(&mut self, players: &[u32], value: u8) {
+        let edited: Vec<PlayerEntry> = players
+            .iter()
+            .filter_map(|&player_id| self.file.player(player_id).cloned())
+            .map(|mut edited| {
+                for index in 0..edited.stats.abilities().len() {
+                    edited.stats.set_ability(index, value);
+                }
+                edited
+            })
+            .collect();
+        self.edit_players(edited);
     }
 
-    /// Every ability stat the version has becomes `value + by` clamped to
-    /// 40 to 99 (the dialog's Bump all stats; `by` is read whole, so a -10
-    /// bumps by -10). The same not-an-ability list and no-flag rule as
-    /// `set_all_stats`.
-    pub(crate) fn bump_stats(&mut self, player_id: u32, by: i8) {
-        let Some(mut edited) = self.file.player(player_id).cloned() else {
-            return;
-        };
-        for (index, value) in edited.stats.abilities().iter().enumerate() {
-            if let Some(value) = value {
-                let bumped = i32::from(*value) + i32::from(by);
-                edited.stats.set_ability(
-                    index,
-                    u8::try_from(bumped.clamp(40, 99)).expect("in 40 to 99"),
-                );
-            }
-        }
-        self.edit_players(vec![edited]);
+    /// Every ability stat the version has becomes each member's own
+    /// `value + by` clamped to 40 to 99, all written as one sealed
+    /// `edit_players` entry (the dialog's Bump all stats; `by` is read
+    /// whole, so a -10 bumps by -10). The same not-an-ability list and
+    /// no-flag rule as `set_all_stats`.
+    pub(crate) fn bump_stats(&mut self, players: &[u32], by: i8) {
+        let edited: Vec<PlayerEntry> = players
+            .iter()
+            .filter_map(|&player_id| self.file.player(player_id).cloned())
+            .map(|mut edited| {
+                for (index, value) in edited.stats.abilities().iter().enumerate() {
+                    if let Some(value) = value {
+                        let bumped = i32::from(*value) + i32::from(by);
+                        edited.stats.set_ability(
+                            index,
+                            u8::try_from(bumped.clamp(40, 99)).expect("in 40 to 99"),
+                        );
+                    }
+                }
+                edited
+            })
+            .collect();
+        self.edit_players(edited);
     }
 
     /// Copy stats from `source_id` onto `dest_id` (the dialog's Copy
@@ -298,7 +313,7 @@ mod tests {
         let before = session.file().player(70101).unwrap().clone();
         assert_eq!(before.stats.attacking_prowess, 60, "premise");
 
-        session.bump_stats(70101, -10);
+        session.bump_stats(&[70101], -10);
 
         let bumped = session.file().player(70101).unwrap();
         assert_eq!(bumped.stats.attacking_prowess, 50, "-10 moves by -10");
@@ -341,7 +356,7 @@ mod tests {
         };
         assert_ne!(expected, before, "premise: Gold changes him");
 
-        session.apply_tier(&rules, 701, 0, "gold").unwrap();
+        session.apply_tier(&rules, &[(701, 0)], "gold").unwrap();
 
         assert_eq!(session.file().player(70101).unwrap(), &expected);
         assert!(session.can_undo(), "one sealed entry");
@@ -393,7 +408,7 @@ mod tests {
             "premise: PES 16 lacks it"
         );
 
-        session.set_all_stats(70101, 75);
+        session.set_all_stats(&[70101], 75);
 
         let player = session.file().player(70101).unwrap();
         for (index, ability) in player.stats.abilities().iter().enumerate() {
