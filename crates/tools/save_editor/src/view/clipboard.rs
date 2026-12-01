@@ -33,7 +33,9 @@ use crate::session::Session;
 use crate::session::import_sections::{Sections, keep_sections};
 use crate::view::interchange::{NoteGroup, stage};
 use crate::view::multi_aatf;
-use crate::view::{SaveView, Selection, group_on, selected_player, selected_team_id};
+use crate::view::{
+    SaveView, Selection, group_on, selected_members, selected_player, selected_team_id,
+};
 
 /// The Tactics selector the last press named for Ctrl+C and Ctrl+V
 /// (the draft's `clickKind`), its team's id with it; `None` means the
@@ -227,10 +229,16 @@ fn words(file: &EditFile, target: &Target, shown: (usize, usize)) -> Option<Stri
     })
 }
 
-/// `target`'s name as the paste notice's `onto` names it: a row's bare
-/// name (the player's, the team's), a selector target's own `words`.
-fn onto(file: &EditFile, target: &Target, shown: (usize, usize)) -> Option<String> {
+/// `target`'s name for the paste notice's `onto` and the Edit menu's
+/// Paste hover: under a group the members' count (`3 players`), else a
+/// row's bare name (the player's, the team's) or a selector target's own
+/// `words`. `None` when the target names nothing the save holds.
+fn onto(view: &SaveView, target: &Target, shown: (usize, usize)) -> Option<String> {
+    let file = view.session.as_ref()?.file();
     match target {
+        Target::Player(..) if group_on(view.selected, &view.group) => {
+            Some(multi_aatf::counted(selected_members(view).len(), "player"))
+        }
         Target::Player(..) | Target::Team(_) => name(file, target),
         Target::Preset(_) | Target::Formation(_) => words(file, target, shown),
     }
@@ -363,7 +371,7 @@ pub(super) fn tooltips(view: &SaveView) -> Option<(String, String)> {
     };
     let paste = format!(
         "Pastes the copied {what} onto {}",
-        onto(file, &target, shown)?
+        onto(view, &target, shown)?
     );
     Some((copy, paste))
 }
@@ -371,7 +379,9 @@ pub(super) fn tooltips(view: &SaveView) -> Option<(String, String)> {
 /// Ctrl+V with `text` the system clipboard's: a copy of the target's kind
 /// written onto the target `target` resolves now, as one sealed undo
 /// entry, with the success notice naming the copy and where it landed.
-/// Any other text changes nothing.
+/// Under a group a stats copy lands on every member: one document per
+/// team the group reaches, still the one entry. Any other text changes
+/// nothing.
 pub(super) fn paste(view: &mut SaveView, text: &str) {
     let Some(target) = target(view) else {
         return;
@@ -389,43 +399,65 @@ pub(super) fn paste(view: &mut SaveView, text: &str) {
         return;
     }
     let shown = shown(view);
-    let Some(session) = view.session.as_mut() else {
+    let Some(onto) = onto(view, &target, shown) else {
         return;
     };
-    let Some(onto) = onto(session.file(), &target, shown) else {
-        return;
-    };
-    let mut placed = TeamToml {
-        pes_version: document.pes_version,
-        ..TeamToml::default()
-    };
+    let pes_version = document.pes_version;
     let (preset, formation) = shown;
-    let sections = match target {
+    let (documents, sections) = match target {
         Target::Player(_, slot) => {
-            // The copy's one player table, moved onto the target's slot.
+            // The copy's one player table, moved onto the target's slot —
+            // under a group onto every member's, one document per team.
             let mut tables = document.players.into_values();
             let (Some(table), None) = (tables.next(), tables.next()) else {
                 log::debug!("the pasted stats copy holds no single player");
                 return;
             };
-            placed.players = BTreeMap::from([(slot + 1, table)]);
-            STATS
+            if group_on(view.selected, &view.group) {
+                let mut by_team: BTreeMap<u32, TeamToml> = BTreeMap::new();
+                for (team_id, slot, _) in selected_members(view) {
+                    by_team
+                        .entry(team_id)
+                        .or_insert_with(|| TeamToml {
+                            pes_version,
+                            ..TeamToml::default()
+                        })
+                        .players
+                        .insert(slot + 1, table.clone());
+                }
+                (by_team.into_iter().collect(), STATS)
+            } else {
+                let placed = TeamToml {
+                    pes_version,
+                    players: BTreeMap::from([(slot + 1, table)]),
+                    ..TeamToml::default()
+                };
+                (vec![(target.team_id(), placed)], STATS)
+            }
         }
-        Target::Team(_) => {
-            placed = document;
-            GAMEPLAN
-        }
+        Target::Team(_) => (vec![(target.team_id(), document)], GAMEPLAN),
         Target::Preset(_) => {
+            let mut placed = TeamToml {
+                pes_version,
+                ..TeamToml::default()
+            };
             placed.tactics.presets[preset] = document.tactics.presets[0];
-            GAMEPLAN
+            (vec![(target.team_id(), placed)], GAMEPLAN)
         }
         Target::Formation(_) => {
+            let mut placed = TeamToml {
+                pes_version,
+                ..TeamToml::default()
+            };
             placed.tactics.presets[preset].formations[formation] =
                 document.tactics.presets[0].formations[0];
-            GAMEPLAN
+            (vec![(target.team_id(), placed)], GAMEPLAN)
         }
     };
-    let Some(notes) = import(session, target.team_id(), &placed, sections) else {
+    let Some(session) = view.session.as_mut() else {
+        return;
+    };
+    let Some(notes) = import(session, &documents, sections) else {
         return;
     };
     view.notice = Some(Notice {
@@ -462,31 +494,40 @@ fn read(text: &str) -> Option<(Kind, String, TeamToml)> {
     }
 }
 
-/// `document`'s `sections` written onto `team_id` as the import panel's
-/// Apply writes them: `stage` onto the team, then the team and its
-/// rostered players as one sealed undo entry, the import's notes handed
-/// back for the notice's tail. A document from a save of another PES version
-/// is converted by the import. A `stage` refusal (a key the version
-/// cannot hold, in a document of its own version) is logged, not shown.
+/// Each `(team id, document)` pair's `sections` staged onto its team as
+/// the import panel's Apply stages one, then every stage's players and
+/// team written through the one `edit_entries` call — a group paste is
+/// one undo step whichever teams it reaches. The staged notes are handed
+/// back for the notice's tail. A document from a save of another PES
+/// version is converted by the import. A `stage` refusal (a key the
+/// version cannot hold, in a document of its own version) writes nothing
+/// and is logged, not shown.
 fn import(
     session: &mut Session,
-    team_id: u32,
-    document: &TeamToml,
+    documents: &[(u32, TeamToml)],
     sections: Sections,
 ) -> Option<Vec<NoteGroup>> {
-    let team = session.file().team(team_id).cloned()?;
-    let import = match stage(session.file(), &team, document, sections) {
-        Ok(import) => import,
-        Err(error) => {
-            log::debug!("the paste onto team {team_id} was refused: {error}");
-            return None;
-        }
-    };
+    let mut players = Vec::new();
+    let mut teams = Vec::new();
+    let mut notes = Vec::new();
+    for (team_id, document) in documents {
+        let team = session.file().team(*team_id).cloned()?;
+        let import = match stage(session.file(), &team, document, sections) {
+            Ok(import) => import,
+            Err(error) => {
+                log::debug!("the paste onto team {team_id} was refused: {error}");
+                return None;
+            }
+        };
+        players.extend(import.players);
+        teams.push(import.team);
+        notes.extend(import.notes);
+    }
     // No gate on the write: an import that changes nothing writes
     // nothing through `edit_entries`, which skips an unchanged entry, so
     // a paste that changes nothing pushes no undo entry.
-    session.edit_entries(import.players, vec![import.team]);
-    Some(import.notes)
+    session.edit_entries(players, teams);
+    Some(notes)
 }
 
 /// The paste notice's ending: the full stop alone, or the notes' count
