@@ -572,6 +572,25 @@ class Timeline(unittest.TestCase):
         self.assertEqual(longest, len("Release 0.1.0"))
         self.assertEqual(desc_x - label_x, round(0.6 * 14 * longest) + 12)
 
+    def test_a_deep_steps_label_keeps_its_top_and_last_ids_and_the_descriptions_room(self) -> None:
+        ids = ["TOP", "barecommit", "S2launchcheck", "S3launchcheck", "partimports",
+               "S1partimports", "S2partimports", "fixs2partimports"]
+        body = "".join(f"{'  ' * i}- [ ] **{id_}** step {id_}.\n" for i, id_ in enumerate(ids))
+        svg = roadmap.timeline(parse(wl(body)), {}, TODAY)
+        path = "/".join(ids)
+        label_x, label, desc_x = re.search(
+            r'<g data-row="' + re.escape(path) + r'"[^>]*>.*?<text x="(\d+)" '
+            r'[^>]*font-weight="600"><title>[^<]*</title>([^<]*)</text>'
+            r'<text [^>]*><tspan x="(\d+)" ', svg).groups()
+        self.assertEqual(label, "TOP/…/S2partimports/fixs2partimports")
+        self.assertEqual(int(desc_x) - int(label_x), round(0.6 * 14 * len(label)) + 12)
+        self.assertIn(f"<title>{path} step fixs2partimports.</title>", svg)
+
+    def test_a_short_or_two_id_path_is_its_own_label(self) -> None:
+        self.assertEqual(roadmap.label("TOP/a/ab"), "TOP/a/ab")
+        two = "A" * 30 + "/" + "B" * 30
+        self.assertEqual(roadmap.label(two), two)
+
     def test_a_long_description_wraps_under_its_first_line_and_pushes_the_rows_below(self) -> None:
         long = " ".join(["word"] * 60)
         svg = roadmap.timeline(parse(wl(f"- [ ] **A** {long}\n- [ ] **B** short.\n")), {}, TODAY)

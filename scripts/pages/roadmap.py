@@ -55,6 +55,9 @@ LABEL_FONT = "Consolas, monospace"
 LABEL_CHAR_WIDTH = 0.6 * FONT_SIZE
 # The room between the longest label and the descriptions' column.
 LABEL_GAP = 12
+# A label longer than this is shortened (`label`): the descriptions' column starts past the
+# longest label, and a step's path grows a level with each review round under it.
+LABEL_MAX = 40
 # Segoe UI's advance widths (regular, in 2048ths of an em), read from its font file, for the
 # characters the steps' descriptions use: a description wraps at the width its text takes
 # on the page. A character missing here counts a whole em, so a line still never overflows.
@@ -397,6 +400,22 @@ def wrap(text: str, width: float, measure: Callable[[str], float] = len) -> list
     return lines or [""]
 
 
+def label(path: str) -> str:
+    """`path` as its row's label: whole up to LABEL_MAX characters, else its top-level ID,
+    an ellipsis and as many of its last IDs as fit. A path of one or two IDs stays whole.
+    The row's tooltip keeps the whole path."""
+    parts = path.split("/")
+    if len(path) <= LABEL_MAX or len(parts) < 3:
+        return path
+    head, *middle, last = parts
+    kept = [last]
+    for part in reversed(middle):
+        if len("/".join([head, "…", part, *kept])) > LABEL_MAX:
+            break
+        kept.insert(0, part)
+    return "/".join([head, "…", *kept])
+
+
 def mono(text: str) -> str:
     """`text` HTML-escaped, each backticked span a monospace `<tspan>` with the
     backticks dropped."""
@@ -461,7 +480,7 @@ def timeline(roadmap: Roadmap, dates: dict[str, str], today: str) -> str:
         return 10 + LANE_GAP * col
 
     text_x = col_x(ncols - 1) + 18 if ncols else 24
-    desc_x = text_x + round(LABEL_CHAR_WIDTH * max((len(s.path) for s in rows),
+    desc_x = text_x + round(LABEL_CHAR_WIDTH * max((len(label(s.path)) for s in rows),
                                                    default=0)) + LABEL_GAP
     width = ROADMAP_WIDTH
     room = width - NOW_ROOM - desc_x
@@ -536,7 +555,7 @@ def timeline(roadmap: Roadmap, dates: dict[str, str], today: str) -> str:
                      f'<title>{html.escape(title)}</title>{circle}'
                      f'<text x="{text_x}" y="0" {attrs} font-family="{LABEL_FONT}" '
                      'font-weight="600">'
-                     f'{label_title}{html.escape(s.path)}</text>'
+                     f'{label_title}{html.escape(label(s.path))}</text>'
                      f'<text {attrs}>{spans}</text></g>')
     # The bare line's empty slot, after the open rows even when no done row follows.
     if not now_rows:

@@ -165,7 +165,8 @@ One line per piece of work in flight; the items below hold the detail.
   (160 points, built in `warnmenu`); the review that 1a and 1b never had: its SWE-2.1
   round `S1ab` ruled (22 accepted, one of reach (a)), its fixes `fixs1ab` in two slices,
   both merged (`fixs1aba` `7e0a650b`, `fixs1abb` `1912327a`), the loop's next round
-  `S2ab` running; `p61`'s fixes `fixs1p61` running; Carbon's `P1ab` held while Carbon is paused; the maintainer's
+  `S2ab` running; `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
+  beside the draft, its fixes `fixs1warnmenu` ended, to review; Carbon's `P1ab` held while Carbon is paused; the maintainer's
   answers of 2026-12-01 go into the build as `warnmenu` and `p61`; the look beside the draft is done, its
   mixed mark's colour answered (the warning colour, built in `warnmenu`), the buttons'
   gap kept as built (the draft changed), the window's gap above "Look in" fixed
@@ -176,12 +177,16 @@ One line per piece of work in flight; the items below hold the detail.
   fixes merged) and `a75aa440` (the second round's fixes merged).
 - The Save editor's Squad screen (`SQUAD`): on the roadmap since 2026-12-01; `multi`,
   editing the selected players' rows together, is in the plan, the draft and DECISIONS;
-  its first slice `s1` is split in four for SWE-2, `s1a` running.
+  its first slice `s1` is split for SWE-2, `s1a` merged (`093dcf17`), `s1b1` briefed and
+  waiting for a Devin session.
 - Report a problem's earlier sessions (`REPRO5`): Carbon's loop over slice 5c ended with
   its first round, its fixes `fixp1repro5` merged 2026-12-01 (`28888ffe`).
 - The checkpoint pipeline no longer waits idle for a mutation shard (`IDLEGATE`): fixed
   `32c58dfb`, seen working in the pipeline over `28888ffe` (passed); its review round
-  `S1idlegate` running.
+  `S1idlegate` ended, to rule.
+- The roadmap page's timeline drawn readable again (`ROADMAPBRK`): a step's label past 40
+  characters is shortened, so the descriptions keep their column; committed with this
+  line, its one SWE-2 round `S1roadmapbrk` next.
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
   (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
   real use is the next in-game run.
@@ -322,9 +327,11 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      (2026-11-21): the earlier sessions in the regular colour, the `~` line weak.
 4. [ ] **0.0.2-similar** Select all similar players: both slices merged, reviewed and past
    their checkpoints (the group and its window, the locks, the mixed cards, a group's edits
-   reaching every player, the help pages). Open: the review over 1a and 1b, never run
-   (SWE-2.1's `S1ab` ruled, its fixes `fixs1ab` next; Carbon's `P1ab` held while Carbon is paused), and the
-   build of the maintainer's answers (`warnmenu`, `p61`).
+   reaching every player, the help pages). Open: the review over 1a and 1b (SWE-2.1's
+   `S1ab` ruled and its fixes `fixs1ab` merged, its next round `S2ab` running; Carbon's
+   `P1ab` held while Carbon is paused), and the build of the maintainer's answers
+   (`warnmenu`, its fixes `fixs1warnmenu` ended, to review; `p61`, its fixes `fixs1p61`
+   merged).
 5. [ ] **0.0.2-pes19** The PES 2019 check, and with it the readme's PES 2019 claim.
 6. [ ] **GRID** The Compiler's view in the build, unpolished, for the VGL organizer (the maintainer,
    2026-11-20; `plans/core/development_plan.md` "Phase 8: GUI"): step 8.10's grid first,
@@ -1561,20 +1568,33 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
       `squadView` (`squadGroupRows`, `squadCells`, `pressRow`) and DECISIONS; the draft
       driven through every step of SE-GUI-108 (`.tmp/squad/multi_draft.py`, captures
       `.tmp/squad/multi_*.png`)
-    - [ ] **s1** the read-only table and the team selector, with the grid's trial
-      (`egui_extras`' `TableBuilder` beside a grid of our own, the simpler kept), and the
-      selection the later slices build on: the active cell, its row the selected player,
-      and Ctrl+click's rows filled (no edit yet). Split small for SWE-2 (Claude's weekly
-      usage over pace since 2026-11-29), each subslice briefed once the one before lands:
-      - [~] **s1a** the toggle's Squad, the Team selector on its row without All teams
-        (`team_picker` shared with the list), the team's rows (place and name): SE-GUI-94.
-        SWE-2 running since 2026-12-01 in `4cc-studio-temp/sk_squad_s1a` at `7e0a650b`
-        (`fixs1aba`'s merge, which it had to follow: both edit `view/mod.rs` and
-        `view/tests.rs`); on its end, the whole diff and `.tmp/brief_squad_s1a.notes.md`
-        there reviewed, tests rerun, merge; then brief `s1b`
+    - [ ] **s1** the read-only table and the team selector, on a grid of our own (DECISIONS
+      2026-12-01), and the selection the later slices build on: the active cell, its row
+      the selected player, and Ctrl+click's rows filled (no edit yet). Split small for SWE-2
+      (Claude's weekly usage over pace since 2026-11-29), each subslice briefed once the one
+      before lands, each brief naming the help paragraphs its slice changes
+      (`crates/tools/save_editor/help/02_window.md` "Editing", `04_appearance.md`'s
+      opening):
+      - [x] **s1a** 2026-12-01 (SWE-2, landed first time, `a7a022bb`, merge `093dcf17`)
+        the toggle's Squad, the Team selector on its row without All teams (`team_picker`
+        shared with the list), the team's rows (place and name): SE-GUI-94. The lead's
+        review (`.tmp/duck_rulings.md`) added an open's return to the list, the wheel's lazy
+        list and the help's two texts, each test seen red; rerun fmt, clippy, 1,172 tests.
+        Its SWE-2.1 round is owed once `s1` is whole (one round over `s1`)
       - [ ] **s1b** [after s1a] the columns under their group headings, the frozen slot,
-        name and Pos columns and heading rows, the grid's trial, the wider layout: SE-GUI-95
-        but its headings' look
+        name and Pos columns and heading rows, the wider layout: SE-GUI-95 but its
+        headings' look. Two slices:
+        - [ ] **s1b1** the grid: one scroll area both ways drawing the cells in view, the
+          frozen columns and both heading rows painted at its offset, the screen's wider
+          layout; General info's and Main stats' columns. Briefed
+          (`.tmp/lead/brief_squad_s1b1.md`); its worktree `4cc-studio-temp/sk_squad_s1b1`
+          is ready at `093dcf17`, the brief (base filled) in its `.tmp/`; the launch
+          (`launchcheck.py swe-sidekick && run_detached.py --in <wt>
+          .tmp/brief_squad_s1b1.run.log python devin_sidekick.py --allow
+          crates/tools/save_editor/src/view/ .tmp/brief_squad_s1b1.md`) was refused at five
+          Devin sessions: run it once one ends
+        - [ ] **s1b2** [after s1b1] Playable positions, Ability stats, Skills, the
+          ruleset's Tricks or Free cards and COM playing styles, each version's own
       - [ ] **s1c** [after s1b] the upward headings and their instant tooltips (SE-GUI-95's
         rest)
       - [ ] **s1d** [after s1c] the selection: the active cell, its row the selected
@@ -2391,7 +2411,11 @@ and no phase closes with one outstanding.
   (exclude build and script processes from injection, or narrow the mods' "all processes"
   targets), the maintainer's to make; the `7z.exe` was ended at the maintainer's word.
   Control: the watcher probes `python .tmp/lead/stopped_probe.py` (stopped processes outside
-  Windows' own folders), so a frozen run wakes the lead within minutes instead of hours
+  Windows' own folders), so a frozen run wakes the lead within minutes instead of hours.
+  Probe fired 2026-12-01 ~20:00 on no run of ours: Firefox's `crashhelper.exe` (started
+  19:47, its parent gone) with only itself and one Windows module loaded, so created
+  suspended and never resumed once its Firefox exited; no Windhawk module. Left alone (the
+  maintainer's browser), and the probe's baseline now holds it
 - [ ] **PADIDX** 2026-12-01 (a failure, cause not found yet): in words session 2,
   `game.py pad-serve`'s virtual pad landed at XInput index 1 and none of its input reached
   PES 2017; the run stopped the server and started a replacement of its own on the same
@@ -2440,10 +2464,25 @@ and no phase closes with one outstanding.
   the driver's `team_compiler` shard 6 of 28 ran, so the fix holds in real use. Open only
   for its review round:
   - [~] **S1idlegate** the one SWE-2.1 round `32c58dfb` owed as a gate change committed
-    without a sidekick, planned late (the overseer's note): running since 2026-12-01 from
-    `4cc-studio-temp/review_idlegate` at `7e0a650b` (brief and findings in its `.tmp/`); on
-    its end, ruled in `.tmp/duck_rulings.md`, its accepted concerns fixed in one slice with
-    no round of its own
+    without a sidekick, planned late (the overseer's note): ran 2026-12-01 from
+    `4cc-studio-temp/review_idlegate` at `7e0a650b` and ended (exit 0; brief and findings in
+    its `.tmp/`); next: ruled in `.tmp/duck_rulings.md` with prevention lines, its accepted
+    concerns fixed in one slice with no round of its own
+- [~] **ROADMAPBRK** The roadmap page's timeline (`docs/maintainer/roadmap.html`, from
+  `scripts/pages/roadmap.py`) drawn readable again: fixed, to commit. The maintainer
+  reported it broken 2026-12-01: bare `Phase N` labels down a long empty line, every name
+  far off to the right. Cause: the descriptions' column starts past the longest row label,
+  and a label is the step's whole path, which grows one level per review round
+  (`OVERSEER/barecommit/…/fixs3partimports`, 118 characters). That put the column at
+  x=1415 on a 1400-wide timeline, one word per line: the svg went from 51,228 points tall
+  (`d4ab604b`, 2026-11-29) to 557,722, and words on separate lines read as names without spaces.
+  Fix: a label over `LABEL_MAX` (40) characters shows its top-level ID, an ellipsis and its
+  last IDs that fit; the tooltip keeps the whole path. Tests red on the old code (the
+  label, and the column sized from the whole path); the page is back to 51,738 points.
+  Prevention: the label column was sized from input with no bound; the cap and its test
+  remove that cause
+  - [ ] **S1roadmapbrk** the fix's one SWE-2 round (the script gave a wrong page in real
+    use), after the commit
 - [~] **CLEANBUSY** 2026-12-01 the build-folder cleanup (`scripts/builds/clear_targets.py`),
   run at C:'s disk alarm, listed a running sidekick's worktree (`sk_fixs1p61`) for removal:
   before its first edit the tree was clean and on a merged commit, and nothing ran from its
@@ -2451,9 +2490,10 @@ and no phase closes with one outstanding.
   word ("a reason for improving it rather than not using it") the script now refuses a
   worktree a running process works in (its working directory inside the tree): its test
   red with the check disabled, green on Windows and on Linux. Committed with this item.
-  - [ ] **S1cleanbusy** its one SWE-2.1 round, a script committed without a sidekick: run
-    from a worktree at its commit once a Devin session is free (five run now); its
-    accepted concerns fixed in one slice with no round of its own
+  - [~] **S1cleanbusy** its one SWE-2.1 round, a script committed without a sidekick:
+    running since 2026-12-01 in `4cc-studio-temp/review_cleanbusy` at `2f40d208` (brief,
+    diff and log in its `.tmp/`); on its end, ruled in `.tmp/duck_rulings.md` with
+    prevention lines; its accepted concerns fixed in one slice with no round of its own
 - [ ] **WSLRES** 2026-11-30 ~20:16 WSL's VM refused again (`HCS/ERROR_NO_SYSTEM_RESOURCES`,
   the checkpoint pipeline at `f75c806a`), 20 h 36 min after the reboot that ended
   `WSLPART`. At that minute: 4.7 GB available of 32 GB (3.1 to 3.3 GB at 20:15–20:16 in
@@ -2609,7 +2649,13 @@ and no phase closes with one outstanding.
   caught, tests that do not reach the mutated code, tests heavier than their case needs.
   - [ ] **migration** Windows moved to the 905P: waits on the maintainer's two lists, and is
     postponed until the maintainer starts it;
-    the rest of the work goes on meanwhile (the maintainer, 2026-11-27);
+    the rest of the work goes on meanwhile (the maintainer, 2026-11-27). Asked on 2026-12-01
+    when to hold the work for it, then told to go on while the lists are prepared. When the
+    maintainer calls the hold: no new run launches, the runs going end and are merged or
+    ruled, this PC's mutation lane is held (the VPS lane goes on), and the handover's first
+    Next says to wait for the migration and start nothing. The plan's Phase 0 also asks for
+    the paths slice to be landed or deferred (recommended: deferred) and offers a push first;
+
   - [~] **optimize** the queued improvements: `WSLGATES` and `CYCLE` above (`CYCLE` on Fable,
     at the maintainer's go), the mutation
     driver's `warm` and `driver` steps below (`LEAN` and `TESTSCRATCH` resolved);
@@ -5347,12 +5393,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   2026-11-14 (`docs/prototypes/tools/save_editor.js` `squadView`); scenarios SE-GUI-94 to
   101. Left: the code, in four slices (the read-only table and the selector; sorting, the
   Show row and Live AATF's marks; keys and block edits; the pick lists), on the roadmap as
-  `SQUAD` since 2026-12-01. The grid: `egui_extras` is already linked (through
-  `egui_commonmark`, the help window's), so using it costs no download and little size; its
-  `TableBuilder` keeps a heading row in place and sizes columns to their content, but cannot
-  freeze columns at the left. The first slice tries it (with the frozen columns painted at
-  its scroll offset) beside a grid of our own, and keeps the simpler; the maintainer allows
-  the direct dependency (2026-11-14)
+  `SQUAD` since 2026-12-01. The grid is our own, with no trial of `egui_extras`'
+  `TableBuilder`, which can freeze neither the left columns nor a group heading row
+  (DECISIONS 2026-12-01 "the Squad table is a grid of our own")
 - [ ] 8.50 for 0.1.0, low priority (the maintainer, 2026-11-23): the Save editor's portraits
   follow a CPK changed while UTW stays open (a compile, a facepack), read again when the
   window comes back into focus (`plans/save_editor.md` "Tactics editor", the Portraits item;
@@ -5969,29 +6012,27 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         The maintainer's card `toolbar-menu-width` (`questions.html`), answered 2026-12-01:
         160, as the draft shows (DECISIONS 2026-12-01 "every toolbar menu is at least 160
         points wide"), built in `warnmenu` below
-      - [~] **warnmenu** (merged `7f50243a`, SWE-2, landed first time, no contradiction;
-        the lead merged its two copied test helpers into one, `open_on_click`, red with the
-        wrong widget passed; the lead's rerun 628 `studio_core` tests, clippy, fmt, the
-        consumers' tests in the sidekick's run. Its SWE-2.1 round `S1warnmenu` ruled
-        2026-12-01: four accepted, none of reach (a), which ends the SWE-2 loop; the
-        checkpoint pipeline at `7f50243a` running, log `.tmp/pipeline_7f50.log` (it gates
-        `p61` too; a pass is read, a failure investigated; the push waits for the
-        maintainer's next yes). Owed: the built window beside the draft (a release build,
-        `gui.py`), the mixed mark on a /gd/ group and the Edit menu open, each compared with
-        the draft's capture, once a cargo slot is free) 2026-12-01 the maintainer's two look answers, one SWE-2 slice in
-        `studio_core`'s widgets: the mixed mark's box in the theme's warning colour, its bar
-        in the theme's extreme field colour (`choice.rs`, `paint_checked_box`; DECISIONS 2026-12-01
-        "the mixed mark's box is drawn in the warning colour"; the draft's mixed checkbox
-        done, captured `.tmp/similar/draft_warnmark.png`), and every toolbar menu at least
-        160 points wide with its frame (`menu_button.rs`; ST-COMBO-03 widened). Then its
-        SWE-2 round; its paid round waits while Carbon is paused
-        - [ ] **fixs1warnmenu** the round's fixes in `choice.rs` and `menu_button.rs`'s
+      - [~] **warnmenu** the maintainer's two look answers of 2026-12-01: a mixed card
+        (some selected players hold it, others not) drawn as a box in the theme's warning
+        colour with a bar in its extreme field colour (`choice.rs`, `paint_checked_box`;
+        DECISIONS 2026-12-01 "the mixed mark's box is drawn in the warning colour"), and
+        every toolbar menu at least 160 points wide with its frame (`menu_button.rs`;
+        ST-COMBO-03 widened). State: merged `7f50243a` (SWE-2, landed first time; the lead
+        merged its two copied test helpers into `open_on_click`), past its checkpoint (the
+        pipeline at `28888ffe` passed); its SWE-2.1 round `S1warnmenu` ruled (four accepted,
+        none of reach (a), so the SWE-2 loop ended), its fixes `fixs1warnmenu` below; seen
+        in the release build at `093dcf17` beside the draft 2026-12-01, both matching: a
+        PES 2017 /tsab/ group of 18 shows its mixed cards as the draft's amber box and bar
+        (`.tmp/lead/look_wm_5.png` beside `.tmp/similar/draft_warnmark.png`), and the Edit
+        menu stands about 175 points wide with its frame (`.tmp/lead/look_wm_6c.png`; it
+        was about 90). Left: the paid round, while Carbon is paused
+        - [~] **fixs1warnmenu** the round's fixes in `choice.rs` and `menu_button.rs`'s
           tests (`S1warnmenu-1`, `-3`: the mixed box in both themes, the shapes kept in
           order; `-4`: the comments' "darkest field colour" made the theme's extreme field
           colour); the plan's ST-COMBO-03 and the draft's comment done by the lead. One
-          SWE-2 slice, brief `.tmp/lead/brief_fixs1warnmenu.md` ready (`<BASE>` filled at
-          launch, the rulings file copied into the worktree's `.tmp/`); launch from main's
-          HEAD in `4cc-studio-temp/sk_fixs1warnmenu` once a cargo slot is free; owes no round
+          SWE-2 slice, ran 2026-12-01 in `4cc-studio-temp/sk_fixs1warnmenu` at `2f40d208`
+          and ended (exit 0; brief, rulings and notes in its `.tmp/`); next: the whole diff
+          and notes reviewed, tests rerun, merge; owes no round
       - [~] **p61** (merged `20b678f3`, SWE-2, landed first time; the lead's rerun 1,159
         tests, clippy, fmt; its contradiction accepted: the fixture names every player
         `PLACEHOLDER`, so the batch test gives each member his own name. Its SWE-2.1 round
@@ -6003,17 +6044,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         dialog's message (`session/player_ops.rs`' `apply_tier`; `plans/save_editor.md`
         "Several players selected"). One SWE-2 slice, then its SWE-2 round; its paid round
         waits while Carbon is paused
-        - [~] **fixs1p61** the round's fixes in the two failed-Make tests (`S1p61-3` to
-          `-6`: a group across two teams, colour-coded names, the whole message compared,
-          Silver's premise asserted); SE-GUI-92's clause done by the lead. One SWE-2 slice
-          (the throw moved to /3/'s member, since the ruling's input left the first member
-          on /gd/), running since 2026-12-01 in `4cc-studio-temp/sk_fixs1p61` at
-          `1912327a` (brief and rulings in its `.tmp/`); on its end, the whole diff and
-          notes reviewed, tests rerun, merge; owes no round
+        - [x] **fixs1p61** 2026-12-01 (SWE-2, landed first time, `001ef9a3`, merge
+          `ad919ca5`) the round's fixes in the two failed-Make tests (`S1p61-3` to `-6`:
+          a group across two teams, colour-coded names, the whole message compared,
+          Silver's premise asserted; the failing member moved last, on /3/); SE-GUI-92's
+          clause done by the lead. The lead's rerun: fmt, clippy, 1,171 tests; owes no round
       - [x] **help** 2026-12-01 (SWE-2.1 XHigh, `4df4a062`, merge `53e235cb`) the help pages
         for several selected players and the step's CHANGELOG line (`### Useful`): the
         `Selecting several players` and `Editing several players` subsections in
-        `02_window.md`, and the sentences there, in `03_abilities.md` and in `06_player.md`
+        `crates/tools/save_editor/help/02_window.md`, and the sentences there, in
+        `03_abilities.md` and in `06_player.md`
         that said "the selected player" for an action that reaches every one. The session
         reached SWE-2.1's 262K window (it read the eight view files the brief named whole),
         and its SWE-2 High resume had every reply cut at the output limit, so no report: the

@@ -21141,3 +21141,17 @@ every other build queued behind the one slot left. The wait came from the VPS's 
 (`just gates-remote`), where the machine has no room for both; this PC has the room, and the
 cargo jobs' limit keeps the two within it. `just gates-remote` still waits on the VPS.
 Plan: `RUNBOOK.md`, the paragraph on the lanes' holds.
+
+## 2026-12-01 — save_editor — the Squad table is a grid of our own, with no trial of egui_extras
+Decision: the Squad screen's table is drawn by a grid of the Save editor's own: one scroll area
+both ways, painting only the rows and columns in view, with the slot, name and Pos columns and
+the two heading rows painted outside it at its scroll offset, as the draft's comment on
+`squadView` describes. `egui_extras`' `TableBuilder` is not tried beside it, as step 8.49 had
+planned, and stays out of the Save editor's dependencies.
+Why: `TableBuilder` keeps one heading row in place and cannot freeze columns at the left, while
+the table needs both: three frozen columns, and a group heading row spanning each group's
+columns over the columns' own headings. Built on it, the frozen columns and the group row would
+be painted at its scroll offset anyway, which is the whole of our own grid's work, so the trial
+would build the grid twice to keep the simpler of two versions that differ only by a dependency.
+Plan: no plan edit needed: `plans/save_editor.md` "The Squad screen" names no grid; the
+worklog's step 8.49 note on the trial is updated.
