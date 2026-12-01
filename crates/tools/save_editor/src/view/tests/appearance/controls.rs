@@ -965,7 +965,7 @@ fn the_wrist_tape_dropdown_lists_the_four_named_colours() {
         .iter()
         .map(|(_, node)| node.label().expect("a labeled row"))
         .collect();
-    assert_eq!(labels, ["Strip color", "White", "Black", "Beige"]);
+    assert_eq!(labels, ["Strip Colour", "White", "Black", "Beige"]);
 
     let (beige, _) = rows
         .iter()

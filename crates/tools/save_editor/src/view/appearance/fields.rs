@@ -439,7 +439,7 @@ mod tests {
             "Pink",
             "Turquoise",
         ];
-        const WRIST_TAPE_COLORS: [&str; 4] = ["Strip color", "White", "Black", "Beige"];
+        const WRIST_TAPE_COLORS: [&str; 4] = ["Strip Colour", "White", "Black", "Beige"];
         let cases: [(SettingKey, &[&str]); 15] = [
             (
                 SettingKey::SkinColor,

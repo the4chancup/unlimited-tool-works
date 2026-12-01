@@ -560,7 +560,7 @@ fn a_value_the_kind_cannot_represent_is_refused_everywhere() {
     assert_eq!(player, before, "the refused write changed the player");
 }
 
-/// The wrist tape colours' range is the game's four (strip color, white,
+/// The wrist tape colours' range is the game's four (strip_color, white,
 /// black, beige): "beige" parses and applies as 3, and a colour of another
 /// list ("red", the gloves') is `UnknownLabel` naming the four.
 #[test]

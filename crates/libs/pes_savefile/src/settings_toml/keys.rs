@@ -430,7 +430,7 @@ const SEVEN: &str = "-7 to 7";
 
 /// The wrist tape colours, the left and right keys' shared list.
 const WRIST_TAPE_COLORS: &[(&str, &str)] = &[
-    ("strip_color", "Strip color"),
+    ("strip_color", "Strip Colour"),
     ("white", "White"),
     ("black", "Black"),
     ("beige", "Beige"),
