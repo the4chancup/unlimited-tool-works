@@ -156,8 +156,10 @@ One line per piece of work in flight; the items below hold the detail.
   (the Make buttons, Set and Bump all stats and Ctrl+V for a group) merged (`43a27cc1`); the
   next round `S2similar2a`, over 2b and the fixes, is ruled (12 accepted, three of reach
   (a)), its fixes `FS2similar2a` merged (`a75aa440`), the third round `S3similar2a`
-  running; the help pages and the CHANGELOG line merged (`help`, `53e235cb`), their round
-  `S1similarhelp` running; slice 2's look beside the draft done (`look2`); the look beside the draft is done, its
+  ruled (13 accepted, none of reach (a)), which ends the SWE-2 loop, its fixes
+  `FS3similar2a` next, then the paid round `P1similar2a`; the help pages and the CHANGELOG line merged (`help`, `53e235cb`), their round
+  `S1similarhelp` running; slice 2's look beside the draft done (`look2`), its Edit menu's width asked
+  (`toolbar-menu-width`); the look beside the draft is done, its
   mixed mark's colour asked (`questions.html`), the window's gap above "Look in" fixed
   and merged (`lookgap`, `5bdeacfc`). The checkpoint pipeline at `f75c806a` stopped at WSL's start
   (`WSLRES`) and passed with the VPS's Linux gates; the ones at `da64bf78` and `421f36eb`
@@ -5738,12 +5740,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           session's revision change; the Make hover under a group; the citations on
           SE-GUI-92; the fixtures' own names, the Ctrl+B recipients, 72217 registered GK in
           the Make test; `member_ids`; five texts
-        - [~] **S3similar2a** the loop's third round, over the fixes (SWE-2.1, one half),
-          launched 2026-12-01 from the detached worktree `4cc-studio-temp/review_similar2c`
-          at `a75aa440`, brief and log `.tmp/swe_review_s3.{md,run.log}` there; its Settled
-          list carries S2similar2a's rejection gaps; on its end: rule it, prevention; the
-          loop goes on while a round accepts five or more or any of reach (a), then one paid
-          round (Tier 2)
+        - [x] **S3similar2a** 2026-12-01 the loop's third round, over the fixes (SWE-2.1, one
+          half at `a75aa440`), ruled in the rulings file's "Round S3similar2a": 13 accepted,
+          none of reach (a), so the SWE-2 loop over slice 2 ends: citations the S2 fix
+          missed (SE-GUI-92 widened by the lead with Set stats and Set all stats, Paste's
+          hover and the failed Make), four comments counting the members' resolves or
+          naming undo, the fourth copy of the member ids, and three copied test setups
+        - [ ] **FS3similar2a** the round's fixes (one SWE-2 slice, tests and comments; the
+          loop's own, owing no round); brief `.tmp/similar/brief_fs3similar2a.md`
+        - [ ] **P1similar2a** the one paid round over slice 2 (Tier 2), after
+          `FS3similar2a` merges; its brief's Settled list carries `multi_aatf::counted`'s one
+          branch (S3similar2a's rejection gap)
       - [x] **2b** 2026-12-01 (merge `43a27cc1`) the Make buttons, Set and Bump all stats (Ctrl+B too) and Ctrl+V
         on every selected player, each one sealed entry; the dialogs' lines and the paste's
         notice name "the N players" as the draft's `whoseStats` and `clipOnto` do; in two
@@ -5779,7 +5786,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         stats' `Set all of the N players' ability stats to`, Bump all stats' `Add to all of
         the N players' ability stats, each kept within 40 to 99`, the Edit menu's Copy greyed
         and Paste's hover `Pastes the copied stats onto N players`, the notice `VAPORWAVE's
-        stats pasted onto N players.` with every member's row marked unsaved. No difference
+        stats pasted onto N players.` with every member's row marked unsaved. One difference,
+        not slice 2's: the built Edit menu is about 90 points wide, the draft's 160 (the
+        drafts' `.menu` `min-width`, which the build gives the right-click menu alone,
+        `plans/core/gui.md`'s menu rows); slice 2 changed only Paste's tooltip text there.
+        The maintainer's card `toolbar-menu-width` (`questions.html`)
       - [x] **help** 2026-12-01 (SWE-2.1 XHigh, `4df4a062`, merge `53e235cb`) the help pages
         for several selected players and the step's CHANGELOG line (`### Useful`): the
         `Selecting several players` and `Editing several players` subsections in

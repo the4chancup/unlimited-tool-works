@@ -3902,11 +3902,18 @@ SE-GUI-92  GIVEN /gd/'s players 10, 12, 17 and 19 selected together
                 all four's, one Undo putting each one's own back; WHEN Make Gold is pointed
                 at THEN its hover reads `Give the 4 players the Gold tier's values from the
                 AATF rules in use`, and WHEN it is clicked THEN each of the four holds the Gold
-                tier's values for his own data, one Undo putting all four back; WHEN Bump all
-                stats adds 2 THEN each one's stats are his own plus 2, one Undo; WHEN Ctrl+V
-                pastes a stats copy THEN all four hold the copied stats, the notice ending
-                `pasted onto 4 players.`, one Undo; WHEN Ctrl+C is pressed THEN nothing is
-                copied
+                tier's values for his own data, one Undo putting all four back; GIVEN an
+                imported rules file whose Silver tier fails for player 12, WHEN Make Silver
+                is clicked THEN none of the four changes, Undo has nothing to undo, and the
+                `Cannot apply the tier` dialog shows the error; WHEN Set stats is clicked
+                with 70 beside it THEN every ability stat of the four reads 70, one Undo;
+                WHEN the Player menu's Set all stats opens THEN its line reads `Set all of
+                the 4 players' ability stats to`, and its OK sets the four, one Undo; WHEN
+                Bump all stats adds 2 THEN each one's stats are his own plus 2, one Undo;
+                WHEN the Edit menu is opened over a stats copy THEN Paste's hover reads
+                `Pastes the copied stats onto 4 players`; WHEN Ctrl+V pastes a stats copy
+                THEN all four hold the copied stats, the notice ending `pasted onto 4
+                players.`, one Undo; WHEN Ctrl+C is pressed THEN nothing is copied
 SE-GUI-93  GIVEN /gd/'s player 10 selected
            WHEN player 12's row is Ctrl+clicked
            THEN rows 10 and 12 are filled and the view is titled `2 players`; WHEN row 10 is
