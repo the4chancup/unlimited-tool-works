@@ -165,7 +165,7 @@ One line per piece of work in flight; the items below hold the detail.
   (160 points, built in `warnmenu`); the review that 1a and 1b never had: its SWE-2.1
   round `S1ab` ruled (22 accepted, one of reach (a)), its fixes `fixs1ab` in two slices,
   both merged (`fixs1aba` `7e0a650b`, `fixs1abb` `1912327a`), the loop's next round
-  `S2ab` ruled, its fixes `fixs2ab` merged (`0cadb66e`) and `perfs2ab` committed, the next round `S3ab` next; `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
+  `S2ab` ruled, its fixes `fixs2ab` merged (`0cadb66e`) and `perfs2ab` committed (`5fb42e7e`), the next round `S3ab` running; `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
   beside the draft, its fixes `fixs1warnmenu` merged (`0e9efa16`); Carbon's `P1ab` held while Carbon is paused; the maintainer's
   answers of 2026-12-01 go into the build as `warnmenu` and `p61`; the look beside the draft is done, its
   mixed mark's colour answered (the warning colour, built in `warnmenu`), the buttons'
@@ -1583,12 +1583,23 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
           (SWE-2, landed first time); the lead's review sent nothing back, its rulings on
           the sidekick's five contradictions (the draft's sticky group names among them)
           in `.tmp/duck_rulings.md`; rerun fmt, clippy, 1,245 tests
-        - [ ] **look1** [after s1b1] the built table captured beside the draft at the
-          default size and scrolled to both ends (`scripts/built_window/`), every
-          difference fixed or asked; it runs beside `s1b2`, whose files its fixes share, so
-          they land once `s1b2` merges
-        - [ ] **s1b2** [after s1b1] Playable positions, Ability stats, Skills, the
-          ruleset's Tricks or Free cards and COM playing styles, each version's own
+        - [~] **look1** the built table captured beside the draft at the default size
+          (`scripts/built_window/`), every difference fixed or asked. Captured 2026-12-01 at
+          `5fb42e7e` (the release build on a real save, the draft by
+          `.tmp/look1/draft_squad.py`; captures in `.tmp/look1/`): rows, fills, the place's
+          weak colour, the frozen edge, the group lines and the radios match. Two
+          differences, both the draft's to win, their fixes the lead's in `squad/grid.rs`
+          once `s1b2` (which edits it) merges, each with a test seen red. First, the names
+          are centred in the Name column, where the draft's `.fz1` sets them left at the
+          cell's padding (`ui.put` centres a widget in its rect, whatever the label's
+          `halign`). Second, the group edges and the frozen columns' right edge run below
+          the last row to the table's bottom, where the draft's, being cell borders, end at
+          the last row's bottom
+        - [~] **s1b2** Playable positions, Ability stats, Skills, the
+          ruleset's Tricks or Free cards and COM playing styles, each version's own. SWE-2,
+          running since 2026-12-01 in `4cc-studio-temp/sk_squad_s1b2` at `5fb42e7e` (brief
+          `.tmp/lead/brief_squad_s1b2.md`); on its end: the whole diff and notes reviewed,
+          tests rerun, merge
       - [ ] **s1c** [after s1b] the upward headings and their instant tooltips (SE-GUI-95's
         rest)
       - [ ] **s1d** [after s1c] the selection: the active cell, its row the selected
@@ -2430,6 +2441,14 @@ and no phase closes with one outstanding.
     by the lead in `game.py`'s docstrings, owing no round. Its suggestion of ViGEm's
     `vigem_target_x360_get_user_index` was probed and rejected: with two virtual pads in
     slots 0 and 1, it read 0 for both (`.tmp/lead/pad_user_index_probe.py`)
+- [~] **DRIVERCTL** the mutation driver's state and pause from the console, asked by the
+  maintainer (2026-12-01): `just driver status`, `hold` and `release`, each for this PC's
+  lane, the VPS's or both at once. SWE-2, running since 2026-12-01 in
+  `4cc-studio-temp/sk_driverctl` at `5fb42e7e` (brief `.tmp/lead/brief_driverctl.md`); on
+  its end: the whole diff and notes reviewed, the tests rerun on Windows and Linux, merge,
+  then the lead's lines in `docs/RUNBOOK.md`'s hold paragraph naming the commands, and its
+  one SWE-2.1 round (a script). A browser page like Cockpit was offered as a later step
+  only if the maintainer wants one
 - [~] **CIFAKE** 2026-12-01 CI's Linux gates have failed on every push since 2026-11-29
   (runs on `53902f18` and on 29 Nov's), at one script test,
   `RemoteCleanTarget.test_only_a_build_in_the_clone_s_tree_refuses_the_removal`
@@ -5731,8 +5750,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             2026-12-01, `slot_of_record` reads the roster's ids through `record_of`; four
             following tests red on a version comparing ids, not records; fmt, clippy and
             the crate's tests green
-          - [ ] **S3ab** [after fixs2ab, perfs2ab] the loop's next SWE-2.1 round over the
-            fixes
+          - [~] **S3ab** the loop's next SWE-2.1 round over 1a and 1b with the fixes, two
+            halves at `5fb42e7e`, running since 2026-12-01 from
+            `4cc-studio-temp/review_similar3ab` (briefs, diffs and rulings in its `.tmp/`);
+            on their end: every concern ruled in `.tmp/duck_rulings.md`, prevention lines
       - [x] 1c the locks: what the players do not share empty and locked, the cards' mixed
         mark, no Live AATF marks or Cards used badge, the Player menu's one-player entries
         disabled (SE-GUI-92 but its edits), in three SWE-2 slices (2026-11-29: new slices go
