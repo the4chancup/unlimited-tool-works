@@ -204,26 +204,29 @@ pub(super) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
         line.append(" on:", 0.0, plain_format(body));
         ui.label(line);
         // The three boxes, the draft's rows a `CHECKBOX_SPACING` apart.
+        // `changed |=` draws every widget each frame: an `||` chain's
+        // short circuit would skip the widgets after the first changed.
         ui.scope(|ui| {
             ui.spacing_mut().item_spacing.y = CHECKBOX_SPACING;
-            let changed = checkbox(
+            let mut changed = false;
+            changed |= checkbox(
                 ui,
                 &mut similar.boxes.position,
                 box_label(ui, "Position", "registered"),
             )
-            .changed()
-                | checkbox(
-                    ui,
-                    &mut similar.boxes.cards,
-                    box_label(ui, "Cards", "skills, COM playing styles"),
-                )
-                .changed()
-                | checkbox(
-                    ui,
-                    &mut similar.boxes.stats,
-                    box_label(ui, "Stats", "ability stats"),
-                )
-                .changed();
+            .changed();
+            changed |= checkbox(
+                ui,
+                &mut similar.boxes.cards,
+                box_label(ui, "Cards", "skills, COM playing styles"),
+            )
+            .changed();
+            changed |= checkbox(
+                ui,
+                &mut similar.boxes.stats,
+                box_label(ui, "Stats", "ability stats"),
+            )
+            .changed();
             if changed {
                 similar.rematch(file);
             }
@@ -232,9 +235,10 @@ pub(super) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
         // `Look in` and its radios on one row (the draft's `.row`).
         ui.horizontal(|ui| {
             ui.label("Look in");
-            let changed = radio_value(ui, &mut similar.scope, Scope::Team, team_name.as_str())
-                .changed()
-                | radio_value(ui, &mut similar.scope, Scope::All, "Every team").changed();
+            let mut changed = false;
+            changed |=
+                radio_value(ui, &mut similar.scope, Scope::Team, team_name.as_str()).changed();
+            changed |= radio_value(ui, &mut similar.scope, Scope::All, "Every team").changed();
             if changed {
                 similar.rematch(file);
             }

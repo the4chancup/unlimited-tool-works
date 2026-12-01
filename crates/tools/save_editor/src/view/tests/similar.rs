@@ -483,6 +483,119 @@ fn an_undo_or_redo_of_a_move_keeps_the_group_on_its_players() {
     );
 }
 
+// The same following under All teams, where a group holds rows of
+// several teams: an undo or a redo moves each member's row in its own
+// team — the selected first row's move included, and a move in another
+// member's team moving that row alone.
+#[test]
+fn every_group_row_follows_its_player_across_teams() {
+    let path = fixture(PesVersion::Pes21, "similar_undo_move_teams");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    // 701's slots 0, 1 and 2 and 702's slots 1, 2 and 3 renamed apart: a
+    // row's label carries no team, so the names tell the rows apart.
+    for (team, slot, name) in [
+        (701, 0, "A0"),
+        (701, 1, "A1"),
+        (701, 2, "A2"),
+        (702, 1, "B1"),
+        (702, 2, "B2"),
+        (702, 3, "B3"),
+    ] {
+        let id = file.team(team).unwrap().roster[slot].player_id;
+        assert_ne!(id, 0, "premise: {team}'s slot {slot} rosters a player");
+        file.player_mut(id).unwrap().name = name.to_owned();
+    }
+    file.save(&path).unwrap();
+
+    let mut view = SaveView::new();
+    view.open(&path);
+    assert_eq!(view.team, TeamChoice::All, "open selects All teams");
+    // 701's slot 0's record moved to slot 2 (701 reads A1, A2, A0) and
+    // 702's slot 1's to slot 3 (B2, B3, B1): one undo entry each, 702's
+    // the one the first Ctrl+Z takes back.
+    let session = view.session.as_mut().expect("the save opened");
+    session.move_player(701, 0, 2);
+    session.move_player(702, 1, 3);
+    assert!(session.can_undo(), "premise: the moves pushed entries");
+    view.selected = Some(Selection::Player(701, 2));
+    // Tall enough for team 702's block to be drawn under team 701's.
+    let mut window = Headless::sized(DEFAULT_PANE.x, 1100.0);
+
+    // A0's row selected, A1's and B1's Ctrl+clicked: the group's first
+    // row in one team, its last in another.
+    let nodes = draw(&mut window, &mut view);
+    ctrl_click(&mut window, row_named(&nodes, "A1"), &mut view);
+    let nodes = ctrl_click(&mut window, row_named(&nodes, "B1"), &mut view);
+    assert_eq!(
+        view.group,
+        [(701, 2), (701, 0), (702, 3)],
+        "premise: A0, A1 and B1 selected together"
+    );
+    assert_eq!(heading(&nodes), Some("3 players"));
+
+    // Ctrl+Z: 702's move taken back, B1's record lands on slot 1 and his
+    // row follows it there.
+    ctrl_z(&mut window, &mut view);
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(
+        view.group,
+        [(701, 2), (701, 0), (702, 1)],
+        "B1's row followed its record to 702's slot 1"
+    );
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(701, 2)),
+        "A0's row still selected"
+    );
+    assert_eq!(
+        selected_names(&nodes),
+        ["A1", "A0", "B1"],
+        "the three players still selected"
+    );
+
+    // Ctrl+Z again: 701's move taken back — the group's first row
+    // follows A0's record to slot 0 and stays the selected row.
+    ctrl_z(&mut window, &mut view);
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(
+        view.group,
+        [(701, 0), (701, 1), (702, 1)],
+        "A0's and A1's rows followed their records back"
+    );
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(701, 0)),
+        "A0's row still the first"
+    );
+    assert_eq!(
+        selected_names(&nodes),
+        ["A0", "A1", "B1"],
+        "the same three players selected"
+    );
+    assert_eq!(heading(&nodes), Some("3 players"));
+
+    // Ctrl+Y: 701's move redone, the two records back on slots 0 and 2.
+    window.frame(vec![key(egui::Key::Y, egui::Modifiers::CTRL, true)], |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(
+        view.group,
+        [(701, 2), (701, 0), (702, 1)],
+        "A0's and A1's rows followed their records forward again"
+    );
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(701, 2)),
+        "A0's row selected again"
+    );
+    assert_eq!(
+        selected_names(&nodes),
+        ["A1", "A0", "B1"],
+        "the same three players selected"
+    );
+}
+
 // A group is on only while its first entry is the selected row: a
 // selection moved off it any other way — a write to `selected` that
 // knew nothing of the group — ends it for good, and moving the
@@ -670,12 +783,9 @@ fn a_groups_view_locks_the_fields_outside_its_edit_set() {
         team.tactics.set_pieces.captain, 9,
         "premise: slot 9 is the captain's"
     );
-    for (slot, id) in [(9, 72210), (11, 72212), (16, 72217), (18, 72219)] {
-        assert_eq!(
-            view.session.as_ref().unwrap().slot_player(GD, slot),
-            Some(id),
-            "premise: slot {slot} holds player {id}"
-        );
+    let slots = [(9, 72210), (11, 72212), (16, 72217), (18, 72219)];
+    assert_slots_hold(view.session.as_ref().unwrap().file(), GD, &slots);
+    for (slot, id) in slots {
         assert_eq!(
             team.roster[usize::from(slot)].number,
             30,
@@ -793,19 +903,17 @@ fn a_group_locks_only_the_fields_the_players_do_not_share() {
     view.team = TeamChoice::Team(GD);
     view.selected = Some(Selection::Player(GD, 9));
     let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
-    for (slot, id) in [
-        (9, 72210),
-        (11, 72212),
-        (4, 72205),
-        (16, 72217),
-        (18, 72219),
-    ] {
-        assert_eq!(
-            view.session.as_ref().unwrap().slot_player(GD, slot),
-            Some(id),
-            "premise: slot {slot} holds player {id}"
-        );
-    }
+    assert_slots_hold(
+        view.session.as_ref().unwrap().file(),
+        GD,
+        &[
+            (9, 72210),
+            (11, 72212),
+            (4, 72205),
+            (16, 72217),
+            (18, 72219),
+        ],
+    );
     let (ten, five, seventeen, nineteen) = (
         player_entry(&view, 72210),
         player_entry(&view, 72205),
@@ -1394,13 +1502,11 @@ fn a_groups_differing_choices_are_blank_and_live() {
     view.team = TeamChoice::Team(GD);
     view.selected = Some(Selection::Player(GD, 9));
     let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
-    for (slot, id) in [(9, 72210), (11, 72212), (16, 72217)] {
-        assert_eq!(
-            view.session.as_ref().unwrap().slot_player(GD, slot),
-            Some(id),
-            "premise: slot {slot} holds player {id}"
-        );
-    }
+    assert_slots_hold(
+        view.session.as_ref().unwrap().file(),
+        GD,
+        &[(9, 72210), (11, 72212), (16, 72217)],
+    );
     let (ten, twelve, seventeen) = (
         player_entry(&view, 72210),
         player_entry(&view, 72212),
@@ -2072,13 +2178,11 @@ fn a_groups_blank_nation_list_holds_no_unlisted_row() {
     view.open(&path);
     view.team = TeamChoice::Team(GD);
     view.selected = Some(Selection::Player(GD, 9));
-    for (slot, id) in [(9, 72210), (16, 72217)] {
-        assert_eq!(
-            view.session.as_ref().unwrap().slot_player(GD, slot),
-            Some(id),
-            "premise: slot {slot} holds player {id}"
-        );
-    }
+    assert_slots_hold(
+        view.session.as_ref().unwrap().file(),
+        GD,
+        &[(9, 72210), (16, 72217)],
+    );
     assert_eq!(
         player_entry(&view, 72210).basic.nationality,
         unlisted,
@@ -2143,13 +2247,11 @@ fn a_group_sharing_all_but_the_hand_blanks_it_alone() {
     view.team = TeamChoice::Team(GD);
     view.selected = Some(Selection::Player(GD, 9));
     let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
-    for (slot, id) in [(9, 72210), (18, 72219)] {
-        assert_eq!(
-            view.session.as_ref().unwrap().slot_player(GD, slot),
-            Some(id),
-            "premise: slot {slot} holds player {id}"
-        );
-    }
+    assert_slots_hold(
+        view.session.as_ref().unwrap().file(),
+        GD,
+        &[(9, 72210), (18, 72219)],
+    );
     let (ten, nineteen) = (player_entry(&view, 72210), player_entry(&view, 72219));
     assert_ne!(
         nineteen.positions.stronger_hand, ten.positions.stronger_hand,
@@ -2524,6 +2626,18 @@ fn rostered(team: &TeamEntry) -> Vec<(u32, u8)> {
         .collect()
 }
 
+/// Premise: `team`'s roster holds `id` at each of `slots`' `(slot, id)`
+/// pairs.
+fn assert_slots_hold(file: &EditFile, team: u32, slots: &[(u8, u32)]) {
+    for &(slot, id) in slots {
+        assert_eq!(
+            file.team(team).unwrap().roster[usize::from(slot)].player_id,
+            id,
+            "premise: slot {slot} holds player {id}"
+        );
+    }
+}
+
 /// The cup rows matching `player` on the named boxes, as a test's own
 /// loop counts them: `position` the registered position, `cards` the
 /// skills and COM styles both, `stats` the ability stats. Every cup
@@ -2559,21 +2673,14 @@ fn own_matches(
         .collect()
 }
 
-// The window opens on the selected player, its boxes ticked
-// and his team chosen, the button reading `Select N players` (`No other
-// player matches`, disabled, when he alone matches); each box or radio
-// change recounts the match. Select makes the match the group, him
-// first, and the view is titled `N players`.
-// SE-GUI-91
-#[test]
-fn the_window_counts_the_matches_as_the_boxes_and_scope_change() {
-    let path = fixture(PesVersion::Pes21, "similar_91");
-    // /gd/'s and 835's players are clones (all CB, all stats 77, no
-    // cards): the scenario's premise is written into the save — 10
-    // and 19 alike on the three boxes as LBs, 12 and 17 on the stats
-    // and cards as RBs, 13 on the stats alone, and three of 835's on
-    // the stats, so Every team's count reaches a team outside the 4cc
-    // category.
+/// The SE-GUI-91 save's view, opened on /gd/'s player 10: /gd/'s and
+/// 835's players are clones (all CB, all stats 77, no cards) with the
+/// scenario's premise written in — 10 and 19 alike on the three boxes as
+/// LBs, 12 and 17 on the stats and cards as RBs, 13 on the stats alone,
+/// and three of 835's on the stats, so Every team's count reaches a team
+/// outside the 4cc category.
+fn similar_91_view(test: &str) -> (SaveView, Headless) {
+    let path = fixture(PesVersion::Pes21, test);
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
     let position =
         |name: &str| u8::try_from(POSITIONS.iter().position(|&p| p == name).unwrap()).unwrap();
@@ -2597,7 +2704,18 @@ fn the_window_counts_the_matches_as_the_boxes_and_scope_change() {
     view.open(&path);
     view.team = TeamChoice::Team(GD);
     view.selected = Some(Selection::Player(GD, 9));
-    let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
+    (view, Headless::sized(DEFAULT_PANE.x, 1000.0))
+}
+
+// The window opens on the selected player, its boxes ticked
+// and his team chosen, the button reading `Select N players` (`No other
+// player matches`, disabled, when he alone matches); each box or radio
+// change recounts the match. Select makes the match the group, him
+// first, and the view is titled `N players`.
+// SE-GUI-91
+#[test]
+fn the_window_counts_the_matches_as_the_boxes_and_scope_change() {
+    let (mut view, mut window) = similar_91_view("similar_91");
     // The premises from the save itself: 12 and 17 share 10's ability
     // stats and cards but not his registered position, 13 his ability
     // stats alone, 19 all three.
@@ -2753,6 +2871,26 @@ fn the_window_counts_the_matches_as_the_boxes_and_scope_change() {
         "rows 10 and 19 filled"
     );
     assert_eq!(heading(&nodes), Some("2 players"));
+}
+
+// The count the button reads is the set Select writes, a box unticked
+// included: under Position unticked the group Select makes is the four
+// cards-and-stats matches, in the window's order.
+// SE-GUI-91
+#[test]
+fn a_select_with_a_box_unticked_groups_the_count_shown() {
+    let (mut view, mut window) = similar_91_view("similar_91_select_unticked");
+    let pairs = open_similar(&mut window, &mut view);
+    click(&mut window, similar_checkbox(&pairs, "Position"), &mut view);
+    let pairs = draw_pairs(&mut window, &mut view);
+    assert_eq!(select_button(&pairs).label(), Some("Select 4 players"));
+    click(&mut window, select_button(&pairs), &mut view);
+    assert!(view.similar.is_none(), "Select closed the window");
+    assert_eq!(
+        view.group,
+        [(GD, 9), (GD, 11), (GD, 16), (GD, 18)],
+        "10's, 12's, 17's and 19's rows in the window's order"
+    );
 }
 
 // The Select under `Every team` holds every matching cup roster; the
@@ -3066,9 +3204,15 @@ fn the_look_in_row_stands_10_under_the_boxes_as_drafted() {
     let cards = similar_checkbox(&pairs, "Cards")
         .bounds()
         .expect("the Cards box's bounds");
+    let position = similar_checkbox(&pairs, "Position")
+        .bounds()
+        .expect("the Position box's bounds");
     let radio = similar_radio(&pairs, "/gd/")
         .bounds()
         .expect("the team radio's bounds");
+    let every = similar_radio(&pairs, "Every team")
+        .bounds()
+        .expect("the `Every team` radio's bounds");
     assert!(
         (radio.y0 - stats.y1 - 10.0).abs() <= 0.5,
         "`Look in` stands 10 under the Stats box: {}",
@@ -3078,6 +3222,14 @@ fn the_look_in_row_stands_10_under_the_boxes_as_drafted() {
         (stats.y0 - cards.y0 - 22.0).abs() <= 0.5,
         "the box rows stand 22 apart: {}",
         stats.y0 - cards.y0
+    );
+    assert!(
+        position.y0 < cards.y0 && cards.y0 < stats.y0,
+        "the boxes' tops increase in the order Position, Cards, Stats"
+    );
+    assert!(
+        radio.x1 <= every.x0,
+        "the team radio at or left of `Every team`: {radio:?} vs {every:?}"
     );
 }
 
@@ -3159,6 +3311,57 @@ fn cancel_and_escape_close_the_window_changing_nothing() {
     assert!(view.similar.is_none(), "Escape closed it");
     assert_eq!(view.selected, Some(Selection::Player(GD, 9)), "unchanged");
     assert!(view.group.is_empty(), "no group formed");
+}
+
+// A window reopened on another player matches on him, the first
+// opening's anchor kept nowhere: the `Match <name> on:` line names him
+// and the button's count is his.
+#[test]
+fn a_reopened_window_matches_on_the_player_now_selected() {
+    let (mut view, mut window) = similar_91_view("similar_reopen");
+    // 835's first rostered player renamed: a name of his own for the
+    // reopened `Match` line, and a count of his own (his team's three
+    // speed-82 clones, against 10's one other match).
+    let other = view
+        .session
+        .as_ref()
+        .unwrap()
+        .slot_player(835, 0)
+        .expect("835's slot 0 rostered");
+    edit_player(view.session.as_mut().unwrap(), other, 0, |player| {
+        player.name = "HIS NAME".to_owned();
+    });
+    assert_eq!(
+        display_name(&player_entry(&view, other).name),
+        "HIS NAME",
+        "premise: he was renamed"
+    );
+    let pairs = open_similar(&mut window, &mut view);
+    assert_eq!(
+        select_button(&pairs).label(),
+        Some("Select 2 players"),
+        "premise: 10's own count"
+    );
+    click(
+        &mut window,
+        prompt::modal_button(&pairs, "Select all similar players", "Cancel"),
+        &mut view,
+    );
+    assert!(view.similar.is_none(), "Cancel closed it");
+
+    view.selected = Some(Selection::Player(835, 0));
+    let pairs = open_similar(&mut window, &mut view);
+    assert!(
+        similar_nodes(&pairs).iter().any(|node| {
+            node.role() == Role::Label && node.value() == Some("Match HIS NAME on:")
+        }),
+        "the reopened line names him"
+    );
+    assert_eq!(
+        select_button(&pairs).label(),
+        Some("Select 3 players"),
+        "the reopened count is his"
+    );
 }
 
 // `matching` with no box ticked: every rostered row of the scope, the
@@ -3245,13 +3448,11 @@ fn matching_the_anchor_first_and_every_team_adds_other_teams() {
 #[test]
 fn cards_match_on_the_skills_and_the_com_styles_both() {
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
-    let roster = &file.team(GD).unwrap().roster;
-    for (slot, id) in [(9, 72210), (11, 72212), (12, 72213), (18, 72219)] {
-        assert_eq!(
-            roster[slot].player_id, id,
-            "premise: slot {slot} holds {id}"
-        );
-    }
+    assert_slots_hold(
+        &file,
+        GD,
+        &[(9, 72210), (11, 72212), (12, 72213), (18, 72219)],
+    );
     // The fixture's /gd/ are clones with no cards: 12 gets the last COM
     // style 10 lacks, 13 the last skill, and 19 is left equal on both.
     file.player_mut(72212).unwrap().skills.com_styles[6] = true;
@@ -3295,13 +3496,7 @@ fn cards_match_on_the_skills_and_the_com_styles_both() {
 #[test]
 fn stats_match_on_every_ability_stat_not_speed_alone() {
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
-    let roster = &file.team(GD).unwrap().roster;
-    for (slot, id) in [(9, 72210), (11, 72212), (12, 72213)] {
-        assert_eq!(
-            roster[slot].player_id, id,
-            "premise: slot {slot} holds {id}"
-        );
-    }
+    assert_slots_hold(&file, GD, &[(9, 72210), (11, 72212), (12, 72213)]);
     let last = file.player(72210).unwrap().stats.abilities()[24];
     assert!(
         last.is_some(),
@@ -3389,13 +3584,11 @@ fn matching_under_every_team_skips_the_teams_outside_the_cup() {
 #[test]
 fn matching_reads_only_the_ticked_boxes_fields() {
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
-    let roster = &file.team(GD).unwrap().roster;
-    for (slot, id) in [(9, 72210), (11, 72212), (12, 72213), (16, 72217)] {
-        assert_eq!(
-            roster[slot].player_id, id,
-            "premise: slot {slot} holds {id}"
-        );
-    }
+    assert_slots_hold(
+        &file,
+        GD,
+        &[(9, 72210), (11, 72212), (12, 72213), (16, 72217)],
+    );
     let p10 = file.player(72210).unwrap().clone();
     // Each of the three differs from 10 on a field no box reads: the
     // value one on inside its range (Weak Foot Usage 0 to 3, Form 0 to
@@ -3499,6 +3692,43 @@ fn the_match_line_draws_the_names_colour_codes() {
         "the name's run in its code's colour"
     );
     assert_ne!(colour("Match "), pep, "`Match ` in the plain colour");
+}
+
+// A box's label paints its hint in the weak colour: the bracketed run
+// weak, the word before it in the body colour.
+#[test]
+fn the_box_hints_draw_in_the_weak_colour() {
+    let (mut view, mut window) = gd_view("similar_hint_colour", 9);
+    open_similar(&mut window, &mut view);
+    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let shape = shapes
+        .iter()
+        .find_map(|clipped| match &clipped.shape {
+            egui::Shape::Text(shape) if shape.galley.job.text == "Position (registered)" => {
+                Some(shape)
+            }
+            _ => None,
+        })
+        .expect("the Position box's label painted");
+    let colour = |text: &str| {
+        shape
+            .galley
+            .job
+            .sections
+            .iter()
+            .find(|section| {
+                shape.galley.job.text[section.byte_range.start.0..section.byte_range.end.0] == *text
+            })
+            .map(|section| section.format.color)
+            .unwrap_or_else(|| panic!("no {text:?} run in the label"))
+    };
+    let weak = window.ctx.global_style().visuals.weak_text_color();
+    assert_eq!(
+        colour("(registered)"),
+        weak,
+        "the bracketed hint in the weak colour"
+    );
+    assert_ne!(colour("Position "), weak, "the word before it not weak");
 }
 
 // The window opened under All teams still looks in the player's team:

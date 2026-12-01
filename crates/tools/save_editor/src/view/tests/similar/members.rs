@@ -20,13 +20,11 @@ fn a_ctrl_click_adding_a_member_draws_the_new_groups_locks() {
     view.selected = Some(Selection::Player(GD, 9));
     view.group = vec![(GD, 9), (GD, 11)];
     let mut window = Headless::sized(DEFAULT_PANE.x, 1000.0);
-    for (slot, id) in [(9, 72210), (11, 72212), (16, 72217)] {
-        assert_eq!(
-            view.session.as_ref().unwrap().slot_player(GD, slot),
-            Some(id),
-            "premise: slot {slot} holds player {id}"
-        );
-    }
+    assert_slots_hold(
+        view.session.as_ref().unwrap().file(),
+        GD,
+        &[(9, 72210), (11, 72212), (16, 72217)],
+    );
     assert_eq!(
         player_entry(&view, 72210).basic.height,
         player_entry(&view, 72212).basic.height,
