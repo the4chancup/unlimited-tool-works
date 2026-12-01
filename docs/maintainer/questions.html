@@ -98,6 +98,39 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<h2>Bonsai</h2>
+
+<section class="entry" id="bonsai-first-move">
+  <h3>What moves to Bonsai first</h3>
+  <p class="from">From: worklog FACTORY/inv</p>
+  <p>The inventory of the method is done, and the proposal is in the lead's scratch folder,
+  <code>.tmp/lead/bonsai_proposal.md</code>. In short: first the procedure documents, then
+  the commit path (<code>commit.py</code>) with the maintainer pages, then the skills and agent tools now kept in
+  claude-config-share. The mutation driver, the gate runners, the build cleaners and the
+  review tools follow when Nodra needs them. Everything that reads PES files stays here.</p>
+  <p class="ask">Should the move go ahead as the proposal orders it?</p>
+  <div class="options" data-q="order">
+    <label class="opt"><input type="radio" value="as proposed"><b>Yes, in that order</b></label>
+    <label class="opt"><input type="radio" value="changes, see note"><b>With changes</b>
+      <div class="note">Say below what moves earlier, later, or not at all.</div></label>
+  </div>
+  <p class="ask">CI runs this repository's own checks on every push (acceptance IDs, doc
+  pointers, comment references, commit messages and the rest). Where should CI get them once
+  they live in Bonsai?</p>
+  <div class="options" data-q="ci">
+    <label class="opt"><input type="radio" value="copy stays here"><b>A copy stays in this repository</b>
+      <div class="note">Pinned to a Bonsai version and updated on purpose. The copy stays
+      public, under this repository's licence.</div></label>
+    <label class="opt"><input type="radio" value="CI fetches Bonsai"><b>CI fetches Bonsai at its pinned version</b>
+      <div class="note">CI needs a key to Bonsai in this repository's settings, and a
+      contributor without one cannot run the checks.</div></label>
+    <label class="opt"><input type="radio" value="local only"><b>CI drops them</b>
+      <div class="note">They run only in the local pipeline; CI keeps the formatter, clippy,
+      the tests, the wasm check and the dependency checks.</div></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <div class="picks">
   <button id="copy">Copy my answers</button>
   <button id="clear">Clear my answers</button>

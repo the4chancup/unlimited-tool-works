@@ -19,9 +19,10 @@ capture's pixels. On the scaled monitor a click lands at half the point given.
 
 Each script's docstring has its exact usage. The portable copy is the folder `UTW_APP` names,
 `.tmp/0_0_1s4t_v2/app` by default (its `data/settings.toml` is the copy's own, so a check never
-touches the user's settings). The window's title is "Unlimited Tool Works". In the default
-window, Open at (88, 17) then the PES 2021 entry at (120, 168) opens the maintainer's real
-save: a check only reads it and never presses Save.
+touches the user's settings). The window's title is "Unlimited Tool Works". In the Save
+editor, `gui.py keys ctrl+7` opens the maintainer's real PES 2017 save, which holds the cup's
+teams (the PES 2021 one holds none, so its list is empty): a check only reads it and never
+presses Save. A key is steadier than a menu point, since the File menu moves as it grows.
 
 A shipped build greys out the tools still listed in `CLI_ONLY` (`crates/studio/src/main.rs`):
 the Compiler and the Export upgrader until their views land. A look at one of their windows
