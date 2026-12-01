@@ -161,19 +161,22 @@ One line per piece of work in flight; the items below hold the detail.
   `FS3similar2a` merged (`9afc7317`, its checkpoint passed), the paid round `P1similar2a`
   ruled (6 accepted, none of reach (a)), which closes slice 2's reviews, its fixes
   `FP1similar2a` merged (`710475b5`, its checkpoint passed); the help pages and the CHANGELOG line merged (`help`, `53e235cb`), their round
-  `S1similarhelp` ruled and its fixes committed; slice 2's look beside the draft done (`look2`), its Edit menu's width asked
-  (`toolbar-menu-width`); the review that 1a and 1b never had is running, its SWE-2.1
+  `S1similarhelp` ruled and its fixes committed; slice 2's look beside the draft done (`look2`), its Edit menu's width answered
+  (160 points, built in `warnmenu`); the review that 1a and 1b never had is running, its SWE-2.1
   round `S1ab` first, then Carbon's `P1ab`, held while Carbon is paused; the maintainer's
   answers of 2026-12-01 go into the build as `warnmenu` and `p61`; the look beside the draft is done, its
-  mixed mark's colour asked (`questions.html`), the window's gap above "Look in" fixed
+  mixed mark's colour answered (the warning colour, built in `warnmenu`), the buttons'
+  gap kept as built (the draft changed), the window's gap above "Look in" fixed
   and merged (`lookgap`, `5bdeacfc`). The checkpoint pipeline at `f75c806a` stopped at WSL's start
   (`WSLRES`) and passed with the VPS's Linux gates; the ones at `da64bf78` and `421f36eb`
   passed on WSL, as did the ones at `e7e26049` (2a-i merged) and `8bedc3a2` (2a-ii
   merged), `59877270` (2b-i merged), `131b7ae0` (2b-ii merged), `201599f0` (2a's review
   fixes merged) and `a75aa440` (the second round's fixes merged).
+- The Save editor's Squad screen (`SQUAD`): on the roadmap since 2026-12-01, its first
+  slice `s1` being briefed.
 - Report a problem's earlier sessions (`REPRO5`): Carbon's loop over slice 5c and its fixes
-  (`REPRO5/carbon`): its first round ended, its ruling next; further rounds held while
-  Carbon is paused.
+  (`REPRO5/carbon`): its first round ruled (6 accepted, none of reach (a)), which ends the
+  loop; its fixes `fixp1repro5` next.
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
   (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
   real use is the next in-game run.
@@ -289,10 +292,21 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [~] **carbon** [after S-N2] Carbon's loop over slice 5c, `unpack`, N2 and `fixsn2`,
        queued while Carbon's login was spent. Round 1 ran 2026-12-01 at `53902f18` in
        `4cc-studio-temp/review_repro5c` (brief and report
-       `.tmp/carbon_review_repro5c.{md,report.md}` there); its ruling, under "Round
-       P1repro5" in the rulings file, and its fixes are next. Carbon is paused after this
-       round (the maintainer, 2026-12-01), so the loop's next round is held until the
-       maintainer says;
+       `.tmp/carbon_review_repro5c.{md,report.md}` there), ruled under "Round P1repro5"
+       in the rulings file: 6 of 10 accepted, none of reach (a), so Carbon's loop on 5c
+       ends here (Carbon is paused from now on in any case);
+       - [~] **fixp1repro5** [running: SWE-2 in `4cc-studio-temp/sk_fixp1repro5` at
+         `20b678f3`, brief `.tmp/brief_fixp1repro5.md` there; when it ends, its whole diff
+         and its report `.tmp/brief_fixp1repro5.notes.md` read against the rulings, its
+         tests rerun, then the merge] the round's fixes, the loop's
+         own (no round of their own), one SWE-2 slice: the help page's and `cli.rs`' "every command names the save" excepting
+         `unpack-session`, the readme's `sessions/` line, the SE-REP-08 test running the
+         command, the SE-REP tests recording each session once, and four test gaps. Launched
+         once a cargo slot is free (`warnmenu` and `p61` hold two). The next review brief over
+         the repro bundles' code carries the round's three rejection gaps under Settled
+         (a packed form is read only from a folder this program wrote, behind zlib's
+         checksum; a cost a test pays only once it already fails is no finding; tool crates
+         are outside the wasm check, and `mod replay`'s `expect(dead_code)` is deliberate);
    - [x] **5d** [after 5c] the dialog's "Include earlier sessions" box and the help page's line (ST-REP-09,
      12), the draft's ending line settled (DECISIONS 2026-11-21 "an earlier session with no
      `[end]` reads "ending unknown""): merged `db2900cd`. Seen in the release build beside
@@ -1530,6 +1544,18 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
     (`TC-GUI-24`, `TC-TEX-09`, the latter as ruled 2026-11-12). Prevention: none, the audit
     is the control and it caught them. The audit's own count of the day's rulings is in
     the commit message
+20. [ ] **SQUAD** The Save editor's Squad screen, built now (the maintainer, 2026-12-01: its
+    draft stands as drafted with the maintainer on 2026-11-14; a few small changes they have
+    in mind go on top of the built work). Its plan, scenarios and slices are step 8.49
+    (below, Phase 8): four SWE-2 slices, each reviewed by a SWE-2.1 round, the paid round
+    held while Carbon is paused:
+    - [ ] **s1** the read-only table and the team selector, with the grid's trial
+      (`egui_extras`' `TableBuilder` beside a grid of our own, the simpler kept): next,
+      its brief written from `plans/save_editor.md` "The Squad screen", SE-GUI-94 to 101
+      and the draft's `squadView`
+    - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks
+    - [ ] **s3** [after s2] keys and block edits
+    - [ ] **s4** [after s3] the pick lists
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
@@ -5251,8 +5277,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   height (`plans/save_editor.md` "The Squad screen"). Drafted with the maintainer
   2026-11-14 (`docs/prototypes/tools/save_editor.js` `squadView`); scenarios SE-GUI-94 to
   101. Left: the code, in four slices (the read-only table and the selector; sorting, the
-  Show row and Live AATF's marks; keys and block edits; the pick lists); no release named
-  yet. The grid: `egui_extras` is already linked (through
+  Show row and Live AATF's marks; keys and block edits; the pick lists), on the roadmap as
+  `SQUAD` since 2026-12-01. The grid: `egui_extras` is already linked (through
   `egui_commonmark`, the help window's), so using it costs no download and little size; its
   `TableBuilder` keeps a heading row in place and sizes columns to their content, but cannot
   freeze columns at the left. The first slice tries it (with the frozen columns painted at
@@ -5551,7 +5577,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [~] **S1ab** 2026-12-01 the SWE-2.1 round over 1a and 1b as they stand at
             `53902f18`, two halves (a: 1a, b: 1b) in `4cc-studio-temp/review_similar1ab`,
             briefs and findings `.tmp/swe_review_1ab_{a,b}.*` there, every earlier round
-            of the step copied in as `.tmp/rulings_similar.md`. When both end: rule them
+            of the step copied in as `.tmp/rulings_similar.md`. Half b ended 2026-12-01
+            (report `.tmp/swe_review_1ab_b.report.md`, findings beside it), half a
+            running. When both end: rule them
             under "Round S1ab" in the rulings file, then the loop's next round or, once
             it ends, `P1ab` from a worktree at the fixes' merge. `P1ab` is held while
             Carbon is paused (the maintainer, 2026-12-01), until the maintainer says
@@ -5857,14 +5885,28 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         The maintainer's card `toolbar-menu-width` (`questions.html`), answered 2026-12-01:
         160, as the draft shows (DECISIONS 2026-12-01 "every toolbar menu is at least 160
         points wide"), built in `warnmenu` below
-      - [ ] **warnmenu** 2026-12-01 the maintainer's two look answers, one SWE-2 slice in
+      - [~] **warnmenu** (merged `7f50243a`, SWE-2, landed first time, no contradiction;
+        the lead merged its two copied test helpers into one, `open_on_click`, red with the
+        wrong widget passed; the lead's rerun 628 `studio_core` tests, clippy, fmt, the
+        consumers' tests in the sidekick's run. Its SWE-2.1 round `S1warnmenu` running in
+        `4cc-studio-temp/review_warnmenu`; the checkpoint pipeline at `7f50243a` running,
+        log `.tmp/pipeline_7f50.log` (it gates `p61` too; a pass is read, a failure
+        investigated; the push waits for the maintainer's next yes). When the round ends,
+        rule it under "Round S1warnmenu". Owed: the built window beside the draft (a
+        release build, `gui.py`), the mixed mark on a /gd/ group and the Edit menu open,
+        each compared with the draft's capture, once a cargo slot is free) 2026-12-01 the maintainer's two look answers, one SWE-2 slice in
         `studio_core`'s widgets: the mixed mark's box in the theme's warning colour, its bar
         in the darkest field colour (`choice.rs`, `paint_checked_box`; DECISIONS 2026-12-01
         "the mixed mark's box is drawn in the warning colour"; the draft's mixed checkbox
         done, captured `.tmp/similar/draft_warnmark.png`), and every toolbar menu at least
         160 points wide with its frame (`menu_button.rs`; ST-COMBO-03 widened). Then its
         SWE-2 round; its paid round waits while Carbon is paused
-      - [ ] **p61** 2026-12-01 P61, accepted: with several players selected, a Make the
+      - [~] **p61** (merged `20b678f3`, SWE-2, landed first time; the lead's rerun 1,159
+        tests, clippy, fmt; its contradiction accepted: the fixture names every player
+        `PLACEHOLDER`, so the batch test gives each member his own name. Its SWE-2.1 round
+        `S1p61` running in `4cc-studio-temp/review_p61`, findings
+        `.tmp/swe_review_p61.findings.md` there; when it ends, rule it under "Round S1p61"
+        in the rulings file, then the loop's next round or its fixes) 2026-12-01 P61, accepted: with several players selected, a Make the
         rules refuse for one of them names that player and his team at the head of the
         dialog's message (`session/player_ops.rs`' `apply_tier`; `plans/save_editor.md`
         "Several players selected"). One SWE-2 slice, then its SWE-2 round; its paid round
