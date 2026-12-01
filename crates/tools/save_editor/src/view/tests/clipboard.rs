@@ -272,6 +272,158 @@ fn ctrl_c_then_ctrl_v_copies_a_players_stats_onto_the_selected_row() {
     assert_eq!(player_entry(&view, b), b_before, "one undo restores B");
 }
 
+/// `rows` selected together on `view`'s save, as `select_gd_group` sets a
+/// group: `selected` the first row, each row's player asserted, the group
+/// asserted on. The rows' player ids, in order.
+fn select_group(view: &mut SaveView, rows: &[(u32, u8)]) -> Vec<u32> {
+    view.selected = Some(Selection::Player(rows[0].0, rows[0].1));
+    view.group = rows.to_vec();
+    assert!(
+        group_on(view.selected, &view.group),
+        "premise: the group is on"
+    );
+    rows.iter()
+        .map(|&(team_id, slot)| {
+            view.session
+                .as_ref()
+                .unwrap()
+                .slot_player(team_id, slot)
+                .expect("premise: the row holds a player")
+        })
+        .collect()
+}
+
+// Under a group Ctrl+V writes every member, whichever teams they are on:
+// 701's places 02 and 03 and 702's place 01, all as one undo step.
+// SE-GUI-56, SE-GUI-92
+#[test]
+fn under_a_group_ctrl_v_pastes_onto_every_member() {
+    let path = stats_fixture("clip_group_members");
+    let (mut window, mut view) = open_window(&path);
+    view.team = TeamChoice::Team(701);
+    let a = 70101;
+    view.selected = Some(Selection::Player(701, 0));
+    assert_eq!(
+        view.session.as_ref().unwrap().slot_player(701, 0),
+        Some(a),
+        "premise: place 01 holds 70101"
+    );
+    let copied = copy(&mut window, &mut view);
+    let a_name = display_name(&player_entry(&view, a).name);
+
+    let members = select_group(&mut view, &[(701, 1), (701, 2), (702, 0)]);
+    let before: Vec<PlayerEntry> = members
+        .iter()
+        .map(|&member| player_entry(&view, member))
+        .collect();
+    let expected: Vec<PlayerEntry> = members
+        .iter()
+        .map(|&member| copy_stats_result(&path, a, member))
+        .collect();
+
+    ctrl_v(&mut window, &mut view, &copied);
+
+    for (&member, expected) in members.iter().zip(&expected) {
+        assert_eq!(
+            player_entry(&view, member),
+            *expected,
+            "the paste wrote {member} what Copy stats from {a} writes"
+        );
+    }
+    assert_eq!(
+        notice(&view),
+        Some((
+            format!("{a_name}'s stats pasted onto 3 players.").as_str(),
+            NoticeKind::Success
+        )),
+        "the paste's notice"
+    );
+    // One Ctrl+Z restores every member, nothing left to undo.
+    ctrl_z(&mut window, &mut view);
+    for (&member, before) in members.iter().zip(&before) {
+        assert_eq!(
+            player_entry(&view, member),
+            *before,
+            "one undo restores {member}"
+        );
+    }
+    assert!(
+        !view.session.as_ref().unwrap().can_undo(),
+        "nothing left to undo"
+    );
+}
+
+// Under a group the Edit menu's Paste hover names the target as the
+// members' count, as the paste notice does.
+// SE-GUI-56
+#[test]
+fn under_a_group_the_edit_menus_paste_hover_names_the_member_count() {
+    let (mut window, mut view) = open_window(&stats_fixture("clip_group_hover"));
+    view.team = TeamChoice::Team(701);
+    select_group(&mut view, &[(701, 1), (701, 2), (702, 0)]);
+
+    let nodes = open_menu(&mut window, &mut view, "Edit", "Paste");
+    assert_eq!(
+        tooltip_containing(
+            &mut window,
+            &mut view,
+            centre(menu_item(&nodes, "Paste")),
+            "Pastes "
+        ),
+        Some("Pastes the copied stats onto 3 players".to_owned()),
+        "Paste's hover names the members"
+    );
+}
+
+// A paste onto a group of another version's copy ends the notice with
+// every member's dropped keys counted: places 01 and 02 of 701, three
+// each.
+// SE-GUI-72
+#[test]
+fn a_paste_onto_a_group_ends_its_notice_with_the_members_dropped_count() {
+    let (mut window21, mut view21) = open_window(&fixture(PesVersion::Pes21, "clip_gtail_21"));
+    let (mut window17, mut view17) = open_window(&fixture(PesVersion::Pes17, "clip_gtail_17"));
+    view21.team = TeamChoice::Team(714);
+    view17.team = TeamChoice::Team(701);
+    view21.selected = Some(Selection::Player(714, 0));
+    let copied = copy(&mut window21, &mut view21);
+    let a = file(&view21).team(714).unwrap().roster[0].player_id;
+    let a_name = display_name(&player_entry(&view21, a).name);
+
+    // The notes each member's slot stages: three dropped keys per slot,
+    // summed over the group.
+    let per_slot: Vec<usize> = [0u8, 1]
+        .into_iter()
+        .map(|slot| {
+            let notes = staged_notes(file(&view21), 714, file(&view17), 701, slot);
+            assert!(
+                notes
+                    .iter()
+                    .all(|group| group.code == "import_key_not_in_version"),
+                "premise: every note a key the version does not store"
+            );
+            notes.iter().map(|group| group.notes.len()).sum()
+        })
+        .collect();
+    assert_eq!(per_slot, [3, 3], "premise: three dropped keys per member");
+    let count: usize = per_slot.iter().sum();
+
+    select_group(&mut view17, &[(701, 0), (701, 1)]);
+    ctrl_v(&mut window17, &mut view17, &copied);
+
+    assert_eq!(
+        notice(&view17),
+        Some((
+            format!(
+                "{a_name}'s stats pasted onto 2 players; {count} values PES 2017 does not store were left out."
+            )
+            .as_str(),
+            NoticeKind::Success
+        )),
+        "the notice ends with every member's dropped count"
+    );
+}
+
 // Ctrl+V arriving as `PasteImage` (the clipboard holding an image with no
 // text form) pastes nothing: the copy is the clipboard's text, and an
 // image replaced it.
@@ -2114,42 +2266,6 @@ fn under_a_group_a_player_rows_ctrl_c_copies_nothing() {
     assert!(
         ctrl_c(&mut window, &mut view).is_some(),
         "72210 alone copies"
-    );
-}
-
-// Paste stays live under a group: Ctrl+V writes the group's first
-// player (72212's stats written apart from the clones' in the fixture,
-// so the paste is a change).
-#[test]
-fn under_a_group_ctrl_v_pastes_onto_the_first_player() {
-    let path = fixture(PesVersion::Pes21, "clip_group_paste");
-    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
-    file.player_mut(72212).unwrap().stats.speed = 42;
-    file.save(&path).unwrap();
-    let (mut window, mut view) = open_window(&path);
-
-    // /gd/'s player 12 alone selected: his stats are the copy's.
-    view.team = TeamChoice::Team(722);
-    view.selected = Some(Selection::Player(722, 11));
-    assert_eq!(
-        view.session.as_ref().unwrap().slot_player(722, 11),
-        Some(72212),
-        "premise: slot 11 holds 72212"
-    );
-    let copied = copy(&mut window, &mut view);
-
-    select_gd_group(&mut view);
-    let twelve = player_entry(&view, 72212).stats.abilities();
-    assert_ne!(
-        player_entry(&view, 72210).stats.abilities(),
-        twelve,
-        "premise: 72210's stats differ from 72212's"
-    );
-    ctrl_v(&mut window, &mut view, &copied);
-    assert_eq!(
-        player_entry(&view, 72210).stats.abilities(),
-        twelve,
-        "the paste wrote the group's first player"
     );
 }
 
