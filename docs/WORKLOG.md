@@ -149,10 +149,11 @@ One line per piece of work in flight; the items below hold the detail.
   all in tests), its fixes `FP1c2` merged (`95d442e2`). `1c-iii` is merged in two halves
   (the one-player entries `da3010b1`, the cards' mixed mark `f75c806a`); its SWE-2 loop
   ended at its first round `S1similar1c3` (12 accepted, none of reach (a)), its fixes
-  `FS1similar1c3` merged (`da64bf78`), Carbon's `P1c3` running; the look beside the draft is done, its
+  `FS1similar1c3` merged (`da64bf78`), Carbon's `P1c3` ruled (5 accepted, all in tests), its
+  fixes `FP1c3` running; the look beside the draft is done, its
   mixed mark's colour asked (`questions.html`), the window's gap above "Look in" fixed
   and merged (`lookgap`, `5bdeacfc`). The checkpoint pipeline at `f75c806a` stopped at WSL's start
-  (`WSLRES`) and passed with the VPS's Linux gates.
+  (`WSLRES`) and passed with the VPS's Linux gates; the one at `da64bf78` passed on WSL.
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
   (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
   real use is the next in-game run.
@@ -1330,10 +1331,10 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        the lead 2026-12-01 (findings `findings2.md`, captures checked: the tape, gloves and
        iris screens): every key's screen order is its stored order. Eyebrow style's words
        (Normal, Thick, Thin) match ours, wrist tape colour's match but "Strip Colour", which
-       we write "Strip color" (`words/strip`, next). Skin, iris, accessory and gloves colours
+       we write "Strip color" (`strip` below, next). Skin, iris, accessory and gloves colours
        are swatches with no words and spectacles have no screen, so the plan's premise that
        the game names every value is false for those five: asked in the maintainer's card
-       `swatch-names` (`questions.html`; `words/swatch` waits on it). The stored orders and
+       `swatch-names` (`questions.html`; `swatch` below waits on it). The stored orders and
        the headband drawn with `accessory` clear are in `spec/pes_savefile/model.md`] the in-game run that reads the game's own words for the named keys'
        values (the screens show today's names until then), which `gamecheck` left to
        `named` from its r3: SWE-2 on PES 2017 (the decision's game; `hair.pes15_type`, PES
@@ -1353,17 +1354,17 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        save back (`saves.py put`), its hash `842302a3…c59c` unchanged. Session 2 waits
        for the maintainer's word; it starts again from row 1, in a fresh session briefed
        from these findings
-       - [~] **words/strip** the wrist tape colour's first choice reads "Strip Colour", the
-         game's words, in place of "Strip color": `settings_toml/keys.rs`'s label, and the
-         three Save editor tests stating it (`appearance/fields.rs`, `terms/tests.rs`,
-         `tests/appearance/controls.rs`); the draft's `wrist` list done by the lead
-         (uncommitted in main, captured: the boxes keep their width). SWE-2 slice launched
-         2026-12-01 in `4cc-studio-temp/sk_words_strip` (branch `sk/words_strip` at
-         `1f6ce71b`), brief `.tmp/brief_words_strip.md` there, log
-         `.tmp/brief_words_strip.run.log` there; on its end: the whole diff read, the tests
-         rerun, the merge with the draft's edit, then its one SWE-2 round (Tier 2's loop)
-         and the paid round with the next slice's
-       - [ ] **words/swatch** waits on the maintainer's card `swatch-names`
+       - [x] **strip** 2026-12-01 (SWE-2, landed first time, `39684b71`, merge `08f32eb3`;
+         the lead's rerun 4,899 tests, fmt, clippy) the wrist tape colour's first choice
+         reads "Strip Colour", the game's words, in place of "Strip color":
+         `settings_toml/keys.rs`'s label and the three Save editor tests stating it, red
+         first; its contradiction accepted (a test comment writing the stored name
+         `strip_color` as "strip color"); the draft's `wrist` list by the lead (captured:
+         the boxes keep their width). No CHANGELOG line: a label's spelling. Owed: its one
+         SWE-2 round (Tier 2's loop), `S1strip` below, and the paid round with the next
+         slice's
+         - [ ] **S1strip** its SWE-2 round over `39684b71`
+       - [ ] **swatch** waits on the maintainer's card `swatch-names`
 10. [ ] **RESETWIN** Reset window's first click on Linux (the maintainer's check of 0.0.2-rc.3, 2026-11-17,
     "good enough for 0.0.2": the first click resets the window but the button stays, a second
     click changes nothing and the button goes, its pointer a hand; likely the window manager
@@ -2308,7 +2309,11 @@ and no phase closes with one outstanding.
   reads the XInput slots before and after plugging its pad, and stops at once, naming the
   held slots, when its pad did not take slot 0; both arms checked by hand with real pads
   (a pad held in slot 0: refused, its pad in slot 1; slot 0 free: served, then `pad-stop`)
-  - [ ] **S1padidx** its one SWE-2 round (scripts' tier), owed by the lead's own commit
+  - [x] **S1padidx** 2026-12-01 its one SWE-2 round (SWE-2.1, scripts' tier): four
+    findings, two accepted (a date in the docstring; no "why" against `get_index()`), fixed
+    by the lead in `game.py`'s docstrings, owing no round. Its suggestion of ViGEm's
+    `vigem_target_x360_get_user_index` was probed and rejected: with two virtual pads in
+    slots 0 and 1, it read 0 for both (`.tmp/lead/pad_user_index_probe.py`)
 - [ ] **WSLRES** 2026-11-30 ~20:16 WSL's VM refused again (`HCS/ERROR_NO_SYSTEM_RESOURCES`,
   the checkpoint pipeline at `f75c806a`), 20 h 36 min after the reboot that ended
   `WSLPART`. At that minute: 4.7 GB available of 32 GB (3.1 to 3.3 GB at 20:15–20:16 in
@@ -2324,7 +2329,10 @@ and no phase closes with one outstanding.
   suspended for hours on the way (`CLSTOP`), and its Git Bash wrappers, suspended and
   resumed by the lead's pause, never wrote the log's "exit" line once `just` ended (inferred:
   a resumed MSYS process missing its child's end); ended by hand at ~02:15, its result read
-  from the log
+  from the log. The next pipeline, at `da64bf78` (2026-12-01, `.tmp/pipeline_da64.log`),
+  started WSL's VM with no refusal and passed: "da64bf78 passed the checkpoint and the Linux
+  gates" (`gates-wsl` exit 0 after 331 s). So the refusal does not come back every time; the
+  item stays open for its cause
 - [x] **WSLPART** 2026-11-30 WSL's VM would not start from 2026-11-29 10:45, after 50 h up:
   Hyper-V's worker log (event 3110) said every attempt "Failed to create partition:
   Insufficient system resources (0x800705AA)", at any VM size and after `wsl --shutdown`,
@@ -5602,13 +5610,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             Feint; Ctrl+V and Ctrl+B under a group), and the texts (`checkbox_mixed`'s doc,
             `abilities::show`'s `locks` comment, `clipboard`'s four Ctrl+C sentences, the
             toolbar test's comment)
-          - [~] **P1c3** 1c-iii's one paid round (Carbon, Tier 2), over 1c-iii, FS1similar1c3
-            and `lookgap`'s `3bd5fb43`; its brief's Settled list says an accessibility
-            description on a disabled entry is no finding while the drawn text is right
-            (S1similar1c3b-1's rejection gap). Launched 2026-12-01 in
-            `4cc-studio-temp/review_p1c3` (detached at `1f6ce71b`), brief
-            `.tmp/carbon_review_p1c3.md` there, log `.tmp/carbon_review_p1c3.run.log` there; on
-            its end: rule the report into the rulings file's "Round P1c3", with prevention
+          - [x] **P1c3** 2026-12-01 1c-iii's one paid round (Carbon, Tier 2), over 1c-iii,
+            FS1similar1c3 and `lookgap`'s `3bd5fb43`, at `1f6ce71b`: five findings, all
+            accepted, none of reach (a), so the round closes 1c-iii's reviews (the rulings
+            file's "Round P1c3"): a wrong undo comment, `checkbox_mixed` untested in its own
+            crate, the Copy/swap group test blind to the team, `click_columns` not built on
+            `click_draw` as S1similar1c3a-3 ordered, a copy of `menu_item`
+          - [~] **FP1c3** P1c3's fixes, one SWE-2 slice, tests only, owing no round. Launched
+            2026-12-01 in `4cc-studio-temp/sk_fp1c3` (branch `sk/fp1c3` at `86fecebd`), brief
+            `.tmp/brief_fp1c3.md` there, log `.tmp/brief_fp1c3.run.log` there; on its end:
+            review the whole diff, rerun the three crates' tests, fmt and clippy, merge. Then
+            slice 2's brief (an Opus slice)
           - [x] **look** 2026-12-01 1b's, 1c-ii's and 1c-iii's built window beside the
             draft's `lockGroupView` (release build at `db99d8d6`; captures in
             `.tmp/lead/look_1c3/draft/` and `built/`). Draft: PES 2017 /f/ player 4, then PES
@@ -5665,6 +5677,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `rating_squares`' `playable[at] != rating`, `register_on_click`'s registered index,
       `segment_row`'s held side): under a group a pick of the first player's own value
       must still reach the others (P60, DECISIONS 2026-11-30)
+      - [x] **map2** 2026-12-01 its code map (SWE-2, a lookup), `.tmp/similar/code_map2.md`:
+        every edit a group's view makes, the call and undo key each passes, the guards,
+        undo's merging (one key's pushes for several players in one frame are one entry
+        already); pointers spot-checked
+      - [ ] **2a** [after FP1c3] the Stats screen's edits reach every selected player, one
+        undo step each: `edit_players`, the members threaded to each write, the C B A square
+        and the cards writing the changed element alone (`card_columns` returns the clicked
+        card), the rating and register guards open where the players differ. Opus slice,
+        brief `.tmp/similar/brief_similar2a.md` (its `<HEAD>` filled at launch, from main
+        with FP1c3 merged, worktree `4cc-studio-temp/sk_similar2a`)
+      - [ ] **2b** [after 2a] the Make buttons, Set and Bump all stats (Ctrl+B too) and Ctrl+V
+        on every selected player, each one sealed entry; the dialogs' lines and the paste's
+        notice name "the N players" as the draft's `whoseStats` and `clipOnto` do
   - [x] 0.0.2-flatpitch the two formation picture dialogs (8.33, 8.34; `plans/save_editor.md`
     "Formation pictures", with the maintainer's additions of 2026-11-13; SE-GUI-86 to 89;
     DECISIONS 2026-11-14 "formation pictures are painted off screen by the view's own

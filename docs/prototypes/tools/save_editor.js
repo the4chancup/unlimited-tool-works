@@ -2816,7 +2816,7 @@ const statLabel = s => (version() === 17 && STAT_NAMES_17[s]) || STAT_LABEL[s];
 const PALETTES = {
   skin: [["White", "#f2d5c0"], ["Light", "#e8bfa0"], ["Fair", "#d8a880"], ["Medium", "#b8875f"], ["Olive", "#9a7350"], ["Brown", "#6e4b30"], ["Black", "#3f2a1c"], ["Custom (invisible)", "#2a3a1e"]],
   iris: [["Black", "#14100e"], ["Dark brown", "#2e1f14"], ["Brown", "#5a3a22"], ["Sable", "#6e5238"], ["Navy blue", "#2a3a5c"], ["Charcoal", "#3a3a3a"], ["Gray", "#8c8c8c"], ["Blue", "#3a6ec0"], ["Sienna", "#8a4b24"], ["Green", "#3f7a46"], ["Violet", "#6a4b8a"]],
-  wrist: [["Strip color", "#8c8c8c"], ["White", "#e8e8e8"], ["Black", "#1c1c1c"], ["Beige", "#d8c3a0"]],
+  wrist: [["Strip Colour", "#8c8c8c"], ["White", "#e8e8e8"], ["Black", "#1c1c1c"], ["Beige", "#d8c3a0"]],
   spectacles: [["White", "#e8e8e8"], ["Black", "#1c1c1c"], ["Red", "#c03028"], ["Blue", "#2a4fc0"], ["Yellow", "#e0c020"], ["Green", "#2f8a3f"], ["Pink", "#e080a8"], ["Turquoise", "#38b8b0"]],
   gloves: [["White", "#e8e8e8"], ["Black", "#1c1c1c"], ["Red", "#c03028"], ["Blue", "#2a4fc0"], ["Yellow", "#e0c020"], ["Green", "#2f8a3f"], ["Pink", "#e080a8"], ["Turquoise", "#38b8b0"]],
 };

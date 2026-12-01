@@ -292,7 +292,9 @@ def check_pad_inputs(inputs: list[str]) -> None:
 
 
 def xinput_slots() -> set[int]:
-    """The XInput slots, 0 to 3, a pad is plugged into."""
+    """The XInput slots, 0 to 3, a pad is plugged into. A virtual pad's own slot is read as
+    the slot it adds to these: neither `vgamepad`'s `get_index()` (the bus driver's serial)
+    nor ViGEm's `vigem_target_x360_get_user_index` (0 for a second pad in slot 1) is it."""
 
     class State(ctypes.Structure):
         _fields_ = [("packet", ctypes.c_uint32), ("buttons", ctypes.c_uint16),
@@ -309,7 +311,7 @@ def cmd_pad_serve() -> None:
     and out at every call is never taken by the game as its controller.
 
     The pad must take XInput slot 0: PES 2017 ignored one in slot 1, behind a pad already
-    holding slot 0, and answered one in slot 0 (2026-12-01). With slot 0 held, it stops at
+    holding slot 0, and answered one in slot 0. With slot 0 held, it stops at
     once and names the slots, rather than serve a pad whose presses reach nothing."""
     import socket
     import vgamepad as vg
