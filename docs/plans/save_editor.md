@@ -3899,7 +3899,14 @@ SE-GUI-92  GIVEN /gd/'s players 10, 12, 17 and 19 selected together
                 left-footed and registered LB, and two Undos put each one's own back;
                 GIVEN player 19's nation changed first, WHEN the four are selected THEN
                 Nation shows no choice and stays enabled, and a nation picked in its list is
-                all four's, one Undo putting each one's own back; WHEN Make Gold is pointed
+                all four's, one Undo putting each one's own back; GIVEN player 19's Height
+                changed to 181 first, WHEN the four are selected THEN Height is empty and
+                locked, and WHEN that change is undone THEN Height reads 175 again,
+                editable; GIVEN 10, 12 and 17 selected, WHEN 19's row (Height 181) is
+                Ctrl+clicked THEN Height is empty and locked in that click's own frame;
+                GIVEN the four differing on the stronger hand alone, WHEN they are selected
+                THEN the Stronger hand toggle shows no choice and stays enabled while every
+                other field shows the first one's value; WHEN Make Gold is pointed
                 at THEN its hover reads `Give the 4 players the Gold tier's values from the
                 AATF rules in use`, and WHEN it is clicked THEN each of the four holds the Gold
                 tier's values for his own data, one Undo putting all four back; GIVEN an

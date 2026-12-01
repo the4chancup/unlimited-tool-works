@@ -157,7 +157,8 @@ One line per piece of work in flight; the items below hold the detail.
   next round `S2similar2a`, over 2b and the fixes, is ruled (12 accepted, three of reach
   (a)), its fixes `FS2similar2a` merged (`a75aa440`), the third round `S3similar2a`
   ruled (13 accepted, none of reach (a)), which ends the SWE-2 loop, its fixes
-  `FS3similar2a` running, then the paid round `P1similar2a`; the help pages and the CHANGELOG line merged (`help`, `53e235cb`), their round
+  `FS3similar2a` merged (`9afc7317`, its checkpoint running), the paid round `P1similar2a`
+  next; the help pages and the CHANGELOG line merged (`help`, `53e235cb`), their round
   `S1similarhelp` ruled and its fixes committed; slice 2's look beside the draft done (`look2`), its Edit menu's width asked
   (`toolbar-menu-width`); the look beside the draft is done, its
   mixed mark's colour asked (`questions.html`), the window's gap above "Look in" fixed
@@ -5746,11 +5747,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           missed (SE-GUI-92 widened by the lead with Set stats and Set all stats, Paste's
           hover and the failed Make), four comments counting the members' resolves or
           naming undo, the fourth copy of the member ids, and three copied test setups
-        - [~] **FS3similar2a** the round's fixes (one SWE-2 slice, tests and comments; the
-          loop's own, owing no round), launched 2026-12-01 in the worktree
-          `4cc-studio-temp/fs3similar2a` (branch `sk/fs3similar2a` at `f69fa509`; brief and
-          log `.tmp/brief_fs3similar2a.{md,run.log}` there); on its end: the whole diff, the
-          rerun, merge, then `P1similar2a`
+        - [x] **FS3similar2a** 2026-12-01 (SWE-2, landed first time, `fea4f433`, merge
+          `9afc7317`; its three helpers' red runs pasted, the lead's rerun 1,347 tests, fmt,
+          clippy) the round's fixes, the loop's own and owing no round: `pick_team` and
+          `action_click` return their frame's nodes, `answer_stat_dialog` and
+          `edited_gd_group` replace copies, two SE-GUI-92 citations, four comments. The
+          citation audit's five SE-GUI-92 flags after it ruled (`citation_rulings.md`: 4
+          accepted, SE-GUI-92 widened with an unshared Height locked, its lock lifted by an
+          undo and drawn in a Ctrl+click's frame, and the stronger hand blank; 1 rejected),
+          none left. The checkpoint pipeline at `9afc7317` is running (`.tmp/pipeline_9afc.log`)
         - [ ] **P1similar2a** the one paid round over slice 2 (Tier 2), after
           `FS3similar2a` merges; its brief's Settled list carries `multi_aatf::counted`'s one
           branch (S3similar2a's rejection gap)
