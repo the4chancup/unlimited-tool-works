@@ -208,6 +208,7 @@ pub fn radio_value<T: PartialEq>(
 
 #[cfg(test)]
 mod tests {
+    use egui::accesskit;
     use egui::epaint::{ColorMode, Shape};
 
     use super::*;
@@ -232,6 +233,27 @@ mod tests {
         ctx
     }
 
+    /// One 800 by 600 frame drawing `contents` in a top-down panel with
+    /// `events` as its input; the frame's output and what `contents`
+    /// returned.
+    fn run<R>(
+        ctx: &egui::Context,
+        events: Vec<egui::Event>,
+        contents: &mut impl FnMut(&mut egui::Ui) -> R,
+    ) -> (egui::FullOutput, R) {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(800.0, 600.0),
+            )),
+            events,
+            ..Default::default()
+        };
+        let mut result = None;
+        let output = ctx.run_ui(input, |ui| result = Some(contents(ui)));
+        (output, result.expect("contents ran"))
+    }
+
     /// One 800 by 600 frame drawing `contents` in a top-down panel, the pointer
     /// at `pointer` when given; the frame's shapes and the rects `contents`
     /// returned.
@@ -240,16 +262,8 @@ mod tests {
         pointer: Option<egui::Pos2>,
         contents: &mut impl FnMut(&mut egui::Ui) -> Vec<egui::Rect>,
     ) -> (Vec<Shape>, Vec<egui::Rect>) {
-        let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(
-                egui::Pos2::ZERO,
-                egui::vec2(800.0, 600.0),
-            )),
-            events: pointer.into_iter().map(egui::Event::PointerMoved).collect(),
-            ..Default::default()
-        };
-        let mut rects = Vec::new();
-        let mut output = ctx.run_ui(input, |ui| rects = contents(ui));
+        let events = pointer.into_iter().map(egui::Event::PointerMoved).collect();
+        let (mut output, rects) = run(ctx, events, contents);
         let shapes = std::mem::take(&mut output.shapes)
             .into_iter()
             .map(|clipped| clipped.shape)
@@ -258,6 +272,28 @@ mod tests {
         // purpose.
         output.drop_without_applying_deltas();
         (shapes, rects)
+    }
+
+    /// One frame as `frame` runs it, on a context AccessKit is enabled on:
+    /// the frame's AccessKit nodes and what `contents` returned.
+    fn access_frame<R>(
+        ctx: &egui::Context,
+        events: Vec<egui::Event>,
+        contents: &mut impl FnMut(&mut egui::Ui) -> R,
+    ) -> (Vec<accesskit::Node>, R) {
+        let (mut output, result) = run(ctx, events, contents);
+        let update = output
+            .platform_output
+            .accesskit_update
+            .take()
+            .expect("AccessKit is enabled on the context");
+        // Nothing renders here, so the frame's texture deltas are dropped on
+        // purpose.
+        output.drop_without_applying_deltas();
+        (
+            update.nodes.into_iter().map(|(_, node)| node).collect(),
+            result,
+        )
     }
 
     /// The shapes of the frame after `contents` has been drawn twice: egui
@@ -448,6 +484,66 @@ mod tests {
         assert_checked_box(&shapes, rects[0], border, 2, bar_points);
         assert_checked_box(&shapes, rects[1], border, 2, bar_points);
         assert_checked_box(&shapes, rects[2], border, 2, tick_points);
+    }
+
+    // The mark is a state the view's probes read, not only paint: a mixed
+    // box reports `Toggled::Mixed` whichever way the bool under it sits, a
+    // plain one True or False. A click on a mixed box still toggles it,
+    // the drawn-checked box ending ticked with a change reported.
+    #[test]
+    fn a_mixed_checkbox_reports_mixed_and_a_click_toggles_it() {
+        let ctx = context();
+        ctx.enable_accesskit();
+        // A mixed box unchecked and one checked, then one of each unmixed.
+        let mut held = [false, true, true, false];
+        let mut draw = |ui: &mut egui::Ui| {
+            [
+                checkbox_mixed(ui, &mut held[0], true, "Mixed off").changed(),
+                checkbox_mixed(ui, &mut held[1], true, "Mixed on").changed(),
+                checkbox_mixed(ui, &mut held[2], false, "All hold").changed(),
+                checkbox_mixed(ui, &mut held[3], false, "None hold").changed(),
+            ]
+        };
+        let (nodes, _) = access_frame(&ctx, Vec::new(), &mut draw);
+        let checkbox = |label: &str| {
+            nodes
+                .iter()
+                .find(|node| {
+                    node.role() == accesskit::Role::CheckBox && node.label() == Some(label)
+                })
+                .unwrap_or_else(|| panic!("the {label:?} checkbox"))
+        };
+        for (label, toggled) in [
+            ("Mixed off", accesskit::Toggled::Mixed),
+            ("Mixed on", accesskit::Toggled::Mixed),
+            ("All hold", accesskit::Toggled::True),
+            ("None hold", accesskit::Toggled::False),
+        ] {
+            assert_eq!(checkbox(label).toggled(), Some(toggled), "{label}");
+        }
+
+        // A click on the mixed box: a press frame, then the release frame
+        // `clicked()` lands on.
+        let bounds = checkbox("Mixed off").bounds().expect("bounds");
+        let pos = egui::pos2(
+            ((bounds.x0 + bounds.x1) / 2.0) as f32,
+            ((bounds.y0 + bounds.y1) / 2.0) as f32,
+        );
+        let at = |pressed: bool| {
+            vec![
+                egui::Event::PointerMoved(pos),
+                egui::Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: egui::Modifiers::default(),
+                },
+            ]
+        };
+        access_frame(&ctx, at(true), &mut draw);
+        let (_, clicked) = access_frame(&ctx, at(false), &mut draw);
+        assert!(held[0], "the click ticked the mixed box");
+        assert!(clicked[0], "its response reports the change");
     }
 
     #[test]

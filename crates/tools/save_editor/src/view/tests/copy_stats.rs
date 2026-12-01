@@ -157,6 +157,17 @@ fn under_a_group_the_window_opens_on_the_first_selected_player() {
     let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
 
     let nodes = open_window(&mut window, &mut view);
+    let team = display_name(&team_entry(&view, 722).name);
+    assert_eq!(
+        row_combos(&nodes, "Source")[0].value(),
+        Some(team.as_str()),
+        "the Source opens on the group's team"
+    );
+    assert_eq!(
+        row_combos(&nodes, "Destination")[0].value(),
+        Some(team.as_str()),
+        "the Destination opens on the group's team"
+    );
     let label = slot_label(&player_entry(&view, 72210), 9);
     assert_eq!(
         row_combos(&nodes, "Source")[1].value(),
