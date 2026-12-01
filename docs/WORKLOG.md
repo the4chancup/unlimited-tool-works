@@ -155,13 +155,15 @@ One line per piece of work in flight; the items below hold the detail.
   round `S1similar2a` ruled (9 accepted, its fixes `FS1similar2a` merged, `f103ab7e`); `2b`
   (the Make buttons, Set and Bump all stats and Ctrl+V for a group) merged (`43a27cc1`); the
   next round `S2similar2a`, over 2b and the fixes, is ruled (12 accepted, three of reach
-  (a)), its fixes `FS2similar2a` running; the look beside the draft is done, its
+  (a)), its fixes `FS2similar2a` merged (`a75aa440`), the third round `S3similar2a`
+  running; the look beside the draft is done, its
   mixed mark's colour asked (`questions.html`), the window's gap above "Look in" fixed
   and merged (`lookgap`, `5bdeacfc`). The checkpoint pipeline at `f75c806a` stopped at WSL's start
   (`WSLRES`) and passed with the VPS's Linux gates; the ones at `da64bf78` and `421f36eb`
   passed on WSL, as did the ones at `e7e26049` (2a-i merged) and `8bedc3a2` (2a-ii
   merged), `59877270` (2b-i merged), `131b7ae0` (2b-ii merged) and `201599f0` (2a's review
-  fixes merged).
+  fixes merged); the one at `a75aa440` (the second round's fixes) is running
+  (`.tmp/pipeline_a75a.log`).
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
   (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
   real use is the next in-game run.
@@ -5728,15 +5730,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           Make hover naming one player under a group), so the loop goes on; the Make hover's
           wording and the widened SE-GUI-92 are the lead's (DECISIONS 2026-12-01), the
           failed Make naming its player a proposal (P61)
-        - [~] **FS2similar2a** the round's fixes in one slice (SWE-2), each ruling's words in
-          the rulings file: the members looked up again before the quick actions; the
-          group's locks kept until the members or the session's revision change; the Make
-          hover under a group; the citations on SE-GUI-92; the fixtures' own names, the
-          Ctrl+B recipients, the Make test's own data; the member ids' helper; five texts;
-          on its end: the whole diff read, rerun, merged, then `S3similar2a`'s brief
-        - [ ] **S3similar2a** [after FS2similar2a] the loop's third round, over the fixes;
-          its brief's Settled list carries S2similar2a's rejection gaps; the loop goes on
-          while a round accepts five or more or any of reach (a), then one paid round (Tier 2)
+        - [x] **FS2similar2a** 2026-12-01 (SWE-2, landed first time, `02ac4959`, merge
+          `a75aa440`; the lead's rerun 1,347 tests, fmt, clippy; its contradiction accepted:
+          under the official rules Gold's values do not depend on the player, so the Make
+          test catches a whole entry copied, not a tier computed once) the members looked up
+          again before the quick actions; the group's locks kept until the members or the
+          session's revision change; the Make hover under a group; the citations on
+          SE-GUI-92; the fixtures' own names, the Ctrl+B recipients, 72217 registered GK in
+          the Make test; `member_ids`; five texts
+        - [~] **S3similar2a** the loop's third round, over the fixes (SWE-2.1, one half),
+          launched 2026-12-01 from the detached worktree `4cc-studio-temp/review_similar2c`
+          at `a75aa440`, brief and log `.tmp/swe_review_s3.{md,run.log}` there; its Settled
+          list carries S2similar2a's rejection gaps; on its end: rule it, prevention; the
+          loop goes on while a round accepts five or more or any of reach (a), then one paid
+          round (Tier 2)
       - [x] **2b** 2026-12-01 (merge `43a27cc1`) the Make buttons, Set and Bump all stats (Ctrl+B too) and Ctrl+V
         on every selected player, each one sealed entry; the dialogs' lines and the paste's
         notice name "the N players" as the draft's `whoseStats` and `clipOnto` do; in two
