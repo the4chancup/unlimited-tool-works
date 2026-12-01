@@ -810,18 +810,16 @@ fn group_locks_compare_every_row_with_the_first() {
     file.save(&path).unwrap();
     let mut view = SaveView::new();
     view.open(&path);
+    let ids = [72210, 72212, 72217, 72219, 70101, 70102];
     let group = [(GD, 9), (GD, 11), (GD, 16), (GD, 18), (701, 0), (701, 1)];
-    for (&(team, slot), id) in group.iter().zip([72210, 72212, 72217, 72219, 70101, 70102]) {
+    for (&(team, slot), id) in group.iter().zip(ids) {
         assert_eq!(
             view.session.as_ref().unwrap().slot_player(team, slot),
             Some(id),
             "premise: ({team}, {slot}) holds player {id}"
         );
     }
-    let entries: Vec<PlayerEntry> = [72210, 72212, 72217, 72219, 70101, 70102]
-        .into_iter()
-        .map(|id| player_entry(&view, id))
-        .collect();
+    let entries: Vec<PlayerEntry> = ids.into_iter().map(|id| player_entry(&view, id)).collect();
     for (field, values) in [
         (
             "Height",
@@ -948,10 +946,7 @@ fn group_locks_compare_every_row_with_the_first() {
         "premise: the nation follows A A B B A A"
     );
 
-    let locks = GroupLocks::of(
-        view.session.as_ref().unwrap(),
-        &[72210, 72212, 72217, 72219, 70101, 70102],
-    );
+    let locks = GroupLocks::of(view.session.as_ref().unwrap(), &ids);
     assert!(locks.height, "rows 3 and 4 hold another height");
     assert!(locks.weight, "rows 3 and 4 hold another weight");
     let wfu = SMALL_STATS
