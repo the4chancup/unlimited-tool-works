@@ -29,6 +29,8 @@ class ClearTargets(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        # The first cleanup registered runs last: after a test's workers are ended.
+        self.addCleanup(self.tmp.cleanup)
         self.scratch = Path(self.tmp.name).resolve()
         self.repo = self.scratch / "4cc-studio"
         self.temp = self.scratch / "4cc-studio-temp"
@@ -39,9 +41,6 @@ class ClearTargets(unittest.TestCase):
         git("init", "-b", "main", cwd=self.repo)
         git("add", ".gitignore", cwd=self.repo)
         git("commit", "-m", "init", cwd=self.repo)
-
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def under_scratch(self, *paths: Path) -> None:
         """Fails unless every path resolves under the scratch folder: a copy or lookup that
@@ -89,16 +88,20 @@ class ClearTargets(unittest.TestCase):
 
     def test_a_worktree_a_process_works_in_is_refused_and_a_clean_one_still_cleared(self):
         # A run that has not edited yet: its tree is clean and on main, and nothing runs
-        # from its target, but its processes work in the tree.
-        busy = self.worktree("sk_busy")
+        # from its target, but its processes work in the tree, here in a folder under it
+        # (cargo runs a crate's tests in the crate's folder). The busy tree's name extends
+        # the clean one's, which a process in the busy tree must not make busy.
+        busy = self.worktree("sk_cleanbusy")
         clean = self.worktree("sk_clean")
+        (busy / "crates").mkdir()
         worker = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"],
-                                  cwd=busy)
+                                  cwd=busy / "crates")
         self.addCleanup(worker.wait, timeout=120)
         self.addCleanup(worker.kill)
-        out = self.run_script("sk_busy", "sk_clean")
+        out = self.run_script("sk_cleanbusy", "sk_clean")
         self.assertEqual(out.returncode, 1, out.stdout + out.stderr)
-        self.assertIn(f"sk_busy: processes [{worker.pid}] work in it", out.stdout)
+        self.assertIn(f"sk_cleanbusy: processes [{worker.pid}] work in it", out.stdout)
+        self.assertNotIn("sk_clean:", out.stdout)
         self.assertTrue((busy / "target" / "debug" / "x").exists())
         self.assertFalse((clean / "target" / "debug" / "x").exists())
 

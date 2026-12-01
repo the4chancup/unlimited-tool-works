@@ -165,8 +165,8 @@ One line per piece of work in flight; the items below hold the detail.
   (160 points, built in `warnmenu`); the review that 1a and 1b never had: its SWE-2.1
   round `S1ab` ruled (22 accepted, one of reach (a)), its fixes `fixs1ab` in two slices,
   both merged (`fixs1aba` `7e0a650b`, `fixs1abb` `1912327a`), the loop's next round
-  `S2ab` running; `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
-  beside the draft, its fixes `fixs1warnmenu` ended, to review; Carbon's `P1ab` held while Carbon is paused; the maintainer's
+  `S2ab` ended, to rule; `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
+  beside the draft, its fixes `fixs1warnmenu` merged (`0e9efa16`); Carbon's `P1ab` held while Carbon is paused; the maintainer's
   answers of 2026-12-01 go into the build as `warnmenu` and `p61`; the look beside the draft is done, its
   mixed mark's colour answered (the warning colour, built in `warnmenu`), the buttons'
   gap kept as built (the draft changed), the window's gap above "Look in" fixed
@@ -181,9 +181,6 @@ One line per piece of work in flight; the items below hold the detail.
   waiting for a Devin session.
 - Report a problem's earlier sessions (`REPRO5`): Carbon's loop over slice 5c ended with
   its first round, its fixes `fixp1repro5` merged 2026-12-01 (`28888ffe`).
-- The checkpoint pipeline no longer waits idle for a mutation shard (`IDLEGATE`): fixed
-  `32c58dfb`, seen working in the pipeline over `28888ffe` (passed); its review round
-  `S1idlegate` ruled, its fixes (a killed run's hold taken over by the next run) to commit.
 - The roadmap page's timeline drawn readable again (`ROADMAPBRK`): a step's label past 40
   characters is shortened, so the descriptions keep their column; committed `0407f566`,
   its one SWE-2 round `S1roadmapbrk` next.
@@ -328,10 +325,9 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
 4. [ ] **0.0.2-similar** Select all similar players: both slices merged, reviewed and past
    their checkpoints (the group and its window, the locks, the mixed cards, a group's edits
    reaching every player, the help pages). Open: the review over 1a and 1b (SWE-2.1's
-   `S1ab` ruled and its fixes `fixs1ab` merged, its next round `S2ab` running; Carbon's
+   `S1ab` ruled and its fixes `fixs1ab` merged, its next round `S2ab` ended, to rule; Carbon's
    `P1ab` held while Carbon is paused), and the build of the maintainer's answers
-   (`warnmenu`, its fixes `fixs1warnmenu` ended, to review; `p61`, its fixes `fixs1p61`
-   merged).
+   (`warnmenu`, its fixes `fixs1warnmenu` merged; `p61`, its fixes `fixs1p61` merged).
 5. [ ] **0.0.2-pes19** The PES 2019 check, and with it the readme's PES 2019 claim.
 6. [ ] **GRID** The Compiler's view in the build, unpolished, for the VGL organizer (the maintainer,
    2026-11-20; `plans/core/development_plan.md` "Phase 8: GUI"): step 8.10's grid first,
@@ -2447,7 +2443,7 @@ and no phase closes with one outstanding.
   2026-12-01 by making the fakes bash scripts named `cargo` and `rustc` that loop on
   `sleep`, which stay alive under their own name on any Linux; WSL's run before the commit,
   CI's next push confirms it, and the item closes then
-- [~] **IDLEGATE** 2026-12-01 the checkpoint pipeline over `7f50243a` passed its Windows
+- [x] **IDLEGATE** 2026-12-01 (`32c58dfb`, its round's fixes `dd8b7295`) the checkpoint pipeline over `7f50243a` passed its Windows
   gates and its mutation diff run, then its Linux gates (`just gates-wsl`) waited from about
   18:15 for the driver's PC lane to end its running `team_compiler` shard, one of 28, which
   had already run two and a half hours: the pipeline did nothing for hours while counting as
@@ -2463,7 +2459,7 @@ and no phase closes with one outstanding.
   (`.tmp/pipeline_2888.log`): it passed, its `just gates-wsl` building for 446 s while
   the driver's `team_compiler` shard 6 of 28 ran, so the fix holds in real use. Open only
   for its review round's fixes:
-  - [~] **S1idlegate** the one SWE-2.1 round `32c58dfb` owed as a gate change committed
+  - [x] **S1idlegate** (fixes `dd8b7295`) the one SWE-2.1 round `32c58dfb` owed as a gate change committed
     without a sidekick: ran 2026-12-01 from `4cc-studio-temp/review_idlegate` at `7e0a650b`;
     ruled in `.tmp/duck_rulings.md` (three accepted, three rejected, one nit), with
     prevention lines. Its fixes, in one slice owing no round: `just gates-wsl` writes its
@@ -2471,7 +2467,7 @@ and no phase closes with one outstanding.
     killed run's, which once had to be removed by hand); a test pins the hold's removal when
     the launch raises; the docstring says the lane starts no new shard once it reads the
     hold (a claim in flight can still start one). Tests red on the old code or on a
-    wrong version made by hand; green on Windows and on Linux; committed with this line
+    wrong version made by hand; green on Windows and on Linux
 - [~] **ROADMAPBRK** The roadmap page's timeline (`docs/maintainer/roadmap.html`, from
   `scripts/pages/roadmap.py`) drawn readable again: fixed, committed `0407f566`. The maintainer
   reported it broken 2026-12-01: bare `Phase N` labels down a long empty line, every name
@@ -2487,17 +2483,20 @@ and no phase closes with one outstanding.
   remove that cause
   - [ ] **S1roadmapbrk** the fix's one SWE-2 round (the script gave a wrong page in real
     use), after the commit
-- [~] **CLEANBUSY** 2026-12-01 the build-folder cleanup (`scripts/builds/clear_targets.py`),
+- [x] **CLEANBUSY** 2026-12-01 (`2f40d208`) the build-folder cleanup (`scripts/builds/clear_targets.py`),
   run at C:'s disk alarm, listed a running sidekick's worktree (`sk_fixs1p61`) for removal:
   before its first edit the tree was clean and on a merged commit, and nothing ran from its
   build folder. The dry run showed it and the lead left it out by hand. At the maintainer's
   word ("a reason for improving it rather than not using it") the script now refuses a
   worktree a running process works in (its working directory inside the tree): its test
   red with the check disabled, green on Windows and on Linux. Committed with this item.
-  - [~] **S1cleanbusy** its one SWE-2.1 round, a script committed without a sidekick:
-    running since 2026-12-01 in `4cc-studio-temp/review_cleanbusy` at `2f40d208` (brief,
-    diff and log in its `.tmp/`); on its end, ruled in `.tmp/duck_rulings.md` with
-    prevention lines; its accepted concerns fixed in one slice with no round of its own
+  - [x] **S1cleanbusy** its one SWE-2.1 round, a script committed without a sidekick: ran
+    2026-12-01 in `4cc-studio-temp/review_cleanbusy` at `2f40d208`; ruled in
+    `.tmp/duck_rulings.md` (three accepted, four rejected as edge cases, two nits), with
+    prevention lines. Its fixes, committed with this line, owing no round: the test's busy
+    worker works in a folder under its tree, beside a sibling whose name extends the
+    cleared one's (red on an exact-folder check and on a check with no separator); the
+    scratch tree is deleted after the worker ends; the RUNBOOK and PREVENTION wording
 - [ ] **WSLRES** 2026-11-30 ~20:16 WSL's VM refused again (`HCS/ERROR_NO_SYSTEM_RESOURCES`,
   the checkpoint pipeline at `f75c806a`), 20 h 36 min after the reboot that ended
   `WSLPART`. At that minute: 4.7 GB available of 32 GB (3.1 to 3.3 GB at 20:15–20:16 in
@@ -6030,13 +6029,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/lead/look_wm_5.png` beside `.tmp/similar/draft_warnmark.png`), and the Edit
         menu stands about 175 points wide with its frame (`.tmp/lead/look_wm_6c.png`; it
         was about 90). Left: the paid round, while Carbon is paused
-        - [~] **fixs1warnmenu** the round's fixes in `choice.rs` and `menu_button.rs`'s
-          tests (`S1warnmenu-1`, `-3`: the mixed box in both themes, the shapes kept in
+        - [x] **fixs1warnmenu** 2026-12-01 (SWE-2, landed first time, `f873494f`, merge
+          `0e9efa16`) the round's fixes in `choice.rs`'s tests and comments
+          (`S1warnmenu-1`, `-3`: the mixed box in both themes, the shapes kept in
           order; `-4`: the comments' "darkest field colour" made the theme's extreme field
-          colour); the plan's ST-COMBO-03 and the draft's comment done by the lead. One
-          SWE-2 slice, ran 2026-12-01 in `4cc-studio-temp/sk_fixs1warnmenu` at `2f40d208`
-          and ended (exit 0; brief, rulings and notes in its `.tmp/`); next: the whole diff
-          and notes reviewed, tests rerun, merge; owes no round
+          colour); the plan's ST-COMBO-03 and the draft's comment done by the lead. Red
+          runs pasted for three wrong versions; the lead reworded one constant's doc and
+          reran the choice tests (9), clippy and fmt; owes no round
       - [~] **p61** (merged `20b678f3`, SWE-2, landed first time; the lead's rerun 1,159
         tests, clippy, fmt; its contradiction accepted: the fixture names every player
         `PLACEHOLDER`, so the batch test gives each member his own name. Its SWE-2.1 round
