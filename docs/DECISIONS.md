@@ -21026,3 +21026,17 @@ Why: the two entries gave the same state opposite behaviours; P60 came second an
 Nation, and the plan and the build follow it.
 Plan: no plan edit needed: `plans/save_editor.md`'s bullet starting "**Several players
 selected.**" already says it.
+
+## 2026-11-30 — tooling — the tooling freeze is against tooling for its own sake, not against tooling
+Decision (maintainer): a failure that reached real use (a tool failing, or a rule of the
+lead's broken at a real cost: a wrong output, work lost, a run that ended unseen, time lost)
+gets the tool or gate that removes its cause when it happens, sized to the failure, and is not
+deferred behind the suite's slices. Tooling that no such failure calls for still needs the
+maintainer's yes. A slip that cost nothing gets no control, and the lead's overseer leaves it
+out of its notes unless it cannot tell whether it cost anything.
+Why: the freeze of 2026-11-29 ("machinery serves the suite") was meant to stop tooling built
+for its own sake, as in that day's twenty hours of review loops over the machinery. Read as a
+ban on all tooling work, it leaves a real failure with one more written rule as its only fix,
+where a written rule has already failed to hold once. Notes about slips that cost nothing are noise that takes the
+maintainer's and the lead's attention.
+Plan: no plan edit needed: `docs/LEAD.md` "Prevention, looks and the turn's report" edited.

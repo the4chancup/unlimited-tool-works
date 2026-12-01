@@ -135,7 +135,7 @@ One line per piece of work in flight; the items below hold the detail.
   committed, the SWE-2.1 round `S7named` over them ended the SWE-2 loop (18 accepted, none
   of reach (a)), its fixes `FS7named` committed (`edbde553`), Astra's `A1named` found
   nothing, so `a` and `b`'s review is done; the in-game run reading the game's words
-  (`words`) finished its first session and holds its second until the maintainer says; `c`
+  (`words`) finished its first session, and its second runs (2026-12-01); `c`
   landed on main, its samples written again and its look done (the base copy note the draft
   lacks is asked in `docs/maintainer/questions.html`); its review's SWE-2 loop ended with `S1skin`, whose fixes `FS1skin` are committed;
   Carbon's `C1skin` ended its loop, its fixes `FC1skin` committed, the round `S2skin` ended
@@ -147,8 +147,10 @@ One line per piece of work in flight; the items below hold the detail.
   where the players differ) is merged, its SWE-2 round `S1similar1c2` ruled, which ends the
   SWE-2 loop, and its fixes `FS1similar1c2` merged; Carbon's `P1c2` is ruled (7 accepted,
   all in tests), its fixes `FP1c2` merged (`95d442e2`). `1c-iii` is merged in two halves
-  (the one-player entries `da3010b1`, the cards' mixed mark `f75c806a`); next its SWE-2
-  loop `S1similar1c3` and the look beside the draft. The checkpoint pipeline at
+  (the one-player entries `da3010b1`, the cards' mixed mark `f75c806a`); its SWE-2 loop's
+  first round `S1similar1c3` runs (two halves); the look beside the draft is done, its
+  mixed mark's colour asked (`questions.html`), the window's gap above "Look in" owed
+  (`lookgap`). The checkpoint pipeline at
   `26874b31` passed; the one at `f75c806a` stopped at WSL's start (`WSLRES`) and runs
   again with the VPS's Linux gates (`.tmp/pipeline_f75c_remote.log`).
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
@@ -1320,7 +1322,10 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        - [x] **A1skin** 2026-11-30 Astra's round over `c` and its fixes (`3fe0fd10`,
          `0f465638`, `042f4587`, `272f7663`): no concerns (rulings "Round A1skin"), so
          Astra's loop ends with no fixes and `c`'s Tier 1 review is done
-     - [ ] **words** [session 2 held until the maintainer says] the in-game run that reads the game's own words for the named keys'
+     - [~] **words** [session 2 launched 2026-12-01 ~01:20: brief `.tmp/brief_words2.md` in
+       `named_words`, log `.tmp/brief_words2.run.log` there, findings
+       `.tmp/words/findings2.md`; rows 1 to 11 of /out/, one choice per key per row, spectacles
+       left out; on its end, as below] the in-game run that reads the game's own words for the named keys'
        values (the screens show today's names until then), which `gamecheck` left to
        `named` from its r3: SWE-2 on PES 2017 (the decision's game; `hair.pes15_type`, PES
        15 alone, left out), launched 2026-11-30 in `4cc-studio-temp/named_words` at
@@ -2244,7 +2249,18 @@ and no phase closes with one outstanding.
     (`verify_agent_compact_runtime.js`); correct the skill's sentence in the share. Applying
     it means restoring the old patch, patching the workbench and restarting Devin Desktop,
     which ends this session's runs in the IDE: it waits for the maintainer's go;
-- [ ] **WSLRES** 2026-11-30 ~20:30 WSL's VM refused again (`HCS/ERROR_NO_SYSTEM_RESOURCES`,
+- [ ] **CLSTOP** 2026-12-01 (a failure, cause not found yet): this PC's driver lane hung from
+  2026-11-30 19:23 to 2026-12-01 00:46 on team_compiler's shard 26/53. Its test build waited on
+  the `ring` crate's build script, whose `cl.exe` (MSVC, started 19:03:07) sat with every
+  thread suspended. A process listing at ~20:45 already read it as the lone stopped process,
+  before the lead suspended the local runs, so the lead's pause did not start it. Resumed by hand
+  at 00:46, it ended at once and the lane went on. Not yet known: what suspends a new process
+  at its start (candidates: a shell hook that injects into every new process, such as
+  Windhawk's (memory "Windhawk lag"), an antivirus scan, a process started suspended and never
+  resumed). Nothing watches the lane for this: the watcher ends on its log's "exit" line only.
+  Next time: list the lane's stopped processes (`python .tmp/lead/pause_runs.py list`) and,
+  before resuming, read the process's modules for an injected DLL
+- [ ] **WSLRES** 2026-11-30 ~20:16 WSL's VM refused again (`HCS/ERROR_NO_SYSTEM_RESOURCES`,
   the checkpoint pipeline at `f75c806a`), 20 h 36 min after the reboot that ended
   `WSLPART`. At that minute: 4.7 GB available of 32 GB (3.1 to 3.3 GB at 20:15–20:16 in
   `C:\Data\bsod\mem_20261129_2340.csv`), commit charge 53 to 56 GB against a 120 GB limit,
@@ -5513,12 +5529,37 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             draft's "checked under the mark"), on the first player alone until slice 2. Its
             brief `.tmp/brief_similar1c3a.md` in `4cc-studio-temp/sk_similar1c3a` (branch
             `sk/similar1c3a` at `95d442e2`)
-          - [ ] **S1similar1c3** 1c-iii's SWE-2 loop over both halves (SWE-2.1, two halves:
+          - [~] **S1similar1c3** 1c-iii's SWE-2 loop over both halves (SWE-2.1, two halves:
             `16639e67` and `5559810e`, from a worktree at `f75c806a`), then its one paid
             round; its brief's Settled list says a cost paid once per click is no finding
-            (P1c2's rejection gap)
-          - [ ] **look** 1b's, 1c-ii's and 1c-iii's built window beside the draft's
-            `lockGroupView`, now that every lock is built
+            (P1c2's rejection gap). Round S1 launched 2026-11-30 in
+            `4cc-studio-temp/review_similar1c3`: briefs `.tmp/swe_review_1c3_a.md` (the
+            cards' mixed mark) and `_b.md` (the one-player entries), logs `.tmp/swe_review_1c3_{a,b}.run.log`
+            there, findings `.tmp/swe_review_1c3_{a,b}.findings.md`; on their end, the rulings
+            ("Round S1similar1c3" in `.tmp/duck_rulings.md`), then its fixes or the paid round.
+            Suspended ~20:45 with every local run, at the maintainer's word, and resumed
+            2026-12-01 00:46 (`.tmp/lead/pause_runs.py`); if a Devin session no longer
+            answers, resume it on its findings
+          - [x] **look** 2026-12-01 1b's, 1c-ii's and 1c-iii's built window beside the
+            draft's `lockGroupView` (release build at `db99d8d6`; captures in
+            `.tmp/lead/look_1c3/draft/` and `built/`). Draft: PES 2017 /f/ player 4, then PES
+            2021 /gd/ player 10 for the mixed mark, which /f/'s sample cannot show. Built: a copy
+            of the PES 2017 save, /f/ player 4, then /gd/ player 10 (the PES 2020 save's /gd/
+            is placeholders and the PES 2021 save has no /gd/). Both sides: Select all similar
+            players with Position and Cards unticked. Matching: the window's offer (3 players,
+            then 6), the six /f/ rows filled, `6 players`, Appearance greyed, the locked boxes,
+            the blank foot and registered position with no cell outlined, the cards, no Cards
+            used badge, the Player menu's greyed FPC and Generate entries. Differences:
+            - the mixed mark's box, blue in the build and grey in the draft, where Chromium
+              does not apply `:checked` to an indeterminate box: the maintainer's question card
+              `mixed-mark-colour` (`questions.html`);
+            - [ ] **lookgap** the Select all similar players window: the draft leaves about 3
+              points more above "Look in" than the build (measured on the captures
+              `d2_window_unticked.png` and `b12_window_unticked.png`, to be measured exactly
+              in the slice): the build follows the draft, a small SWE-2 slice.
+            Not checked: the disabled entries' hover text, which needs the real pointer and
+            the foreground (a headless test covers its words). The draft's "Squad" toggle entry is
+            8.49's, not built yet
           - [x] **1c-iii-b** 2026-11-30 (SWE-2, landed first time, `5559810e`, merge
             `da3010b1`; its wrong versions red in its report, no contradictions; the lead
             folded its four copies of the group's setup into `tests.rs`'s

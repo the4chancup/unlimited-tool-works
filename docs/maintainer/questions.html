@@ -98,6 +98,31 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="mixed-mark-colour">
+  <h3>The mixed mark's box: blue or grey</h3>
+  <p class="from">From: worklog 0.0.2-similar/1c-iii/look</p>
+  <p>With several players selected, a skill or COM playing style only some of them hold shows
+  the mixed mark: a bar where the tick goes. The draft draws it in a grey box, like an empty
+  one. That grey is the browser's doing, not a choice in the draft: the draft marks the box
+  ticked under the bar, but the browser does not colour a ticked box while it shows the bar.
+  The build follows what the draft meant, so its box is blue like a ticked one, with a white
+  bar.</p>
+  <div class="shots">
+    <figure><img src="img/mixed-mark-draft.png" alt="The draft's Skills panel with mixed marks">
+      <figcaption>The draft, five players of /gd/ (PES 2021 sample)</figcaption></figure>
+    <figure><img src="img/mixed-mark-built.png" alt="The built window's Skills panel with mixed marks">
+      <figcaption>The built window, 19 players of /gd/ (PES 2017 save)</figcaption></figure>
+  </div>
+  <p class="ask">Which box should the mixed mark have?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="blue, as built"><b>Blue with a white bar, as built</b>
+      <div class="note">The draft is changed to match.</div></label>
+    <label class="opt"><input type="radio" value="grey, as the draft shows"><b>Grey with a light bar, as the draft shows</b>
+      <div class="note">The build is changed to match.</div></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <div class="picks">
   <button id="copy">Copy my answers</button>
   <button id="clear">Clear my answers</button>

@@ -56,7 +56,9 @@ the work's cycle would remove its cause (a brief's line, a skill, a gate), then 
 fix inside what you may edit is made at once; a bigger one becomes a worklog issue, or a
 `proposals.html` card for a new idea. A workaround alone does not close it; the report names
 the fix. A concern found only by reviewing a tool, at no real-use cost, needs no
-change, and a new tool as that change needs the maintainer's yes.
+change. A failure that reached real use gets the change that removes its cause, made when it
+happens and sized to the failure, a new tool or gate included; tooling that no such failure
+calls for needs the maintainer's yes.
 
 No look reaches the maintainer unchecked: the built window is captured beside its draft and
 compared first (`RUNBOOK.md` "Looks owed have one home each").
