@@ -158,7 +158,7 @@ One line per piece of work in flight; the items below hold the detail.
   (a)), its fixes `FS2similar2a` merged (`a75aa440`), the third round `S3similar2a`
   ruled (13 accepted, none of reach (a)), which ends the SWE-2 loop, its fixes
   `FS3similar2a` merged (`9afc7317`, its checkpoint running), the paid round `P1similar2a`
-  next; the help pages and the CHANGELOG line merged (`help`, `53e235cb`), their round
+  running; the help pages and the CHANGELOG line merged (`help`, `53e235cb`), their round
   `S1similarhelp` ruled and its fixes committed; slice 2's look beside the draft done (`look2`), its Edit menu's width asked
   (`toolbar-menu-width`); the look beside the draft is done, its
   mixed mark's colour asked (`questions.html`), the window's gap above "Look in" fixed
@@ -1501,6 +1501,15 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      named in it, the install error's "exit code 1", and the section "What `check`
      prints"): moved to "Running from a terminal", or reworded without command-line terms,
      once a member can read the topic from the window
+19. [ ] **CITFLAGS** The citation audit's flags outside `0.0.2-similar`: at `985fad5b`,
+    `just citation-audit` lists 23 new pairs under P 0.2 that no ruling covers (the
+    `SE-GUI-05` prompt tests, `SE-GUI-16`, `SE-GUI-26`, `SE-REP-08`, `TC-GUI-09`, `11`, `21`,
+    `24`, `TC-TEX-01`, `09`, `EU-CLI-11`, `ST-RUN-10` twice, `ST-SIDE-02`, `ST-REP-10`
+    among them; `snap.out/citations.md`). Each is ruled into
+    `scripts/gates/citation_rulings.md` as its own step's flags are (CONTRIBUTING "Citation
+    audit"): the scenario widened, the citation moved, or rejected with a reason. The lead's,
+    a few pairs at a time between steps; before the next review round over each crate's code
+    at the latest (RUNBOOK "Review rounds")
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
@@ -5756,9 +5765,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           accepted, SE-GUI-92 widened with an unshared Height locked, its lock lifted by an
           undo and drawn in a Ctrl+click's frame, and the stronger hand blank; 1 rejected),
           none left. The checkpoint pipeline at `9afc7317` is running (`.tmp/pipeline_9afc.log`)
-        - [ ] **P1similar2a** the one paid round over slice 2 (Tier 2), after
-          `FS3similar2a` merges; its brief's Settled list carries `multi_aatf::counted`'s one
-          branch (S3similar2a's rejection gap)
+        - [~] **P1similar2a** the one paid round over slice 2 (Tier 2, Carbon on `work`),
+          launched 2026-12-01 from the detached worktree `4cc-studio-temp/review_p1similar2a`
+          at `985fad5b`, over `.tmp/diff_slice2.diff` there (`c0daa350^1..9afc7317`, save
+          editor and `team_widgets`); brief and log
+          `.tmp/carbon_review_p1similar2a.{md,run.log}` there, its Settled list carrying
+          `multi_aatf::counted`'s one branch (S3similar2a's rejection gap); on its end: rule it
+          (rulings draft in `.tmp/lead/`, then `append_dated.py`), prevention, its fixes in
+          one slice; then the step's help is done and the step closes once its looks and
+          questions are answered
       - [x] **2b** 2026-12-01 (merge `43a27cc1`) the Make buttons, Set and Bump all stats (Ctrl+B too) and Ctrl+V
         on every selected player, each one sealed entry; the dialogs' lines and the paste's
         notice name "the N players" as the draft's `whoseStats` and `clipOnto` do; in two
@@ -5809,7 +5824,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         lead read the whole diff, checked its facts in the code (Captain a greyed empty radio,
         the Set dialog's first member's Attacking Prowess, Stats shown whichever screen stood)
         and made the three readings' edits. `help.js` regenerated with `just draft-help`.
-        Its one SWE-2 round (text) is owed: `S1similarhelp`
+        Its one SWE-2 round, `S1similarhelp`, is ruled and its fixes committed (below)
         - [x] **S1similarhelp** 2026-12-01 its one SWE-2.1 round over `4df4a062`, ruled in
           the rulings file's "Round S1similarhelp": 6 accepted, all wrong facts (the Generate
           entries read as undoable, the locked fields' reason, the CHANGELOG's button
