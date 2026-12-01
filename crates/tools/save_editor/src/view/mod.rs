@@ -930,7 +930,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView, running: &dyn Fn() ->
     // the group's rows; `refresh_members` resolves again for the quick
     // actions (the selector's pick and the toolbar's keys may have moved
     // the selection since) and after the player list's draw, where a
-    // row's click or an undo can have moved it.
+    // row's click or Ctrl+click can have moved it.
     refresh_members(view);
     toolbar(ui, view, running, band_end, view_rect);
     // The panes under the toolbar end `PANE_BOTTOM_MARGIN` over the

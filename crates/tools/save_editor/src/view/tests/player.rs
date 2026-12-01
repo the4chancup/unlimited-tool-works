@@ -75,7 +75,7 @@ fn bump_line(name: &str) -> String {
 }
 
 /// Every ability of `player` is `value` (the ones the version has).
-fn assert_abilities(player: &PlayerEntry, value: u8) {
+pub(super) fn assert_abilities(player: &PlayerEntry, value: u8) {
     for (index, ability) in player.stats.abilities().iter().enumerate() {
         if let Some(ability) = ability {
             assert_eq!(*ability, value, "ability {index}");

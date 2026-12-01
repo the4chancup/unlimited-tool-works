@@ -288,7 +288,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     let generation = *generation;
     // The card a click ticked or unticked this frame: its list, its
     // index there and the new flag — a frame clicks one card at most.
-    let mut card_clicks: Vec<(CardList, usize, bool)> = vec![];
+    let mut card_click: Option<(CardList, usize, bool)> = None;
     ui.push_id(("player", generation, player_id), |ui| {
         let spacing = ui.spacing().item_spacing;
         // The fixed columns' widths are the last pass's measured ones
@@ -408,7 +408,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                         &mut skills,
                         refusal,
                     ) {
-                        card_clicks.push((CardList::Skills, index, skills.skills[index]));
+                        card_click = Some((CardList::Skills, index, skills.skills[index]));
                     }
                 });
             })];
@@ -429,7 +429,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                             aside,
                             PlayerField::Skill,
                         ) {
-                            card_clicks.push((CardList::Skills, index, skills.skills[index]));
+                            card_click = Some((CardList::Skills, index, skills.skills[index]));
                         }
                     },
                 ));
@@ -450,7 +450,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                         &all_indices(&labels::COM_STYLES),
                         PlayerField::ComStyle,
                     ) {
-                        card_clicks.push((CardList::ComStyles, index, skills.com_styles[index]));
+                        card_click = Some((CardList::ComStyles, index, skills.com_styles[index]));
                     }
                 },
             ));
@@ -533,8 +533,8 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     // — nothing else of `skills`, the first player's clone: written
     // whole it would put his other cards over a member's own. One key,
     // so the pushes merge into a single undo entry (`edit_players`).
-    let key = egui::Id::unique(("abilities cards", player_id)).value();
-    for (list, index, held) in card_clicks {
+    if let Some((list, index, held)) = card_click {
+        let key = egui::Id::unique(("abilities cards", player_id)).value();
         edit_players(session, &players, key, move |player| match list {
             CardList::Skills => player.skills.skills[index] = held,
             CardList::ComStyles => player.skills.com_styles[index] = held,

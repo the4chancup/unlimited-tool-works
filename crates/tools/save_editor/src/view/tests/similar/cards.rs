@@ -140,8 +140,8 @@ fn a_groups_unshared_card_shows_the_mixed_mark() {
         assert_eq!(com(&view, id, 0), own, "{id}'s Trickster is his own");
     }
 
-    // Past the undo's merge pause the next click gives the card to
-    // every one — a second undo step, not the first click's merge.
+    // Past the undo's merge pause, the next click gives the card to
+    // every one, as a second undo step whichever member it writes first.
     wait_out(&mut window, &mut view, RUN_PAUSE);
     action_click(&mut window, &mut view, checkbox("Double Touch"));
     for id in [72210, 72212, 72217] {
@@ -177,7 +177,8 @@ fn a_groups_unshared_card_shows_the_mixed_mark() {
 
     // A mixed card in each of the other panels is just as live —
     // Scissors Feint under Tricks, Trickster under COM playing styles:
-    // the click takes it from every member there too (the three clicks
+    // the click takes it from every member there too. Long Ranger, a
+    // COM style none hold, ticks on for every one (the four clicks
     // merge into one undo entry, not undone here).
     action_click(&mut window, &mut view, checkbox("Scissors Feint"));
     for id in [72210, 72212, 72217] {
@@ -187,9 +188,14 @@ fn a_groups_unshared_card_shows_the_mixed_mark() {
     for id in [72210, 72212, 72217] {
         assert!(!com(&view, id, 0), "{id} lost Trickster");
     }
+    action_click(&mut window, &mut view, checkbox("Long Ranger"));
+    for id in [72210, 72212, 72217] {
+        assert!(com(&view, id, 6), "{id} holds Long Ranger");
+    }
 
-    // The group off: 72210's own view, his own flags — every clicked
-    // card unticked, Double Touch still not his — no mixed mark.
+    // The group off: 72210's own view, his own flags — the taken cards
+    // unticked, Long Ranger ticked on, Double Touch still not his — no
+    // mixed mark.
     view.group.clear();
     let nodes = draw(&mut window, &mut view);
     assert_eq!(
@@ -202,6 +208,7 @@ fn a_groups_unshared_card_shows_the_mixed_mark() {
         ("Double Touch", accesskit::Toggled::False),
         ("Scissors Feint", accesskit::Toggled::False),
         ("Trickster", accesskit::Toggled::False),
+        ("Long Ranger", accesskit::Toggled::True),
     ] {
         assert_eq!(
             node_labeled(&nodes, Role::CheckBox, label).toggled(),
