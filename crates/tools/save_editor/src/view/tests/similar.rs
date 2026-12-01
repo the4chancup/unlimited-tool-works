@@ -2705,6 +2705,33 @@ fn the_button_is_disabled_under_a_group_or_a_team_row() {
     );
 }
 
+// The draft's `Look in` row stands 10 under the boxes: its `.col` gap
+// plus the row's `margin-top`.
+#[test]
+fn the_look_in_row_stands_10_under_the_boxes_as_drafted() {
+    let (mut view, mut window) = gd_view("similar_look_in_gap", 9);
+    let pairs = open_similar(&mut window, &mut view);
+    let stats = similar_checkbox(&pairs, "Stats")
+        .bounds()
+        .expect("the Stats box's bounds");
+    let cards = similar_checkbox(&pairs, "Cards")
+        .bounds()
+        .expect("the Cards box's bounds");
+    let radio = similar_radio(&pairs, "/gd/")
+        .bounds()
+        .expect("the team radio's bounds");
+    assert!(
+        (radio.y0 - stats.y1 - 10.0).abs() <= 0.5,
+        "`Look in` stands 10 under the Stats box: {}",
+        radio.y0 - stats.y1
+    );
+    assert!(
+        (stats.y0 - cards.y0 - 22.0).abs() <= 0.5,
+        "the box rows stand 22 apart: {}",
+        stats.y0 - cards.y0
+    );
+}
+
 // Cancel and Escape close the window, the selection and the group
 // unchanged.
 #[test]
