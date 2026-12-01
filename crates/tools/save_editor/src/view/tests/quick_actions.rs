@@ -331,6 +331,18 @@ pub(super) fn tiered(
     slot: u8,
     tier: &str,
 ) -> PlayerEntry {
+    tier_result(view, rules, team_id, slot, tier).unwrap()
+}
+
+/// `tiered`'s run as a `Result`: the error a failed Make's refusal shows,
+/// so the dialog's whole message compares against it.
+pub(super) fn tier_result(
+    view: &SaveView,
+    rules: &aatf::Rules,
+    team_id: u32,
+    slot: u8,
+    tier: &str,
+) -> anyhow::Result<PlayerEntry> {
     let file = view.session.as_ref().unwrap().file();
     let reading = rules
         .team_reading(aatf::TeamView::new(file, team_id).unwrap())
@@ -338,10 +350,8 @@ pub(super) fn tiered(
     let player = reading.team().player(slot).unwrap();
     let id = file.team(team_id).unwrap().roster[usize::from(slot)].player_id;
     let mut entry = file.player(id).unwrap().clone();
-    rules
-        .apply_tier(&reading, player, tier, &mut entry)
-        .unwrap();
-    entry
+    rules.apply_tier(&reading, player, tier, &mut entry)?;
+    Ok(entry)
 }
 
 /// `test`'s fixture save's path, opened with team 701's slot 0 selected, the
@@ -649,7 +659,13 @@ fn a_failed_make_shows_the_refusal_and_changes_nothing() {
         1,
     );
     pick_imported(&mut view, "broken_tier.4ccrules", &text);
+    let broken = aatf::Rules::load(&text).unwrap();
     let before = player_entry(&view, 70101);
+    assert_ne!(
+        tiered(&view, &aatf::Rules::official(), 701, 0, "silver"),
+        before,
+        "premise: Silver would change 70101"
+    );
 
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     click(
@@ -681,9 +697,12 @@ fn a_failed_make_shows_the_refusal_and_changes_nothing() {
         })
         .expect("the error's text");
     // One player selected: the error stands alone, headed by no member.
-    assert!(
-        message.starts_with("the check's script failed:"),
-        "the error's own text heads the message: {message}"
+    assert_eq!(
+        message,
+        format!(
+            "{:#}",
+            tier_result(&view, &broken, 701, 0, "silver").unwrap_err()
+        ),
     );
 }
 

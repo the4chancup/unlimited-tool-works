@@ -1,5 +1,5 @@
 use super::super::player::{answer_stat_dialog, assert_abilities, run_stat_dialog};
-use super::super::quick_actions::tiered;
+use super::super::quick_actions::{tier_result, tiered};
 use super::*;
 
 /// The group's three members each get their own name in `file`, so a
@@ -118,23 +118,68 @@ fn a_make_reaches_every_member_from_his_own_team() {
     );
 }
 
-// A Make that fails on one member writes nobody: the members before the
-// failing one keep their entries, the undo stack stays empty and the
-// refusal dialog shows the error, its head naming the member it met.
-// Each member has his own name, so a head naming another one shows.
+// A Make that fails on one member writes nobody: every member keeps his
+// entry, the undo stack stays empty and the refusal dialog shows the
+// rules' error headed by the member it met, "MEMBER 70101 (/3/): ". The
+// failing member is the group's last, on /3/ where the first member is
+// on /gd/ (the team the list shows), and his and his team's names carry
+// colour codes the head strips, so a head naming another team or
+// printing the raw names fails.
 // SE-GUI-92
 #[test]
 fn a_failed_make_writes_no_member() {
-    let (mut view, mut window) = edited_gd_group("similar_batch_make_fails", own_names);
-    // The throw fires only on the second member (place 12, roster slot 11).
+    let (mut view, mut window) = edited_gd_group("similar_batch_make_fails", |file| {
+        own_names(file);
+        file.player_mut(70101).unwrap().name = "\u{11}cFFD700FFMEMBER 70101".to_owned();
+        file.team_mut(701).unwrap().name = "\u{11}c00FF00FF/3/".to_owned();
+    });
+    assert_eq!(
+        view.session.as_ref().unwrap().slot_player(701, 0),
+        Some(70101),
+        "premise: /3/'s first slot is 70101"
+    );
+    view.group.push((701, 0));
+    // The throw fires only on the last member: no /gd/ member is in slot 0.
     let text = aatf::assemble_file(aatf::Rules::official().ruleset(), None, None).replacen(
         "fn tier_values(player, tier, team, system) {",
-        "fn tier_values(player, tier, team, system) {\n    if tier == \"silver\" && player.slot == 11 { throw \"a staged failure\"; }",
+        "fn tier_values(player, tier, team, system) {\n    if tier == \"silver\" && player.slot == 0 { throw \"a staged failure\"; }",
         1,
     );
     pick_imported(&mut view, "broken_tier.4ccrules", &text);
-    let members = [72210, 72212, 72217];
-    let before: Vec<PlayerEntry> = members.iter().map(|&id| player_entry(&view, id)).collect();
+    let broken = aatf::Rules::load(&text).unwrap();
+    let members = [
+        (722, 9, 72210),
+        (722, 11, 72212),
+        (722, 16, 72217),
+        (701, 0, 70101),
+    ];
+    let before: Vec<PlayerEntry> = members
+        .iter()
+        .map(|&(_, _, id)| player_entry(&view, id))
+        .collect();
+    {
+        let file = view.session.as_ref().unwrap().file();
+        let player = file.player(70101).unwrap();
+        let team = file.team(701).unwrap();
+        assert_ne!(
+            player.name,
+            display_name(&player.name),
+            "premise: 70101's raw name carries a colour code"
+        );
+        assert_ne!(
+            team.name,
+            display_name(&team.name),
+            "premise: /3/'s raw name carries a colour code"
+        );
+    }
+    let official = aatf::Rules::official();
+    for (&(team, slot, id), before) in members.iter().zip(&before) {
+        assert_ne!(
+            &tiered(&view, &official, team, slot, "silver"),
+            before,
+            "premise: Silver would change {id}"
+        );
+    }
 
     let nodes = draw(&mut window, &mut view);
     click(
@@ -142,7 +187,7 @@ fn a_failed_make_writes_no_member() {
         node_labeled(&nodes, Role::Button, "Make Silver"),
         &mut view,
     );
-    for (before, &id) in before.iter().zip(&members) {
+    for (before, &(_, _, id)) in before.iter().zip(&members) {
         assert_eq!(&player_entry(&view, id), before, "{id} is unchanged");
     }
     assert!(
@@ -163,9 +208,12 @@ fn a_failed_make_writes_no_member() {
                 .filter(|value| value.contains("a staged failure"))
         })
         .expect("the error's text");
-    assert!(
-        message.starts_with("MEMBER 72212 (/gd/): "),
-        "the head names the member the rules failed on: {message}"
+    assert_eq!(
+        message,
+        format!(
+            "MEMBER 70101 (/3/): {:#}",
+            tier_result(&view, &broken, 701, 0, "silver").unwrap_err()
+        ),
     );
 }
 
