@@ -216,8 +216,8 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     // Resolved before the destructure below: `selected_members` reads
     // the whole view, which `session`'s `&mut` then blocks.
     let players: Vec<u32> = selected_members(view)
-        .into_iter()
-        .map(|(_, _, player_id)| player_id)
+        .iter()
+        .map(|&(_, _, player_id)| player_id)
         .collect();
     // Every widget id under the content is the player's within this open: a
     // DragValue's in-progress edit, a combo's popup and the pickers' state
@@ -254,7 +254,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     let locks = if group_on(view.selected, &view.group) {
         session
             .as_ref()
-            .map(|session| GroupLocks::of(session, &view.group))
+            .map(|session| GroupLocks::of(session, &players))
     } else {
         None
     };

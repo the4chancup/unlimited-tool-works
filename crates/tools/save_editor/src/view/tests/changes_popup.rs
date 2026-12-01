@@ -38,7 +38,10 @@ fn list_nodes(pairs: &[(accesskit::NodeId, accesskit::Node)]) -> Vec<&accesskit:
 }
 
 /// One frame of the view: the list's rows, empty while it is closed.
-fn list_rows(window: &mut Headless, view: &mut SaveView) -> Vec<(String, String, String)> {
+pub(super) fn list_rows(
+    window: &mut Headless,
+    view: &mut SaveView,
+) -> Vec<(String, String, String)> {
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
     table_rows(&list_nodes(&pairs))
 }

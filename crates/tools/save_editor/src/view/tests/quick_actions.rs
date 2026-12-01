@@ -322,23 +322,6 @@ fn set_stats_field(nodes: &[accesskit::Node]) -> &accesskit::Node {
     )
 }
 
-/// `text` typed into `field`: a click to focus it, select all, the
-/// characters, then Enter to commit — the crate's number-typing gesture.
-fn type_number(window: &mut Headless, view: &mut SaveView, field: &accesskit::Node, text: &str) {
-    click(window, field, view);
-    window.frame(
-        vec![
-            key(egui::Key::A, egui::Modifiers::COMMAND, true),
-            egui::Event::Text(text.to_owned()),
-        ],
-        |ui| show(ui, view, &|| Vec::new()),
-    );
-    window.frame(
-        vec![key(egui::Key::Enter, egui::Modifiers::NONE, true)],
-        |ui| show(ui, view, &|| Vec::new()),
-    );
-}
-
 /// `rules`' `apply_tier` on the roster slot's player of `view`'s save, as the
 /// click should leave his entry.
 pub(super) fn tiered(

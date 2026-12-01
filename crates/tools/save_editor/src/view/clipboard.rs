@@ -415,7 +415,7 @@ pub(super) fn paste(view: &mut SaveView, text: &str) {
             };
             if group_on(view.selected, &view.group) {
                 let mut by_team: BTreeMap<u32, TeamToml> = BTreeMap::new();
-                for (team_id, slot, _) in selected_members(view) {
+                for &(team_id, slot, _) in selected_members(view) {
                     by_team
                         .entry(team_id)
                         .or_insert_with(|| TeamToml {

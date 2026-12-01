@@ -175,8 +175,8 @@ pub(crate) fn player_menu(ui: &mut egui::Ui, view: &mut SaveView) {
     }
     let player_id = selected_player(view).map(|(_, _, id)| id);
     let member_ids: Vec<u32> = selected_members(view)
-        .into_iter()
-        .map(|(_, _, id)| id)
+        .iter()
+        .map(|&(_, _, id)| id)
         .collect();
     let (unlocked, hide_ids) = (!view.aesthetics_locked(), view.hide_ids);
     let grouped = group_on(view.selected, &view.group);

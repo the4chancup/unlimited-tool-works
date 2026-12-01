@@ -9,7 +9,9 @@
 //! lines up, then the combos whose labels share one column. Each
 //! control edits a copy of each selected player's entry and, when it
 //! changes, pushes it under its own `egui::Id` (the undo stack's merge
-//! key) — under a group, every selected row's entry as one undo step.
+//! key) — under a group, every selected row's entry as one undo step;
+//! Shirt number and Captain write the team's entry instead
+//! (`edit_team`).
 
 use std::borrow::Cow;
 
