@@ -1158,9 +1158,12 @@ fn the_names_stand_at_the_name_columns_left() {
     view.selected = Some(Selection::Player(722, 0));
     let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
     press_segment(&mut window, &mut view, "Squad");
-    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let visuals = window.ctx.global_style().visuals.clone();
     let table = table_rect(&shapes, visuals.extreme_bg_color);
+    // The body rows start at the column headings' row's bottom, each
+    // 20 high: a name's centre is 10 into its band.
+    let band_bottom = heading_bounds(&nodes, "#").y1;
     // The Name cell's text span: past the place column, inside the
     // padding each side.
     let left = table.min.x + 30.0 + 4.0;
@@ -1200,13 +1203,15 @@ fn the_names_stand_at_the_name_columns_left() {
             "a name at the cell's left padding, not at {}",
             rect.min.x
         );
-        // The heading's row starts 18 under the table's top, the rows
-        // 20 under it, each 20 high: a centre 10 into its band.
-        let centre = rect.center().y - table.min.y - 18.0;
-        assert!(
-            (centre.rem_euclid(20.0) - 10.0).abs() < 0.5,
-            "a name centred in its row's height"
-        );
+        // The heading's text stands over the headings row's bottom;
+        // only the body names follow the rows' 20-point bands.
+        if f64::from(rect.center().y) > band_bottom {
+            let centre = f64::from(rect.center().y) - band_bottom;
+            assert!(
+                (centre.rem_euclid(20.0) - 10.0).abs() < 0.5,
+                "a name centred in its row's height"
+            );
+        }
     }
     let cut = painted(&|text| text.starts_with("P72203 P72203"));
     assert_eq!(cut.len(), 1, "the long name painted once");
@@ -1234,9 +1239,10 @@ fn the_edges_end_at_the_last_row() {
         view.selected = Some(Selection::Player(722, 0));
         let mut window = Headless::sized(1600.0, height);
         press_segment(&mut window, &mut view, "Squad");
-        let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
         let visuals = window.ctx.global_style().visuals.clone();
         let table = table_rect(&shapes, visuals.extreme_bg_color);
+        let band_bottom = heading_bounds(&nodes, "#").y1;
         let lines: Vec<(f32, f32)> = shapes
             .iter()
             .filter_map(|clipped| match &clipped.shape {
@@ -1251,15 +1257,14 @@ fn the_edges_end_at_the_last_row() {
                 _ => None,
             })
             .collect();
-        (table, lines)
+        (table, lines, band_bottom)
     };
-    // /gd/'s 23 rows under the 18-high group row and the 20-high
-    // headings' row.
-    let rows_bottom = |table: egui::Rect| table.min.y + 18.0 + 20.0 + 23.0 * 20.0;
+    // /gd/'s 23 rows under the group row and the column headings' row.
+    let rows_bottom = |band_bottom: f64| band_bottom + 23.0 * 20.0;
 
-    let (table, lines) = edges(DEFAULT_PANE.y);
+    let (table, lines, band_bottom) = edges(DEFAULT_PANE.y);
     assert!(
-        rows_bottom(table) < table.max.y - 20.0,
+        rows_bottom(band_bottom) < f64::from(table.max.y) - 20.0,
         "premise: the rows end above the frame's bottom"
     );
     assert!(
@@ -1268,15 +1273,15 @@ fn the_edges_end_at_the_last_row() {
     );
     for &(_, end) in &lines {
         assert!(
-            (end - rows_bottom(table)).abs() < 0.5,
+            (f64::from(end) - rows_bottom(band_bottom)).abs() < 0.5,
             "an edge ends at the last row's bottom ({}), not at {end}",
-            rows_bottom(table)
+            rows_bottom(band_bottom)
         );
     }
 
-    let (table, lines) = edges(400.0);
+    let (table, lines, band_bottom) = edges(400.0);
     assert!(
-        rows_bottom(table) > table.max.y,
+        rows_bottom(band_bottom) > f64::from(table.max.y),
         "premise: the rows run past the frame's bottom"
     );
     assert!(
@@ -1381,13 +1386,26 @@ fn the_frozen_columns_and_headings_stay_put() {
         );
     }
     // The group row keeps its place: the earlier groups' names left the
-    // view with their columns; the last group's sticks at the frozen
-    // columns' edge while its run is only partly in view.
-    let com = heading(&nodes, "COM playing styles");
-    let place_x = heading(&nodes, "#").x0;
+    // view with their columns. Tricks' title sticks at the frozen
+    // columns' edge while its run is only partly in view — its first
+    // column stands half under the frozen columns — while COM playing
+    // styles' run is fully in view and its title stands over its first
+    // column.
+    let frozen_right = heading(&nodes, "#").x0 + 232.0;
+    let tricks = heading(&nodes, "Tricks");
     assert!(
-        (com.x0 - (place_x + 236.0)).abs() < 0.5 && com.y0 == before[3].y0,
-        "COM playing styles' group heading sticks at the frozen edge in its row"
+        (tricks.x0 - (frozen_right + 4.0)).abs() < 0.5 && tricks.y0 == before[3].y0,
+        "Tricks' group heading sticks at the frozen edge in its row"
+    );
+    assert!(
+        heading(&nodes, "Cut Behind & Turn").x0 < frozen_right,
+        "premise: Tricks' first column is half under the frozen columns"
+    );
+    let com = heading(&nodes, "COM playing styles");
+    let trickster = heading(&nodes, "Trickster");
+    assert!(
+        (com.x0 - (trickster.x0 + 4.0)).abs() < 0.5 && com.y0 == before[3].y0,
+        "COM playing styles' group heading stands over its first column"
     );
     for title in ["General info", "Main stats", "Playable positions"] {
         assert!(
@@ -1763,4 +1781,305 @@ fn the_widths_follow_the_ruleset() {
         scissors.x0 >= aggression.x1 && scissors.x0 < label_bounds(&nodes, "COM playing styles").x0,
         "Scissors Feint heads a Skills column (past Ability stats, before COM)"
     );
+}
+
+/// The text shape painted for `text` inside the column headings' row
+/// (`row` is any heading node's bounds — they all span the row). Pos
+/// cells repeat the positions' codes in the body, so the row's y range
+/// picks the heading.
+fn painted_heading(
+    shapes: &[egui::epaint::ClippedShape],
+    row: accesskit::Rect,
+    text: &str,
+) -> egui::epaint::TextShape {
+    shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Text(shape)
+                if shape.galley.job.text == text
+                    && f64::from(shape.visual_bounding_rect().center().y) > row.y0
+                    && f64::from(shape.visual_bounding_rect().center().y) < row.y1 =>
+            {
+                Some(shape.clone())
+            }
+            _ => None,
+        })
+        .next()
+        .unwrap_or_else(|| panic!("no {text} heading painted"))
+}
+
+// The column headings' row on /gd/: a stat's heading reads upwards —
+// its text centred across the column, its start 8 over the row's
+// bottom — while a position's code, `#` and `Pos` read across and
+// centred, their bottoms 5 over the row's bottom, and `Name` starts at
+// its cell's left padding.
+// SE-GUI-95
+#[test]
+fn the_headings_read_upwards() {
+    let path = fixture(PesVersion::Pes21, "squad_headings_up");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    // Wide enough that the Speed column is in view.
+    let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
+    press_segment(&mut window, &mut view, "Squad");
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+
+    let row = heading_bounds(&nodes, "#");
+    let speed = stat_name(PesVersion::Pes21, "speed");
+    let speed_shape = painted_heading(&shapes, row, &speed);
+    assert_eq!(
+        speed_shape.angle,
+        -std::f32::consts::FRAC_PI_2,
+        "the {speed} heading reads upwards"
+    );
+    let column = heading_bounds(&nodes, &speed);
+    let visual = speed_shape.visual_bounding_rect();
+    assert!(
+        (f64::from(visual.center().x) - (column.x0 + column.x1) / 2.0).abs() < 0.5,
+        "the {speed} text is centred across its column"
+    );
+    assert!(
+        (f64::from(visual.max.y) - (row.y1 - 8.0)).abs() < 0.5,
+        "the {speed} text starts 8 over the row's bottom"
+    );
+
+    for text in ["CB", "#", "Pos"] {
+        let shape = painted_heading(&shapes, row, text);
+        assert_eq!(shape.angle, 0.0, "the {text} heading reads across");
+        let column = heading_bounds(&nodes, text);
+        let visual = shape.visual_bounding_rect();
+        assert!(
+            (f64::from(visual.center().x) - (column.x0 + column.x1) / 2.0).abs() < 0.5,
+            "the {text} text is centred across its column"
+        );
+        assert!(
+            (f64::from(visual.max.y) - (row.y1 - 5.0)).abs() < 0.5,
+            "the {text} text's bottom stands 5 over the row's bottom"
+        );
+    }
+
+    let name = painted_heading(&shapes, row, "Name");
+    assert_eq!(name.angle, 0.0, "the Name heading reads across");
+    let column = heading_bounds(&nodes, "Name");
+    assert!(
+        (f64::from(name.visual_bounding_rect().min.x) - column.x0 - 4.0).abs() < 1.5,
+        "the Name text starts at its cell's left padding"
+    );
+}
+
+// Scrolled from the table's left end to its right end in steps of the
+// view's width, the column headings' row stays the height of the
+// tallest upward heading over the whole table plus 8 — not the tallest
+// in view — and the first body row starts at its bottom.
+// SE-GUI-95
+#[test]
+fn the_headings_row_is_as_tall_as_the_longest_heading() {
+    let path = fixture(PesVersion::Pes21, "squad_head_height");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::new();
+    press_segment(&mut window, &mut view, "Squad");
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let table = table_rect(&shapes, window.ctx.global_style().visuals.extreme_bg_color);
+    // The scrollable view's width: the table minus the frozen columns.
+    let step = table.width() - 232.0;
+    let at = table.center();
+
+    // The row's height (a heading node's bounds) and the tallest upward
+    // heading painted, measured at each stop.
+    let measure = |nodes: &[accesskit::Node], shapes: &[egui::epaint::ClippedShape]| {
+        let row = heading_bounds(nodes, "#");
+        let tallest = shapes
+            .iter()
+            .filter_map(|clipped| match &clipped.shape {
+                egui::Shape::Text(shape)
+                    if (shape.angle + std::f32::consts::FRAC_PI_2).abs() < 0.01 =>
+                {
+                    Some(f64::from(shape.visual_bounding_rect().height()))
+                }
+                _ => None,
+            })
+            .fold(0.0, f64::max);
+        (row.y1 - row.y0, tallest)
+    };
+    // The first scrollable column's left edge, as a scroll marker.
+    let first_left = |nodes: &[accesskit::Node]| column_headings(nodes)[3].1.x0;
+
+    let mut stops = vec![measure(&nodes, &shapes)];
+    let mut last_left = first_left(&nodes);
+    let mut reached_end = false;
+    for _ in 0..40 {
+        window.frame(
+            vec![
+                egui::Event::PointerMoved(at),
+                egui::Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Point,
+                    delta: egui::vec2(-step, 0.0),
+                    phase: egui::TouchPhase::Move,
+                    source: egui::MouseWheelSource::Wheel,
+                    modifiers: egui::Modifiers::NONE,
+                },
+            ],
+            |ui| show(ui, &mut view, &|| Vec::new()),
+        );
+        // Let the rest of the scroll land before measuring.
+        let mut nodes = Vec::new();
+        let mut previous = f64::NAN;
+        for _ in 0..30 {
+            nodes = draw(&mut window, &mut view);
+            let left = first_left(&nodes);
+            if (left - previous).abs() < 0.5 {
+                break;
+            }
+            previous = left;
+        }
+        if (first_left(&nodes) - last_left).abs() < 0.5 {
+            reached_end = true;
+            break;
+        }
+        last_left = first_left(&nodes);
+        let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        stops.push(measure(&nodes, &shapes));
+    }
+    assert!(reached_end, "the table reached its right end");
+    let nodes = draw(&mut window, &mut view);
+    assert!(
+        has_heading(&nodes, "Long Ranger"),
+        "premise: the last column is in view at the right end"
+    );
+
+    let row_height = stops[0].0;
+    for (height, _) in &stops {
+        assert!(
+            (height - row_height).abs() < 0.5,
+            "the row's height is the same at every stop"
+        );
+    }
+    let tallest = stops
+        .iter()
+        .map(|&(_, tallest)| tallest)
+        .fold(0.0, f64::max);
+    let shortest = stops
+        .iter()
+        .map(|&(_, tallest)| tallest)
+        .fold(f64::MAX, f64::min);
+    assert!(
+        tallest - shortest > 0.5,
+        "premise: the tallest heading in view differs between stops ({shortest} vs {tallest})"
+    );
+    assert!(
+        (row_height - (tallest + 8.0)).abs() < 0.5,
+        "the row ({row_height}) is as tall as the longest heading plus 8"
+    );
+    // The first body row's top stands at the row's bottom: its cells'
+    // centres sit 10 under it.
+    let row = heading_bounds(&nodes, "#");
+    let place = label_bounds(&nodes, "01");
+    assert!(
+        ((place.y0 + place.y1) / 2.0 - (row.y1 + 10.0)).abs() < 0.5,
+        "the first body row starts at the headings row's bottom"
+    );
+}
+
+// Weak Foot Accuracy's column is as wide as its one-digit values plus
+// padding — the upward heading's line height plus 4 a side — not its
+// heading's width across.
+// SE-GUI-95
+#[test]
+fn an_upward_column_is_as_narrow_as_its_values() {
+    let path = fixture(PesVersion::Pes21, "squad_narrow_column");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::new();
+    press_segment(&mut window, &mut view, "Squad");
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+
+    let column = heading_bounds(&nodes, "Weak Foot Accuracy");
+    let galley = shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Text(shape) if shape.galley.job.text == "Weak Foot Accuracy" => {
+                Some(shape.galley.clone())
+            }
+            _ => None,
+        })
+        .next()
+        .expect("the Weak Foot Accuracy heading's galley");
+    let width = column.x1 - column.x0;
+    assert!(
+        galley.rect.width() > 40.0,
+        "premise: the heading is wide across ({})",
+        galley.rect.width()
+    );
+    assert!(
+        (width - (f64::from(galley.rect.height()) + 8.0)).abs() < 0.5,
+        "the column is the text's line height plus 4 a side, not {width}"
+    );
+    assert!(
+        width < f64::from(galley.rect.width()),
+        "the column is narrower than the heading across"
+    );
+}
+
+// A heading's tooltip opens as soon as egui can draw it, with no hover
+// delay: Speed's reads its full name, CB's its position spelled out, Pos's
+// `Registered position`; `#` gets none.
+// SE-GUI-95
+#[test]
+fn a_headings_tooltip_opens_at_once() {
+    let path = fixture(PesVersion::Pes21, "squad_head_tip");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    // Wide enough that the Speed column is in view.
+    let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
+    // The harness zeroes every tooltip's delay; restoring egui's
+    // default leaves the headings' own way of showing it as the only
+    // way a tooltip opens at once.
+    window
+        .ctx
+        .all_styles_mut(|style| style.interaction.tooltip_delay = 0.5);
+    press_segment(&mut window, &mut view, "Squad");
+
+    let count = |nodes: &[accesskit::Node], text: &str| {
+        nodes.iter().filter(|n| n.value() == Some(text)).count()
+    };
+    let away = egui::pos2(5.0, 5.0);
+    for (heading, text, added) in [
+        ("Speed", "Speed", true),
+        ("CB", "Centre Back", true),
+        ("Pos", "Registered position", true),
+        ("#", "#", false),
+    ] {
+        let nodes = draw(&mut window, &mut view);
+        let bounds = heading_bounds(&nodes, heading);
+        let at = egui::pos2(
+            ((bounds.x0 + bounds.x1) / 2.0) as f32,
+            ((bounds.y0 + bounds.y1) / 2.0) as f32,
+        );
+        // Rest on the heading so its tooltip is up, then leave for one
+        // frame, then land on it again.
+        window.frame(vec![egui::Event::PointerMoved(at)], |ui| {
+            show(ui, &mut view, &|| Vec::new())
+        });
+        idle_frames(&mut window, &mut view, 8);
+        let (_, away_nodes, _) = window.frame(vec![egui::Event::PointerMoved(away)], |ui| {
+            show(ui, &mut view, &|| Vec::new())
+        });
+        window.frame(vec![egui::Event::PointerMoved(at)], |ui| {
+            show(ui, &mut view, &|| Vec::new())
+        });
+        // egui measures a freshly opened popup in a sizing pass, so the
+        // tooltip's node joins the tree on the frame after the pointer
+        // lands — with no hover delay, not thirty frames later.
+        let on_nodes = draw(&mut window, &mut view);
+        assert_eq!(
+            count(&on_nodes, text),
+            count(&away_nodes, text) + usize::from(added),
+            "{heading}'s tooltip {text:?} opens as soon as the pointer lands on it"
+        );
+    }
 }

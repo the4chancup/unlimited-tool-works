@@ -20,11 +20,11 @@ use super::columns::{self, Cell, CellRead, RowRead};
 const ROW_HEIGHT: f32 = 20.0;
 /// The group headings' row height (the draft's `.sqgroups th` 18px).
 const GROUP_HEIGHT: f32 = 18.0;
-/// The column headings' row height (the draft's `.sqheads th` 20px).
-const HEAD_HEIGHT: f32 = 20.0;
-/// The frozen heading rows' combined height: the group row over the
-/// column headings' row.
-const HEADING_HEIGHT: f32 = GROUP_HEIGHT + HEAD_HEIGHT;
+/// An upward heading's text's bottom over the row's bottom (the draft's
+/// `.sqheads th` 4px bottom padding plus the line box's 4px under it).
+const HEADING_UP_PAD: f32 = 8.0;
+/// An across heading's text's bottom over the row's bottom.
+const HEADING_ACROSS_PAD: f32 = 5.0;
 /// The frozen columns' widths (the draft's `.fz0`-`.fz2`): the place,
 /// the name and the registered position.
 const FROZEN_WIDTHS: [f32; 3] = [30.0, 158.0, 44.0];
@@ -38,12 +38,16 @@ const CELL_PAD: f32 = 4.0;
 /// aside group, so the same widths would land on other columns.
 const WIDTHS_ID: &str = "save_editor squad column widths";
 
-/// The columns' widths: each as wide as its widest text — the heading
-/// or a row's value — plus `CELL_PAD` each side (the draft's columns
-/// sized by content). Measured once per shown team and ruleset at a
-/// save's revision and kept under `WIDTHS_ID`: a frame runs per input
-/// event, and the font pass over every column's every row is too much
-/// for one.
+/// The columns' widths and the column headings' row's height: each
+/// column as wide as its widest text — an upward heading counting its
+/// line height, the headings that read across (the positions' codes)
+/// their width, a row's value its width — plus `CELL_PAD` each side,
+/// and the row as tall as the longest upward heading's text plus
+/// `HEADING_UP_PAD` (the draft's `.sqheads th`; the headings read
+/// upwards so a column is only as wide as its values). Measured once
+/// per shown team and ruleset at a save's revision and kept under
+/// `WIDTHS_ID`: a frame runs per input event, and the font pass over
+/// every column's every row is too much for one.
 fn widths(
     ui: &egui::Ui,
     session: &Session,
@@ -52,32 +56,39 @@ fn widths(
     cols: &[columns::Column],
     rows: &[selection::Row],
     team: &TeamEntry,
-) -> Vec<f32> {
+) -> (Vec<f32>, f32) {
     let id = egui::Id::unique(WIDTHS_ID);
     let revision = session.revision();
     let ruleset = rules.map(|active| active.key.as_str());
     let kept = ui
         .ctx()
-        .data(|data| data.get_temp::<(u32, u64, Option<String>, Vec<f32>)>(id));
-    if let Some((at_team, at_revision, at_ruleset, widths)) = kept
+        .data(|data| data.get_temp::<(u32, u64, Option<String>, (Vec<f32>, f32))>(id));
+    if let Some((at_team, at_revision, at_ruleset, measured)) = kept
         && at_team == team_id
         && at_revision == revision
         && at_ruleset.as_deref() == ruleset
     {
-        return widths;
+        return measured;
     }
     let font = egui::TextStyle::Body.resolve(ui.style());
     let file = session.file();
-    let galley = |text: String| {
+    let galley = |text: &str| {
         ui.painter()
-            .layout_no_wrap(text, font.clone(), egui::Color32::PLACEHOLDER)
-            .size()
-            .x
+            .layout_no_wrap(text.to_owned(), font.clone(), egui::Color32::PLACEHOLDER)
     };
+    // The row's height comes from every column, not only those in
+    // view: it is the same however far the table is scrolled.
+    let mut head_height = 0.0_f32;
     let widths: Vec<f32> = cols
         .iter()
         .map(|column| {
-            let mut widest = galley(column.heading.clone());
+            let heading = galley(&column.heading);
+            let mut widest = if column.reads_up() {
+                head_height = head_height.max(heading.mesh_bounds.width());
+                heading.size().y
+            } else {
+                heading.size().x
+            };
             widest = match column.cell {
                 CellRead::Captain => widest.max(RADIO_ICON_WIDTH),
                 CellRead::Skill(_) | CellRead::ComStyle(_) => widest.max(ui.spacing().icon_width),
@@ -91,9 +102,9 @@ fn widths(
                     slot: row.slot,
                 };
                 match column.cell(&read) {
-                    Cell::Text(text) => widest = widest.max(galley(text)),
+                    Cell::Text(text) => widest = widest.max(galley(&text).size().x),
                     Cell::Rating(stored) => {
-                        widest = widest.max(galley(columns::rating_letter(stored)));
+                        widest = widest.max(galley(&columns::rating_letter(stored)).size().x);
                     }
                     Cell::Radio(_) | Cell::Check(_) => {}
                 }
@@ -101,6 +112,7 @@ fn widths(
             widest + 2.0 * CELL_PAD
         })
         .collect();
+    let measured = (widths, head_height + HEADING_UP_PAD);
     ui.ctx().data_mut(|data| {
         data.insert_temp(
             id,
@@ -108,11 +120,11 @@ fn widths(
                 team_id,
                 revision,
                 ruleset.map(str::to_owned),
-                widths.clone(),
+                measured.clone(),
             ),
         )
     });
-    widths
+    measured
 }
 
 /// The first row index still in view: `top` is the viewport's top in
@@ -123,9 +135,10 @@ fn first_row(top: f32) -> usize {
 }
 
 /// The bound past the last row in view: `bottom` is the viewport's
-/// bottom in content coordinates.
-fn last_row(bottom: f32, count: usize) -> usize {
-    (((bottom - HEADING_HEIGHT) / ROW_HEIGHT).ceil() as usize).min(count)
+/// bottom in content coordinates, `heading_height` the two heading
+/// rows' height above the first row.
+fn last_row(bottom: f32, count: usize, heading_height: f32) -> usize {
+    (((bottom - heading_height) / ROW_HEIGHT).ceil() as usize).min(count)
 }
 
 /// A column measured for this draw: its content-x and its width.
@@ -168,7 +181,9 @@ pub(super) fn show(
     };
     let cols = columns::columns(file.version(), rules);
     let rows = selection::rows(file, &TeamChoice::Team(team_id), "", TeamCategory::All);
-    let widths = widths(ui, session, rules, team_id, &cols, &rows, team);
+    let (widths, head_height) = widths(ui, session, rules, team_id, &cols, &rows, team);
+    // The heading band: the group row over the column headings' row.
+    let heading_height = GROUP_HEIGHT + head_height;
     // The scrollable columns laid out: each one's left edge in content
     // coordinates.
     let mut placed = Vec::with_capacity(cols.len());
@@ -181,7 +196,7 @@ pub(super) fn show(
         });
         content_w += width;
     }
-    let content = egui::vec2(content_w, HEADING_HEIGHT + rows.len() as f32 * ROW_HEIGHT);
+    let content = egui::vec2(content_w, heading_height + rows.len() as f32 * ROW_HEIGHT);
     // The frame's fill under everything (the draft's `.squad-scroll`:
     // extreme fill, the stroke edge last, the panels' radius).
     let radius = ui.visuals().widgets.noninteractive.corner_radius;
@@ -204,7 +219,7 @@ pub(super) fn show(
             .show_viewport(&mut table_ui, |ui, viewport| {
                 ui.set_min_size(content);
                 shown_offset = viewport.min.to_vec2();
-                shown_rows = cells(ui, viewport, file, team, &placed, &rows);
+                shown_rows = cells(ui, viewport, file, team, &placed, &rows, heading_height);
             })
     };
     let inner = output.inner_rect;
@@ -214,11 +229,11 @@ pub(super) fn show(
     // cell fill — the corner is part of the heading band's.
     let head_band = egui::Rect::from_min_max(
         inner.min,
-        egui::pos2(inner.max.x, inner.min.y + HEADING_HEIGHT),
+        egui::pos2(inner.max.x, inner.min.y + heading_height),
     );
     ui.painter().rect_filled(head_band, 0.0, visuals.panel_fill);
     let frozen_band = egui::Rect::from_min_max(
-        egui::pos2(inner.min.x, inner.min.y + HEADING_HEIGHT),
+        egui::pos2(inner.min.x, inner.min.y + heading_height),
         egui::pos2(inner.min.x + FROZEN, inner.max.y),
     );
     ui.painter()
@@ -241,12 +256,12 @@ pub(super) fn show(
         .hline(inner.min.x..=inner.max.x, inner.min.y + GROUP_HEIGHT, faint);
     ui.painter().hline(
         inner.min.x..=inner.max.x,
-        inner.min.y + HEADING_HEIGHT,
+        inner.min.y + heading_height,
         faint,
     );
     for index in shown_rows.clone() {
-        let y = inner.min.y + HEADING_HEIGHT + (index + 1) as f32 * ROW_HEIGHT - shown_offset.y;
-        if y > inner.min.y + HEADING_HEIGHT && y <= inner.max.y {
+        let y = inner.min.y + heading_height + (index + 1) as f32 * ROW_HEIGHT - shown_offset.y;
+        if y > inner.min.y + heading_height && y <= inner.max.y {
             ui.painter().hline(inner.min.x..=inner.max.x, y, faint);
         }
     }
@@ -269,27 +284,41 @@ pub(super) fn show(
     // The corner headings (the draft's `.sqheads` `fz` ths): `#` and
     // `Pos` centred in their cells, `Name` at its padding.
     let head_top = inner.min.y + GROUP_HEIGHT;
-    ui.put(
+    heading(
+        ui,
+        ui.scope_id().with(("squad frozen heading", 0)),
         egui::Rect::from_min_size(
             egui::pos2(inner.min.x, head_top),
-            egui::vec2(FROZEN_WIDTHS[0], HEAD_HEIGHT),
+            egui::vec2(FROZEN_WIDTHS[0], head_height),
         ),
-        egui::Label::new("#").wrap_mode(egui::TextWrapMode::Extend),
+        "#",
+        false,
+        true,
+        None,
     );
-    put_left(
+    heading(
         ui,
+        ui.scope_id().with(("squad frozen heading", 1)),
         egui::Rect::from_min_size(
-            egui::pos2(inner.min.x + FROZEN_WIDTHS[0] + CELL_PAD, head_top),
-            egui::vec2(FROZEN_WIDTHS[1] - 2.0 * CELL_PAD, HEAD_HEIGHT),
+            egui::pos2(inner.min.x + FROZEN_WIDTHS[0], head_top),
+            egui::vec2(FROZEN_WIDTHS[1], head_height),
         ),
-        egui::Label::new(info_strip::NAME_LABEL).wrap_mode(egui::TextWrapMode::Extend),
+        info_strip::NAME_LABEL,
+        false,
+        false,
+        None,
     );
-    ui.put(
+    heading(
+        ui,
+        ui.scope_id().with(("squad frozen heading", 2)),
         egui::Rect::from_min_size(
             egui::pos2(inner.min.x + FROZEN - FROZEN_WIDTHS[2], head_top),
-            egui::vec2(FROZEN_WIDTHS[2], HEAD_HEIGHT),
+            egui::vec2(FROZEN_WIDTHS[2], head_height),
         ),
-        egui::Label::new("Pos").wrap_mode(egui::TextWrapMode::Extend),
+        "Pos",
+        false,
+        true,
+        Some("Registered position"),
     );
     // The scrollable columns' headings and the group row's labels, in a
     // child clipped to right of the frozen columns.
@@ -324,18 +353,26 @@ pub(super) fn show(
                     .wrap_mode(egui::TextWrapMode::Extend),
             );
         }
-        for placed in &placed[first..=last] {
+        for (at, placed) in placed[first..=last].iter().enumerate() {
             if !placed.in_view(shown_offset.x, inner.width()) {
                 continue;
             }
             let x = inner.min.x + placed.x - shown_offset.x;
-            head_ui.put(
+            // A position's heading is its code, read across; every other
+            // column's reads upwards (the draft's `.rot`).
+            heading(
+                &head_ui,
+                head_ui
+                    .scope_id()
+                    .with(("squad column heading", first + at)),
                 egui::Rect::from_min_size(
                     egui::pos2(x, head_top),
-                    egui::vec2(placed.w, HEAD_HEIGHT),
+                    egui::vec2(placed.w, head_height),
                 ),
-                egui::Label::new(placed.column.heading.as_str())
-                    .wrap_mode(egui::TextWrapMode::Extend),
+                &placed.column.heading,
+                placed.column.reads_up(),
+                true,
+                Some(&placed.column.name),
             );
         }
     }
@@ -350,7 +387,7 @@ pub(super) fn show(
         .take(shown_rows.end)
         .skip(shown_rows.start)
     {
-        let y = inner.min.y + HEADING_HEIGHT + index as f32 * ROW_HEIGHT - shown_offset.y;
+        let y = inner.min.y + heading_height + index as f32 * ROW_HEIGHT - shown_offset.y;
         frozen_ui.put(
             egui::Rect::from_min_size(
                 egui::pos2(inner.min.x, y),
@@ -392,6 +429,76 @@ pub(super) fn show(
     );
 }
 
+/// A column heading's cell (the draft's `.sqheads th`): one hover
+/// response over the whole cell carrying the heading's Label node —
+/// its value `text`, its bounds the cell — with `tooltip` shown while
+/// it is hovered. `up` paints the text reading upwards, the draft's
+/// `.rot`, so the column is only as wide as its values: the turn is
+/// -90° about the galley's top-left `pos`, mapping the galley's x onto
+/// -y, so the text starts `HEADING_UP_PAD` over the cell's bottom and
+/// its line height is centred across the cell. Across, `centred`
+/// centres the text on the cell or leaves it `CELL_PAD` from the
+/// cell's left edge (`Name`), its bottom `HEADING_ACROSS_PAD` over the
+/// cell's bottom.
+fn heading(
+    ui: &egui::Ui,
+    id: egui::Id,
+    cell: egui::Rect,
+    text: &str,
+    up: bool,
+    centred: bool,
+    tooltip: Option<&str>,
+) {
+    let response = ui.interact(cell, id, egui::Sense::hover());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, text));
+    // Shown while hovered, not through `on_hover_text`: a member scanning
+    // for a column cannot wait for egui's tooltip delay (the draft's
+    // `quickTip`), and egui reads that delay from the context's style,
+    // which no ui can change for its own widgets alone. `for_widget` is
+    // `on_hover_text`'s own tooltip without that check;
+    // `show_tooltip_text` would open a bare popup, not a tooltip.
+    if let Some(tooltip) = tooltip
+        && response.hovered()
+    {
+        egui::containers::Tooltip::for_widget(&response).show(|ui| {
+            ui.set_max_width(ui.spacing().tooltip_width);
+            ui.label(tooltip);
+        });
+    }
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let color = ui.visuals().text_color();
+    let galley = ui.painter().layout_no_wrap(text.to_owned(), font, color);
+    let mesh = galley.mesh_bounds;
+    let pos = if up {
+        // The visual rect spans `pos.x + mesh.y` across and
+        // `pos.y - mesh.x` up: centre the first and start the second
+        // `HEADING_UP_PAD` over the bottom.
+        egui::pos2(
+            cell.center().x - (mesh.min.y + mesh.max.y) / 2.0,
+            cell.max.y - HEADING_UP_PAD + mesh.min.x,
+        )
+    } else {
+        egui::pos2(
+            if centred {
+                cell.center().x - (mesh.min.x + mesh.max.x) / 2.0
+            } else {
+                // The galley's box, not its glyphs, starts at the
+                // padding so the heading lines up with the names
+                // below it.
+                cell.min.x + CELL_PAD - galley.rect.min.x
+            },
+            cell.max.y - HEADING_ACROSS_PAD - mesh.max.y,
+        )
+    };
+    let angle = if up {
+        -std::f32::consts::FRAC_PI_2
+    } else {
+        0.0
+    };
+    ui.painter()
+        .add(egui::epaint::TextShape::new(pos, galley, color).with_angle(angle));
+}
+
 /// `label` at `rect`'s left edge, centred in its height (the draft's
 /// `.fz1` `text-align: left`). Not `ui.put`: it centres the widget in
 /// the rect whatever the label's `halign`.
@@ -415,9 +522,10 @@ fn cells(
     team: &TeamEntry,
     placed: &[Placed],
     rows: &[selection::Row],
+    heading_height: f32,
 ) -> std::ops::Range<usize> {
     let first = first_row(viewport.min.y);
-    let last = last_row(viewport.max.y, rows.len());
+    let last = last_row(viewport.max.y, rows.len(), heading_height);
     let origin = ui.max_rect().min;
     for (index, row) in rows.iter().enumerate().take(last).skip(first) {
         let read = RowRead {
@@ -426,7 +534,7 @@ fn cells(
             player: file.player(row.player_id),
             slot: row.slot,
         };
-        let top = origin.y + HEADING_HEIGHT + index as f32 * ROW_HEIGHT;
+        let top = origin.y + heading_height + index as f32 * ROW_HEIGHT;
         for placed in placed {
             if !placed.in_view(viewport.min.x, viewport.width()) {
                 continue;
