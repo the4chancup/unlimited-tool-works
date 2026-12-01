@@ -149,7 +149,7 @@ One line per piece of work in flight; the items below hold the detail.
   all in tests), its fixes `FP1c2` merged (`95d442e2`). `1c-iii` is merged in two halves
   (the one-player entries `da3010b1`, the cards' mixed mark `f75c806a`); its SWE-2 loop
   ended at its first round `S1similar1c3` (12 accepted, none of reach (a)), its fixes
-  `FS1similar1c3` next, then Carbon's `P1c3`; the look beside the draft is done, its
+  `FS1similar1c3` merged (`da64bf78`), Carbon's `P1c3` next; the look beside the draft is done, its
   mixed mark's colour asked (`questions.html`), the window's gap above "Look in" fixed
   and merged (`lookgap`, `5bdeacfc`). The checkpoint pipeline at `f75c806a` stopped at WSL's start
   (`WSLRES`) and passed with the VPS's Linux gates.
@@ -1325,7 +1325,9 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      - [~] **words** [session 2 launched 2026-12-01 ~01:20: brief `.tmp/brief_words2.md` in
        `named_words`, log `.tmp/brief_words2.run.log` there, findings
        `.tmp/words/findings2.md`; rows 1 to 11 of /out/, one choice per key per row, spectacles
-       left out; on its end, as below] the in-game run that reads the game's own words for the named keys'
+       left out; ended 2026-12-01 02:19, exit 0: the live save's hash back to `842302a3…c59c`,
+       the game and OBS closed, the tree clean; its findings and captures not yet read (next,
+       as below); its `pad-serve` failure is `PADIDX`] the in-game run that reads the game's own words for the named keys'
        values (the screens show today's names until then), which `gamecheck` left to
        `named` from its r3: SWE-2 on PES 2017 (the decision's game; `hair.pes15_type`, PES
        15 alone, left out), launched 2026-11-30 in `4cc-studio-temp/named_words` at
@@ -2273,6 +2275,14 @@ and no phase closes with one outstanding.
   targets), the maintainer's to make; the `7z.exe` was ended at the maintainer's word.
   Control: the watcher probes `python .tmp/lead/stopped_probe.py` (stopped processes outside
   Windows' own folders), so a frozen run wakes the lead within minutes instead of hours
+- [ ] **PADIDX** 2026-12-01 (a failure, cause not found yet): in words session 2,
+  `game.py pad-serve`'s virtual pad landed at XInput index 1 and none of its input reached
+  PES 2017; the run stopped the server and started a replacement of its own on the same
+  port and protocol (`named_words/.tmp/words/w2_padserve.py`), whose pad took index 0 and
+  worked. Not known: whether the game ignores index 1 or that pad sent nothing (the run's
+  notes, `named_words/.tmp/brief_words2.notes.md`, section 7). Next: read the replacement
+  beside `scripts/ingame/`'s server and find why the stock pad took index 1 (another pad
+  device held index 0?), then fix the harness
 - [ ] **WSLRES** 2026-11-30 ~20:16 WSL's VM refused again (`HCS/ERROR_NO_SYSTEM_RESOURCES`,
   the checkpoint pipeline at `f75c806a`), 20 h 36 min after the reboot that ended
   `WSLPART`. At that minute: 4.7 GB available of 32 GB (3.1 to 3.3 GB at 20:15–20:16 in
@@ -2285,7 +2295,10 @@ and no phase closes with one outstanding.
   says. Fallback taken beside it: `just pipeline --remote` (`.tmp/pipeline_f75c_remote.log`),
   which passed 2026-12-01 ~01:40: "35ff83a4 passed the checkpoint and the Linux gates" (the
   VPS's `just gates` exit 0; `35ff83a4` is f75c806a plus a docs commit). Its run sat
-  suspended for hours on the way (`CLSTOP`)
+  suspended for hours on the way (`CLSTOP`), and its Git Bash wrappers, suspended and
+  resumed by the lead's pause, never wrote the log's "exit" line once `just` ended (inferred:
+  a resumed MSYS process missing its child's end); ended by hand at ~02:15, its result read
+  from the log
 - [x] **WSLPART** 2026-11-30 WSL's VM would not start from 2026-11-29 10:45, after 50 h up:
   Hyper-V's worker log (event 3110) said every attempt "Failed to create partition:
   Insufficient system resources (0x800705AA)", at any VM size and after `wsl --shutdown`,
@@ -5552,7 +5565,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             (a), so the loop ends; 1 rejected (rulings "Round S1similar1c3" in
             `.tmp/duck_rulings.md`). SE-GUI-92 widened with the mixed mark by the lead
             (S1similar1c3a-4).
-          - [ ] **FS1similar1c3** the round's fixes in one slice, owing no round: the tests
+          - [x] **FS1similar1c3** 2026-12-01 (SWE-2, landed first time, `6960383b`, merge
+            `da64bf78`; its wrong versions red, its one contradiction accepted: a plain frame
+            after the Bump dialog closes, since egui reads the modal layer from the frame
+            before; the lead added a checkbox-id helper in the group test and reflowed two
+            comments) the round's fixes in one slice, owing no round: the tests
             the rulings order (an idle frame leaves the cards alone; a shared press-and-release
             helper in `team_widgets`' card tests; `select_gd_group` in the save editor's
             mixed-card test, which cites SE-GUI-92; a live click on Trickster and on Scissors
@@ -7582,13 +7599,17 @@ points there.
   whole context afresh. Fixed: the Stop hook `watcher_check.py` blocks a turn's end once while
   no watcher runs for the session (claude-config-share `fc89aa3`, 7 tests, the session check
   and the project check each seen red when dropped by hand).
-  - [~] **S1watchercheck** the lead's own script's round, one SWE-2.1 round (scripts' tier)
-    over share `fc89aa3` (`watcher_check.py`, its test, `install.py` and `parts.toml`'s
-    `watch` part); its accepted concerns fixed in one slice that gets no round of its own.
-    Owed since the commit, made visible at the overseer's firing 92. Launched 2026-12-01
-    ~01:58 in `4cc-studio-temp/review_watchercheck`: brief, log and findings under
-    `.tmp/S1watchercheck/` there; on its end, the rulings ("Round S1watchercheck" in
-    `.tmp/duck_rulings.md`)
+  - [x] **S1watchercheck** 2026-12-01 the lead's own script's round, one SWE-2.1 round
+    (scripts' tier) over share `fc89aa3`, owed since the commit and made visible at the
+    overseer's firing 92: 7 accepted, one of reach (a) (an orphaned `watch.py`, its task's
+    shell stopped, still counts as a watcher), 3 rejected, 2 nits (rulings "Round
+    S1watchercheck" in `.tmp/duck_rulings.md`; findings
+    `4cc-studio-temp/review_watchercheck/.tmp/S1watchercheck/findings.md`)
+  - [ ] **FS1watchercheck** its fixes in one slice of the lead's in the share, owing no
+    round: a watcher counts only while its parent process lives (an orphan test blocked);
+    end-to-end allow tests (no `watch_cmd.sh`; a live dummy watcher); the block reason says
+    drop first, then restart, and a test asserts its literals; the install test asserts both
+    Stop hooks; `parts.toml`'s and README's `watch` descriptions; the two nits
 - resolved (2026-11-30) — **COUNTPROBE**: three reviewers' ends, each waited on by a watcher
   probe counting its log's `exit` lines (`grep -c ^exit <log>`), went unseen for up to 50
   minutes. While a run goes, `grep -c` counts no line and exits 1, and the watcher took any
