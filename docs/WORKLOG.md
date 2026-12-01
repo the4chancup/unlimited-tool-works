@@ -165,7 +165,7 @@ One line per piece of work in flight; the items below hold the detail.
   (160 points, built in `warnmenu`); the review that 1a and 1b never had: its SWE-2.1
   round `S1ab` ruled (22 accepted, one of reach (a)), its fixes `fixs1ab` in two slices,
   both merged (`fixs1aba` `7e0a650b`, `fixs1abb` `1912327a`), the loop's next round
-  `S2ab` ruled, its fixes `fixs2ab` merged (`0cadb66e`) and `perfs2ab` committed (`5fb42e7e`), the next round `S3ab` running; `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
+  `S2ab` ruled, its fixes `fixs2ab` merged (`0cadb66e`) and `perfs2ab` committed (`5fb42e7e`), the next round `S3ab` ruled (13 accepted, one of reach (a)), its fixes `perfs3ab` (the lead's) and `fixs3ab` (SWE-2) under way, then `S4ab`; `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
   beside the draft, its fixes `fixs1warnmenu` merged (`0e9efa16`); Carbon's `P1ab` held while Carbon is paused; the maintainer's
   answers of 2026-12-01 go into the build as `warnmenu` and `p61`; the look beside the draft is done, its
   mixed mark's colour answered (the warning colour, built in `warnmenu`), the buttons'
@@ -5773,10 +5773,26 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             2026-12-01, `slot_of_record` reads the roster's ids through `record_of`; four
             following tests red on a version comparing ids, not records; fmt, clippy and
             the crate's tests green
-          - [~] **S3ab** the loop's next SWE-2.1 round over 1a and 1b with the fixes, two
-            halves at `5fb42e7e`, running since 2026-12-01 from
-            `4cc-studio-temp/review_similar3ab` (briefs, diffs and rulings in its `.tmp/`);
-            on their end: every concern ruled in `.tmp/duck_rulings.md`, prevention lines
+          - [x] **S3ab** the loop's next SWE-2.1 round over 1a and 1b with the fixes, two
+            halves at `5fb42e7e`, ruled 2026-12-01 under "Round S3ab" in
+            `.tmp/duck_rulings.md`: 13 of 15 accepted, one of reach (a) (an undo with a large
+            group still looked each member up through a scan of the player table, one layer
+            over `perfs2ab`'s fix), so the loop goes on. Two plan edits came of it: SE-GUI-08
+            now states the group's following through an undo, and the group bullet says a
+            pick of All teams or the first player's own team keeps the group
+          - [x] **perfs3ab** an undo reading each group member's record without a scan of the
+            player table (S3aba-2's fix, the lead's, `view/mod.rs`'s `record_at`):
+            2026-12-01, three following tests red on a version reading the raw id, not its
+            record; fmt, clippy and the crate's 1,255 tests green
+          - [ ] **fixs3ab** the round's other fixes, one SWE-2 slice (brief
+            `.tmp/lead/brief_fixs3ab.md`): tests of the `Look in` label's and the Select
+            button's places, a team-scoped Select leaving the list's controls alone, every
+            field the plan excludes from the match, the Every-team Select's writes on one
+            team, the group rows' fill; the `Match` line 4 points over the boxes, as drafted;
+            SE-GUI-08 cited; three quick-actions comments
+          - [ ] **S4ab** the loop's next SWE-2.1 round over 1a and 1b with these fixes; its
+            brief settles S3aba-4's and S3aba-5's gaps (a wrong version is one the code's
+            branches allow; a group ending early in a corner, its first row kept, is harmless)
       - [x] 1c the locks: what the players do not share empty and locked, the cards' mixed
         mark, no Live AATF marks or Cards used badge, the Player menu's one-player entries
         disabled (SE-GUI-92 but its edits), in three SWE-2 slices (2026-11-29: new slices go

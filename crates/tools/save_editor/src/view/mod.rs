@@ -1814,10 +1814,16 @@ pub(crate) fn edit_team(
 /// no player, or a group that is not on is left alone.
 fn following_selection<R>(view: &mut SaveView, step: impl FnOnce(&mut Session) -> R) -> Option<R> {
     let session = view.session.as_mut()?;
+    // The roster's id read directly, not through `slot_player`, for the
+    // reason `slot_of_record` gives.
     let record_at = |team_id: u32, slot: u8| {
-        session
-            .slot_player(team_id, slot)
-            .map(|id| session.record_of(id))
+        let id = session
+            .file()
+            .team(team_id)?
+            .roster
+            .get(usize::from(slot))?
+            .player_id;
+        (id != 0).then(|| session.record_of(id))
     };
     let followed = match view.selected {
         Some(Selection::Player(team_id, slot)) => {
@@ -1856,7 +1862,8 @@ fn following_selection<R>(view: &mut SaveView, step: impl FnOnce(&mut Session) -
 fn slot_of_record(session: &Session, team_id: u32, record: u32) -> Option<u8> {
     // The roster's ids are read directly, not through `slot_player`: its
     // check that a player carries the id scans the save's player table,
-    // once per slot per group member on every undo. Dropping it changes
+    // once per slot per group member on every undo (and once per member
+    // in `following_selection`'s `record_at`). Dropping it changes
     // no answer: an id no player carries maps to itself, and since the
     // editor never removes a player, it was never a player's record.
     let slot = session

@@ -441,8 +441,9 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   it out, a lone selected player included, so a selection can also be built without the
   window. Taking out all but one leaves that one selected as usual, and Ctrl+click on the
   last one does nothing. Any other way of selecting (a plain click on any row, Up or Down,
-  the team selector, the toggle's Gameplan, a jump from a list or a panel) ends the
-  selection.
+  a pick of another team in the team selector, the toggle's Gameplan, a jump from a list or
+  a panel) ends the selection; picking All teams or their first player's own team keeps
+  it, as it keeps a lone selected player.
 
   The view shows the selected players as one, titled `N players` (no id, no name), with the
   toggle's Appearance disabled, its tooltip "Appearance is one player's: select one row". It
@@ -3163,7 +3164,9 @@ SE-GUI-08  GIVEN the save open on a team
                 All teams picked THEN the same drag has the same outcome, and WHEN player 02 is
                 dropped on a row of the next team instead THEN nothing moves; WHEN the drag is
                 undone, then redone, or put back with the X on its `Player order` row THEN
-                the moved player stays selected, in whichever slot the step puts him
+                the moved player stays selected, in whichever slot the step puts him; GIVEN
+                players selected together when the step runs THEN each of them stays
+                selected, in whichever slot the step puts him
 SE-GUI-09  GIVEN the official ruleset active
            WHEN Make Gold is clicked on a player
            THEN his fields hold the Gold tier's values as `aatf::apply_tier` sets them
