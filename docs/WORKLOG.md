@@ -157,8 +157,9 @@ One line per piece of work in flight; the items below hold the detail.
   next round `S2similar2a`, over 2b and the fixes, is ruled (12 accepted, three of reach
   (a)), its fixes `FS2similar2a` merged (`a75aa440`), the third round `S3similar2a`
   ruled (13 accepted, none of reach (a)), which ends the SWE-2 loop, its fixes
-  `FS3similar2a` merged (`9afc7317`, its checkpoint running), the paid round `P1similar2a`
-  running; the help pages and the CHANGELOG line merged (`help`, `53e235cb`), their round
+  `FS3similar2a` merged (`9afc7317`, its checkpoint passed), the paid round `P1similar2a`
+  ruled (6 accepted, none of reach (a)), which closes slice 2's reviews, its fixes
+  `FP1similar2a` merged (`710475b5`, its checkpoint passed); the help pages and the CHANGELOG line merged (`help`, `53e235cb`), their round
   `S1similarhelp` ruled and its fixes committed; slice 2's look beside the draft done (`look2`), its Edit menu's width asked
   (`toolbar-menu-width`); the look beside the draft is done, its
   mixed mark's colour asked (`questions.html`), the window's gap above "Look in" fixed
@@ -279,7 +280,9 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        - [x] **fixsn2** [after S-N2] (2026-11-30, merge `0271fd2e`, SWE-2, landed first
          time) the comparison worker's own test, and `compared`'s panic naming a reply that
          never landed; the loop's fixes, owing no round;
-     - [ ] **carbon** [after S-N2] Carbon's loop (queued);
+     - [ ] **carbon** [after S-N2] Carbon's loop, queued while Carbon's login was spent and
+       runnable since (Carbon ran 2026-12-01): over slice 5c, `unpack`, N2 and `fixsn2`, its
+       brief's Settled list carrying the earlier rounds' rulings (S5c r1, A-s5c r1, S-N2 r1);
    - [x] **5d** [after 5c] the dialog's "Include earlier sessions" box and the help page's line (ST-REP-09,
      12), the draft's ending line settled (DECISIONS 2026-11-21 "an earlier session with no
      `[end]` reads "ending unknown""): merged `db2900cd`. Seen in the release build beside
@@ -288,10 +291,11 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      2026-11-21 "Report a problem's earlier sessions in the regular colour") merged
      `5583611a`, and seen in the release build beside the draft, box clear and ticked
      (2026-11-21): the earlier sessions in the regular colour, the `~` line weak.
-4. [ ] **0.0.2-similar** Select all similar players: slices 1a, 1b, 1c-i and 1c-ii merged (the
-   group, the button and its window, the number fields' locks, the choices blank and live),
-   1c-iii and slice 2 to build (code map `.tmp/similar/code_map.md`). Review rounds owed: every Carbon round a 0.0.2 step still
-   owes (Report a problem has had its whole review).
+4. [ ] **0.0.2-similar** Select all similar players: both slices merged, reviewed and past
+   their checkpoints (the group and its window, the locks, the mixed cards, a group's edits
+   reaching every player, the help pages). Open: the paid round over 1a and 1b (`P1ab`,
+   owed and never run), and the maintainer's answers to its look questions
+   (`mixed-mark-colour`, `similar-buttons-gap`, `toolbar-menu-width`).
 5. [ ] **0.0.2-pes19** The PES 2019 check, and with it the readme's PES 2019 claim.
 6. [ ] **GRID** The Compiler's view in the build, unpolished, for the VGL organizer (the maintainer,
    2026-11-20; `plans/core/development_plan.md` "Phase 8: GUI"): step 8.10's grid first,
@@ -5516,15 +5520,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] slice 1: several rows selected (the window, Ctrl+click, the filled rows, the view
       titled `N players` with its locks), split in three, since nothing of it exists (code map
       `.tmp/similar/code_map.md`: no group, no Ctrl+click, no blank locked field, no mixed
-      checkbox). Until 1c lands, a group's view edits its first player alone
+      checkbox). All three merged; open only for 1a's and 1b's review (`P1ab`, below 1b)
       - [x] 1a (2026-11-21, merge `ac0d6dbb`, SWE-2) the group: Ctrl+click, the filled rows,
         every other selecting ending it, the `N players` heading, Appearance disabled
         (SE-GUI-93 but its tooltip clause)
       - [x] 1b (2026-11-22, merge `ffa45247`, SWE-2, one rework) the button over the quick
         actions and its window (SE-GUI-91, SE-GUI-93's tooltip); Select leaves the list's
-        scroll alone, as the draft does (proposals P59 asks otherwise). Owed: its look beside
-        the draft, then one paid round over 1a and 1b
-      - [ ] 1c the locks: what the players do not share empty and locked, the cards' mixed
+        scroll alone, as the draft does (proposals P59 asks otherwise). Its look beside the
+        draft done (1c-iii's `look`)
+        - [ ] **P1ab** the one paid round over 1a and 1b (Carbon, Tier 2), owed since
+          2026-11-22 and never run: the rulings file holds no round over `ac0d6dbb` or
+          `ffa45247`. Its surface is their code as it stands now, which the later slices
+          and their rounds have reworked, so its brief names what those rounds settled
+      - [x] 1c the locks: what the players do not share empty and locked, the cards' mixed
         mark, no Live AATF marks or Cards used badge, the Player menu's one-player entries
         disabled (SE-GUI-92 but its edits), in three SWE-2 slices (2026-11-29: new slices go
         to SWE-2, split small):
@@ -5691,7 +5699,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             test). Brief `.tmp/brief_similar1c3b.md` in `4cc-studio-temp/sk_similar1c3b`
             (branch `sk/similar1c3b` at `c70182d8`), log `.tmp/brief_similar1c3b.run.log`
             there
-    - [ ] slice 2: the edits written to every selected player as one undo step (the fields,
+    - [x] slice 2 2026-12-01: the edits written to every selected player as one undo step (the fields,
       the quick actions, Set and Bump all stats, Ctrl+V; a mixed card's click taking it from
       all, the next giving it to all). Then **help**: the save editor's help pages say nothing
       yet of Select all similar players, Ctrl+click or a group's view (`crates/tools/save_editor/help/`
@@ -5707,7 +5715,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         every edit a group's view makes, the call and undo key each passes, the guards,
         undo's merging (one key's pushes for several players in one frame are one entry
         already); pointers spot-checked
-      - [ ] **2a** the Stats screen's edits reach every selected player, one undo step each,
+      - [x] **2a** 2026-12-01 the Stats screen's edits reach every selected player, one undo step each,
         in two SWE-2 slices (the Claude weekly usage past its pace, so not Opus; the Opus
         draft of the whole is `.tmp/similar/brief_similar2a.md`)
         - [x] **2a-i** 2026-12-01 (SWE-2, landed first time, `09f7db18`, merge `c0daa350`;
@@ -5765,16 +5773,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           citation audit's five SE-GUI-92 flags after it ruled (`citation_rulings.md`: 4
           accepted, SE-GUI-92 widened with an unshared Height locked, its lock lifted by an
           undo and drawn in a Ctrl+click's frame, and the stronger hand blank; 1 rejected),
-          none left. The checkpoint pipeline at `9afc7317` is running (`.tmp/pipeline_9afc.log`)
-        - [~] **P1similar2a** the one paid round over slice 2 (Tier 2, Carbon on `work`),
-          launched 2026-12-01 from the detached worktree `4cc-studio-temp/review_p1similar2a`
-          at `985fad5b`, over `.tmp/diff_slice2.diff` there (`c0daa350^1..9afc7317`, save
-          editor and `team_widgets`); brief and log
-          `.tmp/carbon_review_p1similar2a.{md,run.log}` there, its Settled list carrying
-          `multi_aatf::counted`'s one branch (S3similar2a's rejection gap); on its end: rule it
-          (rulings draft in `.tmp/lead/`, then `append_dated.py`), prevention, its fixes in
-          one slice; then the step's help is done and the step closes once its looks and
-          questions are answered
+          none left. The checkpoint pipeline at `9afc7317` passed, the Linux gates included
+        - [x] **P1similar2a** 2026-12-01 the one paid round over slice 2 (Tier 2, Carbon), at
+          `985fad5b` over `c0daa350^1..9afc7317`: nine concerns, six accepted, none of reach
+          (a), so slice 2's reviews close (the rulings file's "Round P1similar2a"): a comment
+          naming an undo after the list, a test comment's false merge reason, no test
+          clicking a COM style past index 0, three test helpers copied (`assert_abilities`,
+          `ctrl_z`, `ctrl_click`'s frames); rejected: a player on two cup teams (the plan's
+          "the cup's teams share no player") and a true comment; one nit fixed in passing
+        - [x] **FP1similar2a** 2026-12-01 (SWE-2, landed first time, `87211d23`, merge
+          `710475b5`; its two red runs pasted, the lead's rerun 1,159 lib tests, clippy, fmt)
+          P1similar2a's fixes, owing no round (as `FP1c3`): Long Ranger ticked on for the
+          group, the two comments, `assert_abilities`, `ctrl_z` and `ctrl_click` shared, a
+          card click an `Option`; its checkpoint pipeline passed, the Linux gates included.
+          The next review brief over the Save editor's list or group code carries "the cup's
+          teams share no player" under Settled (P1similar2a-1's rejection gap). Then the
+          step closes once its looks and questions are answered
       - [x] **2b** 2026-12-01 (merge `43a27cc1`) the Make buttons, Set and Bump all stats (Ctrl+B too) and Ctrl+V
         on every selected player, each one sealed entry; the dialogs' lines and the paste's
         notice name "the N players" as the draft's `whoseStats` and `clipOnto` do; in two
@@ -5866,7 +5880,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     dialogs, Set all stats and Kit slot assignments line up row for row, every row within
     1 point but the forms' row labels at 1.3 (a label centred beside its input). The
     settings window stays off its draft (the issue of 2026-11-14 below)
-  - [ ] 0.0.2-gaps stacked controls spaced by their gaps on the Stats screen and in every
+  - [x] 0.0.2-gaps (last part done 2026-11-17, closed 2026-12-01) stacked controls spaced by their gaps on the Stats screen and in every
     dialog: fields 6 apart, checkboxes' squares 8 (`plans/core/gui.md` the Form grids and
     Modals rows; DECISIONS 2026-11-14 "stacked controls are spaced by their gaps") -> verify:
     `draft_compare.py player`, `picture_save` and `pictures_range` in the built window, every
@@ -5891,10 +5905,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       Copy/swap stats, Kit slots and the Ruleset editor's General and Tiers grids stand as
       their drafts (fields 24, checkbox rows 22, Physique 34; tier rows 48 against 49, as
       ruled at the review)
-    - [ ] fix what that check found past 2 points:
-      - the Player screen: the view's content 1 higher than the draft, each section's first
+    - [x] fix what that check found past 2 points:
+      - [x] the Player screen: the view's content 1 higher than the draft, each section's first
         row 0.5 nearer its heading and the Pitch/Left/List selector 1.5 nearer "Playable
-        positions", adding up to 2.5 at the columns' foot (`draft_compare.py player`)
+        positions", adding up to 2.5 at the columns' foot (`draft_compare.py player`): fixed
+        by the Stats screen's spacing item (SWE-2, merge `f8e4d661`, 2026-11-17), now within
+        1 point everywhere
       - [x] the Ruleset editor's General: each checklist 4 lower under its help line (21
         against the draft's 17): fixed (SWE-2, 2026-11-16, merge `30cca13d`), the heading,
         help and grid stacked flush as the draft's
