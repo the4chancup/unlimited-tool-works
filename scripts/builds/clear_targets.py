@@ -9,7 +9,8 @@ build's worktree (`vgl27`).
 A misspelled option stops the script rather than read as a NAME.
 
 Each NAME is checked first: its worktree's HEAD is in main, pes14 or a hand-given build's
-branch, its tree is clean, and no running process has an exe under its target. Everything in
+branch, its tree is clean, no running process has an exe under its target, and none works in
+the worktree (a sidekick that has not edited yet). Everything in
 `<temp>/<NAME>/target` is removed but `dist/`, which holds packed archives: a hand-given
 build's go to its user with their SHA-256, which a new pack need not match. A NAME that
 fails a check is skipped with one line saying why (the exit code is then 1), and the others
@@ -77,6 +78,23 @@ for name in names:
         continue
     targets.append(target)
 
+def working_in(tree: Path) -> list[int]:
+    """The pids of the processes whose working directory is `tree` or a folder under it: a
+    sidekick at work there (its agent, its shells, its cargo), whose tree can still be clean
+    and on a merged commit before its first edit. A process whose working directory cannot be
+    read (another user's, or gone) is not one of ours."""
+    prefix = str(tree.resolve()).lower()
+    pids = []
+    for proc in psutil.process_iter(["pid"]):
+        try:
+            cwd = proc.cwd().lower()
+        except (psutil.AccessDenied, psutil.NoSuchProcess, psutil.ZombieProcess):
+            continue
+        if cwd == prefix or cwd.startswith(prefix + os.sep):
+            pids.append(proc.info["pid"])
+    return pids
+
+
 for target in list(targets):
     prefix = str(target.resolve()).lower()
     running = [
@@ -86,6 +104,11 @@ for target in list(targets):
     ]
     if running:
         refused.append(f"{target.parent.name}: processes {running} run from its target")
+        targets.remove(target)
+        continue
+    working = working_in(target.parent)
+    if working:
+        refused.append(f"{target.parent.name}: processes {working} work in it")
         targets.remove(target)
 
 for target in targets:

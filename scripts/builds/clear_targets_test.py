@@ -87,6 +87,21 @@ class ClearTargets(unittest.TestCase):
         self.assertTrue((dirty / "target" / "debug" / "x").exists())
         self.assertFalse((clean / "target" / "debug" / "x").exists())
 
+    def test_a_worktree_a_process_works_in_is_refused_and_a_clean_one_still_cleared(self):
+        # A run that has not edited yet: its tree is clean and on main, and nothing runs
+        # from its target, but its processes work in the tree.
+        busy = self.worktree("sk_busy")
+        clean = self.worktree("sk_clean")
+        worker = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"],
+                                  cwd=busy)
+        self.addCleanup(worker.wait, timeout=120)
+        self.addCleanup(worker.kill)
+        out = self.run_script("sk_busy", "sk_clean")
+        self.assertEqual(out.returncode, 1, out.stdout + out.stderr)
+        self.assertIn(f"sk_busy: processes [{worker.pid}] work in it", out.stdout)
+        self.assertTrue((busy / "target" / "debug" / "x").exists())
+        self.assertFalse((clean / "target" / "debug" / "x").exists())
+
     def test_a_worktree_whose_head_is_not_in_main_is_refused(self):
         tree = self.worktree("sk_ahead")
         git("checkout", "-b", "own", cwd=tree)
