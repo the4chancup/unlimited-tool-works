@@ -355,7 +355,7 @@ mod tests {
 
     use super::*;
     use crate::session::Session;
-    use crate::test_support::scratch;
+    use crate::test_support::{cli_run, scratch};
 
     /// The PES 21 fixture opened as a session under `dir`.
     fn session(dir: &Path) -> (Session, Recorder) {
@@ -805,12 +805,8 @@ mod tests {
 
     /// A session recorded to messages over `version`'s fixture save:
     /// the save opened, its first player's Height nudged and the save
-    /// written under `dir`. The recorder's messages queue on the
-    /// channel returned.
-    fn recorded_session(
-        dir: &Path,
-        version: PesVersion,
-    ) -> crossbeam_channel::Receiver<SessionMessage> {
+    /// written under `dir`. The recorder's messages, in order.
+    fn recorded_session(dir: &Path, version: PesVersion) -> Vec<SessionMessage> {
         let path = dir.join("EDIT00000000");
         std::fs::write(&path, pes_savefile::fixture_save(version)).unwrap();
         let recorder = Recorder::default();
@@ -820,39 +816,35 @@ mod tests {
         let id = session.file().players()[0].id;
         edit_height(&mut session, id, 1);
         save_written(&mut session, &dir.join("written").join("EDIT00000000"));
-        rx
+        rx.try_iter().collect()
     }
 
     /// A session bundle of `version`'s `recorded_session` under `dir`:
-    /// the messages passed through `tweak` and written under `dir`'s
-    /// `sessions` child by `written_session`, the folder zipped to
-    /// `dir/<name>.zip` as a report's `sessions/` entry holds it. The
-    /// session's folder and the zip's path.
+    /// `messages` written under `dir`'s `sessions` child by
+    /// `written_session` (`flip` writing the flipped copy instead), the
+    /// folder zipped to `dir/<name>.zip` as a report's `sessions/` entry
+    /// holds it. The session's folder and the zip's path.
     fn session_zip(
         dir: &Path,
         sessions: &str,
         name: &str,
-        version: PesVersion,
-        tweak: impl Fn(&mut SessionMessage),
+        messages: &[SessionMessage],
+        flip: bool,
     ) -> (PathBuf, PathBuf) {
-        let rx = recorded_session(dir, version);
-        let folder = written_session(&dir.join(sessions), rx, tweak);
+        let folder = written_session(&dir.join(sessions), messages, flip);
         let zip = dir.join(format!("{name}.zip"));
         std::fs::write(&zip, session_bundle(&folder, None).unwrap()).unwrap();
         (folder, zip)
     }
 
-    /// `rx`'s messages, `tweak` applied to each, written as a session
-    /// under the `root` sessions folder and `Closed`: the folder's path.
-    fn written_session(
-        root: &Path,
-        rx: crossbeam_channel::Receiver<SessionMessage>,
-        tweak: impl Fn(&mut SessionMessage),
-    ) -> std::path::PathBuf {
+    /// `messages` written as a session under the `root` sessions folder
+    /// and `Closed` — `flip_last_payload_byte`'s copy in each message's
+    /// place when `flip`: the folder's path.
+    fn written_session(root: &Path, messages: &[SessionMessage], flip: bool) -> std::path::PathBuf {
         let mut writer = SessionWriter::new(root, SessionHeader::for_this_window());
-        while let Ok(mut message) = rx.try_recv() {
-            tweak(&mut message);
-            writer.write(&message).unwrap();
+        for message in messages {
+            let flipped = flip.then(|| flip_last_payload_byte(message)).flatten();
+            writer.write(flipped.as_ref().unwrap_or(message)).unwrap();
         }
         writer.end(SessionEnd::Closed).unwrap();
         let mut folders = std::fs::read_dir(root)
@@ -863,15 +855,20 @@ mod tests {
         folder
     }
 
-    /// The last byte of `message`'s packed input's payload flipped,
-    /// when it holds one: a section's byte changed, the lengths and
-    /// salt intact.
-    fn flip_last_payload_byte(message: &mut SessionMessage) {
-        let SessionMessage::Input { file, .. } = message else {
-            return;
+    /// `message`'s copy with the last byte of its packed input's payload
+    /// flipped, `None` on a message that holds none: a section's byte
+    /// changed, the lengths and salt intact.
+    fn flip_last_payload_byte(message: &SessionMessage) -> Option<SessionMessage> {
+        let SessionMessage::Input { tool, path, file } = message else {
+            return None;
         };
-        let SessionFile::Packed { packed, .. } = file else {
-            return;
+        let SessionFile::Packed {
+            packed,
+            size,
+            sha256,
+        } = file
+        else {
+            return None;
         };
         let mut form = packed.to_vec();
         // The scheme byte and salt, then the description's and logo's
@@ -884,7 +881,23 @@ mod tests {
         let payload_len = u32::from_le_bytes(form[at..at + 4].try_into().unwrap()) as usize;
         let last = at + 4 + payload_len - 1;
         form[last] ^= 0xff;
-        *packed = form.into();
+        Some(SessionMessage::Input {
+            tool: tool.clone(),
+            path: path.clone(),
+            file: SessionFile::Packed {
+                packed: form.into(),
+                size: *size,
+                sha256: sha256.clone(),
+            },
+        })
+    }
+
+    /// `unpack-session <zip> <folder>` run as the command itself, `dir`
+    /// the test's scratch: the command's exit code, or its refusal.
+    fn unpack_session(dir: &Path, zip: &Path, folder: &Path) -> Result<u8, studio_core::CliError> {
+        let bundle = zip.display().to_string();
+        let target = folder.display().to_string();
+        cli_run(dir, &["unpack-session", &bundle, &target]).0
     }
 
     // Each version's save kept as an earlier session is an
@@ -908,7 +921,8 @@ mod tests {
         ] {
             let dir = scratch(&format!("replay_session_{version:?}"));
             let save = pes_savefile::fixture_save(version);
-            let (folder, zip) = session_zip(&dir, "sessions", "session", version, |_| {});
+            let messages = recorded_session(&dir, version);
+            let (folder, zip) = session_zip(&dir, "sessions", "session", &messages, false);
             for entry in [
                 "inputs/0-EDIT00000000.packed",
                 "outputs/0-EDIT00000000.packed",
@@ -929,13 +943,7 @@ mod tests {
 
             // A byte of a decrypted section flipped: the rebuilt save
             // fails the row's SHA-256 and nothing is replayed.
-            let (_, flipped) = session_zip(
-                &dir,
-                "flipped_sessions",
-                "flipped",
-                version,
-                flip_last_payload_byte,
-            );
+            let (_, flipped) = session_zip(&dir, "flipped_sessions", "flipped", &messages, true);
             let error = read_bundle(&flipped, rebuild_save)
                 .err()
                 .expect("the flipped bundle is refused");
@@ -947,15 +955,16 @@ mod tests {
     }
 
     // Each version's earlier session as the bundle a report's
-    // `sessions/` keeps, unpacked into a folder that does not exist:
-    // `inputs/` and `outputs/` alone are made, each holding
-    // `0-EDIT00000000` — the save the session opened byte for byte, and
-    // the one it wrote. A packed byte flipped refuses the bundle before
-    // the folder is made; a folder already holding a file refuses
-    // first, its file left as it was.
+    // `sessions/` keeps, unpacked by `unpack-session` into a folder that
+    // does not exist: `inputs/` and `outputs/` alone are made, each
+    // holding `0-EDIT00000000` — the save the session opened byte for
+    // byte, and the one it wrote. A packed byte flipped refuses the
+    // command before the folder is made; a folder already holding a file
+    // refuses first, its file left as it was.
     // SE-REP-08
     #[test]
     fn an_earlier_sessions_bundle_unpacks_its_saves_back() {
+        let mut last = None;
         for version in [
             PesVersion::Pes15,
             PesVersion::Pes16,
@@ -966,23 +975,18 @@ mod tests {
             PesVersion::Pes21,
         ] {
             let dir = scratch(&format!("unpack_session_{version:?}"));
-            let (_, zip) = session_zip(&dir, "sessions", "session", version, |_| {});
+            let messages = recorded_session(&dir, version);
+            let (_, zip) = session_zip(&dir, "sessions", "session", &messages, false);
             // What the session kept: the fixture it opened and the save
-            // it wrote, read now — the flipped bundle's own session
-            // writes a fresh-salted save over `written/`.
+            // it wrote, read now.
             let expected_input = std::fs::read(dir.join("EDIT00000000")).unwrap();
             let expected_output = std::fs::read(dir.join("written").join("EDIT00000000")).unwrap();
-            let (_, flipped) = session_zip(
-                &dir,
-                "flipped_sessions",
-                "flipped",
-                version,
-                flip_last_payload_byte,
-            );
+            let (_, flipped) = session_zip(&dir, "flipped_sessions", "flipped", &messages, true);
             let out = dir.join("unpacked");
 
-            let bundle = unpackable_bundle(&zip, &out).unwrap();
-            unpack_bundle(&bundle, &out).unwrap();
+            let code = unpack_session(&dir, &zip, &out)
+                .unwrap_or_else(|error| panic!("{version:?}: the unpack runs: {:#}", error.error));
+            assert_eq!(code, 0, "{version:?}: the command did its work");
 
             let mut top: Vec<String> = std::fs::read_dir(&out)
                 .unwrap()
@@ -1007,42 +1011,49 @@ mod tests {
                 );
             }
 
-            // A packed byte flipped: the bundle is refused and the
+            // A packed byte flipped: the command is refused and the
             // folder is never made.
             let flipped_out = dir.join("unpacked_flipped");
-            let error = unpackable_bundle(&flipped, &flipped_out)
+            let error = unpack_session(&dir, &flipped, &flipped_out)
                 .err()
                 .unwrap_or_else(|| panic!("{version:?}: the flipped bundle is refused"));
+            assert_eq!(error.exit_code, 2, "{version:?}: refused before writing");
             assert!(
-                format!("{error:#}").contains("SHA-256"),
-                "{version:?}: the refusal names the SHA-256: {error:#}"
+                format!("{:#}", error.error).contains("SHA-256"),
+                "{version:?}: the refusal names the SHA-256: {:#}",
+                error.error
             );
             assert!(!flipped_out.exists(), "{version:?}: nothing was written");
 
-            // A folder already holding a file refuses before the bundle
-            // is read (the flipped zip would fail its SHA-256 as well):
-            // its file is left as it was, nothing beside it.
-            let occupied = dir.join("occupied");
-            std::fs::create_dir_all(&occupied).unwrap();
-            std::fs::write(occupied.join("already.txt"), b"stay").unwrap();
-            let error = unpackable_bundle(&flipped, &occupied)
-                .err()
-                .unwrap_or_else(|| panic!("{version:?}: the occupied folder is refused"));
-            assert!(
-                format!("{error:#}").contains("already holds files"),
-                "{version:?}: the refusal names the folder: {error:#}"
-            );
-            let left: Vec<String> = std::fs::read_dir(&occupied)
-                .unwrap()
-                .map(|entry| entry.unwrap().file_name().into_string().unwrap())
-                .collect();
-            assert_eq!(left, ["already.txt"], "{version:?}: nothing else written");
-            assert_eq!(
-                std::fs::read(occupied.join("already.txt")).unwrap(),
-                b"stay",
-                "{version:?}: the file as it was"
-            );
+            last = Some((dir, flipped));
         }
+
+        // A folder already holding a file refuses before the bundle is
+        // read (the flipped zip would fail its SHA-256 as well): its file
+        // is left as it was, nothing beside it. One bundle stands for
+        // all — the folder is refused before the zip is opened.
+        let (dir, flipped) = last.expect("a version ran");
+        let occupied = dir.join("occupied");
+        std::fs::create_dir_all(&occupied).unwrap();
+        std::fs::write(occupied.join("already.txt"), b"stay").unwrap();
+        let error =
+            unpack_session(&dir, &flipped, &occupied).expect_err("the occupied folder is refused");
+        assert_eq!(error.exit_code, 2, "refused before writing");
+        assert!(
+            format!("{:#}", error.error).contains("already holds files"),
+            "the refusal names the folder: {:#}",
+            error.error
+        );
+        let left: Vec<String> = std::fs::read_dir(&occupied)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect();
+        assert_eq!(left, ["already.txt"], "nothing else written");
+        assert_eq!(
+            std::fs::read(occupied.join("already.txt")).unwrap(),
+            b"stay",
+            "the file as it was"
+        );
     }
 
     // The kept file's path was recorded on the member's system: a

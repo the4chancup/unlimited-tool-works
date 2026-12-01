@@ -1,6 +1,6 @@
 The Save editor's batch commands run from a terminal opened in the folder that holds `UTW.exe`.
-Every command names the save it reads (the `EDIT00000000` file of your PES install's save
-folder, or a copy of it), and no command picks one for you.
+Every command but `unpack-session` names the save it reads (the `EDIT00000000` file of your
+PES install's save folder, or a copy of it), and no command picks one for you.
 
 ```text
 UTW save-editor export-toml <save> --team <id> --out <file>

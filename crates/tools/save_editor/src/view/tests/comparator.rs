@@ -287,12 +287,12 @@ fn picked_pes21(dir: &Path) -> PathBuf {
 }
 
 /// Team 734's fixture save open with 73401's height edited to 183, the
-/// unedited fixture picked and the comparator open: the scene the
+/// fixture with `edit` picked and the comparator open: the scene the
 /// comparison tests share, its comparison not yet awaited.
-fn picked_73401(test: &str) -> (SaveView, Headless) {
+fn picked_73401(test: &str, edit: impl FnOnce(&mut EditFile)) -> (SaveView, Headless) {
     let (mut view, mut window) = open_734_with(test, &[73401], 183);
     let dir = scratch_of(&view);
-    let picked = picked_save(&dir, "picked", |_| {});
+    let picked = picked_save(&dir, "picked", edit);
     view.panel = Some(Panel::Comparator);
     pick(&mut window, &mut view, picked);
     (view, window)
@@ -307,7 +307,7 @@ fn compared_73401(
     Headless,
     Vec<(accesskit::NodeId, accesskit::Node)>,
 ) {
-    let (mut view, mut window) = picked_73401(test);
+    let (mut view, mut window) = picked_73401(test, |_| {});
     let pairs = compared(&mut window, &mut view);
     (view, window, pairs)
 }
@@ -332,10 +332,16 @@ fn texts(lines: &[Line]) -> Vec<String> {
 // themselves, so a `spawn_compare` whose thread sent nothing, or sent
 // the wrong pair's comparison, passed them all. This one spawns the
 // real worker on a key the view never makes and reads its reply — the
-// key carried through, the pair compared the right way round.
+// key carried through, its scope included, the pair compared the right
+// way round.
 #[test]
 fn the_comparison_worker_sends_its_pairs_comparison() {
-    let (view, window) = picked_73401("comparator_worker_sends");
+    // The picked save carries an appearance difference (73401's base
+    // copy) beside the open save's gameplay one (his height), so the
+    // pair holds a row the Gameplay scope leaves out.
+    let (view, window) = picked_73401("comparator_worker_sends", |file| {
+        file.player_mut(73401).unwrap().appearance.base_copy_id = 73402;
+    });
     let picked = view
         .comparator
         .picked
@@ -344,18 +350,25 @@ fn the_comparison_worker_sends_its_pairs_comparison() {
         .1
         .file();
     let open = view.session.as_ref().expect("an open save").file();
-    let expected = crate::view::comparator::compare(picked, open, None);
+    let scope = Some(DiffScope::Gameplay);
+    let expected = crate::view::comparator::compare(picked, open, scope);
     let expected = texts(expected.as_ref().expect("the pair compares"));
     assert!(
         expected.iter().any(|text| text.contains(" -> ")),
         "premise: the pair's comparison holds a field row, so a swapped \
          pair cannot give equal texts"
     );
+    let unscoped = crate::view::comparator::compare(picked, open, None);
+    let unscoped = texts(unscoped.as_ref().expect("the pair compares"));
+    assert_ne!(
+        unscoped, expected,
+        "premise: an unscoped comparison holds rows the Gameplay scope drops"
+    );
 
     let key = crate::view::comparator::CompareKey {
         revision: 7,
         picked: 9,
-        scope: None,
+        scope,
     };
     let pending = crate::view::comparator::spawn_compare(&window.ctx, picked, open, &key);
     let (reply_key, result) = pending
