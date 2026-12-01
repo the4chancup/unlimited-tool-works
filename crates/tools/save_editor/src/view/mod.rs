@@ -1665,21 +1665,43 @@ pub(super) fn refuse_save_being_read(
     Ok(())
 }
 
-/// Clones the player's entry, applies `edit` and pushes it under `key` (the
-/// widget's `egui::Id` value, the undo stack's merge key).
+/// Clones each of `players`' entries in order, applies `edit` to each and
+/// pushes it under `key` (the widget's `egui::Id` value, the undo stack's
+/// merge key): one widget's pushes under the one key merge into a single
+/// undo entry, one `Change::Player` per id. A clone `edit` leaves
+/// unchanged pushes nothing (`Session::edit_player`).
+pub(crate) fn edit_players(
+    session: &mut Session,
+    players: &[u32],
+    key: u64,
+    mut edit: impl FnMut(&mut PlayerEntry),
+) {
+    for &id in players {
+        let mut edited = session
+            .file()
+            .player(id)
+            .expect("a selected player")
+            .clone();
+        edit(&mut edited);
+        session.edit_player(key, edited);
+    }
+}
+
+/// `edit_players` for one player: `edit` runs once on his clone, and
+/// stays `FnOnce` so a caller can move a held value into the entry (the
+/// name boxes' `String`s, the cards write's `PlayerSkills`).
 pub(crate) fn edit_player(
     session: &mut Session,
     id: u32,
     key: u64,
     edit: impl FnOnce(&mut PlayerEntry),
 ) {
-    let mut edited = session
-        .file()
-        .player(id)
-        .expect("the selected player")
-        .clone();
-    edit(&mut edited);
-    session.edit_player(key, edited);
+    let mut edit = Some(edit);
+    edit_players(session, &[id], key, move |player| {
+        if let Some(edit) = edit.take() {
+            edit(player);
+        }
+    });
 }
 
 /// `edit_player` for the team's entry (General info's Shirt number,

@@ -14,9 +14,11 @@
 //! screen, in its Presentation group
 //! (`appearance::fields::PRESENTATION_STATS`); the quick actions sit under
 //! the player list (`quick_actions`).
-//! Every control edits a copy of the player's entry and, when it changes,
-//! pushes it with `Session::edit_player` under the control's `egui::Id`
-//! value, as `info_strip.rs` does; edit flags are not touched. A field
+//! Every control edits a copy of each selected player's entry and, when it
+//! changes, pushes it with `Session::edit_player` under the control's
+//! `egui::Id` value — under a group, every selected row's entry as one
+//! undo step (`edit_players`), as `info_strip.rs` does; edit flags are
+//! not touched. A field
 //! the save's version does not store is drawn in its place disabled with
 //! a `PES NN+` tooltip naming the first version that has it.
 
@@ -44,8 +46,8 @@ use crate::view::group_frame::{GROUP_GAP, stretch_to};
 use crate::view::group_locks::GroupLocks;
 use crate::view::worker::{Pending, WorkerResult};
 use crate::view::{
-    ActiveRules, BadgeKey, OwnBadge, Refusal, SaveView, edit_player, edit_team, group_on,
-    info_strip, live_marks, selected_player,
+    ActiveRules, BadgeKey, OwnBadge, Refusal, SaveView, edit_player, edit_players, edit_team,
+    group_on, info_strip, live_marks, selected_player,
 };
 
 /// The Profile grid's registered-position combo.
@@ -237,6 +239,21 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     } else {
         None
     };
+    // The members a field write reaches: every selected row's player,
+    // the first selected first (a row naming no player — an empty or
+    // stale slot — is skipped); the selected player alone with no group.
+    let players: Vec<u32> = if group_on(view.selected, &view.group) {
+        view.group
+            .iter()
+            .filter_map(|&(team, slot)| {
+                session
+                    .as_ref()
+                    .and_then(|session| session.slot_player(team, slot))
+            })
+            .collect()
+    } else {
+        vec![player_id]
+    };
     let marks = if locks.is_some() {
         None
     } else {
@@ -301,7 +318,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                     session,
                     team_id,
                     slot,
-                    player_id,
+                    &players,
                     (marks, locks.as_ref()),
                     focused,
                 );
@@ -318,7 +335,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                     info_strip::main_stats(
                         ui,
                         session,
-                        player_id,
+                        &players,
                         &stats,
                         &positions,
                         version,
@@ -341,7 +358,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                     playable_positions(
                         ui,
                         session,
-                        player_id,
+                        &players,
                         &positions,
                         positions_layout,
                         grid_room,
@@ -429,7 +446,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                         ..egui::Margin::ZERO
                     })
                     .show(ui, |ui| {
-                        ability_stats(ui, session, player_id, &stats, (marks, locks.as_ref()));
+                        ability_stats(ui, session, &players, &stats, (marks, locks.as_ref()));
                     });
             })]
         });
@@ -914,7 +931,7 @@ fn layout_toggle(ui: &mut egui::Ui, layout: &mut PositionsLayout) {
 fn playable_positions(
     ui: &mut egui::Ui,
     session: &mut Session,
-    player_id: u32,
+    players: &[u32],
     positions: &PlayerPositions,
     layout: &mut PositionsLayout,
     room: f32,
@@ -988,7 +1005,7 @@ fn playable_positions(
                                 grid_cell(
                                     ui,
                                     session,
-                                    player_id,
+                                    players,
                                     positions,
                                     &mut playable,
                                     name,
@@ -1007,15 +1024,7 @@ fn playable_positions(
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 0.0;
                             ui.add_space(pad);
-                            list_row(
-                                ui,
-                                session,
-                                player_id,
-                                positions,
-                                &mut playable,
-                                name,
-                                locks,
-                            );
+                            list_row(ui, session, players, positions, &mut playable, name, locks);
                         });
                     }
                 }
@@ -1034,7 +1043,7 @@ fn playable_positions(
 fn grid_cell(
     ui: &mut egui::Ui,
     session: &mut Session,
-    player_id: u32,
+    players: &[u32],
     positions: &PlayerPositions,
     playable: &mut [u8; 13],
     name: &'static str,
@@ -1069,7 +1078,14 @@ fn grid_cell(
                 )
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
                 .on_hover_text(format!("Make {name} the registered position"));
-            register_on_click(&label, session, player_id, index, positions);
+            register_on_click(
+                &label,
+                session,
+                players,
+                index,
+                positions,
+                registered_differs,
+            );
         });
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = RATING_GAP;
@@ -1078,7 +1094,7 @@ fn grid_cell(
             rating_squares(
                 ui,
                 session,
-                player_id,
+                players,
                 playable,
                 at,
                 locks.is_some_and(|locks| locks.playable[at]),
@@ -1100,7 +1116,7 @@ fn grid_cell(
 fn list_row(
     ui: &mut egui::Ui,
     session: &mut Session,
-    player_id: u32,
+    players: &[u32],
     positions: &PlayerPositions,
     playable: &mut [u8; 13],
     name: &'static str,
@@ -1123,7 +1139,14 @@ fn list_row(
     cell.widget_info(|| {
         egui::WidgetInfo::labeled(egui::accesskit::Role::Label, true, name.to_owned())
     });
-    register_on_click(&cell, session, player_id, index, positions);
+    register_on_click(
+        &cell,
+        session,
+        players,
+        index,
+        positions,
+        registered_differs,
+    );
     let galley = ui.painter().layout_no_wrap(
         name.to_owned(),
         egui::TextStyle::Body.resolve(ui.style()),
@@ -1144,7 +1167,7 @@ fn list_row(
         rating_squares(
             ui,
             session,
-            player_id,
+            players,
             playable,
             at,
             locks.is_some_and(|locks| locks.playable[at]),
@@ -1162,19 +1185,23 @@ fn list_row(
     }
 }
 
-/// `response`'s click makes `index` the registered position (the draft's
-/// `.plabel`, the same undoable edit as General info's Registered
-/// position combo); on the registered one's own label it writes nothing,
-/// so no empty undo entry.
+/// `response`'s click makes `index` the registered position of each of
+/// `players`' entries (the draft's `.plabel`, the same undoable edit as
+/// General info's Registered position combo); on a held position's own
+/// label it writes nothing, so no empty undo entry — unless `differs`,
+/// the group's flag while its registered positions differ, when a click
+/// writes `index` to every member, the first player's own position's
+/// label included.
 fn register_on_click(
     response: &egui::Response,
     session: &mut Session,
-    player_id: u32,
+    players: &[u32],
     index: usize,
     positions: &PlayerPositions,
+    differs: bool,
 ) {
-    if response.clicked() && index != usize::from(positions.registered) {
-        edit_player(session, player_id, response.id.value(), |player| {
+    if response.clicked() && (differs || index != usize::from(positions.registered)) {
+        edit_players(session, players, response.id.value(), |player| {
             player.positions.registered = u8::try_from(index).expect("a POSITIONS index is a byte");
         });
     }
@@ -1182,10 +1209,14 @@ fn register_on_click(
 
 /// The position `at`'s `C` `B` `A` squares (the draft's `.rate`): the
 /// chosen one filled (`rating_colors`), a click on another writing
-/// `playable` back as one undoable edit. `blank` is the group's flag
+/// `playable[at]` back on each of `players`' entries as one undoable
+/// edit —
+/// the square's one rating, the other cells' ratings left each
+/// player's own. `blank` is the group's flag
 /// for `at` while one is on: the players' ratings differ, so the row
 /// draws no square chosen (a `held` no rating carries) and stays live,
-/// a pick writing as usual. The letters not chosen draw
+/// a click writing its rating to every member, the first player's own
+/// rating's square included. The letters not chosen draw
 /// the normal text colour, darker than a resting button's own grey, so
 /// the chosen one stands out (the draft's `.rate:not(.off)
 /// .sel:not(.on)`): the row's resting colour is set to it inside, where
@@ -1194,7 +1225,7 @@ fn register_on_click(
 fn rating_squares(
     ui: &mut egui::Ui,
     session: &mut Session,
-    player_id: u32,
+    players: &[u32],
     playable: &mut [u8; 13],
     at: usize,
     blank: bool,
@@ -1229,11 +1260,10 @@ fn rating_squares(
             )
         };
         resting_edge(ui, &response, edge);
-        if response.clicked() && playable[at] != rating {
+        if response.clicked() && (blank || playable[at] != rating) {
             playable[at] = rating;
-            let written = *playable;
-            edit_player(session, player_id, response.id.value(), |player| {
-                player.positions.playable = written;
+            edit_players(session, players, response.id.value(), |player| {
+                player.positions.playable[at] = rating;
             });
         }
     }
@@ -1269,7 +1299,7 @@ fn registered_outline(ui: &egui::Ui, rect: egui::Rect) {
 fn ability_stats(
     ui: &mut egui::Ui,
     session: &mut Session,
-    player_id: u32,
+    players: &[u32],
     stats: &PlayerStats,
     (marks, locks): (Option<live_marks::Marks<'_>>, Option<&GroupLocks>),
 ) {
@@ -1296,7 +1326,7 @@ fn ability_stats(
                             number_field(
                                 ui,
                                 session,
-                                player_id,
+                                players,
                                 value,
                                 40..=99,
                                 move |player, shown| player.stats.set_ability(index, shown),
@@ -1585,23 +1615,24 @@ pub(crate) fn number<T: egui::emath::Numeric>(
     label: impl Into<egui::WidgetText>,
     shown: T,
     range: RangeInclusive<T>,
-    store: impl FnOnce(&mut PlayerEntry, T),
+    store: impl Fn(&mut PlayerEntry, T),
 ) -> egui::Response {
     ui.label(label);
-    number_field(ui, session, player_id, shown, range, store)
+    number_field(ui, session, &[player_id], shown, range, store)
 }
 
 /// `number`'s `DragValue` alone, for a caller drawing the label itself
 /// (`ability_stats` wraps the field cell in the stat's `scoped` scope, so
 /// the label keeps its own cell while the field keeps a stable id across
-/// column counts).
+/// column counts). `players` is the members a change writes — the
+/// group's, or the one player's.
 fn number_field<T: egui::emath::Numeric>(
     ui: &mut egui::Ui,
     session: &mut Session,
-    player_id: u32,
+    players: &[u32],
     shown: T,
     range: RangeInclusive<T>,
-    store: impl FnOnce(&mut PlayerEntry, T),
+    store: impl Fn(&mut PlayerEntry, T),
 ) -> egui::Response {
     let mut shown = shown;
     let mut response = number_arrows(ui, &mut shown, range.clone(), |ui, value| {
@@ -1615,7 +1646,7 @@ fn number_field<T: egui::emath::Numeric>(
         response.mark_changed();
     }
     if response.changed() {
-        edit_player(session, player_id, response.id.value(), |player| {
+        edit_players(session, players, response.id.value(), |player| {
             store(player, shown);
         });
     }
