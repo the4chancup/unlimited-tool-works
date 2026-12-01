@@ -1,8 +1,8 @@
 """Tests of `driver.py`: the queue's job folders, the shard count, both
 lanes taking a job's shards, resuming after a restart and waiting, a job's
 sending to the VPS, this PC's side of a sent job, the VPS lane's coverage
-map and its deploy, and diff jobs with the diff command that queues them
-and waits (`mutants_diff.diff_run`).
+map and its deploy, the `status`/`hold`/`release` lane commands, and diff
+jobs with the diff command that queues them and waits (`mutants_diff.diff_run`).
 Every test runs on a temporary `driver.DRIVER` and cost table, with
 cargo-mutants, the tree's extraction, the mutant listing, the cost fold and
 the build-slot lock stubbed. The VPS lane's systemd and sudo are stubbed too.
@@ -338,6 +338,16 @@ class Driver(unittest.TestCase):
 
     def remote_queue(self) -> Path:
         return self.home / "studio-driver" / "queue"
+
+    def make_remote_job(self, name: str, spec: dict, *marks: str) -> Path:
+        """A job folder in the fake VPS's queue: `spec` as its `job.json` and
+        `marks` touched as its markers."""
+        job = self.remote_queue() / name
+        job.mkdir(parents=True)
+        (job / "job.json").write_text(json.dumps(spec), encoding="utf-8")
+        for mark in marks:
+            (job / mark).touch()
+        return job
 
     @contextlib.contextmanager
     def run_lock(self, path=None):
@@ -4606,6 +4616,69 @@ class Driver(unittest.TestCase):
         self.assertTrue((job / "baseline-vps.json").exists())
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             driver.main(["driver.py", "run", "--lane", "wsl", "--once"])
+
+    def test_status_lists_each_lane_s_state_and_jobs(self):
+        job = self.queue(shards=3)  # no host yet: the job stays here
+        (job / "shard-1.todo").rename(job / "shard-1.pc")
+        (job / "shard-2.todo").rename(job / "shard-2.pc")
+        (job / "shard-2.done").touch()
+        self.fake_vps()
+        self.make_remote_job(
+            "20260101T000000-fpk", {"crate": "fpk", "diff": True}, "shard-0.vps"
+        )
+        (self.home / "studio-driver" / "hold-vps").touch()
+        self.assertEqual(driver.main(["driver.py", "status"]), 0)
+        out = self.out.getvalue()
+        self.assertIn("driver: pc: not running, not held", out)
+        self.assertIn(f"{job.name}: 1 waiting, 1 running, 1 done", out)
+        self.assertIn("driver: vps (bonfire): service inactive, held", out)
+        self.assertIn("20260101T000000-fpk diff: 0 waiting, 1 running, 0 done", out)
+        self.assertEqual(len(self.ssh_calls), 1, "the VPS lane is asked once")
+
+    def test_status_lane_asks_only_the_named_lanes(self):
+        job = self.queue(shards=1)
+        self.fake_vps()
+        self.assertEqual(driver.main(["driver.py", "status", "--lane", "pc"]), 0)
+        self.assertEqual(self.ssh_calls, [], "the PC part makes no ssh call")
+        self.assertIn(f"{job.name}:", self.out.getvalue())
+        self.out.seek(0)
+        self.out.truncate(0)
+        self.assertEqual(driver.main(["driver.py", "status", "--lane", "vps"]), 0)
+        self.assertNotEqual(self.ssh_calls, [])
+        self.assertNotIn(job.name, self.out.getvalue())
+
+    def test_hold_then_release_each_lane(self):
+        self.fake_vps()
+        hold_pc = self.driver / "hold-pc"
+        hold_vps = self.home / "studio-driver" / "hold-vps"
+        self.assertEqual(driver.main(["driver.py", "hold"]), 0)
+        self.assertEqual(hold_pc.read_bytes(), b"")
+        self.assertTrue(hold_vps.exists())
+        hold_pc.write_bytes(b"1234\n")
+        self.out.seek(0)
+        self.out.truncate(0)
+        self.assertEqual(driver.main(["driver.py", "hold", "--lane", "pc"]), 0)
+        self.assertIn("already held", self.out.getvalue())
+        self.assertEqual(hold_pc.read_bytes(), b"1234\n")
+        self.assertEqual(driver.main(["driver.py", "release", "--lane", "vps"]), 0)
+        self.assertFalse(hold_vps.exists())
+        self.assertTrue(hold_pc.exists())
+        self.assertEqual(driver.main(["driver.py", "release", "--lane", "pc"]), 0)
+        self.assertFalse(hold_pc.exists())
+        self.out.seek(0)
+        self.out.truncate(0)
+        self.assertEqual(driver.main(["driver.py", "release", "--lane", "pc"]), 0)
+        self.assertIn("not held", self.out.getvalue())
+
+    def test_a_vps_command_reports_an_unreachable_lane_and_fails(self):
+        self.fake_vps()
+        self.vps_down = True
+        self.assertEqual(driver.main(["driver.py", "hold"]), 1)
+        self.assertTrue((self.driver / "hold-pc").exists())
+        self.assertIn("did not answer", self.out.getvalue())
+        self.assertEqual(driver.main(["driver.py", "status"]), 1)
+        self.assertEqual(driver.main(["driver.py", "release"]), 1)
+        self.assertEqual(driver.main(["driver.py", "status", "--lane", "pc"]), 0)
 
     def test_the_vps_lane_s_hold_is_the_one_gates_remote_makes(self):
         """`mutants.VPS_HOLD` is the path an ssh command makes and deletes; the

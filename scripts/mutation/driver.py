@@ -22,6 +22,9 @@ time and then waits for more; with `--once` it stops when nothing is left.
 Both lanes take the oldest job's shards first, a rolling job's (below) only
 when no other job has one left. So the first queued job waits at most one
 shard, and where several lanes share the queue, the faster one takes more.
+`just driver status` prints each lane's state and its queue, `hold` pauses
+a lane once the shard it runs ends, and `release` lets it take shards again;
+each takes `--lane pc|vps|both`.
 
 A job is sent to the VPS as it is queued, unless no host is set or the crate
 is in `mutants.LOCAL_ONLY_CRATES`; it also stays here when the send fails
@@ -1691,6 +1694,223 @@ def deploy(host: str) -> None:
     print(f"driver: the VPS lane installed on {host} and restarted", flush=True)
 
 
+def shard_counts(names: Iterable[str]) -> dict[str, int]:
+    """A job's shards counted by state from `names`, the file names in its
+    folder: `.todo` waiting, `.pc`/`.vps` with no `.done` running, `.done`
+    done. The `shard-<k>` results folder and a shard's `.sh` are not markers."""
+    states: dict[int, set[str]] = {}
+    for name in names:
+        stem, _, marker = name.partition(".")
+        if marker not in ("todo", "pc", "vps", "done") or not stem.startswith("shard-"):
+            continue
+        number = stem[len("shard-"):]
+        if not number.isdigit():
+            continue
+        states.setdefault(int(number), set()).add(marker)
+    counts = {"waiting": 0, "running": 0, "done": 0}
+    for markers in states.values():
+        if "done" in markers:
+            counts["done"] += 1
+        elif markers & {"pc", "vps"}:
+            counts["running"] += 1
+        else:
+            counts["waiting"] += 1
+    return counts
+
+
+def job_status(name: str, spec: dict, counts: dict[str, int],
+               host: str | None = None) -> str:
+    """A job's status line: its name, `rolling`/`diff` when `spec` carries
+    either flag, `sent to <host>` when it went to the VPS, and its shards'
+    counts (`shard_counts`)."""
+    flags = "".join(f" {flag}" for flag in ("rolling", "diff") if spec.get(flag))
+    sent = f", sent to {host}" if host is not None else ""
+    return (
+        f"{name}{flags}{sent}: {counts['waiting']} waiting, "
+        f"{counts['running']} running, {counts['done']} done"
+    )
+
+
+def parse_remote_status(output: str) -> tuple[str, bool, list[dict]]:
+    """`STATUS_SCRIPT`'s lines parsed: the service's state word (`unknown`
+    when no `service` line came), whether the lane's hold exists, and each
+    job's {"name", "spec" (its `job.json`), "marks" (its `shard-*` names)}."""
+    service, held = "unknown", False
+    jobs: list[dict] = []
+    for line in output.splitlines():
+        key, _, rest = line.partition(" ")
+        if key == "job":
+            jobs.append({"name": rest, "spec": {}, "marks": []})
+        elif key == "spec" and jobs:
+            try:
+                jobs[-1]["spec"] = json.loads(rest)
+            except json.JSONDecodeError:
+                pass  # a half-written job.json shows as a job with no flags
+        elif key == "marks" and jobs:
+            jobs[-1]["marks"] = rest.split()
+        elif key == "service":
+            service = rest
+        elif key == "hold":
+            held = rest == "yes"
+    return service, held, jobs
+
+
+def vps_call(script: str) -> tuple[str, subprocess.CompletedProcess] | None:
+    """(host, its answer) for `script` run on the VPS through `call_remote`,
+    or None after printing why there is none: no host is set, or the call
+    got no answer."""
+    host = mutants.remote_host()
+    if host is None:
+        print("driver: vps: STUDIO_MUTANTS_REMOTE names no host", flush=True)
+        return None
+    called = call_remote(host, script, capture_output=True, text=True)
+    if called is None:
+        print(f"driver: vps: {host} did not answer", flush=True)
+        return None
+    return host, called
+
+
+# The one ssh call `status` makes to the VPS: the lane's service state as
+# `systemctl is-active` words it, whether its hold exists, and each queued
+# job's name, `job.json` (one line) and `shard-*` names, printed as `service`,
+# `hold`, `job`, `spec` and `marks` lines `parse_remote_status` reads.
+STATUS_SCRIPT = (
+    f"state=$(systemctl is-active {mutants.REMOTE_DRIVER} 2>/dev/null || true); "
+    'echo "service ${state:-inactive}"; '
+    f'[ -e {mutants.VPS_HOLD} ] && echo "hold yes" || echo "hold no"; '
+    f"cd ~/{REMOTE_DRIVER}/queue 2>/dev/null || exit 0; "
+    "for job in */; do "
+    '[ -d "$job" ] || continue; '
+    'case "$job" in *.tmp/) continue;; esac; '
+    'echo "job ${job%/}"; '
+    'echo "spec $(cat "$job/job.json" 2>/dev/null)"; '
+    'echo "marks $(cd "$job" && ls -d shard-* 2>/dev/null | tr \'\\n\' \' \')"; '
+    "done"
+)
+
+
+def status_pc() -> int:
+    """The PC part of `status`: whether a driver runs here (`running`) and
+    `hold-pc` exists, then each queued job's line (`job_status`)."""
+    state = "running" if running() else "not running"
+    path = DRIVER / "hold-pc"
+    held = f"held by {path}" if path.exists() else "not held"
+    print(f"driver: pc: {state}, {held}", flush=True)
+    for job in jobs():
+        try:
+            spec = read_job(job)
+        except FileNotFoundError:
+            continue  # finished, and moved, since it was listed
+        counts = shard_counts(p.name for p in job.iterdir())
+        print(f"driver:   {job_status(job.name, spec, counts, sent_host(job))}",
+              flush=True)
+    return 0
+
+
+def status_vps() -> int:
+    """The VPS part of `status`: the lane's service state, hold and queued
+    jobs, from one `STATUS_SCRIPT` call. Returns 1 when the VPS has no host
+    or gave no answer."""
+    answered = vps_call(STATUS_SCRIPT)
+    if answered is None:
+        return 1
+    host, called = answered
+    service, held, remote_jobs = parse_remote_status(called.stdout)
+    held_by = f"held by {mutants.VPS_HOLD}" if held else "not held"
+    print(f"driver: vps ({host}): service {service}, {held_by}", flush=True)
+    for job in remote_jobs:
+        counts = shard_counts(job["marks"])
+        print(f"driver:   {job_status(job['name'], job['spec'], counts)}", flush=True)
+    return 0
+
+
+# The ssh call `hold` makes to the VPS: `kept` when the lane's hold already
+# exists (its file is left alone), `made` when the call made it. `mkdir -p`
+# covers a host the lane was never deployed to.
+HOLD_SCRIPT = (
+    f"mkdir -p ~/{REMOTE_DRIVER} && "
+    f"if [ -e {mutants.VPS_HOLD} ]; then echo kept; "
+    f"else touch {mutants.VPS_HOLD} && echo made; fi"
+)
+
+
+def hold_pc() -> int:
+    """The PC part of `hold`: make `hold-pc` empty (`just gates-wsl`'s hold
+    names its process; an empty one is a hold made by hand, which it leaves
+    alone), or say the lane was already held."""
+    DRIVER.mkdir(parents=True, exist_ok=True)
+    path = DRIVER / "hold-pc"
+    if path.exists():
+        print(f"driver: pc: already held by {path}", flush=True)
+        return 0
+    path.touch()
+    print(f"driver: pc: {path} made: the lane finishes the shard it runs and "
+          "takes no new one", flush=True)
+    return 0
+
+
+def hold_vps() -> int:
+    """The VPS part of `hold`: make the lane's hold through one `HOLD_SCRIPT`
+    call, or say it was already there. Returns 1 when the VPS has no host or
+    gave no answer."""
+    answered = vps_call(HOLD_SCRIPT)
+    if answered is None:
+        return 1
+    host, called = answered
+    if called.stdout.strip() == "kept":
+        print(f"driver: vps: already held by {mutants.VPS_HOLD} on {host}", flush=True)
+    else:
+        print(f"driver: vps: {mutants.VPS_HOLD} made on {host}: the lane finishes "
+              "the shard it runs and takes no new one", flush=True)
+    return 0
+
+
+# The ssh call `release` makes to the VPS: `released` when it deleted the
+# lane's hold, `not held` when there was none.
+RELEASE_SCRIPT = (
+    f"if [ -e {mutants.VPS_HOLD} ]; then rm -f {mutants.VPS_HOLD} && echo released; "
+    'else echo "not held"; fi'
+)
+
+
+def release_pc() -> int:
+    """The PC part of `release`: delete `hold-pc`, or say the lane is not held."""
+    path = DRIVER / "hold-pc"
+    if not path.exists():
+        print("driver: pc: not held", flush=True)
+        return 0
+    path.unlink()
+    print(f"driver: pc: {path} deleted: the lane takes new shards", flush=True)
+    return 0
+
+
+def release_vps() -> int:
+    """The VPS part of `release`: delete the lane's hold through one
+    `RELEASE_SCRIPT` call, or say it is not held. Returns 1 when the VPS has
+    no host or gave no answer."""
+    answered = vps_call(RELEASE_SCRIPT)
+    if answered is None:
+        return 1
+    host, called = answered
+    if called.stdout.strip() == "released":
+        print(f"driver: vps: {mutants.VPS_HOLD} deleted on {host}: the lane "
+              "takes new shards", flush=True)
+    else:
+        print(f"driver: vps: not held on {host}", flush=True)
+    return 0
+
+
+def for_lanes(lane: str, pc: Callable[[], int], vps: Callable[[], int]) -> int:
+    """Run `pc` and `vps` for the lanes `lane` names, this PC's first. Returns
+    a part's nonzero exit code when one failed, else 0."""
+    code = 0
+    if lane != "vps":
+        code = pc()
+    if lane != "pc":
+        code = vps() or code
+    return code
+
+
 def main(argv: list[str]) -> int:
     global DRIVER, LANE
     parser = argparse.ArgumentParser(prog="driver", allow_abbrev=False)
@@ -1708,6 +1928,18 @@ def main(argv: list[str]) -> int:
     commands.add_parser(
         "deploy", help="install the VPS lane from HEAD and restart it", allow_abbrev=False
     )
+    showing = commands.add_parser(
+        "status", help="print each lane's state and its queue", allow_abbrev=False
+    )
+    showing.add_argument("--lane", choices=["pc", "vps", "both"], default="both")
+    holding = commands.add_parser(
+        "hold", help="pause each lane once the shard it runs ends", allow_abbrev=False
+    )
+    holding.add_argument("--lane", choices=["pc", "vps", "both"], default="both")
+    releasing = commands.add_parser(
+        "release", help="let a held lane take new shards", allow_abbrev=False
+    )
+    releasing.add_argument("--lane", choices=["pc", "vps", "both"], default="both")
     options = parser.parse_args(argv[1:])
     if options.command == "queue":
         if options.shards is not None and options.shards < 1:
@@ -1723,6 +1955,12 @@ def main(argv: list[str]) -> int:
             parser.error("no VPS: STUDIO_MUTANTS_REMOTE names none")
         deploy(host)
         return 0
+    if options.command == "status":
+        return for_lanes(options.lane, status_pc, status_vps)
+    if options.command == "hold":
+        return for_lanes(options.lane, hold_pc, hold_vps)
+    if options.command == "release":
+        return for_lanes(options.lane, release_pc, release_vps)
     if options.lane == "vps":
         DRIVER, LANE = VPS_DRIVER, "vps"
     return run(options.once)
