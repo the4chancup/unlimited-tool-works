@@ -120,12 +120,12 @@ fn a_make_reaches_every_member_from_his_own_team() {
 
 // A Make that fails on one member writes nobody: the members before the
 // failing one keep their entries, the undo stack stays empty and the
-// refusal dialog shows the error.
+// refusal dialog shows the error, its head naming the member it met.
+// Each member has his own name, so a head naming another one shows.
 // SE-GUI-92
 #[test]
 fn a_failed_make_writes_no_member() {
-    let (mut view, mut window) = gd_view("similar_batch_make_fails", 9);
-    select_gd_group(&mut view);
+    let (mut view, mut window) = edited_gd_group("similar_batch_make_fails", own_names);
     // The throw fires only on the second member (place 12, roster slot 11).
     let text = aatf::assemble_file(aatf::Rules::official().ruleset(), None, None).replacen(
         "fn tier_values(player, tier, team, system) {",
@@ -156,12 +156,16 @@ fn a_failed_make_writes_no_member() {
             .any(|node| node.value() == Some("Cannot apply the tier")),
         "the refusal dialog's heading"
     );
-    assert!(
-        nodes.iter().any(|node| {
+    let message = nodes
+        .iter()
+        .find_map(|node| {
             node.value()
-                .is_some_and(|value| value.contains("a staged failure"))
-        }),
-        "the error's text"
+                .filter(|value| value.contains("a staged failure"))
+        })
+        .expect("the error's text");
+    assert!(
+        message.starts_with("MEMBER 72212 (/gd/): "),
+        "the head names the member the rules failed on: {message}"
     );
 }
 
