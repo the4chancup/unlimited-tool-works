@@ -15,6 +15,24 @@ use team_widgets::cards::playing_style_text;
 
 use crate::view::{ActiveRules, abilities, info_strip};
 
+/// Each position's full name, a heading's tooltip (the draft's
+/// `POS_FULL`), in `POSITIONS` order.
+const POS_FULL: [&str; 13] = [
+    "Goalkeeper",
+    "Centre Back",
+    "Left Back",
+    "Right Back",
+    "Defensive Midfielder",
+    "Centre Midfielder",
+    "Left Midfielder",
+    "Right Midfielder",
+    "Attacking Midfielder",
+    "Left Wing Forward",
+    "Right Wing Forward",
+    "Second Striker",
+    "Centre Forward",
+];
+
 /// A column group, the group row's headings in the Stats screen's
 /// panels' order.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -62,6 +80,9 @@ pub(super) struct Column {
     pub(super) group: Group,
     /// The column heading's text.
     pub(super) heading: String,
+    /// The heading's tooltip: the column's full name (a position's
+    /// code spelled out, `POS_FULL`; any other's the heading itself).
+    pub(super) name: String,
     /// The player field whose schema entry keeps the column: a version
     /// that does not store it gets no column (`None` for values every
     /// save holds — the roster's shirt number, the team's captain).
@@ -152,6 +173,7 @@ pub(super) fn columns(version: PesVersion, rules: Option<&ActiveRules>) -> Vec<C
     let text = |group, heading: &'static str, field, cell: fn(&RowRead) -> String| Column {
         group,
         heading: heading.to_owned(),
+        name: heading.to_owned(),
         field,
         cell: CellRead::Text(cell),
     };
@@ -178,6 +200,7 @@ pub(super) fn columns(version: PesVersion, rules: Option<&ActiveRules>) -> Vec<C
         Column {
             group: Group::Main,
             heading: info_strip::CAPTAIN_LABEL.to_owned(),
+            name: info_strip::CAPTAIN_LABEL.to_owned(),
             field: None,
             cell: CellRead::Captain,
         },
@@ -201,6 +224,7 @@ pub(super) fn columns(version: PesVersion, rules: Option<&ActiveRules>) -> Vec<C
         columns.push(Column {
             group: Group::Main,
             heading: small.label.to_owned(),
+            name: small.label.to_owned(),
             field: Some(small.field),
             cell: CellRead::Small(index),
         });
@@ -229,11 +253,12 @@ pub(super) fn columns(version: PesVersion, rules: Option<&ActiveRules>) -> Vec<C
     ));
     // A column a position, in `POSITIONS` order, the rating read at its
     // `playable` index (`playable_index`: the two orders differ).
-    for &position in &POSITIONS {
-        let (_, at) = abilities::playable_index(position);
+    for (position, &code) in POSITIONS.iter().enumerate() {
+        let (_, at) = abilities::playable_index(code);
         columns.push(Column {
             group: Group::Positions,
-            heading: position.to_owned(),
+            heading: code.to_owned(),
+            name: POS_FULL[position].to_owned(),
             field: Some(PlayerField::PlayablePosition(at as u8)),
             cell: CellRead::Rating(at),
         });
@@ -242,6 +267,7 @@ pub(super) fn columns(version: PesVersion, rules: Option<&ActiveRules>) -> Vec<C
         columns.push(Column {
             group: Group::Abilities,
             heading: stat_name(version, stat),
+            name: stat_name(version, stat),
             field: Some(ABILITY_FIELDS[index]),
             cell: CellRead::Ability(index),
         });
@@ -257,6 +283,7 @@ pub(super) fn columns(version: PesVersion, rules: Option<&ActiveRules>) -> Vec<C
         columns.push(Column {
             group: Group::Skills,
             heading: card_name(skill),
+            name: card_name(skill),
             field: Some(PlayerField::Skill(index as u8)),
             cell: CellRead::Skill(index),
         });
@@ -266,6 +293,7 @@ pub(super) fn columns(version: PesVersion, rules: Option<&ActiveRules>) -> Vec<C
             columns.push(Column {
                 group: Group::Aside(title),
                 heading: card_name(SKILLS[usize::from(index)]),
+                name: card_name(SKILLS[usize::from(index)]),
                 field: Some(PlayerField::Skill(index)),
                 cell: CellRead::Skill(usize::from(index)),
             });
@@ -275,6 +303,7 @@ pub(super) fn columns(version: PesVersion, rules: Option<&ActiveRules>) -> Vec<C
         columns.push(Column {
             group: Group::Com,
             heading: card_name(style),
+            name: card_name(style),
             field: Some(PlayerField::ComStyle(index as u8)),
             cell: CellRead::ComStyle(index),
         });
@@ -284,6 +313,12 @@ pub(super) fn columns(version: PesVersion, rules: Option<&ActiveRules>) -> Vec<C
 }
 
 impl Column {
+    /// Whether the heading reads upwards (the draft's `.rot`): every
+    /// column's but a position's, whose code reads across.
+    pub(super) fn reads_up(&self) -> bool {
+        self.group != Group::Positions
+    }
+
     /// The row's cell under this column, `?` under a slot's dangling id
     /// for a read that needs the player.
     pub(super) fn cell(&self, row: &RowRead) -> Cell {
