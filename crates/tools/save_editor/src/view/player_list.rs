@@ -21,7 +21,8 @@ use crate::session::cup::cup_teams;
 use crate::session::selection::{self, ListRow, Row, TeamCategory, TeamChoice};
 use crate::view::clipboard::{ClickKind, pressed};
 use crate::view::{
-    Reveal, SaveView, Selection, group_on, live_marks, quick_actions, reveal_for, selected_team_id,
+    Reveal, SaveView, Selection, group_on, live_marks, quick_actions, refresh_members, reveal_for,
+    selected_team_id,
 };
 
 /// A swatch square's side (the draft's 10px).
@@ -212,6 +213,11 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
             // panel's width, which `set_max_width` cannot shrink.
             ui.vertical(|ui| {
                 ui.set_max_width(frame_width);
+                // The selector's pick above and the toolbar's keys may
+                // have moved the selection since the frame's first
+                // resolve: the actions read the members of the row now
+                // selected.
+                refresh_members(view);
                 quick_actions::show(ui, view);
             });
         });

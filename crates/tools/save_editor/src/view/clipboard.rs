@@ -1,8 +1,9 @@
 //! Ctrl+C and Ctrl+V, the draft's `clipCopy`/`clipPaste`: Ctrl+C reads
 //! `copy_target` (`target`, but none for a player row under a group)
 //! and Ctrl+V writes `target` — the selected row (which Up and Down
-//! move without a click) or, while its team's row stays selected, what
-//! the last press on a Tactics selector named: the shown preset or the
+//! move without a click; under a group a player row stands for every
+//! selected player) or, while its team's row stays selected, what the
+//! last press on a Tactics selector named: the shown preset or the
 //! shown formation.
 //!
 //! The copy is text on the system clipboard, so it pastes into another
@@ -122,8 +123,9 @@ impl Kind {
 }
 
 /// What `copy_target` reads for Ctrl+C and Ctrl+V writes, resolved
-/// now: the selected row's stats or Gameplan, or the shown preset or
-/// formation on the selected team.
+/// now: the selected row's stats or Gameplan — under a group a player
+/// row's stats stand for every selected player's — or the shown preset
+/// or formation on the selected team.
 enum Target {
     /// The selected player's team id and roster slot (counting from 0).
     Player(u32, u8),

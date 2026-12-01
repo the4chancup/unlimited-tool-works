@@ -17,8 +17,9 @@
 //! Every control edits a copy of each selected player's entry and, when it
 //! changes, pushes it with `Session::edit_player` under the control's
 //! `egui::Id` value — under a group, every selected row's entry as one
-//! undo step (`edit_players`), as `info_strip.rs` does; edit flags are
-//! not touched. A field
+//! undo step (`edit_players`), as `info_strip.rs` does; General info's
+//! Shirt number and Main stats' Captain write the team's entry instead
+//! (`edit_team`). Edit flags are not touched. A field
 //! the save's version does not store is drawn in its place disabled with
 //! a `PES NN+` tooltip naming the first version that has it.
 
@@ -236,6 +237,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
         live_suggestions,
         positions_layout,
         focused,
+        group_locks,
         ..
     } = view;
     // Live AATF's held check while it is the selected player's team's:
@@ -250,11 +252,23 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     // marked (`locks`): a number box empty and locked, a choice blank
     // and live, a card checkbox mixed — and the view carries no field
     // marks or badge: each player's own count may differ, so no one
-    // player's stands on the shared view.
+    // player's stands on the shared view. The locks are kept in
+    // `group_locks`, keyed on the session's revision as the badge's
+    // cache is: `refresh_members` drops them when the members move, and
+    // a revision that moved under the same members recomputes them —
+    // `GroupLocks::of` reads every member's entry, too much for every
+    // frame.
     let locks = if group_on(view.selected, &view.group) {
-        session
-            .as_ref()
-            .map(|session| GroupLocks::of(session, &players))
+        session.as_mut().map(|session| {
+            let revision = session.revision();
+            if group_locks
+                .as_ref()
+                .is_none_or(|(kept, _)| *kept != revision)
+            {
+                *group_locks = Some((revision, GroupLocks::of(session, &players)));
+            }
+            &group_locks.as_ref().expect("kept above").1
+        })
     } else {
         None
     };
@@ -325,7 +339,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                     team_id,
                     slot,
                     &players,
-                    (marks, locks.as_ref()),
+                    (marks, locks),
                     focused,
                 );
             });
@@ -335,7 +349,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                 "Main stats",
                 None,
                 0.0,
-                |ui, title| info_strip::captain_title(ui, title, captain, locks.as_ref()),
+                |ui, title| info_strip::captain_title(ui, title, captain, locks),
                 |ui| {
                     ui.spacing_mut().item_spacing.y = FIELD_SPACING;
                     info_strip::main_stats(
@@ -345,7 +359,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                         &stats,
                         &positions,
                         version,
-                        (marks, locks.as_ref()),
+                        (marks, locks),
                     );
                 },
             );
@@ -368,7 +382,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                         &positions,
                         positions_layout,
                         grid_room,
-                        locks.as_ref(),
+                        locks,
                     );
                 },
             );
@@ -393,7 +407,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                         ),
                         badge,
                         session,
-                        (team_id, slot, marks, locks.as_ref()),
+                        (team_id, slot, marks, locks),
                         &mut skills,
                         refusal,
                     ) {
@@ -413,7 +427,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                             ui,
                             version,
                             &mut skills.skills,
-                            locks.as_ref().map(|locks| &locks.cards.skills[..]),
+                            locks.map(|locks| &locks.cards.skills[..]),
                             &labels::SKILLS,
                             aside,
                             PlayerField::Skill,
@@ -434,7 +448,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                         ui,
                         version,
                         &mut skills.com_styles,
-                        locks.as_ref().map(|locks| &locks.cards.com_styles[..]),
+                        locks.map(|locks| &locks.cards.com_styles[..]),
                         &labels::COM_STYLES,
                         &all_indices(&labels::COM_STYLES),
                         PlayerField::ComStyle,
@@ -458,7 +472,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                         ..egui::Margin::ZERO
                     })
                     .show(ui, |ui| {
-                        ability_stats(ui, session, &players, &stats, (marks, locks.as_ref()));
+                        ability_stats(ui, session, &players, &stats, (marks, locks));
                     });
             })]
         });

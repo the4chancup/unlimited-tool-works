@@ -26,8 +26,9 @@ use crate::session::team_ops::{BootsMode, GlovesMode};
 use crate::view::appearance::OWNERSHIP_TIP;
 use crate::view::generate;
 use crate::view::{
-    NUMBER_BOX, Panel, Refusal, SaveView, comparator, copy_stats, group_on, interchange, pictures,
-    refuse_save_being_read, selected_members, selected_player, selected_team_id,
+    NUMBER_BOX, Panel, Refusal, SaveView, comparator, copy_stats, group_on, interchange,
+    member_ids, pictures, refuse_save_being_read, selected_members, selected_player,
+    selected_team_id,
 };
 
 /// The Team menu button (the draft's `teamMenu`): Set edited flag, the
@@ -174,10 +175,7 @@ pub(crate) fn player_menu(ui: &mut egui::Ui, view: &mut SaveView) {
         return;
     }
     let player_id = selected_player(view).map(|(_, _, id)| id);
-    let member_ids: Vec<u32> = selected_members(view)
-        .iter()
-        .map(|&(_, _, id)| id)
-        .collect();
+    let members = member_ids(selected_members(view));
     let (unlocked, hide_ids) = (!view.aesthetics_locked(), view.hide_ids);
     let grouped = group_on(view.selected, &view.group);
     // As on the Team menu: an out-of-band hide ID disables the entry
@@ -207,9 +205,9 @@ pub(crate) fn player_menu(ui: &mut egui::Ui, view: &mut SaveView) {
             add_enabled(ui, player_id.is_some(), button).on_disabled_hover_text(player_tip)
         };
         if player_entry(ui, egui::Button::new("Set all stats\u{2026}")).clicked()
-            && !member_ids.is_empty()
+            && !members.is_empty()
         {
-            view.stat_num = Some(StatNum::set_all(session, &member_ids));
+            view.stat_num = Some(StatNum::set_all(session, &members));
             ui.close();
         }
         if player_entry(
@@ -217,9 +215,9 @@ pub(crate) fn player_menu(ui: &mut egui::Ui, view: &mut SaveView) {
             egui::Button::new("Bump all stats\u{2026}").shortcut_text("Ctrl+B"),
         )
         .clicked()
-            && !member_ids.is_empty()
+            && !members.is_empty()
         {
-            view.stat_num = Some(StatNum::bump(session, &member_ids, view.bump));
+            view.stat_num = Some(StatNum::bump(session, &members, view.bump));
             ui.close();
         }
         // The label names what the press will do, from the reading

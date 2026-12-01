@@ -294,11 +294,23 @@ fn select_group(view: &mut SaveView, rows: &[(u32, u8)]) -> Vec<u32> {
 }
 
 // Under a group Ctrl+V writes every member, whichever teams they are on:
-// 701's places 02 and 03 and 702's place 01, all as one undo step.
-// SE-GUI-56, SE-GUI-92
+// 701's places 02 and 03 and 702's place 01, all as one undo step. Each
+// member keeps his own name, so a paste of the first member's whole
+// entry onto the others would show.
+// SE-GUI-92
 #[test]
 fn under_a_group_ctrl_v_pastes_onto_every_member() {
     let path = stats_fixture("clip_group_members");
+    // Each member gets his own name in the save before it opens.
+    let mut file = EditFile::load(&path).unwrap();
+    for (&(team, slot), name) in [(701u32, 1usize), (701, 2), (702, 0)]
+        .iter()
+        .zip(["SECOND", "THIRD", "FOURTH"])
+    {
+        let id = file.team(team).unwrap().roster[slot].player_id;
+        file.player_mut(id).unwrap().name = name.to_owned();
+    }
+    file.save(&path).unwrap();
     let (mut window, mut view) = open_window(&path);
     view.team = TeamChoice::Team(701);
     let a = 70101;
@@ -323,11 +335,16 @@ fn under_a_group_ctrl_v_pastes_onto_every_member() {
 
     ctrl_v(&mut window, &mut view, &copied);
 
-    for (&member, expected) in members.iter().zip(&expected) {
+    for ((&member, expected), before) in members.iter().zip(&expected).zip(&before) {
         assert_eq!(
             player_entry(&view, member),
             *expected,
             "the paste wrote {member} what Copy stats from {a} writes"
+        );
+        assert_eq!(
+            player_entry(&view, member).name,
+            before.name,
+            "{member}'s name stays his own"
         );
     }
     assert_eq!(
@@ -346,6 +363,11 @@ fn under_a_group_ctrl_v_pastes_onto_every_member() {
             *before,
             "one undo restores {member}"
         );
+        assert_eq!(
+            player_entry(&view, member).name,
+            before.name,
+            "{member}'s name stays his own after the undo"
+        );
     }
     assert!(
         !view.session.as_ref().unwrap().can_undo(),
@@ -355,7 +377,7 @@ fn under_a_group_ctrl_v_pastes_onto_every_member() {
 
 // Under a group the Edit menu's Paste hover names the target as the
 // members' count, as the paste notice does.
-// SE-GUI-56
+// SE-GUI-92
 #[test]
 fn under_a_group_the_edit_menus_paste_hover_names_the_member_count() {
     let (mut window, mut view) = open_window(&stats_fixture("clip_group_hover"));
@@ -378,7 +400,6 @@ fn under_a_group_the_edit_menus_paste_hover_names_the_member_count() {
 // A paste onto a group of another version's copy ends the notice with
 // every member's dropped keys counted: places 01 and 02 of 701, three
 // each.
-// SE-GUI-72
 #[test]
 fn a_paste_onto_a_group_ends_its_notice_with_the_members_dropped_count() {
     let (mut window21, mut view21) = open_window(&fixture(PesVersion::Pes21, "clip_gtail_21"));
@@ -2240,6 +2261,7 @@ fn the_edit_menus_copy_is_dead_when_ctrl_c_copies_nothing() {
 // publishes no notice; the menu's Copy is dead while Paste, the row
 // still a target, stays enabled. The same row copies once the group is
 // cleared.
+// SE-GUI-92
 #[test]
 fn under_a_group_a_player_rows_ctrl_c_copies_nothing() {
     let path = fixture(PesVersion::Pes21, "clip_group");

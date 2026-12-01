@@ -1,8 +1,9 @@
 //! The quick actions (the draft's `.qacol`s): two columns under the
 //! player list — the medal tiers' "Make <tier>" buttons left in the
 //! ruleset's order, the other tiers' right then the Set stats cell (the
-//! Player menu's Set all stats in one click, 40 to 99), each a
-//! `Session::apply_tier` as one undoable edit. They act on the selected
+//! Player menu's Set all stats in one click, 40 to 99). A Make button
+//! runs `Session::apply_tier`, the Set stats cell `set_all_stats`, each
+//! one undoable edit. They act on the selected
 //! players, so a team row leaves them disabled with the reason on hover. A
 //! failed `apply_tier` leaves the players as they were and shows the error
 //! in the refusal dialog.
@@ -13,7 +14,8 @@ use studio_core::widgets::{
 
 use crate::session::Session;
 use crate::view::{
-    NUMBER_BOX, Refusal, SaveView, group_on, selected_player, similar, surrender_focus,
+    NUMBER_BOX, Refusal, SaveView, group_on, member_ids, multi_aatf, selected_player, similar,
+    surrender_focus,
 };
 
 /// The disabled controls' tooltip on a team selection.
@@ -136,8 +138,15 @@ fn tier_button(
     })
     .inner;
     let response = if enabled {
+        // The draft's `quickActions`: the members' count under a group,
+        // "this player" alone.
+        let whom = if members.len() > 1 {
+            format!("the {}", multi_aatf::counted(members.len(), "player"))
+        } else {
+            "this player".to_owned()
+        };
         button.on_hover_text(format!(
-            "Give this player the {} tier's values from the AATF rules in use",
+            "Give {whom} the {} tier's values from the AATF rules in use",
             tier.label
         ))
     } else {
@@ -191,8 +200,7 @@ fn set_stats_cell(
             };
             if response.clicked() {
                 surrender_focus(ui);
-                let players: Vec<u32> =
-                    members.iter().map(|&(_, _, player_id)| player_id).collect();
+                let players = member_ids(members);
                 if let Some(session) = session.as_mut() {
                     session.set_all_stats(&players, *stat_value);
                 }
