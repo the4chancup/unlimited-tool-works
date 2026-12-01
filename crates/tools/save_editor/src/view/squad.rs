@@ -1,26 +1,32 @@
 //! The Squad screen (the draft's `squadView`): the whole team in one
-//! table, one player per row, so a member sees and edits the team at a
-//! glance. Its head holds the Team selector at the player list's place
-//! and the title's row as the other screens draw it; under it, the
-//! roster's players in order, each row its place and its name.
-
-use team_widgets::names::{append_name, plain_format};
+//! table, one player per row, so a member reads the team at a glance.
+//! Its head holds the Team selector at the player list's place and the
+//! title's row as the other screens draw it; under it, the table
+//! (`grid`): the place, the name and the registered position frozen at
+//! its left, the group and column headings frozen at its top, the rest
+//! of the cells scrolling both ways.
 
 use crate::session::cup::cup_teams;
-use crate::session::selection::{self, TeamCategory, TeamChoice};
+use crate::session::selection::TeamChoice;
 use crate::view::{
     LIST_RIGHT_MARGIN, LIST_TOP_MARGIN, LIST_WIDTH, PANE_BAR_MARGIN, SaveView, TITLE_MARGIN,
     info_strip, player_list, selected_team_id,
 };
 
+mod grid;
+
+/// The room under the head's separator (the draft's `.squad-scroll`
+/// `margin-top`).
+const TABLE_MARGIN: f32 = 4.0;
+
 /// The Squad screen's draw: the head's Team selector (`team_picker`
 /// without `All teams`, since the table shows one team) at the player
 /// list's place and width, then the title's row where it stands on the
 /// other screens — the toggle, `<id> <name>` of the team and the
-/// separator under — and the team's filled roster slots in order under
-/// it, one row each: the place in the weak colour, then the name with
-/// its colour codes drawn.
-pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
+/// separator under — then the table over `span`, the panes' rect: a
+/// larger window's extra width, the same amount on each side of the
+/// head, and its extra height.
+pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
     let top = ui.cursor().min;
     // The selector stands where the list's own combo stands: at the
     // pane's left edge `LIST_TOP_MARGIN` down, inside the list pane's
@@ -79,32 +85,12 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
             selector_bottom.max(title_ui.min_rect().max.y),
         ),
     ));
-    // The roster's filled slots in order, one row each (the draft's
-    // `fz0` number cell and `squadNameCell`): the place in the weak
-    // colour, then the name's colour codes drawn as the list draws them.
     let Some(session) = view.session.as_ref() else {
         return;
     };
-    let rows = selection::rows(
-        session.file(),
-        &TeamChoice::Team(team_id),
-        "",
-        TeamCategory::All,
+    let table = egui::Rect::from_min_max(
+        egui::pos2(span.min.x, ui.cursor().min.y + TABLE_MARGIN),
+        egui::pos2(span.max.x, ui.max_rect().max.y),
     );
-    let font = egui::TextStyle::Body.resolve(ui.style());
-    egui::ScrollArea::vertical()
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            for row in &rows {
-                ui.horizontal(|ui| {
-                    ui.weak(player_list::roster_place(row.slot));
-                    let mut name = egui::text::LayoutJob::default();
-                    match session.file().player(row.player_id) {
-                        Some(player) => append_name(&mut name, &player.name, &font),
-                        None => name.append("?", 0.0, plain_format(font.clone())),
-                    }
-                    ui.label(name);
-                });
-            }
-        });
+    grid::show(ui, session, view.generation, team_id, table);
 }
