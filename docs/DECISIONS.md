@@ -21050,3 +21050,49 @@ Why: the click writes every selected player, so "this player" told a member with
 selected that it writes one; the count follows the dialogs' and the paste notice's "the 3
 players" wording rather than "the selected players", so all of a group's texts read alike.
 Plan: `plans/save_editor.md` SE-GUI-92 edited; the draft's `quickActions` edited.
+
+## 2026-12-01 — save_editor — the mixed mark's box is drawn in the warning colour
+Decision (maintainer): with several players selected, a skill or COM playing style only some
+of them hold shows its mixed mark as a bar in a box of the theme's warning colour, the bar in
+the darkest field colour, which reads on it. A card all of them hold stays blue with its tick.
+Why: drawn blue like a ticked box, the mark read as "they all hold it" at a glance, and drawn
+grey like an empty one as "none of them does"; the warning colour says that this card is the
+one to look at, since a click changes some players and not others.
+Plan: `plans/save_editor.md` "Several players selected" edited; the draft's mixed checkbox
+style edited.
+
+## 2026-12-01 — save_editor — the Select all similar players window keeps its buttons where the build puts them
+Decision (maintainer): the window's Select and Cancel buttons stand the usual 10 points below
+its last row, "Look in", as built, not 3 points lower as the draft drew them.
+Why: the 3 points came from the draft's row margin left under its last row, not from a
+choice; every other window leaves 10 points above its buttons.
+Plan: no plan edit needed (the plan names no gap); the draft's `dlgSimilar` edited, its last
+row given no bottom margin.
+
+## 2026-12-01 — studio_core — every toolbar menu is at least 160 points wide
+Decision (maintainer): a toolbar menu (`menu_button`, `menu_above`) is at least 160 points
+wide with its frame, as the right-click menu already was, so the Save editor's Edit menu,
+whose entries are short, is 160 points wide rather than about 90.
+Why: the drafts give every `.menu` that least width, and one rule for every menu is simpler
+than one for the right-click menu alone.
+Plan: `plans/core/gui.md` "The rows of a menu and of a combo's list" and ST-COMBO-03 edited.
+
+## 2026-12-01 — pes_savefile — the five colours the game shows only as swatches keep their names
+Decision (maintainer): skin, iris, hair accessory, gloves and spectacles colours keep their
+names in Team TOML files, in an export's `settings.toml` and `ingame_face.toml`, and in the
+Save editor's hover and unsaved changes, and each key's comment lists every name. The game's editor shows these colours as
+rows of swatches with no words (PES 2017; spectacles have no Edit-mode screen), in the
+stored order the comment's list follows.
+Why: a name reads and writes more safely than a number, and the comment's list, in the
+swatches' order, lets a member find a swatch's name by its place in the row. The writer
+already puts each list in the comment (checked on a PES 2017 save's Team TOML export and pinned
+by the template files' tests), so nothing changes.
+Plan: no plan edit needed: the plan already names these values.
+
+## 2026-12-01 — save_editor — a failed Make on several selected players names the player it failed on (P61)
+Decision (maintainer, accepting P61): with several players selected, a Make the rules refuse
+for one of them changes nobody, as before, and its dialog's message starts with that player's
+name and team. With one player selected the message stays as it is.
+Why: a selection made under Every team can hold dozens of players, and the rules' error names
+the tier and the rule but not the player, so a member could not tell which one to look at.
+Plan: `plans/save_editor.md` "Several players selected" edited.

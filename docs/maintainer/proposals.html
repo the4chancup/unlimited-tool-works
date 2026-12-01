@@ -53,7 +53,6 @@ in <code>DECISIONS.md</code>.</p>
   plan, reused for the slot list. Nothing new in the format.</p>
   <div class="options">
     <label class="opt"><input type="radio" value="accept"><b>Accept</b></label>
-    <label class="opt"><input type="radio" value="accept, after 0.0.2"><b>Accept, for after 0.0.2</b></label>
     <label class="opt"><input type="radio" value="veto"><b>Veto</b></label>
   </div>
   <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
@@ -75,27 +74,6 @@ in <code>DECISIONS.md</code>.</p>
   <div class="options">
     <label class="opt"><input type="radio" value="accept, thumbnails"><b>Accept, as thumbnails beside the fields</b></label>
     <label class="opt"><input type="radio" value="accept, gallery"><b>Accept, as a gallery to pick from</b></label>
-    <label class="opt"><input type="radio" value="accept, after 0.0.2"><b>Accept, for after 0.0.2</b>
-      <div class="note">Thumbnails or gallery: say which in the box below.</div></label>
-    <label class="opt"><input type="radio" value="veto"><b>Veto</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
-</section>
-
-<section class="entry" id="p61">
-  <h3>P61: A failed Make on several selected players names the player it failed on</h3>
-  <p class="from">From: a review of the save editor's Select all similar players (2026-12-01); <code>plans/save_editor.md</code> "Several players selected"</p>
-  <p>With several players selected, a Make button gives each of them the tier's values, and
-  if the rules fail on any one of them, nobody is changed and a dialog shows the rules' error.
-  That error names the tier and the rule, but not the player. A selection made under Every
-  team can hold dozens of players, so you cannot tell which one to look at.</p>
-  <p><b>Adds:</b> the failing player's name and team at the head of the dialog's message, when
-  several players are selected.</p>
-  <p><b>Costs:</b> one line of text in the dialog, and the name passed along with the error.
-  Nothing for one selected player, whose message stays as it is.</p>
-  <div class="options">
-    <label class="opt"><input type="radio" value="accept"><b>Accept</b></label>
-    <label class="opt"><input type="radio" value="accept, after 0.0.2"><b>Accept, for after 0.0.2</b></label>
     <label class="opt"><input type="radio" value="veto"><b>Veto</b></label>
   </div>
   <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
@@ -123,6 +101,7 @@ in <code>DECISIONS.md</code>.</p>
     <li>P56, the window saying Edit mode is closed: superseded 2026-11-30 by the plan's Edit mode question.</li>
     <li>P59, the list scrolls to the player after Select all similar players: accepted 2026-11-30.</li>
     <li>P60, with several players selected a choice they differ on stays live: accepted for every field 2026-11-30, "with several players selected, a choice they differ on stays live (P60)".</li>
+    <li>P61, a failed Make on several selected players names the player it failed on: accepted 2026-12-01.</li>
   </ul>
 </details>
 

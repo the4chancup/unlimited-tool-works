@@ -241,8 +241,13 @@ input[type=range]:focus { outline: none; }
 .plist .qagrid > .wide { grid-column: 1 / -1; }
 .plist .qagrid > .wide > button { width: 100%; }
 #page-toggle .sel.off { opacity: .55; }
-/* egui's mixed checkbox: a bar where the tick goes. */
-input[type=checkbox]:indeterminate { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cline x1='3' y1='7' x2='11' y2='7' stroke='%23c0deff' stroke-width='2'/%3E%3C/svg%3E"); }
+/* egui's mixed checkbox: a bar where the tick goes, the box in the warning
+   colour so a card only some of the players hold stands apart from a held
+   one; the bar in the darkest field colour, which reads on the amber. */
+input[type=checkbox]:indeterminate, input[type=checkbox]:checked:indeterminate {
+  background-color: var(--warn); border-color: var(--warn);
+  background-image: linear-gradient(var(--extreme), var(--extreme));
+  background-size: 8px 2px; background-position: center; background-repeat: no-repeat; }
 /* Every quick action one height, their own: the theme's controls are 18. */
 .plist #quick-actions button, .plist #quick-actions input { height: 20px; box-sizing: border-box; }
 .plist #quick-actions .row { flex-wrap: nowrap; margin: 0; }
@@ -5031,7 +5036,8 @@ function dlgSimilar() {
   dlg("similar", "Select all similar players", h("div", { class: "col", style: "gap:4px" },
     h("div", {}, "Match ", ...nameSpans(p.name), " on:"),
     SIMILAR_BOXES.map(box),
-    h("div", { class: "row", style: "margin-top:6px" }, "Look in",
+    // No margin under the last row: the buttons stand the window's own 10 points below it.
+    h("div", { class: "row", style: "margin:6px 0 0" }, "Look in",
       scope(displayName(team.name), false), scope("Every team", true))),
     [go, button("Cancel", closeWindow)]);
 }

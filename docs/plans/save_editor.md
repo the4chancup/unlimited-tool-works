@@ -458,8 +458,9 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
     When their
     registered positions differ, no position is marked registered, and a click on a
     position's label still registers it for all of them;
-  - a skill or COM style only some of them hold shows its checkbox's mixed mark and stays
-    live: a click takes the card from every selected player, the next click gives it to
+  - a skill or COM style only some of them hold shows its checkbox's mixed mark, a bar in
+    a box of the theme's warning colour, so it stands apart from a card they all hold, and
+    stays live: a click takes the card from every selected player, the next click gives it to
     every one, each one undo step;
   - the fields outside the set (the name, the shirt name, the shirt number, the age, the
     captain) are empty and locked.
@@ -467,7 +468,10 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   Live AATF's marks and the Cards used badge are left out of the view, since each player's
   own count may differ; the list's rows keep their marks. The quick actions, Set all stats,
   Bump all stats and Ctrl+V act on every selected player, one undo step each, and Ctrl+C
-  copies nothing. The Player menu's FPC entry and its two Generate items are disabled, their
+  copies nothing. A Make the rules refuse for any one of them changes nobody, and its
+  dialog's message starts with that player's name and team, since a selection made under
+  `Every team` can hold dozens of players; with one player selected the message stays as
+  it is. The Player menu's FPC entry and its two Generate items are disabled, their
   tooltip "Acts on one player: select one row", and Copy/swap stats opens on the first
   selected player. The unsaved changes list shows an edit to several players as one row per
   player, as it lists every edit.

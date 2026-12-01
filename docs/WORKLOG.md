@@ -135,7 +135,8 @@ One line per piece of work in flight; the items below hold the detail.
   committed, the SWE-2.1 round `S7named` over them ended the SWE-2 loop (18 accepted, none
   of reach (a)), its fixes `FS7named` committed (`edbde553`), Astra's `A1named` found
   nothing, so `a` and `b`'s review is done; the in-game run reading the game's words
-  (`words`) finished its first session, and its second runs (2026-12-01); `c`
+  (`words`) ended its second session (2026-12-01), the five swatch colours keeping their
+  names by the maintainer's answer (`swatch`, no change); `c`
   landed on main, its samples written again and its look done (the base copy note the draft
   lacks is asked in `docs/maintainer/questions.html`); its review's SWE-2 loop ended with `S1skin`, whose fixes `FS1skin` are committed;
   Carbon's `C1skin` ended its loop, its fixes `FC1skin` committed, the round `S2skin` ended
@@ -161,13 +162,18 @@ One line per piece of work in flight; the items below hold the detail.
   ruled (6 accepted, none of reach (a)), which closes slice 2's reviews, its fixes
   `FP1similar2a` merged (`710475b5`, its checkpoint passed); the help pages and the CHANGELOG line merged (`help`, `53e235cb`), their round
   `S1similarhelp` ruled and its fixes committed; slice 2's look beside the draft done (`look2`), its Edit menu's width asked
-  (`toolbar-menu-width`); the look beside the draft is done, its
+  (`toolbar-menu-width`); the review that 1a and 1b never had is running, its SWE-2.1
+  round `S1ab` first, then Carbon's `P1ab`, held while Carbon is paused; the maintainer's
+  answers of 2026-12-01 go into the build as `warnmenu` and `p61`; the look beside the draft is done, its
   mixed mark's colour asked (`questions.html`), the window's gap above "Look in" fixed
   and merged (`lookgap`, `5bdeacfc`). The checkpoint pipeline at `f75c806a` stopped at WSL's start
   (`WSLRES`) and passed with the VPS's Linux gates; the ones at `da64bf78` and `421f36eb`
   passed on WSL, as did the ones at `e7e26049` (2a-i merged) and `8bedc3a2` (2a-ii
   merged), `59877270` (2b-i merged), `131b7ae0` (2b-ii merged), `201599f0` (2a's review
   fixes merged) and `a75aa440` (the second round's fixes merged).
+- Report a problem's earlier sessions (`REPRO5`): Carbon's loop over slice 5c and its fixes
+  (`REPRO5/carbon`): its first round ended, its ruling next; further rounds held while
+  Carbon is paused.
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
   (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
   real use is the next in-game run.
@@ -280,9 +286,13 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        - [x] **fixsn2** [after S-N2] (2026-11-30, merge `0271fd2e`, SWE-2, landed first
          time) the comparison worker's own test, and `compared`'s panic naming a reply that
          never landed; the loop's fixes, owing no round;
-     - [ ] **carbon** [after S-N2] Carbon's loop, queued while Carbon's login was spent and
-       runnable since (Carbon ran 2026-12-01): over slice 5c, `unpack`, N2 and `fixsn2`, its
-       brief's Settled list carrying the earlier rounds' rulings (S5c r1, A-s5c r1, S-N2 r1);
+     - [~] **carbon** [after S-N2] Carbon's loop over slice 5c, `unpack`, N2 and `fixsn2`,
+       queued while Carbon's login was spent. Round 1 ran 2026-12-01 at `53902f18` in
+       `4cc-studio-temp/review_repro5c` (brief and report
+       `.tmp/carbon_review_repro5c.{md,report.md}` there); its ruling, under "Round
+       P1repro5" in the rulings file, and its fixes are next. Carbon is paused after this
+       round (the maintainer, 2026-12-01), so the loop's next round is held until the
+       maintainer says;
    - [x] **5d** [after 5c] the dialog's "Include earlier sessions" box and the help page's line (ST-REP-09,
      12), the draft's ending line settled (DECISIONS 2026-11-21 "an earlier session with no
      `[end]` reads "ending unknown""): merged `db2900cd`. Seen in the release build beside
@@ -293,9 +303,9 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      (2026-11-21): the earlier sessions in the regular colour, the `~` line weak.
 4. [ ] **0.0.2-similar** Select all similar players: both slices merged, reviewed and past
    their checkpoints (the group and its window, the locks, the mixed cards, a group's edits
-   reaching every player, the help pages). Open: the paid round over 1a and 1b (`P1ab`,
-   owed and never run), and the maintainer's answers to its look questions
-   (`mixed-mark-colour`, `similar-buttons-gap`, `toolbar-menu-width`).
+   reaching every player, the help pages). Open: the review over 1a and 1b, never run
+   (SWE-2.1's `S1ab` running, then Carbon's `P1ab`, held while Carbon is paused), and the
+   build of the maintainer's answers (`warnmenu`, `p61`).
 5. [ ] **0.0.2-pes19** The PES 2019 check, and with it the readme's PES 2019 claim.
 6. [ ] **GRID** The Compiler's view in the build, unpolished, for the VGL organizer (the maintainer,
    2026-11-20; `plans/core/development_plan.md` "Phase 8: GUI"): step 8.10's grid first,
@@ -1340,7 +1350,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
        - [x] **A1skin** 2026-11-30 Astra's round over `c` and its fixes (`3fe0fd10`,
          `0f465638`, `042f4587`, `272f7663`): no concerns (rulings "Round A1skin"), so
          Astra's loop ends with no fixes and `c`'s Tier 1 review is done
-     - [~] **words** [session 2 launched 2026-12-01 ~01:20: brief `.tmp/brief_words2.md` in
+     - [x] **words** (closed 2026-12-01: its two follow-ups, `strip` and `swatch`, are
+       done) [session 2 launched 2026-12-01 ~01:20: brief `.tmp/brief_words2.md` in
        `named_words`, log `.tmp/brief_words2.run.log` there, findings
        `.tmp/words/findings2.md`; rows 1 to 11 of /out/, one choice per key per row, spectacles
        left out; ended 2026-12-01 02:19, exit 0: the live save's hash back to `842302a3…c59c`,
@@ -1384,7 +1395,11 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
            (SWE-2.1): three findings, one accepted (the list's doc now says the file's
            `strip_color` and the shown "Strip Colour" differ on purpose), fixed by the lead,
            owing no round; the loop ends (rulings "Round S1strip")
-       - [ ] **swatch** waits on the maintainer's card `swatch-names`
+       - [x] **swatch** 2026-12-01 the maintainer's card `swatch-names` answered: the five
+         colours keep their names, each key's comment listing them (DECISIONS 2026-12-01
+         "the five colours the game shows only as swatches keep their names"). No change:
+         the shipped build's Team TOML export of the PES 2017 save already writes each list
+         in the stored order, and the template files' tests pin those lines
 10. [ ] **RESETWIN** Reset window's first click on Linux (the maintainer's check of 0.0.2-rc.3, 2026-11-17,
     "good enough for 0.0.2": the first click resets the window but the button stays, a second
     click changes nothing and the button goes, its pointer a hand; likely the window manager
@@ -5531,7 +5546,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [ ] **P1ab** the one paid round over 1a and 1b (Carbon, Tier 2), owed since
           2026-11-22 and never run: the rulings file holds no round over `ac0d6dbb` or
           `ffa45247`. Its surface is their code as it stands now, which the later slices
-          and their rounds have reworked, so its brief names what those rounds settled
+          and their rounds have reworked, so its brief names what those rounds settled.
+          No SWE-2 round ran over them either, so Tier 2's SWE-2 loop comes first:
+          - [~] **S1ab** 2026-12-01 the SWE-2.1 round over 1a and 1b as they stand at
+            `53902f18`, two halves (a: 1a, b: 1b) in `4cc-studio-temp/review_similar1ab`,
+            briefs and findings `.tmp/swe_review_1ab_{a,b}.*` there, every earlier round
+            of the step copied in as `.tmp/rulings_similar.md`. When both end: rule them
+            under "Round S1ab" in the rulings file, then the loop's next round or, once
+            it ends, `P1ab` from a worktree at the fixes' merge. `P1ab` is held while
+            Carbon is paused (the maintainer, 2026-12-01), until the maintainer says
       - [x] 1c the locks: what the players do not share empty and locked, the cards' mixed
         mark, no Live AATF marks or Cards used badge, the Player menu's one-player entries
         disabled (SE-GUI-92 but its edits), in three SWE-2 slices (2026-11-29: new slices go
@@ -5667,7 +5690,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             used badge, the Player menu's greyed FPC and Generate entries. Differences:
             - the mixed mark's box, blue in the build and grey in the draft, where Chromium
               does not apply `:checked` to an indeterminate box: the maintainer's question card
-              `mixed-mark-colour` (`questions.html`);
+              `mixed-mark-colour` (`questions.html`), answered 2026-12-01: the warning
+              colour, in the draft and in the build (`warnmenu`);
             - [x] **lookgap** 2026-12-01 (SWE-2, landed first time, `3bd5fb43`, merge
               `5bdeacfc`): the Select all similar players window's `Look in` row stands 10
               under the Stats row, as the draft's DOM measures (the `.col` gap 4 plus the row's
@@ -5680,7 +5704,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               higher than the draft's by the text (3 by the boxes), since the draft's `.row`
               keeps its 3-point bottom margin above the buttons' 10, which `modal_buttons`
               does not add; asked in the maintainer's card `similar-buttons-gap`
-              (`questions.html`, 2026-12-01, after the overseer's firing 93). Its paid round is 1c-iii's `P1c3`, which covers `3bd5fb43`.
+              (`questions.html`, 2026-12-01, after the overseer's firing 93), answered the
+              same day: kept as built, the draft's last row given no bottom margin
+              (captured: 10 points above the buttons, `.tmp/similar/draft_btngap.png`). Its paid round is 1c-iii's `P1c3`, which covers `3bd5fb43`.
               - [x] **S1lookgap** 2026-12-01 its SWE-2 round (SWE-2.1, Tier 2's loop, owed
                 before the paid round and launched beside it when the overseer's firing 93
                 found it skipped; worktree `4cc-studio-temp/review_lookgap` at `1f6ce71b`):
@@ -5828,7 +5854,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         not slice 2's: the built Edit menu is about 90 points wide, the draft's 160 (the
         drafts' `.menu` `min-width`, which the build gives the right-click menu alone,
         `plans/core/gui.md`'s menu rows); slice 2 changed only Paste's tooltip text there.
-        The maintainer's card `toolbar-menu-width` (`questions.html`)
+        The maintainer's card `toolbar-menu-width` (`questions.html`), answered 2026-12-01:
+        160, as the draft shows (DECISIONS 2026-12-01 "every toolbar menu is at least 160
+        points wide"), built in `warnmenu` below
+      - [ ] **warnmenu** 2026-12-01 the maintainer's two look answers, one SWE-2 slice in
+        `studio_core`'s widgets: the mixed mark's box in the theme's warning colour, its bar
+        in the darkest field colour (`choice.rs`, `paint_checked_box`; DECISIONS 2026-12-01
+        "the mixed mark's box is drawn in the warning colour"; the draft's mixed checkbox
+        done, captured `.tmp/similar/draft_warnmark.png`), and every toolbar menu at least
+        160 points wide with its frame (`menu_button.rs`; ST-COMBO-03 widened). Then its
+        SWE-2 round; its paid round waits while Carbon is paused
+      - [ ] **p61** 2026-12-01 P61, accepted: with several players selected, a Make the
+        rules refuse for one of them names that player and his team at the head of the
+        dialog's message (`session/player_ops.rs`' `apply_tier`; `plans/save_editor.md`
+        "Several players selected"). One SWE-2 slice, then its SWE-2 round; its paid round
+        waits while Carbon is paused
       - [x] **help** 2026-12-01 (SWE-2.1 XHigh, `4df4a062`, merge `53e235cb`) the help pages
         for several selected players and the step's CHANGELOG line (`### Useful`): the
         `Selecting several players` and `Editing several players` subsections in
