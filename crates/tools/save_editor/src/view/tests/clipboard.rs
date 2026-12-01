@@ -114,15 +114,6 @@ fn head(text: &str) -> Vec<&str> {
     text.lines().take(2).collect()
 }
 
-/// Ctrl+Z: one frame carrying the key, the Edit menu's Undo.
-fn ctrl_z(window: &mut Headless, view: &mut SaveView) {
-    send(
-        window,
-        view,
-        vec![key(egui::Key::Z, egui::Modifiers::CTRL, true)],
-    );
-}
-
 /// A window of its own with the save at `path` open, as a second Save
 /// editor window is.
 fn open_window(path: &Path) -> (Headless, SaveView) {

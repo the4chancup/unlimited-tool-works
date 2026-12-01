@@ -1,15 +1,6 @@
-use super::super::player::{answer_stat_dialog, run_stat_dialog};
+use super::super::player::{answer_stat_dialog, assert_abilities, run_stat_dialog};
 use super::super::quick_actions::tiered;
 use super::*;
-
-/// Every ability of `player` is `value` (the ones the version has).
-fn assert_abilities(player: &PlayerEntry, value: u8) {
-    for (index, ability) in player.stats.abilities().iter().enumerate() {
-        if let Some(ability) = ability {
-            assert_eq!(*ability, value, "ability {index}");
-        }
-    }
-}
 
 /// The group's three members each get their own name in `file`, so a
 /// write of the first member's whole entry onto the others shows.

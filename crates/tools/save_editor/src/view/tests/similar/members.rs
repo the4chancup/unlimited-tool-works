@@ -40,19 +40,9 @@ fn a_ctrl_click_adding_a_member_draws_the_new_groups_locks() {
 
     let nodes = draw(&mut window, &mut view);
     assert_editable(&nodes, "Height", "180");
-    // A Ctrl+click on 17's row: the press frame with `command` held,
-    // then the release frame the toggle lands in — its own nodes.
-    let at = centre(row_at(&nodes, "17 "));
-    window.frame(
-        [egui::Event::ModifiersChanged(egui::Modifiers::COMMAND)]
-            .into_iter()
-            .chain(pointer_at_with(at, true, egui::Modifiers::COMMAND))
-            .collect(),
-        |ui| show(ui, &mut view, &|| Vec::new()),
-    );
-    let (_, nodes, _) = window.frame(pointer_at_with(at, false, egui::Modifiers::COMMAND), |ui| {
-        show(ui, &mut view, &|| Vec::new())
-    });
+    // A Ctrl+click on 17's row: `nodes` are the release frame's, where
+    // the group toggle landed.
+    let nodes = ctrl_click(&mut window, row_at(&nodes, "17 "), &mut view);
     assert_eq!(view.group.len(), 3, "premise: 17 joined the group");
     assert_locked(&nodes, "Height");
 }

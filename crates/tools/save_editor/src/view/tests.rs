@@ -255,8 +255,12 @@ fn click(window: &mut Headless, node: &accesskit::Node, view: &mut SaveView) {
 /// modifier down for `click`'s press and release, then back up —
 /// `ModifiersChanged` is the event `input.modifiers` reads (a button
 /// event's own `modifiers` land on the `Click` event, not on
-/// `input.modifiers`).
-fn ctrl_click(window: &mut Headless, node: &accesskit::Node, view: &mut SaveView) {
+/// `input.modifiers`). The release frame's nodes are returned.
+fn ctrl_click(
+    window: &mut Headless,
+    node: &accesskit::Node,
+    view: &mut SaveView,
+) -> Vec<accesskit::Node> {
     let at = centre(node);
     window.frame(
         [egui::Event::ModifiersChanged(egui::Modifiers::COMMAND)]
@@ -265,13 +269,14 @@ fn ctrl_click(window: &mut Headless, node: &accesskit::Node, view: &mut SaveView
             .collect(),
         |ui| show(ui, view, &|| Vec::new()),
     );
-    window.frame(pointer_at_with(at, false, egui::Modifiers::COMMAND), |ui| {
+    let (_, nodes, _) = window.frame(pointer_at_with(at, false, egui::Modifiers::COMMAND), |ui| {
         show(ui, view, &|| Vec::new())
     });
     window.frame(
         vec![egui::Event::ModifiersChanged(egui::Modifiers::default())],
         |ui| show(ui, view, &|| Vec::new()),
     );
+    nodes
 }
 
 /// The title's toggle's segment labeled `label`.
