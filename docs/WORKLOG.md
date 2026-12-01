@@ -178,8 +178,9 @@ One line per piece of work in flight; the items below hold the detail.
 - The Save editor's Squad screen (`SQUAD`): on the roadmap since 2026-12-01; `multi`,
   editing the selected players' rows together, is in the plan, the draft and DECISIONS;
   its first slice `s1` is split for SWE-2, `s1a` merged (`093dcf17`), `s1b1` merged
-  (`11a4efa5`) and seen beside the draft (`look1`, two differences being fixed), `s1b2`
-  (the remaining column groups) merged (`7bbb0779`).
+  (`11a4efa5`), `s1b2` (the remaining column groups) merged (`7bbb0779`), both seen
+  beside the draft and their differences fixed (`look1`, `09cd00cb`; `look2`); `s1c`,
+  the upward headings, is next.
 - Report a problem's earlier sessions (`REPRO5`): Carbon's loop over slice 5c ended with
   its first round, its fixes `fixp1repro5` merged 2026-12-01 (`28888ffe`).
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
@@ -1575,7 +1576,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
         review (`.tmp/duck_rulings.md`) added an open's return to the list, the wheel's lazy
         list and the help's two texts, each test seen red; rerun fmt, clippy, 1,172 tests.
         Its SWE-2.1 round is owed once `s1` is whole (one round over `s1`)
-      - [ ] **s1b** [after s1a] the columns under their group headings, the frozen slot,
+      - [x] **s1b** [after s1a] the columns under their group headings, the frozen slot,
         name and Pos columns and heading rows, the wider layout: SE-GUI-95 but its
         headings' look. Two slices:
         - [x] **s1b1** the grid: one scroll area both ways drawing the cells in view, the
@@ -1584,7 +1585,7 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
           (SWE-2, landed first time); the lead's review sent nothing back, its rulings on
           the sidekick's five contradictions (the draft's sticky group names among them)
           in `.tmp/duck_rulings.md`; rerun fmt, clippy, 1,245 tests
-        - [~] **look1** the built table captured beside the draft at the default size
+        - [x] **look1** the built table captured beside the draft at the default size
           (`scripts/built_window/`), every difference fixed or asked. Captured 2026-12-01 at
           `5fb42e7e` (the release build on a real save, the draft by
           `.tmp/look1/draft_squad.py`; captures in `.tmp/look1/`): rows, fills, the place's
@@ -1597,8 +1598,16 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
           the last row to the table's bottom, where the draft's, being cell borders, end at
           the last row's bottom. Both fixed by the lead 2026-12-01
           (`the_names_stand_at_the_name_columns_left`, `the_edges_end_at_the_last_row`, each
-          red on its wrong versions; fmt, clippy, 1,193 tests); the built window's capture
-          beside the draft after the fixes is owed before the item closes
+          red on its wrong versions; fmt, clippy, 1,193 tests), commit `09cd00cb`; captured
+          again after them (`.tmp/look1/after_squad.png`): both match the draft
+        - [x] **look2** the table's groups past the window's right edge (Ability stats,
+          Skills, Tricks, COM playing styles) captured beside the draft. `gui.py`'s wheel
+          scrolled only up and down and its posted drag did not take the scroll bar, so
+          `gui.py hwheel` (posting `WM_MOUSEHWHEEL`) was added 2026-12-01 and scrolls the
+          table. Seen 2026-12-01 at `09cd00cb` (`.tmp/look2_end.png`, `look2_far.png`,
+          `look2_tricks.png`): every group reads as the draft's, in its order, its lines
+          ending at the last row, but for the boxes, the build's read-only stand-in until
+          `s3` makes them live (noted there)
         - [x] **s1b2** Playable positions, Ability stats, Skills, the
           ruleset's Tricks or Free cards and COM playing styles, each version's own.
           2026-12-01, merge `7bbb0779` (SWE-2, landed first time); the lead's review made
@@ -1610,7 +1619,11 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
         player, Ctrl+click's rows filled (SE-GUI-108's selection clauses)
     - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks
     - [ ] **s3** [after s2] keys and block edits, the selected players' rows taking the
-      edits (SE-GUI-108's edit clauses)
+      edits (SE-GUI-108's edit clauses). Its brief also makes the cards' boxes and the
+      Captain radio live, as the draft's `.sqbox` and `.sqradio` are (a click toggles the
+      card, or sets the captain): until then they are drawn disabled, so egui fades them
+      below the draft's colours, and the box is egui's 14 points against the draft's 12
+      (seen in `look2`, 2026-12-01)
     - [ ] **s4** [after s3] the pick lists
 
 Most open steps below wait only on a check in the game or the built window that the lead's
@@ -2449,14 +2462,16 @@ and no phase closes with one outstanding.
   `perfs2ab`), at `5c54d169`: passed 2026-12-01, the checkpoint and the Linux gates
   (`.tmp/pipeline_5c54d169.log`); its two `studio_core` dead-code warnings in the wasm
   check were in the runs before it too
-- [~] **DRIVERCTL** the mutation driver's state and pause from the console, asked by the
+- [x] **DRIVERCTL** the mutation driver's state and pause from the console, asked by the
   maintainer (2026-12-01): `just driver status`, `hold` and `release`, each for this PC's
-  lane, the VPS's or both at once. SWE-2, running since 2026-12-01 in
-  `4cc-studio-temp/sk_driverctl` at `5fb42e7e` (brief `.tmp/lead/brief_driverctl.md`); on
-  its end: the whole diff and notes reviewed, the tests rerun on Windows and Linux, merge,
-  then the lead's lines in `docs/RUNBOOK.md`'s hold paragraph naming the commands, and its
-  one SWE-2.1 round (a script). A browser page like Cockpit was offered as a later step
-  only if the maintainer wants one
+  lane, the VPS's or both at once. Merged 2026-12-01 (`60d19403`; SWE-2, landed first
+  time); the lead's review sent nothing back (rulings in `.tmp/duck_rulings.md`), the 194
+  driver tests rerun green on Windows and on Linux (`just test-wsl`); `docs/RUNBOOK.md`'s
+  hold paragraph names the commands. No driver restart or deploy owed: the commands run in
+  a fresh process, and on the VPS as shell lines over ssh. A browser page like Cockpit was
+  offered as a later step only if the maintainer wants one
+  - [ ] **S1driverctl** its one SWE-2.1 round, as for any script: over `5117afe3`, from a
+    worktree at main
 - [~] **CIFAKE** 2026-12-01 CI's Linux gates have failed on every push since 2026-11-29
   (runs on `53902f18` and on 29 Nov's), at one script test,
   `RemoteCleanTarget.test_only_a_build_in_the_clone_s_tree_refuses_the_removal`

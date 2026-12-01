@@ -11,7 +11,7 @@ the GPU draws (a texture's sampling, a font's hinting, the window's own scaling)
 | `monitors.py` | prints each monitor's rectangle, work area and DPI: run first, since the primary monitor and its scaling decide where the window opens and what a capture's pixels mean |
 | `setup.py` | `dark` or `light`: copies `target/release/utw.exe` into the portable copy, its settings to the default window (1280 x 780) and the theme asked; refuses while the copy runs |
 | `launch.py` | starts the portable copy detached, in its own folder |
-| `gui.py` | `info`, `click`, `move`, `drag`, `wheel`, `keys`, `type`, `shot`/`wshot`, `burst`, `open`/`folder`/`cancel` for the app's own dialogs, `size`/`maximize`, `place`, `close` |
+| `gui.py` | `info`, `click`, `move`, `drag`, `wheel`, `hwheel`, `keys`, `type`, `shot`/`wshot`, `burst`, `open`/`folder`/`cancel` for the app's own dialogs, `size`/`maximize`, `place`, `close` |
 
 When the primary monitor is scaled (this machine's 4K runs at 200%), run `gui.py place` right
 after `launch.py`: it moves the window onto a monitor at 100%, where `gui.py`'s points are the

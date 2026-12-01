@@ -22,6 +22,8 @@ Usage:
                                       a capture while still held (what shows before a drop),
                                       by the real pointer (takes the foreground)
   gui.py wheel X,Y NOTCHES            wheel at a point, negative scrolls down (posted)
+  gui.py hwheel X,Y NOTCHES           the sideways wheel at a point, positive scrolls right
+                                      (posted)
   gui.py keys ctrl+z | esc | ...      one chord (posted); it types no character
   gui.py type TEXT                    each character typed into the focused field (posted);
                                       to replace a box's value, keys ctrl+a first; from Git
@@ -54,6 +56,7 @@ kernel32 = ctypes.windll.kernel32
 user32.PostMessageW.argtypes = [wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM]
 WM_KEYDOWN, WM_KEYUP, WM_CHAR = 0x0100, 0x0101, 0x0102
 WM_MOUSEMOVE, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEWHEEL = 0x0200, 0x0201, 0x0202, 0x020A
+WM_MOUSEHWHEEL = 0x020E
 MK_LBUTTON = 0x0001
 user32.WindowFromPoint.argtypes = [wt.POINT]
 user32.WindowFromPoint.restype = wt.HWND
@@ -158,13 +161,13 @@ def post_click(arg):
     time.sleep(0.6)
 
 
-def post_wheel(arg, notches):
+def post_wheel(arg, notches, message=WM_MOUSEWHEEL):
     lparam = client_point(arg)
     pt = wt.POINT(lparam & 0xFFFF, lparam >> 16)
     user32.ClientToScreen(HWND, ctypes.byref(pt))  # the wheel's point is in screen coordinates
     post_pointer_at(lparam)
     delta = (notches * 120) & 0xFFFF
-    user32.PostMessageW(HWND, WM_MOUSEWHEEL, delta << 16, ((pt.y & 0xFFFF) << 16) | (pt.x & 0xFFFF))
+    user32.PostMessageW(HWND, message, delta << 16, ((pt.y & 0xFFFF) << 16) | (pt.x & 0xFFFF))
     time.sleep(0.6)
 
 
@@ -471,6 +474,9 @@ elif cmd == "drag":
 elif cmd == "wheel":
     post_wheel(args[0], int(args[1]))
     print(f"wheel {args[1]} at {args[0]}")
+elif cmd == "hwheel":
+    post_wheel(args[0], int(args[1]), WM_MOUSEHWHEEL)
+    print(f"hwheel {args[1]} at {args[0]}")
 elif cmd == "keys":
     keys(args[0])
 elif cmd == "type":

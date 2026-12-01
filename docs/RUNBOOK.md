@@ -354,7 +354,10 @@ themselves, wait for its running shard to end, and delete the hold when they end
 was there before. `just gates-wsl` does the same with the PC lane's hold, but does not wait
 for the lane's running shard: a shard can run for hours, and this PC has the room to build
 beside it, as the Windows gates do. Its hold names its process, so a later run takes over the
-hold a killed run left. Otherwise the PC lane's hold is made and deleted by hand.
+hold a killed run left. Otherwise a lane's hold is made with `just driver hold` and deleted
+with `just driver release`, each taking `--lane pc`, `vps` or `both` (the default); `just
+driver status` shows whether each lane runs and is held, and how far each queued job has
+got.
 
 **When the maintainer's PC is suspect, the heavy runs go to the VPS.** Four
 `MEMORY_MANAGEMENT` bugchecks there (the last during a run, all four in `rustc.exe` at one
