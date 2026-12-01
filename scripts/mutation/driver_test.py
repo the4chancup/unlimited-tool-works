@@ -292,7 +292,8 @@ class Driver(unittest.TestCase):
         runs and then fails; while `self.vps_down` is set, every call fails
         with ssh's 255 and runs nothing. In front of each command, `sudo` logs
         its arguments to `$HOME/sudo.log` (and a `tee`'s input to
-        `$HOME/tee.in`), `systemctl` answers 3, and `python3` is this Python,
+        `$HOME/tee.in`), `systemctl` answers `active` for the lane's unit while
+        `$HOME/systemctl.active` exists, else 3, and `python3` is this Python,
         its printed paths with `/` and no `\\r`, as the VPS's would print them."""
         if BASH is None:
             self.skipTest("no bash for the fake VPS (Git Bash on Windows)")
@@ -308,7 +309,8 @@ class Driver(unittest.TestCase):
         functions = (
             'sudo() { echo "$*" >> "$HOME/sudo.log"; '
             'if [ "$2" = tee ]; then cat > "$HOME/tee.in"; fi; }; '
-            "systemctl() { return 3; }; "
+            'systemctl() { [ "$2" = studio-driver ] && '
+            '[ -e "$HOME/systemctl.active" ] && echo active || return 3; }; '
             # `\134` is a backslash: a `\\` would reach Git Bash as one.
             f"python3() {{ {python} \"$@\" | tr -d '\\r' | tr '\\134' /; }}; "
         )
@@ -4620,20 +4622,52 @@ class Driver(unittest.TestCase):
     def test_status_lists_each_lane_s_state_and_jobs(self):
         job = self.queue(shards=3)  # no host yet: the job stays here
         (job / "shard-1.todo").rename(job / "shard-1.pc")
-        (job / "shard-2.todo").rename(job / "shard-2.pc")
+        # A finished shard leaves only its `.done`: its lane marker is gone.
+        (job / "shard-2.todo").unlink()
         (job / "shard-2.done").touch()
         self.fake_vps()
-        self.make_remote_job(
-            "20260101T000000-fpk", {"crate": "fpk", "diff": True}, "shard-0.vps"
+        remote = self.make_remote_job(
+            "20260101T000000-fpk", {"crate": "fpk", "diff": True},
+            "shard-0.todo", "shard-1.vps", "shard-1.sh",
+            "shard-2.done", "shard-2.fetched",
         )
+        (remote / "shard-1").mkdir()  # a claimed shard's results folder
+        self.make_remote_job(
+            "20260102T000000-ftex", {"crate": "ftex"},
+            "shard-0.vps", "shard-1.vps", "shard-2.done", "shard-3.todo",
+        )
+        # A `.tmp` folder a send is still filling, `job.json` and all, is not a job.
+        sending = self.remote_queue() / "20260103T000000-dds_convert.tmp"
+        sending.mkdir()
+        (sending / "job.json").write_text("{}", encoding="utf-8")
         (self.home / "studio-driver" / "hold-vps").touch()
         self.assertEqual(driver.main(["driver.py", "status"]), 0)
         out = self.out.getvalue()
+        self.assertLess(out.index("driver: pc:"), out.index("driver: vps ("))
         self.assertIn("driver: pc: not running, not held", out)
         self.assertIn(f"{job.name}: 1 waiting, 1 running, 1 done", out)
         self.assertIn("driver: vps (bonfire): service inactive, held", out)
-        self.assertIn("20260101T000000-fpk diff: 0 waiting, 1 running, 0 done", out)
-        self.assertEqual(len(self.ssh_calls), 1, "the VPS lane is asked once")
+        self.assertIn("20260101T000000-fpk diff: 1 waiting, 1 running, 1 done", out)
+        self.assertIn("20260102T000000-ftex: 1 waiting, 2 running, 1 done", out)
+        self.assertNotIn("20260103T000000-dds_convert", out)
+        (self.home / "systemctl.active").touch()
+        self.out.seek(0)
+        self.out.truncate(0)
+        self.assertEqual(driver.main(["driver.py", "status"]), 0)
+        self.assertIn("service active", self.out.getvalue())
+        self.assertEqual(len(self.ssh_calls), 2, "each status asks the VPS once")
+
+    def test_a_sent_job_s_pc_line_says_where_its_counts_live(self):
+        self.fake_vps()
+        job = self.queue(shards=2)
+        self.assertTrue((job / "sent.json").exists())
+        self.out.seek(0)
+        self.out.truncate(0)
+        self.assertEqual(driver.main(["driver.py", "status", "--lane", "pc"]), 0)
+        lines = [line for line in self.out.getvalue().splitlines() if job.name in line]
+        self.assertEqual(
+            lines, [f"driver:   {job.name}, sent to bonfire: counted under vps"]
+        )
 
     def test_status_lane_asks_only_the_named_lanes(self):
         job = self.queue(shards=1)
@@ -4654,28 +4688,70 @@ class Driver(unittest.TestCase):
         self.assertEqual(driver.main(["driver.py", "hold"]), 0)
         self.assertEqual(hold_pc.read_bytes(), b"")
         self.assertTrue(hold_vps.exists())
+        self.assertIn(f"driver: pc: {hold_pc} made:", self.out.getvalue())
+        self.assertIn(f"driver: vps: {mutants.VPS_HOLD} made on bonfire:", self.out.getvalue())
         hold_pc.write_bytes(b"1234\n")
         self.out.seek(0)
         self.out.truncate(0)
+        # A hold of the PC lane alone makes no ssh call, and keeps a hold it finds.
         self.assertEqual(driver.main(["driver.py", "hold", "--lane", "pc"]), 0)
-        self.assertIn("already held", self.out.getvalue())
+        self.assertIn("driver: pc: already held", self.out.getvalue())
         self.assertEqual(hold_pc.read_bytes(), b"1234\n")
-        self.assertEqual(driver.main(["driver.py", "release", "--lane", "vps"]), 0)
-        self.assertFalse(hold_vps.exists())
-        self.assertTrue(hold_pc.exists())
+        self.assertEqual(len(self.ssh_calls), 1, "a PC-lane hold makes no ssh call")
+        self.out.seek(0)
+        self.out.truncate(0)
+        # Releasing the PC lane alone leaves the VPS's hold in place.
         self.assertEqual(driver.main(["driver.py", "release", "--lane", "pc"]), 0)
+        self.assertIn(f"driver: pc: {hold_pc} deleted:", self.out.getvalue())
+        self.assertFalse(hold_pc.exists())
+        self.assertTrue(hold_vps.exists())
+        self.out.seek(0)
+        self.out.truncate(0)
+        # A hold of the VPS lane alone makes no hold-pc, and a hold it finds
+        # reads "already held".
+        self.assertEqual(driver.main(["driver.py", "hold", "--lane", "vps"]), 0)
+        self.assertIn("driver: vps: already held", self.out.getvalue())
         self.assertFalse(hold_pc.exists())
         self.out.seek(0)
         self.out.truncate(0)
+        self.assertEqual(driver.main(["driver.py", "release", "--lane", "vps"]), 0)
+        self.assertIn(f"driver: vps: {mutants.VPS_HOLD} deleted on bonfire:", self.out.getvalue())
+        self.assertFalse(hold_vps.exists())
+        self.out.seek(0)
+        self.out.truncate(0)
+        self.assertEqual(driver.main(["driver.py", "release", "--lane", "vps"]), 0)
+        self.assertIn("driver: vps: not held on bonfire", self.out.getvalue())
         self.assertEqual(driver.main(["driver.py", "release", "--lane", "pc"]), 0)
-        self.assertIn("not held", self.out.getvalue())
+        self.assertIn("driver: pc: not held", self.out.getvalue())
+
+    def test_a_command_with_no_vps_host_acts_on_the_pc_lane_alone(self):
+        hold_pc = self.driver / "hold-pc"
+        self.assertEqual(driver.main(["driver.py", "status"]), 1)
+        self.assertEqual(driver.main(["driver.py", "hold"]), 1)
+        self.assertTrue(hold_pc.exists(), "the PC lane is held")
+        self.assertEqual(driver.main(["driver.py", "release"]), 1)
+        self.assertFalse(hold_pc.exists())
+        self.assertEqual(
+            self.out.getvalue().count("driver: vps: STUDIO_MUTANTS_REMOTE names no host"),
+            3, "each command's VPS part prints the no-host line",
+        )
+        for command in ("status", "hold", "release"):
+            self.out.seek(0)
+            self.out.truncate(0)
+            self.assertEqual(driver.main(["driver.py", command, "--lane", "pc"]), 0)
+            self.assertNotIn("driver: vps", self.out.getvalue())
+        self.assertFalse(hold_pc.exists(), "the hold made by `--lane pc` was released")
 
     def test_a_vps_command_reports_an_unreachable_lane_and_fails(self):
         self.fake_vps()
         self.vps_down = True
         self.assertEqual(driver.main(["driver.py", "hold"]), 1)
         self.assertTrue((self.driver / "hold-pc").exists())
-        self.assertIn("did not answer", self.out.getvalue())
+        out = self.out.getvalue()
+        named = [line for line in out.splitlines() if "bonfire" in line]
+        self.assertEqual(len(named), 1, "one line names the failed call")
+        self.assertIn("the call to bonfire failed", named[0])
+        self.assertNotIn("its jobs wait", out)
         self.assertEqual(driver.main(["driver.py", "status"]), 1)
         self.assertEqual(driver.main(["driver.py", "release"]), 1)
         self.assertEqual(driver.main(["driver.py", "status", "--lane", "pc"]), 0)

@@ -579,24 +579,33 @@ def remote_job(job: Path) -> str:
     return f"~/{REMOTE_DRIVER}/queue/{job.name}"
 
 
-def call_remote(
+def try_remote(
     host: str, command: str, timeout: float = mutants.POLL_CALL_TIMEOUT_SECONDS, **kwargs
-) -> subprocess.CompletedProcess | None:
-    """Run `command` on `host` through `mutants.ssh`, stopped after `timeout`
-    seconds. Returns None when the call fails or times out. The first
-    failure of an outage is printed; the next ones are not, until a call to
-    `host` succeeds again."""
+) -> tuple[subprocess.CompletedProcess | None, str | None]:
+    """One `mutants.ssh` call of `command` on `host`, stopped after `timeout`
+    seconds: (the call, None) when it exits 0, else (None, its failure:
+    an `OSError`, the timeout or a nonzero exit)."""
     try:
         called = mutants.ssh(host, command, timeout=timeout, **kwargs)
     except OSError as error:
-        failure = str(error)
+        return None, str(error)
     except subprocess.TimeoutExpired:
-        failure = f"timed out after {timeout} s"
-    else:
-        if called.returncode == 0:
-            unreachable.discard(host)
-            return called
-        failure = f"exit {called.returncode}"
+        return None, f"timed out after {timeout} s"
+    if called.returncode != 0:
+        return None, f"exit {called.returncode}"
+    return called, None
+
+
+def call_remote(
+    host: str, command: str, timeout: float = mutants.POLL_CALL_TIMEOUT_SECONDS, **kwargs
+) -> subprocess.CompletedProcess | None:
+    """`command` on `host` through `try_remote`. Returns None when the call
+    fails or times out. The first failure of an outage is printed; the next
+    ones are not, until a call to `host` succeeds again."""
+    called, failure = try_remote(host, command, timeout, **kwargs)
+    if called is not None:
+        unreachable.discard(host)
+        return called
     if host not in unreachable:
         unreachable.add(host)
         print(f"driver: a call to {host} failed ({failure}): its jobs wait until it answers",
@@ -1718,15 +1727,17 @@ def shard_counts(names: Iterable[str]) -> dict[str, int]:
     return counts
 
 
-def job_status(name: str, spec: dict, counts: dict[str, int],
+def job_status(name: str, spec: dict, counts: dict[str, int] | None,
                host: str | None = None) -> str:
     """A job's status line: its name, `rolling`/`diff` when `spec` carries
-    either flag, `sent to <host>` when it went to the VPS, and its shards'
+    either flag, then `sent to <host>: counted under vps` for a job sent to
+    the VPS (`counts` None, its markers living there), else its shards'
     counts (`shard_counts`)."""
     flags = "".join(f" {flag}" for flag in ("rolling", "diff") if spec.get(flag))
-    sent = f", sent to {host}" if host is not None else ""
+    if counts is None:
+        return f"{name}{flags}, sent to {host}: counted under vps"
     return (
-        f"{name}{flags}{sent}: {counts['waiting']} waiting, "
+        f"{name}{flags}: {counts['waiting']} waiting, "
         f"{counts['running']} running, {counts['done']} done"
     )
 
@@ -1742,10 +1753,7 @@ def parse_remote_status(output: str) -> tuple[str, bool, list[dict]]:
         if key == "job":
             jobs.append({"name": rest, "spec": {}, "marks": []})
         elif key == "spec" and jobs:
-            try:
-                jobs[-1]["spec"] = json.loads(rest)
-            except json.JSONDecodeError:
-                pass  # a half-written job.json shows as a job with no flags
+            jobs[-1]["spec"] = json.loads(rest)
         elif key == "marks" and jobs:
             jobs[-1]["marks"] = rest.split()
         elif key == "service":
@@ -1756,16 +1764,16 @@ def parse_remote_status(output: str) -> tuple[str, bool, list[dict]]:
 
 
 def vps_call(script: str) -> tuple[str, subprocess.CompletedProcess] | None:
-    """(host, its answer) for `script` run on the VPS through `call_remote`,
+    """(host, its answer) for `script` run on the VPS through `try_remote`,
     or None after printing why there is none: no host is set, or the call
-    got no answer."""
+    failed."""
     host = mutants.remote_host()
     if host is None:
         print("driver: vps: STUDIO_MUTANTS_REMOTE names no host", flush=True)
         return None
-    called = call_remote(host, script, capture_output=True, text=True)
+    called, failure = try_remote(host, script, capture_output=True, text=True)
     if called is None:
-        print(f"driver: vps: {host} did not answer", flush=True)
+        print(f"driver: vps: the call to {host} failed ({failure})", flush=True)
         return None
     return host, called
 
@@ -1799,11 +1807,14 @@ def status_pc() -> int:
     for job in jobs():
         try:
             spec = read_job(job)
+            host = sent_host(job)
+            # A sent job's markers live on the VPS: it is counted there.
+            counts = None
+            if host is None:
+                counts = shard_counts(p.name for p in job.iterdir())
         except FileNotFoundError:
             continue  # finished, and moved, since it was listed
-        counts = shard_counts(p.name for p in job.iterdir())
-        print(f"driver:   {job_status(job.name, spec, counts, sent_host(job))}",
-              flush=True)
+        print(f"driver:   {job_status(job.name, spec, counts, host)}", flush=True)
     return 0
 
 
