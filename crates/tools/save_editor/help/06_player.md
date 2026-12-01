@@ -1,11 +1,12 @@
-The **Player** menu works on the selected player:
+The **Player** menu works on the selected player, and **Set all stats…** and
+**Bump all stats…** on every selected player when several are:
 
-- **Set all stats…** gives every ability stat the same value, 40 to 99, and the
-  dialog's value starts at his Attacking Prowess (weak foot, form and injury are
-  not ability stats and stay as they are).
+- **Set all stats…** gives every selected player's ability stats the same value,
+  40 to 99. The dialog's value starts at the first selected player's Attacking
+  Prowess. Weak foot, form and injury are not ability stats and stay as they are.
 - **Bump all stats…** (Ctrl+B) adds the same amount, -10 to +10, to every
-  ability stat, each kept within 40 to 99, and the dialog remembers the last
-  amount used in this window.
+  ability stat of every selected player, each kept within 40 to 99, and the dialog
+  remembers the last amount used in this window.
 - **Hide default body (Enable FPC)** or **Show default body (Disable FPC)**
   (Ctrl+I): the entry's label names what the press will do, following the
   Appearance screen's FPC reading. It shows the default body of a player
@@ -13,6 +14,9 @@ The **Player** menu works on the selected player:
   the same write as the screen's Show default body and Hide default body.
 - **Copy/swap stats…** opens a window that copies one player's stats onto another,
   or trades them, and stays open for the next player.
+
+The FPC entry and the two Generate entries act on one player alone. With several players
+selected they are greyed out, and their hover reads "Acts on one player: select one row".
 
 Every operation is one undoable step. Set all stats and Bump all stats write the
 same fields the player view's abilities and skills part edits, so they set no
@@ -28,7 +32,7 @@ disabled while the aesthetics lock is on.
 **Copy and Swap stats**
 
 The window has two rows, Source and Destination, each picked by team and then
-by player. Both start on the selected player, or on the team's first player
+by player. Both start on the first selected player, or on the team's first player
 when a team row is selected. While the window stays open, clicking a player row
 in the list sets the Destination to that player (or to a clicked team row's
 first player), so you can copy one player's stats onto several others with a

@@ -83,6 +83,52 @@ of 61). When it is longer than an older version can hold, the field takes an amb
 its count turns red. A `\x11c` plus 8 hex digits inside a name is a color code, and the field
 keeps it as typed.
 
+**Selecting several players**
+
+The **Select all similar players** button under the player list opens a window for finding
+the players like the selected one. It is greyed out while a team row or several players are
+selected.
+
+In the window, three boxes choose what another player must share with the selected one:
+
+- **Position (registered)**: the registered position.
+- **Cards (skills, COM playing styles)**: both sets of cards.
+- **Stats (ability stats)**: every ability stat.
+
+**Look in** chooses the selected player's team or **Every team**, meaning every cup team.
+Each opening starts with the three boxes ticked and his team chosen.
+
+The button at the bottom, **Select 6 players** for example, selects every player who
+matches, its count including the one you started from. When nobody else matches, it reads
+**No other player matches** and is greyed out. With **Every team** chosen, the team
+dropdown moves to **All teams** and the filter empties, so every selected row is listed.
+
+Ctrl+click on a player row adds it to the selection or takes it out. Taking out all but
+one leaves that one selected, and Ctrl+click on the last one does nothing. Any other way
+of selecting a row, such as a plain click or the arrow keys, ends the selection of several
+players.
+
+**Editing several players**
+
+The right side's title is the selected players' count, as in `6 players`, with no id or
+name. It shows the **Stats** screen, and **Appearance** is greyed out because it is one
+player's screen.
+
+The fields show whether the selected players share a value:
+
+- A field whose value every selected player shares shows that value. Editing the field
+  writes the new value to all of them.
+- A number box they do not share is empty and greyed out, because it has no one value to
+  show.
+- A choice they do not share is blank but still usable. Picking one writes it to every
+  selected player. This covers dropdowns, Left/Right toggles and a position's C/B/A rating.
+
+A skill or COM playing style that only some of them hold shows a mixed mark in its checkbox.
+The first click takes the card from all of them, and the next click gives it to all of them.
+
+Name, Shirt name, Shirt number, Age and Captain belong to one player, so they are empty and
+greyed out. Every edit in this view reaches all the selected players as one undo step.
+
 **Undo and redo**
 
 Every edit can be undone: the **Edit** menu's **Undo** (Ctrl+Z) and **Redo** (Ctrl+Y or
@@ -93,8 +139,10 @@ step.
 
 Ctrl+C copies the selected row, and Ctrl+V pastes it onto another selected row of the same
 kind: a player's row copies his stats (the fields the **Player** menu's **Copy/swap stats…**
-moves), and a team's row copies its Gameplan. Each paste is one undo step. The **Edit** menu's
-**Copy** and **Paste** do the same as the two keys.
+moves), and a team's row copies its Gameplan. With several players selected, Ctrl+C copies
+nothing, while Ctrl+V pastes the copied stats onto every selected player. Each paste is one
+undo step, however many players it reaches. The **Edit** menu's **Copy** and **Paste** do the
+same as the two keys.
 
 On a team's **Gameplan** screen, a click on a **Preset** button (1, 2 or 3) or a formation
 button (**Kick-off**, **In-possession** or **Out-of-possession**) makes Ctrl+C copy that
@@ -112,11 +160,11 @@ text selected on screen copies that text.
 
 **Quick actions**
 
-Under the list, one **Make \<tier\>** button per tier of the AATF rules in use gives the
-player that tier's values (stats, form, injury resistance, weak foot, name color) as one
-undoable edit. **Set stats** sets every ability stat to the number beside it (40 to 99).
-These buttons act on the selected player, so they stay greyed out while a team row is
-selected.
+Under the list, one **Make \<tier\>** button per tier of the AATF rules in use gives that
+tier's values (stats, form, injury resistance, weak foot, name color) to every selected
+player. **Set stats** sets every selected player's ability stats to the number beside it
+(40 to 99). Each click is one undoable edit, even when several players are selected. The
+buttons stay greyed out while a team row is selected.
 
 **AATF ruleset**
 
@@ -175,10 +223,11 @@ While it is on, the editor itself is marked too:
   breaks a rule, otherwise a `✔`, amber when he has a warning, blue when he has only
   suggestions and green when there is nothing to fix (hover over it to see how many of each
   he has);
-- a field of the selected player that a row is about gets a mark just left of its label, or
-  after the panel's title when the row is about a whole panel (on Skills, after **Cards
-  used**): a red `✖` for an error, an amber `⚠` for a warning and a blue `ⓘ` for a
-  suggestion (hover over it to read its rows);
+- while one player is selected, a field of his that a row is about gets a mark just left of
+  its label, or after the panel's title when the row is about a whole panel (on Skills,
+  after **Cards used**): a red `✖` for an error, an amber `⚠` for a warning and a blue `ⓘ`
+  for a suggestion (hover over it to read its rows). When several players are selected,
+  these field marks are not shown, while the marks on the list's rows stay;
 - on the tactics pitch, a player fielded at a position he is not rated A at has his portrait
   crossed out, on every formation the preset fields him at that position.
 
@@ -208,7 +257,8 @@ While only a PES of another version is running, saving asks nothing.
 
 Closing the save or the window, or opening another save, with unsaved edits asks first,
 over a table of each changed field with its value in the file and in the editor. Save
-writes the edits, Discard loses them, and Cancel keeps everything as it was.
+writes the edits, Discard loses them, and Cancel keeps everything as it was. When one field
+is edited for several players, the table shows one row per player.
 
 Each row ends with an ×, which puts that one change back as the file has it and keeps
 your other edits, so you can drop a change you did not mean and save the rest. The × is
