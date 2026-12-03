@@ -16,9 +16,12 @@ use crate::view::{ActiveRules, Selection, abilities, group_on, info_strip, playe
 
 use super::Cell as ActiveCell;
 use super::columns::{self, Cell, CellRead, RowRead};
+use super::headings::{HEADING_UP_PAD, heading, sortable_heading};
+use super::sort::{Sort, SortBy, sort_rows};
 
 /// The parts of the view's selection the Squad table reads and writes,
-/// borrowed together for one draw.
+/// and its sort, borrowed together for one draw: `show` takes no more
+/// parameters.
 pub(super) struct SelectionState<'a> {
     /// The table's active cell, kept across frames.
     pub(super) cell: &'a mut ActiveCell,
@@ -26,24 +29,21 @@ pub(super) struct SelectionState<'a> {
     pub(super) selected: &'a mut Option<Selection>,
     /// The players selected together, shared with the player list.
     pub(super) group: &'a mut Vec<(u32, u8)>,
+    /// The table's sort, kept across frames and teams.
+    pub(super) sort: &'a mut Option<Sort>,
 }
 
 /// A body row's height (the draft's `#squad-table td` 20px).
 const ROW_HEIGHT: f32 = 20.0;
 /// The group headings' row height (the draft's `.sqgroups th` 18px).
 const GROUP_HEIGHT: f32 = 18.0;
-/// An upward heading's text's bottom over the row's bottom (the draft's
-/// `.sqheads th` 4px bottom padding plus the line box's 4px under it).
-const HEADING_UP_PAD: f32 = 8.0;
-/// An across heading's text's bottom over the row's bottom.
-const HEADING_ACROSS_PAD: f32 = 5.0;
 /// The frozen columns' widths (the draft's `.fz0`-`.fz2`): the place,
 /// the name and the registered position.
 const FROZEN_WIDTHS: [f32; 3] = [30.0, 158.0, 44.0];
 /// The frozen columns' span: `FROZEN_WIDTHS` summed.
 const FROZEN: f32 = FROZEN_WIDTHS[0] + FROZEN_WIDTHS[1] + FROZEN_WIDTHS[2];
 /// A cell's padding each side (the draft's `padding: 0 4px`).
-const CELL_PAD: f32 = 4.0;
+pub(super) const CELL_PAD: f32 = 4.0;
 /// The egui memory id the measured column widths are kept under: one
 /// entry, the last team shown, the save's revision and the ruleset it
 /// measured — a ruleset change moves cards between Skills and the
@@ -239,14 +239,15 @@ fn press_row(
             _ => None,
         };
         if let Some(now) = grouped.or(selected_row) {
-            selection.cell.row = if now.contains(&row) { row } else { now[0] };
+            let at = if now.contains(&row) { row } else { now[0] };
+            selection.cell.slot = rows[at].slot;
         }
     } else {
         let picked = group_rows(rows, team_id, *selection.selected, selection.group);
         if picked.as_ref().is_some_and(|rows| !rows.contains(&row)) {
             selection.group.clear();
         }
-        selection.cell.row = row;
+        selection.cell.slot = pressed.slot;
         if group_rows(rows, team_id, *selection.selected, selection.group).is_none() {
             *selection.selected = Some(Selection::Player(team_id, pressed.slot));
         }
@@ -256,12 +257,19 @@ fn press_row(
 
 /// Whether `(row, column)` is a selected cell: the active cell alone
 /// without a group, or the active column in each of the group's rows
-/// while one is on.
-fn selected_cell(row: usize, column: usize, picked: Option<&[usize]>, cell: &ActiveCell) -> bool {
+/// while one is on. `active_row` is the active cell's row in the
+/// table's order, its slot found again each draw.
+fn selected_cell(
+    row: usize,
+    column: usize,
+    picked: Option<&[usize]>,
+    cell: &ActiveCell,
+    active_row: usize,
+) -> bool {
     column == cell.column
         && match picked {
             Some(rows) => rows.contains(&row),
-            None => row == cell.row,
+            None => row == active_row,
         }
 }
 
@@ -308,19 +316,31 @@ pub(super) fn show(
         return;
     };
     let cols = columns::columns(file.version(), rules);
-    let rows = selection::rows(file, &TeamChoice::Team(team_id), "", TeamCategory::All);
+    let mut rows = selection::rows(file, &TeamChoice::Team(team_id), "", TeamCategory::All);
+    if let Some(sort) = selection.sort.as_ref() {
+        sort_rows(file, team, &cols, &mut rows, sort);
+    }
     // A cell left past a smaller table (another team, a ruleset with
     // fewer columns) comes back inside it before anything reads it.
-    selection.cell.row = selection.cell.row.min(rows.len().saturating_sub(1));
     selection.cell.column = selection.cell.column.min(cols.len());
     if selection.cell.follow {
         selection.cell.follow = false;
         if let Some(Selection::Player(team, slot)) = *selection.selected
             && team == team_id
-            && let Some(row) = rows.iter().position(|row| row.slot == slot)
+            && rows.iter().any(|row| row.slot == slot)
         {
-            selection.cell.row = row;
+            selection.cell.slot = slot;
         }
+    }
+    // The active cell's row in the table's order, its slot found again
+    // each draw: a sort moves the rows under it, not it. A slot the
+    // shown team does not hold reads as the table's first row's.
+    let active_row = rows
+        .iter()
+        .position(|row| row.slot == selection.cell.slot)
+        .unwrap_or(0);
+    if let Some(row) = rows.get(active_row) {
+        selection.cell.slot = row.slot;
     }
     let picked = group_rows(&rows, team_id, *selection.selected, selection.group);
     let (widths, head_height) = widths(ui, session, rules, team_id, &cols, &rows, team);
@@ -339,6 +359,22 @@ pub(super) fn show(
         content_w += width;
     }
     let content = egui::vec2(content_w, heading_height + rows.len() as f32 * ROW_HEIGHT);
+    // The sorted column's body tint: one rect under its cells, from the
+    // headings' bottom to the last row — a scrollable column's inside
+    // the scroll area so it scrolls with them, Pos's in the frozen band
+    // painted below. Halfway from `extreme` to `faint`, the draft's
+    // `#161616`.
+    let tint = {
+        let visuals = ui.visuals();
+        visuals
+            .extreme_bg_color
+            .lerp_to_gamma(visuals.faint_bg_color, 0.5)
+    };
+    let sorted_by = selection.sort.as_ref().map(|sort| &sort.by);
+    let sorted_pos = sorted_by == Some(&SortBy::Position);
+    let sorted_column = placed
+        .iter()
+        .find(|placed| Some(&placed.column.sort_by()) == sorted_by);
     // The frame's fill under everything (the draft's `.squad-scroll`:
     // extreme fill, the stroke edge last, the panels' radius).
     let radius = ui.visuals().widgets.noninteractive.corner_radius;
@@ -367,12 +403,20 @@ pub(super) fn show(
             .show_viewport(&mut table_ui, |ui, viewport| {
                 ui.set_min_size(content);
                 shown_offset = viewport.min.to_vec2();
+                if let Some(column) = sorted_column {
+                    let origin = ui.max_rect().min;
+                    let rect = egui::Rect::from_min_max(
+                        origin + egui::vec2(column.x, heading_height),
+                        origin + egui::vec2(column.x + column.w, content.y),
+                    );
+                    ui.painter().rect_filled(rect, 0.0, tint);
+                }
                 shown_rows = cells(
                     ui,
                     viewport,
                     &table_model,
                     heading_height,
-                    picked.as_deref(),
+                    (picked.as_deref(), active_row),
                     selection,
                 );
             })
@@ -393,6 +437,24 @@ pub(super) fn show(
     );
     ui.painter()
         .rect_filled(frozen_band, 0.0, visuals.extreme_bg_color);
+    // The edges are cell borders in the draft: they end at the last
+    // row's bottom, not the frame's, when the rows end above it.
+    let rows_bottom = (inner.min.y + content.y - shown_offset.y).min(inner.max.y);
+    // Pos's body tint when it is the sorted column, under its cells'
+    // own fills and the selection's wash as the scrollable tint is.
+    if sorted_pos {
+        ui.painter().rect_filled(
+            egui::Rect::from_min_max(
+                egui::pos2(
+                    inner.min.x + FROZEN - FROZEN_WIDTHS[2],
+                    inner.min.y + heading_height,
+                ),
+                egui::pos2(inner.min.x + FROZEN, rows_bottom),
+            ),
+            0.0,
+            tint,
+        );
+    }
     // The frozen cells' selection paint: a group row's # and Name filled,
     // the Pos cell washed or edged when column 0 is its selected or active
     // one. Painted here, under the grid lines and the frozen text.
@@ -429,8 +491,8 @@ pub(super) fn show(
         paint_selection(
             ui,
             position,
-            selected_cell(index, 0, picked.as_deref(), selection.cell),
-            index == selection.cell.row && selection.cell.column == 0,
+            selected_cell(index, 0, picked.as_deref(), selection.cell, active_row),
+            index == active_row && selection.cell.column == 0,
         );
     }
     // The groups' column runs, for the `gstart` edges and the row's
@@ -460,9 +522,6 @@ pub(super) fn show(
             ui.painter().hline(inner.min.x..=inner.max.x, y, faint);
         }
     }
-    // The edges are cell borders in the draft: they end at the last
-    // row's bottom, not the frame's, when the rows end above it.
-    let rows_bottom = (inner.min.y + content.y - shown_offset.y).min(inner.max.y);
     for &(first, _) in &runs {
         let x = inner.min.x + placed[first].x - shown_offset.x;
         if x >= inner.min.x + FROZEN {
@@ -503,17 +562,17 @@ pub(super) fn show(
         false,
         None,
     );
-    heading(
+    sortable_heading(
         ui,
         ui.scope_id().with(("squad frozen heading", 2)),
         egui::Rect::from_min_size(
             egui::pos2(inner.min.x + FROZEN - FROZEN_WIDTHS[2], head_top),
             egui::vec2(FROZEN_WIDTHS[2], head_height),
         ),
-        "Pos",
+        ("Pos", "Registered position"),
         false,
-        true,
-        Some("Registered position"),
+        SortBy::Position,
+        selection.sort,
     );
     // The scrollable columns' headings and the group row's labels, in a
     // child clipped to right of the frozen columns.
@@ -555,7 +614,7 @@ pub(super) fn show(
             let x = inner.min.x + placed.x - shown_offset.x;
             // A position's heading is its code, read across; every other
             // column's reads upwards (the draft's `.rot`).
-            heading(
+            sortable_heading(
                 &head_ui,
                 head_ui
                     .scope_id()
@@ -564,10 +623,10 @@ pub(super) fn show(
                     egui::pos2(x, head_top),
                     egui::vec2(placed.w, head_height),
                 ),
-                &placed.column.heading,
+                (&placed.column.heading, &placed.column.name),
                 placed.column.reads_up(),
-                true,
-                Some(&placed.column.name),
+                placed.column.sort_by(),
+                selection.sort,
             );
         }
     }
@@ -655,76 +714,6 @@ pub(super) fn show(
     );
 }
 
-/// A column heading's cell (the draft's `.sqheads th`): one hover
-/// response over the whole cell carrying the heading's Label node —
-/// its value `text`, its bounds the cell — with `tooltip` shown while
-/// it is hovered. `up` paints the text reading upwards, the draft's
-/// `.rot`, so the column is only as wide as its values: the turn is
-/// -90° about the galley's top-left `pos`, mapping the galley's x onto
-/// -y, so the text starts `HEADING_UP_PAD` over the cell's bottom and
-/// its line height is centred across the cell. Across, `centred`
-/// centres the text on the cell or leaves it `CELL_PAD` from the
-/// cell's left edge (`Name`), its bottom `HEADING_ACROSS_PAD` over the
-/// cell's bottom.
-fn heading(
-    ui: &egui::Ui,
-    id: egui::Id,
-    cell: egui::Rect,
-    text: &str,
-    up: bool,
-    centred: bool,
-    tooltip: Option<&str>,
-) {
-    let response = ui.interact(cell, id, egui::Sense::hover());
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, text));
-    // Shown while hovered, not through `on_hover_text`: a member scanning
-    // for a column cannot wait for egui's tooltip delay (the draft's
-    // `quickTip`), and egui reads that delay from the context's style,
-    // which no ui can change for its own widgets alone. `for_widget` is
-    // `on_hover_text`'s own tooltip without that check;
-    // `show_tooltip_text` would open a bare popup, not a tooltip.
-    if let Some(tooltip) = tooltip
-        && response.hovered()
-    {
-        egui::containers::Tooltip::for_widget(&response).show(|ui| {
-            ui.set_max_width(ui.spacing().tooltip_width);
-            ui.label(tooltip);
-        });
-    }
-    let font = egui::TextStyle::Body.resolve(ui.style());
-    let color = ui.visuals().text_color();
-    let galley = ui.painter().layout_no_wrap(text.to_owned(), font, color);
-    let mesh = galley.mesh_bounds;
-    let pos = if up {
-        // The visual rect spans `pos.x + mesh.y` across and
-        // `pos.y - mesh.x` up: centre the first and start the second
-        // `HEADING_UP_PAD` over the bottom.
-        egui::pos2(
-            cell.center().x - (mesh.min.y + mesh.max.y) / 2.0,
-            cell.max.y - HEADING_UP_PAD + mesh.min.x,
-        )
-    } else {
-        egui::pos2(
-            if centred {
-                cell.center().x - (mesh.min.x + mesh.max.x) / 2.0
-            } else {
-                // The galley's box, not its glyphs, starts at the
-                // padding so the heading lines up with the names
-                // below it.
-                cell.min.x + CELL_PAD - galley.rect.min.x
-            },
-            cell.max.y - HEADING_ACROSS_PAD - mesh.max.y,
-        )
-    };
-    let angle = if up {
-        -std::f32::consts::FRAC_PI_2
-    } else {
-        0.0
-    };
-    ui.painter()
-        .add(egui::epaint::TextShape::new(pos, galley, color).with_angle(angle));
-}
-
 /// `label` at `rect`'s left edge, centred in its height (the draft's
 /// `.fz1` `text-align: left`). Not `ui.put`: it centres the widget in
 /// the rect whatever the label's `halign`.
@@ -746,7 +735,7 @@ fn cells(
     viewport: egui::Rect,
     table: &TableModel,
     heading_height: f32,
-    picked: Option<&[usize]>,
+    (picked, active_row): (Option<&[usize]>, usize),
     selection: &mut SelectionState,
 ) -> std::ops::Range<usize> {
     let first = first_row(viewport.min.y);
@@ -776,8 +765,8 @@ fn cells(
                 egui::vec2(placed.w, ROW_HEIGHT),
             );
             let column = at + 1;
-            let washed = selected_cell(index, column, picked, selection.cell);
-            let active = index == selection.cell.row && column == selection.cell.column;
+            let washed = selected_cell(index, column, picked, selection.cell, active_row);
+            let active = index == active_row && column == selection.cell.column;
             match placed.column.cell(&read) {
                 Cell::Text(text) => {
                     paint_selection(ui, rect, washed, active);
