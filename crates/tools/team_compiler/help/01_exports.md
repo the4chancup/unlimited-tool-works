@@ -109,7 +109,7 @@ Six lines name a texture that cannot be used, each with the file:
 - `texture_codec_unsupported`: a `.dds` or `.ftex` in a format the compiler does not read (BC6H
   for one), or a 16-bit or interleaved `.tga`. Resave it.
 
-Both commands report them from each file's header alone, so `check` finds them too, except a
+`check` and `compile` both report them from each file's header alone, so `check` finds them too, except a
 codec that only the conversion finds unreadable (BC6H): `compile` reports that one. What is left
 out depends on where the texture is:
 

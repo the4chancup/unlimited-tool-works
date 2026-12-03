@@ -313,6 +313,9 @@ adapted throughout to the new export format.
      and a `<dif>` from the template `face_diff.bin`, plus `oral_dummy_win32.model` (the
      template `dummy.model`) and `dummy.mtl` (an empty `<materialset>`).
 
+   On pre-Fox a player's boots and gloves are models of his face, so his folder is blank only when
+   it holds no model at all.
+
    The blank folder's diff is always the bundled template, whatever `face_diff.bin` the player
    folder holds: without a face model the file has no face to shape, and the two other files
    found in such folders across the VGL26 exports are outdated FPC-dedicated diffs.
