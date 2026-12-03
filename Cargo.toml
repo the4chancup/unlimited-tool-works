@@ -101,6 +101,7 @@ zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 # Workspace crates, so a member depends on another by name alone.
 aatf = { path = "crates/libs/aatf" }
 aesthetics_export = { path = "crates/libs/aesthetics_export" }
+apk = { path = "crates/libs/apk" }
 archives = { path = "crates/libs/archives" }
 color_tools = { path = "crates/libs/color_tools" }
 cpk = { path = "crates/libs/cpk" }
