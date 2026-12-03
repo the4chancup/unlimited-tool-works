@@ -516,5 +516,6 @@ EU-MDL-43  GIVEN an old export "co - Spring" with faces, kits and no Logo folder
                 "co Midcup - Spring" with no logo file, reports no portrait_missing and ends
                 migration_clean; GIVEN a Logo folder added THEN a run as Full reports
                 portrait_missing (Warning) on that player, writes "co Full - Spring" and ends
-                migration_clean
+                migration_clean; WHEN it is upgraded with --loose THEN portrait_missing is
+                reported when its models are .fmdl files, and not when they are .model files
 ```

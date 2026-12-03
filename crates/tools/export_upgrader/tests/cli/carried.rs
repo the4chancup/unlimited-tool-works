@@ -895,6 +895,7 @@ fn the_kit_stand_in_s_old_spelling_is_written_team_kit_in_both_modes() {
     }
 }
 
+// EU-MDL-43
 #[test]
 fn a_loose_pre_fox_export_reports_no_missing_portrait_and_a_fox_one_does() {
     // `spec/export_upgrader.md` "Verification": loose mode validates a

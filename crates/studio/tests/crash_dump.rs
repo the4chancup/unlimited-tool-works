@@ -183,10 +183,7 @@ fn a_stack_overflow_leaves_a_dump_and_the_monitors_line() {
     assert!(last.ends_with(DUMP_WRITTEN_LINE), "{last}");
 }
 
-// ST-RUN-12: a second copy's crash files are its own slot's. With slot 1's
-// `utw.lock` held the way a running first copy holds it, the copy claims
-// slot 2: its monitor writes `utw.2.dmp` and its line in `utw.2.log`, and
-// slot 1's `utw.dmp` and `utw.log` are never created.
+// ST-RUN-12
 #[test]
 fn a_second_copy_leaves_its_dump_and_line_in_its_own_slot() {
     let sandbox = Sandbox::new("stack-second");
