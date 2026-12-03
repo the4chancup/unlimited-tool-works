@@ -284,4 +284,14 @@ fn a_save_with_no_cup_team_is_refused_and_the_list_untouched() {
         WORKING,
         "teams_list.txt is unchanged"
     );
+
+    // A working list that cannot be read changes nothing: the save is refused before it is.
+    let sandbox = Sandbox::new("teams_list_no_cup_team_unreadable");
+    let file = stock_file(PesVersion::Pes21);
+    fs::write(sandbox.path("EDIT"), file.to_bytes(&TEST_SALT).unwrap()).unwrap();
+    fs::create_dir(sandbox.path("data/teams_list.txt")).unwrap();
+
+    let run = sandbox.export_teams_list("EDIT", &["--yes"]);
+    run.assert_refused(2, &["the save holds no cup team (ids 701 to 920)"]);
+    assert!(sandbox.path("data/teams_list.txt").is_dir());
 }
