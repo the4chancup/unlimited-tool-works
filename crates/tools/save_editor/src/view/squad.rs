@@ -16,6 +16,21 @@ use crate::view::{
 mod columns;
 mod grid;
 
+/// The Squad table's active cell (the draft's `SQ.active` and
+/// `SQ.follow`): its row and column as the selection counts them — the
+/// frozen Pos column 0, the scrollable columns after it — and whether
+/// the next draw first moves it to the selected player's row.
+#[derive(Default)]
+pub(super) struct Cell {
+    /// The row index in the table's order.
+    pub(super) row: usize,
+    /// The column index: 0 is Pos, 1 onward the scrollable columns.
+    pub(super) column: usize,
+    /// Set when Squad is entered; the next draw puts `row` on the
+    /// selected player's row and clears this.
+    pub(super) follow: bool,
+}
+
 /// The room under the head's separator (the draft's `.squad-scroll`
 /// `margin-top`).
 const TABLE_MARGIN: f32 = 4.0;
@@ -93,6 +108,11 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
         egui::pos2(span.min.x, ui.cursor().min.y + TABLE_MARGIN),
         egui::pos2(span.max.x, ui.max_rect().max.y),
     );
+    let mut selection = grid::SelectionState {
+        cell: &mut view.squad_cell,
+        selected: &mut view.selected,
+        group: &mut view.group,
+    };
     grid::show(
         ui,
         session,
@@ -100,5 +120,6 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
         view.generation,
         team_id,
         table,
+        &mut selection,
     );
 }

@@ -12,9 +12,21 @@ use team_widgets::names::{append_name, plain_format};
 
 use crate::session::Session;
 use crate::session::selection::{self, TeamCategory, TeamChoice};
-use crate::view::{ActiveRules, abilities, info_strip, player_list};
+use crate::view::{ActiveRules, Selection, abilities, group_on, info_strip, player_list};
 
+use super::Cell as ActiveCell;
 use super::columns::{self, Cell, CellRead, RowRead};
+
+/// The parts of the view's selection the Squad table reads and writes,
+/// borrowed together for one draw.
+pub(super) struct SelectionState<'a> {
+    /// The table's active cell, kept across frames.
+    pub(super) cell: &'a mut ActiveCell,
+    /// The view's row selection, shared with the other screens.
+    pub(super) selected: &'a mut Option<Selection>,
+    /// The players selected together, shared with the player list.
+    pub(super) group: &'a mut Vec<(u32, u8)>,
+}
 
 /// A body row's height (the draft's `#squad-table td` 20px).
 const ROW_HEIGHT: f32 = 20.0;
@@ -160,6 +172,121 @@ impl Placed<'_> {
     }
 }
 
+/// The immutable table content the body's draw and presses read: the
+/// save and team their values come from, the rows in the table's order
+/// and the columns' placements.
+struct TableModel<'a> {
+    /// The open save the cells' player values come from.
+    file: &'a EditFile,
+    /// The shown team's record, which carries the shirt numbers and captaincy.
+    team: &'a TeamEntry,
+    /// The scrollable columns laid out for this draw.
+    placed: &'a [Placed<'a>],
+    /// The rostered players in the table's row order.
+    rows: &'a [selection::Row],
+}
+
+/// The rows of the players selected together, as indices in the table's
+/// order; `None` when no group is on or none of its rows is shown (the
+/// draft's `squadGroupRows`).
+fn group_rows(
+    rows: &[selection::Row],
+    team_id: u32,
+    selected: Option<Selection>,
+    group: &[(u32, u8)],
+) -> Option<Vec<usize>> {
+    if !group_on(selected, group) {
+        return None;
+    }
+    let picked: Vec<usize> = rows
+        .iter()
+        .enumerate()
+        .filter_map(|(index, row)| group.contains(&(team_id, row.slot)).then_some(index))
+        .collect();
+    (!picked.is_empty()).then_some(picked)
+}
+
+/// A press on `row`'s cell in `column` (the draft's `pressRow`, without
+/// its editing and drag parts): with Ctrl the row's player toggles in the
+/// group and the active cell stays on one of the group's rows; without
+/// Ctrl a press inside the group keeps it, one outside ends it, and with
+/// no group on the row's player becomes the selected one.
+fn press_row(
+    table: &TableModel,
+    row: usize,
+    column: usize,
+    ctrl: bool,
+    selection: &mut SelectionState,
+) {
+    let Some(pressed) = table.rows.get(row) else {
+        return;
+    };
+    let rows = table.rows;
+    let team_id = table.team.id;
+    if ctrl {
+        player_list::toggle_in_group(
+            &mut *selection.selected,
+            &mut *selection.group,
+            team_id,
+            pressed.slot,
+        );
+        let grouped = group_rows(rows, team_id, *selection.selected, selection.group);
+        let selected_row = match *selection.selected {
+            Some(Selection::Player(team, slot)) if team == team_id => rows
+                .iter()
+                .position(|row| row.slot == slot)
+                .map(|row| vec![row]),
+            _ => None,
+        };
+        if let Some(now) = grouped.or(selected_row) {
+            selection.cell.row = if now.contains(&row) { row } else { now[0] };
+        }
+    } else {
+        let picked = group_rows(rows, team_id, *selection.selected, selection.group);
+        if picked.as_ref().is_some_and(|rows| !rows.contains(&row)) {
+            selection.group.clear();
+        }
+        selection.cell.row = row;
+        if group_rows(rows, team_id, *selection.selected, selection.group).is_none() {
+            *selection.selected = Some(Selection::Player(team_id, pressed.slot));
+        }
+    }
+    selection.cell.column = column;
+}
+
+/// Whether `(row, column)` is a selected cell: the active cell alone
+/// without a group, or the active column in each of the group's rows
+/// while one is on.
+fn selected_cell(row: usize, column: usize, picked: Option<&[usize]>, cell: &ActiveCell) -> bool {
+    column == cell.column
+        && match picked {
+            Some(rows) => rows.contains(&row),
+            None => row == cell.row,
+        }
+}
+
+/// A selected cell's wash and the active cell's edge (the draft's
+/// `td.insel` and `td.active`), painted over the cell's own fill and
+/// under its text.
+fn paint_selection(ui: &egui::Ui, rect: egui::Rect, selected: bool, active: bool) {
+    let visuals = ui.visuals();
+    if selected {
+        ui.painter().rect_filled(
+            rect,
+            0.0,
+            visuals.selection.bg_fill.gamma_multiply(112.0 / 255.0),
+        );
+    }
+    if active {
+        ui.painter().rect_stroke(
+            rect,
+            0.0,
+            egui::Stroke::new(2.0, visuals.selection.stroke.color),
+            egui::StrokeKind::Inside,
+        );
+    }
+}
+
 /// The table's draw (the draft's `squadTable`): one `ScrollArea`
 /// scrolling both ways over the whole table's size — the frozen
 /// columns' span and the heading rows' included — drawing only the rows
@@ -174,6 +301,7 @@ pub(super) fn show(
     generation: u64,
     team_id: u32,
     table: egui::Rect,
+    selection: &mut SelectionState,
 ) {
     let file = session.file();
     let Some(team) = file.team(team_id) else {
@@ -181,6 +309,20 @@ pub(super) fn show(
     };
     let cols = columns::columns(file.version(), rules);
     let rows = selection::rows(file, &TeamChoice::Team(team_id), "", TeamCategory::All);
+    // A cell left past a smaller table (another team, a ruleset with
+    // fewer columns) comes back inside it before anything reads it.
+    selection.cell.row = selection.cell.row.min(rows.len().saturating_sub(1));
+    selection.cell.column = selection.cell.column.min(cols.len());
+    if selection.cell.follow {
+        selection.cell.follow = false;
+        if let Some(Selection::Player(team, slot)) = *selection.selected
+            && team == team_id
+            && let Some(row) = rows.iter().position(|row| row.slot == slot)
+        {
+            selection.cell.row = row;
+        }
+    }
+    let picked = group_rows(&rows, team_id, *selection.selected, selection.group);
     let (widths, head_height) = widths(ui, session, rules, team_id, &cols, &rows, team);
     // The heading band: the group row over the column headings' row.
     let heading_height = GROUP_HEIGHT + head_height;
@@ -207,6 +349,12 @@ pub(super) fn show(
     // shows, for the bands' own draw.
     let mut shown_offset = egui::Vec2::ZERO;
     let mut shown_rows = 0..0usize;
+    let table_model = TableModel {
+        file,
+        team,
+        placed: &placed,
+        rows: &rows,
+    };
     let output = {
         let mut table_ui = ui.new_child(egui::UiBuilder::new().max_rect(table));
         // A solid bar's track paints the extreme fill in at full
@@ -219,7 +367,14 @@ pub(super) fn show(
             .show_viewport(&mut table_ui, |ui, viewport| {
                 ui.set_min_size(content);
                 shown_offset = viewport.min.to_vec2();
-                shown_rows = cells(ui, viewport, file, team, &placed, &rows, heading_height);
+                shown_rows = cells(
+                    ui,
+                    viewport,
+                    &table_model,
+                    heading_height,
+                    picked.as_deref(),
+                    selection,
+                );
             })
     };
     let inner = output.inner_rect;
@@ -238,6 +393,46 @@ pub(super) fn show(
     );
     ui.painter()
         .rect_filled(frozen_band, 0.0, visuals.extreme_bg_color);
+    // The frozen cells' selection paint: a group row's # and Name filled,
+    // the Pos cell washed or edged when column 0 is its selected or active
+    // one. Painted here, under the grid lines and the frozen text.
+    for index in shown_rows.clone() {
+        let y = inner.min.y + heading_height + index as f32 * ROW_HEIGHT - shown_offset.y;
+        let row_rect =
+            egui::Rect::from_min_size(egui::pos2(inner.min.x, y), egui::vec2(FROZEN, ROW_HEIGHT))
+                .intersect(frozen_band);
+        if !row_rect.is_positive() {
+            continue;
+        }
+        let row_picked = picked.as_ref().is_some_and(|rows| rows.contains(&index));
+        if row_picked {
+            let number = egui::Rect::from_min_size(
+                row_rect.min,
+                egui::vec2(FROZEN_WIDTHS[0], row_rect.height()),
+            );
+            let name = egui::Rect::from_min_max(
+                egui::pos2(inner.min.x + FROZEN_WIDTHS[0], row_rect.min.y),
+                egui::pos2(
+                    inner.min.x + FROZEN_WIDTHS[0] + FROZEN_WIDTHS[1],
+                    row_rect.max.y,
+                ),
+            );
+            ui.painter()
+                .rect_filled(number, 0.0, visuals.selection.bg_fill);
+            ui.painter()
+                .rect_filled(name, 0.0, visuals.selection.bg_fill);
+        }
+        let position = egui::Rect::from_min_max(
+            egui::pos2(inner.min.x + FROZEN - FROZEN_WIDTHS[2], row_rect.min.y),
+            egui::pos2(inner.min.x + FROZEN, row_rect.max.y),
+        );
+        paint_selection(
+            ui,
+            position,
+            selected_cell(index, 0, picked.as_deref(), selection.cell),
+            index == selection.cell.row && selection.cell.column == 0,
+        );
+    }
     // The groups' column runs, for the `gstart` edges and the row's
     // headings.
     let mut runs: Vec<(usize, usize)> = Vec::new();
@@ -420,6 +615,37 @@ pub(super) fn show(
             ),
             egui::Label::new(position).wrap_mode(egui::TextWrapMode::Extend),
         );
+        // The frozen span's one hit region per row, made after its Labels
+        // so they do not take the click. # and Name press the row in the
+        // active column; the Pos cell's own span presses column 0.
+        let hit =
+            egui::Rect::from_min_size(egui::pos2(inner.min.x, y), egui::vec2(FROZEN, ROW_HEIGHT))
+                .intersect(frozen_band);
+        if hit.is_positive() {
+            let response = frozen_ui.interact(
+                hit,
+                frozen_ui
+                    .scope_id()
+                    .with(("squad frozen row", team.id, row.slot)),
+                egui::Sense::click(),
+            );
+            if response.clicked()
+                && let Some(pos) = response.interact_pointer_pos()
+            {
+                let column = if pos.x >= inner.min.x + FROZEN - FROZEN_WIDTHS[2] {
+                    0
+                } else {
+                    selection.cell.column
+                };
+                press_row(
+                    &table_model,
+                    index,
+                    column,
+                    frozen_ui.input(|input| input.modifiers.command),
+                    selection,
+                );
+            }
+        }
     }
     ui.painter().rect_stroke(
         table,
@@ -518,24 +744,30 @@ fn put_left(ui: &mut egui::Ui, rect: egui::Rect, label: egui::Label) {
 fn cells(
     ui: &mut egui::Ui,
     viewport: egui::Rect,
-    file: &EditFile,
-    team: &TeamEntry,
-    placed: &[Placed],
-    rows: &[selection::Row],
+    table: &TableModel,
     heading_height: f32,
+    picked: Option<&[usize]>,
+    selection: &mut SelectionState,
 ) -> std::ops::Range<usize> {
     let first = first_row(viewport.min.y);
-    let last = last_row(viewport.max.y, rows.len(), heading_height);
+    let last = last_row(viewport.max.y, table.rows.len(), heading_height);
     let origin = ui.max_rect().min;
-    for (index, row) in rows.iter().enumerate().take(last).skip(first) {
+    // `origin` moves with the scroll; adding the offset back gives the
+    // body top in screen coordinates, under the heading band.
+    let body_top = origin.y + viewport.min.y + heading_height;
+    let content_w = table
+        .placed
+        .last()
+        .map_or(FROZEN, |placed| placed.x + placed.w);
+    for (index, row) in table.rows.iter().enumerate().take(last).skip(first) {
         let read = RowRead {
-            version: file.version(),
-            team,
-            player: file.player(row.player_id),
+            version: table.file.version(),
+            team: table.team,
+            player: table.file.player(row.player_id),
             slot: row.slot,
         };
         let top = origin.y + heading_height + index as f32 * ROW_HEIGHT;
-        for placed in placed {
+        for (at, placed) in table.placed.iter().enumerate() {
             if !placed.in_view(viewport.min.x, viewport.width()) {
                 continue;
             }
@@ -543,14 +775,19 @@ fn cells(
                 egui::pos2(origin.x + placed.x, top),
                 egui::vec2(placed.w, ROW_HEIGHT),
             );
+            let column = at + 1;
+            let washed = selected_cell(index, column, picked, selection.cell);
+            let active = index == selection.cell.row && column == selection.cell.column;
             match placed.column.cell(&read) {
                 Cell::Text(text) => {
+                    paint_selection(ui, rect, washed, active);
                     ui.put(
                         rect,
                         egui::Label::new(text).wrap_mode(egui::TextWrapMode::Extend),
                     );
                 }
                 Cell::Radio(on) => {
+                    paint_selection(ui, rect, washed, active);
                     ui.scope_builder(
                         egui::UiBuilder::new().max_rect(rect).layout(
                             egui::Layout::centered_and_justified(egui::Direction::TopDown),
@@ -575,6 +812,7 @@ fn cells(
                     if let Some(fill) = fill {
                         ui.painter().rect_filled(rect, 0.0, fill);
                     }
+                    paint_selection(ui, rect, washed, active);
                     ui.put(
                         rect,
                         egui::Label::new(
@@ -584,6 +822,7 @@ fn cells(
                     );
                 }
                 Cell::Check(on) => {
+                    paint_selection(ui, rect, washed, active);
                     let mut on = on;
                     ui.scope_builder(
                         egui::UiBuilder::new().max_rect(rect).layout(
@@ -592,6 +831,41 @@ fn cells(
                         |ui| {
                             add_enabled_ui(ui, false, |ui| checkbox_without_text(ui, &mut on));
                         },
+                    );
+                }
+            }
+        }
+        // One hit region per row over the scrollable columns, not one
+        // widget per cell; the pointer's x names the column. It is made
+        // after the cells so their selectable Labels do not take the click.
+        // The part under the frozen headings is no hit: the band covers it.
+        let hit = egui::Rect::from_min_max(
+            egui::pos2(origin.x + FROZEN, top.max(body_top)),
+            egui::pos2(origin.x + content_w, top + ROW_HEIGHT),
+        );
+        if hit.is_positive() {
+            let response = ui.interact(
+                hit,
+                ui.scope_id()
+                    .with(("squad scroll row", table.team.id, row.slot)),
+                egui::Sense::click(),
+            );
+            if response.clicked()
+                && let Some(pos) = response.interact_pointer_pos()
+            {
+                let x = pos.x - origin.x;
+                let column = table
+                    .placed
+                    .iter()
+                    .position(|placed| x >= placed.x && x < placed.x + placed.w)
+                    .map(|column| column + 1);
+                if let Some(column) = column {
+                    press_row(
+                        table,
+                        index,
+                        column,
+                        ui.input(|input| input.modifiers.command),
+                        selection,
                     );
                 }
             }
