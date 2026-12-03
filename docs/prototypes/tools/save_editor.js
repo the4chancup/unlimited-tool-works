@@ -281,8 +281,10 @@ input[type=checkbox]:indeterminate, input[type=checkbox]:checked:indeterminate {
   cursor: pointer; }
 #squad-table .sqgroups th { top: 0; height: 18px; color: var(--strong); text-align: left; cursor: default; }
 /* Under the group row: its top is set from the group row's height once laid out. */
-#squad-table .sqheads th { top: 19px; vertical-align: bottom; padding-bottom: 4px; }
-#squad-table .sortmark { display: block; line-height: 10px; font-size: 9px; }
+/* Room for the sort's triangle under every heading, so a click moves nothing. */
+#squad-table .sqheads th { top: 19px; vertical-align: bottom; padding-bottom: 14px; }
+#squad-table .sortmark { position: absolute; left: 0; right: 0; bottom: 4px;
+  line-height: 10px; font-size: 9px; text-align: center; }
 #squad-table .sqheads th:hover { color: var(--strong); }
 /* A heading reads upwards, so a column is as narrow as its values. */
 #squad-table .rot { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; }
@@ -5630,14 +5632,14 @@ function squadParse(col, text) {
 }
 
 // The rows as drawn: the team's players in roster order, or sorted by one column for a
-// look (greatest first, then smallest first; A over B over C; a card held over none), the
-// roster's order breaking ties.
+// look (greatest first, then smallest first; A over B over C; a card held over none; the
+// registered position in the game's order), the roster's order breaking ties.
 function squadRows(team, cols) {
   const rows = team.players.slice();
   const col = SQ.sort && cols.find(c => c.key === SQ.sort.key);
   if (!col) return rows;
   const rank = p => { const x = col.get(p);
-    return col.kind === "rating" ? "CBA".indexOf(x) : col.kind === "check" || col.kind === "radio" ? (x ? 1 : 0)
+    return col.key === "registered" ? POSITIONS.indexOf(x) : col.kind === "rating" ? "CBA".indexOf(x) : col.kind === "check" || col.kind === "radio" ? (x ? 1 : 0)
       : col.kind === "held" ? col.count(p) : x; };
   const sign = SQ.sort.dir === "desc" ? 1 : -1;
   return rows.sort((a, b) => {
@@ -5847,6 +5849,7 @@ function squadTable(team) {
   const sortBy = col => {
     const s = SQ.sort && SQ.sort.key === col.key ? SQ.sort.dir : null;
     SQ.sort = s === null ? { key: col.key, dir: "desc" } : s === "desc" ? { key: col.key, dir: "asc" } : null;
+    SQ.follow = true; // the active cell stays on the selected player's row
     render();
   };
   const headCell = (col, cls, span) => {
@@ -5859,10 +5862,7 @@ function squadTable(team) {
       col.short || col.kind === "held"
         ? h("span", { class: col.kind === "held" ? "gname" : "" }, col.kind === "held" ? col.label : col.short)
         : h("span", { class: "rot" }, col.label), mark);
-    const by = col.kind === "held" ? "by how many, " : "";
-    quickTip(th, col.label + (dir === "desc" ? " (" + by + "greatest first; click for smallest first)"
-      : dir === "asc" ? " (" + by + "smallest first; click for the roster's order)"
-      : " (click to sort " + by + "greatest first)"));
+    quickTip(th, col.label);
     return th;
   };
   const heldCount = cols.filter(c => c.kind === "held").length;
@@ -8412,7 +8412,7 @@ function comparatorPanel() {
     h("div", { class: "row" },
       weak("Second save "),
       combo([[null, "(pick a save)"]].concat(SECOND_SAVES.map(d => [d.key, d.label + " (PES " + d.version + ")"])),
-        S.cmp.second, v => v && cmpPick(v), { title: "Pick the save to compare the open one against" }),
+        S.cmp.second, v => v && cmpPick(v)),
       S.cmp.second ? button("Export", () => {
         S.cmp.exportText = cmpExport();
         publishNotice("Diff exported: the report's lines for the " + cmpRows().length + " rows shown", null, "success");
@@ -8705,7 +8705,7 @@ function setLive(on) {
 // check at all. sample wording: the tooltip.
 function liveButton() {
   const b = button("▶ Live AATF", () => { setLive(!LIVE.on); render(); },
-    { title: "Check the open team after every edit (the setting is remembered)" });
+    { title: "Check the open team after every edit" });
   b.className = "livebtn" + (LIVE.on ? " on" : "");
   b.id = "live-toggle";
   return b;
@@ -9296,7 +9296,7 @@ function patApply() {
 function patchPanel() {
   const c = h("div", {},
     h("div", { class: "row" },
-      button("Open patch\u2026", () => { patOpen(); render(); }, { title: "Pick a patch the Compiler wrote" }),
+      button("Open patch\u2026", () => { patOpen(); render(); }),
       S.pat.loaded && !S.pat.refused
         ? weak(PATCH21.path.split("\\").pop() + ": " + PATCH21.teams
             .filter(t => !S.pat.skipped.includes(t))
@@ -9306,7 +9306,7 @@ function patchPanel() {
         : null,
       S.pat.loaded && !S.pat.refused
         ? button("Apply", () => { patApply(); render(); },
-            { disabled: S.pat.applied, title: "Write the patch into the save as one undoable edit" })
+            { disabled: S.pat.applied })
         : null));
   if (S.pat.refused)
     c.append(h("div", { class: "row err", id: "pat-refused" }, S.pat.refused));
@@ -9837,8 +9837,7 @@ function interchangePanel() {
     h("div", { class: "row" }, "Import into " + t.name + " (" + t.id + ") ",
       "file ",
       combo([[null, "(pick a file)"]].concat(files), S.ix.file,
-        v => { S.ix.file = v; S.ix.applied = null; },
-        { title: "Pick the team file to import; its extension decides how it is read" })),
+        v => { S.ix.file = v; S.ix.applied = null; })),
     // A row of its own: beside Import into, a long team name pushed the row
     // past the panel's width.
     ixOwnTeamButton(S.ix.file && ixFile(S.ix.file), t));
@@ -9934,9 +9933,8 @@ function interchangePanel() {
   const unchanged = !refusal && chosen && !ixChanges(d);
   c.append(h("div", { class: "row" },
     button("Apply", () => { ixApply(d); S.ix.applied = d.label; render(); },
-      { disabled: !!refusal || !chosen || unchanged,
-        title: "Write the chosen sections as one undoable edit" }),
-    "The changes can be undone and stay unsaved until you click Save."));
+      { disabled: !!refusal || !chosen || unchanged }),
+    "The changes stay unsaved until you click Save."));
   if (S.ix.applied)
     c.append(h("div", { class: "row" }, "Applied " + S.ix.applied + "."));
   else if (unchanged)

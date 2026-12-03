@@ -976,11 +976,7 @@ fn contents(
             team.id
         ));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-            if ui
-                .button("Pick\u{2026}")
-                .on_hover_text("Pick the team file to import; its extension decides how it is read")
-                .clicked()
-            {
+            if ui.button("Pick\u{2026}").clicked() {
                 action = Some(Action::Pick);
             }
             match &interchange.picked {
@@ -1112,12 +1108,11 @@ fn contents(
             staged.import.is_ok() && any_chosen && !unchanged,
             egui::Button::new("Apply"),
         )
-        .on_hover_text("Write the chosen sections as one undoable edit")
         .clicked()
         {
             action = Some(Action::Apply);
         }
-        ui.label("The changes can be undone and stay unsaved until you click Save.");
+        ui.label("The changes stay unsaved until you click Save.");
     });
     if interchange.applied == Some(revision) {
         ui.label(format!("Applied {}.", file_name(&picked.path)));

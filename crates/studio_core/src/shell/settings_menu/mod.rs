@@ -152,11 +152,9 @@ impl SettingsMenu {
                     ui,
                     "PES folder",
                     "pes_folder_path",
-                    "The folder PES is installed in, where ** stands for the version's \
-                     two digits (20** becomes 2019 for PES 2019). When the folder you \
-                     browse to has the selected version's year in its name, the year \
-                     is stored as 20** so that switching versions switches folders \
-                     too. Any other folder is stored as you picked it.",
+                    "The folder PES is installed in. ** stands for the version's two \
+                     digits, so the folder follows the PES version (20** is \
+                     2019 for PES 2019).",
                     &mut self.pes_folder,
                     &mut common.pes_folder_path,
                 );
@@ -181,25 +179,13 @@ impl SettingsMenu {
                         checkbox(ui, &mut self.per_version, "A folder per version")
                     })
                 })
-                .on_hover_text(
-                    "Gives each PES version a folder of its own, for installs \
-                         whose folders do not follow one pattern.",
-                )
-                .on_disabled_hover_text(
-                    "Empty every version's folder to switch this off, because a \
-                         filled one is still used while it is hidden.",
-                );
+                .on_hover_text("For installs whose folders do not follow one pattern.")
+                .on_disabled_hover_text("Empty every version's folder to switch this off.");
                 ui.end_row();
                 if self.per_version {
                     for version in PesVersion::ALL {
                         let label = format!("PES {} folder", version.year());
                         let key = format!("pes_folders.{}", version.number());
-                        let tip = format!(
-                            "PES {}'s own folder, used as written instead of the \
-                             PES folder above. Leave it empty to use the PES folder \
-                             above.",
-                            version.year()
-                        );
                         let mut current = common
                             .pes_folders
                             .get(&version)
@@ -209,7 +195,7 @@ impl SettingsMenu {
                             ui,
                             &label,
                             &key,
-                            &tip,
+                            "Used instead of the PES folder above, unless it is empty.",
                             self.per_version_folders.entry(version).or_default(),
                             &mut current,
                         ) {
@@ -227,8 +213,8 @@ impl SettingsMenu {
                     ui,
                     "Exports folder",
                     "exports_folder_path",
-                    "The exports folder a compile reads when no other folder is \
-                     given. A relative path starts from the folder UTW.exe is in.",
+                    "The folder the Compiler reads exports from. A relative path \
+                     starts from the folder UTW.exe is in.",
                     &mut self.exports_folder,
                     &mut exports,
                 ) {
@@ -239,8 +225,7 @@ impl SettingsMenu {
                     ui,
                     "Threads",
                     "thread_count",
-                    "How many processor threads a tool's run uses, where 0 means \
-                     all of them but one.",
+                    "How many processor threads a run uses. 0 means all of them but one.",
                 );
                 let max = available_parallelism()
                     .map(|count| count.get())
@@ -275,8 +260,7 @@ impl SettingsMenu {
                     ui,
                     "Memory cap",
                     "memory_cap_percent",
-                    "The most memory a tool's run may budget for, in percent of \
-                     the PC's memory.",
+                    "The share of the PC's memory a run can use.",
                 );
                 let mut memory_cap = common.memory_cap_percent;
                 // The box holds the number alone and `%` follows it as the row's text,
@@ -366,7 +350,7 @@ impl SettingsMenu {
                 }
                 ui.end_row();
 
-                let theme = row_label(ui, "Theme", "theme", "The window's color theme.");
+                let theme = row_label(ui, "Theme", "theme", "");
                 let mut picked = common.theme;
                 let combo = egui::ComboBox::from_id_salt("settings-theme")
                     .selected_text(theme_label(picked))
@@ -390,11 +374,7 @@ impl SettingsMenu {
                     ui,
                     "Invert number scrolling",
                     "invert_number_scrolling",
-                    "Reverses the mouse wheel over a number box, the box beside \
-                     a slider included: wheel down then raises the number, and \
-                     wheel up lowers it. A slider's rail and a toggle always \
-                     move right on wheel down, and a dropdown always takes the \
-                     item below. Scrolling a pane is not affected.",
+                    "Wheel down over a number box raises the number, and wheel up lowers it.",
                 );
                 let mut on = common.invert_number_scrolling;
                 if checkbox_row(ui, |ui| checkbox_without_text(ui, &mut on))
@@ -406,12 +386,7 @@ impl SettingsMenu {
                 }
                 ui.end_row();
 
-                let updates = row_label(
-                    ui,
-                    "Check for updates",
-                    "check_for_updates",
-                    "Whether the program checks for a newer version.",
-                );
+                let updates = row_label(ui, "Check for updates", "check_for_updates", "");
                 let mut on = common.check_for_updates;
                 if checkbox_row(ui, |ui| checkbox_without_text(ui, &mut on))
                     .labelled_by(updates.id)
@@ -444,8 +419,7 @@ fn version_row(
         ui,
         "PES version",
         "pes_version",
-        "The PES version for the tools that work with one game, the same setting as \
-         the sidebar's PES version box.",
+        "The same setting as the sidebar's PES version box.",
     );
     let blocker = version_blocker(tools);
     let mut picked = common.pes_version;

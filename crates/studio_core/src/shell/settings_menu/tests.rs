@@ -689,11 +689,8 @@ fn the_invert_number_scrolling_row_writes_the_setting_and_turns_the_wheel() {
     assert!(
         has_text(
             &nodes,
-            "invert_number_scrolling: Reverses the mouse wheel over a number \
-             box, the box beside a slider included: wheel down then raises \
-             the number, and wheel up lowers it. A slider's rail and a \
-             toggle always move right on wheel down, and a dropdown always \
-             takes the item below. Scrolling a pane is not affected."
+            "invert_number_scrolling: Wheel down over a number box raises \
+             the number, and wheel up lowers it."
         ),
         "the tooltip is the settings key, then the row's tip"
     );
@@ -1118,8 +1115,7 @@ fn a_row_labels_tooltip_leads_with_the_settings_key() {
     assert!(
         has_text(
             &nodes,
-            "thread_count: How many processor threads a tool's run uses, where 0 \
-             means all of them but one."
+            "thread_count: How many processor threads a run uses. 0 means all of them but one."
         ),
         "the tooltip is the settings key, then the row's tip"
     );

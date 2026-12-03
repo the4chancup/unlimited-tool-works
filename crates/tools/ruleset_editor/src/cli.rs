@@ -26,12 +26,12 @@ const WRITE_FAILED: u8 = 3;
 
 #[derive(Debug, Subcommand)]
 enum RulesetCommand {
-    /// Load-time validation of a rules file: each finding prints, exit 1 if any.
+    /// Check that a rules file loads, and print each problem it has.
     Validate(FileArgs),
-    /// Replace an older official logic section with this build's current one;
-    /// the replaced file is kept as <file>.bak.
+    /// Replace a file's older official checking code with this build's; the old
+    /// file is kept as <file>.bak.
     UpdateLogic(FileArgs),
-    /// The ruleset as readable rules text, printed, or written with `-o`.
+    /// Print the ruleset as readable rules text.
     Summary(SummaryArgs),
 }
 

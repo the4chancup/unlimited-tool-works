@@ -60,7 +60,7 @@ impl ShellCondition {
                  session and tried again at the next save."
             ),
             ShellCondition::UpdateAvailable { version } => format!(
-                "{} {} is out. Click Details to see what changed and to update.",
+                "{} {} is out.",
                 crate::APP_NAME,
                 crate::shell::version_label_of(version, false)
             ),
@@ -216,8 +216,7 @@ mod tests {
         };
         assert_eq!(
             offer.tooltip(),
-            "Unlimited Tool Works v0.0.2 pre-alpha is out. Click Details to see what changed \
-             and to update."
+            "Unlimited Tool Works v0.0.2 pre-alpha is out."
         );
     }
 }

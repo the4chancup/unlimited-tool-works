@@ -216,7 +216,7 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
 
   A double click on a team row sets the selector to that team and clears the filter, so the
   list holds that team alone ("show me this team"). The row's tooltip says so (`Double-click to
-  filter to this team`), and the help topic on the list names it.
+  filter to this team`).
 
   Picking another team selects its team row, so the detail shows that team's view, its
   tactics with it: a manager who picks a team usually wants its tactics next. Picking All
@@ -1373,8 +1373,11 @@ goes once the screen is finished, and the help's lines on it come back with its 
   shows the player whose row it was on.
 - **Sorting.** A heading's click sorts the rows by its column, greatest first (▼); a second
   click sorts smallest first (▲), a third goes back to the roster's order. Cards held sorts
-  by how many. Ties keep the roster's order, and the sort moves no record. The sorted column
-  is faintly lighter from its heading down, its triangle upright under the heading.
+  by how many. Ties keep the roster's order, and the sort moves no record. The registered
+  position sorts in the game's order, goalkeeper smallest, since the codes' alphabet mixes
+  defenders with forwards. The sorted column is faintly lighter from its heading down, its
+  triangle upright under the heading, where every heading keeps room for it: a row of
+  headings that grew with the click would move the table under the pointer.
 - **Live AATF.** A cell whose value breaks the ruleset carries the rule's mark (error,
   warning or suggestion) faint behind its value, so the table keeps its size, and hovering
   the cell lists the rules. A rule on a whole group marks the cells that break it (the A and

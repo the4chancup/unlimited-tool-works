@@ -1541,8 +1541,7 @@ fn the_settings_rows_tooltips_name_the_tools_with_one_game() {
     assert!(
         has_text(
             &nodes,
-            "pes_version: The PES version for the tools that work with one game, the \
-             same setting as the sidebar's PES version box."
+            "pes_version: The same setting as the sidebar's PES version box."
         ),
         "the label's tooltip is the settings key, then the row's tip"
     );
@@ -2131,7 +2130,7 @@ fn the_logo_opens_about_and_copy_puts_the_version_block_on_the_clipboard() {
         "the help window opened on the Setting up chapter"
     );
     assert!(
-        has_text(&nodes, "unpack it anywhere"),
+        has_text(&nodes, "There is no installer"),
         "the chapter's first topic is drawn"
     );
 }

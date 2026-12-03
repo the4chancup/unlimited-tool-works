@@ -383,10 +383,10 @@ processor.
    move the install.
 
    The readme and `quick_compile.bat` are overwritten without ceremony (not user-edited).
-6. **Restart**: `Update ready` says "v<new> is installed. Restart to start using it. The program
-   you are running now has been moved to a folder named old, beside the new one." It offers **Restart now** (the ordinary
-   close prompts, then the new exe starts and shows `Updated to v<new>` with What's new) and
-   **Later** (the next start runs the new exe).
+6. **Restart**: `Update ready` says "v<new> is installed. The version you are running was
+   moved to a folder named old, beside it." It offers **Restart now** (the ordinary close
+   prompts, then the new exe starts and shows `Updated to v<new>` with What's new) and **Later**
+   (the next start runs the new exe).
 
    Once the update is installed the status bar's offer reads `Update ready: v<new>`, its
    tooltip "<app> v<new> is installed. Restart to start using it.", and its text and Details

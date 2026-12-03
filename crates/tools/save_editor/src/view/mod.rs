@@ -1447,7 +1447,7 @@ fn toolbar(
             // read as a label beside the menus.
             let response = ui
                 .add(egui::Button::new("\u{25b6} Live AATF").selected(view.live_aatf))
-                .on_hover_text("Check the open team after every edit (the setting is remembered)");
+                .on_hover_text("Check the open team after every edit");
             if view.live_aatf {
                 // The held toggle's edge is its fill's — the selection
                 // blue's own (`edge_color`); off it keeps the resting edge.

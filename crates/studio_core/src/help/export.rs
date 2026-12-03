@@ -463,7 +463,11 @@ mod tests {
             ]
         );
         assert_eq!(chapters[0].1.topics[0].slug, "install");
-        assert!(chapters[0].1.topics[0].body.contains("unpack it anywhere"));
+        assert!(
+            chapters[0].1.topics[0]
+                .body
+                .contains("There is no installer")
+        );
         assert_eq!(chapters[1].1.topics[0].slug, "data-location");
         assert_eq!(chapters[2].1.topics[0].slug, "updating");
         assert!(chapters[0].1.messages.is_empty());
