@@ -34,7 +34,8 @@ One line per piece of work in flight; the items below hold the detail.
   `hide` and `fixs4ab`).
   Select all similar players' review is closed (`REL003/similar`: the paid round `P1ab`'s
   fixes `fixp1ab` merged `1ac213da`). The converge parts are ruled and their fixes merged;
-  their Astra rounds come next, and the checkpoint over the fixes passed at `53270545`. The
+  their Astra rounds run, the exports' (`A1e`) done, and the checkpoint over the fixes
+  passed at `53270545`. The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
@@ -8169,7 +8170,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] `fixc1c` the fix slice of `C1c` and `C1d`: SWE-2 Flash, landed first time, merged
           2026-12-03 (`7b38368d`). `C1c-4` is rejected on its red run: on PES 2015 to 2017 a
           player's boots are part of his face, now said in `pipeline.md`
-      - [~] `C1e` exports: `aesthetics_export`, `export_upgrader`, `cpk`. Ruled 2026-12-03
+      - [x] `C1e` exports: `aesthetics_export`, `export_upgrader`, `cpk`. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1e-1` the upgrader's `boots_folder`/`gloves_folder` comments name the modelless
         case, `C1e-2` the merge-clash check as a plain `if let`, `C1e-3` a loose `.model`
@@ -8177,12 +8178,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         Astra round
         - [x] `fixc1e` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
           (`b3160c94`)
-        - [ ] `A1e` the exports' Astra round. Its brief is ready in `4cc-studio-temp/review_rel003`,
-          at `40d6fa84`: from that folder, `launchcheck.py astra`, then `duck.py --reviewer astra
-          .tmp/astra_exports.md`. Next there, one per usage window: `.tmp/astra_savefile.md` and
-          `.tmp/astra_sessions.md`, ready too, then in `4cc-studio-temp/review_rel003h`, at
-          `563709a0`, the Compiler's `.tmp/astra_compiler_src.md` and
-          `.tmp/astra_compiler_tests.md`
+        - [x] `A1e` 2026-12-04 the exports' Astra round: two sentences of the Export upgrader's help
+          corrected, and the part's reviews are closed. The next Codex rounds, one per usage window,
+          each started from its folder with `launchcheck.py astra`, then `duck.py --reviewer astra
+          <brief>`: in `4cc-studio-temp/review_rel003` `.tmp/astra_savefile.md`, then
+          `.tmp/astra_sessions.md`; in `4cc-studio-temp/review_rel003h`
+          `.tmp/astra_compiler_src.md`, then `.tmp/astra_compiler_tests.md`
       - [~] `C1f` savefile: `pes_savefile`, `pes_strings`, `fpc`. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 3 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1f-1` `aatf`'s sample Team TOML exported again, as the plan says; `C1f-2`

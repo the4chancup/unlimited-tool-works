@@ -26,12 +26,13 @@ Without a save no look is written.
 
 The output is a new folder beside the input, or inside the folder `-o` names. Its
 name is the team's key with the coverage tag inserted: `co - Spring` becomes `co Full -
-Spring`. An export whose name holds `midcup` or `additions` gets `Midcup` instead,
-and `--coverage full` or `--coverage midcup` sets the tag outright.
+Spring`. An export whose name holds `midcup` or `additions` gets `Midcup` instead.
+`--coverage full` or `--coverage midcup` sets the tag, unless the name already has
+the other one after the team's key.
 
 Check the tag (`coverage_tag_chosen` reports it): an export that was only a mid-cup
-update gets `Full` when its name says neither, and a `Full` export's first compile
-builds placeholder kits over the team's installed ones.
+update gets `Full` when its name says neither, and a `Full` export without kits
+compiles placeholder ones over the team's installed kits.
 
 **Exit codes**
 
