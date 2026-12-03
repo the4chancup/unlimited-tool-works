@@ -177,6 +177,23 @@ fn a_pes21_document_imports_into_pes18_converted_with_a_note_per_value() {
         127,
         "the motion above the target's top is written at it"
     );
+
+    // The payload compare's expected bytes come from the same conversion, so it cannot see
+    // a wrong value that conversion writes: these are read against the PES 21 source.
+    let source = EditFile::load(&sandbox.path("EDIT21")).unwrap();
+    let written_team = written.team(team).unwrap();
+    let source_team = source.team(team).unwrap();
+    assert_eq!(written_team.name, source_team.name);
+    assert_eq!(written_team.short_name, source_team.short_name);
+    for slot in &written_team.roster {
+        if slot.player_id == 0 {
+            continue;
+        }
+        let written_player = written.player(slot.player_id).unwrap();
+        let source_player = source.player(slot.player_id).unwrap();
+        assert_eq!(written_player.name, source_player.name);
+        assert_eq!(written_player.stats.speed, source_player.stats.speed);
+    }
 }
 
 // SE-TOML-06
