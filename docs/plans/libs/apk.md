@@ -67,7 +67,7 @@ the hash only for a name it adds, which no change below does.
 (960, 573).
 
 **A texture record** is `u32` decompressed length, `u32` stored length, then the stored bytes:
-an LZSS stream when the mask sets `0x4`, the bytes themselves otherwise. The LZSS is
+an LZSS stream: every file's mask sets `0x4`, and the reader refuses one that does not. The LZSS is
 Okumura's: a 4,096-byte ring of zeros, written from 4,078; a flag byte per group, its bits
 read from the lowest, 1 a literal, 0 a two-byte reference to 3 to 18 bytes of the ring. A
 stream the patch's tools wrote may run one byte short of its stored length, so the decoder
@@ -166,7 +166,9 @@ in `download/4cc_01_db.cpk` on PES 2017, 2018, 2019 and 2021, with the same pitc
 PES 2021's `gamePlan.bin` (469 KB) and PES 2014's `pitchFigureGamePlan.bin` (57 KB) are committed as
 fixtures, one per container layout. Against each: the texture and region counts, a few
 regions by name and rectangle, and the pitch region's pixels against a PNG decoded by a
-separate script (`.tmp/apk_re/apk_dump.py`'s output), not by the crate. Every other
+separate script (`.tmp/apk_re/apk_dump.py`'s output), not by the crate, within 1 of 255 a
+channel, since BC3 decoders round the colours between a block's two endpoints differently.
+Every other
 version's file is read once from its install when the crate is built, and the result
 reported.
 
