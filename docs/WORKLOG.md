@@ -193,7 +193,8 @@ One line per piece of work in flight; the items below hold the detail.
   beside the draft and their differences fixed (`look1`, `09cd00cb`; `look2`); `s1c`,
   the upward headings, merged (`0a182559`) and seen beside the draft (`look3`); `s1d`, the
   selection, merged (`9f8e8bfe`); `hide`, the screen kept out of release 0.0.3, merged
-  (`0340f4f1`), and the selection seen beside the draft (`look4`); `s2`, sorting, next.
+  (`0340f4f1`), and the selection seen beside the draft (`look4`); sorting (`s2a`) merged
+  (`70d996a6`), and the Show row (`s2b`) runs.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
   first").
@@ -1674,15 +1675,20 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         names are not drawn
     - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks, in three slices on
       SWE-2 Flash:
-      - [~] **s2a** a heading's click sorts the rows (SE-GUI-97), on SWE-2 Flash since
-        2026-12-03 in `4cc-studio-temp/sk_squad_s2a` (branch `sk/squad_s2a`, brief and log
-        `.tmp/brief_squad_s2a.{md,run.log}` there). The draft's tooltip lost its sort hint, and its headings keep room for the
-        triangle, so a click moves nothing
-      - [ ] **s2b** [after s2a] the Show row and "Only the cards each player has" (SE-GUI-96,
-        with SE-GUI-97's Cards held clause). Its brief is written (`.tmp/lead/brief_squad_s2b.md`),
-        to be read against `s2a`'s merged code before it goes out. In the draft the row's
-        separator no longer shrinks to nothing, and All and None lost their tooltips
-      - [ ] **s2c** [after s2b] Live AATF's marks (SE-GUI-101). Its brief is drafted in the same folder
+      - [x] **s2a** a heading's click sorts the rows (SE-GUI-97, but its Cards held clause).
+        SWE-2 Flash, 55 minutes, landed first time; merged 2026-12-03 (`70d996a6`). The
+        sidekick found that two columns read `Heading`, the ability stat and the card, so a
+        sort could not find its column by name: the lead's review tells them apart by the save
+        field they read, where the sidekick had renamed one in its tooltip. The sort, the
+        headings and the sort's tests have files of their own
+      - [~] **s2b** the Show row and "Only the cards each player has" (SE-GUI-96,
+        with SE-GUI-97's Cards held clause). On SWE-2 Flash since 2026-12-03 in
+        `4cc-studio-temp/sk_squad_s2b` (branch `sk/squad_s2b`, brief and log
+        `.tmp/brief_squad_s2b.{md,run.log}` there)
+      - [ ] **look5** [after s2b] the built window beside the draft: the sort's triangle and
+        lighter column, the Show row, the cards held
+      - [ ] **s2c** [after s2b] Live AATF's marks (SE-GUI-101). Its brief is drafted
+        (`.tmp/lead/brief_squad_s2c.md`), to be read against the merged code before it goes out
     - [ ] **s3** [after s2] keys and block edits, the selected players' rows taking the
       edits (SE-GUI-108's edit clauses). Its brief also makes the cards' boxes and the
       Captain radio live, as the draft's `.sqbox` and `.sqradio` are (a click toggles the
@@ -8150,8 +8156,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         Astra round
         - [x] `fixc1e` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
           (`b3160c94`)
-        - [ ] `A1e` the exports' Astra round, its brief from `.tmp/rel003/make_briefs.py
-          ... exports --astra` at a commit that holds the fixes
+        - [ ] `A1e` the exports' Astra round. Its brief is ready in `4cc-studio-temp/review_rel003`,
+          at `40d6fa84`: from that folder, `launchcheck.py astra`, then `duck.py --reviewer astra
+          .tmp/astra_exports.md`. Next there, one per usage window: `.tmp/astra_savefile.md` and
+          `.tmp/astra_sessions.md`, ready too. The Compiler's two parts need a commit past
+          `18c9f2f5` (`.tmp/rel003/write_diffs.py`, then `make_briefs.py ... --astra`)
       - [~] `C1f` savefile: `pes_savefile`, `pes_strings`, `fpc`. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 3 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1f-1` `aatf`'s sample Team TOML exported again, as the plan says; `C1f-2`
