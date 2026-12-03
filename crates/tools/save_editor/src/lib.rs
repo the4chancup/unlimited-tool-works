@@ -155,6 +155,8 @@ impl StudioTool for Tool {
         self.view.formation_pictures_folder = tool_settings.formation_pictures_folder.clone();
         self.view.formation_pictures_flat = tool_settings.formation_pictures_flat;
         self.view.formation_pictures_settings = tool_settings.formation_pictures_settings;
+        self.view.squad_groups = tool_settings.squad_groups.clone();
+        self.view.squad_cards_held = tool_settings.squad_cards_held;
         let common = ctx.common();
         self.view.hide_ids = common.fpc_hide_ids();
         // Everything the editor needs of a PES version is the open save's: its
@@ -181,7 +183,8 @@ impl StudioTool for Tool {
         // where Live AATF's list stands, the formation bar's Scroll and
         // Portraits checkboxes, the positions grid's layout toggle, the
         // selector's category, the formation pictures' folder, settings box
-        // and grain box, the picker's last folder and the recent saves are
+        // and grain box, the Squad Show row's group boxes and cards-held
+        // box, the picker's last folder and the recent saves are
         // settings: the table as read with only those keys replaced, so any
         // other key survives (as `settings_view` writes
         // `aesthetics_from_exports`).
@@ -196,6 +199,8 @@ impl StudioTool for Tool {
             || self.view.formation_pictures_folder != tool_settings.formation_pictures_folder
             || self.view.formation_pictures_flat != tool_settings.formation_pictures_flat
             || self.view.formation_pictures_settings != tool_settings.formation_pictures_settings
+            || self.view.squad_groups != tool_settings.squad_groups
+            || self.view.squad_cards_held != tool_settings.squad_cards_held
             || self.view.last_folder != tool_settings.last_folder
             || self.view.recents != tool_settings.recent_files
         {
@@ -243,6 +248,14 @@ impl StudioTool for Tool {
             table.insert(
                 "formation_pictures_settings".to_owned(),
                 toml::Value::Boolean(self.view.formation_pictures_settings),
+            );
+            table.insert(
+                "squad_groups".to_owned(),
+                toml::Value::try_from(&self.view.squad_groups).expect("a group key is a string"),
+            );
+            table.insert(
+                "squad_cards_held".to_owned(),
+                toml::Value::Boolean(self.view.squad_cards_held),
             );
             match &self.view.last_folder {
                 Some(folder) => table.insert(

@@ -198,6 +198,13 @@ pub(crate) struct SaveView {
     /// picked: leaving Squad puts it back there, while a team picked
     /// in between stays.
     squad_all: bool,
+    /// The Squad screen's Show row: the column groups ticked, by their
+    /// `Group::key` spellings; `Tool::view` syncs it with the
+    /// `squad_groups` setting as `positions_layout` is.
+    pub(crate) squad_groups: Vec<String>,
+    /// The Show row's "Only the cards each player has" box; `Tool::view`
+    /// syncs it with the `squad_cards_held` setting as `squad_groups` is.
+    pub(crate) squad_cards_held: bool,
     /// Per team, the roster slot of the player last shown on it since the
     /// save opened (emptied on open): the row a player screen's segment
     /// selects from the team's row, the team's first filled slot when
@@ -614,6 +621,8 @@ impl SaveView {
             squad_cell: squad::Cell::default(),
             squad_sort: None,
             squad_all: false,
+            squad_groups: crate::settings::default_squad_groups(),
+            squad_cards_held: false,
             last_shown: HashMap::new(),
             click_kind: None,
             reveal_selected: None,
