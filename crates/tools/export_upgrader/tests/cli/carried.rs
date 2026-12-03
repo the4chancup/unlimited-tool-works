@@ -895,6 +895,51 @@ fn the_kit_stand_in_s_old_spelling_is_written_team_kit_in_both_modes() {
     }
 }
 
+#[test]
+fn a_loose_pre_fox_export_reports_no_missing_portrait_and_a_fox_one_does() {
+    // `spec/export_upgrader.md` "Verification": loose mode validates a
+    // `.model` export as PES 16, below the version `portrait_missing` is
+    // reported from; the same portraitless player folder with a Fox model
+    // is PES 21's.
+    for (name, model, bytes, fox) in [
+        (
+            "mdl_portrait_prefox",
+            "face_high_win32.model",
+            b"face".to_vec(),
+            false,
+        ),
+        (
+            "mdl_portrait_fox",
+            "face_high.fmdl",
+            fmdl(&[
+                ("./", "skin"),
+                ("/Assets/pes16/model/character/common/sourceimages/", "zero"),
+            ]),
+            true,
+        ),
+    ] {
+        let sandbox = Sandbox::new(name);
+        sandbox.write(&format!("co Spring/Faces/XXX07 - A/{model}"), &bytes);
+        if fox {
+            sandbox.write("co Spring/Faces/XXX07 - A/skin.dds", b"skin");
+        }
+        sandbox.complete_old("co Spring");
+
+        let input = sandbox.arg("co Spring");
+        let run = sandbox.run(&["upgrade", &input, "--loose"]);
+        let stdout = run.stdout();
+        if fox {
+            assert!(
+                stdout.contains("Warning portrait_missing at Players/07 - A"),
+                "{stdout}"
+            );
+        } else {
+            assert!(!stdout.contains("portrait_missing"), "{stdout}");
+        }
+        assert_eq!(run.exit_code(), 0, "{stdout}");
+    }
+}
+
 // EU-MDL-43
 #[test]
 fn an_export_with_no_logo_upgraded_as_full_writes_nothing_and_as_midcup_is_written() {
