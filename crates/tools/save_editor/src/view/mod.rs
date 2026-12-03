@@ -191,6 +191,9 @@ pub(crate) struct SaveView {
     /// The Squad table's active cell, kept when a save opens: a team or
     /// ruleset with fewer rows or columns clamps it on its next draw.
     squad_cell: squad::Cell,
+    /// The Squad table's sort, a look only: `None` draws the roster's
+    /// order. A name the shown table lacks sorts nothing.
+    squad_sort: Option<squad::Sort>,
     /// The Team selector stood on All teams when the Squad screen was
     /// picked: leaving Squad puts it back there, while a team picked
     /// in between stays.
@@ -609,6 +612,7 @@ impl SaveView {
             squad: false,
             squad_shown: info_strip::squad_shown(env!("CARGO_PKG_VERSION")),
             squad_cell: squad::Cell::default(),
+            squad_sort: None,
             squad_all: false,
             last_shown: HashMap::new(),
             click_kind: None,

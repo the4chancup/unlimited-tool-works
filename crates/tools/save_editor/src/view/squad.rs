@@ -15,19 +15,25 @@ use crate::view::{
 
 mod columns;
 mod grid;
+mod headings;
+mod sort;
+
+pub(super) use sort::Sort;
 
 /// The Squad table's active cell (the draft's `SQ.active` and
-/// `SQ.follow`): its row and column as the selection counts them — the
-/// frozen Pos column 0, the scrollable columns after it — and whether
-/// the next draw first moves it to the selected player's row.
+/// `SQ.follow`): its player's roster slot, so a sort that moves the rows
+/// keeps the cell on its player; its column as the selection counts them,
+/// the frozen Pos column 0 and the scrollable columns after it; and
+/// whether the next draw first moves it to the selected player.
 #[derive(Default)]
 pub(super) struct Cell {
-    /// The row index in the table's order.
-    pub(super) row: usize,
+    /// The active player's roster slot; a slot the shown team does not
+    /// hold reads as the table's first row's.
+    pub(super) slot: u8,
     /// The column index: 0 is Pos, 1 onward the scrollable columns.
     pub(super) column: usize,
-    /// Set when Squad is entered; the next draw puts `row` on the
-    /// selected player's row and clears this.
+    /// Set when Squad is entered; the next draw puts `slot` on the
+    /// selected player's and clears this.
     pub(super) follow: bool,
 }
 
@@ -112,6 +118,7 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
         cell: &mut view.squad_cell,
         selected: &mut view.selected,
         group: &mut view.group,
+        sort: &mut view.squad_sort,
     };
     grid::show(
         ui,
