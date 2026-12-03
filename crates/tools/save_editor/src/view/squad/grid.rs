@@ -12,11 +12,11 @@ use team_widgets::names::{append_name, plain_format};
 
 use crate::session::Session;
 use crate::session::selection::{self, TeamCategory, TeamChoice};
-use crate::view::{ActiveRules, Selection, abilities, group_on, info_strip, player_list};
+use crate::view::{Selection, abilities, group_on, info_strip, player_list};
 
 use super::Cell as ActiveCell;
-use super::columns::{self, Cell, CellRead, RowRead};
-use super::headings::{HEADING_UP_PAD, heading, sortable_heading};
+use super::columns::{self, Cell, CellRead, Group, RowRead};
+use super::headings::{HEADING_ACROSS_PAD, HEADING_UP_PAD, HeadingDir, heading, sortable_heading};
 use super::sort::{Sort, SortBy, sort_rows};
 
 /// The parts of the view's selection the Squad table reads and writes,
@@ -45,10 +45,17 @@ const FROZEN: f32 = FROZEN_WIDTHS[0] + FROZEN_WIDTHS[1] + FROZEN_WIDTHS[2];
 /// A cell's padding each side (the draft's `padding: 0 4px`).
 pub(super) const CELL_PAD: f32 = 4.0;
 /// The egui memory id the measured column widths are kept under: one
-/// entry, the last team shown, the save's revision and the ruleset it
-/// measured — a ruleset change moves cards between Skills and the
-/// aside group, so the same widths would land on other columns.
+/// entry, the last team shown, the save's revision, the ruleset and the
+/// Show row's choices it measured — a ruleset change moves cards
+/// between Skills and the aside group, and two Show choices can give
+/// the same number of held columns with other cards in them, so the
+/// same widths would land on other columns.
 const WIDTHS_ID: &str = "save_editor squad column widths";
+/// A held cell's padding each side (the draft's `td.sq-held` 2px).
+const HELD_PAD: f32 = 2.0;
+/// A held card chip's text inset from the chip's edge each side (the
+/// draft's `.chip` 5px padding).
+const CHIP_TEXT_PAD: f32 = 5.0;
 
 /// The columns' widths and the column headings' row's height: each
 /// column as wide as its widest text — an upward heading counting its
@@ -57,13 +64,13 @@ const WIDTHS_ID: &str = "save_editor squad column widths";
 /// and the row as tall as the longest upward heading's text plus
 /// `HEADING_UP_PAD` (the draft's `.sqheads th`; the headings read
 /// upwards so a column is only as wide as its values). Measured once
-/// per shown team and ruleset at a save's revision and kept under
-/// `WIDTHS_ID`: a frame runs per input event, and the font pass over
-/// every column's every row is too much for one.
+/// per shown team, ruleset and Show choices at a save's revision and
+/// kept under `WIDTHS_ID`: a frame runs per input event, and the font
+/// pass over every column's every row is too much for one.
 fn widths(
     ui: &egui::Ui,
     session: &Session,
-    rules: Option<&ActiveRules>,
+    shown: &columns::Shown,
     team_id: u32,
     cols: &[columns::Column],
     rows: &[selection::Row],
@@ -71,14 +78,16 @@ fn widths(
 ) -> (Vec<f32>, f32) {
     let id = egui::Id::unique(WIDTHS_ID);
     let revision = session.revision();
-    let ruleset = rules.map(|active| active.key.as_str());
-    let kept = ui
-        .ctx()
-        .data(|data| data.get_temp::<(u32, u64, Option<String>, (Vec<f32>, f32))>(id));
-    if let Some((at_team, at_revision, at_ruleset, measured)) = kept
+    let ruleset = shown.rules.map(|active| active.key.as_str());
+    let kept = ui.ctx().data(|data| {
+        data.get_temp::<(u32, u64, Option<String>, Vec<String>, bool, (Vec<f32>, f32))>(id)
+    });
+    if let Some((at_team, at_revision, at_ruleset, at_groups, at_held, measured)) = kept
         && at_team == team_id
         && at_revision == revision
         && at_ruleset.as_deref() == ruleset
+        && at_groups == shown.groups
+        && at_held == shown.held
     {
         return measured;
     }
@@ -89,13 +98,22 @@ fn widths(
             .layout_no_wrap(text.to_owned(), font.clone(), egui::Color32::PLACEHOLDER)
     };
     // The row's height comes from every column, not only those in
-    // view: it is the same however far the table is scrolled.
+    // view: it is the same however far the table is scrolled. It is at
+    // least what a heading that reads across needs — its line and
+    // `HEADING_ACROSS_PAD` — since with no group ticked no upward
+    // heading is left to give it its height.
+    let across = ui.text_style_height(&egui::TextStyle::Body) + HEADING_ACROSS_PAD;
     let mut head_height = 0.0_f32;
     let widths: Vec<f32> = cols
         .iter()
         .map(|column| {
             let heading = galley(&column.heading);
-            let mut widest = if column.reads_up() {
+            let held = matches!(column.cell, CellRead::Held { .. });
+            let mut widest = if held {
+                // The run's one heading spans its columns; a held
+                // column is as wide as its widest chip.
+                0.0
+            } else if column.reads_up() {
                 head_height = head_height.max(heading.mesh_bounds.width());
                 heading.size().y
             } else {
@@ -118,13 +136,22 @@ fn widths(
                     Cell::Rating(stored) => {
                         widest = widest.max(galley(&columns::rating_letter(stored)).size().x);
                     }
-                    Cell::Radio(_) | Cell::Check(_) => {}
+                    Cell::Held {
+                        card: Some(card), ..
+                    } => {
+                        widest = widest.max(galley(&card).size().x);
+                    }
+                    Cell::Held { card: None, .. } | Cell::Radio(_) | Cell::Check(_) => {}
                 }
             }
-            widest + 2.0 * CELL_PAD
+            if held {
+                widest + 2.0 * (CHIP_TEXT_PAD + HELD_PAD)
+            } else {
+                widest + 2.0 * CELL_PAD
+            }
         })
         .collect();
-    let measured = (widths, head_height + HEADING_UP_PAD);
+    let measured = (widths, (head_height + HEADING_UP_PAD).max(across));
     ui.ctx().data_mut(|data| {
         data.insert_temp(
             id,
@@ -132,6 +159,8 @@ fn widths(
                 team_id,
                 revision,
                 ruleset.map(str::to_owned),
+                shown.groups.to_vec(),
+                shown.held,
                 measured.clone(),
             ),
         )
@@ -305,7 +334,7 @@ fn paint_selection(ui: &egui::Ui, rect: egui::Rect, selected: bool, active: bool
 pub(super) fn show(
     ui: &mut egui::Ui,
     session: &Session,
-    rules: Option<&ActiveRules>,
+    shown: &columns::Shown,
     generation: u64,
     team_id: u32,
     table: egui::Rect,
@@ -315,7 +344,7 @@ pub(super) fn show(
     let Some(team) = file.team(team_id) else {
         return;
     };
-    let cols = columns::columns(file.version(), rules);
+    let cols = columns::columns(file.version(), shown, file, team);
     let mut rows = selection::rows(file, &TeamChoice::Team(team_id), "", TeamCategory::All);
     if let Some(sort) = selection.sort.as_ref() {
         sort_rows(file, team, &cols, &mut rows, sort);
@@ -343,7 +372,7 @@ pub(super) fn show(
         selection.cell.slot = row.slot;
     }
     let picked = group_rows(&rows, team_id, *selection.selected, selection.group);
-    let (widths, head_height) = widths(ui, session, rules, team_id, &cols, &rows, team);
+    let (widths, head_height) = widths(ui, session, shown, team_id, &cols, &rows, team);
     // The heading band: the group row over the column headings' row.
     let heading_height = GROUP_HEIGHT + head_height;
     // The scrollable columns laid out: each one's left edge in content
@@ -372,9 +401,17 @@ pub(super) fn show(
     };
     let sorted_by = selection.sort.as_ref().map(|sort| &sort.by);
     let sorted_pos = sorted_by == Some(&SortBy::Position);
-    let sorted_column = placed
-        .iter()
-        .find(|placed| Some(&placed.column.sort_by()) == sorted_by);
+    // The sorted columns' span in content coordinates: every cards-held
+    // column shares the one sort, so the tint spans the whole run.
+    let mut sorted_span: Option<(f32, f32)> = None;
+    for placed in &placed {
+        if Some(&placed.column.sort_by()) == sorted_by {
+            sorted_span = Some(match sorted_span {
+                Some((x0, x1)) => (x0.min(placed.x), x1.max(placed.x + placed.w)),
+                None => (placed.x, placed.x + placed.w),
+            });
+        }
+    }
     // The frame's fill under everything (the draft's `.squad-scroll`:
     // extreme fill, the stroke edge last, the panels' radius).
     let radius = ui.visuals().widgets.noninteractive.corner_radius;
@@ -403,11 +440,11 @@ pub(super) fn show(
             .show_viewport(&mut table_ui, |ui, viewport| {
                 ui.set_min_size(content);
                 shown_offset = viewport.min.to_vec2();
-                if let Some(column) = sorted_column {
+                if let Some((x0, x1)) = sorted_span {
                     let origin = ui.max_rect().min;
                     let rect = egui::Rect::from_min_max(
-                        origin + egui::vec2(column.x, heading_height),
-                        origin + egui::vec2(column.x + column.w, content.y),
+                        origin + egui::vec2(x0, heading_height),
+                        origin + egui::vec2(x1, content.y),
                     );
                     ui.painter().rect_filled(rect, 0.0, tint);
                 }
@@ -570,7 +607,7 @@ pub(super) fn show(
             egui::vec2(FROZEN_WIDTHS[2], head_height),
         ),
         ("Pos", "Registered position"),
-        false,
+        HeadingDir::Centred,
         SortBy::Position,
         selection.sort,
     );
@@ -607,6 +644,29 @@ pub(super) fn show(
                     .wrap_mode(egui::TextWrapMode::Extend),
             );
         }
+        if matches!(placed[first].column.group, Group::Held) {
+            // The cards-held run's one heading, `Cards held`, across the
+            // run's part in view — its text at the left, beside the
+            // frozen columns while the run is partly scrolled, its
+            // triangle centred over that part.
+            let vis_left = left.max(inner.min.x + FROZEN);
+            let vis_right = right.min(inner.max.x);
+            if vis_right > vis_left {
+                sortable_heading(
+                    &head_ui,
+                    head_ui.scope_id().with(("squad held heading", first)),
+                    egui::Rect::from_min_max(
+                        egui::pos2(vis_left, head_top),
+                        egui::pos2(vis_right, head_top + head_height),
+                    ),
+                    ("Cards held", "Cards held"),
+                    HeadingDir::Left,
+                    SortBy::Held,
+                    selection.sort,
+                );
+            }
+            continue;
+        }
         for (at, placed) in placed[first..=last].iter().enumerate() {
             if !placed.in_view(shown_offset.x, inner.width()) {
                 continue;
@@ -624,7 +684,11 @@ pub(super) fn show(
                     egui::vec2(placed.w, head_height),
                 ),
                 (&placed.column.heading, &placed.column.name),
-                placed.column.reads_up(),
+                if placed.column.reads_up() {
+                    HeadingDir::Up
+                } else {
+                    HeadingDir::Centred
+                },
                 placed.column.sort_by(),
                 selection.sort,
             );
@@ -821,6 +885,41 @@ fn cells(
                             add_enabled_ui(ui, false, |ui| checkbox_without_text(ui, &mut on));
                         },
                     );
+                }
+                Cell::Held { card, .. } => {
+                    paint_selection(ui, rect, washed, active);
+                    if let Some(card) = card {
+                        // The draft's `.chip`: the cell's 2-point pad, the
+                        // faint fill and frame stroke at the theme's
+                        // radius, the text 5 in from the chip's edge. An
+                        // empty place draws nothing.
+                        let chip = rect.shrink(HELD_PAD);
+                        let radius = ui.visuals().widgets.noninteractive.corner_radius;
+                        ui.painter()
+                            .rect_filled(chip, radius, ui.visuals().faint_bg_color);
+                        ui.painter().rect_stroke(
+                            chip,
+                            radius,
+                            egui::Stroke::new(
+                                1.0,
+                                ui.visuals().widgets.noninteractive.bg_stroke.color,
+                            ),
+                            egui::StrokeKind::Inside,
+                        );
+                        ui.scope_builder(
+                            egui::UiBuilder::new()
+                                .max_rect(egui::Rect::from_min_max(
+                                    egui::pos2(chip.min.x + CHIP_TEXT_PAD, chip.min.y),
+                                    egui::pos2(chip.max.x - 1.0, chip.max.y),
+                                ))
+                                .layout(egui::Layout::left_to_right(egui::Align::Center)),
+                            |ui| {
+                                ui.add(
+                                    egui::Label::new(card).wrap_mode(egui::TextWrapMode::Extend),
+                                );
+                            },
+                        );
+                    }
                 }
             }
         }

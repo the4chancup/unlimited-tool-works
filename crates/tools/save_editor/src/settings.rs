@@ -1,11 +1,13 @@
-//! The Save editor's section of the settings file: its fourteen keys. `check-aatf` and the window's
+//! The Save editor's section of the settings file: its sixteen keys. `check-aatf` and the window's
 //! AATF checks read `aatf_ruleset` (the toolbar's ruleset dropdown writes it); the window reads
 //! `live_aatf` (the toolbar's Live AATF toggle), `live_suggestions` (its Show suggestions
 //! checkbox), `live_window` (whether Live AATF's list stands in its own window or its dock),
 //! `aesthetics_from_exports` ("Aesthetics from exports", the aesthetics lock's setting),
 //! `scroll_names` and `portraits` (the Tactics formation bar's checkboxes),
 //! `positions_layout` (the Playable positions grid's layout toggle),
-//! `team_category` (the team selector's radio buttons), `formation_pictures_folder`,
+//! `squad_groups` and `squad_cards_held` (the Squad screen's Show row: the column groups ticked
+//! and its cards-held box), `team_category` (the team selector's radio buttons),
+//! `formation_pictures_folder`,
 //! `formation_pictures_flat` and `formation_pictures_settings` (the formation pictures'
 //! folder, grain box and settings box), `last_folder` (the folder the file
 //! picker starts in) and `recent_files` (the File menu's recent saves, each its
@@ -84,6 +86,16 @@ pub(crate) struct SaveEditorSettings {
     /// default: on, each preset's settings list beside its row and the team's
     /// Automatic settings on a line under the grid.
     pub(crate) formation_pictures_settings: bool,
+    /// The Squad screen's Show row: the column groups ticked, by their
+    /// group keys (`general`, `main`, `positions`, `abilities`, `skills`,
+    /// `aside`, `com`); every one by default. A key this version does not
+    /// know stays in the list.
+    #[serde(default = "default_squad_groups")]
+    pub(crate) squad_groups: Vec<String>,
+    /// The Show row's "Only the cards each player has" box, off by
+    /// default: on, the card groups' columns give way to each player's
+    /// own cards in a list.
+    pub(crate) squad_cards_held: bool,
     /// The folder the last save was opened from, by whichever of the opens: the file
     /// picker starts there while it exists, so a member who keeps his saves in a folder
     /// of his own is taken back to it. Written on every open, as `scroll_names` is.
@@ -106,6 +118,8 @@ impl Default for SaveEditorSettings {
             scroll_names: default_scroll_names(),
             portraits: default_portraits(),
             positions_layout: default_positions_layout(),
+            squad_groups: default_squad_groups(),
+            squad_cards_held: false,
             team_category: default_team_category(),
             formation_pictures_folder: "formations".to_owned(),
             formation_pictures_flat: false,
@@ -129,6 +143,22 @@ fn default_portraits() -> bool {
 /// `positions_layout`'s default: the pitch's rows.
 fn default_positions_layout() -> String {
     crate::view::PositionsLayout::Pitch.setting().to_owned()
+}
+
+/// `squad_groups`'s default: every column group shown.
+pub(crate) fn default_squad_groups() -> Vec<String> {
+    [
+        "general",
+        "main",
+        "positions",
+        "abilities",
+        "skills",
+        "aside",
+        "com",
+    ]
+    .iter()
+    .map(|key| (*key).to_owned())
+    .collect()
 }
 
 /// `team_category`'s default: every cup team listed.

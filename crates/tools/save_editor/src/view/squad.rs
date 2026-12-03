@@ -14,6 +14,7 @@ use crate::view::{
 };
 
 mod columns;
+mod filters;
 mod grid;
 mod headings;
 mod sort;
@@ -107,8 +108,26 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
             selector_bottom.max(title_ui.min_rect().max.y),
         ),
     ));
+    // The Show row (the draft's `squadFilters`): under the title's
+    // separator, `TABLE_MARGIN` over the table, its right end at the
+    // title's right edge and its room from the table's left edge.
+    let row_area = egui::Rect::from_min_max(
+        egui::pos2(span.min.x, ui.cursor().min.y + TABLE_MARGIN),
+        egui::pos2(right, ui.max_rect().max.y),
+    );
+    let mut row_ui = ui.new_child(egui::UiBuilder::new().max_rect(row_area));
+    let row_rect = filters::show(&mut row_ui, view);
+    ui.advance_cursor_after_rect(egui::Rect::from_min_max(
+        egui::pos2(span.min.x, row_rect.min.y),
+        egui::pos2(right, row_rect.max.y),
+    ));
     let Some(session) = view.session.as_ref() else {
         return;
+    };
+    let shown = columns::Shown {
+        rules: view.rules.as_ref(),
+        groups: view.squad_groups.as_slice(),
+        held: view.squad_cards_held,
     };
     let table = egui::Rect::from_min_max(
         egui::pos2(span.min.x, ui.cursor().min.y + TABLE_MARGIN),
@@ -123,7 +142,7 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
     grid::show(
         ui,
         session,
-        view.rules.as_ref(),
+        &shown,
         view.generation,
         team_id,
         table,

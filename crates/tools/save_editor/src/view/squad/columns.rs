@@ -4,6 +4,9 @@
 //! ruleset's Tricks or Free cards and COM playing styles — and what a
 //! row's cell under one column reads. `grid` draws from it.
 
+use std::sync::Arc;
+
+use pes_savefile::EditFile;
 use pes_savefile::interchange::team_toml::labels::{
     ABILITY_STATS, COM_STYLES, POSITIONS, RATINGS, SKILLS, card_name, stat_name,
 };
@@ -56,6 +59,10 @@ pub(super) enum Group {
     Aside(&'static str),
     /// The COM playing styles.
     Com,
+    /// The cards-held columns the "Only the cards each player has" box
+    /// puts in the card groups' place: one per place in the team's
+    /// longest list of held cards.
+    Held,
 }
 
 impl Group {
@@ -70,6 +77,21 @@ impl Group {
             Group::Skills => "Skills",
             Group::Aside(title) => title,
             Group::Com => "COM playing styles",
+            Group::Held => "Cards",
+        }
+    }
+
+    /// The group's `squad_groups` setting key.
+    pub(super) fn key(self) -> &'static str {
+        match self {
+            Group::General => "general",
+            Group::Main => "main",
+            Group::Positions => "positions",
+            Group::Abilities => "abilities",
+            Group::Skills => "skills",
+            Group::Aside(_) => "aside",
+            Group::Com => "com",
+            Group::Held => "held",
         }
     }
 }
@@ -111,6 +133,49 @@ pub(super) enum CellRead {
     Skill(usize),
     /// A COM playing style's check, its `labels::COM_STYLES` index.
     ComStyle(usize),
+    /// A cards-held column: the `place`-th card the player holds, in the
+    /// replaced card columns' order (`cards`, shared by the run's
+    /// columns).
+    Held {
+        /// Every card the replaced columns would have shown, in their
+        /// order.
+        cards: Arc<[HeldCard]>,
+        /// Which place this column reads.
+        place: usize,
+    },
+}
+
+/// A card a cards-held column can list: a skill (the Skills and aside
+/// groups share `skills`) or a COM playing style, by its index.
+#[derive(Clone, Copy)]
+pub(super) enum HeldCard {
+    /// `SKILLS`' index; the player holds it when `skills.skills[i]`.
+    Skill(usize),
+    /// `COM_STYLES`' index; `skills.com_styles[i]`.
+    ComStyle(usize),
+}
+
+impl HeldCard {
+    /// Whether `player` holds the card.
+    fn held(self, player: &PlayerEntry) -> bool {
+        match self {
+            HeldCard::Skill(index) => player.skills.skills[index],
+            HeldCard::ComStyle(index) => player.skills.com_styles[index],
+        }
+    }
+
+    /// The card's name, its hidden column's heading text.
+    fn name(self) -> String {
+        match self {
+            HeldCard::Skill(index) => card_name(SKILLS[index]),
+            HeldCard::ComStyle(index) => card_name(COM_STYLES[index]),
+        }
+    }
+}
+
+/// How many of `cards` `player` holds.
+fn held_count(cards: &[HeldCard], player: &PlayerEntry) -> usize {
+    cards.iter().filter(|card| card.held(player)).count()
 }
 
 /// A cell's content as the grid draws it.
@@ -123,6 +188,15 @@ pub(super) enum Cell {
     Rating(u8),
     /// A card's check, `on` when the player holds it, drawn read-only.
     Check(bool),
+    /// A cards-held column's cell: the `place`-th held card's name for
+    /// the chip (`None` on an empty place) and how many cards the player
+    /// holds — the count every held column sorts by.
+    Held {
+        /// The card's name, `None` for an empty place.
+        card: Option<String>,
+        /// The player's held cards' count.
+        count: usize,
+    },
 }
 
 /// What a cell's read looks at (the draft's `get(p)` widened: the shirt
@@ -158,7 +232,19 @@ pub(super) fn rating_letter(stored: u8) -> String {
         .map_or_else(|| stored.to_string(), |letter| (*letter).to_owned())
 }
 
-/// The scrollable columns the table draws for `version` under `rules`
+/// What the Show row leaves shown: the ruleset (the aside group's title
+/// and cards), the `squad_groups` keys ticked and the cards-held box —
+/// `columns`, `grid::show` and `widths` all read it.
+pub(super) struct Shown<'a> {
+    /// The active ruleset, for the aside group's title.
+    pub(super) rules: Option<&'a ActiveRules>,
+    /// The `squad_groups` setting: the group keys shown.
+    pub(super) groups: &'a [String],
+    /// The `squad_cards_held` setting.
+    pub(super) held: bool,
+}
+
+/// The scrollable columns the table draws for `version` under `shown`
 /// (the draft's `squadColumns`), in the Stats screen's order: General
 /// info's fields in the panel's order, then Main stats' — Captain
 /// first, then Height and Weight, the four `SMALL_STATS` in the panel's
@@ -170,7 +256,12 @@ pub(super) fn rating_letter(stored: u8) -> String {
 /// not), and the COM playing styles — a field the schema says the
 /// version does not store left out entirely, as the Stats screen's
 /// gating reads it.
-pub(super) fn columns(version: PesVersion, rules: Option<&ActiveRules>) -> Vec<Column> {
+pub(super) fn columns(
+    version: PesVersion,
+    shown: &Shown,
+    file: &EditFile,
+    team: &TeamEntry,
+) -> Vec<Column> {
     let stored = schema_for(version).player_field_set();
     let text = |group, heading: &'static str, field, cell: fn(&RowRead) -> String| Column {
         group,
@@ -276,7 +367,9 @@ pub(super) fn columns(version: PesVersion, rules: Option<&ActiveRules>) -> Vec<C
     }
     // The cards the ruleset keeps apart stand under their own group; a
     // ruleset naming none leaves every skill under Skills.
-    let aside = rules.and_then(|active| abilities::aside_cards(active.rules.ruleset()));
+    let aside = shown
+        .rules
+        .and_then(|active| abilities::aside_cards(active.rules.ruleset()));
     let apart: &[u8] = aside.as_ref().map_or(&[], |(_, cards)| cards.as_slice());
     for (index, skill) in SKILLS.iter().enumerate() {
         if apart.contains(&(index as u8)) {
@@ -311,18 +404,66 @@ pub(super) fn columns(version: PesVersion, rules: Option<&ActiveRules>) -> Vec<C
         });
     }
     columns.retain(|column| column.field.is_none_or(|field| stored.contains(&field)));
+    // A group the Show row leaves unticked gets no column.
+    columns.retain(|column| shown.groups.iter().any(|key| key == column.group.key()));
+    if !shown.held {
+        return columns;
+    }
+    // The cards-held box: the shown card groups' columns give way to one
+    // column per place in the team's longest list of held cards; with
+    // none of the three groups shown there is none.
+    let is_cards = |group: Group| matches!(group, Group::Skills | Group::Aside(_) | Group::Com);
+    if !columns.iter().any(|column| is_cards(column.group)) {
+        return columns;
+    }
+    let cards: Vec<HeldCard> = columns
+        .iter()
+        .filter(|column| is_cards(column.group))
+        .filter_map(|column| match column.cell {
+            CellRead::Skill(index) => Some(HeldCard::Skill(index)),
+            CellRead::ComStyle(index) => Some(HeldCard::ComStyle(index)),
+            _ => None,
+        })
+        .collect();
+    columns.retain(|column| !is_cards(column.group));
+    let cards = Arc::from(cards);
+    let most = team
+        .roster
+        .iter()
+        .filter(|slot| slot.player_id != 0)
+        .filter_map(|slot| file.player(slot.player_id))
+        .map(|player| held_count(&cards, player))
+        .max()
+        .unwrap_or(0)
+        .max(1);
+    for place in 0..most {
+        columns.push(Column {
+            group: Group::Held,
+            heading: "Cards held".to_owned(),
+            name: "Cards held".to_owned(),
+            field: None,
+            cell: CellRead::Held {
+                cards: cards.clone(),
+                place,
+            },
+        });
+    }
     columns
 }
 
 impl Column {
-    /// Whether the heading reads upwards (the draft's `.rot`): every
-    /// column's but a position's, whose code reads across.
+    /// Whether the heading reads upwards (the draft's `.rot`): a
+    /// position's code and the cards-held run's heading read across.
     pub(super) fn reads_up(&self) -> bool {
-        self.group != Group::Positions
+        !matches!(self.group, Group::Positions | Group::Held)
     }
 
-    /// The column as a sort names it.
+    /// The column as a sort names it; every cards-held column sorts by
+    /// the count of cards a player holds.
     pub(super) fn sort_by(&self) -> SortBy {
+        if matches!(self.cell, CellRead::Held { .. }) {
+            return SortBy::Held;
+        }
         match self.field {
             Some(field) => SortBy::Field(field),
             None => SortBy::Team(self.name.clone()),
@@ -360,6 +501,20 @@ impl Column {
             CellRead::ComStyle(index) => match row.player {
                 Some(player) => Cell::Check(player.skills.com_styles[index]),
                 None => Cell::Text("?".to_owned()),
+            },
+            CellRead::Held { ref cards, place } => match row.player {
+                Some(player) => Cell::Held {
+                    card: cards
+                        .iter()
+                        .filter(|card| card.held(player))
+                        .nth(place)
+                        .map(|card| card.name()),
+                    count: held_count(cards, player),
+                },
+                None => Cell::Held {
+                    card: None,
+                    count: 0,
+                },
             },
         }
     }

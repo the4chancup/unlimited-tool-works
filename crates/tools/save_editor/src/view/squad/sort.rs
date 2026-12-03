@@ -30,6 +30,8 @@ pub(super) enum SortBy {
     /// A column reading the team's record (the shirt number, the
     /// captain), by its name.
     Team(String),
+    /// The cards-held columns, ranked by how many cards a player holds.
+    Held,
 }
 
 /// A row's rank under the sorted column. `Text` first, so the `?` of a
@@ -77,6 +79,7 @@ pub(super) fn sort_rows(
             },
             Cell::Rating(stored) => Rank::Number(i32::from(stored)),
             Cell::Radio(on) | Cell::Check(on) => Rank::Number(i32::from(on)),
+            Cell::Held { count, .. } => Rank::Number(i32::try_from(count).unwrap_or(i32::MAX)),
         }
     };
     // Both directions are sorts of their own: a reversed list would turn
