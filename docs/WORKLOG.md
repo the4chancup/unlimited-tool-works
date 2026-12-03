@@ -192,7 +192,7 @@ One line per piece of work in flight; the items below hold the detail.
   beside the draft and their differences fixed (`look1`, `09cd00cb`; `look2`); `s1c`,
   the upward headings, merged (`0a182559`) and seen beside the draft (`look3`); `s1d`, the
   selection, merged (`9f8e8bfe`); `hide`, the screen kept out of release 0.0.3, merged
-  (`0340f4f1`); `look4`, the selection beside the draft, next.
+  (`0340f4f1`), and the selection seen beside the draft (`look4`); `s2`, sorting, next.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
   first").
@@ -257,7 +257,10 @@ draft looked at again first; the Export upgrader's view may follow in a later bu
 other items run beside it. **Ahead of item 6:** the `pes14` branch's step 12, a whole PES
 2014 team exported and imported as Team TOML, which Build 3 carries (the maintainer,
 2026-11-22): `0.0.2-pes14.3`, tagged 2026-11-23 on `48ab28bc`, its Release run passed and its
-draft checked, handed over by the maintainer 2026-11-23. **After the detour**, in this order:
+draft checked, handed over by the maintainer 2026-11-23. **The PES 2014 line is dormant**
+(DECISIONS 2026-12-03): Akko League VII has finished and no official event will use PES 2014
+in the foreseeable future, so `pes14` takes no new builds; the branch and its tags stay on
+GitHub, and its worktree is removed. **After the detour**, in this order:
 1. [x] **NATION** The Nation list: done (merges `467790ab`, `1b9c5f27`; SWE-2 round S1n). It opens on the
    held nation, a typed name picks as an ID does, Escape puts the old nation back, and one
    opening is one undo entry; the General info review's fixes (rulings "geninfo A1") with it.
@@ -1476,7 +1479,9 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
     beside them), checked against CPGE V0.7.1's reader and the maintainer's
     `pesafp_texturetool.py`. The code comes in two slices:
     - [ ] **reader** the crate's reader with the Tactics screen's pitch (`save_editor.md`
-      "Tactics editor")
+      "Tactics editor"); a sidekick's draft of the reader (about 850 lines and four fixtures,
+      never reviewed) sits uncommitted in the worktree `4cc-studio-temp/sk_apk`, kept for
+      this slice to start from or discard
     - [ ] **writer** [after reader] the writer, ending in the in-game check its plan's "Tests"
       names
 14. [ ] **EXPLORER** [after PITCH] The PES file explorer (`plans/core/development_plan.md` "Unscheduled tools"), medium
@@ -1661,8 +1666,11 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
         themselves), and a hand-given `0.0.3-dev.1` counted as a development build (the gate
         now reads a version ending in `-dev`; DECISIONS 2026-12-03). Prevention: none, found
         in review at no real cost. Merged 2026-12-03 (`0340f4f1`)
-      - [ ] **look4** [after s1d] the built window beside the draft: the selection's wash,
-        edge and filled rows
+      - [x] **look4** [after s1d] the built window beside the draft: the selection's wash,
+        edge and filled rows. Seen 2026-12-03 on the `0.0.3-dev` bundle, /tsab/ of the PES
+        2017 save (captures and scripts in `.tmp/look4/`): the fills, the wash and the active
+        cell's edge have the draft's colours; the draft's one-pixel lines inside the filled
+        names are not drawn
     - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks. Its brief also
       carries the draft's sort affordances `look3` saw missing: a hovered heading's text in
       the strong colour (`.sqheads th:hover`), and its tooltip's sort hint after the name
@@ -8026,15 +8034,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **hide** The Squad screen's segment of the Save editor's toggle left out of the
     release build: shown only when the version ends in `-dev` (plan "The Squad screen",
     DECISIONS 2026-12-03); built in `SQUAD/s1/hide`, merged `0340f4f1`
-  - [~] **worktrees** The sidekick and review worktrees under `4cc-studio-temp` cut to those
+  - [x] **worktrees** The sidekick and review worktrees under `4cc-studio-temp` cut to those
     still in use (the maintainer, 2026-12-03: 307 were registered, filling the disk). The
     `target/` of every merged clean one was cleared first (33 to 61 GiB free); then
     `.tmp/lead/remove_worktrees.py` (dry run read: 259 to remove, each one's `.tmp/` copied to
     `4cc-studio-temp/_archive/<name>/` first; the eight that held a slice's edits applied on
     main matched one commit each) removed all 259 on 2026-12-03 (log
-    `.tmp/lead/remove_worktrees.log`; 94 GiB free after). Next: the 27 it kept with edits
-    matching no single commit (old model trials such as `sk_logo_*` and `sk_scratch_*`) or a
-    HEAD in no kept branch, listed in the log's `kept` lines, one by one
+    `.tmp/lead/remove_worktrees.log`; 94 GiB free after). Of the 27 it kept with edits
+    matching no single commit or a HEAD in no kept branch, 26 were removed the same day by
+    `.tmp/lead/archive_kept.py`, each one's edits first saved as a patch checked to apply
+    (`_archive/<name>/edits.patch`; `pes14_open`'s four commits of a superseded first cut
+    of 0.0.2-pes14.1 as `commits/`); 97 GiB free after. `sk_apk` stays (PITCH/reader)
   - [x] **similar** `0.0.2-similar`'s review closed: `S4ab` ruled and fixed (`fixs4ab`
     merged `0b01775a`), then its paid round `P1ab` on Astra, ruled 2026-12-03 (4 accepted,
     the loop ends), its fixes `fixp1ab` merged `1ac213da` (the test file split by concern
@@ -8105,11 +8115,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`C1b-1` the collapsed log dock no longer resizes, `C1b-2` the Help window keeps its
         draft's 420 x 200 minimum, and the three `pub` items the health pass named), then
         its Astra round
-        - [ ] `fixc1ab` the fix slice of `C1a` and `C1b` (both in `studio_core`), briefed in
-          `4cc-studio-temp/sk_fixc1ab` (branch `sk/fixc1ab`, brief `.tmp/brief_fixc1ab.md`
-          there): the first window's session starts once the first-run choice sets the data
-          location, through a start the app runs once; launches on SWE-2 Flash when a cargo
-          job's place frees
+        - [~] `fixc1ab` the fix slice of `C1a` and `C1b` (both in `studio_core`), on SWE-2
+          Flash since 2026-12-03 in `4cc-studio-temp/sk_fixc1ab` (branch `sk/fixc1ab`, brief
+          and log `.tmp/brief_fixc1ab.{md,run.log}` there): the first window's session starts
+          once the first-run choice sets the data location, through a start the app runs once
       - [~] `C1c` compiler_src: the Compiler's code and help. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 4 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1c-1` `check`'s installed-portrait lookup tested, `C1c-2` a help sentence,
@@ -8122,18 +8131,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         model, not only its name; `C1d-6` three comments give the archive fixture's real
         size; `C1d-7` the fixture README's table) join `C1c`'s fix slice, then its Astra
         round
-        - [ ] `fixc1c` the fix slice of `C1c` and `C1d`, briefed in
-          `4cc-studio-temp/sk_fixc1c` (branch `sk/fixc1c`, brief `.tmp/brief_fixc1c.md`
-          there); launches on SWE-2 Flash when a cargo job's place frees
+        - [~] `fixc1c` the fix slice of `C1c` and `C1d`, on SWE-2 Flash since 2026-12-03 in
+          `4cc-studio-temp/sk_fixc1c` (branch `sk/fixc1c`, brief and log
+          `.tmp/brief_fixc1c.{md,run.log}` there)
       - [~] `C1e` exports: `aesthetics_export`, `export_upgrader`, `cpk`. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1e-1` the upgrader's `boots_folder`/`gloves_folder` comments name the modelless
         case, `C1e-2` the merge-clash check as a plain `if let`, `C1e-3` a loose `.model`
         export with a portraitless player is not warned about, and a Fox one is), then its
         Astra round
-        - [~] `fixc1e` the fix slice, on SWE-2 Flash since 2026-12-03 in
-          `4cc-studio-temp/sk_fixc1e` (branch `sk/fixc1e`, brief and log
-          `.tmp/brief_fixc1e.{md,run.log}` there)
+        - [x] `fixc1e` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
+          (`b3160c94`)
+        - [ ] `A1e` the exports' Astra round, its brief from `.tmp/rel003/make_briefs.py
+          ... exports --astra` at a commit that holds the fixes
       - [~] `C1f` savefile: `pes_savefile`, `pes_strings`, `fpc`. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 3 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1f-1` `aatf`'s sample Team TOML exported again, as the plan says; `C1f-2`
@@ -8149,9 +8159,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         Abilities help no longer lists what a tier reads, `C1g-4` a group Make reads each
         team once per click, `C1g-5` an R, G or B edit through grey keeps the chosen hue),
         then its Astra round on the Devin route
-        - [ ] `fixc1g` the fix slice, briefed in `4cc-studio-temp/sk_fixc1g` (branch
-          `sk/fixc1g`, brief `.tmp/brief_fixc1g.md` there); launches on SWE-2 Flash when a
-          cargo job's place frees
+        - [x] `fixc1g` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
+          (`63f981a7`). The lead cut a help sentence its brief had dictated, which repeated
+          the one before, and made the test's teams alternate
       - [~] `C1h` save_editor, in two parts along the view's boundary, each running on
         SWE-2.1 since 2026-12-03 at `006a20f1` in `4cc-studio-temp/review_rel003h` (briefs
         and logs `.tmp/rel003_save_editor_{src,tests}.{md,run.log}` there):
@@ -8164,9 +8174,25 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           fix slice (`C1hb-2` a formation picture carries the active ruleset's medal
           outlines; `C1hb-3` the floating windows open against a larger window's edges),
           then its Astra round on the Devin route
-          - [~] `fixc1hb` the fix slice, on SWE-2 Flash since 2026-12-03 in
-            `4cc-studio-temp/sk_fixc1hb` (branch `sk/fixc1hb`, brief and log
-            `.tmp/brief_fixc1hb.{md,run.log}` there)
+          - [x] `fixc1hb` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
+            (`01e8f765`)
+  - [ ] **text** A full pass over the text members read in what 0.0.3 ships, cutting what
+    states the obvious and fixing what else the three Shakespeare readings find (the
+    maintainer, 2026-12-03): help pages, messages, tooltips, labels, dialogs, the bundled
+    readme, the comments written into settings files. One slice per tool, on SWE-2.1 XHigh,
+    each starting once that tool's converge fixes are merged; the lead reads every cut:
+    - [ ] **upgrader** the Export upgrader's help and messages, briefed in
+      `4cc-studio-temp/sk_textup` (branch `sk/textup`, brief `.tmp/brief_textup.md` there);
+      launches when a cargo job's place frees
+    - [ ] **compiler** [after fixc1c] the Compiler's help and messages, with the "When" texts
+      the upgrader copies from them word for word
+    - [ ] **save_editor** [after fixc1ab, fixc1hb] the Save editor's help, messages and window
+    - [ ] **widgets** the Ruleset editor and the widgets it shares with the
+      Save editor
+    - [ ] **shell** [after fixc1ab] the window around the tools: its settings, dialogs, help
+      and the report's readme
+    - [ ] **bundle** the bundled readme, the settings files' comments and the changelog's
+      `[Unreleased]` lines
   - [~] **manual** the manual scenarios whose behaviour 0.0.3 changes, on a bundle built
     from main after `hide` merges (`just release 0.0.3-dev` in a clean worktree; building
     since 2026-12-03 in `4cc-studio-temp/rel003_manual` at `0340f4f1`, log
