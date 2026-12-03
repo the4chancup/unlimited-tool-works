@@ -21,7 +21,10 @@ use crate::compile::{
 use crate::compile_exports::{TEAM_COLOR, UNI_COLOR, UNIFORM_PARAMETER, bundled_uniform_parameter};
 use crate::deploy::{install_pes, templates_folder};
 use crate::face_folders::assert_blank_face;
-use crate::models::{body_skl, package_names, template};
+use crate::models::{
+    body_skl, boots_mesh_count, member_mesh_count, package_names, template,
+    tracer_boots_mesh_count, tracer_model,
+};
 use crate::prefox_faces::{
     card_materials, card_model, expected_face_xml, materials_naming, nested_entries,
     ordered_entries, sampler_paths, small_dds,
@@ -1457,10 +1460,16 @@ fn a_referee_s_link_to_shared_boots_is_written_as_each_of_his_slots_boots_and_bl
         ]
     );
     for slot in ["01", "20"] {
-        let names = package_names(&entries[&referee_package("boots/k99", slot, "boots")]);
+        let package = referee_package("boots/k99", slot, "boots");
+        let names = package_names(&entries[&package]);
         assert!(
             names.contains(&"boots.fmdl".to_owned()),
             "{slot}: {names:?}"
+        );
+        assert_eq!(
+            boots_mesh_count(&entries, &package),
+            tracer_boots_mesh_count(),
+            "{slot}"
         );
     }
 }
@@ -1495,7 +1504,16 @@ fn on_pes_17_a_referee_s_link_to_shared_boots_is_each_slot_s_boots_folder_and_bl
         &entries[&format!("common/character0/model/character/boots/k99{slot}/boots.model")]
     };
     assert_eq!(model("01"), model("20"));
-    pes_model::format::PreFoxModel::read(model("01")).unwrap();
+    // The tracer boots model converted: its bone count is the property the template's
+    // `k0062` boots do not share.
+    let converted = pes_model::model::Model::from_file(
+        &pes_model::format::PreFoxModel::read(model("01")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        converted.bones.len(),
+        tracer_model("boots.fmdl").bones.len()
+    );
     // Each slot's face is the blank one: the `face_neck` dummy alone, the link not copied
     // into it, and no `xml_face_neck_added` (the dummy is the placeholder every face gets,
     // reported for a face holding models).
@@ -1581,14 +1599,24 @@ fn on_pes_19_a_referee_with_a_body_split_as_boots_and_no_face_model_gets_the_bla
         &entries,
         &referee_package("face/real/referee0", "01", "face"),
     );
+    let boots = referee_package("boots/k99", "01", "boots");
+    assert_eq!(package_names(&entries[&boots]), ["boots.fmdl", "boots.skl"]);
     assert_eq!(
-        package_names(&entries[&referee_package("boots/k99", "01", "boots")]),
-        ["boots.fmdl", "boots.skl"]
+        boots_mesh_count(&entries, &boots),
+        tracer_boots_mesh_count()
     );
+    let gloves = referee_package("glove/g99", "01", "glove");
     assert_eq!(
-        package_names(&entries[&referee_package("glove/g99", "01", "glove")]),
+        package_names(&entries[&gloves]),
         ["glove_l.fmdl", "glove_r.fmdl"]
     );
+    for member in ["glove_l.fmdl", "glove_r.fmdl"] {
+        assert_eq!(
+            member_mesh_count(&entries, &gloves, member),
+            tracer_model(member).meshes.len(),
+            "{member}"
+        );
+    }
 }
 
 // TC-REF-23

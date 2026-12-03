@@ -480,17 +480,30 @@ fn boots_skl(entries: &BTreeMap<String, Vec<u8>>, path: &str) -> Vec<u8> {
         .to_vec()
 }
 
+/// The mesh count of the fmdl `member` of the package at `path` in `entries`.
+pub(crate) fn member_mesh_count(
+    entries: &BTreeMap<String, Vec<u8>>,
+    path: &str,
+    member: &str,
+) -> usize {
+    let package = fpk::FpkFile::read(&entries[path]).unwrap();
+    let model = FmdlFile::read(package.get(member).unwrap()).unwrap();
+    Model::from_file(&model).unwrap().meshes.len()
+}
+
+/// The tracer's `member` fmdl.
+pub(crate) fn tracer_model(member: &str) -> Model {
+    Model::from_file(&FmdlFile::read(&tracer_player_file(member)).unwrap()).unwrap()
+}
+
 /// The mesh count of the `boots.fmdl` of the boots package at `path` in `entries`.
 pub(crate) fn boots_mesh_count(entries: &BTreeMap<String, Vec<u8>>, path: &str) -> usize {
-    let package = fpk::FpkFile::read(&entries[path]).unwrap();
-    let model = FmdlFile::read(package.get("boots.fmdl").unwrap()).unwrap();
-    Model::from_file(&model).unwrap().meshes.len()
+    member_mesh_count(entries, path, "boots.fmdl")
 }
 
 /// The mesh count of the tracer's boots model.
 pub(crate) fn tracer_boots_mesh_count() -> usize {
-    let model = FmdlFile::read(&tracer_player_file("boots.fmdl")).unwrap();
-    Model::from_file(&model).unwrap().meshes.len()
+    tracer_model("boots.fmdl").meshes.len()
 }
 
 // TC-MOD-07

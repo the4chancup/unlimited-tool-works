@@ -2434,10 +2434,19 @@ mod tests {
                 "common/render/symbol/player/71423.dds".to_owned(),
             ]),
         ));
+        // PES 15-18 name the portraits `player_<id>.dds`.
+        let walked_prefixed = InstalledPaths::Known(crate::bins::installed::WalkedCpks::from(
+            std::collections::HashSet::from([
+                "common/render/symbol/player/player_71403.dds".to_owned(),
+                "common/render/symbol/player/player_71423.dds".to_owned(),
+            ]),
+        ));
         let co = TeamId::new(714).ok();
         let slots = BTreeSet::from([PlayerSlot::new(3).unwrap(), PlayerSlot::new(23).unwrap()]);
         for (version, installed, team_id, expected) in [
-            (PesVersion::Pes21, &walked, co, Some(slots)),
+            (PesVersion::Pes21, &walked, co, Some(slots.clone())),
+            (PesVersion::Pes17, &walked_prefixed, co, Some(slots.clone())),
+            (PesVersion::Pes18, &walked_prefixed, co, Some(slots)),
             // PES 18 names the portraits `player_<id>.dds`, which the walk does not hold.
             (PesVersion::Pes18, &walked, co, Some(BTreeSet::new())),
             (PesVersion::Pes21, &InstalledPaths::Unknown, co, None),
