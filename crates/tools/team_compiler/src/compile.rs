@@ -2143,8 +2143,8 @@ mod tests {
         let inputs = sandbox_inputs(root, &ctx);
         let sources = reader::discover(&inputs.exports_root, &[]).unwrap().sources;
         // A fixed cap, so the keep does not depend on the machine's free memory: the
-        // fixture's archive is 150 KiB decompressed, under an eighth of the 2 GiB cap and
-        // under the 1 GiB the cap leaves beside MIN_FREE_BUDGET.
+        // fixture's archive decompresses to 365,975 bytes, under an eighth of the 2 GiB cap
+        // and under the 1 GiB the cap leaves beside MIN_FREE_BUDGET.
         let budget = MemoryBudget::new(2 << 30);
 
         let planned = plan(

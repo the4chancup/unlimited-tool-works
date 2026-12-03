@@ -376,17 +376,22 @@ fn a_midcup_player_with_no_portrait_is_portrait_missing_only_when_none_is_instal
         &[("common/render/symbol/player/71403.dds", &tracer_portrait())],
     );
 
-    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
-
-    assert_eq!(
-        findings_of(&run.messages(), "co Midcup Day 5"),
-        [
+    for command in ["check", "compile"] {
+        let run = sandbox.run(&pes21_settings(&sandbox), &command_args(command));
+        let mut expected = vec![
             "Warning portrait_missing [Keep] at Players/04 - D (slot=04)",
             "Info export_identified [Keep] (team=/co/, id=714)",
-            TEAM_COLORS_MISSING,
-        ]
-    );
-    assert_eq!(run.exit_code(), 0);
+        ];
+        if command == "compile" {
+            expected.push(TEAM_COLORS_MISSING);
+        }
+        assert_eq!(
+            findings_of(&run.messages(), "co Midcup Day 5"),
+            expected,
+            "{command}"
+        );
+        assert_eq!(run.exit_code(), 0, "{command}");
+    }
     assert_eq!(compiled_players(&sandbox), [71403, 71404]);
 
     // A folder that does not exist: the sandbox's own `PES/` would stand in for a missing key.
@@ -394,16 +399,19 @@ fn a_midcup_player_with_no_portrait_is_portrait_missing_only_when_none_is_instal
         "[common]\npes_version = 21\npes_folder_path = '{}'\n",
         sandbox.root.join("no PES").display()
     );
-    let run = sandbox.run(&settings, &["compile", "--no-deploy"]);
-
-    assert_eq!(
-        findings_of(&run.messages(), "co Midcup Day 5"),
-        [
-            "Info export_identified [Keep] (team=/co/, id=714)",
-            TEAM_COLORS_MISSING
-        ]
-    );
-    assert_eq!(run.exit_code(), 0);
+    for command in ["check", "compile"] {
+        let run = sandbox.run(&settings, &command_args(command));
+        let mut expected = vec!["Info export_identified [Keep] (team=/co/, id=714)"];
+        if command == "compile" {
+            expected.push(TEAM_COLORS_MISSING);
+        }
+        assert_eq!(
+            findings_of(&run.messages(), "co Midcup Day 5"),
+            expected,
+            "{command}"
+        );
+        assert_eq!(run.exit_code(), 0, "{command}");
+    }
 }
 
 // TC-PRT-02
@@ -2373,8 +2381,9 @@ fn a_root_notes_txt_that_cannot_be_read_is_dropped_and_the_rest_compiled() {
 fn a_7z_over_the_memory_cap_compiles() {
     let sandbox = Sandbox::new("seven_z_over_cap");
     sandbox.copy_fixture("egg Midcup Tracer.7z", "exports");
-    // A cap of a few hundred bytes against the archive's 150 KiB decompressed: its permit is
-    // oversized, so a task asking the budget for its own while it is held would wait forever.
+    // A cap of a few hundred bytes against the archive's 365,975 bytes decompressed: its
+    // permit is oversized, so a task asking the budget for its own while it is held would
+    // wait forever.
     let settings = format!(
         "{}memory_cap_percent = 0.000001\n",
         pes21_settings(&sandbox)
@@ -2400,13 +2409,14 @@ fn a_7z_over_the_memory_cap_compiles() {
 // TC-PLN-05
 #[test]
 fn a_7z_kept_from_its_check_and_one_decompressed_again_compile_the_same_cpk() {
-    // The default cap keeps the archive's 150 KiB decompressed for its tasks (any cap of at
-    // least 1 GiB plus those 150 KiB keeps it), so with under about 1.25 GiB available both
-    // runs decompress again and the comparison proves nothing; no setting can force the keep,
-    // which `compile.rs`'s fixed-budget test covers. A cap of 0.01% of the available memory is
-    // under 1 GiB on any machine with less than 10 TiB available, so no archive is kept and
-    // the tasks decompress it again; it is above the archive's size wherever more than 1.5 GB
-    // is available, so the archive's permit is no oversized one there.
+    // The default cap keeps the archive's 365,975 bytes decompressed for its tasks (any cap
+    // of at least 1 GiB plus those bytes keeps it), so with under about 1.25 GiB available
+    // both runs decompress again and the comparison proves nothing; no setting can force the
+    // keep, which `compile.rs`'s fixed-budget test covers. A cap of 0.01% of the available
+    // memory stays under 1 GiB plus the archive's decompressed size on any machine with less
+    // than about 9.7 TiB available, so no archive is kept and the tasks decompress it again;
+    // it is above the archive's size wherever more than about 3.7 GB is available, so the
+    // archive's permit is no oversized one there.
     let mut outcomes = Vec::new();
     for (name, cap) in [
         ("seven_z_kept", ""),
