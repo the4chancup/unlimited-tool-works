@@ -4036,9 +4036,18 @@ SE-GUI-97  GIVEN Squad on /gd/, 72210's Speed set to 90 and 72204's to 70
                 neighbours; WHEN it is clicked again THEN 72204's row is first, 72210's last,
                 the triangle pointing up; WHEN it is clicked a third time THEN the rows are in
                 roster order and no triangle is drawn; and the session's roster order is
-                unchanged and no unsaved change is listed; GIVEN SE-GUI-96's held cards and
-                "Only the cards each player has" ticked WHEN the first Cards held heading is
-                clicked THEN 72203's row is first and 72207's second
+                unchanged and no unsaved change is listed; GIVEN 72210's Speed the active cell
+                WHEN the table is sorted by Speed THEN his Speed is still the active cell; GIVEN
+                72210's Weight 100 and the others' 99 WHEN the Weight heading is clicked THEN
+                72210's row is first; GIVEN 72210 a GK, 72204 a CB and 72203 an AMF WHEN the
+                table is sorted by Pos, smallest first, THEN their rows stand in that order;
+                WHEN any other heading is clicked THEN the table is sorted by its own column,
+                the ability stat Heading's and the card Heading's included; GIVEN the table
+                sorted by Stronger hand WHEN a PES 15 save, which has no such column, is opened
+                and Squad clicked THEN the rows are in roster order and no triangle is drawn;
+                GIVEN SE-GUI-96's held cards and "Only the cards each player has" ticked WHEN
+                the first Cards held heading is clicked THEN 72203's row is first and 72207's
+                second
 SE-GUI-98  GIVEN Squad on /gd/
            WHEN 72201's GK rating is clicked, 72203's Attacking Prowess Shift+clicked, 88
                 typed and Enter pressed

@@ -1598,7 +1598,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         shared with the list), the team's rows (place and name): SE-GUI-94. The lead's
         review (`.tmp/duck_rulings.md`) added an open's return to the list, the wheel's lazy
         list and the help's two texts, each test seen red; rerun fmt, clippy, 1,172 tests.
-        Its SWE-2.1 round is owed once `s1` is whole (one round over `s1`)
+        Its SWE-2.1 round is `S1squad`, below
       - [x] **s1b** [after s1a] the columns under their group headings, the frozen slot,
         name and Pos columns and heading rows, the wider layout: SE-GUI-95 but its
         headings' look. Two slices:
@@ -1673,6 +1673,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         2017 save (captures and scripts in `.tmp/look4/`): the fills, the wash and the active
         cell's edge have the draft's colours; the draft's one-pixel lines inside the filled
         names are not drawn
+      - [~] **S1squad** the SWE-2.1 round over `s1`, with the sorting (`s2a`) merged by then:
+        brief, log and findings `.tmp/squad_s1.*` in `4cc-studio-temp/review_text`
     - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks, in three slices on
       SWE-2 Flash:
       - [x] **s2a** a heading's click sorts the rows (SE-GUI-97, but its Cards held clause).
