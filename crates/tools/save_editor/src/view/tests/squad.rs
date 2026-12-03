@@ -2083,3 +2083,470 @@ fn a_headings_tooltip_opens_at_once() {
         );
     }
 }
+
+/// Squad open on /gd/ in a window `width` by `height`, its players named
+/// `P<id>` and the roster slots the selection tests use asserted.
+fn squad_selection_window(test: &str, width: f32, height: f32) -> (SaveView, Headless) {
+    let path = gd_named(test);
+    let mut view = SaveView::new();
+    view.open(&path);
+    for (slot, id) in [(2, 72203), (5, 72206), (9, 72210), (11, 72212), (14, 72215)] {
+        assert_eq!(
+            view.session.as_ref().unwrap().slot_player(722, slot),
+            Some(id),
+            "premise: /gd/'s slot {slot} holds player {id}"
+        );
+    }
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(width, height);
+    press_segment(&mut window, &mut view, "Squad");
+    (view, window)
+}
+
+/// A click, or a Ctrl+click with `ctrl`, on `name`'s row's Label cell
+/// under `heading`, using the already drawn `nodes` for its place.
+fn click_squad_label(
+    window: &mut Headless,
+    view: &mut SaveView,
+    nodes: &[accesskit::Node],
+    name: &str,
+    heading: &str,
+    ctrl: bool,
+) {
+    let cell = cell_in_row(nodes, name, heading, Role::Label);
+    if ctrl {
+        ctrl_click(window, cell, view);
+    } else {
+        click(window, cell, view);
+    }
+}
+
+/// The Squad selection's painted cell rects, `(washed, edged)`: the
+/// washed cells in the selection colour at the draft's alpha and the
+/// active cells edged two points wide in the selection stroke, each
+/// filtered to a body row's height so the toggle's own paint stays out.
+fn selection_paint(
+    shapes: &[egui::epaint::ClippedShape],
+    visuals: &egui::Visuals,
+) -> (Vec<egui::Rect>, Vec<egui::Rect>) {
+    let wash_fill = visuals.selection.bg_fill.gamma_multiply(112.0 / 255.0);
+    let mut washed = Vec::new();
+    let mut edged = Vec::new();
+    for clipped in shapes {
+        let egui::Shape::Rect(shape) = &clipped.shape else {
+            continue;
+        };
+        if (shape.rect.height() - 20.0).abs() > 0.5 {
+            continue;
+        }
+        if shape.fill == wash_fill {
+            washed.push(shape.rect);
+        }
+        if (shape.stroke.width - 2.0).abs() < 0.01
+            && shape.stroke.color == visuals.selection.stroke.color
+        {
+            edged.push(shape.rect);
+        }
+    }
+    (washed, edged)
+}
+
+/// Whether the painted `rect` is the cell whose AccessKit `bounds` are
+/// given, within half a point a side.
+fn painted_cell(rect: egui::Rect, bounds: accesskit::Rect) -> bool {
+    (f64::from(rect.min.x) - bounds.x0).abs() <= 0.5
+        && (f64::from(rect.min.y) - bounds.y0).abs() <= 0.5
+        && (f64::from(rect.max.x) - bounds.x1).abs() <= 0.5
+        && (f64::from(rect.max.y) - bounds.y1).abs() <= 0.5
+}
+
+/// The bounds of `name`'s row's cell under `heading`: the column's x
+/// span from its heading's node, the row's 20-point y span from its
+/// Name node (a frozen Name label's own node is only as wide as its text).
+fn table_cell_bounds(nodes: &[accesskit::Node], name: &str, heading: &str) -> accesskit::Rect {
+    let column = heading_bounds(nodes, heading);
+    let row = label_bounds(nodes, name);
+    let centre = (row.y0 + row.y1) / 2.0;
+    accesskit::Rect::new(column.x0, centre - 10.0, column.x1, centre + 10.0)
+}
+
+/// Assert each of `names`' `#` and Name cells is or is not filled in
+/// the selection colour, as `filled` says.
+fn assert_row_fills(
+    shapes: &[egui::epaint::ClippedShape],
+    nodes: &[accesskit::Node],
+    visuals: &egui::Visuals,
+    names: &[&str],
+    filled: bool,
+) {
+    for name in names {
+        for heading in ["#", "Name"] {
+            assert_eq!(
+                cell_filled(
+                    shapes,
+                    table_cell_bounds(nodes, name, heading),
+                    visuals.selection.bg_fill,
+                ),
+                filled,
+                "{name}'s {heading} cell filled is {filled}"
+            );
+        }
+    }
+}
+
+/// The filled `#` or Name cells painted in the frozen columns: a group
+/// row's two picked cells and nothing else there shares their fill.
+fn picked_fill_count(
+    shapes: &[egui::epaint::ClippedShape],
+    nodes: &[accesskit::Node],
+    visuals: &egui::Visuals,
+) -> usize {
+    let right = heading_bounds(nodes, "Pos").x1;
+    shapes
+        .iter()
+        .filter(|clipped| match &clipped.shape {
+            egui::Shape::Rect(shape) => {
+                shape.fill == visuals.selection.bg_fill
+                    && (shape.rect.height() - 20.0).abs() <= 0.5
+                    && f64::from(shape.rect.max.x) <= right + 0.5
+            }
+            _ => false,
+        })
+        .count()
+}
+
+/// Whether a rect of `fill` painted over the centre of `bounds` covers
+/// the whole cell: a group row's filled `#` or Name cell.
+fn cell_filled(
+    shapes: &[egui::epaint::ClippedShape],
+    bounds: accesskit::Rect,
+    fill: egui::Color32,
+) -> bool {
+    let centre = egui::pos2(
+        ((bounds.x0 + bounds.x1) / 2.0) as f32,
+        ((bounds.y0 + bounds.y1) / 2.0) as f32,
+    );
+    shapes.iter().any(|clipped| match &clipped.shape {
+        egui::Shape::Rect(shape) => {
+            shape.fill == fill && shape.rect.contains(centre) && painted_cell(shape.rect, bounds)
+        }
+        _ => false,
+    })
+}
+
+// A plain click picks its cell and its player: the cell is the only washed
+// one and carries the active edge, no # or Name cell fills, and a second
+// click moves both marks. Scrolled down two rows, the marks still stand on
+// the clicked cell rather than at the row's unscrolled y.
+// SE-GUI-108
+#[test]
+fn a_click_picks_the_active_cell_and_its_player() {
+    let check =
+        |window: &mut Headless, view: &mut SaveView, name: &str, heading: &str, slot: u8| {
+            let nodes = draw(window, view);
+            click_squad_label(window, view, &nodes, name, heading, false);
+            assert_eq!(view.selected, Some(Selection::Player(722, slot)));
+            assert!(view.group.is_empty(), "no group after a plain click");
+            let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+            let visuals = window.ctx.global_style().visuals.clone();
+            let cell = table_cell_bounds(&nodes, name, heading);
+            let (washed, edged) = selection_paint(&shapes, &visuals);
+            assert_eq!(washed.len(), 1, "the clicked cell alone is washed");
+            assert!(
+                washed.iter().any(|&rect| painted_cell(rect, cell)),
+                "the wash stands on the clicked cell's rect"
+            );
+            assert_eq!(edged.len(), 1, "the clicked cell alone is edged");
+            assert!(
+                edged.iter().any(|&rect| painted_cell(rect, cell)),
+                "the active edge stands on the clicked cell's rect"
+            );
+            for frozen in ["#", "Name"] {
+                let bounds = table_cell_bounds(&nodes, name, frozen);
+                assert!(
+                    !cell_filled(&shapes, bounds, visuals.selection.bg_fill),
+                    "no {frozen} cell fills without players selected together"
+                );
+            }
+            assert_eq!(
+                picked_fill_count(&shapes, &nodes, &visuals),
+                0,
+                "no row's # or Name cell is filled"
+            );
+        };
+    let (mut view, mut window) =
+        squad_selection_window("squad_click_active", 1600.0, DEFAULT_PANE.y);
+    check(&mut window, &mut view, "P72206", "Speed", 5);
+    check(&mut window, &mut view, "P72215", "Attacking Prowess", 14);
+
+    // A short window, scrolled down two rows before the click.
+    let (mut view, mut window) = squad_selection_window("squad_click_scrolled", 1600.0, 400.0);
+    let nodes = draw(&mut window, &mut view);
+    assert!(
+        nodes.iter().all(|node| node.value() != Some("P72223")),
+        "premise: the last row is out of view at first"
+    );
+    let before = label_bounds(&nodes, "P72203").y0;
+    window.frame(
+        vec![
+            egui::Event::PointerMoved(egui::pos2(800.0, 300.0)),
+            egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: egui::vec2(0.0, -40.0),
+                phase: egui::TouchPhase::Move,
+                source: egui::MouseWheelSource::Wheel,
+                modifiers: egui::Modifiers::NONE,
+            },
+        ],
+        |ui| show(ui, &mut view, &|| Vec::new()),
+    );
+    let mut nodes = Vec::new();
+    for _ in 0..20 {
+        nodes = drain_frame(&mut window, &mut view);
+        if (before - label_bounds(&nodes, "P72203").y0 - 40.0).abs() < 0.5 {
+            break;
+        }
+    }
+    assert!(
+        (before - label_bounds(&nodes, "P72203").y0 - 40.0).abs() < 0.5,
+        "premise: the table scrolled down two rows"
+    );
+    click_squad_label(&mut window, &mut view, &nodes, "P72206", "Speed", false);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let cell = table_cell_bounds(&nodes, "P72206", "Speed");
+    let visuals = window.ctx.global_style().visuals.clone();
+    let (washed, edged) = selection_paint(&shapes, &visuals);
+    assert!(
+        washed.iter().any(|&rect| painted_cell(rect, cell)),
+        "the scrolled wash stands on the clicked cell's rect"
+    );
+    assert!(
+        edged.iter().any(|&rect| painted_cell(rect, cell)),
+        "the scrolled active edge stands on the clicked cell's rect"
+    );
+}
+
+// Ctrl+clicking two names after 72203's Attacking Prowess selects the
+// three players together: their # and Name cells fill, their Attacking
+// Prowess cells alone wash, and the last pressed row's is active. Taking
+// one out moves the active cell to a remaining row; a plain click inside
+// the group only moves the column, and one outside it ends the group.
+// SE-GUI-108
+#[test]
+fn ctrl_click_selects_players_together_in_the_active_column() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_ctrl_selection", 1600.0, DEFAULT_PANE.y);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(
+        &mut window,
+        &mut view,
+        &nodes,
+        "P72203",
+        "Attacking Prowess",
+        false,
+    );
+    for name in ["P72206", "P72210"] {
+        let nodes = draw(&mut window, &mut view);
+        click_squad_label(&mut window, &mut view, &nodes, name, "Name", true);
+    }
+    assert_eq!(view.group, vec![(722, 2), (722, 5), (722, 9)]);
+    assert_eq!(view.selected, Some(Selection::Player(722, 2)));
+
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    assert_row_fills(
+        &shapes,
+        &nodes,
+        &visuals,
+        &["P72203", "P72206", "P72210"],
+        true,
+    );
+    assert_row_fills(&shapes, &nodes, &visuals, &["P72204", "P72205"], false);
+    assert_eq!(
+        picked_fill_count(&shapes, &nodes, &visuals),
+        6,
+        "the three rows' # and Name cells alone are filled"
+    );
+    let (washed, edged) = selection_paint(&shapes, &visuals);
+    assert_eq!(
+        washed.len(),
+        3,
+        "the three Attacking Prowess cells alone wash"
+    );
+    for name in ["P72203", "P72206", "P72210"] {
+        let cell = table_cell_bounds(&nodes, name, "Attacking Prowess");
+        assert!(
+            washed.iter().any(|&rect| painted_cell(rect, cell)),
+            "{name}'s Attacking Prowess cell is washed"
+        );
+    }
+    let active = table_cell_bounds(&nodes, "P72210", "Attacking Prowess");
+    assert_eq!(edged.len(), 1, "one active cell");
+    assert!(
+        edged.iter().any(|&rect| painted_cell(rect, active)),
+        "72210's Attacking Prowess is active"
+    );
+
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72206", "Name", true);
+    assert_eq!(view.group, vec![(722, 2), (722, 9)], "72206 left the group");
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    assert_row_fills(&shapes, &nodes, &visuals, &["P72206"], false);
+    let (_, edged) = selection_paint(&shapes, &visuals);
+    let active = table_cell_bounds(&nodes, "P72203", "Attacking Prowess");
+    assert!(
+        edged.iter().any(|&rect| painted_cell(rect, active)),
+        "the active cell stands on a remaining row"
+    );
+
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", "Speed", false);
+    assert_eq!(view.group, vec![(722, 2), (722, 9)], "the group stays on");
+    assert_eq!(view.selected, Some(Selection::Player(722, 2)));
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    let (washed, edged) = selection_paint(&shapes, &visuals);
+    assert_eq!(washed.len(), 2, "Speed washes in the two rows alone");
+    for name in ["P72203", "P72210"] {
+        let cell = table_cell_bounds(&nodes, name, "Speed");
+        assert!(
+            washed.iter().any(|&rect| painted_cell(rect, cell)),
+            "{name}'s Speed cell is washed"
+        );
+    }
+    let active = table_cell_bounds(&nodes, "P72203", "Speed");
+    assert!(
+        edged.iter().any(|&rect| painted_cell(rect, active)),
+        "72203's Speed is active"
+    );
+
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72215", "Speed", false);
+    assert!(
+        view.group.is_empty(),
+        "a plain click outside the group ends it"
+    );
+    assert_eq!(view.selected, Some(Selection::Player(722, 14)));
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    assert_row_fills(
+        &shapes,
+        &nodes,
+        &visuals,
+        &["P72203", "P72210", "P72215"],
+        false,
+    );
+    assert_eq!(
+        picked_fill_count(&shapes, &nodes, &visuals),
+        0,
+        "no row stays filled"
+    );
+    let (washed, edged) = selection_paint(&shapes, &visuals);
+    let active = table_cell_bounds(&nodes, "P72215", "Speed");
+    assert_eq!(washed.len(), 1, "72215's Speed alone is washed");
+    assert!(
+        washed.iter().any(|&rect| painted_cell(rect, active))
+            && edged.iter().any(|&rect| painted_cell(rect, active)),
+        "72215's Speed is washed and edged"
+    );
+}
+
+// Leaving Squad and entering it again puts the active cell on the selected
+// player's row in the column it kept; with players selected together, on
+// the first one's row. Without a group, the player Stats shows is the
+// active row's.
+// SE-GUI-108
+#[test]
+fn entering_squad_puts_the_active_cell_on_the_selected_players_row() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_enter_follow", 1600.0, DEFAULT_PANE.y);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(
+        &mut window,
+        &mut view,
+        &nodes,
+        "P72203",
+        "Attacking Prowess",
+        false,
+    );
+    press_segment(&mut window, &mut view, "Stats");
+    view.selected = Some(Selection::Player(722, 9));
+    draw(&mut window, &mut view);
+    press_segment(&mut window, &mut view, "Squad");
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    let (_, edged) = selection_paint(&shapes, &visuals);
+    let active = table_cell_bounds(&nodes, "P72210", "Attacking Prowess");
+    assert!(
+        edged.iter().any(|&rect| painted_cell(rect, active)),
+        "entering Squad edges 72210's Attacking Prowess"
+    );
+
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72215", "Speed", false);
+    press_segment(&mut window, &mut view, "Stats");
+    let nodes = draw(&mut window, &mut view);
+    let title = right_of(&nodes, segment(&nodes, "Stats"), Role::Label);
+    assert_eq!(
+        title.value(),
+        Some("72215 P72215"),
+        "Stats titles the player the active row was on"
+    );
+
+    view.selected = Some(Selection::Player(722, 9));
+    view.group = vec![(722, 9), (722, 11)];
+    assert!(
+        group_on(view.selected, &view.group),
+        "premise: 72210 and 72212 selected together, 72210 first"
+    );
+    draw(&mut window, &mut view);
+    press_segment(&mut window, &mut view, "Squad");
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    let (_, edged) = selection_paint(&shapes, &visuals);
+    let active = table_cell_bounds(&nodes, "P72210", "Speed");
+    assert!(
+        edged.iter().any(|&rect| painted_cell(rect, active)),
+        "entering Squad with the group edges 72210's row in the kept column"
+    );
+}
+
+// A press on # or Name is a press on the row in the active cell's column:
+// with 72203's Speed active, 72206's # makes his Speed active. A press on
+// the frozen Pos cell itself picks column 0, edged there.
+// SE-GUI-108
+#[test]
+fn a_frozen_press_keeps_the_active_column() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_frozen_press", 1600.0, DEFAULT_PANE.y);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", "Speed", false);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72206", "#", false);
+    assert_eq!(view.selected, Some(Selection::Player(722, 5)));
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    let (_, edged) = selection_paint(&shapes, &visuals);
+    let active = table_cell_bounds(&nodes, "P72206", "Speed");
+    assert!(
+        edged.iter().any(|&rect| painted_cell(rect, active)),
+        "the # press keeps Speed the active column"
+    );
+
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72206", "Pos", false);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    let (washed, edged) = selection_paint(&shapes, &visuals);
+    let active = table_cell_bounds(&nodes, "P72206", "Pos");
+    assert_eq!(edged.len(), 1, "one active cell");
+    assert!(
+        washed.iter().any(|&rect| painted_cell(rect, active)),
+        "the Pos press washes the frozen Pos cell"
+    );
+    assert!(
+        edged.iter().any(|&rect| painted_cell(rect, active)),
+        "the Pos press edges the frozen Pos cell"
+    );
+}

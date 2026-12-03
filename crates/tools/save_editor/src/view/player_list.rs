@@ -1193,7 +1193,7 @@ fn player_row(
 /// a plain selection again; the row that is the only selected one does
 /// nothing (one stays selected). With a team row selected the click
 /// selects the player alone, as a plain click does.
-fn toggle_in_group(
+pub(super) fn toggle_in_group(
     selected: &mut Option<Selection>,
     group: &mut Vec<(u32, u8)>,
     team_id: u32,
