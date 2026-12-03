@@ -66,7 +66,8 @@ pub(crate) struct OutputFolder {
     /// The folder's name has a name part after its number: `Players/03 -
     /// Ann`, not `Players/05`.
     pub(crate) named: bool,
-    /// A boots folder of his worn ID was merged into it or is linked from it.
+    /// A boots folder of his worn ID claims the category for step 8: merged
+    /// into his folder, linked from it, or modelless (step 3).
     pub(crate) boots_folder: bool,
     /// The same for a gloves folder.
     pub(crate) gloves_folder: bool,
@@ -120,8 +121,9 @@ struct PlayerFolder {
     boots_name_part: String,
     /// The worn gloves folder's name part, `""` when none.
     gloves_name_part: String,
-    /// A boots folder of his worn ID was merged into the folder or is linked
-    /// from it (step 8's "the folder decides the category").
+    /// A boots folder of his worn ID claims the category (step 8's "the
+    /// folder decides the category"): merged into the folder, linked from
+    /// it, or modelless (step 3).
     boots_folder: bool,
     /// The same for a gloves folder.
     gloves_folder: bool,
@@ -1144,33 +1146,34 @@ fn item_folders(
             Engine::Fox => false,
         };
         let player = &players[&wearers[0]];
-        let share = never_merges
-            || wearers.len() > 1
-            || folder_files
-                .iter()
-                .find_map(|file| {
-                    let relative = &file[folder.len() + 1..];
-                    let folded = vtree::fold_name(relative);
-                    player
-                        .files
-                        .iter()
-                        .find(|(path, _)| vtree::fold_name(path) == folded)
-                        .and_then(|(_, existing)| {
-                            (!same_bytes(existing, file)).then(|| relative.to_owned())
-                        })
-                })
-                .is_some_and(|path| {
-                    plan.findings.push(tool_message(
-                        Code::MergeKeptShared,
-                        Scope::Folder {
-                            export_id: INPUT,
-                            path: path_scope(&folder),
-                        },
-                        Disposition::Keep,
-                        vec![("path", path)],
-                    ));
-                    true
-                });
+        let keep_shared = never_merges || wearers.len() > 1;
+        let clash = if keep_shared {
+            None
+        } else {
+            folder_files.iter().find_map(|file| {
+                let relative = &file[folder.len() + 1..];
+                let folded = vtree::fold_name(relative);
+                player
+                    .files
+                    .iter()
+                    .find(|(path, _)| vtree::fold_name(path) == folded)
+                    .and_then(|(_, existing)| {
+                        (!same_bytes(existing, file)).then(|| relative.to_owned())
+                    })
+            })
+        };
+        if let Some(path) = clash.as_deref() {
+            plan.findings.push(tool_message(
+                Code::MergeKeptShared,
+                Scope::Folder {
+                    export_id: INPUT,
+                    path: path_scope(&folder),
+                },
+                Disposition::Keep,
+                vec![("path", path.to_owned())],
+            ));
+        }
+        let share = keep_shared || clash.is_some();
         plan.consumed
             .extend(folder_files.iter().map(|file| (*file).clone()));
         if share {
