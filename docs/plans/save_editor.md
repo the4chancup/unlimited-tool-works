@@ -1320,9 +1320,10 @@ lists no All teams there, since the table shows one team.
 The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
 
 Until the screen is finished, only a development build shows it. The toggle's `Squad`
-segment appears when the build's version has a `-dev` part (`0.0.3-dev`), as the version main
-carries between releases. A released build (`0.0.3`, `0.0.2-pes14.3`) shows the first three
-screens alone. We gate on the version, not on a cargo feature, because a feature would build
+segment appears when the build's version ends in `-dev` (`0.0.3-dev`), as the version main
+carries between releases. A released build (`0.0.3`, `0.0.2-pes14.3`) and a build handed to an
+organizer (`0.0.3-dev.1`) show the first three screens alone. The screen's tests draw the
+segment themselves, so they pass in a released build too. We gate on the version, not on a cargo feature, because a feature would build
 the release without the screen's code, and its tests and lints would never run on what ships.
 We do not use a release branch either: a commit there that removes the segment would break
 the screen's tests on that branch. The help leaves the screen out until then, since a
