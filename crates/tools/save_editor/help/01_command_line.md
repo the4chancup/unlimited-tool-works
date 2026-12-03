@@ -155,9 +155,11 @@ The exit code is 1 when an error line was printed, and 0 otherwise.
 **Unpacking a report's earlier sessions**
 
 A problem report saved with Include earlier sessions ticked holds each earlier session as a
-zip in its `sessions/` folder, with its saves packed. `unpack-session` writes such a zip's
-files back as they were: each file the session read into `<folder>/inputs/` and each file it
-wrote into `<folder>/outputs/`, named with its number in the session (`0-EDIT00000000`). The
+zip in its `sessions/` folder, with its saves packed. Extract the session's zip from the
+report first and give `unpack-session` that zip: given the report itself, it unpacks the
+report's own session. `unpack-session` writes such a zip's files back as they were: each
+file the session read into `<folder>/inputs/` and each file it wrote into
+`<folder>/outputs/`, named with its number in the session (`0-EDIT00000000`). The
 folder must be new or empty. A save that does not rebuild to the size and SHA-256 its session
 noted stops the command before anything is written.
 
