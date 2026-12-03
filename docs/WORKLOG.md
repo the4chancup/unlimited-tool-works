@@ -33,8 +33,9 @@ One line per piece of work in flight; the items below hold the detail.
   (`REL003/converge/review`, `C1`) runs. The checkpoint passed at `006a20f1` (`s1d`,
   `hide` and `fixs4ab`).
   Select all similar players' review is closed (`REL003/similar`: the paid round `P1ab`'s
-  fixes `fixp1ab` merged `1ac213da`). The converge parts are ruled and their fix slices
-  run or wait for a cargo place.
+  fixes `fixp1ab` merged `1ac213da`). The converge parts are ruled and their fixes merged,
+  but for `fixc1f`, still running; their Astra rounds come next. The text pass
+  (`REL003/text`) is done, and the changelog waits for the maintainer.
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
   review loops over the tooling end as they stand, their planned items are dropped, and the
@@ -8117,13 +8118,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         session's zip out of the report first), then its Astra round
       - [~] `C1b` shell: `studio_core`'s shell and widgets. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; next a fix slice
-        (`C1b-1` the collapsed log dock no longer resizes, `C1b-2` the Help window keeps its
+        (`C1b-2` the Help window keeps its
         draft's 420 x 200 minimum, and the three `pub` items the health pass named), then
         its Astra round
-        - [~] `fixc1ab` the fix slice of `C1a` and `C1b` (both in `studio_core`), on SWE-2
-          Flash since 2026-12-03 in `4cc-studio-temp/sk_fixc1ab` (branch `sk/fixc1ab`, brief
-          and log `.tmp/brief_fixc1ab.{md,run.log}` there): the first window's session starts
-          once the first-run choice sets the data location, through a start the app runs once
+        - [x] `fixc1ab` the fix slice of `C1a` and `C1b`: SWE-2 Flash, merged 2026-12-03
+          (`c9bb2333`). The lead put the app's start back inside the crash guard and the
+          browser build's condition on a re-export. `C1b-1` is rejected on its red run: egui's
+          bottom panels do not resize by default
       - [~] `C1c` compiler_src: the Compiler's code and help. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 4 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1c-1` `check`'s installed-portrait lookup tested, `C1c-2` a help sentence,
@@ -8191,8 +8192,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **upgrader** the Export upgrader's help and its own messages
     - [x] **compiler** the Compiler's help and messages, with the "When" texts the upgrader
       copies from them word for word
-    - [~] **save_editor** the Save editor's help, messages and tooltips. Left: its help's
-      command-line page [after fixc1ab], drafted in `.tmp/lead/save_editor_01_command_line.md`
+    - [x] **save_editor** the Save editor's help, messages and tooltips
     - [~] **widgets** the Ruleset editor's help, messages and `--help` lines (its window's
       text waits for its draft to be buildable); the widgets it shares with the Save editor
       needed no edit
