@@ -33,9 +33,9 @@ One line per piece of work in flight; the items below hold the detail.
   (`REL003/converge/review`, `C1`) runs. The checkpoint passed at `006a20f1` (`s1d`,
   `hide` and `fixs4ab`).
   Select all similar players' review is closed (`REL003/similar`: the paid round `P1ab`'s
-  fixes `fixp1ab` merged `1ac213da`). The converge parts are ruled and their fixes merged,
-  but for `fixc1f`, still running; their Astra rounds come next. The text pass
-  (`REL003/text`) is done, and the changelog waits for the maintainer.
+  fixes `fixp1ab` merged `1ac213da`). The converge parts are ruled and their fixes merged;
+  their Astra rounds come next, and the checkpoint over the fixes runs. The text pass
+  (`REL003/text`) is in its review, and the changelog waits for the maintainer.
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
   review loops over the tooling end as they stand, their planned items are dropped, and the
@@ -1674,9 +1674,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         names are not drawn
     - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks, in three slices on
       SWE-2 Flash:
-      - [ ] **s2a** a heading's click sorts the rows (SE-GUI-97). Briefed
-        (`.tmp/lead/brief_squad_s2a.md`); launches when a cargo job's place frees, after 0.0.3's
-        slices. The draft's tooltip lost its sort hint, and its headings keep room for the
+      - [~] **s2a** a heading's click sorts the rows (SE-GUI-97), on SWE-2 Flash since
+        2026-12-03 in `4cc-studio-temp/sk_squad_s2a` (branch `sk/squad_s2a`, brief and log
+        `.tmp/brief_squad_s2a.{md,run.log}` there). The draft's tooltip lost its sort hint, and its headings keep room for the
         triangle, so a click moves nothing
       - [ ] **s2b** [after s2a] the Show row and "Only the cards each player has" (SE-GUI-96,
         with SE-GUI-97's Cards held clause)
@@ -8156,9 +8156,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         SE-TOML-05's CLI test checks the converted bytes against values of its own, not the
         import's; `C1f-3` SE-TL-06's test reads that the working list is never read), then
         its Astra round
-        - [~] `fixc1f` the fix slice, on SWE-2 Flash since 2026-12-03 in
-          `4cc-studio-temp/sk_fixc1f` (branch `sk/fixc1f`, brief and log
-          `.tmp/brief_fixc1f.{md,run.log}` there)
+        - [x] `fixc1f` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
+          (`580ea437`)
       - [~] `C1g` widgets: `aatf`, `team_widgets`, `color_tools`, `ruleset_editor`. Ruled
         2026-12-03 (`.tmp/rulings_rel003.md`): 4 accepted, so its SWE-2 loop ends; next a fix
         slice (`C1g-1` the picker's hex comment names the three spellings, `C1g-2` the
@@ -8182,6 +8181,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           then its Astra round on the Devin route
           - [x] `fixc1hb` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
             (`01e8f765`)
+  - [~] **check** The checkpoint over the fix slices and the text pass, at `580ea437`
+    (`just pipeline`, log `.tmp/pipeline_580ea437.log`); running since 2026-12-03
   - [~] **text** A full pass over the text members read in what 0.0.3 ships, cutting what
     states the obvious and fixing what else the three Shakespeare readings find (the
     maintainer, 2026-12-03): help pages, messages, tooltips, labels, dialogs, the bundled
@@ -8200,6 +8201,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       dialogs and tooltips were read and need no edit
     - [x] **bundle** the bundled readme and the changelog's `[Unreleased]` lines; the settings
       files' comments needed no edit
+    - [~] `S1text` the one review round over the pass, for a sentence the product does not do
+      and a removed fact a member needs: SWE-2.1 since 2026-12-03 in two halves, `S1texta`
+      (the Compiler and the Export upgrader) and `S1textb` (the rest), briefs, logs and
+      findings `.tmp/text_{a,b}.*` in `4cc-studio-temp/review_text`
   - [~] **manual** the manual scenarios whose behaviour 0.0.3 changes, on a bundle built
     from main after `hide` merges (`just release 0.0.3-dev` in a clean worktree; building
     since 2026-12-03 in `4cc-studio-temp/rel003_manual` at `0340f4f1`, log
