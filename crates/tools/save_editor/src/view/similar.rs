@@ -95,9 +95,8 @@ impl Similar {
 /// `stats.abilities()`; no box ticked matches every rostered row. The
 /// anchor's row first — he always matches — then the rest in list
 /// order: the team's roster order under `Scope::Team`, every cup team's
-/// in record order under `Scope::All` (a player on two cup teams is two
-/// rows). Empty slots and slots whose id no player record carries are
-/// skipped.
+/// in record order under `Scope::All`. Empty slots and slots whose id
+/// no player record carries are skipped.
 pub(super) fn matching(
     file: &EditFile,
     anchor: (u32, u8),
