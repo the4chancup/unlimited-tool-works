@@ -15,6 +15,8 @@ use team_widgets::cards::playing_style_text;
 
 use crate::view::{ActiveRules, abilities, info_strip};
 
+use super::sort::SortBy;
+
 /// Each position's full name, a heading's tooltip (the draft's
 /// `POS_FULL`), in `POSITIONS` order.
 const POS_FULL: [&str; 13] = [
@@ -317,6 +319,14 @@ impl Column {
     /// column's but a position's, whose code reads across.
     pub(super) fn reads_up(&self) -> bool {
         self.group != Group::Positions
+    }
+
+    /// The column as a sort names it.
+    pub(super) fn sort_by(&self) -> SortBy {
+        match self.field {
+            Some(field) => SortBy::Field(field),
+            None => SortBy::Team(self.name.clone()),
+        }
     }
 
     /// The row's cell under this column, `?` under a slot's dangling id
