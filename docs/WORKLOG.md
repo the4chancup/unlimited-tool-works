@@ -8181,8 +8181,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           then its Astra round on the Devin route
           - [x] `fixc1hb` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
             (`01e8f765`)
-  - [~] **check** The checkpoint over the fix slices and the text pass, at `580ea437`
-    (`just pipeline`, log `.tmp/pipeline_580ea437.log`); running since 2026-12-03
+  - [~] **check** The checkpoint over the fix slices and the text pass, at `e79edfd0`
+    (`just pipeline`, log `.tmp/pipeline_cite.log`); running since 2026-12-03
   - [~] **text** A full pass over the text members read in what 0.0.3 ships, cutting what
     states the obvious and fixing what else the three Shakespeare readings find (the
     maintainer, 2026-12-03): help pages, messages, tooltips, labels, dialogs, the bundled

@@ -2690,10 +2690,9 @@ class WindowsOnly(unittest.TestCase):
             "its Windows arms check the test's premise, no Vulkan, and the "
             "`cfg!(windows)` that `wgpu_options` passes `window_backends`, "
             "whose arms have their own tests on every platform",
-        ("crates/studio/tests/crash_dump.rs",
-         "a_stack_overflow_leaves_a_dump_and_the_monitors_line"):
+        ("crates/studio/tests/crash_dump.rs", "check_dump"):
             "only the expected exception code differs per OS; the monitor and "
-            "dump code it drives is exercised by the same test's Linux arm",
+            "dump code its tests drive is exercised on Linux too",
         ("crates/studio/tests/help_cli.rs", "no_member_visible_text_names_4cc_studio"):
             "its `cfg!(windows)` picks the executable name the usage line spells, "
             "and the same assertion runs on Linux with the other name",
