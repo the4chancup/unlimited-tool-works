@@ -114,7 +114,7 @@ impl BottomDock {
 
     /// Opens the dock, or collapses it to its header row, from outside it: the
     /// chevron does the same from inside.
-    pub fn set_expanded(&mut self, expanded: bool) {
+    pub(crate) fn set_expanded(&mut self, expanded: bool) {
         self.expanded = expanded;
     }
 

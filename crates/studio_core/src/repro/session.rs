@@ -956,7 +956,7 @@ pub fn session_bundle(folder: &Path, home: Option<&str>) -> anyhow::Result<Vec<u
 /// earlier sessions" box lists it: the folder, when it started, the first
 /// file it opened, when it last wrote one and how it ended.
 #[derive(Debug)]
-pub struct EarlierSession {
+pub(crate) struct EarlierSession {
     /// The session's folder under the data location's `sessions`.
     pub folder: PathBuf,
     /// When the session started, the local time its folder's name holds.
@@ -979,7 +979,7 @@ pub struct EarlierSession {
 /// start with the start, so the sort order is the age order. A folder
 /// not named like a session is left out, and one whose journal cannot
 /// be read or parsed is left out with a debug line.
-pub fn earlier_sessions(root: &Path, own: Option<&str>) -> Vec<EarlierSession> {
+pub(crate) fn earlier_sessions(root: &Path, own: Option<&str>) -> Vec<EarlierSession> {
     let entries = match fs::read_dir(root) {
         Ok(entries) => entries,
         Err(error) => {
