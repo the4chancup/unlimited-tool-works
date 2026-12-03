@@ -21169,3 +21169,15 @@ silent drift into a version difference each project chooses to close, not a live
 which would let a change to the method break a project's CI behind its back.
 Plan: no plan edit needed: no plan section describes the method; `docs/LEAD.md`,
 `docs/RUNBOOK.md` and `docs/CONTRIBUTING.md` change as each piece moves.
+
+## 2026-12-03 — save_editor, release — the unfinished Squad screen shows only in a development build
+Decision: the Save editor's toggle shows its `Squad` segment only when the build's version has
+a `-dev` part; main carries the next version's `-dev` between releases (`0.0.3-dev` now, so
+release 0.0.3 can leave the screen out), and the paragraph goes once the screen is finished.
+Why: a version gate, not a cargo feature, because a feature would build the release without
+the screen's code, and its tests and lints would never run on what ships; not a release
+branch, because a commit there removing the segment breaks the screen's tests on that branch.
+The gate reads `-dev` and not any pre-release part, since the PES 2014 line's releases carry
+one (`0.0.2-pes14.3`). The help leaves the screen out until it is finished, since a released
+build's help would otherwise describe a screen it does not show.
+Plan: plans/save_editor.md "The Squad screen" edited.
