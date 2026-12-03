@@ -1306,8 +1306,8 @@ real libs. A draft that must travel as one attachment is bundled by
 HTML file); easy prototyping comes first, so the bundle is a convenience, not the format.
 
 The help's texts are the one thing a draft takes from the build instead of sampling it.
-`docs/prototypes/help.js` holds the build's help: every chapter's topics, each tool's catalog,
-and the line above a Messages table. The host draws its help window and its log lines' texts
+`docs/prototypes/help.js` holds the build's help: every chapter's topics and each tool's
+catalog. The host draws its help window and its log lines' texts
 from that file. A test in `studio` compares the file with the help the build assembles from
 the registered tools, and on a difference it fails naming `just draft-help`, which writes the
 file again. The file is generated because a hand-made copy fell behind each time a catalog

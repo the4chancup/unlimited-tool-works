@@ -8136,13 +8136,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         model, not only its name; `C1d-6` three comments give the archive fixture's real
         size; `C1d-7` the fixture README's table) join `C1c`'s fix slice, then its Astra
         round
-        - [~] `fixc1c` the fix slice of `C1c` and `C1d`, on SWE-2 Flash since 2026-12-03 in
-          `4cc-studio-temp/sk_fixc1c` (branch `sk/fixc1c`, brief and log
-          `.tmp/brief_fixc1c.{md,run.log}` there). Landed first time and read whole; `C1c-4`
-          is rejected on its red run (on PES 2015 to 2017 a player's boots are part of his
-          face, now said in `pipeline.md`). The lead merged two test helpers into one; next its
-          checks (`.tmp/lead/chain.sh`, logs `chain_c1c.log` and `chain_main.log` beside it),
-          the commit and the merge
+        - [x] `fixc1c` the fix slice of `C1c` and `C1d`: SWE-2 Flash, landed first time, merged
+          2026-12-03 (`7b38368d`). `C1c-4` is rejected on its red run: on PES 2015 to 2017 a
+          player's boots are part of his face, now said in `pipeline.md`
       - [~] `C1e` exports: `aesthetics_export`, `export_upgrader`, `cpk`. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1e-1` the upgrader's `boots_folder`/`gloves_folder` comments name the modelless
@@ -8159,9 +8155,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         SE-TOML-05's CLI test checks the converted bytes against values of its own, not the
         import's; `C1f-3` SE-TL-06's test reads that the working list is never read), then
         its Astra round
-        - [ ] `fixc1f` the fix slice, briefed in `4cc-studio-temp/sk_fixc1f` (branch
-          `sk/fixc1f`, brief `.tmp/brief_fixc1f.md` there); launches on SWE-2 Flash when a
-          cargo job's place frees
+        - [~] `fixc1f` the fix slice, on SWE-2 Flash since 2026-12-03 in
+          `4cc-studio-temp/sk_fixc1f` (branch `sk/fixc1f`, brief and log
+          `.tmp/brief_fixc1f.{md,run.log}` there)
       - [~] `C1g` widgets: `aatf`, `team_widgets`, `color_tools`, `ruleset_editor`. Ruled
         2026-12-03 (`.tmp/rulings_rel003.md`): 4 accepted, so its SWE-2 loop ends; next a fix
         slice (`C1g-1` the picker's hex comment names the three spellings, `C1g-2` the
@@ -8190,26 +8186,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     maintainer, 2026-12-03): help pages, messages, tooltips, labels, dialogs, the bundled
     readme, the comments written into settings files. The lead makes it, tool by tool, with
     `.tmp/lead/ui_strings.py` listing a crate's strings and their copies: the work is reading,
-    and a sidekick's table of edits would take as long to review. Edited on main since
-    2026-12-03, each slice's tests and `just draft-help` still to run:
-    - [~] **upgrader** the Export upgrader's help and its own messages
-    - [ ] **compiler** [after fixc1c] the Compiler's help and messages, with the "When" texts
-      the upgrader copies from them word for word. Drafted, to apply once `fixc1c` is merged:
-      - the two help pages, `.tmp/lead/compiler_01_exports.md` and
-        `compiler_02_command_line.md`, over `crates/tools/team_compiler/help/`. The order of the
-        sections is new; the topics' test in `lib.rs` and "The help chapter has two topics" in
-        `spec/team_compiler/README.md` name the old ones
-      - the messages: `.tmp/lead/catalog_cut.py <catalog.rs> <upgrader messages.rs> --write`
-        (its dry run read), then the tests that pin a changed text; the note "Where a row says
-        "the line"" (`studio_core` `help/mod.rs`) goes if no row says it any more
+    and a sidekick's table of edits would take as long to review. The first
+    part is committed (`887b4478`):
+    - [x] **upgrader** the Export upgrader's help and its own messages
+    - [x] **compiler** the Compiler's help and messages, with the "When" texts the upgrader
+      copies from them word for word
     - [~] **save_editor** the Save editor's help, messages and tooltips. Left: its help's
       command-line page [after fixc1ab], drafted in `.tmp/lead/save_editor_01_command_line.md`
     - [~] **widgets** the Ruleset editor's help, messages and `--help` lines (its window's
       text waits for its draft to be buildable); the widgets it shares with the Save editor
       needed no edit
-    - [~] **shell** the core help pages, the settings' tooltips and the update dialog. The other
+    - [x] **shell** the core help pages, the settings' tooltips and the update dialog. The other
       dialogs and tooltips were read and need no edit
-    - [~] **bundle** the bundled readme and the changelog's `[Unreleased]` lines; the settings
+    - [x] **bundle** the bundled readme and the changelog's `[Unreleased]` lines; the settings
       files' comments needed no edit
   - [~] **manual** the manual scenarios whose behaviour 0.0.3 changes, on a bundle built
     from main after `hide` merges (`just release 0.0.3-dev` in a clean worktree; building
@@ -8245,8 +8234,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 
     Each proof is a `<ID> manual: checked <date>` line here.
   - [ ] **ci** CI green on the candidate: `CIFAKE`'s fix pushed and confirmed
-  - [ ] **changelog** The 0.0.3 section drafted from `[Unreleased]` and approved by the
-    maintainer, and the tasks page run
+  - [~] **changelog** The 0.0.3 section approved by the maintainer, and the tasks page run. It
+    is `[Unreleased]` as it stands: the four changes the audit left to weigh get no line. Its
+    card is `tasks.html#changelog-0-0-3`
   - [ ] **cut** The version bump, the tag `v0.0.3` and the release workflow
 
 ### Phase 10 — Music tools

@@ -67,12 +67,12 @@ impl Code {
 const CATALOG: &[(Code, &str, &str)] = &[
     (
         Code::RulesFinding,
-        r#"`validate`: the rules file does not load, for the reason the line gives."#,
+        r#"`validate`: the rules file does not load."#,
         r#"Fix the file in a text editor and run it again."#,
     ),
     (
         Code::LogicUpdated,
-        r#"`update-logic`: the file's checking code was an older official version than this build's (the line gives it as `from`)."#,
+        r#"`update-logic`: the file's checking code was an older official version than this build's."#,
         r#"The checking code is replaced with this build's; the old file is kept beside it as a .bak copy."#,
     ),
     (
@@ -82,7 +82,7 @@ const CATALOG: &[(Code, &str, &str)] = &[
     ),
     (
         Code::SummaryWritten,
-        r#"`summary -o`: the file's readable rules text was written to the file the line names."#,
+        r#"`summary -o`: the file's readable rules text was written."#,
         r#"The file it replaced, if there was one, is kept beside it as a .bak copy."#,
     ),
 ];
