@@ -14,11 +14,12 @@ use crate::session::Session;
 impl Session {
     /// One "Make <tier>" click in the quick actions: `Rules::apply_tier`
     /// on every member's roster slot's player, all written as one sealed
-    /// `edit_players` entry. Each member's own team is read for him
-    /// (`Rules::team_reading` on his `team_id`): a selection made under
-    /// `Every team` can span teams. A team that does not view, an empty
-    /// slot, a failed reading or a failed `apply_tier` on any member is
-    /// the error the view's refusal dialog shows; nobody is written.
+    /// `edit_players` entry. Each member's own team is read once per call
+    /// for him (`Rules::team_reading` on his `team_id`, shared by the
+    /// members of one team): a selection made under `Every team` can span
+    /// teams. A team that does not view, an empty slot, a failed reading
+    /// or a failed `apply_tier` on any member is the error the view's
+    /// refusal dialog shows; nobody is written.
     /// With several members the error is headed by the member it met,
     /// "<player> (<team>)", since the rules' error names the tier and the
     /// rule but no player; an empty slot, which has no player to name,
@@ -29,10 +30,38 @@ impl Session {
         members: &[(u32, u8)],
         tier: &str,
     ) -> anyhow::Result<()> {
+        self.apply_tier_with(rules, members, tier, |team| Ok(rules.team_reading(team)?))
+    }
+
+    /// `apply_tier`'s work with each team's reading made by `read`: one
+    /// reading per distinct team, in the members' order of first
+    /// appearance, so a group Make over many players of one team reads
+    /// its height system once. A `read` error is headed by the member it
+    /// is met on, that team's first member, as `apply_tier`'s doc says.
+    fn apply_tier_with(
+        &mut self,
+        rules: &aatf::Rules,
+        members: &[(u32, u8)],
+        tier: &str,
+        mut read: impl FnMut(aatf::TeamView) -> anyhow::Result<aatf::TeamReading>,
+    ) -> anyhow::Result<()> {
+        let mut readings: Vec<(u32, aatf::TeamReading)> = Vec::new();
         let mut edited = Vec::with_capacity(members.len());
         for &(team_id, slot) in members {
+            let index = readings.iter().position(|&(id, _)| id == team_id);
+            let reading = match index {
+                Some(index) => &readings[index].1,
+                None => {
+                    let team = aatf::TeamView::new(&self.file, team_id)
+                        .map_err(|error| self.member_error(error.into(), team_id, slot, members))?;
+                    let reading = read(team)
+                        .map_err(|error| self.member_error(error, team_id, slot, members))?;
+                    readings.push((team_id, reading));
+                    &readings[readings.len() - 1].1
+                }
+            };
             let entry = self
-                .tier_member(rules, team_id, slot, tier)
+                .tier_member(rules, reading, team_id, slot, tier)
                 .map_err(|error| self.member_error(error, team_id, slot, members))?;
             edited.push(entry);
         }
@@ -40,22 +69,22 @@ impl Session {
         Ok(())
     }
 
-    /// `apply_tier`'s work on one member: the tier's values written into
-    /// a clone of `team`/`slot`'s player entry, returned for the caller
-    /// to collect. The error is the member's own; the caller heads it
-    /// with him when the call holds several.
+    /// `apply_tier_with`'s work on one member: the tier's values written
+    /// into a clone of `team_id`/`slot`'s player entry under his team's
+    /// `reading`, returned for the caller to collect. The error is the
+    /// member's own; the caller heads it with him when the call holds
+    /// several.
     fn tier_member(
         &self,
         rules: &aatf::Rules,
+        reading: &aatf::TeamReading,
         team_id: u32,
         slot: u8,
         tier: &str,
     ) -> anyhow::Result<PlayerEntry> {
-        let team = aatf::TeamView::new(&self.file, team_id)?;
         let player_id = self
             .slot_player(team_id, slot)
             .ok_or_else(|| anyhow!("team {team_id}'s roster slot {slot} is empty"))?;
-        let reading = rules.team_reading(team)?;
         let player = reading
             .team()
             .player(slot)
@@ -65,7 +94,7 @@ impl Session {
             .player(player_id)
             .expect("a viewed player exists")
             .clone();
-        rules.apply_tier(&reading, player, tier, &mut entry)?;
+        rules.apply_tier(reading, player, tier, &mut entry)?;
         Ok(entry)
     }
 
@@ -413,6 +442,44 @@ mod tests {
         assert!(session.can_undo(), "one sealed entry");
         assert!(session.undo());
         assert_eq!(session.file().player(70101).unwrap(), &before);
+    }
+
+    // A group Make reads each team once however many members share it:
+    // two of team 701's players and one of team 702's are three members
+    // and two readings, and each member's entry is the one `apply_tier`
+    // gives him alone.
+    #[test]
+    fn apply_tier_reads_each_team_once_per_call() {
+        let mut session = open(PesVersion::Pes21, "apply_tier_team_reads");
+        let rules = aatf::Rules::official();
+        let members = [(701u32, 0u8), (702, 0), (701, 1)];
+        let mut expected = Vec::new();
+        for &(team_id, slot) in &members {
+            let player_id = session.slot_player(team_id, slot).unwrap();
+            let before = session.file().player(player_id).unwrap().clone();
+            let reading = rules
+                .team_reading(aatf::TeamView::new(session.file(), team_id).unwrap())
+                .unwrap();
+            let player = reading.team().player(slot).unwrap();
+            let mut entry = before.clone();
+            rules
+                .apply_tier(&reading, player, "gold", &mut entry)
+                .unwrap();
+            expected.push((player_id, entry));
+        }
+
+        let mut reads = 0usize;
+        session
+            .apply_tier_with(&rules, &members, "gold", |team| {
+                reads += 1;
+                Ok(rules.team_reading(team)?)
+            })
+            .unwrap();
+
+        assert_eq!(reads, 2, "one reading per distinct team");
+        for (player_id, entry) in expected {
+            assert_eq!(session.file().player(player_id).unwrap(), &entry);
+        }
     }
 
     // Copy and Swap stats move the stats but the presentation fields: the
