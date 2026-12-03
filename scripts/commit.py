@@ -40,8 +40,10 @@ likewise: a comment citing the project's history otherwise surfaces only at the 
 checkpoint, and a test fixture's `# Worklog` line reads as such a comment. A commit that
 changes a script test (a `*_test.py` under `scripts/`) runs the wait-bound gate
 (`scripts/gates/wait_bounds.py`, under a second) likewise: a test's over-long wait otherwise
-surfaces only at the next checkpoint. A merge runs none of these gates: each commit it
-brings in was made through this script. A commit that changes a `.rs` file runs
+surfaces only at the next checkpoint. A commit that changes a `.rs` file under `crates/` runs the
+acceptance gate (`scripts/gates/acceptance.py report`, a few seconds) likewise: a test's
+miswritten scenario citation otherwise surfaces only at the next checkpoint. A merge runs none of
+these gates: each commit it brings in was made through this script. A commit that changes a `.rs` file runs
 rustfmt in check mode on the changed ones (`formatted`) and commits nothing when it would
 change one: an import out of order once passed the tests and clippy, and failed only the
 checkpoint's format gate after the commit. A commit (not a merge) that changes
@@ -209,6 +211,10 @@ def main(argv: list[str]) -> int:
     sources = any(path.endswith((".rs", ".toml", ".py")) for path in changed)
     if sources and not passes("scripts/gates/comment_refs.py"):
         print("commit: nothing committed; the comment gate failed (above)")
+        return 1
+    crates = any(path.startswith("crates/") and path.endswith(".rs") for path in changed)
+    if crates and not passes("scripts/gates/acceptance.py", "report"):
+        print("commit: nothing committed; the acceptance gate failed (above)")
         return 1
     script_tests = any(
         path.startswith("scripts/") and path.endswith("_test.py") for path in changed
@@ -394,12 +400,12 @@ def warn_personal(text: str, where: str) -> None:
               f"which no tracked file holds (docs/CONTRIBUTING.md \"Commits\"): ...{snippet}...")
 
 
-def passes(script: str) -> bool:
+def passes(script: str, *args: str) -> bool:
     """Runs a check script of the tree being committed; whether it passed."""
     root = toplevel()
     # The tree being committed, which `--in` may make another worktree than this file's.
     # `roadmap.py` opens its input by a path relative to the root.
-    command = [sys.executable, str(Path(root) / script)]
+    command = [sys.executable, str(Path(root) / script), *args]
     return subprocess.run(command, cwd=root).returncode == 0
 
 

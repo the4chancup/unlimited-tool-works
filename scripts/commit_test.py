@@ -781,6 +781,23 @@ class CommitAll(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual(git(self.repo, "status", "--porcelain"), "")
 
+    def test_a_crate_s_source_the_acceptance_gate_refuses_stops_the_commit(self) -> None:
+        gates = self.repo / "scripts" / "gates"
+        gates.mkdir(parents=True)
+        (gates / "comment_refs.py").write_text("", encoding="utf-8")
+        (gates / "doc_pointers.py").write_text("", encoding="utf-8")
+        # Fails only when given the argument the real gate needs.
+        (gates / "acceptance.py").write_text(
+            "import sys\nraise SystemExit(sys.argv[1:] == ['report'])\n", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "chore(test): the gates")
+        head = git(self.repo, "rev-parse", "HEAD")
+        source = self.repo / "crates" / "x" / "lib.rs"
+        source.parent.mkdir(parents=True)
+        source.write_text("", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        self.assert_refused(self.commit_all(), head, "the acceptance gate failed")
+
     def commit_python(
         self, *paths: str, gate_passes: bool = False
     ) -> tuple[subprocess.CompletedProcess[str], str]:

@@ -8181,8 +8181,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           then its Astra round on the Devin route
           - [x] `fixc1hb` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
             (`01e8f765`)
-  - [~] **check** The checkpoint over the fix slices and the text pass, at `e79edfd0`
-    (`just pipeline`, log `.tmp/pipeline_cite.log`); running since 2026-12-03
+  - [~] **check** The checkpoint over the fix slices and the text pass, at `53270545`
+    (`just pipeline`, log `.tmp/pipeline_catch.log`); running since 2026-12-03. Its first two
+    starts stopped on a test's scenario citation and on the list of Windows-only tests, both
+    left behind by the fix slices and fixed
   - [~] **text** A full pass over the text members read in what 0.0.3 ships, cutting what
     states the obvious and fixing what else the three Shakespeare readings find (the
     maintainer, 2026-12-03): help pages, messages, tooltips, labels, dialogs, the bundled
@@ -8202,9 +8204,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **bundle** the bundled readme and the changelog's `[Unreleased]` lines; the settings
       files' comments needed no edit
     - [~] `S1text` the one review round over the pass, for a sentence the product does not do
-      and a removed fact a member needs: SWE-2.1 since 2026-12-03 in two halves, `S1texta`
-      (the Compiler and the Export upgrader) and `S1textb` (the rest), briefs, logs and
-      findings `.tmp/text_{a,b}.*` in `4cc-studio-temp/review_text`
+      and a removed fact a member needs (SWE-2.1, briefs, logs and findings `.tmp/text_*` in
+      `4cc-studio-temp/review_text`, rulings in `.tmp/rulings_rel003.md`):
+      - [x] `S1textb` the Save editor, the Ruleset editor and the window: ruled 2026-12-03,
+        3 accepted, fixed in the help pages on main, uncommitted until `just draft-help` and
+        `save_editor`'s, `ruleset_editor`'s and `studio`'s tests run over them
+      - [x] `S1texta` the Compiler and the Export upgrader: none accepted, since the reviewer
+        wrote most of it from a summary. Run again in two smaller parts:
+      - [~] `S1textc` the Compiler's two help pages; running since 2026-12-03
+      - [~] `S1textd` the messages and the Export upgrader's page; running since 2026-12-03
   - [~] **manual** the manual scenarios whose behaviour 0.0.3 changes, on a bundle built
     from main after `hide` merges (`just release 0.0.3-dev` in a clean worktree; building
     since 2026-12-03 in `4cc-studio-temp/rel003_manual` at `0340f4f1`, log
