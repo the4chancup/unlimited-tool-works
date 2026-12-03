@@ -58,11 +58,10 @@ same fields stay in the same places on every version, so the page never rearrang
 
 **Cards used** counts the non-free cards the player holds: the skills and COM
 playing styles that count against his tier's limit under the AATF rules in use
-(the ruleset picked in the dropdown on the toolbar). His tier is read as the AATF
-check reads it, from his stats, registered position and height.
+(the ruleset picked in the dropdown on the toolbar).
 
 When no tier's condition holds for him, the badge says "No tier matches". The
 number goes red when he holds more than the limit. When the rules cannot read
 the player's tier, the badge's place reads "Tier check failed: click to see
-why.", and a click shows why. While several players are selected, the badge is
-not shown, because each selected player's count can differ.
+why." While several players are selected, the badge is not shown, because each
+selected player's count can differ.

@@ -2154,6 +2154,42 @@ fn a_hue_chosen_on_a_hueless_color_survives_for_the_square() {
     );
 }
 
+// An R/G/B drag through black keeps the working hue too: the hueless
+// result takes the new saturation and value under the old hue, so the
+// square's saturated corner still picks it.
+#[test]
+fn an_rgb_drag_through_black_keeps_the_working_hue() {
+    let mut window = Headless::new();
+    let mut color = [0, 0, 255];
+    let (nodes, _) = window.field(&mut color, &[], Vec::new());
+    window.click_at(centre(field_button(&nodes, 0)), &mut color, &[]);
+    let (nodes, _) = window.field(&mut color, &[], Vec::new());
+    let square_rect = egui_rect(entry(&nodes, "saturation and value"));
+
+    // Drag the B field left past 0: blue's only nonzero channel, so the
+    // working color goes black, which holds no hue.
+    let blue_field = centre(spin_field(&nodes, "B "));
+    let far = egui::pos2(blue_field.x - 600.0, blue_field.y);
+    let (_, out) = window.field(&mut color, &[], pointer_at(blue_field, true));
+    assert!(!out.changed, "the press only arms the drag");
+    window.field(&mut color, &[], vec![egui::Event::PointerMoved(far)]);
+    let (_, out) = window.field(&mut color, &[], pointer_at(far, false));
+    assert!(out.changed, "the release commits the drag");
+    assert_eq!(color, [0, 0, 0], "dragging B to 0 leaves black");
+    let (_, out) = window.field(&mut color, &[], Vec::new());
+    assert_eq!(out.candidate, None, "the gesture ended cleanly");
+
+    // A click at the square's top-right (s=1, v=1) commits the kept hue:
+    // blue again, not the red a rebuilt-from-RGB hue would give.
+    let (_, out) = window.click_at(
+        egui::pos2(square_rect.right(), square_rect.top()),
+        &mut color,
+        &[],
+    );
+    assert!(out.changed, "the square click commits");
+    assert_eq!(color, [0, 0, 255], "the kept hue picks blue again");
+}
+
 // The recent colors row keeps at most eight.
 #[test]
 fn nine_commits_leave_eight_recent_swatches() {
