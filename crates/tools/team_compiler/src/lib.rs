@@ -356,7 +356,7 @@ mod tests {
         assert!(!export.contains("**Which exports a run reads**"));
 
         let terminal = topics[1].body;
-        assert!(terminal.starts_with("The Compiler also runs without its window"));
+        assert!(terminal.starts_with("The Compiler runs from a terminal"));
         assert!(terminal.contains("**Which exports a run reads**"));
         assert!(terminal.contains("**Exit codes**"));
         assert!(terminal.contains("**The aesthetics patch and your save**"));

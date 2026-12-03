@@ -34,8 +34,8 @@ One line per piece of work in flight; the items below hold the detail.
   `hide` and `fixs4ab`).
   Select all similar players' review is closed (`REL003/similar`: the paid round `P1ab`'s
   fixes `fixp1ab` merged `1ac213da`). The converge parts are ruled and their fixes merged;
-  their Astra rounds come next, and the checkpoint over the fixes runs. The text pass
-  (`REL003/text`) is in its review, and the changelog waits for the maintainer.
+  their Astra rounds come next, and the checkpoint over the fixes passed at `53270545`. The
+  text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
   review loops over the tooling end as they stand, their planned items are dropped, and the
@@ -1679,8 +1679,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         `.tmp/brief_squad_s2a.{md,run.log}` there). The draft's tooltip lost its sort hint, and its headings keep room for the
         triangle, so a click moves nothing
       - [ ] **s2b** [after s2a] the Show row and "Only the cards each player has" (SE-GUI-96,
-        with SE-GUI-97's Cards held clause)
-      - [ ] **s2c** [after s2a] Live AATF's marks (SE-GUI-101)
+        with SE-GUI-97's Cards held clause). Its brief is written (`.tmp/lead/brief_squad_s2b.md`),
+        to be read against `s2a`'s merged code before it goes out. In the draft the row's
+        separator no longer shrinks to nothing, and All and None lost their tooltips
+      - [ ] **s2c** [after s2b] Live AATF's marks (SE-GUI-101). Its brief is drafted in the same folder
     - [ ] **s3** [after s2] keys and block edits, the selected players' rows taking the
       edits (SE-GUI-108's edit clauses). Its brief also makes the cards' boxes and the
       Captain radio live, as the draft's `.sqbox` and `.sqradio` are (a click toggles the
@@ -8181,11 +8183,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           then its Astra round on the Devin route
           - [x] `fixc1hb` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
             (`01e8f765`)
-  - [~] **check** The checkpoint over the fix slices and the text pass, at `53270545`
-    (`just pipeline`, log `.tmp/pipeline_catch.log`); running since 2026-12-03. Its first two
-    starts stopped on a test's scenario citation and on the list of Windows-only tests, both
-    left behind by the fix slices and fixed
-  - [~] **text** A full pass over the text members read in what 0.0.3 ships, cutting what
+  - [x] **check** The checkpoint over the fix slices and the text pass: passed 2026-12-03 at
+    `53270545`, Linux gates included
+  - [x] **text** A full pass over the text members read in what 0.0.3 ships, cutting what
     states the obvious and fixing what else the three Shakespeare readings find (the
     maintainer, 2026-12-03): help pages, messages, tooltips, labels, dialogs, the bundled
     readme, the comments written into settings files. The lead makes it, tool by tool, with
@@ -8196,23 +8196,24 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **compiler** the Compiler's help and messages, with the "When" texts the upgrader
       copies from them word for word
     - [x] **save_editor** the Save editor's help, messages and tooltips
-    - [~] **widgets** the Ruleset editor's help, messages and `--help` lines (its window's
-      text waits for its draft to be buildable); the widgets it shares with the Save editor
+    - [x] **widgets** the Ruleset editor's help, messages and `--help` lines (its window's
+      text is 20.8b's); the widgets it shares with the Save editor
       needed no edit
     - [x] **shell** the core help pages, the settings' tooltips and the update dialog. The other
       dialogs and tooltips were read and need no edit
     - [x] **bundle** the bundled readme and the changelog's `[Unreleased]` lines; the settings
       files' comments needed no edit
-    - [~] `S1text` the one review round over the pass, for a sentence the product does not do
+    - [x] `S1text` the one review round over the pass, for a sentence the product does not do
       and a removed fact a member needs (SWE-2.1, briefs, logs and findings `.tmp/text_*` in
       `4cc-studio-temp/review_text`, rulings in `.tmp/rulings_rel003.md`):
       - [x] `S1textb` the Save editor, the Ruleset editor and the window: ruled 2026-12-03,
-        3 accepted, fixed in the help pages on main, uncommitted until `just draft-help` and
-        `save_editor`'s, `ruleset_editor`'s and `studio`'s tests run over them
+        3 accepted
       - [x] `S1texta` the Compiler and the Export upgrader: none accepted, since the reviewer
         wrote most of it from a summary. Run again in two smaller parts:
-      - [~] `S1textc` the Compiler's two help pages; running since 2026-12-03
-      - [~] `S1textd` the messages and the Export upgrader's page; running since 2026-12-03
+      - [x] `S1textc` the Compiler's two help pages: ruled 2026-12-03, 2 accepted
+      - [x] `S1textd` the messages and the Export upgrader's page: ruled 2026-12-03, 2 accepted
+      - [x] `fixtext` the 7 accepted concerns' fixes, with `just draft-help` and the tests of
+        `save_editor`, `ruleset_editor`, `team_compiler` and `studio`
   - [~] **manual** the manual scenarios whose behaviour 0.0.3 changes, on a bundle built
     from main after `hide` merges (`just release 0.0.3-dev` in a clean worktree; building
     since 2026-12-03 in `4cc-studio-temp/rel003_manual` at `0340f4f1`, log
@@ -8402,6 +8403,8 @@ request (2026-10-14), to show the members who offered to help shape the ruleset 
 - [ ] 20.8a the built window beside the drafts, page by page (`draft_compare.py rs_general`,
   `rs_tiers`, and a screen for each page they do not list): every row within 1 point.
   General and Tiers were off page-wide on 2026-11-17 (the numbers in 0.0.2-gaps' Tiers item)
+- [ ] 20.8b the window's text read with the three Shakespeare readings, cutting what states
+  the obvious, once its draft is buildable (the rest of the suite's was, `REL003/text`)
 - [ ] 20.9 converge (RUNBOOK.md "Closing a phase"), RE-GUI-16 checked by hand
 
 ---
