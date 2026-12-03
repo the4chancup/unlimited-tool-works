@@ -21200,3 +21200,12 @@ Why: a build handed to an organizer gives main's version a number after `-dev`
 more than a release does. The tests run in every build, the release's included, so a test that
 relied on the version to draw the segment would fail on the release commit.
 Plan: plans/save_editor.md "The Squad screen" edited.
+
+## 2026-12-03 — release, pes14 — the PES 2014 line is dormant
+Decision: the `pes14` branch takes no new builds or slices; it stays on GitHub with its
+`pes14-v` tags, and its worktree is removed. PES 2014 work found later is logged, not built.
+Why: the maintainer's ruling: Akko League VII, the event the line was made for, has finished,
+and no official event will use PES 2014 in the foreseeable future. Keeping the line building
+would spend sidekick and review time on builds no event needs.
+Plan: no plan edit needed: the plan for PES 2014 lives on the branch, which no longer moves;
+the worklog's detour paragraph says the line is dormant.
