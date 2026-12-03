@@ -26,10 +26,9 @@ while it runs, so a maintainer who meets it in a report finds it on that line.
 
 One line per piece of work in flight; the items below hold the detail.
 
-- **Development paused** since 2026-12-01 23:55, until the maintainer resumes it: no new
-  brief, review round or sidekick. The runs already going finish (`SQUAD/s1/s1d`'s
-  sidekick, `0.0.2-similar/1b/P1ab/S4ab`'s two halves), and their reviews wait for the
-  resume; the mutation driver keeps running.
+- Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
+  is put to the maintainer; the Squad screen's hiding is decided and is `SQUAD/s1/hide`.
+  The checkpoint owed since `5c54d169` runs at `96cbbfb7`.
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
   review loops over the tooling end as they stand, their planned items are dropped, and the
@@ -170,7 +169,7 @@ One line per piece of work in flight; the items below hold the detail.
   (160 points, built in `warnmenu`); the review that 1a and 1b never had: its SWE-2.1
   round `S1ab` ruled (22 accepted, one of reach (a)), its fixes `fixs1ab` in two slices,
   both merged (`fixs1aba` `7e0a650b`, `fixs1abb` `1912327a`), the loop's next round
-  `S2ab` ruled, its fixes `fixs2ab` merged (`0cadb66e`) and `perfs2ab` committed (`5fb42e7e`), the next round `S3ab` ruled (13 accepted, one of reach (a)), its fixes `perfs3ab` (`9afe8f56`) and `fixs3ab` merged (`28a76240`), the next round `S4ab` running; `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
+  `S2ab` ruled, its fixes `fixs2ab` merged (`0cadb66e`) and `perfs2ab` committed (`5fb42e7e`), the next round `S3ab` ruled (13 accepted, one of reach (a)), its fixes `perfs3ab` (`9afe8f56`) and `fixs3ab` merged (`28a76240`), the next round `S4ab` ruled (15 accepted, none of reach (a)), which ends the SWE-2 loop, its fixes `fixs4ab` running on SWE-2 Flash Medium, and the paid round `P1ab` next; `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
   beside the draft, its fixes `fixs1warnmenu` merged (`0e9efa16`); Carbon's `P1ab` held while Carbon is paused; the maintainer's
   answers of 2026-12-01 go into the build as `warnmenu` and `p61`; the look beside the draft is done, its
   mixed mark's colour answered (the warning colour, built in `warnmenu`), the buttons'
@@ -186,7 +185,8 @@ One line per piece of work in flight; the items below hold the detail.
   (`11a4efa5`), `s1b2` (the remaining column groups) merged (`7bbb0779`), both seen
   beside the draft and their differences fixed (`look1`, `09cd00cb`; `look2`); `s1c`,
   the upward headings, merged (`0a182559`) and seen beside the draft (`look3`); `s1d`, the
-  selection, running on SWE-2.1.
+  selection, merged (`9f8e8bfe`); `hide`, the screen kept out of release 0.0.3, and
+  `look4`, the selection beside the draft, next.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
   first").
@@ -1640,13 +1640,17 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
         "the save holds no cup team"), so the list is empty there; `scripts/built_window/`'s
         README, which sent a check there by menu points that had moved, now says Ctrl+7 and
         the PES 2017 save
-      - [~] **s1d** [after s1c] the selection: the active cell, its row the selected
-        player, Ctrl+click's rows filled (SE-GUI-108's selection clauses). Brief
-        `.tmp/lead/brief_squad_s1d.md` (SWE-2.1 Medium), running since 2026-12-01 in
-        `4cc-studio-temp/sk_squad_s1d` (log `.tmp/brief_squad_s1d.run.log` there). The
-        development pause (Now) holds its review until the maintainer resumes. On its end:
-        the lead's review of the whole diff (helium section 5), the red runs re-read, fmt,
-        clippy and the crate's tests rerun, then commit (`commit.py --in`) and merge
+      - [x] **s1d** [after s1c] the selection: the active cell, its row the selected
+        player, Ctrl+click's rows filled (SE-GUI-108's selection clauses). SWE-2.1 Medium,
+        67 minutes, landed first time; merged 2026-12-03 (`9f8e8bfe`, +780/-13). The lead's
+        review found one gap: no test reads the active cell brought back inside a smaller
+        table (another team, a ruleset with fewer columns); its test goes into `hide`
+      - [ ] **hide** [after s1d] the Squad segment shown only in a build whose version has a
+        `-dev` part (plan "The Squad screen", DECISIONS 2026-12-03), main's version to
+        `0.0.3-dev`, so release 0.0.3 leaves the screen out (`REL003/hide`); with it, s1d's
+        owed test of the active cell clamped into a smaller table
+      - [ ] **look4** [after s1d] the built window beside the draft: the selection's wash,
+        edge and filled rows
     - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks. Its brief also
       carries the draft's sort affordances `look3` saw missing: a hovered heading's text in
       the strong colour (`.sqheads th:hover`), and its tooltip's sort hint after the name
@@ -5852,13 +5856,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             field the plan excludes from the match, the Every-team Select's writes on one
             team, the group rows' fill; the `Match` line 4 points over the boxes, as drafted;
             SE-GUI-08 cited; three quick-actions comments
-          - [~] **S4ab** the loop's next SWE-2.1 round over 1a and 1b with these fixes, two
-            halves at `28a76240`, running since 2026-12-01 from
-            `4cc-studio-temp/review_similar4ab` (briefs, diffs and rulings in its `.tmp/`);
-            on their end (held by the development pause, Now, until the maintainer
-            resumes): every concern ruled in the scratch rulings file, prevention lines. Its
-            brief settles S3aba-4's and S3aba-5's gaps (a wrong version is one the code's
-            branches allow; a group ending early in a corner, its first row kept, is harmless)
+          - [x] **S4ab** the loop's next SWE-2.1 round over 1a and 1b with these fixes, two
+            halves at `28a76240` (`4cc-studio-temp/review_similar4ab`), ruled 2026-12-03 in
+            the scratch rulings file, "Round S4ab": 15 of 16 accepted, all test gaps, one wrong
+            comment and one copied block, none of reach (a), so the SWE-2 loop ends here.
+            The next review owed is the paid round `P1ab` (the questions page asks where it
+            runs while Carbon is paused); its brief's Settled list says a test-gap concern
+            names a wrong version a maintainer could plausibly write (S4abb-6's gap)
+          - [~] **fixs4ab** the round's fixes, one SWE-2 Flash Medium slice that owes no round
+            of its own: the group's keep and end rules on selector and category picks, Down
+            and a removal from a group led off its top row, a team-scoped Select's scroll,
+            filter, selector and match, the box pitch, the excluded star and attitude, cards
+            and stats compared by identity, the plain runs' colour, the team radio's label
+            away from /gd/, a test premise, a doc comment and an `anchor_first` helper.
+            Brief `.tmp/lead/brief_fixs4ab.md`, running since 2026-12-03 in
+            `4cc-studio-temp/sk_fixs4ab` (log `.tmp/brief_fixs4ab.run.log` there); on its end,
+            the lead's review of the diff, tests rerun, then commit and merge
       - [x] 1c the locks: what the players do not share empty and locked, the cards' mixed
         mark, no Live AATF marks or Cards used badge, the Player menu's one-player entries
         disabled (SE-GUI-92 but its edits), in three SWE-2 slices (2026-11-29: new slices go
@@ -7969,6 +7982,25 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   reopening the save (the maintainer, 2026-11-01). Then the draft (the button's place
   against the Set PES path button's bottom right), the plan's paragraph (what a malformed
   or ambiguous export does, off the UI thread as the CPK read is), its scenarios, and a slice
+
+### Release 0.0.3
+
+- [ ] **REL003** Release 0.0.3: the fixes and finished features since 0.0.2, with work still
+  in flight hidden from members (the maintainer asked 2026-12-03). The Compiler and the
+  Export upgrader stay CLI-only on main's sidebar (ST-SIDE-08, ST-SIDE-11), so the
+  Compiler's view (`GRID`) needs no hiding; the Save editor's Squad screen (`SQUAD`) does.
+  The course, put to the maintainer 2026-12-03:
+  - [ ] **hide** The Squad screen's segment of the Save editor's toggle left out of the
+    release build; how is the maintainer's word (the lead recommends a version gate like
+    ST-SIDE-11's)
+  - [ ] **similar** `0.0.2-similar`'s review closed: `S4ab` ruled and fixed, then its paid
+    round `P1ab`, held while Carbon is paused
+  - [ ] **converge** The converge and design-health pass over what 0.0.3 ships (RUNBOOK
+    "Cutting a release"), the closure mutation run after the cut
+  - [ ] **ci** CI green on the candidate: `CIFAKE`'s fix pushed and confirmed
+  - [ ] **changelog** The 0.0.3 section drafted from `[Unreleased]` and approved by the
+    maintainer, and the tasks page run
+  - [ ] **cut** The version bump, the tag `v0.0.3` and the release workflow
 
 ### Phase 10 — Music tools
 

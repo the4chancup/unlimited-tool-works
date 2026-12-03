@@ -1319,6 +1319,16 @@ lists no All teams there, since the table shows one team.
 
 The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
 
+Until the screen is finished, only a development build shows it. The toggle's `Squad`
+segment appears when the build's version has a `-dev` part (`0.0.3-dev`), as the version main
+carries between releases. A released build (`0.0.3`, `0.0.2-pes14.3`) shows the first three
+screens alone. We gate on the version, not on a cargo feature, because a feature would build
+the release without the screen's code, and its tests and lints would never run on what ships.
+We do not use a release branch either: a commit there that removes the segment would break
+the screen's tests on that branch. The help leaves the screen out until then, since a
+released build's help would otherwise describe a screen it does not show. This paragraph
+goes once the screen is finished, and the help's lines on it come back with its last slice.
+
 - **Columns.** Every value of the Stats screen, under its group's heading in the Stats
   screen's order: General info, Main stats (its small stats at the game's numbers), Playable
   positions, Ability stats, Skills, the ruleset's Tricks or Free cards, COM playing styles. A
