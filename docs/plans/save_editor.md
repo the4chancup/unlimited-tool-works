@@ -4049,7 +4049,7 @@ SE-GUI-97  GIVEN Squad on /gd/, 72210's Speed set to 90 and 72204's to 70
                 the first Cards held heading is clicked THEN 72203's row is first and 72207's
                 second
 SE-GUI-98  GIVEN Squad on /gd/
-           WHEN 72201's GK rating is clicked, 72203's Attacking Prowess Shift+clicked, 88
+           WHEN 72202's GK rating is clicked, 72203's Attacking Prowess Shift+clicked, 88
                 typed and Enter pressed
            THEN the three players' Attacking Prowess read 88 and every rating in the block C,
                 the unsaved changes list shows three rows, and one Undo puts all three back to
@@ -4059,13 +4059,13 @@ SE-GUI-98  GIVEN Squad on /gd/
                 nothing changes; WHEN 72205's Speed is clicked, 66 typed and Down pressed THEN 72205's
                 Speed reads 66 and 72206's Speed is the active cell
 SE-GUI-99  GIVEN Squad on /gd/, 72201 the captain, 72203 holding Heading
-           WHEN 72202's Heading cell is clicked, 72203's Shift+clicked and Space pressed
+           WHEN 72201's Heading cell is clicked, 72203's Shift+clicked and Space pressed
            THEN neither holds Heading; WHEN Space is pressed again THEN both hold it, each
                 press one undo step; WHEN 72205's Captain cell is clicked THEN its radio is
                 filled and 72201's empty, the team's captain is roster slot 4 (counting from
                 0), and one Undo makes 72201 the captain again
 SE-GUI-100 GIVEN Squad on /gd/
-           WHEN 72201's Pos cell is clicked, 72203's Shift+clicked and Enter pressed
+           WHEN 72202's Pos cell is clicked, 72203's Shift+clicked and Enter pressed
            THEN a list of the 13 positions opens at 72203's cell; WHEN LB is picked THEN the
                 three Pos cells read LB, as one undo step; WHEN 72204's Playing style cell is
                 double-clicked THEN its list of playing styles opens there

@@ -195,10 +195,10 @@ One line per piece of work in flight; the items below hold the detail.
   the upward headings, merged (`0a182559`) and seen beside the draft (`look3`); `s1d`, the
   selection, merged (`9f8e8bfe`); `hide`, the screen kept out of release 0.0.3, merged
   (`0340f4f1`), and the selection seen beside the draft (`look4`); sorting (`s2a`) merged
-  (`70d996a6`), and the Show row (`s2b`) runs; the first slices' review (`S1squad`) is
-  ruled, its fixes next (`fixs1squad`).
+  (`70d996a6`), the Show row (`s2b`) merged, and the first slices' review (`S1squad`)
+  closed; Live AATF's marks (`s2c`) run, and the look (`look5`) is next.
 - The pitch from the game's own texture (`PITCH`): the draft of its reader, left since
-  November, is reviewed (`S1apk`), and the `reader` slice starts from it.
+  November, is reviewed (`S1apk`), and being finished (`reader/crate`).
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
   first").
@@ -1490,10 +1490,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       this slice to start from or discard
       - [x] **S1apk** 2026-12-03 the SWE-2.1 round over that draft: the slice starts from it.
         Six accepted, for the slice's brief (`.tmp/duck_rulings.md`)
-      - [ ] **crate** the draft finished, with no user yet, so nothing in release 0.0.3 changes:
-        brief `.tmp/lead/brief_apkreader.md`, launched when a cargo place is free, in a new
-        worktree `4cc-studio-temp/sk_apkreader` with the draft's `crates/libs/apk/` copied in
-        and staged, and `.tmp/s1apk.findings.md` beside the brief
+      - [~] **crate** the draft finished, with no user yet, so nothing in release 0.0.3 changes. On
+        SWE-2 Flash since 2026-12-04 in `4cc-studio-temp/sk_apkreader` (branch `sk/apkreader`,
+        brief and log `.tmp/brief_apkreader.{md,run.log}` there)
       - [ ] **tactics** [after crate] the Tactics screen's pitch, once release 0.0.3 is cut
     - [ ] **writer** [after reader] the writer, ending in the in-game check its plan's "Tests"
       names
@@ -1686,8 +1685,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         names are not drawn
       - [x] **S1squad** 2026-12-03 the SWE-2.1 round over `s1`, with the sorting (`s2a`) merged
         by then: 2 accepted, so the loop ends (`.tmp/duck_rulings.md`)
-      - [ ] **fixs1squad** [after s2/s2b] its two fixes, the lead's: each row's player looked up
-        once per draw, and a test of the order ratings and cards sort in
+      - [x] **fixs1squad** 2026-12-04 its two fixes, the lead's (`8c2f9979`): each row's player
+        looked up once per draw, and a test of the order ratings and cards sort in
     - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks, in three slices on
       SWE-2 Flash:
       - [x] **s2a** a heading's click sorts the rows (SE-GUI-97, but its Cards held clause).
@@ -1696,14 +1695,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         sort could not find its column by name: the lead's review tells them apart by the save
         field they read, where the sidekick had renamed one in its tooltip. The sort, the
         headings and the sort's tests have files of their own
-      - [~] **s2b** the Show row and "Only the cards each player has" (SE-GUI-96,
-        with SE-GUI-97's Cards held clause). On SWE-2 Flash since 2026-12-03 in
-        `4cc-studio-temp/sk_squad_s2b` (branch `sk/squad_s2b`, brief and log
-        `.tmp/brief_squad_s2b.{md,run.log}` there)
+      - [x] **s2b** the Show row and "Only the cards each player has" (SE-GUI-96, with
+        SE-GUI-97's Cards held clause). SWE-2 Flash, 73 minutes, landed first time; merged
+        2026-12-04 (`222ce55c`). The lead's review took out the first frame's jump: the row was
+        drawn at the left until its width was known
       - [ ] **look5** [after s2b] the built window beside the draft: the sort's triangle and
-        lighter column, the Show row, the cards held
-      - [ ] **s2c** [after s2b] Live AATF's marks (SE-GUI-101). Its brief is drafted
-        (`.tmp/lead/brief_squad_s2c.md`), to be read against the merged code before it goes out
+        lighter column, the Show row, the cards held. The draft's captures come from
+        `.tmp/s2b/draft_show.py`, the built window's as `look4`'s did (`.tmp/look4/`). The fixes it
+        calls for wait for `s2c`, which owns the same files
+      - [~] **s2c** [after s2b] Live AATF's marks (SE-GUI-101). On SWE-2 Flash since 2026-12-04 in
+        `4cc-studio-temp/sk_squad_s2c` (branch `sk/squad_s2c`, brief and log
+        `.tmp/brief_squad_s2c.{md,run.log}` there)
     - [ ] **s3** [after s2] keys and block edits, the selected players' rows taking the
       edits, each write one `Session::edit_entries`, in three slices:
       - [ ] **s3a** the keys that move the active cell and the block of cells Shift or a drag
