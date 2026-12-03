@@ -32,8 +32,9 @@ fn is_medal(id: &str) -> bool {
     matches!(id, "gold" | "silver" | "bronze")
 }
 
-/// The columns under the list; its controls disabled while the selection
-/// names no rostered player (a team row).
+/// The Select all similar players button's row, then the columns under
+/// the list; the columns' controls disabled while the selection names
+/// no rostered player (a team row).
 pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     // The Select all similar players button heads the grid, the draft's
     // `.wide` row (its `similarButton`), as wide as the two columns.

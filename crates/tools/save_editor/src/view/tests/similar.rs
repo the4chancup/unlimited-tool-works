@@ -6,6 +6,7 @@ use super::list::top_list_row;
 use super::*;
 use crate::view::abilities::{PositionsLayout, SMALL_STATS, position_label};
 use crate::view::group_locks::GroupLocks;
+use crate::view::player_list::roster_place;
 use crate::view::similar;
 
 /// The fixture's /gd/ team's id; its roster places 10, 12, 13 and 19
@@ -216,6 +217,34 @@ fn ctrl_click_takes_out_a_middle_member_then_the_first() {
     assert_eq!(heading(&nodes), Some("2 players"));
 }
 
+// Taking out the group's first entry selects the next entry in the
+// group's order, not the topmost row: 12 out of {12, 17, 10} leaves
+// {17, 10} grouped under 17's row, 17 selected.
+#[test]
+fn taking_out_the_first_selects_the_next_group_entry() {
+    let (mut view, mut window) = gd_view("similar_remove_first", 11);
+    let nodes = draw(&mut window, &mut view);
+    ctrl_click(&mut window, row_at(&nodes, "17 "), &mut view);
+    ctrl_click(&mut window, row_at(&nodes, "10 "), &mut view);
+    assert_eq!(
+        view.group,
+        [(GD, 11), (GD, 16), (GD, 9)],
+        "premise: 12, 17 and 10 selected together"
+    );
+
+    // 12, the first, out: 17 and 10 stay grouped, 17 the selected row.
+    ctrl_click(&mut window, row_at(&nodes, "12 "), &mut view);
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(GD, 16)),
+        "the next entry became the selection"
+    );
+    assert_eq!(view.group, [(GD, 16), (GD, 9)]);
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(selected_places(&nodes), ["10", "17"], "both rows filled");
+    assert_eq!(heading(&nodes), Some("2 players"));
+}
+
 // A Ctrl+click on a row earlier than the selected one adds it after it,
 // not before: the group's first entry stays the selected row.
 #[test]
@@ -232,6 +261,21 @@ fn ctrl_click_on_an_earlier_row_appends_it() {
         "12 still the selected row"
     );
     assert_eq!(view.group, [(GD, 11), (GD, 9)], "10 added after 12");
+
+    // Down steps from the selected row — the group's first entry, not
+    // its topmost filled row: 13 alone, the group ended.
+    window.frame(
+        vec![key(egui::Key::ArrowDown, egui::Modifiers::NONE, true)],
+        |ui| show(ui, &mut view, &|| Vec::new()),
+    );
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(selected_places(&nodes), ["13"], "Down stepped one row");
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(GD, 12)),
+        "13 alone selected"
+    );
+    assert!(view.group.is_empty(), "the group ended");
 }
 
 // Ctrl+click toggles a row of its own team: under All teams, where two
@@ -275,6 +319,34 @@ fn ctrl_click_groups_rows_across_teams() {
     // The same row clicked again leaves; the two of 701 stay grouped.
     ctrl_click(&mut window, row_named(&nodes, "OTHER"), &mut view);
     assert_eq!(view.group, [(701, 0), (701, 1)], "702's slot 1 out");
+
+    // Re-formed, then 702 picked in the selector: a team holding a
+    // member but not the first player's ends the group.
+    let nodes = draw(&mut window, &mut view);
+    ctrl_click(&mut window, row_named(&nodes, "OTHER"), &mut view);
+    assert_eq!(
+        view.group,
+        [(701, 0), (701, 1), (702, 1)],
+        "premise: the group re-formed"
+    );
+    let team_name = display_name(
+        &view
+            .session
+            .as_ref()
+            .unwrap()
+            .file()
+            .team(702)
+            .unwrap()
+            .name,
+    );
+    pick_team(&mut window, &mut view, &team_name);
+    assert_eq!(view.team, TeamChoice::Team(702), "702 picked");
+    assert_eq!(
+        view.selected,
+        Some(Selection::Team(702)),
+        "702's team row selected"
+    );
+    assert!(view.group.is_empty(), "the group ended");
 }
 
 // The last selected row's Ctrl+click does nothing (one stays
@@ -395,6 +467,127 @@ fn the_group_ends_on_the_other_ways_of_selecting() {
     );
     let nodes = draw(&mut window, &mut view);
     assert_eq!(selected_places(&nodes), Vec::<String>::new(), "none");
+}
+
+// Picking All teams, or the team the group's first player is on, keeps
+// the group the way it keeps a lone selected player: neither moves the
+// selection (`/f/` above ends it).
+#[test]
+fn the_selector_keeps_the_group_on_all_teams_and_the_groups_team() {
+    let (mut view, mut window) = gd_view("similar_keep_pick", 9);
+    form_group(&mut window, &mut view);
+
+    // From /gd/, All teams keeps the group and its rows' fills. The
+    // pick's `Nearest` scroll lands his row at the clip's bottom edge,
+    // the row below it out of view: a wheel down brings both into the
+    // clip before the fills are read.
+    pick_team(&mut window, &mut view, "All teams");
+    assert_eq!(view.team, TeamChoice::All, "All teams picked");
+    draw(&mut window, &mut view);
+    assert_eq!(view.group, [(GD, 9), (GD, 11)], "the group kept");
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(GD, 9)),
+        "the selection unmoved"
+    );
+    for _ in 0..3 {
+        window.frame(
+            vec![
+                egui::Event::PointerMoved(egui::pos2(120.0, 400.0)),
+                egui::Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Line,
+                    delta: egui::vec2(0.0, -10.0),
+                    phase: egui::TouchPhase::Move,
+                    source: egui::MouseWheelSource::Wheel,
+                    modifiers: egui::Modifiers::default(),
+                },
+            ],
+            |ui| show(ui, &mut view, &|| Vec::new()),
+        );
+    }
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(selected_places(&nodes), ["10", "12"], "both rows filled");
+
+    // From All teams, /gd/ keeps them the same way.
+    pick_team(&mut window, &mut view, "/gd/");
+    assert_eq!(view.team, TeamChoice::Team(GD), "/gd/ picked");
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(view.group, [(GD, 9), (GD, 11)], "the group kept");
+    assert_eq!(selected_places(&nodes), ["10", "12"], "both rows filled");
+}
+
+// A category pick under a group: `4cc` holds /gd/'s team, so the group
+// and its fills stay; `VGL` leaves the first player's team out, so the
+// selection moves to the list's first player row and the group ends.
+#[test]
+fn a_category_pick_keeps_or_ends_the_group() {
+    // /gd/'s group survives a pick of `4cc`.
+    let (mut view, mut window) = gd_view("similar_category_keep", 9);
+    assert_eq!(
+        view.team_category,
+        TeamCategory::All,
+        "premise: the category starts at All"
+    );
+    form_group(&mut window, &mut view);
+    let nodes = draw(&mut window, &mut view);
+    click(&mut window, selector_combo(nodes.iter()), &mut view);
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::RadioButton, "4cc"),
+        &mut view,
+    );
+    assert_eq!(view.team_category, TeamCategory::FourCc, "4cc picked");
+    assert_eq!(view.team, TeamChoice::Team(GD), "the selector kept /gd/");
+    assert_eq!(view.group, [(GD, 9), (GD, 11)], "the group kept");
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(selected_places(&nodes), ["10", "12"], "both rows filled");
+
+    // A group led by a /gd/ player with a member on a VGL team ends on
+    // a pick of `VGL`: the first player's team leaves the category, so
+    // the selection moves to the list's first player row.
+    let (mut view, mut window) = gd_view("similar_category_end", 9);
+    let file = view.session.as_ref().unwrap().file();
+    let vgl = crate::session::cup::cup_teams(file)
+        .find(|team| TeamCategory::Vgl.contains(team.id))
+        .expect("a VGL team in the cup")
+        .id;
+    let member = rostered(file.team(vgl).unwrap())
+        .into_iter()
+        .next()
+        .expect("a rostered VGL row");
+    assert!(
+        TeamCategory::Vgl.contains(member.0),
+        "premise: the member's team is VGL's"
+    );
+    view.group = vec![(GD, 9), member];
+    view.selected = Some(Selection::Player(GD, 9));
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(heading(&nodes), Some("2 players"), "premise: the group on");
+
+    let nodes = draw(&mut window, &mut view);
+    click(&mut window, selector_combo(nodes.iter()), &mut view);
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::RadioButton, "VGL"),
+        &mut view,
+    );
+    assert_eq!(view.team_category, TeamCategory::Vgl, "VGL picked");
+    assert!(view.group.is_empty(), "the group ended");
+    let expected = selection::list(
+        view.session.as_ref().unwrap().file(),
+        &view.team,
+        &view.filter,
+        view.team_category,
+    )
+    .into_iter()
+    .find_map(|row| match row {
+        selection::ListRow::Player(row) => Some(Selection::Player(row.team_id, row.slot)),
+        selection::ListRow::Team(_) => None,
+    });
+    assert!(expected.is_some(), "premise: the VGL list has a player row");
+    assert_eq!(view.selected, expected, "the list's first player row");
 }
 
 // An undo keeps the group: the selected players stand through it, so
@@ -2698,6 +2891,14 @@ fn own_matches(
         .collect()
 }
 
+/// `anchor` first, then `rows` without it: the order `matching` answers
+/// in — his row leads the scope's, the rest in list order.
+fn anchor_first(anchor: (u32, u8), rows: impl IntoIterator<Item = (u32, u8)>) -> Vec<(u32, u8)> {
+    std::iter::once(anchor)
+        .chain(rows.into_iter().filter(|&row| row != anchor))
+        .collect()
+}
+
 /// The SE-GUI-91 save's view, opened on /gd/'s player 10: /gd/'s and
 /// 835's players are clones (all CB, all stats 77, no cards) with the
 /// scenario's premise written in — 10 and 19 alike on the three boxes as
@@ -3000,9 +3201,7 @@ fn select_under_every_team_moves_the_selector_and_lists_every_row() {
     );
     // The window's order: the anchor's row first, then every match in
     // cup record order (`own_matches`'s).
-    let group: Vec<(u32, u8)> = std::iter::once((GD, 9))
-        .chain(expected.iter().copied().filter(|&row| row != (GD, 9)))
-        .collect();
+    let group = anchor_first((GD, 9), expected.iter().copied());
     assert_eq!(
         view.group, group,
         "every matching row in the window's order"
@@ -3072,6 +3271,111 @@ fn select_on_the_team_keeps_the_list_where_it_is() {
     );
 }
 
+// The same Select's scroll when the anchor's row is off screen: his row
+// comes inside the clip — on his team, and under `Every team` when
+// every match is on his team.
+#[test]
+fn select_scrolls_the_anchor_into_the_clip() {
+    // On his team: the roster's last row, off screen at this height.
+    let path = fixture(PesVersion::Pes21, "similar_select_scrolls");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.team = TeamChoice::Team(GD);
+    let roster = rostered(view.session.as_ref().unwrap().file().team(GD).unwrap());
+    let anchor_slot = roster.last().expect("a rostered row").1;
+    view.selected = Some(Selection::Player(GD, anchor_slot));
+    let mut window = Headless::sized(DEFAULT_PANE.x, 400.0);
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let row_label = format!("{} ", roster_place(anchor_slot));
+    assert!(
+        nodes.iter().all(|node| {
+            !(player_row(node)
+                && node
+                    .label()
+                    .is_some_and(|label| label.starts_with(row_label.as_str())))
+        }),
+        "premise: his row ({row_label}) is off screen"
+    );
+    let pairs = open_similar(&mut window, &mut view);
+    click(&mut window, select_button(&pairs), &mut view);
+    assert!(view.similar.is_none(), "Select closed the window");
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let bounds = row_at(&nodes, &row_label)
+        .bounds()
+        .expect("his row's bounds");
+    let clip = list_clip(&window, &shapes, bounds);
+    assert!(
+        bounds.y0 >= f64::from(clip.top()) - 0.5 && bounds.y1 <= f64::from(clip.bottom()) + 0.5,
+        "his row inside the list's clip ({bounds:?} vs {clip:?})"
+    );
+
+    // Under `Every team` with every match on his team: the last two
+    // rostered rows made LB with 82 speed, matching each other and no
+    // one outside /gd/; the anchor renamed so his row reads apart under
+    // All teams.
+    let path = fixture(PesVersion::Pes21, "similar_select_scrolls_all");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    let roster = rostered(file.team(GD).unwrap());
+    assert!(roster.len() >= 2, "premise: two rows to match");
+    let anchor = *roster.last().expect("a rostered row");
+    let partner = roster[roster.len() - 2];
+    let lb = u8::try_from(POSITIONS.iter().position(|&p| p == "LB").unwrap()).unwrap();
+    for &(_, slot) in &[anchor, partner] {
+        let id = file.team(GD).unwrap().roster[usize::from(slot)].player_id;
+        let player = file.player_mut(id).unwrap();
+        player.positions.registered = lb;
+        player.stats.speed = 82;
+    }
+    let anchor_id = file.team(GD).unwrap().roster[usize::from(anchor.1)].player_id;
+    file.player_mut(anchor_id).unwrap().name = "ANCHORX".to_owned();
+    file.save(&path).unwrap();
+
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.team = TeamChoice::Team(GD);
+    view.selected = Some(Selection::Player(GD, anchor.1));
+    let boxes = similar::Boxes {
+        position: true,
+        cards: true,
+        stats: true,
+    };
+    let matched = similar::matching(
+        view.session.as_ref().unwrap().file(),
+        (GD, anchor.1),
+        boxes,
+        similar::Scope::All,
+    );
+    assert!(
+        matched.len() >= 2
+            && matched.contains(&partner)
+            && matched.iter().all(|&(team, _)| team == GD),
+        "premise: every match on his team ({matched:?})"
+    );
+    let mut window = Headless::sized(DEFAULT_PANE.x, 400.0);
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert!(
+        nodes.iter().all(|node| {
+            !(player_row(node) && node.label().is_some_and(|label| label.contains("ANCHORX")))
+        }),
+        "premise: his row is off screen"
+    );
+    let pairs = open_similar(&mut window, &mut view);
+    click(&mut window, similar_radio(&pairs, "Every team"), &mut view);
+    let pairs = draw_pairs(&mut window, &mut view);
+    click(&mut window, select_button(&pairs), &mut view);
+    assert!(view.similar.is_none(), "Select closed the window");
+    assert_eq!(view.team, TeamChoice::All, "Every team's selector move");
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let bounds = row_named(&nodes, "ANCHORX")
+        .bounds()
+        .expect("his row's bounds");
+    let clip = list_clip(&window, &shapes, bounds);
+    assert!(
+        bounds.y0 >= f64::from(clip.top()) - 0.5 && bounds.y1 <= f64::from(clip.bottom()) + 0.5,
+        "his row inside the list's clip ({bounds:?} vs {clip:?})"
+    );
+}
+
 // A Select on the team radio (the window's default) leaves the list's
 // controls alone: the selector, the typed filter and the category stay.
 // The `Every team` arm's writes are not a team-scoped Select's.
@@ -3115,6 +3419,108 @@ fn select_on_the_team_leaves_the_selector_filter_and_category_alone() {
     assert!(view.similar.is_none(), "Select closed the window");
     assert_eq!(view.team, TeamChoice::Team(GD), "the selector unmoved");
     assert_eq!(view.filter, filter, "the filter kept");
+    assert_eq!(
+        view.team_category,
+        TeamCategory::FourCc,
+        "the category kept"
+    );
+    assert_eq!(view.group, expected, "the Select made the group");
+}
+
+// The team-scoped match reads the roster, not the filtered rows: a
+// filter showing the anchor and hiding one of his matches still groups
+// him (the Select keeps the filter, so only his row would stay listed).
+#[test]
+fn select_on_the_team_matches_a_row_the_filter_hides() {
+    let (mut view, mut window) = gd_view("similar_team_select_hidden", 9);
+    // 19 renamed off the anchor's name, and the filter is his id: it
+    // shows his row and hides 19's (a name filter would match every
+    // team's PLACEHOLDER clone, his shirt name included).
+    edit_player(view.session.as_mut().unwrap(), 72219, 0, |player| {
+        player.name = "HIDDEN NAME".to_owned();
+    });
+    view.filter = "72210".to_owned();
+    let listed = selection::rows(
+        view.session.as_ref().unwrap().file(),
+        &view.team,
+        &view.filter,
+        view.team_category,
+    )
+    .into_iter()
+    .map(|row| (row.team_id, row.slot))
+    .collect::<Vec<_>>();
+    assert!(
+        listed.contains(&(GD, 9)) && !listed.contains(&(GD, 18)),
+        "premise: the filter shows the anchor and hides 19 ({listed:?})"
+    );
+    let expected = similar::matching(
+        view.session.as_ref().unwrap().file(),
+        (GD, 9),
+        similar::Boxes {
+            position: true,
+            cards: true,
+            stats: true,
+        },
+        similar::Scope::Team,
+    );
+    assert!(
+        expected.contains(&(GD, 18)),
+        "premise: 19 matches on the three boxes"
+    );
+
+    let pairs = open_similar(&mut window, &mut view);
+    click(&mut window, select_button(&pairs), &mut view);
+    assert!(view.similar.is_none(), "Select closed the window");
+    assert_eq!(view.filter, "72210", "the filter kept");
+    assert_eq!(view.group, expected, "the Select made the group");
+    assert!(
+        view.group.contains(&(GD, 18)),
+        "the filtered-out match is in the group"
+    );
+}
+
+// The same Select opened under an All-teams selector: the window's team
+// radio is a scope of its own, so the selector, the filter and the
+// category stay as they were.
+#[test]
+fn select_on_the_team_under_all_teams_keeps_the_selector() {
+    let (mut view, mut window) = gd_view("similar_all_select_keeps", 9);
+    view.team = TeamChoice::All;
+    view.team_category = TeamCategory::FourCc;
+    let name = display_name(&player_entry(&view, 72210).name);
+    view.filter = name[..4].to_owned();
+    assert!(
+        selection::rows(
+            view.session.as_ref().unwrap().file(),
+            &view.team,
+            &view.filter,
+            view.team_category,
+        )
+        .iter()
+        .any(|row| (row.team_id, row.slot) == (GD, 9)),
+        "premise: his row is listed"
+    );
+    let expected = similar::matching(
+        view.session.as_ref().unwrap().file(),
+        (GD, 9),
+        similar::Boxes {
+            position: true,
+            cards: true,
+            stats: true,
+        },
+        similar::Scope::Team,
+    );
+
+    let pairs = open_similar(&mut window, &mut view);
+    assert_eq!(
+        similar_radio(&pairs, "/gd/").toggled(),
+        Some(accesskit::Toggled::True),
+        "premise: his team chosen at open"
+    );
+    click(&mut window, select_button(&pairs), &mut view);
+    assert!(view.similar.is_none(), "Select closed the window");
+    assert_eq!(view.team, TeamChoice::All, "the selector unmoved");
+    assert_eq!(view.filter, name[..4], "the filter kept");
     assert_eq!(
         view.team_category,
         TeamCategory::FourCc,
@@ -3336,8 +3742,13 @@ fn the_look_in_row_stands_10_under_the_boxes_as_drafted() {
     );
     assert!(
         (stats.y0 - cards.y0 - 22.0).abs() <= 0.5,
-        "the box rows stand 22 apart: {}",
+        "the Cards-to-Stats pitch is 22: {}",
         stats.y0 - cards.y0
+    );
+    assert!(
+        (cards.y0 - position.y0 - 22.0).abs() <= 0.5,
+        "the Position-to-Cards pitch is 22 too: {}",
+        cards.y0 - position.y0
     );
     assert!(
         position.y0 < cards.y0 && cards.y0 < stats.y0,
@@ -3400,6 +3811,16 @@ fn cancel_and_escape_close_the_window_changing_nothing() {
     let pairs = draw_pairs(&mut window, &mut view);
     click(&mut window, similar_radio(&pairs, "Every team"), &mut view);
     let pairs = draw_pairs(&mut window, &mut view);
+    assert_eq!(
+        similar_checkbox(&pairs, "Cards").toggled(),
+        Some(accesskit::Toggled::False),
+        "Cards unticked"
+    );
+    assert_eq!(
+        similar_radio(&pairs, "Every team").toggled(),
+        Some(accesskit::Toggled::True),
+        "Every team chosen"
+    );
     click(
         &mut window,
         prompt::modal_button(&pairs, "Select all similar players", "Cancel"),
@@ -3486,6 +3907,28 @@ fn a_reopened_window_matches_on_the_player_now_selected() {
         Some("Select 3 players"),
         "the reopened count is his"
     );
+    // His team's radio is chosen, named for it — not the list's
+    // selector's team (/gd/, where the window first opened).
+    let team_name = display_name(
+        &view
+            .session
+            .as_ref()
+            .unwrap()
+            .file()
+            .team(835)
+            .expect("team 835")
+            .name,
+    );
+    assert_eq!(
+        similar_radio(&pairs, &team_name).toggled(),
+        Some(accesskit::Toggled::True),
+        "his team's radio chosen"
+    );
+    assert_ne!(
+        similar_radio(&pairs, "Every team").toggled(),
+        Some(accesskit::Toggled::True),
+        "Every team off"
+    );
 }
 
 // `matching` with no box ticked: every rostered row of the scope, the
@@ -3501,21 +3944,16 @@ fn matching_with_no_box_ticked_matches_the_whole_scope() {
     };
     let gd: Vec<(u32, u8)> = rostered(file.team(GD).unwrap());
     assert!(gd.contains(&(GD, 9)), "premise: the anchor rostered");
-    let expected: Vec<(u32, u8)> = std::iter::once((GD, 9))
-        .chain(gd.into_iter().filter(|&row| row != (GD, 9)))
-        .collect();
+    let expected = anchor_first((GD, 9), gd);
     assert_eq!(
         similar::matching(&file, (GD, 9), none, similar::Scope::Team),
         expected,
         "the whole roster, the anchor first"
     );
-    let expected: Vec<(u32, u8)> = std::iter::once((GD, 9))
-        .chain(
-            crate::session::cup::cup_teams(&file)
-                .flat_map(rostered)
-                .filter(|&row| row != (GD, 9)),
-        )
-        .collect();
+    let expected = anchor_first(
+        (GD, 9),
+        crate::session::cup::cup_teams(&file).flat_map(rostered),
+    );
     assert_eq!(
         similar::matching(&file, (GD, 9), none, similar::Scope::All),
         expected,
@@ -3546,17 +3984,11 @@ fn matching_the_anchor_first_and_every_team_adds_other_teams() {
         .collect();
     assert_eq!(
         team,
-        std::iter::once((GD, 9)).chain(gd).collect::<Vec<_>>(),
+        anchor_first((GD, 9), gd),
         "the team's stat-equals, roster order"
     );
     let p10 = file.player(72210).unwrap();
-    let expected: Vec<(u32, u8)> = std::iter::once((GD, 9))
-        .chain(
-            own_matches(&file, p10, false, false, true)
-                .into_iter()
-                .filter(|&row| row != (GD, 9)),
-        )
-        .collect();
+    let expected = anchor_first((GD, 9), own_matches(&file, p10, false, false, true));
     assert_eq!(
         every, expected,
         "every stat-equal row in the cup, the anchor first"
@@ -3577,8 +4009,16 @@ fn cards_match_on_the_skills_and_the_com_styles_both() {
         GD,
         &[(9, 72210), (11, 72212), (12, 72213), (18, 72219)],
     );
-    // The fixture's /gd/ are clones with no cards: 12 gets the last COM
-    // style 10 lacks, 13 the last skill, and 19 is left equal on both.
+    // The fixture's /gd/ are clones with no cards: the anchor and 19
+    // hold one skill and one COM style; 12 the same skill but another
+    // COM style, 13 the same COM style but another skill — one of a
+    // kind each, so a count of them could not tell the three apart.
+    for id in [72210, 72219, 72212] {
+        file.player_mut(id).unwrap().skills.skills[0] = true;
+    }
+    for id in [72210, 72219, 72213] {
+        file.player_mut(id).unwrap().skills.com_styles[0] = true;
+    }
     file.player_mut(72212).unwrap().skills.com_styles[6] = true;
     file.player_mut(72213).unwrap().skills.skills[40] = true;
     let cards = |id| {
@@ -3586,18 +4026,28 @@ fn cards_match_on_the_skills_and_the_com_styles_both() {
         (skills.skills, skills.com_styles)
     };
     let (skills, com_styles) = cards(72210);
+    let count = |set: &[bool]| set.iter().filter(|&&held| held).count();
+    for id in [72210, 72212, 72213, 72219] {
+        let (his_skills, his_com_styles) = cards(id);
+        assert_eq!(count(&his_skills), 1, "premise: {id} holds one skill");
+        assert_eq!(
+            count(&his_com_styles),
+            1,
+            "premise: {id} holds one COM style"
+        );
+    }
     assert_eq!(cards(72212).0, skills, "premise: 12's skills are 10's");
     assert_ne!(
         cards(72212).1,
         com_styles,
-        "premise: 12's COM styles differ"
+        "premise: 12's COM style differs"
     );
     assert_eq!(
         cards(72213).1,
         com_styles,
         "premise: 13's COM styles are 10's"
     );
-    assert_ne!(cards(72213).0, skills, "premise: 13's skills differ");
+    assert_ne!(cards(72213).0, skills, "premise: 13's skill differs");
     assert_eq!(
         cards(72219),
         (skills, com_styles),
@@ -3756,6 +4206,19 @@ fn matching_reads_only_the_ticked_boxes_fields() {
         if let Some(hand) = p10.positions.stronger_hand {
             five.positions.stronger_hand = Some(step(hand, 1));
         }
+        // Star rating and playing attitude differ too, each a step
+        // inside its range (0 to 7, 0 to 3).
+        five.stats.star = p10
+            .stats
+            .star
+            .map(|star| if star < 7 { star + 1 } else { star - 1 });
+        five.stats.playing_attitude = p10.stats.playing_attitude.map(|attitude| {
+            if attitude < 3 {
+                attitude + 1
+            } else {
+                attitude - 1
+            }
+        });
     }
     type Get = fn(&PlayerEntry) -> u8;
     let cases: [(u32, u8, &str, Get); 3] = [
@@ -3805,6 +4268,25 @@ fn matching_reads_only_the_ticked_boxes_fields() {
     for (field, get) in differs {
         assert_ne!(get(five), get(&p10), "premise: 72205's {field} differs");
     }
+    // Star and playing attitude are `Option`s no box reads: he differs
+    // on both, each stored in range on this version.
+    assert!(
+        [p10.stats.star, five.stats.star]
+            .into_iter()
+            .all(|star| star.is_some_and(|star| star <= 7))
+            && [p10.stats.playing_attitude, five.stats.playing_attitude]
+                .into_iter()
+                .all(|attitude| attitude.is_some_and(|attitude| attitude <= 3)),
+        "premise: star and playing attitude stored in range"
+    );
+    assert_ne!(
+        five.stats.star, p10.stats.star,
+        "premise: 72205's star differs"
+    );
+    assert_ne!(
+        five.stats.playing_attitude, p10.stats.playing_attitude,
+        "premise: 72205's playing attitude differs"
+    );
     assert_ne!(
         five.positions.playable[at], p10.positions.playable[at],
         "premise: 72205's playable rating differs"
@@ -3868,7 +4350,16 @@ fn the_match_line_draws_the_names_colour_codes() {
         egui::Color32::from_rgba_unmultiplied(0xc9, 0x00, 0x2b, 0xff),
         "the name's run in its code's colour"
     );
-    assert_ne!(colour("Match "), pep, "`Match ` in the plain colour");
+    assert_eq!(
+        colour("Match "),
+        egui::Color32::PLACEHOLDER,
+        "`Match ` in the plain colour"
+    );
+    assert_eq!(
+        colour(" on:"),
+        egui::Color32::PLACEHOLDER,
+        "` on:` in the plain colour"
+    );
 }
 
 // A box's label paints its hint in the weak colour: the bracketed run
@@ -3905,7 +4396,11 @@ fn the_box_hints_draw_in_the_weak_colour() {
         weak,
         "the bracketed hint in the weak colour"
     );
-    assert_ne!(colour("Position "), weak, "the word before it not weak");
+    assert_eq!(
+        colour("Position "),
+        egui::Color32::PLACEHOLDER,
+        "the word before it in the plain colour"
+    );
 }
 
 // The window opened under All teams still looks in the player's team:
