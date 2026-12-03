@@ -25,9 +25,11 @@ pub use read::{Bundle, BundleFile, BundleStep, read_bundle};
 #[cfg(not(target_arch = "wasm32"))]
 mod session;
 #[cfg(not(target_arch = "wasm32"))]
+pub(crate) use session::{EarlierSession, earlier_sessions};
+#[cfg(not(target_arch = "wasm32"))]
 pub use session::{
-    EarlierSession, SessionEnd, SessionFile, SessionFrame, SessionHeader, SessionMessage,
-    SessionWriter, earlier_sessions, read_frame, session_bundle, session_folder_name, write_frame,
+    SessionEnd, SessionFile, SessionFrame, SessionHeader, SessionMessage, SessionWriter,
+    read_frame, session_bundle, session_folder_name, write_frame,
 };
 
 /// One tool's recorded steps, kept inputs and kept outputs so far.

@@ -176,6 +176,10 @@ impl HelpWindow {
             .default_rect(egui::Rect::from_center_size(screen.center(), size))
             .collapsible(false)
             .resizable(true)
+            // The draft's `.help-win` is 420 x 200; `min_width`/`min_height`
+            // count the outer box, frame margins and title bar included.
+            .min_width(420.0)
+            .min_height(200.0)
             .open(&mut open)
             .show(egui_ctx, |ui| self.contents(ui));
         self.open = open;
@@ -1038,6 +1042,56 @@ mod tests {
                 "screen {screen:?}: bounds {bounds:?} vs {expected:?}"
             );
         }
+    }
+
+    // The draft's `.help-win` floor: a drag of the window's corner far past
+    // 420 x 200 leaves it at 420 x 200.
+    #[test]
+    fn the_help_window_cannot_be_dragged_below_420_by_200() {
+        let dir = TestDir::new("help_minsize");
+        let Shell { mut app, .. } = help_shell(dir.path());
+        let egui_ctx = test_context();
+        frame(&egui_ctx, &mut app, vec![key(egui::Key::F1, true)], true);
+        let nodes = idle(&egui_ctx, &mut app, 15).nodes;
+        let bounds = help_window_node(&nodes)
+            .expect("the help window is drawn")
+            .bounds()
+            .expect("the window carries bounds");
+        let press = egui::pos2(bounds.x1 as f32 - 1.0, bounds.y1 as f32 - 1.0);
+        // Far past the floor: a 60 x 60 corner.
+        let target = egui::pos2(bounds.x0 as f32 + 60.0, bounds.y0 as f32 + 60.0);
+        let button = |pos: egui::Pos2, pressed: bool| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::default(),
+        };
+        frame(
+            &egui_ctx,
+            &mut app,
+            vec![egui::Event::PointerMoved(press), button(press, true)],
+            true,
+        );
+        for step in 1..=5 {
+            let at = press + (target - press) * (step as f32 / 5.0);
+            frame(
+                &egui_ctx,
+                &mut app,
+                vec![egui::Event::PointerMoved(at)],
+                true,
+            );
+        }
+        frame(&egui_ctx, &mut app, vec![button(target, false)], true);
+        let nodes = idle(&egui_ctx, &mut app, 10).nodes;
+        let after = help_window_node(&nodes)
+            .expect("the help window is drawn")
+            .bounds()
+            .expect("the window carries bounds");
+        let (width, height) = (after.x1 - after.x0, after.y1 - after.y0);
+        assert!(
+            (width - 420.0).abs() <= 0.5 && (height - 200.0).abs() <= 0.5,
+            "the corner drag left {width} x {height}, not the 420 x 200 floor"
+        );
     }
 
     // ST-HELP-01

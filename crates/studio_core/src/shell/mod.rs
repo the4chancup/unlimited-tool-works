@@ -153,6 +153,11 @@ fn updated_notice(last_run: Option<&str>, own: &str) -> Option<Notice> {
     })
 }
 
+/// Starts the window's session in the data location it is given, and returns the session's
+/// folder name.
+#[cfg(not(target_arch = "wasm32"))]
+type SessionStart = Box<dyn FnOnce(&std::path::Path) -> String>;
+
 /// The window: the registered tools in sidebar order, the platform handle they share, the
 /// receiving end of their shell requests, and which tool's view is on screen.
 pub struct StudioApp {
@@ -258,6 +263,9 @@ pub struct StudioApp {
     /// can leave it out; `None` when the run has no data location.
     #[cfg(not(target_arch = "wasm32"))]
     session_folder: Option<String>,
+    /// A first run's session start, run once its dialog's choice sets the data location.
+    #[cfg(not(target_arch = "wasm32"))]
+    session_start: Option<SessionStart>,
 }
 
 /// Where the update check stands (native only; the browser build checks
@@ -355,6 +363,8 @@ impl StudioApp {
             log_file: None,
             #[cfg(not(target_arch = "wasm32"))]
             session_folder: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            session_start: None,
         }
     }
 
@@ -374,6 +384,15 @@ impl StudioApp {
     #[cfg(not(target_arch = "wasm32"))]
     pub fn with_session_folder(mut self, session_folder: Option<String>) -> StudioApp {
         self.session_folder = session_folder;
+        self
+    }
+
+    /// A first run's session start: `start` runs once, on the first frame after the first-run
+    /// dialog's choice sets the data location, and the folder name it returns is then the
+    /// window's own, as `with_session_folder` sets it for the other runs.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn with_session_start(mut self, start: Option<SessionStart>) -> StudioApp {
+        self.session_start = start;
         self
     }
 
@@ -827,6 +846,12 @@ impl eframe::App for StudioApp {
         if !self.version_recorded {
             self.version_recorded = true;
             self.record_version();
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(data_dir) = &self.ctx.paths().data_dir
+            && let Some(start) = self.session_start.take()
+        {
+            self.session_folder = Some(start(data_dir));
         }
         // The install's outcome is drained before any panel draws, so the
         // frame that drains `Done` already draws `Update ready` on the bar.

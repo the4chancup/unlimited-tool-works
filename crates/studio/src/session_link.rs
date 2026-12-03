@@ -1164,4 +1164,30 @@ mod tests {
             );
         }
     }
+
+    // The start `main` factors out for both its arms, run with no monitor
+    // as a first run's is: a step recorded on the recorder reaches the data
+    // location's session folder — named what the start returned — and the
+    // folder reads `closed` once the link closes.
+    #[test]
+    fn the_shared_start_with_no_monitor_writes_the_session_folder() {
+        let dir = TestDir::new("session_shared_start");
+        let recorder = Recorder::default();
+        let (link, folder) =
+            crate::start_session(&recorder, None, crate::crash_dump::no_restart(), dir.path());
+        recorder.step("stub", "the shared start's step");
+
+        link.close(SessionEnd::Closed);
+        drop(recorder);
+
+        let journal = fs::read_to_string(
+            dir.path()
+                .join("sessions")
+                .join(&folder)
+                .join("journal.toml"),
+        )
+        .unwrap();
+        assert!(journal.contains("the shared start's step"), "{journal}");
+        assert!(journal.contains("how = \"closed\""), "{journal}");
+    }
 }
