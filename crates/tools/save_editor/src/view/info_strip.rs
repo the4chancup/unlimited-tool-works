@@ -183,10 +183,21 @@ impl Segment {
     }
 }
 
+/// Whether `version` marks a development build, the only builds that draw
+/// the unfinished Squad screen's segment: main's version between releases,
+/// which ends in `-dev` (`0.0.3-dev`). Not any pre-release part, since a
+/// side line's releases carry one too (`0.0.2-pes14.3`), and not a `-dev`
+/// anywhere, since a build handed to an organizer adds a number after it
+/// (`0.0.3-dev.1`).
+pub(super) fn squad_shown(version: &str) -> bool {
+    version.ends_with("-dev")
+}
+
 /// The screens' toggle at the title row's left (the draft's
 /// `pageToggle`): `Stats`, `Appearance`, `Gameplan` and `Squad` drawn as
 /// the tactics' numbers toggles draw their choices (a point apart, the
-/// `.sel` 5-point padding, the held one filled in the selection colour).
+/// `.sel` 5-point padding, the held one filled in the selection colour);
+/// `Squad` is drawn only in a development build (`view.squad_shown`).
 /// `Squad` is held while the Squad screen shows (`view.squad`), else
 /// `Gameplan` while a team row is selected, else the player screen shown
 /// (`view.page`) — `Stats` while a group is selected (`group_on`),
@@ -233,12 +244,17 @@ fn page_toggle(ui: &mut egui::Ui, view: &mut SaveView) {
                 studio_core::theme::edge_color(ui.visuals(), ui.visuals().selection.bg_fill);
             let unheld = studio_core::theme::unheld_edge(ui.visuals());
             let mut pressed = None;
-            for segment in [
-                Segment::Stats,
-                Segment::Appearance,
-                Segment::Gameplan,
-                Segment::Squad,
-            ] {
+            let segments: &[Segment] = if view.squad_shown {
+                &[
+                    Segment::Stats,
+                    Segment::Appearance,
+                    Segment::Gameplan,
+                    Segment::Squad,
+                ]
+            } else {
+                &[Segment::Stats, Segment::Appearance, Segment::Gameplan]
+            };
+            for &segment in segments {
                 let response = if grouped && segment == Segment::Appearance {
                     add_enabled(ui, false, egui::Button::selectable(false, segment.label()))
                         .on_disabled_hover_text("Appearance is one player's: select one row")
