@@ -30,19 +30,23 @@ fn gd_named(test: &str) -> PathBuf {
         "premise: /gd/ has 23 players"
     );
     file.team_mut(722).unwrap().roster.swap(0, 1);
-    let ids: Vec<u32> = file
-        .team(722)
-        .unwrap()
-        .roster
-        .iter()
-        .map(|slot| slot.player_id)
-        .filter(|&id| id != 0)
-        .collect();
+    let ids = gd_ids(&file);
     for id in ids {
         file.player_mut(id).unwrap().name = format!("P{id}");
     }
     file.save(&path).unwrap();
     path
+}
+
+/// /gd/'s players' ids in roster order.
+fn gd_ids(file: &EditFile) -> Vec<u32> {
+    file.team(722)
+        .unwrap()
+        .roster
+        .iter()
+        .map(|slot| slot.player_id)
+        .filter(|&id| id != 0)
+        .collect()
 }
 
 /// Shows the Squad screen by its toggle segment. A release build's version
@@ -499,10 +503,10 @@ fn headings_y(nodes: &[accesskit::Node]) -> f64 {
     label_bounds(nodes, "#").y0
 }
 
-/// The bounds of the column heading `text` (a Label in the column
-/// headings' row, not a cell with the same text — a position's code
-/// shows in the Pos cells too).
-fn heading_bounds(nodes: &[accesskit::Node], text: &str) -> accesskit::Rect {
+/// The column heading `text`'s node: a Label in the column headings'
+/// row, not a cell with the same text — a position's code shows in the
+/// Pos cells too.
+fn heading_node<'a>(nodes: &'a [accesskit::Node], text: &str) -> &'a accesskit::Node {
     let row = headings_y(nodes);
     nodes
         .iter()
@@ -511,8 +515,14 @@ fn heading_bounds(nodes: &[accesskit::Node], text: &str) -> accesskit::Rect {
                 && node.value() == Some(text)
                 && node.bounds().is_some_and(|b| (b.y0 - row).abs() < 1.0)
         })
-        .and_then(accesskit::Node::bounds)
         .unwrap_or_else(|| panic!("no column heading {text:?}"))
+}
+
+/// The bounds of the column heading `text`.
+fn heading_bounds(nodes: &[accesskit::Node], text: &str) -> accesskit::Rect {
+    heading_node(nodes, text)
+        .bounds()
+        .expect("a heading's bounds")
 }
 
 /// Whether `text` heads a column.
@@ -1819,9 +1829,9 @@ fn painted_heading(
 }
 
 // The column headings' row on /gd/: a stat's heading reads upwards —
-// its text centred across the column, its start 8 over the row's
+// its text centred across the column, its start 18 over the row's
 // bottom — while a position's code, `#` and `Pos` read across and
-// centred, their bottoms 5 over the row's bottom, and `Name` starts at
+// centred, their bottoms 15 over the row's bottom, and `Name` starts at
 // its cell's left padding.
 // SE-GUI-95
 #[test]
@@ -1850,8 +1860,8 @@ fn the_headings_read_upwards() {
         "the {speed} text is centred across its column"
     );
     assert!(
-        (f64::from(visual.max.y) - (row.y1 - 8.0)).abs() < 0.5,
-        "the {speed} text starts 8 over the row's bottom"
+        (f64::from(visual.max.y) - (row.y1 - 18.0)).abs() < 0.5,
+        "the {speed} text starts 18 over the row's bottom"
     );
 
     for text in ["CB", "#", "Pos"] {
@@ -1864,8 +1874,8 @@ fn the_headings_read_upwards() {
             "the {text} text is centred across its column"
         );
         assert!(
-            (f64::from(visual.max.y) - (row.y1 - 5.0)).abs() < 0.5,
-            "the {text} text's bottom stands 5 over the row's bottom"
+            (f64::from(visual.max.y) - (row.y1 - 15.0)).abs() < 0.5,
+            "the {text} text's bottom stands 15 over the row's bottom"
         );
     }
 
@@ -1880,7 +1890,7 @@ fn the_headings_read_upwards() {
 
 // Scrolled from the table's left end to its right end in steps of the
 // view's width, the column headings' row stays the height of the
-// tallest upward heading over the whole table plus 8 — not the tallest
+// tallest upward heading over the whole table plus 18 — not the tallest
 // in view — and the first body row starts at its bottom.
 // SE-GUI-95
 #[test]
@@ -1980,8 +1990,8 @@ fn the_headings_row_is_as_tall_as_the_longest_heading() {
         "premise: the tallest heading in view differs between stops ({shortest} vs {tallest})"
     );
     assert!(
-        (row_height - (tallest + 8.0)).abs() < 0.5,
-        "the row ({row_height}) is as tall as the longest heading plus 8"
+        (row_height - (tallest + 18.0)).abs() < 0.5,
+        "the row ({row_height}) is as tall as the longest heading plus 18"
     );
     // The first body row's top stands at the row's bottom: its cells'
     // centres sit 10 under it.
@@ -2604,8 +2614,9 @@ fn the_toggle_draws_squad_only_in_a_development_build() {
     segment(&nodes, "Squad");
 }
 
-// A cell left past a smaller table comes back inside it: the row to the
-// last row, the column to the last scrollable one (Pos is column 0).
+// A cell left past a smaller table comes back inside it: the slot to
+// the first row's, the column to the last scrollable one (Pos is
+// column 0).
 #[test]
 fn a_cell_past_the_table_comes_back_inside_it() {
     let path = gd_named("squad_cell_clamped");
@@ -2616,22 +2627,26 @@ fn a_cell_past_the_table_comes_back_inside_it() {
     press_squad(&mut window, &mut view);
     draw(&mut window, &mut view);
 
-    view.squad_cell.row = 1000;
+    let (unheld, first) = {
+        let file = view.session.as_ref().unwrap().file();
+        let roster = &file.team(722).unwrap().roster;
+        (
+            // A slot the shown team does not hold: one past its end.
+            roster.len() as u8,
+            roster
+                .iter()
+                .position(|slot| slot.player_id != 0)
+                .expect("/gd/ has a player") as u8,
+        )
+    };
+    view.squad_cell.slot = unheld;
     view.squad_cell.column = 1000;
     let nodes = draw(&mut window, &mut view);
 
-    let rows = view
-        .session
-        .as_ref()
-        .unwrap()
-        .file()
-        .team(722)
-        .unwrap()
-        .roster
-        .iter()
-        .filter(|slot| slot.player_id != 0)
-        .count();
-    assert_eq!(view.squad_cell.row, rows - 1, "the last row's index");
+    assert_eq!(
+        view.squad_cell.slot, first,
+        "the first row's slot, which the team holds"
+    );
     // The frozen #, Name and Pos headings are not scrollable columns.
     assert_eq!(
         view.squad_cell.column,
@@ -2639,3 +2654,5 @@ fn a_cell_past_the_table_comes_back_inside_it() {
         "the last scrollable column"
     );
 }
+
+mod sort;
