@@ -601,9 +601,10 @@ fn popup_body(
     let mut down = sv.is_pointer_button_down_on() || hue.is_pointer_button_down_on();
 
     // The hex field shows the working color while it is not being typed in (a drag
-    // mirrors into it); on Enter or focus loss its text commits, and a text that does
-    // not read as `#RRGGBB` is put back. Escape cancels the edit instead (the popup is
-    // closing anyway, as in the draft where the field is already gone on blur).
+    // mirrors into it); on Enter or focus loss its text commits, and a text that
+    // reads as none of the hex spellings (`parse_hex`) is put back. Escape cancels
+    // the edit instead (the popup is closing anyway, as in the draft where the field
+    // is already gone on blur).
     let hex_id = ui.make_persistent_id("hex");
     if !ui.memory(|memory| memory.has_focus(hex_id)) {
         state.hex = format_hex(rgb_of(state.hsva));
@@ -674,7 +675,14 @@ fn popup_body(
     state.rgb_focused = channel_focused;
     state.text_rect = text_rect;
     if channel_changed {
-        state.hsva = hsva_of(channels);
+        let mut hsva = hsva_of(channels);
+        // A hueless result (grey, black, white) keeps the working hue, as
+        // `commit_working` does for the square and the strip: a hue chosen
+        // on the strip survives an R/G/B edit through grey.
+        if hsva.s == 0.0 || hsva.v == 0.0 {
+            hsva.h = state.hsva.h;
+        }
+        state.hsva = hsva;
     }
     // A wheel step is one finished change, as a typed value is.
     if channel_wheeled {
