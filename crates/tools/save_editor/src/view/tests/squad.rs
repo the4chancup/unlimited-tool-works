@@ -45,6 +45,14 @@ fn gd_named(test: &str) -> PathBuf {
     path
 }
 
+/// Shows the Squad screen by its toggle segment. A release build's version
+/// hides the segment, and these tests run in that build too (its gates test
+/// the screen's code it ships), so the segment is drawn before the press.
+fn press_squad(window: &mut Headless, view: &mut SaveView) {
+    view.squad_shown = true;
+    press_segment(window, view, "Squad");
+}
+
 /// Whether the player list is drawn: its filter box, found by its hint.
 fn list_shown(nodes: &[accesskit::Node]) -> bool {
     nodes.iter().any(|node| {
@@ -144,6 +152,8 @@ fn squad_lists_the_whole_team_with_the_selector_on_the_title_row() {
         "premise: /gd/'s place 05 holds player 72205"
     );
     view.selected = Some(Selection::Player(722, 4));
+    // The four segments in a release build too, as `press_squad` draws them.
+    view.squad_shown = true;
     let mut window = Headless::new();
     let nodes = draw(&mut window, &mut view);
     let segments = ["Stats", "Appearance", "Gameplan", "Squad"];
@@ -153,7 +163,7 @@ fn squad_lists_the_whole_team_with_the_selector_on_the_title_row() {
         .collect();
     assert!(list_shown(&nodes), "premise: the filter box shows on Stats");
 
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     let nodes = draw(&mut window, &mut view);
     assert!(!list_shown(&nodes), "the player list is gone");
 
@@ -211,7 +221,7 @@ fn leaving_squad_restores_all_teams_when_it_stood_there() {
     view.selected = Some(Selection::Player(722, 4));
     let mut window = Headless::new();
 
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     pick_team(&mut window, &mut view, "/f/");
     // The combo's text laid out on the pick's own frame is the old
     // team's: the frame after it shows the pick.
@@ -247,7 +257,7 @@ fn leaving_squad_keeps_a_team_picked_there() {
     view.selected = Some(Selection::Player(717, 0));
     let mut window = Headless::new();
 
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     assert_eq!(
         view.team,
         TeamChoice::Team(717),
@@ -290,7 +300,7 @@ fn picking_squad_trims_the_group_to_the_shown_team() {
     let mut window = Headless::new();
     draw(&mut window, &mut view);
 
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     assert_eq!(
         view.group,
         vec![(722, 9), (722, 11)],
@@ -324,7 +334,7 @@ fn picking_squad_trims_the_group_to_the_shown_team() {
     );
     draw(&mut window, &mut view);
 
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     assert!(
         view.group.is_empty(),
         "a lone survivor is no group: {:?}",
@@ -347,7 +357,7 @@ fn a_save_opened_on_squad_opens_on_the_player_list() {
     view.open(&path);
     view.selected = Some(Selection::Player(722, 4));
     let mut window = Headless::new();
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     let nodes = draw(&mut window, &mut view);
     assert!(!list_shown(&nodes), "premise: Squad shows");
 
@@ -379,7 +389,7 @@ fn the_squad_selectors_wheel_never_reaches_all_teams() {
     );
     view.selected = Some(Selection::Player(701, 0));
     let mut window = Headless::new();
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     assert_eq!(view.team, TeamChoice::Team(701), "premise: Squad on /3/");
     let nodes = draw(&mut window, &mut view);
     // One notch up over the closed combo.
@@ -427,7 +437,7 @@ fn a_category_pick_on_squad_moves_to_its_first_listed_team() {
     view.selected = Some(Selection::Player(722, 4));
     let mut window = Headless::new();
 
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     let nodes = draw(&mut window, &mut view);
     assert_eq!(
         selector_combo(nodes.iter()).value(),
@@ -603,7 +613,7 @@ fn the_squad_tables_headings() {
     view.selected = Some(Selection::Player(722, 0));
     // Wide enough that every column is in view.
     let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     let nodes = draw(&mut window, &mut view);
 
     let heading = |text: &str| label_bounds(&nodes, text);
@@ -789,7 +799,7 @@ fn a_row_reads_the_players_values() {
     view.selected = Some(Selection::Player(722, slot));
     // Wide enough that every column of the table draws.
     let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     let nodes = draw(&mut window, &mut view);
 
     let cells = row_cells(&nodes, "P72203");
@@ -931,7 +941,7 @@ fn the_other_groups_headings() {
     view.selected = Some(Selection::Player(722, 0));
     // Wide enough that every column is in view.
     let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     let nodes = draw(&mut window, &mut view);
 
     let groups = [
@@ -1021,7 +1031,7 @@ fn pes15_has_no_stronger_hand_column() {
     view.open(&path);
     view.selected = Some(Selection::Player(team, 0));
     let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     let nodes = draw(&mut window, &mut view);
 
     assert!(
@@ -1113,7 +1123,7 @@ fn pes15_has_no_columns_for_what_it_does_not_store() {
     view.open(&path);
     view.selected = Some(Selection::Player(team, 0));
     let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     let nodes = draw(&mut window, &mut view);
 
     // The other groups stand, minus the fields the version lacks.
@@ -1157,7 +1167,7 @@ fn the_names_stand_at_the_name_columns_left() {
     view.open(&path);
     view.selected = Some(Selection::Player(722, 0));
     let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let visuals = window.ctx.global_style().visuals.clone();
     let table = table_rect(&shapes, visuals.extreme_bg_color);
@@ -1238,7 +1248,7 @@ fn the_edges_end_at_the_last_row() {
         view.open(&path);
         view.selected = Some(Selection::Player(722, 0));
         let mut window = Headless::sized(1600.0, height);
-        press_segment(&mut window, &mut view, "Squad");
+        press_squad(&mut window, &mut view);
         let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
         let visuals = window.ctx.global_style().visuals.clone();
         let table = table_rect(&shapes, visuals.extreme_bg_color);
@@ -1321,7 +1331,7 @@ fn the_frozen_columns_and_headings_stay_put() {
     view.selected = Some(Selection::Player(722, 0));
     // Small enough that the table scrolls both ways.
     let mut window = Headless::sized(560.0, 400.0);
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     let nodes = draw(&mut window, &mut view);
     assert!(
         nodes
@@ -1437,7 +1447,7 @@ fn the_table_takes_the_wider_window() {
     view.selected = Some(Selection::Player(722, 0));
     let (extra_w, extra_h) = (400.0_f32, 120.0_f32);
     let mut window = Headless::new();
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let extreme = window.ctx.global_style().visuals.extreme_bg_color;
     let table = table_rect(&shapes, extreme);
@@ -1626,7 +1636,7 @@ fn a_row_reads_the_positions_stats_and_cards() {
     view.open(&path);
     view.selected = Some(Selection::Player(722, slot));
     let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
 
     // The letters and the stat.
@@ -1750,7 +1760,7 @@ fn the_widths_follow_the_ruleset() {
     view.open(&path);
     view.selected = Some(Selection::Player(722, 0));
     let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     let nodes = draw(&mut window, &mut view);
     assert!(
         label_value(&nodes, "Tricks"),
@@ -1768,7 +1778,7 @@ fn the_widths_follow_the_ruleset() {
     fresh.open(&path);
     fresh.aatf_ruleset = "dbc7".to_owned();
     fresh.selected = Some(Selection::Player(722, 0));
-    press_segment(&mut window, &mut fresh, "Squad");
+    press_squad(&mut window, &mut fresh);
     let fresh_nodes = draw(&mut window, &mut fresh);
     assert_eq!(
         column_headings(&fresh_nodes),
@@ -1822,7 +1832,7 @@ fn the_headings_read_upwards() {
     view.selected = Some(Selection::Player(722, 0));
     // Wide enough that the Speed column is in view.
     let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
 
     let row = heading_bounds(&nodes, "#");
@@ -1880,7 +1890,7 @@ fn the_headings_row_is_as_tall_as_the_longest_heading() {
     view.open(&path);
     view.selected = Some(Selection::Player(722, 0));
     let mut window = Headless::new();
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let table = table_rect(&shapes, window.ctx.global_style().visuals.extreme_bg_color);
     // The scrollable view's width: the table minus the frozen columns.
@@ -1994,7 +2004,7 @@ fn an_upward_column_is_as_narrow_as_its_values() {
     view.open(&path);
     view.selected = Some(Selection::Player(722, 0));
     let mut window = Headless::new();
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
 
     let column = heading_bounds(&nodes, "Weak Foot Accuracy");
@@ -2042,7 +2052,7 @@ fn a_headings_tooltip_opens_at_once() {
     window
         .ctx
         .all_styles_mut(|style| style.interaction.tooltip_delay = 0.5);
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
 
     let count = |nodes: &[accesskit::Node], text: &str| {
         nodes.iter().filter(|n| n.value() == Some(text)).count()
@@ -2099,7 +2109,7 @@ fn squad_selection_window(test: &str, width: f32, height: f32) -> (SaveView, Hea
     }
     view.selected = Some(Selection::Player(722, 0));
     let mut window = Headless::sized(width, height);
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     (view, window)
 }
 
@@ -2473,7 +2483,7 @@ fn entering_squad_puts_the_active_cell_on_the_selected_players_row() {
     press_segment(&mut window, &mut view, "Stats");
     view.selected = Some(Selection::Player(722, 9));
     draw(&mut window, &mut view);
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let visuals = window.ctx.global_style().visuals.clone();
     let (_, edged) = selection_paint(&shapes, &visuals);
@@ -2501,7 +2511,7 @@ fn entering_squad_puts_the_active_cell_on_the_selected_players_row() {
         "premise: 72210 and 72212 selected together, 72210 first"
     );
     draw(&mut window, &mut view);
-    press_segment(&mut window, &mut view, "Squad");
+    press_squad(&mut window, &mut view);
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let visuals = window.ctx.global_style().visuals.clone();
     let (_, edged) = selection_paint(&shapes, &visuals);
@@ -2548,5 +2558,84 @@ fn a_frozen_press_keeps_the_active_column() {
     assert!(
         edged.iter().any(|&rect| painted_cell(rect, active)),
         "the Pos press edges the frozen Pos cell"
+    );
+}
+
+// Only a development build shows the unfinished Squad screen: its
+// version ends in `-dev`, while a release's, a side line's pre-release's
+// and a hand-given build's do not.
+#[test]
+fn squad_shown_only_for_a_development_version() {
+    for (version, shown) in [
+        ("0.0.3-dev", true),
+        ("0.0.3", false),
+        ("0.0.2-pes14.3", false),
+        ("0.0.3-vgl27.1", false),
+        ("0.0.3-dev.1", false),
+    ] {
+        assert_eq!(info_strip::squad_shown(version), shown, "{version}");
+    }
+}
+
+// The development-build rule: a release build's toggle has no Squad
+// segment; a development build's has it.
+#[test]
+fn the_toggle_draws_squad_only_in_a_development_build() {
+    let path = fixture(PesVersion::Pes21, "squad_toggle_gate");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::new();
+
+    view.squad_shown = false;
+    let nodes = draw(&mut window, &mut view);
+    for label in ["Stats", "Appearance", "Gameplan"] {
+        segment(&nodes, label);
+    }
+    assert!(
+        !nodes
+            .iter()
+            .any(|node| node.label() == Some("Squad") || node.value() == Some("Squad")),
+        "no node reads Squad"
+    );
+
+    view.squad_shown = true;
+    let nodes = draw(&mut window, &mut view);
+    segment(&nodes, "Squad");
+}
+
+// A cell left past a smaller table comes back inside it: the row to the
+// last row, the column to the last scrollable one (Pos is column 0).
+#[test]
+fn a_cell_past_the_table_comes_back_inside_it() {
+    let path = gd_named("squad_cell_clamped");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    draw(&mut window, &mut view);
+
+    view.squad_cell.row = 1000;
+    view.squad_cell.column = 1000;
+    let nodes = draw(&mut window, &mut view);
+
+    let rows = view
+        .session
+        .as_ref()
+        .unwrap()
+        .file()
+        .team(722)
+        .unwrap()
+        .roster
+        .iter()
+        .filter(|slot| slot.player_id != 0)
+        .count();
+    assert_eq!(view.squad_cell.row, rows - 1, "the last row's index");
+    // The frozen #, Name and Pos headings are not scrollable columns.
+    assert_eq!(
+        view.squad_cell.column,
+        column_headings(&nodes).len() - 3,
+        "the last scrollable column"
     );
 }

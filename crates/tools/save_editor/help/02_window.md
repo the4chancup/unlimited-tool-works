@@ -76,8 +76,7 @@ and hairstyle belong to the slot, so they stay where they were.
 Click a player's row to select him: the right side shows his id and name, and under them his
 fields. The toggle left of the name switches between **Stats**, three columns of his fields,
 and **Appearance**, his look. Click a team's row, or **Gameplan** on the toggle, to see the
-team's fields and its tactics. **Squad** shows the selected row's whole team in one table, a
-row per player, in place of the list.
+team's fields and its tactics.
 
 A player's Name and Shirt name labels count what the field holds (`(12/61)` reads as 12 used
 of 61). When it is longer than an older version can hold, the field takes an amber tint and
