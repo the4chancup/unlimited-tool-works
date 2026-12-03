@@ -4,14 +4,12 @@
 //! frozen columns and the two heading rows painted over it at its
 //! offset so they stay where they are.
 
-use pes_savefile::EditFile;
 use pes_savefile::interchange::team_toml::labels::POSITIONS;
 use pes_savefile::model::TeamEntry;
 use studio_core::widgets::{RADIO_ICON_WIDTH, add_enabled_ui, checkbox_without_text, radio};
 use team_widgets::names::{append_name, plain_format};
 
 use crate::session::Session;
-use crate::session::selection::{self, TeamCategory, TeamChoice};
 use crate::view::{Selection, abilities, group_on, info_strip, player_list};
 
 use super::Cell as ActiveCell;
@@ -73,8 +71,7 @@ fn widths(
     shown: &columns::Shown,
     team_id: u32,
     cols: &[columns::Column],
-    rows: &[selection::Row],
-    team: &TeamEntry,
+    rows: &[RowRead],
 ) -> (Vec<f32>, f32) {
     let id = egui::Id::unique(WIDTHS_ID);
     let revision = session.revision();
@@ -92,7 +89,6 @@ fn widths(
         return measured;
     }
     let font = egui::TextStyle::Body.resolve(ui.style());
-    let file = session.file();
     let galley = |text: &str| {
         ui.painter()
             .layout_no_wrap(text.to_owned(), font.clone(), egui::Color32::PLACEHOLDER)
@@ -125,13 +121,7 @@ fn widths(
                 _ => widest,
             };
             for row in rows {
-                let read = RowRead {
-                    version: file.version(),
-                    team,
-                    player: file.player(row.player_id),
-                    slot: row.slot,
-                };
-                match column.cell(&read) {
+                match column.cell(row) {
                     Cell::Text(text) => widest = widest.max(galley(&text).size().x),
                     Cell::Rating(stored) => {
                         widest = widest.max(galley(&columns::rating_letter(stored)).size().x);
@@ -202,24 +192,21 @@ impl Placed<'_> {
 }
 
 /// The immutable table content the body's draw and presses read: the
-/// save and team their values come from, the rows in the table's order
-/// and the columns' placements.
+/// team, its rows in the table's order and the columns' placements.
 struct TableModel<'a> {
-    /// The open save the cells' player values come from.
-    file: &'a EditFile,
-    /// The shown team's record, which carries the shirt numbers and captaincy.
+    /// The shown team's record.
     team: &'a TeamEntry,
     /// The scrollable columns laid out for this draw.
     placed: &'a [Placed<'a>],
     /// The rostered players in the table's row order.
-    rows: &'a [selection::Row],
+    rows: &'a [RowRead<'a>],
 }
 
 /// The rows of the players selected together, as indices in the table's
 /// order; `None` when no group is on or none of its rows is shown (the
 /// draft's `squadGroupRows`).
 fn group_rows(
-    rows: &[selection::Row],
+    rows: &[RowRead],
     team_id: u32,
     selected: Option<Selection>,
     group: &[(u32, u8)],
@@ -344,10 +331,10 @@ pub(super) fn show(
     let Some(team) = file.team(team_id) else {
         return;
     };
-    let cols = columns::columns(file.version(), shown, file, team);
-    let mut rows = selection::rows(file, &TeamChoice::Team(team_id), "", TeamCategory::All);
+    let mut rows = columns::team_rows(file, team);
+    let cols = columns::columns(file.version(), shown, &rows);
     if let Some(sort) = selection.sort.as_ref() {
-        sort_rows(file, team, &cols, &mut rows, sort);
+        sort_rows(&cols, &mut rows, sort);
     }
     // A cell left past a smaller table (another team, a ruleset with
     // fewer columns) comes back inside it before anything reads it.
@@ -372,7 +359,7 @@ pub(super) fn show(
         selection.cell.slot = row.slot;
     }
     let picked = group_rows(&rows, team_id, *selection.selected, selection.group);
-    let (widths, head_height) = widths(ui, session, shown, team_id, &cols, &rows, team);
+    let (widths, head_height) = widths(ui, session, shown, team_id, &cols, &rows);
     // The heading band: the group row over the column headings' row.
     let heading_height = GROUP_HEIGHT + head_height;
     // The scrollable columns laid out: each one's left edge in content
@@ -423,7 +410,6 @@ pub(super) fn show(
     let mut shown_offset = egui::Vec2::ZERO;
     let mut shown_rows = 0..0usize;
     let table_model = TableModel {
-        file,
         team,
         placed: &placed,
         rows: &rows,
@@ -715,7 +701,7 @@ pub(super) fn show(
                 .wrap_mode(egui::TextWrapMode::Extend),
         );
         let mut name = egui::text::LayoutJob::default();
-        match file.player(row.player_id) {
+        match row.player {
             Some(player) => append_name(&mut name, &player.name, &body),
             None => name.append("?", 0.0, plain_format(body.clone())),
         }
@@ -727,8 +713,8 @@ pub(super) fn show(
             ),
             egui::Label::new(name).truncate(),
         );
-        let position = file
-            .player(row.player_id)
+        let position = row
+            .player
             .and_then(|player| POSITIONS.get(usize::from(player.positions.registered)))
             .map_or("?", |code| *code);
         frozen_ui.put(
@@ -813,12 +799,6 @@ fn cells(
         .last()
         .map_or(FROZEN, |placed| placed.x + placed.w);
     for (index, row) in table.rows.iter().enumerate().take(last).skip(first) {
-        let read = RowRead {
-            version: table.file.version(),
-            team: table.team,
-            player: table.file.player(row.player_id),
-            slot: row.slot,
-        };
         let top = origin.y + heading_height + index as f32 * ROW_HEIGHT;
         for (at, placed) in table.placed.iter().enumerate() {
             if !placed.in_view(viewport.min.x, viewport.width()) {
@@ -831,7 +811,7 @@ fn cells(
             let column = at + 1;
             let washed = selected_cell(index, column, picked, selection.cell, active_row);
             let active = index == active_row && column == selection.cell.column;
-            match placed.column.cell(&read) {
+            match placed.column.cell(row) {
                 Cell::Text(text) => {
                     paint_selection(ui, rect, washed, active);
                     ui.put(
