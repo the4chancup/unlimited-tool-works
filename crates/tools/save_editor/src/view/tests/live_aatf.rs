@@ -1808,10 +1808,15 @@ struct DockedList {
     nodes: Vec<accesskit::Node>,
 }
 
+/// The pane `docked_list`'s window runs on: the default pane's width at
+/// the 800-point height the dock tests were written at.
+const LIVE_PANE: egui::Vec2 = egui::vec2(DEFAULT_PANE.x, 800.0);
+
 /// SE-GUI-47's save under `test`'s scratch folder, opened by the tool with
 /// Live AATF on under DBC7 in its settings, 71801's Speed raised one past
-/// his Regular tier's target, and the check run until it lands.
-fn docked_list(test: &str) -> DockedList {
+/// his Regular tier's target, and the check run until it lands. The
+/// window runs on `pane`.
+fn docked_list(test: &str, pane: egui::Vec2) -> DockedList {
     use studio_core::StudioTool;
 
     let save_path = fixture(PesVersion::Pes17, test);
@@ -1827,7 +1832,7 @@ fn docked_list(test: &str) -> DockedList {
     table.insert("live_aatf".to_owned(), toml::Value::Boolean(true));
     settings.set_tool("save-editor", table);
     let (ctx, events_rx, requests_rx) = tool_context(&dir, settings);
-    let mut window = Headless::sized(DEFAULT_PANE.x, 800.0);
+    let mut window = Headless::sized(pane.x, pane.y);
     tool.view.team = TeamChoice::Team(718);
     tool.view.selected = Some(Selection::Player(718, 0));
     let target = aatf::builtin("dbc7")
@@ -1866,46 +1871,55 @@ fn docked_list(test: &str) -> DockedList {
 }
 
 /// The list's window first opens at the screen's bottom right, inset
-/// from its corner, at its first size.
+/// from its corner, at its first size — on the default pane and a wider
+/// one.
 #[test]
 fn the_window_first_opens_at_the_screens_bottom_right() {
     use studio_core::StudioTool;
 
-    let DockedList {
-        mut tool,
-        ctx,
-        events_rx: _events_rx,
-        requests_rx: _requests_rx,
-        mut window,
-        nodes,
-        ..
-    } = docked_list("live_aatf_window_corner");
-    assert!(live_window(&nodes).is_none(), "premise: no window yet");
-    tool_click(
-        &mut window,
-        &mut tool,
-        &ctx,
-        node_labeled(
-            &nodes,
-            Role::Button,
-            "Open Live AATF in a window of its own",
-        ),
-    );
-    window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
-    // A new window's first frame is egui's sizing pass, drawn invisible.
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
-    let frame = live_window(&nodes).expect("the Live AATF window");
-    // The harness's 1224 x 800 screen, less the 16 x 40 inset: the window
-    // ends at (1208, 760) and is 460 x 360.
-    let expected = [748.0, 400.0, 1208.0, 760.0];
-    let measured = [frame.x0, frame.y0, frame.x1, frame.y1];
-    assert!(
-        measured
-            .iter()
-            .zip(expected)
-            .all(|(edge, want)| (edge - want).abs() <= 1.0),
-        "the window's first rect: {measured:?}, expected {expected:?}"
-    );
+    for pane in [LIVE_PANE, WIDE_PANE] {
+        let DockedList {
+            mut tool,
+            ctx,
+            events_rx: _events_rx,
+            requests_rx: _requests_rx,
+            mut window,
+            nodes,
+            ..
+        } = docked_list("live_aatf_window_corner", pane);
+        assert!(live_window(&nodes).is_none(), "premise: no window yet");
+        tool_click(
+            &mut window,
+            &mut tool,
+            &ctx,
+            node_labeled(
+                &nodes,
+                Role::Button,
+                "Open Live AATF in a window of its own",
+            ),
+        );
+        window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+        // A new window's first frame is egui's sizing pass, drawn invisible.
+        let (_, nodes, _) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
+        let frame = live_window(&nodes).expect("the Live AATF window");
+        // The screen less the 16 x 40 inset: the window ends at its
+        // corner less the inset and is 460 x 360.
+        let screen = window.screen;
+        let expected = [
+            f64::from(screen.x) - 16.0 - 460.0,
+            f64::from(screen.y) - 40.0 - 360.0,
+            f64::from(screen.x) - 16.0,
+            f64::from(screen.y) - 40.0,
+        ];
+        let measured = [frame.x0, frame.y0, frame.x1, frame.y1];
+        assert!(
+            measured
+                .iter()
+                .zip(expected)
+                .all(|(edge, want)| (edge - want).abs() <= 1.0),
+            "the window's first rect at {pane:?}: {measured:?}, expected {expected:?}"
+        );
+    }
 }
 
 /// SE-GUI-47's team, edit and check, the list in the dock: its pop-out
@@ -1930,7 +1944,7 @@ fn the_list_pops_out_into_a_window_and_its_close_turns_live_aatf_off() {
         bench_header,
         starter_header,
         nodes,
-    } = docked_list("live_aatf_window");
+    } = docked_list("live_aatf_window", LIVE_PANE);
     assert!(dock_drawn(&nodes), "premise: the list starts in the dock");
     assert!(live_window(&nodes).is_none(), "premise: no window yet");
     let count_line = nodes
@@ -2152,7 +2166,7 @@ fn popped_out(list: &mut DockedList) -> Vec<accesskit::Node> {
 fn a_touch_leaves_the_windows_dock_icon_on_its_title_bar() {
     use studio_core::StudioTool;
 
-    let mut list = docked_list("live_aatf_window_touch");
+    let mut list = docked_list("live_aatf_window_touch", LIVE_PANE);
     let nodes = popped_out(&mut list);
     let DockedList {
         tool, ctx, window, ..
@@ -2200,7 +2214,7 @@ fn a_touch_leaves_the_windows_dock_icon_on_its_title_bar() {
 // SE-GUI-48
 #[test]
 fn a_rows_click_inside_the_window_selects_the_player() {
-    let mut list = docked_list("live_aatf_window_click");
+    let mut list = docked_list("live_aatf_window_click", LIVE_PANE);
     let nodes = popped_out(&mut list);
     let DockedList {
         tool,
@@ -2278,7 +2292,7 @@ fn the_docks_close_button_turns_live_aatf_off() {
         mut window,
         bench_header,
         ..
-    } = docked_list("live_aatf_dock_close");
+    } = docked_list("live_aatf_dock_close", LIVE_PANE);
     let visuals = window.ctx.style_of(window.ctx.theme()).visuals.clone();
     // The pointer off the window, so every button is drawn unhovered.
     let away = || vec![egui::Event::PointerGone];
@@ -2582,7 +2596,7 @@ fn copying_with_suggestions_shown_appends_suggestions_and_their_groups() {
 // SE-GUI-63
 #[test]
 fn the_windows_copy_button_ends_the_count_line() {
-    let mut list = docked_list("live_aatf_copy_window");
+    let mut list = docked_list("live_aatf_copy_window", LIVE_PANE);
     let nodes = popped_out(&mut list);
     let frame = live_window(&nodes).expect("the Live AATF window");
     let copy = node_labeled(&nodes, Role::Button, "Copy to clipboard")
