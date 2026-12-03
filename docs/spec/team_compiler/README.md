@@ -1345,7 +1345,9 @@ TC-MOD-70  GIVEN Boots/Crocs/boots.fmdl, Boots/Tabi/boots.fmdl, and slot 05 hold
            WHEN the export is compiled for PES 21, then checked with jessie/Tabi.boots in
                 place of jessie/Crocs.boots
            THEN the compile reports no shared_link_duplicate and his boots are Crocs';
-                the check reports shared_link_duplicate and drops the folder
+                the check reports shared_link_duplicate and drops the folder; GIVEN slot 05 also
+                holding a kit_boots.fmdl of his own WHEN the export is compiled THEN link_combined
+                is reported once, and his boots hold Crocs' meshes once beside his own model's
 TC-MOD-58 to 60  withdrawn: each one's text, reason and successor in `spec/withdrawn_ids.md`
 TC-MOD-84  GIVEN slot 05 holding Face_High.fmdl and face_high.mtl, which a PES 17 output packs
            under one name, letter case aside
