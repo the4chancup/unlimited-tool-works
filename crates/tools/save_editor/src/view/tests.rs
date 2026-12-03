@@ -1820,6 +1820,11 @@ fn line_and_pane_top(
 /// (`spec/core/gui.md` "Scaling with the width").
 const DEFAULT_PANE: egui::Vec2 = egui::vec2(1224.0, 756.0);
 
+/// A maximized window's pane, 640 points wider and 229 taller than
+/// `DEFAULT_PANE`, so what keeps its place stands 320 right of its
+/// default spot.
+const WIDE_PANE: egui::Vec2 = egui::vec2(1864.0, 985.0);
+
 /// A `CentralPanel`'s inner margin on each side (egui's
 /// `Frame::central_panel`, `inner_margin(8)`): the shell's panel and the
 /// view's own each take one off the pane's edge, but at the right, where
