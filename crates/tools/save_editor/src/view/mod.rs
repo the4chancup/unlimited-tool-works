@@ -185,6 +185,9 @@ pub(crate) struct SaveView {
     /// The Squad screen is shown: the whole team in one table, the
     /// player list hidden. The toggle's fourth segment.
     squad: bool,
+    /// The Squad table's active cell, kept when a save opens: a team or
+    /// ruleset with fewer rows or columns clamps it on its next draw.
+    squad_cell: squad::Cell,
     /// The Team selector stood on All teams when the Squad screen was
     /// picked: leaving Squad puts it back there, while a team picked
     /// in between stays.
@@ -601,6 +604,7 @@ impl SaveView {
             group_locks: None,
             page: PlayerScreen::Stats,
             squad: false,
+            squad_cell: squad::Cell::default(),
             squad_all: false,
             last_shown: HashMap::new(),
             click_kind: None,

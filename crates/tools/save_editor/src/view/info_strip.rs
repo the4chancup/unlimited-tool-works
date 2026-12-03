@@ -296,6 +296,7 @@ fn page_toggle(ui: &mut egui::Ui, view: &mut SaveView) {
                 view.group = if kept.len() >= 2 { kept } else { Vec::new() };
             }
             view.squad = true;
+            view.squad_cell.follow = true;
         }
         Segment::Gameplan => {
             view.selected = Some(Selection::Team(team_id));
