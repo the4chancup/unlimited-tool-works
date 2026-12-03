@@ -12,8 +12,9 @@ What each part holds:
   each in its usual file format.
 - sessions/: when the member ticked Include earlier sessions, one zip for each earlier
   time UTW was opened, laid out as this report's journal.toml, inputs/ and outputs/. A
-  save in such a zip is packed (its name ends in .packed); UTW save-editor unpack-session
-  <zip> <folder> writes the zip's files back as they were.
+  save in such a zip is packed (its name ends in .packed): extract the zip from this
+  report first, then UTW save-editor unpack-session <zip> <folder> writes its files
+  back as they were.
 - utw.log: the window's log.
 - settings.toml: UTW's settings.
 - installs.txt: each PES version's folder in the settings, and what UTW found in it.

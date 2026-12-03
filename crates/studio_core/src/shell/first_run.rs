@@ -171,6 +171,7 @@ impl FirstRun {
 mod tests {
     use std::fs;
     use std::path::PathBuf;
+    use std::sync::{Arc, Mutex};
 
     use crate::settings::Settings;
     use crate::shell::test_harness::*;
@@ -510,5 +511,58 @@ mod tests {
         );
         Settings::load(&written).expect("the settings file parses");
         assert_eq!(app.ctx.paths().data_dir.as_deref(), Some(config.as_path()));
+    }
+
+    // A first window's session starts the frame the first-run choice sets the
+    // data location: the `start` `with_session_start` was handed runs once,
+    // with the chosen folder — never before the choice, and not again on
+    // later frames — and its return is the app's session folder.
+    #[test]
+    fn the_session_start_runs_once_with_the_chosen_folder() {
+        let dir = TestDir::new("first_run_session_start");
+        let config = dir.path().join("config");
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let recorded = Arc::clone(&calls);
+        let mut shell = first_run_shell(
+            test_settings(dir.path()),
+            dir.path().join("exe"),
+            Some(config.clone()),
+        );
+        shell.app = shell.app.with_session_start(Some(Box::new(move |data_dir| {
+            recorded.lock().unwrap().push(data_dir.to_path_buf());
+            "the-window-session".to_owned()
+        })));
+        let egui_ctx = test_context();
+
+        let nodes = idle(&egui_ctx, &mut shell.app, 2).nodes;
+        assert!(has_text(&nodes, TITLE), "the dialog is up");
+        assert!(
+            calls.lock().unwrap().is_empty(),
+            "no start before the choice"
+        );
+
+        click(
+            &egui_ctx,
+            &mut shell.app,
+            entry(&nodes, "In my user folder"),
+        );
+        idle(&egui_ctx, &mut shell.app, 3);
+        assert_eq!(
+            calls.lock().unwrap().as_slice(),
+            std::slice::from_ref(&config),
+            "the start ran once, with the chosen folder"
+        );
+        assert_eq!(
+            shell.app.session_folder.as_deref(),
+            Some("the-window-session"),
+            "the app's session folder is what the start returned"
+        );
+
+        idle(&egui_ctx, &mut shell.app, 3);
+        assert_eq!(
+            calls.lock().unwrap().len(),
+            1,
+            "the start did not run again"
+        );
     }
 }

@@ -104,22 +104,60 @@ impl Sandbox {
     }
 }
 
-// ST-RUN-10
-#[test]
-fn a_stack_overflow_leaves_a_dump_and_the_monitors_line() {
-    let sandbox = Sandbox::new("stack");
+/// `name` (`utw.log`, `utw.dmp`) as `slot`'s data-location file —
+/// `instance::slot_file_name`'s rule, spelled out because an integration
+/// test cannot import the binary's modules.
+fn slot_file(name: &str, slot: u32) -> String {
+    match slot {
+        1 => name.to_string(),
+        n => {
+            let (stem, rest) = name.split_once('.').unwrap();
+            format!("{stem}.{n}.{rest}")
+        }
+    }
+}
+
+/// `data_dir`'s `utw.lock` held the way a running first copy holds it
+/// (`instance::claim`'s `try_lock` on the slot's file), for as long as the
+/// returned `File` lives: the child then claims the next slot.
+fn hold_slot_one(data_dir: &Path) -> fs::File {
+    let file = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(data_dir.join("utw.lock"))
+        .unwrap();
+    file.try_lock().unwrap();
+    file
+}
+
+/// `sandbox` run with `--crash-test stack`, awaited to its end; returns the
+/// slot's log text and its dump path. `slot` names which copy's files to
+/// read (`utw.log`/`utw.dmp` for slot 1, `utw.2.*` for slot 2).
+fn stack_overflow(sandbox: &Sandbox, slot: u32) -> (String, PathBuf) {
     let mut child = sandbox.run("stack");
     let status = await_exit(
         &mut child,
         "the crash test was still running: the monitor never answered",
     );
     assert!(!status.success(), "the crashed run exited with {status}");
-
-    let log = fs::read_to_string(sandbox.root.join("data/utw.log")).unwrap();
+    let data = sandbox.root.join("data");
     // Under load the dump has gone missing; the log says whether the monitor
     // ever answered (a Warn line when `start_monitor` gave up waiting).
-    let dump = minidump::Minidump::read_path(sandbox.root.join("data/utw.dmp"))
-        .unwrap_or_else(|error| panic!("no dump ({error}); the crashed run's log:\n{log}"));
+    let log = fs::read_to_string(data.join(slot_file("utw.log", slot))).unwrap();
+    (log, data.join(slot_file("utw.dmp", slot)))
+}
+
+/// `path` reads as the crashed run's dump: it holds a thread and the
+/// stack-overflow exception code.
+fn check_dump(path: &Path, log: &str) {
+    let dump = minidump::Minidump::read_path(path).unwrap_or_else(|error| {
+        panic!(
+            "no dump at {} ({error}); the crashed run's log:\n{log}",
+            path.display()
+        )
+    });
     let threads: minidump::MinidumpThreadList = dump.get_stream().unwrap();
     assert!(!threads.threads.is_empty(), "the dump holds no thread");
     let exception: minidump::MinidumpException = dump.get_stream().unwrap();
@@ -128,6 +166,14 @@ fn a_stack_overflow_leaves_a_dump_and_the_monitors_line() {
     #[cfg(not(windows))]
     let expected = 11; // SIGSEGV
     assert_eq!(exception.raw.exception_record.exception_code, expected);
+}
+
+// ST-RUN-10
+#[test]
+fn a_stack_overflow_leaves_a_dump_and_the_monitors_line() {
+    let sandbox = Sandbox::new("stack");
+    let (log, dump) = stack_overflow(&sandbox, 1);
+    check_dump(&dump, &log);
 
     let last = log
         .lines()
@@ -135,6 +181,36 @@ fn a_stack_overflow_leaves_a_dump_and_the_monitors_line() {
         .find(|line| !line.trim().is_empty())
         .unwrap();
     assert!(last.ends_with(DUMP_WRITTEN_LINE), "{last}");
+}
+
+// ST-RUN-12: a second copy's crash files are its own slot's. With slot 1's
+// `utw.lock` held the way a running first copy holds it, the copy claims
+// slot 2: its monitor writes `utw.2.dmp` and its line in `utw.2.log`, and
+// slot 1's `utw.dmp` and `utw.log` are never created.
+#[test]
+fn a_second_copy_leaves_its_dump_and_line_in_its_own_slot() {
+    let sandbox = Sandbox::new("stack-second");
+    let _first_copy = hold_slot_one(&sandbox.root.join("data"));
+    let (log, dump) = stack_overflow(&sandbox, 2);
+    check_dump(&dump, &log);
+
+    let last = log
+        .lines()
+        .rev()
+        .find(|line| !line.trim().is_empty())
+        .unwrap();
+    assert!(
+        last.ends_with("the crash dump was written to utw.2.dmp beside this log"),
+        "{last}"
+    );
+    assert!(
+        !sandbox.root.join("data/utw.dmp").exists(),
+        "slot 1's dump was written"
+    );
+    assert!(
+        !sandbox.root.join("data/utw.log").exists(),
+        "slot 1's log was written"
+    );
 }
 
 // ST-REP-11

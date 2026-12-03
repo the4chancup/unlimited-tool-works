@@ -29,7 +29,7 @@ use crossbeam_channel::{Receiver, unbounded};
 use log::LevelFilter;
 use rfd::MessageLevel;
 use studio_core::icons;
-use studio_core::repro::{SessionEnd, SessionHeader, session_folder_name};
+use studio_core::repro::{Recorder, SessionEnd, SessionHeader, session_folder_name};
 use studio_core::updater::{self, CheckReply, Fetch};
 use studio_core::{
     AppPaths, CommonSettings, EXE_NAME, LaunchMode, PlannedTool, SETTINGS_FILE_NAME, Settings,
@@ -557,23 +557,27 @@ fn run_gui_mode(tools: Vec<Box<dyn StudioTool>>, test: Option<CrashTest>) -> Exi
     // opens: the recorder queues each step and kept file it takes, and the
     // link's thread writes them to the monitor's pipe — or, with no monitor,
     // to the window's own session folder under the data location. A first
-    // run has no data location and no link. The window's own folder name is
-    // made here so Report a problem's list of earlier sessions can leave it
-    // out.
-    let (mut session_link, session_folder) = match ctx.paths().data_dir.as_deref() {
+    // run has no data location until its dialog's choice, so there the app
+    // starts the link. `close_session` takes it out of the cell either way.
+    let session_cell: Arc<Mutex<Option<session_link::SessionLink>>> = Arc::new(Mutex::new(None));
+    let (session_folder, session_start) = match ctx.paths().data_dir.as_deref() {
         Some(data_dir) => {
-            let header = SessionHeader::for_this_window();
-            let folder = session_folder_name(&header);
-            let link = session_link::start(
-                ctx.recorder(),
-                session_target,
-                session_restart,
-                data_dir,
-                header,
-            );
-            (Some(link), Some(folder))
+            let (link, folder) =
+                start_session(ctx.recorder(), session_target, session_restart, data_dir);
+            *session_cell.lock().unwrap() = Some(link);
+            (Some(folder), None)
         }
-        None => (None, None),
+        // No monitor: it starts with the log, which a first run has not.
+        None => {
+            let cell = Arc::clone(&session_cell);
+            let recorder = ctx.recorder().clone();
+            let start: Box<dyn FnOnce(&Path) -> String> = Box::new(move |data_dir: &Path| {
+                let (link, folder) = start_session(&recorder, None, no_restart(), data_dir);
+                *cell.lock().unwrap() = Some(link);
+                folder
+            });
+            (None, Some(start))
+        }
     };
     // ST-REP-11's trigger, past the link's start and before any window: it
     // ends the process and never returns.
@@ -585,7 +589,7 @@ fn run_gui_mode(tools: Vec<Box<dyn StudioTool>>, test: Option<CrashTest>) -> Exi
         monitor_test(
             ctx.recorder(),
             ctx.paths().data_dir.as_deref(),
-            session_link.take(),
+            session_cell.lock().unwrap().take(),
             monitor,
         );
     }
@@ -605,7 +609,8 @@ fn run_gui_mode(tools: Vec<Box<dyn StudioTool>>, test: Option<CrashTest>) -> Exi
                     .as_ref()
                     .map(|installed| installed.path.clone()),
             )
-            .with_session_folder(session_folder),
+            .with_session_folder(session_folder)
+            .with_session_start(session_start),
         ) {
             Ok(program) => {
                 restart = program;
@@ -627,7 +632,7 @@ fn run_gui_mode(tools: Vec<Box<dyn StudioTool>>, test: Option<CrashTest>) -> Exi
         // logs (a monitor restarted over a pipe that broke while the window
         // sat idle, a stalled sender's warning) lands ahead of the closing
         // line, which must stay the log's last.
-        |code| close_session(session_link, code),
+        |code| close_session(session_cell.lock().unwrap().take(), code),
         log::logger(),
     );
     // Restart now's program starts last: the window's session is closed in the log, and
@@ -650,6 +655,21 @@ fn run_gui_mode(tools: Vec<Box<dyn StudioTool>>, test: Option<CrashTest>) -> Exi
         }
     }
     code
+}
+
+/// Starts the window's session link (`session_link::start`, which says what
+/// `target` and `restart` are) and returns it with the window's own session
+/// folder name, which Report a problem's earlier-sessions list leaves out.
+fn start_session(
+    recorder: &Recorder,
+    target: Option<Box<dyn Write + Send>>,
+    restart: Box<dyn FnMut() -> Option<Box<dyn Write + Send>> + Send>,
+    data_dir: &Path,
+) -> (session_link::SessionLink, String) {
+    let header = SessionHeader::for_this_window();
+    let folder = session_folder_name(&header);
+    let link = session_link::start(recorder, target, restart, data_dir, header);
+    (link, folder)
 }
 
 /// The session's end for the link's closing message: `Crashed` on the panic
