@@ -60,6 +60,7 @@ The suite follows a **platform + plugins** model with strict modularity rules:
 │       ├── fox2/                     # Fox Engine entity files (+ CityHash64)
 │       ├── uniparam/                 # UniformParameter container
 │       ├── wezlib/                   # WESYS zlib wrapper (WE = Winning Eleven, PES's Japanese name)
+│       ├── apk/                      # Menu packs (Konami's apk): textures and their named regions, read
 │       ├── vtree/                    # VirtualTree + canonical ScopePath shared by events/exports
 │       ├── pes_version/              # PesVersion (15–21) + Engine (pre-Fox/Fox): the one closed set every
 │       │                             #   version-aware crate shares (settings, savefile schemas, skeletons)
