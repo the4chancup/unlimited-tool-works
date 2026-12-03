@@ -4097,6 +4097,18 @@ SE-GUI-108 GIVEN Squad on /gd/, 72203 holding Heading
                 72203's Speed the active cell, WHEN 72206's number is clicked THEN 72206 is
                 selected and his Speed is the active cell, and WHEN his Pos is clicked THEN his
                 Pos is
+SE-GUI-109 GIVEN Squad on /gd/ in roster order, 72203's Finishing clicked
+           WHEN Down is pressed
+           THEN 72204's Finishing is the active cell and 72204 the selected player; WHEN Right
+                and Tab are pressed, then Left and Shift+Tab, THEN the active cell moves two
+                columns right and comes back; WHEN Shift+Down is pressed twice and Shift+Right
+                once THEN the selected cells are 72204's, 72205's and 72206's in those two
+                columns; WHEN Up is pressed THEN 72205's cell alone is selected; WHEN 72208's
+                Finishing is clicked and 72210's Shift+clicked, or the pointer dragged from the
+                one to the other, THEN the Finishing cells of 72208, 72209 and 72210 are
+                selected; WHEN the Finishing heading is clicked THEN 72210's cell alone is
+                selected; WHEN PageDown is pressed THEN another player is selected and the
+                active cell is in his row
 SE-GUI-26  GIVEN two PES 21 saves and one PES 19 save under the test's Documents folder, the
                  PES 19 one the newest, no folder remembered from an earlier open, and one of
                  the three opened earlier in the session

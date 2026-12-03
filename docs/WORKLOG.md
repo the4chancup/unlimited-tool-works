@@ -194,7 +194,10 @@ One line per piece of work in flight; the items below hold the detail.
   the upward headings, merged (`0a182559`) and seen beside the draft (`look3`); `s1d`, the
   selection, merged (`9f8e8bfe`); `hide`, the screen kept out of release 0.0.3, merged
   (`0340f4f1`), and the selection seen beside the draft (`look4`); sorting (`s2a`) merged
-  (`70d996a6`), and the Show row (`s2b`) runs.
+  (`70d996a6`), and the Show row (`s2b`) runs; the first slices' review (`S1squad`) is
+  ruled, its fixes next (`fixs1squad`).
+- The pitch from the game's own texture (`PITCH`): the draft of its reader, left since
+  November, is reviewed (`S1apk`), and the `reader` slice starts from it.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
   first").
@@ -1484,6 +1487,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       "Tactics editor"); a sidekick's draft of the reader (about 850 lines and four fixtures,
       never reviewed) sits uncommitted in the worktree `4cc-studio-temp/sk_apk`, kept for
       this slice to start from or discard
+      - [x] **S1apk** 2026-12-03 the SWE-2.1 round over that draft: the slice starts from it.
+        Six accepted, for the slice's brief (`.tmp/duck_rulings.md`)
+      - [ ] **crate** the draft finished, with no user yet, so nothing in release 0.0.3 changes:
+        brief `.tmp/lead/brief_apkreader.md`, launched when a cargo place is free, in a new
+        worktree `4cc-studio-temp/sk_apkreader` with the draft's `crates/libs/apk/` copied in
+        and staged, and `.tmp/s1apk.findings.md` beside the brief
+      - [ ] **tactics** [after crate] the Tactics screen's pitch, once release 0.0.3 is cut
     - [ ] **writer** [after reader] the writer, ending in the in-game check its plan's "Tests"
       names
 14. [ ] **EXPLORER** [after PITCH] The PES file explorer (`plans/core/development_plan.md` "Unscheduled tools"), medium
@@ -1673,8 +1683,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         2017 save (captures and scripts in `.tmp/look4/`): the fills, the wash and the active
         cell's edge have the draft's colours; the draft's one-pixel lines inside the filled
         names are not drawn
-      - [~] **S1squad** the SWE-2.1 round over `s1`, with the sorting (`s2a`) merged by then:
-        brief, log and findings `.tmp/squad_s1.*` in `4cc-studio-temp/review_text`
+      - [x] **S1squad** 2026-12-03 the SWE-2.1 round over `s1`, with the sorting (`s2a`) merged
+        by then: 2 accepted, so the loop ends (`.tmp/duck_rulings.md`)
+      - [ ] **fixs1squad** [after s2/s2b] its two fixes, the lead's: each row's player looked up
+        once per draw, and a test of the order ratings and cards sort in
     - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks, in three slices on
       SWE-2 Flash:
       - [x] **s2a** a heading's click sorts the rows (SE-GUI-97, but its Cards held clause).
@@ -1692,11 +1704,18 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       - [ ] **s2c** [after s2b] Live AATF's marks (SE-GUI-101). Its brief is drafted
         (`.tmp/lead/brief_squad_s2c.md`), to be read against the merged code before it goes out
     - [ ] **s3** [after s2] keys and block edits, the selected players' rows taking the
-      edits (SE-GUI-108's edit clauses). Its brief also makes the cards' boxes and the
-      Captain radio live, as the draft's `.sqbox` and `.sqradio` are (a click toggles the
-      card, or sets the captain): until then they are drawn disabled, so egui fades them
-      below the draft's colours, and the box is egui's 14 points against the draft's 12
-      (seen in `look2`, 2026-12-01)
+      edits, each write one `Session::edit_entries`, in three slices:
+      - [ ] **s3a** the keys that move the active cell and the block of cells Shift or a drag
+        selects, no edit yet (SE-GUI-109): its brief is drafted
+        (`.tmp/lead/brief_squad_s3a.md`), to be read against the merged code before it goes
+        out. Until it lands, the arrow keys on Squad move the selection of the player list,
+        which is hidden there
+      - [ ] **s3b** [after s3a] typed values written into the block (SE-GUI-98, SE-GUI-108's
+        typing)
+      - [ ] **s3c** [after s3b] the cards' boxes and the Captain radio live, as the draft's
+        `.sqbox` and `.sqradio` are, and Space (SE-GUI-99, SE-GUI-108's box): until then they
+        are drawn disabled, so egui fades them below the draft's colours, and the box is
+        egui's 14 points against the draft's 12 (seen in `look2`, 2026-12-01)
     - [ ] **s4** [after s3] the pick lists
 
 Most open steps below wait only on a check in the game or the built window that the lead's
@@ -8161,8 +8180,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [ ] `A1e` the exports' Astra round. Its brief is ready in `4cc-studio-temp/review_rel003`,
           at `40d6fa84`: from that folder, `launchcheck.py astra`, then `duck.py --reviewer astra
           .tmp/astra_exports.md`. Next there, one per usage window: `.tmp/astra_savefile.md` and
-          `.tmp/astra_sessions.md`, ready too. The Compiler's two parts need a commit past
-          `18c9f2f5` (`.tmp/rel003/write_diffs.py`, then `make_briefs.py ... --astra`)
+          `.tmp/astra_sessions.md`, ready too, then in `4cc-studio-temp/review_rel003h`, at
+          `563709a0`, the Compiler's `.tmp/astra_compiler_src.md` and
+          `.tmp/astra_compiler_tests.md`
       - [~] `C1f` savefile: `pes_savefile`, `pes_strings`, `fpc`. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 3 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1f-1` `aatf`'s sample Team TOML exported again, as the plan says; `C1f-2`
