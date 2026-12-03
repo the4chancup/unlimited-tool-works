@@ -32,8 +32,9 @@ One line per piece of work in flight; the items below hold the detail.
   design-health pass are done, and the converge review's first round
   (`REL003/converge/review`, `C1`) runs. The checkpoint passed at `006a20f1` (`s1d`,
   `hide` and `fixs4ab`).
-  The paid round over Select all similar players' 1a and 1b (`REL003/similar`, `P1ab`) is
-  ruled (4 accepted, the loop ends); its fixes `fixp1ab` come next.
+  Select all similar players' review is closed (`REL003/similar`: the paid round `P1ab`'s
+  fixes `fixp1ab` merged `1ac213da`). The converge parts are ruled and their fix slices
+  run or wait for a cargo place.
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
   review loops over the tooling end as they stand, their planned items are dropped, and the
@@ -174,7 +175,7 @@ One line per piece of work in flight; the items below hold the detail.
   (160 points, built in `warnmenu`); the review that 1a and 1b never had: its SWE-2.1
   round `S1ab` ruled (22 accepted, one of reach (a)), its fixes `fixs1ab` in two slices,
   both merged (`fixs1aba` `7e0a650b`, `fixs1abb` `1912327a`), the loop's next round
-  `S2ab` ruled, its fixes `fixs2ab` merged (`0cadb66e`) and `perfs2ab` committed (`5fb42e7e`), the next round `S3ab` ruled (13 accepted, one of reach (a)), its fixes `perfs3ab` (`9afe8f56`) and `fixs3ab` merged (`28a76240`), the next round `S4ab` ruled (15 accepted, none of reach (a)), which ends the SWE-2 loop, its fixes `fixs4ab` merged (`0b01775a`), and the paid round `P1ab` ruled (4 accepted, the loop ends), its fixes `fixp1ab` next; `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
+  `S2ab` ruled, its fixes `fixs2ab` merged (`0cadb66e`) and `perfs2ab` committed (`5fb42e7e`), the next round `S3ab` ruled (13 accepted, one of reach (a)), its fixes `perfs3ab` (`9afe8f56`) and `fixs3ab` merged (`28a76240`), the next round `S4ab` ruled (15 accepted, none of reach (a)), which ends the SWE-2 loop, its fixes `fixs4ab` merged (`0b01775a`), and the paid round `P1ab` ruled (4 accepted, the loop ends), its fixes `fixp1ab` merged (`1ac213da`); `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
   beside the draft, its fixes `fixs1warnmenu` merged (`0e9efa16`); the paid round `P1ab` on Astra (DECISIONS 2026-12-03); the maintainer's
   answers of 2026-12-01 go into the build as `warnmenu` and `p61`; the look beside the draft is done, its
   mixed mark's colour answered (the warning colour, built in `warnmenu`), the buttons'
@@ -335,12 +336,11 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
      2026-11-21 "Report a problem's earlier sessions in the regular colour") merged
      `5583611a`, and seen in the release build beside the draft, box clear and ticked
      (2026-11-21): the earlier sessions in the regular colour, the `~` line weak.
-4. [ ] **0.0.2-similar** Select all similar players: both slices merged, reviewed and past
+4. [x] **0.0.2-similar** Select all similar players: both slices merged, reviewed and past
    their checkpoints (the group and its window, the locks, the mixed cards, a group's edits
-   reaching every player, the help pages). Open: the review over 1a and 1b (SWE-2.1's
-   loop `S1ab` to `S4ab` ruled and fixed, the last fixes `fixs4ab` merged; the paid
-   round `P1ab` ruled, its fixes `fixp1ab` next), and the build of the maintainer's answers
-   (`warnmenu`, its fixes `fixs1warnmenu` merged; `p61`, its fixes `fixs1p61` merged).
+   reaching every player, the help pages). Closed 2026-12-03: the review over 1a and 1b
+   (SWE-2.1's loop `S1ab` to `S4ab`, then the paid round `P1ab`) ended with `fixp1ab`
+   merged `1ac213da`, and the maintainer's answers were built (`warnmenu`, `p61`).
 5. [ ] **0.0.2-pes19** The PES 2019 check, and with it the readme's PES 2019 claim.
 6. [ ] **GRID** The Compiler's view in the build, unpolished, for the VGL organizer (the maintainer,
    2026-11-20; `plans/core/development_plan.md` "Phase 8: GUI"): step 8.10's grid first,
@@ -5801,7 +5801,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] slice 1: several rows selected (the window, Ctrl+click, the filled rows, the view
       titled `N players` with its locks), split in three, since nothing of it exists (code map
       `.tmp/similar/code_map.md`: no group, no Ctrl+click, no blank locked field, no mixed
-      checkbox). All three merged; open only for 1a's and 1b's review (`P1ab`, below 1b)
+      checkbox). All three merged; 1a's and 1b's review (`P1ab`, below 1b) closed with
+      `fixp1ab`
       - [x] 1a (2026-11-21, merge `ac0d6dbb`, SWE-2) the group: Ctrl+click, the filled rows,
         every other selecting ending it, the `N players` heading, Appearance disabled
         (SE-GUI-93 but its tooltip clause)
@@ -5809,12 +5810,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         actions and its window (SE-GUI-91, SE-GUI-93's tooltip); Select leaves the list's
         scroll alone, as the draft does (proposals P59 asks otherwise). Its look beside the
         draft done (1c-iii's `look`)
-        - [~] **P1ab** the one paid round over 1a and 1b (Tier 2; on Astra, as every paid
+        - [x] **P1ab** the one paid round over 1a and 1b (Tier 2; on Astra, as every paid
           round until further notice, DECISIONS 2026-12-03). Ran 2026-12-03 at `006a20f1`
           (`4cc-studio-temp/review_similar_p1ab`), ruled under "Round P1ab" in the scratch
           rulings file: all 4 accepted, none of reach (a), so Astra's loop ends and the
           review of 1a and 1b closes once its fixes merge:
-          - [ ] **fixp1ab** one SWE-2 Flash Medium slice that owes no round of its own: first
+          - [x] **fixp1ab** (merged `1ac213da`) one SWE-2 Flash Medium slice that owes no round of its own: first
             `view/tests/similar.rs` (4,449 lines) split by concern as a pure move, the
             helpers left in it (`P1ab-4`); then the cards test's differences moved off index
             0, as S1abb-3 had them (`P1ab-1`), the team selector's keep read with a member on
@@ -5823,9 +5824,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             `.tmp/lead/split_similar_tests.py` (each test moved by its `fn` line into
             `similar/{group,locks,choices,window,matching}.rs`, helpers left, the lines checked
             the same; 63 tests listed before and after), committed `b15f7a07` on `sk/fixp1ab`
-            in `4cc-studio-temp/sk_fixp1ab`. The three fixes, plus `C1ha-1`'s doc line, run
-            on SWE-2 Flash Medium there since 2026-12-03 (brief and log
-            `.tmp/brief_fixp1ab.{md,run.log}` there)
+            in `4cc-studio-temp/sk_fixp1ab`. The three fixes, plus `C1ha-1`'s doc line, ran
+            on SWE-2 Flash Medium there, each red run seen failing
           Owed since
           2026-11-22 and never run: the rulings file holds no round over `ac0d6dbb` or
           `ffa45247`. Its surface is their code as it stands now, which the later slices
@@ -8026,9 +8026,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **hide** The Squad screen's segment of the Save editor's toggle left out of the
     release build: shown only when the version ends in `-dev` (plan "The Squad screen",
     DECISIONS 2026-12-03); built in `SQUAD/s1/hide`, merged `0340f4f1`
-  - [~] **similar** `0.0.2-similar`'s review closed: `S4ab` ruled and fixed (`fixs4ab`
+  - [~] **worktrees** The sidekick and review worktrees under `4cc-studio-temp` cut to those
+    still in use (the maintainer, 2026-12-03: 307 were registered, filling the disk). The
+    `target/` of every merged clean one was cleared first (33 to 61 GiB free); then
+    `.tmp/lead/remove_worktrees.py` (dry run read: 259 to remove, each one's `.tmp/` copied to
+    `4cc-studio-temp/_archive/<name>/` first; the eight that held a slice's edits applied on
+    main matched one commit each) removed all 259 on 2026-12-03 (log
+    `.tmp/lead/remove_worktrees.log`; 94 GiB free after). Next: the 27 it kept with edits
+    matching no single commit (old model trials such as `sk_logo_*` and `sk_scratch_*`) or a
+    HEAD in no kept branch, listed in the log's `kept` lines, one by one
+  - [x] **similar** `0.0.2-similar`'s review closed: `S4ab` ruled and fixed (`fixs4ab`
     merged `0b01775a`), then its paid round `P1ab` on Astra, ruled 2026-12-03 (4 accepted,
-    the loop ends); its fixes `fixp1ab` next
+    the loop ends), its fixes `fixp1ab` merged `1ac213da` (the test file split by concern
+    first)
   - [ ] **converge** The converge and design-health pass over what 0.0.3 ships (RUNBOOK
     "Cutting a release"), the closure mutation run after the cut. Since `v0.0.2` the crates
     changed by about 55,000 lines added, most in the Save editor and the Compiler, so it runs
@@ -8095,6 +8105,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`C1b-1` the collapsed log dock no longer resizes, `C1b-2` the Help window keeps its
         draft's 420 x 200 minimum, and the three `pub` items the health pass named), then
         its Astra round
+        - [ ] `fixc1ab` the fix slice of `C1a` and `C1b` (both in `studio_core`), briefed in
+          `4cc-studio-temp/sk_fixc1ab` (branch `sk/fixc1ab`, brief `.tmp/brief_fixc1ab.md`
+          there): the first window's session starts once the first-run choice sets the data
+          location, through a start the app runs once; launches on SWE-2 Flash when a cargo
+          job's place frees
       - [~] `C1c` compiler_src: the Compiler's code and help. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 4 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1c-1` `check`'s installed-portrait lookup tested, `C1c-2` a help sentence,
@@ -8107,16 +8122,36 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         model, not only its name; `C1d-6` three comments give the archive fixture's real
         size; `C1d-7` the fixture README's table) join `C1c`'s fix slice, then its Astra
         round
-      - [~] `C1e` exports: `aesthetics_export`, `export_upgrader`, `cpk`. Running on SWE-2.1
-        since 2026-12-03 (`rel003_exports.run.log` in the review worktree's `.tmp/`)
+        - [ ] `fixc1c` the fix slice of `C1c` and `C1d`, briefed in
+          `4cc-studio-temp/sk_fixc1c` (branch `sk/fixc1c`, brief `.tmp/brief_fixc1c.md`
+          there); launches on SWE-2 Flash when a cargo job's place frees
+      - [~] `C1e` exports: `aesthetics_export`, `export_upgrader`, `cpk`. Ruled 2026-12-03
+        (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; next a fix slice
+        (`C1e-1` the upgrader's `boots_folder`/`gloves_folder` comments name the modelless
+        case, `C1e-2` the merge-clash check as a plain `if let`, `C1e-3` a loose `.model`
+        export with a portraitless player is not warned about, and a Fox one is), then its
+        Astra round
+        - [~] `fixc1e` the fix slice, on SWE-2 Flash since 2026-12-03 in
+          `4cc-studio-temp/sk_fixc1e` (branch `sk/fixc1e`, brief and log
+          `.tmp/brief_fixc1e.{md,run.log}` there)
       - [~] `C1f` savefile: `pes_savefile`, `pes_strings`, `fpc`. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 3 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1f-1` `aatf`'s sample Team TOML exported again, as the plan says; `C1f-2`
         SE-TOML-05's CLI test checks the converted bytes against values of its own, not the
         import's; `C1f-3` SE-TL-06's test reads that the working list is never read), then
         its Astra round
-      - [~] `C1g` widgets: `aatf`, `team_widgets`, `color_tools`, `ruleset_editor`. Running on
-        SWE-2.1 since 2026-12-03 (`rel003_widgets.run.log`)
+        - [ ] `fixc1f` the fix slice, briefed in `4cc-studio-temp/sk_fixc1f` (branch
+          `sk/fixc1f`, brief `.tmp/brief_fixc1f.md` there); launches on SWE-2 Flash when a
+          cargo job's place frees
+      - [~] `C1g` widgets: `aatf`, `team_widgets`, `color_tools`, `ruleset_editor`. Ruled
+        2026-12-03 (`.tmp/rulings_rel003.md`): 4 accepted, so its SWE-2 loop ends; next a fix
+        slice (`C1g-1` the picker's hex comment names the three spellings, `C1g-2` the
+        Abilities help no longer lists what a tier reads, `C1g-4` a group Make reads each
+        team once per click, `C1g-5` an R, G or B edit through grey keeps the chosen hue),
+        then its Astra round on the Devin route
+        - [ ] `fixc1g` the fix slice, briefed in `4cc-studio-temp/sk_fixc1g` (branch
+          `sk/fixc1g`, brief `.tmp/brief_fixc1g.md` there); launches on SWE-2 Flash when a
+          cargo job's place frees
       - [~] `C1h` save_editor, in two parts along the view's boundary, each running on
         SWE-2.1 since 2026-12-03 at `006a20f1` in `4cc-studio-temp/review_rel003h` (briefs
         and logs `.tmp/rel003_save_editor_{src,tests}.{md,run.log}` there):
@@ -8125,7 +8160,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           same session, it read the whole map (and every Devin run's note now says a summary
           is not the end of the task). Ruled 2026-12-03: one nit, fixed in `fixp1ab`, none
           accepted, so its SWE-2 loop ends; its Astra round next, on the Devin route
-        - [~] `C1hb` the tests
+        - [~] `C1hb` the tests. Ruled 2026-12-03: 2 accepted, so its SWE-2 loop ends; next a
+          fix slice (`C1hb-2` a formation picture carries the active ruleset's medal
+          outlines; `C1hb-3` the floating windows open against a larger window's edges),
+          then its Astra round on the Devin route
+          - [~] `fixc1hb` the fix slice, on SWE-2 Flash since 2026-12-03 in
+            `4cc-studio-temp/sk_fixc1hb` (branch `sk/fixc1hb`, brief and log
+            `.tmp/brief_fixc1hb.{md,run.log}` there)
   - [~] **manual** the manual scenarios whose behaviour 0.0.3 changes, on a bundle built
     from main after `hide` merges (`just release 0.0.3-dev` in a clean worktree; building
     since 2026-12-03 in `4cc-studio-temp/rel003_manual` at `0340f4f1`, log
