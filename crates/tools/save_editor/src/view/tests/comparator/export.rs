@@ -444,31 +444,39 @@ fn placed_at(rect: &accesskit::Rect, left: f64, top: f64) -> bool {
     (rect.x0 - left).abs() <= 1.0 && (rect.y0 - top).abs() <= 1.0
 }
 
-// A floating panel first opens where the drafts' `.panel` stands: at the
-// 1280 x 780 client, 620 wide, its top 90 below the window's and its right
-// edge 1 inside it, so (659, 90). Dragged, it stays where the member left
-// it, across a close and a reopen.
+// A floating panel first opens where the drafts' `.panel` stands: its
+// right edge 1 inside the window's, its top 90 below the window's, 620
+// wide — at the 1280 x 780 client (659, 90), further right in a wider
+// window. Dragged, it stays where the member left it, across a close
+// and a reopen; the drag runs at the default size.
 #[test]
 fn the_panel_first_opens_at_the_right_and_stays_where_dragged() {
     let (mut view, _) = open_734_with("comparator_place", &[73401], 183);
+    for pane in [egui::vec2(1280.0, 780.0), WIDE_PANE] {
+        let mut window = Headless::sized(pane.x, pane.y);
+        view.panel = Some(Panel::Comparator);
+        // A new window's first frame is egui's sizing pass, drawn
+        // invisible; the second holds the panel.
+        window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        let rect = comparator_frame(&pairs);
+        let screen = window.ctx.content_rect();
+        let (right, top) = (f64::from(screen.right()), f64::from(screen.top()));
+        assert!(
+            (rect.x1 - (right - 1.0)).abs() < 0.25
+                && (rect.x0 - (right - 1.0 - 620.0)).abs() < 0.25
+                && (rect.y0 - (top + 90.0)).abs() < 0.25
+                && (rect.x1 - rect.x0 - 620.0).abs() <= 1.0,
+            "the panel's first rect at {pane:?}: {rect:?}"
+        );
+    }
+
+    // The drag and the reopen at the default size.
     let mut window = Headless::sized(1280.0, 780.0);
-    open_comparator(&mut window, &mut view);
+    view.panel = Some(Panel::Comparator);
+    window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let rect = comparator_frame(&pairs);
-    assert!(
-        placed_at(&rect, 659.0, 90.0) && (rect.x1 - rect.x0 - 620.0).abs() <= 1.0,
-        "the panel's first rect: {rect:?}"
-    );
-    // Its edges exactly: a point off either reads as the window's edge
-    // missed, within `placed_at`'s slack.
-    assert!(
-        (rect.x1 - (1280.0 - 1.0)).abs() < 0.25,
-        "the right edge 1 inside the window's: {rect:?}"
-    );
-    assert!(
-        (rect.x0 - (rect.x1 - 620.0)).abs() < 0.25,
-        "the left edge 620 before the right: {rect:?}"
-    );
 
     // Dragged by its title bar, left of the title.
     let from = egui::pos2(rect.x0 as f32 + 8.0, rect.y0 as f32 + 10.0);
@@ -484,7 +492,7 @@ fn the_panel_first_opens_at_the_right_and_stays_where_dragged() {
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let dragged = comparator_frame(&pairs);
     assert!(
-        placed_at(&dragged, 359.0, 190.0),
+        placed_at(&dragged, rect.x0 - 300.0, rect.y0 + 100.0),
         "the dragged panel: {dragged:?}"
     );
 
@@ -495,7 +503,7 @@ fn the_panel_first_opens_at_the_right_and_stays_where_dragged() {
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let reopened = comparator_frame(&pairs);
     assert!(
-        placed_at(&reopened, 359.0, 190.0),
+        placed_at(&reopened, rect.x0 - 300.0, rect.y0 + 100.0),
         "the reopened panel: {reopened:?}"
     );
 }

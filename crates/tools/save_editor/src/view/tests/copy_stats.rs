@@ -716,34 +716,48 @@ fn ctrl_c_and_ctrl_v_work_under_the_open_window() {
 }
 
 // The window first stands centred horizontally, its bottom edge 56
-// points above the content rect's bottom; dragged by its title bar it
-// stands where it was dropped.
+// points above the content rect's bottom, in the default pane and a
+// wider one; dragged by its title bar it stands where it was dropped,
+// the drag at the default size.
 // SE-GUI-78
 #[test]
 fn the_window_stands_centred_over_the_bottom_and_stays_where_dropped() {
     let path = fixture(PesVersion::Pes21, "copy_window_drag");
     let mut view = SaveView::new();
     view.open(&path);
+    for pane in [egui::vec2(DEFAULT_PANE.x, 700.0), WIDE_PANE] {
+        let mut window = Headless::sized(pane.x, pane.y);
+        view.copy_swap = None;
+        open_window(&mut window, &mut view);
+        let id = egui::Id::unique("save_editor_copy_stats");
+        let first = window
+            .ctx
+            .memory(|memory| memory.area_rect(id))
+            .expect("the window's area");
+        let content = window.ctx.content_rect();
+        assert!(
+            (first.center().x - content.center().x).abs() <= 1.0,
+            "centred horizontally at {pane:?}: {} vs {}",
+            first.center().x,
+            content.center().x
+        );
+        assert!(
+            (first.bottom() - (content.bottom() - 56.0)).abs() <= 1.0,
+            "its bottom 56 over the content's bottom at {pane:?}: {} vs {}",
+            first.bottom(),
+            content.bottom() - 56.0
+        );
+    }
+
+    // The drag at the default size.
     let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+    view.copy_swap = None;
     open_window(&mut window, &mut view);
     let id = egui::Id::unique("save_editor_copy_stats");
     let first = window
         .ctx
         .memory(|memory| memory.area_rect(id))
         .expect("the window's area");
-    let content = window.ctx.content_rect();
-    assert!(
-        (first.center().x - content.center().x).abs() <= 1.0,
-        "centred horizontally: {} vs {}",
-        first.center().x,
-        content.center().x
-    );
-    assert!(
-        (first.bottom() - (content.bottom() - 56.0)).abs() <= 1.0,
-        "its bottom 56 over the content's bottom: {} vs {}",
-        first.bottom(),
-        content.bottom() - 56.0
-    );
 
     // Drag the title bar (its drag area's centre, off the close button).
     let bar = window

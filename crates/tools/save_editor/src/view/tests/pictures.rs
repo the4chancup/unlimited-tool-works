@@ -4,8 +4,9 @@
 
 use studio_core::{ActionEffect, Notice, NoticeAction, NoticeKind, ShellRequest, StudioTool};
 
+use super::player::rostered;
 use super::*;
-use crate::view::pictures::picture_file_name;
+use crate::view::pictures::{PictureOptions, PictureTeam, formations_picture, picture_file_name};
 
 /// The PES 2021 fixture's /f/.
 const F: u32 = 718;
@@ -34,10 +35,10 @@ const LAST: u32 = 718;
 /// The size of /f/'s picture: one column of three pitches under the title.
 const ONE_COLUMN: (u32, u32) = (32 + 96 + 320, 32 + 30 + 3 * 384 + 2 * 12);
 
-/// The PES 2021 fixture open in a tool on a player row of /f/ (the menu
-/// acts on his team), its settings the defaults without
-/// `formation_pictures_folder`, in a context whose `exe_dir` is under the
-/// test's scratch folder.
+/// A fixture save open in a tool on a player row of one of its teams
+/// (the menu acts on his team), its settings the defaults without
+/// `formation_pictures_folder`, in a context whose `exe_dir` is under
+/// the test's scratch folder.
 struct Scene {
     tool: crate::Tool,
     ctx: studio_core::ToolContext,
@@ -45,11 +46,20 @@ struct Scene {
     window: Headless,
     /// The test's scratch folder.
     dir: PathBuf,
+    /// The team the player row selects (a restart selects him again).
+    team: u32,
 }
 
 impl Scene {
+    /// The PES 2021 fixture's /f/.
     fn new(test: &str) -> Scene {
-        let path = fixture(PesVersion::Pes21, test);
+        Scene::on(PesVersion::Pes21, F, test)
+    }
+
+    /// `version`'s fixture open in a tool on a player row of `team`, as
+    /// `new` sets its scene up.
+    fn on(version: PesVersion, team: u32, test: &str) -> Scene {
+        let path = fixture(version, test);
         let dir = path.parent().expect("the scratch dir").to_path_buf();
         let mut tool = crate::Tool::new();
         let mut table = tool.default_settings();
@@ -58,25 +68,26 @@ impl Scene {
         settings.set_tool("save-editor", table);
         let (ctx, _events, requests) = tool_context(&dir, settings);
         tool.view.open(&path);
-        select_f(&mut tool.view);
+        select_player(&mut tool.view, team);
         let mut scene = Scene {
             tool,
             ctx,
             requests,
             window: Headless::new(),
             dir,
+            team,
         };
         scene.draw();
         scene
     }
 
-    /// A new tool on the same settings, the save open again on /f/: the
-    /// editor restarted.
+    /// A new tool on the same settings, the save open again on the
+    /// scene's team: the editor restarted.
     fn restart(&mut self) {
         let path = self.dir.join("EDIT00000000");
         self.tool = crate::Tool::new();
         self.tool.view.open(&path);
-        select_f(&mut self.tool.view);
+        select_player(&mut self.tool.view, self.team);
         self.draw();
     }
 
@@ -306,10 +317,17 @@ impl Scene {
     }
 }
 
-/// A player row of /f/ selected.
-fn select_f(view: &mut SaveView) {
-    view.team = TeamChoice::Team(F);
-    view.selected = Some(Selection::Player(F, 0));
+/// A player row of `team` selected: its first rostered slot's.
+fn select_player(view: &mut SaveView, team: u32) {
+    view.team = TeamChoice::Team(team);
+    let (slot, _) = rostered(view, team)
+        .first()
+        .copied()
+        .expect("the team fields a player");
+    view.selected = Some(Selection::Player(
+        team,
+        u8::try_from(slot).expect("a roster slot"),
+    ));
 }
 
 /// Whether the dialog is up: its title among the frame's labels.
@@ -1140,6 +1158,67 @@ fn the_dialog_keeps_its_width_through_the_run() {
     let nodes = scene.range_nodes();
     assert_folder_under(&nodes, "3 pictures written, they are here:", &folder);
     assert_eq!(scene.dialog_width(), picking, "the result");
+}
+
+// The dialog's picture carries the active ruleset's medal outlines:
+// PES 2017's team 734 under the official ruleset writes a PNG holding a
+// pixel of the gold badge-outline colour, where the same team's picture
+// painted with no ruleset holds none — the premise that separates the
+// two writes.
+#[test]
+fn the_dialog_s_picture_carries_the_ruleset_s_medal_outline() {
+    const TEAM: u32 = 734;
+    let mut scene = Scene::on(PesVersion::Pes17, TEAM, "picture_dialog_medals");
+    assert!(
+        scene.tool.view.rules.is_some(),
+        "premise: the ruleset has loaded"
+    );
+    let visuals = scene
+        .window
+        .ctx
+        .style_of(scene.window.ctx.theme())
+        .visuals
+        .clone();
+    let gold = studio_core::theme::palette(&visuals)
+        .medal_gold
+        .to_srgba_unmultiplied();
+    {
+        let view = &scene.tool.view;
+        let file = view.session.as_ref().expect("the save").file();
+        let team = file.team(TEAM).expect("team 734");
+        let picture = PictureTeam {
+            file,
+            team,
+            rules: None,
+            pes_folder: view.pes_folder.as_deref(),
+        };
+        let options = PictureOptions {
+            portraits: view.tactics.portraits,
+            flat: view.formation_pictures_flat,
+            settings: view.formation_pictures_settings,
+        };
+        let image = formations_picture(&picture, &visuals, options, &mut None);
+        assert!(
+            !image.pixels().any(|pixel| pixel.0 == gold),
+            "premise: no gold pixel without a ruleset"
+        );
+    }
+
+    let folder = scene.dir.join("medal pictures");
+    scene.open_dialog();
+    scene.browse(&folder);
+    scene.press("Save");
+    let written = folder.join(scene.file_name(TEAM));
+    let png = image::load_from_memory_with_format(
+        &std::fs::read(&written).expect("the picture written"),
+        image::ImageFormat::Png,
+    )
+    .expect("the file is a PNG")
+    .to_rgba8();
+    assert!(
+        png.pixels().any(|pixel| pixel.0 == gold),
+        "the picture holds a gold medal-outline pixel"
+    );
 }
 
 mod rows;

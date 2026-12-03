@@ -7,11 +7,6 @@ use std::collections::HashSet;
 
 use super::*;
 
-/// A maximized window's pane, 640 points wider and 229 taller than
-/// `DEFAULT_PANE`, so what keeps its place stands 320 right of its
-/// default spot.
-const WIDE_PANE: egui::Vec2 = egui::vec2(1864.0, 985.0);
-
 /// The shift a kept place takes at `WIDE_PANE`: half its extra width.
 const SHIFT: f64 = 320.0;
 

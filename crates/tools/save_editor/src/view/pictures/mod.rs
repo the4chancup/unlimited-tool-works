@@ -1348,4 +1348,83 @@ mod tests {
             assert_eq!(picture_file_name(KICK_OFF_ALONE, raw_name), expected);
         }
     }
+
+    /// The stroked 1.5-point rects painted inside `area` in `colour`.
+    fn outlines_in(shapes: &[ClippedShape], area: egui::Rect, colour: Color32) -> usize {
+        shapes
+            .iter()
+            .filter(|clipped| match &clipped.shape {
+                Shape::Rect(rect) => {
+                    rect.stroke.width == 1.5
+                        && rect.stroke.color == colour
+                        && area.contains_rect(rect.rect)
+                }
+                _ => false,
+            })
+            .count()
+    }
+
+    // A formation picture's badges carry the active ruleset's medal
+    // outlines: PES 2017's team 734 under the official ruleset paints
+    // two gold and two silver 1.5-point outlines inside its first pitch
+    // — the two of each its starters hold, the split the Tactics
+    // view's tests pin as `TEAM_734_MEDALS` — and the same team with
+    // no ruleset paints none in either colour.
+    #[test]
+    fn a_picture_s_badges_outline_in_the_medal_colours() {
+        let file = save(PesVersion::Pes17);
+        let team = file.team(734).expect("the fixture holds team 734");
+        let rules = aatf::Rules::official();
+        let ruled = PictureTeam {
+            rules: Some(&rules),
+            ..bare(&file, team)
+        };
+        let visuals = dark();
+        let palette = studio_core::theme::palette(&visuals);
+        let (_, shapes) = paint(&ruled, &visuals, without_portraits(false), &mut None);
+        // The first pitch's cell, placed as `paint` places the grid.
+        let rows = team.tactics.presets.each_ref().map(pictured_formations);
+        let columns = if rows.iter().all(|formations| formations.len() == 1) {
+            1
+        } else {
+            FORMATIONS.len()
+        };
+        let head = if columns > 1 { HEAD_HEIGHT } else { 0.0 };
+        let first = cell(
+            egui::pos2(MARGIN + LABEL_WIDTH, MARGIN + TITLE_HEIGHT + head),
+            0,
+            0,
+        );
+        for (colour, want, medal) in [
+            (palette.medal_gold, 2, "gold"),
+            (palette.medal_silver, 2, "silver"),
+        ] {
+            assert_eq!(
+                outlines_in(&shapes, first, colour),
+                want,
+                "the {medal} outlines inside the first pitch"
+            );
+        }
+
+        let (image, shapes) = paint(
+            &bare(&file, team),
+            &visuals,
+            without_portraits(false),
+            &mut None,
+        );
+        let whole = egui::Rect::from_min_size(
+            Pos2::ZERO,
+            egui::vec2(image.width() as f32, image.height() as f32),
+        );
+        for (colour, medal) in [
+            (palette.medal_gold, "gold"),
+            (palette.medal_silver, "silver"),
+        ] {
+            assert_eq!(
+                outlines_in(&shapes, whole, colour),
+                0,
+                "no ruleset, no {medal} outline"
+            );
+        }
+    }
 }
