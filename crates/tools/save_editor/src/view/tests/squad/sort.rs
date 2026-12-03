@@ -199,6 +199,92 @@ fn pos_sorts_in_the_games_order() {
     );
 }
 
+// A position's ratings sort A over B over C, and a card held over none:
+// ranked by its letter, C would lead. The card Heading reads the card,
+// not the ability stat of the same name, which orders the rows otherwise.
+// SE-GUI-97
+#[test]
+fn ratings_and_cards_sort_by_what_they_are_worth() {
+    let path = gd_named("squad_sort_ranks");
+    let at_gk = PLAYABLE_POSITIONS
+        .iter()
+        .position(|&p| p == 0)
+        .expect("GK's playable index");
+    let stat = ABILITY_STATS
+        .iter()
+        .position(|stat| stat_name(PesVersion::Pes21, stat) == "Heading")
+        .expect("an ability stat named Heading");
+    let card = SKILLS
+        .iter()
+        .position(|skill| *skill == "heading")
+        .expect("a card named Heading");
+    {
+        let mut file = EditFile::load(&path).unwrap();
+        for id in gd_ids(&file) {
+            let player = file.player_mut(id).unwrap();
+            player.positions.playable[at_gk] = match id {
+                72210 => 2,
+                72204 => 1,
+                _ => 0,
+            };
+            player.skills.skills[card] = id == 72206;
+            player
+                .stats
+                .set_ability(stat, if id == 72212 { 99 } else { 80 });
+        }
+        file.save(&path).unwrap();
+    }
+    // The rows after the ones that lead, in roster order.
+    let roster = gd_ids(&EditFile::load(&path).unwrap());
+    let first_but = |lead: &[u32]| {
+        let id = roster.iter().find(|id| !lead.contains(id)).unwrap();
+        format!("P{id}")
+    };
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    // Wide enough that every column is in view.
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    let top = |nodes: &[accesskit::Node], lead: usize| -> Vec<String> {
+        let rows = squad_rows(nodes).into_iter();
+        rows.map(|(_, name)| name).take(lead).collect()
+    };
+
+    let nodes = draw(&mut window, &mut view);
+    click(&mut window, heading_node(&nodes, "GK"), &mut view);
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(
+        top(&nodes, 3),
+        ["P72210", "P72204", &first_but(&[72210, 72204])],
+        "A, B, then the Cs"
+    );
+
+    // The card's heading stands right of the stat's.
+    let row = headings_y(&nodes);
+    let headings: Vec<&accesskit::Node> = nodes
+        .iter()
+        .filter(|node| {
+            node.value() == Some("Heading")
+                && node.bounds().is_some_and(|b| (b.y0 - row).abs() < 1.0)
+        })
+        .collect();
+    assert_eq!(headings.len(), 2, "premise: the stat and the card");
+    let x = |node: &accesskit::Node| node.bounds().map_or(0.0, |b| b.x0);
+    let right = if x(headings[0]) > x(headings[1]) {
+        0
+    } else {
+        1
+    };
+    click(&mut window, headings[right], &mut view);
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(
+        top(&nodes, 2),
+        ["P72206", &first_but(&[72206])],
+        "the card's holder"
+    );
+}
+
 // The sorted column's marks: under the Speed heading the triangle
 // points down greatest first, up smallest first and is gone for the
 // roster's order, and nowhere else; its body's tint fills under a

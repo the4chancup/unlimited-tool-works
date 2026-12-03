@@ -4,6 +4,7 @@
 //! ruleset's Tricks or Free cards and COM playing styles — and what a
 //! row's cell under one column reads. `grid` draws from it.
 
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use pes_savefile::EditFile;
@@ -213,6 +214,30 @@ pub(super) struct RowRead<'a> {
     pub(super) slot: u8,
 }
 
+/// `team`'s rows, its filled roster slots in order. Their players are found
+/// in one pass over the save's: a lookup is a pass of its own, and the
+/// table draws on every input event.
+pub(super) fn team_rows<'a>(file: &'a EditFile, team: &'a TeamEntry) -> Vec<RowRead<'a>> {
+    let ids: HashSet<u32> = team.roster.iter().map(|slot| slot.player_id).collect();
+    let players: HashMap<u32, &PlayerEntry> = file
+        .players()
+        .iter()
+        .filter(|player| ids.contains(&player.id))
+        .map(|player| (player.id, player))
+        .collect();
+    team.roster
+        .iter()
+        .enumerate()
+        .filter(|(_, slot)| slot.player_id != 0)
+        .map(|(at, slot)| RowRead {
+            version: file.version(),
+            team,
+            player: players.get(&slot.player_id).copied(),
+            slot: u8::try_from(at).expect("a roster is at most 40 slots"),
+        })
+        .collect()
+}
+
 /// `read`'s text for the row's player, `?` for a slot's dangling id.
 fn read(row: &RowRead, read: impl Fn(&PlayerEntry) -> String) -> String {
     row.player.map_or_else(|| "?".to_owned(), read)
@@ -256,12 +281,7 @@ pub(super) struct Shown<'a> {
 /// not), and the COM playing styles — a field the schema says the
 /// version does not store left out entirely, as the Stats screen's
 /// gating reads it.
-pub(super) fn columns(
-    version: PesVersion,
-    shown: &Shown,
-    file: &EditFile,
-    team: &TeamEntry,
-) -> Vec<Column> {
+pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> Vec<Column> {
     let stored = schema_for(version).player_field_set();
     let text = |group, heading: &'static str, field, cell: fn(&RowRead) -> String| Column {
         group,
@@ -427,11 +447,9 @@ pub(super) fn columns(
         .collect();
     columns.retain(|column| !is_cards(column.group));
     let cards = Arc::from(cards);
-    let most = team
-        .roster
+    let most = rows
         .iter()
-        .filter(|slot| slot.player_id != 0)
-        .filter_map(|slot| file.player(slot.player_id))
+        .filter_map(|row| row.player)
         .map(|player| held_count(&cards, player))
         .max()
         .unwrap_or(0)
