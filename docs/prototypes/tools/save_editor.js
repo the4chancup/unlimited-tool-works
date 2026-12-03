@@ -267,7 +267,7 @@ input[type=checkbox]:indeterminate, input[type=checkbox]:checked:indeterminate {
 .squad-title { flex: 1; min-width: 0; }
 .squad-filters { display: flex; justify-content: flex-end; gap: 10px; align-items: center;
   white-space: nowrap; margin-top: 4px; }
-.squad-filters .vsep { width: 1px; align-self: stretch; background: var(--stroke); }
+.squad-filters .vsep { flex: none; width: 1px; align-self: stretch; background: var(--stroke); }
 /* The table takes a larger window's width, the same on each side, while the rows above keep
    the view's: 100cqw is the pane's width, 100% the view's. */
 .squad-scroll { width: 100cqw; max-width: none; margin-left: calc((100% - 100cqw) / 2); }
@@ -5973,7 +5973,7 @@ function squadTable(team) {
 // table: on the title row they left the team's name too little room.
 function squadFilters() {
   const box = (label, on, flip) => cb(label, on, flip);
-  const mini = (text, act, title) => { const b = button(text, act, { title }); b.classList.add("mini"); return b; };
+  const mini = (text, act) => { const b = button(text, act); b.classList.add("mini"); return b; };
   const groups = SQUAD_GROUPS.filter(g => g !== "aside" || asideCards().cards.length);
   return h("div", { class: "squad-filters", id: "squad-filters" }, weak("Show"),
     ...groups.map(g => box(squadGroupTitle(g), SQUAD_SHOW.groups.includes(g), on => {
@@ -5981,10 +5981,8 @@ function squadFilters() {
         : SQUAD_SHOW.groups.filter(x => x !== g);
       saveSquadShow();
     })),
-    mini("All", () => { SQUAD_SHOW.groups = SQUAD_GROUPS.slice(); saveSquadShow(); render(); },
-      "Show every group of columns"),
-    mini("None", () => { SQUAD_SHOW.groups = []; saveSquadShow(); render(); },
-      "Hide every group of columns, leaving the number, the name and the position"),
+    mini("All", () => { SQUAD_SHOW.groups = SQUAD_GROUPS.slice(); saveSquadShow(); render(); }),
+    mini("None", () => { SQUAD_SHOW.groups = []; saveSquadShow(); render(); }),
     h("span", { class: "vsep" }),
     box("Only the cards each player has", SQUAD_SHOW.held, on => { SQUAD_SHOW.held = on; saveSquadShow(); }));
 }

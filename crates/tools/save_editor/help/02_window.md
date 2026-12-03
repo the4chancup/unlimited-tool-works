@@ -16,7 +16,7 @@ stays empty here.
 
 With the filter box empty, drag a player row onto another row of his team to move him to
 that slot. The shirt number and the in-game face and hairstyle belong to the slot, so they
-stay where they were.
+stay where they were, but his skin and iris colors move with him.
 
 **Editing several players**
 

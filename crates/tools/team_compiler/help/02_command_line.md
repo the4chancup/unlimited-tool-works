@@ -1,5 +1,4 @@
-The Compiler also runs without its window, from a terminal opened in the folder that holds
-`UTW.exe`:
+The Compiler runs from a terminal opened in the folder that holds `UTW.exe`:
 
 ```text
 UTW compiler check [exports-root] [--export <path>]...
@@ -61,7 +60,7 @@ These are in the settings file (`settings.toml` in the data folder):
 |---|---|
 | `cpk_name` | The name of the CPK `compile` builds |
 | `output_folder_path` | Where it is built |
-| `savefile_path` | The save the patch is applied to. `auto` takes the one written last under `Documents\KONAMI` |
+| `savefile_path` | The save the patch is applied to. `auto` takes the newest one of the PES version you compile for, under `Documents\KONAMI` |
 | `pass_through` | `true` keeps most folders and files with errors instead of leaving them out |
 | `strict_file_type_check` | `false` allows files of any type in an export |
 | `teams_list_path` | The list of the teams and their IDs |

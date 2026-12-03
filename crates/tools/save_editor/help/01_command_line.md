@@ -48,8 +48,8 @@ editor's toolbar. `--rules` names other ones: a rules file, or a built-in rulese
 
 **`export-teams-list`**
 
-It adds the save's cup teams to `teams_list.txt` in the data folder, where the Compiler looks up the
-teams' IDs. Without `--yes` it only prints what would change.
+It adds the save's cup teams named like `/co/` to `teams_list.txt` in the data folder, where the
+Compiler looks up the teams' IDs. Without `--yes` it only prints what would change.
 
 **`unpack-session`**
 

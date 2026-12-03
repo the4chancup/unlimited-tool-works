@@ -505,7 +505,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "shared_texture_conflict",
         CatalogSeverity::Error,
-        r#"Two shared folders a player combines hold different textures of one name."#,
+        r#"Two shared folders a player combines hold different textures of one name. A `.common` link always counts as different from a file."#,
         r#"The player folder is left out. Make the copies identical, which packs them once, or put the texture in the player's own folder, whose copy wins."#,
     ),
     (
@@ -812,7 +812,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "savefile_autodetected",
         CatalogSeverity::Info,
-        r#"The `savefile_path` setting at `auto` found your save under `Documents\KONAMI`. When there are several account folders, the newest is used."#,
+        r#"The `savefile_path` setting at `auto` found your save under `Documents\KONAMI`. When several accounts have one, the newest is used."#,
         r#"Nothing to do."#,
     ),
     (
