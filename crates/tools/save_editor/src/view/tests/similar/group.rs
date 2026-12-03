@@ -219,14 +219,50 @@ fn ctrl_click_groups_rows_across_teams() {
     ctrl_click(&mut window, row_named(&nodes, "OTHER"), &mut view);
     assert_eq!(view.group, [(701, 0), (701, 1)], "702's slot 1 out");
 
-    // Re-formed, then 702 picked in the selector: a team holding a
-    // member but not the first player's ends the group.
+    // Re-formed: the first player's own team keeps the group, a member
+    // on another team included, and so does All teams; 702 picked in
+    // the selector — a team holding a member but not the first
+    // player's — ends it.
     let nodes = draw(&mut window, &mut view);
     ctrl_click(&mut window, row_named(&nodes, "OTHER"), &mut view);
     assert_eq!(
         view.group,
         [(701, 0), (701, 1), (702, 1)],
         "premise: the group re-formed"
+    );
+    let home_name = display_name(
+        &view
+            .session
+            .as_ref()
+            .unwrap()
+            .file()
+            .team(701)
+            .unwrap()
+            .name,
+    );
+    pick_team(&mut window, &mut view, &home_name);
+    assert_eq!(view.team, TeamChoice::Team(701), "701 picked");
+    assert_eq!(
+        view.group,
+        [(701, 0), (701, 1), (702, 1)],
+        "701's pick kept the group"
+    );
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(701, 0)),
+        "the selection unmoved"
+    );
+    pick_team(&mut window, &mut view, "All teams");
+    assert_eq!(view.team, TeamChoice::All, "All teams picked");
+    assert_eq!(
+        view.group,
+        [(701, 0), (701, 1), (702, 1)],
+        "All teams kept the group"
+    );
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(701, 0)),
+        "the selection unmoved"
     );
     let team_name = display_name(
         &view
