@@ -26,6 +26,6 @@ tracer's stand-in became `team_kit`, and at slice 0.0.2-logo a, gaining the trac
 
 | File | Contents | For |
 |---|---|---|
-| `egg Midcup Tracer.zip` | the tracer export, deflate | compile from a zip (TC-ID-01 copies it under another name) |
-| `egg Midcup Tracer.7z` | the tracer export, solid LZMA2 | compile from a `.7z`: its tasks share one permit, and one over the memory cap still compiles |
-| `egg Midcup Tracer bad notes.zip` | the tracer export plus a stored `notes.txt` whose CRC-32 is wrong in its local header and the central directory | TC-ROOT-05: that one read fails its checksum, the listing and every other entry read fine |
+| `egg Midcup Tracer.zip` | the tracer export's face and kit files, deflate | compile from a zip (TC-ID-01 copies it under another name) |
+| `egg Midcup Tracer.7z` | the tracer export's face and kit files, solid LZMA2 | compile from a `.7z`: its tasks share one permit, and one over the memory cap still compiles |
+| `egg Midcup Tracer bad notes.zip` | the tracer export's face and kit files plus a stored `notes.txt` whose CRC-32 is wrong in its local header and the central directory | TC-ROOT-05: that one read fails its checksum, the listing and every other entry read fine |
