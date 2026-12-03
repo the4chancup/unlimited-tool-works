@@ -11,7 +11,7 @@ use super::sort::{Sort, SortBy};
 pub(super) const HEADING_UP_PAD: f32 = 18.0;
 /// An across heading's text's bottom over the row's bottom: the same
 /// 10 points of room for the triangle.
-const HEADING_ACROSS_PAD: f32 = 15.0;
+pub(super) const HEADING_ACROSS_PAD: f32 = 15.0;
 
 /// A column heading's cell (the draft's `.sqheads th`): one click
 /// response over the whole cell carrying the heading's Label node —
@@ -88,6 +88,26 @@ pub(super) fn heading(
     response
 }
 
+/// Which way a heading's text reads: upwards for a narrow column, or
+/// across its cell centred on it or at its left padding.
+#[derive(Clone, Copy)]
+pub(super) enum HeadingDir {
+    Up,
+    Centred,
+    Left,
+}
+
+impl HeadingDir {
+    /// `heading`'s `up` and `centred` pair.
+    fn pair(self) -> (bool, bool) {
+        match self {
+            Self::Up => (true, false),
+            Self::Centred => (false, true),
+            Self::Left => (false, false),
+        }
+    }
+}
+
 /// A sortable column heading's cell: `heading` with the sorted column's
 /// heading-cell fill under it, a pointing hand and the sort's triangle
 /// — 8 wide and 5 high, centred across the cell, its centre 9 over the
@@ -99,7 +119,7 @@ pub(super) fn sortable_heading(
     id: egui::Id,
     cell: egui::Rect,
     (text, name): (&str, &str),
-    up: bool,
+    dir: HeadingDir,
     by: SortBy,
     sort: &mut Option<Sort>,
 ) {
@@ -117,7 +137,8 @@ pub(super) fn sortable_heading(
                 .lerp_to_gamma(visuals.widgets.inactive.bg_fill, 1.0 / 3.0),
         );
     }
-    let response = heading(ui, id, cell, text, up, true, Some(name))
+    let (up, centred) = dir.pair();
+    let response = heading(ui, id, cell, text, up, centred, Some(name))
         .on_hover_cursor(egui::CursorIcon::PointingHand);
     if let Some(greatest_first) = direction {
         let color = if response.hovered() {
