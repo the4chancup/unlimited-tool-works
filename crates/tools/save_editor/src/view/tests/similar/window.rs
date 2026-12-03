@@ -444,54 +444,66 @@ fn select_scrolls_the_anchor_into_the_clip() {
 }
 
 // A Select on the team radio (the window's default) leaves the list's
-// controls alone: the selector, the typed filter and the category stay.
-// The `Every team` arm's writes are not a team-scoped Select's.
+// controls alone: the selector, the typed filter and the category stay,
+// whether the selector opened on the anchor's team or on All teams —
+// the window's team radio is a scope of its own. The `Every team`
+// arm's writes are not a team-scoped Select's.
+// SE-GUI-91
 #[test]
 fn select_on_the_team_leaves_the_selector_filter_and_category_alone() {
-    let (mut view, mut window) = gd_view("similar_team_select_keeps_controls", 9);
-    view.team_category = TeamCategory::FourCc;
-    // A filter the anchor's row passes: the start of his name.
-    let name = display_name(&player_entry(&view, 72210).name);
-    let filter = name[..4].to_owned();
-    view.filter = filter.clone();
-    assert!(
-        selection::rows(
+    for (start, test) in [
+        (TeamChoice::Team(GD), "similar_team_select_keeps_controls"),
+        (TeamChoice::All, "similar_all_select_keeps"),
+    ] {
+        let (mut view, mut window) = gd_view(test, 9);
+        view.team = start;
+        view.team_category = TeamCategory::FourCc;
+        // A filter the anchor's row passes: the start of his name.
+        let name = display_name(&player_entry(&view, 72210).name);
+        let filter = name[..4].to_owned();
+        view.filter = filter.clone();
+        assert!(
+            selection::rows(
+                view.session.as_ref().unwrap().file(),
+                &view.team,
+                &view.filter,
+                view.team_category,
+            )
+            .iter()
+            .any(|row| (row.team_id, row.slot) == (GD, 9)),
+            "{start:?}: premise: his row is listed"
+        );
+        let expected = similar::matching(
             view.session.as_ref().unwrap().file(),
-            &view.team,
-            &view.filter,
-            view.team_category,
-        )
-        .iter()
-        .any(|row| (row.team_id, row.slot) == (GD, 9)),
-        "premise: his row is listed"
-    );
-    let expected = similar::matching(
-        view.session.as_ref().unwrap().file(),
-        (GD, 9),
-        similar::Boxes {
-            position: true,
-            cards: true,
-            stats: true,
-        },
-        similar::Scope::Team,
-    );
+            (GD, 9),
+            similar::Boxes {
+                position: true,
+                cards: true,
+                stats: true,
+            },
+            similar::Scope::Team,
+        );
 
-    let pairs = open_similar(&mut window, &mut view);
-    assert_eq!(
-        similar_radio(&pairs, "/gd/").toggled(),
-        Some(accesskit::Toggled::True),
-        "premise: his team chosen at open"
-    );
-    click(&mut window, select_button(&pairs), &mut view);
-    assert!(view.similar.is_none(), "Select closed the window");
-    assert_eq!(view.team, TeamChoice::Team(GD), "the selector unmoved");
-    assert_eq!(view.filter, filter, "the filter kept");
-    assert_eq!(
-        view.team_category,
-        TeamCategory::FourCc,
-        "the category kept"
-    );
-    assert_eq!(view.group, expected, "the Select made the group");
+        let pairs = open_similar(&mut window, &mut view);
+        assert_eq!(
+            similar_radio(&pairs, "/gd/").toggled(),
+            Some(accesskit::Toggled::True),
+            "{start:?}: premise: his team chosen at open"
+        );
+        click(&mut window, select_button(&pairs), &mut view);
+        assert!(
+            view.similar.is_none(),
+            "{start:?}: Select closed the window"
+        );
+        assert_eq!(view.team, start, "{start:?}: the selector unmoved");
+        assert_eq!(view.filter, filter, "{start:?}: the filter kept");
+        assert_eq!(
+            view.team_category,
+            TeamCategory::FourCc,
+            "{start:?}: the category kept"
+        );
+        assert_eq!(view.group, expected, "{start:?}: the Select made the group");
+    }
 }
 
 // The team-scoped match reads the roster, not the filtered rows: a
@@ -544,56 +556,6 @@ fn select_on_the_team_matches_a_row_the_filter_hides() {
         view.group.contains(&(GD, 18)),
         "the filtered-out match is in the group"
     );
-}
-
-// The same Select opened under an All-teams selector: the window's team
-// radio is a scope of its own, so the selector, the filter and the
-// category stay as they were.
-#[test]
-fn select_on_the_team_under_all_teams_keeps_the_selector() {
-    let (mut view, mut window) = gd_view("similar_all_select_keeps", 9);
-    view.team = TeamChoice::All;
-    view.team_category = TeamCategory::FourCc;
-    let name = display_name(&player_entry(&view, 72210).name);
-    view.filter = name[..4].to_owned();
-    assert!(
-        selection::rows(
-            view.session.as_ref().unwrap().file(),
-            &view.team,
-            &view.filter,
-            view.team_category,
-        )
-        .iter()
-        .any(|row| (row.team_id, row.slot) == (GD, 9)),
-        "premise: his row is listed"
-    );
-    let expected = similar::matching(
-        view.session.as_ref().unwrap().file(),
-        (GD, 9),
-        similar::Boxes {
-            position: true,
-            cards: true,
-            stats: true,
-        },
-        similar::Scope::Team,
-    );
-
-    let pairs = open_similar(&mut window, &mut view);
-    assert_eq!(
-        similar_radio(&pairs, "/gd/").toggled(),
-        Some(accesskit::Toggled::True),
-        "premise: his team chosen at open"
-    );
-    click(&mut window, select_button(&pairs), &mut view);
-    assert!(view.similar.is_none(), "Select closed the window");
-    assert_eq!(view.team, TeamChoice::All, "the selector unmoved");
-    assert_eq!(view.filter, name[..4], "the filter kept");
-    assert_eq!(
-        view.team_category,
-        TeamCategory::FourCc,
-        "the category kept"
-    );
-    assert_eq!(view.group, expected, "the Select made the group");
 }
 
 // The Select under `Every team` keeps a category that already lists

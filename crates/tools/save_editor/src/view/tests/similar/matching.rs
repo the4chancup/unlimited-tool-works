@@ -79,22 +79,25 @@ fn cards_match_on_the_skills_and_the_com_styles_both() {
         &[(9, 72210), (11, 72212), (12, 72213), (18, 72219)],
     );
     // The fixture's /gd/ are clones with no cards: the anchor and 19
-    // hold one skill and one COM style; 12 the same skill but another
-    // COM style, 13 the same COM style but another skill — one of a
-    // kind each, so a count of them could not tell the three apart.
+    // hold one skill and one COM style at the last index of each array;
+    // 12 the same skill but another COM style, 13 the same COM style
+    // but another skill — one of a kind each, so a count could not tell
+    // the three apart, nor a comparison reading only the first entries.
     for id in [72210, 72219, 72212] {
-        file.player_mut(id).unwrap().skills.skills[0] = true;
+        file.player_mut(id).unwrap().skills.skills[40] = true;
     }
     for id in [72210, 72219, 72213] {
-        file.player_mut(id).unwrap().skills.com_styles[0] = true;
+        file.player_mut(id).unwrap().skills.com_styles[6] = true;
     }
-    file.player_mut(72212).unwrap().skills.com_styles[6] = true;
-    file.player_mut(72213).unwrap().skills.skills[40] = true;
+    file.player_mut(72212).unwrap().skills.com_styles[5] = true;
+    file.player_mut(72213).unwrap().skills.skills[39] = true;
     let cards = |id| {
         let skills = &file.player(id).unwrap().skills;
         (skills.skills, skills.com_styles)
     };
     let (skills, com_styles) = cards(72210);
+    assert_eq!(skills.len(), 41, "premise: 41 skills, [40] the last");
+    assert_eq!(com_styles.len(), 7, "premise: 7 COM styles, [6] the last");
     let count = |set: &[bool]| set.iter().filter(|&&held| held).count();
     for id in [72210, 72212, 72213, 72219] {
         let (his_skills, his_com_styles) = cards(id);
