@@ -1048,6 +1048,9 @@ upgrader's output, the updater's swap, the "Report a problem" bundle, which the 
 debugs from, so a wrong one misleads the fix): the three loops above. *Tier 2*, other shipped code
 (a check and its messages, a view, the command line's surface): SWE-2's
 loop, then one round of one paid reviewer, which runs again only by the round rule.
+**Until further notice, paid rounds run on Astra alone** (`DECISIONS.md` 2026-12-03):
+Carbon's loop is not run, and Tier 1 is reviewed as Tier 2, SWE-2's loop then one Astra
+round, which runs again only by the round rule.
 *Tier 3*, scripts, CI, documents, drafts, the mutation machinery and every review tool, gate
 or hook: one SWE-2 round and never a second. Its accepted concerns are fixed in one slice,
 which gets no round of its own, and a later change to such a script gets a round only when

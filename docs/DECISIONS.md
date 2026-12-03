@@ -21181,3 +21181,13 @@ The gate reads `-dev` and not any pre-release part, since the PES 2014 line's re
 one (`0.0.2-pes14.3`). The help leaves the screen out until it is finished, since a released
 build's help would otherwise describe a screen it does not show.
 Plan: plans/save_editor.md "The Squad screen" edited.
+
+## 2026-12-03 — reviews — paid rounds run on Astra alone, and Tier 1 is reviewed as Tier 2
+Decision: until the maintainer says otherwise, every paid review round runs on GPT-6 Astra and
+Gemini 4 Carbon's loop is not run. A Tier 1 surface (one writing what the game or a member's
+save reads) gets Tier 2's review: SWE-2's loop, then one Astra round, which runs again only by
+the round rule. Rounds owed to Carbon, such as the paid round over Select all similar players,
+run on Astra.
+Why: the maintainer's ruling. With Carbon out, Tier 1's second paid loop would only be a
+second Astra loop over the same surface.
+Plan: RUNBOOK.md "Review rounds" (the tiers) and the dev cycle chart's Carbon step edited.

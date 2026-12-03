@@ -3997,11 +3997,23 @@ SE-GUI-95  GIVEN the save open on /gd/, the official ruleset picked
                 stats has a Tight Possession and an Aggression column and Main stats a
                 Stronger hand column; the Speed heading reads upwards and CB's across; WHEN
                 the pointer rests on the Speed heading THEN its tooltip `Speed` shows at once,
-                with no hover delay, and on CB's `Centre Back`; WHEN the table is scrolled to its right
+                with no hover delay, and on CB's `Centre Back`; 72203's row reads his own
+                values in the columns' order, Form, Injury Resistance and the weak foot's two
+                as the game numbers them, and the Captain radio is on in the captain's row
+                alone; WHEN the table is scrolled to its right
                 and bottom ends THEN the slot, name and Pos columns and both heading rows are
-                drawn where they were; GIVEN the PES 15 save instead THEN there is no Tight
-                Possession, Aggression, Physical Contact, Clearing, Reflexes, Coverage or
-                Stronger hand column
+                drawn where they were, and the headings' row stays as tall as the tallest
+                upward heading of the whole table, whichever part is in view; the names
+                stand at the Name column's left padding, one wider than the cell cut at its
+                right padding; Weak Foot Accuracy's column, its heading upwards, is as narrow
+                as its values with their padding, not as wide as its heading across; the
+                groups' edges and the frozen columns' right edge end at the last row's bottom
+                when the rows end above the view's; GIVEN the PES 15 save instead THEN there
+                is no Tight Possession, Aggression, Physical Contact, Clearing, Reflexes,
+                Coverage or Stronger hand column; GIVEN a window wider and taller than the
+                default THEN the table's left and right edges each move out by half the
+                extra width and its bottom down by the extra height, while the Team selector
+                and the toggle stay where they stand at the default size
 SE-GUI-96  GIVEN Squad on /gd/, the official ruleset picked, player 72203 holding Heading and
                  Scissors Feint and 72207 Heading alone
            WHEN the Show row's Ability stats is unticked
@@ -4068,7 +4080,10 @@ SE-GUI-108 GIVEN Squad on /gd/, 72203 holding Heading
                 save on All teams, /gd/'s 72210 and 72212 and /e/'s 71701 selected together on
                 Stats, WHEN Squad is clicked THEN the selector reads /gd/, 72210's and 72212's
                 rows are filled and the active cell is on 72210's row; WHEN Stats is clicked
-                THEN the selector reads All teams and the view is titled `2 players`
+                THEN the selector reads All teams and the view is titled `2 players`; GIVEN
+                72203's Speed the active cell, WHEN 72206's number is clicked THEN 72206 is
+                selected and his Speed is the active cell, and WHEN his Pos is clicked THEN his
+                Pos is
 SE-GUI-26  GIVEN two PES 21 saves and one PES 19 save under the test's Documents folder, the
                  PES 19 one the newest, no folder remembered from an earlier open, and one of
                  the three opened earlier in the session

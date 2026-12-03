@@ -27,8 +27,9 @@ while it runs, so a maintainer who meets it in a report finds it on that line.
 One line per piece of work in flight; the items below hold the detail.
 
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
-  is put to the maintainer; the Squad screen's hiding is decided and is `SQUAD/s1/hide`.
-  The checkpoint owed since `5c54d169` runs at `96cbbfb7`.
+  is under way; the Squad screen's hiding (`SQUAD/s1/hide`) runs, the lead's audit and
+  design-health pass are done, and the converge review's first round
+  (`REL003/converge/review`, `C1`) runs. The checkpoint passed at `96cbbfb7`.
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
   review loops over the tooling end as they stand, their planned items are dropped, and the
@@ -170,7 +171,7 @@ One line per piece of work in flight; the items below hold the detail.
   round `S1ab` ruled (22 accepted, one of reach (a)), its fixes `fixs1ab` in two slices,
   both merged (`fixs1aba` `7e0a650b`, `fixs1abb` `1912327a`), the loop's next round
   `S2ab` ruled, its fixes `fixs2ab` merged (`0cadb66e`) and `perfs2ab` committed (`5fb42e7e`), the next round `S3ab` ruled (13 accepted, one of reach (a)), its fixes `perfs3ab` (`9afe8f56`) and `fixs3ab` merged (`28a76240`), the next round `S4ab` ruled (15 accepted, none of reach (a)), which ends the SWE-2 loop, its fixes `fixs4ab` running on SWE-2 Flash Medium, and the paid round `P1ab` next; `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
-  beside the draft, its fixes `fixs1warnmenu` merged (`0e9efa16`); Carbon's `P1ab` held while Carbon is paused; the maintainer's
+  beside the draft, its fixes `fixs1warnmenu` merged (`0e9efa16`); the paid round `P1ab` on Astra (DECISIONS 2026-12-03); the maintainer's
   answers of 2026-12-01 go into the build as `warnmenu` and `p61`; the look beside the draft is done, its
   mixed mark's colour answered (the warning colour, built in `warnmenu`), the buttons'
   gap kept as built (the draft changed), the window's gap above "Look in" fixed
@@ -333,8 +334,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
 4. [ ] **0.0.2-similar** Select all similar players: both slices merged, reviewed and past
    their checkpoints (the group and its window, the locks, the mixed cards, a group's edits
    reaching every player, the help pages). Open: the review over 1a and 1b (SWE-2.1's
-   `S1ab` ruled and its fixes `fixs1ab` merged, its next round `S2ab` ruled, its fixes `fixs2ab` merged; Carbon's
-   `P1ab` held while Carbon is paused), and the build of the maintainer's answers
+   `S1ab` ruled and its fixes `fixs1ab` merged, its next round `S2ab` ruled, its fixes `fixs2ab` merged; the paid
+   round `P1ab` on Astra), and the build of the maintainer's answers
    (`warnmenu`, its fixes `fixs1warnmenu` merged; `p61`, its fixes `fixs1p61` merged).
 5. [ ] **0.0.2-pes19** The PES 2019 check, and with it the readme's PES 2019 claim.
 6. [ ] **GRID** The Compiler's view in the build, unpolished, for the VGL organizer (the maintainer,
@@ -1563,8 +1564,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
 20. [ ] **SQUAD** The Save editor's Squad screen, built now (the maintainer, 2026-12-01: its
     draft stands as drafted with the maintainer on 2026-11-14; a few small changes they have
     in mind go on top of the built work). Its plan, scenarios and slices are step 8.49
-    (below, Phase 8): four SWE-2 slices, each reviewed by a SWE-2.1 round, the paid round
-    held while Carbon is paused:
+    (below, Phase 8): four SWE-2 slices, each reviewed by a SWE-2.1 round, then the paid
+    round on Astra:
     - [x] **multi** 2026-12-01 (the maintainer, 2026-12-01: "make sure it benefits from
       multi-editing with edits limited to the selected players' rows, like what you have
       been implementing recently") designed in the plan ("The Squad screen", the bullets
@@ -1645,10 +1646,11 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
         67 minutes, landed first time; merged 2026-12-03 (`9f8e8bfe`, +780/-13). The lead's
         review found one gap: no test reads the active cell brought back inside a smaller
         table (another team, a ruleset with fewer columns); its test goes into `hide`
-      - [ ] **hide** [after s1d] the Squad segment shown only in a build whose version has a
+      - [~] **hide** [after s1d] the Squad segment shown only in a build whose version has a
         `-dev` part (plan "The Squad screen", DECISIONS 2026-12-03), main's version to
         `0.0.3-dev`, so release 0.0.3 leaves the screen out (`REL003/hide`); with it, s1d's
-        owed test of the active cell clamped into a smaller table
+        owed test of the active cell clamped into a smaller table. Running since 2026-12-03 on
+        SWE-2 Flash Medium, `sk/squad_hide` at `79817b80` (brief in its worktree's `.tmp/`)
       - [ ] **look4** [after s1d] the built window beside the draft: the selection's wash,
         edge and filled rows
     - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks. Its brief also
@@ -5797,7 +5799,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         actions and its window (SE-GUI-91, SE-GUI-93's tooltip); Select leaves the list's
         scroll alone, as the draft does (proposals P59 asks otherwise). Its look beside the
         draft done (1c-iii's `look`)
-        - [ ] **P1ab** the one paid round over 1a and 1b (Carbon, Tier 2), owed since
+        - [ ] **P1ab** the one paid round over 1a and 1b (Tier 2; on Astra, as every paid
+          round until further notice, DECISIONS 2026-12-03), run once `fixs4ab` merges; owed since
           2026-11-22 and never run: the rulings file holds no round over `ac0d6dbb` or
           `ffa45247`. Its surface is their code as it stands now, which the later slices
           and their rounds have reworked, so its brief names what those rounds settled.
@@ -5860,8 +5863,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             halves at `28a76240` (`4cc-studio-temp/review_similar4ab`), ruled 2026-12-03 in
             the scratch rulings file, "Round S4ab": 15 of 16 accepted, all test gaps, one wrong
             comment and one copied block, none of reach (a), so the SWE-2 loop ends here.
-            The next review owed is the paid round `P1ab` (the questions page asks where it
-            runs while Carbon is paused); its brief's Settled list says a test-gap concern
+            The next review owed is the paid round `P1ab`, on Astra (DECISIONS 2026-12-03);
+            its brief's Settled list says a test-gap concern
             names a wrong version a maintainer could plausibly write (S4abb-6's gap)
           - [~] **fixs4ab** the round's fixes, one SWE-2 Flash Medium slice that owes no round
             of its own: the group's keep and end rules on selector and category picks, Down
@@ -5870,7 +5873,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             and stats compared by identity, the plain runs' colour, the team radio's label
             away from /gd/, a test premise, a doc comment and an `anchor_first` helper.
             Brief `.tmp/lead/brief_fixs4ab.md`, running since 2026-12-03 in
-            `4cc-studio-temp/sk_fixs4ab` (log `.tmp/brief_fixs4ab.run.log` there); on its end,
+            `4cc-studio-temp/sk_fixs4ab` (log `.tmp/brief_fixs4ab.run.log` there). The first
+            session wrote every deliverable, then was cut at the model's per-reply output
+            limit during the red runs, twice more on resuming; a fresh session finishes the
+            red runs, Verify and the report (`.tmp/brief_fixs4ab_r2.md` there). On its end,
             the lead's review of the diff, tests rerun, then commit and merge
       - [x] 1c the locks: what the players do not share empty and locked, the cards' mixed
         mark, no Live AATF marks or Cards used badge, the Player menu's one-player entries
@@ -6190,7 +6196,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         beside `.tmp/similar/draft_editmenu.png`, compared after the overseer's note: the
         panel's inside measures 158 pixels in both, a 1-point border each side; the
         "about 175" first written here was an eyeball reading that took in the menu's
-        shadow). Left: the paid round, while Carbon is paused
+        shadow). Left: the paid round, on Astra (DECISIONS 2026-12-03)
         - [x] **fixs1warnmenu** The mixed checkbox's tests drawn in both themes and read in
           paint order, and its comments' "darkest field colour" made the theme's extreme
           field colour (`S1warnmenu-1`, `-3`, `-4`, in `choice.rs`'s tests and comments;
@@ -6208,7 +6214,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         rules refuse for one of them names that player and his team at the head of the
         dialog's message (`session/player_ops.rs`' `apply_tier`; `plans/save_editor.md`
         "Several players selected"). One SWE-2 slice, then its SWE-2 round; its paid round
-        waits while Carbon is paused
+        runs on Astra (DECISIONS 2026-12-03)
         - [x] **fixs1p61** 2026-12-01 (SWE-2, landed first time, `001ef9a3`, merge
           `ad919ca5`) the round's fixes in the two failed-Make tests (`S1p61-3` to `-6`:
           a group across two teams, colour-coded names, the whole message compared,
@@ -7991,12 +7997,81 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   Compiler's view (`GRID`) needs no hiding; the Save editor's Squad screen (`SQUAD`) does.
   The course, put to the maintainer 2026-12-03:
   - [ ] **hide** The Squad screen's segment of the Save editor's toggle left out of the
-    release build; how is the maintainer's word (the lead recommends a version gate like
-    ST-SIDE-11's)
+    release build: shown only when the version has a `-dev` part (plan "The Squad screen",
+    DECISIONS 2026-12-03); built in `SQUAD/s1/hide`
   - [ ] **similar** `0.0.2-similar`'s review closed: `S4ab` ruled and fixed, then its paid
-    round `P1ab`, held while Carbon is paused
+    round `P1ab`, on Astra once `fixs4ab` merges
   - [ ] **converge** The converge and design-health pass over what 0.0.3 ships (RUNBOOK
-    "Cutting a release"), the closure mutation run after the cut
+    "Cutting a release"), the closure mutation run after the cut. Since `v0.0.2` the crates
+    changed by about 55,000 lines added, most in the Save editor and the Compiler, so it runs
+    in parts, each gap found becoming a step here:
+    - [x] **audit** the lead's audit: each `[Unreleased]` line of `CHANGELOG.md` traced to
+      its plan section and acceptance IDs, each ID proven (`just acceptance`), each section
+      read against the code it describes. Found 2026-12-03 (working notes in
+      `.tmp/rel003/`):
+      - `just acceptance` at `79817b80`: 900 scenarios, 72 unproven, all in `docs/plans/`.
+        Those not manual are for work 0.0.3 does not ship: the Compiler's and the Export
+        upgrader's views (CLI-only), the Squad screen (hidden by `hide`), the Ruleset
+        editor's random rulesets, repro bundles' replay, the transplant panel. The manual ones
+        that 0.0.3 changes are the `manual` step below.
+      - The 154 `feat` and `fix` commits on the crates since `v0.0.2` against the
+        `[Unreleased]` lines: every change a member would notice has its line, and nothing in
+        flight has one. Left for the `changelog` step to weigh: the placeholder portraits
+        (the install's own `player-dummy.png`, else a drawing of the suite's), the
+        Compiler's help in two topics, `unpack-session`, and two fixes met on PES 2014 (a
+        stored value wider than its field, a CPK listing its files by number only)
+      - The Important and New checks lines read against the code: a leftover
+        `legacy_ids.toml` is `root_file_unexpected` (`validate/root.rs`), and a number in a
+        key that takes a name is refused as "a string" (`settings_toml` and
+        `aesthetics_patch` tests). The plan's code blocks for the new formats (the session
+        folder, Team TOML's names) are left to `review`'s briefs. The other lines' sections
+        were read against their code in each slice's review, and not again here
+    - [x] **health** the design-health pass over the changed crates: the design sweep over
+      the largest new modules, `just citation-audit` with every flag ruled, every new `pub`
+      item with the consumer that justifies it. Done 2026-12-03:
+      - `just citation-audit`: 8 new flags ruled in `scripts/gates/citation_rulings.md`,
+        7 accepted by widening SE-GUI-95 and SE-GUI-108 (Squad's layout and its press on a
+        row's number), 1 rejected; the rerun flags none unruled
+      - of the 134 `pub` items added since `v0.0.2`, three have no consumer outside their
+        crate and go to `pub(crate)` in the shell's fix slice: `earlier_sessions` and
+        `EarlierSession` (re-exported by `studio_core::repro`), `Dock::set_expanded`. The
+        rest unnamed elsewhere are test helpers of their crate's own tests, or types a public
+        function returns
+      - size: about 30 files already passed 1,000 lines of code at `v0.0.2`; since then
+        `studio_core`'s `repro.rs` grew from 1,017 to 1,554 and the new `repro/session.rs`
+        holds 1,076, while the Save editor's `view/mod.rs` (1,997), `info_strip.rs` (1,495)
+        and `player_list.rs` (1,323) grew by 190 to 280 each. The design sweep itself (the
+        `karpathy-guidelines` stop signs and `helium` section 5's signs) goes into each
+        `review` brief over its crate's changes, since one reading by the lead cannot cover
+        about 45,000 lines
+    - [~] **review** the cross-family converge review, one brief per surface (the Save
+      editor; the shell and `studio`; the Compiler and the Export upgrader; the Ruleset
+      editor and the libraries), after the lead's audit and its fixes. Sized by RUNBOOK
+      "Review rounds" into nine parts, each a diff since `v0.0.2` and its plan sections,
+      briefs `.tmp/rel003_<part>.md` in the worktree `4cc-studio-temp/review_rel003` at
+      `79817b80` (the generator `.tmp/rel003/make_briefs.py`). Round `C1` on SWE-2.1 High
+      first, then one Astra round per part (a model that wrote none of the code), each part
+      looping by the round rule; rulings in `.tmp/rulings_rel003.md`:
+      - [~] `C1a` sessions: the window's sessions, the crash monitor, Report a problem
+      - [~] `C1b` shell: `studio_core`'s shell and widgets
+      - [~] `C1c` compiler_src: the Compiler's code and help
+      - [~] `C1d` compiler_tests: the Compiler's tests
+      - [ ] `C1e` exports: `aesthetics_export`, `export_upgrader`, `cpk`
+      - [ ] `C1f` savefile: `pes_savefile`, `pes_strings`, `fpc`
+      - [ ] `C1g` widgets: `aatf`, `team_widgets`, `color_tools`, `ruleset_editor`
+      - [ ] `C1h` save_editor: after `SQUAD/s1/hide` and `fixs4ab` merge, its brief
+        written then (about 240K tokens of diff, so in two parts along the view's boundary)
+  - [ ] **manual** the manual scenarios whose behaviour 0.0.3 changes, on a bundle built
+    from main after `hide` merges (`just release 0.0.3-dev` in a clean worktree):
+    - ST-RUN-04: the crash monitor is a new child process, and no console window may open
+      beside the GUI
+    - ST-RUN-08: the crash dialog's new order, on a test build with a panic added by hand
+    - ST-REP-12 and ST-REP-05: an earlier session in a saved report (a system save dialog:
+      the tasks page if `gui.py` cannot drive it)
+    - SE-GUI-29 for PES 2017: a Texport carrying the clover thumbnail, imported in game (an
+      in-game run briefed to SWE-2 Flash Medium)
+
+    Each proof is a `<ID> manual: checked <date>` line here.
   - [ ] **ci** CI green on the candidate: `CIFAKE`'s fix pushed and confirmed
   - [ ] **changelog** The 0.0.3 section drafted from `[Unreleased]` and approved by the
     maintainer, and the tasks page run
