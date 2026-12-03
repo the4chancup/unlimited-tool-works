@@ -92,7 +92,7 @@ fn the_export_writes_one_markdown_file_per_chapter() {
         ("export-upgrader", UPGRADER_NOTES_ENCODING_INVALID),
         (
             "ruleset-editor",
-            "| `summary_written` | Info | `summary -o`: the file's readable rules text was written to the file the line names. | The file it replaced, if there was one, is kept beside it as a .bak copy. |",
+            "| `summary_written` | Info | `summary -o`: the file's readable rules text was written. | The file it replaced, if there was one, is kept beside it as a .bak copy. |",
         ),
     ];
     for (id, last_row) in last_rows {

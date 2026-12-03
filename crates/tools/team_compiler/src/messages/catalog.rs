@@ -37,7 +37,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "export_identified",
         CatalogSeverity::Info,
-        r#"The export was recognized as a team or the referees, and the line names which."#,
+        r#"The export was recognized as a team or the referees."#,
         r#"Nothing to do."#,
     ),
     (
@@ -55,7 +55,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "duplicate_aesthetics_export",
         CatalogSeverity::Error,
-        r#"Two or more exports resolve to the same team (the line names the team's ID and the exports). An export already left out does not count."#,
+        r#"Two or more exports resolve to the same team. An export already left out does not count."#,
         r#"None of them is compiled, but the other teams still are. Remove the one that should not be used, or disable it with a `NO_USE` file."#,
     ),
     (
@@ -74,24 +74,24 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "kit_config_generated",
         CatalogSeverity::Info,
         r#"A kit has no `config.toml` and no installed one to keep. A `Full` export never keeps an installed config, and a `Midcup` export keeps the installed one wherever the slot has one it can read."#,
-        r#"The template config, which carries the FPC values, is written for the kit. Nothing to do."#,
+        r#"The template config, which carries the FPC values, is written for the kit."#,
     ),
     (
         "kit_config_invalid",
         CatalogSeverity::Error,
-        r#"A kit's `config.toml` is not UTF-8 text, or it cannot be read as a kit config: it is not TOML, a value has the wrong type or is out of range, or a key that must be a table holds something else (the line names the error)."#,
+        r#"A kit's `config.toml` is not UTF-8 text, or it cannot be read as a kit config: it is not TOML, a value has the wrong type or is out of range, or a key that must be a table holds something else."#,
         r#"The kit is left out, even with `pass_through` on."#,
     ),
     (
         "kit_config_version_clamped",
         CatalogSeverity::Warning,
-        r#"A kit config value does not fit the PES version compiled for (a name `y` over 33 before PES 2021). The value is in the kit's own `config.toml`, or in an installed config that a compile writes the FPC values or the collar into, for a kit the `Midcup` export does not hold."#,
+        r#"A kit config value does not fit the PES version compiled for (a name `y` over 33 before PES 2021), in the kit's `config.toml` or in an installed config."#,
         r#"The value is lowered to one the version can hold when the config is written."#,
     ),
     (
         "kit_config_option_ignored",
         CatalogSeverity::Warning,
-        r#"A kit's `config.toml` asks for a sleeve or fit option its shirt model does not take (cut-out short sleeves, undershirt-only long sleeves, or the tight fit, on a model other than 144 or 160). When a player folder of the team carries `fpc_on`, the FPC values make the shirt model 176, which takes none of them."#,
+        r#"A kit's `config.toml` asks for cut-out short sleeves, undershirt-only long sleeves or the tight fit, which only shirt models 144 and 160 take. With `fpc_on` the shirt model is 176."#,
         r#"The config is built as written and the game ignores the option."#,
     ),
     (
@@ -128,7 +128,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "kit_colors_derived",
         CatalogSeverity::Info,
         r#"A `Full` export's kit has no `colors.txt`, or one with fewer than two valid colors. A `Midcup` kit without a usable `colors.txt` is not reported and keeps its installed colors."#,
-        r#"The kit's menu colors are taken from its main texture. Nothing to do."#,
+        r#"The kit's menu colors are taken from its main texture."#,
     ),
     (
         "kit_colors_missing",
@@ -140,7 +140,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "kit_layout_converted",
         CatalogSeverity::Info,
         r#"The kit's layout marker says its main texture was drawn for PES 2015 to 2017 (`pre-fox`) or PES 2018 to 2021 (`fox`), and the compile is for the other group."#,
-        r#"The sock parts of `kit`, and of its `kit_mask` or `kit_srm`, are moved to the layout of the version compiled for, and the other textures are untouched. Nothing to do."#,
+        r#"The sock parts of `kit`, and of its `kit_mask` or `kit_srm`, are moved to the layout of the version compiled for, and the other textures are untouched."#,
     ),
     (
         "kit_collar_reserved",
@@ -151,19 +151,19 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "collar_id_invalid",
         CatalogSeverity::Error,
-        r#"A `Collars/` file's name is not `collar_` plus a number, or the number is not a stock collar a kit can wear on the version compiled for. The stock collars a kit can wear are 1-101 on PES 2015, 1-105 on PES 2016, 1-116 on PES 2017 and 2018, 1-124 on PES 2019, 1-127 on PES 2020 and 1-131 on PES 2021, and the 9xx collars are stock but no kit can wear one. `collar_105` and `collar_77` are `collar_id_conflict` instead."#,
+        r#"A `Collars/` file's name is not `collar_` plus the number of a stock collar a kit can wear: 1 to 101 on PES 2015, to 105 on PES 2016, 116 on PES 2017 and 2018, 124 on PES 2019, 127 on PES 2020 and 131 on PES 2021."#,
         r#"The file is left out."#,
     ),
     (
         "collar_id_conflict",
         CatalogSeverity::Error,
-        r#"The collar number the file names is already taken: by an export compiled before this one, by another collar file of this export (an export brings one collar, since its kit configs take one ID), or by the compiler, which keeps 105 (the FPC collar) and 77 (the referees' marker). The line names who holds it."#,
+        r#"The collar is already taken: by another team's export, by another file of this one (an export brings one collar), or by the compiler, which keeps 77 and 105."#,
         r#"The file is left out and the team's kits keep their own collars."#,
     ),
     (
         "logo_fit_applied",
         CatalogSeverity::Info,
-        r#"A logo image was not square and was made square, and the line names the file and the way (`fit` when the name has no tag, else `crop` or `stretch`)."#,
+        r#"A logo image was not square and was made square (fitted inside a square, unless the name ends in `_crop` or `_stretch`)."#,
         r#"Nothing to do."#,
     ),
     (
@@ -205,14 +205,14 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "settings_toml_invalid",
         CatalogSeverity::Error,
-        r#"A player's `settings.toml` is not UTF-8 text or does not parse as the settings file (the line names the error). The in-game face's keys belong in `ingame_face.toml` (`iris_color`, `[face]` and `[hair]`), so one left here (`appearance.iris_color`, `[appearance.face]` or `[appearance.hair]`) is an unknown key."#,
-        r#"The file is ignored, even with `pass_through` on. The player's look (his `ingame_face.toml`'s keys included) and the boots and gloves IDs his settings would give are left out of the patch, so the save keeps the ones it has. His models still build, and an ID they or a link give is still written to the patch."#,
+        r#"A player's `settings.toml` cannot be read. The in-game face's keys (`iris_color`, `[face]` and `[hair]`) belong in `ingame_face.toml`."#,
+        r#"The file is ignored, and the save keeps the look it has for him. His models still build."#,
     ),
     (
         "ingame_face_toml_invalid",
         CatalogSeverity::Error,
-        r#"A player's `ingame_face.toml` is not UTF-8 text or does not parse as the in-game face file (the line names the error)."#,
-        r#"Its keys are ignored, even with `pass_through` on, but the file still marks the in-game face. The player's look (his `settings.toml`'s keys included) and the boots and gloves IDs his settings would give are left out of the patch, so the save keeps the ones it has. His models still build, and an ID they or a link give is still written to the patch."#,
+        r#"A player's `ingame_face.toml` cannot be read."#,
+        r#"Its keys are ignored, and the save keeps the look it has for him. He still gets the in-game face."#,
     ),
     (
         "settings_model_id_conflict",
@@ -223,7 +223,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "settings_value_out_of_range",
         CatalogSeverity::Warning,
-        r#"A `settings.toml` or `ingame_face.toml` value is inside its key's widest range but outside the range of the version compiled for (the line names the key, the value and the version's range)."#,
+        r#"A `settings.toml` or `ingame_face.toml` value is inside its key's widest range but outside the range of the version compiled for."#,
         r#"The key's default is written in its place (a face type of 0, the template's motion, a custom skin written as `light`)."#,
     ),
     (
@@ -235,7 +235,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "settings_name_invalid",
         CatalogSeverity::Warning,
-        r#"A `name` or `shirt_name` in a `settings.toml` does not fit the version's field or character set (the line names the key)."#,
+        r#"A `name` or `shirt_name` in a `settings.toml` does not fit the version's field or character set."#,
         r#"It is not written, so the name already in the save is kept."#,
     ),
     (
@@ -319,13 +319,13 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "face_file_not_used",
         CatalogSeverity::Info,
-        r#"A face file sits in a folder that builds no face. The face files are `face_diff.bin`, `face_diff.xml`, `fcl_hair_sim.fclo` on PES 2018 to 2021, and a member's `face.xml` under `ingame_face.toml` on PES 2015 to 2017. A folder builds no face when it is a player folder with no face model, no `Faces/` link bringing one and, on PES 2015 to 2017, no `face.xml` of its own; a shared `Faces/` folder with no face model and no such `face.xml`; or a shared `Boots/` or `Gloves/` folder."#,
+        r#"A face file (`face_diff.bin`, `face_diff.xml`, `fcl_hair_sim.fclo` or `face.xml`) sits in a folder that builds no face."#,
         r#"The file is not read."#,
     ),
     (
         "file_not_used",
         CatalogSeverity::Warning,
-        r#"A file sits where the folder allows it, but nothing reads it: a `.skl` pairing no model, a `.common` link to a kind nothing takes, a `materials.toml`, an `.xml`, `.bin` or `.fclo` under no face name, a `.txt` note, a texture of a folder that builds no package (a player or referee folder holding `ingame_face.toml` and no model), a `Common/` file of a kind nothing reads, or a `refs` export's kit folder, logo, portrait or collar file."#,
+        r#"A file sits where the folder allows it, but nothing reads it: a `.txt` note, a `.skl` named after no model, or a `refs` export's kits, for instance."#,
         r#"The file is not read and left out of the compile."#,
     ),
     (
@@ -343,31 +343,31 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "kit_variant_model_left_out",
         CatalogSeverity::Warning,
-        r#"Per-kit model variants (`pants_kit1`, `pants_kit2`, and a `kitF` as the set's fallback) sit where nothing switches models with the kit: anywhere in PES 2018 to 2021, and in PES 2015 to 2017 in a shared `Boots/` or `Gloves/` folder or under `ingame_face.toml`, where no `face.xml` names the set."#,
+        r#"A model has a file per kit (`pants_kit1`, `pants_kit2`) where the game cannot switch models with the kit: on PES 2018 to 2021, in a shared `Boots/` or `Gloves/` folder, or beside `ingame_face.toml`."#,
         r#"The set's `kitF` is used, or its lowest variant when it has none, and the other variants are left out. A variant made for the other group of games (PES 2015 to 2017 or PES 2018 to 2021) is converted."#,
     ),
     (
         "kit_variant_mtl_differs",
         CatalogSeverity::Warning,
-        r#"In PES 2015 to 2017, a per-kit model variant's `.mtl` is not the one its set's `face.xml` entry implies for its kit number (the line names the model, the `.mtl` found and the one expected)."#,
+        r#"In PES 2015 to 2017, a per-kit model variant's `.mtl` is not the one its set's `face.xml` entry implies for its kit number."#,
         r#"The model is packed, but the game finds no `.mtl` for that kit. Give the `.mtl` the name the entry implies."#,
     ),
     (
         "xml_face_neck_added",
         CatalogSeverity::Info,
         r#"A face's `face.xml` has no `face_neck` entry (a generated one or a member's own, but not a blank face's)."#,
-        r#"The invisible stand-in model and its `.mtl` are added. Nothing to do."#,
+        r#"The invisible stand-in model and its `.mtl` are added."#,
     ),
     (
         "xml_uniform_pes15",
         CatalogSeverity::Info,
         r#"When compiling for PES 2015, a face's `face.xml` (a generated one or a member's own) uses `type="uniform"`, which PES 2015 names `uniform_sub`."#,
-        r#"It is rewritten for PES 2015. Nothing to do."#,
+        r#"It is rewritten for PES 2015."#,
     ),
     (
         "face_diff_invalid",
         CatalogSeverity::Error,
-        r#"A `face_diff.bin`, or the decoded content of a `face_diff.xml`, is not a face diff, or the `face_diff.xml` is not base64 text or a `<dif>` holding it (the line names the file and the reason)."#,
+        r#"A `face_diff.bin`, or the decoded content of a `face_diff.xml`, is not a face diff, or the `face_diff.xml` is not base64 text or a `<dif>` holding it."#,
         r#"The folder is left out."#,
     ),
     (
@@ -379,25 +379,25 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "xml_broken",
         CatalogSeverity::Error,
-        r#"A `face.xml` does not parse as XML (the finding's line names where in the file, by line and column)."#,
+        r#"A `face.xml` does not parse as XML."#,
         r#"The folder is left out."#,
     ),
     (
         "mtl_texture_not_found",
         CatalogSeverity::Warning,
-        r#"In PES 2015 to 2017 (and in PES 2018 to 2021 for the `.mtl` of a `.model` being converted), a material a mesh uses names a texture that nothing supplies: not in the folder, and for a Common path neither in `Common/` nor in a CPK listed before this compile's own."#,
+        r#"A material a mesh uses names a texture that is not in the folder, nor, for a path into the team's Common, in `Common/` or an earlier CPK."#,
         r#"The folder is still built, because the game still loads a face with a missing texture. Check the player in the game."#,
     ),
     (
         "mtl_texture_unused_missing",
         CatalogSeverity::Info,
         r#"A `.mtl` names a texture nobody supplies, but only on materials that no mesh uses."#,
-        r#"Nothing is left out. Nothing to do."#,
+        r#"Nothing to do."#,
     ),
     (
         "mtl_common_path_invalid",
         CatalogSeverity::Error,
-        r#"A `.mtl` texture path below `model/character/uniform/common/` names a folder there other than `team_folder`, the folder that stands for the team's Common: a team ID, `XXX` or another team's name. It is also reported for a folder after `common_folder/` (the game's own, where a reference names only a file directly below it), and for a path starting `common/`, the archive's own root folder, which no reference names."#,
+        r#"A `.mtl` texture path into the common folder names a folder there other than `team_folder`: a team ID, `XXX` or a team's name, for instance."#,
         r#"The `.mtl`'s folder is left out. For a `.mtl` in `Common/`, only the file is left out. Write the team's Common as `team_common_folder/`. An export upgraded before 0.0.2 needs upgrading again, from the original old export."#,
     ),
     (
@@ -427,7 +427,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "xml_common_path_invalid",
         CatalogSeverity::Error,
-        r#"A `path` or `material` of a member's `face.xml` below `model/character/uniform/common/` names a folder there other than `team_folder`, the folder that stands for the team's Common: a team ID, `XXX` or another team's name. It is also reported for a folder after `common_folder/` (the game's own, where a reference names only a file directly below it), and for a value starting `common/`, the archive's own root folder, which no reference names."#,
+        r#"A `path` or `material` of a member's `face.xml` into the common folder names a folder there other than `team_folder`: a team ID, `XXX` or a team's name, for instance."#,
         r#"The folder is left out. Write the team's Common as `team_common_folder/`. An export upgraded before 0.0.2 needs upgrading again, from the original old export."#,
     ),
     (
@@ -458,7 +458,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "xml_level_lod",
         CatalogSeverity::Info,
         r#"A member's `face.xml` gives a `level` (the model's level of detail) other than 0. Higher levels are uncommon but known to work."#,
-        r#"Kept as written. Nothing to do."#,
+        r#"Kept as written."#,
     ),
     (
         "xml_ratio_invalid",
@@ -505,14 +505,14 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "shared_texture_conflict",
         CatalogSeverity::Error,
-        r#"Two shared folders a player combines hold a texture of one name with different bytes. A texture `.common` link in one of them stands for a file of its linked name, but it always counts as different from a real file, even one with the same content. The player's own copy wins over either (`shared_texture_overridden`)."#,
+        r#"Two shared folders a player combines hold different textures of one name."#,
         r#"The player folder is left out. Make the copies identical, which packs them once, or put the texture in the player's own folder, whose copy wins."#,
     ),
     (
         "shared_texture_overridden",
         CatalogSeverity::Info,
         r#"A texture the player's own folder holds, as a file or a texture `.common` link, is also held by a shared folder he combines, and either the two differ or one of them is a link (two links naming the same `Common/` texture report nothing)."#,
-        r#"The player's own is the one every model of his names, and the shared folder's copy is left out. Nothing to do."#,
+        r#"The player's own is the one every model of his names, and the shared folder's copy is left out."#,
     ),
     (
         "texture_too_small",
@@ -523,13 +523,13 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "texture_not_pow2",
         CatalogSeverity::Error,
-        r#"A portrait has a side that is not a power of two (any version), or, on PES 2018 to 2021, a texture has a mip chain where neither side is a power of two. An image file always gets a chain, but a `.dds` or `.ftex` with a single level passes at any size. A kit's main texture on PES 2015 to 2017 is `kit_texture_too_big` instead."#,
+        r#"On PES 2018 to 2021, neither the width nor the height of a texture is a power of two (256, 512, 1024), unless it is a `.dds` or `.ftex` without mip levels. A portrait needs both, on every version."#,
         r#"It is left out, as for `texture_too_small`."#,
     ),
     (
         "texture_not_div4",
         CatalogSeverity::Error,
-        r#"In PES 2015 to 2017, a texture the compiler writes block-compressed has a side that is not a multiple of 4, and those games cannot make a compressed texture at such a size. A `.dds` or `.ftex` stored uncompressed is written uncompressed, so it does not get this finding, unless it is a normal map (a name ending in `_nrm`, or in `_nrm` and a kit number), which is always compressed."#,
+        r#"In PES 2015 to 2017, a texture's width or height is not a multiple of 4. A `.dds` or `.ftex` stored uncompressed can have any size, unless it is a normal map."#,
         r#"It is left out, as for `texture_too_small`, even with `pass_through` on."#,
     ),
     (
@@ -566,7 +566,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "material_texture_unused",
         CatalogSeverity::Info,
         r#"A material names a texture for a role that has no sampler in the version compiled for (`metalness` on PES 2015 to 2017, or a sampler of the source game's material table that the target does not carry)."#,
-        r#"The role is left out of the built material. Nothing to do."#,
+        r#"The role is left out of the built material."#,
     ),
     (
         "bone_folded_for_version",
@@ -637,7 +637,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "native_field_dropped",
         CatalogSeverity::Info,
-        r#"A converted model had a non-default field that the target format has no place for, so the field was dropped. It holds nothing the game would show (the model's own local-space bone matrices, a `.skl` parent that the model's own parent wins over, a normal or tangent `w` a `.model` cannot carry)."#,
+        r#"A converted model had a value the target format has no place for. It holds nothing the game would show."#,
         r#"Nothing to do."#,
     ),
     (
@@ -673,13 +673,13 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "model_gltf_unsupported",
         CatalogSeverity::Error,
-        r#"A model is given as a `.glb` or `.gltf`, which the compiler does not read yet, with no `.fmdl` or `.model` of the version compiled for beside it (one of the other format is not used instead). It can sit in a player folder, a shared one (reported on each player linking it), `Collars/` or `Common/`. `compile` reports it, `check` does not."#,
+        r#"A model is a `.glb` or `.gltf`, which the compiler does not read yet, with none of its name in the game's own format beside it. `compile` reports it, `check` does not."#,
         r#"The folder is left out, and a player folder linking it is left out with it (a `Collars/` or `Common/` file is left out alone), even with `pass_through` on. Convert the model to the game's own format."#,
     ),
     (
         "model_conversion_failed",
         CatalogSeverity::Error,
-        r#"A model the compiler must convert cannot be converted or written, or its converted form triggers an Error in its format's checks (the line names the source file)."#,
+        r#"A model the compiler must convert cannot be converted or written, or its converted form triggers an Error in its format's checks."#,
         r#"That part (face, boots or gloves) is left out, even with `pass_through` on, but the folder's other parts and textures still build. A collar file is left out alone, so the kits wear the game's own collar."#,
     ),
     (
@@ -691,25 +691,25 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "model_broken",
         CatalogSeverity::Error,
-        r#"A model file (`.fmdl` or `.model`) cannot be read (the line names the error)."#,
+        r#"A model file (`.fmdl` or `.model`) cannot be read."#,
         r#"The folder is left out (a `Common/` file is left out alone), even with `pass_through` on."#,
     ),
     (
         "mtl_broken",
         CatalogSeverity::Error,
-        r#"A `.mtl` does not parse (the finding's line names where in the file, by line and column)."#,
+        r#"A `.mtl` does not parse."#,
         r#"The folder is left out (a `Common/` file is left out alone), even with `pass_through` on."#,
     ),
     (
         "common_model_beaten_dropped",
         CatalogSeverity::Info,
-        r#"A `Common/` model was passed over for a file of the same name in the other format (a `.model` beside a `.fmdl` on PES 2018 to 2021, the reverse on PES 2015 to 2017), so it was never checked. When the chosen file is left out for a problem of its own, the passed-over one is left out with it, because it would otherwise be used unchecked in its place."#,
+        r#"A `Common/` model was not used because one of its name in the game's own format is beside it, and that one was left out for a problem of its own."#,
         r#"The file is left out too, and the players linking it get `link_target_dropped`."#,
     ),
     (
         "fmdl_texture_not_found",
         CatalogSeverity::Warning,
-        r#"In PES 2018 to 2021, one of the model's meshes names a texture that nothing supplies: not in the folder, not at the `./` path the mesh names, and for a Common path neither in `Common/` nor in a CPK the `DpFileList.bin` lists before this compile's own. The texture may still be in an installed CPK that could not be checked."#,
+        r#"A mesh names a texture that is not in the folder, nor, for a path into the team's Common, in `Common/` or an earlier CPK. It may still be in an installed CPK that could not be checked."#,
         r#"The part is kept, with one line per missing texture: a mesh naming it shows without it."#,
     ),
     (
@@ -721,20 +721,20 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "fmdl_common_path_invalid",
         CatalogSeverity::Error,
-        r#"An `.fmdl` names a texture in a folder below the game's common folder (`/Assets/pes16/model/character/common/`) other than `team_folder`, the folder that stands for the team's Common, or `sourceimages`, the game's own. Such a folder is `000` (the placeholder of the community's model templates), a team ID, `XXX` or a team's name. It is also reported for a folder the short spellings cannot write: one after `common_folder/` (`common_folder/x/`), or a directory starting `common/`."#,
-        r#"The model's folder is left out (for a model in `Common/`, only the file is left out, and the players linking it get `link_target_dropped`). Write the team's Common as `team_common_folder/`, or `team_folder` in the long form. `export-upgrader upgrade` respells an `.fmdl` that names an old folder, in an old export (a Midcup export, for a model on its own)."#,
+        r#"An `.fmdl` names a texture in a folder below the game's common folder other than `team_folder` (the team's Common) or `sourceimages`: `000`, a team ID, `XXX` or a team's name, for instance."#,
+        r#"The model's folder is left out (a `Common/` file is left out alone). Write the team's Common as `team_common_folder/`, or `team_folder` in the long form. `export-upgrader upgrade` respells an `.fmdl` that names an old folder, in an old export (a Midcup export, for a model on its own)."#,
     ),
     (
         "dummy_kit_name_old",
         CatalogSeverity::Error,
-        r#"A model names the kit stand-in by its old spelling, the game's `dummy_kit` or `dummy_gk_kit` (any letter case, and with any suffix after an `_`, such as `dummy_kit_srm`), in an `.fmdl` texture entry or a `.mtl` texture path, whatever folder the path names. The game's own `dummy_nrm`, `dummy_srm` and `dummy_bsm`, and any other `dummy_` name, are no stand-in."#,
-        r#"The model's or `.mtl`'s folder is left out (for a file in `Common/`, only the file is left out). Name the kit stand-in `team_kit` in the model (`team_gk_kit` for a keeper's); `export-upgrader upgrade` respells it in an old export (a Midcup export, for a model on its own)."#,
+        r#"A model or `.mtl` names the team's kit texture by its old name, `dummy_kit` or `dummy_gk_kit`."#,
+        r#"The folder is left out (a `Common/` file is left out alone). Name the texture `team_kit` in the model (`team_gk_kit` for a keeper's); `export-upgrader upgrade` respells it in an old export (a Midcup export, for a model on its own)."#,
     ),
     (
         "kit_token_old",
         CatalogSeverity::Error,
-        r#"The name of a file or folder inside a player, Boots or Gloves folder or in `Common/` holds the old kit token: `u0`, three letters or digits, then `p` or `g` and a digit, with `u0`, `p` and `g` in lowercase as shown (`kit6_u0827p0.dds`, `Common/u0XXXp1/`, `u0714g1`). So does a path to a file of the export that a model or `.mtl` there, or a player's own `face.xml`, names. In a player, Boots or Gloves model, a path into the game's folders counts too, except the game's kit texture folder and the folders below its common folder, which use the game's own names. A folder so named is reported once, not each file in it."#,
-        r#"The player, Boots or Gloves folder is left out, whichever of its files holds the name or names the path. In `Common/` only that file or folder is left out, and the players linking it get `link_target_dropped`. Spell the token `kit1` to `kit9`, `kitN` or `kitF` (`gk_kit` and the same ending for a keeper's); `export-upgrader upgrade` respells it in an old export (a Midcup export, for a model on its own)."#,
+        r#"The name of a file or folder, or a path that a model, a `.mtl` or a `face.xml` names, holds the old kit token: `u0`, three letters or digits, then `p` or `g` and a digit (`kit6_u0827p0.dds`)."#,
+        r#"The folder is left out (in `Common/`, only that file or folder is). Spell the token `kit1` to `kit9`, `kitN` or `kitF` (`gk_kit` and the same ending for a keeper's); `export-upgrader upgrade` respells it in an old export (a Midcup export, for a model on its own)."#,
     ),
     (
         "folder_pack_failed",
@@ -751,7 +751,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "installed_bin_unreadable",
         CatalogSeverity::Fatal,
-        r#"An installed `DpFileList.bin`, a CPK it lists, or a bin inside one cannot be read or parsed (the line names the file and the whole error)."#,
+        r#"An installed `DpFileList.bin`, a CPK it lists, or a bin inside one cannot be read or parsed."#,
         r#"The compile stops before any export is read, and the previous CPK is kept."#,
     ),
     (
@@ -763,26 +763,26 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "template_override_unreadable",
         CatalogSeverity::Fatal,
-        r#"A file of the data folder's `templates/` exists but cannot be read, or is a bin that does not parse as its kind (the line names the file and the whole error)."#,
+        r#"A file of the data folder's `templates/` exists but cannot be read, or is a bin that does not parse as its kind."#,
         r#"The compile stops before any export is read, and the previous CPK is kept. Fix or remove the file."#,
     ),
     (
         "template_override_active",
         CatalogSeverity::Info,
         r#"A file of the data folder's `templates/` replaces the compiler's built-in file of its name for the run."#,
-        r#"Nothing to do. The override is used."#,
+        r#"Nothing to do."#,
     ),
     (
         "bin_header_repaired",
         CatalogSeverity::Warning,
-        r#"A team color or kit color file the compile builds on held entries whose header was not their position's (a damaged installed bin, whatever wrote it). The line names the file and the teams."#,
+        r#"A team color or kit color file the compile builds on held entries whose header was not their position's (a damaged installed bin, whatever wrote it)."#,
         r#"The headers are rewritten and each entry's other bytes kept, so those teams' colors may be wrong until their exports are compiled again."#,
     ),
     // The catalog's `W/E`: only the override form, a Warning, has a trigger today.
     (
         "duplicate_path",
         CatalogSeverity::Warning,
-        r#"A file built for the CPK lands at the path of a file of the data folder's `overrides/` (the line names the path)."#,
+        r#"A file built for the CPK lands at the path of a file of the data folder's `overrides/`."#,
         r#"The `overrides/` file wins and the built one is left out."#,
     ),
     (
@@ -800,19 +800,19 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "patch_written",
         CatalogSeverity::Info,
-        r#"The run wrote `aesthetics_patch.toml` to the output folder (the line names the path and the teams it covers)."#,
+        r#"The run wrote `aesthetics_patch.toml` to the output folder."#,
         r#"Nothing to do."#,
     ),
     (
         "patch_write_failed",
         CatalogSeverity::Fatal,
-        r#"The `aesthetics_patch.toml` could not be written (the line names the path and the error)."#,
+        r#"The `aesthetics_patch.toml` could not be written."#,
         r#"The compile stops. A deployment is rolled back, putting the old CPKs back in `download/`, and nothing more is put in place. The files already written to `livecpk` stay in place."#,
     ),
     (
         "savefile_autodetected",
         CatalogSeverity::Info,
-        r#"The `savefile_path` setting at `auto` found your save under `Documents\KONAMI` (the line names it). When there are several account folders, the newest is used."#,
+        r#"The `savefile_path` setting at `auto` found your save under `Documents\KONAMI`. When there are several account folders, the newest is used."#,
         r#"Nothing to do."#,
     ),
     (
@@ -828,13 +828,13 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "savefile_skipped_pes_running",
         CatalogSeverity::Warning,
-        r#"Savefile changes are pending and the PES version the run compiled for is running, but `compile` was not given `--edit-mode-closed` (another version running does not count). The line names the game and the flag."#,
-        r#"The save step is skipped, because the game writes the save it holds over the file when you leave its Edit mode after changing anything there. Close the game's Edit mode, then compile again from a terminal with `--edit-mode-closed`: the save is then written, and opening Edit mode reads it in without restarting the game. The window's Compile button cannot add the flag, so from the window, close the game and compile again."#,
+        r#"Savefile changes are pending and the PES version the run compiled for is running, but `compile` was not given `--edit-mode-closed` (another version running does not count)."#,
+        r#"The save step is skipped, because the game writes its own copy over the save when you leave Edit mode after a change there. Close the game and compile again. To keep it open, close only its Edit mode and compile from a terminal with `--edit-mode-closed`."#,
     ),
     (
         "savefile_write_failed",
         CatalogSeverity::ErrorOrFatal,
-        r#"The savefile could not be updated, because the patch could not be applied or the file could not be written back (the line names the path and the error)."#,
+        r#"The savefile could not be updated, because the patch could not be applied or the file could not be written back."#,
         r#"It is Fatal after a deployment, which is rolled back and its CPKs are left in the output folder. In `--mode sideload` it is an Error, with the new `livecpk` files in place."#,
     ),
     (
@@ -865,7 +865,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "deploy_skipped_by_flag",
         CatalogSeverity::Info,
         r#"`--no-deploy` was given, so the CPK was left in the output folder instead of being installed (one line per CPK with `multicpk_mode` on)."#,
-        r#"Nothing to do. The save step is skipped and the run is clean."#,
+        r#"The save step is skipped."#,
     ),
     (
         "pes_folder_not_found",
@@ -903,7 +903,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "dpfilelist_outdated",
         CatalogSeverity::Fatal,
-        r#"The cup's official list names one or more CPKs of this compile that the game's older `DpFileList.bin` lacks (the line names them)."#,
+        r#"The cup's official list names one or more CPKs of this compile that the game's older `DpFileList.bin` lacks."#,
         concat!(
             "A compile stops before compiling anything: nothing is installed \
              or written, and the save is not touched. `",
@@ -916,7 +916,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "dpfilelist_cpk_renamed",
         CatalogSeverity::Info,
         r#"The DpFileList upgrade renamed a CPK of an older DLC to the official name of its kind."#,
-        r#"Nothing to do. The game still loads it under the official list."#,
+        r#"The game still loads it under the official list."#,
     ),
     (
         "dpfilelist_placeholder_written",
@@ -933,14 +933,14 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "dpfilelist_cpk_dropped",
         CatalogSeverity::Warning,
-        r#"The DpFileList upgrade could not rename a CPK of the old list that the official one does not have (no official name of its kind is left, its name is not of the `4cc_NN_kind.cpk` shape, or the official name it would take is in use). The line names its size when its file is in `download/`."#,
-        r#"The game no longer loads it. If its file is still in `download/`, it is yours to remove, and when a deletion you ticked failed, the line says why."#,
+        r#"The DpFileList upgrade found no free official name for a CPK of the old list that the official one does not have."#,
+        r#"The game no longer loads it. If its file is still in `download/`, you can delete it."#,
     ),
     (
         "dpfilelist_cpk_deleted",
         CatalogSeverity::Info,
         r#"Upgrade DpFileList deleted a CPK the official list does not name, because you ticked its box in the dialog."#,
-        r#"Nothing to do: the game would no longer have loaded it."#,
+        r#"Nothing to do."#,
     ),
     (
         "dpfilelist_up_to_date",
@@ -957,13 +957,13 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "cpk_name_unlisted",
         CatalogSeverity::Fatal,
-        r#"One or more of this compile's CPK names are in neither the game's `DpFileList.bin` nor the cup's official list (the line names them)."#,
-        r#"A compile stops before compiling anything: nothing is installed or written, and the save is not touched. Change each CPK name the line names to one the list has, in the setting that holds it (`cpk_name`, `bins_cpk_name` or `refs_cpk_name`); then compile again."#,
+        r#"One or more of this compile's CPK names are in neither the game's `DpFileList.bin` nor the cup's official list."#,
+        r#"A compile stops before building anything. Change each of those names to one the list has, in the setting that holds it (`cpk_name`, `bins_cpk_name` or `refs_cpk_name`), then compile again."#,
     ),
     (
         "cpk_slots_exhausted",
         CatalogSeverity::Fatal,
-        r#"With `multicpk_mode` on, the teams do not fit the numbered CPK slots the official list has, at `cpk_part_max_size` each (the line names the first export left without room and how many slots there are)."#,
+        r#"With `multicpk_mode` on, the teams do not fit the numbered CPK slots the official list has, at `cpk_part_max_size` each."#,
         r#"The compile stops and no CPK is written. Raise `cpk_part_max_size`, or ask for a list with more slots."#,
     ),
     (
@@ -1178,7 +1178,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "mtl_state_unknown",
         CatalogSeverity::Info,
         r#"A `.mtl` has a state name that is not one of the seven the compiler knows (`shadowcaster`, which some of the game's own files carry)."#,
-        r#"Kept as written. Nothing to do."#,
+        r#"Kept as written."#,
     ),
     (
         "model_material_undefined",
@@ -1334,7 +1334,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "link_target_dropped",
         CatalogSeverity::Error,
-        r#"A shared-folder or `.common` link names a target that was left out for its own finding (the line names the link, the target and the finding)."#,
+        r#"A shared-folder or `.common` link names a target that was left out for its own finding."#,
         r#"The folder is left out, and `pass_through` does not apply (it is not reported when the setting keeps the target)."#,
     ),
     (
@@ -1364,7 +1364,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "texture_stem_conflict",
         CatalogSeverity::Error,
-        r#"Two image files share one stem in the same place, whatever their extensions (`hair.dds` beside `hair.png`, or a texture link `hair.png.common`; `hair.dds` beside `jessie/hair.dds` is no conflict). The place is a model folder, a kit folder, `Kits/all/`, a folder of `Common/`, or `Portraits/` (two files of one slot)."#,
+        r#"Two images in one folder share a name, whatever their extensions (`hair.dds` beside `hair.png`, or beside the link `hair.png.common`), or two in `Portraits/` share a number."#,
         r#"The folder is left out (the model folder or the kit, or `all/` itself, so no kit inherits from it). In `Portraits/` and `Common/` the two files are left out."#,
     ),
     (
@@ -1425,13 +1425,13 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "kit_all_unused",
         CatalogSeverity::Warning,
         r#"`Kits/all/` is present but no kit folder inherits from it."#,
-        r#"Nothing to do. It is not used."#,
+        r#"Nothing to do."#,
     ),
     (
         "kit_textures_inherited",
         CatalogSeverity::Info,
-        r#"A kit lacks texture names that `Kits/all/` provides (the line lists them)."#,
-        r#"The textures are inherited from `all/`. Nothing to do."#,
+        r#"A kit lacks texture names that `Kits/all/` provides."#,
+        r#"The textures are inherited from `all/`."#,
     ),
     (
         "portrait_name_invalid",

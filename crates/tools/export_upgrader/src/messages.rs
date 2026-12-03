@@ -681,7 +681,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "team_name_unknown",
         Severity::Error,
-        r#"The Team Note's `Team:` line, or the export's name when there is no such line, is no team name: it is empty, or holds a space or an inner `/` (the line names the value)."#,
+        r#"The Team Note's `Team:` line, or the export's name when there is no such line, is no team name: it is empty, or holds a space or an inner `/`."#,
         r#"Nothing is written. Fix the `Team:` line or rename the export so its first word is the team's name."#,
     ),
     (
@@ -783,7 +783,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "link_target_dropped",
         Severity::Error,
-        r#"A shared-folder or `.common` link names a target that was left out for its own finding (the line names the link, the target and the finding)."#,
+        r#"A shared-folder or `.common` link names a target that was left out for its own finding."#,
         r#"The run is not clean, so nothing is written."#,
     ),
     (
@@ -813,7 +813,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "texture_stem_conflict",
         Severity::Error,
-        r#"Two image files share one stem in the same place, whatever their extensions (`hair.dds` beside `hair.png`, or a texture link `hair.png.common`; `hair.dds` beside `jessie/hair.dds` is no conflict). The place is a model folder, a kit folder, `Kits/all/`, a folder of `Common/`, or `Portraits/` (two files of one slot)."#,
+        r#"Two images in one folder share a name, whatever their extensions (`hair.dds` beside `hair.png`, or beside the link `hair.png.common`), or two in `Portraits/` share a number."#,
         r#"The run is not clean, so nothing is written."#,
     ),
     (
@@ -879,7 +879,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "kit_textures_inherited",
         Severity::Info,
-        r#"A kit lacks texture names that `Kits/all/` provides (the line lists them)."#,
+        r#"A kit lacks texture names that `Kits/all/` provides."#,
         r#"Found in the upgraded export, which is still written."#,
     ),
     (

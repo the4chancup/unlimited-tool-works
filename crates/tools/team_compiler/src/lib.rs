@@ -351,20 +351,15 @@ mod tests {
         );
 
         let export = topics[0].body;
-        assert!(export.starts_with("**What `compile` builds**"));
-        assert!(export.contains("**Kit config values the game ignores or cannot hold**"));
+        assert!(export.starts_with("An export is a folder"));
+        assert!(export.contains("**Kits**"));
         assert!(!export.contains("**Which exports a run reads**"));
 
         let terminal = topics[1].body;
         assert!(terminal.starts_with("The Compiler also runs without its window"));
         assert!(terminal.contains("**Which exports a run reads**"));
         assert!(terminal.contains("**Exit codes**"));
-        assert!(terminal.contains("### The aesthetics patch and your save"));
-        assert!(!terminal.contains("**What `compile` builds**"));
-        assert!(
-            !terminal
-                .lines()
-                .any(|line| line == "**The `overrides` folder**")
-        );
+        assert!(terminal.contains("**The aesthetics patch and your save**"));
+        assert!(!terminal.contains("**Kits**"));
     }
 }

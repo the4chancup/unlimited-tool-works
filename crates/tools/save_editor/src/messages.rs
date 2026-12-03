@@ -251,7 +251,7 @@ const CATALOG: &[(Code, &str, &str)] = &[
     (
         Code::ImportTextCropped,
         r#"The team file holds a name or shirt name longer than the save's version has room for."#,
-        r#"The text is cut to what the line shows, and the rest of the import is written."#,
+        r#"The text is cut to fit, and the rest of the import is written."#,
     ),
     (
         Code::PatchTeamApplied,

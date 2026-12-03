@@ -1742,7 +1742,7 @@ function drawHelpPanes(win) {
 function drawHelpTopic(right) {
   const ch = helpChapter(S.help.tool) || HELP[0];
   if (S.help.topic === "messages" && CATALOG[ch.id])
-    right.append(h("h2", {}, "Messages"), h("p", {}, BUILD_HELP.messagesIntro), messagesTable(ch.id));
+    right.append(h("h2", {}, "Messages"), messagesTable(ch.id));
   else {
     const t = ch.topics.find(t => t.slug === S.help.topic) || ch.topics[0];
     right.append(h("h2", {}, t.title), ...md(t.body, S.help.para));
