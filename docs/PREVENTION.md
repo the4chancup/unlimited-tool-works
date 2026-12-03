@@ -411,6 +411,8 @@ row is edited afterwards.
 | 2026-12-03 | Run the brief's premises | Review | The converge round over the exports was given the wrong spec file as the CPK reader's yardstick: no spec section states it | 4: the paid round's brief names its own statement and the crate's tests instead (`REL003/converge/review`) | |
 | 2026-12-03 | A reviewer's brief lists what is settled | Review | The converge round over the Save editor's tests reported a chip's colour as untested, which the crate that draws it tests. That crate was outside the reviewer's surface, and the brief did not say where its widgets are tested | 4: the paid round's brief says so under Settled (`REL003/converge/review`) | |
 | 2026-12-03 | A reviewer's brief lists what is settled | Review | The converge round over the widgets asked for a changelog line about rules files older than a format change. The brief did not say that none has been made outside the project's tests | 4: the paid rounds' briefs say so under Settled (`REL003/converge/review`) | |
+| 2026-12-03 | A review written from a summary of its context | Review | Half of the text pass's review named as missing the sections a help page holds. The reviewer's context had been summarized twice, and it wrote from the summary without opening the page again | 1: `duck.py`'s note to every Devin run says to read a file again before stating what it holds or lacks; the half was run again in two smaller parts | |
+| 2026-12-03 | A gate that runs only at a checkpoint | Checkpoint | A test's scenario citation, written with prose after its ID, passed the slice's review and its merge, and stopped the checkpoint | 1: `scripts/commit.py` runs the acceptance gate on a commit of a crate's code | |
 
 ## The review
 
