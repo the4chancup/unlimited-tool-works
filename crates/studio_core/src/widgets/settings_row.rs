@@ -11,10 +11,16 @@ use super::text_box::text_box;
 
 /// A row's left cell: the plain label, its tooltip the settings key then `tip`, the row's
 /// own sentence for a member (the draft's `sRow`), so a member who edits `settings.toml`
-/// by hand still finds it. The tip is written for the member, not copied from the field's
+/// by hand still finds it. An empty `tip` leaves the key alone, for a label that says it all.
+/// The tip is written for the member, not copied from the field's
 /// doc comment, which is written for the developer.
 pub(crate) fn row_label(ui: &mut egui::Ui, label: &str, key: &str, tip: &str) -> egui::Response {
-    ui.label(label).on_hover_text(format!("{key}: {tip}"))
+    let text = if tip.is_empty() {
+        key.to_owned()
+    } else {
+        format!("{key}: {tip}")
+    };
+    ui.label(label).on_hover_text(text)
 }
 
 /// A path row: the edit binds `buffer` and commits it to `current` when it loses focus

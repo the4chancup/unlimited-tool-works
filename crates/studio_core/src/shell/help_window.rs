@@ -794,18 +794,6 @@ mod tests {
 
     #[test]
     fn a_search_hits_label_drops_the_lines_markdown_marks() {
-        // A list item's line loses its dash and backticks.
-        let hits = search(&crate::help::chapters([]), "next to the program");
-        let labels: Vec<&str> = hits.iter().map(|hit| hit.label.as_str()).collect();
-        assert_eq!(
-            labels,
-            [
-                "First run and data location › Choosing the data location › Next to the program \
-                 puts them in a data/ folder beside UTW.exe, so the"
-            ],
-        );
-
-        // A bold subheading's line loses its asterisks.
         let chapters = vec![(
             "save-editor",
             HelpSection {
@@ -813,11 +801,17 @@ mod tests {
                 topics: vec![HelpTopic {
                     slug: "command-line",
                     title: "Running from a terminal",
-                    body: "Intro.\n\n**Writing a save**\n\nA command that writes a save reads the one `--base` names.\n",
+                    body: "- `--json` is for scripts.\n\n**Writing a save**\n\nA command that writes a save reads the one `--base` names.\n",
                 }],
                 messages: Vec::new(),
             },
         )];
+        // A list item's line loses its dash and backticks.
+        assert_eq!(
+            search(&chapters, "for scripts")[0].label,
+            "Save editor › Running from a terminal › --json is for scripts."
+        );
+        // A bold subheading's line loses its asterisks.
         let hits = search(&chapters, "writing a save");
         assert_eq!(
             hits[0].label,

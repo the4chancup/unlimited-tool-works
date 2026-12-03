@@ -41,8 +41,6 @@
 - **All tools**: UTW now keeps a record of the five times it was opened before the current
   one, with the saves opened and written each time. Report a problem's new box `Include earlier sessions` adds
   them to the file, for a problem that began before UTW was last opened, such as a crash.
-- **All tools**: when UTW stops on an error of its own, its dialog now asks for the log file
-  first, with the file's path on a line of its own, and gives the error's details last.
 - **Save editor**: several players can now be selected and their stats edited together. The
   **Select all similar players** button, under the player list, opens a window that selects
   the players like the selected one (a tier's, say), and Ctrl+click adds a row to the
@@ -82,13 +80,10 @@
 
 ### Other stuff
 
-- **All tools**: the sidebar now marks the active tool with a thin outline around its
-  highlight, in place of the bar at its left.
 - **All tools**: the sidebar no longer opens over a window: Help and a tool's windows now stay
   on top of it.
 - **Save editor**: a PES 2017 Texport now carries the 4cc clover as its thumbnail, in place of
   the game's own picture.
-- **Save editor**: the Set PES path button on the Gameplan pitch is now blue.
 - **Save editor and Ruleset editor**: the cards no free allowance covers are now called
   non-free cards, the word 4cc uses, in place of paid cards.
 

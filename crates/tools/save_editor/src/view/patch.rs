@@ -365,19 +365,12 @@ fn contents(ui: &mut egui::Ui, patch: &mut Patch, revision: u64) -> Option<Actio
         }),
     };
     ui.horizontal_wrapped(|ui| {
-        if ui
-            .button("Open patch\u{2026}")
-            .on_hover_text("Pick a patch the Compiler wrote")
-            .clicked()
-        {
+        if ui.button("Open patch\u{2026}").clicked() {
             action = Some(Action::Open);
         }
         if let Some((path, Ok(preview))) = &shown {
             ui.weak(summary_line(path, preview));
-            if add_enabled(ui, !preview.rows.is_empty(), egui::Button::new("Apply"))
-                .on_hover_text("Write the patch into the save as one undoable edit")
-                .clicked()
-            {
+            if add_enabled(ui, !preview.rows.is_empty(), egui::Button::new("Apply")).clicked() {
                 action = Some(Action::Apply);
             }
         }

@@ -299,11 +299,7 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
                             }
                         }
                     }
-                    if ui
-                        .button("Pick\u{2026}")
-                        .on_hover_text("Pick the save to compare the open one against")
-                        .clicked()
-                    {
+                    if ui.button("Pick\u{2026}").clicked() {
                         surrender_focus(ui);
                         if let Some(path) = open_save_dialog() {
                             comparator.exported = None;

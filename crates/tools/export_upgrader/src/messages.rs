@@ -446,31 +446,31 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "save_team_name_repeated",
         Severity::Warning,
-        r#"The save holds the export's team name on a later team too (the line names both teams' IDs)."#,
+        r#"The save holds the export's team name on a later team too."#,
         r#"The first team of that name in the save's order is used; the later one is left out."#,
     ),
     (
         "unmigrated_content",
         Severity::Error,
-        r#"Content of the input that reached the game, or was clearly meant for it, but that the migration does not carry into the output. Examples: two files or folders claiming one place (a second face folder of one slot, two portraits of one), a whole folder under a name the old format refuses, a Team Note entry whose colors do not read, a kit config that does not decode. The line names the cause, and, where another file or folder took the place, that one's path. "Fixing unmigrated content" in this tool's help lists the causes."#,
+        r#"Content of the input that reached the game, or was clearly meant for it, but that the migration does not carry into the output. Examples: two files or folders claiming one place (a second face folder of one slot, two portraits of one), a whole folder under a name the old format refuses, a Team Note entry whose colors do not read, a kit config that does not decode. "Fixing unmigrated content" in this tool's help lists the causes."#,
         r#"It is not migrated, and the run is not clean, so nothing is written. Fix it in the input and upgrade again."#,
     ),
     (
         "migration_clean",
         Severity::Info,
         r#"The report's last line, when there was no Error finding and no finding dropped anything but a leftover."#,
-        r#"The upgraded export is written. The exit code is 0."#,
+        r#"The upgraded export is written."#,
     ),
     (
         "migration_not_clean",
         Severity::Info,
         r#"The report's last line, otherwise."#,
-        r#"Nothing is written. The exit code is 1 after an Error finding, or after a finding that dropped more than a leftover. Fix what the findings name in the old export and upgrade again. If a finding names something the old export does not hold, post the report on the /aesco/ server or the divegrass thread."#,
+        r#"Nothing is written. Fix what the findings name in the old export and upgrade again. If a finding names something the old export does not hold, post the report on the /aesco/ server or the divegrass thread."#,
     ),
     (
         "leftover_dropped",
         Severity::Warning,
-        r#"Content that never reached a player in game, wherever it sits (a refused portrait, a stray file, a second goalkeeper kit, a file directly in `Faces/`, `Boots/` or `Gloves/`). For a dropped part of a Team Note entry, the line names the entry's line in the Note."#,
+        r#"Content that never reached a player in game, wherever it sits (a refused portrait, a stray file, a second goalkeeper kit, a file directly in `Faces/`, `Boots/` or `Gloves/`)."#,
         r#"It is not written, but the run stays clean."#,
     ),
     (
@@ -482,7 +482,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "roster_slot_empty",
         Severity::Warning,
-        r#"A face folder's slot is empty in the save's roster (the line names the slot)."#,
+        r#"A face folder's slot is empty in the save's roster."#,
         r#"It still becomes its player folder, with no `settings.toml`."#,
     ),
     (
@@ -494,31 +494,31 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "wearer_assumed",
         Severity::Info,
-        r#"`--loose` paired a boots or gloves folder with the player at its ID's position in the team's old block of 25 (the line names the folder's four-digit ID and the slot)."#,
+        r#"`--loose` paired a boots or gloves folder with the player at its ID's position in the team's old block of 25."#,
         r#"The pairing is reported so it can be checked. If it is wrong, rename the folder, or upgrade with `--savefile`."#,
     ),
     (
         "wearer_by_name",
         Severity::Warning,
-        r#"A boots or gloves folder carries an ID no save record wears, but its name part is a rostered player's name, and in the save he wears a custom ID (above 100) that no folder of that kind carries (the line names the folder, the slot and the save's ID)."#,
+        r#"A boots or gloves folder carries an ID no save record wears, but its name part is a rostered player's name, and in the save he wears a custom ID (above 100) that no folder of that kind carries."#,
         r#"The folder becomes his as if it were numbered with the save's ID, so his model is not lost. Check that this is the player the folder was meant for."#,
     ),
     (
         "wearer_by_number",
         Severity::Warning,
-        r#"A boots or gloves folder nobody wears has a same-numbered folder of the other kind, which was paired with a save ID by name, number or order. A player also wears that ID for this kind, with no folder carrying it, so the folder takes it too (the line names the folder, the slot, the save's ID and `from`, the folder it followed)."#,
+        r#"A boots or gloves folder nobody wears has a same-numbered folder of the other kind, which was paired with a save ID by name, number or order. A player also wears that ID for this kind, with no folder carrying it, so the folder takes it too."#,
         r#"The folder becomes the player's as if it were numbered with the save's ID, so his model is not lost. Check that this is the player the folder was meant for."#,
     ),
     (
         "wearer_by_order",
         Severity::Warning,
-        r#"The boots (or the gloves) had as many unworn folders as worn custom IDs no folder carried, so they were paired in order of ID and folder number (the line names the folder, the slot and the save's ID)."#,
+        r#"The boots (or the gloves) had as many unworn folders as worn custom IDs no folder carried, so they were paired in order of ID and folder number."#,
         r#"The folder becomes the player's as if it were numbered with the save's ID, so his model is not lost. Check that this is the player the folder was meant for."#,
     ),
     (
         "texture_duplicate_dropped",
         Severity::Warning,
-        r#"A folder of the upgraded export held one texture stem twice, a `.dds` beside a `.ftex`, which the compiler would refuse (the line names the dropped file and `kept`, the `.dds`'s path)."#,
+        r#"A folder of the upgraded export held one texture stem twice, a `.dds` beside a `.ftex`, which the compiler would refuse."#,
         r#"The `.ftex` is dropped and the `.dds` kept, and the run stays clean. Check the kept one is the texture meant."#,
     ),
     (
@@ -536,8 +536,8 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "kit_texture_copied",
         Severity::Info,
-        r#"A kit's config names another texture for a number or name (the line names the kit, the stem and where it came from)."#,
-        r#"The named texture was copied into the kit under the stem the line names."#,
+        r#"A kit's config names another texture for a number or name."#,
+        r#"That texture was copied into the kit."#,
     ),
     (
         "kit_texture_hoisted",
@@ -554,7 +554,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "logo_small_carried",
         Severity::Info,
-        r#"The old `_r` small logo is a different drawing (the line gives how much it differs)."#,
+        r#"The old `_r` small logo is a different drawing."#,
         r#"It is kept as `logo_small.png`."#,
     ),
     (
@@ -578,14 +578,14 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "model_far_dropped",
         Severity::Warning,
-        r#"A model whose every vertex sits more than 5000 units from the origin, which is how old exports hid a template's default face, hair or glove, by moving the whole model out of view. The line names the file and its vertex count."#,
+        r#"A model whose every vertex sits more than 5000 units from the origin, which is how old exports hid a template's default face, hair or glove, by moving the whole model out of view."#,
         r#"It is not written (the compiler would refuse it), but the run stays clean. A boots or gloves folder left with no model hides the boots or hands."#,
     ),
     (
         "antiblur_dropped",
         Severity::Info,
-        r#"An `.fmdl` carrying anti-blur copies (duplicate meshes older models added to stay sharp under the game's blur, the line naming how many)."#,
-        r#"The model is written without them, and its meshes no longer ask for them, so nothing adds them back. Nothing to do."#,
+        r#"An `.fmdl` carrying anti-blur copies (duplicate meshes older models added to stay sharp under the game's blur)."#,
+        r#"The model is written without them, and its meshes no longer ask for them, so nothing adds them back."#,
     ),
     (
         "custom_model_missing",
@@ -597,7 +597,7 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
         "custom_model_not_worn",
         Severity::Info,
         r#"In the save, a rostered player wears a custom boots or gloves ID that is the number of a folder of the other kind, the save's way of wearing no custom item of the kind."#,
-        r#"His `settings.toml` gets the hide ID of the kind (55 for boots, 11 for gloves), which the game also shows as no model. Nothing to do."#,
+        r#"His `settings.toml` gets the hide ID of the kind (55 for boots, 11 for gloves), which the game also shows as no model."#,
     ),
     (
         "custom_model_unpaired",
@@ -614,25 +614,25 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
     (
         "settings_value_refused",
         Severity::Warning,
-        r#"A stored value that no key of a `settings.toml` or `ingame_face.toml` the upgrade writes for the player can hold (the line names the slot, the player, the key and the value)."#,
+        r#"A stored value that no key of a `settings.toml` or `ingame_face.toml` the upgrade writes for the player can hold."#,
         r#"It is left out of that file."#,
     ),
     (
         "settings_not_generated",
         Severity::Error,
-        r#"A player's `settings.toml` could not be generated at all (the line names the error)."#,
+        r#"A player's `settings.toml` could not be generated at all."#,
         r#"The run is not clean, so nothing is written."#,
     ),
     (
         "coverage_tag_chosen",
         Severity::Info,
-        r#"The coverage tag the output's name took, and what decided it (the line names them): `flag` for `--coverage`, `name` for a tag word the name already carried, `midcup` or `additions` for text the name holds, `default` when it holds neither."#,
+        r#"The coverage tag the output's name took, and what decided it: `flag` for `--coverage`, `name` for a tag word the name already carried, `midcup` or `additions` for text the name holds, `default` when it holds neither."#,
         r#"Check the tag is what the export should be. If it is not, upgrade again with `--coverage`, or, when the tag came from the name (`name`), fix the name's second word first."#,
     ),
     (
         "staging_folder_removed",
         Severity::Info,
-        r#"An earlier run's incomplete output folder, the output's name with `.upgrading` appended, was still there when this run started (the line names it)."#,
+        r#"An earlier run's incomplete output folder, the output's name with `.upgrading` appended, was still there when this run started."#,
         r#"It was removed before this run wrote its output."#,
     ),
     // The structure pass's codes, in `ISSUE_CODES` order.

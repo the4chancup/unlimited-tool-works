@@ -45,13 +45,9 @@ log of one run.
 Checking a team for the DBC
 ---------------------------
 
-The Save editor checks teams against the DBC7's rules from the start, so there is nothing to
-set up: prepare your team, then click the Live AATF button to check it. To check several
-teams in one go, use Multi-team AATF in the Savefile menu.
-
-The editor also comes with the rulesets from several recent cups built in. To check against
-another cup's rules, pick them in the dropdown on the toolbar, to the left of the Live AATF
-button.
+The Save editor checks teams against the DBC7's rules from the start: click the Live AATF
+button to check yours. To check several teams in one go, use Multi-team AATF in the Savefile
+menu. The dropdown to the left of the Live AATF button holds other recent cups' rules.
 
 
 Upgrading old exports
@@ -62,17 +58,14 @@ Exports in the old format need upgrading once before they compile here.
 1. Put the old exports in the old_exports folder: folders, .zip or .7z files.
 2. Drag your PES savefile onto quick_upgrade.bat. The savefile is the file named
    EDIT00000000, in the game's save folder under Documents\KONAMI.
-3. The upgraded exports land in the exports folder. The window lists each export's
-   warnings and errors, says why for each export that was not upgraded, and ends with how
-   many were. Info messages are left out of the window: the whole report is in
-   upgrade_log.txt beside the launcher, until the next run replaces it.
-4. Then move the upgraded old exports out of old_exports. An export already upgraded is not
-   upgraded again: the next run lists it as not upgraded ("the output folder already
-   exists") and leaves its folder in exports as it is.
+3. The upgraded exports land in the exports folder, and the window says why for each export
+   that was not upgraded.
+4. Then move the upgraded old exports out of old_exports, or the next run lists them as not
+   upgraded ("the output folder already exists").
 
 The referee export (its name starts with refs, such as "refs Spring") takes no savefile, so
 quick_upgrade.bat lists it as not upgraded. Upgrade it from a console in this folder (step
-4 of "Compiling" below shows how to open one), with the export's own name in place of
+3 of "Compiling" below shows how to open one), with the export's own name in place of
 refs Spring:
 
     UTW.exe export-upgrader upgrade "old_exports\refs Spring" -o exports
@@ -84,14 +77,11 @@ Compiling
 1. Put the exports to compile in the exports folder (the upgraded ones are already there).
 2. Close PES, then double-click quick_compile.bat. It compiles every export in the exports
    folder and installs the result in the game.
-3. Read the report, then press a key to close the window. It lists warnings and errors
-   only: the whole report, Info messages included, is in compile_log.txt beside the
-   launcher, until the next run replaces it.
-4. The game needs the cup's official DpFileList.bin. If the report says dpfilelist_outdated
-   or dpfilelist_not_official, the game's list is a different one, and the report names the
-   command that installs the official one. To run it, close PES, open the folder that holds
-   UTW.exe, click the address bar at the top of the window, type cmd and press Enter. In
-   the black window that opens, type
+3. The game needs the cup's official DpFileList.bin. If the compile reports
+   dpfilelist_outdated or dpfilelist_not_official, the game's list is a different one. To
+   install the official one, close PES, open the folder that holds UTW.exe, click the
+   address bar at the top of the window, type cmd and press Enter. In the black window that
+   opens, type
 
        UTW.exe compiler upgrade-dpfl
 
@@ -104,9 +94,8 @@ Compiling
 
        UTW.exe compiler upgrade-dpfl --yes
 
-   This is needed once per game folder. If the report said dpfilelist_outdated, the
-   compile stopped before compiling anything, so double-click quick_compile.bat again
-   afterwards.
+   This is needed once per game folder. If the compile reported dpfilelist_outdated,
+   it stopped before compiling anything, so double-click quick_compile.bat again afterwards.
 
 
 For VGL's organizer
@@ -119,7 +108,7 @@ For VGL's organizer
       CPKs in it and replaces its DpFileList.bin, and every compile writes CPKs into it.
       To undo all of that, delete the download folder and put the copy back.
 
-   b. Install the cup's official DpFileList.bin. Step 4 of "Compiling" above shows how:
+   b. Install the cup's official DpFileList.bin. Step 3 of "Compiling" above shows how:
       run UTW.exe compiler upgrade-dpfl, read what it lists, then run it again with
       --yes. Do it now, not when a compile asks for it: the game loads only the CPKs its
       DpFileList.bin names, and a compile stops when the list lacks the CPKs it writes.
@@ -154,7 +143,7 @@ For VGL's organizer
    data\teams_list.txt, which holds the league's 52 teams at their VGL 27 IDs, /@/ 781
    to /zzz/ 832, so each team of the official save needs the ID the list gives it. The
    compile refuses a team the list lacks, as team_name_unknown. If a team joins later, open
-   a console in this folder as step 4 of "Compiling" shows, and run, with the save's own
+   a console in this folder as step 3 of "Compiling" shows, and run, with the save's own
    path in place of official\EDIT00000000:
 
        UTW.exe save-editor export-teams-list "official\EDIT00000000"
@@ -168,7 +157,7 @@ For VGL's organizer
    which is the game's own save under Documents\KONAMI when the line is not set. The old
    file is kept beside it as .bak. When the official save is that save, this step is
    already done. For another save file, close PES, open a console in this folder as
-   step 4 of "Compiling" shows, and run, with the save's own path in place of
+   step 3 of "Compiling" shows, and run, with the save's own path in place of
    official\EDIT00000000:
 
        UTW.exe save-editor apply-patch output\aesthetics_patch.toml --base "official\EDIT00000000" --out "official\EDIT00000000"

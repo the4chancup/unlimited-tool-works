@@ -1419,7 +1419,7 @@ const CONDITION_DEFS = [
       + UPDATE_SAMPLE.version,
     tip: () => APP_NAME + " v" + UPDATE_SAMPLE.version + " " + UPDATE_SAMPLE.stage
       + (S.updateInstalled ? " is installed. Restart to start using it."
-        : " is out. Click Details to see what changed and to update."),
+        : " is out."),
     // In the link blue and clickable as Details is, as the toolbar's unsaved
     // changes label: seen without a dialog opening by itself.
     link: true,
@@ -1933,8 +1933,8 @@ function updateNow() {
 function openUpdateReady() {
   const v = UPDATE_SAMPLE.version;
   window_("Update ready",
-    h("p", {}, "v" + v + " " + UPDATE_SAMPLE.stage + " is installed. Restart to start using it."
-      + " The program you are running now has been moved to a folder named old, beside the new one."),
+    h("p", {}, "v" + v + " " + UPDATE_SAMPLE.stage + " is installed."
+      + " The version you are running was moved to a folder named old, beside it."),
     [button("Restart now", () => window_("Restart",
         weak("Closes the window, asking about unsaved changes first, and starts the new version"),
         [button("OK", () => {
@@ -2023,7 +2023,7 @@ const TOOL_SETTINGS_SPEC = {
 // with the settings key, then the row's tip, so a
 // member who edits settings.toml by hand still finds it.
 const sRow = (label, key, tip, widget) =>
-  h("tr", {}, h("td", {}, h("span", { title: key + ": " + tip }, label)),
+  h("tr", {}, h("td", {}, h("span", { title: key + (tip && ": " + tip) }, label)),
     h("td", {}, widget));
 
 // rfd's native picker, "folder" or "file"; closing it returns to the menu.
@@ -2045,8 +2045,8 @@ function perVersionRows() {
   const toggle = h("label", {
       class: "cb",
       title: filled
-        ? "Empty every version's folder to switch this off, because a filled one is still used while it is hidden."
-        : "Gives each PES version a folder of its own, for installs whose folders do not follow one pattern." },
+        ? "Empty every version's folder to switch this off."
+        : "For installs whose folders do not follow one pattern." },
     h("input", { type: "checkbox", checked: S.perVersionFolders, disabled: filled,
       onchange: e => { S.perVersionFolders = e.target.checked; drawSettings(); } }),
     " A folder per version");
@@ -2059,7 +2059,7 @@ function perVersionRows() {
         if (e.target.value) folders[key] = e.target.value; else delete folders[key];
         settingChanged(); drawSettings(); } });
     rows.push(sRow("PES " + year + " folder", "pes_folders." + key,
-      "PES " + year + "'s own folder, used as written instead of the PES folder above. Leave it empty to use the PES folder above.",
+      "Used instead of the PES folder above, unless it is empty.",
       [edit, browse("folder")]));
   }
   return rows;
@@ -2078,19 +2078,19 @@ function commonSettingsRows() {
     v => { c.theme = v; saveSettings(); });
   theme.id = "set-theme";
   return [
-    sRow("PES version", "pes_version", "The PES version for the tools that work with one game, the same setting as the sidebar's PES version box.",
+    sRow("PES version", "pes_version", "The same setting as the sidebar's PES version box.",
       // The blocked reason on a hover-sensing wrapper, as in the sidebar.
       h("span", { title: S.blocker ? pesSelectorTip() : null },
         combo(PES_VERSIONS.map(v => [v, "PES " + v]), c.pes_version, setPesVersion,
           { disabled: !!S.blocker, title: pesSelectorTip("The PES version for the tools that work with one game") }))),
-    sRow("PES folder", "pes_folder_path", "The folder PES is installed in, where ** stands for the version's two digits (20** becomes 2019 for PES 2019). When the folder you browse to has the selected version's year in its name, the year is stored as 20** so that switching versions switches folders too. Any other folder is stored as you picked it.",
+    sRow("PES folder", "pes_folder_path", "The folder PES is installed in. ** stands for the version's two digits, so the folder follows the PES version (20** is 2019 for PES 2019).",
       [text("pes_folder_path"), browse("folder")]),
     ...perVersionRows(),
-    sRow("Exports folder", "exports_folder_path", "The exports folder a compile reads when no other folder is given. A relative path starts from the folder UTW.exe is in.",
+    sRow("Exports folder", "exports_folder_path", "The folder the Compiler reads exports from. A relative path starts from the folder UTW.exe is in.",
       [text("exports_folder_path"), browse("folder")]),
-    sRow("Threads", "thread_count", "How many processor threads a tool's run uses, where 0 means all of them but one.",
+    sRow("Threads", "thread_count", "How many processor threads a run uses. 0 means all of them but one.",
       num("thread_count", { id: "set-thread-count" })),
-    sRow("Memory cap", "memory_cap_percent", "The most memory a tool's run may budget for, in percent of the PC's memory.",
+    sRow("Memory cap", "memory_cap_percent", "The share of the PC's memory a run can use.",
       [num("memory_cap_percent", { step: "any" }), " %"]),
     // Bounded to the stock band: boots 1 to 100, gloves 11 to 100 (save_editor.md "Full
     // Player Customization (FPC)").
@@ -2098,11 +2098,11 @@ function commonSettingsRows() {
       num("fpc_hide_boots_id", { min: 1, max: 100 })),
     sRow("FPC hide gloves ID", "fpc_hide_gloves_id", "The gloves ID a full-body (FPC) player gets from Hide default body or an fpc_on marker. The game has no gloves with this ID, and 4cc uses 11.",
       num("fpc_hide_gloves_id", { min: 11, max: 100 })),
-    sRow("Theme", "theme", "The window's color theme.", theme),
-    sRow("Invert number scrolling", "invert_number_scrolling", "Reverses the mouse wheel over a number box: wheel down then raises the number, and wheel up lowers it. Sliders and toggles always move right on wheel down, and a dropdown always takes the item below. Scrolling a pane is not affected.",
+    sRow("Theme", "theme", "", theme),
+    sRow("Invert number scrolling", "invert_number_scrolling", "Wheel down over a number box raises the number, and wheel up lowers it.",
       h("input", { type: "checkbox", checked: c.invert_number_scrolling,
         onchange: e => { c.invert_number_scrolling = e.target.checked; settingChanged(); } })),
-    sRow("Check for updates", "check_for_updates", "Whether the program checks for a newer version.",
+    sRow("Check for updates", "check_for_updates", "",
       h("input", { type: "checkbox", checked: c.check_for_updates,
         onchange: e => { c.check_for_updates = e.target.checked; settingChanged(); } })),
   ];

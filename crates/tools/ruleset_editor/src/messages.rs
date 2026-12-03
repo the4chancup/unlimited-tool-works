@@ -67,8 +67,8 @@ impl Code {
 const CATALOG: &[(Code, &str, &str)] = &[
     (
         Code::RulesFinding,
-        r#"`validate`: the rules file could not be loaded; the line names where it failed (a line and column when the text is broken, the entry that broke a rule) or, failing that, what went wrong."#,
-        r#"The file is unchanged; the exit code is 1. Fix the file in a text editor and run it again."#,
+        r#"`validate`: the rules file does not load, for the reason the line gives."#,
+        r#"Fix the file in a text editor and run it again."#,
     ),
     (
         Code::LogicUpdated,
@@ -78,7 +78,7 @@ const CATALOG: &[(Code, &str, &str)] = &[
     (
         Code::LogicAlreadyCurrent,
         r#"`update-logic`: the file already carries this build's checking code."#,
-        r#"The file is left as it was; nothing is written."#,
+        r#"The file is left as it was."#,
     ),
     (
         Code::SummaryWritten,

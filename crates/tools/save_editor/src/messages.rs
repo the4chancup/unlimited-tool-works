@@ -255,7 +255,7 @@ const CATALOG: &[(Code, &str, &str)] = &[
     ),
     (
         Code::PatchTeamApplied,
-        r#"`apply-patch` found the team in the save and wrote at least one of its patch players. A team whose patch players the save lacks entirely is not listed."#,
+        r#"`apply-patch` found the team in the save and wrote at least one of its patch players."#,
         r#"Nothing to do."#,
     ),
     (
@@ -271,12 +271,12 @@ const CATALOG: &[(Code, &str, &str)] = &[
     (
         Code::PlayerDiff,
         r#"`diff` lists one field of a player who is in both saves, old value to new."#,
-        r#"It is a report row. Differences are the output, so the command exits 0."#,
+        r#"Nothing to do."#,
     ),
     (
         Code::PlayerOnlyIn,
-        r#"`diff` found a player who is in one save alone (the line says which)."#,
-        r#"It is a report row, and there is nothing to do."#,
+        r#"`diff` found a player who is in one save alone."#,
+        r#"Nothing to do."#,
     ),
     (
         Code::TeamsListAdded,
@@ -300,7 +300,7 @@ const CATALOG: &[(Code, &str, &str)] = &[
     ),
     (
         Code::TeamsListKept,
-        r#"`export-teams-list` reports the rows that ended unchanged (the line gives the count)."#,
+        r#"`export-teams-list` reports how many rows ended unchanged."#,
         r#"Nothing to do."#,
     ),
     (
@@ -315,33 +315,33 @@ const CATALOG: &[(Code, &str, &str)] = &[
     ),
     (
         Code::TeamsListReadOnly,
-        r#"`export-teams-list --yes` could not write the file into the data folder, because none is chosen yet or it cannot be written to (the line gives the reason)."#,
+        r#"`export-teams-list --yes` could not write the file into the data folder, because none is chosen yet or it cannot be written to."#,
         r#"Nothing is written, and the command exits 1."#,
     ),
     (
         Code::AatfViolation,
-        r#"`check-aatf` found one rule the team breaks under the ruleset (the line names the team, the player for a player's violation, the rule and what is wrong)."#,
+        r#"`check-aatf` found one rule the team breaks under the ruleset."#,
         r#"An error-severity violation makes the command exit 1, while a warning alone leaves it at 0."#,
     ),
     (
         Code::AatfCheckFailed,
-        r#"`check-aatf` could not check the team, because the ruleset's check itself failed on it, so the team has no result (the line gives the error)."#,
+        r#"`check-aatf` could not check the team, because the ruleset's check itself failed on it."#,
         r#"The other teams are still checked, but the command exits 1."#,
     ),
     (
         Code::AatfRulesetGone,
-        r#"`check-aatf` ran without `--rules`, and the ruleset picked last in the Save editor is gone from the data folder or no longer loads (the line names it)."#,
-        r#"The official ruleset built into Unlimited Tool Works, which the line names, is checked instead. Pick the cup's rules again in the dropdown on the Save editor's toolbar."#,
+        r#"`check-aatf` ran without `--rules`, and the ruleset picked last in the Save editor is gone from the data folder or no longer loads."#,
+        r#"The official ruleset built into Unlimited Tool Works is checked instead. Pick the cup's rules again in the dropdown on the Save editor's toolbar."#,
     ),
     (
         Code::FpcInnersBreakHiding,
         r#"The player wears inners under a hidden body, which breaks the hiding."#,
-        r#"Nothing is changed for you. Take the inners off, or the body will not hide."#,
+        r#"Take the inners off."#,
     ),
     (
         Code::FpcUndershortsBreakHiding,
         r#"The player wears undershorts under a hidden body, which breaks the hiding."#,
-        r#"Nothing is changed for you. Take the undershorts off, or the body will not hide."#,
+        r#"Take the undershorts off."#,
     ),
     (
         Code::FpcTapingShowsPieces,
@@ -351,7 +351,7 @@ const CATALOG: &[(Code, &str, &str)] = &[
     (
         Code::FpcGlovesCheckboxWinterGloves,
         r#"Outfielder gloves is Worn in winter with Gloves ID 0, so the player wears winter gloves in winter conditions."#,
-        r#"Nothing is changed for you. Set Outfielder gloves to Off, or give the player a gloves ID, if that is not wanted."#,
+        r#"Set Outfielder gloves to Off, or give the player a gloves ID, if that is not wanted."#,
     ),
 ];
 

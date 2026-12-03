@@ -1671,10 +1671,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         2017 save (captures and scripts in `.tmp/look4/`): the fills, the wash and the active
         cell's edge have the draft's colours; the draft's one-pixel lines inside the filled
         names are not drawn
-    - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks. Its brief also
-      carries the draft's sort affordances `look3` saw missing: a hovered heading's text in
-      the strong colour (`.sqheads th:hover`), and its tooltip's sort hint after the name
-      ("Centre Back (click to sort greatest first)", the draft's `quickTip` call)
+    - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks, in three slices on
+      SWE-2 Flash:
+      - [ ] **s2a** a heading's click sorts the rows (SE-GUI-97). Briefed
+        (`.tmp/lead/brief_squad_s2a.md`); launches when a cargo job's place frees, after 0.0.3's
+        slices. The draft's tooltip lost its sort hint, and its headings keep room for the
+        triangle, so a click moves nothing
+      - [ ] **s2b** [after s2a] the Show row and "Only the cards each player has" (SE-GUI-96,
+        with SE-GUI-97's Cards held clause)
+      - [ ] **s2c** [after s2a] Live AATF's marks (SE-GUI-101)
     - [ ] **s3** [after s2] keys and block edits, the selected players' rows taking the
       edits (SE-GUI-108's edit clauses). Its brief also makes the cards' boxes and the
       Captain radio live, as the draft's `.sqbox` and `.sqradio` are (a click toggles the
@@ -8133,7 +8138,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         round
         - [~] `fixc1c` the fix slice of `C1c` and `C1d`, on SWE-2 Flash since 2026-12-03 in
           `4cc-studio-temp/sk_fixc1c` (branch `sk/fixc1c`, brief and log
-          `.tmp/brief_fixc1c.{md,run.log}` there)
+          `.tmp/brief_fixc1c.{md,run.log}` there). Landed first time and read whole; `C1c-4`
+          is rejected on its red run (on PES 2015 to 2017 a player's boots are part of his
+          face, now said in `pipeline.md`). The lead merged two test helpers into one; next its
+          checks (`.tmp/lead/chain.sh`, logs `chain_c1c.log` and `chain_main.log` beside it),
+          the commit and the merge
       - [~] `C1e` exports: `aesthetics_export`, `export_upgrader`, `cpk`. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1e-1` the upgrader's `boots_folder`/`gloves_folder` comments name the modelless
@@ -8176,23 +8185,32 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           then its Astra round on the Devin route
           - [x] `fixc1hb` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
             (`01e8f765`)
-  - [ ] **text** A full pass over the text members read in what 0.0.3 ships, cutting what
+  - [~] **text** A full pass over the text members read in what 0.0.3 ships, cutting what
     states the obvious and fixing what else the three Shakespeare readings find (the
     maintainer, 2026-12-03): help pages, messages, tooltips, labels, dialogs, the bundled
-    readme, the comments written into settings files. One slice per tool, on SWE-2.1 XHigh,
-    each starting once that tool's converge fixes are merged; the lead reads every cut:
-    - [ ] **upgrader** the Export upgrader's help and messages, briefed in
-      `4cc-studio-temp/sk_textup` (branch `sk/textup`, brief `.tmp/brief_textup.md` there);
-      launches when a cargo job's place frees
+    readme, the comments written into settings files. The lead makes it, tool by tool, with
+    `.tmp/lead/ui_strings.py` listing a crate's strings and their copies: the work is reading,
+    and a sidekick's table of edits would take as long to review. Edited on main since
+    2026-12-03, each slice's tests and `just draft-help` still to run:
+    - [~] **upgrader** the Export upgrader's help and its own messages
     - [ ] **compiler** [after fixc1c] the Compiler's help and messages, with the "When" texts
-      the upgrader copies from them word for word
-    - [ ] **save_editor** [after fixc1ab, fixc1hb] the Save editor's help, messages and window
-    - [ ] **widgets** the Ruleset editor and the widgets it shares with the
-      Save editor
-    - [ ] **shell** [after fixc1ab] the window around the tools: its settings, dialogs, help
-      and the report's readme
-    - [ ] **bundle** the bundled readme, the settings files' comments and the changelog's
-      `[Unreleased]` lines
+      the upgrader copies from them word for word. Drafted, to apply once `fixc1c` is merged:
+      - the two help pages, `.tmp/lead/compiler_01_exports.md` and
+        `compiler_02_command_line.md`, over `crates/tools/team_compiler/help/`. The order of the
+        sections is new; the topics' test in `lib.rs` and "The help chapter has two topics" in
+        `spec/team_compiler/README.md` name the old ones
+      - the messages: `.tmp/lead/catalog_cut.py <catalog.rs> <upgrader messages.rs> --write`
+        (its dry run read), then the tests that pin a changed text; the note "Where a row says
+        "the line"" (`studio_core` `help/mod.rs`) goes if no row says it any more
+    - [~] **save_editor** the Save editor's help, messages and tooltips. Left: its help's
+      command-line page [after fixc1ab], drafted in `.tmp/lead/save_editor_01_command_line.md`
+    - [~] **widgets** the Ruleset editor's help, messages and `--help` lines (its window's
+      text waits for its draft to be buildable); the widgets it shares with the Save editor
+      needed no edit
+    - [~] **shell** the core help pages, the settings' tooltips and the update dialog. The other
+      dialogs and tooltips were read and need no edit
+    - [~] **bundle** the bundled readme and the changelog's `[Unreleased]` lines; the settings
+      files' comments needed no edit
   - [~] **manual** the manual scenarios whose behaviour 0.0.3 changes, on a bundle built
     from main after `hide` merges (`just release 0.0.3-dev` in a clean worktree; building
     since 2026-12-03 in `4cc-studio-temp/rel003_manual` at `0340f4f1`, log
