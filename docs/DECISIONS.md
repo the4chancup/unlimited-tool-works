@@ -21191,3 +21191,12 @@ run on Astra.
 Why: the maintainer's ruling. With Carbon out, Tier 1's second paid loop would only be a
 second Astra loop over the same surface.
 Plan: RUNBOOK.md "Review rounds" (the tiers) and the dev cycle chart's Carbon step edited.
+
+## 2026-12-03 — save_editor, release — the Squad screen's gate reads a version ending in `-dev`, and its tests draw the segment themselves
+Decision: the toggle's `Squad` segment shows when the build's version ends in `-dev`, not when
+it holds `-dev` anywhere; the Squad screen's tests set the segment shown before they press it.
+Why: a build handed to an organizer gives main's version a number after `-dev`
+(`0.0.3-dev.1`, RUNBOOK "A hand-given build"), and it must not show the unfinished screen any
+more than a release does. The tests run in every build, the release's included, so a test that
+relied on the version to draw the segment would fail on the release commit.
+Plan: plans/save_editor.md "The Squad screen" edited.

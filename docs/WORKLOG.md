@@ -27,9 +27,12 @@ while it runs, so a maintainer who meets it in a report finds it on that line.
 One line per piece of work in flight; the items below hold the detail.
 
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
-  is under way; the Squad screen's hiding (`SQUAD/s1/hide`) runs, the lead's audit and
+  is under way; the Squad screen is kept to development builds (`SQUAD/s1/hide`, merged
+  `0340f4f1`), the lead's audit and
   design-health pass are done, and the converge review's first round
-  (`REL003/converge/review`, `C1`) runs. The checkpoint passed at `96cbbfb7`.
+  (`REL003/converge/review`, `C1`) runs. The checkpoint passed at `96cbbfb7`; `s1d` and
+  `hide`, merged since, wait on the pipeline running on `0340f4f1`
+  (`.tmp/pipeline_0340f4f1.log`); `fixs4ab` (`0b01775a`, tests only) waits for the next.
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
   review loops over the tooling end as they stand, their planned items are dropped, and the
@@ -170,7 +173,7 @@ One line per piece of work in flight; the items below hold the detail.
   (160 points, built in `warnmenu`); the review that 1a and 1b never had: its SWE-2.1
   round `S1ab` ruled (22 accepted, one of reach (a)), its fixes `fixs1ab` in two slices,
   both merged (`fixs1aba` `7e0a650b`, `fixs1abb` `1912327a`), the loop's next round
-  `S2ab` ruled, its fixes `fixs2ab` merged (`0cadb66e`) and `perfs2ab` committed (`5fb42e7e`), the next round `S3ab` ruled (13 accepted, one of reach (a)), its fixes `perfs3ab` (`9afe8f56`) and `fixs3ab` merged (`28a76240`), the next round `S4ab` ruled (15 accepted, none of reach (a)), which ends the SWE-2 loop, its fixes `fixs4ab` running on SWE-2 Flash Medium, and the paid round `P1ab` next; `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
+  `S2ab` ruled, its fixes `fixs2ab` merged (`0cadb66e`) and `perfs2ab` committed (`5fb42e7e`), the next round `S3ab` ruled (13 accepted, one of reach (a)), its fixes `perfs3ab` (`9afe8f56`) and `fixs3ab` merged (`28a76240`), the next round `S4ab` ruled (15 accepted, none of reach (a)), which ends the SWE-2 loop, its fixes `fixs4ab` merged (`0b01775a`), and the paid round `P1ab` next; `p61`'s fixes `fixs1p61` merged (`ad919ca5`); `warnmenu` seen in the build
   beside the draft, its fixes `fixs1warnmenu` merged (`0e9efa16`); the paid round `P1ab` on Astra (DECISIONS 2026-12-03); the maintainer's
   answers of 2026-12-01 go into the build as `warnmenu` and `p61`; the look beside the draft is done, its
   mixed mark's colour answered (the warning colour, built in `warnmenu`), the buttons'
@@ -186,8 +189,8 @@ One line per piece of work in flight; the items below hold the detail.
   (`11a4efa5`), `s1b2` (the remaining column groups) merged (`7bbb0779`), both seen
   beside the draft and their differences fixed (`look1`, `09cd00cb`; `look2`); `s1c`,
   the upward headings, merged (`0a182559`) and seen beside the draft (`look3`); `s1d`, the
-  selection, merged (`9f8e8bfe`); `hide`, the screen kept out of release 0.0.3, and
-  `look4`, the selection beside the draft, next.
+  selection, merged (`9f8e8bfe`); `hide`, the screen kept out of release 0.0.3, merged
+  (`0340f4f1`); `look4`, the selection beside the draft, next.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
   first").
@@ -347,6 +350,8 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
    draft on 2026-11-22, and the Export upgrader's draft took the same window, log and counts.
    The maintainer approved both drafts on 2026-11-22, the Compiler's with the logo and
    portrait findings, the upgrader's once each export's two names stood under their columns.
+   When the Compiler leaves `CLI_ONLY`, the DpFileList Effects get back "Upgrade DpFileList,
+   in the Compiler's toolbar" before their command (`C1c-3` took it out for release 0.0.3).
    The Sizes colouring and sorting were drafted and stamped the same day
    (`plans/team_compiler/gui.md` "Sizes and sorting"). The view is built in ordered slices (Opus), each landing and reviewed before
    the next is briefed:
@@ -1646,11 +1651,15 @@ draft checked, handed over by the maintainer 2026-11-23. **After the detour**, i
         67 minutes, landed first time; merged 2026-12-03 (`9f8e8bfe`, +780/-13). The lead's
         review found one gap: no test reads the active cell brought back inside a smaller
         table (another team, a ruleset with fewer columns); its test goes into `hide`
-      - [~] **hide** [after s1d] the Squad segment shown only in a build whose version has a
-        `-dev` part (plan "The Squad screen", DECISIONS 2026-12-03), main's version to
+      - [x] **hide** [after s1d] the Squad segment shown only in a build whose version ends
+        in `-dev` (plan "The Squad screen", DECISIONS 2026-12-03), main's version to
         `0.0.3-dev`, so release 0.0.3 leaves the screen out (`REL003/hide`); with it, s1d's
-        owed test of the active cell clamped into a smaller table. Running since 2026-12-03 on
-        SWE-2 Flash Medium, `sk/squad_hide` at `79817b80` (brief in its worktree's `.tmp/`)
+        owed test of the active cell clamped into a smaller table. SWE-2 Flash Medium, 36
+        minutes, landed first time. The lead's review found two gaps of its own brief, fixed
+        before the merge: the Squad tests failed in a release build (they now draw the segment
+        themselves), and a hand-given `0.0.3-dev.1` counted as a development build (the gate
+        now reads a version ending in `-dev`; DECISIONS 2026-12-03). Prevention: none, found
+        in review at no real cost. Merged 2026-12-03 (`0340f4f1`)
       - [ ] **look4** [after s1d] the built window beside the draft: the selection's wash,
         edge and filled rows
     - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks. Its brief also
@@ -5800,7 +5809,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         scroll alone, as the draft does (proposals P59 asks otherwise). Its look beside the
         draft done (1c-iii's `look`)
         - [ ] **P1ab** the one paid round over 1a and 1b (Tier 2; on Astra, as every paid
-          round until further notice, DECISIONS 2026-12-03), run once `fixs4ab` merges; owed since
+          round until further notice, DECISIONS 2026-12-03), next now `fixs4ab` is merged; owed since
           2026-11-22 and never run: the rulings file holds no round over `ac0d6dbb` or
           `ffa45247`. Its surface is their code as it stands now, which the later slices
           and their rounds have reworked, so its brief names what those rounds settled.
@@ -5866,7 +5875,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             The next review owed is the paid round `P1ab`, on Astra (DECISIONS 2026-12-03);
             its brief's Settled list says a test-gap concern
             names a wrong version a maintainer could plausibly write (S4abb-6's gap)
-          - [~] **fixs4ab** the round's fixes, one SWE-2 Flash Medium slice that owes no round
+          - [x] **fixs4ab** the round's fixes, one SWE-2 Flash Medium slice that owes no round
             of its own: the group's keep and end rules on selector and category picks, Down
             and a removal from a group led off its top row, a team-scoped Select's scroll,
             filter, selector and match, the box pitch, the excluded star and attitude, cards
@@ -5876,8 +5885,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             `4cc-studio-temp/sk_fixs4ab` (log `.tmp/brief_fixs4ab.run.log` there). The first
             session wrote every deliverable, then was cut at the model's per-reply output
             limit during the red runs, twice more on resuming; a fresh session finishes the
-            red runs, Verify and the report (`.tmp/brief_fixs4ab_r2.md` there). On its end,
-            the lead's review of the diff, tests rerun, then commit and merge
+            red runs, Verify and the report (`.tmp/brief_fixs4ab_r2.md` there), in 30
+            minutes. The lead's review found nothing to change; merged 2026-12-03
+            (`0b01775a`)
       - [x] 1c the locks: what the players do not share empty and locked, the cards' mixed
         mark, no Live AATF marks or Cards used badge, the Player menu's one-player entries
         disabled (SE-GUI-92 but its edits), in three SWE-2 slices (2026-11-29: new slices go
@@ -7996,11 +8006,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   Export upgrader stay CLI-only on main's sidebar (ST-SIDE-08, ST-SIDE-11), so the
   Compiler's view (`GRID`) needs no hiding; the Save editor's Squad screen (`SQUAD`) does.
   The course, put to the maintainer 2026-12-03:
-  - [ ] **hide** The Squad screen's segment of the Save editor's toggle left out of the
-    release build: shown only when the version has a `-dev` part (plan "The Squad screen",
-    DECISIONS 2026-12-03); built in `SQUAD/s1/hide`
-  - [ ] **similar** `0.0.2-similar`'s review closed: `S4ab` ruled and fixed, then its paid
-    round `P1ab`, on Astra once `fixs4ab` merges
+  - [x] **hide** The Squad screen's segment of the Save editor's toggle left out of the
+    release build: shown only when the version ends in `-dev` (plan "The Squad screen",
+    DECISIONS 2026-12-03); built in `SQUAD/s1/hide`, merged `0340f4f1`
+  - [ ] **similar** `0.0.2-similar`'s review closed: `S4ab` ruled and fixed (`fixs4ab`
+    merged `0b01775a`), then its paid round `P1ab` on Astra, next
   - [ ] **converge** The converge and design-health pass over what 0.0.3 ships (RUNBOOK
     "Cutting a release"), the closure mutation run after the cut. Since `v0.0.2` the crates
     changed by about 55,000 lines added, most in the Save editor and the Compiler, so it runs
@@ -8052,24 +8062,56 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `79817b80` (the generator `.tmp/rel003/make_briefs.py`). Round `C1` on SWE-2.1 High
       first, then one Astra round per part (a model that wrote none of the code), each part
       looping by the round rule; rulings in `.tmp/rulings_rel003.md`:
-      - [~] `C1a` sessions: the window's sessions, the crash monitor, Report a problem
-      - [~] `C1b` shell: `studio_core`'s shell and widgets
-      - [~] `C1c` compiler_src: the Compiler's code and help
+      - [~] `C1a` sessions: the window's sessions, the crash monitor, Report a problem.
+        Ruled 2026-12-03 (`.tmp/rulings_rel003.md`): 3 accepted, so its SWE-2 loop ends;
+        next a fix slice (`C1a-1` a first run's window records its session, `C1a-3` a second
+        copy's crash files tested end to end, `C1a-4` the readme and help say to take the
+        session's zip out of the report first), then its Astra round
+      - [~] `C1b` shell: `studio_core`'s shell and widgets. Ruled 2026-12-03
+        (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; next a fix slice
+        (`C1b-1` the collapsed log dock no longer resizes, `C1b-2` the Help window keeps its
+        draft's 420 x 200 minimum, and the three `pub` items the health pass named), then
+        its Astra round
+      - [~] `C1c` compiler_src: the Compiler's code and help. Ruled 2026-12-03
+        (`.tmp/rulings_rel003.md`): 4 accepted, so its SWE-2 loop ends; next a fix slice
+        (`C1c-1` `check`'s installed-portrait lookup tested, `C1c-2` a help sentence,
+        `C1c-3` the DpFileList Effects name the command alone, `C1c-4` a pre-Fox boots-only
+        face's diff, red run first, `C1c-6` PES 2017's portrait spelling tested), then its
+        Astra round
       - [~] `C1d` compiler_tests: the Compiler's tests
-      - [ ] `C1e` exports: `aesthetics_export`, `export_upgrader`, `cpk`
-      - [ ] `C1f` savefile: `pes_savefile`, `pes_strings`, `fpc`
-      - [ ] `C1g` widgets: `aatf`, `team_widgets`, `color_tools`, `ruleset_editor`
+      - [~] `C1e` exports: `aesthetics_export`, `export_upgrader`, `cpk`. Running on SWE-2.1
+        since 2026-12-03 (`rel003_exports.run.log` in the review worktree's `.tmp/`)
+      - [~] `C1f` savefile: `pes_savefile`, `pes_strings`, `fpc`. Running on SWE-2.1 since
+        2026-12-03 (`rel003_savefile.run.log`)
+      - [~] `C1g` widgets: `aatf`, `team_widgets`, `color_tools`, `ruleset_editor`. Running on
+        SWE-2.1 since 2026-12-03 (`rel003_widgets.run.log`)
       - [ ] `C1h` save_editor: after `SQUAD/s1/hide` and `fixs4ab` merge, its brief
         written then (about 240K tokens of diff, so in two parts along the view's boundary)
-  - [ ] **manual** the manual scenarios whose behaviour 0.0.3 changes, on a bundle built
-    from main after `hide` merges (`just release 0.0.3-dev` in a clean worktree):
+  - [~] **manual** the manual scenarios whose behaviour 0.0.3 changes, on a bundle built
+    from main after `hide` merges (`just release 0.0.3-dev` in a clean worktree; building
+    since 2026-12-03 in `4cc-studio-temp/rel003_manual` at `0340f4f1`, log
+    `.tmp/rel003/release_dev.log`):
     - ST-RUN-04: the crash monitor is a new child process, and no console window may open
-      beside the GUI
+      beside the GUI. Done on the `0.0.3-dev` bundle: started through Explorer it opened
+      only its window, and `UTW compiler check` run in a console printed there
+      (`.tmp/rel003/st_run_04.py`, `st_run_04_cli.py`). The proof line:
+      ST-RUN-04 manual: checked 2026-12-03
     - ST-RUN-08: the crash dialog's new order, on a test build with a panic added by hand
-    - ST-REP-12 and ST-REP-05: an earlier session in a saved report (a system save dialog:
-      the tasks page if `gui.py` cannot drive it)
-    - SE-GUI-29 for PES 2017: a Texport carrying the clover thumbnail, imported in game (an
-      in-game run briefed to SWE-2 Flash Medium)
+      (in the Ruleset editor's Show preview toggle, `preview_toggle`, so only that crate and
+      the binary rebuild; planted in the bundle's worktree once the bundle is built)
+    - ST-REP-12 and ST-REP-05: an earlier session in a saved report. Done on the
+      `0.0.3-dev` bundle with a copy of the PES 2017 save, the system dialog read and filled
+      by `.tmp/rel003/save_dialog.py`: it offered `utw-report-2026-12-03-1848.zip`; the zip
+      held ST-REP-02's files and the save under `state/`, and Explorer's zip handler listed
+      them. Reopened, the box listed "3 Dec 18:47: opened EDIT00000000; wrote at 18:48;
+      closed", and ticked, the report held it under `sessions/`. ST-REP-12's last clause
+      names `save-editor replay`, not built yet (DECISIONS 2026-11-23), so it waits for
+      `replay`; `unpack-session` rebuilt both saves byte for byte. The proof lines:
+      ST-REP-05 manual: checked 2026-12-03
+      ST-REP-12 manual: checked 2026-12-03 (its `replay` clause waits for `replay`)
+    - SE-GUI-29 for PES 2017, a Texport carrying the clover thumbnail imported in game: done
+      on 2026-11-20 (`13938d02`); the Texport writer has not changed since. The proof line:
+      SE-GUI-29 manual: checked 2026-11-20
 
     Each proof is a `<ID> manual: checked <date>` line here.
   - [ ] **ci** CI green on the candidate: `CIFAKE`'s fix pushed and confirmed
