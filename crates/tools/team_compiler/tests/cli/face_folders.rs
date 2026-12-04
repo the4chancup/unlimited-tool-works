@@ -343,16 +343,19 @@ fn a_player_folder_with_no_face_model_gets_the_blank_face() {
     // slot 07, so its face shows the empty folder is seen.
     fs::create_dir_all(sandbox.root.join(format!("{export}/Players/07 - B/face"))).unwrap();
 
-    let entries = compile_clean(
-        &sandbox,
-        "co Midcup Blank",
-        &[
+    // Not `compile_clean`, whose portrait would give slot 07 a file.
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+
+    assert_eq!(
+        findings_of(&run.messages(), "co Midcup Blank"),
+        [
             "Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=boots.fmdl, count=1662)",
             "Info export_identified [Keep] (team=/co/, id=714)",
             TEAM_COLORS_MISSING,
-        ],
+        ]
     );
-
+    assert_eq!(run.exit_code(), 0);
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
     assert_eq!(
         paths(&entries),
         [
@@ -364,8 +367,6 @@ fn a_player_folder_with_no_face_model_gets_the_blank_face() {
             "Asset/model/character/face/real/71407/#Win/face.fpkd",
             "common/character0/model/character/uniform/team/UniColor.bin",
             "common/etc/TeamColor.bin",
-            "common/render/symbol/player/71405.dds",
-            "common/render/symbol/player/71407.dds",
         ]
     );
     assert_blank_face(&entries, FACE_05);

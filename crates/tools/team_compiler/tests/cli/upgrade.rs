@@ -385,9 +385,9 @@ fn a_missing_pes_folder_or_download_folder_is_refused_naming_it() {
 }
 
 #[cfg(windows)]
-// TC-DEP-16
+// TC-DEP-17
 #[test]
-fn a_cpk_held_open_stops_the_upgrade_naming_it_and_the_list_stays() {
+fn a_cpk_held_open_stops_the_upgrade_naming_it_and_a_second_run_finishes() {
     // Windows only: Linux renames a file another process holds open.
     use std::os::windows::fs::OpenOptionsExt;
     /// `FILE_SHARE_READ` alone, as PES holds its CPKs: read, not deleted or renamed.
@@ -395,7 +395,10 @@ fn a_cpk_held_open_stops_the_upgrade_naming_it_and_the_list_stays() {
 
     let sandbox = Sandbox::new("upgrade_held_open");
     install_pes17_with_faces(&sandbox);
-    let before = download(&sandbox);
+    sandbox.write("PES/download/4cc_38_balls.cpk", &kib_of("4cc_38_balls.cpk"));
+    let mut expected = download(&sandbox);
+    let balls = expected.remove(Path::new("4cc_38_balls.cpk")).unwrap();
+    expected.insert("4cc_16_balls.cpk".into(), balls);
     let held_open = fs::OpenOptions::new()
         .read(true)
         .share_mode(FILE_SHARE_READ)
@@ -405,9 +408,24 @@ fn a_cpk_held_open_stops_the_upgrade_naming_it_and_the_list_stays() {
     let run = upgrade(&sandbox, true);
 
     drop(held_open);
-    run.assert_refused(3, &[&sandbox.display("PES/download/4cc_40_faces.cpk")]);
-    assert!(
-        download(&sandbox) == before,
-        "nothing renamed, written or replaced"
+    let error = run.result.as_ref().unwrap_err();
+    assert_eq!(error.exit_code, 3, "{error}");
+    let faces = sandbox.display("PES/download/4cc_40_faces.cpk");
+    assert!(error.to_string().contains(&faces), "{error}");
+    assert_eq!(
+        run.messages(),
+        [renamed("4cc_38_balls.cpk", "4cc_16_balls.cpk")]
     );
+    assert!(
+        download(&sandbox) == expected,
+        "the balls renamed, nothing else changed"
+    );
+
+    let run = upgrade(&sandbox, true);
+
+    assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
+    let files = download(&sandbox);
+    assert!(files[Path::new("4cc_41_teams.cpk")] == kib_of("4cc_40_faces.cpk"));
+    assert!(files[Path::new("4cc_16_balls.cpk")] == kib_of("4cc_38_balls.cpk"));
+    assert!(files[Path::new("DpFileList.bin")] == official_list());
 }
