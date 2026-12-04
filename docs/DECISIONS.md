@@ -21275,3 +21275,10 @@ Decision: a finding kept by `pass_through` gets a disposition of its own, `Passe
 export's upgrade always reads `export skipped`.
 Why: the plan's phrases follow the disposition, which said nothing of the first and the wrong thing of the second.
 Plan: plans/core/architecture.md "Event system" edited.
+
+## 2026-12-04 — team_compiler — the Warnings on per-kit models stay with the compile
+Decision: `check` reports a texture set with no file for one of the export's kits, and not the three Warnings on per-kit
+model files (`kit_variant_model_left_out`, `kit_variant_mtl_differs`, and `kit_variant_missing` on a model set).
+Why: exports hold per-kit textures, but none on record holds a per-kit model. Their rules follow the face as it is built, which a
+check would have to copy.
+Plan: plans/team_compiler/gui.md "Live validation" edited.

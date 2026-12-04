@@ -362,7 +362,9 @@ describing the install the window opened on.
   produces (a merged model's combined texture list, a retargeted model, a converted model over
   its limit) stays with the compile, and its catalog row says why. So does an Info that says what
   the compile did with a file (`logo_fit_applied`, `fmdl_merged`): it colours no cell, and there
-  is nothing to fix.
+  is nothing to fix. The Warnings on a model with a file per kit (`pants_kit1.fmdl`) stay too:
+  no export on record holds one, and checking them before a compile would take a second copy of
+  the face task's rules.
 - **Shallow check, then a deep one in its turn (`.7z` exports)**: a solid `.7z` is read by
   decompressing it whole into one buffer, so its deep check costs its whole unpacked size in
   memory. A `.7z` therefore gets a shallow check first: its entry table alone (file names,
