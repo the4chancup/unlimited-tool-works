@@ -1482,7 +1482,6 @@ fn a_midcup_export_holding_only_settings_files_writes_the_cpk_and_patch() {
         "exports/co Midcup Settings/Players/05 - A/settings.toml",
         toml.as_bytes(),
     );
-    sandbox.complete("exports/co Midcup Settings");
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 

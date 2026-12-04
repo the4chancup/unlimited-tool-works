@@ -2678,11 +2678,15 @@ TC-DEP-15  GIVEN an installed DPFL holding the official list's entries, or those
                 every listed CPK, else a placeholder is written for each missing one; a list with
                 an entry of its own is replaced, dpfilelist_cpk_dropped naming that entry's CPK,
                 which stays
-TC-DEP-16  GIVEN no PES folder or no download/, a DpFileList.bin that cannot be read, or a CPK to
-           rename held open without delete sharing
+TC-DEP-16  GIVEN no PES folder or no download/, or a DpFileList.bin that cannot be read
            WHEN upgrade-dpfl --yes runs
            THEN it is refused naming the missing folder and pes_folder_path (exit code 2) or the
                 file (exit code 3), and nothing in download/ is created, renamed or written
+TC-DEP-17  GIVEN TC-DEP-09's install with a 4cc_38_balls.cpk too, and its faces CPK held open without
+           delete sharing
+           WHEN upgrade-dpfl --yes runs, and again once the faces CPK is closed
+           THEN the first run is refused naming the faces CPK (exit code 3), with the balls CPK
+                renamed and nothing else in download/ changed, and the second finishes the upgrade
 ```
 
 **Phase 5 scope.** `compile` writes the aesthetics patch to the output folder and applies it to
