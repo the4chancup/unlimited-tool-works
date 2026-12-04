@@ -107,8 +107,8 @@ writer keeps every byte before the first record as it was read, except the sizes
 that describe the records, and rewrites only the records. A stock pack written with nothing changed is the file it came
 from, byte for byte, its wrapper's zlib stream aside; the 4cc patch's packs come out with two
 quirks of the tool that wrote them gone, a stale `TXP2` length and records off the 4-byte
-boundary, neither of which the game minds. A sprite's rectangle is edited in place, in
-the regions table; adding or renaming a sprite would move every section after it, and no use
+boundary, neither of which the game minds. A sprite keeps its rectangle and its name, and only its
+pixels are replaced: adding or renaming one would move every section after it, and no use
 needs it. (The prototype also re-laid a whole chunk out from its parts and matched every stock
 file byte for byte, so Konami's layout order is known if a use ever does.)
 
@@ -175,8 +175,9 @@ reported.
 
 The writer, against the same two fixtures: each written unchanged is its unwrapped payload
 byte for byte; each texture's decoded bytes, encoded, are its stored stream byte for byte;
-PES 2021's pitch replaced by a tinted copy reads back with the region tinted, every other
-region's pixels unchanged outside the blocks it shares, and the second texture's record
-unchanged. Then, in the game: PES 2017 shows the tinted pitch on the Game Plan screen from a
+a pitch replaced by a gradient reads back as the gradient, every other region's pixels
+unchanged outside the blocks it shares, and the second texture's record unchanged; a replaced
+texture's pack states its records' true lengths and offsets, whether the texture came out longer
+or shorter. Then, in the game: PES 2017 shows a tinted pitch on the Game Plan screen from a
 DLC holding the pack, wrapped with our zlib stream. The unwrapped form needs no such check, since the
 games already read the 4cc patch's unwrapped packs.
