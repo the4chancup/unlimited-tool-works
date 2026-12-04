@@ -196,8 +196,9 @@ One line per piece of work in flight; the items below hold the detail.
   selection, merged (`9f8e8bfe`); `hide`, the screen kept out of release 0.0.3, merged
   (`0340f4f1`), and the selection seen beside the draft (`look4`); sorting (`s2a`) merged
   (`70d996a6`), the Show row (`s2b`) merged, and the first slices' review (`S1squad`)
-  closed; Live AATF's marks (`s2c`) and the look's fixes (`fixlook5`) merged; their
-  review (`S1s2`) and the cell keys (`s3a`) run.
+  closed; Live AATF's marks (`s2c`) and the look's fixes (`fixlook5`) merged; the
+  cell keys and the block of cells (`s3a`) merged (`552c14e1`), and the second slices'
+  reviews closed (`S2s2`); the typed values (`s3b`) run.
 - The pitch from the game's own texture (`PITCH`): the draft of its reader, left since
   November, is finished and merged (`reader/crate`), and so is
   the writer (`writer/texture`, `writer/region`), checked in the game (`ingame`); the crate's first
@@ -208,8 +209,8 @@ One line per piece of work in flight; the items below hold the detail.
 - Report a problem's earlier sessions (`REPRO5`): Carbon's loop over slice 5c ended with
   its first round, its fixes `fixp1repro5` merged 2026-12-01 (`28888ffe`).
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
-  (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
-  real use is the next in-game run.
+  (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed. In its first
+  real use (2026-12-04) OBS did not start; fixed (`obsstart`), its round ruled.
 - The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
   `tchelp` is committed (`7d7d908c`) and passed the checkpoint.
 - The rounds over the lead's own changes to its hooks and tools: `S1sedguard`,
@@ -922,6 +923,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          each wrong version red against the fake
        - [x] **FS1obsclose** 2026-11-30 (`1c5b6fdc`, the lead) the round's three fixes and
          two nits (the README's command table, two docstring phrases)
+       - [x] **obsstart** 2026-12-04 (`a8ee0f8e`, the lead) `obs-shot` could not start OBS in its
+         first real use, the pitch check (`PITCH/writer/ingame`): it asked Windows to start OBS
+         outside the caller's job, which a Devin run's shell refuses (access denied). The sidekick
+         started OBS by hand, so `obs-done` put back the profile and the scenes but did not close
+         it, and the sidekick did. OBS now starts as the game does, seen from the lead's session
+         and not yet from a sidekick's
+       - [x] **S1obsstart** [after obsstart] 2026-12-04 its one SWE-2.1 round: no concern accepted. The
+         next in-game run tries the start from a sidekick's shell
    - [x] **colours** 2026-11-30 (SWE-2, merge `0fbedf7c`): team colours as the hex colour
      the Save editor shows, the conversion pair moved into `pes_savefile::model`; the rule in
      the spec's "Team TOML" goals, its CHANGELOG line under Important
@@ -1730,26 +1739,36 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         lines, on a build of `d8eaa4f7`, /tsab/ of the PES 2017 save with Live AATF on (captures in
         `.tmp/look6/`). They match; the line after Pos is 1 pixel wide, where the draft draws two side by
         side
-      - [~] **S1s2** [after s2c] the SWE-2.1 round over what `S1squad` has not seen of `s2`: the Show
-        row, the cards held, the marks and `fixlook5`. Running since 2026-12-04 in
-        `4cc-studio-temp/review_text` (brief and log `.tmp/squad_s2.{md,run.log}` there)
+      - [x] **S1s2** [after s2c] 2026-12-04 the SWE-2.1 round over what `S1squad` has not seen of `s2`: the Show
+        row, the cards held, the marks and `fixlook5`. 5 accepted, two of them wrong marks on real teams
+        (`.tmp/duck_rulings.md`), so another round follows
+      - [x] **fixs1s2** [after S1s2] 2026-12-04 its fixes, the lead's, merged (`78cd4ef4`): the marks of the card
+        rules, All and None, and two tests
+      - [x] **S2s2** [after fixs1s2] 2026-12-04 the next round over the same, after its fixes, with the keys and the
+        block of cells (`s3a`) new to it. 2 accepted, none a wrong result on a real save, so the loop ends
+      - [x] **fixs2s2** [after S2s2] 2026-12-04 its two fixes, the lead's, merged (`b256441b`)
     - [ ] **s3** [after s2] keys and block edits, the selected players' rows taking the
       edits, each write one `Session::edit_entries`, in three slices:
-      - [~] **s3a** the keys that move the active cell and the block of cells Shift or a drag
-        selects, no edit yet (SE-GUI-109). On SWE-2 Flash since 2026-12-04 in
-        `4cc-studio-temp/sk_squad_s3a` (branch `sk/squad_s3a`, brief and log
-        `.tmp/brief_squad_s3a.{md,run.log}` there). Until it lands, the arrow keys on Squad move the selection of the player list,
-        which is hidden there
-      - [ ] **s3b** [after s3a] typed values written into the block (SE-GUI-98, SE-GUI-108's
-        typing): its brief is drafted (`.tmp/lead/brief_squad_s3b.md`), to be read against the
-        merged code before it goes out
+      - [x] **s3a** the keys that move the active cell and the block of cells Shift or a drag
+        selects, no edit yet (SE-GUI-109). SWE-2 Flash, 93 minutes, landed first time; merged
+        2026-12-04 (`552c14e1`). The lead's review made the table a widget egui knows (its keyboard
+        was lost every other frame, and Tab went to the toolbar), gave a drag its selected player,
+        and moved this code out of `grid.rs` into `block.rs`
+      - [~] **s3b** [after s3a] typed values written into the block (SE-GUI-98, SE-GUI-108's
+        typing). On SWE-2 Flash since 2026-12-04 in `4cc-studio-temp/sk_squad_s3b` (branch
+        `sk/squad_s3b`, brief and log `.tmp/brief_squad_s3b.{md,run.log}` there)
       - [ ] **s3c** [after s3b] the cards' boxes and the Captain radio live, as the draft's
         `.sqbox` and `.sqradio` are, and Space (SE-GUI-99, SE-GUI-108's box): until then they
         are drawn disabled, so egui fades them below the draft's colours, and the box is
         egui's 14 points against the draft's 12 (seen in `look2`, 2026-12-01). Its brief is
-        drafted (`brief_squad_s3c.md`, beside `s3b`'s)
+        drafted (`.tmp/lead/brief_squad_s3c.md`)
+      - [ ] **look7** [after s3c] the built window beside the draft: the block's wash, the text typed
+        over a cell, the live boxes and the radio
     - [ ] **s4** [after s3] the pick lists, and a choice typed over its cells (LB over Pos), as
-      the draft's `squadParse` takes it
+      the draft's `squadParse` takes it. Its brief is drafted (`.tmp/lead/brief_squad_s4.md`)
+    - [ ] **s5** [after s4] the screen shown in every build, once release 0.0.3 is cut: the version
+      gate removed, the help's lines on it written and the Show row's settings put in the bundled
+      settings file (plan "The Squad screen")
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
