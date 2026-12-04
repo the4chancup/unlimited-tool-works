@@ -122,6 +122,18 @@ class Saves(unittest.TestCase):
         self.assertEqual(self.edit.read_bytes(), b"live edit")
         self.assertEqual(self.system.read_bytes(), b"live system")
 
+    def test_a_restored_backup_is_never_restored_again(self):
+        self.call("backup", VERSION)
+        self.call("restore", VERSION)
+        self.edit.write_bytes(b"the user played on")
+        with self.assertRaises(FileNotFoundError):
+            self.call("restore", VERSION)
+        self.assertEqual(self.edit.read_bytes(), b"the user played on")
+        self.call("backup", VERSION)
+        self.edit.write_bytes(b"a test save")
+        self.call("restore", VERSION)
+        self.assertEqual(self.edit.read_bytes(), b"the user played on")
+
     def test_keep_refuses_a_name_already_kept(self):
         self.call("keep", VERSION, "before")
         self.edit.write_bytes(b"changed")
