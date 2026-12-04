@@ -21269,3 +21269,9 @@ folder is no longer searched for.
 Why: pressing either button closes the dialog, so a box below them could be missed. The default PES
 folder already follows the version.
 Plan: plans/core/distribution.md "Data location: asked on first run" edited.
+
+## 2026-12-04 — core — what a finding's line says was lost, for a finding passed through and for an upgrade's
+Decision: a finding kept by `pass_through` gets a disposition of its own, `PassedThrough`, and one that stops an
+export's upgrade always reads `export skipped`.
+Why: the plan's phrases follow the disposition, which said nothing of the first and the wrong thing of the second.
+Plan: plans/core/architecture.md "Event system" edited.
