@@ -196,9 +196,12 @@ One line per piece of work in flight; the items below hold the detail.
   selection, merged (`9f8e8bfe`); `hide`, the screen kept out of release 0.0.3, merged
   (`0340f4f1`), and the selection seen beside the draft (`look4`); sorting (`s2a`) merged
   (`70d996a6`), the Show row (`s2b`) merged, and the first slices' review (`S1squad`)
-  closed; Live AATF's marks (`s2c`) and the look's fixes (`fixlook5`) merged; the cell keys (`s3a`) next.
+  closed; Live AATF's marks (`s2c`) and the look's fixes (`fixlook5`) merged; their
+  review (`S1s2`) and the cell keys (`s3a`) run.
 - The pitch from the game's own texture (`PITCH`): the draft of its reader, left since
-  November, is finished and merged (`reader/crate`); the Tactics screen draws from it after release 0.0.3.
+  November, is finished and merged (`reader/crate`), and so is
+  the writer (`writer/texture`, `writer/region`); its check in the game (`ingame`) and the crate's review
+  (`S1apkcrate`) run. The Tactics screen draws from it after release 0.0.3.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
   first").
@@ -1499,10 +1502,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       - [x] **texture** a pack written back, with a texture replaced. SWE-2 Flash, landed first time;
         merged 2026-12-04 (`1eb0c343`). Every stock pack at hand, written unchanged, is its payload
         byte for byte
-      - [~] **region** [after texture] a region replaced (a member's pitch). On SWE-2 Flash since
-        2026-12-04 in `4cc-studio-temp/sk_apkwriter` (branch `sk/apkregion`, brief and log
-        `.tmp/brief_apkregion.{md,run.log}` there)
-      - [ ] **ingame** [after region] the check in the game its plan's "Tests" names
+      - [x] **region** a region replaced (a member's pitch). SWE-2 Flash; merged 2026-12-04 (`449447b2`).
+        The lead's review rewrote it on the crate's own encoder, a third of the code, and its test now
+        reads PES 2014's pitch too, which ends inside a column of blocks
+      - [~] **ingame** [after region] the check in the game its plan's "Tests" names, on PES 2017. Running
+        since 2026-12-04: the brief, its log and the program that built its CPK are in
+        `.tmp/lead/ingame_pitch/`
+      - [~] **S1apkcrate** [after region] the SWE-2.1 round over the whole crate, before its paid round.
+        Running since 2026-12-04 in `4cc-studio-temp/sk_apkwriter` (`.tmp/s1apkcrate.{md,run.log}` there)
 14. [ ] **EXPLORER** [after PITCH] The PES file explorer (`plans/core/development_plan.md` "Unscheduled tools"), medium
     priority, from two tools: Jenkey's PES File Explorer for PES 2014
     (`C:/Data/4cc/0Tools/S_File_Explorer_2014`; native and BoxedApp-packed, so evidence by
@@ -1733,7 +1740,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       - [ ] **s3c** [after s3b] the cards' boxes and the Captain radio live, as the draft's
         `.sqbox` and `.sqradio` are, and Space (SE-GUI-99, SE-GUI-108's box): until then they
         are drawn disabled, so egui fades them below the draft's colours, and the box is
-        egui's 14 points against the draft's 12 (seen in `look2`, 2026-12-01)
+        egui's 14 points against the draft's 12 (seen in `look2`, 2026-12-01). Its brief is
+        drafted (`brief_squad_s3c.md`, beside `s3b`'s)
     - [ ] **s4** [after s3] the pick lists, and a choice typed over its cells (LB over Pos), as
       the draft's `squadParse` takes it
 

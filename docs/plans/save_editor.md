@@ -1327,8 +1327,10 @@ segment themselves, so they pass in a released build too. We gate on the version
 the release without the screen's code, and its tests and lints would never run on what ships.
 We do not use a release branch either: a commit there that removes the segment would break
 the screen's tests on that branch. The help leaves the screen out until then, since a
-released build's help would otherwise describe a screen it does not show. This paragraph
-goes once the screen is finished, and the help's lines on it come back with its last slice.
+released build's help would otherwise describe a screen it does not show. The bundled settings
+file leaves out the Show row's two settings for the same reason: they reach a member's file
+once the row changes them. This paragraph goes once the screen is finished, and its last slice
+brings back the help's lines on it and writes the settings file's.
 
 - **Columns.** Every value of the Stats screen, under its group's heading in the Stats
   screen's order: General info, Main stats (its small stats at the game's numbers), Playable

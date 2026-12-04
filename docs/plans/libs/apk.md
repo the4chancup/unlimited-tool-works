@@ -134,7 +134,7 @@ the stock file has BC3. BC3 is refused for a texture whose sides are not multipl
 PES 2021's 255 x 126 `tex001`, since Direct3D does not load one.
 
 **A region replaced** (a member's pitch): the writer decodes the texture, writes the new
-pixels into the region, and in BC3 re-encodes only the blocks the region touches (through
+pixels into the region, and in BC3 replaces only the blocks the region touches (encoded through
 `block_compression`, as `dds_convert` encodes), so the rest of the atlas keeps its bytes. A
 block the region shares with its neighbours re-encodes their pixels too, a little lossy: under
 PES 2021's pitch, rows 573 to 575 share blocks with row 572. In ARGB8888 nothing outside the
@@ -177,5 +177,6 @@ The writer, against the same two fixtures: each written unchanged is its unwrapp
 byte for byte; each texture's decoded bytes, encoded, are its stored stream byte for byte;
 PES 2021's pitch replaced by a tinted copy reads back with the region tinted, every other
 region's pixels unchanged outside the blocks it shares, and the second texture's record
-unchanged. Then, in the game: PES 2021 shows the tinted pitch on the Game Plan screen from a
-DLC holding the pack, once wrapped with our zlib stream and once unwrapped.
+unchanged. Then, in the game: PES 2017 shows the tinted pitch on the Game Plan screen from a
+DLC holding the pack, wrapped with our zlib stream. The unwrapped form needs no such check, since the
+games already read the 4cc patch's unwrapped packs.
