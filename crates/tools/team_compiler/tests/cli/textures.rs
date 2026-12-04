@@ -1345,8 +1345,8 @@ fn a_model_naming_a_kit_f_folder_finds_nothing() {
         [
             "Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=face_high.fmdl, count=1662)",
             "Info export_identified [Keep] (team=/co/, id=714)",
-            "Info team_colors_missing [Keep] ()",
             "Warning fmdl_texture_not_found [Keep] at Players/05 - A (model=face_high.fmdl, texture=./kitF/armor_bsm.dds)",
+            "Info team_colors_missing [Keep] ()",
         ]
     );
     assert_eq!(run.exit_code(), 0);
@@ -1380,8 +1380,8 @@ fn a_texture_path_into_the_game_s_kit_folder_is_kept_with_a_warning() {
         [
             "Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=face_high.fmdl, count=1662)",
             "Info export_identified [Keep] (team=/co/, id=714)",
-            "Info team_colors_missing [Keep] ()",
             "Warning fmdl_texture_kit_path [Keep] at Players/05 - A (model=face_high.fmdl, texture=/Assets/pes16/model/character/uniform/texture/u0714p1.dds)",
+            "Info team_colors_missing [Keep] ()",
         ],
         "{lines:#?}"
     );
@@ -1393,6 +1393,137 @@ fn a_texture_path_into_the_game_s_kit_folder_is_kept_with_a_warning() {
         texture_directories(model.get("face_high.fmdl").unwrap(), "u0714p1.dds"),
         vec![KIT_TEXTURE_DIRECTORY.to_owned(); 2]
     );
+}
+
+// TC-TEX-23
+#[test]
+fn check_reports_the_compile_s_texture_findings_on_pes_21() {
+    // TC-MOD-100's export: the root's `skin.dds` is not at `./textures/`, and nothing
+    // supplies the boots' `./medic_bsm`.
+    let sandbox = Sandbox::new("tex_check_mod100");
+    let player = "exports/co Midcup Textures/Players/05 - A";
+    sandbox.write(
+        &format!("{player}/face_high.fmdl"),
+        &tracer_model_pointing("fcl_hair.fmdl", &[("shirt.dds", "skin.dds")], "./textures/"),
+    );
+    sandbox.write(&format!("{player}/skin.dds"), &small_dds());
+    sandbox.write(
+        &format!("{player}/boots.fmdl"),
+        &tracer_model_pointing("boots.fmdl", &[("shirt.dds", "medic_bsm")], "./"),
+    );
+    sandbox.complete("exports/co Midcup Textures");
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["check"]);
+
+    let lines = run.messages();
+    let findings = findings_of(&lines, "co Midcup Textures");
+    for line in [
+        "Warning fmdl_texture_not_found [Keep] at Players/05 - A (model=face_high.fmdl, texture=./textures/skin.dds)",
+        "Warning fmdl_texture_not_found [Keep] at Players/05 - A (model=boots.fmdl, texture=./medic_bsm)",
+    ] {
+        assert!(findings.contains(&line), "{line}\n{findings:#?}");
+    }
+    assert_eq!(run.exit_code(), 0);
+
+    // TC-MOD-91's export: the tracer's hair naming `u0714p1.dds` in the game's kit texture
+    // folder.
+    let kit = Sandbox::new("tex_check_mod91");
+    let kit_player = "exports/co Midcup Kit Path/Players/05 - A";
+    kit.write(
+        &format!("{kit_player}/face_high.fmdl"),
+        &tracer_model_pointing(
+            "fcl_hair.fmdl",
+            &[("shirt.dds", "u0714p1.dds")],
+            KIT_TEXTURE_DIRECTORY,
+        ),
+    );
+    kit.complete("exports/co Midcup Kit Path");
+
+    let run = kit.run(&pes21_settings(&kit), &["check"]);
+
+    let lines = run.messages();
+    let findings = findings_of(&lines, "co Midcup Kit Path");
+    assert_eq!(
+        findings
+            .iter()
+            .filter(|line| line.contains("fmdl_texture"))
+            .count(),
+        1,
+        "{findings:#?}"
+    );
+    assert!(
+        findings.contains(
+            &"Warning fmdl_texture_kit_path [Keep] at Players/05 - A (model=face_high.fmdl, texture=/Assets/pes16/model/character/uniform/texture/u0714p1.dds)"
+        ),
+        "{findings:#?}"
+    );
+    assert_eq!(run.exit_code(), 0);
+}
+
+// A player linking a shared `Boots/` folder whose model names a texture only the player's
+// own folder holds: the link combines (his own boots model is beside it), so the shared
+// model's paths resolve in the textures of all the sources and nothing is missing.
+#[test]
+fn a_linked_shared_boots_model_naming_a_texture_only_the_linker_holds_finds_nothing() {
+    let sandbox = Sandbox::new("tex_shared_boots_link");
+    let export = "exports/co Midcup Crocs";
+    let player = format!("{export}/Players/05 - A");
+    sandbox.write(&format!("{player}/boots.fmdl"), &clean_model());
+    sandbox.write(&format!("{player}/Crocs.boots"), b"");
+    sandbox.write(
+        &format!("{export}/Boots/Crocs/boots.fmdl"),
+        &model_naming_in("armor_bsm.dds", "./"),
+    );
+    sandbox.write(
+        &format!("{player}/armor_bsm.dds"),
+        &tracer_player_file("shirt.dds"),
+    );
+    sandbox.complete(export);
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["check"]);
+
+    let lines = run.messages();
+    assert!(
+        findings_of(&lines, "co Midcup Crocs")
+            .iter()
+            .all(|line| !line.contains("fmdl_texture")),
+        "{lines:#?}"
+    );
+    assert_eq!(run.exit_code(), 0, "{lines:#?}");
+}
+
+// A shared `Boots/` folder compiled under an ID of its own, however many players link it:
+// its model's missing texture is one finding, on the folder.
+#[test]
+fn a_shared_boots_folder_s_missing_texture_is_one_finding_on_the_folder() {
+    let sandbox = Sandbox::new("tex_shared_boots_missing");
+    let export = "exports/co Midcup Crocs";
+    sandbox.write(
+        &format!("{export}/Boots/Crocs/boots.fmdl"),
+        &model_naming_in("medic_bsm", "./"),
+    );
+    for slot in ["05 - A", "06 - B"] {
+        sandbox.write(&format!("{export}/Players/{slot}/Crocs.boots"), b"");
+    }
+    sandbox.complete(export);
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["check"]);
+
+    let lines = run.messages();
+    let findings = findings_of(&lines, "co Midcup Crocs");
+    let missing: Vec<&str> = findings
+        .iter()
+        .copied()
+        .filter(|line| line.contains("fmdl_texture_not_found"))
+        .collect();
+    assert_eq!(
+        missing,
+        [
+            "Warning fmdl_texture_not_found [Keep] at Boots/Crocs (model=boots.fmdl, texture=./medic_bsm)"
+        ],
+        "{findings:#?}"
+    );
+    assert_eq!(run.exit_code(), 0, "{lines:#?}");
 }
 
 /// The `team_folder` Common texture directory, which a compile makes the team's.
@@ -1477,17 +1608,18 @@ fn install_hair_in(sandbox: &Sandbox, holder: &str) {
 
 /// The slot-05 finding of TC-TEX-05's missing hair.
 fn hair_not_found() -> String {
-    "Warning fmdl_texture_not_found [Keep] at Players/05 - A (model=face_high.fmdl, texture=/Assets/pes16/model/character/common/714/sourceimages/hair.dds)".to_owned()
+    "Warning fmdl_texture_not_found [Keep] at Players/05 - A (model=face_high.fmdl, texture=/Assets/pes16/model/character/common/team_folder/sourceimages/hair.dds)".to_owned()
 }
 
-/// The findings of TC-TEX-05's export, ending with `task`, its face task's.
+/// The findings of TC-TEX-05's export, `task` the texture check's (`check` reports it before
+/// the team colors'), ending with the rest.
 fn hair_export_findings(task: &[String]) -> Vec<String> {
     let mut findings = vec![
         "Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=face_high.fmdl, count=1662)".to_owned(),
         "Info export_identified [Keep] (team=/co/, id=714)".to_owned(),
-        "Info team_colors_missing [Keep] ()".to_owned(),
     ];
     findings.extend(task.iter().cloned());
+    findings.push("Info team_colors_missing [Keep] ()".to_owned());
     findings
 }
 
@@ -1773,7 +1905,7 @@ fn write_subfolder_hair_player(sandbox: &Sandbox) {
 
 /// The slot-05 finding of the `jessie/` Common path nobody supplies.
 fn subfolder_hair_not_found() -> String {
-    "Warning fmdl_texture_not_found [Keep] at Players/05 - A (model=face_high.fmdl, texture=/Assets/pes16/model/character/common/714/jessie/sourceimages/hair.dds)".to_owned()
+    "Warning fmdl_texture_not_found [Keep] at Players/05 - A (model=face_high.fmdl, texture=/Assets/pes16/model/character/common/team_folder/jessie/sourceimages/hair.dds)".to_owned()
 }
 
 // TC-TEX-05

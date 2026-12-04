@@ -529,4 +529,9 @@ TC-TEX-21  GIVEN TC-TEX-05's export and PES folder, only 4cc_63_midcup.cpk (list
            THEN fmdl_texture_not_found is reported as a Warning naming face_high.fmdl and the
                 hair path, the same line as with no PES folder, and the CPK holds slot 05's
                 face package (restates TC-TEX-05's second case)
+TC-TEX-23  GIVEN TC-MOD-100's export and TC-MOD-91's
+           WHEN each is checked for PES 21 with `check`
+           THEN it reports the same texture findings as the compile does:
+                fmdl_texture_not_found twice for the first, fmdl_texture_kit_path once for the
+                second, each texture as the model spells it
 ```

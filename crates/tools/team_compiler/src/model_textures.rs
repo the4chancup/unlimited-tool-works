@@ -1,0 +1,644 @@
+//! The findings on the textures an FMDL's meshes use, `fmdl_texture_not_found` and
+//! `fmdl_texture_kit_path` (`spec/team_compiler/pipeline.md` "A texture a model names must
+//! exist"). Both are decided before any task runs, so `check` reports them too. Whether a
+//! texture is supplied is `deep::supply`, which a `.mtl`'s paths go through as well. A `.model`
+//! converted to FMDL gets neither: its paths are its `.mtl`'s (`mtl_texture_not_found`).
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
+
+use aesthetics_export::{
+    FileDescriptor, FileKind, ResolvedAestheticsExport, SharedKind, ValidatedAestheticsExport,
+    common_link_target,
+};
+use fmdl::ops::paths::TexturePath;
+use pes_version::{Engine, PesVersion};
+use studio_core::{Disposition, ExportId, Message, Scope};
+use vtree::ScopePath;
+
+use crate::deep::{Supply, TextureSources, held_textures, named_on_folder, supply};
+use crate::kit_variants::kit_lookup_keys;
+use crate::messages::{Code, tool_message};
+use crate::paths::{FOX_COMMON_DIRECTORY, is_kit_texture_directory};
+use crate::plan::ids::shared_folders_taking_ids;
+use crate::plan::mapped_players;
+use crate::plan::roles::{
+    FolderModels, PlayerFile, below_common, combined_folders, common_folder, file_stem,
+    is_direct_root_folder_file, is_read_common_file, linked_common_files, part_source_models,
+    player_file, selected_common_model,
+};
+use crate::texture_lookup::{TextureFolders, TexturePlace};
+use crate::user_face_xml::{TEAM_COMMON_FOLDER, TEAM_FOLDER};
+
+/// A folder a model folder's packages are built from: its path, its files, and the models
+/// planning gives it there.
+type Source<'a> = (&'a ScopePath, &'a [FileDescriptor], &'a FolderModels);
+
+/// `fmdl_texture_not_found` and `fmdl_texture_kit_path` for `resolved`: one Warning per model
+/// folder, model and texture path, on the model folder, which is kept. `used_textures` holds the
+/// texture paths each FMDL's meshes use, by export path, and `installed` the stems the installed
+/// CPKs hold in the team's Common output (`None` when they cannot be looked in: a `Common/` path
+/// the export does not hold is then missing). Empty for a pre-Fox target, whose models are
+/// `.model`s.
+pub(crate) fn model_texture_messages(
+    resolved: &ResolvedAestheticsExport,
+    version: PesVersion,
+    export_id: ExportId,
+    hand_weighted: &BTreeSet<ScopePath>,
+    used_textures: &BTreeMap<ScopePath, Vec<TexturePath>>,
+    installed: Option<&BTreeSet<String>>,
+) -> Vec<Message> {
+    let engine = version.engine();
+    match engine {
+        Engine::Fox => {}
+        Engine::PreFox => return Vec::new(),
+    }
+    let export = &resolved.export;
+    let linked_common = linked_common_files(export);
+    let lookup = Lookup {
+        export,
+        export_id,
+        common: export
+            .common
+            .iter()
+            .filter(|file| {
+                file.kind == FileKind::Texture
+                    && is_read_common_file(&file.path, engine, &linked_common)
+            })
+            .collect(),
+        used_textures,
+        installed,
+        engine,
+    };
+    let mut messages = Vec::new();
+    for player in mapped_players(export) {
+        let combined = combined_folders(export, player, engine, hand_weighted);
+        let (own, combined_models) = part_source_models(
+            &player.path,
+            &player.files,
+            None,
+            player.ingame_face.is_some(),
+            &combined,
+            engine,
+        );
+        let held = held_textures(&player.path, &player.files, &own, &combined, engine);
+        let sources: Vec<Source> = iter::once((&player.path, player.files.as_slice(), &own))
+            .chain(
+                combined
+                    .iter()
+                    .zip(&combined_models)
+                    .map(|((_, shared), models)| (&shared.path, shared.files.as_slice(), models)),
+            )
+            .collect();
+        messages.extend(lookup.folder_messages(&player.path, held.folders().0, &sources));
+    }
+    for kind in [SharedKind::Boots, SharedKind::Gloves] {
+        for folder in shared_folders_taking_ids(export, engine, kind, hand_weighted) {
+            let models = FolderModels::of_shared(&folder.path, &folder.files, kind, engine);
+            let held = held_textures(&folder.path, &folder.files, &models, &[], engine);
+            let source = (&folder.path, folder.files.as_slice(), &models);
+            messages.extend(lookup.folder_messages(&folder.path, held.folders().0, &[source]));
+        }
+    }
+    messages
+}
+
+/// What every model folder of an export is looked up with.
+struct Lookup<'a> {
+    export: &'a ValidatedAestheticsExport,
+    export_id: ExportId,
+    /// The `Common/` textures the target packs.
+    common: Vec<&'a FileDescriptor>,
+    used_textures: &'a BTreeMap<ScopePath, Vec<TexturePath>>,
+    installed: Option<&'a BTreeSet<String>>,
+    engine: Engine,
+}
+
+impl Lookup<'_> {
+    /// The messages of the model folder at `folder`, whose packages are built from `sources`
+    /// and whose textures, those of every source, are `textures`. A source's own model may use
+    /// any of them, the nearest to it first; a `Common/` model a link names uses `Common/`'s
+    /// alone.
+    fn folder_messages(
+        &self,
+        folder: &ScopePath,
+        textures: &TextureFolders,
+        sources: &[Source],
+    ) -> Vec<Message> {
+        let common = CommonTextures::of(&self.common, sources);
+        let common_root = common_folder();
+        let mut messages = Vec::new();
+        for &(source, files, models) in sources {
+            for file in files {
+                let (model, textures, root) = match player_file(source, file, models) {
+                    Some(PlayerFile::Model { .. }) => (file, textures, source),
+                    Some(PlayerFile::CommonModel { .. }) => {
+                        let linked = common_link_target(&file.path, source).and_then(|linked| {
+                            selected_common_model(&self.export.common, &linked, self.engine)
+                        });
+                        match linked {
+                            Some(model) => (model, &common.textures, &common_root),
+                            None => continue,
+                        }
+                    }
+                    _ => continue,
+                };
+                // Only FMDLs have an entry, so a `.model` is passed over here.
+                let Some(paths) = self.used_textures.get(&model.path) else {
+                    continue;
+                };
+                let held: Vec<&TexturePlace> = textures
+                    .nearest_first(root, &model.path)
+                    .into_iter()
+                    .map(|(place, _)| place)
+                    .collect();
+                let places = TextureSources {
+                    held: &held,
+                    below: (textures, root, &model.path),
+                    common: &common.stems,
+                    common_below: &common.belows,
+                    installed: self.installed,
+                };
+                for path in paths {
+                    let code = if is_kit_texture_directory(&path.directory) {
+                        Code::FmdlTextureKitPath
+                    } else {
+                        match supply(&mtl_spelling(path), &places) {
+                            Supply::Supplied => continue,
+                            Supply::Missing => Code::FmdlTextureNotFound,
+                        }
+                    };
+                    let message = tool_message(
+                        code,
+                        Scope::Folder {
+                            export_id: self.export_id,
+                            path: folder.clone(),
+                        },
+                        Disposition::Keep,
+                        vec![
+                            ("model", named_on_folder(&model.path, folder)),
+                            ("texture", format!("{}{}", path.directory, path.file_name)),
+                        ],
+                    );
+                    // Two entries of a model's texture table may name one path, and two links
+                    // one `Common/` model.
+                    if !messages.contains(&message) {
+                        messages.push(message);
+                    }
+                }
+            }
+        }
+        messages
+    }
+}
+
+/// The textures a model folder's Common paths may name: the `Common/` ones the target packs,
+/// and those its sources' texture links stand for.
+#[derive(Default)]
+struct CommonTextures {
+    /// By the `Common/` folder holding each, which a `Common/` model's own paths resolve in.
+    textures: TextureFolders,
+    /// The stems of those directly in `Common/` (`TextureSources::common`).
+    stems: BTreeSet<String>,
+    /// Every one's path below `Common/` (`TextureSources::common_below`).
+    belows: BTreeSet<String>,
+}
+
+impl CommonTextures {
+    fn of(common: &[&FileDescriptor], sources: &[Source]) -> CommonTextures {
+        let mut held = CommonTextures::default();
+        for file in common {
+            let below = file_stem(below_common(&file.path));
+            held.textures.insert(true, below);
+            held.belows.extend(kit_lookup_keys(below));
+            if is_direct_root_folder_file(&file.path) {
+                held.stems.extend(kit_lookup_keys(below));
+            }
+        }
+        for &(source, files, models) in sources {
+            for file in files {
+                if let Some(PlayerFile::CommonTexture(below)) = player_file(source, file, models) {
+                    held.textures.insert_link(true, &below);
+                    held.belows.extend(kit_lookup_keys(&below));
+                }
+            }
+        }
+        held
+    }
+}
+
+/// `path` as a `.mtl` names the same file, the form `deep::supply` reads: the team's Common
+/// folder as `team_common_folder/` (the inverse of `paths::export_fmdl_directory`), any other
+/// directory as the model writes it.
+fn mtl_spelling(path: &TexturePath) -> String {
+    let team_common = vtree::fold_name(&format!("{FOX_COMMON_DIRECTORY}{TEAM_FOLDER}/"));
+    let below_common = vtree::fold_name(&path.directory)
+        .strip_prefix(&team_common)
+        .and_then(|rest| rest.strip_suffix("sourceimages/"))
+        .map(|below| format!("{TEAM_COMMON_FOLDER}{below}"));
+    let directory = below_common.as_deref().unwrap_or(&path.directory);
+    format!("{directory}{}", path.file_name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The model folder a test's model sits in, and the model's path.
+    fn folder() -> ScopePath {
+        ScopePath::new("Players/05 - A").unwrap()
+    }
+
+    fn model() -> ScopePath {
+        ScopePath::new("Players/05 - A/x.fmdl").unwrap()
+    }
+
+    /// What the check makes of the FMDL texture path `directory` + `file_name` for the
+    /// model at `model()`: the folder's textures `held` at their paths below it and its
+    /// links `linked`, `Common/`'s kept textures `common` at their paths below `Common/`
+    /// without their extensions, and the installed CPKs' `installed` the same way (`None`:
+    /// they cannot be looked in). Keys as `CommonTextures` files them (`kit_lookup_keys`).
+    fn fmdl_supply(
+        directory: &str,
+        file_name: &str,
+        held: &[&str],
+        linked: &[&str],
+        common: &[&str],
+        installed: Option<&[&str]>,
+    ) -> Supply {
+        let mut folders = TextureFolders::default();
+        for below in held {
+            folders.insert(true, below);
+        }
+        for below in linked {
+            folders.insert_link(true, below);
+        }
+        let folder = folder();
+        let model = model();
+        let places: Vec<&TexturePlace> = folders
+            .nearest_first(&folder, &model)
+            .into_iter()
+            .map(|(place, _)| place)
+            .collect();
+        let mut stems = BTreeSet::new();
+        let mut belows = BTreeSet::new();
+        for below in common {
+            belows.extend(kit_lookup_keys(below));
+            if !below.contains('/') {
+                stems.extend(kit_lookup_keys(below));
+            }
+        }
+        for below in linked {
+            belows.extend(kit_lookup_keys(below));
+        }
+        let installed = installed.map(|stems| {
+            stems
+                .iter()
+                .flat_map(|stem| kit_lookup_keys(stem))
+                .collect::<BTreeSet<String>>()
+        });
+        let spelled = mtl_spelling(&TexturePath {
+            file_name: file_name.to_owned(),
+            directory: directory.to_owned(),
+        });
+        supply(
+            &spelled,
+            &TextureSources {
+                held: &places,
+                below: (&folders, &folder, &model),
+                common: &stems,
+                common_below: &belows,
+                installed: installed.as_ref(),
+            },
+        )
+    }
+
+    /// Team 714's Common texture directory as an FMDL writes it.
+    const COMMON_TEAM_FOLDER: &str =
+        "/Assets/pes16/model/character/common/team_folder/sourceimages/";
+
+    #[test]
+    fn a_dummy_or_game_supplied_stem_is_never_looked_for() {
+        for file_name in ["dummy_kit.dds", "dummy_kit_srm.dds", "Dummy_Kit.dds"] {
+            assert_eq!(
+                fmdl_supply(COMMON_TEAM_FOLDER, file_name, &[], &[], &[], None),
+                Supply::Supplied,
+                "{file_name}"
+            );
+        }
+        // A path naming the game's own files is not looked in either.
+        let game = "/Assets/pes16/model/character/common/sourceimages/";
+        assert_eq!(
+            fmdl_supply(game, "skin.dds", &[], &[], &[], None),
+            Supply::Supplied
+        );
+        // Not a stand-in: looked for like any other stem.
+        assert_eq!(
+            fmdl_supply("team_common_folder/", "dummy.dds", &[], &[], &[], None),
+            Supply::Missing
+        );
+    }
+
+    #[test]
+    fn a_common_path_is_supplied_by_common_a_link_or_an_installed_cpk() {
+        let missing = Some(&[][..]);
+        assert_eq!(
+            fmdl_supply(COMMON_TEAM_FOLDER, "hair.dds", &[], &[], &["hair"], missing),
+            Supply::Supplied
+        );
+        assert_eq!(
+            fmdl_supply(COMMON_TEAM_FOLDER, "hair.dds", &[], &["hair"], &[], missing),
+            Supply::Supplied
+        );
+        // Stems and directories compare folded.
+        let shouted = "/ASSETS/pes16/model/character/common/TEAM_FOLDER/SOURCEIMAGES/";
+        assert_eq!(
+            fmdl_supply(shouted, "Hair.dds", &[], &[], &["hair"], missing),
+            Supply::Supplied
+        );
+        assert_eq!(
+            fmdl_supply(shouted, "Hair.dds", &[], &[], &[], missing),
+            Supply::Missing
+        );
+        assert_eq!(
+            fmdl_supply(
+                COMMON_TEAM_FOLDER,
+                "pants_kitN.dds",
+                &[],
+                &[],
+                &["pants_kit1"],
+                missing
+            ),
+            Supply::Supplied
+        );
+        assert_eq!(
+            fmdl_supply(
+                COMMON_TEAM_FOLDER,
+                "pants_kitN.dds",
+                &[],
+                &[],
+                &["socks_kit1"],
+                missing
+            ),
+            Supply::Missing
+        );
+        assert_eq!(
+            fmdl_supply(
+                COMMON_TEAM_FOLDER,
+                "hair.dds",
+                &[],
+                &["face"],
+                &["skin"],
+                Some(&["hair"])
+            ),
+            Supply::Supplied
+        );
+        assert_eq!(
+            fmdl_supply(
+                COMMON_TEAM_FOLDER,
+                "hair.dds",
+                &[],
+                &["face"],
+                &["skin"],
+                Some(&["skin"])
+            ),
+            Supply::Missing
+        );
+        assert_eq!(
+            fmdl_supply(
+                COMMON_TEAM_FOLDER,
+                "hair.dds",
+                &[],
+                &["face"],
+                &["skin"],
+                None
+            ),
+            Supply::Missing
+        );
+    }
+
+    #[test]
+    fn an_installed_cpk_holding_a_variant_of_a_kit_reference_s_set_supplies_it() {
+        // The installed stems are already the team's, below `Common/` as the export's are.
+        let installed = Some(&["pants_kit1"][..]);
+        assert_eq!(
+            fmdl_supply(
+                COMMON_TEAM_FOLDER,
+                "pants_kitN.dds",
+                &[],
+                &[],
+                &[],
+                installed
+            ),
+            Supply::Supplied
+        );
+        assert_eq!(
+            fmdl_supply(
+                COMMON_TEAM_FOLDER,
+                "pants_kit1.dds",
+                &[],
+                &[],
+                &[],
+                installed
+            ),
+            Supply::Supplied
+        );
+        assert_eq!(
+            fmdl_supply(
+                COMMON_TEAM_FOLDER,
+                "socks_kitN.dds",
+                &[],
+                &[],
+                &[],
+                installed
+            ),
+            Supply::Missing
+        );
+        assert_eq!(
+            fmdl_supply(
+                COMMON_TEAM_FOLDER,
+                "pants_kit2.dds",
+                &[],
+                &[],
+                &[],
+                installed
+            ),
+            Supply::Missing
+        );
+    }
+
+    #[test]
+    fn an_installed_cpk_holding_a_kit_folder_member_supplies_the_set_s_reference() {
+        // The installed CPK's `kit1/armor_bsm` alone supplies the `kitN/` subdirectory the
+        // model names, filed under the set's `kitN` key too.
+        let kitn = "/Assets/pes16/model/character/common/team_folder/kitN/sourceimages/";
+        let installed = Some(&["kit1/armor_bsm"][..]);
+        assert_eq!(
+            fmdl_supply(kitn, "armor_bsm.dds", &[], &[], &[], installed),
+            Supply::Supplied
+        );
+        assert_eq!(
+            fmdl_supply(kitn, "other.dds", &[], &[], &[], installed),
+            Supply::Missing
+        );
+    }
+
+    #[test]
+    fn a_common_path_into_a_subfolder_is_looked_up_at_that_path() {
+        let jessie = "/Assets/pes16/model/character/common/team_folder/jessie/sourceimages/";
+        let missing = Some(&[][..]);
+        assert_eq!(
+            fmdl_supply(jessie, "hair.dds", &[], &[], &[], missing),
+            Supply::Missing
+        );
+        assert_eq!(
+            fmdl_supply(jessie, "hair.dds", &[], &[], &[], None),
+            Supply::Missing
+        );
+        // `Common/`'s own `hair.dds` is not at that path, which resolves there alone.
+        assert_eq!(
+            fmdl_supply(jessie, "hair.dds", &[], &[], &["hair"], missing),
+            Supply::Missing
+        );
+        // `Common/jessie/hair.dds`, a link standing for it, and an installed CPK each
+        // supply it.
+        assert_eq!(
+            fmdl_supply(jessie, "hair.dds", &[], &["jessie/hair"], &[], missing),
+            Supply::Supplied
+        );
+        assert_eq!(
+            fmdl_supply(jessie, "hair.dds", &[], &[], &["jessie/hair"], missing),
+            Supply::Supplied
+        );
+        assert_eq!(
+            fmdl_supply(jessie, "hair.dds", &[], &[], &[], Some(&["jessie/hair"])),
+            Supply::Supplied
+        );
+    }
+
+    #[test]
+    fn a_common_path_into_a_kitn_folder_is_supplied_by_a_member_of_its_set() {
+        // The `kitN/` subdirectory stands for the set of its `kit1`-`kit9` siblings:
+        // `Common/kit1/armor.dds`, `Common/kitF/armor.dds`, a link standing for one, and
+        // an installed CPK's copy each supply it; missing with none of them.
+        let kitn = "/Assets/pes16/model/character/common/team_folder/kitN/sourceimages/";
+        let missing = Some(&[][..]);
+        for common in [&["kit1/armor"][..], &["kitF/armor"][..]] {
+            assert_eq!(
+                fmdl_supply(kitn, "armor.dds", &[], &[], common, missing),
+                Supply::Supplied,
+                "{common:?}"
+            );
+        }
+        assert_eq!(
+            fmdl_supply(kitn, "armor.dds", &[], &["kit1/armor"], &[], missing),
+            Supply::Supplied
+        );
+        assert_eq!(
+            fmdl_supply(kitn, "armor.dds", &[], &[], &[], Some(&["kit1/armor"])),
+            Supply::Supplied
+        );
+        assert_eq!(
+            fmdl_supply(kitn, "armor.dds", &[], &[], &[], missing),
+            Supply::Missing
+        );
+        assert_eq!(
+            fmdl_supply(kitn, "armor.dds", &[], &[], &[], None),
+            Supply::Missing
+        );
+        // A `kitF/` path names no file: missing even when `Common/kitF/armor.dds` is held.
+        let kitf = "/Assets/pes16/model/character/common/team_folder/kitF/sourceimages/";
+        assert_eq!(
+            fmdl_supply(kitf, "armor.dds", &[], &[], &["kitF/armor"], missing),
+            Supply::Missing
+        );
+    }
+
+    #[test]
+    fn a_path_below_the_file_s_folder_resolves_at_that_path_alone() {
+        // `./textures/` names a path below the model's own folder: only the texture of its
+        // stem there supplies it.
+        assert_eq!(
+            fmdl_supply(
+                "./textures/",
+                "skin.dds",
+                &["textures/skin"],
+                &[],
+                &[],
+                None
+            ),
+            Supply::Supplied
+        );
+        // `Common/`'s own `skin.dds` is not at that path.
+        assert_eq!(
+            fmdl_supply("./textures/", "skin.dds", &[], &[], &["skin"], None),
+            Supply::Missing
+        );
+        // A `dummy_` stem is never looked for.
+        assert_eq!(
+            fmdl_supply("./textures/", "dummy_kit.dds", &[], &[], &[], None),
+            Supply::Supplied
+        );
+        // A bare `./` or an empty directory names the file's own folder, resolved nearest
+        // first like any other name: nothing held there is missing.
+        for directory in ["./", ""] {
+            assert_eq!(
+                fmdl_supply(directory, "missing.dds", &[], &[], &[], None),
+                Supply::Missing,
+                "{directory:?}"
+            );
+            assert_eq!(
+                fmdl_supply(directory, "dummy_kit.dds", &[], &[], &[], None),
+                Supply::Supplied,
+                "{directory:?}"
+            );
+        }
+        assert_eq!(
+            fmdl_supply("./", "skin.dds", &["skin"], &[], &[], None),
+            Supply::Supplied
+        );
+    }
+
+    #[test]
+    fn an_fmdl_directory_is_respelled_as_a_mtl_names_the_same_file() {
+        let spelled = |directory: &str, file_name: &str| {
+            mtl_spelling(&TexturePath {
+                file_name: file_name.to_owned(),
+                directory: directory.to_owned(),
+            })
+        };
+        // The inverse of `paths::export_fmdl_directory`, `team_folder` in any letter case.
+        for directory in [
+            COMMON_TEAM_FOLDER,
+            "/Assets/pes16/model/character/common/TEAM_FOLDER/sourceimages/",
+        ] {
+            assert_eq!(
+                spelled(directory, "skin.dds"),
+                "team_common_folder/skin.dds",
+                "{directory}"
+            );
+        }
+        assert_eq!(
+            spelled(
+                "/Assets/pes16/model/character/common/Team_Folder/jessie/sourceimages/",
+                "skin.dds"
+            ),
+            "team_common_folder/jessie/skin.dds"
+        );
+        // Every other directory is unchanged: the game's own, a bare one, `./textures/`.
+        for directory in [
+            "/Assets/pes16/model/character/common/sourceimages/",
+            "/Assets/pes16/model/character/uniform/texture/kit1/",
+            "team_common_folder/",
+            "./",
+            "./textures/",
+            "",
+        ] {
+            assert_eq!(
+                spelled(directory, "skin.dds"),
+                format!("{directory}skin.dds"),
+                "{directory}"
+            );
+        }
+    }
+}

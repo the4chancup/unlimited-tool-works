@@ -32,6 +32,7 @@ use crate::bins::{KIT_COLORS, Rgb, TEAM_COLORS};
 use crate::cli::RunInputs;
 use crate::deep;
 use crate::messages::{Code, issue_message, tool_message};
+use crate::model_textures::model_texture_messages;
 use crate::plan::ids::{
     PlannedModelIds, assigned_shared_ids, folder_ids, shared_folders_with_no_model,
 };
@@ -397,18 +398,23 @@ fn check_source(
     let mut metal_models = BTreeSet::new();
     let mut settings = BTreeMap::new();
     let mut settings_refused = BTreeSet::new();
+    let mut used_textures = BTreeMap::new();
+    // The installed CPKs' Common texture stems, computed once for the deep pass's `.mtl`
+    // lookups and the FMDL texture check alike.
+    let installed_stems = installed_common_stems(inputs, installed, team_id);
     if let Some(validated) = &report.validated {
         let pass = deep::content_findings(
             validated,
             &content,
             inputs.common.pes_version,
-            installed_common_stems(inputs, installed, team_id),
+            installed_stems.clone(),
             context.pass_through,
         );
         hand_weighted = pass.hand_weighted;
         metal_models = pass.metal_models;
         settings = pass.settings;
         settings_refused = pass.settings_refused;
+        used_textures = pass.used_textures;
         if !pass.findings.is_empty() {
             report = report.with_content_findings(pass.findings, &context);
         }
@@ -448,6 +454,14 @@ fn check_source(
                     inputs.common.pes_version,
                     source.export_id,
                     &hand_weighted,
+                ));
+                messages.extend(model_texture_messages(
+                    &resolved,
+                    inputs.common.pes_version,
+                    source.export_id,
+                    &hand_weighted,
+                    &used_textures,
+                    installed_stems.as_ref(),
                 ));
                 messages.extend(no_model_messages(
                     &resolved,

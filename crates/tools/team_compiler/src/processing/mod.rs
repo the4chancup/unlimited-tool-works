@@ -3774,9 +3774,10 @@ mod tests {
     }
 
     #[test]
-    fn a_bare_local_texture_nothing_supplies_is_a_warning_and_the_package_kept() {
+    fn a_bare_local_texture_nothing_supplies_is_left_as_written_and_the_package_kept() {
         // `./missing.dds` names a texture of the part's own folder; with
-        // none there, the pointing leaves it and nothing supplies it.
+        // none there, the pointing leaves it as written. Whether it is supplied is
+        // `check`'s finding (`model_textures`), not the task's.
         let round = |extra: Vec<FileDescriptor>| {
             player_with(
                 Vec::new(),
@@ -3798,24 +3799,10 @@ mod tests {
             face(round(Vec::new())),
             &[("Faces/Round/hair_high.fmdl", &naming_missing())],
         );
-        let (code, severity, disposition, context) = one_message(&batch);
-        assert_eq!(
-            (code, severity, disposition),
-            (
-                "fmdl_texture_not_found",
-                Severity::Warning,
-                Disposition::Keep
-            )
-        );
-        assert!(
-            context
-                .iter()
-                .any(|(key, value)| key == "texture" && value == "./missing.dds"),
-            "{context:?}"
-        );
+        assert!(batch.messages.is_empty(), "{:?}", batch.messages);
         assert!(!batch.entries.is_empty(), "the package is kept");
 
-        // `missing.dds` beside the model resolves the stem: no finding.
+        // `missing.dds` beside the model resolves the stem: no finding either.
         let batch = run_with(
             face(round(vec![named("Faces/Round/missing.dds", "shirt.dds")])),
             &[("Faces/Round/hair_high.fmdl", &naming_missing())],

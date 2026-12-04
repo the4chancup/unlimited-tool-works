@@ -18,6 +18,7 @@ mod face_xml;
 mod gui_run;
 mod kit_variants;
 mod messages;
+mod model_textures;
 mod mtl_search;
 mod output;
 mod paths;

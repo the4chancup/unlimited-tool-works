@@ -1125,8 +1125,8 @@ fn a_model_naming_a_common_kit_fallback_file_itself_finds_nothing() {
             "Info fmdl_weights_not_normalized [Keep] at Common/legs.fmdl (file=legs.fmdl, count=1662)",
             "Info export_identified [Keep] (team=/co/, id=714)",
             "Info fmdl_fcl_hair_fallback [Keep] at Players/05 - A (file=legs.fmdl.common)",
+            "Warning fmdl_texture_not_found [Keep] at Players/05 - A (model=Common/legs.fmdl, texture=/Assets/pes16/model/character/common/team_folder/sourceimages/pants_kitF.dds)",
             "Info team_colors_missing [Keep] ()",
-            "Warning fmdl_texture_not_found [Keep] at Players/05 - A (model=Common/legs.fmdl, texture=/Assets/pes16/model/character/common/714/sourceimages/pants_kitF.dds)",
         ]
     );
     assert_eq!(run.exit_code(), 0);
@@ -1999,26 +1999,36 @@ fn an_fmdl_common_directory_naming_anything_but_team_folder_or_sourceimages_is_r
         let run = sandbox.run(&settings, &["check"]);
 
         let lines = run.messages();
+        let mut expected = vec![
+            format!(
+                "Error fmdl_common_path_invalid [DropFolder] at Players/05 - A \
+                 (model=boots.fmdl, texture={dir_000}team_kit.dds, directory={dir_000})"
+            ),
+            format!(
+                "Error fmdl_common_path_invalid [DropFolder] at Players/06 - B \
+                 (model=face_high.fmdl, texture={dir_biz}hair.dds, directory={dir_biz})"
+            ),
+            format!(
+                "Error fmdl_common_path_invalid [DropFile] at Common/legs.fmdl \
+                 (model=legs.fmdl, texture={dir_xxx}skin.dds, directory={dir_xxx})"
+            ),
+            "Error link_target_dropped [DropFolder] at Players/08 - D \
+             (link=legs.fmdl.common, target=Common/legs.fmdl, finding=fmdl_common_path_invalid)"
+                .to_owned(),
+            "Info export_identified [Keep] (team=/co/, id=714)".to_owned(),
+        ];
+        // `check` reports the texture nobody supplies on Fox, the two admissible
+        // `team_folder` spellings among them; a pre-Fox target's models are `.model`s.
+        if version == 21 {
+            expected.push(
+                "Warning fmdl_texture_not_found [Keep] at Players/07 - C \
+                 (model=face_high.fmdl, texture=/Assets/pes16/model/character/common/Team_Folder/sourceimages/skin.dds)"
+                    .to_owned(),
+            );
+        }
         assert_eq!(
             findings_of(&lines, "co Midcup Nested"),
-            [
-                format!(
-                    "Error fmdl_common_path_invalid [DropFolder] at Players/05 - A \
-                     (model=boots.fmdl, texture={dir_000}team_kit.dds, directory={dir_000})"
-                ),
-                format!(
-                    "Error fmdl_common_path_invalid [DropFolder] at Players/06 - B \
-                     (model=face_high.fmdl, texture={dir_biz}hair.dds, directory={dir_biz})"
-                ),
-                format!(
-                    "Error fmdl_common_path_invalid [DropFile] at Common/legs.fmdl \
-                     (model=legs.fmdl, texture={dir_xxx}skin.dds, directory={dir_xxx})"
-                ),
-                "Error link_target_dropped [DropFolder] at Players/08 - D \
-                 (link=legs.fmdl.common, target=Common/legs.fmdl, finding=fmdl_common_path_invalid)"
-                    .to_owned(),
-                "Info export_identified [Keep] (team=/co/, id=714)".to_owned(),
-            ],
+            expected,
             "PES {version}: {lines:#?}"
         );
         assert_eq!(run.exit_code(), 1, "PES {version}");
@@ -2324,7 +2334,28 @@ fn an_fmdl_s_short_common_directories_compile_as_their_long_forms() {
             twins.push((findings, entries));
         }
         let [(short_findings, short), (long_findings, long)] = twins.try_into().unwrap();
-        assert_eq!(short_findings, long_findings, "PES {version}");
+        // The texture finding names the path as the model writes it, so the twins'
+        // one line differs in that spelling alone; normalize it for the comparison.
+        let spelled = |findings: Vec<String>| -> Vec<String> {
+            findings
+                .into_iter()
+                .map(|line| {
+                    line.replace(
+                        "texture=Team_Common_Folder/jessie/skin.dds",
+                        "texture=<common>/jessie/skin.dds",
+                    )
+                    .replace(
+                        "texture=/Assets/pes16/model/character/common/team_folder/jessie/sourceimages/skin.dds",
+                        "texture=<common>/jessie/skin.dds",
+                    )
+                })
+                .collect()
+        };
+        assert_eq!(
+            spelled(short_findings),
+            spelled(long_findings),
+            "PES {version}"
+        );
         assert_eq!(
             short.keys().collect::<Vec<_>>(),
             long.keys().collect::<Vec<_>>(),
