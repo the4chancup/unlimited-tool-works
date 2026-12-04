@@ -94,8 +94,8 @@ pub(crate) struct PictureTeam<'a> {
     /// The active ruleset, which the badges' medal outlines come from;
     /// `None` draws none.
     pub(crate) rules: Option<&'a aatf::Rules>,
-    /// The save's version's PES folder, the portraits' source; `None`
-    /// draws every starter's placeholder portrait.
+    /// The save's version's PES folder, the source of the portraits and the
+    /// pitch; `None` draws placeholder portraits and the painted pitch.
     pub(crate) pes_folder: Option<&'a Path>,
 }
 
@@ -958,11 +958,18 @@ mod tests {
         let painted = turf_texture(PesVersion::Pes21, true);
 
         for flat in [false, true] {
+            portraits::take_install_reads();
             let (image, shapes) = paint(
                 &picture,
                 &dark(),
                 without_portraits(flat),
                 &mut GameReads::default(),
+            );
+            let read = portraits::take_install_reads();
+            assert_eq!(
+                read.is_empty(),
+                flat,
+                "a flat picture reads nothing: {read:?}"
             );
             let pixels = bare_turf(&shapes, cell, patch);
             assert!(pixels.len() > 100, "flat {flat}: bare turf pixels");

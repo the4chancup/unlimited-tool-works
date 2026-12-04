@@ -486,7 +486,7 @@ pub(crate) fn read_pitch(
         .pitch
         .get_or_insert_with(|| {
             pes_folder
-                .filter(|folder| !folder.as_os_str().is_empty())
+                .filter(|folder| !folder.as_os_str().is_empty() && pitch_cpk(version).is_some())
                 .and_then(|folder| Game::open(folder).pitch(version))
         })
         .clone()
@@ -537,7 +537,7 @@ fn run(
 /// The game's portrait index: the CPKs `download/DpFileList.bin` lists, opened, and each
 /// `PORTRAITS`, `PLACEHOLDER` or `PITCH_PACK` entry's archive, a later CPK's entry
 /// overwriting an earlier one's of the path. `folder` is kept for the base CPKs'
-/// paths (`base_entry`).
+/// paths (`install_file`).
 struct Game {
     /// The PES folder the index was read from.
     folder: PathBuf,
@@ -552,7 +552,10 @@ impl Game {
     /// no portrait is shown then.
     fn open(folder: &Path) -> Game {
         Game::read(folder).unwrap_or_else(|error| {
-            log::warn!("{}: no portraits: {error:#}", folder.display());
+            log::warn!(
+                "{}: its `download` CPKs are not read: {error:#}",
+                folder.display()
+            );
             Game {
                 folder: folder.to_path_buf(),
                 archives: Vec::new(),
@@ -636,17 +639,9 @@ impl Game {
     }
 
     /// The Game Plan screen's own pitch (`pitch_image`), `None` when nothing readable holds it,
-    /// the reason logged. PES 2015 and PES 2016 give none: their pitches have another shape, so
-    /// the markers would stand off its lines.
+    /// the reason logged, and for a version with no `pitch_cpk`.
     fn pitch(&mut self, version: PesVersion) -> Option<egui::ColorImage> {
-        let cpk = match version {
-            PesVersion::Pes15 | PesVersion::Pes16 => return None,
-            PesVersion::Pes17 => "dt11_win.cpk",
-            PesVersion::Pes18 | PesVersion::Pes19 | PesVersion::Pes20 | PesVersion::Pes21 => {
-                "dt11_x64.cpk"
-            }
-        };
-        self.install_file(PITCH_PACK, cpk)
+        self.install_file(PITCH_PACK, pitch_cpk(version)?)
             .and_then(|bytes| pitch_image(&bytes))
             .inspect_err(|error| log::warn!("{PITCH_PACK}: no pitch: {error:#}"))
             .ok()
@@ -674,6 +669,18 @@ impl Game {
         archive
             .read(&entry)
             .with_context(|| format!("{}: cannot read its {path}", file_path.display()))
+    }
+}
+
+/// The CPK of the install's `Data` folder that holds `PITCH_PACK`. `None` on PES 2015 and PES 2016,
+/// whose pitches have another shape: the markers would stand off its lines.
+fn pitch_cpk(version: PesVersion) -> Option<&'static str> {
+    match version {
+        PesVersion::Pes15 | PesVersion::Pes16 => None,
+        PesVersion::Pes17 => Some("dt11_win.cpk"),
+        PesVersion::Pes18 | PesVersion::Pes19 | PesVersion::Pes20 | PesVersion::Pes21 => {
+            Some("dt11_x64.cpk")
+        }
     }
 }
 
@@ -1441,6 +1448,22 @@ mod tests {
         );
         let image = portraits.decoded_pitch().expect("decoded");
         close(image.pixels[64 * 480 + 64], [9, 8, 7, 255]);
+    }
+
+    // SE-GUI-110
+    #[test]
+    fn each_version_s_pitch_is_in_its_own_base_cpk() {
+        for (version, cpk) in [
+            (PesVersion::Pes17, "dt11_win.cpk"),
+            (PesVersion::Pes18, "dt11_x64.cpk"),
+            (PesVersion::Pes19, "dt11_x64.cpk"),
+            (PesVersion::Pes20, "dt11_x64.cpk"),
+        ] {
+            let folder = pes_folder(&format!("portraits_pitch_{version:?}"), &[]);
+            write_base_cpk(&folder, cpk, &[(PITCH_PACK, GAME_PLAN)]);
+            let pitch = read_pitch(Some(&folder), version, &mut GameReads::default());
+            assert!(pitch.is_some(), "{version:?}");
+        }
     }
 
     // PES 2016's pitch has another shape, so the same file in its `dt11_win.cpk` serves none,
