@@ -17,7 +17,7 @@ use pes_savefile::model::{PlayerEntry, RosterSlot, TeamEntry};
 use pes_savefile::schema::fields::{ABILITY_FIELDS, PlayerField};
 use pes_savefile::schema::schema_for;
 use pes_version::PesVersion;
-use team_widgets::cards::playing_style_text;
+use team_widgets::cards::{playing_style_text, playing_styles};
 
 use crate::nations::nations;
 use crate::view::{ActiveRules, abilities, info_strip, live_marks};
@@ -272,6 +272,13 @@ fn typed_side(text: &str) -> Option<u8> {
     }
 }
 
+/// The code of `row`'s registered position.
+pub(super) fn position(row: &RowRead) -> &'static str {
+    row.player
+        .and_then(|player| POSITIONS.get(usize::from(player.positions.registered)))
+        .map_or("?", |code| *code)
+}
+
 /// The rating cell's letter for `stored` (0 C, 1 B, 2 A): a value past
 /// the game's scale is spelled as its number, as `RATINGS` spells 3.
 pub(super) fn rating_letter(stored: u8) -> String {
@@ -493,6 +500,21 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
     columns
 }
 
+/// The column the selection counts as `at`: Pos, which the table draws
+/// itself, then the scrollable `columns`.
+pub(super) fn at(columns: &[Column], at: usize) -> Option<Column> {
+    let Some(at) = at.checked_sub(1) else {
+        return Some(Column {
+            group: Group::Main,
+            heading: "Pos".to_owned(),
+            name: "Registered position".to_owned(),
+            field: Some(PlayerField::RegisteredPosition),
+            cell: CellRead::Text(|row| position(row).to_owned()),
+        });
+    };
+    columns.get(at).cloned()
+}
+
 /// The player field a marked field's own column gates on; `None` for the
 /// fields no scrollable column reads (the frozen Pos and Name, the pitch,
 /// the card groups).
@@ -608,6 +630,26 @@ impl Column {
         !matches!(self.group, Group::Positions | Group::Held)
     }
 
+    /// The values the column's list offers, each as the save stores it and
+    /// as the cells show it; none for a column without a list.
+    pub(super) fn choices(&self, version: PesVersion) -> Vec<(u8, String)> {
+        match self.field {
+            Some(PlayerField::RegisteredPosition) => {
+                let codes = POSITIONS.iter().map(|code| (*code).to_owned());
+                (0..).zip(codes).collect()
+            }
+            Some(PlayerField::PlayingStyle) => playing_styles(version),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The choice `text` names, in either case.
+    fn typed_choice(&self, version: PesVersion, text: &str) -> Option<u8> {
+        let choices = self.choices(version);
+        let named = |(_, choice): &&(u8, String)| choice.eq_ignore_ascii_case(text);
+        choices.iter().find(named).map(|(stored, _)| *stored)
+    }
+
     /// The column as a sort names it; every cards-held column sorts by
     /// the count of cards a player holds.
     pub(super) fn sort_by(&self) -> SortBy {
@@ -667,8 +709,8 @@ impl Column {
 
     /// Writes `text`, typed over a row's cell, into the row's roster `place` or its `player`
     /// (`None` where the save lacks the player), when it is a value the column's control on the
-    /// Stats screen can set. Captain, the cards and the playing style take no typed text. Returns
-    /// `None` when nothing is written.
+    /// Stats screen can set. The captain and the cards take no typed text. Returns `None` when
+    /// nothing is written.
     pub(super) fn write_typed(
         &self,
         version: PesVersion,
@@ -676,7 +718,7 @@ impl Column {
         place: &mut RosterSlot,
         player: Option<&mut PlayerEntry>,
     ) -> Option<()> {
-        let schema = schema_for(version);
+        let (text, schema) = (text.trim(), schema_for(version));
         if matches!(self.cell, CellRead::Text(_)) && self.field.is_none() {
             place.number = typed_number(text, 0..=info_strip::roster_number_max(schema))?;
             return Some(());
@@ -701,6 +743,12 @@ impl Column {
                 PlayerField::StrongerFoot => player.positions.stronger_foot = typed_side(text)?,
                 PlayerField::StrongerHand => {
                     player.positions.stronger_hand = Some(typed_side(text)?);
+                }
+                PlayerField::RegisteredPosition => {
+                    player.positions.registered = self.typed_choice(version, text)?;
+                }
+                PlayerField::PlayingStyle => {
+                    player.positions.playing_style = self.typed_choice(version, text)?;
                 }
                 _ => return None,
             },

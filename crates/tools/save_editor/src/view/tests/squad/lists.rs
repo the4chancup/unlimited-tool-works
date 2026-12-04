@@ -1,0 +1,310 @@
+use super::block::{press_key, shift_click, shift_click_squad_label};
+use super::typing::{pick, pick_block, player, press, type_text, undo};
+use super::*;
+
+use pes_savefile::interchange::team_toml::labels::POSITIONS;
+use team_widgets::cards::playing_styles;
+
+use crate::session::cup::cup_teams;
+
+/// Squad open on /gd/ wide enough to show every column.
+fn squad(test: &str) -> (SaveView, Headless) {
+    squad_selection_window(test, 12000.0, DEFAULT_PANE.y)
+}
+
+/// `id`'s registered position code's index.
+fn pos(view: &SaveView, id: u32) -> u8 {
+    player(view, id).positions.registered
+}
+
+/// `id`'s playing style's stored value.
+fn style(view: &SaveView, id: u32) -> u8 {
+    player(view, id).positions.playing_style
+}
+
+/// `code`'s index in `POSITIONS`.
+fn pos_code(code: &str) -> u8 {
+    POSITIONS
+        .iter()
+        .position(|listed| *listed == code)
+        .expect("a position code") as u8
+}
+
+/// `name`'s cell under `heading` clicked twice: the list's double-click.
+fn double_click_cell(window: &mut Headless, view: &mut SaveView, name: &str, heading: &str) {
+    let nodes = draw(window, view);
+    let cell = cell_in_row(&nodes, name, heading, Role::Label);
+    let at = centre(cell);
+    for _ in 0..2 {
+        press_release(window, at, |ui| show(ui, view, &|| Vec::new()));
+    }
+}
+
+/// The open list's `label` row.
+fn list_row<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a accesskit::Node {
+    node_labeled(nodes, Role::Button, label)
+}
+
+// SE-GUI-100
+#[test]
+fn pick_lists_open_on_enter_and_double_click_and_write_their_column() {
+    let (mut view, mut window) = squad("squad_lists_100");
+
+    // Enter opens the 13 positions at the active cell, and LB is written
+    // to the block's three players as one undo step.
+    let ids = [72202, 72201, 72203];
+    let held = |view: &SaveView| ids.map(|id| pos(view, id));
+    let before = held(&view);
+    assert!(!before.contains(&pos_code("LB")), "premise: none is LB");
+    pick_block(&mut window, &mut view, ("P72202", "Pos"), ("P72203", "Pos"));
+    press(&mut window, &mut view, egui::Key::Enter);
+    let nodes = draw(&mut window, &mut view);
+    for code in POSITIONS {
+        list_row(&nodes, code);
+    }
+    let cell = cell_in_row(&nodes, "P72203", "Pos", Role::Label);
+    let first = list_row(&nodes, POSITIONS[0]).bounds().expect("bounds");
+    let under = first.y0 - cell.bounds().expect("bounds").y1;
+    assert!((0.0..20.0).contains(&under), "{under} under 72203's cell");
+    click(&mut window, list_row(&nodes, "LB"), &mut view);
+    assert_eq!(held(&view), [pos_code("LB"); 3], "LB picked");
+    undo(&mut window, &mut view);
+    assert_eq!(held(&view), before, "one undo step");
+
+    // Playing style's Enter opens the version's styles; the pick is the
+    // row's stored value, not its place.
+    pick(&mut window, &mut view, "P72203", "Playing style");
+    let was = style(&view, 72203);
+    let (stored, label) = playing_styles(PesVersion::Pes21)
+        .into_iter()
+        .find(|(stored, _)| *stored != was)
+        .expect("another style");
+    press(&mut window, &mut view, egui::Key::Enter);
+    let nodes = draw(&mut window, &mut view);
+    let row = list_row(&nodes, &label);
+    click(&mut window, row, &mut view);
+    assert_eq!(style(&view, 72203), stored, "the style picked");
+
+    // Any other column's Enter still moves down, and opens nothing.
+    pick(&mut window, &mut view, "P72205", "Speed");
+    let slot = view.squad_cell.slot;
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(view.squad_cell.slot, slot + 1, "Enter moved down");
+    let nodes = draw(&mut window, &mut view);
+    assert!(
+        !nodes
+            .iter()
+            .any(|node| node.role() == Role::Button && node.label() == Some("LB")),
+        "no Pos list opened on Speed"
+    );
+
+    // A plain double-click on Pos opens the same list, and Escape closes it
+    // writing nothing. One on a name, or with Shift, opens none.
+    let lists_lb = |window: &mut Headless, view: &mut SaveView| {
+        let nodes = draw(window, view);
+        nodes
+            .iter()
+            .any(|node| node.role() == Role::Button && node.label() == Some("LB"))
+    };
+    // Lets the last click age out of egui's double-click window.
+    let wait = |window: &mut Headless, view: &mut SaveView| {
+        for _ in 0..20 {
+            draw(window, view);
+        }
+    };
+    wait(&mut window, &mut view);
+    let before = pos(&view, 72204);
+    double_click_cell(&mut window, &mut view, "P72204", "Pos");
+    assert!(lists_lb(&mut window, &mut view), "the double-click's list");
+    press(&mut window, &mut view, egui::Key::Escape);
+    assert_eq!(pos(&view, 72204), before, "Escape wrote nothing");
+    wait(&mut window, &mut view);
+    let nodes = draw(&mut window, &mut view);
+    let name = label_bounds(&nodes, "P72206");
+    let name = egui::pos2(name.x0 as f32 + 5.0, name.y0 as f32 + 5.0);
+    for _ in 0..2 {
+        press_release(&mut window, name, |ui| show(ui, &mut view, &|| Vec::new()));
+    }
+    assert_eq!(view.squad_cell.column, 0, "premise: Pos stays active");
+    assert!(!lists_lb(&mut window, &mut view), "a name's double-click");
+    wait(&mut window, &mut view);
+    let cell = centre(cell_in_row(
+        &draw(&mut window, &mut view),
+        "P72206",
+        "Pos",
+        Role::Label,
+    ));
+    for _ in 0..2 {
+        shift_click(&mut window, &mut view, cell);
+    }
+    assert!(!lists_lb(&mut window, &mut view), "a Shift+double-click");
+}
+
+// A pick writes the active cell's column of the block alone, and typed
+// text takes a position's code or a style's name in either case.
+#[test]
+fn a_pick_and_typed_text_write_their_column_alone() {
+    let (mut view, mut window) = squad("squad_lists_block");
+    let (_, gk) = crate::view::abilities::playable_index("GK");
+
+    // Pos active over a block that also holds Playing style: LB moves
+    // the position and leaves the style.
+    pick(&mut window, &mut view, "P72203", "Playing style");
+    let nodes = draw(&mut window, &mut view);
+    shift_click_squad_label(&mut window, &mut view, &nodes, "P72203", "Pos");
+    let style_before = style(&view, 72203);
+    press(&mut window, &mut view, egui::Key::Enter);
+    let nodes = draw(&mut window, &mut view);
+    click(&mut window, list_row(&nodes, "LB"), &mut view);
+    assert_eq!(pos(&view, 72203), pos_code("LB"), "LB picked");
+    assert_eq!(style(&view, 72203), style_before, "Playing style kept");
+
+    // `lb` over Pos and a rating block changes Pos alone.
+    pick(&mut window, &mut view, "P72205", "Pos");
+    let nodes = draw(&mut window, &mut view);
+    shift_click_squad_label(&mut window, &mut view, &nodes, "P72205", "GK");
+    let rating = player(&view, 72205).positions.playable[gk];
+    let style5 = style(&view, 72205);
+    type_text(&mut window, &mut view, "lb");
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(pos(&view, 72205), pos_code("LB"), "lb typed");
+    assert_eq!(
+        player(&view, 72205).positions.playable[gk],
+        rating,
+        "the rating kept"
+    );
+    assert_eq!(style(&view, 72205), style5, "the style kept");
+
+    // `build up` over Playing style is taken in either case; `ZZ` over
+    // Pos changes nothing.
+    let build_up = playing_styles(PesVersion::Pes21)
+        .into_iter()
+        .find(|(_, label)| label.eq_ignore_ascii_case("build up"))
+        .map(|(stored, _)| stored)
+        .expect("Build Up is a style");
+    pick(&mut window, &mut view, "P72205", "Playing style");
+    type_text(&mut window, &mut view, "build up");
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(style(&view, 72205), build_up, "build up typed");
+    let pos5 = pos(&view, 72205);
+    pick(&mut window, &mut view, "P72205", "Pos");
+    type_text(&mut window, &mut view, "ZZ");
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(pos(&view, 72205), pos5, "ZZ changed nothing");
+}
+
+// The keyboard picks the row below the marked one and hands the table
+// its keys back; Escape writes nothing and leaves nothing to undo.
+#[test]
+fn the_keyboard_picks_below_the_marked_row_and_escape_writes_nothing() {
+    let (mut view, mut window) = squad("squad_lists_keyboard");
+    pick(&mut window, &mut view, "P72203", "Pos");
+    let marked = pos(&view, 72203) as usize;
+    let slot = view.squad_cell.slot;
+    press(&mut window, &mut view, egui::Key::Enter);
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::ArrowDown,
+        egui::Modifiers::NONE,
+    );
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(
+        pos(&view, 72203),
+        ((marked + 1) % POSITIONS.len()) as u8,
+        "Down then Enter picked below the marked row"
+    );
+    draw(&mut window, &mut view);
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::ArrowDown,
+        egui::Modifiers::NONE,
+    );
+    assert_eq!(view.squad_cell.slot, slot + 1, "the next Down moved down");
+
+    let (mut view, mut window) = squad("squad_lists_escape");
+    pick(&mut window, &mut view, "P72203", "Pos");
+    let before = pos(&view, 72203);
+    press(&mut window, &mut view, egui::Key::Enter);
+    press(&mut window, &mut view, egui::Key::Escape);
+    assert_eq!(pos(&view, 72203), before, "Escape wrote nothing");
+    assert!(
+        !view.session.as_ref().unwrap().can_undo(),
+        "Escape left nothing to undo"
+    );
+}
+
+// Picking the value the active cell already marks still writes the
+// group's other rows, and a PES 16 style stores the version's value.
+#[test]
+fn the_marked_pick_writes_the_group_and_a_pes16_style_keeps_its_value() {
+    let (mut view, mut window) = squad("squad_lists_marked");
+    {
+        let session = view.session.as_mut().unwrap();
+        let mut between = session.file().player(72201).unwrap().clone();
+        between.positions.registered = pos_code("GK");
+        let mut gk = session.file().player(72202).unwrap().clone();
+        gk.positions.registered = pos_code("GK");
+        let mut cb = session.file().player(72203).unwrap().clone();
+        cb.positions.registered = pos_code("CB");
+        session.edit_players(vec![between, gk, cb]);
+    }
+    pick(&mut window, &mut view, "P72203", "Pos");
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72202", "Name", true);
+    pick(&mut window, &mut view, "P72203", "Pos");
+    press(&mut window, &mut view, egui::Key::Enter);
+    let nodes = draw(&mut window, &mut view);
+    click(&mut window, list_row(&nodes, "CB"), &mut view);
+    assert_eq!(pos(&view, 72203), pos_code("CB"), "the active row wrote");
+    assert_eq!(pos(&view, 72202), pos_code("CB"), "the group row wrote");
+    assert_eq!(pos(&view, 72201), pos_code("GK"), "the row between kept");
+
+    let path = fixture(PesVersion::Pes16, "squad_lists_pes16");
+    let mut view = SaveView::new();
+    view.open(&path);
+    let team = cup_teams(view.session.as_ref().unwrap().file())
+        .next()
+        .expect("a cup team")
+        .id;
+    let slot = view
+        .session
+        .as_ref()
+        .unwrap()
+        .file()
+        .team(team)
+        .unwrap()
+        .roster
+        .iter()
+        .position(|place| place.player_id != 0)
+        .expect("a rostered player") as u8;
+    let id = view
+        .session
+        .as_ref()
+        .unwrap()
+        .slot_player(team, slot)
+        .expect("the slot's player");
+    let name = "PES16TEST".to_owned();
+    {
+        let session = view.session.as_mut().unwrap();
+        let mut entry = session.file().player(id).unwrap().clone();
+        entry.name = name.clone();
+        session.edit_players(vec![entry]);
+    }
+    view.selected = Some(Selection::Player(team, slot));
+    view.team = TeamChoice::Team(team);
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    let stored = playing_styles(PesVersion::Pes16)
+        .into_iter()
+        .find(|(_, label)| label.eq_ignore_ascii_case("offensive goalkeeper"))
+        .map(|(stored, _)| stored)
+        .expect("Offensive Goalkeeper is a PES 16 style");
+    assert_eq!(stored, 17, "premise: PES 16's list has a hole at 16");
+    pick(&mut window, &mut view, &name, "Playing style");
+    assert_eq!(view.squad_cell.slot, slot, "premise: the cell is his row");
+    type_text(&mut window, &mut view, "offensive goalkeeper");
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(style(&view, id), stored, "the PES 16 style stored 17");
+}

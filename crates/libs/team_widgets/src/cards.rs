@@ -174,6 +174,19 @@ pub fn playing_style_text(version: pes_version::PesVersion, stored: u8) -> Strin
         .unwrap_or_else(|_| stored.to_string())
 }
 
+/// The version's playing styles in their stored order, not the canonical
+/// one: that is the order the game's own Edit-mode list shows, and a member
+/// compares the pickers against it. Each entry is the stored value and its
+/// label; a stored value indexes the version's list, whose holes are skipped.
+pub fn playing_styles(version: pes_version::PesVersion) -> Vec<(u8, String)> {
+    (0..=u8::MAX)
+        .filter_map(|index| {
+            let style = playstyle::decode(version, index).ok()?;
+            Some((index, style_label(style)))
+        })
+        .collect()
+}
+
 /// The playing-style choice, the version's styles only. `blank` shows no
 /// choice — the combo empty, no row marked in its list — while the pick
 /// stays live (a group's view of players differing on the style). The
@@ -187,16 +200,7 @@ pub fn playing_style_picker(
     blank: bool,
 ) -> bool {
     ui.push_id(id_salt, |ui| {
-        // The version's styles in its stored order, not the canonical one:
-        // that is the order the game's own Edit-mode list shows, and a member
-        // compares the combo against it. A stored value indexes the version's
-        // list, whose holes are skipped.
-        let styles: Vec<(u8, String)> = (0..=u8::MAX)
-            .filter_map(|index| {
-                let style = playstyle::decode(version, index).ok()?;
-                Some((index, style_label(style)))
-            })
-            .collect();
+        let styles = playing_styles(version);
         let mut picked: Option<u8> = (!blank).then_some(*style);
         let selected =
             picked.map_or_else(String::new, |stored| playing_style_text(version, stored));

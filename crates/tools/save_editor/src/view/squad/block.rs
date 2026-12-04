@@ -124,7 +124,7 @@ pub(super) fn block_cells(
         columns: block
             .1
             .clone()
-            .filter_map(|column| columns.get(column.checked_sub(1)?).cloned())
+            .filter_map(|column| super::columns::at(columns, column))
             .collect(),
     }
 }
