@@ -11,7 +11,9 @@ or a short new one where it has none. What a step waits on follows the ID as
 `[after ID, ID]`. An ID need only be unique among its siblings: a name in `[after …]` is
 looked up among the step's siblings first, then among its parent's, and so on up to the
 top-level items; a path such as `GRID/1b` names a step inside another, its first name looked
-up the same way. The maintainer's roadmap
+up the same way. A question to settle before a step is an item of its own, which the step
+waits on: one that was only a note saying "settle before 4.27" was passed over when the step was
+built. The maintainer's roadmap
 (`scripts/pages/roadmap.py`) draws its timeline from both, so a dependency written here is not
 traced again at a phase's converge. A step being worked on is marked `[~]`, and the
 timeline draws it on its "now" line. Every code the lead names to the maintainer (a step, a
@@ -212,8 +214,7 @@ One line per piece of work in flight; the items below hold the detail.
   enlarged logo (`kits`), reviewed; a texture set with no file for a kit (`variants`), reviewed; two shared folders holding
   different textures of one name (`conflict`), reviewed; an installed kit that cannot take the FPC values or
   the collar (`kitconfigs`), reviewed. Each finding's line says what was left out (`phrase`), reviewed. The referees' marker
-  becomes `referee_collar_255.fmdl` on PES 18-21 (`collarids/marker`), where it shows in game at last.
-- Rulings of the maintainer that large worklog cuts removed are being checked against what the suite does today (`RULINGS/audit`).
+  becomes `referee_collar_255.fmdl` on PES 18-21, with its picture as the referee kits' texture (`collarids/marker/kits`), under way.
 - The Save editor's portraits read again when UTW comes back into view (`portraits`), reviewed, on its branch until 0.0.3 is cut.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
@@ -5736,18 +5737,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   a compile installed its CPK while the pitch showed the old portraits, and the new ones were there on coming back from another tool
   - [x] **S1portraits** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: four accepted, fixed in `a36e59f4d`. Then the batched
     Astra round
-- [~] **RULINGS** whether other rulings of the maintainer were lost the way the referees' marker's was. On 2026-10-05 the maintainer ruled how the marker is drawn; only a worklog note
-  had it, the marker was built the other way two days later, and the note was cut from the worklog on 2026-11-11 (`58dc5b7f1`, 7,854 lines)
-  - [~] **RULINGS/audit** 433 items that mention the maintainer were cut from the worklog by large commits, with their text in no other document (`.tmp/lead/lost_rulings.py`,
-    `.tmp/rulings_audit/items.md`). SWE-2.1 checks each against today's documents and code, in nine parts, in `4cc-studio-temp/rulings_audit` (`.tmp/rulings_<n>.md`, results
-    in `rulings_<n>.findings.md`). Parts 1 to 8 are done.
-    Part 10 is the 63 items that smaller cuts removed (`.tmp/lead/lost_rulings_small.py`)
-  - [~] **RULINGS/fix** (done: the Ruleset editor's Blank button `bd955a6ae`, hidden meshes in `red_divergences.md`, `music_export`'s audit as 10.0j; left: item 324, a decision that
-    `team_compiler`'s mutants run on the PC alone, dropped in `scripts/mutation/mutants.py` with no entry: log it and close its stale worklog issue;
-    item 328, 8 GiB for the VPS's mutation runs, where `docs/RUNBOOK.md` has a cap that follows the host's free memory: log which holds) each ruling found lost or contradicted: checked by the lead, then put in its plan and in DECISIONS, with an item for what must be built. The ones only the
-    maintainer can settle go to the questions page
-  - [ ] **RULINGS/control** what stops a ruling from living in the worklog alone, and a note that says "settle before <step>" from being passed over when the step is built. Chosen
-    once the audit shows how often each happened
+- [x] **RULINGS** 2026-12-04 whether other rulings of the maintainer were lost the way the referees' marker's was. Of 507 worklog items cut since the start, with their text in no other
+  document, the suite went against one, the Ruleset editor's Blank button (`bd955a6ae`), and the documents needed three more corrections. `music_export`'s audit, stopped halfway, is 10.0j
 - [~] **collarids** (8.51, the maintainer, 2026-12-04) the suite's own collars, the referees' marker (77) and FPC's empty one (105),
   move to IDs no stock collar has, such as 255, if the games load them. The teams then get 77 and 105 back.
   - Known: PES 2021 drew a model under ID 200, and a plain neckline for 201, which had no model (2026-10-10). On PES 2015, whose stock
@@ -5772,15 +5763,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/ingame/collar_refs19b/findings.md`, its close shot looked at). The build is `4cc-studio-temp/collar_refs19b`, made by hand from the cup's export
     - `E:\PES2019\download` holds the cup's DLC since 2026-12-04, copied from the external drive for these checks, with the test's referees in place of `4cc_35_referees.cpk`:
       the folder is emptied after `collarids/marker`
-  - [~] **collarids/marker** the marker as `referee_collar_255.fmdl`, as it is otherwise, on `sk/findings` (`plans/team_compiler/referees.md`):
-    - [x] **collarids/marker/ingame** 2026-12-04 PES 2019's referees load `referee_collar_<ID>.fmdl`, and the marker shows there with its own material, as a round logo with
-      transparent corners (`.tmp/ingame/collar_refs19d/line11.png`, looked at). The game's collar materials gave filled or black squares. An October test on PES 2021 had a referee
+  - [~] **collarids/marker** the marker as `referee_collar_255.fmdl`, with its picture as the referee kits' texture, on `sk/findings`
+    (`plans/team_compiler/referees.md`):
+    - [x] **collarids/marker/ingame** 2026-12-04 PES 2019's referees load `referee_collar_<ID>.fmdl`, and the marker's own material draws a round logo with
+      transparent corners (`.tmp/ingame/collar_refs19d/line11.png`, looked at). The game's collar materials gave filled or black squares. The kits' texture was the logo too in that
+      test, so it did not show whose picture was drawn (`match` did). An October test on PES 2021 had a referee
       draw `collar_077` (worklog at `714f7088d`): its files are gone, so PES 2021 is owed a match (`pes21` below)
     - [x] **collarids/marker/build** 2026-12-04 the change itself, `616d358f3` on `sk/findings`. Its review is the batched Astra round over the findings' branches
-    - [~] **collarids/marker/match** the compiler's own output in a PES 2019 match: the logo under each official, and the officials there with no `collar_255` installed, which a
-      PES 2017 referee needs. Its files are built and in place (`4cc-studio-temp/collar_refs19e`): launch
-      `.tmp/lead/ingame_collarrefs19e.md` on SWE-2.1 once `ingame_collarrefs19d`'s session has ended, since the third run closed the fourth's game. `E:\PES2019\download` is emptied after it
-    - [ ] **collarids/marker/pes21** the same match on PES 2021. It is on the external drive alone (42 GB), and `E:` has 30 GB free
+    - [x] **collarids/marker/match** 2026-12-04 the compiler's own output in a PES 2019 match (`.tmp/ingame/collar_refs19e/findings.md`, its shots looked at). The officials are there
+      with no `collar_255` installed, which a PES 2017 referee needs. Under each lies a square with the referee kit's texture, not the marker's own
+    - [~] **collarids/marker/kits** the marker's picture as the five referee kits' texture, which the bundled template gives a rainbow kit today. Then the match again, on PES 2019
+    - [~] **collarids/marker/pes21** the same match on PES 2021, with another model under `collar_255.fmdl`, which shows which of the two files that game loads.
+      It runs from a copy in `4cc-studio-temp/PES2021`, linked as `E:/PES2021` (`.tmp/lead/pes21_copy.py`): both go afterwards, the link first, with `rmdir`. Build the files with
+      `.tmp/lead/collar_refs21_build.py`, then again with `place`, and launch `.tmp/lead/ingame_collarrefs21.md`
   - [x] **collarids/fpc** 2026-12-04 FPC's empty collar stays at 105 (the maintainer)
 
 ### Releases 0.0.1 and 0.0.2 — the preview builds
@@ -5818,14 +5813,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] part 1, 2026-11-16 (SWE-2, `.tmp/0_0_2/pes19/rb/`): the stepped Team TOML
         imported with no note, exported back unchanged, and only team 701 differs among
         the save's 210 cup teams; `expected.md` says what each Edit-mode screen should show
-      - [ ] part 2, the read-back in game, four players, the team and its three presets
-        (SWE-2, `.tmp/0_0_2/pes19/brief_rb2.md`), once no cargo runs
-    - a `.ted` import (the organizer's first step) loaded in game: only the window imports
-      a `.ted` (the CLI takes a Team TOML), so it waits for a built-window run with the
-      maintainer's yes
-    - PES 2019's case of three per-version looks: its stat names (8.29d's d3b), a Texport
-      the panel exports imported by the game (8.9k's k5d), and whether a team-file import
-      writes the DLC bin's team name (k5g)
+      - [ ] **readback** part 2, the read-back in game, four players, the team and its three presets. The
+        stepped save was checked against today's build on 2026-12-04. Launch `.tmp/0_0_2/pes19/brief_rb3.md` on SWE-2.1, results in `rb3/readback.md`, once no other
+        in-game run goes (`collarids/marker`'s two matches are first)
+    - [ ] **ted** once the read-back is done, a save with a `.ted` import (the organizer's first step) loaded in game, then a `.ted` the panel exported, imported by the game (8.9k's k5d), and whether that
+      import writes the DLC bin's team name (k5g). Both files were made in the built window on 2026-12-04
+      (`.tmp/pes19ted`). Launch `.tmp/0_0_2/pes19/brief_ted.md` on SWE-2.1
+    - PES 2019's stat names (8.29d's d3b), read off the read-back's shots
     -> verify: a `manual: checked` line per field group; a wrong field becomes a test, red
     first, and its fix
   - [x] 0.0.2-left01 2026-11-16 (merge `9cfdf0ad`) `run_tests.py`'s timings in cargo's target
@@ -8515,8 +8509,10 @@ The phase's steps are itemized when Phase 9 closes; its format crate was built a
   entries; PROPOSALS P40
 - [x] 10.0i 10.0f's part 2, Rigdio's player controls against `plans/music_player.md`. Done
   2026-10-27 (DECISIONS "The Music player's controls, ruled against Rigdio v2.2.0")
-- [ ] 10.0j the other half of `music_export`'s audit, before the first music tool is built: the maintainer wants the library crates solid, and the audit of
+- [~] 10.0j the other half of `music_export`'s audit, before the first music tool is built: the maintainer wants the library crates solid, and the audit of
   2026-10-27 read that crate's format core alone (`select.rs`, `eval.rs`, `resolve.rs`, `state.rs` and `write.rs` are left)
+  - [~] **S1music** the review of those five files on SWE-2.1, running since 2026-12-04 from `4cc-studio-temp/rulings_audit` (`.tmp/s1music.md` there; its findings in
+    `s1music.findings.md`)
 
 ### Phase 12 — Kit config editor
 
@@ -8669,7 +8665,8 @@ one of them means that page).
   form; PES 2019, then 2021 and 2017; 8.36d; harness. On PES 2017 (2026-12-04,
   `.tmp/lead/ingame_patch/findings.md`) the skin, the face and the boots show on all three players: one with
   clear edit flags, one whose base copy named another, one with the flags set. The gloves do not,
-  which is the game's doing (`GLOVES17`)
+  which is the game's doing (`GLOVES17`). PES 2019's case is ready (`.tmp/pes19patch`): launch `brief_patch19.md` there on SWE-2.1, after the other PES 2019 runs
+  (`0.0.2-pes19`)
 - The Friendlies compiled with `--legacy-ids` (`4cc_90_test.cpk` and the patched save), boots
   and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness
 - A team's home stadium id (the u16 at +6) edited by the Save editor shows as that stadium in
@@ -9372,7 +9369,8 @@ points there.
   - skip the baseline's test when the gates passed (`cargo mutants --baseline=skip` needs an
     explicit `--timeout`, which the baseline now sets);
   - run a crate of one or two mutants on this machine alone.
-- open (2026-11-20) — `spec/team_compiler/red_divergences.md` holds differences from Red's
+- open (2026-11-20) — **RDCHECK**: the 53 differences left are being checked on real exports by SWE-2.1 since 2026-12-04, in four parts (`.tmp/rd_a.md` to `rd_d.md` in
+  `4cc-studio-temp/rulings_audit`, each with its `.findings.md`); the lead then rules each entry. `spec/team_compiler/red_divergences.md` holds differences from Red's
   output marked Not checked (none marked Records disagree since every entry was re-checked
   against Red's code on 2026-11-26). Each needs the check the file's head describes: which real exports reach it, what Red's output
   did for each, that ours is right. Its Status then becomes Checked, or the behavior changes
@@ -9497,14 +9495,8 @@ points there.
   a few tests dominate; a split pays only where slow suites are many tests, not a few. After
   0.0.2-poc ships (the maintainer: the PoC first).
 
-- open (2026-11-09) — A member's `Collars/` FMDL is packed as it is on PES 18-21
-  (`processing/mod.rs` `TaskKind::Collar`, `Engine::Fox if is_fmdl => Ok(bytes)`): its texture
-  table is never read, so a `team_folder` directory keeps the placeholder instead of the team's
-  ID, and since poc12 slice 2 so do `team_common_folder/` and `common_folder/` (the upgrader
-  keeps a collar's paths as written, so it writes neither). Found by slice 2's sidekick; not
-  measured how many real collars name the Fox common directory. The fix reads a collar like a
-  package part (the short forms, then the ID replacement), or refuses the Common directories
-  there.
+- resolved (2026-12-04) — a member's `Collars/` FMDL is packed as it is on PES 18-21, so a texture folder it names by `team_folder` keeps that word. No real collar does: the 123 on
+  this PC are one model, which names the game's common folder alone
 - open (2026-11-07) — Repro bundles in every tool (`plans/core/architecture.md` "Repro
   bundles", the maintainer's request after the 0.0.2-se19 report). To slice before briefing:
   (1) the button and dialog drafted in `docs/prototypes/` and looked at by the maintainer
@@ -9824,8 +9816,8 @@ points there.
   folder. Harmless to the game; revisit if a census shows stray `.mtl` files are common.
 - open (2026-10-08) — the PC blue-screened three times during a local mutation run (4.14c2's
   half, 4.14e1's and 4.14e2's; MEMORY_MANAGEMENT at the first), never otherwise: the two
-  cargo-mutants jobs each build a copy of the tree, the heaviest load the machine gets now that
-  `team_compiler` runs locally whole. The maintainer memtested the RAM (clean), turned XMP off
+  cargo-mutants jobs each built a copy of the tree, the heaviest load the machine got while
+  `team_compiler` ran locally whole. The maintainer memtested the RAM (clean), turned XMP off
   after the second, and after the third set the paging file to 32 GB, the size it had before
   the crashes began. A killed run leaves its two `%TEMP%\cargo-mutants-4cc-studio-*.tmp`
   copies (3.6 GB each; `.tmp/lead/rm_mutant_copies.py` removes them, clearing the read-only flag
