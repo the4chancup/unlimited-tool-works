@@ -2271,7 +2271,7 @@ Contents:
   words).
 
   A `check-aatf` line is the `aatf_violation` finding (`spec/save_editor.md` "Messages"), its `rule` the name in
-  words and its `problem` the sentence, where it printed the kind and each field. A height row's
+  words and its `problem` the sentence. A height row's
   players (a bracket's, the pool's draws) are lines under it, wrapping in the plain text colour
   (`plans/aatf_rules.md` "The height findings name their players").
 - `names`: a savefile name drawn with its colour codes applied as text colours, the in-game
