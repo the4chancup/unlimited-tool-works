@@ -210,10 +210,21 @@ impl ParsedAestheticsExport {
         // can lack its tag; one with no team name has `team_name_unknown`
         // alone.
         if draft.team_name.is_some() && draft.coverage.is_none() {
+            let name = &draft.export_display_name;
             issues.push(issue(
                 "export_tag_missing",
                 IssueScope::Export,
-                vec![("name", draft.export_display_name.clone())],
+                vec![
+                    ("name", name.clone()),
+                    (
+                        "full",
+                        crate::parse::tagged_name(name, crate::ExportCoverage::Full),
+                    ),
+                    (
+                        "midcup",
+                        crate::parse::tagged_name(name, crate::ExportCoverage::Midcup),
+                    ),
+                ],
                 Disposition::DropExport,
             ));
         }

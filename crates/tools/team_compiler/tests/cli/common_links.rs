@@ -2761,7 +2761,7 @@ fn a_beaten_common_model_is_not_dropped_for_a_dropped_file_of_its_stem_that_is_n
     assert_eq!(
         findings_of(&lines, "co Midcup Beaten"),
         [
-            "Error texture_type_mismatch [DropFile] at Common/boots.dds (file=boots.dds)",
+            "Error texture_type_mismatch [DropFile] at Common/boots.dds (file=boots.dds, format=png)",
             "Info export_identified [Keep] (team=/co/, id=714)",
             "Info team_colors_missing [Keep] ()"
         ],

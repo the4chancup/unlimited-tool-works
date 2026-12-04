@@ -153,13 +153,23 @@ fn a_disallowed_file_directly_in_a_kit_folder_names_the_nearest_marker() {
         disallowed[0].context,
         vec![
             ("file", "prefox".to_owned()),
+            ("case", "unknown".to_owned()),
             ("closest", "pre-fox".to_owned())
         ]
     );
-    assert_eq!(disallowed[1].context, vec![("file", "fpc-on".to_owned())]);
+    assert_eq!(
+        disallowed[1].context,
+        vec![
+            ("file", "fpc-on".to_owned()),
+            ("case", "unknown".to_owned())
+        ]
+    );
     assert_eq!(
         disallowed[2].context,
-        vec![("file", "sub/prefox".to_owned())]
+        vec![
+            ("file", "sub/prefox".to_owned()),
+            ("case", "unknown".to_owned())
+        ]
     );
 }
 
@@ -562,7 +572,7 @@ fn an_icon_marker_outside_a_kit_folder_is_no_icon() {
         vec![(
             "file_type_disallowed",
             Disposition::DropFolder,
-            vec![("file", "icon_5".to_owned())]
+            vec![("file", "icon_5".to_owned()), ("case", "place".to_owned())]
         )]
     );
     assert_eq!(
@@ -570,7 +580,7 @@ fn an_icon_marker_outside_a_kit_folder_is_no_icon() {
         vec![(
             "file_type_disallowed",
             Disposition::DropFolder,
-            vec![("file", "pre-fox".to_owned())]
+            vec![("file", "pre-fox".to_owned()), ("case", "place".to_owned())]
         )]
     );
 }
@@ -662,7 +672,10 @@ fn a_kit_file_below_a_subfolder_offends() {
     );
     assert_eq!(
         report.issues[0].context,
-        vec![("file", "extra/kit_back.dds".to_owned())]
+        vec![
+            ("file", "extra/kit_back.dds".to_owned()),
+            ("case", "place".to_owned())
+        ]
     );
 }
 

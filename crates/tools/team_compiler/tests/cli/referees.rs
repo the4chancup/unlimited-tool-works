@@ -1037,7 +1037,7 @@ fn a_refs_export_whose_only_folder_validation_drops_writes_no_refs_cpk_and_no_tr
     let lines = run.messages();
     assert!(
         lines.contains(
-            &"refs Cup: Error file_type_disallowed [DropFolder] at Players/Ref A (file=readme.doc)"
+            &"refs Cup: Error file_type_disallowed [DropFolder] at Players/Ref A (file=readme.doc, case=unknown)"
                 .to_owned()
         ),
         "{lines:#?}"

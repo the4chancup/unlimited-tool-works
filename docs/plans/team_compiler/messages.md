@@ -16,24 +16,18 @@ What exists of this is in `spec/team_compiler/messages.md` "Message structure".
 - **A failed name lookup names the nearest existing name**, in its text too when the finding
   carries one (its `closest` field): "no shared boots folder `Croc`; `Crocs` exists".
 - **A finding carries the context its text needs.** The texts Phase 8 writes must say the fix,
-  and some codes' context leaves the member unable to act. Each gains what its text names:
-  - `players_txt_invalid`: which of its two causes it is, both roster-wide and so with no line
-    (the file is not UTF-8; a referee roster has no valid line). `notes_encoding_invalid`,
-    whose one cause is the file's encoding, gains nothing (both encoding texts say how to
-    re-save as UTF-8 in Notepad).
+  so each finding's context holds what its text names. What exists of this is in
+  `spec/team_compiler/messages.md` "Catalog": the context of `players_txt_invalid`, `player_number_duplicate`,
+  `file_type_disallowed`, `texture_type_mismatch` and `export_tag_missing`. These need no more than they have:
+  - `notes_encoding_invalid` gains no field, its one cause being the file's encoding. Its text and
+    `players_txt_invalid`'s say how to save again as UTF-8 in Notepad.
   - `player_folder_number_invalid` gains no field, its text naming the rule, which never
     varies: the folder's name starts with a number from 1 to 23 (`05` and `5` alike), then
     optionally a space or a `-` and a name (`05 Bob`, `05 - Bob`, `05-Bob`), or the team uses
     a `players.txt`. A
     form alone such as `NN - Name` would not do: `24 - Alice` has it and is refused.
-  - `player_number_duplicate`: the other folders claiming the slot (one, unless three or more
-    claim it).
   - `kit_folder_invalid` gains no field, its text naming the allowed names (`p1`-`p9`, `g1`,
     `all`), which never vary.
-  - `file_type_disallowed`: which case it is (an unknown extension, a hidden `.txt`, a known
-    file in the wrong place).
-  - `texture_type_mismatch`: the format the bytes are.
-  - `export_tag_missing`: the two exact names to rename to.
 
   The same holds for the other tools' catalogs:
   - The Export upgrader's `custom_model_missing` and `settings_not_generated` gain no field,

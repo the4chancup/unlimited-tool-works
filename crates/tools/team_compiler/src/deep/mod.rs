@@ -109,7 +109,7 @@ use materials::{TextureSources, held_common, held_textures, names_export_file, t
 use model::{MaterialRead, ModelKind, fired};
 use pairings::{material_finding, pairings, searched_common_mtls, used_names};
 use portrait::{folder_portrait, portrait_conflict, portrait_findings};
-use texture::{SizeRule, texture_finding};
+use texture::{SizeRule, signature_extension, texture_finding};
 
 pub(crate) use documents::version_clamped;
 pub(crate) use model::{FAR_VERTEX_CODES, Fired, summed};
@@ -1687,12 +1687,13 @@ fn file_outcome(
                             | Code::TextureCodecUnsupported
                             | Code::TextureNotDiv4
                     );
-                    finding(
-                        code.as_str(),
-                        vec![("file", name.to_owned())],
-                        disposition,
-                        eligible,
-                    )
+                    let mut context = vec![("file", name.to_owned())];
+                    if code == Code::TextureTypeMismatch
+                        && let Some(extension) = signature_extension(&bytes)
+                    {
+                        context.push(("format", extension.to_owned()));
+                    }
+                    finding(code.as_str(), context, disposition, eligible)
                 })
                 .into_iter()
                 .collect();
@@ -2105,6 +2106,23 @@ mod tests {
             context: vec![("file", file.to_owned())],
             disposition,
             pass_through_eligible,
+        }
+    }
+
+    /// `texture_finding_on` for `texture_type_mismatch`, whose context also names the
+    /// format the bytes are.
+    pub(super) fn texture_mismatch_on(
+        scope: &IssueScope,
+        file: &str,
+        format: &str,
+        disposition: Disposition,
+    ) -> ContentFinding {
+        ContentFinding {
+            code: "texture_type_mismatch",
+            scope: scope.clone(),
+            context: vec![("file", file.to_owned()), ("format", format.to_owned())],
+            disposition,
+            pass_through_eligible: false,
         }
     }
 

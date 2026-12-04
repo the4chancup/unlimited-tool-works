@@ -1179,7 +1179,7 @@ fn a_face_xml_in_a_subfolder_fails_the_strict_output_check() {
     let stdout = run.stdout();
     assert!(
         stdout.contains(
-            "- co Full Spring: Error file_type_disallowed at Players/05 - Bob (file=alt/face.xml)"
+            "- co Full Spring: Error file_type_disallowed at Players/05 - Bob (file=alt/face.xml, case=place)"
         ),
         "{stdout}"
     );

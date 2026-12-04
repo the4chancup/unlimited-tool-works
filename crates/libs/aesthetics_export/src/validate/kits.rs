@@ -11,7 +11,7 @@ use vtree::ScopePath;
 
 use super::closest::{closest, marker_closest};
 use super::folders::{directly_in, fold, relative, stem, stem_conflicts};
-use crate::conventions::{Marker, MetadataFile, icon_number, split_folder_name};
+use crate::conventions::{Marker, MetadataFile, disallowed_case, icon_number, split_folder_name};
 use crate::listing::ValidationContext;
 use crate::parse::{AestheticsExportDraft, ExportKind, FileDescriptor, FolderDraft};
 use crate::validate::{
@@ -329,7 +329,10 @@ fn check_kit(folder: &FolderDraft, context: &ValidationContext, issues: &mut Vec
     for file in &folder.files {
         let is_direct = direct(&file.path);
         if !(is_direct && kit_direct_allowed(file.kind)) {
-            let mut issue_context = vec![("file", relative(&file.path, &folder.path))];
+            let mut issue_context = vec![
+                ("file", relative(&file.path, &folder.path)),
+                ("case", disallowed_case(file.path.name()).to_owned()),
+            ];
             if is_direct
                 && let Some(closest) = marker_closest(file.path.name(), &["pre-fox", "fox"])
             {
