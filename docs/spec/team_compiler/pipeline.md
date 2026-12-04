@@ -1237,10 +1237,9 @@ not a serial scheduling requirement.
   games' base data CPKs, are in `messages.md`, `collar_id_invalid`), reports
   `collar_id_invalid`.
 
-  Two teams replacing the same stock collar ID is an error. Planning is serial, so a run-wide
-  list of the IDs claimed so far catches duplicates without any advance cross-checking: the
-  later claimant in canonical export order reports `collar_id_conflict` and its collar is
-  discarded. The list starts with the suite's own two claims, 105 (the FPC collar: replacing it
+  Two teams replacing the same stock collar ID is an error, which `check` reports too. Once every
+  export is validated, a run-wide list of the IDs claimed so far catches it: the later claimant in
+  canonical export order reports `collar_id_conflict` and its collar is discarded. The list starts with the suite's own two claims, 105 (the FPC collar: replacing it
   would break FPC teams everywhere) and 77 (the referees' marker collar, `referees.md` "Referee
   export processing"), so a team's file named for either is the same conflict, not an invalid
   ID: the ID is a real collar that someone else holds. An export holds one collar: the configs
@@ -2437,8 +2436,8 @@ Resolved decisions:
   (`Backup N`, `Invitational N`) come along and are inert.
 - **Collar contract**: the replaced stock collar ID comes from the `collar_[ID]` filename
   (`collar_id_invalid` otherwise).
-  - Two teams claiming the same ID is an error caught by a run-wide claimed-ID list during
-    serial planning (`collar_id_conflict`, later claimant in canonical order loses).
+  - Two teams claiming the same ID is an error caught by a run-wide claimed-ID list as validation
+    ends (`collar_id_conflict`, later claimant in canonical order loses).
   - The list starts with ID 105, reserved for FPC, and 77, reserved for the referees' marker,
     so neither can be replaced (a team kit using 77 is `kit_collar_reserved`).
   - Custom collars are compatible with team FPC: collar rewriting runs after FPC reconciliation

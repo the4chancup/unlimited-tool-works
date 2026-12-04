@@ -82,13 +82,39 @@ pub(crate) fn export_collar(
 
 #[cfg(test)]
 mod tests {
+    use aesthetics_export::ExportIdentity;
     use pes_version::PesVersion;
     use studio_core::Severity;
     use vtree::ScopePath;
 
     use super::*;
-    use crate::plan::{PlanReport, TaskKind, plan_run};
+    use crate::plan::{ExportToPlan, PlanReport, TaskKind, plan_run};
     use crate::testing::{resolved, to_plan, two_team_colors};
+
+    /// `exports` planned for `version`, their collars claimed first, as validation does. The
+    /// claims' messages come before planning's own.
+    fn claimed_and_planned(mut exports: Vec<ExportToPlan>, version: PesVersion) -> PlanReport {
+        let mut claimed = BTreeMap::new();
+        let mut messages = Vec::new();
+        for export in &mut exports {
+            if !matches!(export.export.identity, ExportIdentity::Team { .. }) {
+                continue;
+            }
+            let validated = &export.export.export;
+            export.collar = export_collar(
+                export.export_id,
+                &validated.export_display_name,
+                &validated.collars,
+                version.engine(),
+                &mut claimed,
+                &mut messages,
+            );
+        }
+        let mut report = plan_run(exports, version, fpc::HideIds::CONVENTION);
+        messages.append(&mut report.messages);
+        report.messages = messages;
+        report
+    }
 
     /// The run planned for `version` over the exports `exports` (name, files), in that order,
     /// each with two team colors, every file one byte.
@@ -106,7 +132,7 @@ mod tests {
                 )
             })
             .collect();
-        plan_run(exports, version, fpc::HideIds::CONVENTION)
+        claimed_and_planned(exports, version)
     }
 
     /// Each collar task of `report` as (export, file path, ID).
@@ -339,10 +365,9 @@ mod tests {
             path,
         });
 
-        let report = plan_run(
+        let report = claimed_and_planned(
             vec![to_plan(ExportId(0), export, two_team_colors(), None)],
             PesVersion::Pes21,
-            fpc::HideIds::CONVENTION,
         );
 
         assert_eq!(collar_tasks(&report), []);

@@ -22,6 +22,7 @@ use vtree::ScopePath;
 use super::{read, relative};
 use crate::face_diff;
 use crate::messages::Code;
+use crate::paths::REFEREE_MARKER_COLLAR;
 use crate::plan::EffectiveTeamKitFpc;
 use crate::plan::roles::{FolderModels, PlayerFile, player_file};
 use crate::reader::ContentSource;
@@ -153,15 +154,16 @@ pub(super) fn face_diff_findings(
 ///
 /// The config is checked as it is emitted: when the team's kit-FPC status `fpc` is `On`, with
 /// the FPC values applied, because they set the shirt model to 176, which takes none of the
-/// options.
+/// options. The second result is the field in which that config names the referees' collar, if
+/// one does (`ContentPass::reserved_collar_kits`).
 pub(super) fn kit_config_findings(
     content: &ContentSource,
     kit: &KitFolder,
     version: PesVersion,
     fpc: EffectiveTeamKitFpc,
-) -> Vec<ContentFinding> {
+) -> (Vec<ContentFinding>, Option<&'static str>) {
     let Some(file) = kit.config.as_ref() else {
-        return Vec::new();
+        return (Vec::new(), None);
     };
     let mut config = match parsed_toml(
         content,
@@ -172,7 +174,7 @@ pub(super) fn kit_config_findings(
         KitConfig::from_toml,
     ) {
         Ok(config) => config,
-        Err(invalid) => return vec![invalid],
+        Err(invalid) => return (vec![invalid], None),
     };
     // Once, before both checks: the FPC values touch no field the version clamps, so the
     // clamps come out the same either way.
@@ -180,13 +182,14 @@ pub(super) fn kit_config_findings(
         EffectiveTeamKitFpc::On => apply_fpc(&mut config),
         EffectiveTeamKitFpc::Unknown => {}
     }
+    let reserved = reserved_collar_field(&config);
     let clamped = version_clamped(&config, version)
         .into_iter()
         .map(|context| (Code::KitConfigVersionClamped, context));
     let ignored = option_ignored(&config, version)
         .into_iter()
         .map(|context| (Code::KitConfigOptionIgnored, context));
-    clamped
+    let findings = clamped
         .chain(ignored)
         .map(|(code, context)| ContentFinding {
             code: code.as_str(),
@@ -195,7 +198,20 @@ pub(super) fn kit_config_findings(
             disposition: Disposition::Keep,
             pass_through_eligible: false,
         })
-        .collect()
+        .collect();
+    (findings, reserved)
+}
+
+/// The field of `config` naming the referees' marker collar, `collar` before `winter_collar`;
+/// `None` when neither does. Every player wearing that collar would wear the marker.
+fn reserved_collar_field(config: &KitConfig) -> Option<&'static str> {
+    if config.shirt.collar == REFEREE_MARKER_COLLAR {
+        Some("collar")
+    } else if config.shirt.winter_collar == REFEREE_MARKER_COLLAR {
+        Some("winter_collar")
+    } else {
+        None
+    }
 }
 
 /// The context of one `kit_config_option_ignored` per sleeve or fit option of `config` that
@@ -361,8 +377,10 @@ fn parsed_toml<T, E: fmt::Display>(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use aesthetics_export::{ContentFinding, Disposition, IssueScope};
-    use kit_config::KitConfig;
+    use kit_config::{KitConfig, KitSlot};
     use pes_savefile::settings_toml::PlayerSettings;
     use pes_version::PesVersion;
     use vtree::ScopePath;
@@ -550,6 +568,77 @@ mod tests {
             EffectiveTeamKitFpc::Unknown => {}
         }
         findings_for(version, temp.path(), &files, &[], &[])
+    }
+
+    /// The pass's `reserved_collar_kits` on a kit `p1` whose `config.toml` holds `config`,
+    /// slot 05's folder carrying `fpc_on` when `fpc` is `On`.
+    fn kit_reserved_for(
+        name: &str,
+        fpc: EffectiveTeamKitFpc,
+        config: &[u8],
+    ) -> BTreeMap<KitSlot, &'static str> {
+        let temp = scratch(name);
+        let mut files = vec![
+            ("Kits/p1/kit.png", texture("kit.png")),
+            ("Kits/p1/config.toml", config.to_vec()),
+        ];
+        match fpc {
+            EffectiveTeamKitFpc::On => files.extend([
+                ("Players/05 - A/face_high.fmdl", clean_model()),
+                ("Players/05 - A/fpc_on", Vec::new()),
+            ]),
+            EffectiveTeamKitFpc::Unknown => {}
+        }
+        pass_for(PesVersion::Pes21, temp.path(), &files, &[], &[]).reserved_collar_kits
+    }
+
+    #[test]
+    fn a_kit_config_naming_the_referees_collar_is_recorded_with_its_field() {
+        let unknown = EffectiveTeamKitFpc::Unknown;
+        for (name, config, field) in [
+            (
+                "deep_kit_reserved_collar",
+                &b"[shirt]\ncollar = 77\n"[..],
+                "collar",
+            ),
+            (
+                "deep_kit_reserved_winter",
+                &b"[shirt]\nwinter_collar = 77\n"[..],
+                "winter_collar",
+            ),
+            (
+                "deep_kit_reserved_both",
+                &b"[shirt]\ncollar = 77\nwinter_collar = 77\n"[..],
+                "collar",
+            ),
+        ] {
+            assert_eq!(
+                kit_reserved_for(name, unknown, config),
+                BTreeMap::from([(KitSlot::P1, field)]),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_kit_config_naming_77_on_a_team_using_fpc_or_another_collar_is_not_recorded() {
+        // The FPC values replace the config's collars, and 76 is no marker.
+        assert_eq!(
+            kit_reserved_for(
+                "deep_kit_reserved_fpc",
+                EffectiveTeamKitFpc::On,
+                b"[shirt]\ncollar = 77\n"
+            ),
+            BTreeMap::new()
+        );
+        assert_eq!(
+            kit_reserved_for(
+                "deep_kit_reserved_76",
+                EffectiveTeamKitFpc::Unknown,
+                b"[shirt]\ncollar = 76\n"
+            ),
+            BTreeMap::new()
+        );
     }
 
     /// `kit_config_version_clamped` on `Kits/p1/config.toml`, kept, for `field`, `value` and
