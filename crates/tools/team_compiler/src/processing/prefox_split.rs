@@ -44,7 +44,11 @@ pub(super) fn split_face_model(
         let _split_charge = ctx.budget.charge(bytes.len());
         split_model(bytes, mtl).map_err(|error| TaskFailure {
             code: Code::ModelConversionFailed,
-            context: vec![("model", name.to_owned()), ("error", format!("{error:#}"))],
+            context: vec![
+                ("model", name.to_owned()),
+                ("error", format!("{error:#}")),
+                ("stage", "conversion".to_owned()),
+            ],
         })?
     };
     let made: Vec<&str> = [("glove_l", &split.glove_l), ("glove_r", &split.glove_r)]
@@ -201,7 +205,11 @@ mod tests {
         assert_eq!(failure.code, Code::ModelConversionFailed);
         assert_eq!(
             failure.context,
-            [("model", "body.model".to_owned()), ("error", error)]
+            [
+                ("model", "body.model".to_owned()),
+                ("error", error),
+                ("stage", "conversion".to_owned())
+            ]
         );
         assert_eq!(findings, []);
     }

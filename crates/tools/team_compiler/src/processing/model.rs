@@ -408,7 +408,7 @@ pub(super) fn package(
     // one (`player_file`), so at most one name's parts have any.
     let mut skeleton = None;
     for (name, mut parts) in by_name {
-        if let Some(found) = merged_skeleton(&mut parts)? {
+        if let Some(found) = merged_skeleton(&mut parts, &folder.path)? {
             skeleton = Some(found);
         }
         // Each part's paths are rewritten before the merge: which textures are a part's own
@@ -515,7 +515,11 @@ pub(super) fn package(
         let bytes = match models.as_slice() {
             [model] => model.write(),
             _ => {
-                let merged = merge_parts(&models)?;
+                let names: Vec<String> = parts
+                    .iter()
+                    .map(|part| named_on_folder(&part.path, &folder.path))
+                    .collect();
+                let merged = merge_parts(&models, &names)?;
                 findings.push((Code::FmdlMerged, vec![("model", format!("{name}.fmdl"))]));
                 merged.write()
             }
@@ -564,22 +568,30 @@ pub(super) fn package(
 /// part brings (byte-identical files under several names are one skeleton), or `None` when no
 /// part brings one. Parts merged into one model must reference one skeleton, so any other mix,
 /// a part with a skeleton beside one without included, is `skl_merge_conflict`.
-fn merged_skeleton(parts: &mut [Part]) -> Result<Option<Vec<u8>>, TaskFailure> {
-    let mut skeletons = parts.iter_mut().map(|part| part.skeleton.take());
-    let Some(first) = skeletons.next() else {
+fn merged_skeleton(parts: &mut [Part], folder: &ScopePath) -> Result<Option<Vec<u8>>, TaskFailure> {
+    let mut skeletons = parts
+        .iter_mut()
+        .enumerate()
+        .map(|(index, part)| (index, part.skeleton.take()));
+    let Some((_, first)) = skeletons.next() else {
         return Ok(None);
     };
-    if skeletons.any(|skeleton| skeleton != first) {
-        return Err(skeleton_conflict());
+    if let Some((index, _)) = skeletons.find(|(_, skeleton)| *skeleton != first) {
+        let name = |index: usize| named_on_folder(&parts[index].path, folder);
+        return Err(skeleton_conflict(&[name(0), name(index)]));
     }
     Ok(first)
 }
 
-/// `skl_merge_conflict` for one output model whose parts bring different skeletons.
-fn skeleton_conflict() -> TaskFailure {
+/// `skl_merge_conflict` for one output model whose parts bring different skeletons, `parts`
+/// naming the first part and the first one that differs from it.
+fn skeleton_conflict(parts: &[String]) -> TaskFailure {
     TaskFailure {
         code: Code::SklMergeConflict,
-        context: vec![("skeleton", "differs".to_owned())],
+        context: vec![
+            ("skeleton", "differs".to_owned()),
+            ("parts", parts.join(", ")),
+        ],
     }
 }
 
@@ -618,7 +630,7 @@ fn convert_part(
             part.bytes = converted.model;
             part.skeleton = match (converted.skeleton, part.skeleton.take()) {
                 (Some(converted), Some(member)) if converted != member => {
-                    return Err(skeleton_conflict());
+                    return Err(skeleton_conflict(&[model.to_owned()]));
                 }
                 (converted, member) => member.or(converted),
             };
@@ -687,7 +699,11 @@ fn parts_of(
         let _split_charge = ctx.budget.charge(part.bytes.len());
         split_fmdl(&part.bytes).map_err(|error| TaskFailure {
             code: Code::ModelConversionFailed,
-            context: vec![("model", model.to_owned()), ("error", format!("{error:#}"))],
+            context: vec![
+                ("model", model.to_owned()),
+                ("error", format!("{error:#}")),
+                ("stage", "conversion".to_owned()),
+            ],
         })?
     };
     let gloves = [("glove_l", split.glove_l), ("glove_r", split.glove_r)];
@@ -994,32 +1010,37 @@ fn installed_lookup(
 }
 
 /// `parts`, several models resolving to one allowed name with their texture paths rewritten,
-/// merged into one FMDL in the given order.
-fn merge_parts(parts: &[FmdlFile]) -> Result<FmdlFile, TaskFailure> {
+/// merged into one FMDL in the given order, `names` naming each as the task's other findings
+/// name it (`named_on_folder`).
+fn merge_parts(parts: &[FmdlFile], names: &[String]) -> Result<FmdlFile, TaskFailure> {
     let models = parts
         .iter()
         .map(Model::from_file)
         .collect::<Result<Vec<Model>, fmdl::FmdlError>>()?;
-    Ok(merge(&models)?.to_file()?)
+    let merged = merge(&models).map_err(|error| merge_failure(error, names))?;
+    Ok(merged.to_file()?)
 }
 
-impl From<MergeError> for TaskFailure {
-    fn from(error: MergeError) -> TaskFailure {
-        match error {
-            MergeError::MaterialConflict { name } => TaskFailure {
-                code: Code::MergeMaterialConflict,
-                context: vec![("material", name)],
-            },
-            MergeError::SkeletonConflict { name } | MergeError::DuplicateBoneName { name } => {
-                TaskFailure {
-                    code: Code::SklMergeConflict,
-                    context: vec![("bone", name)],
-                }
-            }
-            // Not a disagreement between the parts a member resolves by name: a part that
-            // fails validation.
-            MergeError::Other(_) => TaskFailure::from(anyhow::Error::from(error)),
-        }
+/// The task failure `error` is, its `parts` context naming the models `merge` was given at
+/// the positions the error carries, joined with `, ` in its order.
+fn merge_failure(error: MergeError, parts: &[String]) -> TaskFailure {
+    let pair = |positions: [usize; 2]| format!("{}, {}", parts[positions[0]], parts[positions[1]]);
+    match error {
+        MergeError::MaterialConflict { name, parts } => TaskFailure {
+            code: Code::MergeMaterialConflict,
+            context: vec![("material", name), ("parts", pair(parts))],
+        },
+        MergeError::SkeletonConflict { name, parts } => TaskFailure {
+            code: Code::SklMergeConflict,
+            context: vec![("bone", name), ("parts", pair(parts))],
+        },
+        MergeError::DuplicateBoneName { name, part } => TaskFailure {
+            code: Code::SklMergeConflict,
+            context: vec![("bone", name), ("parts", parts[part].clone())],
+        },
+        // Not a disagreement between the parts a member resolves by name: a part that
+        // fails validation.
+        MergeError::Other(_) => TaskFailure::from(anyhow::Error::from(error)),
     }
 }
 

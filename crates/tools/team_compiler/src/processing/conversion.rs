@@ -402,11 +402,15 @@ fn stock_collar_fox_materials(model: &mut fmdl::Model) -> anyhow::Result<()> {
 }
 
 /// `model_conversion_failed` for the model `name` (as its findings name it), carrying
-/// `error`'s chain.
+/// `error`'s chain, `stage` `conversion`: the model could not be read, converted or written.
 fn failed(name: &str, error: anyhow::Error) -> TaskFailure {
     TaskFailure {
         code: Code::ModelConversionFailed,
-        context: vec![("model", name.to_owned()), ("error", format!("{error:#}"))],
+        context: vec![
+            ("model", name.to_owned()),
+            ("error", format!("{error:#}")),
+            ("stage", "conversion".to_owned()),
+        ],
     }
 }
 
@@ -438,7 +442,11 @@ fn target_form_failure(name: &str, fired: Vec<Fired>) -> Result<(), TaskFailure>
     match errors.first() {
         Some(rule) => Err(TaskFailure {
             code: Code::ModelConversionFailed,
-            context: vec![("model", name.to_owned()), ("error", rule.code.to_owned())],
+            context: vec![
+                ("model", name.to_owned()),
+                ("error", rule.code.to_owned()),
+                ("stage", "check".to_owned()),
+            ],
         }),
         None => Ok(()),
     }
@@ -771,7 +779,8 @@ mod tests {
                         "error",
                         "the collar material `skin_limb` must be `uni_collar` or `uni_shirts`"
                             .to_owned()
-                    )
+                    ),
+                    ("stage", "conversion".to_owned())
                 ]
             ))
         );
@@ -837,7 +846,8 @@ mod tests {
                 Code::ModelConversionFailed,
                 vec![
                     ("model", "boots.model".to_owned()),
-                    ("error", "fmdl_mesh_over_face_limit".to_owned())
+                    ("error", "fmdl_mesh_over_face_limit".to_owned()),
+                    ("stage", "check".to_owned())
                 ]
             ))
         );

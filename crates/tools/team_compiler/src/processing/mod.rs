@@ -1217,7 +1217,10 @@ mod tests {
                 "skl_merge_conflict",
                 Severity::Error,
                 Disposition::DropFolder,
-                &[("bone".to_owned(), "sk_hand_l".to_owned())][..]
+                &[
+                    ("bone".to_owned(), "sk_hand_l".to_owned()),
+                    ("parts".to_owned(), "body.fmdl, glove_l.fmdl".to_owned())
+                ][..]
             )
         );
     }
@@ -1286,7 +1289,8 @@ mod tests {
                 context,
                 [
                     ("model".to_owned(), "body.fmdl".to_owned()),
-                    ("error".to_owned(), error)
+                    ("error".to_owned(), error),
+                    ("stage".to_owned(), "conversion".to_owned())
                 ]
             );
         }
@@ -2657,7 +2661,13 @@ mod tests {
                 "skl_merge_conflict",
                 Severity::Error,
                 Disposition::DropFolder,
-                &[("skeleton".to_owned(), "differs".to_owned())][..]
+                &[
+                    ("skeleton".to_owned(), "differs".to_owned()),
+                    (
+                        "parts".to_owned(),
+                        "a_boots.fmdl, kit_boots.fmdl".to_owned()
+                    )
+                ][..]
             )
         );
     }
@@ -2720,7 +2730,13 @@ mod tests {
                 "skl_merge_conflict",
                 Severity::Error,
                 Disposition::DropFolder,
-                &[("bone".to_owned(), "sk_forearm_l".to_owned())][..]
+                &[
+                    ("bone".to_owned(), "sk_forearm_l".to_owned()),
+                    (
+                        "parts".to_owned(),
+                        "a_boots.fmdl, kit_boots.fmdl".to_owned()
+                    )
+                ][..]
             )
         );
 
@@ -2741,7 +2757,13 @@ mod tests {
                 "merge_material_conflict",
                 Severity::Error,
                 Disposition::DropFolder,
-                &[("material".to_owned(), "shirt".to_owned())][..]
+                &[
+                    ("material".to_owned(), "shirt".to_owned()),
+                    (
+                        "parts".to_owned(),
+                        "a_boots.fmdl, kit_boots.fmdl".to_owned()
+                    )
+                ][..]
             )
         );
     }
@@ -2777,6 +2799,49 @@ mod tests {
         assert_rewritten(&texture_directories(&fpk, "boots.fmdl"));
         assert!(textures.messages.is_empty(), "{:?}", textures.messages);
         assert_eq!(paths(&textures), [COMMON]);
+    }
+
+    #[test]
+    fn a_shared_folder_s_boots_conflicting_with_the_player_s_name_both_parts() {
+        // The player's own boots part and the combined `Boots/Crocs` folder's define `shirt`
+        // differently: the finding names the two models that disagree, each as the task's
+        // other findings name it.
+        let folder = player_with(
+            vec![named(&format!("{PLAYER}/boots.fmdl"), "boots.fmdl")],
+            vec![shared(
+                ModelPackage::Boots,
+                "Boots/Crocs",
+                vec![named("Boots/Crocs/boots.fmdl", "boots.fmdl")],
+            )],
+        );
+        let mut other = tracer_model("boots.fmdl");
+        other
+            .materials
+            .iter_mut()
+            .find(|material| material.name == "shirt")
+            .unwrap()
+            .shader = "fox3ddf_blin".to_owned();
+        let batch = run_with(
+            boots(folder),
+            &[("Boots/Crocs/boots.fmdl", &other.to_file().unwrap().write())],
+        );
+
+        assert!(batch.entries.is_empty(), "{:?}", paths(&batch));
+        assert_eq!(
+            one_message(&batch),
+            (
+                "merge_material_conflict",
+                Severity::Error,
+                Disposition::DropFolder,
+                &[
+                    ("material".to_owned(), "shirt".to_owned()),
+                    (
+                        "parts".to_owned(),
+                        "Boots/Crocs/boots.fmdl, boots.fmdl".to_owned()
+                    )
+                ][..]
+            )
+        );
     }
 
     #[test]
@@ -3202,7 +3267,13 @@ mod tests {
                 "merge_material_conflict",
                 Severity::Error,
                 Disposition::DropFolder,
-                &[("material".to_owned(), "shirt".to_owned())][..]
+                &[
+                    ("material".to_owned(), "shirt".to_owned()),
+                    (
+                        "parts".to_owned(),
+                        "Common/legs.fmdl, torso.fmdl".to_owned()
+                    )
+                ][..]
             )
         );
 
@@ -3612,7 +3683,13 @@ mod tests {
                 "skl_merge_conflict",
                 Severity::Error,
                 Disposition::DropFolder,
-                &[("skeleton".to_owned(), "differs".to_owned())][..]
+                &[
+                    ("skeleton".to_owned(), "differs".to_owned()),
+                    (
+                        "parts".to_owned(),
+                        "fcl_hair.fmdl, x_fcl_hair.fmdl".to_owned()
+                    )
+                ][..]
             )
         );
     }

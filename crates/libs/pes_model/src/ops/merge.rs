@@ -26,12 +26,18 @@ pub enum MergeError {
     MaterialConflict {
         /// The conflicting material name.
         name: String,
+        /// The positions in `merge`'s slice of the part that first defined the name and
+        /// the one that differs from it.
+        parts: [usize; 2],
     },
     /// Two parts carry one bone name with different matrices.
     #[error("bone {name} differs between parts")]
     SkeletonConflict {
         /// The conflicting bone name.
         name: String,
+        /// The positions in `merge`'s slice of the part that first defined the name and
+        /// the one that differs from it.
+        parts: [usize; 2],
     },
     /// A part lists the same bone name twice; union by name is ambiguous
     /// there.
@@ -39,10 +45,16 @@ pub enum MergeError {
     DuplicateBoneName {
         /// The repeated bone name.
         name: String,
+        /// The position in `merge`'s slice of the part that repeats it.
+        part: usize,
     },
     /// Header flags differ (meaning unknown, so no merging rule).
     #[error("header flags differ between parts")]
-    FlagsConflict,
+    FlagsConflict {
+        /// The positions in `merge`'s slice of the first part, whose flags the output
+        /// takes, and the one that differs from them.
+        parts: [usize; 2],
+    },
     /// A part fails `Model::validate`, or an operation error.
     #[error(transparent)]
     Other(#[from] ModelError),
@@ -90,16 +102,22 @@ pub fn merge(parts: &[(&Model, &MaterialSet)]) -> Result<(Model, MaterialSet), M
     let mut bone_of: HashMap<&str, usize> = HashMap::new();
     let mut material_of: HashMap<&str, usize> = HashMap::new();
     let mut mtl_material_of: HashMap<&str, usize> = HashMap::new();
+    // Unioned bone and material-set indices -> the part that first defined
+    // them, for the conflicts' `parts`.
+    let mut bone_part: Vec<usize> = Vec::new();
+    let mut mtl_part: Vec<usize> = Vec::new();
     let mut level_count = 0usize;
     // Split-group renumbering: each part numbers its `Split-Mesh` groups
     // from 1, so merged parts renumber to keep group identity per part
     // and no collisions across parts.
     let mut next_group = 1usize;
 
-    for &(part, part_set) in parts {
+    for (part_index, &(part, part_set)) in parts.iter().enumerate() {
         part.validate()?;
         if part.flags != output.flags {
-            return Err(MergeError::FlagsConflict);
+            return Err(MergeError::FlagsConflict {
+                parts: [0, part_index],
+            });
         }
 
         // Within one part a bone name must be unique: union by name is
@@ -109,6 +127,7 @@ pub fn merge(parts: &[(&Model, &MaterialSet)]) -> Result<(Model, MaterialSet), M
             if !names.insert(bone.name.as_str()) {
                 return Err(MergeError::DuplicateBoneName {
                     name: bone.name.clone(),
+                    part: part_index,
                 });
             }
         }
@@ -122,6 +141,7 @@ pub fn merge(parts: &[(&Model, &MaterialSet)]) -> Result<(Model, MaterialSet), M
                     if !same_matrix(&output.bones[unioned].matrix, &bone.matrix) {
                         return Err(MergeError::SkeletonConflict {
                             name: bone.name.clone(),
+                            parts: [bone_part[unioned], part_index],
                         });
                     }
                     bone_remap[index] = unioned;
@@ -129,6 +149,7 @@ pub fn merge(parts: &[(&Model, &MaterialSet)]) -> Result<(Model, MaterialSet), M
                 None => {
                     bone_remap[index] = output.bones.len();
                     bone_of.insert(bone.name.as_str(), output.bones.len());
+                    bone_part.push(part_index);
                     output.bones.push(bone.clone());
                 }
             }
@@ -154,11 +175,13 @@ pub fn merge(parts: &[(&Model, &MaterialSet)]) -> Result<(Model, MaterialSet), M
                     if output_set.materials[unioned] != *material {
                         return Err(MergeError::MaterialConflict {
                             name: material.name.clone(),
+                            parts: [mtl_part[unioned], part_index],
                         });
                     }
                 }
                 None => {
                     mtl_material_of.insert(material.name.as_str(), output_set.materials.len());
+                    mtl_part.push(part_index);
                     output_set.materials.push(material.clone());
                 }
             }
@@ -363,6 +386,7 @@ mod tests {
             merge(&[(&cap, &cap_mtl), (&changed, &cap_mtl)]),
             Err(MergeError::SkeletonConflict {
                 name: cap.bones[0].name.clone(),
+                parts: [0, 1],
             })
         );
     }
@@ -376,6 +400,7 @@ mod tests {
             merge(&[(&cap, &set(CAP_MTL))]),
             Err(MergeError::DuplicateBoneName {
                 name: "sk_shoulder_l".to_owned(),
+                part: 0,
             })
         );
     }
@@ -396,6 +421,7 @@ mod tests {
             merge(&[(&cap, &cap_mtl), (&beyond, &cap_mtl)]),
             Err(MergeError::SkeletonConflict {
                 name: cap.bones[0].name.clone(),
+                parts: [0, 1],
             })
         );
     }
@@ -410,6 +436,38 @@ mod tests {
             merge(&[(&cap, &cap_mtl), (&cap, &changed)]),
             Err(MergeError::MaterialConflict {
                 name: cap_mtl.materials[0].name.clone(),
+                parts: [0, 1],
+            })
+        );
+    }
+
+    // `parts` names the part that first defined the name and the one that
+    // differs from it: the middle part lacks the name in conflict.
+    #[test]
+    fn a_conflict_names_the_first_definer_and_the_differing_part() {
+        let cap = model(CAP);
+        let cap_mtl = set(CAP_MTL);
+        let mut lacking = cap.clone();
+        lacking.bones[0].name = "sk_shoulder_l_copy".to_owned();
+        let mut moved = cap.clone();
+        moved.bones[0].matrix[3] += 1.0;
+        assert_eq!(
+            merge(&[(&cap, &cap_mtl), (&lacking, &cap_mtl), (&moved, &cap_mtl),]),
+            Err(MergeError::SkeletonConflict {
+                name: "sk_shoulder_l".to_owned(),
+                parts: [0, 2],
+            })
+        );
+
+        let mut lacking_set = cap_mtl.clone();
+        lacking_set.materials[0].name = "other".to_owned();
+        let mut changed_set = cap_mtl.clone();
+        changed_set.materials[0].shader = "Other".to_owned();
+        assert_eq!(
+            merge(&[(&cap, &cap_mtl), (&cap, &lacking_set), (&cap, &changed_set),]),
+            Err(MergeError::MaterialConflict {
+                name: cap_mtl.materials[0].name.clone(),
+                parts: [0, 2],
             })
         );
     }
@@ -422,7 +480,7 @@ mod tests {
         changed.flags = 4;
         assert_eq!(
             merge(&[(&cap, &cap_mtl), (&changed, &cap_mtl)]),
-            Err(MergeError::FlagsConflict)
+            Err(MergeError::FlagsConflict { parts: [0, 1] })
         );
     }
 

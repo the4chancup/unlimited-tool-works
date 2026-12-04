@@ -372,7 +372,7 @@ fn a_fox_model_whose_conversion_fails_drops_its_folder_naming_the_model() {
         index: parent,
     };
     let failed = format!(
-        "egg Midcup Tracer: Error model_conversion_failed [DropFolder] at Players/05 - The Chad Stormworks Player (model=fcl_hair.fmdl, error={error})"
+        "egg Midcup Tracer: Error model_conversion_failed [DropFolder] at Players/05 - The Chad Stormworks Player (model=fcl_hair.fmdl, error={error}, stage=conversion)"
     );
     assert!(lines.contains(&failed), "{lines:#?}");
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
@@ -746,7 +746,7 @@ fn a_model_whose_conversion_fails_leaves_its_package_out_even_with_pass_through(
 
         let (code, lines, entries) = compiled_for(&sandbox, 21, extra, export);
 
-        let failed = "Error model_conversion_failed [DropFolder] at Players/05 - A (model=boots.model, error=bone 0's stored matrix is singular)";
+        let failed = "Error model_conversion_failed [DropFolder] at Players/05 - A (model=boots.model, error=bone 0's stored matrix is singular, stage=conversion)";
         assert!(lines.iter().any(|line| line == failed), "{lines:#?}");
         assert_eq!(code, 1, "pass_through {pass_through}");
         // No boots. The folder's other package, its blank face, and its textures commit as
@@ -1211,7 +1211,7 @@ fn the_skeleton_a_conversion_writes_is_the_boots_or_beside_a_member_s_a_conflict
 
     let (code, lines, entries) = compiled_for(&beside, 21, "", export);
 
-    let conflict = "Error skl_merge_conflict [DropFolder] at Players/05 - A (skeleton=differs)";
+    let conflict = "Error skl_merge_conflict [DropFolder] at Players/05 - A (skeleton=differs, parts=boots.model)";
     assert!(lines.iter().any(|line| line == conflict), "{lines:#?}");
     assert_eq!(code, 1);
     assert!(!entries.contains_key(BOOTS_FPK), "{:?}", entries.keys());
