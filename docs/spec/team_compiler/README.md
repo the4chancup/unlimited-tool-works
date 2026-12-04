@@ -1581,10 +1581,10 @@ TC-TEX-18  GIVEN Common/skin.dds, and slot 05 holding face_high.fmdl and boots.f
            boots combine) and linking Faces/Round, holding hair_high.fmdl naming skin and
            skin.dds.common, and Boots/Crocs, holding boots.fmdl naming skin and skin.dds; and
            another export where Boots/Crocs holds skin.dds.common in place of skin.dds
-           WHEN each is compiled for PES 21
-           THEN shared_texture_conflict names skin on slot 05, and slot 05 is left out of the
-                output; the second reports no conflict and keeps both packages, hair_high.fmdl
-                and k0625's boots.fmdl naming skin in
+           WHEN each is checked, then compiled for PES 21
+           THEN both runs report shared_texture_conflict naming skin on slot 05, and slot 05 is
+                left out of the output; the second export reports no conflict and keeps both
+                packages, hair_high.fmdl and k0625's boots.fmdl naming skin in
                 /Assets/pes16/model/character/common/714/sourceimages/, the CPK holding that
                 skin.ftex and none in his texture home
 TC-TEX-13  GIVEN slot 05 holding no model and an env.dds that is a 128x128 DXT5 cube map with

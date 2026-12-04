@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use aesthetics_export::{
     FileDescriptor, FileKind, KitToken, ModelFormat, ResolvedAestheticsExport, SharedKind,
-    SharedModelFolder, ValidatedAestheticsExport, kit_path_token, kit_token,
+    ValidatedAestheticsExport, kit_path_token, kit_token,
 };
 use kit_config::KitSlot;
 use pes_version::{Engine, PesVersion};
@@ -22,8 +22,8 @@ use crate::deep::relative;
 use crate::messages::{Code, tool_message};
 use crate::plan::ids::shared_folders_taking_ids;
 use crate::plan::roles::{
-    ModelPackage, PlayerFile, combined_folders, file_stem, linked_common_files, native_format,
-    package_of, part_source_models, plans_a_package, player_file,
+    TextureClaim, combined_folders, file_stem, linked_common_files, native_format, plans_a_package,
+    texture_claims,
 };
 use crate::plan::{common_texture_directories, mapped_players};
 
@@ -349,14 +349,14 @@ pub(crate) fn texture_variant_messages(
             continue;
         }
         let combined = combined_folders(export, player, engine, hand_weighted);
-        let paths = folder_texture_paths(
+        let paths = written_paths(texture_claims(
             &player.path,
             &player.files,
             None,
             player.ingame_face.is_some(),
             &combined,
             engine,
-        );
+        ));
         messages.extend(variant_messages(
             &paths,
             &kits,
@@ -366,8 +366,14 @@ pub(crate) fn texture_variant_messages(
     }
     for kind in [SharedKind::Boots, SharedKind::Gloves] {
         for folder in shared_folders_taking_ids(export, engine, kind, hand_weighted) {
-            let paths =
-                folder_texture_paths(&folder.path, &folder.files, Some(kind), false, &[], engine);
+            let paths = written_paths(texture_claims(
+                &folder.path,
+                &folder.files,
+                Some(kind),
+                false,
+                &[],
+                engine,
+            ));
             messages.extend(variant_messages(
                 &paths,
                 &kits,
@@ -426,44 +432,15 @@ fn variant_messages(
     messages
 }
 
-/// The texture paths the textures task of the model folder at `folder` writes, each below its
-/// source folder, without its extension as spelled: the folder's own textures, then those of the
-/// `combined` shared folders in the packages' canonical order. The first source to claim a path
-/// has it, and one claimed by a `.common` link is no texture of the folder's. `own_kind` is the
-/// folder's kind when it is a shared one, `ingame_face` the player folder's marker.
-fn folder_texture_paths(
-    folder: &ScopePath,
-    files: &[FileDescriptor],
-    own_kind: Option<SharedKind>,
-    ingame_face: bool,
-    combined: &[(SharedKind, &SharedModelFolder)],
-    engine: Engine,
-) -> Vec<String> {
-    let (own, combined_models) =
-        part_source_models(folder, files, own_kind, ingame_face, combined, engine);
-    let mut sources = vec![(folder, files, &own)];
-    for package in ModelPackage::ALL {
-        for ((kind, shared), models) in combined.iter().zip(&combined_models) {
-            if package_of(*kind) == package {
-                sources.push((&shared.path, &shared.files, models));
-            }
-        }
-    }
-    // The spelled path of each claimed one, `None` for a link's.
-    let mut claims: BTreeMap<String, Option<String>> = BTreeMap::new();
-    for (source, files, models) in sources {
-        for file in files {
-            let role = player_file(source, file, models);
-            if let Some(PlayerFile::Texture { below, .. }) = role {
-                claims
-                    .entry(vtree::fold_name(&below))
-                    .or_insert(Some(below));
-            } else if let Some(PlayerFile::CommonTexture(below)) = role {
-                claims.entry(vtree::fold_name(&below)).or_insert(None);
-            }
-        }
-    }
-    claims.into_values().flatten().collect()
+/// The texture paths the textures task of a model folder writes, as spelled, of its `claims`
+/// (`texture_claims`): one claimed first by a `.common` link is no texture of the folder's.
+fn written_paths(claims: BTreeMap<String, Vec<TextureClaim>>) -> Vec<String> {
+    claims
+        .into_values()
+        .filter_map(|claims| claims.into_iter().next())
+        .filter(|claim| claim.file.is_some())
+        .map(|claim| claim.below)
+        .collect()
 }
 
 #[cfg(test)]

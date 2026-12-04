@@ -27,7 +27,7 @@ use crate::deep::relative;
 use crate::kit_variants;
 use crate::messages::Code;
 use crate::paths;
-use crate::plan::roles::{ModelPackage, PlayerFile, file_stem, texture_format};
+use crate::plan::roles::{ModelPackage, PlayerFile, file_stem, texture_conflict, texture_format};
 use crate::plan::{ENVIRONMENT_MAP_STEM, ModelFolder};
 
 /// Why a texture could not be converted.
@@ -270,13 +270,11 @@ fn complete_kit_variants(textures: &mut Vec<(String, Vec<u8>)>, kits: &[u8], eng
 /// same way and is noted for every combined copy and link, a link always counting as differing,
 /// nothing comparing the Common texture's bytes. With neither, the combined folders'
 /// claims resolve in canonical order (`face` > `boots` > `gloves`), a link standing at the
-/// path as its folder's copy would and always differing from a file: a claim of another
-/// package that differs from the winner's is `shared_texture_conflict` naming the path and
-/// every package claiming it, which fails the player's textures task and so leaves his folder
-/// out; two links at one path name the one
-/// `Common/` file and deduplicate in silence. Two
-/// copies of one package cannot disagree here: the player's own would have won first, and a
-/// player combines one folder of each kind.
+/// path as its folder's copy would: two of different packages that differ are
+/// `shared_texture_conflict` (`texture_conflict`), which fails the player's textures task and so
+/// leaves his folder out, while two links at one path name the one `Common/` file. The deep pass
+/// reports the conflicts it can see before planning. One it cannot is of a gloves folder that
+/// combines only with hands split off the player's own models, which that pass is what finds.
 fn resolve_path(
     path: &str,
     copies: &[TextureCopy],
@@ -320,6 +318,27 @@ fn resolve_path(
         // copies differing or one of them a link").
         return Ok(None);
     }
+    let claims: Vec<(ModelPackage, &str, Option<&[u8]>)> = copies
+        .iter()
+        .map(|copy| {
+            (
+                copy.package,
+                copy.below.as_str(),
+                Some(copy.bytes.as_slice()),
+            )
+        })
+        .chain(
+            links
+                .iter()
+                .map(|link| (link.package, link.below.as_str(), None)),
+        )
+        .collect();
+    if let Some(context) = texture_conflict(&claims) {
+        return Err(TaskFailure {
+            code: Code::SharedTextureConflict,
+            context,
+        });
+    }
     // The winning claimant's package in canonical order, `face` first.
     let winner = ModelPackage::first_claimed(|package| {
         copies.iter().any(|copy| copy.package == package)
@@ -327,38 +346,6 @@ fn resolve_path(
     })
     .expect("the caller resolves a path a copy holds");
     let winner_copy = copies.iter().find(|copy| copy.package == winner);
-    // A copy conflicts with the winner on different bytes, and with a winner link always; a
-    // link conflicts only against a winner file — two links at one path stand for the one
-    // `Common/` file the path names.
-    let conflict = copies.iter().any(|copy| {
-        copy.package != winner && winner_copy.is_none_or(|winner| copy.bytes != winner.bytes)
-    }) || (winner_copy.is_some() && links.iter().any(|link| link.package != winner));
-    if conflict {
-        // Every package claiming the path is named, the winner's included: each conflicts
-        // with another claimant's as much as the winner does with the losers'.
-        let packages = ModelPackage::ALL
-            .into_iter()
-            .filter(|package| {
-                copies.iter().any(|copy| copy.package == *package)
-                    || links.iter().any(|link| link.package == *package)
-            })
-            .map(ModelPackage::name)
-            .collect::<Vec<_>>()
-            .join(",");
-        let texture = winner_copy
-            .map(|copy| copy.below.clone())
-            .or_else(|| {
-                links
-                    .iter()
-                    .find(|link| link.package == winner)
-                    .map(|link| link.below.clone())
-            })
-            .expect("the winning package has a claimant");
-        return Err(TaskFailure {
-            code: Code::SharedTextureConflict,
-            context: vec![("texture", texture), ("packages", packages)],
-        });
-    }
     Ok(winner_copy.map(|_| {
         copies
             .iter()
