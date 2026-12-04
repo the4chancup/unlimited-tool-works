@@ -181,6 +181,10 @@ fn a_common_file_off_the_allowlist_drops_or_keeps() {
         strict.issues[0].scope,
         IssueScope::File(ScopePath::new("Common/x.exe").unwrap())
     );
+    assert_eq!(
+        strict.issues[0].context,
+        vec![("case", "unknown".to_owned())]
+    );
     assert!(strict.validated.unwrap().common.is_empty());
 
     let lenient = report_with(

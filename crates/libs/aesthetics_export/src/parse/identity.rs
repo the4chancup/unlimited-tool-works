@@ -125,6 +125,7 @@ mod tests {
             ("co-Spring", "co Full-Spring", "co Midcup-Spring"),
             ("co", "co Full", "co Midcup"),
             ("b Spring Full", "b Full Spring", "b Midcup Spring"),
+            ("b Spring Full Midcup", "b Full Spring", "b Midcup Spring"),
             ("b spring full", "b Full spring", "b Midcup spring"),
         ] {
             for (tag, expected) in [
