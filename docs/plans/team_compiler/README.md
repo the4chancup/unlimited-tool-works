@@ -445,6 +445,41 @@ TC-BIN-43  GIVEN fpc_hide_boots_id = 60 and fpc_hide_gloves_id = 12 in the commo
                 (exit code 2), the message naming the setting and its range
 ```
 
+**8.47 scope.** Mip levels drawn by hand (`pipeline.md` "3. Per-model-folder parallel steps (rayon)", **hand-made mip
+levels**).
+
+```
+TC-TEX-26  GIVEN a player folder whose model uses `body`, holding a red 1024x1024 body.png, a green body_mip2.png of
+                1024x1024 and a blue body_mip5+.png of 64x64
+           WHEN it is compiled for PES 21
+           THEN the written texture's level 2 is green, levels 5 to 10 blue and the others red, and neither `_mip` file
+                is written as a texture of its own; GIVEN body.dds with yellow lower levels in place of body.png
+                THEN its levels 1, 3 and 4 are its top level's color
+TC-TEX-27  GIVEN a 256x256 body.png beside body_mip7-9.png; body_mip2.png and body_mip1-3.png beside a body.png; and
+                body_mip0.png beside a body.png
+           WHEN each export is compiled
+           THEN the first reports texture_mip_level_missing and gets its levels 7 and 8 from the file, the second reports
+                texture_mip_overlap, the third texture_mip_invalid; a lone body_mip2.png reports nothing
+TC-TEX-28  GIVEN an opaque 1024x1024 body_mips_alpha255-255-127-0.png, which the model uses as `body`
+           WHEN it is compiled for PES 21
+           THEN the written texture is BC3, its levels 0 and 1 opaque, level 2 at half alpha, level 3 and below
+                transparent; GIVEN body_mips_alpha255-300.png, or such a list on the model's normal map, THEN
+                texture_mip_invalid is reported
+```
+
+**8.48 scope.** The star rating of a player whose kit does not show
+(`plans/aesthetics_export/settings_toml.md`, "From 0.1.0, a pre-match screen that shows the kit").
+
+```
+TC-SAV-23  GIVEN a /co/ export whose players each hold a model and star_rating = 7: slots 05 to 08
+                with fpc_on, their models using skin.dds alone (05), kitN/shirt.dds (06), team_kit
+                (07) and skin.dds alone beside a linked boots folder whose model uses kitN/sock.dds
+                (08); slot 09 with fpc_on, skin.dds alone and star_rating = -7; slot 10 without
+                fpc_on, skin.dds alone
+           WHEN it is compiled for PES 21
+           THEN the aesthetics patch gives 71405 the star rating 0 and the other five 7
+```
+
 **8.36c scope.** What exists of this is in `spec/team_compiler/README.md` "Acceptance", "The
 full-look patch": every compiled player's look goes into the patch on every engine, and the
 CPK carries no player table.

@@ -205,9 +205,11 @@ One line per piece of work in flight; the items below hold the detail.
 - The Compiler's accepted usability items (8.22), on branches until release 0.0.3 is cut: a
   misspelled name's nearest one (`closest`) and a bad savefile refused before the compile
   (`saveearly`), reviewed; a boots model named so that it becomes hair (`misplaced`), a team export
-  with no kits (`nokits`) and the models that a failed merge could not join (`parts`), reviewed; the
-  first run that picks the PES last played (`8.22g`), being tested; more context in five findings
-  (`context`) and a model's missing textures reported before a compile (`fmdl`), being built.
+  with no kits (`nokits`), the models that a failed merge could not join (`parts`), the first run that picks the PES last
+  played (`8.22g`) and more context in five findings (`context`), reviewed. What only a compile reported moves into `check`: a
+  model's missing textures (`fmdl`), reviewed; two teams replacing one collar (`collars`), in review; a kit's missing colors and an
+  enlarged logo (`kits`), its review next; a texture set with no file for a kit (`variants`), being built.
+- The Save editor's portraits read again when UTW comes back into view (`portraits`), reviewed, on its branch until 0.0.3 is cut.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
   first").
@@ -5313,17 +5315,24 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         smaller. `1f594ccca`, merged into `sk/findings` (`c5ab1a9f8`)
         - [x] **S1fmdl** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: one accepted, fixed in `44564e8d5` and merged
           (`98d997207`). Then the batched Astra round
-      - [~] **collars** two teams replacing one stock collar (`collar_id_conflict`), and a kit wearing the referees' one
-        (`kit_collar_reserved`), are reported by `check`. A sidekick builds it on the branch `sk/collars`, in
-        `4cc-studio-temp/sk_squad_s2b` (`.tmp/brief_collars.md` there), its two scenarios staged
-      - [ ] **variants** [after collars] a texture set with no file for one of the export's kits (`kit_variant_missing`) is
-        reported by `check`. Its brief is `.tmp/lead/brief_variants.md`, for a worktree on `sk/findings` with `collars` merged
+      - [x] **collars** 2026-12-04 two teams replacing one stock collar (`collar_id_conflict`), and a kit wearing the referees' one
+        (`kit_collar_reserved`), are reported by `check`. SWE-2 Flash, landed first time; the lead trimmed its tests and
+        docstrings. `0ccfaa880`, merged into `sk/findings` (`ad127f340`)
+        - [~] **S1collars** its SWE-2.1 round, in `4cc-studio-temp/sk_squad_s2b`. Then the batched Astra round. Its first concern is
+          real, to fix on `sk/collars`: a `Full` export whose only player kit is refused for collar 77 compiles with no player kit, since
+          the empty `p1` such an export gets is added before `claim_collars` takes the kit out (`validate/kits.rs`)
+      - [~] **variants** a texture set with no file for one of the export's kits (`kit_variant_missing`) is
+        reported by `check`. A sidekick builds it on the branch `sk/variants`, in `4cc-studio-temp/sk_squad_s3a`
+        (`.tmp/brief_variants.md` there), its scenario staged
       - [ ] **conflict** [after variants] two shared folders a player links, holding one texture path with different pictures
         (`shared_texture_conflict`, an Error that leaves the player out), are reported by `check`. Its brief is
         `.tmp/lead/brief_conflict.md`, for a worktree on `sk/findings` with `variants` merged
-      - [ ] **kits** [after conflict] `kit_colors_missing` and `logo_upscaled`. Read for the brief: `check` reports the
-        first for a `Full` export's kit with neither two listed colors nor a main texture. The compile keeps it for a main texture
-        whose shirt has no opaque pixel, which takes a decode to see. The second needs the logo's size alone
+      - [x] **kits** 2026-12-04 a kit with neither two listed colors nor a main texture (`kit_colors_missing`), and a logo too small
+        for the sizes made from it (`logo_upscaled`), are reported by `check`. The compile keeps the first for a main texture
+        whose shirt has no opaque pixel, which takes a decode to see. The lead's, `962aa1cb3`, merged into `sk/findings`
+        (`9241d2870`)
+        - [ ] **S1kits** its SWE-2.1 round, not started: the brief is `.tmp/lead/s1kits.md`, for the worktree
+          `4cc-studio-temp/sk_squad_s2a` (`fill_brief.py s1kits`). Then the batched Astra round
       - [ ] **kitconfigs** [after kits] the three findings on an installed kit config: `kit_config_fpc_unpatched`,
         `kit_config_collar_unpatched`, `kit_config_version_clamped`. `check` reads the installed CPKs' file lists and no
         file in them but the shared-IDs records, so it first has to read the teams' kit configs there
@@ -5604,14 +5613,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     each slice's diff read line by line by the lead before it lands (a rewrite that changes what
     a line says is a finding) → verify: the gates; every rewritten line read in its place (the
     draft or a headless frame)
-    - [ ] a the Save editor, in three slices:
+    - [x] a the Save editor, in three slices:
       - [x] a1 the window's strings, tooltips and notices under `view/`: 34 lines rewritten
       - [x] a2 the message catalog and the CLI's output and `--help`: 76 lines rewritten; the
         spec's Messages table keeps its developers' wording
       - [x] a3 the help chapters and the draft `docs/prototypes/tools/save_editor.js`: 93 lines
     - [x] b the shell (`studio_core`) and the drafts host `docs/prototypes/index.html`: 35 lines
       rewritten (Opus, worktree `wt-829b`)
-    - [ ] c the Compiler and the Export upgrader: their message catalogs, help chapters,
+    - [x] c the Compiler and the Export upgrader: their message catalogs, help chapters,
       CLI output and the comments injected into `settings.toml`/`config.toml`/`materials.toml`
       (side-lead U, branch `side/text`), in six slices, the last outside its locks. Left by
       c4-c5 for whoever holds the files: `libs/fpc`'s hide-ID refusals keep a "key = value:
@@ -5628,7 +5637,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (c4a-c4d), and c4e the fact audit of both tools' help chapters against the catalog and
         the spec (c4e1-c4e3: 60 facts made true)
       - [x] c5 the Export upgrader: c5a its catalog (45 texts), c5b its `cli.rs` and help
-      - [ ] c6 the injected comments: they live in `pes_savefile` (`settings_toml/`, the
+      - [x] c6 (read in `REL003/text`, no edit needed) the injected comments: they live in `pes_savefile` (`settings_toml/`, the
         `settings.toml` and `ingame_face.toml` headers and key comments) and `kit_config`
         (`toml_form.rs`, `config.toml`), outside side-lead U's locks: for whoever holds those
         crates (no code writes comments into `materials.toml` today)
@@ -5653,7 +5662,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] d2 after 0.1.0, with Phase 20 (the maintainer, 2026-10-29): the Ruleset editor
         shows the game's names (Attacking Prowess) and writes the rules-file ids
         (`attacking_prowess`)
-    - [ ] e the help chapters' shape (the maintainer, 2026-10-29: "each paragraph is a single
+    - [x] e the help chapters' shape (the maintainer, 2026-10-29: "each paragraph is a single
       extremely long line, which explains multiple facts one after the other"; DECISIONS "Help
       topics in short paragraphs under subheadings, lists for parallel items", CONTRIBUTING's
       bullet): every topic restructured, its facts kept, each change read by the lead line by
@@ -5661,9 +5670,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] e1 before 0.0.1: the Save editor's eight chapters and the two core ones. Done
         2026-10-30 (Opus sidekick, merged `db1b149d`); e1r the search's labels as plain text
         (merged `1c1fb403`). The read in the built window was left open (look: Pending looks)
-      - [ ] e2 after 0.0.2: the Compiler's, the Export upgrader's and the other tools'
+      - [x] e2 (read in `REL003/text`) the Compiler's, the Export upgrader's and the other tools'
         chapters
-    - [ ] f a second read of every string a member reads, for how a person would say it
+    - [x] f (done by `REL003/text`, 2026-12-03) a second read of every string a member reads, for how a person would say it
       (the maintainer, 2026-11-12, after two lines of the Save editor's import panel that
       a1 had passed or that came after it: "and the file decides the format", unnecessary,
       and "one undoable edit; the changes stay unsaved until Save.", shorthand; both
@@ -5671,9 +5680,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       line by the lead; the Save editor's `view/` last, after 0.0.2-clip, -line and -undo,
       which edit the same files. To settle in it: the `Applied. The changes stay unsaved
       until Save.` notices beside the reworded line, which now says "until you click Save"
-      - [ ] f1 the shell (`studio_core`) and the drafts host
-      - [ ] f2 the Compiler and the Export upgrader (window, CLI, catalogs, help)
-      - [ ] f3 the Save editor (window, CLI, catalog, help, draft)
+      - [x] f1 the shell (`studio_core`) and the drafts host
+      - [x] f2 the Compiler and the Export upgrader (window, CLI, catalogs, help)
+      - [x] f3 the Save editor (window, CLI, catalog, help, draft)
   - [ ] 8.21 the app's font in the drafts (`core/gui.md` "The host's other review aids"; after
     8.9f4e picks the bundled font): `@font-face` rules at egui's sizes → verify: one width
     constant's row (`TOP_ROW_ONE_LINE`) measured in the draft and in the built window agree
@@ -5685,12 +5694,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   `body_mip2.png` gives `body`'s mip 2, `body_mip4-6.png` mips 4 to 6, `body_mip8+.png` mip 8
   and below, and `_mips_alpha255-255-127-0` on the texture's name fades it. Plan written
   (`plans/team_compiler/pipeline.md` "3. Per-model-folder parallel steps", DECISIONS
-  "hand-made mip levels"); left: its acceptance scenarios, then the code
+  "hand-made mip levels"), with its scenarios (TC-TEX-26 to 28). Left: the code
 - [ ] 8.48 for 0.1.0 (the maintainer, 2026-11-13): the compiler writes star 0 on a player with
   FPC on and no kit-dependent textures, so the pre-match screen shows a teammate whose kit
   shows; `star = -7` keeps the value, "only for special occasions"
   (`plans/aesthetics_export/settings_toml.md` "From 0.1.0, a pre-match screen that shows the
-  kit"); after 0.0.2-presentation. Left: the scenarios, then the code
+  kit"), with its scenario (TC-SAV-23). Left: the code, after `sk/findings` merges, whose `check` already reads the textures
+  each Fox model uses (only PES 19 and later have a star rating)
 - [ ] 8.49 the Save editor's Squad screen (the maintainer, 2026-11-14): one player per row,
   one stat or card per column, edited in place; it takes a larger window's extra width and
   height (`plans/save_editor.md` "The Squad screen"). Drafted with the maintainer
@@ -5702,8 +5712,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   (DECISIONS 2026-12-01 "the Squad table is a grid of our own")
 - [~] **portraits** (8.50, the maintainer, 2026-11-23) the Save editor's portraits are read again when UTW's window comes back
   into focus, or the editor is shown after another tool, so one compiled meanwhile shows without a restart (SE-GUI-111). Built by
-  the lead on the branch `sk/portraits` (`92399fec2`), which merges after 0.0.3's cut
-  - [~] **S1portraits** its SWE-2.1 round, in `4cc-studio-temp/sk_squad_s2c`. Then the batched Astra round
+  the lead on the branch `sk/portraits` (`92399fec2`), which merges after 0.0.3's cut. Seen in the built window on 2026-12-04:
+  a compile installed its CPK while the pitch showed the old portraits, and the new ones were there on coming back from another tool
+  - [x] **S1portraits** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: four accepted, fixed in `a36e59f4d`. Then the batched
+    Astra round
 
 ### Releases 0.0.1 and 0.0.2 — the preview builds
 
