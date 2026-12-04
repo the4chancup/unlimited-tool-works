@@ -2107,13 +2107,13 @@ not a serial scheduling requirement.
   then are the `.old` files removed.
 
   The save was opened before the compile too ("Destination writability preflight"), so
-  `savefile_invalid` comes here only when the file changed in between. Either of those two
-  findings, or `patch_write_failed`, rolls the deployment back: the run's
-  CPKs leave `download/` and the old ones return, so the game keeps loading what it loaded
-  before the run, and the finding is Fatal (`AbortRun`, exit 3). After a savefile failure the
-  staged CPKs are promoted to `output/` beside the patch, which names them, so the compiled
-  artifacts remain available; after a patch failure nothing more is published, as for every
-  `AbortRun`.
+  `savefile_invalid` comes here only when the save changed in between, or when `auto` finds
+  another one by then. Either of those two findings, or `patch_write_failed`, rolls the
+  deployment back: the run's CPKs leave `download/` and the old ones return, so the game keeps
+  loading what it loaded before the run, and the finding is Fatal (`AbortRun`, exit 3). After a
+  savefile failure the staged CPKs are promoted to `output/` beside the patch, which names them,
+  so the compiled artifacts remain available; after a patch failure nothing more is published, as
+  for every `AbortRun`.
 
   A `.old` left by a run that was killed before its commit needs nothing: the next run's move
   aside replaces it (a rename replaces an existing file) and its commit removes it. We keep the

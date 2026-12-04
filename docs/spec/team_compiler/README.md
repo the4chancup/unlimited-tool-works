@@ -2743,11 +2743,11 @@ TC-SAV-04  GIVEN savefile_path naming a missing file
 TC-SAV-05  GIVEN a PES 19 savefile for a PES 21 compile, and a root holding the /co/ and /egg/
            exports with a savefile holding team 792 and not 714
            WHEN each is compiled
-           THEN the first reports savefile_invalid before it reads any export, leaves the
-                savefile byte-identical and the PES folder's previous CPK in place, and writes
-                no CPK; the second reports savefile_team_missing naming 714 and applies 792's
-                entries; the first exits 3, the second 1; WHEN the first is compiled with --mode sideload THEN it
-                reports savefile_invalid, leaves the savefile byte-identical and exits 1, the
+           THEN the first, with PES 21 running or not, reports savefile_invalid before it reads
+                any export, leaves the savefile byte-identical and the PES folder's previous CPK in
+                place, and writes no CPK; the second reports savefile_team_missing naming 714 and
+                applies 792's entries; the first exits 3, the second 1; WHEN the first is compiled
+                with --mode sideload THEN it reports savefile_invalid, leaves the savefile byte-identical and exits 1, the
                 new livecpk/ tree left in place, since a sideload has no deployment to roll back
 TC-SAV-06  GIVEN an output folder holding an aesthetics_patch.toml from an earlier run
            WHEN an export with kits and no player folder is compiled

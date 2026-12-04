@@ -102,17 +102,23 @@ fn open(path: &Path, version: PesVersion) -> Result<EditFile, SavefileFailure> {
 /// Whether `update` could open the save `located` names, asked before any export is read: a
 /// save it would refuse is refused before the compile rather than after it. `update` opens the
 /// save again, since it can change in between. A save that is missing is `update`'s to report.
-pub(crate) fn check(located: &Located, version: PesVersion) -> Result<(), SavefileFailure> {
+/// A refused save that `auto` chose is reported as `update` would have (`report_detected`), since
+/// the run ends before it.
+pub(crate) fn check(
+    events: &mut RunEvents,
+    located: &Located,
+    version: PesVersion,
+) -> Result<(), SavefileFailure> {
     match located {
-        Located::Configured(path) | Located::Detected { path, .. } => {
-            open(path, version).map(|_| ())
-        }
+        Located::Configured(path) | Located::Detected { path, .. } => open(path, version)
+            .map(|_| ())
+            .inspect_err(|_| report_detected(events, located)),
         Located::Missing(_) => Ok(()),
     }
 }
 
 /// Reports `savefile_autodetected` for a save that `auto` chose.
-pub(crate) fn report_detected(events: &mut RunEvents, located: &Located) {
+fn report_detected(events: &mut RunEvents, located: &Located) {
     if let Located::Detected { path, candidates } = located {
         events.message(tool_message(
             Code::SavefileAutodetected,
@@ -338,19 +344,29 @@ mod tests {
         fs::write(&older, pes_savefile::fixture_save(PesVersion::Pes19)).unwrap();
         let no_save = temp.path().join("no_save");
         fs::write(&no_save, b"no save").unwrap();
-        for (located, cause) in [
+        let (mut events, rx) = run_events(false);
+        let path = older.display().to_string();
+        for (located, cause, reported) in [
             (
                 Located::Detected {
                     path: older,
-                    candidates: 1,
+                    candidates: 2,
                 },
                 "version",
+                vec![(
+                    "savefile_autodetected".to_owned(),
+                    vec![
+                        ("path".to_owned(), path),
+                        ("candidates".to_owned(), "2".to_owned()),
+                    ],
+                )],
             ),
-            (Located::Configured(no_save), "error"),
+            (Located::Configured(no_save), "error", Vec::new()),
         ] {
-            let failure = check(&located, PesVersion::Pes21).unwrap_err();
+            let failure = check(&mut events, &located, PesVersion::Pes21).unwrap_err();
             assert_eq!(failure.code, Code::SavefileInvalid);
             assert_eq!(failure.context[1].0, cause);
+            assert_eq!(messages(&rx), reported);
         }
     }
 

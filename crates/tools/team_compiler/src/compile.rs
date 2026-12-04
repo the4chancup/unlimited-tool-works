@@ -174,11 +174,12 @@ impl CpkLayout {
 /// directory's `templates/` files replacing them (`templates`), and its bins are built on those
 /// of the installed CPKs listed before its first but the refs CPK (`bins::installed`). Returns
 /// the worst severity reported: a `templates/` file or an installed bin that cannot be read, an
-/// installed `DpFileList.bin` that does not list the run's CPKs, a save the run would have to
-/// refuse (`savefile::check`), an output that cannot be written or put in place, a team the parts cannot take, or an export file that changes while the run
-/// reads it, is a Fatal finding, after which the previous output is all that is left. An exports
-/// folder or an `overrides/` folder that cannot be read is an error. A run of several CPKs installs
-/// all of them or none. The `aesthetics_patch.toml` written beside the output is applied to the
+/// installed `DpFileList.bin` that does not list the run's CPKs, a save that a deploying run
+/// would have to refuse (`savefile::check`), an output that cannot be written or put in place, a
+/// team the parts cannot take, or an export file that changes while the run reads it, is a Fatal
+/// finding, after which the previous output is all that is left. An exports folder or an
+/// `overrides/` folder that cannot be read is an error. A run of several CPKs installs all of them
+/// or none. The `aesthetics_patch.toml` written beside the output is applied to the
 /// save `savefile_path` resolves to when the game loads the run's output
 /// (`spec/team_compiler/pipeline.md` "6. Post-processing").
 pub(crate) fn run(
@@ -230,8 +231,7 @@ pub(crate) fn run(
         if download.as_ref().is_some_and(|download| download.loaded) {
             let version = inputs.common.pes_version;
             let located = locate_save(&paths.savefile_path, version);
-            if let Err(failure) = savefile::check(&located, version) {
-                savefile::report_detected(&mut events, &located);
+            if let Err(failure) = savefile::check(&mut events, &located, version) {
                 events.message(tool_message(
                     failure.code,
                     Scope::Run,
