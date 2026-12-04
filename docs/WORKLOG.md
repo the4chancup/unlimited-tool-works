@@ -1717,8 +1717,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         empty tooltip and wrote SE-GUI-101's test out in full
       - [ ] **look6** [after s2c] the built window beside the draft: the marks, and `fixlook5`'s lines.
         The PES 2017 save under the official ruleset, Live AATF on
-      - [ ] **S1s2** [after s2c] the SWE-2.1 round over `s2`. Its Settled list says the headings are
-        painted over the scroll area's top
+      - [~] **S1s2** [after s2c] the SWE-2.1 round over what `S1squad` has not seen of `s2`: the Show
+        row, the cards held, the marks and `fixlook5`. Running since 2026-12-04 in
+        `4cc-studio-temp/review_text` (brief and log `.tmp/squad_s2.{md,run.log}` there)
     - [ ] **s3** [after s2] keys and block edits, the selected players' rows taking the
       edits, each write one `Session::edit_entries`, in three slices:
       - [~] **s3a** the keys that move the active cell and the block of cells Shift or a drag
