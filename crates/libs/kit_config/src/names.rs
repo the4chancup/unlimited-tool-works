@@ -42,7 +42,8 @@ pub enum KitSlot {
 }
 
 impl KitSlot {
-    const ALL: [KitSlot; 10] = [
+    /// Every slot, the players' first.
+    pub const ALL: [KitSlot; 10] = [
         KitSlot::P1,
         KitSlot::P2,
         KitSlot::P3,

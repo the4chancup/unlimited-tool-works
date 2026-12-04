@@ -833,7 +833,7 @@ const DROP_CASES: [DropCase; 8] = [
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=boots.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=fcl_hair.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=glove_l.fmdl, count=2)",
-            "Error kit_folder_invalid [DropFolder] at Kits/p10 ()",
+            "Error kit_folder_invalid [DropFolder] at Kits/p10 (closest=p1)",
             "Info export_identified [Keep] (team=/co/, id=714)",
             "Info team_colors_missing [Keep] ()",
         ],

@@ -9,7 +9,8 @@ use std::collections::BTreeSet;
 
 use vtree::ScopePath;
 
-use super::folders::{counts_as_link, fold, shared_folders, stem};
+use super::closest::closest;
+use super::folders::{below_common, counts_as_link, fold, shared_folders, stem};
 use super::roster::SlotMap;
 use crate::FileKind;
 use crate::conventions::{
@@ -126,10 +127,8 @@ pub(crate) fn player_links(
 /// (`kit_set_member`), the lowest `kit1`…`kit9` variant first and the `kitF` member last.
 pub fn common_link_files<'a>(common: &'a [FileDescriptor], below: &str) -> Vec<&'a FileDescriptor> {
     let name = below.rsplit_once('/').map_or(below, |(_, name)| name);
-    let in_common =
-        |file: &FileDescriptor| file.path.segments().skip(1).collect::<Vec<_>>().join("/");
     let key = fold(below);
-    let literal = common.iter().find(|file| fold(&in_common(file)) == key);
+    let literal = common.iter().find(|file| fold(&below_common(file)) == key);
     if classify(name) != FileKind::Texture {
         return literal.into_iter().collect();
     }
@@ -143,7 +142,7 @@ pub fn common_link_files<'a>(common: &'a [FileDescriptor], below: &str) -> Vec<&
         .iter()
         .filter(|file| file.kind == FileKind::Texture)
         .filter_map(|file| {
-            let kit = match kit_set_member(below, &in_common(file))? {
+            let kit = match kit_set_member(below, &below_common(file))? {
                 KitToken::Variant(kit) => Some(kit),
                 KitToken::Fallback | KitToken::Reference => None,
             };
@@ -188,6 +187,7 @@ pub(crate) fn without_dropped(
 pub(crate) fn common_link_missing(
     scope: &IssueScope,
     resolved: &[ResolvedLink],
+    common: &[FileDescriptor],
     context: &ValidationContext,
     issues: &mut Vec<ValidationIssue>,
 ) {
@@ -195,18 +195,38 @@ pub(crate) fn common_link_missing(
         if let ResolvedLinkKind::Common(name) = &link.kind
             && link.common_target_missing(context)
         {
+            let mut issue_context = vec![
+                ("link", link.link_name.clone()),
+                ("path", format!("Common/{name}")),
+            ];
+            if let Some(closest) = common_closest(name, common) {
+                issue_context.push(("closest", closest));
+            }
             issues.push(issue_in(
                 context,
                 "common_link_missing",
                 scope.clone(),
-                vec![
-                    ("link", link.link_name.clone()),
-                    ("path", format!("Common/{name}")),
-                ],
+                issue_context,
                 Disposition::DropFolder,
             ));
         }
     }
+}
+
+/// The `Common/` file nearest to the missing `below` (a path below `Common/`), among those of
+/// its extension. Never `below` itself: a link to a `kitF` texture is missing though the file is
+/// there.
+fn common_closest(below: &str, common: &[FileDescriptor]) -> Option<String> {
+    let key = fold(below);
+    let (_, extension) = key.rsplit_once('.')?;
+    let candidates = common.iter().map(below_common).filter(|path| {
+        let path = fold(path);
+        path != key
+            && path
+                .rsplit_once('.')
+                .is_some_and(|(_, own)| own == extension)
+    });
+    closest(below, candidates).map(|found| format!("Common/{found}"))
 }
 
 /// Whether `file` is one of `resolved`'s `.common` links whose target is absent

@@ -13,17 +13,8 @@ What exists of this is in `spec/team_compiler/messages.md` "Message structure".
   stay complete.
 - **No blocking console prompts**: unknown team ID becomes the grid's inline-editable ID cell
   (including its reassignment confirmation; see the GUI section).
-- **A failed name lookup names the nearest existing name**: `link_target_missing`,
-  `players_txt_target_missing`, `common_link_missing`, `kit_folder_invalid`, and
-  `file_type_disallowed` on a misspelled marker (`fpc-on`, `ingameface`), carry a `closest`
-  context field. The field holds the nearest name of the right kind (a shared folder for a
-  link, a kit name for a kit folder, a marker for a marker), by edit distance over case-folded
-  names, under a small threshold, and is absent when none is near. The text can then say "no
-  shared boots folder `Crocs`; `crocs new` exists".
-
-  Nothing is resolved by the guess: the finding and its drop stay, since a wrong guess compiled
-  silently would be worse than the miss. There is one distance function, in
-  `aesthetics_export`, never one per code.
+- **A failed name lookup names the nearest existing name**, in its text too when the finding
+  carries one (its `closest` field): "no shared boots folder `Croc`; `Crocs` exists".
 - **A finding carries the context its text needs.** The texts Phase 8 writes must say the fix,
   and some codes' context leaves the member unable to act. Each gains what its text names:
   - `players_txt_invalid`: which of its two causes it is, both roster-wide and so with no line

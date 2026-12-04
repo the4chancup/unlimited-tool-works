@@ -762,6 +762,54 @@ fn a_write_names_marker_in_a_player_folder_is_out_of_place() {
 }
 
 #[test]
+fn a_disallowed_file_directly_in_a_player_folder_names_the_nearest_marker() {
+    // `fpc_on.psd` is no marker's spelling, `qqqqqq` has nothing near, and a subfolder takes no
+    // marker.
+    let report = report(
+        "egg Midcup",
+        &[
+            ("Players/03 - A/fpc-on", 0),
+            ("Players/04 - B/ingamefac.toml", 0),
+            ("Players/05 - C/fpc_on.psd", 0),
+            ("Players/06 - D/qqqqqq", 0),
+            ("Players/07 - E/sub/fpc-on", 0),
+            ("Players/08 - F/hair.dds", 9),
+        ],
+        &[],
+        &[],
+    );
+    let disallowed: Vec<&ValidationIssue> = report
+        .issues
+        .iter()
+        .filter(|issue| issue.code == "file_type_disallowed")
+        .collect();
+    assert_eq!(disallowed.len(), 5, "{:?}", report.issues);
+    assert_eq!(
+        disallowed[0].context,
+        vec![
+            ("file", "fpc-on".to_owned()),
+            ("closest", "fpc_on".to_owned())
+        ]
+    );
+    assert_eq!(
+        disallowed[1].context,
+        vec![
+            ("file", "ingamefac.toml".to_owned()),
+            ("closest", "ingame_face.toml".to_owned())
+        ]
+    );
+    assert_eq!(
+        disallowed[2].context,
+        vec![("file", "fpc_on.psd".to_owned())]
+    );
+    assert_eq!(disallowed[3].context, vec![("file", "qqqqqq".to_owned())]);
+    assert_eq!(
+        disallowed[4].context,
+        vec![("file", "sub/fpc-on".to_owned())]
+    );
+}
+
+#[test]
 fn a_kept_disallowed_common_file_stays_in_the_players_files() {
     // A file below a subfolder the allowlist refuses keeps its finding (strict off), so it
     // stays in `files`.

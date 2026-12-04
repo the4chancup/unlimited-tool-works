@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use crate::conventions::folder_slot;
 use crate::parse::{AestheticsExportDraft, ExportKind, RawRoster};
 use crate::slots::{PlayerSlot, RefSlot};
+use crate::validate::closest::closest;
 use crate::validate::{Disposition, IssueScope, ValidationIssue, issue};
 
 /// An index into `ValidatedAestheticsExport.players`.
@@ -160,10 +161,15 @@ fn with_roster(
         };
         let name_key = vtree::fold_name(folder_name);
         let Some(&index) = folders.get(&name_key) else {
+            let mut issue_context = vec![("folder", folder_name.to_owned())];
+            let existing = draft.players.iter().map(|folder| folder.path.name());
+            if let Some(closest) = closest(folder_name, existing) {
+                issue_context.push(("closest", closest));
+            }
             issues.push(issue(
                 "players_txt_target_missing",
                 scope(entry),
-                vec![("folder", folder_name.to_owned())],
+                issue_context,
                 Disposition::DropSlot,
             ));
             continue;
@@ -571,6 +577,31 @@ mod tests {
             ]
         );
         assert!(report.validated.is_none());
+    }
+
+    #[test]
+    fn a_missing_target_names_the_nearest_player_folder() {
+        let report = report(
+            "egg Midcup",
+            &[("players.txt", 30)],
+            &["Players/Snuffy", "Players/Zed"],
+            &[("players.txt", Ok(b"03 Snufy\n05 Qwxzj"))],
+        );
+        let missing: Vec<&ValidationIssue> = report
+            .issues
+            .iter()
+            .filter(|issue| issue.code == "players_txt_target_missing")
+            .collect();
+        assert_eq!(missing.len(), 2);
+        // `Snufy` finds `Snuffy`; `Qwxzj` has nothing near.
+        assert_eq!(
+            missing[0].context,
+            vec![
+                ("folder", "Snufy".to_owned()),
+                ("closest", "Snuffy".to_owned())
+            ]
+        );
+        assert_eq!(missing[1].context, vec![("folder", "Qwxzj".to_owned())]);
     }
 
     #[test]

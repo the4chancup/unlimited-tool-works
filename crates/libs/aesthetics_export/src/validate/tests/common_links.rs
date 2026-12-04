@@ -36,6 +36,48 @@ fn a_common_link_resolves_or_drops_the_player() {
     assert_eq!(validated.players[0].files[0].kind, FileKind::CommonLink);
 }
 
+#[test]
+fn a_missing_common_target_names_the_nearest_common_file_of_its_extension() {
+    // `jesie.fmdl` finds `Common/jessie.fmdl`; `zzzz.fmdl` has nothing near,
+    // and a `.dds` link is compared against `.dds` files alone.
+    let report = report(
+        "egg Midcup",
+        &[
+            ("Common/jessie.fmdl", 10),
+            ("Common/torso.fmdl", 10),
+            ("Common/hair.dds", 9),
+            ("Players/01 - A/jesie.fmdl.common", 0),
+            ("Players/02 - B/zzzz.fmdl.common", 0),
+            ("Players/03 - C/hair.dss.common", 0),
+        ],
+        &[],
+        &[],
+    );
+    let missing: Vec<&ValidationIssue> = report
+        .issues
+        .iter()
+        .filter(|issue| issue.code == "common_link_missing")
+        .collect();
+    assert_eq!(missing.len(), 3, "{:?}", report.issues);
+    assert_eq!(
+        missing[0].context,
+        vec![
+            ("link", "jesie.fmdl.common".to_owned()),
+            ("path", "Common/jesie.fmdl".to_owned()),
+            ("closest", "Common/jessie.fmdl".to_owned())
+        ]
+    );
+    assert_eq!(
+        missing[1].context,
+        link_path("zzzz.fmdl.common", "Common/zzzz.fmdl")
+    );
+    // `hair.dss` is no `.dds`: `Common/hair.dds` is not its candidate.
+    assert_eq!(
+        missing[2].context,
+        link_path("hair.dss.common", "Common/hair.dss")
+    );
+}
+
 /// The default context with the installed CPKs holding the team's Common textures `stems`,
 /// folded as the consumer folds them.
 fn installed(stems: &[&str]) -> ValidationContext {

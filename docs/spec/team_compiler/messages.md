@@ -76,6 +76,12 @@ Principles:
   through the pipeline. Until the help window and the GUI log need the text, in Phase 8,
   `messages.rs` holds each code's severity only, and the CLI prints the code with its context
   fields. Red's remediation-hint style is kept ("Resize it so that both sizes are powers of 2").
+- **A failed name lookup names the nearest existing name**, in a `closest` context field:
+  `link_target_missing`, `players_txt_target_missing`, `common_link_missing`,
+  `kit_folder_invalid`, and `file_type_disallowed` on a misspelled marker (`fpc-on`,
+  `ingameface`). The name is of the right kind (a shared boots folder for a `.boots` link), and
+  there is none when more than a third of the characters differ. The finding and its drop stay:
+  a wrong guess compiled silently would be worse than the miss.
 - **Consequences are explicit**: `Disposition` records whether the finding keeps content, drops a
   file, normalized roster slot, folder, or export, or aborts the run. Severity remains a
   presentation/filtering concern. File-scoped consequences still roll up according to Red's rules

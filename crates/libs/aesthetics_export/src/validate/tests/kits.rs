@@ -108,6 +108,61 @@ fn an_invalid_kit_head_gets_no_own_findings() {
     );
 }
 
+#[test]
+fn an_invalid_kit_folder_names_the_nearest_head() {
+    let report = report(
+        "egg Midcup",
+        &[],
+        &["Kits/al", "Kits/p10", "Kits/qwerty"],
+        &[],
+    );
+    let invalid: Vec<&ValidationIssue> = report
+        .issues
+        .iter()
+        .filter(|issue| issue.code == "kit_folder_invalid")
+        .collect();
+    assert_eq!(invalid.len(), 3, "{:?}", report.issues);
+    assert_eq!(invalid[0].context, vec![("closest", "all".to_owned())]);
+    assert_eq!(invalid[1].context, vec![("closest", "p1".to_owned())]);
+    assert_eq!(invalid[2].context, vec![]);
+}
+
+#[test]
+fn a_disallowed_file_directly_in_a_kit_folder_names_the_nearest_marker() {
+    // `fpc-on` is a player's marker, and a subfolder takes no marker.
+    let report = report(
+        "egg Midcup",
+        &[
+            ("Kits/p1/kit.dds", 9),
+            ("Kits/p1/prefox", 0),
+            ("Kits/p2/kit.dds", 9),
+            ("Kits/p2/fpc-on", 0),
+            ("Kits/p3/kit.dds", 9),
+            ("Kits/p3/sub/prefox", 0),
+        ],
+        &[],
+        &[],
+    );
+    let disallowed: Vec<&ValidationIssue> = report
+        .issues
+        .iter()
+        .filter(|issue| issue.code == "file_type_disallowed")
+        .collect();
+    assert_eq!(disallowed.len(), 3, "{:?}", report.issues);
+    assert_eq!(
+        disallowed[0].context,
+        vec![
+            ("file", "prefox".to_owned()),
+            ("closest", "pre-fox".to_owned())
+        ]
+    );
+    assert_eq!(disallowed[1].context, vec![("file", "fpc-on".to_owned())]);
+    assert_eq!(
+        disallowed[2].context,
+        vec![("file", "sub/prefox".to_owned())]
+    );
+}
+
 // TC-KIT-04
 #[test]
 fn a_kit_inherits_only_the_stems_it_lacks() {

@@ -5,6 +5,7 @@
 //! join through `ValidationReport::with_content_findings`, which runs the
 //! same body with them.
 
+mod closest;
 mod folders;
 mod issues;
 mod kits;
