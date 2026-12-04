@@ -31,6 +31,7 @@ use crate::bins::shared_ids::SharedIds;
 use crate::bins::{KIT_COLORS, Rgb, TEAM_COLORS};
 use crate::cli::RunInputs;
 use crate::deep;
+use crate::kit_variants::texture_variant_messages;
 use crate::messages::{Code, issue_message, tool_message};
 use crate::model_textures::model_texture_messages;
 use crate::plan::collars::export_collar;
@@ -498,6 +499,12 @@ fn check_source(
                     &hand_weighted,
                     &used_textures,
                     installed_stems.as_ref(),
+                ));
+                messages.extend(texture_variant_messages(
+                    &resolved,
+                    inputs.common.pes_version,
+                    source.export_id,
+                    &hand_weighted,
                 ));
                 messages.extend(no_model_messages(
                     &resolved,

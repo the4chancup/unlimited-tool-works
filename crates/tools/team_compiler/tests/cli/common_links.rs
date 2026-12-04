@@ -1226,8 +1226,8 @@ fn a_common_kit_folder_set_completes_and_the_model_names_the_kitn_reference() {
         [
             "Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=face_high.fmdl, count=1662)",
             "Info export_identified [Keep] (team=/co/, id=714)",
-            "Info team_colors_missing [Keep] ()",
             "Warning kit_variant_missing [Keep] at Common (texture=kitN/armor_bsm, kit=3, copied=kit1/armor_bsm)",
+            "Info team_colors_missing [Keep] ()",
         ],
         "{lines:#?}"
     );

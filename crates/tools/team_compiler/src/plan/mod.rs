@@ -27,7 +27,7 @@ use vtree::ScopePath;
 
 use crate::bins::Rgb;
 use crate::bins::shared_ids::SharedIds;
-use crate::kit_variants::{kit_number, model_variant_sets};
+use crate::kit_variants::{self, model_variant_sets};
 use crate::messages::{Code, tool_message};
 use crate::mtl_search::mtl_for;
 use crate::paths::{PackageKey, REFEREE_TEAM_ID, TextureHome};
@@ -1110,15 +1110,7 @@ pub(crate) fn plan_run(
         // The kit numbers the export defines, ascending (its kits go by slot), which each
         // textures task, and each pre-Fox face, completes its variant sets against. A refs
         // export's kit folder is `file_not_used` whole: it defines none.
-        let kits: Vec<u8> = match team {
-            Some(_) => export
-                .kits
-                .kits
-                .keys()
-                .filter_map(|slot| kit_number(*slot))
-                .collect(),
-            None => Vec::new(),
-        };
+        let kits = kit_variants::kit_numbers(&export);
         kit_variant_model_messages(
             export_id,
             &export,
@@ -1459,19 +1451,8 @@ pub(crate) fn plan_run(
         // `.mtl` brings from its directory), a per-file test since the task above a
         // kit-token folder's set holds subfolder textures; the directory's other files are
         // the linking folders' or are read by nothing (`file_not_used`).
-        let mut texture_directories: BTreeMap<String, (ScopePath, Vec<FileDescriptor>)> =
-            BTreeMap::new();
-        for file in export.common.iter().filter(|file| {
-            texture_format(file.path.name()).is_some()
-                && is_read_common_file(&file.path, version.engine(), &linked_common)
-        }) {
-            let directory = texture_directory(&file.path);
-            texture_directories
-                .entry(directory.fold_key())
-                .or_insert_with(|| (directory, Vec::new()))
-                .1
-                .push(file.clone());
-        }
+        let mut texture_directories =
+            common_texture_directories(&export.common, version.engine(), &linked_common);
         // `Common/` holding no texture of its own has no entry, but still emits the map:
         // an empty entry for it, first, as the texture directories order it.
         if converts_metal {
@@ -2182,6 +2163,31 @@ fn common_directories(common: &[FileDescriptor]) -> Vec<(ScopePath, Vec<FileDesc
             .push(file.clone());
     }
     directories.into_values().collect()
+}
+
+/// The `Common/` texture directories a target of `engine` packs, `common`'s texture files
+/// grouped by `texture_directory`, keyed case-folded as the game's file system folds paths,
+/// `Common/` itself first when it holds one; `linked` is `linked_common_files`, which on
+/// PES 18-21 decides which of `Common/`'s subfolder files a link reaches. Planning's
+/// CommonTextures tasks and `kit_variant_missing`'s check share the grouping.
+pub(crate) fn common_texture_directories(
+    common: &[FileDescriptor],
+    engine: Engine,
+    linked: &BTreeSet<ScopePath>,
+) -> BTreeMap<String, (ScopePath, Vec<FileDescriptor>)> {
+    let mut directories: BTreeMap<String, (ScopePath, Vec<FileDescriptor>)> = BTreeMap::new();
+    for file in common.iter().filter(|file| {
+        texture_format(file.path.name()).is_some()
+            && is_read_common_file(&file.path, engine, linked)
+    }) {
+        let directory = texture_directory(&file.path);
+        directories
+            .entry(directory.fold_key())
+            .or_insert_with(|| (directory, Vec::new()))
+            .1
+            .push(file.clone());
+    }
+    directories
 }
 
 /// The `Common/` directory whose textures task covers the `Common/` file at `path`: its own

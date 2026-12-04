@@ -927,8 +927,8 @@ fn a_dropped_member_of_a_common_kit_set_leaves_the_player_linking_it() {
             "Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=face_high.fmdl, count=1662)",
             "Error texture_too_small [DropFile] at Common/kit1/armor_bsm.png (file=armor_bsm.png)",
             "Info export_identified [Keep] (team=/co/, id=714)",
-            "Info team_colors_missing [Keep] ()",
             "Warning kit_variant_missing [Keep] at Common (texture=kitN/armor_bsm, kit=1, copied=kit2/armor_bsm)",
+            "Info team_colors_missing [Keep] ()",
         ],
         "{lines:#?}"
     );
@@ -1167,18 +1167,24 @@ fn a_kit_number_without_its_texture_variant_gets_the_fallback_written_as_kit_n()
     }
     sandbox.complete(export);
 
-    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
-
-    assert_eq!(
-        findings_of(&run.messages(), "co Midcup Variants"),
-        [
+    for args in [&["check"][..], &["compile", "--no-deploy"][..]] {
+        let run = sandbox.run(&pes21_settings(&sandbox), args);
+        let lines = run.messages();
+        let mut expected = vec![
             "Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=fcl_hair.fmdl, count=1662)",
             "Info export_identified [Keep] (team=/co/, id=714)",
-            "Info team_colors_missing [Keep] ()",
             "Warning kit_variant_missing [Keep] at Players/05 - A (texture=pants_kitN, kit=2, copied=pants_kit1)",
-        ]
-    );
-    assert_eq!(run.exit_code(), 0);
+        ];
+        if args[0] == "compile" {
+            expected.push("Info team_colors_missing [Keep] ()");
+        }
+        assert_eq!(
+            findings_of(&lines, "co Midcup Variants"),
+            expected,
+            "{args:?}: {lines:#?}"
+        );
+        assert_eq!(run.exit_code(), 0, "{args:?}: {lines:#?}");
+    }
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
     let texture = |name: &str| {
         let path = format!("{PLAYER_TEXTURES}/{name}.ftex");

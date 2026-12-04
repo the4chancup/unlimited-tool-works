@@ -246,20 +246,13 @@ pub(crate) fn process_task(
             textures,
             kits,
             environment_map,
-        } => texture::common_textures(
-            folder,
-            textures,
-            kits,
-            *environment_map,
-            ctx,
-            &mut files,
-            &mut findings,
-        )
-        .map(|converted| {
-            let engine = ctx.version.engine();
-            let entries = texture::common_texture_entries(folder, task.team_id, engine, converted);
-            (TaskOutput::Entries(entries), None)
-        }),
+        } => texture::common_textures(folder, textures, kits, *environment_map, ctx, &mut files)
+            .map(|converted| {
+                let engine = ctx.version.engine();
+                let entries =
+                    texture::common_texture_entries(folder, task.team_id, engine, converted);
+                (TaskOutput::Entries(entries), None)
+            }),
         TaskKind::CommonModels {
             folder,
             files: common,
@@ -4386,35 +4379,6 @@ mod tests {
             .1
     }
 
-    /// Each `kit_variant_missing` of the batch as (texture, kit, copied), asserting the batch
-    /// has no other message and each is a warning that keeps everything.
-    fn variants_missing(batch: &TaskBatch) -> Vec<(String, String, String)> {
-        batch
-            .messages
-            .iter()
-            .map(|message| {
-                assert_eq!(message.code.code, "kit_variant_missing");
-                assert_eq!(
-                    (message.severity, message.disposition),
-                    (Severity::Warning, Disposition::Keep)
-                );
-                let [(texture_key, texture), (kit_key, kit), (copied_key, copied)] =
-                    message.context.as_slice()
-                else {
-                    panic!("{:?}", message.context);
-                };
-                assert_eq!((texture_key.as_str(), kit_key.as_str()), ("texture", "kit"));
-                assert_eq!(copied_key, "copied");
-                (texture.clone(), kit.clone(), copied.clone())
-            })
-            .collect()
-    }
-
-    /// (texture, kit, copied) as `variants_missing` gives it.
-    fn missing(texture: &str, kit: &str, copied: &str) -> (String, String, String) {
-        (texture.to_owned(), kit.to_owned(), copied.to_owned())
-    }
-
     #[test]
     fn a_variant_set_s_fallback_serves_every_kit_number_it_lacks() {
         // `pants_kit1` and `pants_kit3` hold different images.
@@ -4433,12 +4397,9 @@ mod tests {
         };
 
         // On PES 18-21 the fallback is written once under the reference's spelling,
-        // whatever the export's numbers, and each one the set lacks is still reported.
+        // whatever the export's numbers; `kit_variant_missing` is validation's.
         let batch = textures(&[1, 2, 3]);
-        assert_eq!(
-            variants_missing(&batch),
-            [missing("pants_kitN", "2", "pants_kit1")]
-        );
+        assert!(batch.messages.is_empty(), "{:?}", batch.messages);
         assert_eq!(
             paths(&batch),
             [
@@ -4471,15 +4432,9 @@ mod tests {
             );
         }
 
-        // Two numbers lack one: one finding each, in kit order.
+        // Two numbers lack one: two `kit_variant_missing`, tested in `kit_variants`.
         let batch = textures(&[1, 2, 3, 4]);
-        assert_eq!(
-            variants_missing(&batch),
-            [
-                missing("pants_kitN", "2", "pants_kit1"),
-                missing("pants_kitN", "4", "pants_kit1")
-            ]
-        );
+        assert!(batch.messages.is_empty(), "{:?}", batch.messages);
 
         // On PES 15-17 the fallback is copied under each missing number's name instead.
         let prefox_texture = |stem: &str| {
@@ -4494,13 +4449,7 @@ mod tests {
             },
             PesVersion::Pes17,
         );
-        assert_eq!(
-            variants_missing(&batch),
-            [
-                missing("pants_kitN", "2", "pants_kit1"),
-                missing("pants_kitN", "4", "pants_kit1")
-            ]
-        );
+        assert!(batch.messages.is_empty(), "{:?}", batch.messages);
         assert_eq!(
             paths(&batch),
             [
@@ -4540,13 +4489,7 @@ mod tests {
             kits: vec![1],
         });
 
-        assert_eq!(
-            variants_missing(&batch),
-            [
-                missing("pants_kitN", "1", "pants_kit3"),
-                missing("socks_kitN", "1", "socks_kit2")
-            ]
-        );
+        assert!(batch.messages.is_empty(), "{:?}", batch.messages);
         assert_eq!(
             paths(&batch),
             [
@@ -4583,17 +4526,7 @@ mod tests {
             environment_map: false,
         });
 
-        assert_eq!(
-            variants_missing(&batch),
-            [missing("tape_kitN", "1", "tape_kit2")]
-        );
-        assert_eq!(
-            batch.messages[0].scope,
-            Scope::Folder {
-                export_id: ExportId(4),
-                path: folder,
-            }
-        );
+        assert!(batch.messages.is_empty(), "{:?}", batch.messages);
         let common = |stem: &str| {
             format!("Asset/model/character/common/792/sourceimages/#windx11/{stem}.ftex")
         };
