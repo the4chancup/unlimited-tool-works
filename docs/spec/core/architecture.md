@@ -576,7 +576,7 @@ pub enum FolderStatus {
     // Processing keeps the check-phase color and bolds the label instead.
     // Processing eligibility depends on effective disposition, not severity
     // alone: DropSlot removes one roster assignment, DropFolder/DropExport scopes
-    // skip, and DropFile scopes process remaining content and end as DoneWithErrors.
+    // skip, and DropFile/DropPart scopes process remaining content and end as DoneWithErrors.
     Processing,      // being processed by the pipeline
     Done,            // processed successfully
     DoneWithWarning, // processed with warnings
@@ -598,8 +598,9 @@ need a header to be read:
 The source name comes from the export's `ExportStarted` or `ExportNamed` event. The scope is
 the folder or file path, `<file> line <n>` for a roster entry, and nothing for the export itself
 or a run-wide finding. The context fields, when the finding has any, follow in parentheses, in
-template order. A finding that left something out, or whose content `pass_through` kept, ends
-with a phrase saying so, since a Warning can drop a whole folder. Other events print nothing, `Output` aside.
+template order. A finding that dropped its file, part, roster line, folder or export, or whose content
+`pass_through` kept, ends with a phrase saying so, since a Warning can drop a whole folder. Other events print nothing,
+`Output` aside.
 
 **A command's result text.** `PipelineEvent::Output(String)` carries text a CLI command prints
 as its result, a JSON report or a document: `EventLines` gives it back as it is, so the console

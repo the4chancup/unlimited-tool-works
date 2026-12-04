@@ -628,7 +628,7 @@ fn a_converted_fmdl_s_material_set_and_a_member_s_mtl_differing_in_case_are_two_
         [
             CLEAN[0],
             CLEAN[1],
-            "Error folder_pack_failed [DropFolder] at Players/05 - A (error=two files of the face are packed as face_high.mtl)",
+            "Error folder_pack_failed [DropPart] at Players/05 - A (error=two files of the face are packed as face_high.mtl)",
         ],
         "{lines:#?}"
     );
@@ -686,8 +686,8 @@ fn a_kits_fallback_fmdl_and_a_member_s_mtl_of_its_stem_are_two_files_of_one_name
         [
             CLEAN[0],
             CLEAN[1],
-            "Error folder_pack_failed [DropFolder] at Players/05 - A (error=two files of the face are packed as face_high_kitF.mtl)",
-            "Error folder_pack_failed [DropFolder] at Players/07 - B (error=two files of the face are packed as face_high_kit1.mtl)",
+            "Error folder_pack_failed [DropPart] at Players/05 - A (error=two files of the face are packed as face_high_kitF.mtl)",
+            "Error folder_pack_failed [DropPart] at Players/07 - B (error=two files of the face are packed as face_high_kit1.mtl)",
         ],
         "{lines:#?}"
     );

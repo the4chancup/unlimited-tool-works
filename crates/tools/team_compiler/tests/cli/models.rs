@@ -1900,8 +1900,8 @@ fn parts_with_a_skeleton_mismatch_or_a_material_defined_twice_leave_their_boots_
             "Info fmdl_weights_not_normalized [Keep] at Players/09 - C (file=boots.fmdl, count=1662)",
             "Info export_identified [Keep] (team=/co/, id=714)",
             "Info team_colors_missing [Keep] ()",
-            "Error skl_merge_conflict [DropFolder] at Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl)",
-            "Error merge_material_conflict [DropFolder] at Players/07 - B (material=shirt, parts=boots.fmdl, x_boots.fmdl)"
+            "Error skl_merge_conflict [DropPart] at Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl)",
+            "Error merge_material_conflict [DropPart] at Players/07 - B (material=shirt, parts=boots.fmdl, x_boots.fmdl)"
         ]
     );
     assert_eq!(run.exit_code(), 1);

@@ -904,6 +904,7 @@ mod tests {
     fn every_catalog_row_is_written_for_a_member() {
         const WORDS: &[&str] = &[
             "DropFile",
+            "DropPart",
             "DropSlot",
             "DropFolder",
             "DropExport",

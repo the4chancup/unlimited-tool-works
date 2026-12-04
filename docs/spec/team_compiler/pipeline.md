@@ -257,6 +257,7 @@ adapted throughout to the new export format.
      - file-type allowlists per mode.
    - Processing consequences follow each message's effective disposition:
      - `DropFile` removes only that file;
+     - `DropPart` removes only that face, boots or gloves package;
      - `DropSlot` removes only the invalid normalized roster assignment;
      - `DropFolder` skips that folder or equivalent atomic owning task scope;
      - `DropExport` blocks the whole export;
@@ -2245,7 +2246,7 @@ last task; an export with no task reports it once planning is done.
 The coordinator, not the pool, reads each task's files: an archive is one sequential stream, so
 pool threads sharing it would only wait on each other, and the pool's work (conversion,
 packing) needs no source handle. A file that cannot be read fails its task with
-`source_read_failed` (`DropFolder`, naming the file) before the pool sees it; a failure to
+`source_read_failed` (naming the file) before the pool sees it; a failure to
 convert or pack is `folder_pack_failed`.
 
 **Charges while a task runs.** The permit a task acquires covers its source bytes, the one

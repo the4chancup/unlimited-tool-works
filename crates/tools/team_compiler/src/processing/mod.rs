@@ -425,15 +425,16 @@ pub(crate) fn process_task(
 
 /// What a failed task drops, whichever step failed (its sources' read or its processing):
 /// its unit. A portrait task is its one file, the logo task its files, the marker task its
-/// texture, the collar task its file, every other task a folder.
+/// texture, the collar task its file, a models task its part (the folder's others still
+/// compile), every other task a folder.
 pub(crate) fn dropped_unit(kind: &TaskKind) -> Disposition {
     match kind {
         TaskKind::Portrait { .. }
         | TaskKind::Logo { .. }
         | TaskKind::RefereeMarker { .. }
         | TaskKind::Collar { .. } => Disposition::DropFile,
-        TaskKind::Models { .. }
-        | TaskKind::Textures { .. }
+        TaskKind::Models { .. } => Disposition::DropPart,
+        TaskKind::Textures { .. }
         | TaskKind::CommonTextures { .. }
         | TaskKind::CommonModels { .. }
         | TaskKind::Kit { .. } => Disposition::DropFolder,
@@ -1220,7 +1221,7 @@ mod tests {
             (
                 "skl_merge_conflict",
                 Severity::Error,
-                Disposition::DropFolder,
+                Disposition::DropPart,
                 &[
                     ("bone".to_owned(), "sk_hand_l".to_owned()),
                     ("parts".to_owned(), "body.fmdl, glove_l.fmdl".to_owned())
@@ -1284,7 +1285,7 @@ mod tests {
                 (
                     "model_conversion_failed",
                     Severity::Error,
-                    Disposition::DropFolder
+                    Disposition::DropPart
                 ),
                 "{package:?}"
             );
@@ -2621,7 +2622,7 @@ mod tests {
             (
                 "skl_merge_conflict",
                 Severity::Error,
-                Disposition::DropFolder,
+                Disposition::DropPart,
                 &[
                     ("skeleton".to_owned(), "differs".to_owned()),
                     (
@@ -2690,7 +2691,7 @@ mod tests {
             (
                 "skl_merge_conflict",
                 Severity::Error,
-                Disposition::DropFolder,
+                Disposition::DropPart,
                 &[
                     ("bone".to_owned(), "sk_forearm_l".to_owned()),
                     (
@@ -2717,7 +2718,7 @@ mod tests {
             (
                 "merge_material_conflict",
                 Severity::Error,
-                Disposition::DropFolder,
+                Disposition::DropPart,
                 &[
                     ("material".to_owned(), "shirt".to_owned()),
                     (
@@ -2793,7 +2794,7 @@ mod tests {
             (
                 "merge_material_conflict",
                 Severity::Error,
-                Disposition::DropFolder,
+                Disposition::DropPart,
                 &[
                     ("material".to_owned(), "shirt".to_owned()),
                     (
@@ -3227,7 +3228,7 @@ mod tests {
             (
                 "merge_material_conflict",
                 Severity::Error,
-                Disposition::DropFolder,
+                Disposition::DropPart,
                 &[
                     ("material".to_owned(), "shirt".to_owned()),
                     (
@@ -3643,7 +3644,7 @@ mod tests {
             (
                 "skl_merge_conflict",
                 Severity::Error,
-                Disposition::DropFolder,
+                Disposition::DropPart,
                 &[
                     ("skeleton".to_owned(), "differs".to_owned()),
                     (
@@ -4730,7 +4731,7 @@ mod tests {
         assert_eq!(message.code.code, "model_conversion_failed");
         assert_eq!(
             (message.severity, message.disposition),
-            (Severity::Error, Disposition::DropFolder)
+            (Severity::Error, Disposition::DropPart)
         );
         assert_eq!(
             message.scope,

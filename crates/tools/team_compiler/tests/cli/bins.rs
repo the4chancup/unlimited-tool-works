@@ -1161,7 +1161,7 @@ fn a_player_whose_boots_task_fails_gives_him_no_boots_id() {
     let lines = run.messages();
     assert!(
         lines.iter().any(|line| line
-            == "co Midcup Boots: Error skl_merge_conflict [DropFolder] at Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl)"),
+            == "co Midcup Boots: Error skl_merge_conflict [DropPart] at Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl)"),
         "{lines:#?}"
     );
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
@@ -1850,7 +1850,7 @@ fn a_failed_boots_task_gives_no_id_and_the_look_is_still_written() {
     let lines = run.messages();
     assert!(
         lines.iter().any(|line| line
-            == "co Full Boots: Error skl_merge_conflict [DropFolder] at Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl)"),
+            == "co Full Boots: Error skl_merge_conflict [DropPart] at Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl)"),
         "{lines:#?}"
     );
     let authored = PlayerSettings::parse(toml).unwrap();

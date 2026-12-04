@@ -237,6 +237,8 @@ pub enum Disposition {
     PassedThrough,
     /// One file discarded.
     DropFile,
+    /// One part of a player's models discarded: his face, boots or gloves.
+    DropPart,
     /// One normalized roster assignment (a `players.txt` line) discarded.
     DropSlot,
     /// One folder discarded.
@@ -405,6 +407,7 @@ fn disposition_phrase(disposition: Disposition) -> Option<&'static str> {
         Disposition::Keep => None,
         Disposition::PassedThrough => Some("kept anyway"),
         Disposition::DropFile => Some("file left out"),
+        Disposition::DropPart => Some("part left out"),
         Disposition::DropSlot => Some("slot skipped"),
         Disposition::DropFolder => Some("folder left out"),
         Disposition::DropExport => Some("export skipped"),
@@ -651,6 +654,7 @@ mod tests {
             (Disposition::PassedThrough, ": kept anyway"),
             (Disposition::DropFile, ": file left out"),
             (Disposition::DropSlot, ": slot skipped"),
+            (Disposition::DropPart, ": part left out"),
             (Disposition::DropFolder, ": folder left out"),
             (Disposition::DropExport, ": export skipped"),
             (Disposition::AbortRun, ": run stopped"),
