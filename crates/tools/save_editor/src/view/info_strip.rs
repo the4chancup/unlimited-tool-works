@@ -22,7 +22,7 @@ use pes_savefile::schema::fields::{PlayerField, PlayerText, RosterField};
 use pes_savefile::schema::{VersionSchema, portable_text_max, schema_for};
 use pes_version::PesVersion;
 use studio_core::widgets::{
-    FIELD_SPACING, RADIO_ICON_WIDTH, add_enabled, add_enabled_ui, combo_item, number_arrows,
+    FIELD_SPACING, RADIO_EDGE, add_enabled, add_enabled_ui, combo_item, number_arrows,
     number_wheel_steps, radio, resting_edge, step_choice, step_number, text_box, wheel_steps,
 };
 use team_widgets::cards;
@@ -926,9 +926,9 @@ pub(super) fn captain_title(
             // circle at its left, so centring the radio itself would
             // stand the circle left of the column's centre.
             let side = ui.spacing().interact_size.y;
+            let circle = ui.spacing().icon_width - RADIO_EDGE;
             let rect = egui::Rect::from_center_size(
-                ui.max_rect().center()
-                    + egui::vec2((side - RADIO_ICON_WIDTH) / 2.0, -CAPTAIN_RADIO_RISE),
+                ui.max_rect().center() + egui::vec2((side - circle) / 2.0, -CAPTAIN_RADIO_RISE),
                 egui::vec2(side, side),
             );
             let response = ui
