@@ -323,10 +323,14 @@ would need a TUI library. The finding lines already name each failing folder, an
 gives the counts.
 
 **Every finding line says what was lost.** `EventLines`' finding line
-(`<export>: <Severity> <code> at <path> (<context>)`) ends with a fixed phrase per effective
+(`<export>: <Severity> <code> at <path> (<context>)`) ends with `: ` and a fixed phrase per effective
 disposition: `folder left out`, `file left out`, `slot skipped`, `export skipped`, `run stopped`,
 and `kept anyway` for a finding passed through. A finding whose disposition drops nothing
-(an Info, a kept Warning) gets none. The same phrase ends the finding in a grid cell's tooltip.
+(an Info, a kept Warning) gets none. A tool's log shows the same phrase.
+
+A grid cell's window ends each finding with the catalog's effect ("The folder is left out."), so it
+shows no phrase, which would say it twice. The exception is a finding passed through: there the effect
+is untrue, and `Kept anyway.` takes its place.
 
 Severity alone does not say it: two Warnings drop a whole folder (`player_unlisted`,
 `shared_folder_orphaned`), so a manager reading only the Errors, or skimming the amber lines,
