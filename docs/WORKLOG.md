@@ -5308,22 +5308,25 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/deepcheck_audit.findings.md`, by `444d283c`'s line numbers, not checked line by line).
         The Errors and Warnings whose inputs exist before a compile move to the check, in the slices
         below; the Infos stay (DECISIONS 2026-12-04 "an Info that says what the compile did")
-      - [~] **fmdl** a model's missing textures are reported by `check`, before any compile:
-        `fmdl_texture_not_found` and `fmdl_texture_kit_path` move from the compile's Models task to the
-        validation pass both run. A sidekick builds it on the branch `sk/fmdl`, in `4cc-studio-temp/sk_squad_s3b`
-        (`.tmp/brief_fmdl.md` there). After it, the lead brings the spec up to date with
-        `.tmp/lead/edit_fmdl_docs.py <worktree>`, written and not run; the catalog's texts need no change
-      - [ ] **collars** [after fmdl] `collar_id_conflict` between two exports, `kit_collar_reserved`. Its brief
-        is written (`.tmp/lead/brief_collars.md`); the lead first has TC-CMN-03 and TC-REF-07 say that `check`
-        finds the same
+      - [x] **fmdl** 2026-12-04 a model's missing textures are reported by `check`, before any compile:
+        `fmdl_texture_not_found` and `fmdl_texture_kit_path`. SWE-2 Flash, landed first time; the lead made the new module
+        smaller. `1f594ccca`, merged into `sk/findings` (`c5ab1a9f8`)
+        - [~] **S1fmdl** its first SWE-2.1 round, in `4cc-studio-temp/sk_squad_s3b`. With its fixes, the two CLI tests that cite
+          no scenario get theirs (`textures.rs`, the two on a shared `Boots/` folder)
+      - [~] **collars** two teams replacing one stock collar (`collar_id_conflict`), and a kit wearing the referees' one
+        (`kit_collar_reserved`), are reported by `check`. A sidekick builds it on the branch `sk/collars`, in
+        `4cc-studio-temp/sk_squad_s2b` (`.tmp/brief_collars.md` there), its two scenarios staged
       - [ ] **variants** [after collars] `kit_variant_model_left_out`, `kit_variant_missing`,
         `kit_variant_mtl_differs`, `shared_texture_conflict`. Read for the brief: the first moves as it is
         (`kit_variant_model_messages` takes the export alone). The next two are decided inside the tasks, as the copies are
         packed, and need a lookup both callers share. The last compares converted bytes, where `check` would have the
         sources' bytes: two files of one path in two formats always differ there
-      - [ ] **kits** [after variants] `kit_colors_missing`, `logo_upscaled`, and the three findings on an
-        installed kit config: `kit_config_fpc_unpatched`, `kit_config_collar_unpatched`,
-        `kit_config_version_clamped`
+      - [ ] **kits** [after variants] `kit_colors_missing` and `logo_upscaled`. Read for the brief: `check` reports the
+        first for a `Full` export's kit with neither two listed colors nor a main texture. The compile keeps it for a main texture
+        whose shirt has no opaque pixel, which takes a decode to see. The second needs the logo's size alone
+      - [ ] **kitconfigs** [after kits] the three findings on an installed kit config: `kit_config_fpc_unpatched`,
+        `kit_config_collar_unpatched`, `kit_config_version_clamped`. `check` reads the installed CPKs' file lists and no
+        file in them but the shared-IDs records, so it first has to read the teams' kit configs there
     - [ ] 8.22d `model_name_type_misplaced` and `kits_folder_missing`
       (`plans/team_compiler/messages.md`) → verify: a test each, and the full-body team not
       warned
@@ -7995,17 +7998,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [ ] before it: the maintainer's "universal export" (the Team TOML and music in one
     export), remembered as devised but written nowhere; to be talked through with the
     maintainer when its time comes (2026-11-17)
-- [ ] after 0.0.2 (the maintainer, 2026-11-17, card `look-tactics-gaps`): 0.1-pitchring,
-  the Tactics pitch's turf reaches its border's inner curve, as `plans/save_editor.md` (the
-  Tactics screen's item 2) says: 0.0.2-pitchround (`1f958e81`) rounds the turf by the
-  border's whole radius, so grey shows between the border's inner curve and the turf in
-  each corner (the maintainer's capture on the 4K screen, at 200%)
-  -> verify: a test reads the painted turf's corner radius against the border's inner one,
-  red first; the corners looked at at 100% and 200%
+- [~] **pitchring** the Tactics pitch's turf meets its border in the corners, where grey showed between them (the
+  maintainer, 2026-11-17, card `look-tactics-gaps`; then 0.1-pitchring). Built on the branch `sk/pitch` (`889b7f226`),
+  which merges after 0.0.3's cut. Looked at in the built window at 100%; the look at 200% is owed. The
+  batched Astra round reads it with the branch
 - [ ] after 0.0.2 (the maintainer, 2026-11-15; DECISIONS 2026-11-15 "the File menu: the
   picker and the writes first"): the Ruleset editor's File menu takes the Save editor's
   layout: its picker, Save, Save as… with Ctrl+Shift+S, Recent files, Close file with
-  Ctrl+W, Exit with Ctrl+Q (`plans/ruleset_editor.md` to edit first)
+  Ctrl+W, Exit with Ctrl+Q (`plans/ruleset_editor.md` to edit first). It waits until the maintainer
+  calls the editor's draft buildable
 - [~] **ruleslines** the Ruleset editor's window lists a refused file's problems as text
   (`Line 12, column 39: …`, `tiers[1]: …`) in place of `key=value` fields, and the command line keeps every
   tool's shared form (DECISIONS 2026-11-15 "the Ruleset editor's findings read as text in its window").
@@ -8022,7 +8023,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   target's range is clamped"). Built on the branch `sk/shirtnum` (`8020e2eb1`, worktree
   `4cc-studio-temp/sk_squad_s2c`), which merges after 0.0.3's cut: `gbfg_vgl27.ted` imports into a PES 2017 save,
   its 420 and 450 written as 255
-  - [~] **S1shirtnum** its first SWE-2.1 round. Then the batched Astra round
+  - [x] **S1shirtnum** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: three accepted, fixed in `633aef440`. Then
+    the batched Astra round
 - [ ] after 0.0.2 (the maintainer, 2026-11-15): docstrings: every doc comment of the codebase reread under the Shakespeare rule's
   docstring part (`~/.claude/rules/shakespeare.md`: readings 1 and 2, reading 3 as
   reference text). The maintainer decides whether SWE-2 or Opus runs it. The trial,
@@ -8045,21 +8047,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   start waits on (a WPR trace needs an elevated prompt, so it is the maintainer's); then
   whether eframe's wgpu runs on one backend (`studio_core` `shell/window_size/mod.rs`
   `native_options`; about 130 ms at rest)
-- [ ] after 0.0.2 (from 0.0.1's cv23b and cv23c): Multi-team AATF's cost. A listing frame
-  takes 23 ms, 21.3 of them in `violations_list`, because every team's rows word their
-  sentences and lay out three texts each frame, in view or not: lay out only the rows in
-  view, or keep the worded rows per check key (`.tmp/0_0_2/cv23/run4.log`). A team check
-  takes about 160 ms of CPU, the team read again by each host call (`height_system` in
-  `player_tier`, `card_limits`, `tier_values` and `check_team`)
+- [~] **aatflist** Multi-team AATF's report draws the teams in view alone: the others' rows took about 21 ms of each frame. Built on
+  the branch `sk/aatflist` (`7c59458ea`), which merges after 0.0.3's cut
+  - [~] **S1aatflist** one SWE-2.1 round over it and over `pitchring`, in `4cc-studio-temp/sk_squad_s2a`. Then the batched Astra round
+- [ ] after 0.0.2 (from 0.0.1's cv23b and cv23c): a team's AATF check takes about 160 ms of CPU, the team read again by
+  each host call (`height_system` in `player_tier`, `card_limits`, `tier_values` and `check_team`)
 - [ ] after 0.0.2 (from 0.0.1's cv7): split the modules past a thousand lines, with the tests'
   pass below: `save_editor` `view/mod.rs` (1,672 lines), `view/interchange.rs` (1,484),
   `team_widgets` `pitch/mod.rs` (1,600) and `tactics/mod.rs` (1,292)
 - [~] **rulesundo** the Ruleset editor's undo merges a run of steps to one value as the Save editor's does
   (`plans/ruleset_editor.md`, the undo paragraph). Built on the branch `sk/rulesundo` (`db2836d67`, worktree
   `4cc-studio-temp/sk_squad_s3a`), which merges after 0.0.3's cut
-  - [~] **S1rules** one SWE-2.1 round over it and over `ruleslines`. With its fixes, a save ends the run, as in the
-    Save editor (`session/mod.rs` `save_to`): the brief wrongly calls joining across a save settled. Then the batched
-    Astra round
+  - [x] **S1rules** 2026-12-04 one SWE-2.1 round over it and over `ruleslines`, which ends the SWE loop: two accepted, fixed in
+    `7741bb94d`, where a save also ends the run, as in the Save editor. Then the batched Astra round
 - [x] mutfast (2026-11-19, `7feea20c`, `aa9928dd`): mutation runs test each mutant with
   cargo-nextest, which stops at its first failing test: a caught save_editor mutant's tests
   took 28-162 s against 303-771 s under `cargo test`, and the whole suite about the same
