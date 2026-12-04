@@ -1320,19 +1320,6 @@ lists no All teams there, since the table shows one team.
 
 The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
 
-Until the screen is finished, only a development build shows it. The toggle's `Squad`
-segment appears when the build's version ends in `-dev` (`0.0.3-dev`), as the version main
-carries between releases. A released build (`0.0.3`, `0.0.2-pes14.3`) and a build handed to an
-organizer (`0.0.3-dev.1`) show the first three screens alone. The screen's tests draw the
-segment themselves, so they pass in a released build too. We gate on the version, not on a cargo feature, because a feature would build
-the release without the screen's code, and its tests and lints would never run on what ships.
-We do not use a release branch either: a commit there that removes the segment would break
-the screen's tests on that branch. The help leaves the screen out until then, since a
-released build's help would otherwise describe a screen it does not show. The bundled settings
-file leaves out the Show row's two settings for the same reason: they reach a member's file
-once the row changes them. This paragraph goes once the screen is finished, and its last slice
-brings back the help's lines on it and writes the settings file's.
-
 - **Columns.** Every value of the Stats screen, under its group's heading in the Stats
   screen's order: General info, Main stats (its small stats at the game's numbers), Playable
   positions, Ability stats, Skills, the ruleset's Tricks or Free cards, COM playing styles. A

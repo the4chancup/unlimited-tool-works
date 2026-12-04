@@ -2116,6 +2116,14 @@ ST-RUN-13   GIVEN a monitor program that exits at once the first time it is star
                  after the second, logs one warning and the window opens; GIVEN one that
                  never answers THEN it is started once, and the window opens after the ten
                  seconds' wait with the warning
+ST-RUN-14   GIVEN neither settings file exists, a PES 2017 save and an older PES 2021 one in
+                 Documents
+            WHEN the GUI starts
+            THEN the first-run dialog's PES version box shows PES 2017, and the settings file the
+                 location's button writes holds it; GIVEN the box changed first THEN the file
+                 holds the version picked; GIVEN no save and the exes of PES 2018 and PES 2019
+                 in their default folders THEN it shows PES 2019; GIVEN neither saves nor exes
+                 THEN it shows the default version
 ST-CLI-01   GIVEN a data directory that cannot be written
             WHEN a CLI command runs
             THEN stderr starts with the settings_save_failed condition as one line, and a notice a

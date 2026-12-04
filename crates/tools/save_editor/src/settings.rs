@@ -89,15 +89,12 @@ pub(crate) struct SaveEditorSettings {
     /// The Squad screen's Show row: the column groups ticked, by their
     /// group keys (`general`, `main`, `positions`, `abilities`, `skills`,
     /// `aside`, `com`); every one by default. A key this version does not
-    /// know stays in the list. No release shows the row yet, so the bundled
-    /// file has no lines for it: it and the next are left out of the
-    /// defaults, and reach the file once the row changes them.
-    #[serde(default = "default_squad_groups", skip_serializing)]
+    /// know stays in the list.
+    #[serde(default = "default_squad_groups")]
     pub(crate) squad_groups: Vec<String>,
     /// The Show row's "Only the cards each player has" box, off by
     /// default: on, the card groups' columns give way to each player's
     /// own cards in a list.
-    #[serde(skip_serializing)]
     pub(crate) squad_cards_held: bool,
     /// The folder the last save was opened from, by whichever of the opens: the file
     /// picker starts there while it exists, so a member who keeps his saves in a folder

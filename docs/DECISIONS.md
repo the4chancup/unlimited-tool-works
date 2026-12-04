@@ -21248,3 +21248,24 @@ Why: such a model is face content either way, and upgraded pre-Fox exports keep 
 thousands of good files would be reported. Of the models on this PC, the boots, glove and hand
 words report 42 names, each a real boots, glove or hand model.
 Plan: spec/team_compiler/messages.md, edited on `sk/findings`.
+
+## 2026-12-04 — core — the first run preselects the PES whose savefile was changed last
+Decision: the first-run dialog's search for installed PES versions is built (worklog 8.22g), and it
+preselects the version whose savefile was changed last, where the plan had the newest installed.
+Why: the maintainer's answer. That version is most often the one the current event is played on.
+Plan: plans/core/distribution.md "Data location: asked on first run" edited.
+
+## 2026-12-04 — save_editor, release — release 0.0.3 ships the finished Squad screen
+Decision: the Squad screen is finished, reviewed and shown in every build before 0.0.3 is cut. The
+version gate that kept it to development builds goes, and with it the two decisions of 2026-12-03
+on that gate.
+Why: the maintainer's choice, who lets 0.0.3 take longer for it.
+Plan: plans/save_editor.md "The Squad screen" edited.
+
+## 2026-12-04 — core — the first run's PES version box is above the location's buttons and lists every version
+Decision: the first-run dialog's PES version box stands above the two location buttons, where the
+plan had it below them, and lists every version, where the plan had only those found. The PES
+folder is no longer searched for.
+Why: pressing either button closes the dialog, so a box below them could be missed. The default PES
+folder already follows the version.
+Plan: plans/core/distribution.md "Data location: asked on first run" edited.

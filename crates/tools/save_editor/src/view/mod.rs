@@ -185,9 +185,6 @@ pub(crate) struct SaveView {
     /// The Squad screen is shown: the whole team in one table, the
     /// player list hidden. The toggle's fourth segment.
     squad: bool,
-    /// Whether the toggle draws its `Squad` segment: the development-build
-    /// rule keeps the unfinished screen out of releases.
-    squad_shown: bool,
     /// The Squad table's active cell, kept when a save opens: a team or
     /// ruleset with fewer rows or columns clamps it on its next draw.
     squad_cell: squad::Cell,
@@ -619,7 +616,6 @@ impl SaveView {
             group_locks: None,
             page: PlayerScreen::Stats,
             squad: false,
-            squad_shown: info_strip::squad_shown(env!("CARGO_PKG_VERSION")),
             squad_cell: squad::Cell::default(),
             squad_sort: None,
             squad_typing: None,

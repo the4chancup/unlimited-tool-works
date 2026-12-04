@@ -249,7 +249,6 @@ fn the_squad_show_settings_survive_a_restart() {
         crate::test_support::shared_tool_context(&dir, studio_core::Settings::default());
     let mut tool = crate::Tool::new();
     tool.view.open(&path);
-    tool.view.squad_shown = true;
     // Wide enough that every box of the row is in view.
     let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
     press_squad(&mut window, &mut tool.view);
@@ -260,11 +259,6 @@ fn the_squad_show_settings_survive_a_restart() {
     let skills = node_labeled(&nodes, Role::CheckBox, "Skills");
     press_release(&mut window, centre(skills), |ui| tool.view(ui, &ctx));
     let (_, nodes, _) = window.frame(Vec::new(), |ui| tool.view(ui, &ctx));
-    assert!(
-        !ctx.tool_settings(crate::messages::TOOL_ID)
-            .contains_key("squad_cards_held"),
-        "the box not changed yet stays out of the file"
-    );
     let held = node_labeled(&nodes, Role::CheckBox, "Only the cards each player has");
     press_release(&mut window, centre(held), |ui| tool.view(ui, &ctx));
     window.frame(Vec::new(), |ui| tool.view(ui, &ctx));

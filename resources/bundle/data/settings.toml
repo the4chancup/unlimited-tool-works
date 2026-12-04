@@ -133,6 +133,18 @@ portraits = true
 # Default: "pitch"
 positions_layout = "pitch"
 
+# Which groups of columns the Squad screen shows: "general", "main", "positions",
+# "abilities", "skills", "aside" (the ruleset's Tricks or Free cards) and "com" (COM
+# playing styles).
+# The same as the Show boxes over its table.
+# Default: all of them
+squad_groups = ["general", "main", "positions", "abilities", "skills", "aside", "com"]
+
+# If true, the Squad screen lists only the cards each player has, not a column per card.
+# The same as the "Only the cards each player has" box over its table.
+# Default: false
+squad_cards_held = false
+
 # Which teams the player list and its team dropdown show: "all" for every cup team,
 # "4cc" for the 4cc teams, "vgl" for the VGL teams or "invitational" for the
 # invitational teams.

@@ -249,19 +249,14 @@ impl StudioTool for Tool {
                 "formation_pictures_settings".to_owned(),
                 toml::Value::Boolean(self.view.formation_pictures_settings),
             );
-            if self.view.squad_groups != tool_settings.squad_groups {
-                table.insert(
-                    "squad_groups".to_owned(),
-                    toml::Value::try_from(&self.view.squad_groups)
-                        .expect("a group key is a string"),
-                );
-            }
-            if self.view.squad_cards_held != tool_settings.squad_cards_held {
-                table.insert(
-                    "squad_cards_held".to_owned(),
-                    toml::Value::Boolean(self.view.squad_cards_held),
-                );
-            }
+            table.insert(
+                "squad_groups".to_owned(),
+                toml::Value::try_from(&self.view.squad_groups).expect("a group key is a string"),
+            );
+            table.insert(
+                "squad_cards_held".to_owned(),
+                toml::Value::Boolean(self.view.squad_cards_held),
+            );
             match &self.view.last_folder {
                 Some(folder) => table.insert(
                     "last_folder".to_owned(),
