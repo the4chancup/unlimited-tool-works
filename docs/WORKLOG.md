@@ -27,8 +27,8 @@ while it runs, so a maintainer who meets it in a report finds it on that line.
 One line per piece of work in flight; the items below hold the detail.
 
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
-  is under way; the Squad screen is kept to development builds (`SQUAD/s1/hide`, merged
-  `0340f4f1`), the lead's audit and
+  is under way; the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
+  `SQUAD/s5` and its paid review come before the cut; the lead's audit and
   design-health pass are done, and the converge review's first round
   (`REL003/converge/review`, `C1`) runs. The checkpoint passed at `006a20f1` (`s1d`,
   `hide` and `fixs4ab`).
@@ -207,9 +207,10 @@ One line per piece of work in flight; the items below hold the detail.
   reviews are closed (`A1apkcrate`). The Tactics screen draws from it after release 0.0.3: built
   on its branch, in review (`PITCH/reader/tactics`).
 - The Compiler's accepted usability items (8.22), on branches until release 0.0.3 is cut: a
-  misspelled name's nearest one (`closest`) and a bad savefile refused before the compile
-  (`saveearly`), in review; a boots model named so that it becomes hair (`misplaced`), built; a
-  team export with no kits (`nokits`), being built.
+  misspelled name's nearest one (`closest`), in review; a bad savefile refused before the compile
+  (`saveearly`), reviewed; a boots model named so that it becomes hair (`misplaced`), built; a
+  team export with no kits (`nokits`) and the models that a failed merge could not join (`parts`),
+  being built.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
   first").
@@ -1788,12 +1789,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       test now draws one pass a frame
       - [x] **cell** 2026-12-04 the cell keeps its look while its list is open (the maintainer), in the draft too
       - [x] **S1s4** 2026-12-04 the SWE-2.1 round over `s4` and `look7`: none accepted, so its loop ends
-      - [ ] **A1squad** [after S1s4] the Squad screen's one paid round (Astra), after the converge rounds of release 0.0.3.
-        Its Settled list says egui's `consume_key` ignores a held Shift when the pattern names none (`S1s4-2`)
-    - [ ] **s5** [after s4/A1squad] the screen shown in every build, once release 0.0.3 is cut: the version
-      gate removed, a block of cells dragged with the real pointer in the built window (`look7`),
-      the help's lines on it written and the Show row's settings put in the bundled
-      settings file (plan "The Squad screen")
+      - [ ] **A1squad** [after s5] the Squad screen's one paid round (Astra), before release 0.0.3's cut: the
+        Codex window after the converge's two Compiler rounds. Its brief is written (`.tmp/lead/astra_squad.md`), for a
+        detached worktree at `s5`'s commit
+    - [~] **s5** [after s4] the screen shown in every build, so in release 0.0.3: the version
+      gate removed, the help's lines on it, the Show row's settings in the bundled settings file and the
+      changelog's line, on main since 2026-12-04
+      - [ ] **drag** a block of cells dragged with the real pointer in the built window, left over from `look7`
+      - [ ] **try** [after drag] a build for the maintainer to try the screen on, with a card on the tasks
+        page that asks for the small changes they have in mind
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
@@ -5306,7 +5310,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/deepcheck_audit.findings.md`, by `444d283c`'s line numbers, not checked line by line).
         The Errors and Warnings whose inputs exist before a compile move to the check, in the slices
         below; the Infos stay (DECISIONS 2026-12-04 "an Info that says what the compile did")
-      - [ ] **fmdl** [after nokits] a model's missing textures are reported by `check`, before any compile:
+      - [ ] **fmdl** [after nokits, parts] a model's missing textures are reported by `check`, before any compile:
         `fmdl_texture_not_found` and `fmdl_texture_kit_path` move from the compile's Models task to the
         validation pass both run. Its brief is written (`.tmp/lead/brief_fmdl.md`, its scenario TC-TEX-23 in
         `.tmp/lead/tc_tex_23.md`); it starts from `sk/findings`
@@ -5334,22 +5338,24 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [~] 8.22f the savefile in the preflight (`plans/team_compiler/pipeline.md` "6.
       Post-processing") → verify: another version's save reported before any export is read
       - [~] **saveearly** a compile refuses a bad savefile before it reads any export, built on the
-        branch `sk/saveearly` (`4cc-studio-temp/sk_squad_s2c`), which merges after release 0.0.3 is
+        branch `sk/saveearly`, which merges after release 0.0.3 is
         cut. The live check in the window is the plan's, for later
         - [x] **S1saveearly** its first SWE-2.1 round: eight accepted, fixed in `2fc649b32`
-        - [~] **S2saveearly** the second (`.tmp/s2saveearly.md` there); then one Astra round, batched with
-          the branches' others
-    - [ ] 8.22g the first run finds the PES version and folder (`plans/core/distribution.md`
-      "Data location") → verify: a dialog test over a fake Documents and install tree (no real
-      install reached); nothing found keeps the defaults. Waits on the maintainer: the settings file
-      releases now ship leaves it almost nothing to do (`questions.html#first-run-finds-pes`)
+        - [x] **S2saveearly** 2026-12-04 the second, which ends the SWE loop: four accepted, fixed in
+          `e2fabb881`. Then one Astra round, batched with the branches' others
+    - [ ] **8.22g** the first run picks the PES version last played (`plans/core/distribution.md`
+      "Data location") → verify: ST-RUN-14, over a fake Documents tree. Drafted (`docs/prototypes/index.html`,
+      the settings file set to none), and its brief is written (`.tmp/lead/brief_firstrun.md`), for a worktree at
+      main's HEAD once the draft is committed. Its Astra round is batched with the other branches' after 0.0.3's
     - [ ] 8.22h the context the findings' texts need (P22, accepted 2026-10-26;
       `plans/team_compiler/messages.md` "A finding carries the context its text needs"),
       before the texts that read it → verify: a test per code reading the new field
       - [ ] **context** [after nokits] the five findings an export's files give: which cause, which other
         folder, which format, which names. Its brief is written (`.tmp/lead/brief_context.md`)
-      - [ ] **parts** [after fmdl] the three merge conflicts name the two parts that disagree, and
-        `model_conversion_failed` its stage
+      - [~] **parts** the three merge conflicts name the two models that disagree, and
+        `model_conversion_failed` its stage: a sidekick on the branch `sk/parts` (worktree
+        `4cc-studio-temp/sk_squad_s2c`, `.tmp/brief_parts.md`, started from `misplaced`'s commit), merged into
+        `sk/findings` before `fmdl` starts. The lead updates the spec's rows and the catalog texts after it
     - [x] 8.22i 2026-11-12 (`88c91de1`): `upgrade <export>...` (P20), built as 0.0.2-upgall
     - [ ] 8.22j the upgrader's view items (P18's pair, P19's dialog, P32-P36;
       `plans/export_upgrader.md` "GUI"), with the view (8.10), drafted first (8.17b) → verify:
@@ -8183,11 +8189,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 - [ ] **REL003** Release 0.0.3: the fixes and finished features since 0.0.2, with work still
   in flight hidden from members (the maintainer asked 2026-12-03). The Compiler and the
   Export upgrader stay CLI-only on main's sidebar (ST-SIDE-08, ST-SIDE-11), so the
-  Compiler's view (`GRID`) needs no hiding; the Save editor's Squad screen (`SQUAD`) does.
+  Compiler's view (`GRID`) needs no hiding. The Save editor's Squad screen was hidden at first, and
+  ships since 2026-12-04 (`squad` below).
   The course, put to the maintainer 2026-12-03:
   - [x] **hide** The Squad screen's segment of the Save editor's toggle left out of the
     release build: shown only when the version ends in `-dev` (plan "The Squad screen",
     DECISIONS 2026-12-03); built in `SQUAD/s1/hide`, merged `0340f4f1`
+  - [~] **squad** The finished Squad screen ships in 0.0.3 (DECISIONS 2026-12-04): `SQUAD/s5` shows it
+    in every build, then its paid review `SQUAD/s4/A1squad` and a look by the maintainer, whose few
+    small changes go on top
   - [x] **worktrees** The sidekick and review worktrees under `4cc-studio-temp` cut to those
     still in use (the maintainer, 2026-12-03: 307 were registered, filling the disk). The
     `target/` of every merged clean one was cleared first (33 to 61 GiB free); then

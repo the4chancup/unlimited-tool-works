@@ -180,22 +180,20 @@ The comments are written for members, not taken from the code's doc comments, wh
 developers. A test of the `studio` crate keeps the file's keys equal to the registered tools'
 defaults and its values equal to them but for the presets.
 
-**The first run also finds the PES version and folder.** Below the location choice, the dialog
-offers the versions found on the machine:
+**The first run also picks the PES version.** The dialog has a PES version box, set to the version
+whose savefile was changed last, which is most often the one the current event is played on. With no
+savefile found, it is the newest PES whose exe is in the default PES folder, and with none of those
+either, the default (PES 19). The member can change it.
 
-- those whose save folder exists (`Documents\KONAMI\Pro Evolution Soccer 20xx`, the folders the
-  save discovery already walks);
-- those whose `PES20xx.exe` sits in the default install path
-  (`C:\Program Files (x86)\Pro Evolution Soccer 20xx`).
+The box stands above the location's two buttons, since pressing either one closes the dialog. It
+lists every version and not only those found, so a member who installs PES afterwards can pick it.
 
-The newest is preselected for `pes_version`, and for `pes_folder_path` the default install path
-when the exe is found there. The member confirms or changes the pick. With nothing found, the
-defaults stand (PES 19, the default path), as they do today.
+The PES folder is not searched for: the default one follows the version (`20**`), so it already fits
+a PES installed in its usual place. Steam's library folders are not probed either: a Steam install
+is not the cup's (its launch is incompatible with the mods, `plans/team_compiler/gui.md` "Toolbar").
 
-Without this search a new member's first compile goes to PES 19 and a folder that may not
-exist, and only "Fix PES path" from a running PES corrects it. Steam's library folders are not
-probed: a Steam install is not the cup's (its launch is incompatible with the mods,
-`plans/team_compiler/gui.md` "Toolbar"), so a found one would be the wrong default.
+`studio` searches once, when the window starts with no settings file, and puts the version in the
+session's settings. `studio_core`, which draws the dialog, then needs no savefile code.
 
 One more thing is not data-dir cargo:
 
