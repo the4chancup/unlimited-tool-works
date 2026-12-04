@@ -371,7 +371,7 @@ impl Grid<'_> {
             for (index, position) in positions.iter().enumerate() {
                 match position {
                     Position::Empty => {
-                        let colour = palette(self.ui.visuals()).grid_empty;
+                        let colour = palette(self.ui.visuals()).faint_fill;
                         let rect = self.rect(x, top, *column);
                         self.ui.painter().rect_filled(rect, RADIUS, colour);
                     }
@@ -634,7 +634,7 @@ mod tests {
         assert!(drawn.all("02").is_empty(), "no cell at 02");
         let second = first.translate(vec2(SQUARE + SPACING, 0.0));
         let visuals = dark();
-        assert_eq!(drawn.fill_at(second), Some(palette(&visuals).grid_empty));
+        assert_eq!(drawn.fill_at(second), Some(palette(&visuals).faint_fill));
         assert_eq!(drawn.one("1/2").width(), WIDE);
         assert_eq!(drawn.one("GK").top(), first.top());
         assert_eq!(drawn.one("702").width(), ID_WIDTH);
