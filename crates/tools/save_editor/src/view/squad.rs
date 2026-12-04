@@ -15,6 +15,7 @@ use crate::view::{
     info_strip, live_marks, player_list, selected_team_id,
 };
 
+mod block;
 mod columns;
 mod filters;
 mod grid;
@@ -23,11 +24,24 @@ mod sort;
 
 pub(super) use sort::Sort;
 
+/// The block's other corner (the draft's `SQ.anchor`): a plain press
+/// sets it on the pressed cell and Shift or a drag keeps it, so the
+/// selected cells are the rectangle between the two.
+#[derive(Default)]
+pub(super) struct Anchor {
+    /// The corner's roster slot, as the active cell's: a sort moves the
+    /// rows, not it.
+    pub(super) slot: u8,
+    /// The corner's column, counted as the active cell's.
+    pub(super) column: usize,
+}
+
 /// The Squad table's active cell (the draft's `SQ.active` and
 /// `SQ.follow`): its player's roster slot, so a sort that moves the rows
 /// keeps the cell on its player; its column as the selection counts them,
-/// the frozen Pos column 0 and the scrollable columns after it; and
-/// whether the next draw first moves it to the selected player.
+/// the frozen Pos column 0 and the scrollable columns after it; the
+/// block's other corner; and whether the next draw first moves it to
+/// the selected player.
 #[derive(Default)]
 pub(super) struct Cell {
     /// The active player's roster slot; a slot the shown team does not
@@ -35,6 +49,8 @@ pub(super) struct Cell {
     pub(super) slot: u8,
     /// The column index: 0 is Pos, 1 onward the scrollable columns.
     pub(super) column: usize,
+    /// The block's other corner.
+    pub(super) anchor: Anchor,
     /// Set when Squad is entered; the next draw puts `slot` on the
     /// selected player's and clears this.
     pub(super) follow: bool,
@@ -158,6 +174,12 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
         egui::pos2(span.min.x, ui.cursor().min.y + TABLE_MARGIN),
         egui::pos2(span.max.x, ui.max_rect().max.y),
     );
+    // The table takes the keyboard only while nothing of the view's own
+    // holds it: no prompt, question, changes list or tactics popover.
+    let keys_free = view.prompt.is_none()
+        && view.edit_mode_question.is_none()
+        && view.changes_list.is_none()
+        && view.tactics.popover_area().is_none();
     let mut selection = grid::SelectionState {
         cell: &mut view.squad_cell,
         selected: &mut view.selected,
@@ -173,6 +195,7 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
             team_id,
             table,
             marks,
+            keys_free,
         },
         &mut selection,
     );
