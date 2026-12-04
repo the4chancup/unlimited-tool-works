@@ -198,7 +198,8 @@ One line per piece of work in flight; the items below hold the detail.
   (`70d996a6`), the Show row (`s2b`) merged, and the first slices' review (`S1squad`)
   closed; Live AATF's marks (`s2c`) and the look's fixes (`fixlook5`) merged; the
   cell keys and the block of cells (`s3a`) merged (`552c14e1`), and the second slices'
-  reviews closed (`S2s2`); the typed values (`s3b`) run.
+  reviews closed (`S2s2`); the typed values (`s3b`) merged, the card
+  boxes and the Captain radio (`s3c`) run.
 - The pitch from the game's own texture (`PITCH`): the draft of its reader, left since
   November, is finished and merged (`reader/crate`), and so is
   the writer (`writer/texture`, `writer/region`), checked in the game (`ingame`); the crate's first
@@ -1754,18 +1755,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         2026-12-04 (`552c14e1`). The lead's review made the table a widget egui knows (its keyboard
         was lost every other frame, and Tab went to the toolbar), gave a drag its selected player,
         and moved this code out of `grid.rs` into `block.rs`
-      - [~] **s3b** [after s3a] typed values written into the block (SE-GUI-98, SE-GUI-108's
-        typing). SWE-2 Flash ended 2026-12-04 in `4cc-studio-temp/sk_squad_s3b` (branch
-        `sk/squad_s3b`, from `552c14e1`; brief, notes and log `.tmp/brief_squad_s3b.{md,notes.md,run.log}`
-        there); the lead's review is next. To check: the text goes to the cells selected before a press
-        elsewhere, the move keys are taken before the text field reads them, Ctrl+S and PageDown write
-        first, one undo step. Main has changed `columns.rs`, `filters.rs` and
-        `tests/squad/{marks,shown}.rs` since its branch started
-      - [ ] **s3c** [after s3b] the cards' boxes and the Captain radio live, as the draft's
+      - [x] **s3b** 2026-12-04 typed values written into the block (SE-GUI-98, SE-GUI-108's typing), merged
+        (`0a6567b6`). SWE-2 Flash's version worked, and the lead rewrote it smaller: its field fought egui for the
+        keyboard, and a cell scrolled out of view took the first digit alone
+      - [~] **s3c** [after s3b] the cards' boxes and the Captain radio live, as the draft's
         `.sqbox` and `.sqradio` are, and Space (SE-GUI-99, SE-GUI-108's box): until then they
         are drawn disabled, so egui fades them below the draft's colours, and the box is
-        egui's 14 points against the draft's 12 (seen in `look2`, 2026-12-01). Its brief is
-        drafted (`.tmp/lead/brief_squad_s3c.md`)
+        egui's 14 points against the draft's 12 (seen in `look2`, 2026-12-01).
+        On SWE-2 Flash since 2026-12-04 in `4cc-studio-temp/sk_squad_s3b` (branch `sk/squad_s3c`, brief and log
+        `.tmp/brief_squad_s3c.{md,run.log}` there)
       - [ ] **look7** [after s3c] the built window beside the draft: the block's wash, the text typed
         over a cell, the live boxes and the radio
     - [ ] **s4** [after s3] the pick lists, and a choice typed over its cells (LB over Pos), as
@@ -5803,7 +5801,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] 0.0.2-tomlname (2026-11-13, `bba7eee1`) a Team TOML export suggests the team's name less its slashes, then the short name, then the ID
   - [x] 0.0.2-pitchbar (2026-11-13, `bba7eee1`) the formation bar's `Scroll` and `Portraits` checkboxes with their hovers, the `portraits` setting, the captain's mark and Live AATF's cross on the badge with portraits off; help page 08. Left: a look at the built window
   - [x] 0.0.2-pagetoggle (2026-11-13, `923607d9`) the title's row carries a `Stats | Appearance | Gameplan` toggle at its left, on the player's screens and the team view; Appearance is a screen of its own; a player segment pressed on a team row selects the team's last shown player, else its first; `[click for gameplan]` gone; help pages 02 and 04. Left: a look at the built window
-  - [x] 0.0.2-applayout (code done 2026-11-14, Opus sidekick after SWE-2 hit its output limit twice; the built window seen 2026-12-04, as drafted) the Appearance screen's layout: framed groups, Strip style's grid and lines, the colour dropdowns, `Outfielder gloves`, the Presentation group last. The built screen has 17 points to spare with the lock's lines showing, where the plan's 38 is the draft's -> verify: SE-GUI-07 and 84, the built window
+  - [x] 0.0.2-applayout (code done 2026-11-14, Opus sidekick after SWE-2 hit its output limit twice; the built window seen 2026-12-04, as drafted but for the locked screen, `APPLOCK`) the Appearance screen's layout: framed groups, Strip style's grid and lines, the colour dropdowns, `Outfielder gloves`, the Presentation group last. The built screen has 17 points to spare with the lock's lines showing, where the plan's 38 is the draft's -> verify: SE-GUI-07 and 84, the built window
   - [x] 0.0.2-welcome (the maintainer, 2026-11-14: in 0.0.2 if simple) the Save editor shows a
     welcome panel when no save is open, in place of "No save is open.": the File menu's opens,
     framed in the middle of the view (`plans/save_editor.md` "Editing UI", the toolbar's
@@ -8197,8 +8195,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       two routes (the maintainer, 2026-12-03): `C1a`, `C1c`, `C1d`, `C1e` and `C1f`, which
       write what the game or a save reads or what the maintainer debugs from, run through
       Codex (`--reviewer astra`); `C1b`, `C1g` and `C1h`'s two parts through Devin
-      (`--reviewer astra-devin`, whose brief needs the "How to read" list of the `duck`
-      skill's section 2):
+      (`--reviewer astra-devin`). Their briefs come from two scripts run over a fresh detached
+      worktree at main's HEAD, with the parts `shell widgets save_editor_src save_editor_tests`:
+      `python .tmp/rel003/write_diffs.py <worktree> <parts>`, then `python
+      .tmp/rel003/make_briefs.py <worktree> <commit> <parts> --devin`, which writes
+      `.tmp/astra_devin_<part>.md` there:
       - [~] `C1a` sessions: the window's sessions, the crash monitor, Report a problem.
         Ruled 2026-12-03 (`.tmp/rulings_rel003.md`): 3 accepted, so its SWE-2 loop ends;
         next a fix slice (`C1a-1` a first run's window records its session, `C1a-3` a second
@@ -8242,7 +8243,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           <brief>`: in `4cc-studio-temp/review_rel003` `.tmp/astra_savefile.md`, then
           `.tmp/astra_sessions.md`; in `4cc-studio-temp/review_rel003h`
           `.tmp/astra_compiler_src.md`, then `.tmp/astra_compiler_tests.md`
-      - [~] `C1f` savefile: `pes_savefile`, `pes_strings`, `fpc`. Ruled 2026-12-03
+      - [x] `C1f` savefile: `pes_savefile`, `pes_strings`, `fpc`. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 3 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1f-1` `aatf`'s sample Team TOML exported again, as the plan says; `C1f-2`
         SE-TOML-05's CLI test checks the converted bytes against values of its own, not the
@@ -8250,6 +8251,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         its Astra round
         - [x] `fixc1f` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
           (`580ea437`)
+        - [x] `A1f` 2026-12-04 the savefile's Astra round: one fix, a refused value named by the file's number
+          (`0e255eee`), and the part's reviews are closed
       - [~] `C1g` widgets: `aatf`, `team_widgets`, `color_tools`, `ruleset_editor`. Ruled
         2026-12-03 (`.tmp/rulings_rel003.md`): 4 accepted, so its SWE-2 loop ends; next a fix
         slice (`C1g-1` the picker's hex comment names the three spellings, `C1g-2` the
@@ -8511,11 +8514,8 @@ one of them means that page).
   a base-copied player, one with clear flags), the FoxDen gloves issue, SE-GUI-34 in patch
   form; PES 2019, then 2021 and 2017; 8.36d; harness. On PES 2017 (2026-12-04,
   `.tmp/lead/ingame_patch/findings.md`) the skin, the face and the boots show on all three players: one with
-  clear edit flags, one whose base copy named another, one with the flags set. **The gloves do not**: the players
-  have bare hands. Not a known fault yet: the check's gloves were the game's own goalkeeper pair
-  (`C:/Data/4cc/Models/Gloves/17/g001`) on long sleeves, where the October check that showed gloves on the same
-  team had the cup's own models on short ones (`.tmp/ingame/gloves_check/`). The next run tells them apart: four
-  /out/ players, each pair of models with each sleeve length (`.tmp/lead/ingame_patch/make_export.py` made this export)
+  clear edit flags, one whose base copy named another, one with the flags set. The gloves do not,
+  which is the game's doing (`GLOVES17`)
 - The Friendlies compiled with `--legacy-ids` (`4cc_90_test.cpk` and the patched save), boots
   and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness
 - A team's home stadium id (the u16 at +6) edited by the Save editor shows as that stadium in
@@ -8552,14 +8552,25 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- resolved (2026-12-04) — **GLOVES17**: on PES 2017 a compiled outfield player with the game's own face has bare hands,
+  whatever gloves he brings. The game does it, and no PES 2015 to 2017 export on record gives such a player gloves, so
+  the compiler stays as it is (`docs/spec/aesthetics_export/player_folders.md`, "`ingame_face` marker"). Shots in
+  `.tmp/lead/ingame_gloves2/findings.md`
+- [ ] **APPLOCK** The Save editor's locked Appearance screen ("Aesthetics from exports" on) departs from its draft in two
+  places, found 2026-12-04 when the two were compared with the lock on for the first time
+  - [x] **gap** 2026-12-04 the "Apply aesthetics patch" link stood 7 points lower than the draft's, with everything under
+    it: fixed and merged (`8d637971`), to be seen in the built window with `SQUAD/s3/look7`
+  - [ ] **dim** the build dims the groups' titles and labels, the draft only the controls: waits on the maintainer's card
+    `docs/maintainer/questions.html#appearance-lock-dimming`. The draft also leaves Physique's boxes lit, a slip to fix
+    with the answer
 - [ ] **popclick** A click on a player on the Gameplan pitch opens his popover even when its press and release come in
   one frame, as a touchpad's tap can: before, the popover closed as it opened (found 2026-12-04 by an in-window
   check). The lead's fix, merged 2026-12-04 (`b9ae5c81`)
   - [ ] **S1popclick** its SWE-2.1 round, read with the Squad screen's next one (after `SQUAD/s3/s3c`)
-- open — **SLOTBUSY**: `scripts/ingame/install.py install 17` once failed to put the CPK in the test slot ("Access
-  is denied" on the rename, 2026-12-04), and the same command worked right after. The run had copied a 100 MB file
-  over the slot by hand just before, so the likely cause is a program (the antivirus) still reading that copy; not
-  confirmed. A second sight without such a copy needs a look at what holds the file.
+- resolved (2026-12-04) — **SLOTBUSY**: `scripts/ingame/install.py install 17` failed to put the CPK in the test
+  slot ("Access is denied" on the rename) while a Save editor window was left open: its portraits keep the game's
+  CPKs open. An in-game run now checks that no `UTW.exe` runs before it installs. The Compiler moves the old CPK aside
+  first, which an open reader allows
 - resolved (2026-11-30) — **WATCHSTOP**: the lead stopped the watcher to silence paused
   runs, so nothing woke it within the prompt cache's hour, and a cron's wake paid for the
   whole context afresh. Fixed: the Stop hook `watcher_check.py` blocks a turn's end once while
