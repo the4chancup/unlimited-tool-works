@@ -2033,7 +2033,7 @@ TC-CMN-03  GIVEN exports /a/ and /co/ each holding Collars/collar_12.fmdl, /co/ 
 TC-CMN-04  GIVEN slot 05's face model referencing pants_kitN, with pants_kit1.dds and pants_kit3.dds
            in the folder, and Kits/ holding p1, p2 and p3
            WHEN the export is compiled for PES 21
-           THEN kit_variant_missing is reported for kit 2, the CPK holds pants_kit1.ftex,
+           THEN kit_variant_missing is reported for kit 2 (check reports it too), the CPK holds pants_kit1.ftex,
                 pants_kit3.ftex and pants_kitN.ftex (pants_kit1's conversion) and no
                 pants_kit2.ftex, and the path table keeps the literal pants_kitN
 TC-CMN-05  GIVEN a kit set's kit 1 and kit 2 models (pants_kit1.fmdl and pants_kit2.fmdl, or
