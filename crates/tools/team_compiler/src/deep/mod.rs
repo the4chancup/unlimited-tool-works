@@ -105,7 +105,8 @@ use collar::collar_findings;
 use documents::{
     colors_findings, face_diff_findings, kit_config_findings, player_ingame_face, player_settings,
 };
-use materials::{TextureSources, held_common, held_textures, names_export_file, texture_findings};
+pub(crate) use materials::{Supply, TextureSources, held_textures, supply};
+use materials::{held_common, names_export_file, texture_findings};
 use model::{MaterialRead, ModelKind, fired};
 use pairings::{material_finding, pairings, searched_common_mtls, used_names};
 use portrait::{folder_portrait, portrait_conflict, portrait_findings};
@@ -134,6 +135,11 @@ pub(crate) struct ContentPass {
     /// (`model::ModelRead::materials`), which a model's `model_material_undefined` compares and
     /// a `.mtl`'s texture lookup reads. A file that does not parse is not among them.
     materials: BTreeMap<ScopePath, Vec<MaterialRead>>,
+    /// The texture paths each FMDL it parsed has its meshes use, by export path
+    /// (`model::ModelRead::used_textures`), which the texture-must-exist check
+    /// (`model_textures::model_texture_messages`) looks up. A file that does not parse is
+    /// not among them.
+    pub(crate) used_textures: BTreeMap<ScopePath, Vec<fmdl::ops::paths::TexturePath>>,
     /// The export paths of the FMDLs it dropped on a PES 15-17 run because every mesh of them
     /// is hidden (`model_hidden_dropped`), which a `.common` link naming one is dropped with
     /// (`hidden_link_findings`).
@@ -166,6 +172,7 @@ impl ContentPass {
         self.hand_weighted.extend(other.hand_weighted);
         self.metal_models.extend(other.metal_models);
         self.materials.extend(other.materials);
+        self.used_textures.extend(other.used_textures);
         self.hidden_models.extend(other.hidden_models);
         self.settings.extend(other.settings);
         self.settings_refused.extend(other.settings_refused);
@@ -857,9 +864,10 @@ fn common_mtl_findings(common: &[FileDescriptor], passes: &mut [ContentPass], ke
             continue;
         };
         let places = held.of(&file.path);
+        let (folders, common_folder) = held.folders();
         let sources = TextureSources {
             held: &places,
-            below: (&held, &file.path),
+            below: (folders, common_folder, &file.path),
             common: &kept.texture_stems,
             common_below: &kept.texture_belows,
             installed: kept.installed.as_ref(),
@@ -1183,9 +1191,10 @@ fn folder_findings(
             if let Some(model) = common_model {
                 places.extend(common_held.of(model));
             }
+            let (folders, held_folder) = held.folders();
             let sources = TextureSources {
                 held: &places,
-                below: (held, &file.path),
+                below: (folders, held_folder, &file.path),
                 common: &common.texture_stems,
                 common_below: &common_below,
                 installed: common.installed.as_ref(),
@@ -1223,9 +1232,10 @@ fn folder_findings(
             {
                 let used = used_names(&pairings, &mtl.path, &materials, common);
                 let places = common_held.of(&mtl.path);
+                let (folders, common_folder) = common_held.folders();
                 let sources = TextureSources {
                     held: &places,
-                    below: (&common_held, &mtl.path),
+                    below: (folders, common_folder, &mtl.path),
                     common: &common.texture_stems,
                     common_below: &common_below,
                     installed: common.installed.as_ref(),
@@ -1822,17 +1832,21 @@ fn file_outcome(
         metal_models.insert(file.path.clone());
     }
     let mut materials = BTreeMap::new();
+    let mut used_textures = BTreeMap::new();
     match kind {
         ModelKind::PreFoxModel | ModelKind::Mtl => {
             materials.insert(file.path.clone(), read.materials);
         }
-        ModelKind::Fmdl => {}
+        ModelKind::Fmdl => {
+            used_textures.insert(file.path.clone(), read.used_textures);
+        }
     }
     ContentPass {
         findings,
         hand_weighted,
         metal_models,
         materials,
+        used_textures,
         hidden_models,
         settings: BTreeMap::new(),
         settings_refused: BTreeSet::new(),

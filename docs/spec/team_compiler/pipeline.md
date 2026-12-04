@@ -2618,10 +2618,9 @@ Resolved decisions:
   A texture is used when the material instance of one of the model's meshes names it; an entry
   of the texture table no mesh uses is not looked up, since the game never loads it. A stem
   starting with `dummy_` (a kit stand-in read in the game's spelling among them) is never
-  looked up, wherever its path points: the game substitutes it or holds it. The check is made
-  where the model is compiled, in its package's task, so `check`, which compiles no model,
-  does not report `fmdl_texture_not_found`. The Warning is reported once per missing texture,
-  the package compiled with the path as the model names it.
+  looked up, wherever its path points: the game substitutes it or holds it. The validation pass
+  makes the check, so `check` reports it as `compile` does. The Warning is reported once per
+  missing texture, the package compiled with the path as the model names it.
 
   The texture link resolves to the installed texture: the model's path names the team's Common
   output, and nothing is packed for it. `check` reads the same tables of contents for the link,
