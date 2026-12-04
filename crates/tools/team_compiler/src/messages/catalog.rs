@@ -275,6 +275,12 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         r#"Nothing to do. Name a model as boots or gloves when it is one."#,
     ),
     (
+        "model_name_type_misplaced",
+        CatalogSeverity::Warning,
+        r#"In PES 2018 to 2021, a model's name says boots, glove or hand, but not at its end (`boots2.fmdl`), so the model is taken for face content and merged into the face's `fcl_hair.fmdl`."#,
+        r#"The model is shown as hair. Rename it, and any `.common` link to it, to end with that word (`new_boots.fmdl`)."#,
+    ),
+    (
         "fmdl_merged",
         CatalogSeverity::Info,
         r#"In PES 2018 to 2021, several models resolved to the same name and were merged into one, in file-name order."#,

@@ -51,6 +51,20 @@ pub fn model_suffix(stem: &str) -> Option<ModelSuffix> {
         .map(|(_, suffix)| suffix)
 }
 
+/// The boots, glove or hand type that a stem with no suffix names before its end, as the stem
+/// spells it: `boots2` gives `boots`, `glove_l (1)` gives `glove_l`.
+pub fn misplaced_type(stem: &str) -> Option<String> {
+    let words: Vec<&str> = stem
+        .split(|c: char| !c.is_alphabetic())
+        .filter(|word| !word.is_empty())
+        .collect();
+    [1, 2]
+        .into_iter()
+        .flat_map(|count| words.windows(count))
+        .map(|run| run.join("_"))
+        .find(|run| model_suffix(run).is_some_and(|suffix| is_boots(suffix) || is_gloves(suffix)))
+}
+
 /// Whether a model's stem ends with the type name `name`, the way a model name
 /// ends with its suffix: walking the stem from the end and skipping `_` in
 /// both, its last non-underscore characters equal `name`'s
@@ -153,6 +167,26 @@ mod tests {
         ];
         for (stem, expected) in cases {
             assert_eq!(model_suffix(stem), expected, "{stem:?}");
+        }
+    }
+
+    #[test]
+    fn a_boots_or_gloves_type_before_the_stem_s_end_is_misplaced() {
+        for (stem, expected) in [
+            ("boots2", Some("boots")),
+            ("boots - Copy", Some("boots")),
+            ("medical_staff_boots_reweighted", Some("boots")),
+            ("glove_l (1)", Some("glove_l")),
+            ("gloveR_witch", Some("gloveR")),
+            ("CG_hand_l_win32", Some("hand_l")),
+            ("torso", None),
+            ("myboots2", None),
+            // Face content already.
+            ("face_high_win32", None),
+            ("fcl_hair2", None),
+            ("oral_x", None),
+        ] {
+            assert_eq!(misplaced_type(stem).as_deref(), expected, "{stem:?}");
         }
     }
 

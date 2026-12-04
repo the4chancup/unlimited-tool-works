@@ -12,7 +12,7 @@ use aesthetics_export::{
     ExportCoverage, ExportIdentity, FileDescriptor, FileKind, FpcDirective, ModelFormat,
     ModelSuffix, ParsedAestheticsExport, PlayerIndex, PlayerSlot, ResolvedAestheticsExport,
     SharedKind, SourceError, ValidatedAestheticsExport, ValidatedRoster, ValidationContext,
-    common_link_name, common_link_target, is_txt_note, model_suffix, parse_listing,
+    common_link_name, common_link_target, is_txt_note, misplaced_type, model_suffix, parse_listing,
     read_colors_txt,
 };
 use anyhow::Context;
@@ -1036,6 +1036,8 @@ fn no_model_messages(
 /// - `fmdl_fcl_hair_fallback` for each Fox model the `fcl_hair` merge takes without being
 ///   named for it, its name saying nothing about what it is. A model takes its role from its
 ///   name, at any depth of the folder.
+/// - `model_name_type_misplaced` beside it when the name says boots, gloves or hands before its
+///   end.
 /// - `skl_no_slot` for each `.skl` paired with a `face_high`, `hair_high` or `oral` model,
 ///   which has no slot to land in and is ignored (TC-MOD-13).
 /// - `face_file_not_used` for each face file of a folder with no face model, which is not read
@@ -1287,6 +1289,25 @@ fn file_role_messages(
             Disposition::Keep,
             vec![("file", deep::relative(&file.path, path))],
         ));
+        let linked = common_link_name(name);
+        let model = linked.as_deref().unwrap_or(name);
+        let stem = file_stem(model);
+        if code == Code::FmdlFclHairFallback
+            && let Some(misplaced) = misplaced_type(stem)
+        {
+            messages.push(tool_message(
+                Code::ModelNameTypeMisplaced,
+                Scope::Folder {
+                    export_id,
+                    path: path.clone(),
+                },
+                Disposition::Keep,
+                vec![
+                    ("file", deep::relative(&file.path, path)),
+                    ("rename", format!("new_{misplaced}{}", &model[stem.len()..])),
+                ],
+            ));
+        }
     }
 }
 
@@ -1503,6 +1524,30 @@ mod tests {
             [
                 "Warning skl_no_slot [Keep] at Players/03 - A (file=face_high.fmdl.common)",
                 "Info fmdl_fcl_hair_fallback [Keep] at Players/03 - A (file=legs.fmdl.common)",
+            ]
+        );
+        assert_eq!(names(&export, PesVersion::Pes17), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_boots_or_gloves_type_before_the_name_s_end_is_reported_with_a_name_to_give_it() {
+        let files = [
+            ("Players/03 - A/boots - Copy.fmdl", 1),
+            ("Players/03 - A/boots_oral.fmdl", 1),
+            ("Players/03 - A/boots_oral.skl", 1),
+            ("Players/03 - A/glove_l2.fmdl.common", 0),
+            ("Players/03 - A/new_boots.fmdl", 1),
+            ("Common/glove_l2.fmdl", 1),
+        ];
+        let export = resolved("co Midcup Names", &files, &[], None);
+        assert_eq!(
+            names(&export, PesVersion::Pes21),
+            [
+                "Info fmdl_fcl_hair_fallback [Keep] at Players/03 - A (file=boots - Copy.fmdl)",
+                "Warning model_name_type_misplaced [Keep] at Players/03 - A (file=boots - Copy.fmdl, rename=new_boots.fmdl)",
+                "Warning skl_no_slot [Keep] at Players/03 - A (file=boots_oral.skl)",
+                "Info fmdl_fcl_hair_fallback [Keep] at Players/03 - A (file=glove_l2.fmdl.common)",
+                "Warning model_name_type_misplaced [Keep] at Players/03 - A (file=glove_l2.fmdl.common, rename=new_glove_l.fmdl)",
             ]
         );
         assert_eq!(names(&export, PesVersion::Pes17), Vec::<String>::new());

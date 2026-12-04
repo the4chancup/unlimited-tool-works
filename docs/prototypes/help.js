@@ -324,6 +324,12 @@ const BUILD_HELP = {
           "when": "In PES 2018 to 2021, a model whose name says nothing about what it is (`torso.fmdl`) is taken for face content and merged into the face's `fcl_hair.fmdl`."
         },
         {
+          "code": "model_name_type_misplaced",
+          "effect": "The model is shown as hair. Rename it, and any `.common` link to it, to end with that word (`new_boots.fmdl`).",
+          "severity": "Warning",
+          "when": "In PES 2018 to 2021, a model's name says boots, glove or hand, but not at its end (`boots2.fmdl`), so the model is taken for face content and merged into the face's `fcl_hair.fmdl`."
+        },
+        {
           "code": "fmdl_merged",
           "effect": "Nothing to do.",
           "severity": "Info",

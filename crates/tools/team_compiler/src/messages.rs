@@ -165,6 +165,9 @@ pub(crate) enum Code {
     /// A Fox model whose name has no recognized suffix: it is face content, a part of the
     /// `fcl_hair.fmdl` merge.
     FmdlFclHairFallback,
+    /// A model `FmdlFclHairFallback` reports whose name says boots, gloves or hands before its end
+    /// (context: `file`, and `rename`, a name of that type).
+    ModelNameTypeMisplaced,
     /// Several models of a package resolve to one allowed name and were merged into one FMDL.
     FmdlMerged,
     /// Pre-Fox: several boots models were merged into one `boots.model` and its `.mtl`.
@@ -609,7 +612,7 @@ impl Code {
     /// Every code, for the catalog test: a variant missing here would make its first message
     /// panic in `severity`, so a new variant is added to this list too.
     #[cfg(test)]
-    const ALL: [Code; 165] = [
+    const ALL: [Code; 166] = [
         Code::ExportExtractFailed,
         Code::NoExportsFound,
         Code::ExportDisabled,
@@ -655,6 +658,7 @@ impl Code {
         Code::FpcTapingShowsPieces,
         Code::FpcGlovesCheckboxWinterGloves,
         Code::FmdlFclHairFallback,
+        Code::ModelNameTypeMisplaced,
         Code::FmdlMerged,
         Code::ModelMerged,
         Code::ModelMergeFlagsConflict,
@@ -825,6 +829,7 @@ impl Code {
             Code::FpcTapingShowsPieces => "fpc_taping_shows_pieces",
             Code::FpcGlovesCheckboxWinterGloves => "fpc_gloves_checkbox_winter_gloves",
             Code::FmdlFclHairFallback => "fmdl_fcl_hair_fallback",
+            Code::ModelNameTypeMisplaced => "model_name_type_misplaced",
             Code::FmdlMerged => "fmdl_merged",
             Code::ModelMerged => "model_merged",
             Code::ModelMergeFlagsConflict => "model_merge_flags_conflict",
