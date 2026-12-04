@@ -118,20 +118,14 @@ pub(super) fn block_cells(
     columns: &[Column],
     block: &Block,
 ) -> Cells {
-    let mut cells = Vec::new();
-    if block.1.contains(&0) {
-        cells.push(super::columns::position_column());
-    }
-    cells.extend(
-        block
-            .1
-            .clone()
-            .filter_map(|column| columns.get(column.checked_sub(1)?).cloned()),
-    );
     Cells {
         team_id,
         slots: block.0.iter().map(|&row| rows[row].slot).collect(),
-        columns: cells,
+        columns: block
+            .1
+            .clone()
+            .filter_map(|column| super::columns::at(columns, column))
+            .collect(),
     }
 }
 
@@ -205,22 +199,6 @@ pub(super) fn gesture(
     });
     // A touchpad's tap can press and release in one frame.
     let tapped = pressed && response.clicked();
-    if !pressed
-        && !held
-        && response.clicked()
-        && ui.input(|input| {
-            input
-                .pointer
-                .button_double_clicked(egui::PointerButton::Primary)
-        })
-    {
-        if !ui.input(|input| input.modifiers.any())
-            && let Some((_, column)) = cell_under(ctx, pos)
-        {
-            super::lists::open(selection, ctx.table, picked, column);
-        }
-        return None;
-    }
     if !tapped && !(held && response.is_pointer_button_down_on()) {
         return None;
     }

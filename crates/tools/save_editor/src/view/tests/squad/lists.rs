@@ -1,5 +1,5 @@
-use super::block::{press_key, shift_click_squad_label};
-use super::typing::{pick, player, press, type_text, undo};
+use super::block::{press_key, shift_click, shift_click_squad_label};
+use super::typing::{pick, pick_block, player, press, type_text, undo};
 use super::*;
 
 use pes_savefile::interchange::team_toml::labels::POSITIONS;
@@ -50,22 +50,26 @@ fn list_row<'a>(nodes: &'a [accesskit::Node], label: &str) -> &'a accesskit::Nod
 fn pick_lists_open_on_enter_and_double_click_and_write_their_column() {
     let (mut view, mut window) = squad("squad_lists_100");
 
-    // Pos's Enter opens its codes; LB is written to the active cell's
-    // selected cells alone, one undo step.
-    pick(&mut window, &mut view, "P72203", "Pos");
-    let style_before = style(&view, 72203);
+    // Enter opens the 13 positions at the active cell, and LB is written
+    // to the block's three players as one undo step.
+    let ids = [72202, 72201, 72203];
+    let held = |view: &SaveView| ids.map(|id| pos(view, id));
+    let before = held(&view);
+    assert!(!before.contains(&pos_code("LB")), "premise: none is LB");
+    pick_block(&mut window, &mut view, ("P72202", "Pos"), ("P72203", "Pos"));
     press(&mut window, &mut view, egui::Key::Enter);
     let nodes = draw(&mut window, &mut view);
-    let lb = list_row(&nodes, "LB");
-    click(&mut window, lb, &mut view);
-    assert_eq!(pos(&view, 72203), pos_code("LB"), "LB picked");
-    assert_eq!(
-        style(&view, 72203),
-        style_before,
-        "the Pos pick left Playing style"
-    );
+    for code in POSITIONS {
+        list_row(&nodes, code);
+    }
+    let cell = cell_in_row(&nodes, "P72203", "Pos", Role::Label);
+    let first = list_row(&nodes, POSITIONS[0]).bounds().expect("bounds");
+    let under = first.y0 - cell.bounds().expect("bounds").y1;
+    assert!((0.0..20.0).contains(&under), "{under} under 72203's cell");
+    click(&mut window, list_row(&nodes, "LB"), &mut view);
+    assert_eq!(held(&view), [pos_code("LB"); 3], "LB picked");
     undo(&mut window, &mut view);
-    assert_ne!(pos(&view, 72203), pos_code("LB"), "one undo step");
+    assert_eq!(held(&view), before, "one undo step");
 
     // Playing style's Enter opens the version's styles; the pick is the
     // row's stored value, not its place.
@@ -94,23 +98,46 @@ fn pick_lists_open_on_enter_and_double_click_and_write_their_column() {
         "no Pos list opened on Speed"
     );
 
-    // A plain double-click on Pos opens the same list; Escape closes it
-    // writing nothing. The frames let the last click age out of egui's
-    // double-click window, so the two presses count as a double-click.
-    for _ in 0..20 {
-        draw(&mut window, &mut view);
-    }
-    let before = pos(&view, 72204);
-    double_click_cell(&mut window, &mut view, "P72204", "Pos");
-    let nodes = draw(&mut window, &mut view);
-    assert!(
+    // A plain double-click on Pos opens the same list, and Escape closes it
+    // writing nothing. One on a name, or with Shift, opens none.
+    let lists_lb = |window: &mut Headless, view: &mut SaveView| {
+        let nodes = draw(window, view);
         nodes
             .iter()
-            .any(|node| node.role() == Role::Button && node.label() == Some("LB")),
-        "the double-click opened Pos's list"
-    );
+            .any(|node| node.role() == Role::Button && node.label() == Some("LB"))
+    };
+    // Lets the last click age out of egui's double-click window.
+    let wait = |window: &mut Headless, view: &mut SaveView| {
+        for _ in 0..20 {
+            draw(window, view);
+        }
+    };
+    wait(&mut window, &mut view);
+    let before = pos(&view, 72204);
+    double_click_cell(&mut window, &mut view, "P72204", "Pos");
+    assert!(lists_lb(&mut window, &mut view), "the double-click's list");
     press(&mut window, &mut view, egui::Key::Escape);
     assert_eq!(pos(&view, 72204), before, "Escape wrote nothing");
+    wait(&mut window, &mut view);
+    let nodes = draw(&mut window, &mut view);
+    let name = label_bounds(&nodes, "P72206");
+    let name = egui::pos2(name.x0 as f32 + 5.0, name.y0 as f32 + 5.0);
+    for _ in 0..2 {
+        press_release(&mut window, name, |ui| show(ui, &mut view, &|| Vec::new()));
+    }
+    assert_eq!(view.squad_cell.column, 0, "premise: Pos stays active");
+    assert!(!lists_lb(&mut window, &mut view), "a name's double-click");
+    wait(&mut window, &mut view);
+    let cell = centre(cell_in_row(
+        &draw(&mut window, &mut view),
+        "P72206",
+        "Pos",
+        Role::Label,
+    ));
+    for _ in 0..2 {
+        shift_click(&mut window, &mut view, cell);
+    }
+    assert!(!lists_lb(&mut window, &mut view), "a Shift+double-click");
 }
 
 // A pick writes the active cell's column of the block alone, and typed
