@@ -231,6 +231,7 @@ pub(crate) fn run(
             let version = inputs.common.pes_version;
             let located = locate_save(&paths.savefile_path, version);
             if let Err(failure) = savefile::check(&located, version) {
+                savefile::report_detected(&mut events, &located);
                 events.message(tool_message(
                     failure.code,
                     Scope::Run,

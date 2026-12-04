@@ -412,16 +412,28 @@ fn a_save_of_another_version_is_savefile_invalid_and_left_alone() {
     let before = fs::read(&save).unwrap();
     sandbox.write("PES/download/4cc_99_test.cpk", b"the old CPK");
     motion_export(&sandbox, "co Full Motions");
-
-    let run = sandbox.run(&pes21_settings(&sandbox), &["compile"]);
-
-    let lines = run.messages();
-    assert_eq!(run.exit_code(), 3, "{lines:#?}");
     let expected = format!(
         "Fatal savefile_invalid [AbortRun] (path={}, version=PES 2019)",
         save.display()
     );
-    assert!(lines.contains(&expected), "{lines:#?}");
+
+    // The game running changes nothing here: it only holds back the write.
+    let pes21_running: fn() -> Vec<RunningPes> = || {
+        vec![RunningPes {
+            version: PesVersion::Pes21,
+            exe: None,
+        }]
+    };
+    for running in [Vec::new, pes21_running] {
+        let run = sandbox.run_with_running(&pes21_settings(&sandbox), &["compile"], running);
+        let lines = run.messages();
+        assert_eq!(run.exit_code(), 3, "{lines:#?}");
+        assert!(lines.contains(&expected), "{lines:#?}");
+        assert!(
+            !lines.iter().any(|line| line.contains("export_identified")),
+            "no export read: {lines:#?}"
+        );
+    }
     assert_eq!(fs::read(&save).unwrap(), before, "byte-identical");
     assert_eq!(
         fs::read(sandbox.root.join("PES/download/4cc_99_test.cpk")).unwrap(),

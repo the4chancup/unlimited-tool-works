@@ -111,6 +111,21 @@ pub(crate) fn check(located: &Located, version: PesVersion) -> Result<(), Savefi
     }
 }
 
+/// Reports `savefile_autodetected` for a save that `auto` chose.
+pub(crate) fn report_detected(events: &mut RunEvents, located: &Located) {
+    if let Located::Detected { path, candidates } = located {
+        events.message(tool_message(
+            Code::SavefileAutodetected,
+            Scope::Run,
+            Disposition::Keep,
+            vec![
+                ("path", path.display().to_string()),
+                ("candidates", candidates.to_string()),
+            ],
+        ));
+    }
+}
+
 /// Applies `patch` (the `aesthetics_patch.toml` at `patch_path` the run just wrote) to the
 /// save `located` names, reporting every outcome as a `Keep` finding but the two the caller
 /// emits: no save is the warning `savefile_missing`, a save skipped while the target's game
@@ -141,19 +156,9 @@ pub(crate) fn update(
             report(events, Code::SavefileMissing, context);
             return Ok(());
         }
-        Located::Configured(path) => path.clone(),
-        Located::Detected { path, candidates } => {
-            report(
-                events,
-                Code::SavefileAutodetected,
-                vec![
-                    ("path", path.display().to_string()),
-                    ("candidates", candidates.to_string()),
-                ],
-            );
-            path.clone()
-        }
+        Located::Configured(path) | Located::Detected { path, .. } => path.clone(),
     };
+    report_detected(events, &located);
     if !edit_mode_closed && target_running(running, patch.pes_version) {
         report(
             events,
@@ -324,6 +329,29 @@ mod tests {
             locate(&SavefilePath::Auto, Vec::new),
             Located::Missing(None)
         );
+    }
+
+    #[test]
+    fn check_refuses_a_found_save_of_another_version_and_a_file_that_is_no_save() {
+        let temp = scratch("savefile_check");
+        let older = temp.path().join("older");
+        fs::write(&older, pes_savefile::fixture_save(PesVersion::Pes19)).unwrap();
+        let no_save = temp.path().join("no_save");
+        fs::write(&no_save, b"no save").unwrap();
+        for (located, cause) in [
+            (
+                Located::Detected {
+                    path: older,
+                    candidates: 1,
+                },
+                "version",
+            ),
+            (Located::Configured(no_save), "error"),
+        ] {
+            let failure = check(&located, PesVersion::Pes21).unwrap_err();
+            assert_eq!(failure.code, Code::SavefileInvalid);
+            assert_eq!(failure.context[1].0, cause);
+        }
     }
 
     #[test]

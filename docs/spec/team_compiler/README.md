@@ -2668,10 +2668,10 @@ TC-DEP-13  GIVEN an installed DPFL listing 4cc_38_balls, 4cc_40_faces, 4cc_45_un
                 4cc_86_mine.cpk is still present and reported as no longer loaded, and every
                 other official entry is the 6,272-byte placeholder
 TC-DEP-14  GIVEN an installed DPFL holding the official list's entries, and download/ holding
-           every listed CPK but 4cc_62_midcup.cpk
-           WHEN /co/ is compiled with the default cpk_name
-           THEN dpfilelist_cpk_missing is reported naming 4cc_62_midcup.cpk, the run's CPK is
-                deployed, and the exit code is 0
+           every listed CPK but 4cc_62_midcup.cpk, and a PES 19 savefile
+           WHEN /co/ is compiled for PES 21 with the default cpk_name
+           THEN dpfilelist_cpk_missing is reported naming 4cc_62_midcup.cpk and no savefile_
+                finding is, the run's CPK is deployed, and the exit code is 0
 TC-DEP-15  GIVEN an installed DPFL holding the official list's entries, or those plus one of its own
            WHEN upgrade-dpfl --yes runs
            THEN the official list is not rewritten: dpfilelist_up_to_date when download/ holds
@@ -2784,8 +2784,8 @@ TC-SAV-15  GIVEN a folder at <output_folder_path>/aesthetics_patch.toml and an e
            WHEN it is compiled with --no-deploy
            THEN patch_write_failed is reported (Fatal), no teamnotes.txt is written, and the exit
                 code is 3
-TC-SAV-16  GIVEN a PES 21 savefile present and an export whose settings.toml sets a motion key
-           WHEN it is compiled with --no-deploy, and again in --mode test
+TC-SAV-16  GIVEN a PES 19 savefile present and an export whose settings.toml sets a motion key
+           WHEN it is compiled for PES 21 with --no-deploy, and again in --mode test
            THEN no savefile_ finding is reported, the savefile is byte-identical, and each exit
                 code is 0
 TC-SAV-17  GIVEN a running PES of the compile target's version (the tests' running-PES probe)
