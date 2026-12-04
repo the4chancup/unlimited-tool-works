@@ -5306,10 +5306,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/deepcheck_audit.findings.md`, by `444d283c`'s line numbers, not checked line by line).
         The Errors and Warnings whose inputs exist before a compile move to the check, in the slices
         below; the Infos stay (DECISIONS 2026-12-04 "an Info that says what the compile did")
-      - [ ] **fmdl** `fmdl_texture_not_found` and `fmdl_texture_kit_path`. The lookup
-        (`processing/model.rs`, `point_texture` to `installed_lookup`) is built for one package of a
-        folder task: its parts, its links and the folders combined with it. The check builds no
-        folder task, so its brief first says where the check gets those
+      - [ ] **fmdl** [after nokits] a model's missing textures are reported by `check`, before any compile:
+        `fmdl_texture_not_found` and `fmdl_texture_kit_path` move from the compile's Models task to the
+        validation pass both run. Its brief is written (`.tmp/lead/brief_fmdl.md`, its scenario TC-TEX-23 in
+        `.tmp/lead/tc_tex_23.md`); it starts from `sk/findings`
       - [ ] **collars** [after fmdl] `collar_id_conflict` between two exports, `kit_collar_reserved`
       - [ ] **variants** [after collars] `kit_variant_model_left_out`, `kit_variant_missing`,
         `kit_variant_mtl_differs`, `shared_texture_conflict`
@@ -5327,9 +5327,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         a kit (`.tmp/brief_nokits.md`, its notes beside it). Then the lead's review, `just draft-help` and the
         commit
       - [ ] **S1findings** [after nokits] one SWE-2.1 round over both, then one Astra round, batched
-    - [ ] 8.22e an invalid `settings.toml` keeps the installed look
-      (`plans/aesthetics_export/settings_toml.md`) → verify: a Fox compile over an installed
-      row keeps it; the defaults with none installed; the pre-Fox patch holds no entry
+    - [x] 8.22e an invalid `settings.toml` keeps the player's look: built with the aesthetics patch, whose
+      entry for him then holds no look (TC-SAV-21)
     - [~] 8.22f the savefile in the preflight (`plans/team_compiler/pipeline.md` "6.
       Post-processing") → verify: another version's save reported before any export is read
       - [~] **saveearly** a compile refuses a bad savefile before it reads any export, built on the
@@ -5340,10 +5339,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           the branches' others
     - [ ] 8.22g the first run finds the PES version and folder (`plans/core/distribution.md`
       "Data location") → verify: a dialog test over a fake Documents and install tree (no real
-      install reached); nothing found keeps the defaults
+      install reached); nothing found keeps the defaults. Waits on the maintainer: the settings file
+      releases now ship leaves it almost nothing to do (`questions.html#first-run-finds-pes`)
     - [ ] 8.22h the context the findings' texts need (P22, accepted 2026-10-26;
       `plans/team_compiler/messages.md` "A finding carries the context its text needs"),
       before the texts that read it → verify: a test per code reading the new field
+      - [ ] **context** [after nokits] the five findings an export's files give: which cause, which other
+        folder, which format, which names. Its brief is written (`.tmp/lead/brief_context.md`)
+      - [ ] **parts** [after fmdl] the three merge conflicts name the two parts that disagree, and
+        `model_conversion_failed` its stage
     - [x] 8.22i 2026-11-12 (`88c91de1`): `upgrade <export>...` (P20), built as 0.0.2-upgall
     - [ ] 8.22j the upgrader's view items (P18's pair, P19's dialog, P32-P36;
       `plans/export_upgrader.md` "GUI"), with the view (8.10), drafted first (8.17b) → verify:
@@ -8256,11 +8260,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `python .tmp/rel003/write_diffs.py <worktree> <parts>`, then `python
       .tmp/rel003/make_briefs.py <worktree> <commit> <parts> --devin`, which writes
       `.tmp/astra_devin_<part>.md` there:
-      - [~] `C1a` sessions: the window's sessions, the crash monitor, Report a problem.
+      - [x] `C1a` sessions: the window's sessions, the crash monitor, Report a problem.
         Ruled 2026-12-03 (`.tmp/rulings_rel003.md`): 3 accepted and fixed (`fixc1ab`), so its SWE-2 loop
         ended
-        - [~] **A1a** its Astra round, through Codex since 2026-12-04 10:07
-          (`4cc-studio-temp/review_rel003/.tmp/astra_sessions.run.log`)
+        - [x] **A1a** 2026-12-04 its Astra round: one accepted, a comment, so the part's reviews are closed
       - [~] `C1b` shell: `studio_core`'s shell and widgets. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1b-2` the Help window keeps its

@@ -796,8 +796,9 @@ fn is_session_name(name: &str) -> bool {
 
 /// `root` keeps the `KEPT_SESSIONS` newest session folders besides
 /// `own`: every older one is deleted. Anything in `root` not named like
-/// a session folder is left, and a failed delete is a warning in the
-/// log — the session's own write never fails on old folders.
+/// a session folder is left. A failed delete never fails the session's
+/// own write: it is a warning, which the crash monitor has no log for,
+/// and the next session's prune tries the folder again.
 fn prune(root: &Path, own: &str) {
     let entries = match fs::read_dir(root) {
         Ok(entries) => entries,
