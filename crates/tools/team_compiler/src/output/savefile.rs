@@ -74,15 +74,41 @@ fn target_running(running: &[RunningPes], version: PesVersion) -> bool {
     running.iter().any(|game| game.version == version)
 }
 
-/// The savefile failure that ends the deployment transaction: `update` reports every other
-/// outcome itself and returns this one for the caller to emit, `AbortRun` after a
-/// deployment it rolls back, an Error in sideload mode.
+/// The savefile failure that stops the run before any export is read (`check`) or ends the
+/// deployment transaction: `update` reports every other outcome itself and returns this one for
+/// the caller to emit, `AbortRun` after a deployment it rolls back, an Error in sideload mode.
 #[derive(Debug)]
 pub(crate) struct SavefileFailure {
     /// The finding to emit: `SavefileInvalid` or `SavefileWriteFailed`.
     pub(crate) code: Code,
     /// Its context entries (`path`, then `error` or `version`).
     pub(crate) context: Vec<(&'static str, String)>,
+}
+
+/// The save at `path`, or `savefile_invalid`: it cannot be read, or its version is not
+/// `version`.
+fn open(path: &Path, version: PesVersion) -> Result<EditFile, SavefileFailure> {
+    let invalid = |(key, value)| SavefileFailure {
+        code: Code::SavefileInvalid,
+        context: vec![("path", path.display().to_string()), (key, value)],
+    };
+    let file = EditFile::load(path).map_err(|error| invalid(("error", format!("{error:#}"))))?;
+    if file.version() != version {
+        return Err(invalid(("version", file.version().to_string())));
+    }
+    Ok(file)
+}
+
+/// Whether `update` could open the save `located` names, asked before any export is read: a
+/// save it would refuse is refused before the compile rather than after it. `update` opens the
+/// save again, since it can change in between. A save that is missing is `update`'s to report.
+pub(crate) fn check(located: &Located, version: PesVersion) -> Result<(), SavefileFailure> {
+    match located {
+        Located::Configured(path) | Located::Detected { path, .. } => {
+            open(path, version).map(|_| ())
+        }
+        Located::Missing(_) => Ok(()),
+    }
 }
 
 /// Applies `patch` (the `aesthetics_patch.toml` at `patch_path` the run just wrote) to the
@@ -140,27 +166,7 @@ pub(crate) fn update(
         );
         return Ok(());
     }
-    let mut file = match EditFile::load(&path) {
-        Ok(file) => file,
-        Err(error) => {
-            return Err(SavefileFailure {
-                code: Code::SavefileInvalid,
-                context: vec![
-                    ("path", path.display().to_string()),
-                    ("error", format!("{error:#}")),
-                ],
-            });
-        }
-    };
-    if file.version() != patch.pes_version {
-        return Err(SavefileFailure {
-            code: Code::SavefileInvalid,
-            context: vec![
-                ("path", path.display().to_string()),
-                ("version", file.version().to_string()),
-            ],
-        });
-    }
+    let mut file = open(&path, patch.pes_version)?;
     let summary = match patch.apply(&mut file) {
         Ok(summary) => summary,
         Err(error) => {
