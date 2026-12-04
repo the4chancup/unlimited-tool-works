@@ -671,10 +671,9 @@ fn apply_player(
         // number past it is no reason to refuse the rest of the document.
         let max = schema_for(target.context.to)
             .roster
-            .arrays
-            .iter()
-            .find(|a| matches!((a.make)(0), RosterField::Number(0)))
-            .map_or(u16::MAX, |a| u16::MAX >> (16 - a.bit_width));
+            .max_value(RosterField::Number(0))
+            .and_then(|max| u16::try_from(max).ok())
+            .expect("every version's roster stores a shirt number of at most 16 bits");
         if number > max {
             target.notes.push(ImportNote::Capped {
                 path: format!("{path}.shirt_number"),

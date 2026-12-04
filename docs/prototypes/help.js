@@ -1543,9 +1543,9 @@ const BUILD_HELP = {
         },
         {
           "code": "import_value_capped",
-          "effect": "The value is lowered (the number or motion to the last, the face type to 0, the skin to light), and the rest of the import is written.",
+          "effect": "The value is lowered (the number or motion to the highest, the face type to 0, the skin to light), and the rest of the import is written.",
           "severity": "Warning",
-          "when": "The team file holds a value above what the save's version stores: a shirt number or a motion above its last, a face type above its cap, or a custom skin it has no slot for."
+          "when": "The team file holds a value above what the save's version stores: a shirt number or a motion above its highest, a face type above its cap, or a custom skin it has no slot for."
         },
         {
           "code": "import_slot_empty",

@@ -1797,8 +1797,10 @@ fn a_number_past_the_target_fields_width_is_capped() {
         .expect("a team with slot 01 rostered");
     let mut players19 = file19.players().to_vec();
     let mut target = team19.clone();
-    doc.apply(PesVersion::Pes19, &mut target, &mut players19)
+    let notes = doc
+        .apply(PesVersion::Pes19, &mut target, &mut players19)
         .expect("PES 19's 16-bit field holds 999");
+    assert!(notes.is_empty(), "{notes:?}");
     assert_eq!(target.roster[0].number, 999);
 }
 

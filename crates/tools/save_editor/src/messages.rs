@@ -241,8 +241,8 @@ const CATALOG: &[(Code, &str, &str)] = &[
     ),
     (
         Code::ImportValueCapped,
-        r#"The team file holds a value above what the save's version stores: a shirt number or a motion above its last, a face type above its cap, or a custom skin it has no slot for."#,
-        r#"The value is lowered (the number or motion to the last, the face type to 0, the skin to light), and the rest of the import is written."#,
+        r#"The team file holds a value above what the save's version stores: a shirt number or a motion above its highest, a face type above its cap, or a custom skin it has no slot for."#,
+        r#"The value is lowered (the number or motion to the highest, the face type to 0, the skin to light), and the rest of the import is written."#,
     ),
     (
         Code::ImportSlotEmpty,
