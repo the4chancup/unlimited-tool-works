@@ -49,8 +49,8 @@ use crate::plan::roles::{
 use crate::plan::{ENVIRONMENT_MAP_STEM, ModelFolder};
 use crate::texture_lookup::{self, TextureFolders, TexturePlace};
 use crate::user_face_xml::{
-    Child, FaceFiles, ModelElement, Reference, UNIFORM_COMMON, UserFaceXml, parse, reference,
-    resolve, variant_of,
+    Child, FaceFiles, HAIR_MATERIAL, HAIR_MODELS, ModelElement, Reference, UNIFORM_COMMON,
+    UserFaceXml, loaded_by_name, parse, reference, resolve, variant_of,
 };
 
 /// The `face.xml` type the game loads a player's face model as. A face whose models include
@@ -1464,6 +1464,22 @@ impl<'a> XmlFace<'a> {
         }
     }
 
+    /// Packs the hair the face holds, the player's own files before his linked shared face's,
+    /// under the names the game loads it by (`loaded_by_name`), from `files`. A `hair.mtl` that
+    /// stands for a `Common/` one is left out: the game looks for it in the face alone.
+    fn pack_hair(&mut self, files: &mut TaskFiles) -> Result<(), TaskFailure> {
+        let model = FileKind::Model(ModelFormat::PesModel);
+        let mut wanted = vec![(HAIR_MATERIAL, FileKind::Mtl)];
+        wanted.extend(HAIR_MODELS.map(|name| (name, model)));
+        for (name, kind) in wanted {
+            let found = resolve(&Reference::Local(name.to_owned()), &self.named, kind);
+            if let Some(file) = found.filter(|file| !is_common_file(&file.path)) {
+                self.pack(file, name, files)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Packs `file`, read from `files`, at `name`, its path in the face, a `.mtl` with its
     /// texture paths pointed at `places` (`rewritten_materials`), unless a file of that path,
     /// case-folded, is packed already: two references to one file pack it once, under the
@@ -1527,7 +1543,8 @@ fn face_files(folder: &ModelFolder) -> FaceFiles<'_> {
 /// first (`resolve`), or a `kitN` one naming a set it is a variant of, whose entry packs
 /// every variant of his (`XmlFace::written_local`); for a `.common` link, a Common reference
 /// resolving to the Common `.model` the link loads. An FMDL he holds is never named: a
-/// reference names a `.model`.
+/// reference names a `.model`. His own hair counts as named: the game loads it by name
+/// (`loaded_by_name`), and `user_xml_face` packs it so.
 fn names_model(xml: &UserFaceXml, model: &FaceModel, named: &FaceFiles) -> bool {
     let model_kind = FileKind::Model(ModelFormat::PesModel);
     let target = if model.in_common {
@@ -1539,6 +1556,9 @@ fn names_model(xml: &UserFaceXml, model: &FaceModel, named: &FaceFiles) -> bool 
     let Some(target) = target.filter(|target| target.kind == model_kind) else {
         return false;
     };
+    if !model.in_common && loaded_by_name(&relative(&target.path, named.folder)) {
+        return true;
+    }
     xml.children
         .iter()
         .filter_map(|child| match child {
@@ -1580,9 +1600,9 @@ fn last_dif(xml: &UserFaceXml) -> Option<&[u8]> {
 /// `findings` as `xml_face_neck_added` when the face has a `<model>` of its own (the xml's
 /// children or `XmlFace::own_entries`, the appended refkit body not counting: a face listing
 /// it alone is the blank face, whose dummy reports nothing); then `dif`, the face's diff.
-/// Only what the references name is packed beside what `face` holds: no other `.model` of
-/// the xml's folder (the deep pass reported each as `xml_model_unlisted`) and no other `.mtl`
-/// of it.
+/// Only what the references name is packed beside what `face` holds, and the hair the game
+/// loads by name (`XmlFace::pack_hair`): no other `.model` of the xml's folder (the deep pass
+/// reported each as `xml_model_unlisted`) and no other `.mtl` of it.
 fn user_xml_face(
     mut face: XmlFace,
     xml: &UserFaceXml,
@@ -1604,6 +1624,7 @@ fn user_xml_face(
             Child::Other(element) => children.push(WrittenChild::Other(element)),
         }
     }
+    face.pack_hair(files)?;
     children.extend(
         appended
             .iter()

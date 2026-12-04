@@ -99,7 +99,8 @@ use crate::plan::roles::{
 use crate::reader::ContentSource;
 use crate::templates;
 use crate::user_face_xml::{
-    self, Child, FaceFiles, UserFaceXml, XmlError, XmlFinding, names_file, reference, resolve,
+    self, Child, FaceFiles, UserFaceXml, XmlError, XmlFinding, loaded_by_name, names_file,
+    reference, resolve,
 };
 use collar::collar_findings;
 use documents::{
@@ -1370,7 +1371,8 @@ fn xml_legacy_kit_paths(xml: &UserFaceXml) -> Vec<&str> {
 /// `xml_model_not_found` otherwise), a file where it takes no role (`role_position`), or one
 /// no entry names, by its `path` for a
 /// `.model` and its `material` for a `.mtl`, a `kitN` name naming every member of its set
-/// (`user_face_xml::names_file`, the rule of `xml_model_unlisted` and of the face task).
+/// (`user_face_xml::names_file`, the rule of `xml_model_unlisted` and of the face task), but
+/// for the hair, which the game loads by name (`loaded_by_name`).
 /// False for any other file.
 fn xml_unnamed(
     folder: &ScopePath,
@@ -1403,7 +1405,8 @@ fn xml_unnamed(
             Child::Dif(_) | Child::Other(_) => None,
         })
         .any(|value| names_file(value, &relative(&file.path, folder)));
-    !(named && role_position(folder, file))
+    let packed = named || loaded_by_name(&relative(&file.path, folder));
+    !(packed && role_position(folder, file))
 }
 
 /// The `.model` files among `files`, those of the model folder at `folder`, that the
