@@ -471,25 +471,25 @@ pub fn pitch(
             egui::WidgetInfo::labeled(egui::Role::Unknown, ui.is_enabled(), "pitch")
         });
         // Rounded as every framed panel is (the draft's `border-radius:
-        // 2px`); the turf takes the border's whole round, so no corner
-        // of turf shows past the curve.
+        // 2px`). The border goes over the turf: under it, a pixel of turf
+        // shows past its curve in each corner.
         let radius = ui.visuals().widgets.noninteractive.corner_radius;
-        ui.painter().rect_stroke(
-            area,
-            radius,
-            ui.visuals().widgets.noninteractive.bg_stroke,
-            egui::StrokeKind::Inside,
-        );
         let painter = ui.painter_at(canvas);
         let palette = theme::palette(ui.visuals());
         paint_pitch(
             &painter,
             canvas,
-            radius,
+            radius - 1,
             palette,
             pitch_look(version),
             false,
             view.turf,
+        );
+        ui.painter().rect_stroke(
+            area,
+            radius,
+            ui.visuals().widgets.noninteractive.bg_stroke,
+            egui::StrokeKind::Inside,
         );
         let players = tactics.presets[view.preset.min(2)].formations[view.formation.min(2)].players;
         let centres = players.map(|slot| clamp_centre(badge_centre(canvas.min, slot), canvas));

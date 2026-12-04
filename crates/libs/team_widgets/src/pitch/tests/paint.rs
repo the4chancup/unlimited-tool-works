@@ -470,10 +470,11 @@ fn the_painted_lines_are_each_screens_markings() {
 }
 
 // The draft's `.pitch` has `border-radius: 2px`, the browser clipping
-// the turf to the border's own curve: the border is stroked at the
-// widgets' 2-point radius around the canvas and its 1-point side, and
-// the turf fills the canvas at that same round, so no corner of turf
-// shows past the curve.
+// the turf to the border's inner curve: the border is stroked at the
+// widgets' 2-point radius around the canvas and its 1-point side, over
+// the turf, whose round is the border's less its width. Painted over the
+// border, that round shows a green pixel past it; a wider one leaves the
+// panel's grey inside it.
 #[test]
 fn the_pitchs_border_and_turf_round_their_corners() {
     let mut window = Headless::sized(600.0, 450.0);
@@ -500,18 +501,20 @@ fn the_pitchs_border_and_turf_round_their_corners() {
         .corner_radius;
     let border = rects
         .iter()
-        .find(|shape| shape.rect == canvas.expand(1.0) && !shape.stroke.is_empty())
+        .position(|shape| shape.rect == canvas.expand(1.0) && !shape.stroke.is_empty())
         .expect("the border stroked around the canvas and its 1-point side");
-    assert_eq!(border.corner_radius, radius, "the border's radius");
+    assert_eq!(rects[border].corner_radius, radius, "the border's radius");
     let turf = rects
         .iter()
-        .find(|shape| shape.fill_texture_id() != egui::TextureId::default())
+        .position(|shape| shape.fill_texture_id() != egui::TextureId::default())
         .expect("the turf, a textured rect");
-    assert_eq!(turf.rect, canvas, "the turf fills the canvas");
+    assert_eq!(rects[turf].rect, canvas, "the turf fills the canvas");
     assert_eq!(
-        turf.corner_radius, border.corner_radius,
-        "the turf takes the border's whole round"
+        rects[turf].corner_radius,
+        radius - 1,
+        "the turf takes the border's inner round"
     );
+    assert!(turf < border, "the border is painted over the turf");
 }
 
 // The turf is cached per look: one context drawing the pitch for PES
