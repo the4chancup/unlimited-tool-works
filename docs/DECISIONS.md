@@ -21282,3 +21282,10 @@ model files (`kit_variant_model_left_out`, `kit_variant_mtl_differs`, and `kit_v
 Why: exports hold per-kit textures, but none on record holds a per-kit model. Their rules follow the face as it is built, which a
 check would have to copy.
 Plan: plans/team_compiler/gui.md "Live validation" edited.
+
+## 2026-12-04 — team_compiler — a `team_kit` texture counts as showing the kit on the pre-match screen
+Decision: the star rating of a player with FPC on is written as 0 only when no model he wears, his own or a linked folder's,
+uses a `kitN` path or a `team_kit` stand-in.
+Why: the plan counted `kitN` paths in his own folder alone, so a player wearing the team's kit texture through `team_kit`, or
+socks from a linked boots folder, would have lost his rating with his kit in plain view.
+Plan: plans/aesthetics_export/settings_toml.md "From 0.1.0, a pre-match screen that shows the kit" edited; TC-SAV-23 added.

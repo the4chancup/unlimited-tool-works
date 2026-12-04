@@ -57,11 +57,11 @@ side, so the export could not set them and the Save editor left them outside the
 - an edit made in PES comes back to the export like the appearance keys' (below).
 
 **From 0.1.0, a pre-match screen that shows the kit.** The pre-match screen's featured player
-is where a member looks at a kit's colours while picking one. A player with FPC on and no
-kit-dependent textures (no `kitN` token in his face folder's model and texture paths,
-`spec/model_format.md` "Kit-dependent assets") shows none of the kit there, so the compiler
-writes his star rating as 0 whatever his `star_rating` key says, so a teammate whose kit
-shows is more likely to stand there. A minus sign keeps the value for such a player:
+is where a member looks at a kit's colours while picking one. A player with FPC on shows none of the
+kit there unless a model he wears, his own or a linked folder's, uses a texture that follows the
+kit: a path holding a `kitN` token, or a `team_kit` stand-in (`spec/model_format.md` "Kit-dependent
+assets"). When none does, the compiler writes his star rating as 0 whatever his `star_rating` key
+says, so a teammate whose kit shows is more likely to stand there. A minus sign keeps the value for such a player:
 `star_rating = -7` writes 7. The key's comment says so, and says the minus is only for special occasions; until 0.1.0 the key takes
 0 to 7 and the comment does not mention it.
 
