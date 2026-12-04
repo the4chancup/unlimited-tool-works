@@ -21296,3 +21296,16 @@ no phrase, except that a finding kept by `pass_through` reads `Kept anyway.` in 
 Why: the plan asked for the phrase in both places. The window has since gained the catalog's effect
 under each finding ("The folder is left out."), so the phrase would only repeat it.
 Plan: plans/core/architecture.md "Every finding line says what was lost" edited.
+
+## 2026-12-04 — team_compiler — the referees' marker moves from collar 77 to collar 255
+Decision: on PES 18-21 the marker is drawn as collar 255, which no version has as a stock collar. Teams can use collar 77 again, and
+`kit_collar_reserved` goes. FPC's blank collar stays at 105 (the maintainer).
+Why: the games draw a model under an ID past their stock set (255 on PES 2017 and PES 2019, 200 on PES 2021, in game), so the marker need not take
+a collar from the teams. FPC's stays because nearly every kit made so far wears 105, and one not compiled again after a move would
+show the collar of any team that replaced it.
+Plan: plans/team_compiler/referees.md "Referee export processing" edited.
+
+## 2026-12-04 — development plan — 1.0.0's main target is PES 2019
+Decision: PES 2019 is 1.0.0's main target (the maintainer).
+Why: the plan named no version.
+Plan: plans/core/development_plan.md, the paragraph on 1.0.0, edited.
