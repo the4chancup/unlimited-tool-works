@@ -7,6 +7,219 @@
 
 const RING_LEN: usize = 4096;
 const RING_START: usize = 4078;
+/// The longest a reference copies.
+const MAX_MATCH: usize = 18;
+/// A match shorter than this is written as a literal.
+const MIN_MATCH: usize = 3;
+/// The search tree's empty link and parent values.
+const NIL: usize = RING_LEN;
+
+/// The encoder's binary search tree over the ring: each node is a ring
+/// position, and the roots at `RING_LEN + 1` and up stand for the first
+/// byte of the strings below them.
+struct Tree {
+    /// The ring and the lookahead, `RING_LEN + MAX_MATCH - 1` bytes: a
+    /// position's match may read `MAX_MATCH - 1` past the ring's end.
+    text: Vec<u8>,
+    /// Each node's parent.
+    parent: Vec<usize>,
+    /// Each node's child of smaller strings.
+    smaller: Vec<usize>,
+    /// Each node's child of larger strings.
+    larger: Vec<usize>,
+    /// The longest match the last [`Tree::insert`] found.
+    best_len: usize,
+    /// Where that match starts.
+    best_pos: usize,
+}
+
+impl Tree {
+    fn new() -> Self {
+        Self {
+            text: vec![0; RING_LEN + MAX_MATCH - 1],
+            parent: vec![NIL; RING_LEN + 257],
+            smaller: vec![NIL; RING_LEN + 1],
+            larger: vec![NIL; RING_LEN + 257],
+            best_len: 0,
+            best_pos: 0,
+        }
+    }
+
+    /// Inserts ring position `r` into the tree, leaving in `best_len` and
+    /// `best_pos` the longest match it found on the way.
+    fn insert(&mut self, r: usize) {
+        let mut p = RING_LEN + 1 + usize::from(self.text[r]);
+        let mut cmp = 1i32;
+        self.larger[r] = NIL;
+        self.smaller[r] = NIL;
+        self.best_len = 0;
+        loop {
+            if cmp >= 0 {
+                if self.larger[p] != NIL {
+                    p = self.larger[p];
+                } else {
+                    self.larger[p] = r;
+                    self.parent[r] = p;
+                    return;
+                }
+            } else if self.smaller[p] != NIL {
+                p = self.smaller[p];
+            } else {
+                self.smaller[p] = r;
+                self.parent[r] = p;
+                return;
+            }
+            let mut i = 1;
+            while i < MAX_MATCH {
+                cmp = i32::from(self.text[r + i]) - i32::from(self.text[p + i]);
+                if cmp != 0 {
+                    break;
+                }
+                i += 1;
+            }
+            if i > self.best_len {
+                self.best_pos = p;
+                self.best_len = i;
+                if i >= MAX_MATCH {
+                    break;
+                }
+            }
+        }
+        self.parent[r] = self.parent[p];
+        self.smaller[r] = self.smaller[p];
+        self.larger[r] = self.larger[p];
+        self.parent[self.smaller[p]] = r;
+        self.parent[self.larger[p]] = r;
+        if self.larger[self.parent[p]] == p {
+            self.larger[self.parent[p]] = r;
+        } else {
+            self.smaller[self.parent[p]] = r;
+        }
+        self.parent[p] = NIL;
+    }
+
+    /// Removes ring position `p` from the tree.
+    fn delete(&mut self, p: usize) {
+        if self.parent[p] == NIL {
+            return;
+        }
+        let q = if self.larger[p] == NIL {
+            self.smaller[p]
+        } else if self.smaller[p] == NIL {
+            self.larger[p]
+        } else {
+            let mut q = self.smaller[p];
+            if self.larger[q] != NIL {
+                while self.larger[q] != NIL {
+                    q = self.larger[q];
+                }
+                self.larger[self.parent[q]] = self.smaller[q];
+                self.parent[self.smaller[q]] = self.parent[q];
+                self.smaller[q] = self.smaller[p];
+                self.parent[self.smaller[p]] = q;
+            }
+            self.larger[q] = self.larger[p];
+            self.parent[self.larger[p]] = q;
+            q
+        };
+        self.parent[q] = self.parent[p];
+        if self.larger[self.parent[p]] == p {
+            self.larger[self.parent[p]] = q;
+        } else {
+            self.smaller[self.parent[p]] = q;
+        }
+        self.parent[p] = NIL;
+    }
+}
+
+/// Encodes `data` as the LZSS stream a texture record stores.
+pub(crate) fn encode(data: &[u8]) -> Vec<u8> {
+    let mut tree = Tree::new();
+    let mut output = Vec::new();
+    // One flag byte per group of eight items, its bits read from the
+    // lowest: set is a literal, clear a reference.
+    let mut flags = 0u8;
+    let mut group = Vec::with_capacity(17);
+    let mut mask = 1u16;
+    // The ring position the next input byte overwrites.
+    let mut oldest = 0;
+    // The ring position being encoded.
+    let mut current = RING_START;
+    let mut input = data.iter();
+    // The lookahead: up to MAX_MATCH bytes at `current`.
+    let mut lookahead = 0;
+    while lookahead < MAX_MATCH {
+        let Some(&byte) = input.next() else {
+            break;
+        };
+        tree.text[current + lookahead] = byte;
+        lookahead += 1;
+    }
+    if lookahead == 0 {
+        return output;
+    }
+    // The zero positions before the first byte are inserted first, so the
+    // data's opening zeros are written as references to them, as the stock
+    // streams do.
+    for i in 1..=MAX_MATCH {
+        tree.insert(current - i);
+    }
+    tree.insert(current);
+    while lookahead > 0 {
+        let mut len = tree.best_len.min(lookahead);
+        let pos = tree.best_pos;
+        if len < MIN_MATCH {
+            len = 1;
+            flags |= mask as u8;
+            group.push(tree.text[current]);
+        } else {
+            group.push((pos & 0xFF) as u8);
+            group.push(((pos >> 4) & 0xF0) as u8 | (len - MIN_MATCH) as u8);
+        }
+        mask <<= 1;
+        if mask == 0x100 {
+            output.push(flags);
+            output.append(&mut group);
+            flags = 0;
+            mask = 1;
+        }
+        // Consume `len` input bytes: each frees the tree node at `oldest`,
+        // takes the next input byte into the ring there, and inserts the
+        // new lookahead position `current`.
+        let mut taken = 0;
+        while taken < len {
+            let Some(&byte) = input.next() else {
+                break;
+            };
+            tree.delete(oldest);
+            tree.text[oldest] = byte;
+            if oldest < MAX_MATCH - 1 {
+                tree.text[oldest + RING_LEN] = byte;
+            }
+            oldest = (oldest + 1) & (RING_LEN - 1);
+            current = (current + 1) & (RING_LEN - 1);
+            tree.insert(current);
+            taken += 1;
+        }
+        // The input ended inside the token: the rest of it only frees
+        // nodes and slides the window.
+        while taken < len {
+            tree.delete(oldest);
+            oldest = (oldest + 1) & (RING_LEN - 1);
+            current = (current + 1) & (RING_LEN - 1);
+            lookahead -= 1;
+            if lookahead > 0 {
+                tree.insert(current);
+            }
+            taken += 1;
+        }
+    }
+    if !group.is_empty() || flags != 0 {
+        output.push(flags);
+        output.append(&mut group);
+    }
+    output
+}
 
 /// Decodes `stream` up to `len` bytes, returning fewer when the stream ends
 /// first. Decoding stops at `len`, not at the stream's end, because a stream
