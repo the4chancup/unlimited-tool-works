@@ -21234,3 +21234,10 @@ Why: the deep check exists so that a cell that looks fully checked does not turn
 Compile. An Info colours no cell and asks the member for nothing, and some would cost the check a
 decoded texture.
 Plan: plans/team_compiler/gui.md "Deep check"; worklog 8.22c.
+
+## 2026-12-04 — team_compiler — a bad savefile stops every compile that installs its CPKs, before any export is read
+Decision: a savefile that cannot be read, or is of another version than the compile's, stops the
+run at its start, even when the run would write nothing to it (an export of kits alone).
+Why: whether a run writes to the save is known only once its exports are read and compiled. The
+setting is wrong for that PES version either way, and one line fixes it.
+Plan: plans/team_compiler/pipeline.md "6. Post-processing" and its spec, edited on `sk/saveearly`.
