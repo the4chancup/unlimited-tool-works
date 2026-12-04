@@ -2042,6 +2042,18 @@ fn a_kit_or_a_collar_file_taking_the_referees_collar_77_is_left_out() {
         assert!(findings.contains(&reserved), "{lines:#?}");
     }
     assert_eq!(run.exit_code(), 1);
+    // `check` reports the same Errors: the claims are decided in validation.
+    let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
+    let checked_lines = check.messages();
+    let checked = findings_of(&checked_lines, "co Midcup Collars");
+    for reserved in [
+        "Error collar_id_conflict [DropFile] at Collars/collar_77.fmdl (file=collar_77.fmdl, claimant=referees)",
+        "Error kit_collar_reserved [DropFolder] at Kits/p1 (field=collar)",
+        "Error kit_collar_reserved [DropFolder] at Kits/p2 (field=winter_collar)",
+    ] {
+        assert!(checked.contains(&reserved), "{checked_lines:#?}");
+    }
+    assert_eq!(check.exit_code(), 1);
     // The player commits, the dropped collar file leaving nothing for the export to be refused
     // over; neither kit's config nor its texture goes in.
     assert_eq!(compiled_players(&sandbox), [71403]);

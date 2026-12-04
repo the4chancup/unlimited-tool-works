@@ -31,7 +31,6 @@ use crate::kit_variants::{kit_number, model_variant_sets};
 use crate::messages::{Code, tool_message};
 use crate::mtl_search::mtl_for;
 use crate::paths::{PackageKey, REFEREE_TEAM_ID, TextureHome};
-use collars::export_collar;
 use ids::{PlannedModelIds, assigned_shared_ids, folder_ids};
 use item_rows::{RowPlayer, export_rows};
 use roles::{
@@ -1022,6 +1021,10 @@ pub(crate) struct ExportToPlan {
     /// the patch holds no `[appearance]` for their players, an invalid file holding back
     /// the player's whole look.
     pub(crate) settings_refused: BTreeSet<ScopePath>,
+    /// The collar the export keeps of its `Collars/` files, claimed run-wide by validation
+    /// (`collars::export_collar`), with the stock collar it replaces; `None` for a referee
+    /// export and for one that keeps none, whose kits wear the collars their configs name.
+    pub(crate) collar: Option<(FileDescriptor, u8)>,
 }
 
 /// Plans the run over the identity-resolved exports, given in `ExportId` order, for the target
@@ -1032,9 +1035,8 @@ pub(crate) struct ExportToPlan {
 /// (`drop_common_gltfs`). The textures a team export's kit holds that the target does not emit
 /// are dropped from it (`drop_unused_kit_textures`). Every export's note goes into the
 /// manifest, and a team export's colors; one with no root `colors.txt` reports
-/// `team_colors_missing`, and its team keeps the colors it had. A team export's collar is
-/// claimed against the run-wide list of the collars earlier exports claimed
-/// (`collars::export_collar`), and every kit config of the team wears the collar it keeps. A
+/// `team_colors_missing`, and its team keeps the colors it had. The collar validation left a team
+/// export (`ExportToPlan::collar`) goes into every kit config of the team. A
 /// refs export plans its referee folders, shared folders, Common textures and marker under
 /// team id 999 (`REFEREE_TEAM_ID`), each folder's packages keyed by its referee slots, and
 /// nothing else: it has no colors record, kits, rows, portraits, logo or collar.
@@ -1052,9 +1054,6 @@ pub(crate) fn plan_run(
     let mut notes = Vec::new();
     let mut shared_ids = Vec::new();
     let mut messages = Vec::new();
-    // Each claimed collar's ID and its claimant's name. Planning is serial and takes the
-    // exports in canonical order, so the earlier export keeps a collar two exports claim.
-    let mut claimed_collars: BTreeMap<u8, String> = BTreeMap::new();
     for ExportToPlan {
         export_id,
         export: mut resolved,
@@ -1065,6 +1064,7 @@ pub(crate) fn plan_run(
         metal_models,
         settings: mut player_settings,
         settings_refused,
+        collar,
     } in exports
     {
         drop_gltf_folders(export_id, &mut resolved, version, &mut messages);
@@ -1554,14 +1554,6 @@ pub(crate) fn plan_run(
                 TaskKind::Portrait { player_id, file },
             ));
         }
-        let collar = export_collar(
-            export_id,
-            &export.export_display_name,
-            &export.collars,
-            version.engine(),
-            &mut claimed_collars,
-            &mut messages,
-        );
         let edits = TeamKitEdits {
             fpc,
             collar: collar.as_ref().map(|(_, id)| *id),

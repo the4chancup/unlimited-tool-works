@@ -2029,7 +2029,7 @@ TC-CMN-02  GIVEN Collars/collar_105.fmdl, Collars/neck.fmdl and Collars/collar_9
 TC-CMN-03  GIVEN exports /a/ and /co/ each holding Collars/collar_12.fmdl, /co/ also p1/config.toml
            WHEN the root is compiled
            THEN /a/ keeps its collar (canonical order) and /co/ reports collar_id_conflict, its
-                collar dropped and its configs not rewritten
+                collar dropped and its configs not rewritten; check reports the same conflict
 TC-CMN-04  GIVEN slot 05's face model referencing pants_kitN, with pants_kit1.dds and pants_kit3.dds
            in the folder, and Kits/ holding p1, p2 and p3
            WHEN the export is compiled for PES 21
@@ -2438,7 +2438,7 @@ TC-REF-07  GIVEN a /co/ export holding Collars/collar_77.fmdl, p1/config.toml wi
            p2/config.toml with winter collar 77
            WHEN it is compiled for PES 21
            THEN collar_id_conflict is reported and the file dropped, and kit_collar_reserved is
-                reported for p1 and for p2, each kit dropped
+                reported for p1 and for p2, each kit dropped; check reports the same three
 TC-REF-08  GIVEN a refs export with no ref_marker.dds, or one texture_codec_unsupported drops
            WHEN it is compiled for PES 21 or PES 17
            THEN the referee CPK holds no marker model (on PES 17, none of TC-REF-04's) and no

@@ -166,11 +166,24 @@ fn of_two_exports_replacing_one_collar_the_later_one_loses_it_and_keeps_its_conf
         [
             "Info fmdl_weights_not_normalized [Keep] at Collars/collar_12.fmdl (file=collar_12.fmdl, count=2)",
             "Info export_identified [Keep] (team=/co/, id=714)",
-            TEAM_COLORS_MISSING,
             "Error collar_id_conflict [DropFile] at Collars/collar_12.fmdl (file=collar_12.fmdl, claimant=a Midcup Collars)",
+            TEAM_COLORS_MISSING,
         ]
     );
     assert_eq!(run.exit_code(), 1);
+    // `check` reports the same Error: the claim is decided in validation.
+    let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
+    assert_eq!(
+        findings_of(&check.messages(), "co Midcup Collars"),
+        [
+            "Info fmdl_weights_not_normalized [Keep] at Collars/collar_12.fmdl (file=collar_12.fmdl, count=2)",
+            "Info export_identified [Keep] (team=/co/, id=714)",
+            "Error collar_id_conflict [DropFile] at Collars/collar_12.fmdl (file=collar_12.fmdl, claimant=a Midcup Collars)",
+        ],
+        "{:#?}",
+        check.messages()
+    );
+    assert_eq!(check.exit_code(), 1);
     let entries = compiled(&sandbox);
     assert!(
         entries.get(COLLAR_12) == Some(&firsts),
@@ -506,8 +519,8 @@ fn a_gltf_collar_is_dropped_and_its_export_compiled_without_it() {
             findings_of(&lines, "co Midcup Collars"),
             [
                 "Info export_identified [Keep] (team=/co/, id=714)",
-                TEAM_COLORS_MISSING,
                 "Error model_gltf_unsupported [DropFile] at Collars/collar_12.glb (file=collar_12.glb)",
+                TEAM_COLORS_MISSING,
             ],
             "{version}: {lines:#?}"
         );
@@ -762,12 +775,24 @@ fn of_two_pes_17_exports_replacing_one_collar_the_later_one_loses_it() {
         findings_of(&lines, "co Midcup Collars"),
         [
             "Info export_identified [Keep] (team=/co/, id=714)",
-            TEAM_COLORS_MISSING,
             "Error collar_id_conflict [DropFile] at Collars/collar_12.model (file=collar_12.model, claimant=a Midcup Collars)",
+            TEAM_COLORS_MISSING,
         ],
         "{lines:#?}"
     );
     assert_eq!(run.exit_code(), 1, "{lines:#?}");
+    // `check` reports the same Error: the claim is decided in validation.
+    let check = sandbox.run(&pes_settings(&sandbox, 17), &["check"]);
+    assert_eq!(
+        findings_of(&check.messages(), "co Midcup Collars"),
+        [
+            "Info export_identified [Keep] (team=/co/, id=714)",
+            "Error collar_id_conflict [DropFile] at Collars/collar_12.model (file=collar_12.model, claimant=a Midcup Collars)",
+        ],
+        "{:#?}",
+        check.messages()
+    );
+    assert_eq!(check.exit_code(), 1);
     let entries = compiled(&sandbox);
     assert!(
         entries.get(PRE_FOX_COLLAR_12) == Some(&firsts),

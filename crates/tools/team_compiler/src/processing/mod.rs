@@ -121,9 +121,9 @@ pub(crate) type Finding = (Code, Vec<(&'static str, String)>);
 
 /// Why a task failed: the finding reported on its folder (its file, for a portrait; its main
 /// file, for the logo). A merge conflict between parts has its own code
-/// (`merge_material_conflict`, `skl_merge_conflict`), and so have conversion's texture finding
-/// (`texture_codec_unsupported`) and a kit wearing the referees' collar
-/// (`kit_collar_reserved`); any other error is `folder_pack_failed` carrying the error chain.
+/// (`merge_material_conflict`, `skl_merge_conflict`), and so has conversion's texture finding
+/// (`texture_codec_unsupported`); any other error is `folder_pack_failed` carrying the error
+/// chain.
 pub(crate) struct TaskFailure {
     /// The finding's code.
     pub(crate) code: Code,
@@ -2007,47 +2007,6 @@ mod tests {
 
         assert_eq!(kit_findings(&batch), []);
         assert_eq!(emitted_fpc_fields(&batch), (144, 16, 105, 105));
-    }
-
-    #[test]
-    fn a_kit_whose_collar_or_winter_collar_is_the_referees_is_left_out_naming_the_field() {
-        let configs: [(&[u8], &str); 3] = [
-            (b"[shirt]\ncollar = 77\n", "collar"),
-            (b"[shirt]\nwinter_collar = 77\n", "winter_collar"),
-            (b"[shirt]\ncollar = 77\nwinter_collar = 77\n", "collar"),
-        ];
-        for (config, field) in configs {
-            let batch = run_with(g1(configured_kit()), &[("Kits/g1/config.toml", config)]);
-
-            assert!(
-                batch.entries.is_empty() && batch.uniparam.is_none() && batch.uni_color.is_none(),
-                "{field}: nothing of the kit commits"
-            );
-            let [message] = batch.messages.as_slice() else {
-                panic!("{field}: {:?}", batch.messages);
-            };
-            assert_eq!(
-                (
-                    message.code.code.as_ref(),
-                    message.severity,
-                    message.disposition
-                ),
-                (
-                    "kit_collar_reserved",
-                    Severity::Error,
-                    Disposition::DropFolder
-                ),
-                "{field}"
-            );
-            assert_eq!(
-                message.scope,
-                Scope::Folder {
-                    export_id: ExportId(4),
-                    path: ScopePath::new("Kits/g1").unwrap(),
-                }
-            );
-            assert_eq!(message.context, [("field".to_owned(), field.to_owned())]);
-        }
     }
 
     #[test]

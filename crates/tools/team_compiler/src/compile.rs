@@ -425,6 +425,7 @@ fn plan(
                 metal_models: checked.metal_models,
                 settings: checked.settings,
                 settings_refused: checked.settings_refused,
+                collar: checked.collar,
             });
         }
         sources.push(CompileSource {

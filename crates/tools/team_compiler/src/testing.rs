@@ -197,6 +197,7 @@ pub(crate) fn to_plan(
         metal_models: BTreeSet::new(),
         settings: BTreeMap::new(),
         settings_refused: BTreeSet::new(),
+        collar: None,
     }
 }
 

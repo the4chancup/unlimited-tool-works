@@ -33,6 +33,7 @@ use crate::cli::RunInputs;
 use crate::deep;
 use crate::messages::{Code, issue_message, tool_message};
 use crate::model_textures::model_texture_messages;
+use crate::plan::collars::export_collar;
 use crate::plan::ids::{
     PlannedModelIds, assigned_shared_ids, folder_ids, shared_folders_with_no_model,
 };
@@ -89,6 +90,12 @@ pub(crate) struct CheckedSource {
     /// (`deep::ContentPass::metal_models`), which planning reads for the template environment
     /// map on PES 15-17; empty when the deep pass did not run. Read only beside `resolved`.
     pub(crate) metal_models: BTreeSet<ScopePath>,
+    /// The kits whose config names the referees' collar (`deep::ContentPass::reserved_collar_kits`);
+    /// empty when the deep pass did not run. Read only beside `resolved`, by `claim_collars`.
+    pub(crate) reserved_collar_kits: BTreeMap<KitSlot, &'static str>,
+    /// The collar the export keeps of its `Collars/` files, with the stock collar it replaces
+    /// (`claim_collars`). Read only beside `resolved`.
+    pub(crate) collar: Option<(FileDescriptor, u8)>,
     /// Each player folder's settings, its `settings.toml` joined with its
     /// `ingame_face.toml`'s keys, by folder path (`deep::ContentPass::settings`), which planning resolves the compiled players' patch
     /// entries from; empty when the deep pass did not run. Read only beside `resolved`.
@@ -165,7 +172,7 @@ pub(crate) fn validation_pass(
     }
     let mut sources =
         pool.install(|| check_sources(inputs, installed, sources, routes, budget, keep_archives));
-    refuse_duplicate_teams(&mut sources);
+    finish_sources(&mut sources, inputs.common.pes_version.engine());
     Ok(ValidationPass {
         run_messages,
         sources,
@@ -210,6 +217,56 @@ fn refuse_duplicate_teams(sources: &mut [CheckedSource]) {
             checked.resolved = None;
             // A refused export has no task, so a `.7z` kept for its tasks goes now.
             checked.content = None;
+        }
+    }
+}
+
+/// The rules that take every source of the run. The duplicate rule goes first: a refused export
+/// claims no collar.
+fn finish_sources(sources: &mut [CheckedSource], engine: Engine) {
+    refuse_duplicate_teams(sources);
+    claim_collars(sources, engine);
+}
+
+/// Each team export's collar, claimed in the sources' order (`export_collar`), so the earlier
+/// export keeps one that two replace. An export that keeps none has its kits that wear the
+/// referees' collar refused (`kit_collar_reserved`) and taken out of it; one that keeps a collar
+/// has no such kit, since every kit of it wears that collar.
+fn claim_collars(sources: &mut [CheckedSource], engine: Engine) {
+    let mut claimed: BTreeMap<u8, String> = BTreeMap::new();
+    for checked in sources {
+        let Some(resolved) = checked.resolved.as_mut() else {
+            continue;
+        };
+        if !matches!(resolved.identity, ExportIdentity::Team { .. }) {
+            continue;
+        }
+        let export = &resolved.export;
+        checked.collar = export_collar(
+            checked.source.export_id,
+            &export.export_display_name,
+            &export.collars,
+            engine,
+            &mut claimed,
+            &mut checked.messages,
+        );
+        if checked.collar.is_some() {
+            continue;
+        }
+        for (slot, field) in std::mem::take(&mut checked.reserved_collar_kits) {
+            let Some(kit) = resolved.export.kits.kits.remove(&slot) else {
+                continue;
+            };
+            checked.kit_menus.remove(&slot);
+            checked.messages.push(tool_message(
+                Code::KitCollarReserved,
+                Scope::Folder {
+                    export_id: checked.source.export_id,
+                    path: kit.path,
+                },
+                Disposition::DropFolder,
+                vec![("field", field.to_owned())],
+            ));
         }
     }
 }
@@ -345,6 +402,8 @@ fn check_source(
         notes: None,
         hand_weighted: BTreeSet::new(),
         metal_models: BTreeSet::new(),
+        reserved_collar_kits: BTreeMap::new(),
+        collar: None,
         settings: BTreeMap::new(),
         settings_refused: BTreeSet::new(),
         revision: None,
@@ -396,6 +455,7 @@ fn check_source(
     // again, so they drop, cascade and pass through as the structure pass's own do.
     let mut hand_weighted = BTreeSet::new();
     let mut metal_models = BTreeSet::new();
+    let mut reserved_collar_kits = BTreeMap::new();
     let mut settings = BTreeMap::new();
     let mut settings_refused = BTreeSet::new();
     let mut used_textures = BTreeMap::new();
@@ -412,6 +472,7 @@ fn check_source(
         );
         hand_weighted = pass.hand_weighted;
         metal_models = pass.metal_models;
+        reserved_collar_kits = pass.reserved_collar_kits;
         settings = pass.settings;
         settings_refused = pass.settings_refused;
         used_textures = pass.used_textures;
@@ -538,6 +599,8 @@ fn check_source(
         notes,
         hand_weighted,
         metal_models,
+        reserved_collar_kits,
+        collar: None,
         settings,
         settings_refused,
         revision: Some(revision),
@@ -2062,7 +2125,12 @@ mod tests {
     /// `file_name`, numbered `export_id`, as validation leaves a clean export: identified as
     /// its name's team, holding one kit.
     fn identified(export_id: u64, file_name: &str) -> CheckedSource {
-        let resolved = resolved(file_name, &[("Kits/p1/kit.dds", 1)], &[], None);
+        identified_with(export_id, file_name, &[("Kits/p1/kit.dds", 1)])
+    }
+
+    /// `identified`, holding `files` (path, size).
+    fn identified_with(export_id: u64, file_name: &str, files: &[(&str, u64)]) -> CheckedSource {
+        let resolved = resolved(file_name, files, &[], None);
         let export = Scope::Export {
             export_id: ExportId(export_id),
         };
@@ -2076,6 +2144,8 @@ mod tests {
             notes: None,
             hand_weighted: BTreeSet::new(),
             metal_models: BTreeSet::new(),
+            reserved_collar_kits: BTreeMap::new(),
+            collar: None,
             settings: BTreeMap::new(),
             settings_refused: BTreeSet::new(),
             revision: None,
@@ -2104,6 +2174,8 @@ mod tests {
             notes: None,
             hand_weighted: BTreeSet::new(),
             metal_models: BTreeSet::new(),
+            reserved_collar_kits: BTreeMap::new(),
+            collar: None,
             settings: BTreeMap::new(),
             settings_refused: BTreeSet::new(),
             revision: None,
@@ -2528,5 +2600,152 @@ mod tests {
                 "{version}, {installed:?}, {team_id:?}"
             );
         }
+    }
+
+    /// The slots of the kits `checked`'s export still holds.
+    fn kit_slots(checked: &CheckedSource) -> Vec<KitSlot> {
+        let resolved = checked.resolved.as_ref().expect("a resolved export");
+        resolved.export.kits.kits.keys().copied().collect()
+    }
+
+    /// `checked`'s `kit_collar_reserved` messages, each as (scope path, field).
+    fn reserved_messages(checked: &CheckedSource) -> Vec<(String, String)> {
+        checked
+            .messages
+            .iter()
+            .filter(|message| message.code.code == "kit_collar_reserved")
+            .map(|message| {
+                assert_eq!(
+                    (message.severity, message.disposition),
+                    (Severity::Error, Disposition::DropFolder)
+                );
+                let Scope::Folder { path, .. } = &message.scope else {
+                    panic!("{:?}", message.scope);
+                };
+                let field = message
+                    .context
+                    .iter()
+                    .find(|(key, _)| key == "field")
+                    .map(|(_, value)| value.clone())
+                    .unwrap();
+                (path.as_str().to_owned(), field)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_kit_naming_the_referees_collar_is_refused_when_the_export_keeps_no_collar() {
+        let mut checked = identified_with(0, "a Midcup Kits", &[("Kits/p1/kit.dds", 1)]);
+        checked
+            .reserved_collar_kits
+            .insert(KitSlot::P1, "winter_collar");
+        checked.kit_menus.insert(
+            KitSlot::P1,
+            KitMenu {
+                colors: [[0, 0, 0]; KIT_COLORS],
+                icon: 0,
+            },
+        );
+        let mut sources = vec![checked];
+
+        claim_collars(&mut sources, PesVersion::Pes21.engine());
+
+        let checked = &sources[0];
+        assert!(checked.collar.is_none());
+        assert_eq!(kit_slots(checked), []);
+        assert!(checked.kit_menus.is_empty());
+        assert_eq!(
+            reserved_messages(checked),
+            [("Kits/p1".to_owned(), "winter_collar".to_owned())]
+        );
+    }
+
+    #[test]
+    fn a_kit_naming_the_referees_collar_is_kept_when_the_export_keeps_a_collar() {
+        // The kit's config takes the export's collar, so it never wears the marker.
+        let mut checked = identified_with(
+            0,
+            "a Midcup Kits",
+            &[("Collars/collar_12.fmdl", 1), ("Kits/p1/kit.dds", 1)],
+        );
+        checked.reserved_collar_kits.insert(KitSlot::P1, "collar");
+        let mut sources = vec![checked];
+
+        claim_collars(&mut sources, PesVersion::Pes21.engine());
+
+        let checked = &sources[0];
+        assert!(checked.collar.is_some());
+        assert_eq!(kit_slots(checked), [KitSlot::P1]);
+        assert_eq!(reserved_messages(checked), []);
+    }
+
+    #[test]
+    fn a_kit_naming_the_referees_collar_is_refused_when_its_collar_lost_the_claim() {
+        let kit_files: &[(&str, u64)] = &[("Collars/collar_12.fmdl", 1), ("Kits/p1/kit.dds", 1)];
+        let mut first = identified_with(0, "a Midcup Kits", kit_files);
+        first.reserved_collar_kits.insert(KitSlot::P1, "collar");
+        let mut second = identified_with(1, "co Midcup Kits", kit_files);
+        second.reserved_collar_kits.insert(KitSlot::P1, "collar");
+        let mut sources = vec![first, second];
+
+        claim_collars(&mut sources, PesVersion::Pes21.engine());
+
+        let (first, second) = (&sources[0], &sources[1]);
+        assert!(first.collar.is_some());
+        assert_eq!(kit_slots(first), [KitSlot::P1]);
+        assert_eq!(reserved_messages(first), []);
+        assert!(second.collar.is_none());
+        assert_eq!(kit_slots(second), []);
+        assert_eq!(
+            reserved_messages(second),
+            [("Kits/p1".to_owned(), "collar".to_owned())]
+        );
+    }
+
+    #[test]
+    fn a_refused_or_a_referee_export_s_collar_is_free_for_the_next() {
+        // The /co/ exports are refused as two of one team.
+        let collar: &[(&str, u64)] = &[("Collars/collar_13.fmdl", 1), ("Kits/p1/kit.dds", 1)];
+        let mut referees = identified_with(2, "dbg Midcup Home", collar);
+        referees.resolved = Some(resolved(
+            "refs Cup",
+            &[
+                ("Collars/collar_13.fmdl", 1),
+                ("Players/Ref A/face_high.fmdl", 1),
+            ],
+            &[],
+            Some(b"01 Ref A\n"),
+        ));
+        let mut sources = vec![
+            identified_with(0, "co Midcup A", collar),
+            identified_with(1, "co Midcup B", collar),
+            referees,
+            identified_with(3, "a Midcup Home", collar),
+        ];
+
+        finish_sources(&mut sources, PesVersion::Pes21.engine());
+
+        assert!(sources[0].resolved.is_none() && sources[1].resolved.is_none());
+        assert!(sources[2].resolved.is_some() && sources[2].collar.is_none());
+        let kept = &sources[3];
+        assert!(kept.collar.is_some());
+        assert!(
+            kept.messages
+                .iter()
+                .all(|message| message.code.code != "collar_id_conflict")
+        );
+    }
+
+    #[test]
+    fn a_reserved_slot_no_longer_in_the_export_reports_nothing() {
+        // The deep pass already dropped the kit the slot names.
+        let mut checked = identified_with(0, "a Midcup Kits", &[("Kits/g1/kit.dds", 1)]);
+        checked.reserved_collar_kits.insert(KitSlot::P1, "collar");
+        let mut sources = vec![checked];
+
+        claim_collars(&mut sources, PesVersion::Pes21.engine());
+
+        assert_eq!(reserved_messages(&sources[0]), []);
+        assert_eq!(kit_slots(&sources[0]), [KitSlot::G1]);
     }
 }

@@ -16,7 +16,7 @@ use super::texture::TextureError;
 use super::{CompileContext, Entry, Finding, TaskFailure, TaskFiles, kit_layout, take, texture};
 use crate::bins::{KIT_COLORS, KitColorEntry, Rgb, uni_color_kit_number};
 use crate::messages::Code;
-use crate::paths::{self, REFEREE_MARKER_COLLAR};
+use crate::paths;
 use crate::plan::roles::{KIT_TEXTURE_STEMS, texture_format};
 use crate::plan::{EffectiveTeamKitFpc, TeamKitEdits, keeps_installed};
 
@@ -79,9 +79,7 @@ pub(super) struct KitJob<'a> {
 /// status is `On`, a config lacking the FPC values gets them before it is encoded, noted in
 /// `findings` as `kit_config_fpc_adjusted` (the template already carries them); then the
 /// team's collar, when it has one, becomes the config's collar and winter collar, the FPC
-/// collar included; otherwise the config is encoded as it is. A config whose collar or winter
-/// collar is then the referees' marker collar fails the kit with `kit_collar_reserved`,
-/// naming the field.
+/// collar included; otherwise the config is encoded as it is.
 ///
 /// The entry's colors are the two its `colors.txt` gives (the lines it refuses are the deep
 /// pass's to report); else the two its main texture gives, its own or one inherited from
@@ -250,15 +248,6 @@ pub(super) fn kit(
             config.shirt.collar = collar;
             config.shirt.winter_collar = collar;
         }
-        // On the collars the kit ends up with: FPC sets collar 105 and the team's collar its own
-        // (never 77, which the deep pass refuses), so a config naming 77 under either no longer
-        // wears the marker.
-        if let Some(field) = reserved_collar_field(&config) {
-            return Err(TaskFailure {
-                code: Code::KitCollarReserved,
-                context: vec![("field", field.to_owned())],
-            });
-        }
         Some(config.encode_with_names(ctx.version, &names).to_vec())
     } else {
         None
@@ -301,18 +290,6 @@ pub(super) fn kit(
         uniform_parameter,
         uni_color: entry,
     })
-}
-
-/// The field of `config` naming the referees' marker collar, `collar` before `winter_collar`;
-/// `None` when neither does. Every player wearing that collar would wear the marker.
-fn reserved_collar_field(config: &KitConfig) -> Option<&'static str> {
-    if config.shirt.collar == REFEREE_MARKER_COLLAR {
-        Some("collar")
-    } else if config.shirt.winter_collar == REFEREE_MARKER_COLLAR {
-        Some("winter_collar")
-    } else {
-        None
-    }
 }
 
 /// The engine whose kit UV layout `layout` names.
