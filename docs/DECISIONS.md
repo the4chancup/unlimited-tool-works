@@ -21241,3 +21241,10 @@ run at its start, even when the run would write nothing to it (an export of kits
 Why: whether a run writes to the save is known only once its exports are read and compiled. The
 setting is wrong for that PES version either way, and one line fixes it.
 Plan: plans/team_compiler/pipeline.md "6. Post-processing" and its spec, edited on `sk/saveearly`.
+
+## 2026-12-04 — team_compiler — `model_name_type_misplaced` looks for boots, glove and hand words only
+Decision: a face type before a model name's end (`face_high_win32.model`) is not reported.
+Why: such a model is face content either way, and upgraded pre-Fox exports keep that name, so
+thousands of good files would be reported. Of the models on this PC, the boots, glove and hand
+words report 42 names, each a real boots, glove or hand model.
+Plan: spec/team_compiler/messages.md, edited on `sk/findings`.

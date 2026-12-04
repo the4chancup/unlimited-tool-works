@@ -207,8 +207,9 @@ One line per piece of work in flight; the items below hold the detail.
   reviews are closed (`A1apkcrate`). The Tactics screen draws from it after release 0.0.3: built
   on its branch, in review (`PITCH/reader/tactics`).
 - The Compiler's accepted usability items (8.22), on branches until release 0.0.3 is cut: a
-  misspelled name's nearest one (`closest`), to review, and a bad savefile refused before the
-  compile (`saveearly`), in review.
+  misspelled name's nearest one (`closest`) and a bad savefile refused before the compile
+  (`saveearly`), in review; a boots model named so that it becomes hair (`misplaced`), built; a
+  team export with no kits (`nokits`), being built.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
   first").
@@ -1517,8 +1518,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         scenario; the changelog's line comes with the merge. Committed there 2026-12-04 (`4c8c0d566`): SWE-2
         Flash's version worked, and the lead fixed a fault its brief had caused (the game's own
         `player-dummy.png` no longer loaded) and made it smaller. The built window draws PES 2017's texture
-        - [~] **S1pitch** the SWE-2.1 round over it, in the same worktree (`.tmp/s1pitch.md`). Then one Astra
-          round, after release 0.0.3's
+        - [x] **S1pitch** the first SWE-2.1 round over it: six accepted, fixed in `a7d0f75df`
+        - [~] **S2pitch** the second, in the same worktree (`.tmp/s2pitch.md`). Then one Astra round, after
+          release 0.0.3's
     - [x] **writer** 2026-12-04 the writer, checked in the game
       - [x] **texture** a pack written back, with a texture replaced. SWE-2 Flash, landed first time;
         merged 2026-12-04 (`1eb0c343`). Every stock pack at hand, written unchanged, is its payload
@@ -5288,9 +5290,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [~] 8.22b the `closest` context field on five codes (`plans/team_compiler/messages.md`
       "A failed name lookup names the nearest existing name") → verify: a test per code with a
       real misspelling (`fpc-on`, a shared folder one letter off), and one with nothing near.
-      - [~] **closest** the field, built by a sidekick on the branch `sk/closest` in
-        `4cc-studio-temp/sk_squad_s3a`, not committed: its diff and `.tmp/brief_closest.notes.md` are to
-        review, then its SWE-2.1 round. It merges after release 0.0.3 is cut
+      - [~] **closest** the field, built on the branch `sk/closest` in `4cc-studio-temp/sk_squad_s3a`
+        (`384a287dc`), which merges after release 0.0.3 is cut
+        - [x] **S1closest** its first SWE-2.1 round: five accepted, fixed in `6767eedac`
+        - [ ] **S2closest** the second: its brief is ready (`.tmp/s2closest.md` there), and it starts once
+          `launchcheck.py swe21` allows another session. Then one Astra round, batched with the
+          branches' others
     - [ ] 8.22c the deep check runs every check whose inputs exist before a compile
       (`plans/team_compiler/gui.md` "Deep check": a gap, not a proposal): first an audit of
       every code the catalog marks "reported by `compile`", each kept with its reason or
@@ -5314,14 +5319,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] 8.22d `model_name_type_misplaced` and `kits_folder_missing`
       (`plans/team_compiler/messages.md`) → verify: a test each, and the full-body team not
       warned
-      - [ ] **misplaced** `model_name_type_misplaced`, pushed beside `fmdl_fcl_hair_fallback` in
-        `file_role_messages` (`team_compiler/src/validation.rs`), a link's too. The type word is
-        looked for in the stem's runs of letters joined by `_` (`boots - Copy` gives `boots`,
-        `glove_l (1)` gives `glove_l`), each tried with `model_suffix`, and `fcl_hair` does not
-        count: that model is hair already
-      - [ ] **nokits** [after closest] `kits_folder_missing`, raised where `missing_kinds`
-        (`aesthetics_export/src/validate/kits.rs`) gives a `Full` team export its empty kits, when
-        the export has no kit folder at all
+      - [x] **misplaced** a warning on a boots, glove or hand model that its name makes part of the
+        hair (`boots2.fmdl`), built on the branch `sk/findings` (`5803d0aab`, worktree
+        `4cc-studio-temp/sk_squad_s2b`, started from `sk/closest`)
+      - [~] **nokits** a warning on a `Full` team export with no kits, on the same branch. The check, its
+        texts and its spec are the lead's, staged there; a sidekick gives the tests' default export
+        a kit (`.tmp/brief_nokits.md`, its notes beside it). Then the lead's review, `just draft-help` and the
+        commit
+      - [ ] **S1findings** [after nokits] one SWE-2.1 round over both, then one Astra round, batched
     - [ ] 8.22e an invalid `settings.toml` keeps the installed look
       (`plans/aesthetics_export/settings_toml.md`) → verify: a Fox compile over an installed
       row keeps it; the defaults with none installed; the pre-Fox patch holds no entry
@@ -5330,8 +5335,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [~] **saveearly** a compile refuses a bad savefile before it reads any export, built on the
         branch `sk/saveearly` (`4cc-studio-temp/sk_squad_s2c`), which merges after release 0.0.3 is
         cut. The live check in the window is the plan's, for later
-        - [~] **S1saveearly** its SWE-2.1 round (`.tmp/s1saveearly.md` there); then one Astra round,
-          batched with the branches' others
+        - [x] **S1saveearly** its first SWE-2.1 round: eight accepted, fixed in `2fc649b32`
+        - [~] **S2saveearly** the second (`.tmp/s2saveearly.md` there); then one Astra round, batched with
+          the branches' others
     - [ ] 8.22g the first run finds the PES version and folder (`plans/core/distribution.md`
       "Data location") → verify: a dialog test over a fake Documents and install tree (no real
       install reached); nothing found keeps the defaults
@@ -8251,10 +8257,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       .tmp/rel003/make_briefs.py <worktree> <commit> <parts> --devin`, which writes
       `.tmp/astra_devin_<part>.md` there:
       - [~] `C1a` sessions: the window's sessions, the crash monitor, Report a problem.
-        Ruled 2026-12-03 (`.tmp/rulings_rel003.md`): 3 accepted, so its SWE-2 loop ends;
-        next a fix slice (`C1a-1` a first run's window records its session, `C1a-3` a second
-        copy's crash files tested end to end, `C1a-4` the readme and help say to take the
-        session's zip out of the report first), then its Astra round
+        Ruled 2026-12-03 (`.tmp/rulings_rel003.md`): 3 accepted and fixed (`fixc1ab`), so its SWE-2 loop
+        ended
+        - [~] **A1a** its Astra round, through Codex since 2026-12-04 10:07
+          (`4cc-studio-temp/review_rel003/.tmp/astra_sessions.run.log`)
       - [~] `C1b` shell: `studio_core`'s shell and widgets. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1b-2` the Help window keeps its
