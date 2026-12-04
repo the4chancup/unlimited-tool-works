@@ -21,24 +21,6 @@ use crate::view::{ActiveRules, abilities, info_strip, live_marks};
 
 use super::sort::SortBy;
 
-/// Each position's full name, a heading's tooltip (the draft's
-/// `POS_FULL`), in `POSITIONS` order.
-const POS_FULL: [&str; 13] = [
-    "Goalkeeper",
-    "Centre Back",
-    "Left Back",
-    "Right Back",
-    "Defensive Midfielder",
-    "Centre Midfielder",
-    "Left Midfielder",
-    "Right Midfielder",
-    "Attacking Midfielder",
-    "Left Wing Forward",
-    "Right Wing Forward",
-    "Second Striker",
-    "Centre Forward",
-];
-
 /// A column group, the group row's headings in the Stats screen's
 /// panels' order.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -106,7 +88,7 @@ pub(super) struct Column {
     /// The column heading's text.
     pub(super) heading: String,
     /// The heading's tooltip: the column's full name (a position's
-    /// code spelled out, `POS_FULL`; any other's the heading itself).
+    /// code spelled out, `POSITIONS_FULL`; any other's the heading itself).
     pub(super) name: String,
     /// The player field whose schema entry keeps the column: a version
     /// that does not store it gets no column (`None` for values every
@@ -398,7 +380,7 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
         columns.push(Column {
             group: Group::Positions,
             heading: code.to_owned(),
-            name: POS_FULL[position].to_owned(),
+            name: abilities::POSITIONS_FULL[position].to_owned(),
             field: Some(PlayerField::PlayablePosition(at as u8)),
             cell: CellRead::Rating(at),
         });
