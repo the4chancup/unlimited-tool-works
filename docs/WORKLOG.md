@@ -200,7 +200,7 @@ One line per piece of work in flight; the items below hold the detail.
   cell keys and the block of cells (`s3a`) merged (`552c14e1`), and the second slices'
   reviews closed (`S2s2`); the typed values (`s3b`), the card
   boxes and the Captain radio (`s3c`) merged and reviewed (`S1s3`), seen beside the draft (`look7`), and the pick
-  lists (`s4`) merged, their review (`S1s4`) running.
+  lists (`s4`) merged and reviewed (`S1s4`).
 - The pitch from the game's own texture (`PITCH`): the draft of its reader, left since
   November, is finished and merged (`reader/crate`), and so is
   the writer (`writer/texture`, `writer/region`), checked in the game (`ingame`); the crate's
@@ -1489,7 +1489,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     install's own `player-dummy.png` on the pitch and in the team picture, the drawing only
     without one (merged `cc113dc2`); its SWE-2 round S1dm (2 accepted, the loop ended): a
     range of pictures reads the game's copy once, and two test gaps, merged `c20681a1`.
-    - [ ] **rounds** the paid review rounds of both commits (Tier 1)
+    - [ ] **rounds** the paid review of both commits, within release 0.0.3's Astra round over the Save editor
+      (`REL003`'s `C1ha`)
 13. [ ] **PITCH** The pitch from the game's own texture, as the placeholder portrait is (the maintainer,
     2026-11-21), the painted pitch staying for a member without the PES folder (DECISIONS
     2026-11-21 "the pitch is the game's own texture when the PES folder is set"). The texture
@@ -1623,7 +1624,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       `squadView` (`squadGroupRows`, `squadCells`, `pressRow`) and DECISIONS; the draft
       driven through every step of SE-GUI-108 (`.tmp/squad/multi_draft.py`, captures
       `.tmp/squad/multi_*.png`)
-    - [ ] **s1** the read-only table and the team selector, on a grid of our own (DECISIONS
+    - [x] **s1** the read-only table and the team selector, on a grid of our own (DECISIONS
       2026-12-01), and the selection the later slices build on: the active cell, its row
       the selected player, and Ctrl+click's rows filled (no edit yet). Split small for SWE-2
       (Claude's weekly usage over pace since 2026-11-29), each subslice briefed once the one
@@ -1714,7 +1715,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         by then: 2 accepted, so the loop ends (`.tmp/duck_rulings.md`)
       - [x] **fixs1squad** 2026-12-04 its two fixes, the lead's (`8c2f9979`): each row's player
         looked up once per draw, and a test of the order ratings and cards sort in
-    - [ ] **s2** [after s1] sorting, the Show row and Live AATF's marks, in three slices on
+    - [x] **s2** [after s1] sorting, the Show row and Live AATF's marks, in three slices on
       SWE-2 Flash:
       - [x] **s2a** a heading's click sorts the rows (SE-GUI-97, but its Cards held clause).
         SWE-2 Flash, 55 minutes, landed first time; merged 2026-12-03 (`70d996a6`). The
@@ -1747,7 +1748,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       - [x] **S2s2** [after fixs1s2] 2026-12-04 the next round over the same, after its fixes, with the keys and the
         block of cells (`s3a`) new to it. 2 accepted, none a wrong result on a real save, so the loop ends
       - [x] **fixs2s2** [after S2s2] 2026-12-04 its two fixes, the lead's, merged (`b256441b`)
-    - [ ] **s3** [after s2] keys and block edits, the selected players' rows taking the
+    - [x] **s3** [after s2] keys and block edits, the selected players' rows taking the
       edits, each write one `Session::edit_entries`, in three slices:
       - [x] **s3a** the keys that move the active cell and the block of cells Shift or a drag
         selects, no edit yet (SE-GUI-109). SWE-2 Flash, 93 minutes, landed first time; merged
@@ -1766,14 +1767,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         wrong and are fixed and merged (`c67bf976`): a held card's blue box beside its grey one, the Captain radio's
         size and place, the text typed over a cell. `gui.py drag` selects no block there, cause not found yet
         (`s5` tries the real pointer): Shift and the arrows select one
-        - [~] **S1look7** its review, within `S1s4`
+        - [x] **S1look7** its review, within `S1s4`
     - [x] **s4** 2026-12-04 the pick lists of Pos and Playing style, and a choice typed over their cells (LB over
       Pos), merged (`b965851e`). SWE-2 Flash's version worked, and the lead rewrote it smaller. The built window
-      matches the draft but for `cell`. A test of the table's marks that failed now and then is fixed with it
-      - [ ] **cell** how the cell looks while its list is open: the maintainer's answer
-        (`docs/maintainer/questions.html#squad-list-cell`)
-      - [~] **S1s4** the SWE-2.1 round over `s4` and `look7`
-      - [ ] **A1squad** [after S1s4] the Squad screen's one paid round (Astra), after the converge rounds of release 0.0.3
+      matches the draft. A test of the table's marks that failed now and then is fixed with it
+      - [x] **cell** 2026-12-04 the cell keeps its look while its list is open (the maintainer), in the draft too
+      - [x] **S1s4** 2026-12-04 the SWE-2.1 round over `s4` and `look7`: none accepted, so its loop ends
+      - [ ] **A1squad** [after S1s4] the Squad screen's one paid round (Astra), after the converge rounds of release 0.0.3.
+        Its Settled list says egui's `consume_key` ignores a held Shift when the pattern names none (`S1s4-2`)
     - [ ] **s5** [after s4/A1squad] the screen shown in every build, once release 0.0.3 is cut: the version
       gate removed, a block of cells dragged with the real pointer in the built window (`look7`),
       the help's lines on it written and the Show row's settings put in the bundled
@@ -8559,13 +8560,13 @@ points there.
   whatever gloves he brings. The game does it, and no PES 2015 to 2017 export on record gives such a player gloves, so
   the compiler stays as it is (`docs/spec/aesthetics_export/player_folders.md`, "`ingame_face` marker"). Shots in
   `.tmp/lead/ingame_gloves2/findings.md`
-- [ ] **APPLOCK** The Save editor's locked Appearance screen ("Aesthetics from exports" on) departs from its draft in two
+- [x] **APPLOCK** The Save editor's locked Appearance screen ("Aesthetics from exports" on) departs from its draft in two
   places, found 2026-12-04 when the two were compared with the lock on for the first time
   - [x] **gap** 2026-12-04 the "Apply aesthetics patch" link stood 7 points lower than the draft's, with everything under
     it: fixed and merged (`8d637971`), seen in the built window and reviewed
-  - [ ] **dim** the build dims the groups' titles and labels, the draft only the controls: waits on the maintainer's card
-    `docs/maintainer/questions.html#appearance-lock-dimming`. The draft also leaves Physique's boxes lit, a slip to fix
-    with the answer
+  - [x] **dim** 2026-12-04 the draft dims each group whole, as the build does (the maintainer), Physique's boxes included.
+    The build showed a dimmed 1 for the Dribbling motion on the games without one, and now shows the `-` of every
+    other missing number
 - [x] **popclick** 2026-12-04 a click on a player on the Gameplan pitch opens his popover even when its press and release
   come in one frame, as a touchpad's tap can: before, the popover closed as it opened. Merged (`b9ae5c81`)
   - [x] **S1popclick** its SWE-2.1 round, read within `SQUAD/s3/S1s3`: no concern

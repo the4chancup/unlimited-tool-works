@@ -106,10 +106,7 @@ fn randomize_draws_within_pes15s_measured_tops_one_undo_entry() {
     let nodes = scroll_into_view(&mut window, &mut view, |node| {
         node.role() == Role::Label && node.value() == Some("Dribbling motion")
     });
-    let dribbling = right_of_label(&nodes, "Dribbling motion", Role::SpinButton)
-        .into_iter()
-        .find(|node| node.is_disabled())
-        .expect("the disabled dribbling motion");
+    let dribbling = disabled_dash(&nodes, "Dribbling motion");
     assert_eq!(
         tooltip_after_hover(&mut window, &mut view, centre(dribbling)),
         Some("PES 20+".to_string()),

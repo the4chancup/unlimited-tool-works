@@ -370,6 +370,15 @@ input[type=checkbox]:indeterminate, input[type=checkbox]:checked:indeterminate {
 .aprow.fpcrow > :first-child { flex: 1; }
 .aprow.fpcrow > :last-child { flex: none; }
 #appearance-screen .group { margin: 4px 0; }
+/* Under the lock a group fades whole, its frame, title and labels with it, as egui draws a disabled
+   ui: everything in it keeps its resting look, at half opacity. */
+#appearance-screen.locked .group { opacity: .5; }
+#appearance-screen.locked :is(input, select, button):disabled { opacity: 1; color: #b4b4b4; }
+#appearance-screen.locked button:disabled { background: var(--widget); }
+#appearance-screen.locked .group .cb { color: inherit; }
+#appearance-screen.locked .palette .swatch { opacity: 1; }
+#appearance-screen.locked .slval { pointer-events: none; box-shadow: none; }
+#appearance-screen.locked :is(.gate, td.ilabel.off) { opacity: 1; }
 /* Under each title the gap the Stats screen's panels have under theirs. */
 #appearance-screen .group > .strong { display: block; margin-bottom: 4px; }
 #appearance-screen .group > .strong + .row { margin-top: 0; }
@@ -5752,7 +5761,9 @@ function squadPick(rows, cols) {
   const s = combo(col.choices, col.get(p), x => {
     squadSetBlock(rows, cols, c => c.choices === col.choices, x, col.label);
   });
-  cell.innerHTML = "";
+  // The cell keeps its look: the dropdown only gives its list a place to open.
+  if (getComputedStyle(cell).position === "static") cell.style.position = "relative";
+  s.style.cssText = "position:absolute; inset:0; width:100%; height:100%; opacity:0; pointer-events:none";
   cell.append(s);
   comboPopup(s);
 }
@@ -6434,7 +6445,7 @@ function appearanceTab(p) {
     h("div", { class: "aprow" }, phys, h("div", { class: "apcol" }, motion, flags)));
   if (!en) [fpcGroup, colors, cutscenes, body].forEach(dis);
   // The lock's line and switch first, over everything they govern.
-  return h("div", { id: "appearance-screen" }, ...lines,
+  return h("div", { id: "appearance-screen", class: en ? "" : "locked" }, ...lines,
     h("div", { class: "aprow fpcrow" }, fpcGroup, colors), body, cutscenes);
 }
 
