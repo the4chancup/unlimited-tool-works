@@ -49,7 +49,7 @@ pub(crate) struct PlanReport {
     pub(crate) manifest: BuildManifest,
     /// Planning's findings (`team_colors_missing`, `link_combined`, `kit_texture_not_used`,
     /// `kit_config_generated`, `kit_placeholder`, `kit_variant_model_left_out`,
-    /// `collar_id_conflict`, `model_gltf_unsupported`).
+    /// `model_gltf_unsupported`).
     pub(crate) messages: Vec<Message>,
 }
 

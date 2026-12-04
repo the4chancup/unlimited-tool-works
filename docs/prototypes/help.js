@@ -205,7 +205,7 @@ const BUILD_HELP = {
         },
         {
           "code": "collar_id_conflict",
-          "effect": "The file is left out and the team's kits keep their own collars.",
+          "effect": "The file is left out, and no kit wears it.",
           "severity": "Error",
           "when": "The collar is already taken: by another team's export, by another file of this one (an export brings one collar), or by the compiler, which keeps 77 and 105."
         },
@@ -729,7 +729,7 @@ const BUILD_HELP = {
           "code": "model_gltf_unsupported",
           "effect": "The folder is left out, and a player folder linking it is left out with it (a `Collars/` or `Common/` file is left out alone), even with `pass_through` on. Convert the model to the game's own format.",
           "severity": "Error",
-          "when": "A model is a `.glb` or `.gltf`, which the compiler does not read yet, with none of its name in the game's own format beside it. `compile` reports it, `check` does not."
+          "when": "A model is a `.glb` or `.gltf`, which the compiler does not read yet, with none of its name in the game's own format beside it. `compile` reports it; `check` reports it for a `Collars/` file alone."
         },
         {
           "code": "model_conversion_failed",

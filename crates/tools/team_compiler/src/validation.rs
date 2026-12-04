@@ -63,7 +63,7 @@ pub(crate) struct CheckedSource {
     /// The source.
     pub(crate) source: ExportSource,
     /// Its findings: its route's when it was set aside, else its issues and its identity, then
-    /// `duplicate_aesthetics_export` when another export resolved to its team.
+    /// those that take every source of the run (`finish_sources`).
     pub(crate) messages: Vec<Message>,
     /// The export with its identity resolved; `None` when a finding dropped it.
     pub(crate) resolved: Option<ResolvedAestheticsExport>,

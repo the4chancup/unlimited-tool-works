@@ -1210,7 +1210,7 @@ not a serial scheduling requirement.
   way showed the plain neckline of a collar ID with no model, where a copy of the stock FMDL
   under the same ID drew its collar (4.y-ingame2, 2026-10-10).
 
-  A glTF collar is dropped at planning with `model_gltf_unsupported` as a player folder's is,
+  A glTF collar is dropped in validation with `model_gltf_unsupported`, so `check` reports it too,
   the file alone, since a collar is its own unit (its export compiles without it, as it does
   without a conflicting one). A collar already in the target's format, a `.model` on pre-Fox as
   an FMDL on Fox, is written unchanged, its author's material names kept: the author made it

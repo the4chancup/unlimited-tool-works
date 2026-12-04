@@ -158,7 +158,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "collar_id_conflict",
         CatalogSeverity::Error,
         r#"The collar is already taken: by another team's export, by another file of this one (an export brings one collar), or by the compiler, which keeps 77 and 105."#,
-        r#"The file is left out and the team's kits keep their own collars."#,
+        r#"The file is left out, and no kit wears it."#,
     ),
     (
         "logo_fit_applied",
@@ -679,7 +679,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "model_gltf_unsupported",
         CatalogSeverity::Error,
-        r#"A model is a `.glb` or `.gltf`, which the compiler does not read yet, with none of its name in the game's own format beside it. `compile` reports it, `check` does not."#,
+        r#"A model is a `.glb` or `.gltf`, which the compiler does not read yet, with none of its name in the game's own format beside it. `compile` reports it; `check` reports it for a `Collars/` file alone."#,
         r#"The folder is left out, and a player folder linking it is left out with it (a `Collars/` or `Common/` file is left out alone), even with `pass_through` on. Convert the model to the game's own format."#,
     ),
     (
