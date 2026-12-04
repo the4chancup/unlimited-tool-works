@@ -29,13 +29,9 @@ One line per piece of work in flight; the items below hold the detail.
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
   is under way; the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
   `SQUAD/s5` and its paid review come before the cut; the lead's audit and
-  design-health pass are done, and the converge review's first round
-  (`REL003/converge/review`, `C1`) runs. The checkpoint passed at `006a20f1` (`s1d`,
-  `hide` and `fixs4ab`).
-  Select all similar players' review is closed (`REL003/similar`: the paid round `P1ab`'s
-  fixes `fixp1ab` merged `1ac213da`). The converge parts are ruled and their fixes merged;
-  their Astra rounds run, the exports' (`A1e`) done, and the checkpoint over the fixes
-  passed at `53270545`. The
+  design-health pass are done. The converge parts are ruled and their fixes merged;
+  their Astra rounds run (`REL003/converge/review`), the exports' (`A1e`) done. The last checkpoint passed at
+  `f380aa61`, with no mutation survivor; one more follows the rounds' fixes. The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
@@ -5321,7 +5317,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         is written (`.tmp/lead/brief_collars.md`); the lead first has TC-CMN-03 and TC-REF-07 say that `check`
         finds the same
       - [ ] **variants** [after collars] `kit_variant_model_left_out`, `kit_variant_missing`,
-        `kit_variant_mtl_differs`, `shared_texture_conflict`
+        `kit_variant_mtl_differs`, `shared_texture_conflict`. Read for the brief: the first moves as it is
+        (`kit_variant_model_messages` takes the export alone). The next two are decided inside the tasks, as the copies are
+        packed, and need a lookup both callers share. The last compares converted bytes, where `check` would have the
+        sources' bytes: two files of one path in two formats always differ there
       - [ ] **kits** [after variants] `kit_colors_missing`, `logo_upscaled`, and the three findings on an
         installed kit config: `kit_config_fpc_unpatched`, `kit_config_collar_unpatched`,
         `kit_config_version_clamped`
@@ -5348,19 +5347,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       "Data location") → verify: ST-RUN-14, over a fake Documents tree. Drafted (`docs/prototypes/index.html`,
       the settings file set to none). Built on the branch `sk/firstrun` (`f9a8efd9a`, worktree
       `4cc-studio-temp/sk_squad_s3a`), compared with its draft in the built window
-      - [~] **S1firstrun** one SWE-2.1 round over it, running (`.tmp/s1firstrun.run.log` there), then one Astra round,
-        batched with the other branches' after 0.0.3's
+      - [x] **S1firstrun** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: two accepted, fixed in `4ace121a0`.
+        Then one Astra round, batched with the other branches' after 0.0.3's
     - [ ] 8.22h the context the findings' texts need (P22, accepted 2026-10-26;
       `plans/team_compiler/messages.md` "A finding carries the context its text needs"),
       before the texts that read it → verify: a test per code reading the new field
       - [~] **context** the five findings an export's files give: which cause, which other folder, which
         format, which names. Built (`634b4c787`) and merged into `sk/findings`, in `4cc-studio-temp/sk_squad_s2b`
-        - [~] **S1context** one SWE-2.1 round over it, running in `4cc-studio-temp/sk_squad_s2c`
-          (`.tmp/s1context.run.log`), then the batched Astra round
+        - [x] **S1context** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: two accepted, fixed in
+          `5b313fee1` and merged. Then the batched Astra round
       - [~] **aatfplayer** a `check-aatf` line names its player, built on the branch `sk/aatfplayer` (`43f10b52c`,
         worktree `4cc-studio-temp/sk_squad_s2a`), which merges after 0.0.3's cut
-        - [~] **S1aatfplayer** one SWE-2.1 round over it, running (`.tmp/s1aatfplayer.run.log` there), then the batched
-          Astra round
+        - [x] **S1aatfplayer** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: four accepted, fixed in
+          `63e1cf92a`. Then the batched Astra round
       - [x] **parts** the three merge conflicts name the two models that disagree, and
         `model_conversion_failed` its stage (`2a7e9427d`, merged into `sk/findings`). `S1findings` reviews it with
         the others
