@@ -119,6 +119,10 @@ Run every command from the repository root. Screenshots go under `.tmp/` (gitign
      `down wait:1 a wait:5` (Edit Player), `a wait:6` (4chan Cup), `down:38 wait:1 a wait:5` (/out/),
      then `a wait:4` and `down:5 wait:1 a wait:7` (Appearance). `hold:rt:1` zooms in and
      `hold:rs-down:0.5` moves the view up to the neck.
+   - **PES 19, a match**, the only place to see the referees, from the title screen: `a wait:6` (top menu),
+     `rb wait:1` (Kick Off), `a wait:4` (Exhibition Match), `a wait:4` (controller), `a wait:3 a wait:4` (a warning
+     and a message), `a wait:3 a wait:3` (4chan Cup, /a/ at home), `a wait:3 a wait:4` (4chan Cup, /aco/ away),
+     `a` (KICK-OFF). After the line-up, `a wait:2` starts play.
    - **A match's walkout** (keys; the enters accept the last match's teams, which the game
      remembers only when that match was quit from the pause menu):
      `keys 17 wait:12 enter wait:3 enter wait:12 enter wait:5 enter wait:5 enter wait:2 enter

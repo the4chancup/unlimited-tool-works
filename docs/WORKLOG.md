@@ -212,7 +212,7 @@ One line per piece of work in flight; the items below hold the detail.
   enlarged logo (`kits`), reviewed; a texture set with no file for a kit (`variants`), reviewed; two shared folders holding
   different textures of one name (`conflict`), reviewed; an installed kit that cannot take the FPC values or
   the collar (`kitconfigs`), reviewed. Each finding's line says what was left out (`phrase`), reviewed. The referees' marker
-  moves to collar 255 and takes its picture from the referee kits' texture on PES 18-21 (`collarids/marker`), in an in-game test.
+  becomes `referee_collar_255.fmdl` on PES 18-21 (`collarids/marker`), where it shows in game at last.
 - Rulings of the maintainer that large worklog cuts removed are being checked against what the suite does today (`RULINGS/audit`).
 - The Save editor's portraits read again when UTW comes back into view (`portraits`), reviewed, on its branch until 0.0.3 is cut.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
@@ -5740,9 +5740,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   had it, the marker was built the other way two days later, and the note was cut from the worklog on 2026-11-11 (`58dc5b7f1`, 7,854 lines)
   - [~] **RULINGS/audit** 433 items that mention the maintainer were cut from the worklog by large commits, with their text in no other document (`.tmp/lead/lost_rulings.py`,
     `.tmp/rulings_audit/items.md`). SWE-2.1 checks each against today's documents and code, in nine parts, in `4cc-studio-temp/rulings_audit` (`.tmp/rulings_<n>.md`, results
-    in `rulings_<n>.findings.md`). Parts 2 to 4 are done.
+    in `rulings_<n>.findings.md`). Parts 1 to 8 are done.
     Part 10 is the 63 items that smaller cuts removed (`.tmp/lead/lost_rulings_small.py`)
-  - [ ] **RULINGS/fix** each ruling found lost or contradicted: checked by the lead, then put in its plan and in DECISIONS, with an item for what must be built. The ones only the
+  - [~] **RULINGS/fix** (done: the Ruleset editor's Blank button `bd955a6ae`, hidden meshes in `red_divergences.md`, `music_export`'s audit as 10.0j; left: item 324, a decision that
+    `team_compiler`'s mutants run on the PC alone, dropped in `scripts/mutation/mutants.py` with no entry: log it and close its stale worklog issue;
+    item 328, 8 GiB for the VPS's mutation runs, where `docs/RUNBOOK.md` has a cap that follows the host's free memory: log which holds) each ruling found lost or contradicted: checked by the lead, then put in its plan and in DECISIONS, with an item for what must be built. The ones only the
     maintainer can settle go to the questions page
   - [ ] **RULINGS/control** what stops a ruling from living in the worklog alone, and a note that says "settle before <step>" from being passed over when the step is built. Chosen
     once the audit shows how often each happened
@@ -5762,25 +5764,23 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] **collarids/fox** 2026-12-04 PES 2019 draws a collar model under 255 on a player and one under 200 on a keeper, so the referees'
     marker takes 255 (`.tmp/ingame/collar_ids19/findings.md`, both front shots looked at)
   - [x] **collarids/refs** 2026-12-04 whether PES 2019's referees show the marker in a match. Under collar 255 they do not (`.tmp/ingame/collar_refs19/findings.md`, its shots looked at):
-    - Their kits name 255, and the model and its texture are installed. The model's shader is `fox3ddf_blin`, with which a collar drew nothing on PES 2021 either
-      (`spec/team_compiler/pipeline.md` "Collars"). So it cannot have shown under 77 on PES 18-21, and no test of ours had ever seen it there
+    - Their kits name 255, and the model and its texture are installed, but under `collar_255.fmdl`, which the referees do not load (`collarids/marker/ingame`). It cannot have
+      shown under 77 either, and no test of ours had ever seen it there
     - The officials did stand on a picture: the last one that Red wrote into this install's `dt00_x64.cpk`, which the game draws by itself. Clean PES 2018 and 2020 installs
       have none
     - [x] **collarids/refs/face** 2026-12-04 as a part of each referee's face model, which draws its own textures, the marker shows on PES 2019, flat on the ground
       (`.tmp/ingame/collar_refs19b/findings.md`, its close shot looked at). The build is `4cc-studio-temp/collar_refs19b`, made by hand from the cup's export
     - `E:\PES2019\download` holds the cup's DLC since 2026-12-04, copied from the external drive for these checks, with the test's referees in place of `4cc_35_referees.cpk`:
       the folder is emptied after `collarids/marker`
-  - [~] **collarids/marker** the marker as a collar that draws the referee kits' texture, on `sk/findings` (`plans/team_compiler/referees.md`):
-    - [~] **collarids/marker/ingame** which collar file PES 2019's referees load, and which collar material shows the marker there: a match run by SWE-2.1
-      (`.tmp/lead/ingame_collarrefs19d.md`, findings in `.tmp/ingame/collar_refs19d/`). The build is `4cc-studio-temp/collar_refs19d`
-      - The game's own referee collars are `referee_collar_<ID>.fmdl` on every version, their main material `uni_referee_shirt`. A PES 2017 referee draws that file and needs
-        `collar_<ID>` to exist. A PES 2021 one drew `collar_077` in a test of October (worklog at `714f7088d`), so both names are in this match
-      - `collar_255` holds strips and `referee_collar_255` squares, five each, with these materials in order: the stock collar's first with the marker's alpha flags (128), then with
-        the stock collar's (0), its last with each, and the marker's own
-      - The third match (`collar_refs19c`) tested nothing: an `overrides/` file at `collar_255.fmdl` makes the compiler leave the referees' kits on collar 105
-      - If none shows the logo, or none with transparent corners, the marker becomes a face part, which did show (`collarids/refs/face`)
-    - [ ] **collarids/marker/build** the bundled model with the material that worked, and the marker's texture as `referee_<N>.ftex` for every referee kit
-      (`processing/referee_marker.rs`). TC-REF-04, TC-REF-06 and TC-REF-08 follow. Then one more match, and `E:\PES2019\download` is emptied
+  - [~] **collarids/marker** the marker as `referee_collar_255.fmdl`, as it is otherwise, on `sk/findings` (`plans/team_compiler/referees.md`):
+    - [x] **collarids/marker/ingame** 2026-12-04 PES 2019's referees load `referee_collar_<ID>.fmdl`, and the marker shows there with its own material, as a round logo with
+      transparent corners (`.tmp/ingame/collar_refs19d/line11.png`, looked at). The game's collar materials gave filled or black squares. An October test on PES 2021 had a referee
+      draw `collar_077` (worklog at `714f7088d`): its files are gone, so PES 2021 is owed a match (`pes21` below)
+    - [x] **collarids/marker/build** 2026-12-04 the change itself, `616d358f3` on `sk/findings`. Its review is the batched Astra round over the findings' branches
+    - [~] **collarids/marker/match** the compiler's own output in a PES 2019 match: the logo under each official, and the officials there with no `collar_255` installed, which a
+      PES 2017 referee needs. Its files are built and in place (`4cc-studio-temp/collar_refs19e`): launch
+      `.tmp/lead/ingame_collarrefs19e.md` on SWE-2.1 once `ingame_collarrefs19d`'s session has ended, since the third run closed the fourth's game. `E:\PES2019\download` is emptied after it
+    - [ ] **collarids/marker/pes21** the same match on PES 2021. It is on the external drive alone (42 GB), and `E:` has 30 GB free
   - [x] **collarids/fpc** 2026-12-04 FPC's empty collar stays at 105 (the maintainer)
 
 ### Releases 0.0.1 and 0.0.2 — the preview builds
