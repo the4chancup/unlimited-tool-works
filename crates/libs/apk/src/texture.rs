@@ -119,11 +119,11 @@ impl Texture {
 
     /// The whole atlas decoded to RGBA, one byte a channel.
     pub fn to_rgba(&self) -> Result<RgbaImage, Error> {
-        let blocks_wide = u64::from(self.width).div_ceil(4);
-        let blocks_high = u64::from(self.height).div_ceil(4);
+        self.check_blocks(self.format)?;
+        let pixels = u64::from(self.width) * u64::from(self.height);
         let pixels_len = match self.format {
-            PixelFormat::Argb8888 => u64::from(self.width) * u64::from(self.height) * 4,
-            PixelFormat::Bc3 => blocks_wide * blocks_high * 16,
+            PixelFormat::Argb8888 => pixels * 4,
+            PixelFormat::Bc3 => pixels,
         };
         let needed = HEADER_LEN as u64 + pixels_len;
         if (self.data.len() as u64) < needed {
@@ -134,39 +134,31 @@ impl Texture {
             });
         }
         let pixels = &self.data[HEADER_LEN..needed as usize];
-        let image = match self.format {
-            PixelFormat::Argb8888 => {
-                let rgba = pixels
-                    .as_chunks::<4>()
-                    .0
-                    .iter()
-                    .flat_map(|&[a, r, g, b]| [r, g, b, a])
-                    .collect();
-                RgbaImage::from_raw(self.width, self.height, rgba)
-            }
+        let rgba = match self.format {
+            PixelFormat::Argb8888 => pixels
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .flat_map(|&[a, r, g, b]| [r, g, b, a])
+                .collect(),
             PixelFormat::Bc3 => {
                 let mut blocks = pixels.to_vec();
                 for word in blocks.as_chunks_mut::<2>().0 {
                     word.swap(0, 1);
                 }
-                // The decoder writes whole blocks: decode at the block-rounded
-                // size, then crop.
-                let padded_width = blocks_wide as u32 * 4;
-                let padded_height = blocks_high as u32 * 4;
                 let mut rgba = vec![0u8; pixels_len as usize * 4];
                 decompress_blocks_as_rgba8(
                     CompressionVariant::BC3,
-                    padded_width,
-                    padded_height,
+                    self.width,
+                    self.height,
                     &blocks,
                     &mut rgba,
                 );
-                RgbaImage::from_raw(padded_width, padded_height, rgba).map(|padded| {
-                    image::imageops::crop_imm(&padded, 0, 0, self.width, self.height).to_image()
-                })
+                rgba
             }
         };
-        Ok(image.expect("the buffer holds exactly width x height pixels"))
+        Ok(RgbaImage::from_raw(self.width, self.height, rgba)
+            .expect("the buffer holds exactly width x height pixels"))
     }
 
     /// Errors when `format` cannot hold the texture: BC3 stores whole blocks.
@@ -204,7 +196,6 @@ impl Texture {
                 actual: image.dimensions(),
             });
         }
-        self.check_blocks(self.format)?;
         let mut atlas = self.to_rgba()?;
         image::imageops::replace(&mut atlas, image, x0.into(), y0.into());
         let encoded = encode_pixels(&atlas, self.format);

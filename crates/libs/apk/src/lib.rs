@@ -152,8 +152,9 @@ pub enum Error {
         /// The image's width and height.
         actual: (u32, u32),
     },
-    /// `replace_texture` was asked to store as BC3 a texture whose sides are
-    /// not multiples of 4, which Direct3D does not load.
+    /// A texture whose sides are not multiples of 4 is stored as BC3, or
+    /// `replace_texture` was asked to store it so: Direct3D loads no such
+    /// texture.
     #[error("texture {texture} is {}x{} pixels; BC3 needs multiples of 4", size.0, size.1)]
     SizeNotInBlocks {
         /// The texture's name.
@@ -1074,7 +1075,11 @@ mod tests {
     fn a_texture_replaced_before_another_moves_the_later_record() {
         let mut apk = read(PES21).unwrap();
         let tex001 = apk.texture(1).unwrap().to_rgba().unwrap();
-        let atlas = apk.texture(0).unwrap().to_rgba().unwrap();
+        let atlas = swapped_rb(&apk.texture(0).unwrap().to_rgba().unwrap());
+        assert!(
+            atlas.pixels().any(|pixel| (1..255).contains(&pixel[3])),
+            "premise: the atlas has half-transparent pixels"
+        );
         let stock = apk.streams[0].len();
         for (format, size) in [
             (PixelFormat::Argb8888, Ordering::Greater),
@@ -1092,13 +1097,14 @@ mod tests {
             assert_eq!(back.texture(1).unwrap().to_rgba().unwrap(), tex001);
             let decoded = back.texture(0).unwrap().to_rgba().unwrap();
             for (got, want) in decoded.pixels().zip(atlas.pixels()) {
-                if want[3] == 255 {
-                    for channel in 0..4 {
-                        assert!(
-                            got[channel].abs_diff(want[channel]) <= 8,
-                            "{got:?} against {want:?}"
-                        );
-                    }
+                // A BC3 block has 8 alphas, so one can be half a seventh of
+                // the range off; a see-through pixel's colour is anything.
+                let colour = if want[3] == 255 { 8 } else { 255 };
+                for (channel, most) in [colour, colour, colour, 19].into_iter().enumerate() {
+                    assert!(
+                        got[channel].abs_diff(want[channel]) <= most,
+                        "{got:?} against {want:?}"
+                    );
                 }
             }
         }
@@ -1115,6 +1121,12 @@ mod tests {
                 size: (255, 126),
                 ..
             })
+        ));
+        let mut stored = apk.texture(1).unwrap().clone();
+        stored.format = PixelFormat::Bc3;
+        assert!(matches!(
+            stored.to_rgba(),
+            Err(Error::SizeNotInBlocks { .. })
         ));
         apk.replace_texture(1, &image, PixelFormat::Argb8888)
             .unwrap();
@@ -1169,9 +1181,6 @@ mod tests {
             let region = apk.region(name).unwrap().clone();
             let atlas = apk.texture(0).unwrap().to_rgba().unwrap();
             let (width, height) = (region.x1 - region.x0, region.y1 - region.y0);
-            let crop = |atlas: &RgbaImage| {
-                image::imageops::crop_imm(atlas, region.x0, region.y0, width, height).to_image()
-            };
             // Red rises to the right and green downwards, so a pixel out of place shows.
             let image = RgbaImage::from_fn(width, height, |x, y| {
                 image::Rgba([(x * 255 / width) as u8, (y * 255 / height) as u8, 220, 255])
@@ -1180,16 +1189,21 @@ mod tests {
             apk.replace_region(name, &image).unwrap();
             let back = read(&apk.write(Wrapper::None)).unwrap();
             let back_atlas = back.texture(0).unwrap().to_rgba().unwrap();
-            // A block at the region's edge mixes in a little of its neighbours.
-            for (got, want) in crop(&back_atlas).pixels().zip(image.pixels()) {
-                for channel in 0..4 {
-                    assert!(
-                        got[channel].abs_diff(want[channel]) <= 48,
-                        "{name}: {got:?} against {want:?}"
-                    );
-                }
-            }
-            assert_outside_equal(&atlas, &back_atlas, touched_blocks(&region));
+            // The blocks touched are those of the whole atlas encoded with the image in its
+            // place, the neighbours' pixels they share included.
+            let mut whole = atlas.clone();
+            image::imageops::replace(&mut whole, &image, region.x0.into(), region.y0.into());
+            let mut encoded = before.clone();
+            encoded
+                .replace_texture(0, &whole, PixelFormat::Bc3)
+                .unwrap();
+            let encoded = encoded.texture(0).unwrap().to_rgba().unwrap();
+            let (x0, y0, x1, y1) = touched_blocks(&region);
+            let touched = |atlas: &RgbaImage| {
+                image::imageops::crop_imm(atlas, x0, y0, x1 - x0, y1 - y0).to_image()
+            };
+            assert!(touched(&back_atlas) == touched(&encoded), "{name}");
+            assert_outside_equal(&atlas, &back_atlas, (x0, y0, x1, y1));
             assert_eq!(back.textures()[1..], before.textures()[1..]);
             assert_eq!(back.streams[1..], before.streams[1..]);
         }
@@ -1211,8 +1225,12 @@ mod tests {
         });
         let atlas = apk.texture(1).unwrap().to_rgba().unwrap();
 
+        let first = apk.streams[0].clone();
         apk.replace_region("gmPlanIconTactics-0", &image).unwrap();
-        let back = read(&apk.write(Wrapper::None)).unwrap();
+        let written = apk.write(Wrapper::None);
+        assert_records_described(&written, PES21_AREA, PES21_TEX000_RECORD, 2);
+        let back = read(&written).unwrap();
+        assert_eq!(back.streams[0], first, "the first texture's record");
         let back_atlas = back.texture(1).unwrap().to_rgba().unwrap();
         let back_region =
             image::imageops::crop_imm(&back_atlas, region.x0, region.y0, width, height).to_image();

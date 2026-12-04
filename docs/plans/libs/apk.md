@@ -79,7 +79,7 @@ byte of +20, the pixels from +64. Two formats are in the games' files:
 - `0x15`: ARGB8888, four bytes a pixel in that order;
 - `0x1A`: BC3, its blocks stored as big-endian 16-bit words, so each word's two bytes are
   swapped before the blocks are decoded (through `block_compression`, as `dds_convert`
-  decodes).
+  decodes). The games' files store BC3 only at sides that are multiples of 4, so other sides are refused.
 
 Another format is refused with its number. The image's own length field (+12) is stale on
 the patch's files and is not read.
