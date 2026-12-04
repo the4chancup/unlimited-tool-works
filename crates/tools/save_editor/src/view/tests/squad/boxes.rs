@@ -234,5 +234,21 @@ fn the_boxes_are_12_points_across_in_the_enabled_colours() {
         let painted = painted.expect("the box's fill");
         assert_eq!(painted.rect.size(), egui::Vec2::splat(12.0), "{name}");
         assert_eq!(painted.fill, fill, "{name}");
+        let off = painted.rect.center() - at;
+        assert!(off.length() < 0.6, "{name}'s box is {off} off its cell");
     }
+    // The captain's radio, as wide as a box with its 1-point edge, under the middle of its heading.
+    let heading = heading_bounds(&nodes, "Captain");
+    let row = centre(cell_in_row(&nodes, "P72201", "Captain", Role::RadioButton));
+    let circles: Vec<_> = shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Circle(shape) if shape.fill == visuals.selection.bg_fill => Some(shape),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(circles.len(), 1, "one captain: {circles:?}");
+    assert_eq!(circles[0].radius * 2.0 + 1.0, 12.0);
+    let off = circles[0].center - egui::pos2(((heading.x0 + heading.x1) / 2.0) as f32, row.y);
+    assert!(off.length() < 0.8, "the radio is {off} off its cell");
 }
