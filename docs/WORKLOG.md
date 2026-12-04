@@ -210,7 +210,8 @@ One line per piece of work in flight; the items below hold the detail.
   played (`8.22g`) and more context in five findings (`context`), reviewed. What only a compile reported moves into `check`: a
   model's missing textures (`fmdl`), reviewed; two teams replacing one collar (`collars`), reviewed; a kit's missing colors and an
   enlarged logo (`kits`), in review; a texture set with no file for a kit (`variants`), in review; two shared folders holding
-  different textures of one name (`conflict`), with its sidekick. On PES 2017, collar IDs past the stock ones are tried in game
+  different textures of one name (`conflict`), with its sidekick; an installed kit that cannot take the FPC values or
+  the collar (`kitconfigs`), in review. On PES 2017, collar IDs past the stock ones are tried in game
   (`collarids/game`).
 - The Save editor's portraits read again when UTW comes back into view (`portraits`), reviewed, on its branch until 0.0.3 is cut.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
@@ -5338,9 +5339,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`9241d2870`)
         - [~] **S1kits** its SWE-2.1 round, running: the brief is `.tmp/lead/s1kits.md`, for the worktree
           `4cc-studio-temp/sk_squad_s2a` (`fill_brief.py s1kits`). Then the batched Astra round
-      - [ ] **kitconfigs** [after kits] the three findings on an installed kit config: `kit_config_fpc_unpatched`,
-        `kit_config_collar_unpatched`, `kit_config_version_clamped`. `check` reads the installed CPKs' file lists and no
-        file in them but the shared-IDs records, so it first has to read the teams' kit configs there
+      - [x] **kitconfigs** 2026-12-04 an installed kit that the compile cannot give the FPC values or the team's collar
+        (`kit_config_fpc_unpatched`, `kit_config_collar_unpatched`), or whose name position it lowers
+        (`kit_config_version_clamped`), is reported by `check`. The lead's, `d97da18cd` on `sk/findings`
+        - [~] **S1kitconfigs** its SWE-2.1 round, running on `sk/kitconfigs` (`4cc-studio-temp/sk_squad_s2c`): the brief is
+          `.tmp/lead/s1kitconfigs.md`. Then the batched Astra round
     - [ ] 8.22d `model_name_type_misplaced` and `kits_folder_missing`
       (`plans/team_compiler/messages.md`) → verify: a test each, and the full-body team not
       warned
@@ -5727,7 +5730,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     collars end at 101, the cup's FPC kits already wear 105
   - [~] **collarids/game** an in-game run on PES 2017 with a visible model under 255 and under 200, to tell "no ID past the stock set"
     from "not 255". The test CPK is built, its models put there by the data directory's `overrides/`, and the run's brief is
-    `.tmp/lead/ingame_collarids.md` (SWE-2.1). Then the same on a Fox game, with a referee wearing the marker under 255:
+    `.tmp/lead/ingame_collarids.md` (SWE-2.1). It runs, writing `.tmp/ingame/collar_ids/findings2.md`; a first run stopped before
+    the game started (`7b096ff20`). Then the same on a Fox game, with a referee wearing the marker under 255:
     `E:\PES2019` has no DLC, so its files would go through Sider
   - [ ] **collarids/move** [after game] the new IDs in the compiler. FPC's also needs the empty model under its new ID on every install,
     where the cup's `4cc_04_fpc.cpk` has it as 105, and kits compiled before the move still wear 105
