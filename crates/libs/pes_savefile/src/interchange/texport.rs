@@ -85,10 +85,14 @@ pub enum TexportError {
     /// A record codec failed.
     #[error(transparent)]
     Codec(#[from] CodecError),
-    /// A roster slot and its player record disagree.
-    #[error("roster slot {slot} holds player {roster}, the record is {player}")]
+    /// A roster slot and its player record disagree. The text names the
+    /// place as the player list numbers it, from 01.
+    #[error(
+        "place {:02} of the roster names player {roster}, but the file holds player {player} there",
+        *.slot + 1
+    )]
     RosterMismatch {
-        /// The roster slot.
+        /// The roster slot, numbered from 0.
         slot: usize,
         /// The roster's player id.
         roster: u32,
@@ -1214,6 +1218,13 @@ mod tests {
                 } if slot == s0 && roster == first && player == second
             ),
             "{err:?}"
+        );
+        assert_eq!(s0, 0, "premise: the first place is filled");
+        assert_eq!(
+            err.to_string(),
+            format!(
+                "place 01 of the roster names player {first}, but the file holds player {second} there"
+            )
         );
     }
 

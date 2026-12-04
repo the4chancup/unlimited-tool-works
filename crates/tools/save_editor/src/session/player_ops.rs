@@ -84,7 +84,7 @@ impl Session {
     ) -> anyhow::Result<PlayerEntry> {
         let player_id = self
             .slot_player(team_id, slot)
-            .ok_or_else(|| anyhow!("team {team_id}'s roster slot {slot} is empty"))?;
+            .ok_or_else(|| anyhow!("place {:02} of team {team_id}'s roster is empty", slot + 1))?;
         let player = reading
             .team()
             .player(slot)
@@ -480,6 +480,16 @@ mod tests {
         for (player_id, entry) in expected {
             assert_eq!(session.file().player(player_id).unwrap(), &entry);
         }
+    }
+
+    // The error for an empty place numbers it as the player list does.
+    #[test]
+    fn apply_tier_on_an_empty_place_names_it_as_the_list_does() {
+        let mut session = open(PesVersion::Pes21, "apply_tier_empty");
+        session.file.team_mut(701).unwrap().roster[3].player_id = 0;
+        let rules = aatf::Rules::official();
+        let error = session.apply_tier(&rules, &[(701, 3)], "gold").unwrap_err();
+        assert_eq!(error.to_string(), "place 04 of team 701's roster is empty");
     }
 
     // Copy and Swap stats move the stats but the presentation fields: the
