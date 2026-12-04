@@ -214,16 +214,18 @@ pub(crate) fn common_link_missing(
 }
 
 /// The `Common/` file nearest to the missing `below` (a path below `Common/`), among those of
-/// its extension. A texture of a kit set is named as the set is (`pants_kitN.dds`).
+/// its extension. A texture of a kit set gives its set's name (`pants_kitN.dds`) before its own,
+/// and a `kitF` one its set's alone, since no link names it (`common_link_files`).
 fn common_closest(below: &str, common: &[FileDescriptor]) -> Option<String> {
     let key = fold(below);
     let (_, extension) = key.rsplit_once('.')?;
-    let names = common.iter().map(|file| {
+    let names = common.iter().flat_map(|file| {
         let path = below_common(file);
-        if file.kind != FileKind::Texture {
-            return path;
+        match kit_path_token(&path).filter(|_| file.kind == FileKind::Texture) {
+            Some((KitToken::Fallback, set)) => vec![set],
+            Some((_, set)) => vec![set, path],
+            None => vec![path],
         }
-        kit_path_token(&path).map_or(path, |(_, set)| set)
     });
     let candidates = names.filter(|path| {
         let path = fold(path);

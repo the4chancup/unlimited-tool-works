@@ -250,7 +250,7 @@ Rules:
   directory or stem in it standing for its set ("Kit-dependent assets")) is
   `common_link_missing` (E, folder discarded), except, on PES 18-21, a texture link an
   installed CPK satisfies (`team_compiler/pipeline.md` "Resolved decisions"). The finding's
-  context names the link kind and the Common path it looked for.
+  context names the link file and the Common path it looked for.
 - A texture link counts as the texture being present in
   its folder under the linked name.
 - **Where a texture resolves decides where it is packed**: resolved in the player folder, the
