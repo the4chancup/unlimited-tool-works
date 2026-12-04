@@ -326,10 +326,10 @@ pub(crate) fn texture_variant_sets<'a>(
 /// export, which defines no kit number.
 ///
 /// The folders walked are planning's: each mapped player folder that plans a package
-/// (`plans_a_package`), his own textures then each combined folder's as `resolve_path`
-/// leaves them — a path his folder holds as a texture or a texture link is his alone — each
-/// shared boots or gloves folder taking an ID (`shared_folders_taking_ids`), and each
-/// `Common/` texture directory with the textures planning's task holds
+/// (`plans_a_package`), his own textures then each combined folder's, as `resolve_path`
+/// leaves them when no two conflict (a path his folder holds as a texture or a texture link is
+/// his alone), each shared boots or gloves folder taking an ID (`shared_folders_taking_ids`),
+/// and each `Common/` texture directory with the textures planning's task holds
 /// (`common_texture_directories`).
 pub(crate) fn texture_variant_messages(
     resolved: &ResolvedAestheticsExport,

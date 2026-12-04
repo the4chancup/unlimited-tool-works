@@ -1834,8 +1834,8 @@ TC-KIT-11  GIVEN p1/colors.txt holding two valid entries, p2/ holding kit.dds an
            WHEN the export is compiled for PES 21
            THEN UniColor.bin carries p1's two colors at team 714's p1 entry, p2's entry holds the
                 pair the dominant-color extraction gives for kit.dds with kit_colors_derived reported, and p3's
-                the magenta/black pair with kit_placeholder and kit_colors_missing, which check
-                reports too
+                the magenta/black pair with kit_placeholder and kit_colors_missing;
+                check reports p3's kit_colors_missing too
 TC-KIT-12  GIVEN p1/kit.dds and p1/colors.txt holding one valid entry and one unparsable line
            WHEN the export is compiled
            THEN color_entry_invalid is reported for the line, and the kit's colors are derived from

@@ -220,7 +220,7 @@ fn a_small_logo_gives_the_128_pixel_one_and_an_undecodable_one_drops_the_whole_l
     );
     sandbox.write(
         "exports/dbg Midcup Broken/logo.png",
-        &png(600, 600, |_, _| RED),
+        &png(300, 300, |_, _| RED),
     );
     sandbox.write("exports/dbg Midcup Broken/logo_small.png", b"not an image");
     sandbox.complete("exports/co Midcup Pair");
@@ -236,6 +236,7 @@ fn a_small_logo_gives_the_128_pixel_one_and_an_undecodable_one_drops_the_whole_l
     assert_eq!(
         findings_of(&messages, "dbg Midcup Broken"),
         [
+            "Warning logo_upscaled [Keep] at logo.png (file=logo.png, size=300x300, target=512)",
             "Error logo_file_invalid [DropFile] at logo_small.png (file=logo_small.png, error=image decode failed: Format error decoding Png: Invalid PNG signature.)",
             identified("dbg", 790).as_str(),
             TEAM_COLORS_MISSING,

@@ -1026,11 +1026,21 @@ fn each_kit_s_menu_colors_come_from_its_colors_txt_its_texture_or_the_missing_pa
         b"#0a1b2c\n#d4e5f6\n",
     );
     sandbox.write(&format!("{export}/Kits/p2/kit.dds"), &tracer_kit());
-    fs::create_dir_all(sandbox.root.join(format!("{export}/Kits/p3"))).unwrap();
+    // One color is too few, with no texture to take the other from.
+    sandbox.write(&format!("{export}/Kits/p3/colors.txt"), b"#0a1b2c\n");
     sandbox.complete(export);
 
+    let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
+    assert_eq!(
+        findings_of(&check.messages(), "co Full Colors"),
+        [
+            "Info export_identified [Keep] (team=/co/, id=714)",
+            "Warning kit_colors_missing [Keep] at Kits/p3 ()",
+            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
+        ]
+    );
     assert_eq!(
         findings_of(&run.messages(), "co Full Colors"),
         [

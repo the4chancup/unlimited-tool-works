@@ -1154,9 +1154,10 @@ not a serial scheduling requirement.
   A source is *upscaled* when either of its sides is stretched to reach the file's largest
   target (512 for the main file, 128 for the small one): the long side under it for `fit`, the
   short side under it for `crop` and `stretch`. Both findings are per source file (context
-  `file`, with `mode` or the source's `size` and the `target`), reported on the logo's task,
-  which is the export's one logo task (`processing/team_assets.rs`) and is scoped on the main
-  file: a failure drops the logo alone. The PNGs are 8-bit RGBA, written by
+  `file`, with `mode` or the source's `size` and the `target`). `logo_upscaled` is the deep
+  pass's, so `check` reports it, scoped on the file it measures. `logo_fit_applied` is reported on
+  the export's one logo task (`processing/team_assets.rs`), which is scoped on the main file: a
+  failure drops the logo alone. The PNGs are 8-bit RGBA, written by
   `dds_convert::encode_png`. A DDS or FTEX source gives its top mip level.
 - **Collars**: an FMDL collar compiled for PES 15-17 is converted like any other model
   (`collar_12.fmdl` becomes `collar_012.model`, its skeleton the version's body table, as a
@@ -1478,7 +1479,7 @@ not a serial scheduling requirement.
 
   A kit's colors are its task's, and so are `kit_colors_derived` and the `kit_colors_missing` of a
   main texture that gives none, which take a decode. The `kit_colors_missing` of a kit with neither
-  colors nor a main texture is validation's, so `check` reports it. A `colors.txt` line that does not
+  two usable colors nor a main texture is validation's, so `check` reports it. A `colors.txt` line that does not
   parse (`color_entry_invalid`) is the deep pass's, for the kit files and the root file alike. The root `colors.txt` is no task's file: its
   colors are read while the export's source is open for validation (a `.7z` is not
   decompressed again for them) and applied for every team export planning keeps, which also

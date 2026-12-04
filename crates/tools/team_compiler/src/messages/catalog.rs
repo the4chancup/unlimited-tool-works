@@ -133,8 +133,8 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "kit_colors_missing",
         CatalogSeverity::Warning,
-        r#"A `Full` export's kit has no usable `colors.txt` and no main texture to take the menu colors from, as is always the case for a placeholder kit without a `colors.txt`."#,
-        r#"Magenta and black are written, so the gap shows in the game's menus. Give the kit a `colors.txt` or a `kit` texture."#,
+        r#"A `Full` export's kit has no usable `colors.txt`, and its main texture is missing or shows a transparent shirt. A placeholder kit without a `colors.txt` is always such a kit."#,
+        r#"Magenta and black are written, so the gap shows in the game's menus. Give the kit a `colors.txt`, or a `kit` texture if it has none."#,
     ),
     (
         "kit_layout_converted",
