@@ -30,7 +30,8 @@ One line per piece of work in flight; the items below hold the detail.
   is under way; the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
   `SQUAD/s5` and its paid review come before the cut; the lead's audit and
   design-health pass are done. The converge parts are ruled and their fixes merged;
-  their Astra rounds run (`REL003/converge/review`), the exports' (`A1e`) done. The last checkpoint passed at
+  their Astra rounds run (`REL003/converge/review`), the exports' and the Compiler's code
+  (`A1e`, `A1c`) done. The last checkpoint passed at
   `f380aa61`, with no mutation survivor; one more follows the rounds' fixes. The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 
@@ -207,8 +208,8 @@ One line per piece of work in flight; the items below hold the detail.
   (`saveearly`), reviewed; a boots model named so that it becomes hair (`misplaced`), a team export
   with no kits (`nokits`), the models that a failed merge could not join (`parts`), the first run that picks the PES last
   played (`8.22g`) and more context in five findings (`context`), reviewed. What only a compile reported moves into `check`: a
-  model's missing textures (`fmdl`), reviewed; two teams replacing one collar (`collars`), in review; a kit's missing colors and an
-  enlarged logo (`kits`), its review next; a texture set with no file for a kit (`variants`), being built.
+  model's missing textures (`fmdl`), reviewed; two teams replacing one collar (`collars`), reviewed; a kit's missing colors and an
+  enlarged logo (`kits`), its review next; a texture set with no file for a kit (`variants`), its review next.
 - The Save editor's portraits read again when UTW comes back into view (`portraits`), reviewed, on its branch until 0.0.3 is cut.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
@@ -5318,13 +5319,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **collars** 2026-12-04 two teams replacing one stock collar (`collar_id_conflict`), and a kit wearing the referees' one
         (`kit_collar_reserved`), are reported by `check`. SWE-2 Flash, landed first time; the lead trimmed its tests and
         docstrings. `0ccfaa880`, merged into `sk/findings` (`ad127f340`)
-        - [~] **S1collars** its SWE-2.1 round, in `4cc-studio-temp/sk_squad_s2b`. Then the batched Astra round. Its first concern is
-          real, to fix on `sk/collars`: a `Full` export whose only player kit is refused for collar 77 compiles with no player kit, since
-          the empty `p1` such an export gets is added before `claim_collars` takes the kit out (`validate/kits.rs`)
-      - [~] **variants** a texture set with no file for one of the export's kits (`kit_variant_missing`) is
-        reported by `check`. A sidekick builds it on the branch `sk/variants`, in `4cc-studio-temp/sk_squad_s3a`
-        (`.tmp/brief_variants.md` there), its scenario staged
-      - [ ] **conflict** [after variants] two shared folders a player links, holding one texture path with different pictures
+        - [x] **S1collars** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: six accepted, fixed on `sk/findings`
+          (`0325c52b9`, `9e1ecf8c0`). A `Full` export whose only player kit is refused for the referees' collar gets its empty
+          `p1` again. Then the batched Astra round
+      - [x] **variants** 2026-12-04 a texture set with no file for one of the export's kits (`kit_variant_missing`) is
+        reported by `check`. SWE-2 Flash, landed first time; the lead made its path lookup shorter and undid a change that would have
+        given an export whose folder is spelled `common/` two tasks for it. `d1ecc2b87`, merged into `sk/findings` (`705d44acb`)
+        - [ ] **S1variants** its SWE-2.1 round, not started: the brief is `.tmp/lead/s1variants.md`, for the worktree
+          `4cc-studio-temp/sk_squad_s3a` (`fill_brief.py s1variants`). Then the batched Astra round
+      - [ ] **conflict** two shared folders a player links, holding one texture path with different pictures
         (`shared_texture_conflict`, an Error that leaves the player out), are reported by `check`. Its brief is
         `.tmp/lead/brief_conflict.md`, for a worktree on `sk/findings` with `variants` merged
       - [x] **kits** 2026-12-04 a kit with neither two listed colors nor a main texture (`kit_colors_missing`), and a logo too small
@@ -5716,6 +5719,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   a compile installed its CPK while the pitch showed the old portraits, and the new ones were there on coming back from another tool
   - [x] **S1portraits** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: four accepted, fixed in `a36e59f4d`. Then the batched
     Astra round
+- [ ] **collarids** (8.51, the maintainer, 2026-12-04) the suite's own collars, the referees' marker (77) and FPC's empty one (105),
+  move to IDs no stock collar has, such as 255, if the games load them. The teams then get 77 and 105 back.
+  - Known: PES 2021 drew a model under ID 200, and a plain neckline for 201, which had no model (2026-10-10). On PES 2015, whose stock
+    collars end at 101, the cup's FPC kits already wear 105
+  - [ ] **collarids/game** an in-game run on PES 2017 with a visible model under 255 and under 200, to tell "no ID past the stock set"
+    from "not 255". The test CPK is built, its models put there by the data directory's `overrides/`, and the run's brief is
+    `.tmp/lead/ingame_collarids.md` (SWE-2.1). Then the same on a Fox game, with a referee wearing the marker under 255:
+    `E:\PES2019` has no DLC, so its files would go through Sider
+  - [ ] **collarids/move** [after game] the new IDs in the compiler. FPC's also needs the empty model under its new ID on every install,
+    where the cup's `4cc_04_fpc.cpk` has it as 105, and kits compiled before the move still wear 105
 
 ### Releases 0.0.1 and 0.0.2 — the preview builds
 
@@ -8297,12 +8310,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`c9bb2333`). The lead put the app's start back inside the crash guard and the
           browser build's condition on a re-export. `C1b-1` is rejected on its red run: egui's
           bottom panels do not resize by default
-      - [~] `C1c` compiler_src: the Compiler's code and help. Ruled 2026-12-03
+      - [x] `C1c` compiler_src: the Compiler's code and help. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 4 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1c-1` `check`'s installed-portrait lookup tested, `C1c-2` a help sentence,
         `C1c-3` the DpFileList Effects name the command alone, `C1c-4` a pre-Fox boots-only
         face's diff, red run first, `C1c-6` PES 2017's portrait spelling tested), then its
         Astra round
+        - [x] `A1c` 2026-12-04 the Compiler's Astra round: three DpFileList findings now say that `upgrade-dpfl` installs
+          the official list only with `--yes` (`827c50efc`), and the part's reviews are closed
       - [~] `C1d` compiler_tests: the Compiler's tests. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; four concerns were
         `C1c`'s again. Its fixes (`C1d-5` the referee boots and gloves tests read the packed
