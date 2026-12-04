@@ -22,6 +22,7 @@ mod columns;
 mod filters;
 mod grid;
 mod headings;
+mod lists;
 mod sort;
 
 pub(super) use sort::Sort;

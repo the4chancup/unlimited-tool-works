@@ -209,6 +209,44 @@ fn a_team_with_no_players_takes_no_keys() {
     assert!(view.squad_typing.is_none());
 }
 
+// A box clicked in a sorted and scrolled table is its own row's.
+#[test]
+fn a_box_in_a_sorted_and_scrolled_table_is_its_rows() {
+    let (mut view, _) = gd_cards("squad_boxes_scrolled", &[]);
+    let mut window = Headless::sized(1600.0, 400.0);
+    let nodes = draw(&mut window, &mut view);
+    let number = heading_node(&nodes, info_strip::NUMBER_LABEL);
+    click(&mut window, number, &mut view);
+    let place = |nodes: &[accesskit::Node]| {
+        centre(cell_in_row(
+            nodes,
+            "P72220",
+            info_strip::HEIGHT_LABEL,
+            Role::Label,
+        ))
+    };
+    let before = place(&draw(&mut window, &mut view));
+    let wheel = egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(-300.0, -20.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let over = egui::Event::PointerMoved(egui::pos2(800.0, 300.0));
+    window.frame(vec![over, wheel], |ui| show(ui, &mut view, &|| Vec::new()));
+    for _ in 0..20 {
+        drain_frame(&mut window, &mut view);
+    }
+    let name = label_bounds(&draw(&mut window, &mut view), "P72220");
+    assert!(
+        (f64::from(before.y) - 20.0 - (name.y0 + name.y1) / 2.0).abs() < 0.5,
+        "premise: scrolled"
+    );
+    click_heading(&mut window, &mut view, "P72220");
+    assert_eq!(holders(&view), [72220]);
+}
+
 #[test]
 fn the_boxes_are_12_points_across_in_the_enabled_colours() {
     let (mut view, mut window) = gd_cards("squad_boxes_look", &[72203]);

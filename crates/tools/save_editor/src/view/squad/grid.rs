@@ -4,7 +4,6 @@
 //! frozen columns and the two heading rows painted over it at its
 //! offset so they stay where they are.
 
-use pes_savefile::interchange::team_toml::labels::POSITIONS;
 use pes_savefile::model::TeamEntry;
 use studio_core::theme::palette;
 use studio_core::widgets::{checkbox_without_text, radio};
@@ -19,6 +18,7 @@ use super::block::{
 };
 use super::columns::{self, Cell, CellRead, Group, RowRead};
 use super::headings::{HEADING_ACROSS_PAD, HEADING_UP_PAD, HeadingDir, heading, sortable_heading};
+use super::lists;
 use super::sort::{Sort, SortBy, sort_rows};
 use super::{Cell as ActiveCell, Cells, Edit, Typing};
 
@@ -79,6 +79,9 @@ pub(super) const CELL_PAD: f32 = 4.0;
 const WIDTHS_ID: &str = "save_editor squad column widths";
 /// The egui id of the field text is typed in.
 const TYPING_FIELD: &str = "save_editor squad typing";
+
+/// The pick list open at the active cell.
+const PICK_LIST: &str = "save_editor squad list";
 /// A held cell's padding each side (the draft's `td.sq-held` 2px).
 const HELD_PAD: f32 = 2.0;
 /// A held card chip's text inset from the chip's edge each side (the
@@ -423,6 +426,18 @@ pub(super) fn show(
     };
     let table_id = take_keyboard(ui, table, keys_free && !rows.is_empty());
     let field = egui::Id::unique(TYPING_FIELD);
+    let list = egui::Id::unique(PICK_LIST);
+    let has_list = |column: usize| {
+        let column = columns::at(&cols, column);
+        column.is_some_and(|column| !column.choices(file.version()).is_empty())
+    };
+    let mut reveal = ui.input(|input| input.key_pressed(egui::Key::Enter))
+        && ui.memory(|memory| memory.focused()) == Some(table_id)
+        && has_list(selection.cell.column)
+        && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
+    if reveal {
+        egui::Popup::open_id(ui.ctx(), list);
+    }
     // Escape first: egui has already taken the keyboard from the field.
     if selection.typing.is_some()
         && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
@@ -446,11 +461,12 @@ pub(super) fn show(
         None
     };
     let mut edits: Vec<Edit> = ended.map(Edit::Typed).into_iter().collect();
-    let mut reveal = step.is_some_and(|step| {
+    let moved = step.is_some_and(|step| {
         move_active(&table_model, picked.as_deref(), active_row, step, selection)
     });
+    reveal |= moved;
     // A key may have moved the active cell: its row is found again.
-    let active_row = if reveal {
+    let active_row = if moved {
         rows.iter()
             .position(|row| row.slot == selection.cell.slot)
             .unwrap_or(active_row)
@@ -837,10 +853,6 @@ pub(super) fn show(
             ),
             egui::Label::new(name).truncate(),
         );
-        let position = row
-            .player
-            .and_then(|player| POSITIONS.get(usize::from(player.positions.registered)))
-            .map_or("?", |code| *code);
         let pos_cell = egui::Rect::from_min_size(
             egui::pos2(inner.min.x + FROZEN - FROZEN_WIDTHS[2], y),
             egui::vec2(FROZEN_WIDTHS[2], ROW_HEIGHT),
@@ -851,7 +863,7 @@ pub(super) fn show(
         if !typed_over {
             frozen_ui.put(
                 pos_cell,
-                egui::Label::new(position).wrap_mode(egui::TextWrapMode::Extend),
+                egui::Label::new(columns::position(row)).wrap_mode(egui::TextWrapMode::Extend),
             );
         }
         // The frozen span's one hit region per row, made after its Labels
@@ -908,26 +920,54 @@ pub(super) fn show(
         visuals.widgets.noninteractive.bg_stroke,
         egui::StrokeKind::Inside,
     );
+    // The active cell, where text is typed and the list opens.
+    let Some(active) = rows.iter().position(|row| row.slot == selection.cell.slot) else {
+        return edits;
+    };
+    let (x, width, band) = match selection.cell.column.checked_sub(1) {
+        Some(at) => (
+            placed[at].x - shown_offset.x,
+            placed[at].w,
+            frozen_band
+                .with_min_x(frozen_band.max.x)
+                .with_max_x(inner.max.x),
+        ),
+        None => (FROZEN - FROZEN_WIDTHS[2], FROZEN_WIDTHS[2], frozen_band),
+    };
+    let y = heading_height + active as f32 * ROW_HEIGHT - shown_offset.y;
+    let rect =
+        egui::Rect::from_min_size(inner.min + egui::vec2(x, y), egui::vec2(width, ROW_HEIGHT));
+    let mut cell_ui = ui.new_child(egui::UiBuilder::new().max_rect(rect));
+    cell_ui.shrink_clip_rect(band);
+    let double_clicked = cell_ui.rect_contains_pointer(rect)
+        && ui.input(|input| {
+            let pointer = &input.pointer;
+            input.modifiers.is_none() && pointer.button_double_clicked(egui::PointerButton::Primary)
+        });
+    if double_clicked && has_list(selection.cell.column) {
+        egui::Popup::open_id(ui.ctx(), list);
+    }
+    if egui::Popup::is_id_open(ui.ctx(), list)
+        && let Some(column) = columns::at(&cols, selection.cell.column)
+        && let Cell::Text(own) = column.cell(&rows[active])
+    {
+        let texts: Vec<String> = column
+            .choices(file.version())
+            .into_iter()
+            .map(|(_, text)| text)
+            .collect();
+        let marked = texts.iter().position(|text| *text == own);
+        if let Some(text) = lists::show(ui, list, rect, &texts, marked) {
+            let block = selected_block(&rows, picked.as_deref(), selection.cell, active);
+            let cells = block_cells(team_id, &rows, &cols, &block);
+            edits.push(Edit::Typed(Typing { text, cells }));
+        }
+    }
     // The active cell as the field text is typed in (the draft's
     // `td.typing`). It is drawn even where the scroll hides the cell: the
     // keyboard leaves a field that is not.
     if let Some(typing) = selection.typing.as_mut() {
-        let (x, width, band) = match selection.cell.column.checked_sub(1) {
-            Some(at) => (
-                placed[at].x - shown_offset.x,
-                placed[at].w,
-                frozen_band
-                    .with_min_x(frozen_band.max.x)
-                    .with_max_x(inner.max.x),
-            ),
-            None => (FROZEN - FROZEN_WIDTHS[2], FROZEN_WIDTHS[2], frozen_band),
-        };
-        let y = heading_height + active_row as f32 * ROW_HEIGHT - shown_offset.y;
-        let rect =
-            egui::Rect::from_min_size(inner.min + egui::vec2(x, y), egui::vec2(width, ROW_HEIGHT));
-        let mut field_ui = ui.new_child(egui::UiBuilder::new().max_rect(rect));
-        field_ui.shrink_clip_rect(band);
-        field_ui.put(
+        cell_ui.put(
             rect,
             egui::TextEdit::singleline(&mut typing.text)
                 .id(field)

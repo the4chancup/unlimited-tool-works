@@ -22,7 +22,12 @@ pub(super) fn pick(window: &mut Headless, view: &mut SaveView, name: &str, headi
 }
 
 /// The block from `from`'s cell to `to`'s, each a name and a heading.
-fn pick_block(window: &mut Headless, view: &mut SaveView, from: (&str, &str), to: (&str, &str)) {
+pub(super) fn pick_block(
+    window: &mut Headless,
+    view: &mut SaveView,
+    from: (&str, &str),
+    to: (&str, &str),
+) {
     pick(window, view, from.0, from.1);
     let nodes = draw(window, view);
     shift_click_squad_label(window, view, &nodes, to.0, to.1);
@@ -85,6 +90,7 @@ fn typed_text_lands_in_every_selected_cell_that_takes_it() {
     press(&mut window, &mut view, egui::Key::Enter);
     assert_block(&view, 0, 88, "after 88");
     let changes = view.session.as_ref().unwrap().unsaved_changes().unwrap();
+    assert_eq!(changes.players.len(), ids.len(), "no one else's");
     for id in ids {
         assert!(
             changes.players.iter().any(|(changed, _)| *changed == id),
@@ -326,7 +332,7 @@ fn a_press_writes_the_text_and_selects_the_player_pressed() {
     let nodes = draw(&mut window, &mut view);
     click(&mut window, heading_node(&nodes, &heading), &mut view);
     pick(&mut window, &mut view, "P72206", &heading);
-    type_text(&mut window, &mut view, "60");
+    type_text(&mut window, &mut view, "60 ");
     let nodes = draw(&mut window, &mut view);
     let pressed = centre(cell_in_row(&nodes, "P72203", &heading, Role::Label));
     window.frame(pointer_at(pressed, true), |ui| {
@@ -335,6 +341,17 @@ fn a_press_writes_the_text_and_selects_the_player_pressed() {
     assert_eq!(player(&view, 72206).stats.finishing, 60);
     assert_eq!(player(&view, 72203).stats.finishing, 50);
     assert_eq!(view.selected, Some(Selection::Player(722, 2)));
+    window.frame(pointer_at(pressed, false), |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+
+    // So does a press outside the table.
+    type_text(&mut window, &mut view, "61");
+    let outside = egui::pos2(2.0, 2.0);
+    window.frame(pointer_at(outside, true), |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    assert_eq!(player(&view, 72203).stats.finishing, 61);
 }
 
 // Ctrl+Z belongs to the field while text is typed.

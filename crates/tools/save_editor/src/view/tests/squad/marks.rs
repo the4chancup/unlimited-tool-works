@@ -722,11 +722,13 @@ fn another_teams_result_marks_nothing() {
     view.open(&path);
     view.selected = Some(Selection::Player(722, 0));
     let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    // One pass a frame: the first starts 722's own check, whose reply a
+    // second pass could already draw.
+    window
+        .ctx
+        .options_mut(|options| options.max_passes = std::num::NonZeroUsize::MIN);
     press_squad(&mut window, &mut view);
     view.live_aatf = true;
-    // The dock's own check is for 722: a held 717 result is another
-    // team's, so the table draws no mark though the dock may start its
-    // own run.
     view.live.check.result = Some(held_result(
         &view,
         717,
