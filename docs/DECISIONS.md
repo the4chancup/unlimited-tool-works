@@ -21225,3 +21225,12 @@ controls. On the Squad screen, the cell whose pick list is open stays as it was.
 neither, now does both.
 Why: the maintainer's choice, from pictures of the two looks of each.
 Plan: plans/save_editor.md "The Squad screen" and its Appearance screen's layout edited.
+
+## 2026-12-04 — team_compiler — an Info that says what the compile did stays out of the deep check
+Decision: of the findings only `compile` reports, the Errors and Warnings whose inputs exist
+before a compile move to the deep check. The Infos that say what the compile did with a file stay
+with the compile.
+Why: the deep check exists so that a cell that looks fully checked does not turn red or yellow at
+Compile. An Info colours no cell and asks the member for nothing, and some would cost the check a
+decoded texture.
+Plan: plans/team_compiler/gui.md "Deep check"; worklog 8.22c.

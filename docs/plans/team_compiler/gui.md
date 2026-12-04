@@ -360,7 +360,9 @@ describing the install the window opened on.
   for each source model's own texture names (one function both callers use, never a copy, with
   a test pair keeping them in agreement). Only a finding about something the compile itself
   produces (a merged model's combined texture list, a retargeted model, a converted model over
-  its limit) stays with the compile, and its catalog row says why.
+  its limit) stays with the compile, and its catalog row says why. So does an Info that says what
+  the compile did with a file (`logo_fit_applied`, `fmdl_merged`): it colours no cell, and there
+  is nothing to fix.
 - **Shallow check, then a deep one in its turn (`.7z` exports)**: a solid `.7z` is read by
   decompressing it whole into one buffer, so its deep check costs its whole unpacked size in
   memory. A `.7z` therefore gets a shallow check first: its entry table alone (file names,

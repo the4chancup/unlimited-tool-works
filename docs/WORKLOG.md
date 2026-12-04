@@ -1508,7 +1508,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       - [x] **crate** the draft finished, with no user yet, so nothing in release 0.0.3 changes. SWE-2
         Flash, landed first time; merged 2026-12-04 (`97dcf42a`). Every PES 2014 to 2021 pack at
         hand reads, its pitch at the plan's size
-      - [ ] **tactics** [after crate] the Tactics screen's pitch, once release 0.0.3 is cut
+      - [~] **tactics** [after crate] the Tactics screen's pitch, built on the branch `sk/pitch` (worktree
+        `4cc-studio-temp/sk_squad_s3b`), which merges once release 0.0.3 is cut. SE-GUI-110 is its
+        scenario; the changelog's line comes with the merge. Committed there 2026-12-04 (`4c8c0d566`): SWE-2
+        Flash's version worked, and the lead fixed a fault its brief had caused (the game's own
+        `player-dummy.png` no longer loaded) and made it smaller. The built window draws PES 2017's texture
+        - [~] **S1pitch** the SWE-2.1 round over it, in the same worktree (`.tmp/s1pitch.md`). Then one Astra
+          round, after release 0.0.3's
     - [x] **writer** 2026-12-04 the writer, checked in the game
       - [x] **texture** a pack written back, with a texture replaced. SWE-2 Flash, landed first time;
         merged 2026-12-04 (`1eb0c343`). Every stock pack at hand, written unchanged, is its payload
@@ -1770,7 +1776,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         - [x] **S1look7** its review, within `S1s4`
     - [x] **s4** 2026-12-04 the pick lists of Pos and Playing style, and a choice typed over their cells (LB over
       Pos), merged (`b965851e`). SWE-2 Flash's version worked, and the lead rewrote it smaller. The built window
-      matches the draft. A test of the table's marks that failed now and then is fixed with it
+      matches the draft. A test of the table's marks (`another_teams_result_marks_nothing`) that failed now and then is
+      fixed with it: a second pass in the same frame could already draw the check's new reply, so the
+      test now draws one pass a frame
       - [x] **cell** 2026-12-04 the cell keeps its look while its list is open (the maintainer), in the draft too
       - [x] **S1s4** 2026-12-04 the SWE-2.1 round over `s4` and `look7`: none accepted, so its loop ends
       - [ ] **A1squad** [after S1s4] the Squad screen's one paid round (Astra), after the converge rounds of release 0.0.3.
@@ -5273,15 +5281,28 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] 8.22a the finding line's disposition phrase (`plans/core/architecture.md` "Every
       finding line says what was lost") → verify: a CLI test per phrase, the pinned lines
       updated
-    - [ ] 8.22b the `closest` context field on five codes (`plans/team_compiler/messages.md`
+    - [~] 8.22b the `closest` context field on five codes (`plans/team_compiler/messages.md`
       "A failed name lookup names the nearest existing name") → verify: a test per code with a
-      real misspelling (`fpc-on`, a shared folder one letter off), and one with nothing near
+      real misspelling (`fpc-on`, a shared folder one letter off), and one with nothing near.
+      Being built on the branch `sk/closest` (`.tmp/brief_closest.md` in
+      `4cc-studio-temp/sk_squad_s3a`), which merges after release 0.0.3 is cut
     - [ ] 8.22c the deep check runs every check whose inputs exist before a compile
       (`plans/team_compiler/gui.md` "Deep check": a gap, not a proposal): first an audit of
       every code the catalog marks "reported by `compile`", each kept with its reason or
       moved; then `fmdl_texture_not_found`'s lookup shared by both callers → verify: the
       audit's list; a deep check reporting a missing texture with no compile, a test pair
       keeping the two callers in agreement
+      - [x] **audit** 2026-12-04 the list of findings only `compile` reports, each with its reason
+        (`.tmp/deepcheck_audit.findings.md`, by `444d283c`'s line numbers, not checked line by line).
+        The Errors and Warnings whose inputs exist before a compile move to the check, in the slices
+        below; the Infos stay (DECISIONS 2026-12-04 "an Info that says what the compile did")
+      - [ ] **fmdl** `fmdl_texture_not_found` and `fmdl_texture_kit_path`
+      - [ ] **collars** [after fmdl] `collar_id_conflict` between two exports, `kit_collar_reserved`
+      - [ ] **variants** [after collars] `kit_variant_model_left_out`, `kit_variant_missing`,
+        `kit_variant_mtl_differs`, `shared_texture_conflict`
+      - [ ] **kits** [after variants] `kit_colors_missing`, `logo_upscaled`, and the three findings on an
+        installed kit config: `kit_config_fpc_unpatched`, `kit_config_collar_unpatched`,
+        `kit_config_version_clamped`
     - [ ] 8.22d `model_name_type_misplaced` and `kits_folder_missing`
       (`plans/team_compiler/messages.md`) → verify: a test each, and the full-body team not
       warned
