@@ -3,7 +3,7 @@ use super::*;
 /// `gd_named`'s window with /gd/'s players' Finishing set apart — 72210's
 /// the greatest, 72204's the least, the rest tying — so the Finishing
 /// heading's sort really moves the rows.
-fn gd_block(test: &str) -> (SaveView, Headless) {
+pub(super) fn gd_block(test: &str) -> (SaveView, Headless) {
     let path = gd_named(test);
     {
         let mut file = EditFile::load(&path).unwrap();
@@ -24,7 +24,7 @@ fn gd_block(test: &str) -> (SaveView, Headless) {
 
 /// `name`'s row's `heading` cell Shift+clicked: the block's anchor kept,
 /// the active cell moved.
-fn shift_click_squad_label(
+pub(super) fn shift_click_squad_label(
     window: &mut Headless,
     view: &mut SaveView,
     nodes: &[accesskit::Node],
@@ -50,7 +50,7 @@ fn shift_click_squad_label(
 }
 
 /// One key press frame.
-fn press_key(
+pub(super) fn press_key(
     window: &mut Headless,
     view: &mut SaveView,
     which: egui::Key,
