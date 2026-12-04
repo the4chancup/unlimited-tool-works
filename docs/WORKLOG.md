@@ -213,6 +213,7 @@ One line per piece of work in flight; the items below hold the detail.
   different textures of one name (`conflict`), reviewed; an installed kit that cannot take the FPC values or
   the collar (`kitconfigs`), reviewed. Each finding's line says what was left out (`phrase`), reviewed. The referees' marker
   moves to collar 255 and takes its picture from the referee kits' texture on PES 18-21 (`collarids/marker`), in an in-game test.
+- Rulings of the maintainer that large worklog cuts removed are being checked against what the suite does today (`RULINGS/audit`).
 - The Save editor's portraits read again when UTW comes back into view (`portraits`), reviewed, on its branch until 0.0.3 is cut.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
@@ -5735,6 +5736,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   a compile installed its CPK while the pitch showed the old portraits, and the new ones were there on coming back from another tool
   - [x] **S1portraits** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: four accepted, fixed in `a36e59f4d`. Then the batched
     Astra round
+- [~] **RULINGS** whether other rulings of the maintainer were lost the way the referees' marker's was. On 2026-10-05 the maintainer ruled how the marker is drawn; only a worklog note
+  had it, the marker was built the other way two days later, and the note was cut from the worklog on 2026-11-11 (`58dc5b7f1`, 7,854 lines)
+  - [~] **RULINGS/audit** 433 items that mention the maintainer were cut from the worklog by large commits, with their text in no other document (`.tmp/lead/lost_rulings.py`,
+    `.tmp/rulings_audit/items.md`). SWE-2.1 checks each against today's documents and code, in nine parts, in `4cc-studio-temp/rulings_audit` (`.tmp/rulings_<n>.md`, results
+    in `rulings_<n>.findings.md`). Parts 1 to 4 run first, then 5 to 9 as places free up
+  - [ ] **RULINGS/fix** each ruling found lost or contradicted: checked by the lead, then put in its plan and in DECISIONS, with an item for what must be built. The ones only the
+    maintainer can settle go to the questions page
+  - [ ] **RULINGS/control** what stops a ruling from living in the worklog alone, and a note that says "settle before <step>" from being passed over when the step is built. Chosen
+    once the audit shows how often each happened
 - [~] **collarids** (8.51, the maintainer, 2026-12-04) the suite's own collars, the referees' marker (77) and FPC's empty one (105),
   move to IDs no stock collar has, such as 255, if the games load them. The teams then get 77 and 105 back.
   - Known: PES 2021 drew a model under ID 200, and a plain neckline for 201, which had no model (2026-10-10). On PES 2015, whose stock
