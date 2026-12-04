@@ -199,13 +199,13 @@ fn a_kit_holding_only_a_back_texture_gets_the_placeholder_main_texture() {
         findings_of(&run.messages(), "co Full Back"),
         [
             "Info export_identified [Keep] (team=/co/, id=714)",
+            "Warning kit_colors_missing [Keep] at Kits/p4 ()",
+            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
             "Info team_colors_missing [Keep] ()",
             "Info kit_config_generated [Keep] at Kits/p4 ()",
             "Info kit_placeholder [Keep] at Kits/p4 ()",
             "Info kit_config_generated [Keep] at Kits/g1 ()",
             "Info kit_placeholder [Keep] at Kits/g1 ()",
-            "Warning kit_colors_missing [Keep] at Kits/p4 ()",
-            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
         ]
     );
     assert_eq!(
@@ -1035,6 +1035,8 @@ fn each_kit_s_menu_colors_come_from_its_colors_txt_its_texture_or_the_missing_pa
         findings_of(&run.messages(), "co Full Colors"),
         [
             "Info export_identified [Keep] (team=/co/, id=714)",
+            "Warning kit_colors_missing [Keep] at Kits/p3 ()",
+            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
             "Info kit_config_generated [Keep] at Kits/p1 ()",
             "Info kit_config_generated [Keep] at Kits/p2 ()",
             "Info kit_config_generated [Keep] at Kits/p3 ()",
@@ -1042,8 +1044,6 @@ fn each_kit_s_menu_colors_come_from_its_colors_txt_its_texture_or_the_missing_pa
             "Info kit_config_generated [Keep] at Kits/g1 ()",
             "Info kit_placeholder [Keep] at Kits/g1 ()",
             "Info kit_colors_derived [Keep] at Kits/p2 ()",
-            "Warning kit_colors_missing [Keep] at Kits/p3 ()",
-            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
         ]
     );
     assert_eq!(run.exit_code(), 0);
@@ -1179,12 +1179,12 @@ fn a_kit_colors_txt_with_one_valid_color_reports_its_bad_line_and_derives_both_c
         [
             "Warning color_entry_invalid [Keep] at Kits/p1/colors.txt (line=2, reason=not one color)",
             "Info export_identified [Keep] (team=/co/, id=714)",
+            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
             "Info team_colors_missing [Keep] ()",
             "Info kit_config_generated [Keep] at Kits/p1 ()",
             "Info kit_config_generated [Keep] at Kits/g1 ()",
             "Info kit_placeholder [Keep] at Kits/g1 ()",
             "Info kit_colors_derived [Keep] at Kits/p1 ()",
-            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
         ]
     );
     assert_eq!(run.exit_code(), 0);
@@ -1794,13 +1794,13 @@ fn a_full_export_without_kits_compiles_an_empty_p1_and_g1() {
         [
             "Warning kits_folder_missing [Keep] ()",
             "Info export_identified [Keep] (team=/co/, id=714)",
+            "Warning kit_colors_missing [Keep] at Kits/p1 ()",
+            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
             "Info team_colors_missing [Keep] ()",
             "Info kit_config_generated [Keep] at Kits/p1 ()",
             "Info kit_placeholder [Keep] at Kits/p1 ()",
             "Info kit_config_generated [Keep] at Kits/g1 ()",
             "Info kit_placeholder [Keep] at Kits/g1 ()",
-            "Warning kit_colors_missing [Keep] at Kits/p1 ()",
-            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
         ]
     );
     assert_eq!(run.exit_code(), 0);
@@ -1939,6 +1939,7 @@ fn an_fpc_on_player_writes_the_fpc_values_into_every_kit_config() {
         findings_of(&run.messages(), "co Full Fpc"),
         [
             "Info export_identified [Keep] (team=/co/, id=714)",
+            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
             "Info team_colors_missing [Keep] ()",
             "Info kit_config_generated [Keep] at Kits/p2 ()",
             "Info kit_config_generated [Keep] at Kits/g1 ()",
@@ -1946,7 +1947,6 @@ fn an_fpc_on_player_writes_the_fpc_values_into_every_kit_config() {
             "Info kit_config_fpc_adjusted [Keep] at Kits/p1 ()",
             "Info kit_colors_derived [Keep] at Kits/p1 ()",
             "Info kit_colors_derived [Keep] at Kits/p2 ()",
-            "Warning kit_colors_missing [Keep] at Kits/g1 ()",
         ]
     );
     assert_eq!(run.exit_code(), 0);
@@ -2355,11 +2355,11 @@ fn a_zip_export_is_compiled_as_the_team_its_name_starts_with() {
         [
             "co Full Spring 2026.zip: Info fmdl_weights_not_normalized [Keep] at Players/05 - The Chad Stormworks Player (file=fcl_hair.fmdl, count=1662)",
             "co Full Spring 2026.zip: Info export_identified [Keep] (team=/co/, id=714)",
+            "co Full Spring 2026.zip: Warning kit_colors_missing [Keep] at Kits/p1 ()",
             "co Full Spring 2026.zip: Info team_colors_missing [Keep] ()",
             // A full export with no player kit compiles an empty `p1/`.
             "co Full Spring 2026.zip: Info kit_config_generated [Keep] at Kits/p1 ()",
             "co Full Spring 2026.zip: Info kit_placeholder [Keep] at Kits/p1 ()",
-            "co Full Spring 2026.zip: Warning kit_colors_missing [Keep] at Kits/p1 ()",
             "co Full Spring 2026.zip: Info kit_colors_derived [Keep] at Kits/g1 ()",
         ],
     );
@@ -2687,9 +2687,11 @@ fn two_exports_of_one_team_are_both_skipped_naming_each_other_and_the_other_team
     let validated = [
         "a Midcup Home: Info export_identified [Keep] (team=/a/, id=702)".to_owned(),
         "co Full A: Info export_identified [Keep] (team=/co/, id=714)".to_owned(),
+        "co Full A: Warning kit_colors_missing [Keep] at Kits/p1 ()".to_owned(),
         format!("co Full A: {CO_DUPLICATE}"),
         "co Full B.zip: Info fmdl_weights_not_normalized [Keep] at Players/05 - The Chad Stormworks Player (file=fcl_hair.fmdl, count=1662)".to_owned(),
         "co Full B.zip: Info export_identified [Keep] (team=/co/, id=714)".to_owned(),
+        "co Full B.zip: Warning kit_colors_missing [Keep] at Kits/p1 ()".to_owned(),
         format!("co Full B.zip: {CO_DUPLICATE}"),
     ];
 

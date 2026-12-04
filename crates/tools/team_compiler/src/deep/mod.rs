@@ -74,9 +74,10 @@ mod portrait;
 mod texture;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
 
 use aesthetics_export::{
-    ContentFinding, Disposition, FileDescriptor, FileKind, IssueScope, KitTextureSource,
+    ContentFinding, Disposition, FileDescriptor, FileKind, IssueScope, KitTextureSource, LogoFit,
     ModelFormat, PlayerFolder, SharedKind, SharedModelFolder, ValidatedAestheticsExport,
     common_link_target, legacy_kit_tokens,
 };
@@ -97,6 +98,7 @@ use crate::plan::roles::{
     is_selected_common_model, is_user_face_xml, linked_common_files, part_source_models,
     player_file, role_position, texture_format,
 };
+use crate::processing::{MAIN_LARGEST, SMALL_SIDE};
 use crate::reader::ContentSource;
 use crate::templates;
 use crate::user_face_xml::{
@@ -681,18 +683,18 @@ pub(crate) fn content_findings(
             }
         }
     }
-    let logo_files = export
-        .logo
-        .iter()
-        .flat_map(|logo| std::iter::once(&logo.main).chain(&logo.small));
-    for logo in logo_files {
+    let logo_files = export.logo.iter().flat_map(|logo| {
+        let small = logo.small.as_ref().map(|small| (small, SMALL_SIDE));
+        iter::once((&logo.main, MAIN_LARGEST)).chain(small)
+    });
+    for (logo, largest) in logo_files {
         let file = &logo.file;
         let format = texture_format(file.path.name())
             .expect("a logo is classified a texture by an extension `dds_convert` accepts");
         findings.extend(file_findings(
             content,
             file,
-            Checked::Logo(format),
+            Checked::Logo(format, logo.fit.unwrap_or(LogoFit::Fit), largest),
             &IssueScope::File(file.path.clone()),
             Disposition::DropFile,
             file.path.name(),
@@ -724,8 +726,19 @@ enum Checked {
     Texture(SourceFormat, SizeRule),
     /// A logo source in the format its extension names, decoded in full: an export has at
     /// most two, and only the decoded image shows that the game's logo sizes can be made
-    /// from it.
-    Logo(SourceFormat),
+    /// from it. With its mode and the side of the largest logo made from it.
+    Logo(SourceFormat, LogoFit, u32),
+}
+
+/// Whether a `width` x `height` logo source is stretched to make a logo of `largest` pixels.
+/// `fit` keeps the whole image inside the square, so its long side is the one that must reach it;
+/// `crop` and `stretch` fill the square, so their short side is.
+fn logo_upscaled(width: u32, height: u32, fit: LogoFit, largest: u32) -> bool {
+    let mapped = match fit {
+        LogoFit::Fit => width.max(height),
+        LogoFit::Crop | LogoFit::Stretch => width.min(height),
+    };
+    mapped < largest
 }
 
 /// What `file` is read as, a texture held to `size_rule`, or `None` for a file the deep pass
@@ -1719,20 +1732,31 @@ fn file_outcome(
                 .collect();
             return ContentPass::findings_only(found);
         }
-        Checked::Logo(format) => {
-            let found = dds_convert::decode(&bytes, format)
-                .err()
-                .map(|error| {
-                    finding(
-                        LOGO_FILE_INVALID,
-                        vec![("file", name.to_owned()), ("error", error.to_string())],
-                        disposition,
-                        false,
-                    )
-                })
-                .into_iter()
-                .collect();
-            return ContentPass::findings_only(found);
+        Checked::Logo(format, fit, largest) => {
+            let found = match dds_convert::decode(&bytes, format) {
+                Ok(decoded) => {
+                    logo_upscaled(decoded.width, decoded.height, fit, largest).then(|| {
+                        let context = vec![
+                            ("file", name.to_owned()),
+                            ("size", format!("{}x{}", decoded.width, decoded.height)),
+                            ("target", largest.to_string()),
+                        ];
+                        finding(
+                            Code::LogoUpscaled.as_str(),
+                            context,
+                            Disposition::Keep,
+                            false,
+                        )
+                    })
+                }
+                Err(error) => Some(finding(
+                    LOGO_FILE_INVALID,
+                    vec![("file", name.to_owned()), ("error", error.to_string())],
+                    disposition,
+                    false,
+                )),
+            };
+            return ContentPass::findings_only(found.into_iter().collect());
         }
     };
     let read = match fired(kind, &bytes) {
@@ -2554,8 +2578,67 @@ mod tests {
         );
         assert!(aesthetics_export::ISSUE_CODES.contains(&"logo_file_invalid"));
         let temp = scratch("deep_logo_valid");
-        let findings = findings_of(temp.path(), &[("logo.png", texture("portrait.png"))], &[]);
+        let findings = findings_of(temp.path(), &[("logo.png", png(512, 512))], &[]);
         assert_eq!(findings, []);
+    }
+
+    /// A blank PNG of `width` x `height`.
+    fn png(width: u32, height: u32) -> Vec<u8> {
+        let pixels = vec![255; (width * height * 4) as usize];
+        dds_convert::encode_png(&pixels, width, height).unwrap()
+    }
+
+    #[test]
+    fn a_logo_is_upscaled_when_the_side_its_mode_maps_is_under_its_largest_target() {
+        let upscaled = |name: &str, size: &str, target: &str| ContentFinding {
+            code: "logo_upscaled",
+            scope: IssueScope::File(path(name)),
+            context: vec![
+                ("file", name.to_owned()),
+                ("size", size.to_owned()),
+                ("target", target.to_owned()),
+            ],
+            disposition: Disposition::Keep,
+            pass_through_eligible: false,
+        };
+        // 1000 x 500: `fit` maps the 1000 side, `crop` and `stretch` the 500 one. The small file
+        // is measured against 128, and neither is upscaled at its largest target exactly.
+        type Logos<'a> = &'a [(&'a str, (u32, u32))];
+        let cases: [(Logos, Vec<ContentFinding>); 7] = [
+            (&[("logo.png", (1000, 500))], vec![]),
+            (
+                &[("logo_crop.png", (1000, 500))],
+                vec![upscaled("logo_crop.png", "1000x500", "512")],
+            ),
+            (
+                &[("logo_stretch.png", (1000, 500))],
+                vec![upscaled("logo_stretch.png", "1000x500", "512")],
+            ),
+            (
+                &[("logo.png", (500, 100))],
+                vec![upscaled("logo.png", "500x100", "512")],
+            ),
+            (
+                &[("logo.png", (511, 511))],
+                vec![upscaled("logo.png", "511x511", "512")],
+            ),
+            (
+                &[("logo.png", (512, 512)), ("logo_small.png", (128, 128))],
+                vec![],
+            ),
+            (
+                &[("logo.png", (512, 512)), ("logo_small.png", (127, 127))],
+                vec![upscaled("logo_small.png", "127x127", "128")],
+            ),
+        ];
+        for (index, (files, expected)) in cases.into_iter().enumerate() {
+            let temp = scratch(&format!("deep_logo_upscaled_{index}"));
+            let files: Vec<(&str, Vec<u8>)> = files
+                .iter()
+                .map(|(name, (width, height))| (*name, png(*width, *height)))
+                .collect();
+            assert_eq!(findings_of(temp.path(), &files, &[]), expected, "{index}");
+        }
     }
 
     #[test]

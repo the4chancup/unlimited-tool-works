@@ -1476,9 +1476,10 @@ not a serial scheduling requirement.
   - with neither `colors.txt` nor a main texture to derive from it writes no `UniColor.bin`
     entry: the installed one stands.
 
-  A kit's colors and their findings (`kit_colors_derived`, `kit_colors_missing`) are its
-  task's; a `colors.txt` line that does not parse (`color_entry_invalid`) is the deep pass's,
-  for the kit files and the root file alike. The root `colors.txt` is no task's file: its
+  A kit's colors are its task's, and so are `kit_colors_derived` and the `kit_colors_missing` of a
+  main texture that gives none, which take a decode. The `kit_colors_missing` of a kit with neither
+  colors nor a main texture is validation's, so `check` reports it. A `colors.txt` line that does not
+  parse (`color_entry_invalid`) is the deep pass's, for the kit files and the root file alike. The root `colors.txt` is no task's file: its
   colors are read while the export's source is open for validation (a `.7z` is not
   decompressed again for them) and applied for every team export planning keeps, which also
   reports `team_colors_missing` for one without the file. A referee export has no record and

@@ -1834,7 +1834,8 @@ TC-KIT-11  GIVEN p1/colors.txt holding two valid entries, p2/ holding kit.dds an
            WHEN the export is compiled for PES 21
            THEN UniColor.bin carries p1's two colors at team 714's p1 entry, p2's entry holds the
                 pair the dominant-color extraction gives for kit.dds with kit_colors_derived reported, and p3's
-                the magenta/black pair with kit_placeholder and kit_colors_missing
+                the magenta/black pair with kit_placeholder and kit_colors_missing, which check
+                reports too
 TC-KIT-12  GIVEN p1/kit.dds and p1/colors.txt holding one valid entry and one unparsable line
            WHEN the export is compiled
            THEN color_entry_invalid is reported for the line, and the kit's colors are derived from
@@ -1984,7 +1985,7 @@ TC-ROOT-07 GIVEN logo_crop.png of 1000x600, logo_stretch.png of 1000x600 in anot
            300x300 logo.png in a third
            WHEN each is compiled
            THEN the first is center-cropped and the second resampled to square, each with
-                logo_fit_applied naming its mode; the third reports logo_upscaled
+                logo_fit_applied naming its mode; the third reports logo_upscaled, as check does
 TC-ROOT-08 GIVEN logo.png beside logo_small.png, and an export whose logo_small.png is undecodable
            WHEN each is compiled
            THEN the first's 128 PNG comes from logo_small and the larger two from logo; the second

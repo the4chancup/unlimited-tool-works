@@ -63,11 +63,11 @@ fn a_pes_17_kit_without_a_mask_gets_the_bundled_template_as_it_is() {
     // nothing about the mask.
     let findings = [
         CLEAN[0],
+        "Warning kit_colors_missing [Keep] at Kits/g1 ()",
         CLEAN[1],
         "Info kit_config_generated [Keep] at Kits/g1 ()",
         "Info kit_placeholder [Keep] at Kits/g1 ()",
         "Info kit_colors_derived [Keep] at Kits/p1 ()",
-        "Warning kit_colors_missing [Keep] at Kits/g1 ()",
     ];
     let entries = compile_pes17(&sandbox, "co Full Mask", &findings);
 
@@ -301,21 +301,18 @@ fn a_pes_17_placeholder_kit_marked_fox_has_only_its_own_mask_re_laid() {
     // A `Full` export holding no `g1/` compiles an empty one beside the placeholder p1.
     let findings = [
         STRIPES_FINDINGS[0],
+        "Warning kit_colors_missing [Keep] at Kits/p1 ()",
+        "Warning kit_colors_missing [Keep] at Kits/g1 ()",
         STRIPES_FINDINGS[1],
         "Info kit_config_generated [Keep] at Kits/p1 ()",
         "Info kit_placeholder [Keep] at Kits/p1 ()",
         "Info kit_config_generated [Keep] at Kits/g1 ()",
         "Info kit_placeholder [Keep] at Kits/g1 ()",
-        "Warning kit_colors_missing [Keep] at Kits/p1 ()",
-        "Warning kit_colors_missing [Keep] at Kits/g1 ()",
     ];
     let as_drawn = compile_pes17(&unmarked, "co Full Layout", &findings);
     // Once for the kit: its own mask is re-laid, the placeholder never.
     let mut converted = findings.to_vec();
-    converted.insert(
-        6,
-        "Info kit_layout_converted [Keep] at Kits/p1 (from=fox, to=pre-fox)",
-    );
+    converted.push("Info kit_layout_converted [Keep] at Kits/p1 (from=fox, to=pre-fox)");
     let relaid = compile_pes17(&fox, "co Full Layout", &converted);
 
     // The placeholder and the number atlas are as without the marker: a row becomes a column

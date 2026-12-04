@@ -4,6 +4,7 @@
 //! A non-square image is made square by its file's mode: `fit` (the default), `crop` or
 //! `stretch`.
 
+use std::iter;
 use std::sync::Arc;
 
 use aesthetics_export::{LogoFile, LogoFiles, LogoFit};
@@ -16,10 +17,11 @@ use crate::messages::Code;
 use crate::paths;
 use crate::plan::roles::texture_format;
 
-/// The largest logo the main file feeds, and so the side under which it is upscaled.
-const MAIN_LARGEST: u32 = 512;
+/// The largest logo the main file feeds, and so the side under which it is upscaled
+/// (`logo_upscaled`, the deep pass's).
+pub(crate) const MAIN_LARGEST: u32 = 512;
 /// The one logo the small file feeds, the 128-pixel one.
-const SMALL_SIDE: u32 = 128;
+pub(crate) const SMALL_SIDE: u32 = 128;
 
 /// One logo file, decoded: its export path, the mode that makes it square, and its top level.
 struct LogoSource<'a> {
@@ -37,8 +39,7 @@ struct LogoSource<'a> {
 /// bytes are in `files`: the 512- and 256-pixel ones from the main file, the 128-pixel one from
 /// the small file when there is one and from the main file otherwise, each resampled from its
 /// source directly. Noted in `findings`, the main file first: `logo_fit_applied` for a
-/// non-square source, naming its mode, and `logo_upscaled` for a source whose side the mode
-/// maps onto the target is under the largest target it feeds. A file that does not decode, or
+/// non-square source, naming its mode. A file that does not decode, or
 /// a size the resampler or the encoder refuses, fails the task as a texture's conversion does.
 /// Each file's decode is charged to `budget` while it lives; the three squares, under 2 MiB
 /// together at 512, 256 and 128 pixels, are not.
@@ -56,9 +57,16 @@ pub(super) fn logo(
         .as_ref()
         .map(|file| decoded(file, budget, files))
         .transpose()?;
-    report(&main, MAIN_LARGEST, findings);
-    if let Some(small) = &small {
-        report(small, SMALL_SIDE, findings);
+    for source in iter::once(&main).chain(&small) {
+        if source.width != source.height {
+            findings.push((
+                Code::LogoFitApplied,
+                vec![
+                    ("file", source.path.to_owned()),
+                    ("mode", mode_name(source.fit).to_owned()),
+                ],
+            ));
+        }
     }
     // In `paths::logo`'s order.
     let targets = [
@@ -104,39 +112,6 @@ fn decoded<'a>(
         pixels,
         _charge: charge,
     })
-}
-
-/// Notes in `findings` what making `source` into logos up to `largest` pixels does to it:
-/// `logo_fit_applied` when it is not square, and `logo_upscaled` when the side its mode maps
-/// onto the target is under `largest`.
-fn report(source: &LogoSource, largest: u32, findings: &mut Vec<Finding>) {
-    let long = source.width.max(source.height);
-    let short = source.width.min(source.height);
-    if long != short {
-        findings.push((
-            Code::LogoFitApplied,
-            vec![
-                ("file", source.path.to_owned()),
-                ("mode", mode_name(source.fit).to_owned()),
-            ],
-        ));
-    }
-    // `fit` keeps the whole image inside the square, so its long side is the one stretched to
-    // reach the target; `crop` and `stretch` fill the square, so their short side is.
-    let mapped = match source.fit {
-        LogoFit::Fit => long,
-        LogoFit::Crop | LogoFit::Stretch => short,
-    };
-    if mapped < largest {
-        findings.push((
-            Code::LogoUpscaled,
-            vec![
-                ("file", source.path.to_owned()),
-                ("size", format!("{}x{}", source.width, source.height)),
-                ("target", largest.to_string()),
-            ],
-        ));
-    }
 }
 
 /// The name of a logo mode, as the file's tag spells it and `logo_fit_applied` reports it.
@@ -339,17 +314,6 @@ mod tests {
         )
     }
 
-    fn upscaled(file: &str, size: &str, target: &str) -> Finding {
-        (
-            Code::LogoUpscaled,
-            vec![
-                ("file", file.to_owned()),
-                ("size", size.to_owned()),
-                ("target", target.to_owned()),
-            ],
-        )
-    }
-
     /// The paths of PES 21's three logos of team 714, largest first.
     const PATHS: [&str; 3] = [
         "common/render/symbol/flag/e_000714_r_ll.png",
@@ -455,59 +419,16 @@ mod tests {
     }
 
     #[test]
-    fn a_square_logo_is_not_fitted_whatever_its_tag_and_a_small_one_is_upscaled() {
+    fn a_square_logo_is_not_fitted_whatever_its_tag() {
         let (outputs, findings) = run(
             ("logo_crop.png", Some(LogoFit::Crop), flat(300, 300, GREEN)),
             None,
         );
 
-        assert_eq!(findings, [upscaled("logo_crop.png", "300x300", "512")]);
+        assert_eq!(findings, []);
         for (_, side, pixels) in &outputs {
             assert_texels(pixels, *side, |_, _| GREEN);
         }
-    }
-
-    #[test]
-    fn a_logo_is_upscaled_when_the_side_its_mode_maps_is_under_its_largest_target() {
-        let findings = |main: Source, small: Option<Source>| run(main, small).1;
-
-        // 1000 x 500: `fit` maps the 1000 side, `crop` and `stretch` the 500 one.
-        assert_eq!(
-            findings(("logo.png", None, flat(1000, 500, RED)), None),
-            [fit_applied("logo.png", "fit")]
-        );
-        for (name, fit, mode) in [
-            ("logo_crop.png", LogoFit::Crop, "crop"),
-            ("logo_stretch.png", LogoFit::Stretch, "stretch"),
-        ] {
-            assert_eq!(
-                findings((name, Some(fit), flat(1000, 500, RED)), None),
-                [fit_applied(name, mode), upscaled(name, "1000x500", "512")]
-            );
-        }
-        assert_eq!(
-            findings(("logo.png", None, flat(500, 100, RED)), None),
-            [
-                fit_applied("logo.png", "fit"),
-                upscaled("logo.png", "500x100", "512")
-            ]
-        );
-        // At their largest target exactly, neither is upscaled; the small one is measured
-        // against 128.
-        assert_eq!(
-            findings(
-                ("logo.png", None, flat(512, 512, RED)),
-                Some(("logo_small.png", None, flat(128, 128, BLUE)))
-            ),
-            []
-        );
-        assert_eq!(
-            findings(
-                ("logo.png", None, flat(512, 512, RED)),
-                Some(("logo_small.png", None, flat(100, 100, BLUE)))
-            ),
-            [upscaled("logo_small.png", "100x100", "128")]
-        );
     }
 
     #[test]
@@ -587,7 +508,7 @@ mod tests {
 
         let (outputs, findings) = run(("logo.dds", None, dds), None);
 
-        assert_eq!(findings, [upscaled("logo.dds", "64x64", "512")]);
+        assert_eq!(findings, []);
         for (_, side, pixels) in &outputs {
             assert_texels(pixels, *side, |_, _| top);
         }

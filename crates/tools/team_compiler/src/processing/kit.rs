@@ -83,8 +83,8 @@ pub(super) struct KitJob<'a> {
 ///
 /// The entry's colors are the two its `colors.txt` gives (the lines it refuses are the deep
 /// pass's to report); else the two its main texture gives, its own or one inherited from
-/// `all/`, noted in `findings` as `kit_colors_derived`; else, for a placeholder kit or a main
-/// texture that gives none, magenta and black, noted as `kit_colors_missing`.
+/// `all/`, noted in `findings` as `kit_colors_derived`; else magenta and black, noted as
+/// `kit_colors_missing` for a main texture that gives none (validation reports a placeholder kit).
 ///
 /// A `Midcup` kit (`coverage`) keeps what it does not resend: without `config.toml` it
 /// emits no config of its own (the slot's installed config is edited in place, or the
@@ -274,7 +274,10 @@ pub(super) fn kit(
                     Some(colors)
                 }
                 None => {
-                    findings.push((Code::KitColorsMissing, Vec::new()));
+                    // Validation has reported a kit with no main texture.
+                    if has("kit") {
+                        findings.push((Code::KitColorsMissing, Vec::new()));
+                    }
                     Some(MISSING_COLORS)
                 }
             },
