@@ -44,8 +44,10 @@ check on record), or **Records disagree** (the repository states two different t
   the IDs its 40-ID per-team block assigns (the parity tracer fixture's `k3745`/`g3745`).
 - **Why:** the Studio format assigns boots/gloves IDs itself; the old folder-name ID is the
   migration's hint, not a contract.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 121 exports of the library's parity run of 2026-11-09 hold packages under other
+  IDs (O 2020 Spring Day 8: Red's `k1051`, our `k1621`), decoded equal. The players' rows carry
+  the planned IDs, and the cup's kit swapper reads a package's owner from the same block of 40.
+- **Status:** Checked.
 - **Stated in:** `parity.rs` `RelocatedContainer`/`Relocated` rows;
   `tests/fixtures/tracer/README.md`; `spec/team_compiler/testing.md` "Intentional
   differences".
@@ -98,8 +100,11 @@ check on record), or **Records disagree** (the repository states two different t
   `dummy_kit_name_old`).
 - **Why:** two spellings of one thing are what a new member cannot tell apart; the modded
   exes (FoxDen) match the `kitN` spelling directly and can be modded to it at any time.
-- **Evidence:** 71 real `u0???p0` files sit on the maintainer's machine; FoxDen's kit
-  swapper keeps a `u0???p0` path whose variant is missing (the `kitF` role).
+- **Evidence:** 71 real `u0???p0` files sit on the maintainer's machine; FoxDen's kit swapper
+  keeps a `u0???p0` path whose variant is missing (the `kitF` role). 83 exports of the
+  library's parity run of 2026-11-09. On PES 18-21 the cup's kit swapper reads these names. On
+  PES 15-17 nothing reads `kitN` yet: that waits for the cup to return to one of those games
+  (DECISIONS 2026-10-07).
 - **Status:** Not checked.
 - **Stated in:** `pipeline.md` "Per-export non-model steps" (Kit-dependent assets);
   `testing.md` "Intentional differences"; `model_format.md` "Kit-dependent assets";
@@ -147,8 +152,9 @@ check on record), or **Records disagree** (the repository states two different t
   mode), whichever export commits.
 - **Why:** Red's routing is an accident of its CPK naming; an override is an operator's file
   and always wins its path.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** No export reaches it, since the files are the operator's: the maintainer's own
+  `sideload/` folders hold 558 and 5. In multi-CPK mode Red's output lacks them.
+- **Status:** Checked.
 - **Stated in:** `pipeline.md` "5. Writer" items 1 and 6; DECISIONS 2026-10-11 "the Red
   behaviors Studio deliberately differs on".
 
@@ -158,8 +164,10 @@ check on record), or **Records disagree** (the repository states two different t
   checks flagged (each discard in `export_check.py` is skipped under the setting).
 - **Ours:** `pass_through` keeps fewer kinds of file.
 - **Why:** Red's broad keep is an accident of its folder walk.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** What the library's parity run of 2026-11-09 rejects and Red would keep is
+  unusable: a texture whose size the game can't create (14 exports), a codec it can't read (1),
+  a model with no material (17).
+- **Status:** Checked.
 - **Stated in:** DECISIONS 2026-10-11 "the Red behaviors Studio deliberately differs on";
   `messages.md` `pass_through` rows.
 
@@ -170,9 +178,9 @@ check on record), or **Records disagree** (the repository states two different t
   on PES 18-21 for a subfolder file no link reaches).
 - **Why:** an unreferenced Common file is never loaded by the game.
 - **Evidence:** the class is defined by non-reference: nothing names the file, so it draws
-  nothing.
-- **Status:** Not checked: no census of whether the game loads such a file by a path the export
-  never writes.
+  nothing. 2 exports (A World, ESG VGL26) hold seven such textures. No model, link or material
+  of either names them.
+- **Status:** Checked.
 - **Stated in:** classes.md I28; `pipeline.md` "Per-model-folder parallel steps" (Common);
   `spec/aesthetics_export/player_folders.md` "Common model links and model merging".
 
@@ -183,8 +191,9 @@ check on record), or **Records disagree** (the repository states two different t
 - **Ours:** packed as `oral_x_win32.model` — affixes are added only when the stem lacks
   them.
 - **Why:** doubling the affixes would type `oral` content wrongly.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 2 exports (U AAE 26 and its midcup). Red's packed names read `oral_oral_…`, and
+  each side's `face.xml` names its own files with the same types.
+- **Status:** Checked.
 - **Stated in:** classes.md I35; `pipeline.md` "Per-model-folder parallel steps" step 4
   (packed names).
 
@@ -194,8 +203,9 @@ check on record), or **Records disagree** (the repository states two different t
 - **Ours:** the upgrader drops it as a `leftover_dropped` Warning and the CPK holds nothing
   for it.
 - **Why:** a leftover is content that never reached a player in game.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** One aesthetics export, AKG VGL26, with two `dummy_srm` files. The game supplies
+  that texture itself.
+- **Status:** Checked.
 - **Stated in:** classes.md I40; `spec/export_upgrader.md` step 10 "Leftovers".
 
 ### RD-13: Files the game never reads are reported, not packed
@@ -256,8 +266,9 @@ check on record), or **Records disagree** (the repository states two different t
   FTEX as type 0x9/depth 1, and writes a WESYS-wrapped file unwrapped.
 - **Why:** the header itself is not compared, its decoding is; a wrong mip count or pixel
   format still fails.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 146 exports of the library's parity run of 2026-11-09 hold textures that differ
+  in their header alone.
+- **Status:** Checked.
 - **Stated in:** `parity_prefox.rs` `Row::Texture`/`Nested::Texture` doc comments;
   `tests/fixtures/tracer_prefox/README.md`; classes.md I7b.
 
@@ -293,8 +304,9 @@ check on record), or **Records disagree** (the repository states two different t
 - **Why:** the legacy compilers never produced the DXT5nm conversion; the Konami files are
   the standard.
 - **Evidence:** Konami's own normal-map layout is the cited standard
-  (`spec/libs/dds_convert.md`, the DXT5nm rows).
-- **Status:** Not checked: no real export is named that reaches a DX10 header or a BC5 normal map.
+  (`spec/libs/dds_convert.md`, the DXT5nm rows). 8 exports (CIV4XG and MGGG VGL26 among them).
+  Red wrote their normal maps as BC2; Konami's are all BC3 with X in alpha.
+- **Status:** Checked.
 - **Stated in:** `spec/libs/dds_convert.md` "Passthrough" and the DXT5nm conversion; classes.md
   I26.
 
@@ -303,8 +315,9 @@ check on record), or **Records disagree** (the repository states two different t
 - **Red:** its encoder's smallest two mips.
 - **Ours:** the last two BC blocks (the smallest mips) differ.
 - **Why:** encoder detail of the suite's own mip generation.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 46 exports of the library's parity run of 2026-11-09 differ in two or four
+  blocks of a texture's smallest mips and nowhere else.
+- **Status:** Checked.
 - **Stated in:** classes.md I15.
 
 ### RD-20: A PNG or other raster source becomes the `.dds` its material names
@@ -315,8 +328,9 @@ check on record), or **Records disagree** (the repository states two different t
   names.
 - **Why:** material references name textures by stem and the compiler resolves each stem to
   the actual file, converting for the target.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** One export (M, Winter 18), three `.png` textures. Red packed the `.png` files,
+  which no material can load.
+- **Status:** Checked.
 - **Stated in:** classes.md I27; `pipeline.md` "Texture conversion" (step 5).
 
 ### RD-21: `dds_compression` reaches referee content
@@ -326,8 +340,9 @@ check on record), or **Records disagree** (the repository states two different t
   the same textures compress where Red's stayed plain.
 - **Why:** no reason given beyond uniform application ("each Red behavior is an accident
   of its folder walk or its CPK naming").
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** Four pre-Fox referee exports. The game reads a compressed `.dds` the same way
+  for a team and for the referees.
+- **Status:** Checked.
 - **Stated in:** DECISIONS 2026-10-11 "the Red behaviors Studio deliberately differs on";
   `settings.md` `dds_compression`.
 
@@ -362,8 +377,9 @@ check on record), or **Records disagree** (the repository states two different t
   converts it to a real DDS.
 - **Why:** the portrait its author meant, readable by the game.
 - **Evidence:** BAG VGL18.5's `player_XXX08.jpg` sits in Red's own output as `78808.dds`
-  (6.12c, 2026-10-19).
-- **Status:** Not checked: whether the game drew Red's renamed jpg is not on record.
+  (6.12c, 2026-10-19). BAG's VGL18.5 archive is the only export on the machine with such a
+  portrait.
+- **Status:** Checked.
 - **Stated in:** `export_upgrader.md` step 7 "Portraits"; DECISIONS 2026-10-19 "a portrait
   Red converted or read by its short name migrates" and the correction entry under it.
 
@@ -423,7 +439,8 @@ check on record), or **Records disagree** (the repository states two different t
   `model_convert`'s IR (the conversion intermediate representation); its bytes differ where
   Red's kept the source binding.
 - **Why:** cross-version skeleton retargeting is an IR operation the plan names.
-- **Evidence:** none cited.
+- **Evidence:** 67 exports of the library's parity run of 2026-11-09. Whether the re-bound
+  model bends better than Red's is still to be seen in game.
 - **Status:** Not checked.
 - **Stated in:** classes.md I14, I14? (an FMDL re-bound or paired, checked by hand).
 
@@ -453,8 +470,10 @@ check on record), or **Records disagree** (the repository states two different t
   text layout.
 - **Why:** the compiler's own writer emits the parsed set; the comparison is on materials,
   not bytes.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 114 exports of the library's parity run of 2026-11-09 hold `.mtl` files with
+  another text and the same materials. The few whose materials differ do so for RD-5's reason,
+  or are two files of one name.
+- **Status:** Checked.
 - **Stated in:** `parity_prefox.rs` `Nested::Mtl` doc comment;
   `tests/fixtures/tracer_prefox/README.md`.
 
@@ -471,8 +490,9 @@ check on record), or **Records disagree** (the repository states two different t
   models.
 - **Evidence:** the referee tracer's Red `boots.fmdl` holds the appended
   `.../common/999/masterchef/sourceimages/` beside the unreferenced, respelled
-  `.../common/999/sourceimages/`.
-- **Status:** Not checked.
+  `.../common/999/sourceimages/`. 94 exports reach it. Every texture a model names resolves the
+  same on both sides.
+- **Status:** Checked.
 - **Stated in:** `crates/tools/team_compiler/tests/fixtures/tracer_refs/README.md`
   ("What the comparison found").
 
@@ -486,8 +506,9 @@ check on record), or **Records disagree** (the repository states two different t
   box gets no assignment record (Konami's own layout).
 - **Why:** Konami files hold groups without meshes, on which a writer that writes every
   group's box stops.
-- **Evidence:** Konami files hold such groups (real game files observed).
-- **Status:** Not checked: the groups were seen in Konami's files, not in a real export.
+- **Evidence:** Konami's own files hold groups without meshes, and 99 real exports hold models
+  whose groups lack a box.
+- **Status:** Checked.
 - **Stated in:** `spec/libs/format_crates.md` (`fmdl`, the writer's bounding-box rule).
 
 ### RD-32: An arbitrary-named model joins the face merge on both engines
@@ -497,8 +518,9 @@ check on record), or **Records disagree** (the repository states two different t
 - **Ours:** a model with no recognized suffix is face content on both engines, merged into
   the player's packages (`fmdl_fcl_hair_fallback`, I, per routed file).
 - **Why:** the fallback generalized — arbitrary names have nowhere else to go on Fox.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 4 exports (WOWG and BAG VGL26, GFG VGL17, M Winter 24). Their models come out
+  equal, but for the mesh cleanups listed here.
+- **Status:** Checked.
 - **Stated in:** `spec/aesthetics_export/player_folders.md` "Model names" (last table row);
   `pipeline.md` "Fox mode fixups"; `messages.md` `fmdl_fcl_hair_fallback`.
 
@@ -509,8 +531,8 @@ check on record), or **Records disagree** (the repository states two different t
 - **Ours:** the upgrader writes the stem and a `.common` link to the team's Common — the
   referee rule widened to teams — giving the model the texture its author shipped.
 - **Why:** Red's team-pass repoint left the model without a texture its export held.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 94 exports reach it. Red pointed the model at a file its folder doesn't hold.
+- **Status:** Checked.
 - **Stated in:** `spec/export_upgrader.md` step 7 "FMDL texture directories"; DECISIONS
   2026-10-17 item (13).
 
@@ -521,8 +543,8 @@ check on record), or **Records disagree** (the repository states two different t
   FMDL; an unlinked one is ignored (no finding).
 - **Why:** Fox engines cannot load models from Common at all, so a link resolves only by
   baking.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** No real export holds a `Common/` FMDL or a link to one.
+- **Status:** Checked.
 - **Stated in:** classes.md I39; `spec/aesthetics_export/player_folders.md` "Common model links
   and model merging"; `pipeline.md` step 3 "Fox mode fixups".
 
@@ -534,8 +556,9 @@ check on record), or **Records disagree** (the repository states two different t
 - **Ours:** the path is kept unchanged and reported `fmdl_texture_kit_path` (W).
 - **Why:** the modded exe swaps kit textures per match so the path cannot work; a member is
   told why the texture will look wrong while the outcome stays Red's.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 4 exports (EGG and HBR VGL26, VG Autumn 22 and Spring 23). Red pointed the
+  texture at a file it never packed.
+- **Status:** Checked.
 - **Stated in:** DECISIONS 2026-10-11 (the kit-texture path decision) and 2026-10-18
   premise (1); `messages.md` `fmdl_texture_kit_path`.
 
@@ -579,7 +602,9 @@ check on record), or **Records disagree** (the repository states two different t
   finding nothing is `model_material_undefined` (Error) instead of a broken reference.
 - **Why:** an exact name and a defined order give the same answer on every real export and
   one a member can predict; a name the game cannot load is an Error's subject.
-- **Evidence:** "the same answer on every real export" (asserted, not a counted census).
+- **Evidence:** "the same answer on every real export" (asserted, not a counted census). No
+  real export holds a `.mtl` that only Red's looser name rule finds. Which `.mtl` each side
+  falls back to is not compared yet.
 - **Status:** Not checked.
 - **Stated in:** DECISIONS 2026-10-07 "the `.mtl` a pre-Fox `.model` uses, restated from
   Red's code"; `model_format.md` "Material files".
@@ -589,8 +614,9 @@ check on record), or **Records disagree** (the repository states two different t
 - **Red:** normalized the case of texture names it rewrote.
 - **Ours:** keeps the source's letter case in the written texture names.
 - **Why:** not stated beyond the class's own line.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** One export, 98HU's Spring 2023 test cup: its model names `El_body.dds` and the
+  file is `El_Body.dds`.
+- **Status:** Checked.
 - **Stated in:** classes.md I24.
 
 ### RD-40: Other-engine files: ignored or converted, never a reason to drop the folder
@@ -602,8 +628,8 @@ check on record), or **Records disagree** (the repository states two different t
   ignored, an item folder's is converted (`pipeline.md` step 3's conversion path).
 - **Why:** Red's per-engine lists predate conversion, which makes every model format a
   source for either engine.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 7 exports. Red discarded the player's whole folder for one file.
+- **Status:** Checked.
 - **Stated in:** classes.md I25, I38; `spec/aesthetics_export/object_model.md`
   "File-type allowlist"; DECISIONS
   2026-10-01 "3.6 (b): allowlist, OS artifacts, scopes, eligibility".
@@ -681,8 +707,8 @@ check on record), or **Records disagree** (the repository states two different t
   `ratio="2_parts"`).
 - **Ours:** takes the token up to the next `_` (`ratio="2"`).
 - **Why:** `2_parts` is a value the game cannot read as a ratio.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** No real export holds a `ratio_` model.
+- **Status:** Checked.
 - **Stated in:** `pipeline.md` step 4 (packed names); DECISIONS 2026-10-07 (the generated
   `face.xml` decision).
 
@@ -693,8 +719,9 @@ check on record), or **Records disagree** (the repository states two different t
   as `face_high.model` (`xml_editing.py:300`, `:385-391`).
 - **Ours:** gives it to any model whose suffix is `face_high`.
 - **Why:** the game's `face.mtl` name-matches either stem, so the wider typing is safe.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 2 referee exports of Winter 26, with `blind_face_high_win32.model`. Red typed
+  that face as `parts`.
+- **Status:** Checked.
 - **Stated in:** `spec/aesthetics_export/player_folders.md` "Model names" table; DECISIONS
   2026-10-19 (the `.mtl` search entry, noting Red's reading is not copied).
 
@@ -775,8 +802,8 @@ check on record), or **Records disagree** (the repository states two different t
   value kept verbatim.
 - **Why:** a warning is "I can't vouch for this", never "I changed this"; it is recorded as
   one of the compiler's pre-Fox gaps against Red.
-- **Evidence:** none cited; the gap is on the worklog.
-- **Status:** Not checked.
+- **Evidence:** 2 exports reach it (V Spring 2018, O Winter 17).
+- **Status:** No census needed: both sides write the same path, and ours adds a Warning.
 - **Stated in:** `messages.md` "User-supplied `face.xml`"; DECISIONS 2026-09-12 (the
   severity boundary).
 
@@ -815,13 +842,12 @@ check on record), or **Records disagree** (the repository states two different t
   re-emitted: the installed one stands.
 - **Why:** each map is read by name convention only and their channels mean different
   things; neither is ever converted into the other.
-- **Evidence:** census: all 788 PES 17 and 1,359 PES 21 stock kit configs checked name
-  neither map; 0 of 365 kits in the maintainer's library ship an `_srm`, 14 ship a mask;
-  70 of 641 surveyed ship no mask. The pre-Fox tracer, a `Midcup` export, gets no mask from
-  ours where Red wrote its template (`parity_prefox.rs`'s `NotProduced` row, since commit
-  `29f21d99`).
-- **Status:** Not checked: the census counts the kits that reach the case, but nothing shows
-  ours right for each.
+- **Evidence:** None of Konami's 788 kit configs of PES 17 and 1,359 of PES 21 names either
+  map: the games find them by file name. 19 exports hold a mask for a Fox game, and 21 a mask
+  under a name no game opens. 0 of 365 kits in the maintainer's library ship an `_srm`. The
+  pre-Fox tracer, a `Midcup` export, gets no mask from ours where Red wrote its template
+  (`parity_prefox.rs`'s `NotProduced` row, since commit `29f21d99`).
+- **Status:** Checked.
 - **Stated in:** `parity_prefox.rs` `OUTER` mask row; `pipeline.md` "Per-export non-model
   steps" (Kits); DECISIONS 2026-09-12 "kit `_mask` (pre-Fox) and `_srm` (Fox)";
   `tests/fixtures/tracer_prefox/README.md`; classes.md I13, I13b.
@@ -833,9 +859,9 @@ check on record), or **Records disagree** (the repository states two different t
 - **Ours:** builds it on the bundled base (`resources/bins/UniColor.bin`), keeping the
   base's other kits in the team's record.
 - **Why:** the bundled bases serve from-scratch compiles the same role Red's
-  `Engines/bins/` did, but they are current files, not Red's.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+  `Engines/bins/` did.
+- **Evidence:** Compared with Red's published `main` on 2026-12-04.
+- **Status:** No census needed: the two base files are the same, byte for byte.
 - **Stated in:** `parity_prefox.rs` `Row::UniColor`/`compare_uni_color`;
   `tests/fixtures/tracer_prefox/README.md`.
 
@@ -850,11 +876,11 @@ check on record), or **Records disagree** (the repository states two different t
 - **Why:** the record's count is what makes the game offer a kit, so a full rebuild must
   drop what the export does not carry; the placeholder mechanism is Red's silent
   `kit_mask.dds` fill generalized.
-- **Evidence:** 750 of the bundled base's 821 records are the game's own placeholder
-  records (ten white entries numbered 0); the checkerboard is 64² DXT1 like Red's mask
-  template (~3 KB).
-- **Status:** Not checked: the evidence is about the bundled base, not what Red's output held
-  for a real Full export.
+- **Evidence:** 750 of the bundled base's 821 records are the game's own placeholder records
+  (ten white entries numbered 0); the checkerboard is 64² DXT1 like Red's mask template (~3
+  KB). 124 exports. What Red's output holds beyond ours is kit records for kits the export
+  doesn't have.
+- **Status:** Checked.
 - **Stated in:** `pipeline.md` "Bins accumulation"; classes.md I5; DECISIONS 2026-09-12
   "empty kit folders are placeholder kits".
 
@@ -868,8 +894,9 @@ check on record), or **Records disagree** (the repository states two different t
   edited in place — and where nothing is installed or the installed config does not
   decode, the template is written (`kit_config_generated`).
 - **Why:** the slot needs a config the game can read.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 7 midcup exports. Without an installed CPK there is no config to start from;
+  with one, the kit's own is edited.
+- **Status:** Checked.
 - **Stated in:** `pipeline.md` "Bins accumulation"; classes.md I29.
 
 ### RD-57: Team colors are capped at the record's four
@@ -878,8 +905,9 @@ check on record), or **Records disagree** (the repository states two different t
 - **Ours:** uses the first four valid colors (`TeamColor.bin`'s record capacity); later
   lines report `color_entry_invalid`.
 - **Why:** the record holds four.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 2 exports (UTG and VRG VGL26). In Red's output the fifth color damages another
+  team's record.
+- **Status:** Checked.
 - **Stated in:** `spec/aesthetics_export/player_folders.md` "Root files" (Colors);
   `pipeline.md` "Bins accumulation".
 
@@ -892,10 +920,10 @@ check on record), or **Records disagree** (the repository states two different t
   `collar_id_conflict` for a second claimant.
 - **Why:** it puts the custom model on every player at once, a quick alternative to
   per-player models.
-- **Evidence:** none cited for the rewrite itself (the collar material choice is backed by
-  an in-game check on PES 21: two stock PES 17 collars converted with the converter's
-  materials drew nothing, 4.y-ingame2, 2026-10-10).
-- **Status:** Not checked.
+- **Evidence:** No export of the library's parity run of 2026-11-09 holds a custom collar for a
+  team. The collar's material is backed by an in-game check on PES 21: two stock PES 17 collars
+  converted with the converter's materials drew nothing (4.y-ingame2, 2026-10-10).
+- **Status:** Checked.
 - **Stated in:** `pipeline.md` "Per-export non-model steps" (Collars, the deviation note);
   `testing.md` "Intentional differences"; `tests/cli/collars.rs`.
 
@@ -909,8 +937,9 @@ check on record), or **Records disagree** (the repository states two different t
   texture lookup.
 - **Why:** the bottom of the list has the highest PES loading priority; a bins CPK not
   named `midcup` is still read by the game, so the name filter misses real sources.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** The game reads the list's last CPK first, so Red's order by name is an
+  approximation.
+- **Status:** Checked.
 - **Stated in:** `pipeline.md` "Bins accumulation" and "Resolved decisions" (working-bin
   lookup; installed texture lookup); DECISIONS 2026-10-03 "a model's missing texture is an
   Error; installed CPKs are searched", 2026-10-11 "the Red behaviors Studio deliberately
@@ -965,8 +994,8 @@ check on record), or **Records disagree** (the repository states two different t
 - **Ours:** it is a `leftover_dropped` Warning and the CPK holds nothing for it — in a
   `Midcup` export the same file is the slot's texture update and becomes its kit folder.
 - **Why:** no `UniColor.bin` entry names it, so the game never offered it.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 8 exports (UMAJP VGL26, /3/ SBCF26). No kit of theirs uses the texture.
+- **Status:** Checked.
 - **Stated in:** `spec/export_upgrader.md` step 5 "Files that do not migrate as kits" and
   step 10's leftover list; classes.md I31.
 
@@ -981,8 +1010,8 @@ check on record), or **Records disagree** (the repository states two different t
   PES 15-17, whose referee configs are loose files alone, the refs CPK stands alone.
 - **Why:** on PES 18-21 each referee kit config is also its entry in
   `UniformParameter.bin`.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 2 referee exports. Red's output left the referees' kits without their records.
+- **Status:** Checked.
 - **Stated in:** `parity.rs` `REFS_TEAM_SIDE` and the referee test's team-CPK assertions;
   `pipeline.md` "5. Writer" (Output modes and targets);
   `tests/fixtures/tracer_refs/README.md`; `testing.md` difference list; classes.md I21
@@ -995,7 +1024,8 @@ check on record), or **Records disagree** (the repository states two different t
 - **Ours:** writes nothing for it (referees are full FPC; compare RD-79's team-player
   `fpc_on` marker).
 - **Why:** an empty package and no package look the same in game.
-- **Evidence:** none cited.
+- **Evidence:** One export (refs lan party). Whether an empty package and none look the same is
+  still to be seen in game.
 - **Status:** Not checked.
 - **Stated in:** classes.md I20; `spec/export_upgrader.md` step 3 (the modelless-folder
   rule the referee export shares).
@@ -1056,8 +1086,8 @@ check on record), or **Records disagree** (the repository states two different t
   a referee export's `players.txt` at all.
 - **Ours:** uses `players.txt` and reports `refs_txt_ignored` (I).
 - **Why:** the Studio roster grammar is `players.txt`'s.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** No export holds both files.
+- **Status:** Checked.
 - **Stated in:** DECISIONS 2026-10-11 list and 2026-10-18 premise (2);
   `spec/aesthetics_export/player_folders.md` "Referee exception".
 
@@ -1068,8 +1098,9 @@ check on record), or **Records disagree** (the repository states two different t
 - **Ours:** a malformed line, a repeated slot or a slot outside 01-35 is an Error.
 - **Why:** a silently skipped line, or a slot no game loads, is what an Error exists to
   show.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 18 referee exports with 564 roster lines: none malformed, repeated or out of
+  range.
+- **Status:** Checked.
 - **Stated in:** DECISIONS 2026-10-18 premise (5); `spec/aesthetics_export/player_folders.md`
   "Referee exception".
 
@@ -1083,8 +1114,9 @@ check on record), or **Records disagree** (the repository states two different t
   copy remains beside the face.
 - **Why:** Red's copy only "preserved originals"; the hair model and `hair.mtl` stay in
   the face folder, so the `.mtl` reads the textures in Common fine.
-- **Evidence:** maintainer ruling 2026-10-11, no export check cited.
-- **Status:** Not checked.
+- **Evidence:** 12 referee exports with 55 such textures. Red's materials name the Common copy
+  too, so its copy in the face CPK is never read.
+- **Status:** Checked.
 - **Stated in:** DECISIONS 2026-10-11 "a referee's `hair_parts` textures move to Common
   like any other"; `pipeline.md` step 6; the Red inventory's G1.
 
@@ -1094,8 +1126,8 @@ check on record), or **Records disagree** (the repository states two different t
 - **Ours:** class I11 of the library parity attribution: remaining pre-Fox referee-layout
   differences beyond RD-41, RD-64, RD-65, RD-66 and RD-30 (the string-table item).
 - **Why:** a class this wide hides its differences: split into one entry per difference.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 4 referee exports. Each side's `face.xml` names files its own layout holds.
+- **Status:** Checked.
 - **Stated in:** classes.md I11; `referees.md` "Referee export processing".
 
 ### RD-73: A refs export's template output and no referee portrait
@@ -1106,8 +1138,9 @@ check on record), or **Records disagree** (the repository states two different t
   the refs export commits, and emits no referee portrait.
 - **Why:** the template tree is the bundled base for the referee content the export does
   not ship.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 2 referee exports. The portrait Red packed is a source picture that no game
+  path names.
+- **Status:** Checked.
 - **Stated in:** classes.md I21; `referees.md` "Referee export processing";
   `pipeline.md` "5. Writer".
 
@@ -1135,8 +1168,8 @@ check on record), or **Records disagree** (the repository states two different t
   `colors.txt`; the later entries keep their own slots.
 - **Why:** a mistyped color is not repaired — a Warning that let the rest upgrade would
   mostly go unread, so the refusal makes the manager fix the Note.
-- **Evidence:** none cited (the companion refusal cites DECISIONS 2026-11-09).
-- **Status:** Not checked.
+- **Evidence:** 11 exports with 81 such lines, nearly all the template's placeholders.
+- **Status:** Checked.
 - **Stated in:** `spec/export_upgrader.md` step 5 "Reading the Note".
 
 ### RD-76: A config whose slot no Note entry gives is offered anyway
@@ -1146,8 +1179,8 @@ check on record), or **Records disagree** (the repository states two different t
   upgraded export offers the kit.
 - **Why:** the author deletes the folder if the kit was dropped; a Warning keeps what it
   names.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 17 exports with 53 such configs. In AN's, all five configs have no Note entry.
+- **Status:** Checked.
 - **Stated in:** `spec/export_upgrader.md` step 5 "Entries and configs"; DECISIONS
   2026-10-17 item (15).
 
@@ -1155,11 +1188,13 @@ check on record), or **Records disagree** (the repository states two different t
 
 - **Red:** wrote a second/later goalkeeper kit to `UniColor.bin` as kit 0x11 and player
   entries past the ninth as kits past 9.
-- **Ours:** they have no Studio slot and are unmigrated content.
+- **Ours:** they have no Studio slot: a second goalkeeper kit is a dropped leftover, a
+  player entry past the ninth unmigrated content.
 - **Why:** no version the cup plays shows a goalkeeper kit past the first.
 - **Evidence:** maintainer's answer — "none of the PES versions the cup uses supports
-  goalkeeper kits past g1 (negative but keep the road open for it)".
-- **Status:** Not checked.
+  goalkeeper kits past g1 (negative but keep the road open for it)". No real export holds
+  either.
+- **Status:** Checked.
 - **Stated in:** `spec/export_upgrader.md` step 5; DECISIONS 2026-10-19 "no second
   goalkeeper kit slot"; classes.md I13 (part).
 
@@ -1239,8 +1274,9 @@ check on record), or **Records disagree** (the repository states two different t
   misnamed whole folder — nothing is written until the author decides.
 - **Why:** of two candidates only the author knows the meant one; Red's pick was a refusal
   or arbitrary.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** 57 exports. Each error names the two files or the ID at fault, where Red kept
+  whichever file it met first.
+- **Status:** Checked.
 - **Stated in:** `spec/export_upgrader.md` step 10 "Unmigrated content"; DECISIONS
   2026-10-19 "content that never reached a player in game is a leftover";
   `player_number_duplicate` in DECISIONS 2026-10-11's list.
@@ -1280,8 +1316,8 @@ check on record), or **Records disagree** (the repository states two different t
 - **Ours:** reads the header in any letter case, as the color sections' headers are read,
   and the section reaches `notes.txt`.
 - **Why:** the section is every line after the first `Other Notes:`-spelled line.
-- **Evidence:** "a real Note's `Other notes:`" — no export named.
-- **Status:** Not checked.
+- **Evidence:** 16 Notes on the machine spell it `Other notes:`.
+- **Status:** Checked.
 - **Stated in:** `spec/export_upgrader.md` step 6; DECISIONS 2026-10-17 "generation,
   portraits and the CLI settled before the acceptance section" (item 14).
 
@@ -1310,8 +1346,8 @@ check on record), or **Records disagree** (the repository states two different t
   (`nested_root_ambiguous`); a loose root file colliding with a flattened file at the same
   virtual path rejects it too (`nested_root_conflict`).
 - **Why:** collisions are rejected, never silently resolved — the suite-wide rule.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** No real export holds another export's root.
+- **Status:** Checked.
 - **Stated in:** `pipeline.md` step 1 and "Resolved decisions" (root normalization).
 
 ### RD-88: An unresolvable team is a hard error, not a prompt
@@ -1356,8 +1392,9 @@ check on record), or **Records disagree** (the repository states two different t
   in the export and reach the game at compile time; the DLC builder and the savefile
   builder are different roles, so the patch is a file that can be carried to another
   machine.
-- **Evidence:** none cited in the sources read.
-- **Status:** Not checked.
+- **Evidence:** 255 compiles of the library's parity run of 2026-11-09 write the patch. Red
+  left the savefile to be edited by hand.
+- **Status:** Checked.
 - **Stated in:** `pipeline.md` "Resolved decisions" ("The aesthetics patch is the
   compiler's only savefile write path"); `settings.md` `savefile_path`; DECISIONS
   2026-10-11 "Phase 5 savefile writing".
