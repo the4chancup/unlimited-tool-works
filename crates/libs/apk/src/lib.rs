@@ -10,6 +10,9 @@
 //! say which section fields follow, in ascending bit order. The reader reads
 //! three sections: the textures table, the regions table and the regions'
 //! name map.
+//!
+//! A texture or a region's pixels can be replaced and the pack written back
+//! ([`Apk::write`]), every other section carried across as bytes.
 
 mod lzss;
 mod texture;
@@ -301,8 +304,9 @@ impl Apk {
     }
 
     /// The pack's bytes, `wrapper` saying which form to wrap the payload
-    /// in. A pack written with nothing changed is the payload it was read
-    /// from, byte for byte.
+    /// in. A stock pack written with nothing changed is the payload it was
+    /// read from, byte for byte. The 4cc patch's packs come out with a true
+    /// chunk length and their records on 4-byte boundaries.
     pub fn write(&self, wrapper: Wrapper) -> Vec<u8> {
         let payload = self.payload();
         match (wrapper, self.wrapper) {
@@ -698,6 +702,8 @@ fn le_u32(head: &[u8], at: usize) -> u32 {
 
 #[cfg(test)]
 mod tests {
+    use std::cmp::Ordering;
+
     use super::*;
 
     const PES21: &[u8] = include_bytes!("../tests/fixtures/pes21_gamePlan.bin");
@@ -714,6 +720,8 @@ mod tests {
     const PES21_REGION_NAME_ENTRIES: usize = 446_752;
     const PES21_TEX000_RECORD: usize = 0x75494;
     const PES21_TEX001_RECORD: usize = 0xbb664;
+    /// The texture's record inside PES 2014's chunk area.
+    const PES14_TEX000_RECORD: usize = 0x10ac;
 
     fn payload(pack: &[u8]) -> Vec<u8> {
         wezlib::decompress(pack).unwrap()
@@ -879,7 +887,7 @@ mod tests {
     fn an_unknown_pixel_format_is_refused() {
         // The format byte is the image's byte 23, a literal at the same
         // place in its LZSS stream, which starts 8 bytes into the record.
-        let at = PES14_AREA + 0x10ac + 8 + 23;
+        let at = PES14_AREA + PES14_TEX000_RECORD + 8 + 23;
         let mut pack = payload(PES14);
         assert_eq!(pack[at], 0x1A);
         pack[at] = 0x16;
@@ -921,6 +929,24 @@ mod tests {
                 assert!(read(&pack).is_err(), "cut at {cut}, chunk size matching");
             }
         }
+    }
+
+    // The 4cc patch's packs have both: a `TXP2` length that is not the chunk's,
+    // and a stream one byte shorter than its stored length.
+    #[test]
+    fn a_stale_chunk_length_and_a_short_stream_read_as_the_stock_pack() {
+        let stock = read(PES21).unwrap();
+        let bare = payload(PES21);
+        let stale = patched(bare.clone(), PES21_AREA + 12, le_u32(&bare, 12), 0x1000);
+        let back = read(&stale).unwrap();
+        assert_eq!(back.textures(), stock.textures());
+        assert_eq!(
+            back.write(Wrapper::None),
+            bare,
+            "written with the true length"
+        );
+        let short = patched(bare, PES21_AREA + PES21_TEX001_RECORD + 4, 0x50fd, 0x50fe);
+        assert_eq!(read(&short).unwrap().textures(), stock.textures());
     }
 
     #[test]
@@ -1005,6 +1031,27 @@ mod tests {
         }
     }
 
+    /// Asserts a written pack's fields describe its `count` records: each
+    /// starts on the 4-byte boundary after the one before, the table states
+    /// its length, and the chunk's two sizes end with the last. `area` is the
+    /// chunk area's offset and `first` the first record's inside it. The
+    /// reader takes neither the table's lengths nor the `TXP2` length, so a
+    /// pack that reads back may still hold them wrong.
+    fn assert_records_described(written: &[u8], area: usize, first: usize, count: usize) {
+        let word = |at: usize| be_word(written, at) as usize;
+        let table = area + word(area + CHUNK_HEADER_LEN + 4);
+        let mut end = first;
+        for index in 0..count {
+            let entry = table + 12 * index;
+            let (len, at) = (word(entry + 4), word(entry + 8));
+            assert_eq!(at, end, "record {index}'s offset");
+            assert_eq!(len, 8 + word(area + at + 4), "record {index}'s length");
+            end = (at + len).next_multiple_of(4);
+        }
+        assert_eq!(word(area + 12), end, "the TXP2 length");
+        assert_eq!(le_u32(written, 12) as usize, end, "the chunk's size");
+    }
+
     #[test]
     fn a_texture_replaced_reads_back_and_the_name_moves() {
         let mut apk = read(PES14).unwrap();
@@ -1012,6 +1059,7 @@ mod tests {
         apk.replace_texture(0, &swapped, PixelFormat::Argb8888)
             .unwrap();
         let written = apk.write(Wrapper::None);
+        assert_records_described(&written, PES14_AREA, PES14_TEX000_RECORD, 1);
         let back = read(&written).unwrap();
         assert_eq!(back.texture(0).unwrap().to_rgba().unwrap(), swapped);
         // The name sits after the chunk area: its offset moved with it.
@@ -1026,18 +1074,31 @@ mod tests {
     fn a_texture_replaced_before_another_moves_the_later_record() {
         let mut apk = read(PES21).unwrap();
         let tex001 = apk.texture(1).unwrap().to_rgba().unwrap();
-        let image = apk.texture(0).unwrap().to_rgba().unwrap();
-        apk.replace_texture(0, &image, PixelFormat::Bc3).unwrap();
-        let back = read(&apk.write(Wrapper::None)).unwrap();
-        assert_eq!(back.texture(1).unwrap().to_rgba().unwrap(), tex001);
-        let decoded = back.texture(0).unwrap().to_rgba().unwrap();
-        for (got, want) in decoded.pixels().zip(image.pixels()) {
-            if want[3] == 255 {
-                for channel in 0..4 {
-                    assert!(
-                        got[channel].abs_diff(want[channel]) <= 8,
-                        "{got:?} against {want:?}"
-                    );
+        let atlas = apk.texture(0).unwrap().to_rgba().unwrap();
+        let stock = apk.streams[0].len();
+        for (format, size) in [
+            (PixelFormat::Argb8888, Ordering::Greater),
+            (PixelFormat::Bc3, Ordering::Less),
+        ] {
+            apk.replace_texture(0, &atlas, format).unwrap();
+            assert_eq!(
+                apk.streams[0].len().cmp(&stock),
+                size,
+                "premise: the record's size"
+            );
+            let written = apk.write(Wrapper::None);
+            assert_records_described(&written, PES21_AREA, PES21_TEX000_RECORD, 2);
+            let back = read(&written).unwrap();
+            assert_eq!(back.texture(1).unwrap().to_rgba().unwrap(), tex001);
+            let decoded = back.texture(0).unwrap().to_rgba().unwrap();
+            for (got, want) in decoded.pixels().zip(atlas.pixels()) {
+                if want[3] == 255 {
+                    for channel in 0..4 {
+                        assert!(
+                            got[channel].abs_diff(want[channel]) <= 8,
+                            "{got:?} against {want:?}"
+                        );
+                    }
                 }
             }
         }
@@ -1111,18 +1172,20 @@ mod tests {
             let crop = |atlas: &RgbaImage| {
                 image::imageops::crop_imm(atlas, region.x0, region.y0, width, height).to_image()
             };
-            // Far from the turf's green: a block at the edge mixes the two a little.
-            let blue = image::Rgba([40, 60, 220, 255]);
+            // Red rises to the right and green downwards, so a pixel out of place shows.
+            let image = RgbaImage::from_fn(width, height, |x, y| {
+                image::Rgba([(x * 255 / width) as u8, (y * 255 / height) as u8, 220, 255])
+            });
 
-            apk.replace_region(name, &RgbaImage::from_pixel(width, height, blue))
-                .unwrap();
+            apk.replace_region(name, &image).unwrap();
             let back = read(&apk.write(Wrapper::None)).unwrap();
             let back_atlas = back.texture(0).unwrap().to_rgba().unwrap();
-            for got in crop(&back_atlas).pixels() {
+            // A block at the region's edge mixes in a little of its neighbours.
+            for (got, want) in crop(&back_atlas).pixels().zip(image.pixels()) {
                 for channel in 0..4 {
                     assert!(
-                        got[channel].abs_diff(blue[channel]) <= 48,
-                        "{name}: {got:?}"
+                        got[channel].abs_diff(want[channel]) <= 48,
+                        "{name}: {got:?} against {want:?}"
                     );
                 }
             }
