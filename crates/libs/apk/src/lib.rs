@@ -128,7 +128,7 @@ pub enum Error {
     /// A region has no entry in the regions' name map.
     #[error("region {0} has no name in the regions' name map")]
     RegionWithoutName(usize),
-    /// `replace_texture` named a texture past the last.
+    /// A texture index named a texture past the last.
     #[error("no texture {index}: the pack has {textures}, counted from 0")]
     TextureIndex {
         /// The index asked for.
@@ -157,6 +157,35 @@ pub enum Error {
         texture: String,
         /// The texture's width and height.
         size: (u32, u32),
+    },
+    /// `replace_region` named a region the pack does not have.
+    #[error("the pack has no region named {name}")]
+    UnknownRegion {
+        /// The name asked for.
+        name: String,
+    },
+    /// `replace_region`'s region does not fit inside its texture.
+    #[error("region {region} does not fit inside texture {texture}'s {}x{}", size.0, size.1)]
+    RegionOutsideTexture {
+        /// The region's name.
+        region: String,
+        /// The texture's name.
+        texture: String,
+        /// The texture's width and height.
+        size: (u32, u32),
+    },
+    /// `replace_region`'s image is not the region's size.
+    #[error(
+        "the image for region {region} is {}x{} pixels, not the region's {}x{}",
+        actual.0, actual.1, expected.0, expected.1
+    )]
+    RegionImageSize {
+        /// The region's name.
+        region: String,
+        /// The region's width and height.
+        expected: (u32, u32),
+        /// The image's width and height.
+        actual: (u32, u32),
     },
 }
 
@@ -228,28 +257,47 @@ impl Apk {
                 actual,
             });
         }
-        let whole_blocks = actual.0.is_multiple_of(4) && actual.1.is_multiple_of(4);
-        if format == PixelFormat::Bc3 && !whole_blocks {
-            return Err(Error::SizeNotInBlocks {
-                texture: texture.name.clone(),
-                size: actual,
-            });
-        }
-        // The image's header keeps its bytes but for the format and the
-        // record's decompressed length at +12.
+        texture.check_blocks(format)?;
+        // The image's header keeps its bytes but for the format.
         let mut data = texture.data[..texture::HEADER_LEN].to_vec();
         data[23] = format.code();
-        let pixels = texture::encode_pixels(image, format);
-        let unpacked = u32::try_from(texture::HEADER_LEN + pixels.len())
-            .expect("a texture's decompressed length fits u32");
-        data[12..16].copy_from_slice(&unpacked.to_be_bytes());
-        data.extend_from_slice(&pixels);
-        let stream = lzss::encode(&data);
+        data.extend_from_slice(&texture::encode_pixels(image, format));
         let texture = &mut self.textures[index];
         texture.format = format;
         texture.data = data;
-        self.streams[index] = stream;
+        self.store_texture(index);
         Ok(())
+    }
+
+    /// Replaces the pixels of the region named `name` with `image`, for
+    /// [`Apk::write`] to pack. The image must be the region's size; the
+    /// texture keeps its format.
+    pub fn replace_region(&mut self, name: &str, image: &RgbaImage) -> Result<(), Error> {
+        let Some(region) = self.region(name).cloned() else {
+            return Err(Error::UnknownRegion {
+                name: name.to_owned(),
+            });
+        };
+        let textures = self.textures.len();
+        let Some(texture) = self.textures.get_mut(region.texture) else {
+            return Err(Error::TextureIndex {
+                index: region.texture,
+                textures,
+            });
+        };
+        texture.replace_region(&region, image)?;
+        self.store_texture(region.texture);
+        Ok(())
+    }
+
+    /// Makes `textures[index]` the record `write` packs: the header's
+    /// decompressed length set to the data's length, and its LZSS stream.
+    fn store_texture(&mut self, index: usize) {
+        let texture = &mut self.textures[index];
+        let len =
+            u32::try_from(texture.data.len()).expect("a texture's decompressed length fits u32");
+        texture.data[12..16].copy_from_slice(&len.to_be_bytes());
+        self.streams[index] = lzss::encode(&texture.data);
     }
 
     /// The pack's bytes, `wrapper` saying which form to wrap the payload
@@ -930,6 +978,33 @@ mod tests {
         })
     }
 
+    /// The pixel bounds of the BC3 blocks `region` touches.
+    fn touched_blocks(region: &Region) -> (u32, u32, u32, u32) {
+        (
+            region.x0 / 4 * 4,
+            region.y0 / 4 * 4,
+            region.x1.div_ceil(4) * 4,
+            region.y1.div_ceil(4) * 4,
+        )
+    }
+
+    /// Asserts `after` equals `before` outside `rect` `(x0, y0, x1, y1)`.
+    fn assert_outside_equal(
+        before: &RgbaImage,
+        after: &RgbaImage,
+        (x0, y0, x1, y1): (u32, u32, u32, u32),
+    ) {
+        assert_eq!(before.dimensions(), after.dimensions());
+        for y in 0..before.height() {
+            for x in 0..before.width() {
+                if (x0..x1).contains(&x) && (y0..y1).contains(&y) {
+                    continue;
+                }
+                assert_eq!(before.get_pixel(x, y), after.get_pixel(x, y), "({x}, {y})");
+            }
+        }
+    }
+
     #[test]
     fn a_texture_replaced_reads_back_and_the_name_moves() {
         let mut apk = read(PES14).unwrap();
@@ -1021,5 +1096,83 @@ mod tests {
             })
         ));
         assert_eq!(apk.write(Wrapper::None), payload(PES14));
+    }
+
+    // PES 2021's pitch ends inside a row of blocks, PES 2014's inside a row and
+    // a column.
+    #[test]
+    fn a_region_replaced_in_bc3_keeps_the_rest_of_the_atlas() {
+        for (pack, name) in [(PES21, "gmPlanGameField"), (PES14, "pitchTexBaseGamePlan")] {
+            let mut apk = read(pack).unwrap();
+            let before = read(pack).unwrap();
+            let region = apk.region(name).unwrap().clone();
+            let atlas = apk.texture(0).unwrap().to_rgba().unwrap();
+            let (width, height) = (region.x1 - region.x0, region.y1 - region.y0);
+            let crop = |atlas: &RgbaImage| {
+                image::imageops::crop_imm(atlas, region.x0, region.y0, width, height).to_image()
+            };
+            // Far from the turf's green: a block at the edge mixes the two a little.
+            let blue = image::Rgba([40, 60, 220, 255]);
+
+            apk.replace_region(name, &RgbaImage::from_pixel(width, height, blue))
+                .unwrap();
+            let back = read(&apk.write(Wrapper::None)).unwrap();
+            let back_atlas = back.texture(0).unwrap().to_rgba().unwrap();
+            for got in crop(&back_atlas).pixels() {
+                for channel in 0..4 {
+                    assert!(
+                        got[channel].abs_diff(blue[channel]) <= 48,
+                        "{name}: {got:?}"
+                    );
+                }
+            }
+            assert_outside_equal(&atlas, &back_atlas, touched_blocks(&region));
+            assert_eq!(back.textures()[1..], before.textures()[1..]);
+            assert_eq!(back.streams[1..], before.streams[1..]);
+        }
+    }
+
+    #[test]
+    fn a_region_replaced_in_argb8888_changes_only_its_pixels() {
+        let mut apk = read(PES21).unwrap();
+        let region = apk.region("gmPlanIconTactics-0").unwrap().clone();
+        assert_eq!(region.texture, 1);
+        let (width, height) = (region.x1 - region.x0, region.y1 - region.y0);
+        let image = RgbaImage::from_fn(width, height, |x, y| {
+            image::Rgba([
+                (x * 5 + y) as u8,
+                (x + y * 3) as u8,
+                (x * 7 + y * 11) as u8,
+                255,
+            ])
+        });
+        let atlas = apk.texture(1).unwrap().to_rgba().unwrap();
+
+        apk.replace_region("gmPlanIconTactics-0", &image).unwrap();
+        let back = read(&apk.write(Wrapper::None)).unwrap();
+        let back_atlas = back.texture(1).unwrap().to_rgba().unwrap();
+        let back_region =
+            image::imageops::crop_imm(&back_atlas, region.x0, region.y0, width, height).to_image();
+        assert_eq!(back_region, image);
+        assert_outside_equal(
+            &atlas,
+            &back_atlas,
+            (region.x0, region.y0, region.x1, region.y1),
+        );
+    }
+
+    #[test]
+    fn a_region_replacement_refuses_a_wrong_size_and_an_unknown_name() {
+        let mut apk = read(PES21).unwrap();
+        let small = RgbaImage::from_pixel(1, 1, image::Rgba([1, 2, 3, 255]));
+        assert!(matches!(
+            apk.replace_region("gmPlanGameField", &small),
+            Err(Error::RegionImageSize { .. })
+        ));
+        assert!(matches!(
+            apk.replace_region("gmPlanPitch", &small),
+            Err(Error::UnknownRegion { .. })
+        ));
+        assert_eq!(apk.write(Wrapper::None), payload(PES21));
     }
 }
