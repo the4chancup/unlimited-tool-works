@@ -5772,10 +5772,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **collarids/marker/build** 2026-12-04 the change itself, `616d358f3` on `sk/findings`. Its review is the batched Astra round over the findings' branches
     - [x] **collarids/marker/match** 2026-12-04 the compiler's own output in a PES 2019 match (`.tmp/ingame/collar_refs19e/findings.md`, its shots looked at). The officials are there
       with no `collar_255` installed, which a PES 2017 referee needs. Under each lies a square with the referee kit's texture, not the marker's own
-    - [~] **collarids/marker/kits** the marker's picture as the five referee kits' texture, which the bundled template gives a rainbow kit today. Then the match again, on PES 2019
+    - [~] **collarids/marker/kits** the marker's picture as the five referee kits' texture, in place of the template's rainbow kit. Built 2026-12-04, `6a6e40823` on `sk/findings`; its
+      review is the batched Astra round over the findings' branches. Left, the match again on PES 2019: `python .tmp/lead/collar_refs_f_build.py place19`, then launch
+      `.tmp/lead/ingame_collarrefs19f.md` on SWE-2.1
     - [~] **collarids/marker/pes21** the same match on PES 2021, with another model under `collar_255.fmdl`, which shows which of the two files that game loads.
-      It runs from a copy in `4cc-studio-temp/PES2021`, linked as `E:/PES2021` (`.tmp/lead/pes21_copy.py`): both go afterwards, the link first, with `rmdir`. Build the files with
-      `.tmp/lead/collar_refs21_build.py`, then again with `place`, and launch `.tmp/lead/ingame_collarrefs21.md`
+      It runs from a copy in `4cc-studio-temp/PES2021`, linked as `E:/PES2021` (`.tmp/lead/pes21_copy.py`): both go afterwards, the link first, with `rmdir`. Its files are
+      in place (`.tmp/lead/collar_refs_f_build.py place21`): launch `.tmp/lead/ingame_collarrefs21f.md`
   - [x] **collarids/fpc** 2026-12-04 FPC's empty collar stays at 105 (the maintainer)
 
 ### Releases 0.0.1 and 0.0.2 — the preview builds
@@ -5813,9 +5815,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] part 1, 2026-11-16 (SWE-2, `.tmp/0_0_2/pes19/rb/`): the stepped Team TOML
         imported with no note, exported back unchanged, and only team 701 differs among
         the save's 210 cup teams; `expected.md` says what each Edit-mode screen should show
-      - [ ] **readback** part 2, the read-back in game, four players, the team and its three presets. The
-        stepped save was checked against today's build on 2026-12-04. Launch `.tmp/0_0_2/pes19/brief_rb3.md` on SWE-2.1, results in `rb3/readback.md`, once no other
-        in-game run goes (`collarids/marker`'s two matches are first)
+      - [~] **readback** part 2, the read-back in game, four players, the team and its three presets. PES 2019 refused the stepped save on 2026-12-04, for its manager alone
+        (`REL003/manager`). Launch `.tmp/0_0_2/pes19/brief_rb4.md` on SWE-2.1, whose save keeps the team's own; results in `rb4/readback.md`
     - [ ] **ted** once the read-back is done, a save with a `.ted` import (the organizer's first step) loaded in game, then a `.ted` the panel exported, imported by the game (8.9k's k5d), and whether that
       import writes the DLC bin's team name (k5g). Both files were made in the built window on 2026-12-04
       (`.tmp/pes19ted`). Launch `.tmp/0_0_2/pes19/brief_ted.md` on SWE-2.1
@@ -8285,6 +8286,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     merged `0b01775a`), then its paid round `P1ab` on Astra, ruled 2026-12-03 (4 accepted,
     the loop ends), its fixes `fixp1ab` merged `1ac213da` (the test file split by concern
     first)
+  - [~] **hair** PES 15-17 players keep the hair their `face.xml` doesn't list. The game loads `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` by name: every face of PES 2017's own has
+    them, and none of its 1,379 `face.xml` files lists them. The Compiler left them out of the CPK with a Warning, which 110 compiles of the library's parity run hit (RD-47). The fix is on `sk/hair`;
+    left, its review, and a look on PES 2017 at a real player with and without it, which RD-48 waits for too
+  - [~] **manager** the Save editor refuses to write a save in which two teams share a manager. PES 2019 then throws the whole save out and offers to create new edit data (in game, 2026-12-04). Both the
+    Team view's `Manager ID` and a Team TOML can write one. Every save on this PC has one manager per team
   - [ ] **converge** The converge and design-health pass over what 0.0.3 ships (RUNBOOK
     "Cutting a release"), the closure mutation run after the cut. Since `v0.0.2` the crates
     changed by about 55,000 lines added, most in the Save editor and the Compiler, so it runs
@@ -8509,10 +8515,8 @@ The phase's steps are itemized when Phase 9 closes; its format crate was built a
   entries; PROPOSALS P40
 - [x] 10.0i 10.0f's part 2, Rigdio's player controls against `plans/music_player.md`. Done
   2026-10-27 (DECISIONS "The Music player's controls, ruled against Rigdio v2.2.0")
-- [~] 10.0j the other half of `music_export`'s audit, before the first music tool is built: the maintainer wants the library crates solid, and the audit of
-  2026-10-27 read that crate's format core alone (`select.rs`, `eval.rs`, `resolve.rs`, `state.rs` and `write.rs` are left)
-  - [~] **S1music** the review of those five files on SWE-2.1, running since 2026-12-04 from `4cc-studio-temp/rulings_audit` (`.tmp/s1music.md` there; its findings in
-    `s1music.findings.md`)
+- [x] 10.0j the other half of `music_export`'s audit, `select.rs`, `eval.rs`, `resolve.rs`, `state.rs` and `write.rs`. Done 2026-12-04
+  - [x] **S1music** the review of those five files on SWE-2.1: 3 accepted. The fix, a warcry that was skipped keeps its `once`, is on `sk/music` (`cf9b5b3f0`), which merges after 0.0.3's cut
 
 ### Phase 12 — Kit config editor
 
@@ -9369,11 +9373,11 @@ points there.
   - skip the baseline's test when the gates passed (`cargo mutants --baseline=skip` needs an
     explicit `--timeout`, which the baseline now sets);
   - run a crate of one or two mutants on this machine alone.
-- open (2026-11-20) — **RDCHECK**: the 53 differences left are being checked on real exports by SWE-2.1 since 2026-12-04, in four parts (`.tmp/rd_a.md` to `rd_d.md` in
-  `4cc-studio-temp/rulings_audit`, each with its `.findings.md`); the lead then rules each entry. `spec/team_compiler/red_divergences.md` holds differences from Red's
-  output marked Not checked (none marked Records disagree since every entry was re-checked
-  against Red's code on 2026-11-26). Each needs the check the file's head describes: which real exports reach it, what Red's output
-  did for each, that ours is right. Its Status then becomes Checked, or the behavior changes
+- open (2026-11-20) — **RDCHECK**: the differences from Red's output still marked Not checked in `spec/team_compiler/red_divergences.md`. 45 of the 53 were settled on real exports on 2026-12-04. One was a bug
+  of ours (`REL003/hair`). Left:
+  - RD-14 and RD-17 need a census of the real exports that opens archives, and RD-38 a comparison of which `.mtl` each side falls back to;
+  - RD-27 and RD-65 need a look on PES 2021, and RD-48 one on PES 2017;
+  - RD-5's pre-Fox half waits for the cup to return to a pre-Fox game
   where ours is wrong. Also owed: the parity rows' reasons, the spec's "unlike Red" sentences
   and `scripts/library_parity/classes.md`'s I-classes point at the entries, not restate them.
 - open (2026-11-20) — tests leave their scratch folders in `%TEMP%`: about 15,000 on the
