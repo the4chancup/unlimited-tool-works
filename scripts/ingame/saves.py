@@ -6,13 +6,16 @@ usage: python saves.py backup  <version>          copy the live EDIT/SYSTEM/GRAP
                                                    backup_<version>/ and write hashes.txt
        python saves.py put     <version> <file>   put <file> in place of the live EDIT
        python saves.py keep    <version> <name>   copy the live EDIT to saves_<version>/<name>
-       python saves.py restore <version>          put every backed-up file back, verify hashes
+       python saves.py restore <version>          put every backed-up file back, verify hashes,
+                                                   and retire the backup
        python saves.py status  <version>          live hashes against the backup's
 
 Every write goes to a sibling temp file and is renamed over the target (`os.replace`), after
 all assertions. `put` refuses unless the live EDIT's content is kept under this folder (the
 backup or a saves_<version>/ copy), so nothing the game wrote is lost; `restore` and `put`
-refuse while the game runs.
+refuse while the game runs. `restore` renames the backup to restored_<version>_<time>/, since a
+backup left in place goes stale once the user plays again, and a later check's `restore` would
+put that old save over the live one: each check takes a backup of its own.
 """
 import ctypes
 import hashlib
@@ -21,6 +24,7 @@ import shutil
 import subprocess
 import sys
 import uuid
+from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[2] / ".tmp" / "ingame_saves"
@@ -124,6 +128,9 @@ def main() -> None:
             replace(backup / n, folder / n)
             assert sha(folder / n) == h
             print(f"{n}: restored, {h}")
+        retired = HERE / f"restored_{version}_{datetime.now():%Y%m%d_%H%M%S_%f}"
+        os.replace(backup, retired)
+        print(f"the backup is now {retired.name}")
     else:
         sys.exit(f"unknown action {action}")
 

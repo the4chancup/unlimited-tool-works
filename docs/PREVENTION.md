@@ -414,6 +414,7 @@ row is edited afterwards.
 | 2026-12-03 | A review written from a summary of its context | Review | Half of the text pass's review named as missing the sections a help page holds. The reviewer's context had been summarized twice, and it wrote from the summary without opening the page again | 1: `duck.py`'s note to every Devin run says to read a file again before stating what it holds or lacks; the half was run again in two smaller parts | |
 | 2026-12-03 | A gate that runs only at a checkpoint | Checkpoint | A test's scenario citation, written with prose after its ID, passed the slice's review and its merge, and stopped the checkpoint | 1: `scripts/commit.py` runs the acceptance gate on a commit of a crate's code | |
 | 2026-12-03 | Run the brief's premises | The lead's own shell | A command of the lead's held a stray `python -`, which waited for a script on its input until the call timed out two minutes later | 1: the Bash hook refuses a bare `python -`, as it did one fed by a heredoc (`~/.claude/tools/background_guard.py`) | |
+| 2026-12-04 | Walk every path | In-game run | An in-game check's brief ended with the save restored from its backup, which was a month older than the maintainer's live save: the restore would have put the old save over it | 1: `scripts/ingame/saves.py restore` retires the backup it put back, so each check takes its own, with a kept test | Luck: `duck.py` refused the brief for another reason, and the lead then read the save's status |
 
 ## The review
 
