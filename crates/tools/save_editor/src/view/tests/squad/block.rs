@@ -32,7 +32,11 @@ pub(super) fn shift_click_squad_label(
     heading: &str,
 ) {
     let cell = cell_in_row(nodes, name, heading, Role::Label);
-    let at = centre(cell);
+    shift_click(window, view, centre(cell));
+}
+
+/// A Shift+click at `at`.
+pub(super) fn shift_click(window: &mut Headless, view: &mut SaveView, at: egui::Pos2) {
     window.frame(
         [egui::Event::ModifiersChanged(egui::Modifiers::SHIFT)]
             .into_iter()

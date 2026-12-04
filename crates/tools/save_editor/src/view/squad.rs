@@ -6,8 +6,10 @@
 //! its left, the group and column headings frozen at its top, the rest
 //! of the cells scrolling both ways.
 
+use pes_savefile::model::{PlayerEntry, RosterSlot};
 use team_widgets::violations::Wording;
 
+use crate::session::Session;
 use crate::session::cup::cup_teams;
 use crate::session::selection::TeamChoice;
 use crate::view::{
@@ -56,18 +58,45 @@ pub(super) struct Cell {
     pub(super) follow: bool,
 }
 
-/// Text being typed over the Squad table's selected cells (the draft's
-/// `SQ.typed`), with the cells it goes to: the press that ends the typing
-/// has already selected others when the text is written.
-pub(super) struct Typing {
-    /// The text so far.
-    text: String,
+/// The cells an edit of the Squad table goes to.
+pub(super) struct Cells {
     /// The team the table shows.
     team_id: u32,
     /// The selected rows' roster slots.
     slots: Vec<u8>,
     /// The selected columns.
     columns: Vec<columns::Column>,
+}
+
+/// Text being typed over the Squad table's selected cells (the draft's
+/// `SQ.typed`), with the cells it goes to: the press that ends the typing
+/// has already selected others when the text is written.
+pub(super) struct Typing {
+    /// The text so far.
+    text: String,
+    /// The cells the text goes to.
+    cells: Cells,
+}
+
+/// An edit made in the Squad table.
+pub(super) enum Edit {
+    /// Text typed over cells.
+    Typed(Typing),
+    /// The cells that are cards all set to `on`.
+    Cards {
+        /// The cells, other columns among them.
+        cells: Cells,
+        /// Whether the players hold the cards.
+        on: bool,
+    },
+    /// The player of the team's roster `slot`, counted from 0, made the
+    /// captain.
+    Captain {
+        /// The team the table shows.
+        team_id: u32,
+        /// The player's roster slot.
+        slot: u8,
+    },
 }
 
 /// The room under the head's separator (the draft's `.squad-scroll`
@@ -201,7 +230,7 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
         sort: &mut view.squad_sort,
         typing: &mut view.squad_typing,
     };
-    let typed = grid::show(
+    let edits = grid::show(
         ui,
         session,
         grid::TableDraw {
@@ -214,29 +243,58 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
         },
         &mut selection,
     );
-    if let Some(typed) = typed {
-        write_typed(view, &typed);
+    for edit in &edits {
+        write(view, edit);
     }
 }
 
-/// Writes `typing`'s text into each of its cells that takes it (the
-/// draft's `squadCommit`), as one undo step.
-pub(super) fn write_typed(view: &mut SaveView, typing: &Typing) {
-    let Some(session) = view.session.as_mut() else {
-        return;
-    };
+/// Has `apply` write each of `cells` into its row's roster place and player
+/// (`None` where the save lacks the player), as one undo step.
+fn write_cells(
+    session: &mut Session,
+    cells: &Cells,
+    apply: impl Fn(&columns::Column, &mut RosterSlot, Option<&mut PlayerEntry>),
+) {
     let file = session.file();
-    let Some(mut team) = file.team(typing.team_id).cloned() else {
+    let Some(mut team) = file.team(cells.team_id).cloned() else {
         return;
     };
     let mut players = Vec::new();
-    for &slot in &typing.slots {
+    for &slot in &cells.slots {
         let place = &mut team.roster[usize::from(slot)];
         let mut player = file.player(place.player_id).cloned();
-        for column in &typing.columns {
-            column.write_typed(file.version(), &typing.text, place, player.as_mut());
+        for column in &cells.columns {
+            apply(column, place, player.as_mut());
         }
         players.extend(player);
     }
     session.edit_entries(players, vec![team]);
+}
+
+/// Writes `edit` into the save, as one undo step.
+pub(super) fn write(view: &mut SaveView, edit: &Edit) {
+    let Some(session) = view.session.as_mut() else {
+        return;
+    };
+    match edit {
+        Edit::Typed(typing) => {
+            let version = session.file().version();
+            write_cells(session, &typing.cells, |column, place, player| {
+                column.write_typed(version, &typing.text, place, player);
+            });
+        }
+        Edit::Cards { cells, on } => {
+            write_cells(session, cells, |column, _, player| {
+                column.write_card(*on, player);
+            });
+        }
+        Edit::Captain { team_id, slot } => {
+            let file = session.file();
+            let Some(mut team) = file.team(*team_id).cloned() else {
+                return;
+            };
+            team.tactics.set_pieces.captain = *slot;
+            session.edit_entries(Vec::new(), vec![team]);
+        }
+    }
 }

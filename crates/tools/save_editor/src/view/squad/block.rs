@@ -4,9 +4,9 @@
 
 use crate::view::{Selection, group_on, player_list};
 
-use super::Cell as ActiveCell;
-use super::columns::RowRead;
-use super::grid::{FROZEN, FROZEN_WIDTHS, ROW_HEIGHT, SelectionState, TableModel};
+use super::columns::{Column, RowRead};
+use super::grid::{BOX_SIDE, FROZEN, FROZEN_WIDTHS, ROW_HEIGHT, SelectionState, TableModel};
+use super::{Cell as ActiveCell, Cells};
 
 /// The rows of the players selected together, as indices in the table's
 /// order; `None` when no group is on or none of its rows is shown (the
@@ -111,6 +111,24 @@ pub(super) fn selected_block(
     (rows, columns)
 }
 
+/// The cells of `block`, for an edit to go to.
+pub(super) fn block_cells(
+    team_id: u32,
+    rows: &[RowRead],
+    columns: &[Column],
+    block: &Block,
+) -> Cells {
+    Cells {
+        team_id,
+        slots: block.0.iter().map(|&row| rows[row].slot).collect(),
+        columns: block
+            .1
+            .clone()
+            .filter_map(|column| columns.get(column.checked_sub(1)?).cloned())
+            .collect(),
+    }
+}
+
 /// The egui memory id a drag's armed flag is kept under: armed on a
 /// press that was not Ctrl's, so the drag a Ctrl press starts does not
 /// extend the block.
@@ -160,7 +178,9 @@ fn cell_under(ctx: &GestureCtx, pos: egui::Pos2) -> Option<(usize, usize)> {
 /// on the cell under the pointer, `fallback_row`'s for # and Name — and
 /// a held drag moves the active cell to each cell the pointer enters,
 /// the anchor kept, its row alone while players are selected together.
-/// `pos` is the pointer's content position.
+/// `pos` is the pointer's content position. Returns the row and column
+/// of a cell pressed in its middle, where a box stands, unless Shift or
+/// Ctrl made the press a selection.
 pub(super) fn gesture(
     ui: &egui::Ui,
     response: &egui::Response,
@@ -169,37 +189,44 @@ pub(super) fn gesture(
     ctx: &GestureCtx,
     picked: Option<&[usize]>,
     selection: &mut SelectionState,
-) {
-    let Some(pos) = pos else {
-        return;
-    };
-    if !response.is_pointer_button_down_on()
-        || !ui.input(|input| input.pointer.button_down(egui::PointerButton::Primary))
-    {
-        return;
+) -> Option<(usize, usize)> {
+    let pos = pos?;
+    let (pressed, held) = ui.input(|input| {
+        (
+            input.pointer.primary_pressed(),
+            input.pointer.primary_down(),
+        )
+    });
+    // A touchpad's tap can press and release in one frame.
+    let tapped = pressed && response.clicked();
+    if !tapped && !(held && response.is_pointer_button_down_on()) {
+        return None;
     }
     let at = cell_under(ctx, pos);
-    if ui.input(|input| input.pointer.primary_pressed()) {
+    if pressed {
         let cell = at.or_else(|| fallback_row.map(|row| (row, selection.cell.column)));
-        let Some((row, column)) = cell else {
-            return;
-        };
+        let (row, column) = cell?;
         let modifiers = ui.input(|input| input.modifiers);
         press_row(ctx.table, row, column, modifiers, selection);
         ui.ctx().data_mut(|data| {
             data.insert_temp(egui::Id::unique(DRAG_ARMED), !modifiers.command);
         });
-        return;
+        let placed = ctx.table.placed.get(at?.1.checked_sub(1)?)?;
+        let middle = egui::pos2(
+            placed.x + placed.w / 2.0,
+            ctx.heading_height + (row as f32 + 0.5) * ROW_HEIGHT,
+        );
+        let on_box =
+            egui::Rect::from_center_size(middle, egui::Vec2::splat(BOX_SIDE)).contains(pos);
+        return (on_box && !modifiers.shift && !modifiers.command).then_some((row, column));
     }
-    let Some((row, column)) = at else {
-        return;
-    };
+    let (row, column) = at?;
     let armed = ui
         .ctx()
         .data(|data| data.get_temp::<bool>(egui::Id::unique(DRAG_ARMED)))
         .unwrap_or(false);
     if !armed {
-        return;
+        return None;
     }
     if picked.is_some() {
         selection.cell.column = column;
@@ -208,6 +235,7 @@ pub(super) fn gesture(
         selection.cell.column = column;
         *selection.selected = Some(Selection::Player(ctx.table.team.id, player.slot));
     }
+    None
 }
 
 /// Makes the table, at `rect`, the screen's one keyboard widget: it takes
