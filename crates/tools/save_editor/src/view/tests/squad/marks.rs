@@ -230,8 +230,9 @@ fn only_a_and_b_ratings_carry_a_positions_rule() {
     );
 }
 
-// A skill cap marks the held skill alone; a card budget marks every card
-// he holds, the trick and the COM style included.
+// The skill cap and the cards' minimum mark the held skill and the held
+// trick, which they count, and not the COM style; a card budget marks every
+// card he holds.
 #[test]
 fn card_rules_mark_the_cards_they_name() {
     let path = gd_named("squad_marks_cards");
@@ -275,24 +276,29 @@ fn card_rules_mark_the_cards_they_name() {
     let skill_heading = card_name(SKILLS[skill]);
     let trick_heading = card_name(SKILLS[scissors]);
     let com_heading = card_name(COM_STYLES[com]);
-    let result = held_result(
-        &view,
-        722,
-        vec![violation(
-            Some(slot),
-            aatf::Severity::Error,
-            aatf::ViolationKind::SkillCardCap { count: 2, max: 1 },
-        )],
-    );
-    let (nodes, shapes) = live_result_held(&mut window, &mut view, result);
-    assert!(
-        !column_marks(&shapes, &nodes, "P72203", &skill_heading).is_empty(),
-        "the skill cap marks the skill"
-    );
-    for heading in [&trick_heading, &com_heading] {
+    for kind in [
+        aatf::ViolationKind::SkillCardCap { count: 2, max: 1 },
+        aatf::ViolationKind::MinCards {
+            non_free: 2,
+            min: 3,
+        },
+    ] {
+        let rule = format!("{kind:?}");
+        let result = held_result(
+            &view,
+            722,
+            vec![violation(Some(slot), aatf::Severity::Error, kind)],
+        );
+        let (nodes, shapes) = live_result_held(&mut window, &mut view, result);
+        for heading in [&skill_heading, &trick_heading] {
+            assert!(
+                !column_marks(&shapes, &nodes, "P72203", heading).is_empty(),
+                "{rule} marks {heading}"
+            );
+        }
         assert!(
-            column_marks(&shapes, &nodes, "P72203", heading).is_empty(),
-            "the skill cap leaves {heading} unmarked"
+            column_marks(&shapes, &nodes, "P72203", &com_heading).is_empty(),
+            "{rule} leaves the COM style unmarked"
         );
     }
 
@@ -314,6 +320,106 @@ fn card_rules_mark_the_cards_they_name() {
             !column_marks(&shapes, &nodes, "P72203", heading).is_empty(),
             "the card budget marks {heading}"
         );
+    }
+}
+
+// A rule on one field marks that field's column, and a rule no column
+// carries marks the name.
+#[test]
+fn each_field_rule_marks_its_own_column() {
+    use aatf::ViolationKind as K;
+    let path = gd_named("squad_marks_fields");
+    let mut view = SaveView::new();
+    view.open(&path);
+    let slot = slot_of(&view, 722, 72203);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    view.live_aatf = true;
+    let speed = aatf::Stat::try_from("speed".to_owned()).expect("a stat");
+    let cases = [
+        (
+            K::Age {
+                age: 60,
+                min: 15,
+                max: 50,
+            },
+            Some("Age"),
+        ),
+        (
+            K::Height {
+                height: 250,
+                fits: vec![],
+                room: false,
+            },
+            Some("Height"),
+        ),
+        (
+            K::Weight {
+                weight: 200,
+                min: 30,
+                max: 100,
+            },
+            Some("Weight"),
+        ),
+        (
+            K::Form {
+                value: 2,
+                target: 4,
+            },
+            Some("Form"),
+        ),
+        (
+            K::InjuryResistance { value: 2, max: 1 },
+            Some("Injury Resistance"),
+        ),
+        (
+            K::WeakFootUsage { value: 3, max: 2 },
+            Some("Weak Foot Usage"),
+        ),
+        (
+            K::WeakFootAccuracy { value: 3, max: 2 },
+            Some("Weak Foot Accuracy"),
+        ),
+        (K::PlayingStyleRange, Some("Playing style")),
+        (
+            K::Stat {
+                stat: speed,
+                value: 99,
+                target: 77,
+                at_most: false,
+            },
+            Some("Speed"),
+        ),
+        (
+            K::StatTotal {
+                total: 800,
+                limit: 700,
+            },
+            None,
+        ),
+        (K::NoTier { heights: vec![] }, None),
+    ];
+    for (kind, heading) in cases {
+        let rule = format!("{kind:?}");
+        let result = held_result(
+            &view,
+            722,
+            vec![violation(Some(slot), aatf::Severity::Error, kind)],
+        );
+        let (nodes, shapes) = live_result_held(&mut window, &mut view, result);
+        let marks = row_marks(&shapes, &nodes, "P72203");
+        assert_eq!(marks.len(), 1, "{rule} marks one cell: {marks:?}");
+        match heading {
+            Some(heading) => assert!(
+                !column_marks(&shapes, &nodes, "P72203", heading).is_empty(),
+                "{rule} marks {heading}"
+            ),
+            None => assert!(
+                f64::from(marks[0].1.x) < heading_bounds(&nodes, "Pos").x0,
+                "{rule} marks the name"
+            ),
+        }
     }
 }
 
@@ -438,8 +544,8 @@ fn the_tooltip_lists_the_cells_rules_alone() {
     assert_eq!(tooltips, 0, "a cell with no rule opens no empty tooltip");
 }
 
-// In the cards-held columns a skill cap marks the chip of the skill the
-// violation is about, not every chip of the run.
+// In the cards-held columns a required card marks its own chip, not every
+// chip of the run.
 #[test]
 fn cards_held_marks_the_held_cards_chip() {
     let path = gd_named("squad_marks_held");
@@ -485,7 +591,9 @@ fn cards_held_marks_the_held_cards_chip() {
         vec![violation(
             Some(slot),
             aatf::Severity::Error,
-            aatf::ViolationKind::SkillCardCap { count: 2, max: 1 },
+            aatf::ViolationKind::RequiredCard {
+                card: aatf::Card::Skill(skill as u8),
+            },
         )],
     );
     let (nodes, shapes) = live_result_held(&mut window, &mut view, result);

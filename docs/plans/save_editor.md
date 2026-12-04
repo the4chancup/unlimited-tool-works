@@ -1385,8 +1385,9 @@ brings back the help's lines on it and writes the settings file's.
   headings that grew with the click would move the table under the pointer.
 - **Live AATF.** A cell whose value breaks the ruleset carries the rule's mark (error,
   warning or suggestion) faint behind its value, so the table keeps its size, and hovering
-  the cell lists the rules. A rule on a whole group marks the cells that break it (the A and
-  B ratings, the cards held). A rule no shown cell carries (a stat total, a name's colours, a
+  the cell lists the rules. A rule on a whole group marks the cells that break it: the A and
+  B ratings, or the held cards the rule counts. The skill cap counts tricks and no COM playing
+  style; the card budget counts both. A rule no shown cell carries (a stat total, a name's colours, a
   hidden group's rule, a fielded position) marks the name, at its cell's right end. A
   team-wide issue (a tier count, a height quota) has no cell: the dock lists it first, as on
   the other screens, and stays under the table on this one.

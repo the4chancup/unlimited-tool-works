@@ -196,8 +196,9 @@ One line per piece of work in flight; the items below hold the detail.
   selection, merged (`9f8e8bfe`); `hide`, the screen kept out of release 0.0.3, merged
   (`0340f4f1`), and the selection seen beside the draft (`look4`); sorting (`s2a`) merged
   (`70d996a6`), the Show row (`s2b`) merged, and the first slices' review (`S1squad`)
-  closed; Live AATF's marks (`s2c`) and the look's fixes (`fixlook5`) merged; their
-  review (`S1s2`) and the cell keys (`s3a`) run.
+  closed; Live AATF's marks (`s2c`) and the look's fixes (`fixlook5`) merged; the
+  cell keys and the block of cells (`s3a`) merged (`552c14e1`), and the second slices'
+  reviews closed (`S2s2`); the typed values (`s3b`) run.
 - The pitch from the game's own texture (`PITCH`): the draft of its reader, left since
   November, is finished and merged (`reader/crate`), and so is
   the writer (`writer/texture`, `writer/region`), checked in the game (`ingame`); the crate's first
@@ -208,8 +209,8 @@ One line per piece of work in flight; the items below hold the detail.
 - Report a problem's earlier sessions (`REPRO5`): Carbon's loop over slice 5c ended with
   its first round, its fixes `fixp1repro5` merged 2026-12-01 (`28888ffe`).
 - In-game checks leave OBS as they found it (`TOMLNUM/gamecheck/obsclose`): committed
-  (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed; its first
-  real use is the next in-game run.
+  (`2fcec9a8`), its one SWE-2 round `S1obsclose` ruled and its fixes committed. In its first
+  real use (2026-12-04) OBS did not start; fixed (`obsstart`), its round ruled.
 - The proposals ruled on 2026-11-30 (`PROPOSALS`): `hex0x` and `rollhelp` are merged;
   `tchelp` is committed (`7d7d908c`) and passed the checkpoint.
 - The rounds over the lead's own changes to its hooks and tools: `S1sedguard`,
@@ -922,6 +923,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          each wrong version red against the fake
        - [x] **FS1obsclose** 2026-11-30 (`1c5b6fdc`, the lead) the round's three fixes and
          two nits (the README's command table, two docstring phrases)
+       - [x] **obsstart** 2026-12-04 (`a8ee0f8e`, the lead) `obs-shot` could not start OBS in its
+         first real use, the pitch check (`PITCH/writer/ingame`): it asked Windows to start OBS
+         outside the caller's job, which a Devin run's shell refuses (access denied). The sidekick
+         started OBS by hand, so `obs-done` put back the profile and the scenes but did not close
+         it, and the sidekick did. OBS now starts as the game does, seen from the lead's session
+         and not yet from a sidekick's
+       - [x] **S1obsstart** [after obsstart] 2026-12-04 its one SWE-2.1 round: no concern accepted. The
+         next in-game run tries the start from a sidekick's shell
    - [x] **colours** 2026-11-30 (SWE-2, merge `0fbedf7c`): team colours as the hex colour
      the Save editor shows, the conversion pair moved into `pes_savefile::model`; the rule in
      the spec's "Team TOML" goals, its CHANGELOG line under Important
@@ -1730,26 +1739,40 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         lines, on a build of `d8eaa4f7`, /tsab/ of the PES 2017 save with Live AATF on (captures in
         `.tmp/look6/`). They match; the line after Pos is 1 pixel wide, where the draft draws two side by
         side
-      - [~] **S1s2** [after s2c] the SWE-2.1 round over what `S1squad` has not seen of `s2`: the Show
-        row, the cards held, the marks and `fixlook5`. Running since 2026-12-04 in
-        `4cc-studio-temp/review_text` (brief and log `.tmp/squad_s2.{md,run.log}` there)
+      - [x] **S1s2** [after s2c] 2026-12-04 the SWE-2.1 round over what `S1squad` has not seen of `s2`: the Show
+        row, the cards held, the marks and `fixlook5`. 5 accepted, two of them wrong marks on real teams
+        (`.tmp/duck_rulings.md`), so another round follows
+      - [x] **fixs1s2** [after S1s2] 2026-12-04 its fixes, the lead's, merged (`78cd4ef4`): the marks of the card
+        rules, All and None, and two tests
+      - [x] **S2s2** [after fixs1s2] 2026-12-04 the next round over the same, after its fixes, with the keys and the
+        block of cells (`s3a`) new to it. 2 accepted, none a wrong result on a real save, so the loop ends
+      - [x] **fixs2s2** [after S2s2] 2026-12-04 its two fixes, the lead's, merged (`b256441b`)
     - [ ] **s3** [after s2] keys and block edits, the selected players' rows taking the
       edits, each write one `Session::edit_entries`, in three slices:
-      - [~] **s3a** the keys that move the active cell and the block of cells Shift or a drag
-        selects, no edit yet (SE-GUI-109). On SWE-2 Flash since 2026-12-04 in
-        `4cc-studio-temp/sk_squad_s3a` (branch `sk/squad_s3a`, brief and log
-        `.tmp/brief_squad_s3a.{md,run.log}` there). Until it lands, the arrow keys on Squad move the selection of the player list,
-        which is hidden there
-      - [ ] **s3b** [after s3a] typed values written into the block (SE-GUI-98, SE-GUI-108's
-        typing): its brief is drafted (`.tmp/lead/brief_squad_s3b.md`), to be read against the
-        merged code before it goes out
+      - [x] **s3a** the keys that move the active cell and the block of cells Shift or a drag
+        selects, no edit yet (SE-GUI-109). SWE-2 Flash, 93 minutes, landed first time; merged
+        2026-12-04 (`552c14e1`). The lead's review made the table a widget egui knows (its keyboard
+        was lost every other frame, and Tab went to the toolbar), gave a drag its selected player,
+        and moved this code out of `grid.rs` into `block.rs`
+      - [~] **s3b** [after s3a] typed values written into the block (SE-GUI-98, SE-GUI-108's
+        typing). SWE-2 Flash ended 2026-12-04 in `4cc-studio-temp/sk_squad_s3b` (branch
+        `sk/squad_s3b`, from `552c14e1`; brief, notes and log `.tmp/brief_squad_s3b.{md,notes.md,run.log}`
+        there); the lead's review is next. To check: the text goes to the cells selected before a press
+        elsewhere, the move keys are taken before the text field reads them, Ctrl+S and PageDown write
+        first, one undo step. Main has changed `columns.rs`, `filters.rs` and
+        `tests/squad/{marks,shown}.rs` since its branch started
       - [ ] **s3c** [after s3b] the cards' boxes and the Captain radio live, as the draft's
         `.sqbox` and `.sqradio` are, and Space (SE-GUI-99, SE-GUI-108's box): until then they
         are drawn disabled, so egui fades them below the draft's colours, and the box is
         egui's 14 points against the draft's 12 (seen in `look2`, 2026-12-01). Its brief is
-        drafted (`brief_squad_s3c.md`, beside `s3b`'s)
+        drafted (`.tmp/lead/brief_squad_s3c.md`)
+      - [ ] **look7** [after s3c] the built window beside the draft: the block's wash, the text typed
+        over a cell, the live boxes and the radio
     - [ ] **s4** [after s3] the pick lists, and a choice typed over its cells (LB over Pos), as
-      the draft's `squadParse` takes it
+      the draft's `squadParse` takes it. Its brief is drafted (`.tmp/lead/brief_squad_s4.md`)
+    - [ ] **s5** [after s4] the screen shown in every build, once release 0.0.3 is cut: the version
+      gate removed, the help's lines on it written and the Show row's settings put in the bundled
+      settings file (plan "The Squad screen")
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
@@ -5298,12 +5321,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `resources/fonts/icons.ttf` from the 13 tool SVGs and the Phosphor glyphs (DECISIONS "The
     final icons approved; the upgrader's folder turned"). Done (`581aef24`, merged `a87ae977`; Opus sidekick); the rail
     seen in the built window 2026-10-30
-  - [ ] 8.15 (code done 2026-10-25 with 8.9f4c's rework r2; the built window's check open) the window's default to 1280 × 800 (the maintainer, 2026-10-25; `spec/core/gui.md`
+  - [x] 8.15 (code done 2026-10-25 with 8.9f4c's rework r2; the built window seen 2026-12-04) the window's default to 1280 × 800 (the maintainer, 2026-10-25; `spec/core/gui.md`
     "The window's size", ST-WIN-01, ST-HELP-05; DECISIONS "Studio opens at 1280 × 800
     points"): `studio_core`'s `DEFAULT_SIZE` and its tests, the help window's; the Save
     editor's Tactics lists at 200 points, and its tests named for 1440 × 900 → verify: the
     scenarios' tests; the built window at 1280 × 800 on the FHD monitor, the Tactics tab in
-    three columns. Look: Pending looks
+    three columns
   - [x] 8.16 the drafts as one host and a script per tool (DECISIONS "The drafts are one host
     page and a script per tool"): `docs/prototypes/index.html`, `tools/*.js`,
     `scripts/drafts/bundle_drafts.py`. Done 2026-10-25 (side-lead A, SWE-2)
@@ -5780,7 +5803,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] 0.0.2-tomlname (2026-11-13, `bba7eee1`) a Team TOML export suggests the team's name less its slashes, then the short name, then the ID
   - [x] 0.0.2-pitchbar (2026-11-13, `bba7eee1`) the formation bar's `Scroll` and `Portraits` checkboxes with their hovers, the `portraits` setting, the captain's mark and Live AATF's cross on the badge with portraits off; help page 08. Left: a look at the built window
   - [x] 0.0.2-pagetoggle (2026-11-13, `923607d9`) the title's row carries a `Stats | Appearance | Gameplan` toggle at its left, on the player's screens and the team view; Appearance is a screen of its own; a player segment pressed on a team row selects the team's last shown player, else its first; `[click for gameplan]` gone; help pages 02 and 04. Left: a look at the built window
-  - [ ] 0.0.2-applayout (code done 2026-11-14, Opus sidekick after SWE-2 hit its output limit twice; the built window's check open, Pending looks) the Appearance screen's layout: framed groups, Strip style's grid and lines, the colour dropdowns, `Outfielder gloves`, the Presentation group last. The built screen has 17 points to spare with the lock's lines showing, where the plan's 38 is the draft's -> verify: SE-GUI-07 and 84, the built window
+  - [x] 0.0.2-applayout (code done 2026-11-14, Opus sidekick after SWE-2 hit its output limit twice; the built window seen 2026-12-04, as drafted) the Appearance screen's layout: framed groups, Strip style's grid and lines, the colour dropdowns, `Outfielder gloves`, the Presentation group last. The built screen has 17 points to spare with the lock's lines showing, where the plan's 38 is the draft's -> verify: SE-GUI-07 and 84, the built window
   - [x] 0.0.2-welcome (the maintainer, 2026-11-14: in 0.0.2 if simple) the Save editor shows a
     welcome panel when no save is open, in place of "No save is open.": the File menu's opens,
     framed in the middle of the view (`plans/save_editor.md` "Editing UI", the toolbar's
@@ -7511,8 +7534,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         naming the wrong row; the rework (SWE-2, `d84dda67`, merge `917a202a`)
   - [x] 0.0.2-statlbl 2026-11-12 (`e4bf0a92`, SWE-2 and the lead; merge `13fa465c`; plan
     and draft `43770f93`): the name of an ability stat the save's version does not store is
-    dimmed with its `-`, in the colour of a version-gated card's name (SE-GUI-70). Not
-    looked at in the built window (look: Pending looks). The same rule for the editor's
+    dimmed with its `-`, in the colour of a version-gated card's name (SE-GUI-70). Seen
+    in the built window 2026-12-04. The same rule for the editor's
     other gated fields is `maintainer/proposals.html` P53, unruled
     - [x] review round (tier 3), SWE-2 "S-statlbl r1", 2026-11-12: 1 of 3 concerns
       accepted (the dimmed name had no `PES NN+` tooltip, where its `-` and a gated
@@ -7740,6 +7763,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     of 0.0.2d elsewhere. Landed:
     - the code (SWE-2, the commit "no BC7 encoding; uncompressed sources stay uncompressed"),
       the spec moved (the deferred GPU part stays in the plan); `just gpu-tests` not run
+    - an uncompressed 1030 × 513 texture draws right in PES 2017, the same as one at 1032 × 516
+      (2026-12-04, `.tmp/lead/ingame_div4/findings.md`)
     - re-timed 2026-11-06 (`.tmp/0_0_2/poc/retime.py`): 0.8 s wall where BC7 took about 1:30
     - in game on PES 2019 2026-11-07 (`.tmp/0_0_2/ingame/poc/findings.md`, `s42`-`s44`): the
       4096 `kit.dds` kept uncompressed loads and Edit mode draws the shirt; the seasonal
@@ -8484,16 +8509,17 @@ one of them means that page).
 
 - The aesthetics patch on an unstripped save, the compiled look in Edit mode (boots and gloves,
   a base-copied player, one with clear flags), the FoxDen gloves issue, SE-GUI-34 in patch
-  form; PES 2019, then 2021 and 2017; 8.36d; harness
+  form; PES 2019, then 2021 and 2017; 8.36d; harness. On PES 2017 (2026-12-04,
+  `.tmp/lead/ingame_patch/findings.md`) the skin, the face and the boots show on all three players: one with
+  clear edit flags, one whose base copy named another, one with the flags set. **The gloves do not**: the players
+  have bare hands. Not a known fault yet: the check's gloves were the game's own goalkeeper pair
+  (`C:/Data/4cc/Models/Gloves/17/g001`) on long sleeves, where the October check that showed gloves on the same
+  team had the cup's own models on short ones (`.tmp/ingame/gloves_check/`). The next run tells them apart: four
+  /out/ players, each pair of models with each sleeve length (`.tmp/lead/ingame_patch/make_export.py` made this export)
 - The Friendlies compiled with `--legacy-ids` (`4cc_90_test.cpk` and the patched save), boots
   and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness
 - A team's home stadium id (the u16 at +6) edited by the Save editor shows as that stadium in
   game; PES 2015 and 2016; 0.0.2-st15 (DECISIONS 2026-11-11); harness
-- A pre-Fox texture written uncompressed with a side no multiple of 4 (a 1030 × 513 hair part)
-  loads and draws; PES 2017; 0.0.2b (DECISIONS 2026-11-11 "texture_not_div4 holds only a
-  pre-Fox texture the compile block-compresses"); harness
-- The Ability stats column on a PES 17 save in the built window: Tight Possession's and
-  Aggression's names as dim as Through Passing's beside them; no PES; 0.0.2-statlbl; harness
 - A motion and a face edit in Edit mode on a save with a compiled team's patch: which keys the
   record then holds; PES 2021; 8.23a; harness
 - SE-GUI-29: each Texport the panel exports, imported by the game's team import; PES 2018 to
@@ -8511,17 +8537,11 @@ one of them means that page).
   harness
 - Each launcher prints in its console and its `pause` waits, on 0.0.2's bundle; any PES;
   0.0.2 (from 0.0.1l); harness
-- The built window at 1280 × 800 on the FHD monitor, the Tactics tab in three columns; any PES;
-  8.15; harness
 - The Fox ownership line's Apply link in the built window; PES 2018 to 2021; 8.38; harness
-- The Save editor's eight help chapters and the two core ones read in the built window; any
-  PES; 8.29e's e1; harness
-- The Appearance screen in the built window at 1280 × 800: the seven groups whole with no
-  scroll bar, lock off and on, the strip grid's lines; any PES; 0.0.2-applayout; harness
 - The Live AATF pitch's warning cross (`#D29922` from 0.0.2-noticeerr), drawn for a Warning-severity position mark (no
   real save under 4cc Autumn 26 raises one); any PES; 8.9m's m4; harness
-- ov7b's Import and × dialogs, ov10's pitch drag and ov12's popover steppers in the built
-  window; any PES; 0.0.1ov; harness
+- ov12's popover steppers in the built window, on a build with `popclick` (the popover did not
+  open for `gui.py`'s click before it); any PES; 0.0.1ov; harness
 
 ---
 
@@ -8532,6 +8552,14 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- [ ] **popclick** A click on a player on the Gameplan pitch opens his popover even when its press and release come in
+  one frame, as a touchpad's tap can: before, the popover closed as it opened (found 2026-12-04 by an in-window
+  check). The lead's fix, merged 2026-12-04 (`b9ae5c81`)
+  - [ ] **S1popclick** its SWE-2.1 round, read with the Squad screen's next one (after `SQUAD/s3/s3c`)
+- open — **SLOTBUSY**: `scripts/ingame/install.py install 17` once failed to put the CPK in the test slot ("Access
+  is denied" on the rename, 2026-12-04), and the same command worked right after. The run had copied a 100 MB file
+  over the slot by hand just before, so the likely cause is a program (the antivirus) still reading that copy; not
+  confirmed. A second sight without such a copy needs a look at what holds the file.
 - resolved (2026-11-30) — **WATCHSTOP**: the lead stopped the watcher to silence paused
   runs, so nothing woke it within the prompt cache's hour, and a cron's wake paid for the
   whole context afresh. Fixed: the Stop hook `watcher_check.py` blocks a turn's end once while
