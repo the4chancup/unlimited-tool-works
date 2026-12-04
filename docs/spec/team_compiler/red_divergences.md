@@ -431,8 +431,8 @@ check on record), or **Records disagree** (the repository states two different t
 
 - **Red:** packed it (26 blank-head `oral.fmdl` files in MARISA's roster are the BLANK-face
   trick).
-- **Ours:** an FMDL whose every mesh is hidden is left out with `model_hidden_dropped` (I);
-  a hidden mesh inside a model stays.
+- **Ours:** on PES 15-17 an FMDL's hidden meshes are left out of the `.model`, and an FMDL whose
+  every mesh is hidden is left out whole, with `model_hidden_dropped` (I).
 - **Why:** leaving the model out is what Fox shows; an error would drop a package for a
   file that draws nothing.
 - **Evidence:** census 2026-10-10: 61 hidden meshes of 35,251 in 7,315 files, 38 files with

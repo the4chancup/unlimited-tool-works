@@ -21320,3 +21320,10 @@ Decision: the marker stays a collar, under 255, with the game's collar materials
 Why: the game draws a collar with the kit's texture, so the marker as a collar with a texture of its own showed nothing on PES 2019. The maintainer had ruled this on 2026-10-05, but
 only the worklog said so, and it was never built. As a part of the referees' face models the marker did show there, which is the fallback if a collar cannot.
 Plan: plans/team_compiler/referees.md "Referee export processing" edited.
+
+## 2026-12-04 — team_compiler — on PES 18-21 the referees' marker is `referee_collar_255.fmdl`, with a picture of its own
+Decision: the marker keeps its own material and texture, and goes out as the referees' collar 255 alone. The teams' `collar_255.fmdl` stays free (the maintainer). This replaces today's
+entry on drawing it with the referee kits' texture.
+Why: in a PES 2019 match with a different model in each file, the referees drew `referee_collar_255.fmdl`. The marker showed there as it is, a round logo with transparent corners. With
+the game's collar materials it was a filled square, or a black one. The compiler had written it as `collar_255.fmdl`, which the referees do not load, and that alone is why it never showed.
+Plan: plans/team_compiler/referees.md "Referee export processing" edited.
