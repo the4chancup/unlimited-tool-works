@@ -170,6 +170,12 @@ Remaining gloves parts are relocated to **player-specific gloves folders** (`glo
 **player-specific boots folder**. This is the one case where pre-Fox produces player-exclusive
 boots/gloves folders with IDs from the per-team block scheme and savefile writes.
 
+PES 17 does not draw these gloves on an outfield player, nor those of a shared folder he links (Edit
+mode, 2026-12-04). The glove models, his sleeves and the save's outfield gloves setting, which draws
+the game's own gloves, make no difference. On a player with a face folder a shared folder's gloves
+do draw (2026-10-15). The compiler reports nothing, because the face folder that would show the gloves would
+take the in-game face away, and no PES 15-17 export on record gives such a player gloves.
+
 Without `ingame_face.toml`, a player with boots/gloves but no face models keeps a blank face
 folder (the FPC requirement: see the pipeline walkthrough).
 
