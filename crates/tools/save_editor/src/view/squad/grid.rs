@@ -7,19 +7,20 @@
 use pes_savefile::interchange::team_toml::labels::POSITIONS;
 use pes_savefile::model::TeamEntry;
 use studio_core::theme::palette;
-use studio_core::widgets::{RADIO_ICON_WIDTH, add_enabled_ui, checkbox_without_text, radio};
+use studio_core::widgets::{RADIO_ICON_WIDTH, checkbox_without_text, radio};
 use team_widgets::names::{append_name, plain_format};
 
 use crate::session::Session;
 use crate::view::{Selection, abilities, info_strip, live_marks, player_list};
 
 use super::block::{
-    Block, GestureCtx, gesture, group_rows, move_active, move_step, selected_block, take_keyboard,
+    Block, GestureCtx, block_cells, gesture, group_rows, move_active, move_step, selected_block,
+    take_keyboard,
 };
 use super::columns::{self, Cell, CellRead, Group, RowRead};
 use super::headings::{HEADING_ACROSS_PAD, HEADING_UP_PAD, HeadingDir, heading, sortable_heading};
 use super::sort::{Sort, SortBy, sort_rows};
-use super::{Cell as ActiveCell, Typing};
+use super::{Cell as ActiveCell, Cells, Edit, Typing};
 
 /// The parts of the view's selection the Squad table reads and writes,
 /// and its sort, borrowed together for one draw: `show` takes no more
@@ -58,6 +59,8 @@ pub(super) struct TableDraw<'a> {
 
 /// A body row's height (the draft's `#squad-table td` 20px).
 pub(super) const ROW_HEIGHT: f32 = 20.0;
+/// A card's box, 12 points across (the draft's `.sqbox`).
+pub(super) const BOX_SIDE: f32 = 12.0;
 /// The group headings' row height (the draft's `.sqgroups th` 18px).
 const GROUP_HEIGHT: f32 = 18.0;
 /// The frozen columns' widths (the draft's `.fz0`-`.fz2`): the place,
@@ -295,14 +298,14 @@ fn paint_cell_mark(
 /// and columns in view; the frozen columns and the two heading rows are
 /// then painted over it at the offset it drew at, so they stay where
 /// they are while the rest scrolls. The corner over the frozen columns
-/// covers both. Returns the typed text that ended this frame, for the
-/// caller to write into `session`.
+/// covers both. Returns the edits this frame's keys and presses make,
+/// for the caller to write into `session`.
 pub(super) fn show(
     ui: &mut egui::Ui,
     session: &Session,
     draw: TableDraw<'_>,
     selection: &mut SelectionState,
-) -> Option<Typing> {
+) -> Vec<Edit> {
     let TableDraw {
         shown,
         generation,
@@ -312,7 +315,9 @@ pub(super) fn show(
         keys_free,
     } = draw;
     let file = session.file();
-    let team = file.team(team_id)?;
+    let Some(team) = file.team(team_id) else {
+        return Vec::new();
+    };
     let mut rows = columns::team_rows(file, team);
     let cols = columns::columns(file.version(), shown, &rows);
     if let Some(sort) = selection.sort.as_ref() {
@@ -415,7 +420,7 @@ pub(super) fn show(
         rows: &rows,
         marks,
     };
-    let table_id = take_keyboard(ui, table, keys_free);
+    let table_id = take_keyboard(ui, table, keys_free && !rows.is_empty());
     let field = egui::Id::unique(TYPING_FIELD);
     // Escape first: egui has already taken the keyboard from the field.
     if selection.typing.is_some()
@@ -439,6 +444,7 @@ pub(super) fn show(
     } else {
         None
     };
+    let mut edits: Vec<Edit> = ended.map(Edit::Typed).into_iter().collect();
     let mut reveal = step.is_some_and(|step| {
         move_active(&table_model, picked.as_deref(), active_row, step, selection)
     });
@@ -451,16 +457,17 @@ pub(super) fn show(
         active_row
     };
     let block = selected_block(&rows, picked.as_deref(), selection.cell, active_row);
+    if ui.memory(|memory| memory.focused()) == Some(table_id)
+        && let Some(at) = selection.cell.column.checked_sub(1)
+        && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Space))
+    {
+        let cells = block_cells(team_id, &rows, &cols, &block);
+        edits.extend(flip(&cols[at], &rows[active_row], cells));
+    }
     if let Some(text) = first_typed(ui, table_id) {
         *selection.typing = Some(Typing {
             text,
-            team_id,
-            slots: block.0.iter().map(|&row| rows[row].slot).collect(),
-            columns: block
-                .1
-                .clone()
-                .filter_map(|column| cols.get(column.checked_sub(1)?).cloned())
-                .collect(),
+            cells: block_cells(team_id, &rows, &cols, &block),
         });
         // The state the last typing left would put the caret where it was.
         egui::text_edit::TextEditState::default().store(ui.ctx(), field);
@@ -470,6 +477,7 @@ pub(super) fn show(
     // The sort a heading's click changes this draw takes effect on the
     // next: the block ends with the active cell alone selected.
     let sort_before = selection.sort.clone();
+    let mut box_pressed = None;
     let output = {
         let mut table_ui = ui.new_child(egui::UiBuilder::new().max_rect(table));
         // A solid bar's track paints the extreme fill in at full
@@ -490,7 +498,7 @@ pub(super) fn show(
                     );
                     ui.painter().rect_filled(rect, 0.0, tint);
                 }
-                shown_rows = cells(
+                (shown_rows, box_pressed) = cells(
                     ui,
                     viewport,
                     &table_model,
@@ -524,6 +532,13 @@ pub(super) fn show(
                 }
             })
     };
+    // The press has moved the selection to the box's cell.
+    if let Some((row, column)) = box_pressed {
+        let picked = group_rows(&rows, team_id, *selection.selected, selection.group);
+        let block = selected_block(&rows, picked.as_deref(), selection.cell, row);
+        let cells = block_cells(team_id, &rows, &cols, &block);
+        edits.extend(flip(&cols[column - 1], &rows[row], cells));
+    }
     let inner = output.inner_rect;
     let visuals = ui.visuals().clone();
     // The bands over the scrolled cells (the draft's sticky cells' own
@@ -920,7 +935,21 @@ pub(super) fn show(
                 .desired_width(width),
         );
     }
-    ended
+    edits
+}
+
+/// The edit a press on the box of `row`'s cell in `column`, or Space there,
+/// makes: the cards of `cells` set to the opposite of the cell's, or the
+/// row's player made the captain. `None` on a cell with no box.
+fn flip(column: &columns::Column, row: &RowRead, cells: Cells) -> Option<Edit> {
+    match column.cell(row) {
+        Cell::Check(on) => Some(Edit::Cards { cells, on: !on }),
+        Cell::Radio(_) => Some(Edit::Captain {
+            team_id: row.team.id,
+            slot: row.slot,
+        }),
+        _ => None,
+    }
 }
 
 /// The letter or digit typed this frame while the table, `table_id`, holds
@@ -957,7 +986,7 @@ fn put_left(ui: &mut egui::Ui, rect: egui::Rect, label: egui::Label) {
 /// The body cells in view (the draft's `tbody`): the rows the viewport
 /// covers and, of the scrollable columns, those it shows right of the
 /// frozen columns; every cell a widget AccessKit reads. Returns the
-/// rows drawn, for the frozen band's own.
+/// rows drawn, for the frozen band's own, and what `gesture` returned.
 fn cells(
     ui: &mut egui::Ui,
     viewport: egui::Rect,
@@ -965,13 +994,14 @@ fn cells(
     heading_height: f32,
     (picked, active_row, block): (Option<&[usize]>, usize, &Block),
     selection: &mut SelectionState,
-) -> std::ops::Range<usize> {
+) -> (std::ops::Range<usize>, Option<(usize, usize)>) {
     let first = first_row(viewport.min.y);
     let last = last_row(viewport.max.y, table.rows.len(), heading_height);
     let origin = ui.max_rect().min;
     // `origin` moves with the scroll; adding the offset back gives the
     // body top in screen coordinates, under the heading band.
     let body_top = origin.y + viewport.min.y + heading_height;
+    let mut box_pressed = None;
     let gesture_ctx = GestureCtx {
         table,
         offset: viewport.min.to_vec2(),
@@ -1019,7 +1049,7 @@ fn cells(
                             egui::Layout::centered_and_justified(egui::Direction::TopDown),
                         ),
                         |ui| {
-                            add_enabled_ui(ui, false, |ui| radio(ui, on, ""));
+                            radio(ui, on, "");
                         },
                     );
                 }
@@ -1051,13 +1081,14 @@ fn cells(
                 Cell::Check(on) => {
                     paint_selection(ui, rect, washed, active);
                     paint_cell_mark(ui, rect, mark, false);
-                    let mut on = on;
                     ui.scope_builder(
                         egui::UiBuilder::new().max_rect(rect).layout(
                             egui::Layout::centered_and_justified(egui::Direction::TopDown),
                         ),
                         |ui| {
-                            add_enabled_ui(ui, false, |ui| checkbox_without_text(ui, &mut on));
+                            ui.spacing_mut().icon_width = BOX_SIDE;
+                            let mut on = on;
+                            checkbox_without_text(ui, &mut on);
                         },
                     );
                 }
@@ -1132,8 +1163,9 @@ fn cells(
             let pos = response
                 .interact_pointer_pos()
                 .map(|pos| egui::pos2(pos.x - origin.x, pos.y - origin.y));
-            gesture(ui, &response, pos, None, &gesture_ctx, picked, selection);
+            let pressed = gesture(ui, &response, pos, None, &gesture_ctx, picked, selection);
+            box_pressed = box_pressed.or(pressed);
         }
     }
-    first..last
+    (first..last, box_pressed)
 }

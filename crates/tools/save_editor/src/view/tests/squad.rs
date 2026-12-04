@@ -555,15 +555,16 @@ fn column_headings(nodes: &[accesskit::Node]) -> Vec<(String, accesskit::Rect)> 
     headings
 }
 
-/// `name`'s row's cell under `heading`'s column: the `role` node whose
-/// centre is inside the column's span and the row's 20-point band.
+/// `name`'s row's cell under `heading`: the `role` node whose centre is
+/// inside the column's span and the row's 20-point band. Heading names a
+/// stat and a card, which differ in `role`.
 fn cell_in_row<'a>(
     nodes: &'a [accesskit::Node],
     name: &str,
     heading: &str,
     role: Role,
 ) -> &'a accesskit::Node {
-    let column = heading_bounds(nodes, heading);
+    let columns = column_headings(nodes);
     let row_y = {
         let bounds = label_bounds(nodes, name);
         (bounds.y0 + bounds.y1) / 2.0
@@ -574,7 +575,10 @@ fn cell_in_row<'a>(
             node.role() == role
                 && node.bounds().is_some_and(|b| {
                     let (x, y) = ((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0);
-                    x >= column.x0 && x < column.x1 && (y - row_y).abs() < 10.0
+                    (y - row_y).abs() < 10.0
+                        && columns
+                            .iter()
+                            .any(|(text, at)| text == heading && x >= at.x0 && x < at.x1)
                 })
         })
         .unwrap_or_else(|| panic!("no {role:?} under {heading:?} on {name:?}'s row"))
@@ -2707,6 +2711,7 @@ fn a_cell_past_the_table_comes_back_inside_it() {
 }
 
 mod block;
+mod boxes;
 mod marks;
 mod shown;
 mod sort;
