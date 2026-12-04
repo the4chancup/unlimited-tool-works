@@ -224,6 +224,30 @@ pub(super) struct Marks<'a> {
     pub(super) wording: Wording<'a>,
 }
 
+/// The held check as the Squad table reads it: one team's violations and
+/// the wording their lines take, a `Marks` made per drawn row.
+#[derive(Clone, Copy)]
+pub(super) struct MarksSource<'a> {
+    /// The held team's violations, in the check's order.
+    pub(super) violations: &'a [aatf::Violation],
+    /// The held team.
+    pub(super) team_id: u32,
+    /// The active ruleset and the open save's version, for `violation_line`.
+    pub(super) wording: Wording<'a>,
+}
+
+impl<'a> MarksSource<'a> {
+    /// `slot`'s marks.
+    pub(super) fn row(&self, slot: u8) -> Marks<'a> {
+        Marks {
+            violations: self.violations,
+            slot,
+            team_id: self.team_id,
+            wording: self.wording,
+        }
+    }
+}
+
 impl Marks<'_> {
     /// The mark of `field`'s rows on the selected player, painted before
     /// `label` (the field's label, its text drawn from the rect's left
@@ -277,7 +301,7 @@ impl Marks<'_> {
         centre: egui::Pos2,
         field: MarkedField,
     ) -> Option<egui::Response> {
-        let mark = field_mark(self, field)?;
+        let mark = field_mark(self, |kind| marked_field(kind) == Some(field))?;
         let (glyph, color) = mark.glyph(ui.visuals());
         let galley = ui.painter().layout_no_wrap(
             glyph.to_string(),
@@ -300,18 +324,18 @@ impl Marks<'_> {
 
 /// What a field's mark draws (from `field_mark`): the highest severity
 /// among its rows and the tooltip.
-struct FieldMark {
+pub(super) struct FieldMark {
     /// The highest severity among the rows.
     severity: aatf::Severity,
     /// The rows' `violation_line`s, one per line, in the check's order.
-    tooltip: String,
+    pub(super) tooltip: String,
 }
 
 impl FieldMark {
     /// The glyph and its colour: a `✖` for an Error, a `⚠` for a
     /// Warning, a `ⓘ` for suggestions alone. Not the list's check mark:
     /// on a field it would read as "this field passes".
-    fn glyph(&self, visuals: &egui::Visuals) -> (char, egui::Color32) {
+    pub(super) fn glyph(&self, visuals: &egui::Visuals) -> (char, egui::Color32) {
         let glyph = match self.severity {
             aatf::Severity::Error => CROSS,
             aatf::Severity::Warning => WARNING_SIGN,
@@ -321,15 +345,16 @@ impl FieldMark {
     }
 }
 
-/// The rows on `marks`' slot whose kind maps to `field`, as the mark
-/// beside it draws them (`None`: no row, nothing is drawn).
-fn field_mark(marks: &Marks<'_>, field: MarkedField) -> Option<FieldMark> {
+/// The rows on `marks`' slot `marked` names, as the mark beside them
+/// draws them (`None`: no row, nothing is drawn).
+pub(super) fn field_mark(
+    marks: &Marks<'_>,
+    marked: impl Fn(&aatf::ViolationKind) -> bool,
+) -> Option<FieldMark> {
     let marked: Vec<&aatf::Violation> = marks
         .violations
         .iter()
-        .filter(|violation| {
-            violation.slot == Some(marks.slot) && marked_field(&violation.kind) == Some(field)
-        })
+        .filter(|violation| violation.slot == Some(marks.slot) && marked(&violation.kind))
         .collect();
     Some(FieldMark {
         severity: highest(marked.iter().map(|violation| violation.severity))?,

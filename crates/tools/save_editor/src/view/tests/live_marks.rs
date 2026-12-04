@@ -53,7 +53,7 @@ fn narrowest_char_width(window: &mut Headless) -> (char, f32) {
 }
 
 /// A `Violation` on `slot` of `severity` and `kind`.
-fn violation(
+pub(super) fn violation(
     slot: Option<u8>,
     severity: aatf::Severity,
     kind: aatf::ViolationKind,
@@ -67,7 +67,7 @@ fn violation(
 
 /// A team's successful check holding `violations`, read under no named
 /// system (the marks read the violations alone).
-fn checked(violations: Vec<aatf::Violation>) -> crate::session::rules::TeamCheck {
+pub(super) fn checked(violations: Vec<aatf::Violation>) -> crate::session::rules::TeamCheck {
     Ok(aatf::TeamCheck {
         violations,
         medal_system: None,
@@ -79,7 +79,7 @@ fn checked(violations: Vec<aatf::Violation>) -> crate::session::rules::TeamCheck
 /// none started: a key that differs from the frame's own is due, and a
 /// real run's reply would overwrite the injected result mid-test. Returns
 /// the frame's nodes and shapes.
-fn live_result_held(
+pub(super) fn live_result_held(
     window: &mut Headless,
     view: &mut SaveView,
     result: (aatf_check::CheckKey, Vec<crate::session::rules::TeamCheck>),

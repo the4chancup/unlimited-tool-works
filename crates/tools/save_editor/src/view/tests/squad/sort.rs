@@ -314,7 +314,7 @@ fn the_sorted_column_draws_its_triangle_and_tint() {
     let visuals = window.ctx.global_style().visuals.clone();
     let tint = visuals
         .extreme_bg_color
-        .lerp_to_gamma(visuals.faint_bg_color, 0.5);
+        .lerp_to_gamma(palette(&visuals).faint_fill, 0.5);
     let tint_at = |shapes: &[egui::epaint::ClippedShape], centre: egui::Pos2| {
         shapes.iter().position(|clipped| match &clipped.shape {
             egui::Shape::Rect(shape) => shape.fill == tint && shape.rect.contains(centre),

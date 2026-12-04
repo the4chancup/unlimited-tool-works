@@ -6,11 +6,13 @@
 //! its left, the group and column headings frozen at its top, the rest
 //! of the cells scrolling both ways.
 
+use team_widgets::violations::Wording;
+
 use crate::session::cup::cup_teams;
 use crate::session::selection::TeamChoice;
 use crate::view::{
     LIST_RIGHT_MARGIN, LIST_TOP_MARGIN, LIST_WIDTH, PANE_BAR_MARGIN, SaveView, TITLE_MARGIN,
-    info_strip, player_list, selected_team_id,
+    info_strip, live_marks, player_list, selected_team_id,
 };
 
 mod columns;
@@ -129,6 +131,29 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
         groups: view.squad_groups.as_slice(),
         held: view.squad_cards_held,
     };
+    // Live AATF's held check, read once: the table's marks stand only
+    // while the held result is this team's, worded under the active
+    // ruleset and the open save's stat names.
+    let held = view.rules.as_ref().and_then(|active| {
+        live_marks::held_violations(
+            view.live_aatf,
+            view.live_suggestions,
+            &view.live.check,
+            &active.key,
+        )
+        .filter(|(held_team, _)| *held_team == team_id)
+        .map(|(_, violations)| (violations, active))
+    });
+    let marks = held
+        .as_ref()
+        .map(|(violations, active)| live_marks::MarksSource {
+            violations: violations.as_ref(),
+            team_id,
+            wording: Wording {
+                ruleset: active.rules.ruleset(),
+                version: session.version(),
+            },
+        });
     let table = egui::Rect::from_min_max(
         egui::pos2(span.min.x, ui.cursor().min.y + TABLE_MARGIN),
         egui::pos2(span.max.x, ui.max_rect().max.y),
@@ -142,10 +167,13 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
     grid::show(
         ui,
         session,
-        &shown,
-        view.generation,
-        team_id,
-        table,
+        grid::TableDraw {
+            shown: &shown,
+            generation: view.generation,
+            team_id,
+            table,
+            marks,
+        },
         &mut selection,
     );
 }

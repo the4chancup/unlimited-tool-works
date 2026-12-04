@@ -1,0 +1,657 @@
+use super::super::live_marks::{checked, live_result_held, violation};
+
+use super::*;
+
+/// The three mark glyphs a cell can paint, in `field_marks`' order.
+const MARK_GLYPHS: [&str; 3] = ["\u{2716}", "\u{26a0}", "\u{24d8}"];
+
+/// `view`'s held check for `team` holding `violations`, keyed as the
+/// frame's own check would be (the revision, the active ruleset and the
+/// Show suggestions checkbox).
+fn held_result(
+    view: &SaveView,
+    team: u32,
+    violations: Vec<aatf::Violation>,
+) -> (aatf_check::CheckKey, Vec<crate::session::rules::TeamCheck>) {
+    let session = view.session.as_ref().expect("an open save");
+    let rules = view.rules.as_ref().expect("the ruleset resolved");
+    (
+        aatf_check::CheckKey {
+            revision: session.revision(),
+            ids: vec![team],
+            ruleset: rules.key.clone(),
+            suggestions: view.live_suggestions,
+        },
+        vec![checked(violations)],
+    )
+}
+
+/// `path` open on the Squad screen for `team` with Live AATF on and
+/// `violations` held as its check: the frame's nodes and shapes.
+fn squad_held(
+    path: &std::path::Path,
+    team: u32,
+    violations: Vec<aatf::Violation>,
+) -> (
+    SaveView,
+    Headless,
+    Vec<accesskit::Node>,
+    Vec<egui::epaint::ClippedShape>,
+) {
+    let mut view = SaveView::new();
+    view.open(path);
+    view.selected = Some(Selection::Player(team, 0));
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    view.live_aatf = true;
+    let result = held_result(&view, team, violations);
+    let (nodes, shapes) = live_result_held(&mut window, &mut view, result);
+    (view, window, nodes, shapes)
+}
+
+/// The marks painted in `name`'s row, each one's glyph and centre.
+fn row_marks(
+    shapes: &[egui::epaint::ClippedShape],
+    nodes: &[accesskit::Node],
+    name: &str,
+) -> Vec<(&'static str, egui::Pos2)> {
+    let row = label_bounds(nodes, name);
+    let row_y = (row.y0 + row.y1) / 2.0;
+    MARK_GLYPHS
+        .into_iter()
+        .flat_map(|glyph| {
+            mark_shapes(shapes, glyph)
+                .into_iter()
+                .map(move |shape| (glyph, shape.pos + shape.galley.size() / 2.0))
+        })
+        // The rows are 20 high.
+        .filter(|(_, centre)| (f64::from(centre.y) - row_y).abs() < 10.0)
+        .collect()
+}
+
+/// The marks of `name`'s row under `heading`'s column.
+fn column_marks(
+    shapes: &[egui::epaint::ClippedShape],
+    nodes: &[accesskit::Node],
+    name: &str,
+    heading: &str,
+) -> Vec<(&'static str, egui::Pos2)> {
+    let column = heading_bounds(nodes, heading);
+    let mut marks = row_marks(shapes, nodes, name);
+    marks.retain(|(_, centre)| (column.x0..column.x1).contains(&f64::from(centre.x)));
+    marks
+}
+
+/// `player_id`'s roster slot on `team`.
+fn slot_of(view: &SaveView, team: u32, player_id: u32) -> u8 {
+    view.session
+        .as_ref()
+        .unwrap()
+        .file()
+        .team(team)
+        .unwrap()
+        .roster
+        .iter()
+        .position(|slot| slot.player_id == player_id)
+        .expect("rostered") as u8
+}
+
+// SE-GUI-101
+#[test]
+fn the_official_rulesets_marks_on_gd() {
+    const ERROR: &str = "\u{2716}";
+    let path = gd_named("squad_marks_se_gui_101");
+    let ids = gd_ids(&EditFile::load(&path).unwrap());
+    assert_eq!(ids.len(), 23, "premise: /gd/ rosters 23 players");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(12000.0, 1200.0);
+    press_squad(&mut window, &mut view);
+    let columns = |nodes: &[accesskit::Node]| -> Vec<(String, f64, f64)> {
+        column_headings(nodes)
+            .into_iter()
+            .map(|(text, bounds)| (text, bounds.x0, bounds.x1))
+            .collect()
+    };
+    let off = columns(&draw(&mut window, &mut view));
+
+    view.live_aatf = true;
+    live_checked(&mut window, &mut view, &[722]);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert_eq!(
+        columns(&nodes),
+        off,
+        "every column is as wide as with it off"
+    );
+    for id in &ids {
+        let name = format!("P{id}");
+        let on_pos = column_marks(&shapes, &nodes, &name, "Pos");
+        assert_eq!(on_pos.len(), 1, "{name}'s Pos cell carries one mark");
+        assert_eq!(on_pos[0].0, ERROR, "{name}'s Pos mark is the error's");
+        // The starters' fielded position has no column: the name carries it.
+        let on_name: Vec<&str> = column_marks(&shapes, &nodes, &name, "Name")
+            .into_iter()
+            .map(|(glyph, _)| glyph)
+            .collect();
+        let starter = (72201..=72211).contains(id);
+        assert_eq!(
+            on_name,
+            if starter { vec![ERROR] } else { Vec::new() },
+            "{name}'s name cell"
+        );
+    }
+    let line_y = |start: &str| {
+        nodes
+            .iter()
+            .filter(|node| {
+                node.label()
+                    .or(node.value())
+                    .is_some_and(|line| line.starts_with(start))
+            })
+            .filter_map(|node| node.bounds().map(|bounds| bounds.y0))
+            .fold(f64::INFINITY, f64::min)
+    };
+    let players = line_y("Registered position");
+    assert!(
+        players.is_finite(),
+        "premise: the dock lists the players' issues"
+    );
+    for team_wide in ["Tier count", "Height quota", "Goalkeepers"] {
+        assert!(
+            line_y(team_wide) < players,
+            "the dock lists {team_wide} before the players' issues"
+        );
+    }
+    let pos = column_marks(&shapes, &nodes, "P72203", "Pos")[0].1;
+    assert!(
+        tooltip_containing(&mut window, &mut view, pos, "Registered position").is_some(),
+        "the Pos cell's tooltip names the rule"
+    );
+
+    let (_, at_cb) = crate::view::abilities::playable_index("CB");
+    crate::view::edit_player(view.session.as_mut().unwrap(), 72215, 1, |player| {
+        player.positions.playable[at_cb] = 2;
+    });
+    live_checked(&mut window, &mut view, &[722]);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert!(
+        column_marks(&shapes, &nodes, "P72215", "Pos").is_empty(),
+        "72215's Pos cell carries no mark once CB is rated A"
+    );
+    assert_eq!(column_marks(&shapes, &nodes, "P72214", "Pos").len(), 1);
+}
+
+// A positions rule marks the A and B rating cells alone: 72203 rated A
+// at GK and B at CB, C everywhere else — CF's C cell carries no mark.
+#[test]
+fn only_a_and_b_ratings_carry_a_positions_rule() {
+    let path = gd_named("squad_marks_positions");
+    let at_gk = PLAYABLE_POSITIONS
+        .iter()
+        .position(|&p| p == 0)
+        .expect("GK's playable index");
+    let at_cb = PLAYABLE_POSITIONS
+        .iter()
+        .position(|&p| p == 1)
+        .expect("CB's playable index");
+    let mut file = EditFile::load(&path).unwrap();
+    {
+        let player = file.player_mut(72203).unwrap();
+        player.positions.playable = [0; 13];
+        player.positions.playable[at_gk] = 2;
+        player.positions.playable[at_cb] = 1;
+    }
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    let slot = slot_of(&view, 722, 72203);
+    let rated_b = aatf::Position::try_from("CB".to_owned()).expect("a position");
+    let (_, _, nodes, shapes) = squad_held(
+        &path,
+        722,
+        vec![violation(
+            Some(slot),
+            aatf::Severity::Error,
+            aatf::ViolationKind::BRating {
+                rated_b: vec![rated_b],
+            },
+        )],
+    );
+    for heading in ["GK", "CB"] {
+        assert!(
+            !column_marks(&shapes, &nodes, "P72203", heading).is_empty(),
+            "the {heading} rating cell carries the mark"
+        );
+    }
+    assert!(
+        column_marks(&shapes, &nodes, "P72203", "CF").is_empty(),
+        "the C-rated CF cell carries none"
+    );
+}
+
+// A skill cap marks the held skill alone; a card budget marks every card
+// he holds, the trick and the COM style included.
+#[test]
+fn card_rules_mark_the_cards_they_name() {
+    let path = gd_named("squad_marks_cards");
+    let aside = crate::view::abilities::aside_cards(aatf::Rules::official().ruleset())
+        .map(|(_, cards)| cards)
+        .unwrap_or_default();
+    let scissors = SKILLS
+        .iter()
+        .position(|skill| *skill == "scissors_feint")
+        .expect("scissors_feint is a skill");
+    assert!(
+        aside.contains(&(scissors as u8)),
+        "premise: the official ruleset makes Scissors Feint a trick"
+    );
+    let skill = SKILLS
+        .iter()
+        .position(|skill| *skill == "pinpoint_crossing")
+        .expect("pinpoint_crossing is a skill");
+    assert!(
+        !aside.contains(&(skill as u8)),
+        "premise: Pinpoint Crossing is a skill, not a trick"
+    );
+    let com = 0;
+    let mut file = EditFile::load(&path).unwrap();
+    {
+        let player = file.player_mut(72203).unwrap();
+        player.skills = pes_savefile::model::PlayerSkills::default();
+        player.skills.skills[skill] = true;
+        player.skills.skills[scissors] = true;
+        player.skills.com_styles[com] = true;
+    }
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    let slot = slot_of(&view, 722, 72203);
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    view.selected = Some(Selection::Player(722, slot));
+    press_squad(&mut window, &mut view);
+    view.live_aatf = true;
+
+    let skill_heading = card_name(SKILLS[skill]);
+    let trick_heading = card_name(SKILLS[scissors]);
+    let com_heading = card_name(COM_STYLES[com]);
+    let result = held_result(
+        &view,
+        722,
+        vec![violation(
+            Some(slot),
+            aatf::Severity::Error,
+            aatf::ViolationKind::SkillCardCap { count: 2, max: 1 },
+        )],
+    );
+    let (nodes, shapes) = live_result_held(&mut window, &mut view, result);
+    assert!(
+        !column_marks(&shapes, &nodes, "P72203", &skill_heading).is_empty(),
+        "the skill cap marks the skill"
+    );
+    for heading in [&trick_heading, &com_heading] {
+        assert!(
+            column_marks(&shapes, &nodes, "P72203", heading).is_empty(),
+            "the skill cap leaves {heading} unmarked"
+        );
+    }
+
+    let result = held_result(
+        &view,
+        722,
+        vec![violation(
+            Some(slot),
+            aatf::Severity::Error,
+            aatf::ViolationKind::Cards {
+                non_free: 3,
+                limit: 2,
+            },
+        )],
+    );
+    let (nodes, shapes) = live_result_held(&mut window, &mut view, result);
+    for heading in [&skill_heading, &trick_heading, &com_heading] {
+        assert!(
+            !column_marks(&shapes, &nodes, "P72203", heading).is_empty(),
+            "the card budget marks {heading}"
+        );
+    }
+}
+
+// A stat rule whose group is unticked has no shown cell: the name cell
+// carries it.
+#[test]
+fn a_hidden_groups_rule_marks_the_name() {
+    let path = gd_named("squad_marks_hidden");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.squad_groups.retain(|group| group != "abilities");
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    view.live_aatf = true;
+    let slot = slot_of(&view, 722, 72203);
+    let stat = aatf::Stat::try_from("speed".to_owned()).expect("a stat");
+    let result = held_result(
+        &view,
+        722,
+        vec![violation(
+            Some(slot),
+            aatf::Severity::Error,
+            aatf::ViolationKind::Stat {
+                stat,
+                value: 99,
+                target: 1,
+                at_most: false,
+            },
+        )],
+    );
+    let (nodes, shapes) = live_result_held(&mut window, &mut view, result);
+    let stat_heading = stat_name(PesVersion::Pes21, "speed");
+    assert!(
+        !has_heading(&nodes, &stat_heading),
+        "premise: the stat's column is unticked"
+    );
+    assert_eq!(
+        column_marks(&shapes, &nodes, "P72203", "Name").len(),
+        1,
+        "the name cell carries the hidden group's rule alone"
+    );
+}
+
+// A cell's tooltip lists its own rules in the check's order, and the
+// next cell's lists none of them.
+#[test]
+fn the_tooltip_lists_the_cells_rules_alone() {
+    let path = gd_named("squad_marks_tooltip");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    view.live_aatf = true;
+    let slot = slot_of(&view, 722, 72203);
+    let stat = aatf::Stat::try_from("speed".to_owned()).expect("a stat");
+    let result = held_result(
+        &view,
+        722,
+        vec![
+            violation(
+                Some(slot),
+                aatf::Severity::Error,
+                aatf::ViolationKind::Stat {
+                    stat,
+                    value: 99,
+                    target: 1,
+                    at_most: false,
+                },
+            ),
+            violation(
+                Some(slot),
+                aatf::Severity::Warning,
+                aatf::ViolationKind::Stat {
+                    stat,
+                    value: 98,
+                    target: 1,
+                    at_most: false,
+                },
+            ),
+        ],
+    );
+    let (nodes, _shapes) = live_result_held(&mut window, &mut view, result);
+    let speed_heading = stat_name(PesVersion::Pes21, "speed");
+    let headings = column_headings(&nodes);
+    let at = headings
+        .iter()
+        .position(|(text, _)| text == &speed_heading)
+        .expect("the Speed column");
+    let row_y = {
+        let bounds = label_bounds(&nodes, "P72203");
+        (bounds.y0 + bounds.y1) / 2.0
+    };
+    let at_pos =
+        |rect: accesskit::Rect| egui::pos2(((rect.x0 + rect.x1) / 2.0) as f32, row_y as f32);
+    let tip = tooltip_containing(
+        &mut window,
+        &mut view,
+        at_pos(heading_bounds(&nodes, &speed_heading)),
+        &speed_heading,
+    )
+    .expect("the Speed cell's tooltip");
+    let speed_lines = tip
+        .lines()
+        .filter(|line| line.contains(&speed_heading))
+        .count();
+    assert_eq!(speed_lines, 2, "both Speed rules, in order: {tip:?}");
+    let next = headings[at + 1].1;
+    assert!(
+        tooltip_containing(&mut window, &mut view, at_pos(next), &speed_heading).is_none(),
+        "the next cell lists none of Speed's rules"
+    );
+    let tooltips = window.ctx.memory(|memory| {
+        memory
+            .areas()
+            .visible_layer_ids()
+            .into_iter()
+            .filter(|layer| layer.order == egui::Order::Tooltip)
+            .count()
+    });
+    assert_eq!(tooltips, 0, "a cell with no rule opens no empty tooltip");
+}
+
+// In the cards-held columns a skill cap marks the chip of the skill the
+// violation is about, not every chip of the run.
+#[test]
+fn cards_held_marks_the_held_cards_chip() {
+    let path = gd_named("squad_marks_held");
+    let aside = crate::view::abilities::aside_cards(aatf::Rules::official().ruleset())
+        .map(|(_, cards)| cards)
+        .unwrap_or_default();
+    let scissors = SKILLS
+        .iter()
+        .position(|skill| *skill == "scissors_feint")
+        .expect("scissors_feint is a skill");
+    let skill = SKILLS
+        .iter()
+        .position(|skill| *skill == "pinpoint_crossing")
+        .expect("pinpoint_crossing is a skill");
+    assert!(
+        !aside.contains(&(skill as u8)),
+        "premise: Pinpoint Crossing is a skill, not a trick"
+    );
+    let com = 0;
+    let mut file = EditFile::load(&path).unwrap();
+    let ids = gd_ids(&file);
+    for id in &ids {
+        file.player_mut(*id).unwrap().skills = pes_savefile::model::PlayerSkills::default();
+    }
+    {
+        let player = file.player_mut(72203).unwrap();
+        player.skills.skills[skill] = true;
+        player.skills.skills[scissors] = true;
+        player.skills.com_styles[com] = true;
+    }
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    view.squad_cards_held = true;
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    view.live_aatf = true;
+    let slot = slot_of(&view, 722, 72203);
+    let result = held_result(
+        &view,
+        722,
+        vec![violation(
+            Some(slot),
+            aatf::Severity::Error,
+            aatf::ViolationKind::SkillCardCap { count: 2, max: 1 },
+        )],
+    );
+    let (nodes, shapes) = live_result_held(&mut window, &mut view, result);
+    assert!(
+        has_heading(&nodes, "Cards held"),
+        "premise: the cards-held columns show"
+    );
+    let cells = row_cells(&nodes, "P72203");
+    let chip = |text: &str| {
+        cells
+            .iter()
+            .find(|node| node.role() == Role::Label && node.value() == Some(text))
+            .and_then(|node| node.bounds())
+            .map(|bounds| ((bounds.x0 + bounds.x1) / 2.0, (bounds.y0 + bounds.y1) / 2.0))
+            .unwrap_or_else(|| panic!("premise: the row holds {text}"))
+    };
+    let skill_chip = chip(&card_name(SKILLS[skill]));
+    let trick_chip = chip(&card_name(SKILLS[scissors]));
+    let com_chip = chip(&card_name(COM_STYLES[com]));
+    let marks = row_marks(&shapes, &nodes, "P72203");
+    assert_eq!(marks.len(), 1, "the run holds one mark: {marks:?}");
+    let centre = marks[0].1;
+    let painted = |found: &dyn Fn(&egui::Shape) -> bool| {
+        shapes
+            .iter()
+            .rposition(|clipped| found(&clipped.shape))
+            .expect("painted")
+    };
+    let chip_fill = painted(&|shape| {
+        matches!(shape, egui::Shape::Rect(rect)
+            if rect.rect.contains(centre) && rect.rect.height() < 18.0
+                && rect.fill != egui::Color32::TRANSPARENT)
+    });
+    let glyph = painted(&|shape| {
+        matches!(shape, egui::Shape::Text(text) if text.galley.job.text == marks[0].0
+            && text.pos + text.galley.size() / 2.0 == centre)
+    });
+    assert!(
+        glyph > chip_fill,
+        "the mark is painted over the chip's fill"
+    );
+    let mark_x = f64::from(centre.x);
+    let near = |chip: (f64, f64)| (mark_x - chip.0).abs();
+    assert!(
+        near(skill_chip) < near(trick_chip) && near(skill_chip) < near(com_chip),
+        "the mark is the skill's chip's, not the run's every chip"
+    );
+}
+
+// Marks paint under the text: no column's width and no row's top moves
+// with Live AATF on.
+#[test]
+fn the_marks_move_nothing() {
+    let path = gd_named("squad_marks_layout");
+    let names: Vec<String> = {
+        let file = EditFile::load(&path).unwrap();
+        gd_ids(&file)
+            .into_iter()
+            .map(|id| format!("P{id}"))
+            .collect()
+    };
+    let layout = |nodes: &[accesskit::Node]| {
+        let mut tops: Vec<(f64, String)> = nodes
+            .iter()
+            .filter(|node| {
+                node.role() == Role::Label
+                    && names.iter().any(|name| node.value() == Some(name.as_str()))
+            })
+            .filter_map(|node| {
+                node.bounds()
+                    .map(|b| (b.y0, node.value().unwrap().to_owned()))
+            })
+            .collect();
+        tops.sort_by(|a, b| a.0.partial_cmp(&b.0).expect("ordered"));
+        (
+            column_headings(nodes)
+                .into_iter()
+                .map(|(text, b)| (text, b.x0, b.x1, b.y0, b.y1))
+                .collect::<Vec<_>>(),
+            tops.into_iter().map(|(y, _)| y).collect::<Vec<_>>(),
+        )
+    };
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(12000.0, 1200.0);
+    press_squad(&mut window, &mut view);
+    draw(&mut window, &mut view);
+    let nodes = draw(&mut window, &mut view);
+    let off = layout(&nodes);
+
+    view.live_aatf = true;
+    let slot = slot_of(&view, 722, 72202);
+    let result = held_result(
+        &view,
+        722,
+        vec![violation(
+            Some(slot),
+            aatf::Severity::Error,
+            aatf::ViolationKind::Age {
+                age: 99,
+                min: 15,
+                max: 50,
+            },
+        )],
+    );
+    let (_nodes, _shapes) = live_result_held(&mut window, &mut view, result);
+    let nodes = draw(&mut window, &mut view);
+    let (headings_on, tops_on) = layout(&nodes);
+    let (headings_off, tops_off) = off;
+    assert_eq!(
+        headings_on, headings_off,
+        "Live AATF's marks move no column"
+    );
+    assert!(
+        tops_on.len() >= tops_off.len() && tops_on[..tops_off.len()] == tops_off[..],
+        "Live AATF's marks move no row: {tops_on:?} vs {tops_off:?}"
+    );
+}
+
+// Another team's held result marks nothing on this team's table.
+#[test]
+fn another_teams_result_marks_nothing() {
+    let path = gd_named("squad_marks_other_team");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    view.live_aatf = true;
+    // The dock's own check is for 722: a held 717 result is another
+    // team's, so the table draws no mark though the dock may start its
+    // own run.
+    view.live.check.result = Some(held_result(
+        &view,
+        717,
+        vec![violation(
+            Some(0),
+            aatf::Severity::Error,
+            aatf::ViolationKind::Age {
+                age: 99,
+                min: 15,
+                max: 50,
+            },
+        )],
+    ));
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let extreme = window.ctx.global_style().visuals.extreme_bg_color;
+    let table = table_rect(&shapes, extreme);
+    let marks: Vec<_> = MARK_GLYPHS
+        .iter()
+        .flat_map(|text| mark_shapes(&shapes, text))
+        .filter(|shape| {
+            let (x, y) = (f64::from(shape.pos.x), f64::from(shape.pos.y));
+            x >= f64::from(table.min.x)
+                && x <= f64::from(table.max.x)
+                && y >= f64::from(table.min.y)
+                && y <= f64::from(table.max.y)
+        })
+        .collect();
+    assert!(
+        marks.is_empty(),
+        "another team's result marks no cell: {marks:?}"
+    );
+    assert!(
+        nodes.iter().any(|node| node.value() == Some("P72202")),
+        "premise: /gd/'s table is shown"
+    );
+}

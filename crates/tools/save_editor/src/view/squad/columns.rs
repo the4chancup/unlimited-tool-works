@@ -17,7 +17,7 @@ use pes_savefile::schema::schema_for;
 use pes_version::PesVersion;
 use team_widgets::cards::playing_style_text;
 
-use crate::view::{ActiveRules, abilities, info_strip};
+use crate::view::{ActiveRules, abilities, info_strip, live_marks};
 
 use super::sort::SortBy;
 
@@ -147,12 +147,17 @@ pub(super) enum CellRead {
 }
 
 /// A card a cards-held column can list: a skill (the Skills and aside
-/// groups share `skills`) or a COM playing style, by its index.
+/// groups share `skills`) or a COM playing style, by its index. The two
+/// skill variants keep the group the card's own column stood in, which
+/// the card rules' marks read.
 #[derive(Clone, Copy)]
 pub(super) enum HeldCard {
-    /// `SKILLS`' index; the player holds it when `skills.skills[i]`.
+    /// A `SKILLS` card under the Skills group; the player holds it when
+    /// `skills.skills[i]`.
     Skill(usize),
-    /// `COM_STYLES`' index; `skills.com_styles[i]`.
+    /// A `SKILLS` card under the aside group; held as `Skill` is.
+    Aside(usize),
+    /// A `COM_STYLES` card under COM playing styles; `skills.com_styles[i]`.
     ComStyle(usize),
 }
 
@@ -160,7 +165,7 @@ impl HeldCard {
     /// Whether `player` holds the card.
     fn held(self, player: &PlayerEntry) -> bool {
         match self {
-            HeldCard::Skill(index) => player.skills.skills[index],
+            HeldCard::Skill(index) | HeldCard::Aside(index) => player.skills.skills[index],
             HeldCard::ComStyle(index) => player.skills.com_styles[index],
         }
     }
@@ -168,10 +173,32 @@ impl HeldCard {
     /// The card's name, its hidden column's heading text.
     fn name(self) -> String {
         match self {
-            HeldCard::Skill(index) => card_name(SKILLS[index]),
+            HeldCard::Skill(index) | HeldCard::Aside(index) => card_name(SKILLS[index]),
             HeldCard::ComStyle(index) => card_name(COM_STYLES[index]),
         }
     }
+
+    /// The card as the ruleset's `Card` names it.
+    fn card(self) -> aatf::Card {
+        match self {
+            HeldCard::Skill(index) | HeldCard::Aside(index) => {
+                aatf::Card::Skill(u8::try_from(index).expect("a label table is byte-indexed"))
+            }
+            HeldCard::ComStyle(index) => {
+                aatf::Card::ComStyle(u8::try_from(index).expect("a label table is byte-indexed"))
+            }
+        }
+    }
+}
+
+/// `cards`' `place`-th card `player` holds, in the columns' order — the
+/// card a cards-held cell shows, read once for its text and its mark.
+fn held_card(cards: &[HeldCard], player: &PlayerEntry, place: usize) -> Option<HeldCard> {
+    cards
+        .iter()
+        .copied()
+        .filter(|card| card.held(player))
+        .nth(place)
 }
 
 /// How many of `cards` `player` holds.
@@ -439,11 +466,7 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
     let cards: Vec<HeldCard> = columns
         .iter()
         .filter(|column| is_cards(column.group))
-        .filter_map(|column| match column.cell {
-            CellRead::Skill(index) => Some(HeldCard::Skill(index)),
-            CellRead::ComStyle(index) => Some(HeldCard::ComStyle(index)),
-            _ => None,
-        })
+        .filter_map(Column::card)
         .collect();
     columns.retain(|column| !is_cards(column.group));
     let cards = Arc::from(cards);
@@ -469,7 +492,112 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
     columns
 }
 
+/// The player field a marked field's own column gates on; `None` for the
+/// fields no scrollable column reads (the frozen Pos and Name, the pitch,
+/// the card groups).
+fn player_field(field: live_marks::MarkedField) -> Option<PlayerField> {
+    use live_marks::MarkedField as F;
+    match field {
+        F::Height => Some(PlayerField::Height),
+        F::Age => Some(PlayerField::Age),
+        F::Weight => Some(PlayerField::Weight),
+        F::Form => Some(PlayerField::Form),
+        F::InjuryResistance => Some(PlayerField::InjuryResistance),
+        F::WeakFootUsage => Some(PlayerField::WeakFootUsage),
+        F::WeakFootAccuracy => Some(PlayerField::WeakFootAccuracy),
+        F::PlayingStyle => Some(PlayerField::PlayingStyle),
+        F::Stat(_)
+        | F::Name
+        | F::RegisteredPosition
+        | F::PlayablePositions
+        | F::Pitch
+        | F::Skills
+        | F::ComStyles
+        | F::AsideCards => None,
+    }
+}
+
+/// Whether `kind` marks `card`, which the player holds: a card budget
+/// marks every card, a required card the one it names, any other rule the
+/// cards of the group it is about.
+fn marks_card(kind: &aatf::ViolationKind, card: HeldCard) -> bool {
+    use aatf::ViolationKind as K;
+    use live_marks::MarkedField as F;
+    match kind {
+        K::Cards { .. } | K::MinCards { .. } => true,
+        K::Unused { allowance, .. } if allowance == "cards" => true,
+        K::RequiredCard { card: required } => card.card() == *required,
+        _ => match live_marks::marked_field(kind) {
+            Some(F::Skills) => matches!(card, HeldCard::Skill(_)),
+            Some(F::AsideCards) => matches!(card, HeldCard::Aside(_)),
+            Some(F::ComStyles) => matches!(card, HeldCard::ComStyle(_)),
+            _ => false,
+        },
+    }
+}
+
+/// Whether the frozen Pos cell carries `kind`.
+pub(super) fn pos_carries(kind: &aatf::ViolationKind) -> bool {
+    live_marks::marked_field(kind) == Some(live_marks::MarkedField::RegisteredPosition)
+}
+
+/// Whether the name cell carries `kind`: every violation no shown cell
+/// carries — a hidden group's, a kind with no field, the pitch's and the
+/// name's own. The frozen Pos column carries the registered position's,
+/// so it is never the name's.
+pub(super) fn name_carries(kind: &aatf::ViolationKind, row: &RowRead, columns: &[Column]) -> bool {
+    !pos_carries(kind) && !columns.iter().any(|column| column.carries(kind, row))
+}
+
 impl Column {
+    /// The card the column ticks; `None` for any other column.
+    fn card(&self) -> Option<HeldCard> {
+        match self.cell {
+            CellRead::Skill(index) => Some(match self.group {
+                Group::Aside(_) => HeldCard::Aside(index),
+                _ => HeldCard::Skill(index),
+            }),
+            CellRead::ComStyle(index) => Some(HeldCard::ComStyle(index)),
+            _ => None,
+        }
+    }
+
+    /// Whether this column's cell carries `kind` for `row`: the field's
+    /// own column, the A and B ratings for a positions rule, the held
+    /// cards a card rule names.
+    pub(super) fn carries(&self, kind: &aatf::ViolationKind, row: &RowRead) -> bool {
+        let Some(player) = row.player else {
+            return false;
+        };
+        match &self.cell {
+            CellRead::Skill(_) | CellRead::ComStyle(_) => self
+                .card()
+                .is_some_and(|card| card.held(player) && marks_card(kind, card)),
+            CellRead::Held { cards, place } => {
+                held_card(cards, player, *place).is_some_and(|card| marks_card(kind, card))
+            }
+            CellRead::Rating(at) => {
+                matches!(
+                    live_marks::marked_field(kind),
+                    Some(live_marks::MarkedField::PlayablePositions)
+                ) && player
+                    .positions
+                    .playable
+                    .get(*at)
+                    .is_some_and(|rating| matches!(*rating, 1 | 2))
+            }
+            CellRead::Ability(index) => matches!(
+                live_marks::marked_field(kind),
+                Some(live_marks::MarkedField::Stat(stat))
+                    if stat.label() == ABILITY_STATS[*index]
+            ),
+            _ => matches!(
+                live_marks::marked_field(kind),
+                Some(field) if self.field.is_some() && self.field == player_field(field)
+            ),
+        }
+    }
+
     /// Whether the heading reads upwards (the draft's `.rot`): a
     /// position's code and the cards-held run's heading read across.
     pub(super) fn reads_up(&self) -> bool {
@@ -522,11 +650,7 @@ impl Column {
             },
             CellRead::Held { ref cards, place } => match row.player {
                 Some(player) => Cell::Held {
-                    card: cards
-                        .iter()
-                        .filter(|card| card.held(player))
-                        .nth(place)
-                        .map(|card| card.name()),
+                    card: held_card(cards, player, place).map(|card| card.name()),
                     count: held_count(cards, player),
                 },
                 None => Cell::Held {

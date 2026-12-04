@@ -168,10 +168,12 @@ pub struct Palette {
     pub grid_text_dark: egui::Color32,
     /// The text on a dark export grid cell (`#dcdcdc`), as `grid_text_dark`.
     pub grid_text_light: egui::Color32,
-    /// An export grid position the export leaves empty (the draft's
-    /// `--faint`, `#202020`), a square barely off the panel. Its light value
-    /// keeps the dark one's contrast with its panel, 1.06.
-    pub grid_empty: egui::Color32,
+    /// The drafts' `--faint` (`#202020`), a fill barely off the panel: an
+    /// export grid position the export leaves empty, the Squad table's
+    /// lines. egui's own `faint_bg_color` is added to what it covers, so it
+    /// all but vanishes on a black table. Its light value keeps the dark
+    /// one's contrast with its panel, 1.06.
+    pub faint_fill: egui::Color32,
     /// A blocked export grid cell's dashed edge and text (`#8c2a2a`): its
     /// export will not compile. The draft is dark only and no lighter red
     /// of this hue reaches the dark one's contrast on the light panel, so
@@ -231,7 +233,7 @@ impl Palette {
         grid_done: egui::Color32::from_rgb(0x00, 0x80, 0x00),
         grid_text_dark: egui::Color32::from_gray(0x1b),
         grid_text_light: egui::Color32::from_gray(0xdc),
-        grid_empty: egui::Color32::from_gray(0x20),
+        faint_fill: egui::Color32::from_gray(0x20),
         grid_blocked: egui::Color32::from_rgb(0x8c, 0x2a, 0x2a),
         search_hit: egui::Color32::from_rgb(0x2a, 0x3a, 0x1e),
     };
@@ -284,7 +286,7 @@ impl Palette {
         grid_done: egui::Color32::from_rgb(0x00, 0x80, 0x00),
         grid_text_dark: egui::Color32::from_gray(0x1b),
         grid_text_light: egui::Color32::from_gray(0xdc),
-        grid_empty: egui::Color32::from_gray(234),
+        faint_fill: egui::Color32::from_gray(234),
         grid_blocked: egui::Color32::from_rgb(0x8c, 0x2a, 0x2a),
         search_hit: egui::Color32::from_rgb(0xa7, 0xdb, 0x80),
     };
@@ -855,7 +857,7 @@ mod tests {
             grid_done,
             grid_text_dark,
             grid_text_light,
-            grid_empty,
+            faint_fill,
             grid_blocked,
             search_hit,
         } = palette;
@@ -901,7 +903,7 @@ mod tests {
             ("grid_done", *grid_done),
             ("grid_text_dark", *grid_text_dark),
             ("grid_text_light", *grid_text_light),
-            ("grid_empty", *grid_empty),
+            ("faint_fill", *faint_fill),
             ("grid_blocked", *grid_blocked),
             ("search_hit", *search_hit),
         ]
@@ -912,7 +914,7 @@ mod tests {
     #[test]
     fn only_the_panel_colours_differ_between_the_themes() {
         const THEMED: [&str; 11] = [
-            "grid_empty",
+            "faint_fill",
             "success",
             "readout",
             "count_grey",
