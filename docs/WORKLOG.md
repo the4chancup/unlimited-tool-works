@@ -207,10 +207,11 @@ One line per piece of work in flight; the items below hold the detail.
   reviews are closed (`A1apkcrate`). The Tactics screen draws from it after release 0.0.3: built
   on its branch, in review (`PITCH/reader/tactics`).
 - The Compiler's accepted usability items (8.22), on branches until release 0.0.3 is cut: a
-  misspelled name's nearest one (`closest`), in review; a bad savefile refused before the compile
-  (`saveearly`), reviewed; a boots model named so that it becomes hair (`misplaced`), built; a
-  team export with no kits (`nokits`) and the models that a failed merge could not join (`parts`),
-  being built.
+  misspelled name's nearest one (`closest`) and a bad savefile refused before the compile
+  (`saveearly`), reviewed; a boots model named so that it becomes hair (`misplaced`), a team export
+  with no kits (`nokits`) and the models that a failed merge could not join (`parts`), reviewed; the
+  first run that picks the PES last played (`8.22g`), being tested; more context in five findings
+  (`context`) and a model's missing textures reported before a compile (`fmdl`), being built.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
   first").
@@ -1795,9 +1796,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     - [~] **s5** [after s4] the screen shown in every build, so in release 0.0.3: the version
       gate removed, the help's lines on it, the Show row's settings in the bundled settings file and the
       changelog's line, on main since 2026-12-04
-      - [ ] **drag** a block of cells dragged with the real pointer in the built window, left over from `look7`
-      - [ ] **try** [after drag] a build for the maintainer to try the screen on, with a card on the tasks
-        page that asks for the small changes they have in mind
+      - [x] **drag** a block of cells dragged with the real pointer in the built window, left over from
+        `look7`: seen on 2026-12-04, the block selected while held and after
+      - [~] **try** a build for the maintainer to try the screen on, with a card on the tasks page that asks for
+        the small changes they have in mind (`maintainer/tasks.html#squad-screen`): waits on the maintainer
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
@@ -5291,15 +5293,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     P32-P36, h to j), each its own commit:
     - [ ] 8.22a the finding line's disposition phrase (`plans/core/architecture.md` "Every
       finding line says what was lost") → verify: a CLI test per phrase, the pinned lines
-      updated
+      updated. Briefed once the findings' branches are merged, since it changes their expected lines.
+      The plan settles two points first:
+      - a finding passed through loses its mark (`ValidationIssue::passed_through`) when it becomes a
+        `Message`, where it looks like one that always keeps its content (`logo_missing`)
+      - an Error makes the Export upgrader write nothing, so `folder left out` would be wrong in its lines
     - [~] 8.22b the `closest` context field on five codes (`plans/team_compiler/messages.md`
       "A failed name lookup names the nearest existing name") → verify: a test per code with a
       real misspelling (`fpc-on`, a shared folder one letter off), and one with nothing near.
       - [~] **closest** the field, built on the branch `sk/closest` in `4cc-studio-temp/sk_squad_s3a`
         (`384a287dc`), which merges after release 0.0.3 is cut
         - [x] **S1closest** its first SWE-2.1 round: five accepted, fixed in `6767eedac`
-        - [~] **S2closest** the second (`.tmp/s2closest.md` there). Then one Astra round, batched with the
-          branches' others
+        - [x] **S2closest** the second, which ends the SWE loop: four accepted, fixed in `343d71861` and merged
+          into `sk/findings`. Then one Astra round, batched with the branches' others
     - [ ] 8.22c the deep check runs every check whose inputs exist before a compile
       (`plans/team_compiler/gui.md` "Deep check": a gap, not a proposal): first an audit of
       every code the catalog marks "reported by `compile`", each kept with its reason or
@@ -5310,10 +5316,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/deepcheck_audit.findings.md`, by `444d283c`'s line numbers, not checked line by line).
         The Errors and Warnings whose inputs exist before a compile move to the check, in the slices
         below; the Infos stay (DECISIONS 2026-12-04 "an Info that says what the compile did")
-      - [ ] **fmdl** [after nokits, parts] a model's missing textures are reported by `check`, before any compile:
+      - [~] **fmdl** a model's missing textures are reported by `check`, before any compile:
         `fmdl_texture_not_found` and `fmdl_texture_kit_path` move from the compile's Models task to the
-        validation pass both run. Its brief is written (`.tmp/lead/brief_fmdl.md`, its scenario TC-TEX-23 in
-        `.tmp/lead/tc_tex_23.md`); it starts from `sk/findings`
+        validation pass both run. A sidekick builds it on the branch `sk/fmdl`, in `4cc-studio-temp/sk_squad_s3b`
+        (`.tmp/brief_fmdl.md` there). After it, the lead brings up to date the spec's rows (`messages.md`, `pipeline.md`
+        about line 2620, `plans/team_compiler/gui.md` "Deep check") and the catalog's texts
       - [ ] **collars** [after fmdl] `collar_id_conflict` between two exports, `kit_collar_reserved`. Its brief
         is written (`.tmp/lead/brief_collars.md`); the lead first has TC-CMN-03 and TC-REF-07 say that `check`
         finds the same
@@ -5328,11 +5335,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **misplaced** a warning on a boots, glove or hand model that its name makes part of the
         hair (`boots2.fmdl`), built on the branch `sk/findings` (`5803d0aab`, worktree
         `4cc-studio-temp/sk_squad_s2b`, started from `sk/closest`)
-      - [~] **nokits** a warning on a `Full` team export with no kits, on the same branch. The check, its
-        texts and its spec are the lead's, staged there; a sidekick gives the tests' default export
-        a kit (`.tmp/brief_nokits.md`, its notes beside it). Then the lead's review, `just draft-help` and the
-        commit
-      - [ ] **S1findings** [after nokits] one SWE-2.1 round over both, then one Astra round, batched
+      - [x] **nokits** a warning on a `Full` team export with no kits, on the same branch (`a83aabe31`)
+      - [x] **S1findings** one SWE-2.1 round over both and over `parts`, which ends the SWE loop: three accepted, fixed in
+        `c3022727c`. Then one Astra round, batched
     - [x] 8.22e an invalid `settings.toml` keeps the player's look: built with the aesthetics patch, whose
       entry for him then holds no look (TC-SAV-21)
     - [~] 8.22f the savefile in the preflight (`plans/team_compiler/pipeline.md` "6.
@@ -5343,19 +5348,23 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **S1saveearly** its first SWE-2.1 round: eight accepted, fixed in `2fc649b32`
         - [x] **S2saveearly** 2026-12-04 the second, which ends the SWE loop: four accepted, fixed in
           `e2fabb881`. Then one Astra round, batched with the branches' others
-    - [ ] **8.22g** the first run picks the PES version last played (`plans/core/distribution.md`
+    - [~] **8.22g** the first run picks the PES version last played (`plans/core/distribution.md`
       "Data location") → verify: ST-RUN-14, over a fake Documents tree. Drafted (`docs/prototypes/index.html`,
-      the settings file set to none), and its brief is written (`.tmp/lead/brief_firstrun.md`), for a worktree at
-      main's HEAD once the draft is committed. Its Astra round is batched with the other branches' after 0.0.3's
+      the settings file set to none). Built on the branch `sk/firstrun` in `4cc-studio-temp/sk_squad_s3a`, reviewed by
+      the lead and compared with its draft in the built window: the version box was 100 points wide to the draft's 78, and is
+      now set to 80. Uncommitted. Left: `studio_core`'s tests and clippy with that width, the commit
+      (`.tmp/msg_firstrun.txt` there), then one SWE-2.1 round, `S1firstrun`. Its Astra round is batched with the other
+      branches' after 0.0.3's
     - [ ] 8.22h the context the findings' texts need (P22, accepted 2026-10-26;
       `plans/team_compiler/messages.md` "A finding carries the context its text needs"),
       before the texts that read it → verify: a test per code reading the new field
-      - [ ] **context** [after nokits] the five findings an export's files give: which cause, which other
-        folder, which format, which names. Its brief is written (`.tmp/lead/brief_context.md`)
-      - [~] **parts** the three merge conflicts name the two models that disagree, and
-        `model_conversion_failed` its stage: a sidekick on the branch `sk/parts` (worktree
-        `4cc-studio-temp/sk_squad_s2c`, `.tmp/brief_parts.md`, started from `misplaced`'s commit), merged into
-        `sk/findings` before `fmdl` starts. The lead updates the spec's rows and the catalog texts after it
+      - [~] **context** the five findings an export's files give: which cause, which other folder, which
+        format, which names. A sidekick builds it on the branch `sk/context`, in `4cc-studio-temp/sk_squad_s2c`
+        (`.tmp/brief_context.md` there). After it, the lead's review, then `.tmp/docscontext.py` run in that worktree for
+        the spec's rows
+      - [x] **parts** the three merge conflicts name the two models that disagree, and
+        `model_conversion_failed` its stage (`2a7e9427d`, merged into `sk/findings`). `S1findings` reviews it with
+        the others
     - [x] 8.22i 2026-11-12 (`88c91de1`): `upgrade <export>...` (P20), built as 0.0.2-upgall
     - [ ] 8.22j the upgrader's view items (P18's pair, P19's dialog, P32-P36;
       `plans/export_upgrader.md` "GUI"), with the view (8.10), drafted first (8.17b) → verify:
