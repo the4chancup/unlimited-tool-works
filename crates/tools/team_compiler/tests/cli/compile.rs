@@ -568,6 +568,8 @@ fn only_the_second_word_is_the_coverage_tag_in_any_letter_case() {
         run.messages(),
         [
             "a FULL v2: Info export_identified [Keep] (team=/a/, id=702)",
+            "a FULL v2: Warning kit_colors_missing [Keep] at Kits/p1 ()",
+            "a FULL v2: Warning kit_colors_missing [Keep] at Kits/g1 ()",
             "b Spring Full: Error export_tag_missing [DropExport] (name=b Spring Full, full=b Full Spring, midcup=b Midcup Spring)",
             "co midcup day 5: Info export_identified [Keep] (team=/co/, id=714)",
         ]

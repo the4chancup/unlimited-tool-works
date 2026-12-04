@@ -1190,13 +1190,13 @@ fn a_compile_writes_only_the_three_bins_and_the_patch_carries_the_boots_id() {
         [
             "co Full Boots: Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=boots.fmdl, count=1662)",
             "co Full Boots: Info export_identified [Keep] (team=/co/, id=714)",
+            "co Full Boots: Warning kit_colors_missing [Keep] at Kits/p1 ()",
+            "co Full Boots: Warning kit_colors_missing [Keep] at Kits/g1 ()",
             "co Full Boots: Info team_colors_missing [Keep] ()",
             "co Full Boots: Info kit_config_generated [Keep] at Kits/p1 ()",
             "co Full Boots: Info kit_placeholder [Keep] at Kits/p1 ()",
             "co Full Boots: Info kit_config_generated [Keep] at Kits/g1 ()",
             "co Full Boots: Info kit_placeholder [Keep] at Kits/g1 ()",
-            "co Full Boots: Warning kit_colors_missing [Keep] at Kits/p1 ()",
-            "co Full Boots: Warning kit_colors_missing [Keep] at Kits/g1 ()",
         ],
     );
     expected.push(patch_written(&sandbox, "714"));

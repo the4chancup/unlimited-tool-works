@@ -40,6 +40,7 @@ use conversion::ConvertedMaterials;
 pub(crate) use kit::{DEFAULT_ICON, listed_colors};
 pub(crate) use materialize::{EntryTarget, TEST_BINS_PREFIX};
 use materialize::{TaskOutput, materialize};
+pub(crate) use team_assets::{MAIN_LARGEST, SMALL_SIDE};
 pub(crate) use texture::texture_role;
 
 /// The bytes of every file a task reads (`TaskKind::files`), keyed by the file's export path:
@@ -1516,20 +1517,12 @@ mod tests {
             .collect();
         assert_eq!(
             findings,
-            [
-                (
-                    "logo_fit_applied",
-                    Severity::Info,
-                    Disposition::Keep,
-                    &on_main
-                ),
-                (
-                    "logo_upscaled",
-                    Severity::Warning,
-                    Disposition::Keep,
-                    &on_main
-                ),
-            ]
+            [(
+                "logo_fit_applied",
+                Severity::Info,
+                Disposition::Keep,
+                &on_main
+            )]
         );
 
         // A small file that does not decode fails the task: no logo at all, reported on the
@@ -2216,10 +2209,7 @@ mod tests {
     fn a_placeholder_kit_without_colors_gets_magenta_and_black() {
         let batch = run(g1(colored_kit(false, None, Vec::new())));
 
-        assert_eq!(
-            kit_findings(&batch),
-            [("kit_colors_missing", Severity::Warning, Disposition::Keep)]
-        );
+        assert_eq!(kit_findings(&batch), [], "validation's to report");
         assert_eq!(
             uni_color(&batch),
             &KitColorEntry {
@@ -2228,6 +2218,29 @@ mod tests {
                 colors: [[255, 0, 255], [0, 0, 0]],
             }
         );
+    }
+
+    #[test]
+    fn a_main_texture_with_no_opaque_pixel_gives_magenta_and_black() {
+        let clear = dds_convert::Decoded {
+            width: 64,
+            height: 64,
+            mips: vec![vec![0; 64 * 64 * 4]],
+            blocks: None,
+            authored_mips: true,
+            uncompressed: false,
+        };
+        let clear = dds_convert::encode_dds(&clear, dds_convert::BlockCodec::Bc3).unwrap();
+        let batch = run_with(
+            g1(colored_kit(false, None, own_main_texture())),
+            &[("Kits/g1/kit.dds", &clear)],
+        );
+
+        assert_eq!(
+            kit_findings(&batch),
+            [("kit_colors_missing", Severity::Warning, Disposition::Keep)]
+        );
+        assert_eq!(uni_color(&batch).colors, [[255, 0, 255], [0, 0, 0]]);
     }
 
     #[test]

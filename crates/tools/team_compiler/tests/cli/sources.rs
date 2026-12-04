@@ -35,11 +35,18 @@ const SPRING_FINDINGS: [&str; 3] = [
     "Info export_identified [Keep] (team=/co/, id=714)",
 ];
 
-/// `SPRING_FINDINGS` of a `co Full Spring` source checked beside other exports of `/co/`, then
-/// the finding that skips each of them, naming `exports`.
-fn spring_findings_beside(exports: &str) -> Vec<String> {
+/// What `check` adds on its two empty kits when the export's name says `Full`.
+const SPRING_FULL_FINDINGS: [&str; 2] = [
+    "Warning kit_colors_missing [Keep] at Kits/p2 ()",
+    "Warning kit_colors_missing [Keep] at Kits/g1 ()",
+];
+
+/// `SPRING_FINDINGS`, then `kits`, of a source checked beside other exports of `/co/`, then the
+/// finding that skips each of them, naming `exports`.
+fn spring_findings_beside(kits: &[&str], exports: &str) -> Vec<String> {
     SPRING_FINDINGS
         .iter()
+        .chain(kits)
         .map(|line| (*line).to_owned())
         .chain([format!(
             "Error duplicate_aesthetics_export [DropExport] (id=714, exports={exports})"
@@ -65,7 +72,10 @@ fn one_export_as_a_folder_a_zip_and_a_7z_reports_and_compiles_the_same() {
 
     let lines = run.messages();
     // Three exports of one team: each is skipped, naming the three.
-    let expected = spring_findings_beside("co Full Spring, co Full Spring.7z, co Full Spring.zip");
+    let expected = spring_findings_beside(
+        &SPRING_FULL_FINDINGS,
+        "co Full Spring, co Full Spring.7z, co Full Spring.zip",
+    );
     for source in ["co Full Spring", "co Full Spring.zip", "co Full Spring.7z"] {
         assert_eq!(findings_of(&lines, source), expected, "{lines:#?}");
     }
@@ -89,6 +99,7 @@ fn one_export_as_a_folder_a_zip_and_a_7z_reports_and_compiles_the_same() {
         let lines = run.messages();
         let expected: Vec<&str> = SPRING_FINDINGS
             .iter()
+            .chain(&SPRING_FULL_FINDINGS)
             .copied()
             .chain([
                 "Info team_colors_missing [Keep] ()",
@@ -96,8 +107,6 @@ fn one_export_as_a_folder_a_zip_and_a_7z_reports_and_compiles_the_same() {
                 "Info kit_placeholder [Keep] at Kits/p2 ()",
                 "Info kit_config_generated [Keep] at Kits/g1 ()",
                 "Info kit_placeholder [Keep] at Kits/g1 ()",
-                "Warning kit_colors_missing [Keep] at Kits/p2 ()",
-                "Warning kit_colors_missing [Keep] at Kits/g1 ()",
             ])
             .collect();
         assert_eq!(findings_of(&lines, source), expected, "{lines:#?}");
@@ -198,7 +207,8 @@ fn a_folder_and_an_archive_sharing_a_stem_are_two_exports() {
     let run = sandbox.run("", &["check"]);
 
     let lines = run.messages();
-    let expected = spring_findings_beside("co Full Spring, co Full Spring.zip");
+    let expected =
+        spring_findings_beside(&SPRING_FULL_FINDINGS, "co Full Spring, co Full Spring.zip");
     assert_eq!(findings_of(&lines, "co Full Spring"), expected);
     assert_eq!(findings_of(&lines, "co Full Spring.zip"), expected);
     assert_eq!(lines.len(), 2 * expected.len(), "{lines:#?}");
@@ -296,7 +306,7 @@ fn export_paths_may_name_an_archive_outside_the_root() {
             duplicate
         ]
     );
-    let spring = spring_findings_beside("co Midcup A, co Midcup Spring.zip");
+    let spring = spring_findings_beside(&[], "co Midcup A, co Midcup Spring.zip");
     assert_eq!(findings_of(&lines, "co Midcup Spring.zip"), spring);
     // co Midcup C, in the root but not named, is not reported.
     assert_eq!(lines.len(), 2 + spring.len(), "{lines:#?}");

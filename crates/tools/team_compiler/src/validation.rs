@@ -449,6 +449,7 @@ fn check_source(
         match validated.resolve_identity(&inputs.teams_list) {
             Ok(resolved) => {
                 messages.push(identified_message(export.clone(), &resolved.identity));
+                messages.extend(kit_colors_messages(&resolved, &kit_menus, source.export_id));
                 messages.extend(model_name_messages(
                     &resolved,
                     inputs.common.pes_version,
@@ -683,6 +684,41 @@ fn kit_menus(
         }
     }
     menus
+}
+
+/// `kit_colors_missing` on each kit of a `Full` team export that neither lists two colors
+/// (`kit_menus`) nor has a main texture to take them from. A main texture that gives none is the
+/// kit's task's to report, which decodes it.
+fn kit_colors_messages(
+    resolved: &ResolvedAestheticsExport,
+    kit_menus: &BTreeMap<KitSlot, KitMenu>,
+    export_id: ExportId,
+) -> Vec<Message> {
+    let export = &resolved.export;
+    match (&resolved.identity, export.coverage) {
+        (ExportIdentity::Team { .. }, ExportCoverage::Full) => {}
+        (ExportIdentity::Referees, _) | (_, ExportCoverage::Midcup) => return Vec::new(),
+    }
+    export
+        .kits
+        .kits
+        .iter()
+        .filter(|(slot, kit)| {
+            !kit_menus.contains_key(slot)
+                && !kit.textures.iter().any(|texture| texture.stem == "kit")
+        })
+        .map(|(_, kit)| {
+            tool_message(
+                Code::KitColorsMissing,
+                Scope::Folder {
+                    export_id,
+                    path: kit.path.clone(),
+                },
+                Disposition::Keep,
+                vec![],
+            )
+        })
+        .collect()
 }
 
 /// The text of `export`'s root `notes.txt`, read from `content`, its BOM removed, or `None`
@@ -2081,6 +2117,43 @@ mod tests {
             revision: None,
             content: None,
         }
+    }
+
+    #[test]
+    fn a_full_export_s_kit_with_no_colors_and_no_main_texture_has_its_colors_missing() {
+        let kits = [
+            ("Kits/p1/kit.dds", 1),
+            ("Kits/p2/kit_back.dds", 1),
+            ("Kits/g1/kit_back.dds", 1),
+        ];
+        let menus = BTreeMap::from([(
+            KitSlot::G1,
+            KitMenu {
+                colors: [[0, 0, 0]; KIT_COLORS],
+                icon: DEFAULT_ICON,
+            },
+        )]);
+        let missing = |export: &ResolvedAestheticsExport| -> Vec<String> {
+            kit_colors_messages(export, &menus, ExportId(0))
+                .iter()
+                .map(|message| match &message.scope {
+                    Scope::Folder { path, .. } => {
+                        format!("{} {}", message.code.code, path.as_str())
+                    }
+                    scope => panic!("{scope:?}"),
+                })
+                .collect()
+        };
+        let full = resolved("co Full Kits", &kits, &[], None);
+        assert_eq!(missing(&full), ["kit_colors_missing Kits/p2"]);
+        let midcup = resolved("co Midcup Kits", &kits, &[], None);
+        assert_eq!(missing(&midcup), Vec::<String>::new());
+        let referees: Vec<(&str, u64)> = [("Players/Ref A/face_high.fmdl", 1)]
+            .into_iter()
+            .chain(kits)
+            .collect();
+        let referees = resolved("refs Full Cup", &referees, &[], Some(b"01 Ref A\n"));
+        assert_eq!(missing(&referees), Vec::<String>::new());
     }
 
     /// `file_name`, numbered `export_id`, as validation leaves an export its `NO_USE` marker
