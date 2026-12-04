@@ -735,6 +735,10 @@ pub(super) struct SmallStat {
     pub(super) set: fn(&mut PlayerStats, u8),
 }
 
+/// An ability stat's shown range, the `number_field` range the stats
+/// grid gives every stat and the Squad table's typed text takes.
+pub(super) const ABILITY_STAT_RANGE: std::ops::RangeInclusive<u8> = 40..=99;
+
 /// The Main stats panel's four stored fields, in the draft's order: form
 /// 1-8, injury resistance 1-3, weak foot usage and accuracy 1-4 (each
 /// stored one lower). Star and playing attitude sit on the Appearance
@@ -1352,7 +1356,7 @@ fn ability_stats(
                                 session,
                                 players,
                                 value,
-                                40..=99,
+                                ABILITY_STAT_RANGE.clone(),
                                 move |player, shown| player.stats.set_ability(index, shown),
                             );
                             if let Some(marks) = marks {

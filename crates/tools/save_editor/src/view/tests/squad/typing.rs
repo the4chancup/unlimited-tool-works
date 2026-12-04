@@ -1,0 +1,434 @@
+use super::block::{gd_block, press_key, shift_click_squad_label};
+use super::*;
+
+/// `text` typed, a character a frame.
+fn type_text(window: &mut Headless, view: &mut SaveView, text: &str) {
+    for typed in text.chars() {
+        window.frame(vec![egui::Event::Text(typed.to_string())], |ui| {
+            show(ui, view, &|| Vec::new())
+        });
+    }
+}
+
+/// A key pressed on its own.
+fn press(window: &mut Headless, view: &mut SaveView, which: egui::Key) {
+    press_key(window, view, which, egui::Modifiers::NONE);
+}
+
+/// `name`'s cell under `heading` clicked.
+fn pick(window: &mut Headless, view: &mut SaveView, name: &str, heading: &str) {
+    let nodes = draw(window, view);
+    click_squad_label(window, view, &nodes, name, heading, false);
+}
+
+/// The block from `from`'s cell to `to`'s, each a name and a heading.
+fn pick_block(window: &mut Headless, view: &mut SaveView, from: (&str, &str), to: (&str, &str)) {
+    pick(window, view, from.0, from.1);
+    let nodes = draw(window, view);
+    shift_click_squad_label(window, view, &nodes, to.0, to.1);
+}
+
+/// `id`'s player entry.
+fn player(view: &SaveView, id: u32) -> &PlayerEntry {
+    let file = view.session.as_ref().unwrap().file();
+    file.player(id).expect("the save holds the player")
+}
+
+/// `id`'s Speed.
+fn speed(view: &SaveView, id: u32) -> u8 {
+    player(view, id).stats.speed
+}
+
+/// `id`'s shirt number on /gd/.
+fn shirt(view: &SaveView, id: u32) -> u16 {
+    let team = view.session.as_ref().unwrap().file().team(722).unwrap();
+    let place = team.roster.iter().find(|slot| slot.player_id == id);
+    place.expect("the player is on /gd/").number
+}
+
+/// Ctrl+Z, outside any text field.
+fn undo(window: &mut Headless, view: &mut SaveView) {
+    press_key(window, view, egui::Key::Z, egui::Modifiers::CTRL);
+}
+
+// SE-GUI-98
+#[test]
+fn typed_text_lands_in_every_selected_cell_that_takes_it() {
+    let (mut view, mut window) = squad_selection_window("squad_typing_98", 1600.0, DEFAULT_PANE.y);
+    let prowess_name = stat_name(PesVersion::Pes21, "attacking_prowess");
+    let prowess = |view: &SaveView, id: u32| player(view, id).stats.attacking_prowess;
+    let ids = [72202, 72201, 72203];
+    // Every cell of the three in the block: their ratings, all alike, and Attacking Prowess.
+    let assert_block = |view: &SaveView, rating: u8, number: u8, when: &str| {
+        for id in ids {
+            assert_eq!(
+                player(view, id).positions.playable,
+                [rating; 13],
+                "{id}'s ratings {when}"
+            );
+            assert_eq!(prowess(view, id), number, "{id}'s number {when}");
+        }
+    };
+    let block = |window: &mut Headless, view: &mut SaveView| {
+        pick_block(window, view, ("P72202", "GK"), ("P72203", &prowess_name));
+    };
+    for id in ids {
+        let session = view.session.as_mut().unwrap();
+        let mut entry = session.file().player(id).unwrap().clone();
+        entry.positions.playable = [0; 13];
+        session.edit_players(vec![entry]);
+    }
+    assert_block(&view, 0, 77, "at first");
+
+    block(&mut window, &mut view);
+    type_text(&mut window, &mut view, "88");
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_block(&view, 0, 88, "after 88");
+    let changes = view.session.as_ref().unwrap().unsaved_changes().unwrap();
+    for id in ids {
+        assert!(
+            changes.players.iter().any(|(changed, _)| *changed == id),
+            "{id} is among the unsaved changes"
+        );
+    }
+    undo(&mut window, &mut view);
+    assert_block(&view, 0, 77, "after one Undo");
+
+    block(&mut window, &mut view);
+    type_text(&mut window, &mut view, "A");
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_block(&view, 2, 77, "after A");
+
+    block(&mut window, &mut view);
+    type_text(&mut window, &mut view, "99");
+    press(&mut window, &mut view, egui::Key::Escape);
+    assert_block(&view, 2, 77, "after 99 and Escape");
+    type_text(&mut window, &mut view, "120");
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_block(&view, 2, 77, "after 120");
+
+    let heading = stat_name(PesVersion::Pes21, "speed");
+    pick(&mut window, &mut view, "P72205", &heading);
+    let below = speed(&view, 72206);
+    type_text(&mut window, &mut view, "66");
+    press(&mut window, &mut view, egui::Key::ArrowDown);
+    assert_eq!(speed(&view, 72205), 66);
+    assert_eq!(speed(&view, 72206), below);
+    assert_eq!(view.squad_cell.slot, 5, "72206's row is the active one");
+}
+
+// The players selected together take the text and the rows between them do not (SE-GUI-108).
+#[test]
+fn typed_text_lands_in_the_groups_rows_alone() {
+    let (mut view, mut window) = squad_selection_window("squad_typing_108", 1600.0, DEFAULT_PANE.y);
+    let heading = stat_name(PesVersion::Pes21, "speed");
+    pick(&mut window, &mut view, "P72203", &heading);
+    for name in ["P72206", "P72210"] {
+        let nodes = draw(&mut window, &mut view);
+        click_squad_label(&mut window, &mut view, &nodes, name, "Name", true);
+    }
+    let file = view.session.as_ref().unwrap().file();
+    let before: Vec<(u32, u8)> = gd_ids(file)
+        .into_iter()
+        .map(|id| (id, speed(&view, id)))
+        .collect();
+    type_text(&mut window, &mut view, "88");
+    press(&mut window, &mut view, egui::Key::Enter);
+    for &(id, was) in &before {
+        assert_ne!(was, 88, "premise: {id}'s Speed is not 88 yet");
+        let now = if [72203, 72206, 72210].contains(&id) {
+            88
+        } else {
+            was
+        };
+        assert_eq!(speed(&view, id), now, "{id}'s Speed");
+    }
+    undo(&mut window, &mut view);
+    for (id, was) in before {
+        assert_eq!(speed(&view, id), was, "{id}'s Speed after one Undo");
+    }
+}
+
+// A column takes what its control on the Stats screen can set, and nothing beside it.
+#[test]
+fn a_column_takes_what_its_control_takes() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_typing_bounds", 1600.0, DEFAULT_PANE.y);
+    let schema = schema_for(PesVersion::Pes21);
+    let listed = crate::nations::nations(PesVersion::Pes21);
+    let (nation, _) = *listed.last().unwrap();
+    let no_nation = nation + 1;
+    let max = |field| info_strip::max(schema, field).to_string();
+    let past = |field| (info_strip::max(schema, field) + 1).to_string();
+    let top_shirt = info_strip::roster_number_max(schema);
+    let heading = stat_name(PesVersion::Pes21, "speed");
+    let (_, gk) = crate::view::abilities::playable_index("GK");
+
+    type Read = Box<dyn Fn(&SaveView) -> u64>;
+    let of =
+        |read: fn(&PlayerEntry) -> u64| -> Read { Box::new(move |view| read(player(view, 72205))) };
+    // The heading, what the cell takes with the value then stored, what it refuses, and the
+    // stored value.
+    type Case<'a> = (&'a str, Vec<(String, u64)>, Vec<String>, Read);
+    let mut cases: Vec<Case> = vec![
+        (
+            info_strip::NUMBER_LABEL,
+            vec![("0".into(), 0), (top_shirt.to_string(), top_shirt.into())],
+            vec![(u32::from(top_shirt) + 1).to_string(), "A".into()],
+            Box::new(|view| shirt(view, 72205).into()),
+        ),
+        (
+            info_strip::AGE_LABEL,
+            vec![(
+                max(PlayerField::Age),
+                info_strip::max(schema, PlayerField::Age),
+            )],
+            vec![past(PlayerField::Age)],
+            of(|player| player.basic.age.into()),
+        ),
+        (
+            info_strip::HEIGHT_LABEL,
+            vec![(
+                max(PlayerField::Height),
+                info_strip::max(schema, PlayerField::Height),
+            )],
+            vec![past(PlayerField::Height)],
+            of(|player| player.basic.height.into()),
+        ),
+        (
+            info_strip::WEIGHT_LABEL,
+            vec![(
+                max(PlayerField::Weight),
+                info_strip::max(schema, PlayerField::Weight),
+            )],
+            vec![past(PlayerField::Weight)],
+            of(|player| player.basic.weight.into()),
+        ),
+        (
+            info_strip::NATION_LABEL,
+            vec![(nation.to_string(), nation.into())],
+            vec![no_nation.to_string()],
+            of(|player| player.basic.nationality.into()),
+        ),
+        (
+            &heading,
+            vec![("40".into(), 40), ("99".into(), 99)],
+            vec!["39".into(), "100".into()],
+            of(|player| player.stats.speed.into()),
+        ),
+        (
+            "GK",
+            vec![("a".into(), 2), ("B".into(), 1), ("C".into(), 0)],
+            vec!["D".into(), "2".into()],
+            Box::new(move |view| player(view, 72205).positions.playable[gk].into()),
+        ),
+        (
+            crate::view::abilities::STRONGER_FOOT_LABEL,
+            vec![("L".into(), 1), ("r".into(), 0)],
+            vec!["X".into(), "1".into()],
+            of(|player| player.positions.stronger_foot.into()),
+        ),
+        (
+            crate::view::abilities::STRONGER_HAND_LABEL,
+            vec![("L".into(), 1), ("r".into(), 0)],
+            vec!["X".into(), "1".into()],
+            of(|player| player.positions.stronger_hand.unwrap().into()),
+        ),
+    ];
+    // The four numbers the save stores one lower than the game shows.
+    for small in &crate::view::abilities::SMALL_STATS {
+        let get = small.get;
+        cases.push((
+            small.label,
+            vec![
+                (small.max.to_string(), u64::from(small.max) - 1),
+                (small.min.to_string(), u64::from(small.min) - 1),
+            ],
+            vec![(small.min - 1).to_string(), (small.max + 1).to_string()],
+            Box::new(move |view| get(&player(view, 72205).stats).unwrap().into()),
+        ));
+    }
+    for (heading, taken, refused, read) in cases {
+        let mut type_in = |text: &str| {
+            pick(&mut window, &mut view, "P72205", heading);
+            type_text(&mut window, &mut view, text);
+            press(&mut window, &mut view, egui::Key::Enter);
+            read(&view)
+        };
+        let mut stored = 0;
+        for (text, value) in taken {
+            stored = value;
+            assert_eq!(type_in(&text), value, "{heading} takes {text}");
+        }
+        for text in refused {
+            assert_eq!(type_in(&text), stored, "{heading} refuses {text}");
+        }
+    }
+}
+
+// The shirt number is the team's and the age the player's: one Undo takes both back.
+#[test]
+fn a_block_over_the_teams_and_the_players_values_is_one_undo_step() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_typing_shirt_age", 1600.0, DEFAULT_PANE.y);
+    pick_block(
+        &mut window,
+        &mut view,
+        ("P72203", info_strip::NUMBER_LABEL),
+        ("P72205", info_strip::AGE_LABEL),
+    );
+    let values = |view: &SaveView| {
+        [72203, 72204, 72205].map(|id| (shirt(view, id), player(view, id).basic.age))
+    };
+    let before = values(&view);
+    type_text(&mut window, &mut view, "45");
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(values(&view), [(45, 45); 3]);
+    undo(&mut window, &mut view);
+    assert_eq!(values(&view), before);
+}
+
+// Ctrl+S writes the text being typed into the file it saves.
+#[test]
+fn a_save_holds_the_text_being_typed() {
+    let path = gd_named("squad_typing_save");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    pick(&mut window, &mut view, "P72206", info_strip::AGE_LABEL);
+    type_text(&mut window, &mut view, "44");
+    press_key(&mut window, &mut view, egui::Key::S, egui::Modifiers::CTRL);
+    let saved = EditFile::load(&path).unwrap();
+    assert_eq!(saved.player(72206).unwrap().basic.age, 44);
+}
+
+// A page key writes the text being typed, then moves the selection.
+#[test]
+fn a_page_key_writes_the_text_being_typed() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_typing_page", 1600.0, DEFAULT_PANE.y);
+    pick(&mut window, &mut view, "P72205", info_strip::AGE_LABEL);
+    let selected = view.selected;
+    type_text(&mut window, &mut view, "44");
+    press(&mut window, &mut view, egui::Key::PageDown);
+    assert_eq!(player(&view, 72205).basic.age, 44);
+    assert_ne!(view.selected, selected, "PageDown moved the selection");
+}
+
+// A press on another player's cell writes the text where it was typed, and selects the player
+// pressed even though the write sorts the rows anew.
+#[test]
+fn a_press_writes_the_text_and_selects_the_player_pressed() {
+    let (mut view, mut window) = gd_block("squad_typing_click");
+    let heading = stat_name(PesVersion::Pes21, "finishing");
+    let nodes = draw(&mut window, &mut view);
+    click(&mut window, heading_node(&nodes, &heading), &mut view);
+    pick(&mut window, &mut view, "P72206", &heading);
+    type_text(&mut window, &mut view, "60");
+    let nodes = draw(&mut window, &mut view);
+    let pressed = centre(cell_in_row(&nodes, "P72203", &heading, Role::Label));
+    window.frame(pointer_at(pressed, true), |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    assert_eq!(player(&view, 72206).stats.finishing, 60);
+    assert_eq!(player(&view, 72203).stats.finishing, 50);
+    assert_eq!(view.selected, Some(Selection::Player(722, 2)));
+}
+
+// Ctrl+Z belongs to the field while text is typed.
+#[test]
+fn ctrl_z_while_typing_leaves_the_save_alone() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_typing_undo", 1600.0, DEFAULT_PANE.y);
+    pick(&mut window, &mut view, "P72205", info_strip::AGE_LABEL);
+    type_text(&mut window, &mut view, "55");
+    press(&mut window, &mut view, egui::Key::Enter);
+    type_text(&mut window, &mut view, "44");
+    undo(&mut window, &mut view);
+    assert_eq!(player(&view, 72205).basic.age, 55);
+}
+
+// Typing over a cell scrolled out of view brings it back, and the whole text is written.
+#[test]
+fn typing_scrolls_the_active_cell_into_view() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_typing_scrolled", 1600.0, DEFAULT_PANE.y);
+    pick(&mut window, &mut view, "P72205", info_strip::AGE_LABEL);
+    let wheel = vec![
+        egui::Event::PointerMoved(egui::pos2(800.0, 300.0)),
+        egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(-400.0, 0.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: egui::Modifiers::NONE,
+        },
+    ];
+    window.frame(wheel, |ui| show(ui, &mut view, &|| Vec::new()));
+    let mut nodes = Vec::new();
+    for _ in 0..20 {
+        nodes = draw(&mut window, &mut view);
+    }
+    assert!(
+        !has_heading(&nodes, info_strip::AGE_LABEL),
+        "premise: Age is scrolled out of view"
+    );
+    type_text(&mut window, &mut view, "44");
+    let nodes = draw(&mut window, &mut view);
+    assert!(
+        has_heading(&nodes, info_strip::AGE_LABEL),
+        "Age is back in view"
+    );
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(player(&view, 72205).basic.age, 44);
+}
+
+// The active cell may be one that takes no typed text: the block's others still take it.
+#[test]
+fn typing_with_pos_active_writes_the_blocks_other_cells() {
+    let (mut view, mut window) = squad_selection_window("squad_typing_pos", 1600.0, DEFAULT_PANE.y);
+    pick_block(
+        &mut window,
+        &mut view,
+        ("P72205", info_strip::AGE_LABEL),
+        ("P72205", "Pos"),
+    );
+    assert_eq!(view.squad_cell.column, 0, "premise: Pos is the active cell");
+    let registered = player(&view, 72205).positions.registered;
+    type_text(&mut window, &mut view, "44");
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(player(&view, 72205).basic.age, 44);
+    assert_eq!(player(&view, 72205).positions.registered, registered);
+}
+
+// An emptied text writes nothing, and the next one typed in the cell reads in order.
+#[test]
+fn an_emptied_text_writes_nothing() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_typing_emptied", 1600.0, DEFAULT_PANE.y);
+    pick(&mut window, &mut view, "P72205", info_strip::AGE_LABEL);
+    let age = player(&view, 72205).basic.age;
+    type_text(&mut window, &mut view, "4");
+    press(&mut window, &mut view, egui::Key::Backspace);
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(player(&view, 72205).basic.age, age);
+    pick(&mut window, &mut view, "P72205", info_strip::AGE_LABEL);
+    type_text(&mut window, &mut view, "45");
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(player(&view, 72205).basic.age, 45);
+}
+
+// Tab writes the text and moves to the next cell, where typing goes on.
+#[test]
+fn tab_writes_the_text_and_moves_right() {
+    let (mut view, mut window) = squad_selection_window("squad_typing_tab", 1600.0, DEFAULT_PANE.y);
+    pick(&mut window, &mut view, "P72205", info_strip::NUMBER_LABEL);
+    type_text(&mut window, &mut view, "45");
+    press(&mut window, &mut view, egui::Key::Tab);
+    type_text(&mut window, &mut view, "44");
+    press(&mut window, &mut view, egui::Key::Enter);
+    assert_eq!(shirt(&view, 72205), 45);
+    assert_eq!(player(&view, 72205).basic.age, 44);
+}

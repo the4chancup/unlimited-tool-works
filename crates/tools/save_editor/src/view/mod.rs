@@ -194,6 +194,8 @@ pub(crate) struct SaveView {
     /// The Squad table's sort, a look only: `None` draws the roster's
     /// order. A name the shown table lacks sorts nothing.
     squad_sort: Option<squad::Sort>,
+    /// The text being typed over the Squad table's selected cells.
+    squad_typing: Option<squad::Typing>,
     /// The Team selector stood on All teams when the Squad screen was
     /// picked: leaving Squad puts it back there, while a team picked
     /// in between stays.
@@ -620,6 +622,7 @@ impl SaveView {
             squad_shown: info_strip::squad_shown(env!("CARGO_PKG_VERSION")),
             squad_cell: squad::Cell::default(),
             squad_sort: None,
+            squad_typing: None,
             squad_all: false,
             squad_groups: crate::settings::default_squad_groups(),
             squad_cards_held: false,
@@ -793,6 +796,7 @@ impl SaveView {
         self.filter.clear();
         self.page = PlayerScreen::Stats;
         self.squad = false;
+        self.squad_typing = None;
         self.last_shown.clear();
         self.click_kind = None;
         self.selected = None;
@@ -1396,6 +1400,13 @@ fn toolbar(
             }
         })
     };
+    // Text being typed into the Squad table is written before a key saves
+    // the file.
+    if (save_key || save_as_key)
+        && let Some(typing) = view.squad_typing.take()
+    {
+        squad::write_typed(view, &typing);
+    }
     // A shortcut consumed over an open menu closes it, as an entry
     // click does: else it floats over the view or dialog the shortcut
     // raised. The two popups egui's registry never sees — the changes

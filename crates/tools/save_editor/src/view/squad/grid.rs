@@ -13,11 +13,13 @@ use team_widgets::names::{append_name, plain_format};
 use crate::session::Session;
 use crate::view::{Selection, abilities, info_strip, live_marks, player_list};
 
-use super::Cell as ActiveCell;
-use super::block::{Block, GestureCtx, gesture, group_rows, keys, selected_block, take_keyboard};
+use super::block::{
+    Block, GestureCtx, gesture, group_rows, move_active, move_step, selected_block, take_keyboard,
+};
 use super::columns::{self, Cell, CellRead, Group, RowRead};
 use super::headings::{HEADING_ACROSS_PAD, HEADING_UP_PAD, HeadingDir, heading, sortable_heading};
 use super::sort::{Sort, SortBy, sort_rows};
+use super::{Cell as ActiveCell, Typing};
 
 /// The parts of the view's selection the Squad table reads and writes,
 /// and its sort, borrowed together for one draw: `show` takes no more
@@ -31,6 +33,8 @@ pub(super) struct SelectionState<'a> {
     pub(super) group: &'a mut Vec<(u32, u8)>,
     /// The table's sort, kept across frames and teams.
     pub(super) sort: &'a mut Option<Sort>,
+    /// The text being typed over the selected cells.
+    pub(super) typing: &'a mut Option<Typing>,
 }
 
 /// What one draw of the table is of: the Show choices, the frame's
@@ -70,6 +74,8 @@ pub(super) const CELL_PAD: f32 = 4.0;
 /// the same number of held columns with other cards in them, so the
 /// same widths would land on other columns.
 const WIDTHS_ID: &str = "save_editor squad column widths";
+/// The egui id of the field text is typed in.
+const TYPING_FIELD: &str = "save_editor squad typing";
 /// A held cell's padding each side (the draft's `td.sq-held` 2px).
 const HELD_PAD: f32 = 2.0;
 /// A held card chip's text inset from the chip's edge each side (the
@@ -289,13 +295,14 @@ fn paint_cell_mark(
 /// and columns in view; the frozen columns and the two heading rows are
 /// then painted over it at the offset it drew at, so they stay where
 /// they are while the rest scrolls. The corner over the frozen columns
-/// covers both.
+/// covers both. Returns the typed text that ended this frame, for the
+/// caller to write into `session`.
 pub(super) fn show(
     ui: &mut egui::Ui,
     session: &Session,
     draw: TableDraw<'_>,
     selection: &mut SelectionState,
-) {
+) -> Option<Typing> {
     let TableDraw {
         shown,
         generation,
@@ -305,9 +312,7 @@ pub(super) fn show(
         keys_free,
     } = draw;
     let file = session.file();
-    let Some(team) = file.team(team_id) else {
-        return;
-    };
+    let team = file.team(team_id)?;
     let mut rows = columns::team_rows(file, team);
     let cols = columns::columns(file.version(), shown, &rows);
     if let Some(sort) = selection.sort.as_ref() {
@@ -411,14 +416,32 @@ pub(super) fn show(
         marks,
     };
     let table_id = take_keyboard(ui, table, keys_free);
-    let reveal = keys(
-        ui,
-        table_id,
-        &table_model,
-        picked.as_deref(),
-        active_row,
-        selection,
-    );
+    let field = egui::Id::unique(TYPING_FIELD);
+    // Escape first: egui has already taken the keyboard from the field.
+    if selection.typing.is_some()
+        && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
+    {
+        *selection.typing = None;
+    }
+    let holder = if selection.typing.is_some() {
+        field
+    } else {
+        table_id
+    };
+    let step = move_step(ui, holder);
+    // A move key, a press anywhere and the field losing the keyboard end
+    // the typing.
+    let ended = if step.is_some()
+        || ui.input(|input| input.pointer.any_pressed())
+        || ui.memory(|memory| memory.focused()) != Some(field)
+    {
+        selection.typing.take()
+    } else {
+        None
+    };
+    let mut reveal = step.is_some_and(|step| {
+        move_active(&table_model, picked.as_deref(), active_row, step, selection)
+    });
     // A key may have moved the active cell: its row is found again.
     let active_row = if reveal {
         rows.iter()
@@ -428,6 +451,22 @@ pub(super) fn show(
         active_row
     };
     let block = selected_block(&rows, picked.as_deref(), selection.cell, active_row);
+    if let Some(text) = first_typed(ui, table_id) {
+        *selection.typing = Some(Typing {
+            text,
+            team_id,
+            slots: block.0.iter().map(|&row| rows[row].slot).collect(),
+            columns: block
+                .1
+                .clone()
+                .filter_map(|column| cols.get(column.checked_sub(1)?).cloned())
+                .collect(),
+        });
+        // The state the last typing left would put the caret where it was.
+        egui::text_edit::TextEditState::default().store(ui.ctx(), field);
+        ui.memory_mut(|memory| memory.request_focus(field));
+        reveal = true;
+    }
     // The sort a heading's click changes this draw takes effect on the
     // next: the block ends with the active cell alone selected.
     let sort_before = selection.sort.clone();
@@ -791,10 +830,14 @@ pub(super) fn show(
             egui::vec2(FROZEN_WIDTHS[2], ROW_HEIGHT),
         );
         paint_cell_mark(&mut frozen_ui, pos_cell, pos_mark, false);
-        frozen_ui.put(
-            pos_cell,
-            egui::Label::new(position).wrap_mode(egui::TextWrapMode::Extend),
-        );
+        let typed_over =
+            index == active_row && selection.cell.column == 0 && selection.typing.is_some();
+        if !typed_over {
+            frozen_ui.put(
+                pos_cell,
+                egui::Label::new(position).wrap_mode(egui::TextWrapMode::Extend),
+            );
+        }
         // The frozen span's one hit region per row, made after its Labels
         // so they do not take the click. # and Name press the row in the
         // active column; the Pos cell's own span presses column 0.
@@ -849,6 +892,54 @@ pub(super) fn show(
         visuals.widgets.noninteractive.bg_stroke,
         egui::StrokeKind::Inside,
     );
+    // The active cell as the field text is typed in (the draft's
+    // `td.typing`). It is drawn even where the scroll hides the cell: the
+    // keyboard leaves a field that is not.
+    if let Some(typing) = selection.typing.as_mut() {
+        let (x, width, band) = match selection.cell.column.checked_sub(1) {
+            Some(at) => (
+                placed[at].x - shown_offset.x,
+                placed[at].w,
+                frozen_band
+                    .with_min_x(frozen_band.max.x)
+                    .with_max_x(inner.max.x),
+            ),
+            None => (FROZEN - FROZEN_WIDTHS[2], FROZEN_WIDTHS[2], frozen_band),
+        };
+        let y = heading_height + active_row as f32 * ROW_HEIGHT - shown_offset.y;
+        let rect =
+            egui::Rect::from_min_size(inner.min + egui::vec2(x, y), egui::vec2(width, ROW_HEIGHT));
+        let mut field_ui = ui.new_child(egui::UiBuilder::new().max_rect(rect));
+        field_ui.shrink_clip_rect(band);
+        field_ui.put(
+            rect,
+            egui::TextEdit::singleline(&mut typing.text)
+                .id(field)
+                .text_color(visuals.strong_text_color())
+                .frame(egui::Frame::NONE)
+                .desired_width(width),
+        );
+    }
+    ended
+}
+
+/// The letter or digit typed this frame while the table, `table_id`, holds
+/// the keyboard, which starts a typing; taken from the input, since the
+/// field that opens would read it again.
+fn first_typed(ui: &egui::Ui, table_id: egui::Id) -> Option<String> {
+    if ui.memory(|memory| memory.focused()) != Some(table_id) {
+        return None;
+    }
+    ui.input_mut(|input| {
+        let at = input.events.iter().position(|event| {
+            matches!(event, egui::Event::Text(text)
+                if text.chars().all(|typed| typed.is_ascii_alphanumeric()))
+        })?;
+        match input.events.remove(at) {
+            egui::Event::Text(text) => Some(text),
+            _ => None,
+        }
+    })
 }
 
 /// `label` at `rect`'s left edge, centred in its height (the draft's
@@ -907,6 +998,11 @@ fn cells(
             let mark = row_marks.and_then(|marks| {
                 live_marks::field_mark(&marks, |kind| placed.column.carries(kind, row))
             });
+            if active && selection.typing.is_some() {
+                paint_selection(ui, rect, washed, active);
+                paint_cell_mark(ui, rect, mark, false);
+                continue;
+            }
             match placed.column.cell(row) {
                 Cell::Text(text) => {
                     paint_selection(ui, rect, washed, active);

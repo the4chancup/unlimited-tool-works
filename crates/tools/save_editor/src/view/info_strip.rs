@@ -1482,7 +1482,7 @@ fn warning_tint(visuals: &egui::Visuals) -> egui::Color32 {
 /// bit run (`2^width - 1`, the codec's `ValueTooWide` bound): the range the
 /// strip's number controls take, so a typed value is never one the codec
 /// refuses. The strip's fields are stored on every version.
-fn max(schema: &VersionSchema, field: PlayerField) -> u64 {
+pub(super) fn max(schema: &VersionSchema, field: PlayerField) -> u64 {
     schema
         .player
         .max_value(field)
@@ -1502,7 +1502,7 @@ fn text_len(schema: &VersionSchema, which: PlayerText) -> usize {
 }
 
 /// The same bound for the roster's shirt-number run.
-fn roster_number_max(schema: &VersionSchema) -> u16 {
+pub(super) fn roster_number_max(schema: &VersionSchema) -> u16 {
     let max = schema
         .roster
         .max_value(RosterField::Number(0))
