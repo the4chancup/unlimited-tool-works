@@ -16,6 +16,10 @@ const NOTCH: f32 = 50.0;
 /// How long, in seconds, a wheel scrolling a pane must rest before a control
 /// under the pointer takes it.
 const REST: f64 = 0.5;
+/// How long, in seconds, a run of steps to one value stays one undo entry
+/// after its last step: a wheel spun in one go is one entry, while a value
+/// nudged again a while later is a new one.
+pub const RUN_PAUSE: f64 = 1.0;
 
 /// The steps the wheel gives the control `response` belongs to this frame:
 /// `+1` for a notch up, `-1` for a notch down, 0 otherwise. A notch is one
@@ -26,7 +30,7 @@ const REST: f64 = 0.5;
 /// pointer passes over such controls, until it has rested 500 ms, so
 /// scrolling a pane never edits the boxes it sweeps past. One step at most
 /// a frame, the rest of a fast turn coming on the next frames: an editor
-/// seals its undo entry between frames, so each notch is its own undo step.
+/// seals its undo entry between frames, so each notch is an edit of its own.
 /// A notch first takes the keyboard from whatever widget holds it, the
 /// control itself included, and steps two frames later: an editor seals
 /// only once no widget holds the keyboard, so a step while a field kept it
@@ -41,13 +45,14 @@ const REST: f64 = 0.5;
 /// does apply. One call a frame per control: it consumes the gesture.
 pub fn wheel_steps(ui: &egui::Ui, response: &egui::Response) -> i32 {
     let ctx = ui.ctx();
-    // The context's data is shared by every window it draws, and each
-    // window has its own wheel.
-    let key = egui::Id::unique(("studio_core wheel gesture", ctx.viewport_id()));
+    let key = gesture_key(ctx);
     let mut gesture = ctx
         .data(|data| data.get_temp::<Gesture>(key))
         .unwrap_or_default();
     let steps = gesture.steps(ui, response);
+    if steps != 0 {
+        gesture.stepped = Some((ctx.cumulative_pass_nr(), response.id));
+    }
     ctx.data_mut(|data| data.insert_temp(key, gesture));
     if steps != 0 {
         // The control drew its old value this frame, and the rest of a fast
@@ -55,6 +60,20 @@ pub fn wheel_steps(ui: &egui::Ui, response: &egui::Response) -> i32 {
         ctx.request_repaint();
     }
     steps
+}
+
+/// The control a notch stepped this frame, for an editor that makes one undo
+/// entry of a run of notches over one control.
+pub fn wheel_stepped(ctx: &egui::Context) -> Option<egui::Id> {
+    let gesture = ctx.data(|data| data.get_temp::<Gesture>(gesture_key(ctx)))?;
+    let (pass, control) = gesture.stepped?;
+    (pass == ctx.cumulative_pass_nr()).then_some(control)
+}
+
+/// The context-data key of the window's `Gesture`: the data is shared by
+/// every window the context draws, and each window has its own wheel.
+fn gesture_key(ctx: &egui::Context) -> egui::Id {
+    egui::Id::unique(("studio_core wheel gesture", ctx.viewport_id()))
 }
 
 /// `wheel_steps` for a number box (a drag value, or a slider's value
@@ -119,6 +138,8 @@ struct Gesture {
     /// The first pass a step may come on: two after the last pass on which
     /// a due step took the keyboard.
     step_from: u64,
+    /// The last pass a step came on, and the control it stepped.
+    stepped: Option<(u64, egui::Id)>,
 }
 
 impl Default for Gesture {
@@ -131,6 +152,7 @@ impl Default for Gesture {
             pending: 0.0,
             pending_for: None,
             step_from: 0,
+            stepped: None,
         }
     }
 }

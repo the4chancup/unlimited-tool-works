@@ -15,9 +15,9 @@ use pes_savefile::model::tactics::FormationSlot;
 use pes_savefile::schema::fields::PlayerField;
 use pes_savefile::{EditFile, fixture_save};
 use pes_version::PesVersion;
+use studio_core::widgets::RUN_PAUSE;
 
 use super::*;
-use crate::session::undo::RUN_PAUSE;
 
 /// A headless window: one egui context with AccessKit on and animations off,
 /// run a frame at a time over the pane the shell leaves a tool at the
