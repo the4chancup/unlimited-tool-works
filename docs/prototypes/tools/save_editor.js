@@ -316,7 +316,7 @@ input[type=checkbox]:indeterminate, input[type=checkbox]:checked:indeterminate {
 #squad-table td.sq-held, #squad-table th.sq-held { text-align: left; }
 #squad-table .gname { position: sticky; left: 236px; }
 #squad-table .sqbox { display: inline-flex; width: 12px; height: 12px; box-sizing: border-box;
-  border: 1px solid var(--stroke); border-radius: 2px; align-items: center; justify-content: center;
+  border: 1px solid #5a5a5a; border-radius: 2px; align-items: center; justify-content: center;
   font-size: 10px; line-height: 1; background: var(--widget); cursor: pointer; vertical-align: middle; }
 #squad-table .sqbox.on { background: var(--sel-bg); color: var(--sel-fg); border-color: #1e7a9e; }
 /* A held card fills its column, which is as wide as the widest card in it. */
@@ -324,7 +324,7 @@ input[type=checkbox]:indeterminate, input[type=checkbox]:checked:indeterminate {
 #squad-table .chip { display: block; padding: 0 5px; line-height: 15px; text-align: left;
   border-radius: 2px; background: var(--faint); border: 1px solid var(--stroke); }
 #squad-table .sqradio { display: inline-block; width: 12px; height: 12px; box-sizing: border-box;
-  border: 1px solid var(--stroke); border-radius: 50%; background: var(--widget);
+  border: 1px solid #5a5a5a; border-radius: 50%; background: var(--widget);
   vertical-align: middle; cursor: pointer; position: relative; }
 #squad-table .sqradio.on { background: var(--sel-bg); border-color: #1e7a9e; }
 #squad-table .sqradio.on::after { content: ""; position: absolute; inset: 3px; border-radius: 50%;

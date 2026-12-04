@@ -199,7 +199,8 @@ One line per piece of work in flight; the items below hold the detail.
   closed; Live AATF's marks (`s2c`) and the look's fixes (`fixlook5`) merged; the
   cell keys and the block of cells (`s3a`) merged (`552c14e1`), and the second slices'
   reviews closed (`S2s2`); the typed values (`s3b`), the card
-  boxes and the Captain radio (`s3c`) merged, their review (`S1s3`) and the pick lists (`s4`) running.
+  boxes and the Captain radio (`s3c`) merged and reviewed (`S1s3`), seen beside the draft (`look7`), and the pick
+  lists (`s4`) about to merge.
 - The pitch from the game's own texture (`PITCH`): the draft of its reader, left since
   November, is finished and merged (`reader/crate`), and so is
   the writer (`writer/texture`, `writer/region`), checked in the game (`ingame`); the crate's first
@@ -1761,14 +1762,22 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       - [x] **s3c** 2026-12-04 the cards' boxes and the Captain radio take clicks and Space (SE-GUI-99, SE-GUI-108's box),
         merged (`af9eb81e`). SWE-2 Flash's version worked. The lead made its code and tests smaller and fixed two faults
         it met: a letter typed on a team with no players panicked, and a touchpad's tap selected no cell
-      - [~] **S1s3** [after s3c] the SWE-2.1 round over `s3b` and `s3c`, with `popclick` and `APPLOCK/gap`, running since
-        2026-12-04 at `af9eb81e` in `4cc-studio-temp/review_text` (`.tmp/squad_s3.{md,run.log,findings.md}` there)
-      - [ ] **look7** [after s3c] the built window beside the draft: the block's wash, the text typed
-        over a cell, the live boxes and the radio
+      - [x] **S1s3** 2026-12-04 the SWE-2.1 round over `s3b` and `s3c`, with `popclick` and `APPLOCK/gap`: 4 accepted, so
+        its loop ends (`.tmp/duck_rulings.md`). The fixes went in with `s4`
+      - [x] **look7** 2026-12-04 the built window beside the draft: the selected block matches. Three things stood
+        wrong and are fixed and merged (`c67bf976`): a held card's blue box beside its grey one, the Captain radio's
+        size and place, the text typed over a cell. `gui.py drag` selects no block, as Windows reports the real pointer
+        once the button is down: a block is selected there with Shift and the arrows
+        - [ ] **S1look7** [after s4] its review, within `S1s4`
     - [~] **s4** [after s3/s3c] the pick lists, and a choice typed over its cells (LB over Pos), as
-      the draft's `squadParse` takes it. On SWE-2 Flash since 2026-12-04 in `4cc-studio-temp/sk_squad_s3b` (branch
-      `sk/squad_s4`, brief and log `.tmp/brief_squad_s4.{md,run.log}` there)
-    - [ ] **s5** [after s4] the screen shown in every build, once release 0.0.3 is cut: the version
+      the draft's `squadParse` takes it. SWE-2 Flash's version worked, and the lead rewrote it smaller. It is in
+      `4cc-studio-temp/sk_squad_s3b` (branch `sk/squad_s4`, main merged in), staged with `S1s3`'s fixes and not committed.
+      Left to do: read `.tmp/lead_verify.log` there (build, clippy, tests), plant three wrong versions for the newest tests
+      (`.tmp/lead/s4_perturb.py`'s shape: a double-click anywhere opens the list, one with Shift does, the typed text
+      untrimmed), look at an open list in the built window beside the draft's, run the quick gates, commit and merge
+      - [ ] **S1s4** [after s4] the SWE-2.1 round over `s4` and `look7`
+      - [ ] **A1squad** [after S1s4] the Squad screen's one paid round (Astra), after the converge rounds of release 0.0.3
+    - [ ] **s5** [after s4/A1squad] the screen shown in every build, once release 0.0.3 is cut: the version
       gate removed, the help's lines on it written and the Show row's settings put in the bundled
       settings file (plan "The Squad screen")
 
@@ -8538,8 +8547,6 @@ one of them means that page).
 - The Fox ownership line's Apply link in the built window; PES 2018 to 2021; 8.38; harness
 - The Live AATF pitch's warning cross (`#D29922` from 0.0.2-noticeerr), drawn for a Warning-severity position mark (no
   real save under 4cc Autumn 26 raises one); any PES; 8.9m's m4; harness
-- ov12's popover steppers in the built window, on a build with `popclick` (the popover did not
-  open for `gui.py`'s click before it); any PES; 0.0.1ov; harness
 
 ---
 
@@ -8557,15 +8564,13 @@ points there.
 - [ ] **APPLOCK** The Save editor's locked Appearance screen ("Aesthetics from exports" on) departs from its draft in two
   places, found 2026-12-04 when the two were compared with the lock on for the first time
   - [x] **gap** 2026-12-04 the "Apply aesthetics patch" link stood 7 points lower than the draft's, with everything under
-    it: fixed and merged (`8d637971`), to be seen in the built window with `SQUAD/s3/look7`, its review within
-    `SQUAD/s3/S1s3`
+    it: fixed and merged (`8d637971`), seen in the built window and reviewed
   - [ ] **dim** the build dims the groups' titles and labels, the draft only the controls: waits on the maintainer's card
     `docs/maintainer/questions.html#appearance-lock-dimming`. The draft also leaves Physique's boxes lit, a slip to fix
     with the answer
-- [ ] **popclick** A click on a player on the Gameplan pitch opens his popover even when its press and release come in
-  one frame, as a touchpad's tap can: before, the popover closed as it opened (found 2026-12-04 by an in-window
-  check). The lead's fix, merged 2026-12-04 (`b9ae5c81`)
-  - [~] **S1popclick** its SWE-2.1 round, read within `SQUAD/s3/S1s3`
+- [x] **popclick** 2026-12-04 a click on a player on the Gameplan pitch opens his popover even when its press and release
+  come in one frame, as a touchpad's tap can: before, the popover closed as it opened. Merged (`b9ae5c81`)
+  - [x] **S1popclick** its SWE-2.1 round, read within `SQUAD/s3/S1s3`: no concern
 - resolved (2026-12-04) — **SLOTBUSY**: `scripts/ingame/install.py install 17` failed to put the CPK in the test
   slot ("Access is denied" on the rename) while a Save editor window was left open: its portraits keep the game's
   CPKs open. An in-game run now checks that no `UTW.exe` runs before it installs. The Compiler moves the old CPK aside

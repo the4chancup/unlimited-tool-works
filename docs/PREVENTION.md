@@ -415,6 +415,7 @@ row is edited afterwards.
 | 2026-12-03 | A gate that runs only at a checkpoint | Checkpoint | A test's scenario citation, written with prose after its ID, passed the slice's review and its merge, and stopped the checkpoint | 1: `scripts/commit.py` runs the acceptance gate on a commit of a crate's code | |
 | 2026-12-03 | Run the brief's premises | The lead's own shell | A command of the lead's held a stray `python -`, which waited for a script on its input until the call timed out two minutes later | 1: the Bash hook refuses a bare `python -`, as it did one fed by a heredoc (`~/.claude/tools/background_guard.py`) | |
 | 2026-12-04 | Walk every path | In-game run | An in-game check's brief ended with the save restored from its backup, which was a month older than the maintainer's live save: the restore would have put the old save over it | 1: `scripts/ingame/saves.py restore` retires the backup it put back, so each check takes its own, with a kept test | Luck: `duck.py` refused the brief for another reason, and the lead then read the save's status |
+| 2026-12-04 | Name what differs elsewhere | In-game run | An agent's `cmd //c start "" /d <folder>` opened a window showing the drive D: on the maintainer's screen, twice: Git Bash turns a Windows program's `/d` into `D:/`. The same would aim `del /q` at the drive Q: | 1: the lead's Bash hook refuses such a switch (`~/.claude/tools/background_guard.py`); the sidekicks' hook refuses a deletion with any switch, and their runs are told to write `//d` | |
 
 ## The review
 
