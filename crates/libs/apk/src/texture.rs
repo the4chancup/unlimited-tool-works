@@ -5,7 +5,7 @@ use block_compression::decode::decompress_blocks_as_rgba8;
 use block_compression::encode::compress_rgba8;
 use image::RgbaImage;
 
-use crate::Error;
+use crate::{Error, Region};
 
 /// The image header's length: the pixels start right after it.
 pub(crate) const HEADER_LEN: usize = 64;
@@ -167,5 +167,60 @@ impl Texture {
             }
         };
         Ok(image.expect("the buffer holds exactly width x height pixels"))
+    }
+
+    /// Errors when `format` cannot hold the texture: BC3 stores whole blocks.
+    pub(crate) fn check_blocks(&self, format: PixelFormat) -> Result<(), Error> {
+        let whole = self.width.is_multiple_of(4) && self.height.is_multiple_of(4);
+        if format == PixelFormat::Bc3 && !whole {
+            return Err(Error::SizeNotInBlocks {
+                texture: self.name.clone(),
+                size: (self.width, self.height),
+            });
+        }
+        Ok(())
+    }
+
+    /// Puts `image` over `region`'s pixels. Only the bytes that hold them
+    /// change, since a BC3 block encoded again loses a little of its colours.
+    pub(crate) fn replace_region(
+        &mut self,
+        region: &Region,
+        image: &RgbaImage,
+    ) -> Result<(), Error> {
+        let (x0, y0, x1, y1) = (region.x0, region.y0, region.x1, region.y1);
+        if x0 > x1 || y0 > y1 || x1 > self.width || y1 > self.height {
+            return Err(Error::RegionOutsideTexture {
+                region: region.name.clone(),
+                texture: self.name.clone(),
+                size: (self.width, self.height),
+            });
+        }
+        let expected = (x1 - x0, y1 - y0);
+        if image.dimensions() != expected {
+            return Err(Error::RegionImageSize {
+                region: region.name.clone(),
+                expected,
+                actual: image.dimensions(),
+            });
+        }
+        self.check_blocks(self.format)?;
+        let mut atlas = self.to_rgba()?;
+        image::imageops::replace(&mut atlas, image, x0.into(), y0.into());
+        let encoded = encode_pixels(&atlas, self.format);
+        // What the format stores as one: its side in pixels, its bytes.
+        let (side, bytes) = match self.format {
+            PixelFormat::Argb8888 => (1, 4),
+            PixelFormat::Bc3 => (4, 16),
+        };
+        let row = (self.width / side) as usize * bytes;
+        let left = (x0 / side) as usize * bytes;
+        let right = x1.div_ceil(side) as usize * bytes;
+        let pixels = &mut self.data[HEADER_LEN..];
+        for y in (y0 / side) as usize..y1.div_ceil(side) as usize {
+            let span = y * row + left..y * row + right;
+            pixels[span.clone()].copy_from_slice(&encoded[span]);
+        }
+        Ok(())
     }
 }
