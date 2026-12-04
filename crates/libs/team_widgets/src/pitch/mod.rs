@@ -33,7 +33,7 @@ mod popover;
 
 pub use lineup::lineup;
 use lineup::swap_in;
-use popover::slot_popover;
+use popover::{close_on_outside_press, slot_popover};
 
 /// The formations' names, in the record's order (the draft's
 /// `FORMATIONS`).
@@ -434,6 +434,7 @@ pub fn pitch(
         }) {
             view.popover = None;
         }
+        close_on_outside_press(ui, view);
         // The name scroll's clock: the time the pitch was first shown,
         // in the context's temp memory with the frame it was last drawn
         // on; a frame without it restarts it, and a frame can run the
