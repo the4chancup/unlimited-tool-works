@@ -1877,9 +1877,9 @@ fn a_value_past_the_target_fields_width_is_refused() {
             err,
             TeamTomlError::OutOfRange {
                 ref key,
-                value: 16,
+                value: 17,
                 ref range,
-            } if key.ends_with(".appearance.motion.free_kick") && range == "0 to 15"
+            } if key.ends_with(".appearance.motion.free_kick") && range == "1 to 16"
         ),
         "{err:?}"
     );
