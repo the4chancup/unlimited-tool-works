@@ -240,10 +240,15 @@ pub(super) fn take_keyboard(ui: &egui::Ui, rect: egui::Rect, free: bool) -> egui
     id
 }
 
-/// The move a key asks for this frame: `(row step, column step, keep
-/// the block's anchor)`. The Shift forms win over their plain twins,
+/// The move a key asks for this frame while `holder` holds the keyboard
+/// (the draft's `squadKey`, the moving half): `(row step, column step,
+/// keep the block's anchor)`. The Shift forms win over their plain twins,
 /// which `consume_key`'s `NONE` would also match.
-fn move_step(ui: &egui::Ui) -> Option<(isize, isize, bool)> {
+pub(super) fn move_step(ui: &egui::Ui, holder: egui::Id) -> Option<(isize, isize, bool)> {
+    if ui.memory(|memory| memory.focused()) != Some(holder) || ui.input(|input| input.modifiers.alt)
+    {
+        return None;
+    }
     for (key, dr, dc) in [
         (egui::Key::ArrowUp, -1, 0),
         (egui::Key::ArrowDown, 1, 0),
@@ -278,7 +283,7 @@ fn move_step(ui: &egui::Ui) -> Option<(isize, isize, bool)> {
 /// the next and only a column step moves the cell's column alone;
 /// without, the active cell's row becomes the selected player. Each
 /// edge stops the move. Returns whether the cell moved.
-fn move_active(
+pub(super) fn move_active(
     table: &TableModel,
     picked: Option<&[usize]>,
     active_row: usize,
@@ -315,26 +320,4 @@ fn move_active(
         *selection.selected = Some(Selection::Player(table.team.id, selection.cell.slot));
     }
     true
-}
-
-/// The table's keys (the draft's `squadKey`, the moving half): they run
-/// only while the table holds the keyboard. Returns whether a key moved
-/// the active cell, for the scroll into view.
-pub(super) fn keys(
-    ui: &egui::Ui,
-    table_id: egui::Id,
-    table: &TableModel,
-    picked: Option<&[usize]>,
-    active_row: usize,
-    selection: &mut SelectionState,
-) -> bool {
-    if ui.ctx().memory(|memory| memory.focused()) != Some(table_id)
-        || ui.input(|input| input.modifiers.alt)
-    {
-        return false;
-    }
-    let Some(step) = move_step(ui) else {
-        return false;
-    };
-    move_active(table, picked, active_row, step, selection)
 }
