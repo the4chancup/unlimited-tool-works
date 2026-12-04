@@ -1,4 +1,4 @@
-//! The PES version a first run starts on, from the savefiles and installs the member already has.
+//! The PES version a first run starts on, from the savefiles and the games found.
 
 use std::path::Path;
 

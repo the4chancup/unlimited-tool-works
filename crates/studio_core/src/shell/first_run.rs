@@ -346,8 +346,10 @@ mod tests {
         let guard = TestDir::new("first_run_version_pick");
         let dir = guard.path();
         let config = dir.join("config");
+        let settings = test_settings(dir);
+        assert_ne!(settings.common.pes_version, PesVersion::Pes21, "premise");
         let Shell { mut app, .. } =
-            first_run_shell(test_settings(dir), dir.join("exe"), Some(config.clone()));
+            first_run_shell(settings, dir.join("exe"), Some(config.clone()));
         let egui_ctx = test_context();
 
         let nodes = idle(&egui_ctx, &mut app, 2).nodes;
@@ -357,6 +359,9 @@ mod tests {
             widget_on_row(&nodes, "PES version", Role::ComboBox),
         );
         let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+        for version in PesVersion::ALL {
+            entry(&nodes, &super::version_label(version, false));
+        }
         click(&egui_ctx, &mut app, entry(&nodes, "PES 2021"));
         let nodes = idle(&egui_ctx, &mut app, 2).nodes;
         click(&egui_ctx, &mut app, entry(&nodes, "In my user folder"));

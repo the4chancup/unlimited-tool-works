@@ -552,8 +552,8 @@ fn run_gui_mode(tools: Vec<Box<dyn StudioTool>>, test: Option<CrashTest>) -> Exi
     let settings = Arc::new(Mutex::new(settings));
     let ctx = ToolContext::new(Arc::clone(&settings), paths, events_tx, requests_tx);
     // A first run has no settings file yet: its dialog's PES version starts on the
-    // version the member played last, or the newest installed one. Nothing is written
-    // until the dialog's location choice saves the settings.
+    // version the member played last, or the newest one in its default folder. Nothing is
+    // written until the dialog's location choice saves the settings.
     if ctx.paths().data_dir.is_none() {
         let documents = directories::UserDirs::new()
             .and_then(|dirs| dirs.document_dir().map(Path::to_path_buf));
