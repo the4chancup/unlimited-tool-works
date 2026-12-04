@@ -3618,7 +3618,7 @@ SE-GUI-111 GIVEN a team's Tactics page showing a starter's portrait, then a CPK 
                 one for him copied into the PES folder's download/ and listed
            WHEN UTW's window comes back into focus, or the Save editor is shown again after
                 another tool
-           THEN the new portrait replaces the old one, which stays shown until it is read
+           THEN the new portrait replaces the old one, which stays shown until the new one is read
 SE-GUI-82  GIVEN the save open on team 718's player 05
            WHEN the detail is drawn
            THEN its title row starts at the pane's left with a three-way toggle, Stats on,

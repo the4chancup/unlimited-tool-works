@@ -373,8 +373,8 @@ pub(crate) struct SaveView {
     /// where a worker answered empty. A re-picked folder restarts where the
     /// pick lands (`tactics::show`).
     portraits_check: Option<ExeCheck>,
-    /// The egui pass `select_portraits` last ran in: a gap since is another tool shown
-    /// in the editor's place.
+    /// The egui pass `select_portraits` last ran in. A gap since is another tool shown in the
+    /// editor's place, or no save open in it, which reads the portraits once more than needed.
     portraits_pass: u64,
     /// The save's version and the folder the Set PES path button's picker
     /// returned, drained by `Tool::view` into `ctx.set_pes_folder_for` (the

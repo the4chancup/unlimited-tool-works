@@ -223,9 +223,14 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     };
     // The roster as the widgets list it, indexed by roster slot.
     let rows = roster_slots(session.file(), &team);
-    // The roster's player ids (`None` an empty slot): the portrait source's ask.
+    // The roster's player ids (`None` an empty slot): the portrait source's ask. With the
+    // checkbox off the pitch draws no portrait, so none is read.
     let player_ids = roster_player_ids(session.file(), &team);
-    let textures = portraits.textures(ui.ctx(), &player_ids);
+    let textures = if tactics.portraits {
+        portraits.textures(ui.ctx(), &player_ids)
+    } else {
+        vec![None; player_ids.len()]
+    };
     // The badges' medal outlines: `player_tier` per roster slot under the
     // active ruleset, once per `MedalKey` (the open save's revision, the
     // team, the ruleset) as the Cards used badge is — not every frame.

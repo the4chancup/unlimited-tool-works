@@ -921,8 +921,8 @@ mod tests {
         );
     }
 
-    // A facepack copied in: read again, its portrait replaces the one shown, which stays up
-    // until then.
+    // A facepack copied in: read again, its portraits replace the one shown, which stays up
+    // until then, and the placeholder of a player who had none.
     // SE-GUI-111
     #[test]
     fn an_outdated_source_reads_the_cpks_again_and_shows_the_old_portrait_meanwhile() {
@@ -932,24 +932,28 @@ mod tests {
         let folder = pes_folder("portraits_outdated", &[("4cc_40_faces.cpk", faces)]);
         let mut portraits = Portraits::new();
         portraits.select(&ctx, &folder, PesVersion::Pes21);
-        let before = served(&mut portraits, &ctx, &[Some(75823)]);
+        let ids = [Some(75823), Some(71405)];
+        let before = served(&mut portraits, &ctx, &ids);
+        let first = portraits.answered(75823);
+        assert_eq!(portraits.answered(71405), Some(None), "no portrait yet");
 
         let download = folder.join("download");
+        let added = portrait_path(PesVersion::Pes21, 71405);
         write_cpk(
             &download.join("4cc_66_midcup.cpk"),
-            &[(path.as_str(), MIDCUP)],
+            &[(path.as_str(), MIDCUP), (added.as_str(), MIDCUP)],
         );
         std::fs::write(
             download.join("DpFileList.bin"),
             dp_file_list(&["4cc_40_faces.cpk", "4cc_66_midcup.cpk"]),
         )
         .unwrap();
-        assert_eq!(portraits.textures(&ctx, &[Some(75823)]), before);
+        assert_eq!(portraits.textures(&ctx, &ids), before);
         assert!(portraits.pending.is_empty(), "nothing is asked again");
 
         portraits.outdated = true;
         assert_eq!(
-            portraits.textures(&ctx, &[Some(75823)]),
+            portraits.textures(&ctx, &ids),
             before,
             "the old portrait until the new one lands"
         );
@@ -957,13 +961,19 @@ mod tests {
         while !portraits.pending.is_empty() {
             assert!(Instant::now() < deadline, "no answer in 120 s");
             std::thread::sleep(Duration::from_millis(10));
-            portraits.textures(&ctx, &[Some(75823)]);
+            portraits.textures(&ctx, &ids);
         }
         close(
             portraits.decoded_image(75823).expect("decoded").pixels[64 * 128 + 64],
             [255, 255, 255, 255],
         );
-        portraits.textures(&ctx, &[Some(75823)]);
+        assert_ne!(
+            portraits.answered(75823),
+            first,
+            "the new portrait's texture"
+        );
+        assert!(matches!(portraits.answered(71405), Some(Some(_))));
+        portraits.textures(&ctx, &ids);
         assert!(portraits.pending.is_empty(), "asked again once");
     }
 
