@@ -605,8 +605,8 @@ mod tests {
     }
 
     // A run over two teams whose starters no listed CPK holds a portrait
-    // of reads the game's pitch and its `player-dummy.png` once each, for
-    // the first picture. The run is driven frame by frame through
+    // of reads the install's CPK list, the game's pitch and its
+    // `player-dummy.png` once each, for the first picture. The run is driven frame by frame through
     // `range_dialog`, as the window does.
     // SE-GUI-110
     #[test]
@@ -669,6 +669,7 @@ mod tests {
         assert_eq!(
             crate::view::portraits::take_install_reads(),
             [
+                "DpFileList.bin",
                 "common/menu/general/gamePlan.bin",
                 "common/render/symbol/blank/player-dummy.png"
             ],
