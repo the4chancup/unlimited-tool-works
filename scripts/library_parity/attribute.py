@@ -296,7 +296,7 @@ def cause_of(job, side, red, ours, class_, detail, version):
     if job.midcup and class_ == "ours_only" and kind == "bins" and any("kit_config_generated" in codes for codes in job.codes.values()):
         return "I29 Midcup kit config from the template: nothing installed in this measurement"
     referee = os.path.basename(job.source).lower().startswith("refs")
-    if referee and (class_ == "ours_only" and (kind == "bins" or re.search(r"ref_marker\.|collar_077\.", lower))
+    if referee and (class_ == "ours_only" and (kind == "bins" or re.search(r"ref_marker\.|collar_255\.", lower))
                     or class_ == "red_only" and re.search(r"/common/999/[^/]+/sourceimages/#windx11/portrait\.ftex$", lower)):
         return ("I21 a refs export's template output: the bins and the marker (referees.md), "
                 "a referee's portrait not packed (no referee shows one)")

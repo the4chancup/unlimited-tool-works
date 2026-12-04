@@ -2024,67 +2024,14 @@ fn without_fpc_on_supplied_kit_configs_are_emitted_as_they_are() {
     );
 }
 
-// TC-REF-07
+// TC-KIT-27
 #[test]
-fn a_kit_or_a_collar_file_taking_the_referees_collar_77_is_left_out() {
-    let sandbox = Sandbox::new("kit_collar_reserved");
-    let export = "exports/co Midcup Collars";
-    sandbox.write(&format!("{export}/{CLEAN_PLAYER}"), &clean_model());
-    sandbox.write(&format!("{export}/Collars/collar_77.fmdl"), &clean_model());
-    let configs: [(&str, &[u8]); 2] = [
-        ("p1", b"[shirt]\ncollar = 77\n"),
-        ("p2", b"[shirt]\nwinter_collar = 77\n"),
-    ];
-    for (slot, config) in configs {
-        sandbox.write(&format!("{export}/Kits/{slot}/kit.dds"), &tracer_kit());
-        sandbox.write(&format!("{export}/Kits/{slot}/config.toml"), config);
-    }
-
-    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
-
-    let lines = run.messages();
-    let findings = findings_of(&lines, "co Midcup Collars");
-    for reserved in [
-        "Error collar_id_conflict [DropFile] at Collars/collar_77.fmdl (file=collar_77.fmdl, claimant=referees)",
-        "Error kit_collar_reserved [DropFolder] at Kits/p1 (field=collar)",
-        "Error kit_collar_reserved [DropFolder] at Kits/p2 (field=winter_collar)",
-    ] {
-        assert!(findings.contains(&reserved), "{lines:#?}");
-    }
-    assert_eq!(run.exit_code(), 1);
-    // `check` reports the same Errors: the claims are decided in validation.
-    let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
-    let checked_lines = check.messages();
-    let checked = findings_of(&checked_lines, "co Midcup Collars");
-    for reserved in [
-        "Error collar_id_conflict [DropFile] at Collars/collar_77.fmdl (file=collar_77.fmdl, claimant=referees)",
-        "Error kit_collar_reserved [DropFolder] at Kits/p1 (field=collar)",
-        "Error kit_collar_reserved [DropFolder] at Kits/p2 (field=winter_collar)",
-    ] {
-        assert!(checked.contains(&reserved), "{checked_lines:#?}");
-    }
-    assert_eq!(check.exit_code(), 1);
-    // The player commits, the dropped collar file leaving nothing for the export to be refused
-    // over; neither kit's config nor its texture goes in.
-    assert_eq!(compiled_players(&sandbox), [71403]);
-    assert_eq!(compiled_kits(&sandbox), Vec::<String>::new());
-    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
-    for ordinal in ["1st", "2nd"] {
-        assert!(!entries.contains_key(&config_path(ordinal)), "{ordinal}");
-    }
-}
-
-// TC-REF-07
-#[test]
-fn a_full_export_whose_one_player_kit_takes_collar_77_compiles_with_an_empty_one() {
-    let sandbox = Sandbox::new("kit_collar_reserved_full");
-    let export = "exports/co Full Collars";
+fn a_full_export_whose_one_player_kit_config_is_invalid_compiles_with_an_empty_one() {
+    let sandbox = Sandbox::new("kit_config_invalid_full");
+    let export = "exports/co Full Invalid";
     sandbox.write(&format!("{export}/{CLEAN_PLAYER}"), &clean_model());
     sandbox.write(&format!("{export}/Kits/p1/kit.dds"), &tracer_kit());
-    sandbox.write(
-        &format!("{export}/Kits/p1/config.toml"),
-        b"[shirt]\ncollar = 77\n",
-    );
+    sandbox.write(&format!("{export}/Kits/p1/config.toml"), b"shirt = 144\n");
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 

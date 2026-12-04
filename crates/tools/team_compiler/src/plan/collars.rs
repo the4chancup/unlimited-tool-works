@@ -23,8 +23,8 @@ use crate::messages::{Code, tool_message};
 /// reports `collar_id_conflict` on its file, naming the claimant, and is left out. A glTF
 /// reports `model_gltf_unsupported` on its file, dropping it, and claims nothing; a file of
 /// another kind claims nothing and reports nothing. `claimed` starts empty: the suite's own
-/// collars, 105 and 77, never get here, the deep pass having dropped a file named for either
-/// as a conflict.
+/// collar, 105, never gets here, the deep pass having dropped a file named for it as a
+/// conflict.
 pub(crate) fn export_collar(
     export_id: ExportId,
     export_name: &str,

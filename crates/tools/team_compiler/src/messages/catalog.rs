@@ -143,12 +143,6 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         r#"The sock parts of `kit`, and of its `kit_mask` or `kit_srm`, are moved to the layout of the version compiled for, and the other textures are untouched."#,
     ),
     (
-        "kit_collar_reserved",
-        CatalogSeverity::Error,
-        r#"A kit's collar or winter collar is 77, the referees' reserved collar, once the FPC and custom-collar rules have run."#,
-        r#"The kit is left out, because its players would wear the referees' marker. Give it another collar."#,
-    ),
-    (
         "collar_id_invalid",
         CatalogSeverity::Error,
         r#"A `Collars/` file's name is not `collar_` plus the number of a stock collar a kit can wear: 1 to 101 on PES 2015, to 105 on PES 2016, 116 on PES 2017 and 2018, 124 on PES 2019, 127 on PES 2020 and 131 on PES 2021."#,
@@ -157,7 +151,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "collar_id_conflict",
         CatalogSeverity::Error,
-        r#"The collar is already taken: by another team's export, by another file of this one (an export brings one collar), or by the compiler, which keeps 77 and 105."#,
+        r#"The collar is already taken: by another team's export, by another file of this one (an export brings one collar), or by the compiler, which keeps 105."#,
         r#"The file is left out, and no kit wears it."#,
     ),
     (

@@ -93,11 +93,10 @@ use crate::kit_variants::kit_lookup_keys;
 use crate::messages::Code;
 use crate::plan::EffectiveTeamKitFpc;
 use crate::plan::roles::{
-    CollarFile, FolderModels, PlayerFile, below_common, collar_file, combined_folders, common_file,
-    directory_stem, emits_kit_texture, file_stem, is_common_file, is_direct_root_folder_file,
-    is_read_common_file, is_selected_common_model, is_user_face_xml, linked_common_files,
-    part_source_models, player_file, role_position, texture_claims, texture_conflict,
-    texture_format,
+    FolderModels, PlayerFile, below_common, combined_folders, common_file, directory_stem,
+    emits_kit_texture, file_stem, is_common_file, is_direct_root_folder_file, is_read_common_file,
+    is_selected_common_model, is_user_face_xml, linked_common_files, part_source_models,
+    player_file, role_position, texture_claims, texture_conflict, texture_format,
 };
 use crate::processing::{MAIN_LARGEST, SMALL_SIDE};
 use crate::reader::ContentSource;
@@ -604,19 +603,12 @@ pub(crate) fn content_findings(
     }
     let findings = &mut pass.findings;
     // Planning takes a collar only directly in `Collars/`: nothing reads a subfolder's file.
-    let collars = export
+    for file in export
         .collars
         .iter()
-        .filter(|file| is_direct_root_folder_file(&file.path));
-    // Every kit wears a collar the export keeps, whatever its own config names.
-    let mut keeps_collar = false;
-    for file in collars {
-        let found = collar_findings(content, file, version);
-        keeps_collar |= collar_file(file, engine) == CollarFile::Compiled
-            && found
-                .iter()
-                .all(|finding| finding.disposition == Disposition::Keep);
-        findings.extend(found);
+        .filter(|file| is_direct_root_folder_file(&file.path))
+    {
+        findings.extend(collar_findings(content, file, version));
     }
     for (slot, file) in &export.portraits {
         findings.extend(portrait_findings(content, file, file.path.name(), engine));
@@ -629,13 +621,7 @@ pub(crate) fn content_findings(
     let mut inherited: BTreeMap<&str, Vec<ContentFinding>> = BTreeMap::new();
     let fpc = EffectiveTeamKitFpc::of(export);
     for kit in export.kits.kits.values() {
-        findings.extend(kit_config_findings(
-            content,
-            kit,
-            version,
-            fpc,
-            keeps_collar,
-        ));
+        findings.extend(kit_config_findings(content, kit, version, fpc));
         if let Some(colors) = &kit.colors {
             findings.extend(colors_findings(content, colors, KIT_COLORS));
         }

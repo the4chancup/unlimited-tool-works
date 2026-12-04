@@ -22,11 +22,10 @@ use crate::user_face_xml::{COMMON_FOLDER, TEAM_COMMON_FOLDER, TEAM_FOLDER};
 /// written to a team record under it.
 pub(crate) const REFEREE_TEAM_ID: u16 = 999;
 
-/// The stock collar the referees' marker takes: on Fox the marker model is written as this
-/// collar and the referee kit configs name it. A stock collar of every target version that no
-/// kit config on the maintainer's machine uses, so no team's players wear the marker by
-/// accident; a team kit naming it is `kit_collar_reserved`, on both engines.
-pub(crate) const REFEREE_MARKER_COLLAR: u8 = 77;
+/// The collar the referees' marker takes: on Fox the marker model is written as this
+/// collar and the referee kit configs name it. It is past every version's stock collars, so
+/// it takes none from the teams.
+pub(crate) const REFEREE_MARKER_COLLAR: u8 = 255;
 
 /// The game path of the pre-Fox referee template tree's prop texture, the one the game draws
 /// under the referee on PES 2015 to 2017, which the marker replaces.
@@ -898,7 +897,7 @@ mod tests {
         );
         assert_eq!(
             collar(Engine::Fox, REFEREE_MARKER_COLLAR),
-            "Asset/model/character/uniform/nocloth/#Win/collar_077.fmdl"
+            "Asset/model/character/uniform/nocloth/#Win/collar_255.fmdl"
         );
         assert_eq!(
             collar(Engine::Fox, 1),
@@ -919,10 +918,10 @@ mod tests {
     }
 
     #[test]
-    fn the_marker_is_collar_77_s_model_on_fox_and_the_template_prop_s_texture_on_pre_fox() {
+    fn the_marker_is_collar_255_s_model_on_fox_and_the_template_prop_s_texture_on_pre_fox() {
         assert_eq!(
             referee_marker(Engine::Fox),
-            "Asset/model/character/uniform/nocloth/#Win/collar_077.fmdl"
+            "Asset/model/character/uniform/nocloth/#Win/collar_255.fmdl"
         );
         assert_eq!(
             referee_marker(Engine::PreFox),

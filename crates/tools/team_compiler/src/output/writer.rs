@@ -1559,7 +1559,7 @@ mod tests {
                     [0x14, 0x15],
                     "{version} {path}"
                 );
-                assert_eq!(written[0x14..0x16], [77, 77], "{version} {path}");
+                assert_eq!(written[0x14..0x16], [255, 255], "{version} {path}");
             }
             assert_eq!(configs, 20, "{version}");
         }
@@ -1613,7 +1613,7 @@ mod tests {
             assert_config_entries(&bin, &written);
             assert_eq!(
                 bin.get("referee_DEF_1.bin").unwrap()[0x14..0x16],
-                [77, 77],
+                [255, 255],
                 "{version}"
             );
         }
@@ -1640,7 +1640,10 @@ mod tests {
             bin.get("referee_DEF_1.bin").unwrap()[0x14..0x16],
             [105, 105]
         );
-        assert_eq!(bin.get("referee_DEF_2.bin").unwrap()[0x14..0x16], [77, 77]);
+        assert_eq!(
+            bin.get("referee_DEF_2.bin").unwrap()[0x14..0x16],
+            [255, 255]
+        );
     }
 
     #[test]
@@ -1702,11 +1705,14 @@ mod tests {
 
         assert_eq!(written.len(), 120);
         let config = KitConfig::decode(&written, PesVersion::Pes17).unwrap();
-        assert_eq!((config.shirt.collar, config.shirt.winter_collar), (77, 77));
+        assert_eq!(
+            (config.shirt.collar, config.shirt.winter_collar),
+            (255, 255)
+        );
         let mut expected = KitConfig::decode(template, PesVersion::Pes17).unwrap();
-        assert_ne!(expected.shirt.collar, 77, "the template's own collar");
-        expected.shirt.collar = 77;
-        expected.shirt.winter_collar = 77;
+        assert_ne!(expected.shirt.collar, 255, "the template's own collar");
+        expected.shirt.collar = 255;
+        expected.shirt.winter_collar = 255;
         assert_eq!(config, expected, "nothing else changed");
     }
 
@@ -1748,7 +1754,7 @@ mod tests {
 
         let (_, written) = written.iter().find(|(path, _)| *path == def_1).unwrap();
         assert_eq!(differing_offsets(written, &replacement), [0x14, 0x15]);
-        assert_eq!(written[0x14..0x16], [77, 77]);
+        assert_eq!(written[0x14..0x16], [255, 255]);
         assert_ne!(written[0x10], embedded[0x10], "the replacement's own byte");
     }
 

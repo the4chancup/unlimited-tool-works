@@ -1565,7 +1565,7 @@ mod tests {
             paths(&batch),
             [
                 "Asset/model/character/common/999/sourceimages/#windx11/ref_marker.ftex",
-                "Asset/model/character/uniform/nocloth/#Win/collar_077.fmdl",
+                "Asset/model/character/uniform/nocloth/#Win/collar_255.fmdl",
             ]
         );
         let converted = texture::convert(
@@ -1996,24 +1996,10 @@ mod tests {
     }
 
     #[test]
-    fn with_fpc_on_a_config_naming_collar_77_compiles_with_the_fpc_collar() {
-        let batch = run_with(
-            g1_with(configured_kit(), EffectiveTeamKitFpc::On),
-            &[("Kits/g1/config.toml", b"[shirt]\ncollar = 77\n")],
-        );
-
-        assert_eq!(
-            kit_findings(&batch),
-            [("kit_config_fpc_adjusted", Severity::Info, Disposition::Keep)]
-        );
-        assert_eq!(emitted_fpc_fields(&batch), (176, 16, 105, 105));
-    }
-
-    #[test]
-    fn the_team_s_collar_is_set_after_the_fpc_values_and_a_config_naming_77_wears_it() {
+    fn the_team_s_collar_is_set_after_the_fpc_values_and_a_config_naming_13_wears_it() {
         let batch = run_with(
             g1_wearing(configured_kit(), EffectiveTeamKitFpc::On, Some(12)),
-            &[("Kits/g1/config.toml", b"[shirt]\ncollar = 77\n")],
+            &[("Kits/g1/config.toml", b"[shirt]\ncollar = 13\n")],
         );
 
         assert_eq!(
