@@ -30,8 +30,8 @@ One line per piece of work in flight; the items below hold the detail.
   is under way; the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
   `SQUAD/s5` and its paid review come before the cut; the lead's audit and
   design-health pass are done. The converge parts are ruled and their fixes merged;
-  their Astra rounds run (`REL003/converge/review`), the exports' and the Compiler's code
-  (`A1e`, `A1c`) done. The last checkpoint passed at
+  their Astra rounds run (`REL003/converge/review`), the exports', the Compiler's code and its tests
+  (`A1e`, `A1c`, `A1d`) done. The last checkpoint passed at
   `f380aa61`, with no mutation survivor; one more follows the rounds' fixes. The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 
@@ -212,7 +212,7 @@ One line per piece of work in flight; the items below hold the detail.
   enlarged logo (`kits`), reviewed; a texture set with no file for a kit (`variants`), reviewed; two shared folders holding
   different textures of one name (`conflict`), reviewed; an installed kit that cannot take the FPC values or
   the collar (`kitconfigs`), reviewed. Each finding's line says what was left out (`phrase`), in review. The games draw
-  collars past the stock IDs, so the referees' marker moves to 255 (`collarids/move`), with its sidekick.
+  collars past the stock IDs, so the referees' marker moves to 255 (`collarids/move`), in review.
 - The Save editor's portraits read again when UTW comes back into view (`portraits`), reviewed, on its branch until 0.0.3 is cut.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
@@ -5299,8 +5299,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **phrase** 2026-12-04 a finding's line ends with what was left out. SWE-2 Flash, simplified by the lead: `6cb658b9e`, merged into
         `sk/findings` (`45bb15ed8`). Both drafts' logs show it (`e8ddc03d8`). When the branch merges into main, the plan's paragraph
         "Every finding line says what was lost" goes, since the spec has it
-        - [~] **S1phrase** its SWE-2.1 round, running in `4cc-studio-temp/sk_squad_s3a`: the brief is `.tmp/lead/s1phrase.md`. Its fixes go on
-          `sk/findings` (`4cc-studio-temp/sk_squad_s3b`). Then the batched Astra round
+        - [~] **S1phrase** its SWE-2.1 round, which ends the SWE loop: two accepted. A failed face, boots or gloves package now says `part left out`,
+          and a SWE-2 Flash sidekick updates the tests that expected `folder left out`, in `4cc-studio-temp/sk_squad_s3b` (`.tmp/lead/brief_droppart.md`).
+          Then the rulings (`.tmp/lead/rulings_s1phrase.md`) go in with the commit's hash, and the batched Astra round follows
     - [~] 8.22b the `closest` context field on five codes (`plans/team_compiler/messages.md`
       "A failed name lookup names the nearest existing name") → verify: a test per code with a
       real misspelling (`fpc-on`, a shared folder one letter off), and one with nothing near.
@@ -5309,8 +5310,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **S1closest** its first SWE-2.1 round: five accepted, fixed in `6767eedac`
         - [x] **S2closest** the second, which ends the SWE loop: four accepted, fixed in `343d71861` and merged
           into `sk/findings`. Then one Astra round, batched with the branches' others
-    - [ ] 8.22c the deep check runs every check whose inputs exist before a compile
-      (`plans/team_compiler/gui.md` "Deep check": a gap, not a proposal): first an audit of
+    - [~] 8.22c the deep check runs every check whose inputs exist before a compile
+      (`plans/team_compiler/gui.md` "Deep check": a gap, not a proposal). Every slice is built on
+      `sk/findings`, which merges after 0.0.3's cut; the batched Astra round is owed. The course was: first an audit of
       every code the catalog marks "reported by `compile`", each kept with its reason or
       moved; then `fmdl_texture_not_found`'s lookup shared by both callers → verify: the
       audit's list; a deep check reporting a missing texture with no compile, a test pair
@@ -5740,14 +5742,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     PES 2021 drew one under 200 in October, so 200 is seen on both engines, and 255 on pre-Fox alone
   - [~] **collarids/move** the referees' marker on collar 255 instead of 77 (`plans/team_compiler/referees.md`), on a branch from
     `sk/findings`, where `kit_collar_reserved` is in the deep pass. Most of it is deletion: the 77 claim, that finding and their tests
-    - On the branch `sk/marker` (`4cc-studio-temp/sk_squad_s2c`), whose docs are the lead's. The code is with a SWE-2 Flash sidekick:
-      `.tmp/lead/brief_marker.md`. The lead reviews the diff, merges it into `sk/findings` and runs its SWE-2.1 round
-    - At its review, `just draft-help` is run. When it merges into main, its paragraph in `plans/team_compiler/referees.md` goes, since the spec has it
-  - [~] **collarids/fox** PES 2019 with a player's kit wearing 255 and a keeper's 200 (the maintainer, 2026-12-04, since PES 2019 is 1.0.0's main
-    target), run by SWE-2.1: the brief is `.tmp/lead/ingame_collarids19.md`, the findings `.tmp/ingame/collar_ids19/findings.md`. 255 draws
-    (`17_appearance_initial.png`), so the marker takes it; the keeper's 200 is still to be read
-  - [ ] **collarids/refs** [after move, fox] a referee wearing the marker in a match on PES 2019. Players were seen with 255, referees not. `E:\PES2019`
-    holds the cup's DLC since 2026-12-04, copied from the external drive's install for these checks: its `download` folder is emptied after this one
+    - Built by SWE-2 Flash, landed first time (`15f3bde20`), and merged into `sk/findings`
+    - [~] **S1marker** its SWE-2.1 round, running in `4cc-studio-temp/sk_squad_s2c`: the brief is `.tmp/lead/s1marker.md`. Then the batched Astra round
+    - When it merges into main, its paragraph in `plans/team_compiler/referees.md` goes, since the spec has it
+  - [x] **collarids/fox** 2026-12-04 PES 2019 draws a collar model under 255 on a player and one under 200 on a keeper, so the referees'
+    marker takes 255 (`.tmp/ingame/collar_ids19/findings.md`, both front shots looked at)
+  - [~] **collarids/refs** a referee wearing the marker under 255 in a match on PES 2019, run by SWE-2.1: the brief is `.tmp/lead/ingame_collarrefs19.md`,
+    the findings `.tmp/ingame/collar_refs19/findings.md`. The test's referees were built from `15f3bde20`. `E:\PES2019\download` holds the cup's DLC since 2026-12-04, copied
+    from the external drive for these checks, with the test's referees in place of `4cc_35_referees.cpk`: the folder is emptied after this item
   - [x] **collarids/fpc** 2026-12-04 FPC's empty collar stays at 105 (the maintainer)
 
 ### Releases 0.0.1 and 0.0.2 — the preview builds
@@ -8338,7 +8340,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         Astra round
         - [x] `A1c` 2026-12-04 the Compiler's Astra round: three DpFileList findings now say that `upgrade-dpfl` installs
           the official list only with `--yes` (`827c50efc`), and the part's reviews are closed
-      - [~] `C1d` compiler_tests: the Compiler's tests. Ruled 2026-12-03
+      - [x] `C1d` compiler_tests: the Compiler's tests. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; four concerns were
         `C1c`'s again. Its fixes (`C1d-5` the referee boots and gloves tests read the packed
         model, not only its name; `C1d-6` three comments give the archive fixture's real
@@ -8347,6 +8349,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] `fixc1c` the fix slice of `C1c` and `C1d`: SWE-2 Flash, landed first time, merged
           2026-12-03 (`7b38368d`). `C1c-4` is rejected on its red run: on PES 2015 to 2017 a
           player's boots are part of his face, now said in `pipeline.md`
+        - [x] **A1d** 2026-12-04 its Astra round: three tests did not prove the scenario they cite (`c6072904c`), and the part's reviews are closed
       - [x] `C1e` exports: `aesthetics_export`, `export_upgrader`, `cpk`. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1e-1` the upgrader's `boots_folder`/`gloves_folder` comments name the modelless
@@ -9015,10 +9018,9 @@ points there.
   is the Save editor tests' scratch (14.4 of 22 GB, 5.1 of 8.4, all of 2.2). The
   incremental cache is 10-15% of it, so `incremental = false` in the `mutants` profile stays
   untried: it would slow every mutant's rebuild to save a small share of a copy that goes
-  at the run's end anyway. The scratch went with `TESTSCRATCH`; the copies a stopped run
-  leaves belong to the mutation `driver`, which at its start deletes the copies of shards
-  not running. Until then, `rm_mutant_copies.py` removes
-  them after a run is stopped (RUNBOOK "The scratch folder").
+  at the run's end anyway. The scratch went with `TESTSCRATCH`. The copies a stopped run
+  leaves were for the mutation `driver` to delete at its start, which it did not do until
+  2026-12-04, when they held 76 GB and C: ran low.
 - resolved (2026-11-26) — **TARGETGROWTH**: a long-lived tree's build folder kept every older
   build and cache: the main tree's `target/` held 49 GB, of which 14.5 GB Save editor test
   scratch, 14.3 GB incremental caches, 5.7 GB in `tmp/` and 6.8 GB of older builds in

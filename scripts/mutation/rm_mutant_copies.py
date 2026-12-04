@@ -1,9 +1,9 @@
 """Delete the tree copies a killed mutation run left behind under `mutants.py`'s `LOCAL_TMPDIR`,
 which a run that ends normally removes and a killed one leaves, some with a multi-GB `target/`:
 the run's extracted snapshot (`source-*`), cargo-mutants' build copies of it (named after it,
-`cargo-mutants-source-*.tmp`) and the extra pass's copy (`extra-mutants-*`). Refuses anything
-that is not such a copy. Run only while no mutation run is going: a live run builds in one of
-these.
+`cargo-mutants-source-*.tmp`) and the extra pass's copy (`extra-mutants-*`). This PC's mutation
+driver does the same at its start. Run this by hand only while no mutation run is going: a live
+run builds in one of these.
 
 Run: python scripts/mutation/rm_mutant_copies.py
 """
@@ -17,12 +17,8 @@ PATTERNS = ("source-*", "cargo-mutants-*.tmp", "extra-mutants-*")
 
 
 def copies(folder: Path) -> list[Path]:
-    """The run copies under `folder`, each checked to be a workspace copy."""
-    found = sorted({path for pattern in PATTERNS for path in folder.glob(pattern)})
-    for copy in found:
-        assert copy.is_dir(), copy
-        assert (copy / "Cargo.toml").exists(), f"{copy} does not look like a workspace copy"
-    return found
+    """The run copies under `folder`, a half-deleted one (its `target/` alone) included."""
+    return sorted(path for pattern in PATTERNS for path in folder.glob(pattern))
 
 
 def main() -> int:

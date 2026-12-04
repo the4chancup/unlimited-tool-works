@@ -2832,7 +2832,7 @@ class WindowsOnly(unittest.TestCase):
             "and "
             "`a_locked_teams_part_is_old_cpk_locked_and_no_cpk_of_the_run_is_installed`",
         ("crates/tools/team_compiler/tests/cli/upgrade.rs",
-         "a_cpk_held_open_stops_the_upgrade_naming_it_and_the_list_stays"):
+         "a_cpk_held_open_stops_the_upgrade_naming_it_and_a_second_run_finishes"):
             "drives `rename`'s failure line, which holds no mutant a Linux test "
             "does not also reach (`a_target_held_...` forces the same refusal)",
     }
@@ -4876,11 +4876,8 @@ class LeftCopies(unittest.TestCase):
                 "cargo-mutants-source-47472-TFiBQg.tmp", "source-47472",
                 "extra-mutants-9120-0", "extra-mutants-9120-1",
             ]
-            for name in left:
+            for name in (*left, "keep"):
                 (folder / name).mkdir()
-                (folder / name / "Cargo.toml").write_text("[workspace]\n", encoding="utf-8")
-            (folder / "keep").mkdir()
-            (folder / "keep" / "Cargo.toml").write_text("[workspace]\n", encoding="utf-8")
             self.assertEqual(
                 sorted(path.name for path in rm_mutant_copies.copies(folder)), sorted(left)
             )
