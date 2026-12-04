@@ -21218,3 +21218,10 @@ page keys, not by Enter and a move alone.
 Why: two screens editing one field with different limits would let one write what the other
 refuses. A save that left out the number still on screen would lose it without a word.
 Plan: plans/save_editor.md "The Squad screen" edited.
+
+## 2026-12-04 — save_editor — a locked group is dimmed whole, and a Squad cell keeps its look under its open list
+Decision: on the locked Appearance screen each group's frame, title and labels are dimmed with its
+controls. On the Squad screen, the cell whose pick list is open stays as it was. The draft, which did
+neither, now does both.
+Why: the maintainer's choice, from pictures of the two looks of each.
+Plan: plans/save_editor.md "The Squad screen" and its Appearance screen's layout edited.

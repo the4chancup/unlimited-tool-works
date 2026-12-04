@@ -1006,7 +1006,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
     screens a group's content, its first column's labels and controls alike, stands 6 points
     in from the group's title, so the titles read as headings over it:
     - the ownership line, the "Edit aesthetics anyway" switch and its note, while the lock's
-      setting is on: first, over everything they govern.
+      setting is on: first, over everything they govern. While the lock holds, each group is
+      dimmed whole: its frame, title and labels as well as its controls.
     - **Full Player Customization**, taking the row's room, with **Colors** (skin, iris, the
       two swatch rows' first squares in line, the squares 2 points apart) at its right.
     - **Strip style**: fifteen settings in three columns by five rows, every label one
@@ -1357,8 +1358,8 @@ brings back the help's lines on it and writes the settings file's.
   so 120 over an ability changes nothing. A click elsewhere, a save and the page keys also
   write what was typed, which would otherwise be lost. Escape drops it. Space flips the
   selected cards to the opposite of the active cell's. Enter or a double-click on Registered
-  position or Playing style opens its list, whose pick goes into the selected cells of that
-  column.
+  position or Playing style opens its list under the cell, which keeps its look, and the pick
+  goes into the selected cells of that column.
 - **Several players selected.** Ctrl+click on a row's cell adds the row's player to the
   players selected together, or takes him out, as in the player list ("Several players
   selected" above); a selection made there comes to Squad with it. Their rows' number and name are

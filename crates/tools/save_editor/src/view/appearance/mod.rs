@@ -32,7 +32,7 @@ use studio_core::widgets::{
 
 use crate::session::Session;
 use crate::view::abilities::{
-    self, gated_label, gating_tooltip, maybe_end_row, number, small_stat,
+    self, gated_label, gated_number, gating_tooltip, maybe_end_row, number, small_stat,
 };
 use crate::view::appearance::fields::{
     MOTIONS, MotionField, PHYSIQUE, Palette, STRIP_ENUMS, combo_options, palette,
@@ -1085,7 +1085,7 @@ fn motion_grid(
             }
             // The dribbling motion sits between the kicks and the celebrations
             // (the draft's fourth row's last cell); a version without it draws
-            // it disabled at 0 with the `PES NN+` tooltip.
+            // a disabled `-` with the `PES NN+` tooltip.
             if motion.dribbling.is_some() {
                 ui.label(DRIBBLING_MOTION_LABEL);
             } else {
@@ -1116,15 +1116,7 @@ fn motion_grid(
                         });
                     }
                 }
-                None => {
-                    add_enabled_ui(ui, false, |ui| {
-                        ui.add(number_box(
-                            egui::DragValue::new(&mut 1u8).range(dribbling_range()),
-                        ));
-                    })
-                    .response
-                    .on_disabled_hover_text(gating_tooltip(PlayerField::DribblingMotion));
-                }
+                None => gated_number(ui, gating_tooltip(PlayerField::DribblingMotion)),
             }
             pair += 1;
             maybe_end_row(ui, pair, per_row);
