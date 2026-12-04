@@ -378,7 +378,8 @@ fn logo_missing_is_only_for_a_full_team_export_with_no_logo_file() {
     let export = TestExport::new("co Full Spring", PesVersion::Pes21)
         .sized("readme.txt", 10)
         .without(Requirement::Content)
-        .without(Requirement::Logo);
+        .without(Requirement::Logo)
+        .without(Requirement::Kits);
     let empty = report_of(&export);
     assert_eq!(
         issue_codes(&empty),

@@ -294,17 +294,17 @@ fn empty_kit(path: &str) -> KitFolder {
 
 #[test]
 fn a_full_export_without_kits_gets_an_empty_p1_and_g1() {
-    let report = report(
-        "co Full Spring",
-        &[
-            ("Players/03 - A/face_high.fmdl", 10),
-            ("Players/03 - A/portrait.dds", 9),
-            ("logo.png", 9),
-        ],
-        &[],
-        &[],
+    let export = TestExport::new("co Full Spring", PesVersion::Pes21)
+        .sized("Players/03 - A/face_high.fmdl", 10)
+        .sized("Players/03 - A/portrait.dds", 9)
+        .sized("logo.png", 9)
+        .without(Requirement::Kits);
+    let report = report_of(&export);
+    assert_eq!(
+        issue_codes(&report),
+        vec![("kits_folder_missing", Disposition::Keep)]
     );
-    assert_eq!(issue_codes(&report), vec![]);
+    assert_eq!(report.issues[0].scope, IssueScope::Export);
     let kits = report.validated.unwrap().kits.kits;
     assert_eq!(
         kits,

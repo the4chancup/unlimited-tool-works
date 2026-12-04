@@ -15,13 +15,22 @@ pub enum OldRequirement {
     /// Some content. When no file or empty folder sits below a root folder other than `Other/`
     /// and `Logo/`, the face folder `Faces/XXX05 - A/` holding `FACE_FILES`; for a referee
     /// export, `Players/arbiter/boots.fmdl` and a `refs.txt` of `01 arbiter`. Nothing when
-    /// `Logo` adds the logo, which alone is content: `without(Content)` alone then stays clean,
-    /// and a test of an empty `Full` export turns `Logo` off too.
+    /// `Logo` or `Kits` adds a file, each alone content: `without(Content)` alone then stays
+    /// clean, and a test of an empty `Full` export turns `Logo` and `Kits` off too.
     Content,
     /// A team export's logo (`logo_missing`). When an upgrade with no `--coverage` tags the
     /// export `Full`, as its name decides (`coverage_choice`), and no file sits in `Logo/`,
     /// `Logo/emblem_0XXX_r_ll.png`: the `co Spring` fixture's 512 x 512 logo.
     Logo,
+    /// A `Full` team export's kit folder (`kits_folder_missing`). Under the same `Full`
+    /// condition as `Logo`, when nothing sits under `Kit Configs/` or `Kit Textures/`,
+    /// `Kit Configs/XXX_DEF_1st_realUni.bin`: the `4CCG VGL26` fixture's first-player
+    /// config, the smallest old kit file, whose upgrade writes `Kits/p1/config.toml`.
+    /// A config no Team Note entry names earns the `config_without_kit_entry`
+    /// Warning, so when the export holds no Note a `Note.txt` naming the export's
+    /// team with a `Kit Colours:` entry for `p1` comes with it, and the pair
+    /// writes `colors.txt` too, clean.
+    Kits,
 }
 
 /// The four files of the tracer's Fox face folder, a few bytes each: the upgrader reads a face
@@ -35,6 +44,9 @@ pub const FACE_FILES: [(&str, &[u8]); 4] = [
 
 /// Where `OldRequirement::Logo` puts the logo, in the export and in the `co Spring` fixture.
 const LOGO: &str = "Logo/emblem_0XXX_r_ll.png";
+
+/// Where `OldRequirement::Kits` puts the kit config, in the export and in the fixtures.
+const KIT_CONFIG: &str = "Kit Configs/XXX_DEF_1st_realUni.bin";
 
 /// The files the old export `name` lacks for its upgrade to be clean, given `files` and
 /// `folders`, the files and the empty folders it holds (relative to its root,
@@ -57,8 +69,30 @@ pub fn old_missing(
             .join(LOGO);
         added.push((LOGO.to_owned(), fs::read(logo).unwrap()));
     }
+    let has_kits = files
+        .iter()
+        .chain(folders)
+        .any(|path| under(path, "kit configs").is_some() || under(path, "kit textures").is_some());
+    let adds_kits = !referee && full && !without.contains(&OldRequirement::Kits) && !has_kits;
+    if adds_kits {
+        let config = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/kit_configs/4CCG VGL26")
+            .join("XXX_DEF_1st_realUni.bin");
+        added.push((KIT_CONFIG.to_owned(), fs::read(config).unwrap()));
+        let has_note = files
+            .iter()
+            .any(|path| !path.contains('/') && crate::note::is_note_name(path));
+        if !has_note && let Some(team) = aesthetics_export::team_name(name) {
+            added.push((
+                "Note.txt".to_owned(),
+                format!("Team: {team}\r\nKit Colours:\r\n- 1st player: 1 2 3 - 4 5 6\r\n")
+                    .into_bytes(),
+            ));
+        }
+    }
     // A test's own `Logo/` file may be one the upgrade drops, so only the added logo counts.
-    let has_content = adds_logo || files.iter().chain(folders).any(|path| is_content(path));
+    let has_content =
+        adds_logo || adds_kits || files.iter().chain(folders).any(|path| is_content(path));
     if !without.contains(&OldRequirement::Content) && !has_content {
         if referee {
             added.push(("refs.txt".to_owned(), b"01 arbiter\n".to_vec()));
@@ -205,7 +239,14 @@ mod tests {
             "refs.txt".to_owned(),
         ];
         for (name, expected) in [
-            ("co Spring", vec![LOGO.to_owned()]),
+            (
+                "co Spring",
+                vec![
+                    KIT_CONFIG.to_owned(),
+                    LOGO.to_owned(),
+                    "Note.txt".to_owned(),
+                ],
+            ),
             ("co midcup Day 5", face),
             ("refs Spring", referee),
         ] {
@@ -232,17 +273,27 @@ mod tests {
             upgrades(&[
                 ("co Spring", &[OldRequirement::Logo]),
                 ("co Spring", &[OldRequirement::Content]),
+                ("co Spring", &[OldRequirement::Kits]),
                 ("co midcup Day 5", &[OldRequirement::Content]),
                 ("refs Spring", &[OldRequirement::Content]),
             ]),
             [
                 ("co Spring", 1, refused("logo_missing")),
-                // The added logo alone is content.
+                // The added logo and kit are content.
                 (
                     "co Spring",
                     0,
                     vec![
                         "Info coverage_tag_chosen".to_owned(),
+                        "Info migration_clean".to_owned(),
+                    ]
+                ),
+                (
+                    "co Spring",
+                    0,
+                    vec![
+                        "Info coverage_tag_chosen".to_owned(),
+                        "Warning kits_folder_missing".to_owned(),
                         "Info migration_clean".to_owned(),
                     ]
                 ),

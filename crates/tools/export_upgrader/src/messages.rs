@@ -835,6 +835,12 @@ const CATALOG: &[(&str, Severity, &str, &str)] = &[
         r#"The run is not clean, so nothing is written."#,
     ),
     (
+        "kits_folder_missing",
+        Severity::Warning,
+        r#"A team's `Full` export has no kits."#,
+        r#"Found in the upgraded export, which is still written. The compiler would replace the team's kits with placeholders."#,
+    ),
+    (
         "kit_folder_invalid",
         Severity::Error,
         r#"A `Kits/` subfolder's name is not a slot (`p1`-`p9`, `g1` or `all`), alone or followed by a space or a `-` and a label (`p1`, `p1 Lakers`, `p1 - Lakers`)."#,

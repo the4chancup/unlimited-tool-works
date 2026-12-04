@@ -1392,6 +1392,12 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         r#"The folder is left out."#,
     ),
     (
+        "kits_folder_missing",
+        CatalogSeverity::Warning,
+        r#"A team's `Full` export has no kits."#,
+        r#"Placeholder kits replace the team's in the game. Add the kits, or write `Midcup` for `Full` in the export's name to keep the ones in the game."#,
+    ),
+    (
         "kit_folder_invalid",
         CatalogSeverity::Error,
         r#"A `Kits/` subfolder's name is not a slot (`p1`-`p9`, `g1` or `all`), alone or followed by a space or a `-` and a label (`p1`, `p1 Lakers`, `p1 - Lakers`)."#,

@@ -650,6 +650,7 @@ deferred until the cup next plays a pre-Fox version (worklog step 4.y-sub, slice
 
 | ID | Sev | Condition | Consequence |
 |---|---|---|---|
+| `kits_folder_missing` | W | a `Full` team export with no kit folder: its placeholder `p1` and `g1` replace the team's kits in game (`spec/aesthetics_export/object_model.md` "Coverage tag") | the placeholders are written (`kit_placeholder`) |
 | `kit_folder_invalid` | E | subfolder name is not a slot in `p1`–`p9`, `g1`, `all`, alone or followed by a space or a `-` and a label | kit discarded |
 | `kit_slot_duplicate` | E | two subfolders resolve to the same slot (`p1/` and `p1 - Lakers/`) | both discarded, never a pick |
 | `kit_textures_inherited` | I | a kit lacks stems that `all/` provides; lists them (`p3: back, leg, name from all/`) | textures inherited |

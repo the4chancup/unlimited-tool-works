@@ -190,8 +190,8 @@ mod tests {
             "Info export_identified (team=/co/, id=714)",
             "Info team_colors_missing ()",
         ];
-        // A `Full` export holding no kit compiles an empty `p1` and `g1`: the default holds
-        // none, since a kit would add lines of its own to every test's output.
+        // A `Full` export's default kit folder holds only its layout marker, so it compiles
+        // an empty `p1` and `g1` as a kit-less one does; a kit texture would add lines of its own.
         let empty_kits = [
             "Info kit_config_generated at Kits/p1 ()",
             "Info kit_placeholder at Kits/p1 ()",

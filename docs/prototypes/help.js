@@ -1410,6 +1410,12 @@ const BUILD_HELP = {
           "when": "In PES 2015 to 2017, a `face_edithair.xml` or `hair.xml` sits anywhere in a player or shared folder."
         },
         {
+          "code": "kits_folder_missing",
+          "effect": "Placeholder kits replace the team's in the game. Add the kits, or write `Midcup` for `Full` in the export's name to keep the ones in the game.",
+          "severity": "Warning",
+          "when": "A team's `Full` export has no kits."
+        },
+        {
           "code": "kit_folder_invalid",
           "effect": "The kit is left out.",
           "severity": "Error",
@@ -2182,6 +2188,12 @@ const BUILD_HELP = {
           "effect": "The run is not clean, so nothing is written.",
           "severity": "Error",
           "when": "In PES 2015 to 2017, a `face_edithair.xml` or `hair.xml` sits anywhere in a player or shared folder."
+        },
+        {
+          "code": "kits_folder_missing",
+          "effect": "Found in the upgraded export, which is still written. The compiler would replace the team's kits with placeholders.",
+          "severity": "Warning",
+          "when": "A team's `Full` export has no kits."
         },
         {
           "code": "kit_folder_invalid",

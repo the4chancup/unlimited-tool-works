@@ -238,16 +238,20 @@ impl ParsedAestheticsExport {
             ));
         } else if draft.kind() == ExportKind::Team
             && draft.coverage == Some(crate::ExportCoverage::Full)
-            && !draft.root_files.iter().any(root::is_logo_candidate)
         {
-            // A `Midcup` export keeps the installed logo, and a referee export's logo
-            // reaches no output. A logo file that is there but refused has its own finding.
-            issues.push(issue(
-                "logo_missing",
-                IssueScope::Export,
-                vec![],
-                Disposition::Keep,
-            ));
+            // A `Midcup` export keeps the installed logo and kits, and a referee export needs
+            // neither. A logo file or a kit folder that is there but refused has its own finding.
+            for (code, missing) in [
+                (
+                    "logo_missing",
+                    !draft.root_files.iter().any(root::is_logo_candidate),
+                ),
+                ("kits_folder_missing", draft.kits.is_empty()),
+            ] {
+                if missing {
+                    issues.push(issue(code, IssueScope::Export, vec![], Disposition::Keep));
+                }
+            }
         }
 
         // The roster: authoritative lines, or the folder names' numbers.

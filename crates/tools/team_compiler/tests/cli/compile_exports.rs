@@ -1781,13 +1781,18 @@ fn a_full_export_without_kits_compiles_an_empty_p1_and_g1() {
         &format!("exports/co Full Players/{CLEAN_PLAYER}"),
         &clean_model(),
     );
-    sandbox.complete("exports/co Full Players");
+    sandbox.complete_for(
+        "exports/co Full Players",
+        PesVersion::Pes21,
+        &[Requirement::Kits],
+    );
 
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
     assert_eq!(
         findings_of(&run.messages(), "co Full Players"),
         [
+            "Warning kits_folder_missing [Keep] ()",
             "Info export_identified [Keep] (team=/co/, id=714)",
             "Info team_colors_missing [Keep] ()",
             "Info kit_config_generated [Keep] at Kits/p1 ()",

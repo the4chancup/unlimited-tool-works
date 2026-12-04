@@ -2331,9 +2331,10 @@ TC-BIN-18  GIVEN an installed CPK holding team 714's loose p1 kit config without
 TC-BIN-19  GIVEN a Full /co/ export with players and no Kits/ folder, and no PES install
            configured
            WHEN it is compiled for PES 21
-           THEN it compiles as with empty p1/ and g1/: kit_placeholder is reported for both,
-                the CPK holds their placeholder kits and template configs, and team 714's
-                UniColor.bin record has a kit count of 2, holding p1's and g1's entries
+           THEN it compiles as with empty p1/ and g1/: kits_folder_missing is reported, and
+                kit_placeholder for both, the CPK holds their placeholder kits and template
+                configs, and team 714's UniColor.bin record has a kit count of 2, holding p1's
+                and g1's entries
 TC-BIN-20  GIVEN a Full /co/ export with kits p1 and p2 and no g1/, and a Midcup /a/ export with
            p1 only
            WHEN they are compiled for PES 21
