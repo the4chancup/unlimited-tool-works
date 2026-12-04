@@ -327,6 +327,11 @@ pub(crate) fn collar(engine: Engine, id: u8) -> String {
     }
 }
 
+/// The CPK path of the texture of the referees' kit `number`, from 1, on Fox.
+pub(crate) fn referee_kit_texture(number: u8) -> String {
+    format!("Asset/model/character/uniform/texture/#windx11/referee_{number}.ftex")
+}
+
 /// The CPK path of the entry that is the referees' marker for a target of `engine`: the marker
 /// collar's model on Fox, where a referee's kit loads its collar from `referee_collar_<ID>.fmdl`
 /// and not from the teams' `collar_<ID>.fmdl`, and the template prop's texture

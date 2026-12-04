@@ -133,10 +133,12 @@ needed:
   pre-Fox referee draws `referee_collar_<ID>.model` and needs `collar_<ID>.model` to exist (in
   game, 2026-10-08), but a `.mtl` beside that model stops it drawing (in game, 2026-10-09, with
   the prop's material set and with the kit's), so a collar cannot carry the marker there;
-- the model's texture path names the marker texture in the referees' Common output, which is
-  `ref_marker.dds` converted like any Common texture (the bundled Fox model's base texture,
-  `common/000/sourceimages/cup_logo.dds`, is pointed at `common/999/sourceimages/ref_marker.dds`;
-  its normal and specular maps stay the game's dummies);
+- on Fox the marker's picture, `ref_marker.dds` converted like any Common texture, is the texture
+  of all five referee kits, in place of the template tree's files. The game paints a collar with the
+  kit's texture, whatever picture its model names (in game on PES 2019, 2026-12-04). The referees'
+  models are full-body, so the kit shows nowhere else. The model's base texture is pointed at
+  the first kit's, a file every install then has, and its normal and specular maps stay the
+  game's dummies;
 - the referee template kit configs name that collar, as collar and winter collar, a
   replacement from the data directory's `templates/referees_fox/` included (nothing else in
   them changes). They are loose files under
@@ -151,15 +153,15 @@ needed:
   entry, as it does for a team's kit configs (in-game tests: a collar changed in an entry was
   worn). Loose files alone leave the referees on the entries' collar 105.
 
-Without `ref_marker.dds` the collar model and the texture are not emitted, and the template
-configs keep the collar they had. A marker that its texture checks drop or whose conversion
-fails counts as absent, reported by its texture code: the collar and the texture stand or fall
-together, so the referees never wear a collar that names a texture the CPK lacks.
+Without `ref_marker.dds` the collar model is not emitted, and the template's kit textures and
+configs stay as they are. A marker that its texture checks drop or whose conversion
+fails counts as absent, reported by its texture code: the collar and the textures stand or fall
+together, so the template's kit never shows on the ground.
 
 The marker model is the one the legacy tools ship as a referee prop: a square about 1.5 m
 wide lying on the ground, slightly tilted, under the referee. On Fox it keeps its own material,
-which draws its own texture with transparent corners. The game's collar materials draw the
-kit's texture as a filled square, or a black one (in game on PES 2019, 2026-12-04).
+which leaves the picture's transparent parts transparent. The game's collar materials draw a
+filled square, or a black one (in game on PES 2019, 2026-12-04).
 
 - On Fox it is the 4cc's `referee_prop.fmdl` (one mesh, 4 vertices, material `judge_watch`,
   base texture `cup_logo.dds`).

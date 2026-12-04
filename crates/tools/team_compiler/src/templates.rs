@@ -230,7 +230,7 @@ const PLACEHOLDER_CPK: Resource = Resource {
 
 /// The Fox referee marker: the flat square under every referee, written into the refs CPK as
 /// the referees' collar when the refs export holds `ref_marker.dds`. Its base texture names
-/// `common/000/sourceimages/cup_logo.dds` until the compile points it at the converted marker.
+/// `common/000/sourceimages/cup_logo.dds` until the compile points it at a referee kit's texture.
 /// Not a `Resource`: no `templates/` file replaces it.
 const REFEREE_MARKER: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),

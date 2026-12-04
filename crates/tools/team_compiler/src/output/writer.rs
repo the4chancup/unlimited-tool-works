@@ -178,8 +178,8 @@ impl Referees {
         }
         self.committed = true;
         self.entry_paths.insert(path.to_owned());
-        // The path alone tells: only the marker task writes the marker's path (on Fox with its
-        // texture in the same batch, and a batch commits whole or not at all).
+        // The path alone tells: only the marker task writes the marker's path (on Fox with the
+        // kits' textures in the same batch, and a batch commits whole or not at all).
         if path == self.marker_path {
             self.marker = true;
         }

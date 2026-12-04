@@ -131,9 +131,8 @@ fn assert_tree_in(entries: &BTreeMap<String, Vec<u8>>, tree: &BTreeMap<String, V
 /// The game path of the referees' marker model: collar 255's `nocloth` model.
 const MARKER_COLLAR: &str = "Asset/model/character/uniform/nocloth/#Win/referee_collar_255.fmdl";
 
-/// The game path of the converted marker texture, in the referees' Common output.
-const MARKER_TEXTURE: &str =
-    "Asset/model/character/common/999/sourceimages/#windx11/ref_marker.ftex";
+/// The game path of the first referee kit's texture, which a marker replaces.
+const FIRST_KIT_TEXTURE: &str = "Asset/model/character/uniform/texture/#windx11/referee_1.ftex";
 
 /// The game path of collar 255's pre-Fox referee model, never written: the pre-Fox marker
 /// is no collar.
@@ -1124,7 +1123,7 @@ fn a_data_directory_referee_kit_config_is_also_its_uniform_parameter_bin_entry()
 
 // TC-REF-06
 #[test]
-fn a_ref_marker_goes_into_the_refs_cpk_as_collar_255_which_every_referee_kit_wears() {
+fn a_ref_marker_is_collar_255_of_every_referee_kit_and_their_texture() {
     let sandbox = Sandbox::new("ref_marker");
     install_pes(&sandbox);
     // A data CPK of the game's: the marker is shown without writing anything outside the
@@ -1138,15 +1137,27 @@ fn a_ref_marker_goes_into_the_refs_cpk_as_collar_255_which_every_referee_kit_wea
 
     assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
     let entries = cpk_entries(&sandbox.root.join("PES/download").join(REFS_CPK));
-    assert!(entries.contains_key(MARKER_TEXTURE), "the marker texture");
+    let marker = convert_for(&tracer_player_file("shirt.dds"), PesVersion::Pes21);
+    for (path, template) in referee_tree(Engine::Fox) {
+        let is_kit_texture = path.ends_with(".ftex") && !path.ends_with("_srm.ftex");
+        if is_kit_texture {
+            assert!(entries[&path] == marker, "{path}: the marker");
+        } else if !path.starts_with(REFEREE_CONFIGS) {
+            assert!(entries[&path] == template, "{path}: the template's");
+        }
+    }
+    assert!(
+        !entries.keys().any(|path| path.contains("ref_marker")),
+        "no texture of the marker's own"
+    );
     assert!(
         !entries.contains_key("Asset/model/character/uniform/nocloth/#Win/collar_255.fmdl"),
         "the teams' collar 255 stays free"
     );
     let collar = &entries[MARKER_COLLAR];
     assert_eq!(
-        texture_directories(collar, "ref_marker.dds"),
-        ["/Assets/pes16/model/character/common/999/sourceimages/"]
+        texture_directories(collar, "referee_1.dds"),
+        ["/Assets/pes16/model/character/uniform/texture/"]
     );
     assert_eq!(
         texture_directories(collar, "cup_logo.dds"),
@@ -1165,6 +1176,17 @@ fn a_ref_marker_goes_into_the_refs_cpk_as_collar_255_which_every_referee_kit_wea
         fs::read(sandbox.root.join("PES/Data/dt00_x64.cpk")).unwrap() == data_cpk,
         "dt00_x64.cpk untouched"
     );
+}
+
+/// The DDS `bytes` as a compile for `version` writes a color texture.
+fn convert_for(bytes: &[u8], version: PesVersion) -> Vec<u8> {
+    let decoded = decode(bytes, SourceFormat::Dds).unwrap();
+    let target = Target {
+        version,
+        role: TextureRole::Color,
+        keep_uncompressed: true,
+    };
+    dds_convert::convert(&decoded, target).unwrap()
 }
 
 /// The entries of the `UniformParameter.bin` `bytes`, by name.
@@ -1296,16 +1318,7 @@ fn on_pes_17_a_ref_marker_replaces_the_template_prop_texture_and_nothing_else() 
         "the template holds the prop texture the marker replaces"
     );
     let marker = &entries[REFEREE_PROP_TEXTURE];
-    let decoded = decode(&tracer_player_file("shirt.dds"), SourceFormat::Dds).unwrap();
-    let expected = dds_convert::convert(
-        &decoded,
-        Target {
-            version: PesVersion::Pes17,
-            role: TextureRole::Color,
-            keep_uncompressed: true,
-        },
-    )
-    .unwrap();
+    let expected = convert_for(&tracer_player_file("shirt.dds"), PesVersion::Pes17);
     assert!(*marker == expected, "the marker converted for PES 17");
     for path in [
         PRE_FOX_MARKER_MODEL,
@@ -1344,7 +1357,10 @@ fn a_ref_marker_that_fails_conversion_is_reported_and_left_out_with_its_collar()
     // Ref A still commits, so the refs CPK and its tree are written, without the marker.
     assert!(entries.contains_key(&referee_package("face/real/referee0", "01", "face")));
     assert!(!entries.contains_key(MARKER_COLLAR), "no collar");
-    assert!(!entries.contains_key(MARKER_TEXTURE), "no marker texture");
+    assert!(
+        entries[FIRST_KIT_TEXTURE] == referee_tree(Engine::Fox)[FIRST_KIT_TEXTURE],
+        "the template's kit"
+    );
     for (path, template) in template_configs(Engine::Fox) {
         assert!(entries[&path] == template, "{path}");
     }

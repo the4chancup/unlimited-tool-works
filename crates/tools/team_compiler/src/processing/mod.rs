@@ -1556,7 +1556,8 @@ mod tests {
     }
 
     #[test]
-    fn the_marker_task_writes_the_marker_texture_and_the_collar_naming_it_or_neither() {
+    fn the_marker_task_writes_the_marker_as_every_referee_kit_s_texture_and_the_collar_or_nothing()
+    {
         let dds = std::fs::read(tracer().join(format!("{PLAYER}/shirt.dds"))).unwrap();
         let (kind, files) = marker_task(dds.clone());
         let batch = process(kind, PesVersion::Pes21, None, files);
@@ -1565,7 +1566,11 @@ mod tests {
         assert_eq!(
             paths(&batch),
             [
-                "Asset/model/character/common/999/sourceimages/#windx11/ref_marker.ftex",
+                "Asset/model/character/uniform/texture/#windx11/referee_1.ftex",
+                "Asset/model/character/uniform/texture/#windx11/referee_2.ftex",
+                "Asset/model/character/uniform/texture/#windx11/referee_3.ftex",
+                "Asset/model/character/uniform/texture/#windx11/referee_4.ftex",
+                "Asset/model/character/uniform/texture/#windx11/referee_5.ftex",
                 "Asset/model/character/uniform/nocloth/#Win/referee_collar_255.fmdl",
             ]
         );
@@ -1587,14 +1592,16 @@ mod tests {
             true,
         )
         .unwrap();
-        assert!(batch.entries[0].1 == converted, "converted as a texture");
-        let collar = FmdlFile::read(&batch.entries[1].1).unwrap();
+        for (path, texture) in &batch.entries[..5] {
+            assert!(*texture == converted, "{path}: converted as a texture");
+        }
+        let collar = FmdlFile::read(&batch.entries[5].1).unwrap();
         let base = texture_paths(&collar).unwrap().remove(0);
         assert_eq!(
             (base.directory.as_str(), base.file_name.as_str()),
             (
-                "/Assets/pes16/model/character/common/999/sourceimages/",
-                "ref_marker.dds"
+                "/Assets/pes16/model/character/uniform/texture/",
+                "referee_1.dds"
             )
         );
 
