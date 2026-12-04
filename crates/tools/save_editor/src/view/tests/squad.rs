@@ -5,6 +5,7 @@ use pes_savefile::interchange::team_toml::labels::{
 };
 use pes_savefile::schema::fields::ABILITY_FIELDS;
 use pes_savefile::schema::schema_for;
+use studio_core::theme::palette;
 use team_widgets::cards::playing_style_text;
 
 use crate::session::cup::cup_teams;
@@ -1314,6 +1315,56 @@ fn the_edges_end_at_the_last_row() {
             "an edge ends inside the frame ({}), not at {end}",
             table.max.y
         );
+    }
+}
+
+// With every group unticked the headings' band and the rows' lines end at
+// Pos, the last column, and the lines have the draft's grey.
+#[test]
+fn a_narrow_tables_band_and_lines_end_at_its_last_column() {
+    let path = gd_named("squad_narrow");
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    view.squad_groups.clear();
+    let mut window = Headless::sized(DEFAULT_PANE.x, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    let table = table_rect(&shapes, visuals.extreme_bg_color);
+    // The number, the name and Pos.
+    let last = table.min.x + 30.0 + 158.0 + 44.0;
+    assert!(last < table.max.x - 100.0, "premise: the frame is wider");
+    let lines: Vec<f32> = shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::LineSegment { points, stroke }
+                if points[0].y == points[1].y
+                    && points[0].y > table.min.y
+                    && points[0].y < table.max.y
+                    && stroke.color == palette(&visuals).faint_fill =>
+            {
+                Some(points[0].x.max(points[1].x))
+            }
+            _ => None,
+        })
+        .collect();
+    assert!(lines.len() > 10, "premise: the rows' lines, got {lines:?}");
+    let bands: Vec<f32> = shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(shape)
+                if shape.fill == visuals.panel_fill
+                    && (shape.rect.min.y - table.min.y).abs() < 3.0 =>
+            {
+                Some(shape.rect.max.x)
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(bands.len(), 1, "premise: the headings' band");
+    for right in lines.into_iter().chain(bands) {
+        assert!((right - last).abs() < 2.5, "ends at {right}, not {last}");
     }
 }
 

@@ -6,6 +6,7 @@
 
 use pes_savefile::interchange::team_toml::labels::POSITIONS;
 use pes_savefile::model::TeamEntry;
+use studio_core::theme::palette;
 use studio_core::widgets::{RADIO_ICON_WIDTH, add_enabled_ui, checkbox_without_text, radio};
 use team_widgets::names::{append_name, plain_format};
 
@@ -442,7 +443,7 @@ pub(super) fn show(
         let visuals = ui.visuals();
         visuals
             .extreme_bg_color
-            .lerp_to_gamma(visuals.faint_bg_color, 0.5)
+            .lerp_to_gamma(palette(visuals).faint_fill, 0.5)
     };
     let sorted_by = selection.sort.as_ref().map(|sort| &sort.by);
     let sorted_pos = sorted_by == Some(&SortBy::Position);
@@ -512,7 +513,10 @@ pub(super) fn show(
         inner.min,
         egui::pos2(inner.max.x, inner.min.y + heading_height),
     );
-    ui.painter().rect_filled(head_band, 0.0, visuals.panel_fill);
+    // The table ends at its last column, when the frame is wider.
+    let columns_right = (inner.min.x + content.x - shown_offset.x).min(inner.max.x);
+    ui.painter()
+        .rect_filled(head_band.with_max_x(columns_right), 0.0, visuals.panel_fill);
     let frozen_band = egui::Rect::from_min_max(
         egui::pos2(inner.min.x, inner.min.y + heading_height),
         egui::pos2(inner.min.x + FROZEN, inner.max.y),
@@ -589,19 +593,22 @@ pub(super) fn show(
     // The lines: every cell's bottom edge in the rows' `faint` (the
     // draft's `border-bottom`), a group's first column's left edge and
     // the frozen columns' right edge in the frame's `stroke`.
-    let faint = egui::Stroke::new(1.0, visuals.faint_bg_color);
+    let faint = egui::Stroke::new(1.0, palette(&visuals).faint_fill);
     let edge = visuals.widgets.noninteractive.bg_stroke;
-    ui.painter()
-        .hline(inner.min.x..=inner.max.x, inner.min.y + GROUP_HEIGHT, faint);
     ui.painter().hline(
-        inner.min.x..=inner.max.x,
+        inner.min.x..=columns_right,
+        inner.min.y + GROUP_HEIGHT,
+        faint,
+    );
+    ui.painter().hline(
+        inner.min.x..=columns_right,
         inner.min.y + heading_height,
         faint,
     );
     for index in shown_rows.clone() {
         let y = inner.min.y + heading_height + (index + 1) as f32 * ROW_HEIGHT - shown_offset.y;
         if y > inner.min.y + heading_height && y <= inner.max.y {
-            ui.painter().hline(inner.min.x..=inner.max.x, y, faint);
+            ui.painter().hline(inner.min.x..=columns_right, y, faint);
         }
     }
     for &(first, _) in &runs {
@@ -972,7 +979,7 @@ fn cells(
                         let chip = rect.shrink(HELD_PAD);
                         let radius = ui.visuals().widgets.noninteractive.corner_radius;
                         ui.painter()
-                            .rect_filled(chip, radius, ui.visuals().faint_bg_color);
+                            .rect_filled(chip, radius, palette(ui.visuals()).faint_fill);
                         ui.painter().rect_stroke(
                             chip,
                             radius,
