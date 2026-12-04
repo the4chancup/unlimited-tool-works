@@ -44,11 +44,23 @@ fn the_section_is_locked_on_a_fox_save_until_the_switch_unlocks_it() {
         ),
         "the ownership line"
     );
+    let sentence = nodes
+        .iter()
+        .find(|node| {
+            node.value()
+                .is_some_and(|value| value.starts_with("The team's export"))
+        })
+        .and_then(accesskit::Node::bounds)
+        .expect("the ownership line's bounds");
+    let link = nodes
+        .iter()
+        .find(|node| node.label() == Some("Apply aesthetics patch"))
+        .and_then(accesskit::Node::bounds)
+        .expect("the patch link");
+    assert_eq!(link.x0, sentence.x0, "the link starts a row of its own");
     assert!(
-        nodes
-            .iter()
-            .any(|node| node.label() == Some("Apply aesthetics patch")),
-        "the patch link"
+        (link.y0 - sentence.y1).abs() < 1.0,
+        "the link's row follows the sentence as its next line: {link:?} under {sentence:?}"
     );
     // The self-labeled controls (checkboxes, the switch, a swatch, the
     // button) and the label/pair ones (a Label node beside its control).
