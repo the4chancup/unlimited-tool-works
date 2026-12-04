@@ -494,7 +494,8 @@ fn texture_findings_are_checked_and_each_drops_its_folder() {
         hair_weights("04"),
         "Error texture_not_pow2 [DropFolder] at Players/04 - A (file=skin.png)".to_owned(),
         hair_weights("05"),
-        "Error texture_type_mismatch [DropFolder] at Players/05 - A (file=skin.dds)".to_owned(),
+        "Error texture_type_mismatch [DropFolder] at Players/05 - A (file=skin.dds, format=png)"
+            .to_owned(),
         hair_weights("07"),
         "Info export_identified [Keep] (team=/co/, id=714)".to_owned(),
     ];
@@ -552,7 +553,7 @@ fn pass_through_keeps_an_odd_sized_texture_s_folder_but_not_a_renamed_one() {
             hair_weights("04"),
             "Error texture_not_pow2 [Keep] at Players/04 - A (file=skin.png)".to_owned(),
             hair_weights("05"),
-            "Error texture_type_mismatch [DropFolder] at Players/05 - A (file=skin.dds)".to_owned(),
+            "Error texture_type_mismatch [DropFolder] at Players/05 - A (file=skin.dds, format=png)".to_owned(),
             hair_weights("07"),
             "Info export_identified [Keep] (team=/co/, id=714)".to_owned(),
             "Info team_colors_missing [Keep] ()".to_owned(),

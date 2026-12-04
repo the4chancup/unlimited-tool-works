@@ -168,6 +168,15 @@ const EXTENSIONS: [(&str, FileKind); 20] = [
     ("bin", FileKind::Bin),
 ];
 
+/// The texture extensions of `EXTENSIONS`, in table order: the spellings a
+/// texture's format is written with when a finding names the format.
+pub fn texture_extensions() -> impl Iterator<Item = &'static str> {
+    EXTENSIONS
+        .iter()
+        .filter(|(_, kind)| *kind == FileKind::Texture)
+        .map(|(extension, _)| *extension)
+}
+
 /// Whether `name` is a root `logo*` texture name: `logo`-prefixed (ASCII-
 /// case-insensitively) and an accepted image extension.
 pub(crate) fn is_logo_texture(name: &str) -> bool {
@@ -314,6 +323,22 @@ pub fn is_txt_note(name: &str) -> bool {
     classify(stem) == FileKind::Other
 }
 
+/// Why `name`, the name of a file found where none of its kind goes, is out of
+/// place (the `case` of `file_type_disallowed`): `hidden_txt` for a known name
+/// with a `.txt` after it, which Windows hides (`settings.toml.txt`,
+/// `skin.dds.txt`); `unknown` for any other name Studio does not know
+/// (`readme.doc`); `place` for a known one.
+pub(crate) fn disallowed_case(name: &str) -> &'static str {
+    let known = |name: &str| classify(name) != FileKind::Other;
+    if known(name) {
+        "place"
+    } else if strip_suffix_ci(name, ".txt").is_some_and(known) {
+        "hidden_txt"
+    } else {
+        "unknown"
+    }
+}
+
 /// One file name's `FileKind`, ASCII-case-insensitive throughout.
 pub fn classify(file_name: &str) -> FileKind {
     // The `.txt` tolerance: only when the name without it is a link or marker.
@@ -454,6 +479,37 @@ mod tests {
         assert_eq!(target("Players/05 - A/jessie/body.fmdl"), None);
         assert_eq!(target("Players/05 - AB/body.fmdl.common"), None);
         assert_eq!(target("Players/06 - B/body.fmdl.common"), None);
+    }
+
+    #[test]
+    fn a_hidden_txt_is_a_dot_txt_whose_stem_is_a_known_kind() {
+        for name in [
+            "settings.toml.txt",
+            "skin.dds.txt",
+            "FACE_HIGH.FMDL.txt",
+            "ingame_face.toml.txt",
+        ] {
+            assert_eq!(disallowed_case(name), "hidden_txt", "{name:?}");
+        }
+        // A `.txt` spelling Studio itself tolerates is no hidden file: the
+        // link and marker names classify as their kind, not `Other`.
+        for name in ["Crocs.boots.txt", "fpc_on.txt"] {
+            assert_eq!(disallowed_case(name), "place", "{name:?}");
+        }
+    }
+
+    #[test]
+    fn a_name_studio_does_not_know_is_the_unknown_case() {
+        for name in ["readme.doc", "notes.exe", "foo.txt", "no_extension"] {
+            assert_eq!(disallowed_case(name), "unknown", "{name:?}");
+        }
+    }
+
+    #[test]
+    fn a_known_kind_out_of_place_is_the_place_case() {
+        for name in ["notes.txt", "write_names", "icon_7", "players.txt"] {
+            assert_eq!(disallowed_case(name), "place", "{name:?}");
+        }
     }
 
     #[test]

@@ -283,7 +283,10 @@ fn a_shared_folder_s_shared_link_stays_file_type_disallowed() {
     assert_eq!(report.issues[0].scope, folder("Boots/Crocs"));
     assert_eq!(
         report.issues[0].context,
-        vec![("file", "Round.face".to_owned())]
+        vec![
+            ("file", "Round.face".to_owned()),
+            ("case", "place".to_owned())
+        ]
     );
 }
 

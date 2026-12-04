@@ -485,7 +485,9 @@ fn an_export_without_its_coverage_tag_is_skipped_and_the_one_beside_it_compiled(
         sandbox.write(&format!("exports/{name}/{CLEAN_PLAYER}"), &clean_model());
         sandbox.complete(&format!("exports/{name}"));
     }
-    let tag_missing = ["Error export_tag_missing [DropExport] (name=co Spring 2026)"];
+    let tag_missing = [
+        "Error export_tag_missing [DropExport] (name=co Spring 2026, full=co Full Spring 2026, midcup=co Midcup Spring 2026)",
+    ];
 
     let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
 
@@ -493,7 +495,7 @@ fn an_export_without_its_coverage_tag_is_skipped_and_the_one_beside_it_compiled(
         check.messages(),
         [
             "a Midcup Spring 2026: Info export_identified [Keep] (team=/a/, id=702)",
-            "co Spring 2026: Error export_tag_missing [DropExport] (name=co Spring 2026)",
+            "co Spring 2026: Error export_tag_missing [DropExport] (name=co Spring 2026, full=co Full Spring 2026, midcup=co Midcup Spring 2026)",
         ]
     );
     assert_eq!(check.exit_code(), 1);
@@ -566,7 +568,7 @@ fn only_the_second_word_is_the_coverage_tag_in_any_letter_case() {
         run.messages(),
         [
             "a FULL v2: Info export_identified [Keep] (team=/a/, id=702)",
-            "b Spring Full: Error export_tag_missing [DropExport] (name=b Spring Full)",
+            "b Spring Full: Error export_tag_missing [DropExport] (name=b Spring Full, full=b Full Spring, midcup=b Midcup Spring)",
             "co midcup day 5: Info export_identified [Keep] (team=/co/, id=714)",
         ]
     );

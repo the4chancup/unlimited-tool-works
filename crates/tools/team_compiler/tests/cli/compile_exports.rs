@@ -1151,7 +1151,7 @@ fn an_all_kit_texture_that_does_not_decode_drops_each_kit_inheriting_it_and_not_
     assert_eq!(
         findings_of(&run.messages(), "co Midcup Shared"),
         [
-            "Error texture_type_mismatch [DropFolder] at Kits/p2 (file=Kits/all/kit.dds)",
+            "Error texture_type_mismatch [DropFolder] at Kits/p2 (file=Kits/all/kit.dds, format=png)",
             "Info export_identified [Keep] (team=/co/, id=714)",
             "Info team_colors_missing [Keep] ()",
         ]

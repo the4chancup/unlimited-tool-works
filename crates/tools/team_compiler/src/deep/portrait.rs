@@ -92,7 +92,7 @@ mod tests {
     use pes_version::PesVersion;
 
     use crate::deep::tests::{
-        bc1_dds, findings_for, findings_of, path, texture, texture_finding_on,
+        bc1_dds, findings_for, findings_of, path, texture, texture_finding_on, texture_mismatch_on,
     };
     use crate::testing::scratch;
 
@@ -163,12 +163,11 @@ mod tests {
         );
         assert_eq!(
             findings,
-            [texture_finding_on(
-                "texture_type_mismatch",
+            [texture_mismatch_on(
                 &IssueScope::File(path("Portraits/05.dds")),
                 "05.dds",
+                "png",
                 Disposition::DropFile,
-                false,
             )]
         );
     }

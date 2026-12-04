@@ -8,8 +8,9 @@ use vtree::ScopePath;
 
 use crate::FileKind;
 use crate::conventions::{
-    Marker, MetadataFile, SharedKind, classify, common_link_name, folder_player_name, is_boots,
-    is_explicit_face, is_gloves, is_player_singleton, is_txt_note, model_suffix, shared_link_name,
+    Marker, MetadataFile, SharedKind, classify, common_link_name, disallowed_case,
+    folder_player_name, is_boots, is_explicit_face, is_gloves, is_player_singleton, is_txt_note,
+    model_suffix, shared_link_name,
 };
 use crate::listing::ValidationContext;
 use crate::parse::{AestheticsExportDraft, ExportKind, FileDescriptor, FolderDraft};
@@ -495,7 +496,10 @@ pub(crate) fn check_player(
             Position::Below => player_below_allowed(file),
         };
         if !allowed {
-            let mut issue_context = vec![("file", relative(&file.path, &folder.path))];
+            let mut issue_context = vec![
+                ("file", relative(&file.path, &folder.path)),
+                ("case", disallowed_case(file.path.name()).to_owned()),
+            ];
             if at == Position::Direct
                 && let Some(closest) =
                     marker_closest(file.path.name(), &["fpc_on", "fpc_off", "ingame_face.toml"])
@@ -744,7 +748,10 @@ pub(crate) fn check_shared(
                 context,
                 "file_type_disallowed",
                 scope.clone(),
-                vec![("file", relative(&file.path, &folder.path))],
+                vec![
+                    ("file", relative(&file.path, &folder.path)),
+                    ("case", disallowed_case(file.path.name()).to_owned()),
+                ],
                 strict_disposition(context, Disposition::DropFolder),
             ));
         }
@@ -898,7 +905,10 @@ pub(crate) fn check_collars(
                 context,
                 "file_type_disallowed",
                 IssueScope::File(file.path.clone()),
-                vec![("file", relative(&file.path, &folder))],
+                vec![
+                    ("file", relative(&file.path, &folder)),
+                    ("case", disallowed_case(file.path.name()).to_owned()),
+                ],
                 strict_disposition(context, Disposition::DropFile),
             ));
         }

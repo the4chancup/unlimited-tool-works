@@ -890,7 +890,7 @@ fn a_subfolder_s_marker_and_settings_are_file_type_disallowed_and_count_for_noth
             .iter()
             .map(|name| {
                 format!(
-                    "{severity} file_type_disallowed [{disposition}] at Players/05 - A (file=jessie/{name})"
+                    "{severity} file_type_disallowed [{disposition}] at Players/05 - A (file=jessie/{name}, case=place)"
                 )
             })
             .collect()

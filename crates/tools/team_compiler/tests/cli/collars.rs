@@ -314,8 +314,7 @@ fn a_texture_in_collars_is_dropped_and_the_collar_model_kept() {
     sandbox.write(&format!("{EXPORT}/Collars/collar_12.fmdl"), &clean_model());
     sandbox.write(&format!("{EXPORT}/Collars/collar_12.dds"), b"");
     sandbox.complete(EXPORT);
-    let disallowed =
-        "Error file_type_disallowed [DropFile] at Collars/collar_12.dds (file=collar_12.dds)";
+    let disallowed = "Error file_type_disallowed [DropFile] at Collars/collar_12.dds (file=collar_12.dds, case=place)";
 
     let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
 
@@ -853,7 +852,7 @@ fn a_collar_below_a_collars_subfolder_is_kept_by_the_lenient_check_and_not_a_col
     assert_eq!(
         findings_of(&lines, "co Midcup Collars"),
         [
-            "Info file_type_disallowed [Keep] at Collars/sub/collar_12.model (file=sub/collar_12.model)",
+            "Info file_type_disallowed [Keep] at Collars/sub/collar_12.model (file=sub/collar_12.model, case=place)",
             "Info export_identified [Keep] (team=/co/, id=714)",
             TEAM_COLORS_MISSING,
         ],
@@ -885,7 +884,7 @@ fn a_file_of_no_model_kind_in_collars_kept_by_the_lenient_check_gets_no_collar_f
     assert_eq!(
         findings_of(&lines, "co Midcup Collars"),
         [
-            "Info file_type_disallowed [Keep] at Collars/README.txt (file=README.txt)",
+            "Info file_type_disallowed [Keep] at Collars/README.txt (file=README.txt, case=place)",
             "Info export_identified [Keep] (team=/co/, id=714)",
             TEAM_COLORS_MISSING,
         ],

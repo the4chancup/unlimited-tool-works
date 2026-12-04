@@ -14,6 +14,7 @@ use vtree::{ScopePath, VirtualTree};
 pub use draft::{
     AestheticsExportDraft, ExportKind, FileDescriptor, FolderDraft, RawRoster, RawRosterEntry,
 };
+pub(crate) use identity::tagged_name;
 pub use identity::{ExportCoverage, coverage, is_name_separator, team_name};
 
 use crate::conventions::{

@@ -200,7 +200,7 @@ fn with_roster(
         issues.push(issue(
             "players_txt_invalid",
             IssueScope::File(file.clone()),
-            vec![],
+            vec![("cause", "no_assignment".to_owned())],
             Disposition::DropExport,
         ));
     }
@@ -236,11 +236,19 @@ fn without_roster(draft: &AestheticsExportDraft, issues: &mut Vec<ValidationIssu
     let mut assignments = BTreeMap::new();
     for (slot, indices) in claims {
         if indices.len() > 1 {
-            for index in indices {
+            for &index in &indices {
+                // The other claimants, in the export's folder order, never the
+                // folder the finding is on.
+                let others = indices
+                    .iter()
+                    .filter(|&&other| other != index)
+                    .map(|&other| draft.players[other].path.name().to_owned())
+                    .collect::<Vec<_>>()
+                    .join(", ");
                 issues.push(issue(
                     "player_number_duplicate",
                     IssueScope::Folder(draft.players[index].path.clone()),
-                    vec![],
+                    vec![("others", others)],
                     Disposition::DropFolder,
                 ));
             }
@@ -441,6 +449,39 @@ mod tests {
         );
         let validated = report.validated.unwrap();
         assert!(validated.players.is_empty());
+    }
+
+    #[test]
+    fn a_duplicate_names_the_other_folders_in_folder_order() {
+        let report = report(
+            "egg Midcup",
+            &[],
+            &["Players/05 - A", "Players/05 - B", "Players/5 - C"],
+            &[],
+        );
+        let others = |path: &str| {
+            report
+                .issues
+                .iter()
+                .find(|issue| {
+                    issue.code == "player_number_duplicate" && issue.scope == scope_folder(path)
+                })
+                .unwrap()
+                .context
+                .clone()
+        };
+        assert_eq!(
+            others("Players/05 - A"),
+            vec![("others", "05 - B, 5 - C".to_owned())]
+        );
+        assert_eq!(
+            others("Players/05 - B"),
+            vec![("others", "05 - A, 5 - C".to_owned())]
+        );
+        assert_eq!(
+            others("Players/5 - C"),
+            vec![("others", "05 - A, 05 - B".to_owned())]
+        );
     }
 
     #[test]
@@ -701,6 +742,12 @@ mod tests {
         // Line 2 is complete and names Keeper, dropped slot or not, so the
         // folder is listed; both assignments drop and the refs roster is
         // left empty.
+        let invalid = report
+            .issues
+            .iter()
+            .find(|issue| issue.code == "players_txt_invalid")
+            .unwrap();
+        assert_eq!(invalid.context, vec![("cause", "no_assignment".to_owned())]);
         assert_eq!(
             issues_of(&report),
             vec![

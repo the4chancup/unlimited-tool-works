@@ -629,7 +629,7 @@ fn a_row_s_log_lines_are_its_export_s_findings_as_the_log_prints_them() {
         [
             "Warning - /co/ - shared_folder_orphaned at Boots/Solo",
             "Info - /co/ - export_identified (team=/co/, id=714)",
-            "Error - /co/ - file_type_disallowed at Players/03 - B (file=notes.exe)",
+            "Error - /co/ - file_type_disallowed at Players/03 - B (file=notes.exe, case=unknown)",
             "Error - /co/ - fpc_conflict at Players/07 - C",
         ],
         "headed by the label, as the log shows them, not by the file name"

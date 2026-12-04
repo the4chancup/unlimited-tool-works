@@ -212,7 +212,7 @@ fn only_model_files_directly_in_collars_are_kept() {
     let disallowed = |path: &str, file: &str| ValidationIssue {
         code: "file_type_disallowed",
         scope: IssueScope::File(ScopePath::new(path).unwrap()),
-        context: vec![("file", file.to_owned())],
+        context: vec![("file", file.to_owned()), ("case", "place".to_owned())],
         disposition: Disposition::DropFile,
         passed_through: false,
     };

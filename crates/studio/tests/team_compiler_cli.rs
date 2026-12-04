@@ -172,7 +172,7 @@ fn check_prints_one_line_per_finding_and_exits_with_the_worst() {
     assert_eq!(output.status.code(), Some(1), "stderr: {}", stderr(&output));
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
-        "- co Midcup Error: Error file_type_disallowed at Players/03 - A (file=readme.doc)\n\
+        "- co Midcup Error: Error file_type_disallowed at Players/03 - A (file=readme.doc, case=unknown)\n\
          - co Midcup Error: Info export_identified (team=/co/, id=714)\n"
     );
     assert!(stderr(&output).is_empty(), "{}", stderr(&output));

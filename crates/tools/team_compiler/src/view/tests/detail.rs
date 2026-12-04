@@ -261,7 +261,7 @@ fn the_label_s_copy_messages_puts_the_export_s_log_lines_on_the_clipboard() {
         Some(
             "Warning - /co/ - shared_folder_orphaned at Boots/Solo\n\
              Info - /co/ - export_identified (team=/co/, id=714)\n\
-             Error - /co/ - file_type_disallowed at Players/03 - B (file=notes.exe)\n\
+             Error - /co/ - file_type_disallowed at Players/03 - B (file=notes.exe, case=unknown)\n\
              Error - /co/ - fpc_conflict at Players/07 - C"
         )
     );
