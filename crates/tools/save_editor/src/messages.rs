@@ -7,10 +7,11 @@
 
 use std::borrow::Cow;
 
-use aatf::Violation;
+use aatf::{Violation, ViolationKind};
 use pes_savefile::interchange::aesthetics_patch::PatchSkip;
 use pes_savefile::interchange::team_toml::ImportNote;
 use pes_savefile::model::names::display_name;
+use pes_savefile::model::roster_order_player_id;
 use pes_savefile::ops::compare::{PlayerDiff, TeamDiff};
 use pes_version::PesVersion;
 use studio_core::{CatalogRow, Disposition, Message, MessageCode, Scope, Severity};
@@ -72,7 +73,8 @@ pub(crate) enum Code {
     /// written (`path`, `error`).
     TeamsListReadOnly,
     /// `check-aatf`: one rule the team breaks under the ruleset (`team`; `player` for a
-    /// player's violation; `rule`, the rule's name in words; `problem`, what is wrong). The
+    /// player's violation; `expected` for a roster slot holding another player than its own;
+    /// `rule`, the rule's name in words; `problem`, what is wrong). The
     /// severity is the violation's, so `aatf_violation` sets it on the message it builds.
     AatfViolation,
     /// `check-aatf`: the ruleset's check itself failed on the team, which the other teams'
@@ -482,8 +484,9 @@ pub(crate) fn patch_skip(skip: PatchSkip) -> Message {
 }
 
 /// The message for one `check-aatf` violation of `team`, worded as the window's AATF rows
-/// word it: `player` is the rostered player's id when the violation names a slot,
-/// `severity` the violation's (a suggestion is filtered by the caller, which prints nothing
+/// word it: `players` are the team's, of whom the line names the violation's own and, for a
+/// slot holding the wrong one, the player who belongs there; `severity` is the violation's (a
+/// suggestion is filtered by the caller, which prints nothing
 /// for it), `rule` the rule's name in words and `problem` the sentence saying what is
 /// wrong, worded as `wording` says: tiers, brackets and systems by their labels in the rules
 /// the check ran under, stats as the checked save's game names them. A height row's lines
@@ -491,15 +494,24 @@ pub(crate) fn patch_skip(skip: PatchSkip) -> Message {
 /// in `problem`, each after `; `.
 pub(crate) fn aatf_violation(
     team: u32,
-    player: Option<u32>,
     players: &[ListedPlayer<'_>],
     violation: &Violation,
     wording: Wording<'_>,
     severity: Severity,
 ) -> Message {
     let mut context = vec![("team", team.to_string())];
-    if let Some(player) = player {
-        context.push(("player", player.to_string()));
+    if let Some(slot) = violation.slot {
+        let named = |player: &ListedPlayer<'_>| {
+            let name = display_name(player.name);
+            format!("{} - {} - {name}", player.id, player.number)
+        };
+        let held = players.iter().find(|player| player.slot == slot);
+        context.extend(held.map(|player| ("player", named(player))));
+        if matches!(violation.kind, ViolationKind::RosterOrder { .. }) {
+            let id = roster_order_player_id(team, slot);
+            let expected = players.iter().find(|player| player.id == id);
+            context.extend(expected.map(|player| ("expected", named(player))));
+        }
     }
     context.push(("rule", rule_name(&violation.kind).to_owned()));
     let mut problem = sentence(violation, team, wording);
@@ -587,8 +599,6 @@ pub(crate) fn message(code: Code, context: Vec<(&'static str, String)>) -> Messa
 
 #[cfg(test)]
 mod tests {
-    use aatf::ViolationKind;
-
     use super::*;
 
     #[test]
@@ -742,6 +752,15 @@ mod tests {
             severity,
             kind,
         };
+        // Slots 0 and 1 hold each other's players.
+        let swapped =
+            [(0, 71802, "Bob"), (1, 71801, "Alice")].map(|(slot, id, name)| ListedPlayer {
+                slot,
+                id,
+                number: u16::from(slot) + 10,
+                name,
+                height: 180,
+            });
         let stat = violation(
             Some(1),
             aatf::Severity::Error,
@@ -755,13 +774,12 @@ mod tests {
         assert_eq!(
             line(&aatf_violation(
                 718,
-                Some(71802),
-                &[],
+                &swapped,
                 &stat,
                 wording,
                 Severity::Error
             )),
-            "Error aatf_violation (team=718, player=71802, rule=Stat, \
+            "Error aatf_violation (team=718, player=71801 - 11 - Alice, rule=Stat, \
              problem=Attacking Prowess 82, over the 77 the rules allow)"
         );
         // The slot's player is the one the slot holds, which the sentence compares with
@@ -774,13 +792,13 @@ mod tests {
         assert_eq!(
             line(&aatf_violation(
                 718,
-                Some(71802),
-                &[],
+                &swapped,
                 &roster_order,
                 wording,
                 Severity::Error
             )),
-            "Error aatf_violation (team=718, player=71802, rule=Roster order, \
+            "Error aatf_violation (team=718, player=71802 - 10 - Bob, \
+             expected=71801 - 11 - Alice, rule=Roster order, \
              problem=the slot holds player 71802, not 71801)"
         );
         // A height quota under DBC7, whose `giga` system and `mid` bracket print as
@@ -836,7 +854,6 @@ mod tests {
         assert_eq!(
             line(&aatf_violation(
                 897,
-                None,
                 &records,
                 &quota,
                 dbc7_wording,
@@ -860,7 +877,6 @@ mod tests {
         assert_eq!(
             line(&aatf_violation(
                 893,
-                None,
                 &[],
                 &nearest,
                 dbc7_wording,

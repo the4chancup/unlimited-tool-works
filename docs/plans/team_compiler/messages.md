@@ -52,16 +52,8 @@ What exists of this is in `spec/team_compiler/messages.md` "Message structure".
   - `texture_type_mismatch`: the format the bytes are.
   - `export_tag_missing`: the two exact names to rename to.
 
-  The same holds for the other tools' catalogs:
-  - The Export upgrader's `custom_model_missing` and `settings_not_generated` gain no field,
-    their text alone naming the ways to a clean upgrade.
-  - `check-aatf`'s `aatf_violation` (`spec/save_editor.md`'s catalog): the player's name and
-    shirt number beside his id in its `player` context field. The rule's own fields stay as
-    the rules file spells them. `RosterOrder`, whose rule field is itself named `player` and
-    holds the same id, prints it once, as that context field with the name and number (today
-    the context field is skipped for it as the duplicate). Its `expected` gains the expected
-    player's name and number the same way: it is the one violation whose fix is finding two
-    players.
+  The same holds for the other tools' catalogs. The Export upgrader's `custom_model_missing` and
+  `settings_not_generated` gain no field, their text alone naming the ways to a clean upgrade.
 
 ### Catalog
 

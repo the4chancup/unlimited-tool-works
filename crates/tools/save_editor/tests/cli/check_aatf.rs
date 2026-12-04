@@ -94,7 +94,7 @@ fn a_warning_only_team_exits_0_and_a_clean_team_prints_nothing() {
             "official_warning.toml",
             vec!["--rules", warning_rules.as_str()],
             vec![
-                "Warning aatf_violation (team=714, player=71401, rule=Special rule, problem=Goalkeepers below giant: GK heights cannot be 194cm or more)",
+                "Warning aatf_violation (team=714, player=71401 - 1 - CARLOS!, rule=Special rule, problem=Goalkeepers below giant: GK heights cannot be 194cm or more)",
             ],
         ),
         ("official_legal.toml", Vec::new(), Vec::new()),
@@ -145,8 +145,10 @@ fn a_stats_line_names_the_stat_as_the_game_does() {
     assert_eq!(run.exit_code(), 1, "{:?}", run.messages());
     assert_eq!(
         run.messages(),
-        ["Error aatf_violation (team=714, player=71401, rule=Stat, \
-          problem=Attacking Prowess 82, over the 77 the rules allow)"]
+        [
+            "Error aatf_violation (team=714, player=71401 - 1 - CARLOS!, rule=Stat, \
+          problem=Attacking Prowess 82, over the 77 the rules allow)"
+        ]
     );
 }
 
@@ -190,7 +192,7 @@ fn teams_limits_the_check_to_the_named_teams_in_id_order() {
     // fielded in goal in preset 1 without an A there (rated A nowhere).
     assert!(
         messages.iter().any(|line| line
-            == "Error aatf_violation (team=704, player=70401, rule=Fielded position, \
+            == "Error aatf_violation (team=704, player=70401 - 1 - PLACEHOLDER, rule=Fielded position, \
                 problem=fielded at GK in preset 1 without an A rating (no position rated A))"),
         "{messages:?}"
     );
@@ -412,7 +414,7 @@ fn without_teams_a_team_outside_the_cup_is_left_out_and_named_it_is_checked() {
     assert_eq!(
         run.messages().first().map(String::as_str),
         Some(
-            "Error aatf_violation (team=300, player=70301, rule=Roster order, \
+            "Error aatf_violation (team=300, player=70301 - 1 - PLACEHOLDER, rule=Roster order, \
              problem=the slot holds player 70301, not 30001)"
         ),
         "{:?}",
@@ -587,9 +589,11 @@ fn a_roster_order_break_reports_the_held_and_expected_ids() {
     assert_eq!(
         breaks,
         [
-            "Error aatf_violation (team=701, player=70102, rule=Roster order, \
+            "Error aatf_violation (team=701, player=70102 - 1 - PLACEHOLDER, \
+             expected=70101 - 2 - PLACEHOLDER, rule=Roster order, \
              problem=the slot holds player 70102, not 70101)",
-            "Error aatf_violation (team=701, player=70101, rule=Roster order, \
+            "Error aatf_violation (team=701, player=70101 - 2 - PLACEHOLDER, \
+             expected=70102 - 1 - PLACEHOLDER, rule=Roster order, \
              problem=the slot holds player 70101, not 70102)",
         ],
         "{messages:?}"
@@ -725,7 +729,7 @@ fn an_imported_aatf_ruleset_is_read_from_the_data_directorys_rules_folder() {
 fn the_aatf_ruleset_setting_naming_vtl11_checks_against_vtl11() {
     /// VTL11's captain rule broken by team 701's captain, a Regular: a special the
     /// official ruleset does not have.
-    const VTL11_VIOLATION: &str = "Error aatf_violation (team=701, player=70101, rule=Special rule, problem=Regulars cannot be captain: Regulars can't be captain)";
+    const VTL11_VIOLATION: &str = "Error aatf_violation (team=701, player=70101 - 1 - PLACEHOLDER, rule=Special rule, problem=Regulars cannot be captain: Regulars can't be captain)";
 
     let sandbox = Sandbox::new("aatf_ruleset_vtl11");
     sandbox.fixture(PesVersion::Pes21, "EDIT");
