@@ -678,7 +678,10 @@ fn a_shared_tier_id_marks_the_rail_and_blocks_save() {
     click_labeled(&mut window, &frame.nodes, "Save", &mut view, &ctx);
     assert_file_unchanged(&path, &before);
     let frame = window.draw(&mut view, &ctx);
-    assert_shown(&frame, &["Not saved", "\"gold\""]);
+    assert_shown(
+        &frame,
+        &["Not saved", "tiers[1]: tier id \"gold\" is used twice"],
+    );
 
     // The dialog's OK dismisses it, then Undo clears the mark (the
     // Edit menu's Undo — the field's own undo would need focus, which

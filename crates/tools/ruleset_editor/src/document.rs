@@ -269,7 +269,8 @@ impl Document {
 
     /// Assembles the file (`aatf::assemble_file`), validates it as `open`
     /// does, and writes it to a temporary sibling renamed over `path`;
-    /// nothing is written when validation fails.
+    /// nothing is written when validation fails. A save ends the run of wheel
+    /// notches before it, so one undo never goes past it.
     pub(crate) fn save(&mut self, path: &Path) -> Result<(), SaveError> {
         let section = match &self.logic {
             Logic::Current => None,
@@ -283,6 +284,7 @@ impl Document {
         })?;
         self.path = Some(path.to_path_buf());
         self.saved = Some(self.snapshot());
+        self.history.run = None;
         Ok(())
     }
 }
@@ -691,10 +693,10 @@ mod tests {
     }
 
     /// Notches over one control join one undo entry until a second passes
-    /// with none, a notch comes over another control, or an undo.
+    /// with none, a notch comes over another control, an undo, or a save.
     #[test]
     fn a_run_of_notches_is_one_undo_entry() {
-        let (_path, mut doc) = open_official("notch_run");
+        let (path, mut doc) = open_official("notch_run");
         let opened = doc.ruleset.tiers[0].rate;
         notch(&mut doc, 1, 10, 0.0);
         notch(&mut doc, 1, 11, 1.0);
@@ -713,6 +715,12 @@ mod tests {
         notch(&mut doc, 1, 21, 4.1);
         assert!(doc.undo(), "a notch after an undo is an entry of its own");
         assert_eq!(doc.ruleset.tiers[0].rate, opened);
+
+        notch(&mut doc, 1, opened - 1, 5.0);
+        doc.save(&path).expect("saves");
+        notch(&mut doc, 1, opened - 2, 5.1);
+        assert!(doc.undo());
+        assert!(!doc.is_dirty(), "the undo stops at what was saved");
     }
 
     /// A run that ends where it started leaves no entry, and the next notch
