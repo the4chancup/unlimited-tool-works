@@ -10,7 +10,7 @@ use studio_core::widgets::{RADIO_ICON_WIDTH, add_enabled_ui, checkbox_without_te
 use team_widgets::names::{append_name, plain_format};
 
 use crate::session::Session;
-use crate::view::{Selection, abilities, group_on, info_strip, player_list};
+use crate::view::{Selection, abilities, group_on, info_strip, live_marks, player_list};
 
 use super::Cell as ActiveCell;
 use super::columns::{self, Cell, CellRead, Group, RowRead};
@@ -29,6 +29,22 @@ pub(super) struct SelectionState<'a> {
     pub(super) group: &'a mut Vec<(u32, u8)>,
     /// The table's sort, kept across frames and teams.
     pub(super) sort: &'a mut Option<Sort>,
+}
+
+/// What one draw of the table is of: the Show choices, the frame's
+/// generation and team, the rect it fills and Live AATF's held marks,
+/// bundled so `show` takes few parameters.
+pub(super) struct TableDraw<'a> {
+    /// The Show row's choices.
+    pub(super) shown: &'a columns::Shown<'a>,
+    /// The view's generation, the scroll area's salt.
+    pub(super) generation: u64,
+    /// The team the table shows.
+    pub(super) team_id: u32,
+    /// The rect the table fills.
+    pub(super) table: egui::Rect,
+    /// Live AATF's held check for `team_id`, when it is the table's.
+    pub(super) marks: Option<live_marks::MarksSource<'a>>,
 }
 
 /// A body row's height (the draft's `#squad-table td` 20px).
@@ -54,6 +70,13 @@ const HELD_PAD: f32 = 2.0;
 /// A held card chip's text inset from the chip's edge each side (the
 /// draft's `.chip` 5px padding).
 const CHIP_TEXT_PAD: f32 = 5.0;
+/// A cell mark's glyph size (the draft's `.sqmark` 19px).
+const CELL_MARK_SIZE: f32 = 19.0;
+/// A cell mark's opacity (the draft's `.sqmark` .4).
+const CELL_MARK_OPACITY: f32 = 0.4;
+/// The name cell mark's inset from the cell's right edge (the draft's
+/// `.sqname .sqmark` 4px padding).
+const NAME_MARK_INSET: f32 = 4.0;
 
 /// The columns' widths and the column headings' row's height: each
 /// column as wide as its widest text — an upward heading counting its
@@ -200,6 +223,8 @@ struct TableModel<'a> {
     placed: &'a [Placed<'a>],
     /// The rostered players in the table's row order.
     rows: &'a [RowRead<'a>],
+    /// Live AATF's held check for this team, when it is the table's.
+    marks: Option<live_marks::MarksSource<'a>>,
 }
 
 /// The rows of the players selected together, as indices in the table's
@@ -311,6 +336,35 @@ fn paint_selection(ui: &egui::Ui, rect: egui::Rect, selected: bool, active: bool
     }
 }
 
+/// `mark`'s glyph centred in `rect` at the draft's faint cell-mark size,
+/// or at the name cell's right end `NAME_MARK_INSET` in. Painted after
+/// the cell's fills and selection wash, before its text.
+fn paint_cell_mark(
+    ui: &mut egui::Ui,
+    rect: egui::Rect,
+    mark: Option<live_marks::FieldMark>,
+    name: bool,
+) {
+    let Some(mark) = mark else {
+        return;
+    };
+    let (glyph, color) = mark.glyph(ui.visuals());
+    let mut font = egui::TextStyle::Body.resolve(ui.style());
+    font.size = CELL_MARK_SIZE;
+    let color = color.gamma_multiply(CELL_MARK_OPACITY);
+    let galley = ui.painter().layout_no_wrap(glyph.to_string(), font, color);
+    let centre = if name {
+        egui::pos2(
+            rect.max.x - NAME_MARK_INSET - galley.size().x / 2.0,
+            rect.center().y,
+        )
+    } else {
+        rect.center()
+    };
+    ui.painter()
+        .galley(centre - galley.size() / 2.0, galley, color);
+}
+
 /// The table's draw (the draft's `squadTable`): one `ScrollArea`
 /// scrolling both ways over the whole table's size — the frozen
 /// columns' span and the heading rows' included — drawing only the rows
@@ -321,12 +375,16 @@ fn paint_selection(ui: &egui::Ui, rect: egui::Rect, selected: bool, active: bool
 pub(super) fn show(
     ui: &mut egui::Ui,
     session: &Session,
-    shown: &columns::Shown,
-    generation: u64,
-    team_id: u32,
-    table: egui::Rect,
+    draw: TableDraw<'_>,
     selection: &mut SelectionState,
 ) {
+    let TableDraw {
+        shown,
+        generation,
+        team_id,
+        table,
+        marks,
+    } = draw;
     let file = session.file();
     let Some(team) = file.team(team_id) else {
         return;
@@ -413,6 +471,7 @@ pub(super) fn show(
         team,
         placed: &placed,
         rows: &rows,
+        marks,
     };
     let output = {
         let mut table_ui = ui.new_child(egui::UiBuilder::new().max_rect(table));
@@ -692,6 +751,12 @@ pub(super) fn show(
         .skip(shown_rows.start)
     {
         let y = inner.min.y + heading_height + index as f32 * ROW_HEIGHT - shown_offset.y;
+        let row_marks = table_model.marks.map(|source| source.row(row.slot));
+        let name_mark = row_marks.and_then(|marks| {
+            live_marks::field_mark(&marks, |kind| columns::name_carries(kind, row, &cols))
+        });
+        let pos_mark =
+            row_marks.and_then(|marks| live_marks::field_mark(&marks, columns::pos_carries));
         frozen_ui.put(
             egui::Rect::from_min_size(
                 egui::pos2(inner.min.x, y),
@@ -700,6 +765,11 @@ pub(super) fn show(
             egui::Label::new(egui::RichText::new(player_list::roster_place(row.slot)).weak())
                 .wrap_mode(egui::TextWrapMode::Extend),
         );
+        let name_cell = egui::Rect::from_min_size(
+            egui::pos2(inner.min.x + FROZEN_WIDTHS[0], y),
+            egui::vec2(FROZEN_WIDTHS[1], ROW_HEIGHT),
+        );
+        paint_cell_mark(&mut frozen_ui, name_cell, name_mark, true);
         let mut name = egui::text::LayoutJob::default();
         match row.player {
             Some(player) => append_name(&mut name, &player.name, &body),
@@ -717,11 +787,13 @@ pub(super) fn show(
             .player
             .and_then(|player| POSITIONS.get(usize::from(player.positions.registered)))
             .map_or("?", |code| *code);
+        let pos_cell = egui::Rect::from_min_size(
+            egui::pos2(inner.min.x + FROZEN - FROZEN_WIDTHS[2], y),
+            egui::vec2(FROZEN_WIDTHS[2], ROW_HEIGHT),
+        );
+        paint_cell_mark(&mut frozen_ui, pos_cell, pos_mark, false);
         frozen_ui.put(
-            egui::Rect::from_min_size(
-                egui::pos2(inner.min.x + FROZEN - FROZEN_WIDTHS[2], y),
-                egui::vec2(FROZEN_WIDTHS[2], ROW_HEIGHT),
-            ),
+            pos_cell,
             egui::Label::new(position).wrap_mode(egui::TextWrapMode::Extend),
         );
         // The frozen span's one hit region per row, made after its Labels
@@ -738,6 +810,23 @@ pub(super) fn show(
                     .with(("squad frozen row", team.id, row.slot)),
                 egui::Sense::click(),
             );
+            let tip = response.hover_pos().and_then(|pos| {
+                let marks = table_model.marks?.row(row.slot);
+                if pos.x >= inner.min.x + FROZEN - FROZEN_WIDTHS[2] {
+                    live_marks::field_mark(&marks, columns::pos_carries)
+                } else if pos.x >= inner.min.x + FROZEN_WIDTHS[0]
+                    && pos.x < inner.min.x + FROZEN_WIDTHS[0] + FROZEN_WIDTHS[1]
+                {
+                    live_marks::field_mark(&marks, |kind| columns::name_carries(kind, row, &cols))
+                } else {
+                    None
+                }
+                .map(|mark| mark.tooltip)
+            });
+            let response = match tip {
+                Some(tip) => response.on_hover_text(tip),
+                None => response,
+            };
             if response.clicked()
                 && let Some(pos) = response.interact_pointer_pos()
             {
@@ -800,6 +889,7 @@ fn cells(
         .map_or(FROZEN, |placed| placed.x + placed.w);
     for (index, row) in table.rows.iter().enumerate().take(last).skip(first) {
         let top = origin.y + heading_height + index as f32 * ROW_HEIGHT;
+        let row_marks = table.marks.map(|source| source.row(row.slot));
         for (at, placed) in table.placed.iter().enumerate() {
             if !placed.in_view(viewport.min.x, viewport.width()) {
                 continue;
@@ -811,9 +901,13 @@ fn cells(
             let column = at + 1;
             let washed = selected_cell(index, column, picked, selection.cell, active_row);
             let active = index == active_row && column == selection.cell.column;
+            let mark = row_marks.and_then(|marks| {
+                live_marks::field_mark(&marks, |kind| placed.column.carries(kind, row))
+            });
             match placed.column.cell(row) {
                 Cell::Text(text) => {
                     paint_selection(ui, rect, washed, active);
+                    paint_cell_mark(ui, rect, mark, false);
                     ui.put(
                         rect,
                         egui::Label::new(text).wrap_mode(egui::TextWrapMode::Extend),
@@ -846,6 +940,7 @@ fn cells(
                         ui.painter().rect_filled(rect, 0.0, fill);
                     }
                     paint_selection(ui, rect, washed, active);
+                    paint_cell_mark(ui, rect, mark, false);
                     ui.put(
                         rect,
                         egui::Label::new(
@@ -856,6 +951,7 @@ fn cells(
                 }
                 Cell::Check(on) => {
                     paint_selection(ui, rect, washed, active);
+                    paint_cell_mark(ui, rect, mark, false);
                     let mut on = on;
                     ui.scope_builder(
                         egui::UiBuilder::new().max_rect(rect).layout(
@@ -886,6 +982,8 @@ fn cells(
                             ),
                             egui::StrokeKind::Inside,
                         );
+                        // Over the chip's fill, which would hide it.
+                        paint_cell_mark(ui, rect, mark, false);
                         ui.scope_builder(
                             egui::UiBuilder::new()
                                 .max_rect(egui::Rect::from_min_max(
@@ -918,6 +1016,20 @@ fn cells(
                     .with(("squad scroll row", table.team.id, row.slot)),
                 egui::Sense::click(),
             );
+            let tip = response.hover_pos().and_then(|pos| {
+                let x = pos.x - origin.x;
+                let column = table
+                    .placed
+                    .iter()
+                    .find(|placed| x >= placed.x && x < placed.x + placed.w)?;
+                let marks = table.marks?.row(row.slot);
+                live_marks::field_mark(&marks, |kind| column.column.carries(kind, row))
+                    .map(|mark| mark.tooltip)
+            });
+            let response = match tip {
+                Some(tip) => response.on_hover_text(tip),
+                None => response,
+            };
             if response.clicked()
                 && let Some(pos) = response.interact_pointer_pos()
             {
