@@ -2302,6 +2302,8 @@ and no phase closes with one outstanding.
       loop runs on the fixed code since 20:46. The overseer joined claude-config-share as
       its own part, installed only when named (`c68b3dd`, `4038738`), less the slicer's test, which holds an email address the
       share refuses (the maintainer's file).
+    - [ ] **timeouts** 2026-12-04, two firings (176 and 184) reached the run's 30-minute limit and gave no answer, so those two 50-minute windows went unread.
+      Cause not found yet: firing 185 answered a window of firing 184's size in 16 minutes
   - [x] **launchcheck** 2026-11-29, in claude-config-share `7923384`, awaiting the push
     yes. Its first use refused a launch beside one cargo job counted four times, since
     cargo-mutants starts several builds: a job now counts once for its whole tree of cargo,
