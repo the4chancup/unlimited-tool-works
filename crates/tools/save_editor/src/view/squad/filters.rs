@@ -7,6 +7,7 @@
 
 use studio_core::widgets::checkbox;
 
+use crate::settings::default_squad_groups;
 use crate::view::{SaveView, abilities};
 
 use super::columns::Group;
@@ -61,14 +62,13 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView) -> egui::Rect {
                                 set_group(&mut view.squad_groups, key, shown);
                             }
                         }
-                        if ui.button("All").clicked() {
-                            for &group in &groups {
-                                set_group(&mut view.squad_groups, group.key(), true);
+                        // Every group, the one this ruleset has no box for
+                        // included: another ruleset's table shows it.
+                        let all = ui.button("All").clicked();
+                        if all || ui.button("None").clicked() {
+                            for key in default_squad_groups() {
+                                set_group(&mut view.squad_groups, &key, all);
                             }
-                        }
-                        if ui.button("None").clicked() {
-                            view.squad_groups
-                                .retain(|shown| !groups.iter().any(|group| group.key() == shown));
                         }
                         // The draft's `.vsep`: a 1-point line in the
                         // frame's stroke, stretched to the row's height
