@@ -28,8 +28,8 @@ from game import GAMES, pids_of
 
 # Per game: the test slot, relative to the install folder in game.py's GAMES, and the SHA-256 of
 # the file the install holds there, the one revert restores. PES 17's slot is the last entry of
-# its DpFileList (the highest priority); its own file is a leftover Fox face package of about
-# 100 MB. A game gets an entry here once its slot and that file's hash are known.
+# its DpFileList (the highest priority); its own file is a cup CPK of about 2 GB. A game gets an
+# entry here once its slot and that file's hash are known.
 TEST_SLOTS = {
     # PES 16's slot is the last entry of its DpFileList too, and holds the cup's 6 KB placeholder
     # CPK.
@@ -39,7 +39,7 @@ TEST_SLOTS = {
     },
     "17": {
         "file": "download/4cc_90_test.cpk",
-        "original_sha256": "b1eb59079817d8d3aedc7b0714b1ed8cadc6d786f1269bec9abc43e49bd93a2a",
+        "original_sha256": "01dae396b8bd85b17eaffe36128895ea915ff0f88fc60728e7ec708303bbe43e",
     },
     # PES 19's and 21's slots are the last entries of their
     # DpFileLists too; each holds the cup's 6 KB placeholder CPK.

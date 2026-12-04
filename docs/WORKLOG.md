@@ -209,7 +209,9 @@ One line per piece of work in flight; the items below hold the detail.
   with no kits (`nokits`), the models that a failed merge could not join (`parts`), the first run that picks the PES last
   played (`8.22g`) and more context in five findings (`context`), reviewed. What only a compile reported moves into `check`: a
   model's missing textures (`fmdl`), reviewed; two teams replacing one collar (`collars`), reviewed; a kit's missing colors and an
-  enlarged logo (`kits`), its review next; a texture set with no file for a kit (`variants`), its review next.
+  enlarged logo (`kits`), in review; a texture set with no file for a kit (`variants`), in review; two shared folders holding
+  different textures of one name (`conflict`), with its sidekick. On PES 2017, collar IDs past the stock ones are tried in game
+  (`collarids/game`).
 - The Save editor's portraits read again when UTW comes back into view (`portraits`), reviewed, on its branch until 0.0.3 is cut.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
@@ -5325,16 +5327,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **variants** 2026-12-04 a texture set with no file for one of the export's kits (`kit_variant_missing`) is
         reported by `check`. SWE-2 Flash, landed first time; the lead made its path lookup shorter and undid a change that would have
         given an export whose folder is spelled `common/` two tasks for it. `d1ecc2b87`, merged into `sk/findings` (`705d44acb`)
-        - [ ] **S1variants** its SWE-2.1 round, not started: the brief is `.tmp/lead/s1variants.md`, for the worktree
+        - [~] **S1variants** its SWE-2.1 round, running: the brief is `.tmp/lead/s1variants.md`, for the worktree
           `4cc-studio-temp/sk_squad_s3a` (`fill_brief.py s1variants`). Then the batched Astra round
-      - [ ] **conflict** two shared folders a player links, holding one texture path with different pictures
+      - [~] **conflict** two shared folders a player links, holding one texture path with different pictures
         (`shared_texture_conflict`, an Error that leaves the player out), are reported by `check`. Its brief is
-        `.tmp/lead/brief_conflict.md`, for a worktree on `sk/findings` with `variants` merged
+        `.tmp/lead/brief_conflict.md`, with its SWE-2 Flash sidekick on `sk/conflict` (`4cc-studio-temp/sk_squad_s2b`)
       - [x] **kits** 2026-12-04 a kit with neither two listed colors nor a main texture (`kit_colors_missing`), and a logo too small
         for the sizes made from it (`logo_upscaled`), are reported by `check`. The compile keeps the first for a main texture
         whose shirt has no opaque pixel, which takes a decode to see. The lead's, `962aa1cb3`, merged into `sk/findings`
         (`9241d2870`)
-        - [ ] **S1kits** its SWE-2.1 round, not started: the brief is `.tmp/lead/s1kits.md`, for the worktree
+        - [~] **S1kits** its SWE-2.1 round, running: the brief is `.tmp/lead/s1kits.md`, for the worktree
           `4cc-studio-temp/sk_squad_s2a` (`fill_brief.py s1kits`). Then the batched Astra round
       - [ ] **kitconfigs** [after kits] the three findings on an installed kit config: `kit_config_fpc_unpatched`,
         `kit_config_collar_unpatched`, `kit_config_version_clamped`. `check` reads the installed CPKs' file lists and no
@@ -5719,11 +5721,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   a compile installed its CPK while the pitch showed the old portraits, and the new ones were there on coming back from another tool
   - [x] **S1portraits** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: four accepted, fixed in `a36e59f4d`. Then the batched
     Astra round
-- [ ] **collarids** (8.51, the maintainer, 2026-12-04) the suite's own collars, the referees' marker (77) and FPC's empty one (105),
+- [~] **collarids** (8.51, the maintainer, 2026-12-04) the suite's own collars, the referees' marker (77) and FPC's empty one (105),
   move to IDs no stock collar has, such as 255, if the games load them. The teams then get 77 and 105 back.
   - Known: PES 2021 drew a model under ID 200, and a plain neckline for 201, which had no model (2026-10-10). On PES 2015, whose stock
     collars end at 101, the cup's FPC kits already wear 105
-  - [ ] **collarids/game** an in-game run on PES 2017 with a visible model under 255 and under 200, to tell "no ID past the stock set"
+  - [~] **collarids/game** an in-game run on PES 2017 with a visible model under 255 and under 200, to tell "no ID past the stock set"
     from "not 255". The test CPK is built, its models put there by the data directory's `overrides/`, and the run's brief is
     `.tmp/lead/ingame_collarids.md` (SWE-2.1). Then the same on a Fox game, with a referee wearing the marker under 255:
     `E:\PES2019` has no DLC, so its files would go through Sider
