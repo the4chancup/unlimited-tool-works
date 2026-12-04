@@ -658,6 +658,37 @@ fn two_findings_of_one_severity_stand_by_code() {
 
 // TC-GUI-09
 #[test]
+fn a_passed_through_finding_s_window_says_kept_anyway() {
+    let mut scene = Scene::new();
+    scene.rows[0].label.messages = vec![
+        disposed(
+            finding(
+                "file_not_used",
+                Severity::Warning,
+                folder("Boots/Solo"),
+                &[],
+            ),
+            Disposition::PassedThrough,
+        ),
+        disposed(
+            finding(
+                "fpc_conflict",
+                Severity::Error,
+                folder("Players/03 - B"),
+                &[],
+            ),
+            Disposition::DropFolder,
+        ),
+    ];
+    let at = spots(&scene.idle());
+    let (_, drawn) = scene.click(at.label);
+    drawn.one("Kept anyway.");
+    drawn.one("The folder is left out. Keep one marker.");
+    assert!(drawn.all("The file is left out.").is_empty());
+}
+
+// TC-GUI-09
+#[test]
 fn a_catalog_text_s_code_spans_paint_in_the_monospace_font() {
     let mut scene = Scene::new();
     let at = spots(&scene.idle());

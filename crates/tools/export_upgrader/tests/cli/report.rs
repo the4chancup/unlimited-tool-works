@@ -27,7 +27,7 @@ fn each_other_file_is_named_and_dropped() {
     for path in ["Other/readme.txt", "Other/docs/scan.pdf"] {
         assert!(
             stdout.contains(&format!(
-                "- co Spring: Warning leftover_dropped at {path}\n"
+                "- co Spring: Warning leftover_dropped at {path}: file left out\n"
             )),
             "{path} not in:\n{stdout}"
         );
