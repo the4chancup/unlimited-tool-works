@@ -1378,6 +1378,7 @@ fn toolbar(
     let arrow_step = if modal_up
         || gesture
         || view.session.is_none()
+        || view.squad
         || view.changes_list.is_some()
         || view.tactics.popover_area().is_some()
         || ui.ctx().memory(|memory| memory.focused()).is_some()
@@ -1533,6 +1534,10 @@ fn toolbar(
         // edits into that entry. A key that moved nothing leaves it be.
         surrender_focus(ui);
         view.reveal_selected = Some(reveal_for(view.selected));
+        // On Squad the page's new player is the table's active cell's.
+        if view.squad {
+            view.squad_cell.follow = true;
+        }
     }
     if let Some(forward) = arrow_step
         && player_list::step_selection(view, forward, 1)
