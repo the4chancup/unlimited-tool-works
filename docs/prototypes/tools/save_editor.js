@@ -5553,7 +5553,7 @@ function squadColumns(team) {
   const num = (key, group, label, get, put, min, max, field) =>
     ({ key, group, label, kind: "num", get, put, min, max, field });
   const shown = (stored, max) => [stored + 1, max];
-  const cardFields = { skills: ["skills", "cards"], aside: ["aside", "cards"], com: ["com_styles"] };
+  const cardFields = { skills: ["skills", "cards"], aside: ["skills", "aside", "cards"], com: ["com_styles", "cards"] };
   const card = (group, list, k) => ({ key: group + ":" + k, group, label: cardName(k), kind: "check",
     field: cardFields[group], markOn: p => list(p).includes(k),
     get: p => list(p).includes(k),

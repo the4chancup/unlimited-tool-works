@@ -184,6 +184,16 @@ fn the_show_row_by_clicks() {
         1,
         "72207's Heading alone: {cells:?}"
     );
+    // The n-th card of every player stands in the n-th column.
+    let left = |name: &str, card: &str| {
+        row_cells(&nodes, name)
+            .into_iter()
+            .find(|node| node.value() == Some(card))
+            .and_then(|node| node.bounds())
+            .unwrap_or_else(|| panic!("{name} holds {card}"))
+            .x0
+    };
+    assert_eq!(left("P72207", "Heading"), left("P72203", "Heading"));
     for name in ["P72204", "P72210"] {
         let cells = row_texts(&nodes, name);
         assert!(
@@ -442,6 +452,25 @@ fn no_box_for_a_group_the_ruleset_lacks() {
             "no {absent} box"
         );
     }
+
+    // None and All reach the tricks' group all the same, and leave a group
+    // only a later version knows.
+    view.squad_groups.push("later".to_owned());
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::Button, "None"),
+        &mut view,
+    );
+    assert_eq!(view.squad_groups, ["later"]);
+    let nodes = draw(&mut window, &mut view);
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::Button, "All"),
+        &mut view,
+    );
+    let mut every = vec!["later".to_owned()];
+    every.extend(crate::settings::default_squad_groups());
+    assert_eq!(view.squad_groups, every);
 }
 
 // With None clicked no upward heading is left to give the headings'
