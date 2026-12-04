@@ -1405,7 +1405,7 @@ fn toolbar(
     if (save_key || save_as_key)
         && let Some(typing) = view.squad_typing.take()
     {
-        squad::write_typed(view, &typing);
+        squad::write(view, &squad::Edit::Typed(typing));
     }
     // A shortcut consumed over an open menu closes it, as an entry
     // click does: else it floats over the view or dialog the shortcut
