@@ -1519,8 +1519,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         Flash's version worked, and the lead fixed a fault its brief had caused (the game's own
         `player-dummy.png` no longer loaded) and made it smaller. The built window draws PES 2017's texture
         - [x] **S1pitch** the first SWE-2.1 round over it: six accepted, fixed in `a7d0f75df`
-        - [~] **S2pitch** the second, in the same worktree (`.tmp/s2pitch.md`). Then one Astra round, after
-          release 0.0.3's
+        - [x] **S2pitch** 2026-12-04 the second, which ends the SWE loop: four accepted, fixed in `03bf0d459`
+          (a range of pictures opened the game's CPKs again for each one). Then one Astra round, after release
+          0.0.3's
     - [x] **writer** 2026-12-04 the writer, checked in the game
       - [x] **texture** a pack written back, with a texture replaced. SWE-2 Flash, landed first time;
         merged 2026-12-04 (`1eb0c343`). Every stock pack at hand, written unchanged, is its payload
@@ -5293,8 +5294,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [~] **closest** the field, built on the branch `sk/closest` in `4cc-studio-temp/sk_squad_s3a`
         (`384a287dc`), which merges after release 0.0.3 is cut
         - [x] **S1closest** its first SWE-2.1 round: five accepted, fixed in `6767eedac`
-        - [ ] **S2closest** the second: its brief is ready (`.tmp/s2closest.md` there), and it starts once
-          `launchcheck.py swe21` allows another session. Then one Astra round, batched with the
+        - [~] **S2closest** the second (`.tmp/s2closest.md` there). Then one Astra round, batched with the
           branches' others
     - [ ] 8.22c the deep check runs every check whose inputs exist before a compile
       (`plans/team_compiler/gui.md` "Deep check": a gap, not a proposal): first an audit of
@@ -5310,7 +5310,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `fmdl_texture_not_found` and `fmdl_texture_kit_path` move from the compile's Models task to the
         validation pass both run. Its brief is written (`.tmp/lead/brief_fmdl.md`, its scenario TC-TEX-23 in
         `.tmp/lead/tc_tex_23.md`); it starts from `sk/findings`
-      - [ ] **collars** [after fmdl] `collar_id_conflict` between two exports, `kit_collar_reserved`
+      - [ ] **collars** [after fmdl] `collar_id_conflict` between two exports, `kit_collar_reserved`. Its brief
+        is written (`.tmp/lead/brief_collars.md`); the lead first has TC-CMN-03 and TC-REF-07 say that `check`
+        finds the same
       - [ ] **variants** [after collars] `kit_variant_model_left_out`, `kit_variant_missing`,
         `kit_variant_mtl_differs`, `shared_texture_conflict`
       - [ ] **kits** [after variants] `kit_colors_missing`, `logo_upscaled`, and the three findings on an
