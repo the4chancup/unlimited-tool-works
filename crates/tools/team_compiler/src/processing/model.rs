@@ -19,7 +19,7 @@ use vtree::ScopePath;
 
 use super::conversion::{ConvertedMaterials, fmdl_for_fox, model_for_fox};
 use super::materialize::PackageFiles;
-use super::{CompileContext, Finding, TaskFailure, TaskFiles, take};
+use super::{CompileContext, Finding, TaskFailure, TaskFiles, disagreeing_parts, take};
 use crate::bins::installed::InstalledPaths;
 use crate::deep::named_on_folder;
 use crate::face_diff;
@@ -1024,7 +1024,7 @@ fn merge_parts(parts: &[FmdlFile], names: &[String]) -> Result<FmdlFile, TaskFai
 /// The task failure `error` is, its `parts` context naming the models `merge` was given at
 /// the positions the error carries, joined with `, ` in its order.
 fn merge_failure(error: MergeError, parts: &[String]) -> TaskFailure {
-    let pair = |positions: [usize; 2]| format!("{}, {}", parts[positions[0]], parts[positions[1]]);
+    let pair = |positions| disagreeing_parts(parts, positions);
     match error {
         MergeError::MaterialConflict { name, parts } => TaskFailure {
             code: Code::MergeMaterialConflict,

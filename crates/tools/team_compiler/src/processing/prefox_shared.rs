@@ -44,7 +44,7 @@ use super::prefox_face::{
     FolderPlaces, MaterialPlaces, add_environment_map, directory_below, insert, point_materials,
     point_reserved_kit_stems, read_materials, rewritten_materials,
 };
-use super::{CompileContext, Finding, TaskFailure, TaskFiles, take};
+use super::{CompileContext, Finding, TaskFailure, TaskFiles, disagreeing_parts, take};
 use crate::deep::named_on_folder;
 use crate::face_xml::{XmlEntry, glove_xml, ratio};
 use crate::messages::Code;
@@ -576,7 +576,7 @@ fn boots_files(
 /// The task failure `error` is, its `parts` context naming the models `merge` was given at
 /// the positions the error carries, joined with `, ` in its order.
 fn merge_failure(error: MergeError, parts: &[String]) -> TaskFailure {
-    let pair = |positions: [usize; 2]| format!("{}, {}", parts[positions[0]], parts[positions[1]]);
+    let pair = |positions| disagreeing_parts(parts, positions);
     match error {
         MergeError::MaterialConflict { name, parts } => TaskFailure {
             code: Code::MergeMaterialConflict,
@@ -791,6 +791,15 @@ mod tests {
                     )
                 ]
             )
+        );
+        // One model defining a material twice, each time differently.
+        let own = MergeError::MaterialConflict {
+            name: "skin".to_owned(),
+            parts: [1, 1],
+        };
+        assert_eq!(
+            failure_of(merge_failure(own, &names())).1[1],
+            ("parts", "Boots/Twin/b_boots.model".to_owned())
         );
         let bone = MergeError::SkeletonConflict {
             name: "sk_head".to_owned(),

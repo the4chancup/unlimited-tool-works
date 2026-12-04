@@ -470,6 +470,16 @@ fn take(files: &mut TaskFiles, file: &FileDescriptor) -> Vec<u8> {
         .expect("the coordinator reads every file `TaskKind::files` lists, each once")
 }
 
+/// The models at `positions` in `names`, the order a merge was given them in, joined with `, `:
+/// one name alone when a model disagrees with itself.
+fn disagreeing_parts(names: &[String], [first, second]: [usize; 2]) -> String {
+    if first == second {
+        names[first].clone()
+    } else {
+        format!("{}, {}", names[first], names[second])
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::{BTreeSet, HashSet};

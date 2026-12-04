@@ -1290,8 +1290,7 @@ fn file_role_messages(
             vec![("file", deep::relative(&file.path, path))],
         ));
         let linked = common_link_name(name);
-        let model = linked.as_deref().unwrap_or(name);
-        let stem = file_stem(model);
+        let stem = file_stem(linked.as_deref().unwrap_or(name));
         if code == Code::FmdlFclHairFallback
             && let Some(misplaced) = misplaced_type(stem)
         {
@@ -1304,7 +1303,7 @@ fn file_role_messages(
                 Disposition::Keep,
                 vec![
                     ("file", deep::relative(&file.path, path)),
-                    ("rename", format!("new_{misplaced}{}", &model[stem.len()..])),
+                    ("rename", format!("new_{misplaced}{}", &name[stem.len()..])),
                 ],
             ));
         }
@@ -1547,7 +1546,7 @@ mod tests {
                 "Warning model_name_type_misplaced [Keep] at Players/03 - A (file=boots - Copy.fmdl, rename=new_boots.fmdl)",
                 "Warning skl_no_slot [Keep] at Players/03 - A (file=boots_oral.skl)",
                 "Info fmdl_fcl_hair_fallback [Keep] at Players/03 - A (file=glove_l2.fmdl.common)",
-                "Warning model_name_type_misplaced [Keep] at Players/03 - A (file=glove_l2.fmdl.common, rename=new_glove_l.fmdl)",
+                "Warning model_name_type_misplaced [Keep] at Players/03 - A (file=glove_l2.fmdl.common, rename=new_glove_l.fmdl.common)",
             ]
         );
         assert_eq!(names(&export, PesVersion::Pes17), Vec::<String>::new());
