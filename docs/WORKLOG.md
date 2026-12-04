@@ -196,9 +196,9 @@ One line per piece of work in flight; the items below hold the detail.
   selection, merged (`9f8e8bfe`); `hide`, the screen kept out of release 0.0.3, merged
   (`0340f4f1`), and the selection seen beside the draft (`look4`); sorting (`s2a`) merged
   (`70d996a6`), the Show row (`s2b`) merged, and the first slices' review (`S1squad`)
-  closed; Live AATF's marks (`s2c`) run, and the look (`look5`) is next.
+  closed; Live AATF's marks (`s2c`) and the look's fixes (`fixlook5`) merged; the cell keys (`s3a`) next.
 - The pitch from the game's own texture (`PITCH`): the draft of its reader, left since
-  November, is reviewed (`S1apk`), and being finished (`reader/crate`).
+  November, is finished and merged (`reader/crate`); the Tactics screen draws from it after release 0.0.3.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
   first").
@@ -1490,12 +1490,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       this slice to start from or discard
       - [x] **S1apk** 2026-12-03 the SWE-2.1 round over that draft: the slice starts from it.
         Six accepted, for the slice's brief (`.tmp/duck_rulings.md`)
-      - [~] **crate** the draft finished, with no user yet, so nothing in release 0.0.3 changes. On
-        SWE-2 Flash since 2026-12-04 in `4cc-studio-temp/sk_apkreader` (branch `sk/apkreader`,
-        brief and log `.tmp/brief_apkreader.{md,run.log}` there)
+      - [x] **crate** the draft finished, with no user yet, so nothing in release 0.0.3 changes. SWE-2
+        Flash, landed first time; merged 2026-12-04 (`97dcf42a`). Every PES 2014 to 2021 pack at
+        hand reads, its pitch at the plan's size
       - [ ] **tactics** [after crate] the Tactics screen's pitch, once release 0.0.3 is cut
-    - [ ] **writer** [after reader] the writer, ending in the in-game check its plan's "Tests"
-      names
+    - [ ] **writer** [after reader/crate] the writer, ending in the in-game check its plan's "Tests"
+      names. The paid round over the crate, owed since the reader merged, reads both halves together
+      - [x] **texture** a pack written back, with a texture replaced. SWE-2 Flash, landed first time;
+        merged 2026-12-04 (`1eb0c343`). Every stock pack at hand, written unchanged, is its payload
+        byte for byte
+      - [~] **region** [after texture] a region replaced (a member's pitch). On SWE-2 Flash since
+        2026-12-04 in `4cc-studio-temp/sk_apkwriter` (branch `sk/apkregion`, brief and log
+        `.tmp/brief_apkregion.{md,run.log}` there)
+      - [ ] **ingame** [after region] the check in the game its plan's "Tests" names
 14. [ ] **EXPLORER** [after PITCH] The PES file explorer (`plans/core/development_plan.md` "Unscheduled tools"), medium
     priority, from two tools: Jenkey's PES File Explorer for PES 2014
     (`C:/Data/4cc/0Tools/S_File_Explorer_2014`; native and BoxedApp-packed, so evidence by
@@ -1699,27 +1706,35 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         SE-GUI-97's Cards held clause). SWE-2 Flash, 73 minutes, landed first time; merged
         2026-12-04 (`222ce55c`). The lead's review took out the first frame's jump: the row was
         drawn at the left until its width was known
-      - [ ] **look5** [after s2b] the built window beside the draft: the sort's triangle and
-        lighter column, the Show row, the cards held. The draft's captures come from
-        `.tmp/s2b/draft_show.py`, the built window's as `look4`'s did (`.tmp/look4/`). The fixes it
-        calls for wait for `s2c`, which owns the same files
-      - [~] **s2c** [after s2b] Live AATF's marks (SE-GUI-101). On SWE-2 Flash since 2026-12-04 in
-        `4cc-studio-temp/sk_squad_s2c` (branch `sk/squad_s2c`, brief and log
-        `.tmp/brief_squad_s2c.{md,run.log}` there)
+      - [x] **look5** [after s2b] the built window beside the draft: the sort's triangle and
+        lighter column, the Show row, the cards held. Seen 2026-12-04 on a build of `a0d7c538`,
+        /tsab/ of the PES 2017 save (captures and scripts in `.tmp/look5/`): the Show row, the
+        sort's triangle and its heading match. Two differences, for `fixlook5`
+      - [x] **fixlook5** what `look5` found, the lead's, merged 2026-12-04 (`f70923ef`): the rows' lines show
+        as drafted, and end at the last column
+      - [x] **s2c** Live AATF's marks (SE-GUI-101). SWE-2 Flash, 43 minutes, landed first time; merged
+        2026-12-04 (`f70923ef`). The lead's review put a held card's mark over the card's fill, took out an
+        empty tooltip and wrote SE-GUI-101's test out in full
+      - [ ] **look6** [after s2c] the built window beside the draft: the marks, and `fixlook5`'s lines.
+        The PES 2017 save under the official ruleset, Live AATF on
+      - [ ] **S1s2** [after s2c] the SWE-2.1 round over `s2`. Its Settled list says the headings are
+        painted over the scroll area's top
     - [ ] **s3** [after s2] keys and block edits, the selected players' rows taking the
       edits, each write one `Session::edit_entries`, in three slices:
-      - [ ] **s3a** the keys that move the active cell and the block of cells Shift or a drag
-        selects, no edit yet (SE-GUI-109): its brief is drafted
-        (`.tmp/lead/brief_squad_s3a.md`), to be read against the merged code before it goes
-        out. Until it lands, the arrow keys on Squad move the selection of the player list,
+      - [~] **s3a** the keys that move the active cell and the block of cells Shift or a drag
+        selects, no edit yet (SE-GUI-109). On SWE-2 Flash since 2026-12-04 in
+        `4cc-studio-temp/sk_squad_s3a` (branch `sk/squad_s3a`, brief and log
+        `.tmp/brief_squad_s3a.{md,run.log}` there). Until it lands, the arrow keys on Squad move the selection of the player list,
         which is hidden there
       - [ ] **s3b** [after s3a] typed values written into the block (SE-GUI-98, SE-GUI-108's
-        typing)
+        typing): its brief is drafted (`.tmp/lead/brief_squad_s3b.md`), to be read against the
+        merged code before it goes out
       - [ ] **s3c** [after s3b] the cards' boxes and the Captain radio live, as the draft's
         `.sqbox` and `.sqradio` are, and Space (SE-GUI-99, SE-GUI-108's box): until then they
         are drawn disabled, so egui fades them below the draft's colours, and the box is
         egui's 14 points against the draft's 12 (seen in `look2`, 2026-12-01)
-    - [ ] **s4** [after s3] the pick lists
+    - [ ] **s4** [after s3] the pick lists, and a choice typed over its cells (LB over Pos), as
+      the draft's `squadParse` takes it
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
@@ -2078,10 +2093,11 @@ and no phase closes with one outstanding.
     each condition, red against the old hook. claude-config-share `160b442`; its round is
     `S1guard`'s (`PREVENTION.md`, the log's row on a discarding git command);
   - [ ] **S1guard** [after review1] one SWE-2.1 round over the commit-message gate, the
-    discard guard, the refusal of a sleep loop on a background task's output file and the
-    refusal of a script written by a heredoc and run in the same call, which the lead added
-    to its own Bash hook (`~/.claude/tools/background_guard.py`, claude-config-share
-    `4a472b7`, `160b442`, `9822109` and `c5e62dd`, the last one's perturbation list
+    discard guard, the refusal of a sleep loop on a background task's output file, the
+    refusal of a script written by a heredoc and run in the same call, and the refusal of a
+    bare `python -`, which the lead added to its own Bash hook
+    (`~/.claude/tools/background_guard.py`, claude-config-share `4a472b7`, `160b442`,
+    `9822109`, `c5e62dd` and `0aa3b6b`, the perturbation list of `c5e62dd`
     `.tmp/lead/perturb_guard_script.py`, every perturbation red): the hook refuses commands, so it is a script of the lead's own and owes its
     round like one in this repository. The same round covers the Devin lead's heredoc hook
     and its test (`drills/heredoc`), which build on that hook's parser; neither is in

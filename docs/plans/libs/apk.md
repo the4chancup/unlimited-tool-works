@@ -130,7 +130,8 @@ Each record starts on a 4-byte boundary, and the chunk ends on one. The chunk's 
 to the container and to the `TXP2` length (the true size, as stock files have it), with the
 wrapper's sizes and, on PES 2014, whose pack name sits after the chunk area, the name's
 offset. The texture's format may change: the 4cc patch's PES 2018 copy holds ARGB8888 where
-the stock file has BC3.
+the stock file has BC3. BC3 is refused for a texture whose sides are not multiples of 4, such as
+PES 2021's 255 x 126 `tex001`, since Direct3D does not load one.
 
 **A region replaced** (a member's pitch): the writer decodes the texture, writes the new
 pixels into the region, and in BC3 re-encodes only the blocks the region touches (through
