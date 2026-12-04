@@ -54,7 +54,8 @@ pub struct Press {
     /// The entry that just ended (`advance`), skipped this time, named by
     /// its [`Loaded::id`].
     pub skip: Option<EntryId>,
-    /// A warcry already played for this press: warcries are excluded now.
+    /// A warcry already played for this press: warcries are passed over now,
+    /// their conditions unread.
     pub after_warcry: bool,
 }
 
@@ -212,7 +213,8 @@ fn walk(
     let mut reached_minute = false;
     let mut i = 0;
     while i < own_len + fallback.len() {
-        if Some(at(own, fallback, own_len, i).id) == press.skip {
+        let next = at(own, fallback, own_len, i);
+        if Some(next.id) == press.skip || (press.after_warcry && next.entry.is_warcry()) {
             i += 1;
             continue;
         }
@@ -271,7 +273,7 @@ fn walk(
                 return (Walk::Draw(draw), reached_minute);
             }
         }
-        if check.verdict == Verdict::True && !(press.after_warcry && warcry) {
+        if check.verdict == Verdict::True {
             return (Walk::Play(i), reached_minute);
         }
         i += 1;
@@ -606,8 +608,9 @@ mod tests {
     fn randomise_draws_among_the_reached_entry_s_own_group() {
         let state = MatchState::new("jp", "v", MatchType::Group);
         let takumi = player("Takumi");
-        let text = "goal;main.mp3\nTakumi;t1.mp3;randomise;goals >= 9\nTakumi;t2.mp3;randomise\n\
-                    Takumi;cry.mp3;warcry\n";
+        // No entry passes, so only the draw itself can choose one.
+        let text = "goal;main.mp3\nTakumi;t1.mp3;randomise;goals >= 9\n\
+                    Takumi;t2.mp3;randomise;goals >= 9\nTakumi;cry.mp3;warcry\n";
         let mut lists = team_lists(text);
         let mut asked = Vec::new();
         let mut pick = |n: usize| {
@@ -647,6 +650,24 @@ mod tests {
             asked_fallback,
             [2],
             "the draw was among the two `goal` lines"
+        );
+    }
+
+    #[test]
+    fn a_warcry_passed_over_keeps_its_once_for_the_next_goal() {
+        let state = MatchState::new("jp", "v", MatchType::Group);
+        let billy = player("Billy");
+        let mut lists =
+            team_lists("Billy;c1.mp3;warcry;once\nBilly;c2.mp3;warcry;once\nBilly;b.mp3\n");
+        let after = Press {
+            after_warcry: true,
+            ..press()
+        };
+        let played = [press(), after, press()]
+            .map(|press| play(&mut lists, &billy, &state, press, &mut no_pick));
+        assert_eq!(
+            played,
+            ["c1.mp3", "b.mp3", "c2.mp3"].map(|file| Some(file.to_string()))
         );
     }
 
