@@ -7,7 +7,7 @@
 use pes_savefile::interchange::team_toml::labels::POSITIONS;
 use pes_savefile::model::TeamEntry;
 use studio_core::theme::palette;
-use studio_core::widgets::{RADIO_ICON_WIDTH, checkbox_without_text, radio};
+use studio_core::widgets::{checkbox_without_text, radio};
 use team_widgets::names::{append_name, plain_format};
 
 use crate::session::Session;
@@ -153,8 +153,9 @@ fn widths(
                 heading.size().x
             };
             widest = match column.cell {
-                CellRead::Captain => widest.max(RADIO_ICON_WIDTH),
-                CellRead::Skill(_) | CellRead::ComStyle(_) => widest.max(ui.spacing().icon_width),
+                CellRead::Captain | CellRead::Skill(_) | CellRead::ComStyle(_) => {
+                    widest.max(BOX_SIDE)
+                }
                 _ => widest,
             };
             for row in rows {
@@ -931,11 +932,29 @@ pub(super) fn show(
             egui::TextEdit::singleline(&mut typing.text)
                 .id(field)
                 .text_color(visuals.strong_text_color())
-                .frame(egui::Frame::NONE)
-                .desired_width(width),
+                .frame(egui::Frame::NONE.inner_margin(egui::Margin::symmetric(4, 0)))
+                .align(egui::Align2::LEFT_CENTER)
+                .min_size(rect.size()),
         );
     }
     edits
+}
+
+/// Draws `add_box`, a card's checkbox or the captain's radio, in the middle
+/// of its cell, `rect`. Its room is the box's alone: egui gives an unlabelled
+/// one more width than its box, and centres that in a whole cell.
+fn box_ui(
+    ui: &mut egui::Ui,
+    rect: egui::Rect,
+    add_box: impl FnOnce(&mut egui::Ui) -> egui::Response,
+) {
+    let side = egui::Vec2::splat(BOX_SIDE);
+    let rect = egui::Rect::from_center_size(rect.center(), side);
+    ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
+        ui.spacing_mut().icon_width = BOX_SIDE;
+        ui.spacing_mut().interact_size = side;
+        add_box(ui);
+    });
 }
 
 /// The edit a press on the box of `row`'s cell in `column`, or Space there,
@@ -1044,14 +1063,7 @@ fn cells(
                 }
                 Cell::Radio(on) => {
                     paint_selection(ui, rect, washed, active);
-                    ui.scope_builder(
-                        egui::UiBuilder::new().max_rect(rect).layout(
-                            egui::Layout::centered_and_justified(egui::Direction::TopDown),
-                        ),
-                        |ui| {
-                            radio(ui, on, "");
-                        },
-                    );
+                    box_ui(ui, rect, |ui| radio(ui, on, ""));
                 }
                 // A and B filled as the positions grid fills its chosen
                 // letter; C, which that grid fills grey, unfilled and weak
@@ -1081,16 +1093,8 @@ fn cells(
                 Cell::Check(on) => {
                     paint_selection(ui, rect, washed, active);
                     paint_cell_mark(ui, rect, mark, false);
-                    ui.scope_builder(
-                        egui::UiBuilder::new().max_rect(rect).layout(
-                            egui::Layout::centered_and_justified(egui::Direction::TopDown),
-                        ),
-                        |ui| {
-                            ui.spacing_mut().icon_width = BOX_SIDE;
-                            let mut on = on;
-                            checkbox_without_text(ui, &mut on);
-                        },
-                    );
+                    let mut on = on;
+                    box_ui(ui, rect, |ui| checkbox_without_text(ui, &mut on));
                 }
                 Cell::Held { card, .. } => {
                     paint_selection(ui, rect, washed, active);
