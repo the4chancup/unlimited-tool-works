@@ -4031,7 +4031,12 @@ SE-GUI-96  GIVEN Squad on /gd/, the official ruleset picked, player 72203 holdin
                 columns give way to two Cards held columns, 72203's row reading Heading then
                 Scissors Feint, 72207's Heading in the first, every other row empty; WHEN a
                 held card is clicked and Space pressed THEN nothing changes; WHEN the view is
-                built again from the tool's settings THEN the box is still ticked
+                built again from the tool's settings THEN the box is still ticked; GIVEN
+                72203 holding only Heading and the COM playing style Trickster, and that box
+                ticked, WHEN Skills is unticked THEN his row reads Trickster alone; GIVEN the
+                dbc7 ruleset, which sets no cards apart, THEN the Show row has no Tricks and
+                no Free cards box; GIVEN a window wider than the default THEN the Show row
+                ends where the line under the title does, and the table starts below it
 SE-GUI-97  GIVEN Squad on /gd/, 72210's Speed set to 90 and 72204's to 70
            WHEN the Speed heading is clicked
            THEN 72210's row is first and 72204's last, the 21 others between them in roster
