@@ -55,6 +55,18 @@ const P2_FINDINGS: [&str; 2] = [
     "co Midcup Kits: Info team_colors_missing [Keep] ()",
 ];
 
+/// `check` with `settings` reports the export identified, then each of `warnings` on it.
+fn assert_check_warns(sandbox: &Sandbox, settings: &str, warnings: &[&str]) {
+    let run = sandbox.run(settings, &["check"]);
+    let mut expected = vec![P2_FINDINGS[0].to_owned()];
+    expected.extend(
+        warnings
+            .iter()
+            .map(|warning| format!("co Midcup Kits: Warning {warning}")),
+    );
+    assert_eq!(run.messages(), expected, "check");
+}
+
 /// Writes `PES/download/DpFileList.bin` listing `4cc_08_bins.cpk`, `4cc_61_midcup.cpk` and
 /// `4cc_99_test.cpk`, in that load order (the `walk.bin` fixture).
 fn install_list(sandbox: &Sandbox) {
@@ -549,6 +561,11 @@ fn a_midcup_fpc_on_export_patches_the_installed_configs_of_the_kits_it_does_not_
     sandbox.write("exports/co Midcup Kits/Players/05 - A/fpc_on", b"");
     sandbox.complete(KITS);
 
+    assert_check_warns(
+        &sandbox,
+        &pes21_settings(&sandbox),
+        &["kit_config_fpc_unpatched [Keep] (slot=p3)"],
+    );
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
     let mut expected = vec![
@@ -615,6 +632,11 @@ fn a_midcup_export_s_collar_reports_the_kit_it_does_not_hold_that_has_no_config_
     );
     sandbox.complete(KITS);
 
+    assert_check_warns(
+        &sandbox,
+        &pes21_settings(&sandbox),
+        &["kit_config_collar_unpatched [Keep] (slot=p3)"],
+    );
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
     let mut expected = vec![
@@ -820,6 +842,14 @@ fn an_installed_loose_config_re_encoded_for_the_fpc_values_reports_the_value_it_
     write_fpc_player(&sandbox, "co Midcup Kits");
     sandbox.complete_for(KITS, PesVersion::Pes17, &[]);
 
+    assert_check_warns(
+        &sandbox,
+        &pes_settings(&sandbox, 17),
+        &[
+            "kit_config_version_clamped [Keep] (slot=p1, field=name.y, value=40, max=33)",
+            "kit_config_fpc_unpatched [Keep] (slot=p3)",
+        ],
+    );
     let run = sandbox.run(&pes_settings(&sandbox, 17), &["compile", "--no-deploy"]);
 
     let mut expected = pre_fox_lines(
@@ -852,6 +882,11 @@ fn a_midcup_pes_17_export_s_collar_reaches_the_loose_configs_of_the_kits_it_does
     );
     sandbox.complete_for(KITS, PesVersion::Pes17, &[]);
 
+    assert_check_warns(
+        &sandbox,
+        &pes_settings(&sandbox, 17),
+        &["kit_config_collar_unpatched [Keep] (slot=p3)"],
+    );
     let run = sandbox.run(&pes_settings(&sandbox, 17), &["compile", "--no-deploy"]);
 
     // No FPC finding; p2's template wears the collar, p3 has no config to wear it.

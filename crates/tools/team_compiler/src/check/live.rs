@@ -145,18 +145,16 @@ fn check_rows(ctx: &ToolContext) -> Outcome {
             )
         })
         .collect();
-    let pass = validate(&inputs, discovery.sources).map_err(|error| format!("{error:#}"))?;
+    let data_dir = ctx.paths().data_dir.as_deref();
+    let pass =
+        validate(&inputs, discovery.sources, data_dir).map_err(|error| format!("{error:#}"))?;
     list.extend(pass.run_messages);
     let rows = pass
         .sources
         .into_iter()
         .map(|checked| export_row(checked, &inputs.teams_list))
         .collect();
-    list.extend(compile::list_findings(
-        &inputs,
-        referees,
-        ctx.paths().data_dir.as_deref(),
-    ));
+    list.extend(compile::list_findings(&inputs, referees, data_dir));
     Ok((rows, list))
 }
 

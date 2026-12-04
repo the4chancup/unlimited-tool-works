@@ -12,10 +12,10 @@ use std::collections::BTreeMap;
 use aesthetics_export::ExportCoverage;
 use kit_config::{KitConfig, KitSlot, apply_fpc, matches_fpc, texture_names};
 use pes_version::PesVersion;
-use studio_core::{Disposition, Message, Scope};
+use studio_core::{Disposition, Message, Scope, Severity};
 use uniparam::UniformParameter;
 
-use super::{UniColorBin, kit_slot};
+use super::{UniColorBin, WorkingBins, kit_slot};
 use crate::deep::version_clamped;
 use crate::messages::{Code, tool_message};
 use crate::paths;
@@ -144,6 +144,41 @@ pub(crate) fn loose_kit_configs(
         }
     }
     Ok((configs, messages))
+}
+
+/// The Warnings a compile for `version` would report on `team`'s installed kit configs, every
+/// kit of its export taken as compiled. The edits are made on `bins`, which the caller drops. A
+/// team `UniColor.bin` has no record of is the error the compile ends with.
+pub(crate) fn installed_kit_warnings(
+    bins: &mut WorkingBins,
+    team: &TeamKits,
+    version: PesVersion,
+) -> anyhow::Result<Vec<Message>> {
+    let configless: Vec<(u16, KitSlot)> = team
+        .configless
+        .iter()
+        .map(|kit| (team.team_id, kit.slot))
+        .collect();
+    let teams = std::slice::from_ref(team);
+    let mut messages = match &mut bins.uniform_parameter {
+        Some(bin) => {
+            kit_configs(
+                bin,
+                &bins.uni_color,
+                teams,
+                Vec::new(),
+                &configless,
+                version,
+            )?
+            .2
+        }
+        None => {
+            let installed = &bins.loose_kit_configs;
+            loose_kit_configs(installed, &bins.uni_color, teams, &configless, version)?.1
+        }
+    };
+    messages.retain(|message| message.severity == Severity::Warning);
+    Ok(messages)
 }
 
 /// The kit slots `team`'s `Midcup` export may write a config for, ascending, each with its
@@ -943,6 +978,30 @@ mod tests {
         let p1 = bin.get("714_DEF_1st_realUni.bin").unwrap();
         let p1 = KitConfig::decode(p1, PesVersion::Pes21).unwrap();
         assert_eq!((p1.name.y, p1.shirt.collar), (39, 12));
+    }
+
+    #[test]
+    fn a_team_s_installed_kit_warnings_cover_a_kit_resent_without_a_config_file() {
+        let mut bins = WorkingBins::bundled(PesVersion::Pes21, &Templates::embedded());
+        bins.uni_color = uni_color_714(1, &[0]);
+        let mut bin = UniformParameter::new();
+        bin.insert(
+            "714_DEF_1st_realUni.bin".to_owned(),
+            with_name_y(shirt_144(714, KitSlot::P1), 40),
+        )
+        .unwrap();
+        bins.uniform_parameter = Some(bin);
+        let mut team = team_714(
+            ExportCoverage::Midcup,
+            EffectiveTeamKitFpc::On,
+            &[KitSlot::P1],
+        );
+        team.configless = vec![configless_kit(KitSlot::P1)];
+
+        let warnings = installed_kit_warnings(&mut bins, &team, PesVersion::Pes21).unwrap();
+
+        let codes: Vec<&str> = warnings.iter().map(|m| m.code.code.as_ref()).collect();
+        assert_eq!(codes, ["kit_config_version_clamped"]);
     }
 
     #[test]

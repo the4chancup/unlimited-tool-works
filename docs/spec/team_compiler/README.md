@@ -2270,10 +2270,10 @@ TC-BIN-06  GIVEN an installed UniColor.bin whose team 714 record holds kits p1, 
            installed UniformParameter.bin holding team 714's p1 entry without the FPC
            values (shirt model 144) and no p3 entry, and a Midcup
            /co/ export with fpc_on and only p2/
-           WHEN it is compiled for PES 21
+           WHEN it is checked, then compiled for PES 21
            THEN the emitted UniformParameter.bin's p1 entry carries the FPC values with
                 kit_config_fpc_adjusted reported for slot p1, and p3, which has no entry, reports
-                kit_config_fpc_unpatched
+                kit_config_fpc_unpatched in both runs
 TC-BIN-07  GIVEN a templates/UniColor.bin (or a file at a referee template tree's path, with a
            refs export) in the data directory, then also a templates/TeamColor.bin that cannot
            be read
@@ -2346,16 +2346,17 @@ TC-BIN-22  withdrawn: restated as TC-BIN-27 (`spec/team_compiler/README.md`), wh
 TC-BIN-23  GIVEN an installed UniColor.bin whose team 714 record holds kits p1, p2 and p3, an
            installed UniformParameter.bin holding team 714's p1 entry and no p3 entry, and
            a Midcup /co/ export with Collars/collar_12.fmdl (or .model), only p2/ and no fpc_on
-           WHEN it is compiled for PES 21, or for PES 17 over an installed loose p1 config
+           WHEN it is checked, then compiled, for PES 21, or for PES 17 over an installed loose
+           p1 config
            THEN p1's emitted config (its UniformParameter.bin entry, or on PES 17 its loose
                 file) wears collar 12 as its collar and winter collar, and p3, which has no
-                entry, reports kit_config_collar_unpatched
+                entry, reports kit_config_collar_unpatched in both runs
 TC-BIN-24  GIVEN an installed CPK holding team 714's loose p1 kit config without the FPC values
            (shirt model 144) and with Name Y 40, and a Midcup /co/ export with fpc_on and
            only p2/
-           WHEN it is compiled for PES 17
+           WHEN it is checked, then compiled for PES 17
            THEN the CPK holds p1's config re-emitted with the FPC values and Name Y 33,
-                and kit_config_version_clamped is reported on the export naming slot p1,
+                and both runs report kit_config_version_clamped on the export naming slot p1,
                 the field, 40 and 33
 ```
 

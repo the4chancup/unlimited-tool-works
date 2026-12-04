@@ -1517,6 +1517,12 @@ not a serial scheduling requirement.
   the member hears of it. The bin is written whenever the run changes it: a committed kit
   config, a patched slot, a removed config.
 
+  `check` reports the Warnings on these edits too (`kit_config_fpc_unpatched`,
+  `kit_config_collar_unpatched`, `kit_config_version_clamped`). For a `Midcup` export that gives
+  FPC values or a collar, it makes the same edits on the installed bins and writes nothing. It
+  assumes every kit of the export will compile, and reports nothing when there is no installed
+  CPK to look in.
+
   A kit's UniColor/UniformParameter entry is applied only if that kit's task actually commits:
   a failed kit never mutates the global bins. Final bins are built after all task outcomes are
   known.

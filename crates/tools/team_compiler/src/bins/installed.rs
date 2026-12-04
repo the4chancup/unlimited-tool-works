@@ -295,7 +295,7 @@ pub(crate) fn working_bins(
 
 /// The entry paths of the installed CPKs listed before `cpk_name`'s but the refs CPK
 /// `refs_name`, when given, and each team's shared-IDs record, for `check`'s texture links,
-/// installed portraits and shared-ID findings. `check` reads each CPK's table of contents and
+/// installed portraits and shared-ID findings. This walk reads each CPK's table of contents and
 /// no working bin. `compile` makes the same walk, so the two commands see the same installed
 /// textures, portraits and shared-ID records.
 /// `multicpk` is the run writing the parts layout: the record of the bins CPK `cpk_name`

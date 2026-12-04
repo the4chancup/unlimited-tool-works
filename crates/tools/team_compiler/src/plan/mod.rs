@@ -105,6 +105,44 @@ pub(crate) struct TeamKits {
     pub(crate) configless: Vec<ConfiglessKit>,
 }
 
+impl TeamKits {
+    /// `kits`, an export's by slot, as the edits of its team's kit configs read them.
+    pub(crate) fn new(
+        export_id: ExportId,
+        team_id: u16,
+        coverage: ExportCoverage,
+        edits: TeamKitEdits,
+        kits: &BTreeMap<KitSlot, KitFolder>,
+    ) -> TeamKits {
+        let configless = kits
+            .iter()
+            .filter(|(_, kit)| keeps_installed(kit, coverage))
+            .map(|(slot, kit)| {
+                let has = |stem: &str| kit.textures.iter().any(|t| t.stem == stem);
+                ConfiglessKit {
+                    slot: *slot,
+                    path: kit.path.clone(),
+                    textures: TexturePresence {
+                        kit: true,
+                        back: has("kit_back"),
+                        chest: has("kit_chest"),
+                        leg: has("kit_leg"),
+                        name: has("kit_name"),
+                    },
+                }
+            })
+            .collect();
+        TeamKits {
+            export_id,
+            team_id,
+            coverage,
+            edits,
+            slots: kits.keys().copied().collect(),
+            configless,
+        }
+    }
+}
+
 /// A `Midcup` export's kit holding no `config.toml` (`TeamKits::configless`).
 pub(crate) struct ConfiglessKit {
     /// The kit's slot.
@@ -1539,12 +1577,15 @@ pub(crate) fn plan_run(
             fpc,
             collar: collar.as_ref().map(|(_, id)| *id),
         };
-        // The kits go by slot, so `slots` is ascending.
-        let mut slots = Vec::new();
-        let mut configless = Vec::new();
+        team_kits.push(TeamKits::new(
+            export_id,
+            team_id,
+            export.coverage,
+            edits,
+            &export.kits.kits,
+        ));
         let midcup = export.coverage == ExportCoverage::Midcup;
         for (slot, kit) in export.kits.kits {
-            slots.push(slot);
             let folder = || Scope::Folder {
                 export_id,
                 path: kit.path.clone(),
@@ -1554,28 +1595,13 @@ pub(crate) fn plan_run(
             // place, or the template written where none is installed, `kit_configs`),
             // and without a main texture it is no placeholder (the installed
             // textures stay). The two findings are a `Full` export's.
-            if kit.config.is_none() {
-                if keeps_installed(&kit, export.coverage) {
-                    let has = |stem: &str| kit.textures.iter().any(|t| t.stem == stem);
-                    configless.push(ConfiglessKit {
-                        slot,
-                        path: kit.path.clone(),
-                        textures: TexturePresence {
-                            kit: true,
-                            back: has("kit_back"),
-                            chest: has("kit_chest"),
-                            leg: has("kit_leg"),
-                            name: has("kit_name"),
-                        },
-                    });
-                } else {
-                    messages.push(tool_message(
-                        Code::KitConfigGenerated,
-                        folder(),
-                        Disposition::Keep,
-                        vec![],
-                    ));
-                }
+            if !midcup && kit.config.is_none() {
+                messages.push(tool_message(
+                    Code::KitConfigGenerated,
+                    folder(),
+                    Disposition::Keep,
+                    vec![],
+                ));
             }
             if !midcup && !kit.textures.iter().any(|texture| texture.stem == "kit") {
                 messages.push(tool_message(
@@ -1596,14 +1622,6 @@ pub(crate) fn plan_run(
                 },
             ));
         }
-        team_kits.push(TeamKits {
-            export_id,
-            team_id,
-            coverage: export.coverage,
-            edits,
-            slots,
-            configless,
-        });
         // A Midcup over no record whose folders took no ID writes none: an empty one would
         // read to the next Midcup above it as "no shared folders".
         if export.coverage != ExportCoverage::Midcup
