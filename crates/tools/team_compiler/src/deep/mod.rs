@@ -37,7 +37,8 @@
 //! format, a side under one block, and the size rules
 //! of a kit's main texture, of a mipmapped Fox texture and of a portrait. A slot whose two
 //! portraits, its player folder's and its `Portraits/` file, differ in bytes is
-//! `portrait_conflict`, which skips the export. A logo source is the one texture decoded in
+//! `portrait_conflict`, which skips the export. Two shared folders a player combines that hold
+//! different textures at one path are `shared_texture_conflict`, which drops his folder. A logo source is the one texture decoded in
 //! full: one that does not decode is `logo_file_invalid`.
 //!
 //! Each file directly in `Collars/` (planning takes no other) must be named for a stock
@@ -95,7 +96,8 @@ use crate::plan::roles::{
     CollarFile, FolderModels, PlayerFile, below_common, collar_file, combined_folders, common_file,
     directory_stem, emits_kit_texture, file_stem, is_common_file, is_direct_root_folder_file,
     is_read_common_file, is_selected_common_model, is_user_face_xml, linked_common_files,
-    part_source_models, player_file, role_position, texture_format,
+    part_source_models, player_file, role_position, texture_claims, texture_conflict,
+    texture_format,
 };
 use crate::processing::{MAIN_LARGEST, SMALL_SIDE};
 use crate::reader::ContentSource;
@@ -267,8 +269,8 @@ impl KeptCommon {
 /// The player folders, the shared folders, the files of each folder and `Common/`'s files are
 /// checked in parallel, on the rayon pool the caller runs this in; the rest in order. Every
 /// file is read through `content` and each worker holds one file's bytes at a time, so at most
-/// one file per worker thread is held (a slot's two portraits while they are compared). A
-/// solid `.7z` is decompressed once per `content`, on its first read (the caller's metadata
+/// one file per worker thread is held (a slot's two portraits, or the textures claiming one path,
+/// while they are compared). A solid `.7z` is decompressed once per `content`, on its first read (the caller's metadata
 /// read, when the export has a metadata file), and stays charged until `content` is dropped.
 pub(crate) fn content_findings(
     export: &ValidatedAestheticsExport,
@@ -455,6 +457,7 @@ pub(crate) fn content_findings(
             // Under the marker the face files are not used, his own `face.xml` among them.
             let face = FaceUse::of_player(player, combined);
             let conflict = shared_face_conflict(folder, &player.files, &face, engine);
+            let texture_conflict = shared_texture_conflict(content, player, combined, engine);
             let read = ReadFolder {
                 path: folder,
                 files: &player.files,
@@ -465,6 +468,7 @@ pub(crate) fn content_findings(
             let (mut pass, xml_dif) = folder_findings(content, &read, &kept_common, version, face);
             let findings = &mut pass.findings;
             findings.extend(conflict);
+            findings.extend(texture_conflict);
             findings.extend(face_diff_findings(
                 content,
                 folder,
@@ -975,6 +979,54 @@ fn shared_face_conflict(
         disposition: Disposition::DropFolder,
         pass_through_eligible: false,
     })
+}
+
+/// `shared_texture_conflict` on `player`'s folder, for the first texture path on which two of his
+/// `combined` folders conflict (`texture_conflict`) and which his own folder does not hold. Only
+/// the files claiming such a path are read. One that cannot be is its own folder's finding.
+fn shared_texture_conflict(
+    content: &ContentSource,
+    player: &PlayerFolder,
+    combined: &[(SharedKind, &SharedModelFolder)],
+    engine: Engine,
+) -> Option<ContentFinding> {
+    let paths = texture_claims(
+        &player.path,
+        &player.files,
+        None,
+        player.ingame_face.is_some(),
+        combined,
+        engine,
+    );
+    let scope = IssueScope::Folder(player.path.clone());
+    for claims in paths.values() {
+        let first = claims[0].combined;
+        if first.is_none() || claims.iter().all(|claim| claim.combined == first) {
+            continue;
+        }
+        let mut copies = Vec::with_capacity(claims.len());
+        for claim in claims {
+            let bytes = match claim.file {
+                Some(file) => Some(read(content, file, &scope, Disposition::DropFolder).ok()?),
+                None => None,
+            };
+            copies.push((claim.combined?, claim.below.as_str(), bytes));
+        }
+        let copies: Vec<_> = copies
+            .iter()
+            .map(|(package, below, bytes)| (*package, *below, bytes.as_deref()))
+            .collect();
+        if let Some(context) = texture_conflict(&copies) {
+            return Some(ContentFinding {
+                code: Code::SharedTextureConflict.as_str(),
+                scope,
+                context,
+                disposition: Disposition::DropFolder,
+                pass_through_eligible: false,
+            });
+        }
+    }
+    None
 }
 
 /// A model folder as `folder_findings` reads it: a player folder, or a shared face, boots or
@@ -1907,7 +1959,7 @@ mod tests {
 
     use super::*;
     use crate::reader::{ExportSource, SourceKind};
-    use crate::test_files::clean_files;
+    use crate::test_files::{clean_files, clean_model};
     use crate::testing::{resolved_export, scratch};
 
     /// The bytes of `tests/fixtures/<relative>`.
@@ -3709,5 +3761,108 @@ mod tests {
                 "card"
             )]
         );
+    }
+
+    #[test]
+    fn combined_folders_conflict_on_a_texture_path_they_hold_differently() {
+        let (small, large, link) = (bc1_dds(4, 4), bc1_dds(8, 8), Vec::new());
+        let face_boots = Some(("skin", "face,boots"));
+        // Each case: its textures, in the player's folder and his shared ones, then the conflict's
+        // `texture` and `packages`.
+        let cases = [
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Boots/Crocs/skin.dds", &large),
+                ],
+                face_boots,
+            ),
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Boots/Crocs/skin.dds", &small),
+                ],
+                None,
+            ),
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Boots/Crocs/skin.dds.common", &link),
+                ],
+                face_boots,
+            ),
+            (
+                vec![
+                    ("Faces/Round/skin.dds.common", &link),
+                    ("Boots/Crocs/skin.dds.common", &link),
+                ],
+                None,
+            ),
+            // A path of his own folder's is his, as a texture or as a link.
+            (
+                vec![
+                    ("Players/05 - A/skin.dds", &small),
+                    ("Faces/Round/skin.dds", &small),
+                    ("Boots/Crocs/skin.dds", &large),
+                ],
+                None,
+            ),
+            (
+                vec![
+                    ("Players/05 - A/skin.dds.common", &link),
+                    ("Faces/Round/skin.dds", &small),
+                    ("Boots/Crocs/skin.dds", &large),
+                ],
+                None,
+            ),
+            // Only the gloves differ, and every claimant is named.
+            (
+                vec![
+                    ("Faces/Round/skin.dds", &small),
+                    ("Boots/Crocs/skin.dds", &small),
+                    ("Gloves/Mitts/skin.dds", &large),
+                ],
+                Some(("skin", "face,boots,gloves")),
+            ),
+            (
+                vec![
+                    ("Faces/Round/Skin.dds", &small),
+                    ("Boots/Crocs/skin.dds", &large),
+                ],
+                Some(("Skin", "face,boots")),
+            ),
+        ];
+        let model = clean_model();
+        let common = [
+            ("Players/05 - A/Round.face", &link),
+            ("Players/05 - A/Crocs.boots", &link),
+            ("Players/05 - A/Mitts.gloves", &link),
+            ("Players/05 - A/boots.fmdl", &model),
+            ("Players/05 - A/glove_l.fmdl", &model),
+            ("Faces/Round/hair_high.fmdl", &model),
+            ("Boots/Crocs/boots.fmdl", &model),
+            ("Gloves/Mitts/glove_r.fmdl", &model),
+            ("Common/skin.dds", &small),
+        ];
+        for (index, (textures, conflict)) in cases.into_iter().enumerate() {
+            let temp = scratch(&format!("deep_texture_conflict_{index}"));
+            let files: Vec<(&str, Vec<u8>)> = common
+                .iter()
+                .chain(&textures)
+                .map(|(path, bytes)| (*path, bytes.to_vec()))
+                .collect();
+            let expected: Vec<ContentFinding> = conflict
+                .into_iter()
+                .map(|(texture, packages)| {
+                    dropping(
+                        "shared_texture_conflict",
+                        "Players/05 - A",
+                        &[("texture", texture), ("packages", packages)],
+                    )
+                })
+                .collect();
+            let findings = findings_for(PesVersion::Pes21, temp.path(), &files, &[], &[]);
+            assert_eq!(findings, expected, "{textures:?}");
+        }
     }
 }

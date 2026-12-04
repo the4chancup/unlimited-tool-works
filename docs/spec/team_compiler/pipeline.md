@@ -792,8 +792,10 @@ independent parallel task (Red: `export_move.py`):
    Identical destination bytes deduplicate. The same destination with different bytes from two
    combined folders (a texture `.common` link standing at a path counting as differing from a
    file there, two links as the one `Common/` texture they name) reports
-   `shared_texture_conflict`, which fails the player's textures task and so leaves his folder
-   out. The player's own copy wins over a combined folder's (below).
+   `shared_texture_conflict`, which leaves the player's folder out. `check` reports it too, by
+   comparing the files as they are. The textures task, which compares them converted, reports a
+   gloves folder that combines only with hands split off the player's own models. The player's
+   own copy wins over a combined folder's (below).
 
    The player's texture sources are its own folder (its subfolders included, each texture
    resolved and emitted as `spec/aesthetics_export/player_folders.md` "Subfolders" says) and

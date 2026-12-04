@@ -30,7 +30,8 @@ use crate::prefox_faces::{
     nested_entries, sampler_paths, small_dds,
 };
 use crate::{
-    CLEAN_PLAYER, clean_model, command_args, findings_of, uncompressed_dds, uncompressed_dds_at,
+    CLEAN_PLAYER, TEAM_COLORS_MISSING, clean_model, command_args, findings_of, uncompressed_dds,
+    uncompressed_dds_at,
 };
 use pes_model::format::mtl::MaterialEntry;
 
@@ -2375,26 +2376,27 @@ fn a_combined_texture_and_another_package_s_link_at_one_path_conflict() {
     );
     sandbox.complete(export);
 
-    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
-
-    let lines = run.messages();
-    assert_eq!(
-        findings_of(&lines, "co Midcup Skin"),
-        [
+    // The deep pass reports the conflict before planning, so `check` and `compile` find it
+    // alike; the dropped player makes no `link_combined` or `fmdl_merged`.
+    for command in ["check", "compile"] {
+        let run = sandbox.run(&pes21_settings(&sandbox), &command_args(command));
+        let lines = run.messages();
+        let mut expected = vec![
             "Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=boots.fmdl, count=1662)",
+            "Error shared_texture_conflict [DropFolder] at Players/05 - A (texture=skin, packages=face,boots)",
             "Info fmdl_weights_not_normalized [Keep] at Faces/Round (file=hair_high.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Boots/Crocs (file=boots.fmdl, count=1662)",
+            "Warning shared_folder_orphaned [DropFolder] at Faces/Round ()",
+            "Warning shared_folder_orphaned [DropFolder] at Boots/Crocs ()",
             "Info export_identified [Keep] (team=/co/, id=714)",
-            "Info team_colors_missing [Keep] ()",
-            "Info link_combined [Keep] at Players/05 - A (link=Crocs.boots)",
-            "Info link_combined [Keep] at Players/05 - A (link=Round.face)",
-            "Info fmdl_merged [Keep] at Players/05 - A (model=boots.fmdl)",
-            "Error shared_texture_conflict [DropFolder] at Players/05 - A (texture=skin, packages=face,boots)",
-        ],
-        "{lines:#?}"
-    );
-    assert_eq!(run.exit_code(), 1, "{lines:#?}");
-    assert!(compiled_players(&sandbox).is_empty(), "{lines:#?}");
+        ];
+        if command == "compile" {
+            expected.push(TEAM_COLORS_MISSING);
+        }
+        assert_eq!(findings_of(&lines, "co Midcup Skin"), expected, "{command}");
+        assert_eq!(run.exit_code(), 1, "{command}: {lines:#?}");
+    }
+    assert!(compiled_players(&sandbox).is_empty());
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
     assert!(
         entries.keys().all(|path| !path.contains("05 - A")),
@@ -2538,17 +2540,21 @@ fn a_combined_copy_and_a_lower_package_s_link_at_one_path_conflict() {
         &format!("{export}/Common/skin.dds"),
         &tracer_player_file("shirt.dds"),
     );
+    sandbox.complete(export);
 
-    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
-
-    let lines = run.messages();
-    let findings = findings_of(&lines, "co Midcup Skin");
-    assert!(
-        findings.contains(&"Error shared_texture_conflict [DropFolder] at Players/05 - A (texture=skin, packages=boots,gloves)"),
-        "{lines:#?}"
-    );
-    assert_eq!(run.exit_code(), 1, "{lines:#?}");
-    assert!(compiled_players(&sandbox).is_empty(), "{lines:#?}");
+    // The deep pass reports the conflict before planning, so `check` and `compile` find it
+    // alike; the dropped player makes no `link_combined` or `fmdl_merged`.
+    for command in ["check", "compile"] {
+        let run = sandbox.run(&pes21_settings(&sandbox), &command_args(command));
+        let lines = run.messages();
+        let findings = findings_of(&lines, "co Midcup Skin");
+        assert!(
+            findings.contains(&"Error shared_texture_conflict [DropFolder] at Players/05 - A (texture=skin, packages=boots,gloves)"),
+            "{command}: {lines:#?}"
+        );
+        assert_eq!(run.exit_code(), 1, "{command}: {lines:#?}");
+    }
+    assert!(compiled_players(&sandbox).is_empty());
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
     assert!(
         entries.keys().all(|path| !path.contains("05 - A")),
@@ -2608,26 +2614,27 @@ fn a_combined_link_and_another_package_s_texture_at_one_path_conflict() {
     );
     sandbox.complete(export);
 
-    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
-
-    let lines = run.messages();
-    assert_eq!(
-        findings_of(&lines, "co Midcup Skin"),
-        [
+    // The deep pass reports the conflict before planning, so `check` and `compile` find it
+    // alike; the dropped player makes no `link_combined` or `fmdl_merged`.
+    for command in ["check", "compile"] {
+        let run = sandbox.run(&pes21_settings(&sandbox), &command_args(command));
+        let lines = run.messages();
+        let mut expected = vec![
             "Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=boots.fmdl, count=1662)",
+            "Error shared_texture_conflict [DropFolder] at Players/05 - A (texture=skin, packages=face,boots)",
             "Info fmdl_weights_not_normalized [Keep] at Faces/Round (file=hair_high.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Boots/Crocs (file=boots.fmdl, count=1662)",
+            "Warning shared_folder_orphaned [DropFolder] at Faces/Round ()",
+            "Warning shared_folder_orphaned [DropFolder] at Boots/Crocs ()",
             "Info export_identified [Keep] (team=/co/, id=714)",
-            "Info team_colors_missing [Keep] ()",
-            "Info link_combined [Keep] at Players/05 - A (link=Crocs.boots)",
-            "Info link_combined [Keep] at Players/05 - A (link=Round.face)",
-            "Info fmdl_merged [Keep] at Players/05 - A (model=boots.fmdl)",
-            "Error shared_texture_conflict [DropFolder] at Players/05 - A (texture=skin, packages=face,boots)",
-        ],
-        "{lines:#?}"
-    );
-    assert_eq!(run.exit_code(), 1, "{lines:#?}");
-    assert!(compiled_players(&sandbox).is_empty(), "{lines:#?}");
+        ];
+        if command == "compile" {
+            expected.push(TEAM_COLORS_MISSING);
+        }
+        assert_eq!(findings_of(&lines, "co Midcup Skin"), expected, "{command}");
+        assert_eq!(run.exit_code(), 1, "{command}: {lines:#?}");
+    }
+    assert!(compiled_players(&sandbox).is_empty());
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
     assert!(
         entries.keys().all(|path| !path.contains("05 - A")),
@@ -2639,6 +2646,55 @@ fn a_combined_link_and_another_package_s_texture_at_one_path_conflict() {
         "{:#?}",
         entries.keys()
     );
+}
+
+// TC-TEX-18
+#[test]
+fn a_gloves_link_combining_only_with_split_hands_conflicts_at_the_compile_alone() {
+    // `Crocs.gloves` combines only through the hands `body.fmdl`'s weights give the deep
+    // pass, which reads the shared folders before it knows them: `check` sees `Round`'s
+    // `skin.dds` as the path's one claim and finds nothing, and the textures task refuses
+    // the gloves' differing copy at `compile`.
+    let sandbox = Sandbox::new("tex_gloves_link_conflict");
+    let export = "exports/co Midcup Skin";
+    let body =
+        fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/hand_split/body.fmdl"))
+            .unwrap();
+    sandbox.write(&format!("{export}/Players/05 - A/body.fmdl"), &body);
+    sandbox.write(&format!("{export}/Players/05 - A/Round.face"), b"");
+    sandbox.write(&format!("{export}/Players/05 - A/Crocs.gloves"), b"");
+    let round = format!("{export}/Faces/Round");
+    sandbox.write(&format!("{round}/hair_high.fmdl"), &clean_model());
+    sandbox.write(
+        &format!("{round}/skin.dds"),
+        &tracer_player_file("shirt.dds"),
+    );
+    let crocs = format!("{export}/Gloves/Crocs");
+    sandbox.write(&format!("{crocs}/glove_l.fmdl"), &clean_model());
+    sandbox.write(&format!("{crocs}/skin.dds"), &small_dds());
+    sandbox.complete(export);
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["check"]);
+    let lines = run.messages();
+    assert_eq!(
+        findings_of(&lines, "co Midcup Skin"),
+        [
+            "Info export_identified [Keep] (team=/co/, id=714)",
+            "Info fmdl_fcl_hair_fallback [Keep] at Players/05 - A (file=body.fmdl)",
+        ],
+        "{lines:#?}"
+    );
+    assert_eq!(run.exit_code(), 0, "{lines:#?}");
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+    let lines = run.messages();
+    let findings = findings_of(&lines, "co Midcup Skin");
+    assert!(
+        findings.contains(&"Error shared_texture_conflict [DropFolder] at Players/05 - A (texture=skin, packages=face,gloves)"),
+        "{lines:#?}"
+    );
+    assert_eq!(run.exit_code(), 1, "{lines:#?}");
+    assert!(compiled_players(&sandbox).is_empty(), "{lines:#?}");
 }
 
 // TC-TEX-20

@@ -4,7 +4,7 @@
 //! findings (a file with no role is `file_not_used`) and planning for each task's files, so
 //! the two never disagree: a file no role names is never read.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use aesthetics_export::{
     FileDescriptor, FileKind, ModelFormat, ModelSuffix, PlayerFolder, SharedKind, SharedLink,
@@ -98,6 +98,34 @@ impl ModelPackage {
             ModelPackage::Gloves => "gloves",
         }
     }
+}
+
+/// Whether the sources claiming one texture path conflict, as the context of
+/// `shared_texture_conflict`: each claim is its source's package, the path as that source spells
+/// it, and the file's bytes, `None` for a `.common` link, which differs from every file. The claim
+/// of the first package in canonical order has the path, and one of another package conflicts
+/// when it differs.
+pub(crate) fn texture_conflict(
+    claims: &[(ModelPackage, &str, Option<&[u8]>)],
+) -> Option<Vec<(&'static str, String)>> {
+    let winner =
+        ModelPackage::first_claimed(|package| claims.iter().any(|claim| claim.0 == package))?;
+    let (_, texture, bytes) = claims.iter().find(|claim| claim.0 == winner)?;
+    if claims
+        .iter()
+        .all(|claim| claim.0 == winner || claim.2 == *bytes)
+    {
+        return None;
+    }
+    let packages: Vec<&str> = ModelPackage::ALL
+        .into_iter()
+        .filter(|package| claims.iter().any(|claim| claim.0 == *package))
+        .map(ModelPackage::name)
+        .collect();
+    Some(vec![
+        ("texture", (*texture).to_owned()),
+        ("packages", packages.join(",")),
+    ])
 }
 
 /// The package a shared folder of `kind` is loaded as: `Boots/` holds boots models, `Gloves/`
@@ -1088,6 +1116,59 @@ impl FolderModels {
         self.face = true;
         self
     }
+}
+
+/// One source's claim on a path that the textures task of a model folder writes
+/// (`texture_claims`).
+pub(crate) struct TextureClaim<'a> {
+    /// The package of the shared folder it is from; `None` for the model folder's own.
+    pub(crate) combined: Option<ModelPackage>,
+    /// The path below its source folder, without its extension, as spelled there.
+    pub(crate) below: String,
+    /// The texture; `None` for a `.common` link to one.
+    pub(crate) file: Option<&'a FileDescriptor>,
+}
+
+/// The claims on each texture path, by the folded path, that the textures task of the model folder
+/// at `folder` writes: the folder's own, then those of the `combined` shared folders. The first has
+/// the path, unless two of them conflict (`texture_conflict`). `own_kind` is the folder's kind when
+/// it is a shared one, `ingame_face` the player folder's marker.
+pub(crate) fn texture_claims<'a>(
+    folder: &'a ScopePath,
+    files: &'a [FileDescriptor],
+    own_kind: Option<SharedKind>,
+    ingame_face: bool,
+    combined: &[(SharedKind, &'a SharedModelFolder)],
+    engine: Engine,
+) -> BTreeMap<String, Vec<TextureClaim<'a>>> {
+    let (own, combined_models) =
+        part_source_models(folder, files, own_kind, ingame_face, combined, engine);
+    let mut sources = vec![(None, folder, files, &own)];
+    for ((kind, shared), models) in combined.iter().zip(&combined_models) {
+        sources.push((Some(package_of(*kind)), &shared.path, &shared.files, models));
+    }
+    let mut claims: BTreeMap<String, Vec<TextureClaim>> = BTreeMap::new();
+    for (combined, source, files, models) in sources {
+        for file in files {
+            let role = player_file(source, file, models);
+            let (below, file) = if let Some(PlayerFile::Texture { below, .. }) = role {
+                (below, Some(file))
+            } else if let Some(PlayerFile::CommonTexture(below)) = role {
+                (below, None)
+            } else {
+                continue;
+            };
+            claims
+                .entry(vtree::fold_name(&below))
+                .or_default()
+                .push(TextureClaim {
+                    combined,
+                    below,
+                    file,
+                });
+        }
+    }
+    claims
 }
 
 /// The models of a model folder and of each shared folder it combines, as planning reads them
