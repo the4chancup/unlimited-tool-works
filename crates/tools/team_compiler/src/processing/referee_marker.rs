@@ -12,7 +12,7 @@ use fmdl::{FmdlError, FmdlFile};
 use pes_version::Engine;
 
 use super::{CompileContext, Entry, TaskFailure, TaskFiles, texture};
-use crate::paths::{self, REFEREE_MARKER_COLLAR, REFEREE_TEAM_ID};
+use crate::paths::{self, REFEREE_TEAM_ID};
 
 /// The base texture's file name in the bundled marker model, the one the compile repoints.
 const BUNDLED_TEXTURE: &str = "cup_logo.dds";
@@ -41,7 +41,7 @@ pub(super) fn referee_marker(
                 texture,
             ),
             (
-                paths::collar(Engine::Fox, REFEREE_MARKER_COLLAR),
+                paths::referee_marker(Engine::Fox),
                 marker_model(ctx.templates.referee_marker())?,
             ),
         ],

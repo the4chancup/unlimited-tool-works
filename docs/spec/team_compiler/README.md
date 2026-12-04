@@ -2434,9 +2434,9 @@ TC-REF-05  GIVEN a refs export whose players.txt maps Ref A to slots 01 and 20, 
                 not per slot
 TC-REF-06  GIVEN a refs export with ref_marker.dds, and a PES folder with dt00_x64.cpk
            WHEN it is compiled for PES 21
-           THEN the referee CPK holds the marker model as collar_255.fmdl, the marker's FTEX
-                under common/999/sourceimages/, and TC-REF-04's loose referee kit configs whose
-                collar is 255;
+           THEN the referee CPK holds the marker model as referee_collar_255.fmdl and no
+                collar_255.fmdl, the marker's FTEX under common/999/sourceimages/, and
+                TC-REF-04's loose referee kit configs whose collar is 255;
                 dt00_x64.cpk is byte-identical and the exit code is 0
 TC-REF-07  withdrawn: the referees' marker takes no collar from the teams
 TC-REF-08  GIVEN a refs export with no ref_marker.dds, or one texture_codec_unsupported drops

@@ -22,9 +22,9 @@ use crate::user_face_xml::{COMMON_FOLDER, TEAM_COMMON_FOLDER, TEAM_FOLDER};
 /// written to a team record under it.
 pub(crate) const REFEREE_TEAM_ID: u16 = 999;
 
-/// The collar the referees' marker takes: on Fox the marker model is written as this
-/// collar and the referee kit configs name it. It is past every version's stock collars, so
-/// it takes none from the teams.
+/// The collar the referees' marker takes: on Fox the marker model is written as this collar of
+/// the referees' own (`referee_marker`) and the referee kit configs name it. It is past every
+/// version's stock collars.
 pub(crate) const REFEREE_MARKER_COLLAR: u8 = 255;
 
 /// The game path of the pre-Fox referee template tree's prop texture, the one the game draws
@@ -328,11 +328,15 @@ pub(crate) fn collar(engine: Engine, id: u8) -> String {
 }
 
 /// The CPK path of the entry that is the referees' marker for a target of `engine`: the marker
-/// collar's model on Fox, the template prop's texture (`REFEREE_PROP_TEXTURE`) on pre-Fox.
+/// collar's model on Fox, where a referee's kit loads its collar from `referee_collar_<ID>.fmdl`
+/// and not from the teams' `collar_<ID>.fmdl`, and the template prop's texture
+/// (`REFEREE_PROP_TEXTURE`) on pre-Fox.
 /// Only the marker task writes it.
 pub(crate) fn referee_marker(engine: Engine) -> String {
     match engine {
-        Engine::Fox => collar(Engine::Fox, REFEREE_MARKER_COLLAR),
+        Engine::Fox => format!(
+            "Asset/model/character/uniform/nocloth/#Win/referee_collar_{REFEREE_MARKER_COLLAR:03}.fmdl"
+        ),
         Engine::PreFox => REFEREE_PROP_TEXTURE.to_owned(),
     }
 }
@@ -896,10 +900,6 @@ mod tests {
             "Asset/model/character/uniform/nocloth/#Win/collar_105.fmdl"
         );
         assert_eq!(
-            collar(Engine::Fox, REFEREE_MARKER_COLLAR),
-            "Asset/model/character/uniform/nocloth/#Win/collar_255.fmdl"
-        );
-        assert_eq!(
             collar(Engine::Fox, 1),
             "Asset/model/character/uniform/nocloth/#Win/collar_001.fmdl"
         );
@@ -918,10 +918,10 @@ mod tests {
     }
 
     #[test]
-    fn the_marker_is_collar_255_s_model_on_fox_and_the_template_prop_s_texture_on_pre_fox() {
+    fn the_marker_is_the_referees_collar_255_on_fox_and_the_template_prop_s_texture_on_pre_fox() {
         assert_eq!(
             referee_marker(Engine::Fox),
-            "Asset/model/character/uniform/nocloth/#Win/collar_255.fmdl"
+            "Asset/model/character/uniform/nocloth/#Win/referee_collar_255.fmdl"
         );
         assert_eq!(
             referee_marker(Engine::PreFox),

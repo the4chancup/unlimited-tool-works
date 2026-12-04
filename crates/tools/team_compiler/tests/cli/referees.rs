@@ -129,7 +129,7 @@ fn assert_tree_in(entries: &BTreeMap<String, Vec<u8>>, tree: &BTreeMap<String, V
 }
 
 /// The game path of the referees' marker model: collar 255's `nocloth` model.
-const MARKER_COLLAR: &str = "Asset/model/character/uniform/nocloth/#Win/collar_255.fmdl";
+const MARKER_COLLAR: &str = "Asset/model/character/uniform/nocloth/#Win/referee_collar_255.fmdl";
 
 /// The game path of the converted marker texture, in the referees' Common output.
 const MARKER_TEXTURE: &str =
@@ -1139,6 +1139,10 @@ fn a_ref_marker_goes_into_the_refs_cpk_as_collar_255_which_every_referee_kit_wea
     assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
     let entries = cpk_entries(&sandbox.root.join("PES/download").join(REFS_CPK));
     assert!(entries.contains_key(MARKER_TEXTURE), "the marker texture");
+    assert!(
+        !entries.contains_key("Asset/model/character/uniform/nocloth/#Win/collar_255.fmdl"),
+        "the teams' collar 255 stays free"
+    );
     let collar = &entries[MARKER_COLLAR];
     assert_eq!(
         texture_directories(collar, "ref_marker.dds"),

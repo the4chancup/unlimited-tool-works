@@ -1532,7 +1532,7 @@ mod tests {
     #[test]
     fn with_the_marker_every_referee_kit_config_wears_its_collar_and_nothing_else_changes() {
         let temp = scratch("writer_refs_marker");
-        let marker = paths::collar(Engine::Fox, REFEREE_MARKER_COLLAR);
+        let marker = paths::referee_marker(Engine::Fox);
         let templates = Templates::embedded();
         for version in [
             PesVersion::Pes18,
@@ -1587,7 +1587,7 @@ mod tests {
     #[test]
     fn with_the_marker_every_referee_kit_config_is_also_its_entry_in_the_team_side_s_bin() {
         let temp = scratch("writer_refs_marker_entries");
-        let marker = paths::collar(Engine::Fox, REFEREE_MARKER_COLLAR);
+        let marker = paths::referee_marker(Engine::Fox);
         let templates = Templates::embedded();
         for version in [
             PesVersion::Pes18,
@@ -1626,7 +1626,7 @@ mod tests {
         let def_1 = "common/character0/model/character/uniform/team/referee/referee_DEF_1.bin";
         let overrides = overrides(folder, &[def_1]);
         let mut output = with_refs_cpk(folder, overrides, 0..1);
-        let marker = paths::collar(Engine::Fox, REFEREE_MARKER_COLLAR);
+        let marker = paths::referee_marker(Engine::Fox);
         output.submit(batch(0, &[&marker], None)).unwrap();
 
         let (_, messages) = finish_pes21(output);
@@ -1746,7 +1746,7 @@ mod tests {
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(&file, &replacement).unwrap();
         let (templates, _) = Templates::read(Some(&data)).unwrap();
-        let marker = paths::collar(Engine::Fox, REFEREE_MARKER_COLLAR);
+        let marker = paths::referee_marker(Engine::Fox);
         let output = temp.path().join("output");
         fs::create_dir_all(&output).unwrap();
 
@@ -1769,11 +1769,7 @@ mod tests {
         let (templates, _) = Templates::read(Some(&data)).unwrap();
         let mut output = with_refs_cpk(temp.path(), BTreeMap::new(), 0..1);
         output
-            .submit(batch(
-                0,
-                &[&paths::collar(Engine::Fox, REFEREE_MARKER_COLLAR)],
-                None,
-            ))
+            .submit(batch(0, &[&paths::referee_marker(Engine::Fox)], None))
             .unwrap();
 
         let error = output

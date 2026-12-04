@@ -119,13 +119,12 @@ transparency anyway.
 Either way nothing outside the refs CPK is ever written and no consent, backup or rollback is
 needed:
 
-- on Fox the marker is collar **255**, an ID past every version's stock collars, so it takes none
-  from the teams. The games draw a model under such an ID (in game, 255 on PES 2017 and PES 2019, 200 on PES 2021).
-  Nothing keeps a team's kit from naming it: without the refs CPK it shows a plain neckline, so no
-  kit has a use for it;
-- on Fox the refs CPK carries the marker model as that collar, at the collar's `nocloth` path
-  ("Game paths reference" in `pipeline.md`): `collar_255.fmdl`, bundled with the compiler like the
-  other referee templates.
+- on Fox the marker is the referees' collar **255**, an ID past every version's stock collars. The
+  games draw a model under such an ID (in game, 255 on PES 2017 and PES 2019, 200 on PES 2021);
+- on Fox the refs CPK carries the marker model as that collar, bundled with the compiler like the
+  other referee templates. Its file is `referee_collar_255.fmdl`, the prefix the games' own referee
+  collars have, so it takes no collar from the teams. With a different model in each file, PES
+  2019's referees drew that one and not `collar_255.fmdl` (in game, 2026-12-04).
 
   On pre-Fox the refs CPK carries the marker texture as the template tree's
   `parts/referee/incom_bsm.dds`, in place of the tree's file. That is the texture of the prop
@@ -158,7 +157,9 @@ fails counts as absent, reported by its texture code: the collar and the texture
 together, so the referees never wear a collar that names a texture the CPK lacks.
 
 The marker model is the one the legacy tools ship as a referee prop: a square about 1.5 m
-wide lying on the ground, slightly tilted, under the referee.
+wide lying on the ground, slightly tilted, under the referee. On Fox it keeps its own material,
+which draws its own texture with transparent corners. The game's collar materials draw the
+kit's texture as a filled square, or a black one (in game on PES 2019, 2026-12-04).
 
 - On Fox it is the 4cc's `referee_prop.fmdl` (one mesh, 4 vertices, material `judge_watch`,
   base texture `cup_logo.dds`).

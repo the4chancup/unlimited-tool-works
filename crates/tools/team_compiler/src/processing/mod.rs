@@ -1566,7 +1566,7 @@ mod tests {
             paths(&batch),
             [
                 "Asset/model/character/common/999/sourceimages/#windx11/ref_marker.ftex",
-                "Asset/model/character/uniform/nocloth/#Win/collar_255.fmdl",
+                "Asset/model/character/uniform/nocloth/#Win/referee_collar_255.fmdl",
             ]
         );
         let converted = texture::convert(
