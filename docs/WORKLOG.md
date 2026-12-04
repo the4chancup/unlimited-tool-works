@@ -204,7 +204,11 @@ One line per piece of work in flight; the items below hold the detail.
 - The pitch from the game's own texture (`PITCH`): the draft of its reader, left since
   November, is finished and merged (`reader/crate`), and so is
   the writer (`writer/texture`, `writer/region`), checked in the game (`ingame`); the crate's
-  reviews are closed (`A1apkcrate`). The Tactics screen draws from it after release 0.0.3.
+  reviews are closed (`A1apkcrate`). The Tactics screen draws from it after release 0.0.3: built
+  on its branch, in review (`PITCH/reader/tactics`).
+- The Compiler's accepted usability items (8.22), on branches until release 0.0.3 is cut: a
+  misspelled name's nearest one (`closest`), to review, and a bad savefile refused before the
+  compile (`saveearly`), in review.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
   first").
@@ -5284,8 +5288,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [~] 8.22b the `closest` context field on five codes (`plans/team_compiler/messages.md`
       "A failed name lookup names the nearest existing name") → verify: a test per code with a
       real misspelling (`fpc-on`, a shared folder one letter off), and one with nothing near.
-      Being built on the branch `sk/closest` (`.tmp/brief_closest.md` in
-      `4cc-studio-temp/sk_squad_s3a`), which merges after release 0.0.3 is cut
+      - [~] **closest** the field, built by a sidekick on the branch `sk/closest` in
+        `4cc-studio-temp/sk_squad_s3a`, not committed: its diff and `.tmp/brief_closest.notes.md` are to
+        review, then its SWE-2.1 round. It merges after release 0.0.3 is cut
     - [ ] 8.22c the deep check runs every check whose inputs exist before a compile
       (`plans/team_compiler/gui.md` "Deep check": a gap, not a proposal): first an audit of
       every code the catalog marks "reported by `compile`", each kept with its reason or
@@ -5296,7 +5301,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`.tmp/deepcheck_audit.findings.md`, by `444d283c`'s line numbers, not checked line by line).
         The Errors and Warnings whose inputs exist before a compile move to the check, in the slices
         below; the Infos stay (DECISIONS 2026-12-04 "an Info that says what the compile did")
-      - [ ] **fmdl** `fmdl_texture_not_found` and `fmdl_texture_kit_path`
+      - [ ] **fmdl** `fmdl_texture_not_found` and `fmdl_texture_kit_path`. The lookup
+        (`processing/model.rs`, `point_texture` to `installed_lookup`) is built for one package of a
+        folder task: its parts, its links and the folders combined with it. The check builds no
+        folder task, so its brief first says where the check gets those
       - [ ] **collars** [after fmdl] `collar_id_conflict` between two exports, `kit_collar_reserved`
       - [ ] **variants** [after collars] `kit_variant_model_left_out`, `kit_variant_missing`,
         `kit_variant_mtl_differs`, `shared_texture_conflict`
@@ -5306,11 +5314,24 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] 8.22d `model_name_type_misplaced` and `kits_folder_missing`
       (`plans/team_compiler/messages.md`) → verify: a test each, and the full-body team not
       warned
+      - [ ] **misplaced** `model_name_type_misplaced`, pushed beside `fmdl_fcl_hair_fallback` in
+        `file_role_messages` (`team_compiler/src/validation.rs`), a link's too. The type word is
+        looked for in the stem's runs of letters joined by `_` (`boots - Copy` gives `boots`,
+        `glove_l (1)` gives `glove_l`), each tried with `model_suffix`, and `fcl_hair` does not
+        count: that model is hair already
+      - [ ] **nokits** [after closest] `kits_folder_missing`, raised where `missing_kinds`
+        (`aesthetics_export/src/validate/kits.rs`) gives a `Full` team export its empty kits, when
+        the export has no kit folder at all
     - [ ] 8.22e an invalid `settings.toml` keeps the installed look
       (`plans/aesthetics_export/settings_toml.md`) → verify: a Fox compile over an installed
       row keeps it; the defaults with none installed; the pre-Fox patch holds no entry
-    - [ ] 8.22f the savefile in the preflight (`plans/team_compiler/pipeline.md` "6.
+    - [~] 8.22f the savefile in the preflight (`plans/team_compiler/pipeline.md` "6.
       Post-processing") → verify: another version's save reported before any export is read
+      - [~] **saveearly** a compile refuses a bad savefile before it reads any export, built on the
+        branch `sk/saveearly` (`4cc-studio-temp/sk_squad_s2c`), which merges after release 0.0.3 is
+        cut. The live check in the window is the plan's, for later
+        - [~] **S1saveearly** its SWE-2.1 round (`.tmp/s1saveearly.md` there); then one Astra round,
+          batched with the branches' others
     - [ ] 8.22g the first run finds the PES version and folder (`plans/core/distribution.md`
       "Data location") → verify: a dialog test over a fake Documents and install tree (no real
       install reached); nothing found keeps the defaults
@@ -9152,6 +9173,12 @@ points there.
       `cargo test` 67 s both times against 78 s. Summed test time 308 s against 334 s (the
       faster of each test's two runs). The journal test no longer stands out: the heaviest
       left is a replay test at 3.5 s, and the median test takes 0.21 s against 0.22
+  - [x] **noop** 2026-12-04 a spot check for tests that check nothing (asked by the maintainer):
+    no survey or removal follows. Read whole (`.tmp/lean/noop_survey.py`): 60 of the crates' tests
+    picked at random, and 90 picked for a weak shape (no assertion in their own body, or only
+    ones like `is_none()`). By reading them, each of the 60 would fail on a likely wrong version. Of the
+    90, a few check next to nothing, such as `the_repro_state_is_empty_with_no_save_open`. The
+    Python scripts' tests were not read
 
 - resolved (2026-11-24) — `scripts/commit.py -a` left a new file out silently, as `git commit
   -a` does: `9ac41d0a` needed an amend for `docs/spec/core/design.md`. With `-a` it now
