@@ -14,6 +14,8 @@
 mod lzss;
 mod texture;
 
+use image::RgbaImage;
+
 pub use texture::{PixelFormat, Texture};
 
 /// The container header: five little-endian `u32`s.
@@ -126,6 +128,36 @@ pub enum Error {
     /// A region has no entry in the regions' name map.
     #[error("region {0} has no name in the regions' name map")]
     RegionWithoutName(usize),
+    /// `replace_texture` named a texture past the last.
+    #[error("no texture {index}: the pack has {textures}, counted from 0")]
+    TextureIndex {
+        /// The index asked for.
+        index: usize,
+        /// The pack's texture count.
+        textures: usize,
+    },
+    /// `replace_texture`'s image is not the texture's size.
+    #[error(
+        "the image for texture {texture} is {}x{} pixels, not the texture's {}x{}",
+        actual.0, actual.1, expected.0, expected.1
+    )]
+    ImageSize {
+        /// The texture's name.
+        texture: String,
+        /// The texture's width and height.
+        expected: (u32, u32),
+        /// The image's width and height.
+        actual: (u32, u32),
+    },
+    /// `replace_texture` was asked to store as BC3 a texture whose sides are
+    /// not multiples of 4, which Direct3D does not load.
+    #[error("texture {texture} is {}x{} pixels; BC3 needs multiples of 4", size.0, size.1)]
+    SizeNotInBlocks {
+        /// The texture's name.
+        texture: String,
+        /// The texture's width and height.
+        size: (u32, u32),
+    },
 }
 
 /// A menu pack's textures and their named regions.
@@ -133,6 +165,23 @@ pub enum Error {
 pub struct Apk {
     textures: Vec<Texture>,
     regions: Vec<Region>,
+    /// The payload's bytes before the first texture record: the container
+    /// header, the pack's name and the chunk's sections. `write` patches
+    /// the sizes and offsets in it that describe the records.
+    head: Vec<u8>,
+    /// The payload's bytes after the chunk area.
+    tail: Vec<u8>,
+    /// Each texture's stored LZSS stream as read, parallel to `textures`;
+    /// `replace_texture` replaces its own.
+    streams: Vec<Vec<u8>>,
+    /// The textures table's offset in the payload, where `write` patches
+    /// the record lengths and offsets.
+    table_at: usize,
+    /// The pack name's offset into `tail`, when the name sits after the
+    /// chunk area; `write` moves it with the area's end.
+    name_in_tail: Option<usize>,
+    /// The wrapper's first three bytes, when the file read was wrapped.
+    wrapper: Option<[u8; 3]>,
 }
 
 impl Apk {
@@ -155,6 +204,143 @@ impl Apk {
     pub fn region(&self, name: &str) -> Option<&Region> {
         self.regions.iter().find(|region| region.name == name)
     }
+
+    /// Replaces texture `index`'s image with `image` stored as `format`,
+    /// for [`Apk::write`] to pack. The image must be the texture's size.
+    pub fn replace_texture(
+        &mut self,
+        index: usize,
+        image: &RgbaImage,
+        format: PixelFormat,
+    ) -> Result<(), Error> {
+        let Some(texture) = self.textures.get(index) else {
+            return Err(Error::TextureIndex {
+                index,
+                textures: self.textures.len(),
+            });
+        };
+        let expected = (texture.width, texture.height);
+        let actual = image.dimensions();
+        if actual != expected {
+            return Err(Error::ImageSize {
+                texture: texture.name.clone(),
+                expected,
+                actual,
+            });
+        }
+        let whole_blocks = actual.0.is_multiple_of(4) && actual.1.is_multiple_of(4);
+        if format == PixelFormat::Bc3 && !whole_blocks {
+            return Err(Error::SizeNotInBlocks {
+                texture: texture.name.clone(),
+                size: actual,
+            });
+        }
+        // The image's header keeps its bytes but for the format and the
+        // record's decompressed length at +12.
+        let mut data = texture.data[..texture::HEADER_LEN].to_vec();
+        data[23] = format.code();
+        let pixels = texture::encode_pixels(image, format);
+        let unpacked = u32::try_from(texture::HEADER_LEN + pixels.len())
+            .expect("a texture's decompressed length fits u32");
+        data[12..16].copy_from_slice(&unpacked.to_be_bytes());
+        data.extend_from_slice(&pixels);
+        let stream = lzss::encode(&data);
+        let texture = &mut self.textures[index];
+        texture.format = format;
+        texture.data = data;
+        self.streams[index] = stream;
+        Ok(())
+    }
+
+    /// The pack's bytes, `wrapper` saying which form to wrap the payload
+    /// in. A pack written with nothing changed is the payload it was read
+    /// from, byte for byte.
+    pub fn write(&self, wrapper: Wrapper) -> Vec<u8> {
+        let payload = self.payload();
+        match (wrapper, self.wrapper) {
+            (Wrapper::AsRead, Some(prefix)) => {
+                let mut wrapped = wezlib::compress(&payload);
+                // The file's own three bytes, not the compressor's.
+                wrapped[..3].copy_from_slice(&prefix);
+                wrapped
+            }
+            _ => payload,
+        }
+    }
+
+    /// The payload `write` wraps: `head` with the record-describing fields
+    /// patched, then the records on 4-byte boundaries, then `tail`.
+    fn payload(&self) -> Vec<u8> {
+        let chunk_at = le_u32(&self.head, 8) as usize;
+        // The first record's offset in the chunk area: `head` ends where
+        // the records begin.
+        let first = self.head.len() - chunk_at;
+        // Lay the records out from `first`, each on a 4-byte boundary.
+        let mut at = first;
+        let mut offsets = Vec::with_capacity(self.textures.len());
+        let mut area = Vec::new();
+        for (texture, stream) in self.textures.iter().zip(&self.streams) {
+            let pad = at.next_multiple_of(4) - at;
+            area.extend(std::iter::repeat_n(0, pad));
+            at += pad;
+            offsets.push(at);
+            area.extend_from_slice(
+                &u32::try_from(texture.data.len())
+                    .expect("a texture's decompressed length fits u32")
+                    .to_be_bytes(),
+            );
+            area.extend_from_slice(
+                &u32::try_from(stream.len())
+                    .expect("a texture's stored length fits u32")
+                    .to_be_bytes(),
+            );
+            area.extend_from_slice(stream);
+            at += 8 + stream.len();
+        }
+        let chunk_size = at.next_multiple_of(4);
+        area.extend(std::iter::repeat_n(0, chunk_size - at));
+        let chunk_size =
+            u32::try_from(chunk_size).expect("a pack's chunk fits the container's u32 size");
+
+        let mut out = self.head.clone();
+        out[12..16].copy_from_slice(&chunk_size.to_le_bytes());
+        if let Some(index) = self.name_in_tail {
+            let name_at = chunk_at as u64 + u64::from(chunk_size) + index as u64;
+            out[16..20].copy_from_slice(
+                &u32::try_from(name_at)
+                    .expect("the name's offset fits u32")
+                    .to_le_bytes(),
+            );
+        }
+        // The TXP2 chunk's length field at its +12.
+        out[chunk_at + 12..chunk_at + 16].copy_from_slice(&chunk_size.to_be_bytes());
+        for (index, offset) in offsets.iter().enumerate() {
+            let entry = self.table_at + 12 * index;
+            let record_len = 8 + self.streams[index].len();
+            out[entry + 4..entry + 8].copy_from_slice(
+                &u32::try_from(record_len)
+                    .expect("a texture record's length fits u32")
+                    .to_be_bytes(),
+            );
+            out[entry + 8..entry + 12].copy_from_slice(
+                &u32::try_from(*offset)
+                    .expect("a texture record's offset fits u32")
+                    .to_be_bytes(),
+            );
+        }
+        out.extend_from_slice(&area);
+        out.extend_from_slice(&self.tail);
+        out
+    }
+}
+
+/// Which wrapper [`Apk::write`] puts around the payload.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Wrapper {
+    /// The form the pack was read in: wrapped when it was, bare otherwise.
+    AsRead,
+    /// No wrapper: the bare payload.
+    None,
 }
 
 /// A named rectangle of one texture: a menu sprite, such as the Game Plan
@@ -178,7 +364,7 @@ pub struct Region {
 /// Reads `bytes` as a menu pack, WESYS-wrapped or the bare payload.
 pub fn read(bytes: &[u8]) -> Result<Apk, Error> {
     let payload = wezlib::decompress_if_wrapped(bytes)?;
-    let area = chunk_area(&payload)?;
+    let (chunk_at, area) = chunk_area(&payload)?;
     let what = "the TXP2 chunk";
     let magic = slice(area, 0, 4, what)?;
     if magic != b"TXP2" {
@@ -196,14 +382,37 @@ pub fn read(bytes: &[u8]) -> Result<Apk, Error> {
         return Err(Error::TexturesNotCompressed);
     }
     let sections = sections(area, mask)?;
+    let records = textures(area, sections.textures)?;
+    // The records are the chunk's last section: `head` holds everything
+    // before the first, `tail` everything after the chunk area.
+    let records_at = records
+        .iter()
+        .map(|record| record.offset)
+        .min()
+        .map_or(chunk_at + area.len(), |first| chunk_at + first as usize);
+    let chunk_end = chunk_at + area.len();
+    let name_at = u32::from_le_bytes([payload[16], payload[17], payload[18], payload[19]]);
+    let mut textures = Vec::with_capacity(records.len());
+    let mut streams = Vec::with_capacity(records.len());
+    for record in records {
+        textures.push(record.texture);
+        streams.push(record.stream);
+    }
     Ok(Apk {
-        textures: textures(area, sections.textures)?,
+        textures,
         regions: regions(area, sections.regions, sections.region_names)?,
+        head: payload[..records_at].to_vec(),
+        tail: payload[chunk_end..].to_vec(),
+        streams,
+        table_at: chunk_at + sections.textures.1 as usize,
+        name_in_tail: (name_at as usize >= chunk_end).then(|| name_at as usize - chunk_end),
+        wrapper: wezlib::is_wrapped(bytes).then_some([bytes[0], bytes[1], bytes[2]]),
     })
 }
 
-/// The payload's chunk area, which every offset in the chunk is relative to.
-fn chunk_area(payload: &[u8]) -> Result<&[u8], Error> {
+/// The payload's chunk area and its offset in the payload, which every
+/// offset in the chunk is relative to.
+fn chunk_area(payload: &[u8]) -> Result<(usize, &[u8]), Error> {
     let header = payload
         .get(..CONTAINER_LEN)
         .ok_or(Error::ShorterThanHeader(payload.len()))?;
@@ -217,7 +426,7 @@ fn chunk_area(payload: &[u8]) -> Result<&[u8], Error> {
             len: payload.len(),
         });
     }
-    Ok(&payload[offset as usize..end as usize])
+    Ok((offset as usize, &payload[offset as usize..end as usize]))
 }
 
 /// The feature table's fields the reader uses. A table the mask leaves out
@@ -268,10 +477,20 @@ fn field_len(bit: u32) -> u64 {
     }
 }
 
+/// A texture record as read: the image, where the record sits and the
+/// stored stream `write` reuses while the texture is unchanged.
+struct ReadTexture {
+    texture: Texture,
+    /// The record's offset in the chunk area.
+    offset: u32,
+    /// The stored LZSS stream.
+    stream: Vec<u8>,
+}
+
 /// The textures table's 12-byte entries (name offset, record length, record
 /// offset), each record read and LZSS-decompressed. A record is the
 /// decompressed length, the stored length, then the stored bytes.
-fn textures(area: &[u8], (count, offset): (u32, u32)) -> Result<Vec<Texture>, Error> {
+fn textures(area: &[u8], (count, offset): (u32, u32)) -> Result<Vec<ReadTexture>, Error> {
     let table_at = u64::from(offset);
     slice(area, table_at, 12 * u64::from(count), "the textures table")?;
     let mut textures = Vec::with_capacity(count as usize);
@@ -294,7 +513,11 @@ fn textures(area: &[u8], (count, offset): (u32, u32)) -> Result<Vec<Texture>, Er
                 expected: unpacked,
             });
         }
-        textures.push(Texture::new(name, data)?);
+        textures.push(ReadTexture {
+            texture: Texture::new(name, data)?,
+            offset: record_at as u32,
+            stream: stream.to_vec(),
+        });
     }
     Ok(textures)
 }
@@ -417,6 +640,12 @@ fn be_u32(area: &[u8], at: u64, what: &str) -> Result<u32, Error> {
 fn be_u16(area: &[u8], at: u64, what: &str) -> Result<u16, Error> {
     let bytes = slice(area, at, 2, what)?;
     Ok(u16::from_be_bytes([bytes[0], bytes[1]]))
+}
+
+/// The little-endian `u32` at `at` of the container header `head` starts
+/// with; `head` always holds the whole 20-byte header.
+fn le_u32(head: &[u8], at: usize) -> u32 {
+    u32::from_le_bytes(head[at..at + 4].try_into().unwrap())
 }
 
 #[cfg(test)]
@@ -571,7 +800,10 @@ mod tests {
     fn the_unwrapped_payload_reads_as_the_wrapped_file() {
         let unwrapped = payload(PES21);
         assert!(!wezlib::is_wrapped(&unwrapped));
-        assert_eq!(read(&unwrapped).unwrap(), read(PES21).unwrap());
+        let wrapped = read(PES21).unwrap();
+        let bare = read(&unwrapped).unwrap();
+        assert_eq!(wrapped.textures(), bare.textures());
+        assert_eq!(wrapped.regions(), bare.regions());
     }
 
     #[test]
@@ -670,5 +902,124 @@ mod tests {
             read(&pack),
             Err(Error::NameNotAscii { what }) if what == "region 0's name"
         ));
+    }
+
+    #[test]
+    fn a_pack_written_unchanged_is_its_payload() {
+        for (fixture, name) in [(PES21, "pes21"), (PES14, "pes14")] {
+            let apk = read(fixture).unwrap();
+            assert_eq!(apk.write(Wrapper::None), payload(fixture), "{name}");
+        }
+    }
+
+    #[test]
+    fn each_stored_stream_is_its_decoded_data_encoded() {
+        for fixture in [PES21, PES14] {
+            let apk = read(fixture).unwrap();
+            for (texture, stream) in apk.textures.iter().zip(&apk.streams) {
+                assert_eq!(&lzss::encode(&texture.data), stream, "{}", texture.name);
+            }
+        }
+    }
+
+    /// `image` with its red and blue channels swapped.
+    fn swapped_rb(image: &RgbaImage) -> RgbaImage {
+        RgbaImage::from_fn(image.width(), image.height(), |x, y| {
+            let p = image.get_pixel(x, y);
+            image::Rgba([p[2], p[1], p[0], p[3]])
+        })
+    }
+
+    #[test]
+    fn a_texture_replaced_reads_back_and_the_name_moves() {
+        let mut apk = read(PES14).unwrap();
+        let swapped = swapped_rb(&apk.texture(0).unwrap().to_rgba().unwrap());
+        apk.replace_texture(0, &swapped, PixelFormat::Argb8888)
+            .unwrap();
+        let written = apk.write(Wrapper::None);
+        let back = read(&written).unwrap();
+        assert_eq!(back.texture(0).unwrap().to_rgba().unwrap(), swapped);
+        // The name sits after the chunk area: its offset moved with it.
+        let name_at = u32::from_le_bytes(written[16..20].try_into().unwrap()) as usize;
+        assert!(
+            written[name_at..].starts_with(b"afp_pitchFigureGamePlan.apk"),
+            "the name at {name_at:#x}"
+        );
+    }
+
+    #[test]
+    fn a_texture_replaced_before_another_moves_the_later_record() {
+        let mut apk = read(PES21).unwrap();
+        let tex001 = apk.texture(1).unwrap().to_rgba().unwrap();
+        let image = apk.texture(0).unwrap().to_rgba().unwrap();
+        apk.replace_texture(0, &image, PixelFormat::Bc3).unwrap();
+        let back = read(&apk.write(Wrapper::None)).unwrap();
+        assert_eq!(back.texture(1).unwrap().to_rgba().unwrap(), tex001);
+        let decoded = back.texture(0).unwrap().to_rgba().unwrap();
+        for (got, want) in decoded.pixels().zip(image.pixels()) {
+            if want[3] == 255 {
+                for channel in 0..4 {
+                    assert!(
+                        got[channel].abs_diff(want[channel]) <= 8,
+                        "{got:?} against {want:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn bc3_is_refused_for_a_texture_that_is_not_whole_blocks() {
+        // tex001 is 255x126, stored as ARGB8888.
+        let mut apk = read(PES21).unwrap();
+        let image = apk.texture(1).unwrap().to_rgba().unwrap();
+        assert!(matches!(
+            apk.replace_texture(1, &image, PixelFormat::Bc3),
+            Err(Error::SizeNotInBlocks {
+                size: (255, 126),
+                ..
+            })
+        ));
+        apk.replace_texture(1, &image, PixelFormat::Argb8888)
+            .unwrap();
+        let back = read(&apk.write(Wrapper::None)).unwrap();
+        assert_eq!(back.textures(), apk.textures());
+    }
+
+    #[test]
+    fn as_read_keeps_the_wrapper_the_file_had() {
+        let apk = read(PES21).unwrap();
+        let wrapped = apk.write(Wrapper::AsRead);
+        assert_eq!(&wrapped[..3], &PES21[..3]);
+        let back = read(&wrapped).unwrap();
+        assert_eq!(back.textures(), apk.textures());
+        assert_eq!(back.regions(), apk.regions());
+        // The same pack read bare writes bare.
+        let bare = read(&payload(PES21)).unwrap();
+        let out = bare.write(Wrapper::AsRead);
+        assert!(!wezlib::is_wrapped(&out));
+        assert_eq!(out, payload(PES21));
+    }
+
+    #[test]
+    fn a_wrong_size_image_and_a_past_last_index_are_refused() {
+        let mut apk = read(PES14).unwrap();
+        let small = RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255]));
+        assert!(matches!(
+            apk.replace_texture(0, &small, PixelFormat::Argb8888),
+            Err(Error::ImageSize {
+                expected: (512, 512),
+                actual: (1, 1),
+                ..
+            })
+        ));
+        assert!(matches!(
+            apk.replace_texture(1, &small, PixelFormat::Argb8888),
+            Err(Error::TextureIndex {
+                index: 1,
+                textures: 1
+            })
+        ));
+        assert_eq!(apk.write(Wrapper::None), payload(PES14));
     }
 }
