@@ -534,4 +534,13 @@ TC-TEX-23  GIVEN TC-MOD-100's export and TC-MOD-91's
            THEN it reports the same texture findings as the compile does:
                 fmdl_texture_not_found twice for the first, fmdl_texture_kit_path once for the
                 second, each texture as the model spells it
+TC-TEX-24  GIVEN slot 05 holding boots.fmdl and armor_bsm.dds and linking Boots/Crocs, whose
+                 boots.fmdl names armor_bsm and which holds no texture
+           WHEN the export is checked for PES 21
+           THEN no texture finding is reported: his own boots model combines the link, so the
+                shared model finds his texture
+TC-TEX-25  GIVEN slots 05 and 06 holding no boots model of their own and linking Boots/Crocs,
+                 whose boots.fmdl names a texture nothing supplies
+           WHEN the export is checked for PES 21
+           THEN fmdl_texture_not_found is reported once, on Boots/Crocs
 ```

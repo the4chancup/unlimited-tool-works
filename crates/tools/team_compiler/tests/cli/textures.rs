@@ -1460,9 +1460,7 @@ fn check_reports_the_compile_s_texture_findings_on_pes_21() {
     assert_eq!(run.exit_code(), 0);
 }
 
-// A player linking a shared `Boots/` folder whose model names a texture only the player's
-// own folder holds: the link combines (his own boots model is beside it), so the shared
-// model's paths resolve in the textures of all the sources and nothing is missing.
+// TC-TEX-24
 #[test]
 fn a_linked_shared_boots_model_naming_a_texture_only_the_linker_holds_finds_nothing() {
     let sandbox = Sandbox::new("tex_shared_boots_link");
@@ -1492,8 +1490,7 @@ fn a_linked_shared_boots_model_naming_a_texture_only_the_linker_holds_finds_noth
     assert_eq!(run.exit_code(), 0, "{lines:#?}");
 }
 
-// A shared `Boots/` folder compiled under an ID of its own, however many players link it:
-// its model's missing texture is one finding, on the folder.
+// TC-TEX-25
 #[test]
 fn a_shared_boots_folder_s_missing_texture_is_one_finding_on_the_folder() {
     let sandbox = Sandbox::new("tex_shared_boots_missing");

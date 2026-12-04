@@ -106,9 +106,9 @@ pub(super) fn package(
     // The folder's textures by the folder of its tree holding each, and its combined folders',
     // its texture links the same way (`texture_lookup`): a link counts as the `Common/`
     // texture it stands for being present in the folder holding it; and the `below` of each,
-    // which a Common part's lookup counts as a `Common/` texture and `texture_supply` held at
-    // the team's Common output, validation having checked the link. Kept as spelled, not
-    // folded: a `kitF` file's token is read from its spelling (`kit_lookup_keys`).
+    // which a Common part's lookup counts as a `Common/` texture, validation having checked the
+    // link. Kept as spelled, not folded: a `kitF` file's token is read from its spelling
+    // (`kit_lookup_keys`).
     let mut textures = TextureFolders::default();
     let mut linked_stems = BTreeSet::new();
     let mut contents = PackageFiles::new();
