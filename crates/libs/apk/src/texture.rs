@@ -2,12 +2,13 @@
 
 use block_compression::CompressionVariant;
 use block_compression::decode::decompress_blocks_as_rgba8;
+use block_compression::encode::compress_rgba8;
 use image::RgbaImage;
 
 use crate::Error;
 
 /// The image header's length: the pixels start right after it.
-const HEADER_LEN: usize = 64;
+pub(crate) const HEADER_LEN: usize = 64;
 
 /// How a texture's pixels are stored.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,6 +18,49 @@ pub enum PixelFormat {
     /// BC3 (DXT5) blocks of 4x4 pixels, 16 bytes each, every 16-bit word
     /// stored big-endian. Format number `0x1A`.
     Bc3,
+}
+
+impl PixelFormat {
+    /// The format's number, the low byte of the image header's word at +20.
+    pub(crate) fn code(self) -> u8 {
+        match self {
+            Self::Argb8888 => 0x15,
+            Self::Bc3 => 0x1A,
+        }
+    }
+}
+
+/// The pixels of `image` in `format`'s stored layout: ARGB8888 bytes, or
+/// BC3 blocks with each 16-bit word big-endian.
+pub(crate) fn encode_pixels(image: &RgbaImage, format: PixelFormat) -> Vec<u8> {
+    match format {
+        PixelFormat::Argb8888 => image
+            .as_raw()
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .flat_map(|&[r, g, b, a]| [a, r, g, b])
+            .collect(),
+        PixelFormat::Bc3 => bc3_blocks(image),
+    }
+}
+
+/// `image`, whose sides are multiples of 4, as BC3 blocks.
+fn bc3_blocks(image: &RgbaImage) -> Vec<u8> {
+    let (width, height) = image.dimensions();
+    let mut blocks = vec![0; CompressionVariant::BC3.blocks_byte_size(width, height)];
+    compress_rgba8(
+        CompressionVariant::BC3,
+        image.as_raw(),
+        &mut blocks,
+        width,
+        height,
+        width * 4,
+    );
+    for word in blocks.as_chunks_mut::<2>().0 {
+        word.swap(0, 1);
+    }
+    blocks
 }
 
 /// One texture of a pack: an atlas whose named regions are the menu's
@@ -55,15 +99,14 @@ impl Texture {
         let width = u32::from(u16::from_be_bytes([header[16], header[17]]));
         let height = u32::from(u16::from_be_bytes([header[18], header[19]]));
         // The format is the low byte of the big-endian word at +20.
-        let format = match header[23] {
-            0x15 => PixelFormat::Argb8888,
-            0x1A => PixelFormat::Bc3,
-            format => {
-                return Err(Error::UnknownPixelFormat {
-                    texture: name,
-                    format,
-                });
-            }
+        let Some(format) = [PixelFormat::Argb8888, PixelFormat::Bc3]
+            .into_iter()
+            .find(|format| format.code() == header[23])
+        else {
+            return Err(Error::UnknownPixelFormat {
+                texture: name,
+                format: header[23],
+            });
         };
         Ok(Self {
             name,
