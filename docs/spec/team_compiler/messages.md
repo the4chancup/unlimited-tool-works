@@ -687,7 +687,7 @@ deferred until the cup next plays a pre-Fox version (worklog step 4.y-sub, slice
 | `logo_fit_applied` | I | a non-square source was made square; names the file and the mode (`fit` by default, or the file's tag) (context: `file`, `mode`) | - |
 | `logo_upscaled` | W | a source is smaller than its largest target (512² for main, 128² for small): its long side for `fit`, its short side for `crop` and `stretch` (context: `file`, `size` as `300x300`, `target`) | emitted upscaled |
 | `collar_id_invalid` | E | collar filename doesn't parse as `collar_<ID>` (zero padding optional), or the ID is not a stock collar of the target version that a kit config can name (each version's set counted in its install's base data CPK, `dt35`'s `nocloth` collars: PES 15: 1-101 and 901-904; PES 16: 1-105 and 901-904; PES 17 and 18: 1-116 and 901-916; PES 19: 1-124 and 901-916; PES 20: 1-127 and 901-913; PES 21: 1-131 and 901-913; the 9xx collars are stock but a kit config holds a collar in one byte, so no team's kit could wear one: invalid too). The suite's reserved IDs are checked first (`collar_id_conflict`), so `collar_105` is a conflict on PES 15 too | collar file discarded |
-| `collar_id_conflict` | E | the stock collar ID is already claimed: by another export earlier in this run (canonical export order), by another file of the same export, or by the suite itself, which reserves 105 (FPC) and 77 (the referees' marker, `referees.md` "Referee export processing") (context: the claimant, an export's name or `FPC` / `referees`) | the collar is discarded; its team's configs take only a collar the export keeps |
+| `collar_id_conflict` | E | the stock collar ID is already claimed: by another export earlier in this run (canonical export order), by another file of the same export, or by the suite itself, which keeps 105 for FPC (context: the claimant, an export's name or `FPC`) | the collar is discarded; its team's configs take only a collar the export keeps |
 | `common_file_disallowed` | E/I | as `file_type_disallowed`, Common scope (context: its `case`) | files discarded / kept |
 
 **Referees**: referee exports use the same player-folder format (see `referees.md` "Referee
@@ -703,7 +703,6 @@ The one addition guards the reserved collar on regular teams:
 
 | ID | Sev | Condition | Consequence |
 |---|---|---|---|
-| `kit_collar_reserved` | E | a regular team's kit whose `config.toml`, with the FPC values in it on an FPC team, names 77, the referees' reserved collar, as collar or winter collar, in an export with no valid collar of its own (context: the field, `collar` or `winter_collar`; the kit folder is the message's scope) | kit discarded: its players would wear the referee marker |
 
 **Output stage and savefile** (Run scope)
 
