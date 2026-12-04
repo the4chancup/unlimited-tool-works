@@ -21289,3 +21289,10 @@ uses a `kitN` path or a `team_kit` stand-in.
 Why: the plan counted `kitN` paths in his own folder alone, so a player wearing the team's kit texture through `team_kit`, or
 socks from a linked boots folder, would have lost his rating with his kit in plain view.
 Plan: plans/aesthetics_export/settings_toml.md "From 0.1.0, a pre-match screen that shows the kit" edited; TC-SAV-23 added.
+
+## 2026-12-04 — studio_core, export_grid — a finding's line says what was left out, and the grid's window does not repeat it
+Decision: a finding's line ends with `: folder left out`, or another such phrase. The window of a grid cell shows
+no phrase, except that a finding kept by `pass_through` reads `Kept anyway.` in place of its effect.
+Why: the plan asked for the phrase in both places. The window has since gained the catalog's effect
+under each finding ("The folder is left out."), so the phrase would only repeat it.
+Plan: plans/core/architecture.md "Every finding line says what was lost" edited.
