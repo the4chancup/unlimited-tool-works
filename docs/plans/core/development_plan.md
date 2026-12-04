@@ -22,7 +22,8 @@ them.
 
 Releases stay `0.x` until **1.0.0**, which is cut when the coming Winter Cup ends, in early
 February 2027, and no earlier, even with its tools ready before then. It must hold the
-Compiler, the Export upgrader and the Save editor, each of them perfected. Every other tool
+Compiler, the Export upgrader and the Save editor, each of them perfected, and its main target is
+PES 2019. Every other tool
 prepared and perfected by then goes out with it, and the ones that are not follow in later
 releases. We do not make 1.0.0 wait for the last phase: those three are the tools the cups'
 work needs, and every other tool replaces a legacy tool that keeps working until then.
