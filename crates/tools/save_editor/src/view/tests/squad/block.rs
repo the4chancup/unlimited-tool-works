@@ -1,0 +1,637 @@
+use super::*;
+
+/// `gd_named`'s window with /gd/'s players' Finishing set apart — 72210's
+/// the greatest, 72204's the least, the rest tying — so the Finishing
+/// heading's sort really moves the rows.
+fn gd_block(test: &str) -> (SaveView, Headless) {
+    let path = gd_named(test);
+    {
+        let mut file = EditFile::load(&path).unwrap();
+        for id in gd_ids(&file) {
+            file.player_mut(id).unwrap().stats.finishing = 50;
+        }
+        file.player_mut(72210).unwrap().stats.finishing = 99;
+        file.player_mut(72204).unwrap().stats.finishing = 10;
+        file.save(&path).unwrap();
+    }
+    let mut view = SaveView::new();
+    view.open(&path);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    (view, window)
+}
+
+/// `name`'s row's `heading` cell Shift+clicked: the block's anchor kept,
+/// the active cell moved.
+fn shift_click_squad_label(
+    window: &mut Headless,
+    view: &mut SaveView,
+    nodes: &[accesskit::Node],
+    name: &str,
+    heading: &str,
+) {
+    let cell = cell_in_row(nodes, name, heading, Role::Label);
+    let at = centre(cell);
+    window.frame(
+        [egui::Event::ModifiersChanged(egui::Modifiers::SHIFT)]
+            .into_iter()
+            .chain(pointer_at_with(at, true, egui::Modifiers::SHIFT))
+            .collect(),
+        |ui| show(ui, view, &|| Vec::new()),
+    );
+    window.frame(pointer_at_with(at, false, egui::Modifiers::SHIFT), |ui| {
+        show(ui, view, &|| Vec::new())
+    });
+    window.frame(
+        vec![egui::Event::ModifiersChanged(egui::Modifiers::default())],
+        |ui| show(ui, view, &|| Vec::new()),
+    );
+}
+
+/// One key press frame.
+fn press_key(
+    window: &mut Headless,
+    view: &mut SaveView,
+    which: egui::Key,
+    modifiers: egui::Modifiers,
+) {
+    window.frame(vec![key(which, modifiers, true)], |ui| {
+        show(ui, view, &|| Vec::new())
+    });
+}
+
+/// Whether `name`'s cell under `heading` is washed.
+fn cell_washed(
+    shapes: &[egui::epaint::ClippedShape],
+    nodes: &[accesskit::Node],
+    visuals: &egui::Visuals,
+    name: &str,
+    heading: &str,
+) -> bool {
+    let bounds = table_cell_bounds(nodes, name, heading);
+    selection_paint(shapes, visuals)
+        .0
+        .iter()
+        .any(|&rect| painted_cell(rect, bounds))
+}
+
+// The block moves as a spreadsheet's: keys step the active cell, Shift
+// keeps the anchor, a drag extends it, and a sort leaves the active cell
+// alone selected with the block following its players through the new
+// order.
+// SE-GUI-109
+#[test]
+fn the_block_moves_by_key_press_and_drag() {
+    let (mut view, mut window) = gd_block("squad_block_keys");
+    let finishing = stat_name(PesVersion::Pes21, "finishing");
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", &finishing, false);
+    assert_eq!(view.squad_cell.slot, 2, "premise: 72203's cell is active");
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(722, 2)),
+        "premise: 72203 is the selected player"
+    );
+
+    // Down moves to 72204's cell and selects him. Finishing heads a
+    // column near the table's right edge, so Left thrice first leaves
+    // room for Right and Tab two columns right and Left and Shift+Tab
+    // back.
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::ArrowDown,
+        egui::Modifiers::NONE,
+    );
+    assert_eq!(view.squad_cell.slot, 3, "Down steps to 72204's row");
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(722, 3)),
+        "the active cell's row is the selected player"
+    );
+    let column = view.squad_cell.column;
+    for _ in 0..3 {
+        press_key(
+            &mut window,
+            &mut view,
+            egui::Key::ArrowLeft,
+            egui::Modifiers::NONE,
+        );
+    }
+    assert_eq!(view.squad_cell.column, column - 3, "Left three columns");
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::ArrowRight,
+        egui::Modifiers::NONE,
+    );
+    assert_eq!(view.squad_cell.column, column - 2, "Right one column");
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::Tab,
+        egui::Modifiers::NONE,
+    );
+    assert_eq!(view.squad_cell.column, column - 1, "Tab one more");
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::ArrowLeft,
+        egui::Modifiers::NONE,
+    );
+    assert_eq!(view.squad_cell.column, column - 2, "Left back one");
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::Tab,
+        egui::Modifiers::SHIFT,
+    );
+    assert_eq!(view.squad_cell.column, column - 3, "Shift+Tab back again");
+
+    // Shift+Down twice and Shift+Right once: 72204's, 72205's and
+    // 72206's cells in those two columns.
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::ArrowDown,
+        egui::Modifiers::SHIFT,
+    );
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::ArrowDown,
+        egui::Modifiers::SHIFT,
+    );
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::ArrowRight,
+        egui::Modifiers::SHIFT,
+    );
+    assert_eq!(view.squad_cell.slot, 5, "the active cell reached 72206");
+    assert_eq!(view.squad_cell.anchor.slot, 3, "the anchor stayed on 72204");
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    let headings = column_headings(&nodes);
+    // Scrollable column `j` heads at `headings[j + 2]`: the frozen `#`,
+    // `Name` and `Pos` come first. The block is `column - 3` through
+    // `column - 2`.
+    let two = [headings[column - 1].0.as_str(), headings[column].0.as_str()];
+    assert_eq!(
+        selection_paint(&shapes, &visuals).0.len(),
+        6,
+        "the three rows' two columns are washed"
+    );
+    for name in ["P72203", "P72207"] {
+        for heading in two {
+            assert!(
+                !cell_washed(&shapes, &nodes, &visuals, name, heading),
+                "{name}'s cell under {heading} is not washed"
+            );
+        }
+    }
+
+    // Up collapses to 72205's cell alone.
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::ArrowUp,
+        egui::Modifiers::NONE,
+    );
+    assert_eq!(view.squad_cell.slot, 4, "Up stepped back to 72205");
+    assert_eq!(
+        (view.squad_cell.anchor.slot, view.squad_cell.anchor.column),
+        (view.squad_cell.slot, view.squad_cell.column),
+        "the active cell alone is selected"
+    );
+
+    // 72208's Finishing clicked and the pointer dragged to 72210's:
+    // the three rows' Finishing cells selected.
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72208", &finishing, false);
+    let nodes = draw(&mut window, &mut view);
+    let from = centre(cell_in_row(&nodes, "P72208", &finishing, Role::Label));
+    let onto = centre(cell_in_row(&nodes, "P72210", &finishing, Role::Label));
+    drag(&mut window, from, onto, &mut view);
+    assert_eq!(view.squad_cell.slot, 9, "the drag's active cell is 72210's");
+    assert_eq!(
+        view.squad_cell.anchor.slot, 7,
+        "the drag's anchor is 72208's"
+    );
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(722, 9)),
+        "the drag's active cell's row is the selected player"
+    );
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    for name in ["P72208", "P72209", "P72210"] {
+        assert!(
+            cell_washed(&shapes, &nodes, &visuals, name, &finishing),
+            "{name}'s Finishing cell is washed"
+        );
+    }
+    assert!(
+        !cell_washed(&shapes, &nodes, &visuals, "P72207", &finishing)
+            && !cell_washed(&shapes, &nodes, &visuals, "P72211", &finishing),
+        "the rows between them are not washed"
+    );
+
+    // The Finishing heading's click sorts: the active cell stays on
+    // 72210 and alone selected. A Shift+click on 72203's Finishing then
+    // blocks the rows between them in the sorted order.
+    let nodes = draw(&mut window, &mut view);
+    click(&mut window, heading_node(&nodes, &finishing), &mut view);
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(view.squad_cell.slot, 9, "the sort kept the cell on 72210");
+    assert_eq!(
+        (view.squad_cell.anchor.slot, view.squad_cell.anchor.column),
+        (view.squad_cell.slot, view.squad_cell.column),
+        "the sort left the active cell alone selected"
+    );
+    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    assert_eq!(
+        selection_paint(&shapes, &visuals).0.len(),
+        1,
+        "one cell washed after the sort"
+    );
+    shift_click_squad_label(&mut window, &mut view, &nodes, "P72203", &finishing);
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let y = |name: &str| label_bounds(&nodes, name).y0;
+    let rows_between = ((y("P72210") - y("P72203")).abs() / 20.0).round() as usize + 1;
+    assert_eq!(
+        selection_paint(&shapes, &visuals).0.len(),
+        rows_between,
+        "the block is the rows between 72210's and 72203's in the sorted order"
+    );
+    for name in ["P72210", "P72203"] {
+        assert!(
+            cell_washed(&shapes, &nodes, &visuals, name, &finishing),
+            "{name}'s Finishing cell is washed"
+        );
+    }
+
+    // PageDown moves the selected player and the active cell follows.
+    let before = view.selected;
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::PageDown,
+        egui::Modifiers::NONE,
+    );
+    let Some(Selection::Player(_, slot)) = view.selected else {
+        panic!("PageDown kept a player selected");
+    };
+    assert_ne!(view.selected, before, "PageDown selected another player");
+    assert_eq!(view.squad_cell.slot, slot, "the active cell is in his row");
+}
+
+// With players selected together Up steps from one of their rows to the
+// next — 72210's to 72206's, not the row above's — and the group holds.
+// SE-GUI-108
+#[test]
+fn up_steps_between_the_groups_rows() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_group_step", 1600.0, DEFAULT_PANE.y);
+    let prowess = "Attacking Prowess";
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", prowess, false);
+    for name in ["P72206", "P72210"] {
+        let nodes = draw(&mut window, &mut view);
+        click_squad_label(&mut window, &mut view, &nodes, name, "Name", true);
+    }
+    assert_eq!(view.group, vec![(722, 2), (722, 5), (722, 9)]);
+    assert_eq!(view.squad_cell.slot, 9, "premise: 72210's cell is active");
+
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::ArrowUp,
+        egui::Modifiers::NONE,
+    );
+    assert_eq!(
+        view.squad_cell.slot, 5,
+        "Up stepped to 72206's row, the group's row above 72210's"
+    );
+    assert_eq!(
+        view.group,
+        vec![(722, 2), (722, 5), (722, 9)],
+        "the group holds"
+    );
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::ArrowDown,
+        egui::Modifiers::NONE,
+    );
+    assert_eq!(view.squad_cell.slot, 9, "Down stepped back to 72210's row");
+}
+
+// Shift+Right widens the block's columns over the group's rows alone:
+// the rows between the players' are not washed.
+// SE-GUI-108
+#[test]
+fn the_block_under_a_group_washes_their_rows_alone() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_group_wash", 1600.0, DEFAULT_PANE.y);
+    let prowess = "Attacking Prowess";
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", prowess, false);
+    for name in ["P72206", "P72210"] {
+        let nodes = draw(&mut window, &mut view);
+        click_squad_label(&mut window, &mut view, &nodes, name, "Name", true);
+    }
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::ArrowRight,
+        egui::Modifiers::SHIFT,
+    );
+    let nodes = draw(&mut window, &mut view);
+    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    let headings = column_headings(&nodes);
+    let at = headings
+        .iter()
+        .position(|(text, _)| text == prowess)
+        .expect("Attacking Prowess heads a column");
+    let two = [prowess, headings[at + 1].0.as_str()];
+    for name in ["P72203", "P72206", "P72210"] {
+        for heading in two {
+            assert!(
+                cell_washed(&shapes, &nodes, &visuals, name, heading),
+                "{name}'s cell under {heading} is washed"
+            );
+        }
+    }
+    for name in ["P72204", "P72205", "P72207", "P72208", "P72209"] {
+        for heading in two {
+            assert!(
+                !cell_washed(&shapes, &nodes, &visuals, name, heading),
+                "{name}'s cell under {heading} is not washed"
+            );
+        }
+    }
+}
+
+// The keys stay with the widget that holds them: a foreign focus or an
+// open menu keeps Down from moving the active cell.
+#[test]
+fn the_keys_stay_with_the_widget_that_holds_them() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_focus", 1600.0, DEFAULT_PANE.y);
+    let finishing = stat_name(PesVersion::Pes21, "finishing");
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", &finishing, false);
+    let (slot, column) = (view.squad_cell.slot, view.squad_cell.column);
+
+    // A widget holding the keyboard: Down leaves the cell where it was.
+    window
+        .ctx
+        .memory_mut(|memory| memory.request_focus(egui::Id::unique("save_editor test field")));
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::ArrowDown,
+        egui::Modifiers::NONE,
+    );
+    assert_eq!(
+        (view.squad_cell.slot, view.squad_cell.column),
+        (slot, column),
+        "Down under a foreign focus moved nothing"
+    );
+    let held = window.ctx.memory(|memory| memory.focused());
+    if let Some(id) = held {
+        window.ctx.memory_mut(|memory| memory.surrender_focus(id));
+    }
+
+    // An open menu holds them the same way.
+    view.discover = Box::new(|_| Vec::new());
+    let nodes = draw(&mut window, &mut view);
+    click(&mut window, menu_item(&nodes, "File"), &mut view);
+    draw(&mut window, &mut view);
+    press_key(
+        &mut window,
+        &mut view,
+        egui::Key::ArrowDown,
+        egui::Modifiers::NONE,
+    );
+    assert_eq!(
+        (view.squad_cell.slot, view.squad_cell.column),
+        (slot, column),
+        "Down under an open menu moved nothing"
+    );
+}
+
+// After a key moves the active cell the table scrolls just enough to
+// show it whole, right of the frozen columns; a wheel scroll afterwards
+// stays where it was left.
+#[test]
+fn the_active_cell_is_kept_in_view() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_reveal", 1600.0, DEFAULT_PANE.y);
+    let finishing = stat_name(PesVersion::Pes21, "finishing");
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", &finishing, false);
+    let frozen_right = heading_bounds(&nodes, "Pos").x1;
+
+    // Right until the active cell's column is past the window's edge:
+    // the scroll brings it back right of the frozen columns.
+    for _ in 0..40 {
+        press_key(
+            &mut window,
+            &mut view,
+            egui::Key::ArrowRight,
+            egui::Modifiers::NONE,
+        );
+    }
+    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    let table = table_rect(&shapes, visuals.extreme_bg_color);
+    let (_, edged) = selection_paint(&shapes, &visuals);
+    assert_eq!(edged.len(), 1, "the active cell alone is edged");
+    let edge = edged[0];
+    assert!(
+        f64::from(edge.min.x) >= frozen_right - 0.5,
+        "the active cell shows right of the frozen columns"
+    );
+    assert!(
+        f64::from(edge.max.x) <= f64::from(table.max.x) + 0.5,
+        "the active cell shows inside the window's edge"
+    );
+
+    // Left back to the table's first scrollable columns: each move
+    // scrolls the cell back right of the frozen columns.
+    while view.squad_cell.column > 2 {
+        press_key(
+            &mut window,
+            &mut view,
+            egui::Key::ArrowLeft,
+            egui::Modifiers::NONE,
+        );
+    }
+    assert_eq!(view.squad_cell.column, 2, "Left reached the first columns");
+    let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let visuals = window.ctx.global_style().visuals.clone();
+    let table = table_rect(&shapes, visuals.extreme_bg_color);
+    let (_, edged) = selection_paint(&shapes, &visuals);
+    assert_eq!(edged.len(), 1);
+    assert!(
+        f64::from(edged[0].min.x) >= frozen_right - 0.5
+            && f64::from(edged[0].max.x) <= f64::from(table.max.x) + 0.5,
+        "the active cell is whole right of the frozen columns"
+    );
+
+    // A wheel scroll afterwards stays where it was left: the reveal does
+    // not run again. The scroll is read off a heading well inside the
+    // view — the active cell itself may slide under the frozen columns —
+    // once the wheel's own scroll has settled.
+    let probe = column_headings(&nodes)[12].0.clone();
+    let before = heading_bounds(&nodes, &probe).x0;
+    window.frame(
+        vec![
+            egui::Event::PointerMoved(egui::pos2(800.0, 300.0)),
+            egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: egui::vec2(-60.0, 0.0),
+                phase: egui::TouchPhase::Move,
+                source: egui::MouseWheelSource::Wheel,
+                modifiers: egui::Modifiers::NONE,
+            },
+        ],
+        |ui| show(ui, &mut view, &|| Vec::new()),
+    );
+    for _ in 0..20 {
+        window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    }
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let after = heading_bounds(&nodes, &probe).x0;
+    assert!((after - before).abs() > 1.0, "the wheel moved the table");
+    for _ in 0..3 {
+        window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    }
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert!(
+        (heading_bounds(&nodes, &probe).x0 - after).abs() < 0.5,
+        "the scroll stayed where the wheel left it"
+    );
+}
+
+// The table keeps the keyboard from one frame to the next, so a Tab moves
+// the active cell whichever frame it comes on and never reaches another
+// widget.
+#[test]
+fn the_table_keeps_the_keyboard() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_keyboard", 1600.0, DEFAULT_PANE.y);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", "Age", false);
+    for idle in 2..6 {
+        for _ in 0..idle {
+            window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        }
+        let holder = window.ctx.memory(|memory| memory.focused());
+        assert!(holder.is_some(), "the table holds the keyboard");
+        let column = view.squad_cell.column;
+        press_key(
+            &mut window,
+            &mut view,
+            egui::Key::Tab,
+            egui::Modifiers::NONE,
+        );
+        assert_eq!(
+            view.squad_cell.column,
+            column + 1,
+            "Tab after {idle} frames moves one column"
+        );
+        assert_eq!(
+            window.ctx.memory(|memory| memory.focused()),
+            holder,
+            "Tab after {idle} frames leaves the keyboard with the table"
+        );
+    }
+}
+
+// A drag onto the headings of a table scrolled down picks none of the rows
+// they cover.
+#[test]
+fn a_drag_onto_the_headings_picks_no_row() {
+    let (mut view, mut window) = squad_selection_window("squad_block_headings", 1600.0, 420.0);
+    let nodes = draw(&mut window, &mut view);
+    let top = label_bounds(&nodes, "P72201").y0;
+    window.frame(
+        vec![
+            egui::Event::PointerMoved(egui::pos2(800.0, 300.0)),
+            egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: egui::vec2(0.0, -600.0),
+                phase: egui::TouchPhase::Move,
+                source: egui::MouseWheelSource::Wheel,
+                modifiers: egui::Modifiers::NONE,
+            },
+        ],
+        |ui| show(ui, &mut view, &|| Vec::new()),
+    );
+    for _ in 0..20 {
+        window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    }
+    let nodes = draw(&mut window, &mut view);
+    let cell = centre(cell_in_row(&nodes, "P72220", "Age", Role::Label));
+    assert!(
+        label_bounds(&nodes, "P72220").y0 < top + 19.0 * 20.0 - 60.0,
+        "premise: the table is scrolled down"
+    );
+    let heading = centre(heading_node(&nodes, "Age"));
+    drag(&mut window, cell, heading, &mut view);
+    assert_eq!(view.squad_cell.slot, 19, "the active cell is still 72220's");
+}
+
+// With players selected together a drag moves the block's columns and not
+// its rows, and the drag a Ctrl press starts moves neither.
+// SE-GUI-108
+#[test]
+fn a_drag_under_a_group_widens_its_columns() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_group_drag", 1600.0, DEFAULT_PANE.y);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", "Age", false);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72206", "Age", true);
+    let nodes = draw(&mut window, &mut view);
+    let at = |name: &str, heading: &str| centre(cell_in_row(&nodes, name, heading, Role::Label));
+    let column = view.squad_cell.column;
+
+    drag(
+        &mut window,
+        at("P72206", "Age"),
+        at("P72208", "Nation"),
+        &mut view,
+    );
+    assert_eq!(
+        view.squad_cell.slot, 5,
+        "the active cell stays in 72206's row"
+    );
+    assert_eq!(view.squad_cell.column, column + 1, "its column is Nation");
+    assert_eq!(view.squad_cell.anchor.column, column, "the anchor is Age");
+    assert_eq!(view.group, vec![(722, 2), (722, 5)], "the group holds");
+
+    let ctrl = egui::Modifiers::COMMAND;
+    window.frame(
+        [egui::Event::ModifiersChanged(ctrl)]
+            .into_iter()
+            .chain(pointer_at_with(at("P72210", "Age"), true, ctrl))
+            .collect(),
+        |ui| show(ui, &mut view, &|| Vec::new()),
+    );
+    let onto = at("P72210", "Nation");
+    window.frame(vec![egui::Event::PointerMoved(onto)], |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    window.frame(pointer_at_with(onto, false, ctrl), |ui| {
+        show(ui, &mut view, &|| Vec::new())
+    });
+    assert_eq!(view.group, vec![(722, 2), (722, 5), (722, 9)]);
+    assert_eq!(view.squad_cell.column, column, "the Ctrl press's column");
+}

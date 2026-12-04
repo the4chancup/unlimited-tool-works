@@ -5929,6 +5929,7 @@ function squadTable(team) {
           if (!SQ.dragging || !(e.buttons & 1)) { SQ.dragging = false; return; }
           // With players selected together a drag picks columns: the rows are theirs.
           SQ.active = { r: squadGroupRows(rows) ? SQ.active.r : r, c };
+          if (!squadGroupRows(rows)) S.sel = { team: team.id, slot: p.slot };
           render();
         },
       },
