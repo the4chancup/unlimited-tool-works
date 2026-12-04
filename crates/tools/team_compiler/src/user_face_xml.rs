@@ -481,7 +481,7 @@ const PES16_PREFIXES: [&str; 3] = ["face_high_", "hair_high_", "oral_"];
 ///   (`xml_face_neck_multiple`, once, after the entries), and each `.model` of the folder's
 ///   own, where it takes a role, that no `path` names by its path relative to the folder
 ///   (`names_file`; `xml_model_unlisted`, last, in the files' order; a `kitN` reference names
-///   every member of its set).
+///   every member of its set) and the game does not load by name (`loaded_by_name`).
 /// - Info: a `level` other than `0` (`xml_level_lod`).
 ///
 /// An entry without `material` is not a finding: it is written without one. An empty `type`
@@ -532,6 +532,7 @@ pub(crate) fn check(
         let below = relative(&file.path, files.folder);
         let unlisted = file.kind == FileKind::Model(ModelFormat::PesModel)
             && role_position(files.folder, file)
+            && !loaded_by_name(&below)
             && !paths.iter().any(|path| names_file(path, &below));
         if unlisted {
             findings.push(kept(Code::XmlModelUnlisted, vec![("file", below)]));
@@ -681,6 +682,22 @@ pub(crate) fn names_file(path: &str, below: &str) -> bool {
     };
     vtree::fold_name(&referenced) == vtree::fold_name(below)
         || variant_of(&referenced, below).is_some()
+}
+
+/// A face's hair models, which PES 15-17 load by these names with `HAIR_MATERIAL`: the
+/// game's own `face.xml` files never list them, and every one of its faces has them.
+pub(crate) const HAIR_MODELS: [&str; 2] = ["hair_high_win32.model", "hair_d_win32.model"];
+
+/// The `.mtl` of `HAIR_MODELS`.
+pub(crate) const HAIR_MATERIAL: &str = "hair.mtl";
+
+/// Whether the game loads the file of a face folder at `below`, its path relative to the
+/// folder, whatever the folder's `face.xml` lists.
+pub(crate) fn loaded_by_name(below: &str) -> bool {
+    HAIR_MODELS
+        .iter()
+        .chain([&HAIR_MATERIAL])
+        .any(|name| name.eq_ignore_ascii_case(below))
 }
 
 /// Whether the folder holds a `face_diff.xml` where it takes a role: a second source

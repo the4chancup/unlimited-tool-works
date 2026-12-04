@@ -520,12 +520,15 @@ What is emitted from such a folder:
 - each referenced `.model` under its name;
 - each referenced `.mtl` under its own name with its texture paths pointed as a generated face's
   are;
+- the face's hair, `hair_high_win32.model` and `hair_d_win32.model` with `hair.mtl`, under those
+  names: the game loads them by name. Every face of PES 2017's own has the three, and none of its
+  1,379 `face.xml` files lists them;
 - the folder's textures as usual;
 - the xml.
 
 The `.mtl` the deep pass compares a listed model's material names with
 (`model_material_undefined`) is the entry's `material`, not the search's (`mtl_search`), which
-the xml overrides. An unlisted `.model` is `xml_model_unlisted` and is neither emitted nor
+the xml overrides. Any other unlisted `.model` is `xml_model_unlisted` and is neither emitted nor
 compared.
 
 The xml's own `<dif>` is decoded as a `face_diff.xml`'s is and checked the same way
