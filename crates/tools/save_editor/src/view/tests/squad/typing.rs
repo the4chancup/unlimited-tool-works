@@ -2,7 +2,7 @@ use super::block::{gd_block, press_key, shift_click_squad_label};
 use super::*;
 
 /// `text` typed, a character a frame.
-fn type_text(window: &mut Headless, view: &mut SaveView, text: &str) {
+pub(super) fn type_text(window: &mut Headless, view: &mut SaveView, text: &str) {
     for typed in text.chars() {
         window.frame(vec![egui::Event::Text(typed.to_string())], |ui| {
             show(ui, view, &|| Vec::new())
@@ -11,12 +11,12 @@ fn type_text(window: &mut Headless, view: &mut SaveView, text: &str) {
 }
 
 /// A key pressed on its own.
-fn press(window: &mut Headless, view: &mut SaveView, which: egui::Key) {
+pub(super) fn press(window: &mut Headless, view: &mut SaveView, which: egui::Key) {
     press_key(window, view, which, egui::Modifiers::NONE);
 }
 
 /// `name`'s cell under `heading` clicked.
-fn pick(window: &mut Headless, view: &mut SaveView, name: &str, heading: &str) {
+pub(super) fn pick(window: &mut Headless, view: &mut SaveView, name: &str, heading: &str) {
     let nodes = draw(window, view);
     click_squad_label(window, view, &nodes, name, heading, false);
 }
@@ -29,13 +29,13 @@ fn pick_block(window: &mut Headless, view: &mut SaveView, from: (&str, &str), to
 }
 
 /// `id`'s player entry.
-fn player(view: &SaveView, id: u32) -> &PlayerEntry {
+pub(super) fn player(view: &SaveView, id: u32) -> &PlayerEntry {
     let file = view.session.as_ref().unwrap().file();
     file.player(id).expect("the save holds the player")
 }
 
 /// `id`'s Speed.
-fn speed(view: &SaveView, id: u32) -> u8 {
+pub(super) fn speed(view: &SaveView, id: u32) -> u8 {
     player(view, id).stats.speed
 }
 
@@ -47,7 +47,7 @@ fn shirt(view: &SaveView, id: u32) -> u16 {
 }
 
 /// Ctrl+Z, outside any text field.
-fn undo(window: &mut Headless, view: &mut SaveView) {
+pub(super) fn undo(window: &mut Headless, view: &mut SaveView) {
     press_key(window, view, egui::Key::Z, egui::Modifiers::CTRL);
 }
 

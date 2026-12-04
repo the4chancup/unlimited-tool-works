@@ -197,11 +197,11 @@ fn held_count(cards: &[HeldCard], player: &PlayerEntry) -> usize {
 pub(super) enum Cell {
     /// A text cell (the draft's `num`, `side` and `pick` contents).
     Text(String),
-    /// The captain's radio, `on` in his row, drawn read-only.
+    /// The captain's radio, `on` in his row.
     Radio(bool),
     /// A rating letter, its stored value (0 C, 1 B, 2 A).
     Rating(u8),
-    /// A card's check, `on` when the player holds it, drawn read-only.
+    /// A card's check, `on` when the player holds it.
     Check(bool),
     /// A cards-held column's cell: the `place`-th held card's name for
     /// the chip (`None` on an empty place) and how many cards the player
@@ -725,6 +725,19 @@ impl Column {
             | CellRead::Skill(_)
             | CellRead::ComStyle(_)
             | CellRead::Held { .. } => return None,
+        }
+        Some(())
+    }
+
+    /// Writes `on` into the row's card, `player` `None` where the save
+    /// lacks him; `None` on a column that is no card, where nothing is
+    /// written.
+    pub(super) fn write_card(&self, on: bool, player: Option<&mut PlayerEntry>) -> Option<()> {
+        let player = player?;
+        match self.cell {
+            CellRead::Skill(index) => player.skills.skills[index] = on,
+            CellRead::ComStyle(index) => player.skills.com_styles[index] = on,
+            _ => return None,
         }
         Some(())
     }
