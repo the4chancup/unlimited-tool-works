@@ -5740,7 +5740,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   had it, the marker was built the other way two days later, and the note was cut from the worklog on 2026-11-11 (`58dc5b7f1`, 7,854 lines)
   - [~] **RULINGS/audit** 433 items that mention the maintainer were cut from the worklog by large commits, with their text in no other document (`.tmp/lead/lost_rulings.py`,
     `.tmp/rulings_audit/items.md`). SWE-2.1 checks each against today's documents and code, in nine parts, in `4cc-studio-temp/rulings_audit` (`.tmp/rulings_<n>.md`, results
-    in `rulings_<n>.findings.md`). Parts 1 to 4 run first, then 5 to 9 as places free up
+    in `rulings_<n>.findings.md`). Parts 2 to 4 are done.
+    Part 10 is the 63 items that smaller cuts removed (`.tmp/lead/lost_rulings_small.py`)
   - [ ] **RULINGS/fix** each ruling found lost or contradicted: checked by the lead, then put in its plan and in DECISIONS, with an item for what must be built. The ones only the
     maintainer can settle go to the questions page
   - [ ] **RULINGS/control** what stops a ruling from living in the worklog alone, and a note that says "settle before <step>" from being passed over when the step is built. Chosen
@@ -5770,10 +5771,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - `E:\PES2019\download` holds the cup's DLC since 2026-12-04, copied from the external drive for these checks, with the test's referees in place of `4cc_35_referees.cpk`:
       the folder is emptied after `collarids/marker`
   - [~] **collarids/marker** the marker as a collar that draws the referee kits' texture, on `sk/findings` (`plans/team_compiler/referees.md`):
-    - [~] **collarids/marker/ingame** which collar material shows it on PES 2019, and whether its corners are transparent: a match with four variants in one model, run by SWE-2.1
-      (`.tmp/lead/ingame_collarrefs19c.md`, findings in `.tmp/ingame/collar_refs19c/`). The build is `4cc-studio-temp/collar_refs19c`, its model made by
-      `.tmp/lead/marker_collar.rs`
-      - Squares 1 and 2 have the stock collar's `uni_collar` material, 3 and 4 its `uni_shirts`. 1 and 3 have the marker's alpha flags (128), 2 and 4 the stock collar's (0)
+    - [~] **collarids/marker/ingame** which collar file PES 2019's referees load, and which collar material shows the marker there: a match run by SWE-2.1
+      (`.tmp/lead/ingame_collarrefs19d.md`, findings in `.tmp/ingame/collar_refs19d/`). The build is `4cc-studio-temp/collar_refs19d`
+      - The game's own referee collars are `referee_collar_<ID>.fmdl` on every version, their main material `uni_referee_shirt`. A PES 2017 referee draws that file and needs
+        `collar_<ID>` to exist. A PES 2021 one drew `collar_077` in a test of October (worklog at `714f7088d`), so both names are in this match
+      - `collar_255` holds strips and `referee_collar_255` squares, five each, with these materials in order: the stock collar's first with the marker's alpha flags (128), then with
+        the stock collar's (0), its last with each, and the marker's own
+      - The third match (`collar_refs19c`) tested nothing: an `overrides/` file at `collar_255.fmdl` makes the compiler leave the referees' kits on collar 105
       - If none shows the logo, or none with transparent corners, the marker becomes a face part, which did show (`collarids/refs/face`)
     - [ ] **collarids/marker/build** the bundled model with the material that worked, and the marker's texture as `referee_<N>.ftex` for every referee kit
       (`processing/referee_marker.rs`). TC-REF-04, TC-REF-06 and TC-REF-08 follow. Then one more match, and `E:\PES2019\download` is emptied
@@ -8511,6 +8515,8 @@ The phase's steps are itemized when Phase 9 closes; its format crate was built a
   entries; PROPOSALS P40
 - [x] 10.0i 10.0f's part 2, Rigdio's player controls against `plans/music_player.md`. Done
   2026-10-27 (DECISIONS "The Music player's controls, ruled against Rigdio v2.2.0")
+- [ ] 10.0j the other half of `music_export`'s audit, before the first music tool is built: the maintainer wants the library crates solid, and the audit of
+  2026-10-27 read that crate's format core alone (`select.rs`, `eval.rs`, `resolve.rs`, `state.rs` and `write.rs` are left)
 
 ### Phase 12 — Kit config editor
 

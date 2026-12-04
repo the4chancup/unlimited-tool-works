@@ -1516,7 +1516,7 @@ function startBody() {
     button("/vt/ League 10", () => loadTemplate("vtl10")),
     button("Divegrass Before Christmas 7", () => loadTemplate("dbc7")),
     button("Clouds' proposal, every item (from VGL26)", () => loadTemplate("clouds")),
-    button("Blank: one tier, no height brackets, universal rules on", () => loadTemplate("blank")),
+    button("Blank: one tier, no height brackets, universal rules set", () => loadTemplate("blank")),
     h("div", { class: "sep" }),
     row(strong("Random"), ["Sensible", "Weird", "Crazy"].map(p => button(p, () => {}, { disabled: true, title: "The generator is not faked in this draft" }))),
     h("div", { class: "sep" }),
