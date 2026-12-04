@@ -200,8 +200,8 @@ One line per piece of work in flight; the items below hold the detail.
   review (`S1s2`) and the cell keys (`s3a`) run.
 - The pitch from the game's own texture (`PITCH`): the draft of its reader, left since
   November, is finished and merged (`reader/crate`), and so is
-  the writer (`writer/texture`, `writer/region`), checked in the game (`ingame`); the crate's review
-  (`S1apkcrate`) runs. The Tactics screen draws from it after release 0.0.3.
+  the writer (`writer/texture`, `writer/region`), checked in the game (`ingame`); the crate's first
+  review (`S1apkcrate`) is closed, its paid round (`A1apkcrate`) next. The Tactics screen draws from it after release 0.0.3.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
   first").
@@ -1509,8 +1509,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         Plan screen drew the pitch the crate wrote, a red turf with a blue square in its top-left
         corner, and the rest of the screen as before (`.tmp/lead/ingame_pitch/`: `findings.md`,
         `before.png`, `after.png`)
-      - [~] **S1apkcrate** [after region] the SWE-2.1 round over the whole crate, before its paid round.
-        Running since 2026-12-04 in `4cc-studio-temp/sk_apkwriter` (`.tmp/s1apkcrate.{md,run.log}` there)
+      - [x] **S1apkcrate** [after region] 2026-12-04 the SWE-2.1 round over the whole crate: 6 accepted, none a
+        pack read or written wrong, so the loop ends (`.tmp/duck_rulings.md`); its fixes merged (`252eec6b`)
+      - [ ] **A1apkcrate** [after S1apkcrate] the paid round over the whole crate, on Astra, after release
+        0.0.3's converge rounds; its Settled list says BC3 at sides that are not multiples of 4 is refused
+        when writing, not when reading
 14. [ ] **EXPLORER** [after PITCH] The PES file explorer (`plans/core/development_plan.md` "Unscheduled tools"), medium
     priority, from two tools: Jenkey's PES File Explorer for PES 2014
     (`C:/Data/4cc/0Tools/S_File_Explorer_2014`; native and BoxedApp-packed, so evidence by
@@ -1723,8 +1726,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       - [x] **s2c** Live AATF's marks (SE-GUI-101). SWE-2 Flash, 43 minutes, landed first time; merged
         2026-12-04 (`f70923ef`). The lead's review put a held card's mark over the card's fill, took out an
         empty tooltip and wrote SE-GUI-101's test out in full
-      - [ ] **look6** [after s2c] the built window beside the draft: the marks, and `fixlook5`'s lines.
-        The PES 2017 save under the official ruleset, Live AATF on
+      - [x] **look6** [after s2c] 2026-12-04 the built window beside the draft: the marks, and `fixlook5`'s
+        lines, on a build of `d8eaa4f7`, /tsab/ of the PES 2017 save with Live AATF on (captures in
+        `.tmp/look6/`). They match; the line after Pos is 1 pixel wide, where the draft draws two side by
+        side
       - [~] **S1s2** [after s2c] the SWE-2.1 round over what `S1squad` has not seen of `s2`: the Show
         row, the cards held, the marks and `fixlook5`. Running since 2026-12-04 in
         `4cc-studio-temp/review_text` (brief and log `.tmp/squad_s2.{md,run.log}` there)
