@@ -4096,7 +4096,11 @@ SE-GUI-108 GIVEN Squad on /gd/, 72203 holding Heading
                 THEN the selector reads All teams and the view is titled `2 players`; GIVEN
                 72203's Speed the active cell, WHEN 72206's number is clicked THEN 72206 is
                 selected and his Speed is the active cell, and WHEN his Pos is clicked THEN his
-                Pos is
+                Pos is; GIVEN 72203's, 72206's and 72210's Attacking Prowess selected WHEN
+                Shift+Right is pressed THEN their cells in the next column are selected too, and
+                no cell in the rows between theirs; GIVEN 72203's and 72206's Age selected WHEN
+                the pointer is dragged from 72206's Age to 72208's Nation THEN 72203's and
+                72206's Age and Nation are selected, and no other player's
 SE-GUI-109 GIVEN Squad on /gd/ in roster order, 72203's Finishing clicked
            WHEN Down is pressed
            THEN 72204's Finishing is the active cell and 72204 the selected player; WHEN Right

@@ -336,6 +336,11 @@ There is one disposition-to-phrase mapping in `studio_core`, never a phrase in e
 text, so a text cannot contradict the disposition the run applied. The CLI tests that pin
 whole lines change with it.
 
+- `Disposition` gains `PassedThrough`: content a finding would have dropped, kept because `pass_through` is on.
+  With `Keep` alone, such a finding would look like one that never drops anything (`logo_missing`).
+- A finding that stops an export's upgrade carries `DropExport` in the Export upgrader's lines, so that each one
+  ends with `export skipped`: the upgrade then writes nothing, and `file left out` would promise the rest.
+
 These notes extend the spec's `PipelineEvent` enum, the first at `Progress`, the second at `Complete`:
 
 ```rust
