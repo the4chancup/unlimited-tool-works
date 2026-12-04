@@ -1582,8 +1582,8 @@ TC-TEX-18  GIVEN Common/skin.dds, and slot 05 holding face_high.fmdl and boots.f
            skin.dds.common, and Boots/Crocs, holding boots.fmdl naming skin and skin.dds; and
            another export where Boots/Crocs holds skin.dds.common in place of skin.dds
            WHEN each is checked, then compiled for PES 21
-           THEN both runs report shared_texture_conflict naming skin on slot 05, and slot 05 is
-                left out of the output; the second export reports no conflict and keeps both
+           THEN the first export reports shared_texture_conflict naming skin on slot 05 in both
+                runs, and slot 05 is left out; the second export reports no conflict and keeps both
                 packages, hair_high.fmdl and k0625's boots.fmdl naming skin in
                 /Assets/pes16/model/character/common/714/sourceimages/, the CPK holding that
                 skin.ftex and none in his texture home

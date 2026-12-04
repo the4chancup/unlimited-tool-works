@@ -3831,6 +3831,21 @@ mod tests {
                 ],
                 Some(("Skin", "face,boots")),
             ),
+            // A subfolder is part of the path.
+            (
+                vec![
+                    ("Faces/Round/jessie/skin.dds", &small),
+                    ("Boots/Crocs/jessie/skin.dds", &large),
+                ],
+                Some(("jessie/skin", "face,boots")),
+            ),
+            (
+                vec![
+                    ("Faces/Round/jessie/skin.dds", &small),
+                    ("Boots/Crocs/skin.dds", &large),
+                ],
+                None,
+            ),
         ];
         let model = clean_model();
         let common = [

@@ -174,7 +174,7 @@ fn a_folder_no_save_record_wears_is_leftovers() {
     for file in ["glove_l.fmdl", "glove_r.fmdl"] {
         assert!(
             stdout.contains(&format!(
-                "- co Spring: Warning leftover_dropped at Gloves/g0432 - Mitts/{file}\n"
+                "- co Spring: Warning leftover_dropped at Gloves/g0432 - Mitts/{file}: file left out\n"
             )),
             "{file}: {stdout}"
         );
@@ -711,7 +711,7 @@ fn files_directly_in_the_faces_and_item_tops_are_leftovers() {
     ] {
         assert!(
             stdout.contains(&format!(
-                "- co Spring: Warning leftover_dropped at {path}\n"
+                "- co Spring: Warning leftover_dropped at {path}: file left out\n"
             )),
             "{path}: {stdout}"
         );
@@ -816,7 +816,9 @@ fn modelless_item_folders_mark_their_wearers_fpc_on() {
     assert!(text.contains("gloves_id = 0"), "{text}");
     let stdout = run.stdout();
     assert!(
-        stdout.contains("- co Spring: Warning leftover_dropped at Boots/k0430 - EMPTY/boots.skl"),
+        stdout.contains(
+            "- co Spring: Warning leftover_dropped at Boots/k0430 - EMPTY/boots.skl: file left out"
+        ),
         "{stdout}"
     );
     // No folder holds boots.skl, no link is written, no shared folder.
@@ -871,7 +873,7 @@ fn stray_files_in_face_and_item_folders_are_leftovers() {
     ] {
         assert!(
             stdout.contains(&format!(
-                "- co Spring: Warning leftover_dropped at {path}\n"
+                "- co Spring: Warning leftover_dropped at {path}: file left out\n"
             )),
             "{path}: {stdout}"
         );
@@ -919,7 +921,7 @@ fn copy_named_fmdls_in_item_folders_are_leftovers() {
     ] {
         assert!(
             stdout.contains(&format!(
-                "- co Spring: Warning leftover_dropped at {path}\n"
+                "- co Spring: Warning leftover_dropped at {path}: file left out\n"
             )),
             "{path}: {stdout}"
         );

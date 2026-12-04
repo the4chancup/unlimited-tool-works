@@ -511,7 +511,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "shared_texture_conflict",
         CatalogSeverity::Error,
-        r#"Two shared folders a player combines hold different textures of one name. A `.common` link always counts as different from a file."#,
+        r#"Two shared folders a player combines hold different textures at the same path. A `.common` link always counts as different from a file."#,
         r#"The player folder is left out. Make the copies identical, which packs them once, or put the texture in the player's own folder, whose copy wins."#,
     ),
     (

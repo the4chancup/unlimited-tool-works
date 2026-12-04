@@ -793,8 +793,8 @@ independent parallel task (Red: `export_move.py`):
    combined folders (a texture `.common` link standing at a path counting as differing from a
    file there, two links as the one `Common/` texture they name) reports
    `shared_texture_conflict`, which leaves the player's folder out. `check` reports it too, by
-   comparing the files as they are. The textures task, which compares them converted, reports a
-   gloves folder that combines only with hands split off the player's own models. The player's
+   comparing the files as they are. It misses one case, which the textures task still reports:
+   a gloves folder that combines only with hands split off the player's own models. The player's
    own copy wins over a combined folder's (below).
 
    The player's texture sources are its own folder (its subfolders included, each texture

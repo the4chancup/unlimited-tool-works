@@ -1130,9 +1130,8 @@ pub(crate) struct TextureClaim<'a> {
 }
 
 /// The claims on each texture path, by the folded path, that the textures task of the model folder
-/// at `folder` writes: the folder's own, then those of the `combined` shared folders. The first has
-/// the path, unless two of them conflict (`texture_conflict`). `own_kind` is the folder's kind when
-/// it is a shared one, `ingame_face` the player folder's marker.
+/// at `folder` writes: the folder's own, then those of the `combined` shared folders. `own_kind` is
+/// the folder's kind when it is a shared one, `ingame_face` the player folder's marker.
 pub(crate) fn texture_claims<'a>(
     folder: &'a ScopePath,
     files: &'a [FileDescriptor],
