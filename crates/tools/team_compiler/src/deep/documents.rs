@@ -1,12 +1,12 @@
 //! The deep pass's checks of a folder's small data files, each read whole and parsed: a face
 //! folder's face diff, a kit's `config.toml`, a player's `settings.toml` and
 //! `ingame_face.toml`, and a kit's or the root `colors.txt`. Their findings are
-//! `face_diff_invalid`, `xml_dif_conflict`, `kit_config_invalid`, `kit_collar_reserved`,
+//! `face_diff_invalid`, `xml_dif_conflict`, `kit_config_invalid`,
 //! `kit_config_version_clamped`, `kit_config_option_ignored`, `settings_toml_invalid`,
 //! `ingame_face_toml_invalid` and `color_entry_invalid`. None of them is
-//! pass-through-eligible: a file that cannot be read leaves no value to keep, a kit in the
-//! referees' collar would give its players the marker, and a clamped config value, an ignored
-//! config option and a refused `colors.txt` line are Warnings, which drop nothing.
+//! pass-through-eligible: a file that cannot be read leaves no value to keep, and a clamped
+//! config value, an ignored config option and a refused `colors.txt` line are Warnings,
+//! which drop nothing.
 
 use std::fmt;
 
@@ -22,7 +22,6 @@ use vtree::ScopePath;
 use super::{read, relative};
 use crate::face_diff;
 use crate::messages::Code;
-use crate::paths::REFEREE_MARKER_COLLAR;
 use crate::plan::EffectiveTeamKitFpc;
 use crate::plan::roles::{FolderModels, PlayerFile, player_file};
 use crate::reader::ContentSource;
@@ -154,14 +153,12 @@ pub(super) fn face_diff_findings(
 ///
 /// The config is checked as it is emitted: when the team's kit-FPC status `fpc` is `On`, with
 /// the FPC values applied, because they set the shirt model to 176, which takes none of the
-/// options. `kit_collar_reserved` is the one finding when that config names the referees' collar,
-/// the kit dropped, unless the export keeps a collar of its own (`keeps_collar`).
+/// options.
 pub(super) fn kit_config_findings(
     content: &ContentSource,
     kit: &KitFolder,
     version: PesVersion,
     fpc: EffectiveTeamKitFpc,
-    keeps_collar: bool,
 ) -> Vec<ContentFinding> {
     let Some(file) = kit.config.as_ref() else {
         return Vec::new();
@@ -183,15 +180,6 @@ pub(super) fn kit_config_findings(
         EffectiveTeamKitFpc::On => apply_fpc(&mut config),
         EffectiveTeamKitFpc::Unknown => {}
     }
-    if !keeps_collar && let Some(field) = reserved_collar_field(&config) {
-        return vec![ContentFinding {
-            code: Code::KitCollarReserved.as_str(),
-            scope: IssueScope::Folder(kit.path.clone()),
-            context: vec![("field", field.to_owned())],
-            disposition: Disposition::DropFolder,
-            pass_through_eligible: false,
-        }];
-    }
     let clamped = version_clamped(&config, version)
         .into_iter()
         .map(|context| (Code::KitConfigVersionClamped, context));
@@ -208,18 +196,6 @@ pub(super) fn kit_config_findings(
             pass_through_eligible: false,
         })
         .collect()
-}
-
-/// The field of `config` naming the referees' marker collar, `collar` before `winter_collar`;
-/// `None` when neither does. Every player wearing that collar would wear the marker.
-fn reserved_collar_field(config: &KitConfig) -> Option<&'static str> {
-    if config.shirt.collar == REFEREE_MARKER_COLLAR {
-        Some("collar")
-    } else if config.shirt.winter_collar == REFEREE_MARKER_COLLAR {
-        Some("winter_collar")
-    } else {
-        None
-    }
 }
 
 /// The context of one `kit_config_option_ignored` per sleeve or fit option of `config` that
@@ -574,66 +550,6 @@ mod tests {
             EffectiveTeamKitFpc::Unknown => {}
         }
         findings_for(version, temp.path(), &files, &[], &[])
-    }
-
-    /// The fields `kit_collar_reserved` names on a kit `p1` whose `config.toml` holds `config`, in an
-    /// export that also holds `collar` directly in `Collars/`, when one is given.
-    fn reserved_fields(name: &str, config: &[u8], collar: Option<&str>) -> Vec<String> {
-        let temp = scratch(name);
-        let mut files = vec![
-            ("Kits/p1/kit.png", texture("kit.png")),
-            ("Kits/p1/config.toml", config.to_vec()),
-        ];
-        if let Some(collar) = collar {
-            files.push((collar, clean_model()));
-        }
-        findings_for(PesVersion::Pes21, temp.path(), &files, &[], &[])
-            .into_iter()
-            .filter(|finding| finding.code == "kit_collar_reserved")
-            .map(|finding| {
-                assert_eq!(finding.scope, IssueScope::Folder(path("Kits/p1")));
-                assert_eq!(finding.disposition, Disposition::DropFolder);
-                finding.context[0].1.clone()
-            })
-            .collect()
-    }
-
-    #[test]
-    fn a_kit_naming_the_referees_collar_is_dropped_unless_the_export_keeps_a_collar() {
-        let collar = &b"[shirt]\ncollar = 77\n"[..];
-        let winter = &b"[shirt]\nwinter_collar = 77\n"[..];
-        let none: [&str; 0] = [];
-        assert_eq!(reserved_fields("deep_reserved", collar, None), ["collar"]);
-        assert_eq!(
-            reserved_fields("deep_reserved_winter", winter, None),
-            ["winter_collar"]
-        );
-        assert_eq!(
-            reserved_fields("deep_reserved_76", b"[shirt]\ncollar = 76\n", None),
-            none
-        );
-        let kept = Some("Collars/collar_12.fmdl");
-        assert_eq!(reserved_fields("deep_reserved_kept", collar, kept), none);
-        // A collar file that is dropped, or not compiled yet, changes no kit.
-        for (name, file) in [
-            ("deep_reserved_dropped", "Collars/collar_77.fmdl"),
-            ("deep_reserved_gltf", "Collars/collar_12.glb"),
-        ] {
-            assert_eq!(reserved_fields(name, collar, Some(file)), ["collar"]);
-        }
-    }
-
-    #[test]
-    fn a_kit_naming_the_referees_collar_on_a_team_using_fpc_wears_the_fpc_one() {
-        assert_eq!(
-            kit_findings_for(
-                "deep_reserved_fpc",
-                PesVersion::Pes21,
-                EffectiveTeamKitFpc::On,
-                b"[shirt]\ncollar = 77\n"
-            ),
-            []
-        );
     }
 
     /// `kit_config_version_clamped` on `Kits/p1/config.toml`, kept, for `field`, `value` and

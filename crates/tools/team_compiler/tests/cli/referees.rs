@@ -128,25 +128,25 @@ fn assert_tree_in(entries: &BTreeMap<String, Vec<u8>>, tree: &BTreeMap<String, V
     }
 }
 
-/// The game path of the referees' marker model: stock collar 77's `nocloth` model.
-const MARKER_COLLAR: &str = "Asset/model/character/uniform/nocloth/#Win/collar_077.fmdl";
+/// The game path of the referees' marker model: collar 255's `nocloth` model.
+const MARKER_COLLAR: &str = "Asset/model/character/uniform/nocloth/#Win/collar_255.fmdl";
 
 /// The game path of the converted marker texture, in the referees' Common output.
 const MARKER_TEXTURE: &str =
     "Asset/model/character/common/999/sourceimages/#windx11/ref_marker.ftex";
 
-/// The game path of stock collar 77's pre-Fox referee model, never written: the pre-Fox marker
+/// The game path of collar 255's pre-Fox referee model, never written: the pre-Fox marker
 /// is no collar.
 const PRE_FOX_MARKER_MODEL: &str =
-    "common/character0/model/character/uniform/nocloth/referee_collar_077.model";
+    "common/character0/model/character/uniform/nocloth/referee_collar_255.model";
 
-/// The game path of a `.mtl` beside stock collar 77's pre-Fox referee model, never written.
+/// The game path of a `.mtl` beside collar 255's pre-Fox referee model, never written.
 const PRE_FOX_MARKER_MTL: &str =
-    "common/character0/model/character/uniform/nocloth/referee_collar_077.mtl";
+    "common/character0/model/character/uniform/nocloth/referee_collar_255.mtl";
 
-/// The game path of stock collar 77's pre-Fox model, never written.
+/// The game path of collar 255's pre-Fox model, never written.
 const PRE_FOX_EMPTY_COLLAR: &str =
-    "common/character0/model/character/uniform/nocloth/collar_077.model";
+    "common/character0/model/character/uniform/nocloth/collar_255.model";
 
 /// The game path the marker texture would have in the pre-Fox referees' Common output, never
 /// written: the marker goes out at `REFEREE_PROP_TEXTURE` alone.
@@ -1124,7 +1124,7 @@ fn a_data_directory_referee_kit_config_is_also_its_uniform_parameter_bin_entry()
 
 // TC-REF-06
 #[test]
-fn a_ref_marker_goes_into_the_refs_cpk_as_collar_77_which_every_referee_kit_wears() {
+fn a_ref_marker_goes_into_the_refs_cpk_as_collar_255_which_every_referee_kit_wears() {
     let sandbox = Sandbox::new("ref_marker");
     install_pes(&sandbox);
     // A data CPK of the game's: the marker is shown without writing anything outside the
@@ -1152,7 +1152,7 @@ fn a_ref_marker_goes_into_the_refs_cpk_as_collar_77_which_every_referee_kit_wear
         let config = KitConfig::decode(&entries[&path], PesVersion::Pes21).unwrap();
         assert_eq!(
             (config.shirt.collar, config.shirt.winter_collar),
-            (77, 77),
+            (255, 255),
             "{path}"
         );
         assert_ne!(entries[&path], template, "{path}");
@@ -1209,7 +1209,7 @@ fn on_fox_every_referee_kit_config_is_also_its_entry_in_the_team_cpk_s_uniform_p
         let config = KitConfig::decode(&entry, PesVersion::Pes21).unwrap();
         assert_eq!(
             (config.shirt.collar, config.shirt.winter_collar),
-            (77, 77),
+            (255, 255),
             "{path}"
         );
         base.remove(name);

@@ -153,7 +153,7 @@ named `portrait` in his folder.
 **Custom collars**
 
 `Collars/collar_12.fmdl` replaces the game's collar 12, and every kit of the team wears it. An export
-can bring one collar, and two teams cannot replace the same one. Collars 77 and 105 are taken.
+can bring one collar, and two teams cannot replace the same one. Collar 105 is taken.
 
 **Hidden bodies (FPC)**
 

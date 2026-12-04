@@ -699,7 +699,7 @@ pub(crate) enum TaskKind {
         logo: LogoFiles,
     },
     /// The referees' marker: the refs export's `ref_marker.dds` converted into the referees'
-    /// Common output, and the bundled marker model written as their reserved collar, its
+    /// Common output, and the bundled marker model written as their marker collar, its
     /// texture pointed at it. Both or neither: a
     /// collar naming a texture the CPK lacks would draw untextured under every referee. One
     /// task per refs export holding the file.

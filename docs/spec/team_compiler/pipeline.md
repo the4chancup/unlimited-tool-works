@@ -1242,9 +1242,8 @@ not a serial scheduling requirement.
 
   Two teams replacing the same stock collar ID is an error, which `check` reports too. Once every
   export is validated, a run-wide list of the IDs claimed so far catches it: the later claimant in
-  canonical export order reports `collar_id_conflict` and its collar is discarded. The list starts with the suite's own two claims, 105 (the FPC collar: replacing it
-  would break FPC teams everywhere) and 77 (the referees' marker collar, `referees.md` "Referee
-  export processing"), so a team's file named for either is the same conflict, not an invalid
+  canonical export order reports `collar_id_conflict` and its collar is discarded. The list starts with the suite's own claim, 105 (the FPC collar: replacing it
+  would break FPC teams everywhere), so a team's file named for it is the same conflict, not an invalid
   ID: the ID is a real collar that someone else holds. An export holds one collar: the configs
   take one ID, so a second valid `collar_<ID>` file of the same export, in path order, is the
   same conflict, the export itself its claimant.
@@ -2448,8 +2447,7 @@ Resolved decisions:
   (`collar_id_invalid` otherwise).
   - Two teams claiming the same ID is an error caught by a run-wide claimed-ID list as validation
     ends (`collar_id_conflict`, later claimant in canonical order loses).
-  - The list starts with ID 105, reserved for FPC, and 77, reserved for the referees' marker,
-    so neither can be replaced (a team kit using 77 is `kit_collar_reserved`).
+  - The list starts with ID 105, reserved for FPC, so it cannot be replaced.
   - Custom collars are compatible with team FPC: collar rewriting runs after FPC reconciliation
     and deliberately overrides the FPC collar value (see "Collars").
 - **Pre-Fox local boots/gloves get no ID of their own**: they ride as typed face-XML entries, so

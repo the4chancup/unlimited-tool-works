@@ -1916,7 +1916,8 @@ TC-KIT-27  GIVEN p1/ holding kit.dds and a config.toml holding shirt = 144 where
            THEN kit_config_invalid is reported for p1 both times naming config.toml, p1 is left
                 out and u0714p2 is compiled; the second's console reports kit_config_invalid as
                 an Error, every console line a finding line (no bare line of the parser's
-                message)
+                message). A Full export whose only player kit is left out this way compiles with
+                an empty p1/
 TC-KIT-28  GIVEN p1/ holding kit.dds, a kit_srm.dds whose sock islands differ from the rest, and
            the marker pre-fox
            WHEN the export is compiled for PES 21
@@ -2422,8 +2423,8 @@ TC-REF-04  GIVEN a refs export with ref_marker.dds
            WHEN it is compiled for PES 17
            THEN the referee CPK holds the marker texture, converted, as the template tree's
                 common/character1/model/character/parts/referee/incom_bsm.dds in place of the
-                tree's file and nowhere else (no copy under common/999/), no referee_collar_077
-                pair and no collar_077.model, every other tree file as the template's, and loose
+                tree's file and nowhere else (no copy under common/999/), no referee_collar_255
+                pair and no collar_255.model, every other tree file as the template's, and loose
                 referee kit configs under common/character0/model/character/uniform/team/referee/
                 equal to the template's; no team CPK is written
 TC-REF-05  GIVEN a refs export whose players.txt maps Ref A to slots 01 and 20, compiled with
@@ -2433,16 +2434,11 @@ TC-REF-05  GIVEN a refs export whose players.txt maps Ref A to slots 01 and 20, 
                 not per slot
 TC-REF-06  GIVEN a refs export with ref_marker.dds, and a PES folder with dt00_x64.cpk
            WHEN it is compiled for PES 21
-           THEN the referee CPK holds the marker model as collar_077.fmdl, the marker's FTEX
+           THEN the referee CPK holds the marker model as collar_255.fmdl, the marker's FTEX
                 under common/999/sourceimages/, and TC-REF-04's loose referee kit configs whose
-                collar is 77;
+                collar is 255;
                 dt00_x64.cpk is byte-identical and the exit code is 0
-TC-REF-07  GIVEN a /co/ export holding Collars/collar_77.fmdl, p1/config.toml with collar 77 and
-           p2/config.toml with winter collar 77
-           WHEN it is compiled for PES 21
-           THEN collar_id_conflict is reported and the file dropped, and kit_collar_reserved is
-                reported for p1 and for p2, each kit dropped; check reports the same three. A Full
-                export whose only player kit is dropped this way compiles with an empty p1/
+TC-REF-07  withdrawn: the referees' marker is collar 255, so no team's collar or kit meets it
 TC-REF-08  GIVEN a refs export with no ref_marker.dds, or one texture_codec_unsupported drops
            WHEN it is compiled for PES 21 or PES 17
            THEN the referee CPK holds no marker model (on PES 17, none of TC-REF-04's) and no
@@ -2463,7 +2459,7 @@ TC-REF-12  GIVEN a refs export with ref_marker.dds
            THEN the team CPK (with multicpk_mode on, the bins CPK) is written holding
                 UniformParameter.bin, whose entries named as the 20 loose referee kit configs
                 (referee_ACL_1.bin to referee_SDA_3.bin) equal the referee CPK's loose files
-                byte for byte, each with collar 77, and whose other entries equal the installed
+                byte for byte, each with collar 255, and whose other entries equal the installed
                 or bundled bin's; the team CPK holds no 999 path and no loose referee config;
                 compiled for PES 17, no team CPK is written
 TC-REF-13  withdrawn: restated as TC-REF-21 (a referee with no face model gets the blank face)

@@ -125,7 +125,7 @@ texture of the `referee_prop.model` the game draws under the referee by itself (
 
 ## `referee_marker.fmdl`
 
-The Fox referee marker: the model a Fox compile writes into the referee CPK as collar 77 when
+The Fox referee marker: the model a Fox compile writes into the referee CPK as collar 255 when
 the refs export holds `ref_marker.dds` (the Compiler's plan, `team_compiler/referees.md`
 "Referee export processing"). A square 1.5 m wide on the ground: one mesh, 4 vertices, material
 `judge_watch` (shader `fox3ddf_blin`), each vertex weighted 255 to the bone `static` and to

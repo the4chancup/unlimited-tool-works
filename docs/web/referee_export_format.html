@@ -262,14 +262,11 @@ differently:</p>
 <ul>
 <li><strong>PES 15-17:</strong> as before, it replaces a texture inside the referees'
 CPK.</li>
-<li><strong>PES 18-21:</strong> the referees' kits are given collar <strong>77</strong>,
+<li><strong>PES 18-21:</strong> the referees' kits are given collar <strong>255</strong>,
 and the referees' CPK holds a model for that collar which draws the marker. The game's
 own <code>dt00_x64.cpk</code> is no longer written, so there is no question to answer
 and nothing to back up.</li>
 </ul>
-<p>Collar 77 is therefore reserved for the referees on every version. A team's kit that
-uses it is left out at compile time and reported (<code>kit_collar_reserved</code>),
-because its players would be drawn with the referees' marker.</p>
 <p>An export without <code>ref_marker.dds</code> simply has no marker.</p>
 
 </main>

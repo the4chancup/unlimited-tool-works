@@ -94,14 +94,11 @@ pub(crate) enum Code {
     /// of its main texture, and of the mask or srm the target reads, are re-laid out to the
     /// target's layout.
     KitLayoutConverted,
-    /// A team kit whose collar or winter collar, after FPC reconciliation, is the referees'
-    /// reserved collar 77: its players would wear the referee marker, so the kit is left out.
-    KitCollarReserved,
     /// A `Collars/` file whose name is not `collar_<ID>`, or whose ID is no stock collar of the
     /// target version that a kit config can name; the file is left out.
     CollarIdInvalid,
-    /// A `Collars/` file replacing a collar someone else holds: the suite's own, 105 (FPC) or
-    /// 77 (the referees' marker); the file is left out.
+    /// A `Collars/` file replacing a collar that is taken: by another export, by another file of
+    /// this one, or by the compiler (105, FPC's); the file is left out.
     CollarIdConflict,
     /// A non-square logo source was made square; names the file and the mode applied (`fit`
     /// for an untagged file, or its tag).
@@ -612,7 +609,7 @@ impl Code {
     /// Every code, for the catalog test: a variant missing here would make its first message
     /// panic in `severity`, so a new variant is added to this list too.
     #[cfg(test)]
-    const ALL: [Code; 166] = [
+    const ALL: [Code; 165] = [
         Code::ExportExtractFailed,
         Code::NoExportsFound,
         Code::ExportDisabled,
@@ -636,7 +633,6 @@ impl Code {
         Code::KitColorsDerived,
         Code::KitColorsMissing,
         Code::KitLayoutConverted,
-        Code::KitCollarReserved,
         Code::CollarIdInvalid,
         Code::CollarIdConflict,
         Code::LogoFitApplied,
@@ -807,7 +803,6 @@ impl Code {
             Code::KitColorsDerived => "kit_colors_derived",
             Code::KitColorsMissing => "kit_colors_missing",
             Code::KitLayoutConverted => "kit_layout_converted",
-            Code::KitCollarReserved => "kit_collar_reserved",
             Code::CollarIdInvalid => "collar_id_invalid",
             Code::CollarIdConflict => "collar_id_conflict",
             Code::LogoFitApplied => "logo_fit_applied",

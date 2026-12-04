@@ -119,18 +119,13 @@ transparency anyway.
 Either way nothing outside the refs CPK is ever written and no consent, backup or rollback is
 needed:
 
-- stock collar **77** is reserved for the referees, as 105 is for FPC (a stock collar of every
-  target version, and one that none of the 4,635 kit configs on the maintainer's machine uses,
-  Konami's and the cup's alike, surveyed 2026-10-03). A regular team may not use it: a
-  `Collars/` file claiming it reports `collar_id_conflict`, and a team kit whose
-  `config.toml` names it as collar or winter collar (with the FPC values in it on an FPC team)
-  reports `kit_collar_reserved` and is dropped, since its players would wear the referees'
-  marker. An export with a valid collar of its own is not checked for this, since all its kits
-  wear that collar. If it loses the collar to another team's export, `collar_id_conflict`
-  reports that;
+- on Fox the marker is collar **255**, an ID past every version's stock collars, so it takes none
+  from the teams. The games draw a model under such an ID (in game, 255 on PES 2017 and PES 2019, 200 on PES 2021).
+  Nothing keeps a team's kit from naming it: without the refs CPK it shows a plain neckline, so no
+  kit has a use for it;
 - on Fox the refs CPK carries the marker model as that collar, at the collar's `nocloth` path
-  ("Game paths reference" in `pipeline.md`): `collar_077.fmdl`, the file a Fox referee loads,
-  bundled with the compiler like the other referee templates.
+  ("Game paths reference" in `pipeline.md`): `collar_255.fmdl`, bundled with the compiler like the
+  other referee templates.
 
   On pre-Fox the refs CPK carries the marker texture as the template tree's
   `parts/referee/incom_bsm.dds`, in place of the tree's file. That is the texture of the prop
@@ -138,10 +133,7 @@ needed:
   `judge_incom`). There is no collar pair, and the template configs keep their collar 26. A
   pre-Fox referee draws `referee_collar_<ID>.model` and needs `collar_<ID>.model` to exist (in
   game, 2026-10-08), but a `.mtl` beside that model stops it drawing (in game, 2026-10-09, with
-  the prop's material set and with the kit's), so a collar cannot carry the marker there.
-
-  The 77 reservation holds on both engines all the same, as one rule: on pre-Fox it costs a team
-  one stock collar ID for nothing, which is cheaper than an engine case in two findings;
+  the prop's material set and with the kit's), so a collar cannot carry the marker there;
 - the model's texture path names the marker texture in the referees' Common output, which is
   `ref_marker.dds` converted like any Common texture (the bundled Fox model's base texture,
   `common/000/sourceimages/cup_logo.dds`, is pointed at `common/999/sourceimages/ref_marker.dds`;

@@ -888,7 +888,7 @@ check on record), or **Records disagree** (the repository states two different t
 - **Red:** passed collar files through without changing the configs.
 - **Ours:** derives the replaced stock collar's ID from the `collar_<ID>` filename and sets
   it as the collar and winter collar in all of the team's kit configs — the "intentional
-  deviation from Red" the spec names — with 105 (FPC) and 77 (referee marker) reserved and
+  deviation from Red" the spec names — with 105 (FPC) reserved and
   `collar_id_conflict` for a second claimant.
 - **Why:** it puts the custom model on every player at once, a quick alternative to
   per-player models.
@@ -1007,7 +1007,7 @@ check on record), or **Records disagree** (the repository states two different t
   marker over the referee template prop's texture in Red's own template folder, from which
   the refs CPK is built (`referee_tools.py:441-509`). The findings that went with the Fox
   route, `ref_marker_needs_consent` and `dt00_write_failed`, are retired.
-- **Ours:** shows the marker through reserved collar 77 — a prop model (`referee_prop.fmdl`
+- **Ours:** shows the marker through collar 255, no stock collar — a prop model (`referee_prop.fmdl`
   on Fox, the template's `referee_prop.model` on pre-Fox) and a texture inside the refs
   CPK; nothing outside the refs CPK is written and no consent/backup is needed.
 - **Why:** `dt00_x64.cpk` is loaded over every other CPK, so its own texture is replaced
@@ -1015,8 +1015,7 @@ check on record), or **Records disagree** (the repository states two different t
 - **Evidence:** in-game on PES 17 (2026-10-09): a `.mtl` beside a nocloth `.model` is read
   and stops the collar drawing, so the pre-Fox route keeps Red's template prop; the marker
   shows under each official checked on PES 17 with the cup's referee CPK in the form the
-  compiler writes (4.y-ingame2(b)); collar 77 is used by none of the 4,635 kit configs on
-  the maintainer's machine (surveyed 2026-10-03).
+  compiler writes (4.y-ingame2(b)).
 - **Status:** Checked.
 - **Stated in:** `referees.md` "Referee export processing" (the marker paragraphs);
   `messages.md` "Referees".
