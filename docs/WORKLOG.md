@@ -5311,8 +5311,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [~] **fmdl** a model's missing textures are reported by `check`, before any compile:
         `fmdl_texture_not_found` and `fmdl_texture_kit_path` move from the compile's Models task to the
         validation pass both run. A sidekick builds it on the branch `sk/fmdl`, in `4cc-studio-temp/sk_squad_s3b`
-        (`.tmp/brief_fmdl.md` there). After it, the lead brings up to date the spec's rows (`messages.md`, `pipeline.md`
-        about line 2620, `plans/team_compiler/gui.md` "Deep check") and the catalog's texts
+        (`.tmp/brief_fmdl.md` there). After it, the lead brings the spec up to date with
+        `.tmp/lead/edit_fmdl_docs.py <worktree>`, written and not run; the catalog's texts need no change
       - [ ] **collars** [after fmdl] `collar_id_conflict` between two exports, `kit_collar_reserved`. Its brief
         is written (`.tmp/lead/brief_collars.md`); the lead first has TC-CMN-03 and TC-REF-07 say that `check`
         finds the same
@@ -8006,13 +8006,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   picker and the writes first"): the Ruleset editor's File menu takes the Save editor's
   layout: its picker, Save, Save as… with Ctrl+Shift+S, Recent files, Close file with
   Ctrl+W, Exit with Ctrl+Q (`plans/ruleset_editor.md` to edit first)
-- [ ] after 0.0.2 (the maintainer, 2026-11-15; DECISIONS 2026-11-15 "the Ruleset editor's
-  findings read as text in its window"): the window's refused-open and refused-save lists show
-  each finding as `Line 12, column 39: …` or `tiers[1]: …` in place of `key=value` fields,
-  dropping the parser's own trailing "(line 12, position 39)"; the command line keeps every
-  tool's shared form (`studio_core` `events.rs` `message_line`). `ruleset_editor`
-  `messages.rs` `finding_text`, pinned by `view/tests/start.rs`. Examples and the options
-  weighed: `.tmp/text_choices/rules_lines.html`
+- [~] **ruleslines** the Ruleset editor's window lists a refused file's problems as text
+  (`Line 12, column 39: …`, `tiers[1]: …`) in place of `key=value` fields, and the command line keeps every
+  tool's shared form (DECISIONS 2026-11-15 "the Ruleset editor's findings read as text in its window").
+  Built on the branch `sk/rulesundo` (`e4744bc47`)
 - [ ] after 0.0.2 (the maintainer, 2026-11-15; DECISIONS 2026-11-15 "Each screen is measured
   against its draft in the tests (P57)"): each built screen compared with its draft by a
   headless test (`plans/core/gui.md` "Prototypes before implementation", the "Measured against
@@ -8020,13 +8017,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   fixtures with the draft's hash; `draft_compare.py`'s matching rules ported to Rust test
   support; one test per screen of its list. Then, if still worth it: `egui_kittest`
   (dev-dependency) for the colour and weight checks
-- [ ] after 0.0.2 (the maintainer, 2026-11-15; DECISIONS 2026-11-15 "A shirt number past
-  the target's range is clamped"): a team file import writes a shirt number past the target's
-  range as the range's end, listed among its notes, in place of refusing the file
-  (`plans/save_editor.md`, the paragraph starting "A shirt number past the target's range")
-  -> verify: `C:/Data/4cc/Lab/VGL27 Qualies/ted/gbfg_vgl27.ted` into a PES 2017 save
-  imports, player 03's number 255 and the note naming it (it refuses today with
-  `players.03.number: 420 is out of range (0 to 255)`)
+- [~] **shirtnum** a team file import writes a shirt number past the target's range as the range's end,
+  listed among its notes, in place of refusing the file (DECISIONS 2026-11-15 "A shirt number past the
+  target's range is clamped"). Built on the branch `sk/shirtnum` (`8020e2eb1`, worktree
+  `4cc-studio-temp/sk_squad_s2c`), which merges after 0.0.3's cut: `gbfg_vgl27.ted` imports into a PES 2017 save,
+  its 420 and 450 written as 255
+  - [~] **S1shirtnum** its first SWE-2.1 round. Then the batched Astra round
 - [ ] after 0.0.2 (the maintainer, 2026-11-15): docstrings: every doc comment of the codebase reread under the Shakespeare rule's
   docstring part (`~/.claude/rules/shakespeare.md`: readings 1 and 2, reading 3 as
   reference text). The maintainer decides whether SWE-2 or Opus runs it. The trial,
@@ -8058,10 +8054,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 - [ ] after 0.0.2 (from 0.0.1's cv7): split the modules past a thousand lines, with the tests'
   pass below: `save_editor` `view/mod.rs` (1,672 lines), `view/interchange.rs` (1,484),
   `team_widgets` `pitch/mod.rs` (1,600) and `tactics/mod.rs` (1,292)
-- [ ] after 0.0.2 (from 0.0.1's f6): the Ruleset editor's undo merges a run of steps to one
-  value as the Save editor's does (`plans/ruleset_editor.md`, the undo paragraph; DECISIONS
-  "A run of undo steps is keyed by the widget call") -> verify: ten wheel notches on a
-  tier's count, one Undo
+- [~] **rulesundo** the Ruleset editor's undo merges a run of steps to one value as the Save editor's does
+  (`plans/ruleset_editor.md`, the undo paragraph). Built on the branch `sk/rulesundo` (`db2836d67`, worktree
+  `4cc-studio-temp/sk_squad_s3a`), which merges after 0.0.3's cut
+  - [~] **S1rules** one SWE-2.1 round over it and over `ruleslines`. With its fixes, a save ends the run, as in the
+    Save editor (`session/mod.rs` `save_to`): the brief wrongly calls joining across a save settled. Then the batched
+    Astra round
 - [x] mutfast (2026-11-19, `7feea20c`, `aa9928dd`): mutation runs test each mutant with
   cargo-nextest, which stops at its first failing test: a caught save_editor mutant's tests
   took 28-162 s against 303-771 s under `cargo test`, and the whole suite about the same
