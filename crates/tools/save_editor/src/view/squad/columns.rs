@@ -5,18 +5,21 @@
 //! row's cell under one column reads. `grid` draws from it.
 
 use std::collections::{HashMap, HashSet};
+use std::ops::RangeInclusive;
+use std::str::FromStr;
 use std::sync::Arc;
 
 use pes_savefile::EditFile;
 use pes_savefile::interchange::team_toml::labels::{
     ABILITY_STATS, COM_STYLES, POSITIONS, RATINGS, SKILLS, card_name, stat_name,
 };
-use pes_savefile::model::{PlayerEntry, TeamEntry};
+use pes_savefile::model::{PlayerEntry, RosterSlot, TeamEntry};
 use pes_savefile::schema::fields::{ABILITY_FIELDS, PlayerField};
 use pes_savefile::schema::schema_for;
 use pes_version::PesVersion;
 use team_widgets::cards::playing_style_text;
 
+use crate::nations::nations;
 use crate::view::{ActiveRules, abilities, info_strip, live_marks};
 
 use super::sort::SortBy;
@@ -82,6 +85,7 @@ impl Group {
 /// One column of the table's scrollable part (the draft's
 /// `squadColumns` entries): its group, its heading, the schema field
 /// gating it and how a player's cell reads.
+#[derive(Clone)]
 pub(super) struct Column {
     /// The group row's heading the column stands under.
     pub(super) group: Group,
@@ -99,6 +103,7 @@ pub(super) struct Column {
 }
 
 /// How a row's cell reads its player (the draft's `squadCellContent`).
+#[derive(Clone)]
 pub(super) enum CellRead {
     /// `get`'s text: a number, a code, a side's `L`/`R` or a pick's name.
     Text(fn(&RowRead) -> String),
@@ -258,12 +263,26 @@ fn side(stored: u8) -> String {
     if stored == 1 { "L" } else { "R" }.to_owned()
 }
 
+/// The stored side a typed `L` or `R` names, `side`'s inverse.
+fn typed_side(text: &str) -> Option<u8> {
+    match text {
+        "L" | "l" => Some(1),
+        "R" | "r" => Some(0),
+        _ => None,
+    }
+}
+
 /// The rating cell's letter for `stored` (0 C, 1 B, 2 A): a value past
 /// the game's scale is spelled as its number, as `RATINGS` spells 3.
 pub(super) fn rating_letter(stored: u8) -> String {
     RATINGS
         .get(usize::from(stored))
         .map_or_else(|| stored.to_string(), |letter| (*letter).to_owned())
+}
+
+/// The number `text` spells, when it is one `range` holds.
+fn typed_number<T: FromStr + PartialOrd>(text: &str, range: RangeInclusive<T>) -> Option<T> {
+    text.parse().ok().filter(|number| range.contains(number))
 }
 
 /// What the Show row leaves shown: the ruleset (the aside group's title
@@ -644,5 +663,69 @@ impl Column {
                 },
             },
         }
+    }
+
+    /// Writes `text`, typed over a row's cell, into the row's roster `place` or its `player`
+    /// (`None` where the save lacks the player), when it is a value the column's control on the
+    /// Stats screen can set. Captain, the cards and the playing style take no typed text. Returns
+    /// `None` when nothing is written.
+    pub(super) fn write_typed(
+        &self,
+        version: PesVersion,
+        text: &str,
+        place: &mut RosterSlot,
+        player: Option<&mut PlayerEntry>,
+    ) -> Option<()> {
+        let schema = schema_for(version);
+        if matches!(self.cell, CellRead::Text(_)) && self.field.is_none() {
+            place.number = typed_number(text, 0..=info_strip::roster_number_max(schema))?;
+            return Some(());
+        }
+        let player = player?;
+        match self.cell {
+            CellRead::Text(_) => match self.field? {
+                field @ (PlayerField::Age | PlayerField::Height | PlayerField::Weight) => {
+                    let number = typed_number(text, 0..=info_strip::max(schema, field))?;
+                    let number = u8::try_from(number).expect("the field's bound fits u8");
+                    match field {
+                        PlayerField::Age => player.basic.age = number,
+                        PlayerField::Height => player.basic.height = number,
+                        _ => player.basic.weight = number,
+                    }
+                }
+                PlayerField::Nationality => {
+                    let id = text.parse().ok()?;
+                    nations(version).iter().find(|(listed, _)| *listed == id)?;
+                    player.basic.nationality = id;
+                }
+                PlayerField::StrongerFoot => player.positions.stronger_foot = typed_side(text)?,
+                PlayerField::StrongerHand => {
+                    player.positions.stronger_hand = Some(typed_side(text)?);
+                }
+                _ => return None,
+            },
+            CellRead::Small(index) => {
+                let small = &abilities::SMALL_STATS[index];
+                let shown = typed_number(text, small.min..=small.max)?;
+                (small.set)(&mut player.stats, shown - small.shift);
+            }
+            CellRead::Rating(at) => {
+                player.positions.playable[at] = match text {
+                    "C" | "c" => 0,
+                    "B" | "b" => 1,
+                    "A" | "a" => 2,
+                    _ => return None,
+                };
+            }
+            CellRead::Ability(index) => {
+                let number = typed_number(text, abilities::ABILITY_STAT_RANGE)?;
+                player.stats.set_ability(index, number);
+            }
+            CellRead::Captain
+            | CellRead::Skill(_)
+            | CellRead::ComStyle(_)
+            | CellRead::Held { .. } => return None,
+        }
+        Some(())
     }
 }

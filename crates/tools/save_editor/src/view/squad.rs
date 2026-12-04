@@ -56,6 +56,20 @@ pub(super) struct Cell {
     pub(super) follow: bool,
 }
 
+/// Text being typed over the Squad table's selected cells (the draft's
+/// `SQ.typed`), with the cells it goes to: the press that ends the typing
+/// has already selected others when the text is written.
+pub(super) struct Typing {
+    /// The text so far.
+    text: String,
+    /// The team the table shows.
+    team_id: u32,
+    /// The selected rows' roster slots.
+    slots: Vec<u8>,
+    /// The selected columns.
+    columns: Vec<columns::Column>,
+}
+
 /// The room under the head's separator (the draft's `.squad-scroll`
 /// `margin-top`).
 const TABLE_MARGIN: f32 = 4.0;
@@ -185,8 +199,9 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
         selected: &mut view.selected,
         group: &mut view.group,
         sort: &mut view.squad_sort,
+        typing: &mut view.squad_typing,
     };
-    grid::show(
+    let typed = grid::show(
         ui,
         session,
         grid::TableDraw {
@@ -199,4 +214,29 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
         },
         &mut selection,
     );
+    if let Some(typed) = typed {
+        write_typed(view, &typed);
+    }
+}
+
+/// Writes `typing`'s text into each of its cells that takes it (the
+/// draft's `squadCommit`), as one undo step.
+pub(super) fn write_typed(view: &mut SaveView, typing: &Typing) {
+    let Some(session) = view.session.as_mut() else {
+        return;
+    };
+    let file = session.file();
+    let Some(mut team) = file.team(typing.team_id).cloned() else {
+        return;
+    };
+    let mut players = Vec::new();
+    for &slot in &typing.slots {
+        let place = &mut team.roster[usize::from(slot)];
+        let mut player = file.player(place.player_id).cloned();
+        for column in &typing.columns {
+            column.write_typed(file.version(), &typing.text, place, player.as_mut());
+        }
+        players.extend(player);
+    }
+    session.edit_entries(players, vec![team]);
 }
