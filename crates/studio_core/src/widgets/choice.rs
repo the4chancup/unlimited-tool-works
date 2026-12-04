@@ -78,19 +78,18 @@ pub fn checkbox_row<R>(ui: &mut egui::Ui, add_contents: impl FnOnce(&mut egui::U
     .inner
 }
 
-/// The width a radio button's circle is laid out at: 1 under the theme's
-/// `icon_width` (14), which a checkbox keeps. egui strokes a circle on its
-/// radius, so the 1-point edge reaches half a point past it on each side:
-/// at 13 the circle spans 14 with its edge, as the draft's radio does,
-/// where at 14 it spanned 15 and read larger than the draft's. The gap to
+/// How much narrower than the ui's `icon_width`, a checkbox's side, a radio
+/// button's circle is laid out. egui strokes a circle on its radius, so the
+/// 1-point edge reaches half a point past it on each side: the circle with
+/// its edge is then as wide as a checkbox, where it read larger. The gap to
 /// the label takes the point back, so the button keeps egui's own room
 /// and its label stands where egui's would.
-pub const RADIO_ICON_WIDTH: f32 = 13.0;
+pub const RADIO_EDGE: f32 = 1.0;
 
 /// A radio button labelled `text`, drawn `selected` or not: egui's
 /// `RadioButton`, a selected one filled in the selection blue with its dot in
 /// the selection's text colour, for the same reason as [`checkbox`]. Its
-/// circle is laid out `RADIO_ICON_WIDTH` wide. A click is the caller's to
+/// circle, its edge included, is `icon_width` wide. A click is the caller's to
 /// answer; [`radio_value`] answers it.
 pub fn radio(
     ui: &mut egui::Ui,
@@ -98,8 +97,8 @@ pub fn radio(
     text: impl Into<egui::WidgetText>,
 ) -> egui::Response {
     let (icon_width, icon_spacing) = (ui.spacing().icon_width, ui.spacing().icon_spacing);
-    ui.spacing_mut().icon_width = RADIO_ICON_WIDTH;
-    ui.spacing_mut().icon_spacing = icon_spacing + icon_width - RADIO_ICON_WIDTH;
+    ui.spacing_mut().icon_width = icon_width - RADIO_EDGE;
+    ui.spacing_mut().icon_spacing = icon_spacing + RADIO_EDGE;
     #[expect(
         clippy::disallowed_methods,
         reason = "the suite's radio button is egui's with the blue painted over it"

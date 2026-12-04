@@ -422,6 +422,30 @@ fn an_emptied_text_writes_nothing() {
 
 // Tab writes the text and moves to the next cell, where typing goes on.
 #[test]
+fn the_text_typed_stands_in_its_row_4_points_into_its_cell() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_typing_place", 1600.0, DEFAULT_PANE.y);
+    let prowess = stat_name(PesVersion::Pes21, "attacking_prowess");
+    pick(&mut window, &mut view, "P72202", &prowess);
+    let nodes = draw(&mut window, &mut view);
+    let cell = cell_in_row(&nodes, "P72202", &prowess, Role::Label);
+    let (middle, cell) = (centre(cell), cell.bounds().expect("bounds"));
+    type_text(&mut window, &mut view, "61");
+    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let typed = shapes.iter().find_map(|clipped| match &clipped.shape {
+        egui::Shape::Text(shape) if shape.galley.job.text == "61" => {
+            Some(shape.galley.rect.translate(shape.pos.to_vec2()))
+        }
+        _ => None,
+    });
+    let typed = typed.expect("the text typed");
+    let off = typed.center().y - middle.y;
+    assert!(off.abs() <= 0.5, "{off} off the row's middle");
+    let inset = typed.left() - cell.x0 as f32;
+    assert!((inset - 4.0).abs() <= 0.5, "{inset} into the cell");
+}
+
+#[test]
 fn tab_writes_the_text_and_moves_right() {
     let (mut view, mut window) = squad_selection_window("squad_typing_tab", 1600.0, DEFAULT_PANE.y);
     pick(&mut window, &mut view, "P72205", info_strip::NUMBER_LABEL);
