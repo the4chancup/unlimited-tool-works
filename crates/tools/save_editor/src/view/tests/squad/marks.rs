@@ -323,6 +323,106 @@ fn card_rules_mark_the_cards_they_name() {
     }
 }
 
+// A rule on one field marks that field's column, and a rule no column
+// carries marks the name.
+#[test]
+fn each_field_rule_marks_its_own_column() {
+    use aatf::ViolationKind as K;
+    let path = gd_named("squad_marks_fields");
+    let mut view = SaveView::new();
+    view.open(&path);
+    let slot = slot_of(&view, 722, 72203);
+    view.selected = Some(Selection::Player(722, 0));
+    let mut window = Headless::sized(12000.0, DEFAULT_PANE.y);
+    press_squad(&mut window, &mut view);
+    view.live_aatf = true;
+    let speed = aatf::Stat::try_from("speed".to_owned()).expect("a stat");
+    let cases = [
+        (
+            K::Age {
+                age: 60,
+                min: 15,
+                max: 50,
+            },
+            Some("Age"),
+        ),
+        (
+            K::Height {
+                height: 250,
+                fits: vec![],
+                room: false,
+            },
+            Some("Height"),
+        ),
+        (
+            K::Weight {
+                weight: 200,
+                min: 30,
+                max: 100,
+            },
+            Some("Weight"),
+        ),
+        (
+            K::Form {
+                value: 2,
+                target: 4,
+            },
+            Some("Form"),
+        ),
+        (
+            K::InjuryResistance { value: 2, max: 1 },
+            Some("Injury Resistance"),
+        ),
+        (
+            K::WeakFootUsage { value: 3, max: 2 },
+            Some("Weak Foot Usage"),
+        ),
+        (
+            K::WeakFootAccuracy { value: 3, max: 2 },
+            Some("Weak Foot Accuracy"),
+        ),
+        (K::PlayingStyleRange, Some("Playing style")),
+        (
+            K::Stat {
+                stat: speed,
+                value: 99,
+                target: 77,
+                at_most: false,
+            },
+            Some("Speed"),
+        ),
+        (
+            K::StatTotal {
+                total: 800,
+                limit: 700,
+            },
+            None,
+        ),
+        (K::NoTier { heights: vec![] }, None),
+    ];
+    for (kind, heading) in cases {
+        let rule = format!("{kind:?}");
+        let result = held_result(
+            &view,
+            722,
+            vec![violation(Some(slot), aatf::Severity::Error, kind)],
+        );
+        let (nodes, shapes) = live_result_held(&mut window, &mut view, result);
+        let marks = row_marks(&shapes, &nodes, "P72203");
+        assert_eq!(marks.len(), 1, "{rule} marks one cell: {marks:?}");
+        match heading {
+            Some(heading) => assert!(
+                !column_marks(&shapes, &nodes, "P72203", heading).is_empty(),
+                "{rule} marks {heading}"
+            ),
+            None => assert!(
+                f64::from(marks[0].1.x) < heading_bounds(&nodes, "Pos").x0,
+                "{rule} marks the name"
+            ),
+        }
+    }
+}
+
 // A stat rule whose group is unticked has no shown cell: the name cell
 // carries it.
 #[test]
