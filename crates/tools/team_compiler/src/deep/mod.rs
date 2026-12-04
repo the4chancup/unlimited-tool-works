@@ -82,7 +82,6 @@ use aesthetics_export::{
     common_link_target, legacy_kit_tokens,
 };
 use dds_convert::SourceFormat;
-use kit_config::KitSlot;
 use pes_savefile::settings_toml::PlayerSettings;
 use pes_version::{Engine, PesVersion};
 use rayon::prelude::*;
@@ -93,10 +92,10 @@ use crate::kit_variants::kit_lookup_keys;
 use crate::messages::Code;
 use crate::plan::EffectiveTeamKitFpc;
 use crate::plan::roles::{
-    FolderModels, PlayerFile, below_common, combined_folders, common_file, directory_stem,
-    emits_kit_texture, file_stem, is_common_file, is_direct_root_folder_file, is_read_common_file,
-    is_selected_common_model, is_user_face_xml, linked_common_files, part_source_models,
-    player_file, role_position, texture_format,
+    CollarFile, FolderModels, PlayerFile, below_common, collar_file, combined_folders, common_file,
+    directory_stem, emits_kit_texture, file_stem, is_common_file, is_direct_root_folder_file,
+    is_read_common_file, is_selected_common_model, is_user_face_xml, linked_common_files,
+    part_source_models, player_file, role_position, texture_format,
 };
 use crate::processing::{MAIN_LARGEST, SMALL_SIDE};
 use crate::reader::ContentSource;
@@ -157,10 +156,6 @@ pub(crate) struct ContentPass {
     /// folder path: an invalid settings file holds back the player's whole look, so the
     /// patch's entries for his players hold no `[appearance]`.
     pub(crate) settings_refused: BTreeSet<ScopePath>,
-    /// Each kit whose config names the referees' collar once the team's FPC values are in it, by
-    /// slot, with the field (`collar` or `winter_collar`). Validation refuses it
-    /// (`kit_collar_reserved`) unless the export keeps a collar of its own, which every kit then wears.
-    pub(crate) reserved_collar_kits: BTreeMap<KitSlot, &'static str>,
 }
 
 impl ContentPass {
@@ -183,7 +178,6 @@ impl ContentPass {
         self.hidden_models.extend(other.hidden_models);
         self.settings.extend(other.settings);
         self.settings_refused.extend(other.settings_refused);
-        self.reserved_collar_kits.extend(other.reserved_collar_kits);
     }
 }
 
@@ -610,8 +604,15 @@ pub(crate) fn content_findings(
         .collars
         .iter()
         .filter(|file| is_direct_root_folder_file(&file.path));
+    // Every kit wears a collar the export keeps, whatever its own config names.
+    let mut keeps_collar = false;
     for file in collars {
-        findings.extend(collar_findings(content, file, version));
+        let found = collar_findings(content, file, version);
+        keeps_collar |= collar_file(file, engine) == CollarFile::Compiled
+            && found
+                .iter()
+                .all(|finding| finding.disposition == Disposition::Keep);
+        findings.extend(found);
     }
     for (slot, file) in &export.portraits {
         findings.extend(portrait_findings(content, file, file.path.name(), engine));
@@ -623,12 +624,14 @@ pub(crate) fn content_findings(
     // by its path; each inheriting kit gets them on its own scope.
     let mut inherited: BTreeMap<&str, Vec<ContentFinding>> = BTreeMap::new();
     let fpc = EffectiveTeamKitFpc::of(export);
-    for (slot, kit) in &export.kits.kits {
-        let (found, reserved) = kit_config_findings(content, kit, version, fpc);
-        findings.extend(found);
-        if let Some(field) = reserved {
-            pass.reserved_collar_kits.insert(*slot, field);
-        }
+    for kit in export.kits.kits.values() {
+        findings.extend(kit_config_findings(
+            content,
+            kit,
+            version,
+            fpc,
+            keeps_collar,
+        ));
         if let Some(colors) = &kit.colors {
             findings.extend(colors_findings(content, colors, KIT_COLORS));
         }
@@ -1885,7 +1888,6 @@ fn file_outcome(
         hidden_models,
         settings: BTreeMap::new(),
         settings_refused: BTreeSet::new(),
-        reserved_collar_kits: BTreeMap::new(),
     }
 }
 

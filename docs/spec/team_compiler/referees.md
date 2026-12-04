@@ -122,10 +122,12 @@ needed:
 - stock collar **77** is reserved for the referees, as 105 is for FPC (a stock collar of every
   target version, and one that none of the 4,635 kit configs on the maintainer's machine uses,
   Konami's and the cup's alike, surveyed 2026-10-03). A regular team may not use it: a
-  `Collars/` file claiming it reports `collar_id_conflict`, and a team kit whose effective
-  collar or winter collar (after FPC reconciliation and custom-collar rewriting) is the reserved
-  one reports `kit_collar_reserved` and is dropped, since its players would wear the referees'
-  marker;
+  `Collars/` file claiming it reports `collar_id_conflict`, and a team kit whose
+  `config.toml` names it as collar or winter collar (with the FPC values in it on an FPC team)
+  reports `kit_collar_reserved` and is dropped, since its players would wear the referees'
+  marker. An export with a valid collar of its own is not checked for this, since all its kits
+  wear that collar. If it loses the collar to another team's export, `collar_id_conflict`
+  reports that;
 - on Fox the refs CPK carries the marker model as that collar, at the collar's `nocloth` path
   ("Game paths reference" in `pipeline.md`): `collar_077.fmdl`, the file a Fox referee loads,
   bundled with the compiler like the other referee templates.

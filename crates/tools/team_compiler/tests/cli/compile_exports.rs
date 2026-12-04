@@ -2064,6 +2064,25 @@ fn a_kit_or_a_collar_file_taking_the_referees_collar_77_is_left_out() {
     }
 }
 
+// TC-REF-07
+#[test]
+fn a_full_export_whose_one_player_kit_takes_collar_77_compiles_with_an_empty_one() {
+    let sandbox = Sandbox::new("kit_collar_reserved_full");
+    let export = "exports/co Full Collars";
+    sandbox.write(&format!("{export}/{CLEAN_PLAYER}"), &clean_model());
+    sandbox.write(&format!("{export}/Kits/p1/kit.dds"), &tracer_kit());
+    sandbox.write(
+        &format!("{export}/Kits/p1/config.toml"),
+        b"[shirt]\ncollar = 77\n",
+    );
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+
+    assert_eq!(run.exit_code(), 1);
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+    assert!(entries.contains_key(&config_path("1st")));
+}
+
 // TC-KIT-17
 #[test]
 fn a_kit_config_value_the_version_cannot_hold_is_reported_and_clamped() {

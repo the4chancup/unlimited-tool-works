@@ -2439,7 +2439,8 @@ TC-REF-07  GIVEN a /co/ export holding Collars/collar_77.fmdl, p1/config.toml wi
            p2/config.toml with winter collar 77
            WHEN it is compiled for PES 21
            THEN collar_id_conflict is reported and the file dropped, and kit_collar_reserved is
-                reported for p1 and for p2, each kit dropped; check reports the same three
+                reported for p1 and for p2, each kit dropped; check reports the same three. A Full
+                export whose only player kit is dropped this way compiles with an empty p1/
 TC-REF-08  GIVEN a refs export with no ref_marker.dds, or one texture_codec_unsupported drops
            WHEN it is compiled for PES 21 or PES 17
            THEN the referee CPK holds no marker model (on PES 17, none of TC-REF-04's) and no

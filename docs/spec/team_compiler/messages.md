@@ -703,7 +703,7 @@ The one addition guards the reserved collar on regular teams:
 
 | ID | Sev | Condition | Consequence |
 |---|---|---|---|
-| `kit_collar_reserved` | E | a regular team's kit whose effective collar or winter collar, after FPC reconciliation and custom-collar rewriting, is 77, the referees' reserved collar (context: the field, `collar` or `winter_collar`; the kit folder is the message's scope) | kit discarded: its players would wear the referee marker |
+| `kit_collar_reserved` | E | a regular team's kit whose `config.toml`, with the FPC values in it on an FPC team, names 77, the referees' reserved collar, as collar or winter collar, in an export with no valid collar of its own (context: the field, `collar` or `winter_collar`; the kit folder is the message's scope) | kit discarded: its players would wear the referee marker |
 
 **Output stage and savefile** (Run scope)
 
