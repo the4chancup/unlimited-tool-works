@@ -5311,17 +5311,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **fmdl** 2026-12-04 a model's missing textures are reported by `check`, before any compile:
         `fmdl_texture_not_found` and `fmdl_texture_kit_path`. SWE-2 Flash, landed first time; the lead made the new module
         smaller. `1f594ccca`, merged into `sk/findings` (`c5ab1a9f8`)
-        - [~] **S1fmdl** its first SWE-2.1 round, in `4cc-studio-temp/sk_squad_s3b`. With its fixes, the two CLI tests that cite
-          no scenario get theirs (`textures.rs`, the two on a shared `Boots/` folder)
+        - [x] **S1fmdl** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: one accepted, fixed in `44564e8d5` and merged
+          (`98d997207`). Then the batched Astra round
       - [~] **collars** two teams replacing one stock collar (`collar_id_conflict`), and a kit wearing the referees' one
         (`kit_collar_reserved`), are reported by `check`. A sidekick builds it on the branch `sk/collars`, in
         `4cc-studio-temp/sk_squad_s2b` (`.tmp/brief_collars.md` there), its two scenarios staged
-      - [ ] **variants** [after collars] `kit_variant_model_left_out`, `kit_variant_missing`,
-        `kit_variant_mtl_differs`, `shared_texture_conflict`. Read for the brief: the first moves as it is
-        (`kit_variant_model_messages` takes the export alone). The next two are decided inside the tasks, as the copies are
-        packed, and need a lookup both callers share. The last compares converted bytes, where `check` would have the
-        sources' bytes: two files of one path in two formats always differ there
-      - [ ] **kits** [after variants] `kit_colors_missing` and `logo_upscaled`. Read for the brief: `check` reports the
+      - [ ] **variants** [after collars] a texture set with no file for one of the export's kits (`kit_variant_missing`) is
+        reported by `check`. Its brief is `.tmp/lead/brief_variants.md`, for a worktree on `sk/findings` with `collars` merged
+      - [ ] **conflict** [after variants] two shared folders a player links, holding one texture path with different pictures
+        (`shared_texture_conflict`, an Error that leaves the player out), are reported by `check`. Its brief is
+        `.tmp/lead/brief_conflict.md`, for a worktree on `sk/findings` with `variants` merged
+      - [ ] **kits** [after conflict] `kit_colors_missing` and `logo_upscaled`. Read for the brief: `check` reports the
         first for a `Full` export's kit with neither two listed colors nor a main texture. The compile keeps it for a main texture
         whose shirt has no opaque pixel, which takes a decode to see. The second needs the logo's size alone
       - [ ] **kitconfigs** [after kits] the three findings on an installed kit config: `kit_config_fpc_unpatched`,
@@ -5700,10 +5700,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   `SQUAD` since 2026-12-01. The grid is our own, with no trial of `egui_extras`'
   `TableBuilder`, which can freeze neither the left columns nor a group heading row
   (DECISIONS 2026-12-01 "the Squad table is a grid of our own")
-- [ ] 8.50 for 0.1.0, low priority (the maintainer, 2026-11-23): the Save editor's portraits
-  follow a CPK changed while UTW stays open (a compile, a facepack), read again when the
-  window comes back into focus (`plans/save_editor.md` "Tactics editor", the Portraits item;
-  DECISIONS "portraits follow the game's CPKs"). Left: its scenario, then the code
+- [~] **portraits** (8.50, the maintainer, 2026-11-23) the Save editor's portraits are read again when UTW's window comes back
+  into focus, or the editor is shown after another tool, so one compiled meanwhile shows without a restart (SE-GUI-111). Built by
+  the lead on the branch `sk/portraits` (`92399fec2`), which merges after 0.0.3's cut
+  - [~] **S1portraits** its SWE-2.1 round, in `4cc-studio-temp/sk_squad_s2c`. Then the batched Astra round
 
 ### Releases 0.0.1 and 0.0.2 — the preview builds
 
@@ -8049,9 +8049,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   `native_options`; about 130 ms at rest)
 - [~] **aatflist** Multi-team AATF's report draws the teams in view alone: the others' rows took about 21 ms of each frame. Built on
   the branch `sk/aatflist` (`7c59458ea`), which merges after 0.0.3's cut
-  - [~] **S1aatflist** one SWE-2.1 round over it and over `pitchring`, in `4cc-studio-temp/sk_squad_s2a`. Then the batched Astra round
-- [ ] after 0.0.2 (from 0.0.1's cv23b and cv23c): a team's AATF check takes about 160 ms of CPU, the team read again by
-  each host call (`height_system` in `player_tier`, `card_limits`, `tier_values` and `check_team`)
+  - [x] **S1aatflist** 2026-12-04 one SWE-2.1 round over it and over `pitchring`: nothing accepted. Then the batched Astra round
+- [x] after 0.0.2 (from 0.0.1's cv23b and cv23c): a team was read again by each call into its rules file. Done 2026-11-27
+  (**AATFSPEED**)
 - [ ] after 0.0.2 (from 0.0.1's cv7): split the modules past a thousand lines, with the tests'
   pass below: `save_editor` `view/mod.rs` (1,672 lines), `view/interchange.rs` (1,484),
   `team_widgets` `pitch/mod.rs` (1,600) and `tactics/mod.rs` (1,292)
@@ -8118,14 +8118,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   distinct, 116 of them in `save_editor.js`. A pure refactor first, proven by
   `draft_shots.py` showing no changed shot on the dark theme; then the light values.
   Opus, when no draft edit is in flight
-- [ ] after 0.0.2 (the maintainer, 2026-11-13: "something we will have to fix"): the
-  unsaved changes list's sideways scroll bar at the list's bottom edge. Since the X
-  (0.0.2-undo b) the table sits in a sideways scroll inside the vertical one, so the X
-  column can stay outside it (`save_editor` `view/changes_popup.rs` `table_with_xs`), and
-  the bar is under the table's last row: on a list both taller than its 240 points and
-  wider than its room it shows only once scrolled to the end (S-undo-b-4; a mock of both,
-  `.tmp/0_0_2/undo/bar_edge.png` and `bar_under_top.png`, by `shot_bar.py`). The wheel
-  still scrolls sideways
+- [x] **undobar** 2026-12-04 the unsaved changes list's sideways scroll bar at its bottom edge (the maintainer, 2026-11-13:
+  "something we will have to fix"). Nothing to fix: the built list already draws it there, on a list both tall and wide,
+  before any scrolling. The pictures that showed it missing were a browser's drawing of the list, not the app
 - [ ] after 0.0.2 (the maintainer, 2026-11-14): PES 2017's two numbers, the live caller
   trace. The maintainer plays one exhibition with the automatic levels on while
   `.tmp/num17/watch.py`, extended to log the return address and ECX at the field copier's
