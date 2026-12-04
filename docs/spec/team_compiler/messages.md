@@ -77,11 +77,16 @@ Principles:
   `messages.rs` holds each code's severity only, and the CLI prints the code with its context
   fields. Red's remediation-hint style is kept ("Resize it so that both sizes are powers of 2").
 - **A failed name lookup names the nearest existing name**, in a `closest` context field:
-  `link_target_missing`, `players_txt_target_missing`, `common_link_missing`,
-  `kit_folder_invalid`, and `file_type_disallowed` on a misspelled marker (`fpc-on`,
-  `ingameface`). The name is of the right kind (a shared boots folder for a `.boots` link), and
-  there is none when more than a third of the characters differ. The finding and its drop stay:
-  a wrong guess compiled silently would be worse than the miss.
+  - `link_target_missing`: a shared folder of the link's kind;
+  - `players_txt_target_missing`: a player folder;
+  - `common_link_missing`: a `Common/` file of the same extension, a kit set's texture by the
+    set's name (`pants_kitN.dds`);
+  - `kit_folder_invalid`: `p1` to `p9`, `g1` or `all`;
+  - `file_type_disallowed`: the marker that a file directly in a player or kit folder misspells
+    (`fpc_on`, `fpc_off`, `ingame_face.toml`, `pre-fox` or `fox`).
+
+  One character in three may differ, counted on the longer name; past that there is no field. The
+  finding and its drop stay: a wrong guess compiled silently would be worse than the miss.
 - **Consequences are explicit**: `Disposition` records whether the finding keeps content, drops a
   file, normalized roster slot, folder, or export, or aborts the run. Severity remains a
   presentation/filtering concern. File-scoped consequences still roll up according to Red's rules
