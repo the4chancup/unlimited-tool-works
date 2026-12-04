@@ -14,8 +14,8 @@ use super::folders::{below_common, counts_as_link, fold, shared_folders, stem};
 use super::roster::SlotMap;
 use crate::FileKind;
 use crate::conventions::{
-    KitToken, SharedKind, classify, common_link_target, kit_set_member, names_kit_fallback,
-    shared_link_name,
+    KitToken, SharedKind, classify, common_link_target, kit_path_token, kit_set_member,
+    names_kit_fallback, shared_link_name,
 };
 use crate::listing::ValidationContext;
 use crate::parse::{AestheticsExportDraft, FileDescriptor, FolderDraft};
@@ -214,12 +214,20 @@ pub(crate) fn common_link_missing(
 }
 
 /// The `Common/` file nearest to the missing `below` (a path below `Common/`), among those of
-/// its extension. Never `below` itself: a link to a `kitF` texture is missing though the file is
-/// there.
+/// its extension. A texture of a kit set gives its set's name (`pants_kitN.dds`) before its own,
+/// and a `kitF` one its set's alone, since no link names it (`common_link_files`).
 fn common_closest(below: &str, common: &[FileDescriptor]) -> Option<String> {
     let key = fold(below);
     let (_, extension) = key.rsplit_once('.')?;
-    let candidates = common.iter().map(below_common).filter(|path| {
+    let names = common.iter().flat_map(|file| {
+        let path = below_common(file);
+        match kit_path_token(&path).filter(|_| file.kind == FileKind::Texture) {
+            Some((KitToken::Fallback, set)) => vec![set],
+            Some((_, set)) => vec![set, path],
+            None => vec![path],
+        }
+    });
+    let candidates = names.filter(|path| {
         let path = fold(path);
         path != key
             && path

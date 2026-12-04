@@ -81,6 +81,8 @@ mod tests {
         assert_eq!(closest("Nobody", ["A", "B", "C"]), None);
         // Six characters, three changed: over a third of the longer name.
         assert_eq!(closest("abcdef", ["abcxyz"]), None);
+        // One character of two.
+        assert_eq!(closest("gk", ["g1"]), None);
     }
 
     #[test]
