@@ -160,10 +160,13 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     ui.push_id(("appearance", generation, player_id), |ui| {
         if setting {
             open_patch = ownership_line(ui);
-            studio_core::widgets::checkbox(ui, edit_aesthetics, "Edit aesthetics anyway");
-            if *edit_aesthetics {
-                ui.weak("A later patch overwrites whatever is edited by hand.");
-            }
+            // The note stands beside the switch, so that nothing under them moves.
+            ui.horizontal(|ui| {
+                studio_core::widgets::checkbox(ui, edit_aesthetics, "Edit aesthetics anyway");
+                if *edit_aesthetics {
+                    ui.weak("A later patch might overwrite whatever is edited by hand.");
+                }
+            });
         }
         add_enabled_ui(ui, !locked, |ui| {
             groups(

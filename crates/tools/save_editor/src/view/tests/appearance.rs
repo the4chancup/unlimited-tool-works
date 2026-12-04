@@ -102,7 +102,7 @@ fn the_section_is_locked_on_a_fox_save_until_the_switch_unlocks_it() {
         assert!(control.is_disabled(), "{label}");
     }
 
-    // On: the note warns a later patch overwrites hand edits, and the
+    // On: the note warns a later patch might overwrite hand edits, and the
     // controls draw enabled. The switch sits below the fold: its click goes
     // through the AccessKit action.
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
@@ -119,9 +119,9 @@ fn the_section_is_locked_on_a_fox_save_until_the_switch_unlocks_it() {
     assert!(
         label_value(
             &nodes,
-            "A later patch overwrites whatever is edited by hand."
+            "A later patch might overwrite whatever is edited by hand."
         ),
-        "the note under the switch"
+        "the note"
     );
     let chest = right_of_label(&nodes, "Chest", Role::SpinButton)
         .first()
@@ -237,7 +237,7 @@ fn the_section_is_locked_on_a_pre_fox_save_with_the_patch_step() {
         "the disabled controls' hover is the ownership line"
     );
 
-    // On: the note warns a later patch overwrites hand edits. The switch
+    // On: the note warns a later patch might overwrite hand edits. The switch
     // sits above the fold again after the scroll: its click goes through
     // the AccessKit action.
     let (_, pairs, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
@@ -247,14 +247,29 @@ fn the_section_is_locked_on_a_pre_fox_save_with_the_patch_step() {
             node.role() == Role::CheckBox && node.label() == Some("Edit aesthetics anyway")
         })
         .expect("the Edit aesthetics anyway switch");
+    let label = |nodes: &[accesskit::Node], text: &str| {
+        let node = nodes.iter().find(|node| node.value() == Some(text));
+        node.and_then(accesskit::Node::bounds)
+            .unwrap_or_else(|| panic!("{text}"))
+    };
+    let locked: Vec<_> = pairs.iter().map(|(_, node)| node.clone()).collect();
+    let switch = node_labeled(&locked, Role::CheckBox, "Edit aesthetics anyway")
+        .bounds()
+        .expect("the switch's bounds");
     action_click(&mut window, &mut view, *anyway);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let note = label(
+        &nodes,
+        "A later patch might overwrite whatever is edited by hand.",
+    );
     assert!(
-        label_value(
-            &nodes,
-            "A later patch overwrites whatever is edited by hand."
-        ),
-        "the pre-Fox note under the switch"
+        note.x0 > switch.x1 && note.y0 < switch.y1 && switch.y0 < note.y1,
+        "the note {note:?} is right of the switch {switch:?}"
+    );
+    assert_eq!(
+        label(&nodes, "Strip style"),
+        label(&locked, "Strip style"),
+        "the note moves nothing under it"
     );
     assert!(
         !right_of_label(&nodes, "Chest", Role::SpinButton)[0].is_disabled(),

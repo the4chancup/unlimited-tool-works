@@ -2433,7 +2433,8 @@ aesthetics** but through the switch:
   only the fields their compile resolved.
 - **Unlock: "Edit aesthetics anyway"**, a switch in the Appearance section, drawn only while the
   setting is on, off at every start of the tool. Turning it on re-enables all the paths above
-  for the session, with the note that a later patch overwrites whatever is edited by hand.
+  for the session, with the note that a later patch might overwrite whatever is edited by hand. The
+  note stands at the switch's right, so that nothing under them moves when it shows.
 
   It exists for the cases the rule does not cover (a team with no export, a cup-night fix when
   recompiling is not an option), and it is a session switch rather than a second setting so

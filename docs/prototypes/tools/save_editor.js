@@ -6287,9 +6287,9 @@ function appearanceTab(p) {
         h("td", {}, weak("How temperamental the player is in cutscenes."))))), "cutscenes");
   // The ownership line and the switch draw only while the setting is on;
   // off, the groups edit without either.
-  const lines = D.aesFromExports ? [row(own), row(sw)] : [];
-  if (D.aesFromExports && S.editAnyway) lines.push(h("div", { class: "row" },
-    weak("A later patch overwrites whatever is edited by hand.")));
+  // The note stands beside the switch, so that nothing under them moves.
+  const note = S.editAnyway ? [weak("A later patch might overwrite whatever is edited by hand.")] : [];
+  const lines = D.aesFromExports ? [row(own), row(sw, ...note)] : [];
   const ef = (key, label) => h("label", { class: "cb" },
     h("input", { type: "checkbox", checked: p.edit_flags[key],
       onchange: e => { set(p, x => x.edit_flags[key], (x, v) => x.edit_flags[key] = v, e.target.checked, label); render(); } }),
