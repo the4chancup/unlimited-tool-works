@@ -211,8 +211,8 @@ One line per piece of work in flight; the items below hold the detail.
   model's missing textures (`fmdl`), reviewed; two teams replacing one collar (`collars`), reviewed; a kit's missing colors and an
   enlarged logo (`kits`), reviewed; a texture set with no file for a kit (`variants`), reviewed; two shared folders holding
   different textures of one name (`conflict`), reviewed; an installed kit that cannot take the FPC values or
-  the collar (`kitconfigs`), reviewed. Each finding's line says what was left out (`phrase`), in review. The games draw
-  collars past the stock IDs, so the referees' marker moves to 255 (`collarids/move`), in review.
+  the collar (`kitconfigs`), reviewed. Each finding's line says what was left out (`phrase`), reviewed. The referees' marker
+  moves to collar 255 and takes its picture from the referee kits' texture on PES 18-21 (`collarids/marker`), in an in-game test.
 - The Save editor's portraits read again when UTW comes back into view (`portraits`), reviewed, on its branch until 0.0.3 is cut.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
@@ -2302,8 +2302,9 @@ and no phase closes with one outstanding.
       loop runs on the fixed code since 20:46. The overseer joined claude-config-share as
       its own part, installed only when named (`c68b3dd`, `4038738`), less the slicer's test, which holds an email address the
       share refuses (the maintainer's file).
-    - [ ] **timeouts** 2026-12-04, two firings (176 and 184) reached the run's 30-minute limit and gave no answer, so those two 50-minute windows went unread.
-      Cause not found yet: firing 185 answered a window of firing 184's size in 16 minutes
+    - [x] **timeouts** 2026-12-04, two firings (176 and 184) reached the run's 30-minute limit and gave no answer, so those two 50-minute windows went unread.
+      The model's server did not reply: firing 176 waited 19 minutes for its last reply, and firing 184 waited minutes for each one, then 8 for the last. Nothing
+      changed for it: the firings around them answered
   - [x] **launchcheck** 2026-11-29, in claude-config-share `7923384`, awaiting the push
     yes. Its first use refused a launch beside one cargo job counted four times, since
     cargo-mutants starts several builds: a job now counts once for its whole tree of cargo,
@@ -5301,9 +5302,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **phrase** 2026-12-04 a finding's line ends with what was left out. SWE-2 Flash, simplified by the lead: `6cb658b9e`, merged into
         `sk/findings` (`45bb15ed8`). Both drafts' logs show it (`e8ddc03d8`). When the branch merges into main, the plan's paragraph
         "Every finding line says what was lost" goes, since the spec has it
-        - [~] **S1phrase** its SWE-2.1 round, which ends the SWE loop: two accepted. A failed face, boots or gloves package now says `part left out`,
-          and a SWE-2 Flash sidekick updates the tests that expected `folder left out`, in `4cc-studio-temp/sk_squad_s3b` (`.tmp/lead/brief_droppart.md`).
-          Then the rulings (`.tmp/lead/rulings_s1phrase.md`) go in with the commit's hash, and the batched Astra round follows
+        - [x] **S1phrase** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: two accepted, fixed in `cdadd78f0`. A failed face, boots or gloves package
+          now says `part left out`. Then the batched Astra round
     - [~] 8.22b the `closest` context field on five codes (`plans/team_compiler/messages.md`
       "A failed name lookup names the nearest existing name") → verify: a test per code with a
       real misspelling (`fpc-on`, a shared folder one letter off), and one with nothing near.
@@ -5745,13 +5745,28 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [~] **collarids/move** the referees' marker on collar 255 instead of 77 (`plans/team_compiler/referees.md`), on a branch from
     `sk/findings`, where `kit_collar_reserved` is in the deep pass. Most of it is deletion: the 77 claim, that finding and their tests
     - Built by SWE-2 Flash, landed first time (`15f3bde20`), and merged into `sk/findings`
-    - [~] **S1marker** its SWE-2.1 round, running in `4cc-studio-temp/sk_squad_s2c`: the brief is `.tmp/lead/s1marker.md`. Then the batched Astra round
+    - [x] **S1marker** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: six accepted, all texts but one test, fixed in `a6d5d7185` on `sk/findings`.
+      Then the batched Astra round
     - When it merges into main, its paragraph in `plans/team_compiler/referees.md` goes, since the spec has it
   - [x] **collarids/fox** 2026-12-04 PES 2019 draws a collar model under 255 on a player and one under 200 on a keeper, so the referees'
     marker takes 255 (`.tmp/ingame/collar_ids19/findings.md`, both front shots looked at)
-  - [~] **collarids/refs** a referee wearing the marker under 255 in a match on PES 2019, run by SWE-2.1: the brief is `.tmp/lead/ingame_collarrefs19.md`,
-    the findings `.tmp/ingame/collar_refs19/findings.md`. The test's referees were built from `15f3bde20`. `E:\PES2019\download` holds the cup's DLC since 2026-12-04, copied
-    from the external drive for these checks, with the test's referees in place of `4cc_35_referees.cpk`: the folder is emptied after this item
+  - [x] **collarids/refs** 2026-12-04 whether PES 2019's referees show the marker in a match. Under collar 255 they do not (`.tmp/ingame/collar_refs19/findings.md`, its shots looked at):
+    - Their kits name 255, and the model and its texture are installed. The model's shader is `fox3ddf_blin`, with which a collar drew nothing on PES 2021 either
+      (`spec/team_compiler/pipeline.md` "Collars"). So it cannot have shown under 77 on PES 18-21, and no test of ours had ever seen it there
+    - The officials did stand on a picture: the last one that Red wrote into this install's `dt00_x64.cpk`, which the game draws by itself. Clean PES 2018 and 2020 installs
+      have none
+    - [x] **collarids/refs/face** 2026-12-04 as a part of each referee's face model, which draws its own textures, the marker shows on PES 2019, flat on the ground
+      (`.tmp/ingame/collar_refs19b/findings.md`, its close shot looked at). The build is `4cc-studio-temp/collar_refs19b`, made by hand from the cup's export
+    - `E:\PES2019\download` holds the cup's DLC since 2026-12-04, copied from the external drive for these checks, with the test's referees in place of `4cc_35_referees.cpk`:
+      the folder is emptied after `collarids/marker`
+  - [~] **collarids/marker** the marker as a collar that draws the referee kits' texture, on `sk/findings` (`plans/team_compiler/referees.md`):
+    - [~] **collarids/marker/ingame** which collar material shows it on PES 2019, and whether its corners are transparent: a match with four variants in one model, run by SWE-2.1
+      (`.tmp/lead/ingame_collarrefs19c.md`, findings in `.tmp/ingame/collar_refs19c/`). The build is `4cc-studio-temp/collar_refs19c`, its model made by
+      `.tmp/lead/marker_collar.rs`
+      - Squares 1 and 2 have the stock collar's `uni_collar` material, 3 and 4 its `uni_shirts`. 1 and 3 have the marker's alpha flags (128), 2 and 4 the stock collar's (0)
+      - If none shows the logo, or none with transparent corners, the marker becomes a face part, which did show (`collarids/refs/face`)
+    - [ ] **collarids/marker/build** the bundled model with the material that worked, and the marker's texture as `referee_<N>.ftex` for every referee kit
+      (`processing/referee_marker.rs`). TC-REF-04, TC-REF-06 and TC-REF-08 follow. Then one more match, and `E:\PES2019\download` is emptied
   - [x] **collarids/fpc** 2026-12-04 FPC's empty collar stays at 105 (the maintainer)
 
 ### Releases 0.0.1 and 0.0.2 — the preview builds

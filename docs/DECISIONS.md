@@ -21314,3 +21314,9 @@ Plan: plans/core/development_plan.md, the paragraph on 1.0.0, edited.
 Decision: no game gets an ID of its own for the marker (the maintainer). PES 15-17 draw it as a prop, so it takes no collar there.
 Why: the collars an export may replace then follow one rule on every game: its stock collars but 105.
 Plan: none changed; plans/team_compiler/referees.md "Referee export processing" already says so.
+
+## 2026-12-04 — team_compiler — on PES 18-21 the referees' marker is a collar drawn with the referee kits' texture
+Decision: the marker stays a collar, under 255, with the game's collar materials, and its picture becomes every referee kit's main texture (the maintainer).
+Why: the game draws a collar with the kit's texture, so the marker as a collar with a texture of its own showed nothing on PES 2019. The maintainer had ruled this on 2026-10-05, but
+only the worklog said so, and it was never built. As a part of the referees' face models the marker did show there, which is the fallback if a collar cannot.
+Plan: plans/team_compiler/referees.md "Referee export processing" edited.
