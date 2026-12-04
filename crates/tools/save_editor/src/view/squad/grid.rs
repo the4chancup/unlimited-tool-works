@@ -19,6 +19,7 @@ use super::block::{
 };
 use super::columns::{self, Cell, CellRead, Group, RowRead};
 use super::headings::{HEADING_ACROSS_PAD, HEADING_UP_PAD, HeadingDir, heading, sortable_heading};
+use super::lists;
 use super::sort::{Sort, SortBy, sort_rows};
 use super::{Cell as ActiveCell, Cells, Edit, Typing};
 
@@ -226,6 +227,11 @@ impl Placed<'_> {
     fn in_view(&self, offset_x: f32, view_w: f32) -> bool {
         self.x + self.w > offset_x + FROZEN && self.x < offset_x + view_w
     }
+
+    /// Whether the column reads the playing style.
+    pub(super) fn is_playing_style(&self) -> bool {
+        self.column.is_playing_style()
+    }
 }
 
 /// The immutable table content the body's draw and presses read: the
@@ -331,6 +337,7 @@ pub(super) fn show(
     selection.cell.anchor.column = selection.cell.anchor.column.min(cols.len());
     if selection.cell.follow {
         selection.cell.follow = false;
+        selection.cell.pick = None;
         alone = true;
         if let Some(Selection::Player(team, slot)) = *selection.selected
             && team == team_id
@@ -422,6 +429,20 @@ pub(super) fn show(
     };
     let table_id = take_keyboard(ui, table, keys_free && !rows.is_empty());
     let field = egui::Id::unique(TYPING_FIELD);
+    let can_pick = selection.cell.pick.is_none()
+        && selection.typing.is_none()
+        && ui.memory(|memory| memory.focused()) == Some(table_id)
+        && lists::kind(&table_model, selection.cell.column).is_some()
+        && rows.get(active_row).is_some_and(|row| row.player.is_some());
+    if can_pick && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Enter))
+    {
+        lists::open(
+            selection,
+            &table_model,
+            picked.as_deref(),
+            selection.cell.column,
+        );
+    }
     // Escape first: egui has already taken the keyboard from the field.
     if selection.typing.is_some()
         && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
@@ -884,12 +905,15 @@ pub(super) fn show(
                 Some(tip) => response.on_hover_text(tip),
                 None => response,
             };
-            let pos = response.interact_pointer_pos().map(|pos| {
-                egui::pos2(
-                    pos.x - inner.min.x + shown_offset.x,
-                    pos.y - inner.min.y + shown_offset.y,
-                )
-            });
+            let pos = response
+                .interact_pointer_pos()
+                .or_else(|| ui.input(|input| input.pointer.interact_pos()))
+                .map(|pos| {
+                    egui::pos2(
+                        pos.x - inner.min.x + shown_offset.x,
+                        pos.y - inner.min.y + shown_offset.y,
+                    )
+                });
             gesture(
                 ui,
                 &response,
@@ -934,6 +958,47 @@ pub(super) fn show(
                 .frame(egui::Frame::NONE)
                 .desired_width(width),
         );
+    }
+    if selection.cell.pick.is_some() {
+        let mut pick = selection.cell.pick.take().expect("checked above");
+        let pick_row = rows.iter().position(|row| row.slot == pick.slot);
+        let valid = lists::kind(&table_model, pick.column) == Some(pick.kind)
+            && pick_row.is_some_and(|row| rows[row].player.is_some());
+        if !valid {
+            egui::Popup::close_id(ui.ctx(), ui.scope_id().with("squad pick"));
+        } else {
+            let row = pick_row.expect("checked above");
+            let choices = lists::choices(pick.kind, file.version());
+            let marked = lists::marked(pick.kind, rows[row].player.expect("checked"), &choices);
+            let (x, width) = if pick.column == 0 {
+                (inner.min.x + FROZEN - FROZEN_WIDTHS[2], FROZEN_WIDTHS[2])
+            } else {
+                let placed = &placed[pick.column - 1];
+                (inner.min.x + placed.x - shown_offset.x, placed.w)
+            };
+            let y = inner.min.y + heading_height + row as f32 * ROW_HEIGHT - shown_offset.y;
+            let anchor = egui::Rect::from_min_size(egui::pos2(x, y), egui::vec2(width, ROW_HEIGHT));
+            match lists::show(ui, &mut pick, &choices, marked, anchor) {
+                lists::Show::Open => selection.cell.pick = Some(pick),
+                lists::Show::Closed => {}
+                lists::Show::Picked(at) => {
+                    let column = if pick.kind == lists::PickKind::Position {
+                        columns::position_column()
+                    } else {
+                        cols[pick.column - 1].clone()
+                    };
+                    let cells = Cells {
+                        team_id,
+                        slots: pick.slots,
+                        columns: vec![column],
+                    };
+                    edits.push(Edit::Typed(Typing {
+                        text: choices[at].1.clone(),
+                        cells,
+                    }));
+                }
+            }
+        }
     }
     edits
 }
@@ -1162,6 +1227,7 @@ fn cells(
             };
             let pos = response
                 .interact_pointer_pos()
+                .or_else(|| ui.input(|input| input.pointer.interact_pos()))
                 .map(|pos| egui::pos2(pos.x - origin.x, pos.y - origin.y));
             let pressed = gesture(ui, &response, pos, None, &gesture_ctx, picked, selection);
             box_pressed = box_pressed.or(pressed);
