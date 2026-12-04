@@ -864,7 +864,7 @@ pub(crate) fn check_common(
                 context,
                 "common_file_disallowed",
                 IssueScope::File(file.path.clone()),
-                vec![],
+                vec![("case", disallowed_case(file.path.name()).to_owned())],
                 strict_disposition(context, Disposition::DropFile),
             ));
         }
