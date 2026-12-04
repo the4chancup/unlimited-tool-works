@@ -1351,9 +1351,12 @@ goes once the screen is finished, and the help's lines on it come back with its 
 - **Editing, as in a spreadsheet.** Arrows and Tab move; Shift with an arrow, Shift+click or
   a drag selects a block. Typing replaces the value, and Enter or a move writes it into
   every selected cell that takes it, as one undo step: 88 typed over abilities and positions
-  changes the abilities. Escape drops what was typed. Space flips the selected cards to the
-  opposite of the active cell's. Enter or a double-click on Registered position or Playing
-  style opens its list, whose pick goes into the selected cells of that column.
+  changes the abilities. A cell takes only a value its control on the Stats screen can set,
+  so 120 over an ability changes nothing. A click elsewhere, a save and the page keys also
+  write what was typed, which would otherwise be lost. Escape drops it. Space flips the
+  selected cards to the opposite of the active cell's. Enter or a double-click on Registered
+  position or Playing style opens its list, whose pick goes into the selected cells of that
+  column.
 - **Several players selected.** Ctrl+click on a row's cell adds the row's player to the
   players selected together, or takes him out, as in the player list ("Several players
   selected" above); a selection made there comes to Squad with it. Their rows' number and name are

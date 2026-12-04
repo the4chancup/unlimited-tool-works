@@ -21209,3 +21209,12 @@ and no official event will use PES 2014 in the foreseeable future. Keeping the l
 would spend sidekick and review time on builds no event needs.
 Plan: no plan edit needed: the plan for PES 2014 lives on the branch, which no longer moves;
 the worklog's detour paragraph says the line is dormant.
+
+## 2026-12-04 — save_editor — a Squad cell takes only what its Stats control can set, and a save writes the text being typed
+Decision: a value typed over a Squad cell is written only when the same field's control on the Stats
+screen could set it. A nation must therefore be one the save's version lists, where the draft takes
+any number up to 999. The text being typed is also written by a click elsewhere, a save and the
+page keys, not by Enter and a move alone.
+Why: two screens editing one field with different limits would let one write what the other
+refuses. A save that left out the number still on screen would lose it without a word.
+Plan: plans/save_editor.md "The Squad screen" edited.
