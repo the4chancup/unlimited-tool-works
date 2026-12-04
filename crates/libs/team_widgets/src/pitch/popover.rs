@@ -12,6 +12,51 @@ use super::{drop_rule, outfield_range, overalls_of, position_label};
 use crate::names::append_name;
 use crate::tactics::{RosterRow, TacticsView, raw_name};
 
+/// Closes the slot popover on a press anywhere but inside it. `pitch` runs
+/// this before its markers: a click whose press and release come in one
+/// frame, as a touchpad's tap can, would otherwise open the popover and
+/// close it again.
+pub(super) fn close_on_outside_press(ui: &egui::Ui, view: &mut TacticsView) {
+    if view.popover.is_none() {
+        return;
+    }
+    // Any button's press, as the draft's document `pointerdown` listener
+    // takes it: one inside the popover — or inside a popup it opened, like
+    // the Position combo's list — lands on a Foreground layer, everything
+    // else is outside.
+    let pressed_at = ui.input(|input| {
+        input.events.iter().find_map(|event| match event {
+            egui::Event::PointerButton {
+                pos, pressed: true, ..
+            } => Some(*pos),
+            _ => None,
+        })
+    });
+    if pressed_at.is_some_and(|pos| {
+        ui.ctx()
+            .layer_id_at(pos)
+            .is_none_or(|layer| layer.order < egui::Order::Foreground)
+    }) {
+        view.popover = None;
+        // The popover's widgets are gone this frame — a keyboard gesture
+        // inside it (a DragValue's typed edit) cannot end on its own, so
+        // the outside press ends it here as the focused widget would have
+        // under `SurrenderFocusOn::Presses` had it still been drawn. A
+        // press on the focused widget itself is not elsewhere: it keeps
+        // the keyboard.
+        if let Some(focused) = ui.ctx().memory(|memory| memory.focused())
+            && !pressed_at.is_some_and(|pos| {
+                ui.ctx()
+                    .read_response(focused)
+                    .is_some_and(|response| response.interact_rect.contains(pos))
+            })
+        {
+            ui.ctx()
+                .memory_mut(|memory| memory.surrender_focus(focused));
+        }
+    }
+}
+
 /// The slot popover (the draft's `slotPopover`): its top-right corner on
 /// the marker's bottom-left corner as the marker stood at the click
 /// (`OpenSlot::at`, kept relative to `canvas` so it scrolls with the
@@ -47,43 +92,6 @@ pub(super) fn slot_popover(
     let Some(open) = view.popover else {
         return;
     };
-    // A press anywhere but inside the popover closes it (the draft's
-    // document `pointerdown` listener, which fires on any button): a
-    // press inside it — or inside a popup it opened, like the Position
-    // combo's list — lands on a Foreground layer, everything else is
-    // outside.
-    let pressed_at = ui.input(|input| {
-        input.events.iter().find_map(|event| match event {
-            egui::Event::PointerButton {
-                pos, pressed: true, ..
-            } => Some(*pos),
-            _ => None,
-        })
-    });
-    if pressed_at.is_some_and(|pos| {
-        ui.ctx()
-            .layer_id_at(pos)
-            .is_none_or(|layer| layer.order < egui::Order::Foreground)
-    }) {
-        view.popover = None;
-        // The popover's widgets are gone this frame — a keyboard gesture
-        // inside it (a DragValue's typed edit) cannot end on its own, so
-        // the outside press ends it here as the focused widget would have
-        // under `SurrenderFocusOn::Presses` had it still been drawn. A
-        // press on the focused widget itself is not elsewhere: it keeps
-        // the keyboard.
-        if let Some(focused) = ui.ctx().memory(|memory| memory.focused())
-            && !pressed_at.is_some_and(|pos| {
-                ui.ctx()
-                    .read_response(focused)
-                    .is_some_and(|response| response.interact_rect.contains(pos))
-            })
-        {
-            ui.ctx()
-                .memory_mut(|memory| memory.surrender_focus(focused));
-        }
-        return;
-    }
     let index = open.slot;
     let overalls = overalls_of(roster, tactics, index);
     let TeamTactics {
@@ -348,7 +356,7 @@ mod tests {
     use crate::pitch::tests::{marker_point, party_hard};
     use crate::test_support::{
         Headless, centre, control_right_of, controls_right_of, entry, fixture_rows,
-        fixture_tactics, roster_rows,
+        fixture_tactics, pointer_at, roster_rows,
     };
 
     // The draft's `slotPopover`: a click opens the player's slot details —
@@ -427,6 +435,25 @@ mod tests {
         expect.starting_eleven.swap(index, keeper);
         assert_eq!(tactics, expect, "the two entries exchanged, nothing else");
         assert_eq!(view.popover, None, "and the popover closes");
+    }
+
+    // A touchpad's tap can press and release in one frame: the popover opens,
+    // and a tap on another marker moves it there.
+    #[test]
+    fn a_click_in_one_frame_opens_the_popover() {
+        let mut window = Headless::sized(600.0, 450.0);
+        let mut tactics = fixture_tactics(PesVersion::Pes21);
+        let mut view = TacticsView::default();
+        let rows = fixture_rows(PesVersion::Pes21);
+        let roster = roster_rows(&rows);
+        let players = tactics.presets[0].formations[0].players;
+        let (nodes, _) = window.pitch(PesVersion::Pes21, &mut tactics, &mut view, &roster, vec![]);
+        for index in [4, 9] {
+            let at = marker_point(&nodes, &players, index);
+            let tap = [pointer_at(at, true), pointer_at(at, false)].concat();
+            window.pitch(PesVersion::Pes21, &mut tactics, &mut view, &roster, tap);
+            assert_eq!(view.popover.map(|open| open.slot), Some(index));
+        }
     }
 
     // The popover's fields write the stored slot: X typed to 55 lands on
