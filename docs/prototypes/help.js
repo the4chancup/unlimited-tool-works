@@ -925,19 +925,19 @@ const BUILD_HELP = {
         },
         {
           "code": "dpfilelist_not_official",
-          "effect": "A compile goes ahead anyway. `UTW compiler upgrade-dpfl` installs the official list.",
+          "effect": "A compile goes ahead anyway. Run `UTW compiler upgrade-dpfl` to see what the official list would change, and again with `--yes` to install it.",
           "severity": "Warning",
           "when": "The game's `DpFileList.bin` differs from the cup's official list (it is missing entries, it has entries the official list does not, or the order is different), while every CPK of this compile is listed."
         },
         {
           "code": "dpfilelist_cpk_missing",
-          "effect": "A compile goes ahead anyway, but the save step is skipped. `UTW compiler upgrade-dpfl` writes a placeholder for each official entry missing its file.",
+          "effect": "A compile goes ahead anyway, but the save step is skipped. Run `UTW compiler upgrade-dpfl` to see what it would change, and again with `--yes` to write a placeholder for each official entry missing its file.",
           "severity": "Warning",
           "when": "The game's `DpFileList.bin` names CPKs, other than this compile's own, with no file in `download/`, so the game rejects the whole `download/` folder and loads none of its CPKs."
         },
         {
           "code": "dpfilelist_outdated",
-          "effect": "A compile stops before compiling anything: nothing is installed or written, and the save is not touched. `UTW compiler upgrade-dpfl` installs the official list; then compile again.",
+          "effect": "A compile stops before compiling anything: nothing is installed or written, and the save is not touched. Run `UTW compiler upgrade-dpfl` to see what the official list would change, and again with `--yes` to install it. Then compile again.",
           "severity": "Fatal",
           "when": "The cup's official list names one or more CPKs of this compile that the game's older `DpFileList.bin` lacks."
         },
