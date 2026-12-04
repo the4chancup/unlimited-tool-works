@@ -25,7 +25,8 @@ use crate::schema::ingame_face::INGAME_FACE_FIELDS;
 use crate::schema::limits::{face_type_cap, motion_top};
 use crate::schema::{bit_width, playstyle, portable_text_max, schema_for};
 use crate::settings_toml::document::{
-    AppearanceDocument, emit_appearance, leaf_path, padded, parse_appearance, toml_form,
+    AppearanceDocument, emit_appearance, file_number, leaf_path, padded, parse_appearance,
+    toml_form,
 };
 use crate::settings_toml::keys::{SettingKey, Source};
 use crate::settings_toml::{
@@ -918,11 +919,16 @@ fn apply_appearance_table(
         let Some(width) = width else {
             continue;
         };
-        check_width(
-            &leaf_path(&format!("{path}.appearance"), &key.spec()),
-            u32::from(value),
-            width,
-        )?;
+        if u32::from(value) >> width != 0 {
+            // The file's numbers, which some keys shift from the stored
+            // ones. A field that refuses a `u8` is under 8 bits wide.
+            let number = |stored| file_number(key.spec().kind, stored);
+            return Err(TeamTomlError::OutOfRange {
+                key: leaf_path(&format!("{path}.appearance"), &key.spec()),
+                value: number(value),
+                range: format!("{} to {}", number(0), number((1 << width) - 1)),
+            });
+        }
     }
     // Absent = untouched: no `write_unused`, unlike a settings apply.
     apply_appearance(&appearance, player)?;
