@@ -373,6 +373,9 @@ pub(crate) struct SaveView {
     /// where a worker answered empty. A re-picked folder restarts where the
     /// pick lands (`tactics::show`).
     portraits_check: Option<ExeCheck>,
+    /// The egui pass `select_portraits` last ran in: a gap since is another tool shown
+    /// in the editor's place.
+    portraits_pass: u64,
     /// The save's version and the folder the Set PES path button's picker
     /// returned, drained by `Tool::view` into `ctx.set_pes_folder_for` (the
     /// shell owns the settings).
@@ -664,6 +667,7 @@ impl SaveView {
             pes_exe_check: None,
             pes_folder: None,
             portraits_check: None,
+            portraits_pass: 0,
             picked_pes_folder: None,
             notice: None,
             live_aatf: false,
@@ -695,7 +699,9 @@ impl SaveView {
     /// Points the pitch's portrait source at `pes_folder` for `version`: `Tool::view` calls it
     /// each frame with the open save's PES and its version's PES folder, as it refreshes `hide_ids`.
     /// The exe check turning `Found` restarts the source: the folder it answers for was
-    /// repaired where a worker read empty, so its `None` answers are stale.
+    /// repaired where a worker read empty, so its `None` answers are stale. The window
+    /// coming back into focus, or the editor shown again after another tool, outdates the
+    /// portraits: one may have been compiled meanwhile.
     pub(crate) fn select_portraits(
         &mut self,
         ctx: &egui::Context,
@@ -707,6 +713,11 @@ impl SaveView {
                 .portraits_check
                 .is_some_and(|check| check != ExeCheck::Found);
         self.portraits_check = self.pes_exe_check;
+        let pass = ctx.cumulative_pass_nr();
+        let shown_again = pass > self.portraits_pass + 1;
+        self.portraits_pass = pass;
+        let focused = ctx.input(|input| input.events.contains(&egui::Event::WindowFocused(true)));
+        self.portraits.outdated |= shown_again || focused;
         self.portraits.select(ctx, pes_folder, version);
         if repaired {
             self.portraits.restart(ctx);

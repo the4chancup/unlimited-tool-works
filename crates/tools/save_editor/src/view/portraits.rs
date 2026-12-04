@@ -75,6 +75,11 @@ pub(crate) struct Portraits {
     resolved: HashMap<u32, Option<egui::TextureHandle>>,
     /// The ids asked of the worker, not answered yet.
     pending: HashSet<u32>,
+    /// The CPKs may have changed since the worker read them: the next `textures` starts it
+    /// again, the textures held meanwhile staying shown.
+    pub(super) outdated: bool,
+    /// The ids of `resolved` the worker before this one answered, each to be asked again.
+    stale: HashSet<u32>,
     /// The placeholder's texture for the version it was last drawn for, decoded and uploaded
     /// once per version (`placeholder_file`).
     placeholder: Option<(PesVersion, egui::TextureHandle)>,
@@ -180,6 +185,8 @@ impl Portraits {
         self.worker = None;
         self.resolved.clear();
         self.pending.clear();
+        self.outdated = false;
+        self.stale.clear();
         self.game_placeholder = GamePlaceholder::NotAsked;
         #[cfg(test)]
         {
@@ -188,6 +195,20 @@ impl Portraits {
         }
         if let (Some(folder), Some(version)) = (&self.folder, self.version) {
             self.worker = Some(Worker::spawn(ctx, folder, version));
+        }
+    }
+
+    /// A new worker on the same folder, its CPKs read again. What the last one answered stays
+    /// shown until the new one answers it.
+    fn read_again(&mut self, ctx: &egui::Context) {
+        if let (Some(folder), Some(version)) = (&self.folder, self.version) {
+            self.worker = Some(Worker::spawn(ctx, folder, version));
+            self.pending.clear();
+            self.stale = self.resolved.keys().copied().collect();
+            // An ask the last worker took with it.
+            if matches!(self.game_placeholder, GamePlaceholder::Asked) {
+                self.game_placeholder = GamePlaceholder::NotAsked;
+            }
         }
     }
 
@@ -204,6 +225,9 @@ impl Portraits {
         ctx: &egui::Context,
         player_ids: &[Option<u32>],
     ) -> Vec<Option<egui::TextureId>> {
+        if std::mem::take(&mut self.outdated) {
+            self.read_again(ctx);
+        }
         if let Some(worker) = &self.worker {
             let mut ask_placeholder = false;
             for reply in worker.replies.try_iter().collect::<Vec<_>>() {
@@ -254,7 +278,10 @@ impl Portraits {
                 .iter()
                 .flatten()
                 .copied()
-                .filter(|id| !self.resolved.contains_key(id) && self.pending.insert(*id))
+                .filter(|id| {
+                    (self.stale.remove(id) || !self.resolved.contains_key(id))
+                        && self.pending.insert(*id)
+                })
                 .collect();
             // The send fails only when the worker is gone; the ids stay pending and read None.
             if !ask.is_empty() && worker.requests.send(Request::Ids(ask)).is_err() {
@@ -603,7 +630,7 @@ mod tests {
 
     use super::*;
     use crate::test_support::{
-        base_cpk as write_base_cpk, dp_file_list, dummy_png, pes_folder, scratch,
+        base_cpk as write_base_cpk, dp_file_list, dummy_png, pes_folder, scratch, write_cpk,
     };
 
     /// PES 2021's `75823.dds` in `4cc_40_faces.cpk`, pixel (64, 64) `(148, 219, 247, 255)`.
@@ -892,6 +919,52 @@ mod tests {
             portraits.decoded_image(75823).expect("decoded").pixels[64 * 128 + 64],
             [255, 255, 255, 255],
         );
+    }
+
+    // A facepack copied in: read again, its portrait replaces the one shown, which stays up
+    // until then.
+    // SE-GUI-111
+    #[test]
+    fn an_outdated_source_reads_the_cpks_again_and_shows_the_old_portrait_meanwhile() {
+        let ctx = egui::Context::default();
+        let path = portrait_path(PesVersion::Pes21, 75823);
+        let faces: &[(&str, &[u8])] = &[(path.as_str(), FACES)];
+        let folder = pes_folder("portraits_outdated", &[("4cc_40_faces.cpk", faces)]);
+        let mut portraits = Portraits::new();
+        portraits.select(&ctx, &folder, PesVersion::Pes21);
+        let before = served(&mut portraits, &ctx, &[Some(75823)]);
+
+        let download = folder.join("download");
+        write_cpk(
+            &download.join("4cc_66_midcup.cpk"),
+            &[(path.as_str(), MIDCUP)],
+        );
+        std::fs::write(
+            download.join("DpFileList.bin"),
+            dp_file_list(&["4cc_40_faces.cpk", "4cc_66_midcup.cpk"]),
+        )
+        .unwrap();
+        assert_eq!(portraits.textures(&ctx, &[Some(75823)]), before);
+        assert!(portraits.pending.is_empty(), "nothing is asked again");
+
+        portraits.outdated = true;
+        assert_eq!(
+            portraits.textures(&ctx, &[Some(75823)]),
+            before,
+            "the old portrait until the new one lands"
+        );
+        let deadline = Instant::now() + Duration::from_secs(120);
+        while !portraits.pending.is_empty() {
+            assert!(Instant::now() < deadline, "no answer in 120 s");
+            std::thread::sleep(Duration::from_millis(10));
+            portraits.textures(&ctx, &[Some(75823)]);
+        }
+        close(
+            portraits.decoded_image(75823).expect("decoded").pixels[64 * 128 + 64],
+            [255, 255, 255, 255],
+        );
+        portraits.textures(&ctx, &[Some(75823)]);
+        assert!(portraits.pending.is_empty(), "asked again once");
     }
 
     // An asked id sits in `pending` until its answer lands and is asked once: `pending` and
