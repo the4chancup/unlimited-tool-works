@@ -1754,11 +1754,10 @@ fn a_named_keys_screen_words_and_another_case_are_no_name() {
     }
 }
 
-/// A shirt number wider than the target's roster field is refused at
-/// apply (`write_roster` would fail after `apply` returned Ok), never
-/// clamped. PES 18's field is 8 bits; PES 19's is 16.
+/// A shirt number wider than the target's roster field is written as the
+/// field's last value, with a note. PES 18's field is 8 bits; PES 19's is 16.
 #[test]
-fn a_number_past_the_target_fields_width_is_refused() {
+fn a_number_past_the_target_fields_width_is_capped() {
     let doc =
         TeamToml::parse("pes_version = 19\n\n[players.01]\nshirt_number = 999\n").expect("parses");
 
@@ -1770,25 +1769,24 @@ fn a_number_past_the_target_fields_width_is_refused() {
         .expect("a team with slot 01 rostered");
     let mut players18 = file18.players().to_vec();
     let mut target = team18.clone();
-    let err = doc
+    let notes = doc
         .apply(PesVersion::Pes18, &mut target, &mut players18)
-        .expect_err("999 does not fit an 8-bit number field");
-    assert!(
-        matches!(
-            err,
-            TeamTomlError::OutOfRange {
-                ref key,
-                value: 999,
-                ref range,
-            } if key == "players.01.shirt_number" && range == "0 to 255"
-        ),
-        "{err:?}"
+        .expect("999 is capped");
+    assert_eq!(
+        notes,
+        [ImportNote::Capped {
+            path: "players.01.shirt_number".to_owned(),
+            from: "999".to_owned(),
+            to: "255".to_owned(),
+        }]
     );
-    assert_eq!(&target, team18, "nothing was written");
+    assert_eq!(target.roster[0].number, 255);
     let edge =
         TeamToml::parse("pes_version = 19\n\n[players.01]\nshirt_number = 255\n").expect("parses");
-    edge.apply(PesVersion::Pes18, &mut target, &mut players18)
+    let notes = edge
+        .apply(PesVersion::Pes18, &mut target, &mut players18)
         .expect("255 is the 8-bit field's last value");
+    assert!(notes.is_empty(), "{notes:?}");
     assert_eq!(target.roster[0].number, 255);
 
     let (file19, _) = open(PesVersion::Pes19);

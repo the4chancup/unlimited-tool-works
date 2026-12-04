@@ -387,7 +387,8 @@ pub enum ImportNote {
         label: String,
     },
     /// A face type above the target's cap, a custom skin into a version
-    /// that lacks one, or a motion above the target's top; capped to `to`.
+    /// that lacks one, or a motion or shirt number above the target's top;
+    /// capped to `to`.
     Capped {
         /// The dotted key path.
         path: String,

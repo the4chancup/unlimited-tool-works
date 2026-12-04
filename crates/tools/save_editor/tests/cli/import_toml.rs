@@ -136,13 +136,9 @@ fn a_pes21_document_imports_into_pes18_converted_with_a_note_per_value() {
     // PES 18's face caps are unmeasured — the fields' bit maxima — so no
     // document value exceeds one; the capped note uses a motion, whose PES
     // 18 top (127) is measured.
-    document
-        .players
-        .get_mut(&1)
-        .unwrap()
-        .appearance
-        .motion
-        .goal_celebration_1 = Some(162);
+    let player = document.players.get_mut(&1).unwrap();
+    player.appearance.motion.goal_celebration_1 = Some(162);
+    player.shirt_number = Some(420);
     fs::write(sandbox.path("a.toml"), document.to_toml().unwrap()).unwrap();
 
     let run = sandbox.import("a.toml", "EDIT18", "OUT18");
@@ -151,6 +147,13 @@ fn a_pes21_document_imports_into_pes18_converted_with_a_note_per_value() {
     assert!(
         messages.contains(
             &"Warning import_value_capped (path=players.01.appearance.motion.goal_celebration_1, from=162, to=127)".to_owned()
+        ),
+        "{messages:?}"
+    );
+    assert!(
+        messages.contains(
+            &"Warning import_value_capped (path=players.01.shirt_number, from=420, to=255)"
+                .to_owned()
         ),
         "{messages:?}"
     );
@@ -185,6 +188,7 @@ fn a_pes21_document_imports_into_pes18_converted_with_a_note_per_value() {
     let source_team = source.team(team).unwrap();
     assert_eq!(written_team.name, source_team.name);
     assert_eq!(written_team.short_name, source_team.short_name);
+    assert_eq!(written_team.roster[0].number, 255);
     for slot in &written_team.roster {
         if slot.player_id == 0 {
             continue;

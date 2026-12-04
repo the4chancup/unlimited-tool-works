@@ -1030,9 +1030,8 @@ Both are raw dumps of the reference editor's in-memory structs; both parse into 
   shorter one fills the first rostered players in record order and leaves the rest untouched.
 
   Importable into any version through `TeamToml::apply`. The reference converts styles by
-  version pair and clamps 19+ shirt numbers to 231 on older saves; `apply` instead refuses a
-  number wider than the target's roster field before any write, like a too-long text, so a
-  squad never applies and then fails to save.
+  version pair and clamps 19+ shirt numbers to 231 on older saves; `apply` instead writes a
+  number wider than the target's roster field as the field's last value (255), with a note.
 - **`.4cct` "nightly" tactics files**: `"001"` + 2-char PES version + 8-char team id (ASCII,
   NUL-padded) + the **405-byte tactics block**:
   - per preset, 3 × (11 position bytes, then 11 y/x pairs), 7 style bytes (attacking styles,

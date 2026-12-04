@@ -415,7 +415,7 @@ something says so with its own code.
 | `team_exported` | Info | `export-toml` wrote one team's file (`team`, `path`) | informational; goes on |
 | `import_key_not_in_version` | Warning | `import-toml`: a key the document's version stores and the save's does not; dropped (`path`) | warns and goes on |
 | `import_value_not_encodable` | Warning | `import-toml`: a value the save's version cannot store (an instruction it lacks); written as off (`path`, `label`) | warns and goes on |
-| `import_value_capped` | Warning | `import-toml`: a face type above the save's version's cap, a motion above its last, or a skin the version has no custom slot for; written as `to` (`path`, `from`, `to`) | warns and goes on |
+| `import_value_capped` | Warning | `import-toml`: a shirt number or a motion above the save's version's last, a face type above its cap, or a skin the version has no custom slot for; written as `to` (`path`, `from`, `to`) | warns and goes on |
 | `import_slot_empty` | Warning | `import-toml`: a `[players.NN]` whose roster slot is empty; skipped (`slot`) | warns and goes on |
 | `import_text_cropped` | Warning | `import-toml`: a name or shirt name longer than the save's field; cut to it at whole characters and colour codes (`path`; `cropped`, the cut text as the game shows it, colour codes left out) | warns and goes on |
 | `patch_team_applied` | Info | `apply-patch`: the save holds the team and at least one of its patch players was written (`team`); a team whose players the save all lacks is not listed | informational; goes on |
@@ -494,11 +494,12 @@ SE-TOML-04 GIVEN a Team TOML whose only content is [team] id, [players.03] name 
            THEN slot 3 of that team carries the name and the key's value, and every other byte
                 of the payload, the player's other appearance fields included, is unchanged
 SE-TOML-05 GIVEN a Team TOML, exported from the PES 21 fixture save, of a team both fixture
-                saves hold, one of whose players has a goal celebration above PES 18's top
+                saves hold, one of whose players has a goal celebration and a shirt number
+                above PES 18's top
            WHEN it is imported into the PES 18 fixture save
-           THEN the --out save holds the team as converted for PES 18 (that celebration
-                written at the top) with every other byte unchanged, each converted or dropped
-                value is printed as a note line, and the exit code is 0
+           THEN the --out save holds the team as converted for PES 18 (both written at the
+                top) with every other byte unchanged, each converted or dropped value is
+                printed as a note line, and the exit code is 0
 SE-TOML-06 GIVEN a Team TOML with a player name longer than the target version's name field
            WHEN it is imported
            THEN it exits 0, --out holds the name cut to the field at whole characters and

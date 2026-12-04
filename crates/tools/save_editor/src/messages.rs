@@ -30,8 +30,9 @@ pub(crate) enum Code {
     /// `import-toml`: a value the save's version cannot store (an instruction it lacks);
     /// written as off (`path`, `label`).
     ImportValueNotEncodable,
-    /// `import-toml`: a face type above the save's version's cap, a motion above its last,
-    /// or a skin the version has no custom slot for; written as `to` (`path`, `from`, `to`).
+    /// `import-toml`: a shirt number or a motion above the save's version's last, a face type
+    /// above its cap, or a skin the version has no custom slot for; written as `to` (`path`,
+    /// `from`, `to`).
     ImportValueCapped,
     /// `import-toml`: a `[players.NN]` whose roster slot is empty; skipped (`slot`).
     ImportSlotEmpty,
@@ -240,8 +241,8 @@ const CATALOG: &[(Code, &str, &str)] = &[
     ),
     (
         Code::ImportValueCapped,
-        r#"The team file holds a value above what the save's version stores: a face type above its cap, a motion above its last, or a custom skin it has no slot for."#,
-        r#"The value is lowered (the face type to 0, the motion to its last, the skin to light), and the rest of the import is written."#,
+        r#"The team file holds a value above what the save's version stores: a shirt number or a motion above its last, a face type above its cap, or a custom skin it has no slot for."#,
+        r#"The value is lowered (the number or motion to the last, the face type to 0, the skin to light), and the rest of the import is written."#,
     ),
     (
         Code::ImportSlotEmpty,
