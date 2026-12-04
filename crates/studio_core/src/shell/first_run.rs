@@ -1,5 +1,6 @@
 //! The first-run dialog, as the draft `docs/prototypes/index.html` draws it: a modal with no
-//! Cancel that asks where settings and data live (spec/core/distribution.md "Data location").
+//! Cancel that asks which PES version to start on and where settings and data live
+//! (spec/core/distribution.md "Data location").
 //! It is drawn instead of any other window while the app has no data directory: the choice is
 //! needed to start. The browser build never asks, since it stores nothing, so
 //! there `FirstRun` is a stub that is never up.
@@ -7,8 +8,17 @@
 use std::path::PathBuf;
 
 #[cfg(not(target_arch = "wasm32"))]
+use pes_version::PesVersion;
+
+#[cfg(not(target_arch = "wasm32"))]
 use crate::settings::SETTINGS_FILE_NAME;
 use crate::tool::ToolContext;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::widgets::{combo_item, step_choice, wheel_steps};
+
+use super::sidebar::Sidebar;
+#[cfg(not(target_arch = "wasm32"))]
+use super::sidebar::version_label;
 
 /// The dialog's state across frames: the user config folder the second choice offers
 /// (`None` when the OS reports no home, which drops the choice) and the last failed
@@ -41,6 +51,18 @@ const CHOICE_TEXT_SIZE: f32 = 15.0;
 /// The space between a choice's button and its hint.
 #[cfg(not(target_arch = "wasm32"))]
 const HINT_GAP: f32 = 4.0;
+/// The space between the PES row's label and its box (the draft's `.firstrun-pes` gap).
+#[cfg(not(target_arch = "wasm32"))]
+const PES_LABEL_GAP: f32 = 8.0;
+/// The PES box's width: as narrow as its text and arrow allow, as in the draft.
+#[cfg(not(target_arch = "wasm32"))]
+const PES_BOX_WIDTH: f32 = 80.0;
+/// The space between the PES row and the question under it.
+#[cfg(not(target_arch = "wasm32"))]
+const VERSION_BOTTOM_GAP: f32 = 12.0;
+/// The space between the question and the choices' row.
+#[cfg(not(target_arch = "wasm32"))]
+const QUESTION_BOTTOM_GAP: f32 = 4.0;
 /// The space between the choices' row and the footer line (the draft's
 /// `.firstrun` bottom margin).
 #[cfg(not(target_arch = "wasm32"))]
@@ -62,22 +84,28 @@ impl FirstRun {
         ctx.paths().data_dir.is_none()
     }
 
-    /// Draws the modal: one button per location with its hint under it, then the
-    /// footer line and the write error when there is one. There is no Close or
-    /// Cancel — the choice is needed to start — and Escape and the backdrop go
-    /// unanswered: the dialog leaves only through a write that lands.
-    pub(super) fn show(&mut self, egui_ctx: &egui::Context, ctx: &mut ToolContext) {
+    /// Draws the modal: the PES version box, the question, one button per location
+    /// with its hint under it, then the footer line and the write error when there is
+    /// one. There is no Close or Cancel — the choice is needed to start — and Escape
+    /// and the backdrop go unanswered: the dialog leaves only through a write that lands.
+    pub(super) fn show(
+        &mut self,
+        egui_ctx: &egui::Context,
+        ctx: &mut ToolContext,
+        sidebar: &mut Sidebar,
+    ) {
         let mut choice = None;
-        let title = format!(
-            "Where should {} keep its settings and data?",
-            crate::APP_NAME
-        );
+        let title = format!("Set up {}", crate::APP_NAME);
         let id = egui::Id::unique("first-run-data-location");
         crate::widgets::modal(egui_ctx, id, title, |ui| {
-            // egui puts a widget's item spacing after it, so the gap under the
-            // row is set before it is drawn; the footer and the error line keep
+            // egui puts a widget's item spacing after it, so each gap is set before
+            // the widget it follows is drawn; the footer and the error line keep
             // egui's own.
             let item_spacing = ui.spacing().item_spacing.y;
+            ui.spacing_mut().item_spacing.y = VERSION_BOTTOM_GAP;
+            pes_version_row(ui, ctx, sidebar);
+            ui.spacing_mut().item_spacing.y = QUESTION_BOTTOM_GAP;
+            ui.label("Where should it keep its settings and data?");
             ui.spacing_mut().item_spacing.y = ROW_BOTTOM_GAP;
             ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = CHOICE_GAP;
@@ -151,6 +179,31 @@ fn choice_column(ui: &mut egui::Ui, label: &str, hint: &str) -> bool {
     .inner
 }
 
+/// The dialog's `PES version` row: every version the selector offers, its pick through
+/// `Sidebar::pick_version` so a running PES does not switch it back (ST-SIDE-05's rule).
+#[cfg(not(target_arch = "wasm32"))]
+fn pes_version_row(ui: &mut egui::Ui, ctx: &ToolContext, sidebar: &mut Sidebar) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = PES_LABEL_GAP;
+        let label = ui.label("PES version");
+        let mut picked = ctx.common().pes_version;
+        let combo = egui::ComboBox::from_id_salt("first-run-pes-version")
+            .width(PES_BOX_WIDTH)
+            .selected_text(version_label(picked, false))
+            .show_ui(ui, |ui| {
+                for version in PesVersion::ALL {
+                    combo_item(ui, &mut picked, version, version_label(version, false));
+                }
+            })
+            .response
+            .labelled_by(label.id);
+        if let Some(next) = step_choice(PesVersion::ALL, &picked, wheel_steps(ui, &combo)) {
+            picked = next;
+        }
+        sidebar.pick_version(picked, ctx);
+    });
+}
+
 #[cfg(target_arch = "wasm32")]
 impl FirstRun {
     /// The browser build asks nothing; the parameter exists for the shared signature.
@@ -164,7 +217,13 @@ impl FirstRun {
     }
 
     /// Draws nothing: the browser build asks nothing.
-    pub(super) fn show(&mut self, _egui_ctx: &egui::Context, _ctx: &mut ToolContext) {}
+    pub(super) fn show(
+        &mut self,
+        _egui_ctx: &egui::Context,
+        _ctx: &mut ToolContext,
+        _sidebar: &mut Sidebar,
+    ) {
+    }
 }
 
 #[cfg(test)]
@@ -173,15 +232,15 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::{Arc, Mutex};
 
+    use egui::accesskit::Role;
+    use pes_version::PesVersion;
+
     use crate::settings::Settings;
     use crate::shell::test_harness::*;
     use crate::tool::AppPaths;
 
-    const TITLE: &str = concat!(
-        "Where should ",
-        crate::app_name!(),
-        " keep its settings and data?"
-    );
+    const TITLE: &str = concat!("Set up ", crate::app_name!());
+    const QUESTION: &str = "Where should it keep its settings and data?";
 
     /// A shell facing the first-run choice: `exe` as the folder holding the program
     /// (created by the caller when the choice must be writable), no data directory
@@ -221,6 +280,8 @@ mod tests {
             has_text(&nodes, TITLE),
             "the dialog asks before any tool view"
         );
+        assert!(has_text(&nodes, QUESTION));
+        text_node(&nodes, "PES version");
         entry(&nodes, "Next to the program");
         entry(&nodes, "In my user folder");
         assert!(has_text(
@@ -257,6 +318,52 @@ mod tests {
             "the dialog is gone once the file exists"
         );
         assert_eq!(calls[0].views(), 1, "the active tool's view runs now");
+    }
+
+    // ST-RUN-14
+    #[test]
+    fn the_version_box_shows_the_settings_version() {
+        let dir = TestDir::new("first_run_version_box");
+        let mut settings = test_settings(dir.path());
+        settings.common.pes_version = PesVersion::Pes21;
+        let Shell { mut app, .. } = first_run_shell(
+            settings,
+            dir.path().join("exe"),
+            Some(dir.path().join("config")),
+        );
+        let egui_ctx = test_context();
+
+        let nodes = idle(&egui_ctx, &mut app, 2).nodes;
+        assert_eq!(
+            widget_on_row(&nodes, "PES version", Role::ComboBox).value(),
+            Some("PES 2021")
+        );
+    }
+
+    // ST-RUN-14
+    #[test]
+    fn the_version_picked_in_the_box_is_written_with_the_location() {
+        let guard = TestDir::new("first_run_version_pick");
+        let dir = guard.path();
+        let config = dir.join("config");
+        let Shell { mut app, .. } =
+            first_run_shell(test_settings(dir), dir.join("exe"), Some(config.clone()));
+        let egui_ctx = test_context();
+
+        let nodes = idle(&egui_ctx, &mut app, 2).nodes;
+        click(
+            &egui_ctx,
+            &mut app,
+            widget_on_row(&nodes, "PES version", Role::ComboBox),
+        );
+        let nodes = frame(&egui_ctx, &mut app, Vec::new(), true).nodes;
+        click(&egui_ctx, &mut app, entry(&nodes, "PES 2021"));
+        let nodes = idle(&egui_ctx, &mut app, 2).nodes;
+        click(&egui_ctx, &mut app, entry(&nodes, "In my user folder"));
+
+        let written = Settings::load(&config.join(crate::settings::SETTINGS_FILE_NAME))
+            .expect("the settings file parses");
+        assert_eq!(written.common.pes_version, PesVersion::Pes21);
     }
 
     // The draft's `.firstrun` row: two columns 299 points wide and 16 apart, each a
@@ -355,11 +462,11 @@ mod tests {
         }
     }
 
-    // The draft's `.firstrun { margin: 2px 0 8px }`, box to box: its top margin
-    // collapses into the title's 12, so the choices' row starts 12 points under
-    // the title's line, and the footer line 8 points under the row's lowest hint.
+    // The draft's first-run distances, box to box: the PES row 12 under the title's
+    // line, the question 12 under the row, the choices 4 under the question, and the
+    // footer 8 under the choices' lowest hint.
     #[test]
-    fn the_choices_row_sits_12_under_the_title_and_8_above_the_footer() {
+    fn the_first_run_rows_sit_at_the_drafts_distances() {
         let dir = TestDir::new("first_run_margins");
         let config = PathBuf::from(r"C:\Users\you\AppData\Roaming\unlimited-tool-works");
         let Shell { mut app, .. } = first_run_shell(
@@ -379,7 +486,19 @@ mod tests {
                 .expect("a drawn node has bounds")
         };
         let title = bounds_of(TITLE);
-        let row_top = entry(&nodes, "Next to the program")
+        let version_label = text_node(&nodes, "PES version")
+            .bounds()
+            .expect("the PES label has bounds");
+        let version_combo = widget_on_row(&nodes, "PES version", Role::ComboBox)
+            .bounds()
+            .expect("the PES box has bounds");
+        assert!(
+            (version_combo.width() - 80.0).abs() <= 0.5,
+            "the PES box is 80 wide, not {}",
+            version_combo.width()
+        );
+        let question = bounds_of(QUESTION);
+        let choices_top = entry(&nodes, "Next to the program")
             .bounds()
             .expect("a drawn button has bounds")
             .y0;
@@ -390,10 +509,22 @@ mod tests {
             "You can change this later by moving the folder from one place to the other.",
         );
 
-        let above = row_top - title.y1;
+        let version_top = version_label.y0.min(version_combo.y0);
+        let version_bottom = version_label.y1.max(version_combo.y1);
+        let above = version_top - title.y1;
         assert!(
             (above - 12.0).abs() <= 0.5,
-            "the row starts 12 under the title, not {above}"
+            "the PES row starts 12 under the title, not {above}"
+        );
+        let under = question.y0 - version_bottom;
+        assert!(
+            (under - 12.0).abs() <= 0.5,
+            "the question starts 12 under the PES row, not {under}"
+        );
+        let before_choices = choices_top - question.y1;
+        assert!(
+            (before_choices - 4.0).abs() <= 0.5,
+            "the choices start 4 under the question, not {before_choices}"
         );
         let below = footer.y0 - row_bottom;
         assert!(

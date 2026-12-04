@@ -998,7 +998,8 @@ impl eframe::App for StudioApp {
         // The dialog is drawn instead of any other window (the draft's `render`), and
         // while it is up F1 opens nothing either.
         if self.first_run.up(&self.ctx) {
-            self.first_run.show(ui.ctx(), &mut self.ctx);
+            self.first_run
+                .show(ui.ctx(), &mut self.ctx, &mut self.sidebar);
         } else {
             // F1 opens the help on the active tool's chapter, as the sidebar's `?` does.
             if ui.input(|input| input.key_pressed(egui::Key::F1)) {
