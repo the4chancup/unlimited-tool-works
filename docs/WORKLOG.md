@@ -200,8 +200,8 @@ One line per piece of work in flight; the items below hold the detail.
   review (`S1s2`) and the cell keys (`s3a`) run.
 - The pitch from the game's own texture (`PITCH`): the draft of its reader, left since
   November, is finished and merged (`reader/crate`), and so is
-  the writer (`writer/texture`, `writer/region`); its check in the game (`ingame`) and the crate's review
-  (`S1apkcrate`) run. The Tactics screen draws from it after release 0.0.3.
+  the writer (`writer/texture`, `writer/region`), checked in the game (`ingame`); the crate's review
+  (`S1apkcrate`) runs. The Tactics screen draws from it after release 0.0.3.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
   first").
@@ -1505,9 +1505,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       - [x] **region** a region replaced (a member's pitch). SWE-2 Flash; merged 2026-12-04 (`449447b2`).
         The lead's review rewrote it on the crate's own encoder, a third of the code, and its test now
         reads PES 2014's pitch too, which ends inside a column of blocks
-      - [~] **ingame** [after region] the check in the game its plan's "Tests" names, on PES 2017. Running
-        since 2026-12-04: the brief, its log and the program that built its CPK are in
-        `.tmp/lead/ingame_pitch/`
+      - [x] **ingame** 2026-12-04 the check in the game its plan's "Tests" names, on PES 2017: the Game
+        Plan screen drew the pitch the crate wrote, a red turf with a blue square in its top-left
+        corner, and the rest of the screen as before (`.tmp/lead/ingame_pitch/`: `findings.md`,
+        `before.png`, `after.png`)
       - [~] **S1apkcrate** [after region] the SWE-2.1 round over the whole crate, before its paid round.
         Running since 2026-12-04 in `4cc-studio-temp/sk_apkwriter` (`.tmp/s1apkcrate.{md,run.log}` there)
 14. [ ] **EXPLORER** [after PITCH] The PES file explorer (`plans/core/development_plan.md` "Unscheduled tools"), medium
@@ -8273,10 +8274,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] `S1textd` the messages and the Export upgrader's page: ruled 2026-12-03, 2 accepted
       - [x] `fixtext` the 7 accepted concerns' fixes, with `just draft-help` and the tests of
         `save_editor`, `ruleset_editor`, `team_compiler` and `studio`
-  - [~] **manual** the manual scenarios whose behaviour 0.0.3 changes, on a bundle built
-    from main after `hide` merges (`just release 0.0.3-dev` in a clean worktree; building
-    since 2026-12-03 in `4cc-studio-temp/rel003_manual` at `0340f4f1`, log
-    `.tmp/rel003/release_dev.log`):
+  - [x] **manual** 2026-12-03 the manual scenarios whose behaviour 0.0.3 changes, on a bundle built
+    from main after `hide` merged (`just release 0.0.3-dev` at `0340f4f1`, in
+    `4cc-studio-temp/rel003_manual`):
     - ST-RUN-04: the crash monitor is a new child process, and no console window may open
       beside the GUI. Done on the `0.0.3-dev` bundle: started through Explorer it opened
       only its window, its crash monitor running as its child (`--crash-monitor`), and both
@@ -9399,13 +9399,9 @@ points there.
   so renaming back is the only way out. Revisit with 20.6a2b/20.6b: carry the rename through
   every reference, or keep the problem as the member's cue.
 
-- open 2026-10-30 — two member-facing errors still number a roster slot from 0, where the
-  player list numbers it from 01 (found reviewing d1b2, whose rule covered the badge's failed
-  check): `pes_savefile` `texport.rs`'s `roster slot {slot} holds player {roster}, the
-  record is {player}` (a Texport import's refusal) and the Save editor's
-  `session/player_ops.rs` `team {team_id}'s roster slot {slot} is empty`. Each takes the
-  list's `place NN` the way `aatf`'s `MissingPlayer` now does; ride the next Save editor
-  text slice
+- resolved 2026-12-04 — two member-facing errors numbered a roster slot from 0, where the
+  player list numbers it from 01: a Texport import's refusal and the Make actions' error for
+  an empty place. Both name the list's place, with a test each
 
 - open 2026-10-28 — `studio_core`'s first-run tests depend on the portable hint's width
   (8.29b): a hint of about 100 characters made three of them fail as if a click were lost
