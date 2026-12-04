@@ -517,14 +517,17 @@ fn player_field(field: live_marks::MarkedField) -> Option<PlayerField> {
     }
 }
 
-/// Whether `kind` marks `card`, which the player holds: a card budget
-/// marks every card, a required card the one it names, any other rule the
-/// cards of the group it is about.
+/// Whether `kind` marks `card`, which the player holds: a rule that
+/// counts cards marks those it counts (the skill cap and the minimum count
+/// the cards set apart as skills, and no COM playing style), a required
+/// card the one it names, any other rule the cards of the group it is
+/// about.
 fn marks_card(kind: &aatf::ViolationKind, card: HeldCard) -> bool {
     use aatf::ViolationKind as K;
     use live_marks::MarkedField as F;
     match kind {
-        K::Cards { .. } | K::MinCards { .. } => true,
+        K::Cards { .. } => true,
+        K::MinCards { .. } | K::SkillCardCap { .. } => !matches!(card, HeldCard::ComStyle(_)),
         K::Unused { allowance, .. } if allowance == "cards" => true,
         K::RequiredCard { card: required } => card.card() == *required,
         _ => match live_marks::marked_field(kind) {
