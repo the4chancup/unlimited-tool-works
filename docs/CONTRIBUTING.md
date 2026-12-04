@@ -261,6 +261,9 @@ exist yet (every Phase 2 crate), the plan's data-shape rules stand in for one.
   save is from PES 2017, so the editor will keep treating it as a PES 2017 save." A member reads the
   dry version twice and still wonders what to do; the review of a change that adds such text
   reads each new line aloud.
+- **A rewording keeps the words the maintainer chose.** Before a label or a message is changed only to
+  read better, `git log -S"<its words>"` shows the commit that wrote it, and a search of `DECISIONS.md`
+  whether its words were chosen. A pass over the windows' texts once undid a button's chosen words.
 - **Text built from a count or a list is read in every case it meets**: none, one and
   several, and with the thing it names absent. "Each of the 1 official CPKs" and "Tick any you
   want deleted" above a list with no box to tick were each written for the common case alone.

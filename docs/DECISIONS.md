@@ -21327,3 +21327,17 @@ entry on drawing it with the referee kits' texture.
 Why: in a PES 2019 match with a different model in each file, the referees drew `referee_collar_255.fmdl`. The marker showed there as it is, a round logo with transparent corners. With
 the game's collar materials it was a filled square, or a black one. The compiler had written it as `collar_255.fmdl`, which the referees do not load, and that alone is why it never showed.
 Plan: plans/team_compiler/referees.md "Referee export processing" edited.
+
+## 2026-12-04 — tooling — two early rulings on the VPS's mutation runs no longer hold
+Decision: `team_compiler`'s mutants run on the VPS too, where the maintainer had kept them on this PC alone (2026-10-07). A run on the VPS may use the memory free when it starts, less 1 GiB, where
+the maintainer had kept a fixed 8 GiB (2026-10-02). Both changes were made in October, without an entry here (`021181bda`, `ced005a9e`).
+Why: `team_compiler`'s builds were killed there because the VPS keeps its `/tmp` in memory, with the builds' copies of the code in it. The copies are on its disk since. A fixed cap either wasted
+free memory or left the VPS's own services too little.
+Plan: none changed; docs/RUNBOOK.md, "The VPS's production Fluxer instance comes first", already says so.
+
+## 2026-12-04 — team_compiler — on PES 18-21 the referees' marker is drawn with their kits' texture after all
+Decision: the marker's picture becomes the main texture of every referee kit, as the maintainer ruled on 2026-10-05. The marker stays the referees' collar 255, `referee_collar_255.fmdl`, with its
+own material. This replaces today's entry that gave it a picture of its own.
+Why: in a PES 2019 match with the compiler's own output, the marker showed the referee kit's texture and not the picture its model names. The match before it could not tell the two apart,
+since the kits held the same logo.
+Plan: plans/team_compiler/referees.md "Referee export processing" edited.

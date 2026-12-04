@@ -68,6 +68,8 @@ Run every command from the repository root. Screenshots go under `.tmp/` (gitign
    install's kit configs and colors: `cpk_name = '4cc_90_test'` in the `[compiler]`
    settings, then `UTW compiler compile --no-deploy --export <export folder>`. The
    CPK lands in the output folder (the `output_folder_path` setting, beside the executable).
+   When the check is to show which file the game draws, every picture it could draw differs from the others, the
+   kits' and the template's included.
 2. With the game closed, put it into the test slot:
    `python scripts/ingame/install.py install 17 <output folder>/4cc_90_test.cpk`.
    The first install keeps the slot's own file as `.tmp/ingame/pes17/4cc_90_test.cpk.original`.
