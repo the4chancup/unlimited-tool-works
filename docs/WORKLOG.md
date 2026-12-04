@@ -198,8 +198,8 @@ One line per piece of work in flight; the items below hold the detail.
   (`70d996a6`), the Show row (`s2b`) merged, and the first slices' review (`S1squad`)
   closed; Live AATF's marks (`s2c`) and the look's fixes (`fixlook5`) merged; the
   cell keys and the block of cells (`s3a`) merged (`552c14e1`), and the second slices'
-  reviews closed (`S2s2`); the typed values (`s3b`) merged, the card
-  boxes and the Captain radio (`s3c`) run.
+  reviews closed (`S2s2`); the typed values (`s3b`), the card
+  boxes and the Captain radio (`s3c`) merged, their review (`S1s3`) and the pick lists (`s4`) running.
 - The pitch from the game's own texture (`PITCH`): the draft of its reader, left since
   November, is finished and merged (`reader/crate`), and so is
   the writer (`writer/texture`, `writer/region`), checked in the game (`ingame`); the crate's first
@@ -1758,16 +1758,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       - [x] **s3b** 2026-12-04 typed values written into the block (SE-GUI-98, SE-GUI-108's typing), merged
         (`0a6567b6`). SWE-2 Flash's version worked, and the lead rewrote it smaller: its field fought egui for the
         keyboard, and a cell scrolled out of view took the first digit alone
-      - [~] **s3c** [after s3b] the cards' boxes and the Captain radio live, as the draft's
-        `.sqbox` and `.sqradio` are, and Space (SE-GUI-99, SE-GUI-108's box): until then they
-        are drawn disabled, so egui fades them below the draft's colours, and the box is
-        egui's 14 points against the draft's 12 (seen in `look2`, 2026-12-01).
-        On SWE-2 Flash since 2026-12-04 in `4cc-studio-temp/sk_squad_s3b` (branch `sk/squad_s3c`, brief and log
-        `.tmp/brief_squad_s3c.{md,run.log}` there)
+      - [x] **s3c** 2026-12-04 the cards' boxes and the Captain radio take clicks and Space (SE-GUI-99, SE-GUI-108's box),
+        merged (`af9eb81e`). SWE-2 Flash's version worked. The lead made its code and tests smaller and fixed two faults
+        it met: a letter typed on a team with no players panicked, and a touchpad's tap selected no cell
+      - [~] **S1s3** [after s3c] the SWE-2.1 round over `s3b` and `s3c`, with `popclick` and `APPLOCK/gap`, running since
+        2026-12-04 at `af9eb81e` in `4cc-studio-temp/review_text` (`.tmp/squad_s3.{md,run.log,findings.md}` there)
       - [ ] **look7** [after s3c] the built window beside the draft: the block's wash, the text typed
         over a cell, the live boxes and the radio
-    - [ ] **s4** [after s3] the pick lists, and a choice typed over its cells (LB over Pos), as
-      the draft's `squadParse` takes it. Its brief is drafted (`.tmp/lead/brief_squad_s4.md`)
+    - [~] **s4** [after s3/s3c] the pick lists, and a choice typed over its cells (LB over Pos), as
+      the draft's `squadParse` takes it. On SWE-2 Flash since 2026-12-04 in `4cc-studio-temp/sk_squad_s3b` (branch
+      `sk/squad_s4`, brief and log `.tmp/brief_squad_s4.{md,run.log}` there)
     - [ ] **s5** [after s4] the screen shown in every build, once release 0.0.3 is cut: the version
       gate removed, the help's lines on it written and the Show row's settings put in the bundled
       settings file (plan "The Squad screen")
@@ -5132,8 +5132,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         opens on All files). Landed `81daabdb` (Opus sidekick); checked in PES 2017 2026-10-30
       - [x] k5f Texport export on PES 2017, from the open save (DECISIONS "PES 2017 Texports
         written from templates and the open save"). Landed `740388f4` (Opus sidekick);
-        SE-GUI-29's PES 17 case checked in game 2026-10-30; the zero emblem's effect unseen
-        (look: Pending looks)
+        SE-GUI-29's PES 17 case checked in game 2026-10-30; with the zero emblem the
+        team keeps its own in Select Team (`.tmp/lead/clover17/run/`, seen 2026-11-20)
       - [ ] k5g after 0.0.2, PES 2019's case in 0.0.2-pes19 (the maintainer, 2026-10-30: "the behavior applies to all
         versions, but we'll have to confirm it"): on PES 2015, 2016 and 2018-2021, import a
         team file in game and check whether the import writes the team name the DLC's team
@@ -8533,8 +8533,6 @@ one of them means that page).
   had alpha about 68, `.tmp/0_0_2/ingame/poc/s42_egg_body.png`); PES 2019; 0.0.2b; harness
 - Each version's stat names, read off its Edit screen; PES 2015, 2016, 2018 to 2021; 8.29d's
   d3b; harness
-- What a zero emblem in a Texport the panel wrote does in Select Team; PES 2017; 8.9k's k5f;
-  harness
 - Each launcher prints in its console and its `pause` waits, on 0.0.2's bundle; any PES;
   0.0.2 (from 0.0.1l); harness
 - The Fox ownership line's Apply link in the built window; PES 2018 to 2021; 8.38; harness
@@ -8559,14 +8557,15 @@ points there.
 - [ ] **APPLOCK** The Save editor's locked Appearance screen ("Aesthetics from exports" on) departs from its draft in two
   places, found 2026-12-04 when the two were compared with the lock on for the first time
   - [x] **gap** 2026-12-04 the "Apply aesthetics patch" link stood 7 points lower than the draft's, with everything under
-    it: fixed and merged (`8d637971`), to be seen in the built window with `SQUAD/s3/look7`
+    it: fixed and merged (`8d637971`), to be seen in the built window with `SQUAD/s3/look7`, its review within
+    `SQUAD/s3/S1s3`
   - [ ] **dim** the build dims the groups' titles and labels, the draft only the controls: waits on the maintainer's card
     `docs/maintainer/questions.html#appearance-lock-dimming`. The draft also leaves Physique's boxes lit, a slip to fix
     with the answer
 - [ ] **popclick** A click on a player on the Gameplan pitch opens his popover even when its press and release come in
   one frame, as a touchpad's tap can: before, the popover closed as it opened (found 2026-12-04 by an in-window
   check). The lead's fix, merged 2026-12-04 (`b9ae5c81`)
-  - [ ] **S1popclick** its SWE-2.1 round, read with the Squad screen's next one (after `SQUAD/s3/s3c`)
+  - [~] **S1popclick** its SWE-2.1 round, read within `SQUAD/s3/S1s3`
 - resolved (2026-12-04) — **SLOTBUSY**: `scripts/ingame/install.py install 17` failed to put the CPK in the test
   slot ("Access is denied" on the rename) while a Save editor window was left open: its portraits keep the game's
   CPKs open. An in-game run now checks that no `UTW.exe` runs before it installs. The Compiler moves the old CPK aside

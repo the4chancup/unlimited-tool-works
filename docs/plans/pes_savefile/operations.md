@@ -176,7 +176,8 @@ layout. The payload, 5,578,704 bytes, is zero but:
   payload tried matches them, and the game imports a file with them zeroed and its records
   changed;
 - the emblem block, `0x50..0x10050`, written zero: the save holds no emblem image (a cup
-  team's comes from the CPK), and a real export of a team without one is zero there;
+  team's comes from the CPK, and PES 2017 goes on showing it after the import), and a real export
+  of a team without one is zero there;
 - `01 00 00 00` at `0x10050`;
 - the records where the reader finds them: the team record at `0x10054`, the coach block at
   `0x10234`, the roster at `0x1028C`, the tactics at `0x10330`, and each filled roster slot's
