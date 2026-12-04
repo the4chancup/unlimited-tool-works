@@ -542,7 +542,7 @@ fn a_pes_17_fmdl_collar_whose_conversion_fails_is_dropped_and_its_export_compile
     let mut expected = vec![
         "Info export_identified [Keep] (team=/co/, id=714)",
         TEAM_COLORS_MISSING,
-        "Error model_conversion_failed [DropFile] at Collars/collar_12.fmdl (model=collar_12.fmdl, error=a name or path for the `.mtl` holds a character XML 1.0 cannot represent: \"kit\\u{1}\")",
+        "Error model_conversion_failed [DropFile] at Collars/collar_12.fmdl (model=collar_12.fmdl, error=a name or path for the `.mtl` holds a character XML 1.0 cannot represent: \"kit\\u{1}\", stage=conversion)",
     ];
     expected.extend(NO_LOOSE_CONFIGS);
     assert_eq!(

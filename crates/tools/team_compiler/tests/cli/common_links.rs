@@ -738,7 +738,7 @@ fn a_material_a_local_and_a_common_part_define_over_textures_in_two_places_drops
             "Info fmdl_fcl_hair_fallback [Keep] at Players/05 - A (file=torso.fmdl)",
             "Info fmdl_fcl_hair_fallback [Keep] at Players/05 - A (file=torso2.fmdl.common)",
             "Info team_colors_missing [Keep] ()",
-            "Error merge_material_conflict [DropFolder] at Players/05 - A (material=shirt)"
+            "Error merge_material_conflict [DropFolder] at Players/05 - A (material=shirt, parts=torso.fmdl, Common/torso2.fmdl)"
         ]
     );
     assert_eq!(run.exit_code(), 1);

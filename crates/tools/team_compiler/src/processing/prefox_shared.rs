@@ -387,7 +387,7 @@ pub(super) fn package(
                     materials: &sets[index],
                 })
                 .collect();
-            let (model, materials) = boots_files(&ctx.budget, parts)?;
+            let (model, materials) = boots_files(&ctx.budget, &folder.path, parts)?;
             if merged {
                 findings.push((Code::ModelMerged, vec![("model", "boots.model".to_owned())]));
             }
@@ -534,9 +534,10 @@ fn without_replaced<T>(items: Vec<T>, packed: impl Fn(&T) -> (String, bool)) -> 
 /// The `boots.model` and `boots.mtl` bytes of `parts`, given in merge order: one part's model
 /// as it is beside its material set; several merged into one model and one material set
 /// (`pes_model::ops::merge`), a disagreement between them failing the task with its own code
-/// (`From<MergeError>`). A model that does not read fails the task naming it.
+/// (`merge_failure`). A model that does not read fails the task naming it.
 fn boots_files(
     budget: &Arc<MemoryBudget>,
+    folder: &ScopePath,
     mut parts: Vec<BootsPart>,
 ) -> Result<(Vec<u8>, Vec<u8>), TaskFailure> {
     if parts.len() == 1 {
@@ -560,7 +561,11 @@ fn boots_files(
         .iter()
         .zip(parts.iter().map(|part| part.materials))
         .collect();
-    let (model, materials) = merge(&pairs)?;
+    let names: Vec<String> = parts
+        .iter()
+        .map(|part| named_on_folder(part.path, folder))
+        .collect();
+    let (model, materials) = merge(&pairs).map_err(|error| merge_failure(error, &names))?;
     let bytes = model
         .to_file()
         .and_then(|file| file.write())
@@ -568,27 +573,30 @@ fn boots_files(
     Ok((bytes, materials.write()))
 }
 
-impl From<MergeError> for TaskFailure {
-    fn from(error: MergeError) -> TaskFailure {
-        match error {
-            MergeError::MaterialConflict { name } => TaskFailure {
-                code: Code::MergeMaterialConflict,
-                context: vec![("material", name)],
-            },
-            MergeError::SkeletonConflict { name } | MergeError::DuplicateBoneName { name } => {
-                TaskFailure {
-                    code: Code::SklMergeConflict,
-                    context: vec![("bone", name)],
-                }
-            }
-            MergeError::FlagsConflict => TaskFailure {
-                code: Code::ModelMergeFlagsConflict,
-                context: Vec::new(),
-            },
-            // A part that fails validation: not a disagreement between the parts a member
-            // resolves, and the deep pass has dropped a folder whose `.model` does not read.
-            MergeError::Other(_) => TaskFailure::from(anyhow::Error::from(error)),
-        }
+/// The task failure `error` is, its `parts` context naming the models `merge` was given at
+/// the positions the error carries, joined with `, ` in its order.
+fn merge_failure(error: MergeError, parts: &[String]) -> TaskFailure {
+    let pair = |positions: [usize; 2]| format!("{}, {}", parts[positions[0]], parts[positions[1]]);
+    match error {
+        MergeError::MaterialConflict { name, parts } => TaskFailure {
+            code: Code::MergeMaterialConflict,
+            context: vec![("material", name), ("parts", pair(parts))],
+        },
+        MergeError::SkeletonConflict { name, parts } => TaskFailure {
+            code: Code::SklMergeConflict,
+            context: vec![("bone", name), ("parts", pair(parts))],
+        },
+        MergeError::DuplicateBoneName { name, part } => TaskFailure {
+            code: Code::SklMergeConflict,
+            context: vec![("bone", name), ("parts", parts[part].clone())],
+        },
+        MergeError::FlagsConflict { parts } => TaskFailure {
+            code: Code::ModelMergeFlagsConflict,
+            context: vec![("parts", pair(parts))],
+        },
+        // A part that fails validation: not a disagreement between the parts a member
+        // resolves, and the deep pass has dropped a folder whose `.model` does not read.
+        MergeError::Other(_) => TaskFailure::from(anyhow::Error::from(error)),
     }
 }
 
@@ -626,7 +634,8 @@ mod tests {
     }
 
     /// `boots_files` over several `parts`, each a model and the material set it uses, in this
-    /// order, asserting the merge was charged at the parts' written size.
+    /// order, asserting the merge was charged at the parts' written size. The parts are named
+    /// as a player's folder names them: outside it, by their export paths.
     fn boots_of(parts: &[(&Model, &MaterialSet)]) -> Result<(Vec<u8>, Vec<u8>), TaskFailure> {
         let paths: Vec<ScopePath> = (0..parts.len())
             .map(|index| ScopePath::new(&format!("Boots/Twin/part{index}_boots.model")).unwrap())
@@ -642,7 +651,8 @@ mod tests {
             .collect();
         let size: usize = parts.iter().map(|part| part.model.len()).sum();
         let budget = MemoryBudget::new(usize::MAX);
-        let result = boots_files(&budget, parts);
+        let folder = ScopePath::new("Players/05 - A").unwrap();
+        let result = boots_files(&budget, &folder, parts);
         assert_eq!(budget.peak(), size);
         result
     }
@@ -677,7 +687,8 @@ mod tests {
         }];
         // One part is not parsed, so nothing is charged.
         let budget = MemoryBudget::new(usize::MAX);
-        let (model, materials) = written_boots(boots_files(&budget, one));
+        let folder = ScopePath::new("Players/05 - A").unwrap();
+        let (model, materials) = written_boots(boots_files(&budget, &folder, one));
         assert_eq!(budget.peak(), 0);
         assert_eq!(model, source);
         assert_eq!(materials, set.write());
@@ -748,6 +759,15 @@ mod tests {
         assert_eq!(model(&nested, &grip).packed_name(), "grip2/glove_l.model");
     }
 
+    /// The names `merge_failure` is given for three `Boots/Twin` parts, as a player's
+    /// folder names them: outside it, by their export paths.
+    fn names() -> Vec<String> {
+        ["a", "b", "c"]
+            .iter()
+            .map(|part| format!("Boots/Twin/{part}_boots.model"))
+            .collect()
+    }
+
     /// The code and context of `failure`.
     fn failure_of(failure: TaskFailure) -> (Code, Vec<(&'static str, String)>) {
         (failure.code, failure.context)
@@ -757,37 +777,70 @@ mod tests {
     fn each_merge_conflict_fails_with_its_own_code_and_context() {
         let material = MergeError::MaterialConflict {
             name: "skin".to_owned(),
+            parts: [0, 2],
         };
         assert_eq!(
-            failure_of(material.into()),
+            failure_of(merge_failure(material, &names())),
             (
                 Code::MergeMaterialConflict,
-                vec![("material", "skin".to_owned())]
+                vec![
+                    ("material", "skin".to_owned()),
+                    (
+                        "parts",
+                        "Boots/Twin/a_boots.model, Boots/Twin/c_boots.model".to_owned()
+                    )
+                ]
             )
         );
         let bone = MergeError::SkeletonConflict {
             name: "sk_head".to_owned(),
+            parts: [1, 2],
         };
         assert_eq!(
-            failure_of(bone.into()),
-            (Code::SklMergeConflict, vec![("bone", "sk_head".to_owned())])
+            failure_of(merge_failure(bone, &names())),
+            (
+                Code::SklMergeConflict,
+                vec![
+                    ("bone", "sk_head".to_owned()),
+                    (
+                        "parts",
+                        "Boots/Twin/b_boots.model, Boots/Twin/c_boots.model".to_owned()
+                    )
+                ]
+            )
         );
         let repeated = MergeError::DuplicateBoneName {
             name: "sk_shoulder_l".to_owned(),
+            part: 1,
         };
         assert_eq!(
-            failure_of(repeated.into()),
+            failure_of(merge_failure(repeated, &names())),
             (
                 Code::SklMergeConflict,
-                vec![("bone", "sk_shoulder_l".to_owned())]
+                vec![
+                    ("bone", "sk_shoulder_l".to_owned()),
+                    ("parts", "Boots/Twin/b_boots.model".to_owned())
+                ]
             )
         );
         assert_eq!(
-            failure_of(MergeError::FlagsConflict.into()),
-            (Code::ModelMergeFlagsConflict, Vec::new())
+            failure_of(merge_failure(
+                MergeError::FlagsConflict { parts: [0, 1] },
+                &names()
+            )),
+            (
+                Code::ModelMergeFlagsConflict,
+                vec![(
+                    "parts",
+                    "Boots/Twin/a_boots.model, Boots/Twin/b_boots.model".to_owned()
+                )]
+            )
         );
         assert_eq!(
-            failure_of(MergeError::Other(ModelError::Truncated).into()),
+            failure_of(merge_failure(
+                MergeError::Other(ModelError::Truncated),
+                &names(),
+            )),
             (
                 Code::FolderPackFailed,
                 vec![("error", "model is truncated".to_owned())]
@@ -802,7 +855,13 @@ mod tests {
         };
         assert_eq!(
             failure_of(failure),
-            (Code::ModelMergeFlagsConflict, Vec::new())
+            (
+                Code::ModelMergeFlagsConflict,
+                vec![(
+                    "parts",
+                    "Boots/Twin/part0_boots.model, Boots/Twin/part1_boots.model".to_owned()
+                )]
+            )
         );
     }
 }

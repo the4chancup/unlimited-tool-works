@@ -19,6 +19,9 @@ pub enum MergeError {
     MaterialConflict {
         /// The conflicting material name.
         name: String,
+        /// The positions in `merge`'s slice of the part that first defined the name and
+        /// the one that differs from it.
+        parts: [usize; 2],
     },
     /// A bone present in several parts has different positions or a
     /// different parent name.
@@ -26,6 +29,9 @@ pub enum MergeError {
     SkeletonConflict {
         /// The conflicting bone name.
         name: String,
+        /// The positions in `merge`'s slice of the part that first defined the name and
+        /// the one that differs from it.
+        parts: [usize; 2],
     },
     /// A part lists the same bone name twice; union by name is ambiguous
     /// there.
@@ -33,6 +39,8 @@ pub enum MergeError {
     DuplicateBoneName {
         /// The repeated bone name.
         name: String,
+        /// The position in `merge`'s slice of the part that repeats it.
+        part: usize,
     },
     /// A part fails `Model::validate`.
     #[error(transparent)]
@@ -53,6 +61,9 @@ pub fn merge(parts: &[Model]) -> Result<Model, MergeError> {
 
     let mut bone_of: HashMap<&str, usize> = HashMap::new();
     let mut material_of: HashMap<&str, usize> = HashMap::new();
+    // Unioned material index -> the part that first defined it, for
+    // `MaterialConflict`'s `parts`.
+    let mut material_part: Vec<usize> = Vec::new();
     // bone name -> (part index, bone index) that first defined it, for the
     // bone-matrices union.
     let mut bone_source: Vec<(usize, usize)> = Vec::new();
@@ -68,6 +79,7 @@ pub fn merge(parts: &[Model]) -> Result<Model, MergeError> {
             if !names.insert(bone.name.as_str()) {
                 return Err(MergeError::DuplicateBoneName {
                     name: bone.name.clone(),
+                    part: part_index,
                 });
             }
         }
@@ -90,6 +102,7 @@ pub fn merge(parts: &[Model]) -> Result<Model, MergeError> {
                     {
                         return Err(MergeError::SkeletonConflict {
                             name: bone.name.clone(),
+                            parts: [bone_source[unioned].0, part_index],
                         });
                     }
                     // A bone's box covers every vertex weighted to it: the
@@ -140,6 +153,7 @@ pub fn merge(parts: &[Model]) -> Result<Model, MergeError> {
                     if output.materials[unioned] != *material {
                         return Err(MergeError::MaterialConflict {
                             name: material.name.clone(),
+                            parts: [material_part[unioned], part_index],
                         });
                     }
                     material_remap[index] = unioned;
@@ -147,6 +161,7 @@ pub fn merge(parts: &[Model]) -> Result<Model, MergeError> {
                 None => {
                     material_remap[index] = output.materials.len();
                     material_of.insert(&material.name, output.materials.len());
+                    material_part.push(part_index);
                     output.materials.push(material.clone());
                 }
             }
@@ -222,7 +237,8 @@ mod tests {
         assert_eq!(
             merge(&[highneck.clone(), mouth]),
             Err(MergeError::SkeletonConflict {
-                name: "sk_head".to_owned()
+                name: "sk_head".to_owned(),
+                parts: [0, 1],
             })
         );
 
@@ -277,7 +293,8 @@ mod tests {
         assert_eq!(
             merge(&[a, b]),
             Err(MergeError::MaterialConflict {
-                name: "accessory".to_owned()
+                name: "accessory".to_owned(),
+                parts: [0, 1],
             })
         );
     }
@@ -291,7 +308,8 @@ mod tests {
         assert_eq!(
             merge(&[highneck, changed]),
             Err(MergeError::SkeletonConflict {
-                name: "sk_chest".to_owned()
+                name: "sk_chest".to_owned(),
+                parts: [0, 1],
             })
         );
     }
@@ -305,7 +323,8 @@ mod tests {
         assert_eq!(
             merge(&[highneck, moved]),
             Err(MergeError::SkeletonConflict {
-                name: "sk_chest".to_owned()
+                name: "sk_chest".to_owned(),
+                parts: [0, 1],
             })
         );
     }
@@ -511,8 +530,39 @@ mod tests {
         let part = part(&[("A", Some(2)), ("A", Some(2)), ("P", None)]);
         assert!(matches!(
             merge(&[part]),
-            Err(MergeError::DuplicateBoneName { ref name }) if name == "A"
+            Err(MergeError::DuplicateBoneName { ref name, part: 0 }) if name == "A"
         ));
+    }
+
+    // `parts` names the part that first defined the name and the one that
+    // differs from it: the middle part lacks the name in conflict.
+    #[test]
+    fn a_conflict_names_the_first_definer_and_the_differing_part() {
+        let mut moved = part(&[("A", None), ("P", None)]);
+        moved.bones[0].local_position[0] = 1.0;
+        assert_eq!(
+            merge(&[
+                part(&[("A", None), ("P", None)]),
+                part(&[("P", None)]),
+                moved
+            ]),
+            Err(MergeError::SkeletonConflict {
+                name: "A".to_owned(),
+                parts: [0, 2],
+            })
+        );
+
+        let mut other = part(&[]);
+        other.materials[0].name = "other".to_owned();
+        let mut changed = part(&[]);
+        changed.materials[0].shader = "different".to_owned();
+        assert_eq!(
+            merge(&[part(&[]), other, changed]),
+            Err(MergeError::MaterialConflict {
+                name: "mat".to_owned(),
+                parts: [0, 2],
+            })
+        );
     }
 
     #[test]

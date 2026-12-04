@@ -88,7 +88,7 @@ fn a_patch_that_settles_to_nothing_leaves_the_previous_cpk_and_patch_alone() {
         "co Midcup Settle: Error settings_toml_invalid [DropFile] at \
             Players/05 - A/settings.toml (file=settings.toml, error=name: expected true or a string)",
         "co Midcup Settle: Error skl_merge_conflict [DropFolder] at \
-            Players/05 - A (skeleton=differs)",
+            Players/05 - A (skeleton=differs, parts=boots.fmdl, kit_boots.fmdl)",
     ] {
         assert!(
             lines.iter().any(|line| line == expected),
