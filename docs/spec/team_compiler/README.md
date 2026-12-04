@@ -2265,7 +2265,8 @@ TC-BIN-05  GIVEN a PES folder whose download/DpFileList.bin lists 4cc_08_bins, 4
            THEN the first run's UniColor.bin carries B at p1 (the highest-priority CPK below the
                 output's) and the second run's carries A (the midcup CPK and everything above it
                 skipped, as is an installed refs CPK the run also writes), both with p2 set;
-                bin_source names the supplying CPK for each bin
+                bin_source names the supplying CPK for each bin. A check looks in the same CPKs for
+                the kit configs it warns on
 TC-BIN-06  GIVEN an installed UniColor.bin whose team 714 record holds kits p1, p2 and p3, an
            installed UniformParameter.bin holding team 714's p1 entry without the FPC
            values (shirt model 144) and no p3 entry, and a Midcup

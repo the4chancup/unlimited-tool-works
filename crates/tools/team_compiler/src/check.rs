@@ -81,10 +81,10 @@ pub(crate) fn validate(
     Ok(pass)
 }
 
-/// Adds to each `Midcup` export's findings the Warnings `compile` reports as it writes the
-/// team's FPC values and collar into the installed kit configs. Nothing when no installed CPK
-/// can be looked in, or when the settings, a template or an installed bin is refused, which
-/// `compile` reports.
+/// Adds to each `Midcup` export's findings the Warnings a `compile` in normal mode reports as it
+/// writes the team's FPC values and collar into the installed kit configs. Nothing when no
+/// installed CPK can be looked in, or when the settings, a template or an installed bin is
+/// refused, which `compile` reports.
 fn check_installed_kits(
     inputs: &RunInputs,
     referees: bool,

@@ -1522,9 +1522,9 @@ not a serial scheduling requirement.
 
   `check` reports the Warnings on these edits too (`kit_config_fpc_unpatched`,
   `kit_config_collar_unpatched`, `kit_config_version_clamped`). For a `Midcup` export that gives
-  FPC values or a collar, it makes the same edits on the installed bins and writes nothing. It
-  assumes every kit of the export will compile, and reports nothing when there is no installed
-  CPK to look in.
+  FPC values or a collar, it makes a normal compile's edits on the installed bins and writes
+  nothing. It assumes every kit of the export will compile, and leaves these Warnings out when the
+  installed CPKs cannot be looked in (with no `DpFileList.bin`, for example).
 
   A kit's UniColor/UniformParameter entry is applied only if that kit's task actually commits:
   a failed kit never mutates the global bins. Final bins are built after all task outcomes are

@@ -147,8 +147,8 @@ pub(crate) fn loose_kit_configs(
 }
 
 /// The Warnings a compile for `version` would report on `team`'s installed kit configs, every
-/// kit of its export taken as compiled. The edits are made on `bins`, which the caller drops. A
-/// team `UniColor.bin` has no record of is the error the compile ends with.
+/// kit of its export taken as compiled. The edits are made on `bins`, which the caller drops. An
+/// error when `UniColor.bin` has no record of the team, as the compile's own edits give.
 pub(crate) fn installed_kit_warnings(
     bins: &mut WorkingBins,
     team: &TeamKits,

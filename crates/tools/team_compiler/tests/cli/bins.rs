@@ -610,6 +610,53 @@ fn a_midcup_fpc_on_export_patches_the_installed_configs_of_the_kits_it_does_not_
     assert_eq!(entries[&config_path("2nd")], generated);
 }
 
+// TC-BIN-05
+#[test]
+fn check_warns_on_the_installed_kit_configs_a_normal_compile_would_edit() {
+    let sandbox = Sandbox::new("bins_check_layouts");
+    install_names(
+        &sandbox,
+        &[
+            "4cc_05_base.cpk",
+            "4cc_08_bins.cpk",
+            "4cc_18_referees.cpk",
+            "4cc_99_test.cpk",
+        ],
+    );
+    // Of team 714's p1 and p3, each CPK holds the config of one.
+    let p3 = installed_configs(&[(714, KitSlot::P3)]);
+    install_cpk(
+        &sandbox,
+        "4cc_05_base.cpk",
+        &[(UNI_COLOR, &uni_color_p1_p2_p3()), (UNIFORM_PARAMETER, &p3)],
+    );
+    let p1 = installed_configs(&[(714, KitSlot::P1)]);
+    install_cpk(&sandbox, "4cc_18_referees.cpk", &[(UNIFORM_PARAMETER, &p1)]);
+    p2_export(&sandbox);
+    sandbox.write(
+        "exports/co Midcup Kits/Players/05 - A/face_high.fmdl",
+        &clean_model(),
+    );
+    sandbox.write("exports/co Midcup Kits/Players/05 - A/fpc_on", b"");
+    sandbox.complete(KITS);
+    let settings = pes21_settings(&sandbox);
+    let assert_warns_on = |settings: &str, slot: &str, why: &str| {
+        let mut messages = sandbox.run(settings, &["check"]).messages();
+        messages.retain(|message| message.contains("kit_config_fpc_unpatched"));
+        let warning =
+            format!("co Midcup Kits: Warning kit_config_fpc_unpatched [Keep] (slot={slot})");
+        assert_eq!(messages, [warning], "{why}");
+    };
+
+    assert_warns_on(&settings, "p3", "the nearest CPK below the single one");
+    let multicpk = format!("{settings}[compiler]\nmulticpk_mode = true\n");
+    assert_warns_on(&multicpk, "p1", "the nearest below the bins CPK");
+
+    sandbox.write("exports/refs Cup/players.txt", b"01 Keeper\n");
+    sandbox.complete("exports/refs Cup");
+    assert_warns_on(&settings, "p1", "the refs CPK passed over");
+}
+
 // TC-BIN-23
 #[test]
 fn a_midcup_export_s_collar_reports_the_kit_it_does_not_hold_that_has_no_config_to_wear_it() {
