@@ -57,8 +57,6 @@ pub(super) struct Cell {
     /// Set when Squad is entered; the next draw puts `slot` on the
     /// selected player's and clears this.
     pub(super) follow: bool,
-    /// The pick list open at the active cell, while it is one.
-    pick: Option<lists::Pick>,
 }
 
 /// The cells an edit of the Squad table goes to.

@@ -272,20 +272,11 @@ fn typed_side(text: &str) -> Option<u8> {
     }
 }
 
-/// The position a typed code names, in either case.
-fn typed_position(text: &str) -> Option<u8> {
-    POSITIONS
-        .iter()
-        .position(|code| code.eq_ignore_ascii_case(text))
-        .and_then(|index| u8::try_from(index).ok())
-}
-
-/// The stored style a typed name names, in either case.
-fn typed_playing_style(version: PesVersion, text: &str) -> Option<u8> {
-    playing_styles(version)
-        .into_iter()
-        .find(|(_, label)| label.eq_ignore_ascii_case(text))
-        .map(|(stored, _)| stored)
+/// The code of `row`'s registered position.
+pub(super) fn position(row: &RowRead) -> &'static str {
+    row.player
+        .and_then(|player| POSITIONS.get(usize::from(player.positions.registered)))
+        .map_or("?", |code| *code)
 }
 
 /// The rating cell's letter for `stored` (0 C, 1 B, 2 A): a value past
@@ -509,21 +500,19 @@ pub(super) fn columns(version: PesVersion, shown: &Shown, rows: &[RowRead]) -> V
     columns
 }
 
-/// The frozen Pos column as a `Column`, for the cells an edit of it goes
-/// to: the table draws Pos outside the scrollable columns, but a typed
-/// code or a list's pick writes it like any other column's value.
-pub(super) fn position_column() -> Column {
-    Column {
-        group: Group::Positions,
-        heading: "Pos".to_owned(),
-        name: "Registered position".to_owned(),
-        field: Some(PlayerField::RegisteredPosition),
-        cell: CellRead::Text(|row| {
-            row.player
-                .and_then(|player| POSITIONS.get(usize::from(player.positions.registered)))
-                .map_or_else(|| "?".to_owned(), |code| (*code).to_owned())
-        }),
-    }
+/// The column the selection counts as `at`: Pos, which the table draws
+/// itself, then the scrollable `columns`.
+pub(super) fn at(columns: &[Column], at: usize) -> Option<Column> {
+    let Some(at) = at.checked_sub(1) else {
+        return Some(Column {
+            group: Group::Main,
+            heading: "Pos".to_owned(),
+            name: "Registered position".to_owned(),
+            field: Some(PlayerField::RegisteredPosition),
+            cell: CellRead::Text(|row| position(row).to_owned()),
+        });
+    };
+    columns.get(at).cloned()
 }
 
 /// The player field a marked field's own column gates on; `None` for the
@@ -641,9 +630,24 @@ impl Column {
         !matches!(self.group, Group::Positions | Group::Held)
     }
 
-    /// Whether the column reads the playing style.
-    pub(super) fn is_playing_style(&self) -> bool {
-        self.field == Some(PlayerField::PlayingStyle)
+    /// The values the column's list offers, each as the save stores it and
+    /// as the cells show it; none for a column without a list.
+    pub(super) fn choices(&self, version: PesVersion) -> Vec<(u8, String)> {
+        match self.field {
+            Some(PlayerField::RegisteredPosition) => {
+                let codes = POSITIONS.iter().map(|code| (*code).to_owned());
+                (0..).zip(codes).collect()
+            }
+            Some(PlayerField::PlayingStyle) => playing_styles(version),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The choice `text` names, in either case.
+    fn typed_choice(&self, version: PesVersion, text: &str) -> Option<u8> {
+        let choices = self.choices(version);
+        let named = |(_, choice): &&(u8, String)| choice.eq_ignore_ascii_case(text);
+        choices.iter().find(named).map(|(stored, _)| *stored)
     }
 
     /// The column as a sort names it; every cards-held column sorts by
@@ -705,9 +709,8 @@ impl Column {
 
     /// Writes `text`, typed over a row's cell, into the row's roster `place` or its `player`
     /// (`None` where the save lacks the player), when it is a value the column's control on the
-    /// Stats screen can set. The position's code and the playing style's name are taken in
-    /// either case, as the draft's `squadParse` takes them; the captain and the cards take no
-    /// typed text. Returns `None` when nothing is written.
+    /// Stats screen can set. The captain and the cards take no typed text. Returns `None` when
+    /// nothing is written.
     pub(super) fn write_typed(
         &self,
         version: PesVersion,
@@ -715,7 +718,7 @@ impl Column {
         place: &mut RosterSlot,
         player: Option<&mut PlayerEntry>,
     ) -> Option<()> {
-        let schema = schema_for(version);
+        let (text, schema) = (text.trim(), schema_for(version));
         if matches!(self.cell, CellRead::Text(_)) && self.field.is_none() {
             place.number = typed_number(text, 0..=info_strip::roster_number_max(schema))?;
             return Some(());
@@ -742,10 +745,10 @@ impl Column {
                     player.positions.stronger_hand = Some(typed_side(text)?);
                 }
                 PlayerField::RegisteredPosition => {
-                    player.positions.registered = typed_position(text)?;
+                    player.positions.registered = self.typed_choice(version, text)?;
                 }
                 PlayerField::PlayingStyle => {
-                    player.positions.playing_style = typed_playing_style(version, text)?;
+                    player.positions.playing_style = self.typed_choice(version, text)?;
                 }
                 _ => return None,
             },
