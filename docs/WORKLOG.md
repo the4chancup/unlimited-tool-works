@@ -200,11 +200,11 @@ One line per piece of work in flight; the items below hold the detail.
   cell keys and the block of cells (`s3a`) merged (`552c14e1`), and the second slices'
   reviews closed (`S2s2`); the typed values (`s3b`), the card
   boxes and the Captain radio (`s3c`) merged and reviewed (`S1s3`), seen beside the draft (`look7`), and the pick
-  lists (`s4`) about to merge.
+  lists (`s4`) merged, their review (`S1s4`) running.
 - The pitch from the game's own texture (`PITCH`): the draft of its reader, left since
   November, is finished and merged (`reader/crate`), and so is
-  the writer (`writer/texture`, `writer/region`), checked in the game (`ingame`); the crate's first
-  review (`S1apkcrate`) is closed, its paid round (`A1apkcrate`) next. The Tactics screen draws from it after release 0.0.3.
+  the writer (`writer/texture`, `writer/region`), checked in the game (`ingame`); the crate's
+  reviews are closed (`A1apkcrate`). The Tactics screen draws from it after release 0.0.3.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
   first").
@@ -1508,8 +1508,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         Flash, landed first time; merged 2026-12-04 (`97dcf42a`). Every PES 2014 to 2021 pack at
         hand reads, its pitch at the plan's size
       - [ ] **tactics** [after crate] the Tactics screen's pitch, once release 0.0.3 is cut
-    - [ ] **writer** [after reader/crate] the writer, ending in the in-game check its plan's "Tests"
-      names. The paid round over the crate, owed since the reader merged, reads both halves together
+    - [x] **writer** 2026-12-04 the writer, checked in the game
       - [x] **texture** a pack written back, with a texture replaced. SWE-2 Flash, landed first time;
         merged 2026-12-04 (`1eb0c343`). Every stock pack at hand, written unchanged, is its payload
         byte for byte
@@ -1522,9 +1521,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         `before.png`, `after.png`)
       - [x] **S1apkcrate** [after region] 2026-12-04 the SWE-2.1 round over the whole crate: 6 accepted, none a
         pack read or written wrong, so the loop ends (`.tmp/duck_rulings.md`); its fixes merged (`252eec6b`)
-      - [ ] **A1apkcrate** [after S1apkcrate] the paid round over the whole crate, on Astra, after release
-        0.0.3's converge rounds; its Settled list says BC3 at sides that are not multiples of 4 is refused
-        when writing, not when reading
+      - [x] **A1apkcrate** 2026-12-04 the paid round over the whole crate, on Astra: 4 accepted, all on tests, so the
+        crate's reviews are closed (`.tmp/duck_rulings.md`)
 14. [ ] **EXPLORER** [after PITCH] The PES file explorer (`plans/core/development_plan.md` "Unscheduled tools"), medium
     priority, from two tools: Jenkey's PES File Explorer for PES 2014
     (`C:/Data/4cc/0Tools/S_File_Explorer_2014`; native and BoxedApp-packed, so evidence by
@@ -1766,19 +1764,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         its loop ends (`.tmp/duck_rulings.md`). The fixes went in with `s4`
       - [x] **look7** 2026-12-04 the built window beside the draft: the selected block matches. Three things stood
         wrong and are fixed and merged (`c67bf976`): a held card's blue box beside its grey one, the Captain radio's
-        size and place, the text typed over a cell. `gui.py drag` selects no block, as Windows reports the real pointer
-        once the button is down: a block is selected there with Shift and the arrows
-        - [ ] **S1look7** [after s4] its review, within `S1s4`
-    - [~] **s4** [after s3/s3c] the pick lists, and a choice typed over its cells (LB over Pos), as
-      the draft's `squadParse` takes it. SWE-2 Flash's version worked, and the lead rewrote it smaller. It is in
-      `4cc-studio-temp/sk_squad_s3b` (branch `sk/squad_s4`, main merged in), staged with `S1s3`'s fixes and not committed.
-      Left to do: read `.tmp/lead_verify.log` there (build, clippy, tests), plant three wrong versions for the newest tests
-      (`.tmp/lead/s4_perturb.py`'s shape: a double-click anywhere opens the list, one with Shift does, the typed text
-      untrimmed), look at an open list in the built window beside the draft's, run the quick gates, commit and merge
-      - [ ] **S1s4** [after s4] the SWE-2.1 round over `s4` and `look7`
+        size and place, the text typed over a cell. `gui.py drag` selects no block there, cause not found yet
+        (`s5` tries the real pointer): Shift and the arrows select one
+        - [~] **S1look7** its review, within `S1s4`
+    - [x] **s4** 2026-12-04 the pick lists of Pos and Playing style, and a choice typed over their cells (LB over
+      Pos), merged (`b965851e`). SWE-2 Flash's version worked, and the lead rewrote it smaller. The built window
+      matches the draft but for `cell`. A test of the table's marks that failed now and then is fixed with it
+      - [ ] **cell** how the cell looks while its list is open: the maintainer's answer
+        (`docs/maintainer/questions.html#squad-list-cell`)
+      - [~] **S1s4** the SWE-2.1 round over `s4` and `look7`
       - [ ] **A1squad** [after S1s4] the Squad screen's one paid round (Astra), after the converge rounds of release 0.0.3
     - [ ] **s5** [after s4/A1squad] the screen shown in every build, once release 0.0.3 is cut: the version
-      gate removed, the help's lines on it written and the Show row's settings put in the bundled
+      gate removed, a block of cells dragged with the real pointer in the built window (`look7`),
+      the help's lines on it written and the Show row's settings put in the bundled
       settings file (plan "The Squad screen")
 
 Most open steps below wait only on a check in the game or the built window that the lead's
