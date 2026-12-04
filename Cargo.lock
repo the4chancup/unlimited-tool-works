@@ -4333,6 +4333,7 @@ version = "0.0.3-dev"
 dependencies = [
  "aatf",
  "anyhow",
+ "apk",
  "clap",
  "color_tools",
  "cpk",

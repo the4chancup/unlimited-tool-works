@@ -3913,3 +3913,79 @@ fn the_wheel_steps_the_formation_selector_wrapping_round() {
     assert_eq!(view.formation, 0, "the locked selector does not step");
     assert_eq!(tactics, before, "the record is untouched");
 }
+
+// SE-GUI-110
+#[test]
+fn the_install_s_pitch_texture_replaces_the_painted_turf_and_lines() {
+    let mut window = Headless::sized(600.0, 450.0);
+    let mut tactics = fixture_tactics(PesVersion::Pes21);
+    let mut view = TacticsView::default();
+    let rows = fixture_rows(PesVersion::Pes21);
+    let roster = roster_rows(&rows);
+
+    // The painted lines' count, the premise that they stand without a texture.
+    let painted_lines = |shapes: &[egui::epaint::ClippedShape]| {
+        shapes
+            .iter()
+            .filter(|clipped| match &clipped.shape {
+                egui::Shape::LineSegment { stroke, .. }
+                | egui::Shape::Circle(egui::epaint::CircleShape { stroke, .. }) => {
+                    stroke.color == Palette::DARK.pitch_lines
+                }
+                egui::Shape::Path(shape) => matches!(
+                    shape.stroke.color,
+                    egui::epaint::ColorMode::Solid(color) if color == Palette::DARK.pitch_lines
+                ),
+                _ => false,
+            })
+            .count()
+    };
+    let (_, plain) = window.pitch_paint(PesVersion::Pes21, &mut tactics, &mut view, &roster);
+    assert!(
+        painted_lines(&plain) > 0,
+        "premise: the painted lines stand"
+    );
+
+    // The install's texture uploaded on the context, set as `view.turf`.
+    let image = egui::ColorImage::new([4, 4], vec![egui::Color32::RED; 16]);
+    let handle = window
+        .ctx
+        .load_texture("game pitch", image, egui::TextureOptions::LINEAR);
+    view.turf = Some(handle.id());
+
+    let (nodes, shapes) = window.pitch_paint(PesVersion::Pes21, &mut tactics, &mut view, &roster);
+    let canvas = canvas_rect(&nodes);
+    // The frame's one textured rect is the game's texture over the whole canvas.
+    let textured: Vec<&egui::epaint::RectShape> = shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Rect(shape) if shape.fill_texture_id() == handle.id() => Some(shape),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(textured.len(), 1, "the game's texture, once");
+    assert_eq!(textured[0].rect, canvas, "over the whole canvas");
+    assert_eq!(
+        painted_lines(&shapes),
+        0,
+        "the texture carries the lines: none painted"
+    );
+
+    // `still_pitch` with `flat` on keeps the painted bands and lines even
+    // with `turf` set: the grain box's meaning.
+    let (_, flat) = window.frame(vec![], |ui| {
+        still_pitch(
+            ui.painter(),
+            egui::Rect::from_min_size(egui::Pos2::ZERO, PITCH),
+            PesVersion::Pes21,
+            &tactics,
+            &view,
+            &roster,
+            true,
+        );
+    });
+    assert!(
+        painted_lines(&flat) > 0,
+        "flat paints the lines even with the texture set"
+    );
+}

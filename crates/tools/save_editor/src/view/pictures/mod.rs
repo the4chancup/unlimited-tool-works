@@ -26,7 +26,8 @@ use team_widgets::names::append_name;
 use team_widgets::pitch::{self, FORMATIONS, PITCH};
 use team_widgets::tactics::{SettingsLine, TacticsView, automatic_pairs, preset_settings};
 
-use crate::view::{portraits, tactics};
+use crate::view::portraits::{self, GameReads};
+use crate::view::tactics;
 
 pub(crate) use dialog::{PictureDialog, dialog};
 pub(crate) use range::{RangeDialog, range_dialog};
@@ -99,16 +100,15 @@ pub(crate) struct PictureTeam<'a> {
 }
 
 /// The picture of `team`'s formations, drawn in `visuals` (the theme in
-/// use, whose panel colour is its background). `placeholder` shares the
-/// install's `player-dummy.png` read between a run's pictures, as
-/// `starter_portraits` takes it.
+/// use, whose panel colour is its background). `reads` is the run's, one
+/// picture's or a range's.
 pub(crate) fn formations_picture(
     team: &PictureTeam<'_>,
     visuals: &egui::Visuals,
     options: PictureOptions,
-    placeholder: &mut Option<Option<egui::ColorImage>>,
+    reads: &mut GameReads,
 ) -> RgbaImage {
-    paint(team, visuals, options, placeholder).0
+    paint(team, visuals, options, reads).0
 }
 
 /// The picture's file name: the team's display name less the characters a
@@ -184,13 +184,12 @@ fn same_shape(formation: &Formation, kick_off: &Formation) -> bool {
 
 /// `team`'s picture painted off screen at one pixel per point and filled
 /// into pixels, with the shapes its frame painted (the tests read its
-/// texts off them). `placeholder` is `starter_portraits`' shared read of
-/// the install's `player-dummy.png`.
+/// texts off them).
 fn paint(
     team: &PictureTeam<'_>,
     visuals: &egui::Visuals,
     options: PictureOptions,
-    placeholder: &mut Option<Option<egui::ColorImage>>,
+    reads: &mut GameReads,
 ) -> (RgbaImage, Vec<egui::epaint::ClippedShape>) {
     let file = team.file;
     let version = file.version();
@@ -220,8 +219,13 @@ fn paint(
     studio_core::theme::install(&ctx);
     ctx.set_visuals(visuals.clone());
     // The handles keep the textures alive until the frame is rasterized.
+    // A flat picture has no use for the game's pitch, which has its grain.
+    let turf = (!options.flat)
+        .then(|| portraits::read_pitch(team.pes_folder, version, reads))
+        .flatten()
+        .map(|image| ctx.load_texture("game pitch", image, egui::TextureOptions::LINEAR));
     let portraits = if options.portraits {
-        starter_portraits(&ctx, team, placeholder)
+        starter_portraits(&ctx, team, reads)
     } else {
         vec![None; team.team.roster.len()]
     };
@@ -300,6 +304,7 @@ fn paint(
                 view.preset = row;
                 view.formation = formation;
                 view.portraits = options.portraits;
+                view.turf = turf.as_ref().map(egui::TextureHandle::id);
                 pitch::still_pitch(
                     &painter,
                     cell(row, column),
@@ -469,12 +474,10 @@ fn paint_automatic(painter: &egui::Painter, centre_y: f32, pairs: &[(&str, Strin
 /// would draw where the game holds none (the install's own
 /// `player-dummy.png` when it serves one, the bundled drawing else);
 /// `None` off the eleven, whose markers the picture does not draw.
-/// `placeholder` shares the install's `player-dummy.png` read between a
-/// run's pictures (`read_images`).
 fn starter_portraits(
     ctx: &egui::Context,
     team: &PictureTeam<'_>,
-    placeholder: &mut Option<Option<egui::ColorImage>>,
+    reads: &mut GameReads,
 ) -> Vec<Option<egui::TextureHandle>> {
     let version = team.file.version();
     let starters = &team.team.tactics.starting_eleven;
@@ -485,7 +488,7 @@ fn starter_portraits(
             id.filter(|_| starters.iter().any(|&starter| usize::from(starter) == slot))
         })
         .collect();
-    let images = portraits::read_images(team.pes_folder, version, &ids, placeholder);
+    let images = portraits::read_images(team.pes_folder, version, &ids, reads);
     // The install's own player-dummy.png where it holds one, the version's
     // bundled drawing where it does not.
     let dummy = ctx.load_texture(
@@ -577,7 +580,7 @@ mod tests {
             &bare(file, team),
             &dark(),
             without_portraits(flat),
-            &mut None,
+            &mut GameReads::default(),
         )
     }
 
@@ -588,7 +591,12 @@ mod tests {
             settings: true,
             ..without_portraits(false)
         };
-        paint(&bare(file, team), &dark(), options, &mut None)
+        paint(
+            &bare(file, team),
+            &dark(),
+            options,
+            &mut GameReads::default(),
+        )
     }
 
     /// A text the frame painted, as a member sees it.
@@ -929,6 +937,49 @@ mod tests {
         }
     }
 
+    // SE-GUI-110
+    #[test]
+    fn a_picture_draws_the_install_s_pitch_with_portraits_off() {
+        let file = save(PesVersion::Pes21);
+        let team = file.team(KICK_OFF_ALONE).expect("the fixture holds /f/");
+        let folder = crate::test_support::pes_folder("picture_pitch_pes", &[]);
+        crate::test_support::game_pitch(&folder);
+        let reads = &mut GameReads::default();
+        let pitch = portraits::read_pitch(Some(&folder), PesVersion::Pes21, reads)
+            .expect("the install's pitch");
+        let picture = PictureTeam {
+            pes_folder: Some(&folder),
+            ..bare(&file, team)
+        };
+        // A patch of the first cell clear of the lines and the markers,
+        // as `a_picture_s_turf_is_the_view_s` takes it.
+        let patch = egui::Rect::from_min_max(egui::pos2(4.0, 100.0), egui::pos2(316.0, 160.0));
+        let cell = cell(grid(false), 0, 0);
+        let painted = turf_texture(PesVersion::Pes21, true);
+
+        for flat in [false, true] {
+            let (image, shapes) = paint(
+                &picture,
+                &dark(),
+                without_portraits(flat),
+                &mut GameReads::default(),
+            );
+            let pixels = bare_turf(&shapes, cell, patch);
+            assert!(pixels.len() > 100, "flat {flat}: bare turf pixels");
+            for &(x, y) in pixels.iter().take(40) {
+                let pixel = image
+                    .get_pixel(cell.left() as u32 + x, cell.top() as u32 + y)
+                    .0;
+                let turf = if flat { &painted } else { &pitch };
+                within_two(
+                    pixel,
+                    sampled(turf, x as f32, y as f32),
+                    &format!("flat {flat}, ({x}, {y})"),
+                );
+            }
+        }
+    }
+
     // SE-GUI-87
     #[test]
     fn a_flat_picture_paints_each_band_one_colour_in_a_smaller_file() {
@@ -956,7 +1007,7 @@ mod tests {
                 &bare(&file, team),
                 &dark(),
                 without_portraits(flat),
-                &mut None,
+                &mut GameReads::default(),
             );
             let mut bytes = std::io::Cursor::new(Vec::new());
             image
@@ -1317,7 +1368,7 @@ mod tests {
         );
 
         let ctx = egui::Context::default();
-        let handles = starter_portraits(&ctx, &team, &mut None);
+        let handles = starter_portraits(&ctx, &team, &mut GameReads::default());
         let slot = usize::from(entry.tactics.starting_eleven[0]);
         let handle = handles[slot].as_ref().expect("a texture for the starter");
         let mut delta = ctx.tex_manager().write().take_delta();
@@ -1381,7 +1432,12 @@ mod tests {
         };
         let visuals = dark();
         let palette = studio_core::theme::palette(&visuals);
-        let (_, shapes) = paint(&ruled, &visuals, without_portraits(false), &mut None);
+        let (_, shapes) = paint(
+            &ruled,
+            &visuals,
+            without_portraits(false),
+            &mut GameReads::default(),
+        );
         // The first pitch's cell, placed as `paint` places the grid.
         let rows = team.tactics.presets.each_ref().map(pictured_formations);
         let columns = if rows.iter().all(|formations| formations.len() == 1) {
@@ -1410,7 +1466,7 @@ mod tests {
             &bare(&file, team),
             &visuals,
             without_portraits(false),
-            &mut None,
+            &mut GameReads::default(),
         );
         let whole = egui::Rect::from_min_size(
             Pos2::ZERO,

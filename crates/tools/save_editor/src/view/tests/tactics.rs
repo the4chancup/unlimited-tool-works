@@ -4416,3 +4416,45 @@ fn an_instruction_picked_back_to_its_opened_one_leaves_nothing_unsaved() {
         .expect("the changes read");
     assert!(changes.teams.is_empty(), "no team row: {:?}", changes.teams);
 }
+
+// SE-GUI-110
+#[test]
+fn the_pitch_draws_the_install_s_own_pitch_texture() {
+    let dir = crate::test_support::scratch("tactics_pitch_texture");
+    let path = dir.join("EDIT00000000");
+    std::fs::write(&path, fixture_save(PesVersion::Pes21)).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    let folder = crate::test_support::pes_folder("tactics_pitch_pes", &[]);
+    crate::test_support::game_pitch(&folder);
+    let mut window = Headless::sized(DEFAULT_PANE.x, 900.0);
+    open_team_view(&mut window, &mut view, 701);
+    view.select_portraits(&window.ctx, &folder, PesVersion::Pes21);
+
+    // The worker's answer lands: `tactics.turf` is the served texture.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
+    let (_, nodes, shapes) = loop {
+        let frame = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        if view.tactics.turf.is_some() {
+            break frame;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "no pitch texture in 120 s"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    };
+    let turf = view.tactics.turf.expect("the served texture");
+    let canvas = canvas_of(&nodes);
+    let canvas_rect = egui::Rect::from_min_max(
+        egui::pos2(canvas.x0 as f32, canvas.y0 as f32),
+        egui::pos2(canvas.x1 as f32, canvas.y1 as f32),
+    );
+    // The served texture paints the canvas whole, under the markers.
+    assert!(
+        shapes.iter().any(|clipped| matches!(&clipped.shape,
+            egui::Shape::Rect(shape)
+                if shape.fill_texture_id() == turf && shape.rect == canvas_rect)),
+        "the install's pitch texture over the canvas"
+    );
+}
