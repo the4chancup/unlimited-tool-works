@@ -385,12 +385,18 @@ fn physique_motion_flags_row(
 /// The ownership row: the sentence itself and the Apply aesthetics patch
 /// link. Whether the link was clicked: the caller opens the patch panel.
 fn ownership_line(ui: &mut egui::Ui) -> bool {
-    ui.horizontal_wrapped(|ui| {
-        ui.label(OWNERSHIP_TIP);
-        // The link is never broken across two rows: when it does not fit
-        // after the sentence, it starts the next row whole.
-        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
-        ui.link("Apply aesthetics patch").clicked()
+    ui.scope(|ui| {
+        // Rows as close as a paragraph's lines, not as two rows of widgets.
+        ui.spacing_mut().interact_size.y = ui.text_style_height(&egui::TextStyle::Body);
+        ui.spacing_mut().item_spacing.y = 0.0;
+        ui.horizontal_wrapped(|ui| {
+            ui.label(OWNERSHIP_TIP);
+            // The link is never broken across two rows: when it does not fit
+            // after the sentence, it starts the next row whole.
+            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+            ui.link("Apply aesthetics patch").clicked()
+        })
+        .inner
     })
     .inner
 }
