@@ -2036,6 +2036,9 @@ fn a_full_export_whose_one_player_kit_config_is_invalid_compiles_with_an_empty_o
     let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
     assert_eq!(run.exit_code(), 1);
+    let lines = run.messages();
+    let placeholder = "co Full Invalid: Info kit_placeholder [Keep] at Kits/p1 ()";
+    assert!(lines.iter().any(|line| line == placeholder), "{lines:#?}");
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
     assert!(entries.contains_key(&config_path("1st")));
 }

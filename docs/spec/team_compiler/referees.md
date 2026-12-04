@@ -105,7 +105,7 @@ replaced a texture of the referee template (`parts/referee/incom_bsm.dds` in the
 on Fox it wrote `cup_logo.ftex` into the system file `Data/dt00_x64.cpk` after an interactive
 prompt.
 
-Fox shows the marker through a **reserved collar** instead. The Fox prop cannot be reached from
+Fox shows the marker through a **collar model** instead. The Fox prop cannot be reached from
 the refs CPK: `dt00_x64.cpk` holds the shaders and is loaded over every other CPK, `download/`
 ones included, so a texture of its own is replaced only by writing `dt00` itself, which is what
 Red did.

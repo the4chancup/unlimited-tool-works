@@ -695,16 +695,10 @@ deferred until the cup next plays a pre-Fox version (worklog step 4.y-sub, slice
 **Referees**: referee exports use the same player-folder format (see `referees.md` "Referee
 export processing"), so all player-folder, texture, and XML/MTL messages above apply as-is.
 
-The referee marker needs no code of its own on a refs export. On both engines it is a model on
-the referees' reserved collar and a texture in their Common output, both inside the refs CPK
-(`referees.md` "Referee export processing"), so its failures are the texture codes above, on
-`ref_marker.dds`. Red's injection into the system `dt00_x64.cpk`, and with it
+The referee marker needs no code of its own. It is a texture inside the refs CPK, with a collar
+model beside it on Fox (`referees.md` "Referee export processing"), so its failures are the
+texture codes above, on `ref_marker.dds`. Red's injection into the system `dt00_x64.cpk`, and with it
 `ref_marker_needs_consent` and `dt00_write_failed`, is gone.
-
-The one addition guards the reserved collar on regular teams:
-
-| ID | Sev | Condition | Consequence |
-|---|---|---|---|
 
 **Output stage and savefile** (Run scope)
 

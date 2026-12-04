@@ -2073,21 +2073,6 @@ mod tests {
     }
 
     #[test]
-    fn a_kit_whose_collar_is_76_compiles_as_it_is() {
-        let batch = run_with(
-            g1(configured_kit()),
-            &[(
-                "Kits/g1/config.toml",
-                b"[shirt]\ncollar = 76\nwinter_collar = 76\n",
-            )],
-        );
-
-        assert_eq!(kit_findings(&batch), []);
-        let (_, _, collar, winter_collar) = emitted_fpc_fields(&batch);
-        assert_eq!((collar, winter_collar), (76, 76));
-    }
-
-    #[test]
     fn a_kit_without_an_icon_marker_gets_icon_3() {
         let batch = run(g1(colored_kit(true, None, own_main_texture())));
 

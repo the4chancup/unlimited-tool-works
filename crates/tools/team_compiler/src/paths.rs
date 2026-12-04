@@ -315,9 +315,9 @@ pub(crate) fn common_subpath(folder: &ScopePath) -> String {
         .collect()
 }
 
-/// The CPK path of stock collar `id`'s model for a target of `engine`, which a model at that
-/// path replaces: the Collars row of "Game paths reference", the id zero-padded to three
-/// digits, an FMDL on Fox (`collar_105.fmdl`), a `.model` on pre-Fox (`collar_105.model`).
+/// The CPK path of collar `id`'s model for a target of `engine`, which replaces the game's own
+/// where `id` is a stock collar: the Collars row of "Game paths reference", the id zero-padded
+/// to three digits, an FMDL on Fox (`collar_105.fmdl`), a `.model` on pre-Fox (`collar_105.model`).
 pub(crate) fn collar(engine: Engine, id: u8) -> String {
     match engine {
         Engine::Fox => format!("Asset/model/character/uniform/nocloth/#Win/collar_{id:03}.fmdl"),

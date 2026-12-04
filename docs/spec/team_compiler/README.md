@@ -193,7 +193,7 @@ crates/tools/team_compiler/
 │   │   ├── kit.rs        #   kit folders: config generation, colors, textures, FPC patching
 │   │   ├── kit_layout.rs #   kit texture and number atlases re-laid between the engines' layouts
 │   │   ├── team_assets.rs#   the team's logo: the game's three square PNGs
-│   │   ├── referee_marker.rs # the referees' marker: prop texture pre-Fox, reserved collar on Fox
+│   │   ├── referee_marker.rs # the referees' marker: prop texture pre-Fox, collar 255 on Fox
 │   │   └── materialize.rs#   THE seam: a task's output becomes the writer's entries (game paths,
 │   │                     #   Fox FPK packing; unpacked under test mode)
 │   ├── bins/             # the working bins: UniColor / TeamColor and the kit configs
@@ -2438,7 +2438,7 @@ TC-REF-06  GIVEN a refs export with ref_marker.dds, and a PES folder with dt00_x
                 under common/999/sourceimages/, and TC-REF-04's loose referee kit configs whose
                 collar is 255;
                 dt00_x64.cpk is byte-identical and the exit code is 0
-TC-REF-07  withdrawn: the referees' marker is collar 255, so no team's collar or kit meets it
+TC-REF-07  withdrawn: the referees' marker takes no collar from the teams
 TC-REF-08  GIVEN a refs export with no ref_marker.dds, or one texture_codec_unsupported drops
            WHEN it is compiled for PES 21 or PES 17
            THEN the referee CPK holds no marker model (on PES 17, none of TC-REF-04's) and no

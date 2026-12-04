@@ -1000,16 +1000,16 @@ check on record), or **Records disagree** (the repository states two different t
 - **Stated in:** classes.md I20; `spec/export_upgrader.md` step 3 (the modelless-folder
   rule the referee export shares).
 
-### RD-66: The referee marker is a reserved collar, not a system-file write
+### RD-66: The referee marker is a collar model, not a system-file write
 
 - **Red:** on Fox, with its Move Cpks setting on, wrote `cup_logo.ftex` into the system file
   `Data/dt00_x64.cpk` after an interactive prompt the first time; on pre-Fox it moved the
   marker over the referee template prop's texture in Red's own template folder, from which
   the refs CPK is built (`referee_tools.py:441-509`). The findings that went with the Fox
   route, `ref_marker_needs_consent` and `dt00_write_failed`, are retired.
-- **Ours:** shows the marker through collar 255, no stock collar — a prop model (`referee_prop.fmdl`
-  on Fox, the template's `referee_prop.model` on pre-Fox) and a texture inside the refs
-  CPK; nothing outside the refs CPK is written and no consent/backup is needed.
+- **Ours:** on Fox the marker is a model on collar 255, which is no stock collar; on pre-Fox it is
+  the template's own prop (`referee_prop.model`). Its texture is inside the refs CPK;
+  nothing outside the refs CPK is written and no consent/backup is needed.
 - **Why:** `dt00_x64.cpk` is loaded over every other CPK, so its own texture is replaced
   only by writing the system file itself — which is what Red did.
 - **Evidence:** in-game on PES 17 (2026-10-09): a `.mtl` beside a nocloth `.model` is read
