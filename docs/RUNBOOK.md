@@ -508,8 +508,8 @@ antivirus exclusion covers every run. A driver shard builds in `cargo-mutants-so
 copies of its job's `source/`; a Windows recheck first extracts its snapshot there to
 `source-*` and builds in such copies of it; the extra pass builds in `extra-mutants-*`. All
 are deleted when the run ends normally; a killed run leaves its copies behind (some with a
-multi-GB `target/`), so after stopping one, delete them (`scripts/mutation/rm_mutant_copies.py`, which refuses
-anything else). When Defender's CPU is high during a run, the maintainer records a minute of
+multi-GB `target/`), and this PC's driver deletes them at its next start.
+`scripts/mutation/rm_mutant_copies.py` does it by hand, while no run is going. When Defender's CPU is high during a run, the maintainer records a minute of
 it in an administrator PowerShell, `New-MpPerformanceRecording -RecordTo
 C:\Data\Downloads\mp.etl` (Enter stops it), and `Get-MpPerformanceReport -Path
 C:\Data\Downloads\mp.etl -TopFiles 15 -TopProcesses 10 -TopExtensions 10` names what it

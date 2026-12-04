@@ -161,6 +161,7 @@ from pathlib import Path
 import extra_mutants
 import mutants
 import mutants_diff
+import rm_mutant_copies
 
 # Beside the cost table: this machine's, whichever tree queues or runs.
 DRIVER = mutants.COST_CACHE.with_name("driver")
@@ -808,9 +809,9 @@ def recover() -> None:
 
     On either lane, a `.tmp` job older than `STALE_SEND_SECONDS` is
     removed: on the VPS a send stopped midway, on this PC a queue cut off
-    before it removed its own. Last, on this PC's lane with a VPS host set,
-    the VPS's jobs no job here will fetch are removed there
-    (`remove_orphans`)."""
+    before it removed its own. This PC's lane deletes the tree copies killed
+    runs left, several GB each. Last, with a VPS host set, it removes the VPS's
+    jobs no job here will fetch (`remove_orphans`)."""
     if LANE == "vps":
         if unit_active(SHARD_UNIT) and sudo("systemctl", "stop", SHARD_UNIT).returncode != 0:
             raise RuntimeError(f"could not stop {SHARD_UNIT}, left running by an earlier driver")
@@ -838,8 +839,13 @@ def recover() -> None:
             marker.rename(marker.with_suffix(".todo"))
         else:
             marker.unlink()
-    if LANE == "pc" and (host := mutants.remote_host()) is not None:
-        remove_orphans(host)
+    if LANE == "pc":
+        # Under the build slot: a mutation command run by hand builds in such copies too.
+        with mutants.run_lock():
+            for copy in rm_mutant_copies.copies(mutants.LOCAL_TMPDIR):
+                mutants.remove_tree(copy)
+        if (host := mutants.remote_host()) is not None:
+            remove_orphans(host)
 
 
 def remove_orphans(host: str) -> None:

@@ -21309,3 +21309,8 @@ Plan: plans/team_compiler/referees.md "Referee export processing" edited.
 Decision: PES 2019 is 1.0.0's main target (the maintainer).
 Why: the plan named no version.
 Plan: plans/core/development_plan.md, the paragraph on 1.0.0, edited.
+
+## 2026-12-04 — team_compiler — the referees' marker has one collar ID, 255, on every game that draws it as a collar
+Decision: no game gets an ID of its own for the marker (the maintainer). PES 15-17 draw it as a prop, so it takes no collar there.
+Why: the collars an export may replace then follow one rule on every game: its stock collars but 105.
+Plan: none changed; plans/team_compiler/referees.md "Referee export processing" already says so.
