@@ -129,7 +129,7 @@ fn pass_through_keeps_a_disallowed_file_at_its_error_severity() {
     assert_eq!(
         run.messages(),
         [
-            "co Midcup Spring: Error file_type_disallowed [Keep] at Players/03 - A (file=readme.doc, case=unknown)",
+            "co Midcup Spring: Error file_type_disallowed [PassedThrough] at Players/03 - A (file=readme.doc, case=unknown)",
             "co Midcup Spring: Info export_identified [Keep] (team=/co/, id=714)",
         ]
     );

@@ -550,9 +550,9 @@ fn pass_through_keeps_an_odd_sized_texture_s_folder_but_not_a_renamed_one() {
         findings_of(&run.messages(), "co Midcup Sizes"),
         [
             hair_weights("03"),
-            "Error texture_too_small [Keep] at Players/03 - A (file=skin.png)".to_owned(),
+            "Error texture_too_small [PassedThrough] at Players/03 - A (file=skin.png)".to_owned(),
             hair_weights("04"),
-            "Error texture_not_pow2 [Keep] at Players/04 - A (file=skin.png)".to_owned(),
+            "Error texture_not_pow2 [PassedThrough] at Players/04 - A (file=skin.png)".to_owned(),
             hair_weights("05"),
             "Error texture_type_mismatch [DropFolder] at Players/05 - A (file=skin.dds, format=png)".to_owned(),
             hair_weights("07"),

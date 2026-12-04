@@ -585,7 +585,7 @@ fn pass_through_keeps_a_portrait_whose_side_is_not_a_power_of_two() {
     assert_eq!(
         findings_of(&run.messages(), "co Midcup Odd"),
         [
-            &odd_portrait_findings("Keep")[..],
+            &odd_portrait_findings("PassedThrough")[..],
             &[TEAM_COLORS_MISSING.to_owned()]
         ]
         .concat()

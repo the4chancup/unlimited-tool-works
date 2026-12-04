@@ -656,7 +656,7 @@ fn pass_through_compiles_a_folder_with_a_missing_link_and_still_reports_the_erro
     assert_eq!(
         findings_of(&run.messages(), "co Midcup Links"),
         [
-            "Error link_target_missing [Keep] at Players/07 - B (link=Crocs.boots)",
+            "Error link_target_missing [PassedThrough] at Players/07 - B (link=Crocs.boots)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=boots.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=fcl_hair.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=glove_l.fmdl, count=2)",
@@ -795,8 +795,8 @@ const DROP_CASES: [DropCase; 8] = [
         // which pass_through keeps; the folder is dropped all the same.
         findings: &[
             "Error shared_link_duplicate [DropFolder] at Players/07 - B (kind=boots)",
-            "Error link_target_missing [Keep] at Players/07 - B (link=Crocs.boots)",
-            "Error link_target_missing [Keep] at Players/07 - B (link=Mud.boots)",
+            "Error link_target_missing [PassedThrough] at Players/07 - B (link=Crocs.boots)",
+            "Error link_target_missing [PassedThrough] at Players/07 - B (link=Mud.boots)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=boots.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=fcl_hair.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/03 - A (file=glove_l.fmdl, count=2)",

@@ -355,7 +355,7 @@ fn a_value_or_name_that_is_no_team_name_is_reported_nothing_written() {
     // label: it folds to no team name.
     assert!(
         run.stdout()
-            .contains("- --- : Error team_name_unknown (name=---)\n"),
+            .contains("- --- : Error team_name_unknown (name=---): export skipped\n"),
         "{}",
         run.stdout()
     );
@@ -363,8 +363,9 @@ fn a_value_or_name_that_is_no_team_name_is_reported_nothing_written() {
     let run = upgrade(&sandbox, "co Spring 26", "EDIT");
     assert_eq!(run.exit_code(), 1, "{}", run.stdout());
     assert!(
-        run.stdout()
-            .contains("- co Spring 26: Error team_name_unknown at co Note.txt (name=co op)"),
+        run.stdout().contains(
+            "- co Spring 26: Error team_name_unknown at co Note.txt (name=co op): export skipped"
+        ),
         "{}",
         run.stdout()
     );

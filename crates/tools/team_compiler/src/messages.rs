@@ -1050,12 +1050,16 @@ pub(crate) fn issue_message(
             slot: *slot,
         },
     };
-    let disposition = match issue.disposition {
-        aesthetics_export::Disposition::Keep => Disposition::Keep,
-        aesthetics_export::Disposition::DropFile => Disposition::DropFile,
-        aesthetics_export::Disposition::DropSlot => Disposition::DropSlot,
-        aesthetics_export::Disposition::DropFolder => Disposition::DropFolder,
-        aesthetics_export::Disposition::DropExport => Disposition::DropExport,
+    let disposition = if issue.passed_through {
+        Disposition::PassedThrough
+    } else {
+        match issue.disposition {
+            aesthetics_export::Disposition::Keep => Disposition::Keep,
+            aesthetics_export::Disposition::DropFile => Disposition::DropFile,
+            aesthetics_export::Disposition::DropSlot => Disposition::DropSlot,
+            aesthetics_export::Disposition::DropFolder => Disposition::DropFolder,
+            aesthetics_export::Disposition::DropExport => Disposition::DropExport,
+        }
     };
     let context = issue
         .context
@@ -1429,6 +1433,19 @@ mod tests {
                 ]
             );
         }
+    }
+
+    #[test]
+    fn a_passed_through_issue_keeps_its_severity_and_reports_passed_through() {
+        let mut issue = issue(
+            "file_type_disallowed",
+            IssueScope::File(path("Players/03 - A/readme.doc")),
+            aesthetics_export::Disposition::Keep,
+        );
+        issue.passed_through = true;
+        let message = issue_message(&issue, ExportId(0), true);
+        assert_eq!(message.disposition, Disposition::PassedThrough);
+        assert_eq!(message.severity, Severity::Error);
     }
 
     #[test]

@@ -84,9 +84,9 @@ fn the_log_holds_the_check_s_findings_ahead_of_a_compile_s_lines() {
     };
     let player = "Players/05 - The Chad Stormworks Player";
     let check = [
-        "Warning - /co/ - shared_folder_orphaned at Boots/Solo".to_owned(),
+        "Warning - /co/ - shared_folder_orphaned at Boots/Solo: folder left out".to_owned(),
         "Info - /co/ - export_identified (team=/co/, id=714)".to_owned(),
-        "Error - /co/ - file_type_disallowed at Players/03 - B (file=notes.exe, case=unknown)"
+        "Error - /co/ - file_type_disallowed at Players/03 - B (file=notes.exe, case=unknown): folder left out"
             .to_owned(),
         "Info - /egg/ - export_identified (team=/egg/, id=792)".to_owned(),
         format!("Info - /egg/ - {}", weights(player, "boots.fmdl", 1662)),
@@ -94,7 +94,7 @@ fn the_log_holds_the_check_s_findings_ahead_of_a_compile_s_lines() {
         format!("Info - /egg/ - {}", weights(player, "glove_l.fmdl", 2)),
         "Info - /refs/ - export_identified (team=referees)".to_owned(),
         "Warning - /refs/ - file_not_used (file=Players/B/portrait.dds)".to_owned(),
-        "Error - /refs/ - file_type_disallowed at Players/A (file=notes.exe, case=unknown)"
+        "Error - /refs/ - file_type_disallowed at Players/A (file=notes.exe, case=unknown): folder left out"
             .to_owned(),
         format!(
             "Info - /refs/ - {}",
@@ -131,7 +131,7 @@ fn the_log_holds_the_check_s_findings_ahead_of_a_compile_s_lines() {
     let mut later = check.to_vec();
     later.insert(
         3,
-        "Error - /co/ - file_type_disallowed at Players/03 - B (file=setup.exe, case=unknown)"
+        "Error - /co/ - file_type_disallowed at Players/03 - B (file=setup.exe, case=unknown): folder left out"
             .to_owned(),
     );
     later.extend(run);
