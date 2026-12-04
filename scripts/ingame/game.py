@@ -444,8 +444,7 @@ def start_obs() -> bool:
     # OBS finds its locale and plugins relative to the working folder, and fails to start from
     # any other.
     started = subprocess.Popen([OBS["exe"]], cwd=os.path.dirname(OBS["exe"]),
-                               creationflags=subprocess.CREATE_NEW_PROCESS_GROUP
-                               | subprocess.CREATE_BREAKAWAY_FROM_JOB)
+                               creationflags=subprocess.DETACHED_PROCESS)
     save_obs_state({**obs_state(), "started_pid": started.pid})
     deadline = time.monotonic() + 60
     while time.monotonic() < deadline:
