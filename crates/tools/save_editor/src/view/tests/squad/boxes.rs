@@ -92,6 +92,21 @@ fn space_gives_the_selected_cards_one_value_and_a_radio_picks_the_captain() {
     assert_eq!(captain(&view), 72201);
 }
 
+// A COM playing style's box writes that style, and no skill at its place in the skills' list.
+#[test]
+fn a_com_playing_styles_box_writes_the_style() {
+    let (mut view, mut window) = gd_cards("squad_boxes_com", &[]);
+    let before = player(&view, 72205).skills.clone();
+    let nodes = draw(&mut window, &mut view);
+    let cell = cell_in_row(&nodes, "P72205", &card_name(COM_STYLES[1]), Role::CheckBox);
+    click(&mut window, cell, &mut view);
+    let mut expected = before.clone();
+    expected.com_styles[1] = true;
+    assert_eq!(player(&view, 72205).skills, expected);
+    undo(&mut window, &mut view);
+    assert_eq!(player(&view, 72205).skills, before, "one undo step");
+}
+
 // Space on a Captain cell, with a block of two rows selected: the active row's player alone.
 #[test]
 fn space_on_captain_makes_the_active_rows_player_the_captain() {

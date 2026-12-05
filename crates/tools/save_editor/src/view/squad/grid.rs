@@ -333,15 +333,22 @@ pub(super) fn show(
     let mut alone = selection.cell.column > cols.len() || selection.cell.anchor.column > cols.len();
     selection.cell.column = selection.cell.column.min(cols.len());
     selection.cell.anchor.column = selection.cell.anchor.column.min(cols.len());
-    if selection.cell.follow {
-        selection.cell.follow = false;
-        alone = true;
-        if let Some(Selection::Player(team, slot)) = *selection.selected
-            && team == team_id
-            && rows.iter().any(|row| row.slot == slot)
-        {
-            selection.cell.slot = slot;
+    // The active cell's row is the selected player's, and one selected
+    // outside the table (a Live AATF row's click, an undo that moves the
+    // roster) takes the cell to his row. With players selected together it
+    // moves along their rows, so it goes to the first one's only on entering.
+    let picked = group_rows(&rows, team_id, *selection.selected, selection.group);
+    let held = match *selection.selected {
+        Some(Selection::Player(team, slot)) if team == team_id => {
+            rows.iter().any(|row| row.slot == slot).then_some(slot)
         }
+        _ => None,
+    };
+    let followed = std::mem::take(&mut selection.cell.follow)
+        || (picked.is_none() && held != Some(selection.cell.slot));
+    if followed {
+        alone = true;
+        selection.cell.slot = held.unwrap_or(selection.cell.slot);
     }
     // The active cell's row in the table's order, its slot found again
     // each draw: a sort moves the rows under it, not it. A slot the
@@ -367,7 +374,11 @@ pub(super) fn show(
         selection.cell.anchor.slot = selection.cell.slot;
         selection.cell.anchor.column = selection.cell.column;
     }
-    let picked = group_rows(&rows, team_id, *selection.selected, selection.group);
+    // A team's own row, which the Team selector selects, gives way to the
+    // active cell's player.
+    if picked.is_none() && !rows.is_empty() {
+        *selection.selected = Some(Selection::Player(team_id, selection.cell.slot));
+    }
     let (widths, head_height) = widths(ui, session, shown, team_id, &cols, &rows);
     // The heading band: the group row over the column headings' row.
     let heading_height = GROUP_HEIGHT + head_height;
@@ -431,13 +442,14 @@ pub(super) fn show(
         let column = columns::at(&cols, column);
         column.is_some_and(|column| !column.choices(file.version()).is_empty())
     };
-    let mut reveal = ui.input(|input| input.key_pressed(egui::Key::Enter))
+    let listed = ui.input(|input| input.key_pressed(egui::Key::Enter))
         && ui.memory(|memory| memory.focused()) == Some(table_id)
         && has_list(selection.cell.column)
         && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
-    if reveal {
+    if listed {
         egui::Popup::open_id(ui.ctx(), list);
     }
+    let mut reveal = listed || (followed && !rows.is_empty());
     // Escape first: egui has already taken the keyboard from the field.
     if selection.typing.is_some()
         && ui.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
