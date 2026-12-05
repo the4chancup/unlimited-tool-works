@@ -1595,15 +1595,14 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       Pack, a listed CPK missing, a CPK on its own and a loose file. Its samples are PES 2021's, read from the
       install (`.tmp/lead/explorer_facts.py`). The fourth slice's views are drafted before that slice. Next: the
       maintainer's look at it, which calls it buildable or not (`tasks.html`), and P63 and P64 (`proposals.html`)
-      - [~] **S1exdraft** its one SWE-2 round (Tier 3, a draft), on SWE-2.1 High: the draft against the plan,
-        what egui can draw and the samples' truth. Runs from `4cc-studio-temp/review_explorer` at `63d214bbb`:
-        brief `.tmp/s1exdraft.md`, findings `.tmp/s1exdraft.findings.md`, log `.tmp/lead/s1exdraft.run.log` there.
-        Concerns 1 to 23 ruled (`.tmp/lead/rulings_s1exdraft.md`: 22 accepted, one nit) and fixed in the draft: the
-        list on disk apart from the one edited, the packed CPK apart from the changes, each version's own folder,
-        Add a file…, Remove, folder Extract, a wrapped sample, links keeping the file. Each fix is played by
-        `.tmp/lead/exdraft_checks.py` (24 checks, all pass). Left when the run ends: rule its later concerns, fix
-        them, rerun the checks, capture every shot with `draft_shots.py file_explorer` and look at each at both
-        sizes (the overseer's firing 7: the first draft's report claimed both sizes after seeing three of six)
+      - [x] **S1exdraft** its one SWE-2 round (Tier 3, a draft), on SWE-2.1 High: the draft against the plan,
+        what egui can draw and the samples' truth (findings in `4cc-studio-temp/review_explorer/.tmp/`). 36
+        concerns: 35 accepted and one nit (`.tmp/lead/rulings_s1exdraft.md`), fixed in `1d29c9358` and its
+        follow-up: the list on disk apart from the one edited, the packed CPK apart from the changes, each
+        version's own folder, Add a file…, Remove, folder Extract, a wrapped sample, links keeping the file and
+        the open dialog, the theme's spacing, a rename replacing the old CPK and a PNG export writing the level
+        shown (both decided). `.tmp/lead/exdraft_checks.py` plays each fix (38 checks, all pass); every shot of
+        `draft_shots.py file_explorer` was looked at, at both sizes
 15. [x] **CP1122** The checkpoints of 2026-11-22. The one on `f51c570a` left eight mutants alive, whose
     tests landed (merge `36458a20`). The one on `625e7147` passed its gates and ran every
     mutant, yet left the gate at `fc6e8cf0`, as `f51c570a`'s had. Neither was

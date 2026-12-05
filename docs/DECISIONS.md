@@ -21411,3 +21411,23 @@ to load, so no CPK can carry it. A single CPK read-only, because an edit needs a
 `download/` and list to reach the game.
 Plan: `file_explorer.md` "What it opens" and "How an edit reaches the game" edited (round
 `S1explorer`).
+
+## 2026-12-05 — file explorer — a PNG export writes the mip level shown, a DDS export the whole texture
+Decision: Export as PNG writes the mip level the view shows (level 0 until the member picks
+another); Export as DDS writes the whole texture with all its mip levels.
+Why: the level shown, not always level 0, because the export button sits beside the level picker,
+so a member reads it as exporting what they see, and level 0 is what the view opens on. The whole
+texture for DDS, not one level, because DDS carries the mip chain, so the file keeps everything the
+game's copy holds.
+Plan: `file_explorer.md` "What it does with each kind of file" edited (the DDS, FTEX row; round
+`S1exdraft`).
+
+## 2026-12-05 — file explorer — packing under a new name replaces the member's last CPK
+Decision: when the member packs under a name other than the one the folder packed last, the old
+CPK is deleted from `download/` and its `DpFileList.bin` entry takes the new name where it stood.
+Why: replace, not leave the old CPK behind, because a changes folder makes one CPK: an old copy
+left listed would keep winning the paths the member has since taken out, and one left unlisted
+is a file the member would have to find and delete by hand. In place, not moved to the end,
+because the member may have moved their CPK in the list, and a rename should not undo that.
+Plan: `file_explorer.md` "How an edit reaches the game", the changes paragraph, edited (round
+`S1exdraft`).
