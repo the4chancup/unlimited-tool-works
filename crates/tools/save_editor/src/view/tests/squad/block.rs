@@ -355,6 +355,48 @@ fn the_active_cell_follows_a_player_selected_elsewhere() {
     assert!(alone(&view), "no block carried to another team");
 }
 
+// The active cell's own player selected again outside the table, his row scrolled out of view,
+// scrolls it back: a Live AATF row's click asks the list to show his row, and Squad's table
+// follows the ask though the cell has not moved.
+#[test]
+fn the_active_cells_player_selected_again_elsewhere_scrolls_his_row_back() {
+    let (mut view, mut window) = squad_selection_window("squad_block_again", 1600.0, 400.0);
+    view.selected = Some(Selection::Player(722, 2));
+    draw(&mut window, &mut view);
+    draw(&mut window, &mut view);
+    assert_eq!(view.squad_cell.slot, 2, "premise: the cell is on his row");
+    let shown = |window: &mut Headless, view: &mut SaveView| {
+        let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+        let visuals = window.ctx.global_style().visuals.clone();
+        let table = table_rect(&shapes, visuals.extreme_bg_color);
+        let (_, edged) = selection_paint(&shapes, &visuals);
+        matches!(edged[..], [cell] if table.contains_rect(cell))
+    };
+    assert!(shown(&mut window, &mut view), "premise: his row shows");
+    let wheel = egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(0.0, -2000.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let over = egui::Event::PointerMoved(egui::pos2(800.0, 300.0));
+    window.frame(vec![over, wheel], |ui| show(ui, &mut view, &|| Vec::new()));
+    for _ in 0..20 {
+        drain_frame(&mut window, &mut view);
+    }
+    assert!(!shown(&mut window, &mut view), "premise: scrolled away");
+
+    // What a Live AATF row's click on him leaves (`live_aatf.rs`).
+    view.selected = Some(Selection::Player(722, 2));
+    view.reveal_selected = Some(Reveal::Nearest);
+    draw(&mut window, &mut view);
+    // The table takes the scroll one frame after it is asked for.
+    draw(&mut window, &mut view);
+    assert_eq!(view.squad_cell.slot, 2);
+    assert!(shown(&mut window, &mut view), "his row scrolled back");
+}
+
 // An undo that moves the players selected together to other rows leaves the
 // active cell on one of theirs, and not on the row they left.
 #[test]
