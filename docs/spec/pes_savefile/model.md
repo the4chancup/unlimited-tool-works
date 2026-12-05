@@ -354,8 +354,9 @@ Offsets are relative to the run's first byte:
   0 to 63:
   - `eyebrow_color_red` 35:0, `eyebrow_color_green` 36:0, `eyebrow_color_blue` 37:0;
   - `eyebrow_style` 35:6 w2 (0 normal, 1 thick, 2 thin);
-  - `eyebrow_density` 36:6 w2 and `eyebrow_thickness` 37:6 w2 (0 to 3; their labels were not
-    read);
+  - `eyebrow_density` 36:6 w2 (0 to 3) and `eyebrow_thickness` 37:6 w2 (0 to 2), which PES
+    2019's Edit mode labels `+0` to `+3` and `+0` to `+2`. It offers no thickness of 3, and shows
+    a stored 3 as `+0`, so the key refuses 3;
   - `facial_hair_color_red` 39:4, `facial_hair_color_green` 40:2, `facial_hair_color_blue` 41:0;
   - `facial_hair_thickness` 41:6 w2.
 
@@ -756,6 +757,16 @@ nearly all, and every placeholder team holds none.
 The Save editor sets `player` when a member types a name or a shirt name, as 4ccEditor does. An
 import (Team TOML, legacy) writes the file's flags as they are, so a hand-renamed TOML with
 `edit_flags.player = false` stays PLACEHOLDER in game. Other versions are unmeasured.
+
+### What PES 2019's Edit mode shows of a written team
+
+A Team TOML giving each field a value of its own, imported into a cup save, was read back in
+PES 2019's Edit mode (2026-12-05: four players, the team and its three presets). Every value
+the mode has a row for shows as stored, with two exceptions:
+
+- an eyebrow thickness of 3 shows `+0` (see "Colours and two-bit lists");
+- Counter Target given to the goalkeeper shows OFF: the game's target picker lists the ten
+  outfield players only.
 
 ### Open points
 

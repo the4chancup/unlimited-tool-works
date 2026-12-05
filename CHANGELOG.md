@@ -89,6 +89,11 @@
   stands at the window's right edge, wide enough for the data block's 100 columns, and can no
   longer be resized.
 
+### Minor fixes
+
+- **Compiler and Save editor**: `eyebrow_thickness` now takes 0 to 2, as PES 2019's Edit mode
+  does, and no longer 3, which the game shows as 0.
+
 ### Other stuff
 
 - **All tools**: the sidebar no longer opens over a window: Help and a tool's windows now stay
