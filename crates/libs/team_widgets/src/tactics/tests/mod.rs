@@ -2235,6 +2235,53 @@ fn the_target_terms_read_the_instruction_in_force_on_each_side() {
     );
 }
 
+/// A Counter Target's target byte naming the keeper reads "Unassigned"
+/// on that side alone: each side's keeper is its own tactics' starters'
+/// (a Make GK between them swaps who sits in the GK slot).
+#[test]
+fn a_counter_target_row_reads_unassigned_on_the_side_whose_keeper_it_is() {
+    let version = PesVersion::Pes21;
+    let mut old = fixture_tactics(version);
+    old.presets[0]
+        .defence_instructions
+        .as_mut()
+        .expect("PES 21 has instructions")[0]
+        .instruction =
+        instruction::encode(version, Instruction::CounterTarget).expect("PES 21 stores it");
+    // Make GK between the sides: the keeper's roster slot differs.
+    old.starting_eleven.swap(0, 5);
+    let mut new = old.clone();
+    new.starting_eleven.swap(0, 7);
+    assert_ne!(
+        old.starting_eleven[0], new.starting_eleven[0],
+        "premise: the two sides' keepers differ"
+    );
+    let rows = named_roster();
+    let roster = roster_rows(&rows);
+    let (_, old_text, new_text) = tactics_term(
+        version,
+        TacticsField::Instruction {
+            preset: 0,
+            side: InstructionSide::Defence,
+            index: 0,
+            part: InstructionPart::PlayerId,
+        },
+        5,
+        5,
+        &old,
+        &new,
+        (&roster, &roster),
+    );
+    assert_eq!(
+        old_text, "Unassigned",
+        "the old side's keeper reads as none"
+    );
+    assert_eq!(
+        new_text, "Player 06",
+        "the new side's keeper is an outfielder there"
+    );
+}
+
 // Every slot-valued term words its old side through the first roster
 // and its new side and its label through the second: after a drag the
 // two rosters name one slot differently, and a side read through the

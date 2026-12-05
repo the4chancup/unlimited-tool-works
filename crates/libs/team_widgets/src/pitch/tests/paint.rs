@@ -2,6 +2,9 @@
 //! the turf and the lines, the markers' badge, position, name, portrait
 //! and corners, the rows' coloured names.
 
+use pes_savefile::model::instruction::Instruction;
+use pes_savefile::schema::fields::InstructionSide;
+use pes_savefile::schema::instruction;
 use pes_version::PesVersion;
 
 use super::drops::badge_texts;
@@ -1014,6 +1017,91 @@ fn the_corners_and_the_join_fill_mark_the_states() {
     let (_, shapes) = window.pitch_paint(PesVersion::Pes21, &mut tactics, &mut view, &roster);
     assert_eq!(corners(&shapes, Palette::DARK.candidate_corners).len(), 0);
     assert_eq!(corners(&shapes, Palette::DARK.selected_corners).len(), 0);
+}
+
+// An armed Counter Target pick marks the ten outfield players alone:
+// the keeper's marker gets no candidates' corners (his click writes
+// nothing). Defensive's pick marks all eleven, the keeper's among them.
+#[test]
+fn a_counter_target_pick_marks_the_outfield_players_alone() {
+    let mut window = Headless::sized(600.0, 450.0);
+    let version = PesVersion::Pes21;
+    let mut tactics = fixture_tactics(version);
+    let mut view = TacticsView::default();
+    let rows = fixture_rows(version);
+    let roster = roster_rows(&rows);
+    let players = tactics.presets[0].formations[0].players;
+    let keeper = players
+        .iter()
+        .position(|slot| slot.position == 0)
+        .expect("the fixture fields a keeper");
+    let encode = |inst| instruction::encode(version, inst).expect("PES 21 stores it");
+    tactics.presets[0]
+        .defence_instructions
+        .as_mut()
+        .expect("instructions")[0]
+        .instruction = encode(Instruction::CounterTarget);
+    tactics.presets[0]
+        .attack_instructions
+        .as_mut()
+        .expect("instructions")[0]
+        .instruction = encode(Instruction::Defensive);
+    // The candidate arms on each marker's portrait box.
+    let arms_at =
+        |shapes: &[egui::epaint::ClippedShape], centres: &[egui::Pos2; 11], index: usize| {
+            let badge = egui::Rect::from_center_size(centres[index], egui::vec2(50.0, 14.0));
+            let portrait_box = egui::Rect::from_min_size(
+                egui::pos2(badge.left(), badge.top() - 50.0),
+                egui::vec2(50.0, 50.0),
+            );
+            let box_corners = [
+                portrait_box.left_top(),
+                portrait_box.right_top(),
+                portrait_box.left_bottom(),
+                portrait_box.right_bottom(),
+            ];
+            shapes
+                .iter()
+                .filter(|clipped| match &clipped.shape {
+                    egui::Shape::LineSegment { points, stroke } => {
+                        stroke.color == Palette::DARK.candidate_corners
+                            && box_corners.iter().any(|corner| points.contains(corner))
+                    }
+                    _ => false,
+                })
+                .count()
+        };
+
+    view.assign = Some(Assign::Target {
+        side: InstructionSide::Defence,
+        index: 0,
+    });
+    let (nodes, shapes) = window.pitch_paint(version, &mut tactics, &mut view, &roster);
+    let centres = centres_of(canvas_rect(&nodes), &players);
+    let arms: Vec<usize> = (0..11)
+        .map(|index| arms_at(&shapes, &centres, index))
+        .collect();
+    assert_eq!(
+        arms.iter().filter(|&&count| count > 0).count(),
+        10,
+        "every marker but the keeper's: {arms:?}"
+    );
+    assert_eq!(arms[keeper], 0, "the keeper carries none");
+    assert!(
+        arms.iter().all(|&count| count == 0 || count == 8),
+        "four corner arms a marker: {arms:?}"
+    );
+
+    view.assign = Some(Assign::Target {
+        side: InstructionSide::Attack,
+        index: 0,
+    });
+    let (nodes, shapes) = window.pitch_paint(version, &mut tactics, &mut view, &roster);
+    let centres = centres_of(canvas_rect(&nodes), &players);
+    let arms: Vec<usize> = (0..11)
+        .map(|index| arms_at(&shapes, &centres, index))
+        .collect();
+    assert_eq!(arms, vec![8; 11], "Defensive marks all eleven");
 }
 
 // The selected marker's corner brackets frame his portrait's box with

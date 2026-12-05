@@ -2,7 +2,7 @@ use egui::accesskit::{self, Role};
 
 use super::*;
 use crate::tactics::TacticsView;
-use crate::tactics::tests::{click, group_box, label_bounds};
+use crate::tactics::tests::{click, group_box, label_bounds, named_roster};
 use crate::test_support::{
     Headless, button_labels, centre, chip_under, combo_row, entry_id, fixture_rows,
     fixture_tactics, named_assignments, pointer_at, roster_rows,
@@ -1237,7 +1237,8 @@ fn a_fitting_target_hovers_the_pick_hint() {
         .expect("PES 21 has instructions")[0];
     attack.instruction = instruction::encode(version, Instruction::CounterTarget).expect("stored");
     attack.player = 30;
-    tactics.starting_eleven[0] = 30;
+    // Slot 30 an outfielder: the keeper's slot stays the fixture's own.
+    tactics.starting_eleven[1] = 30;
     let mut view = TacticsView::default();
     let rows = fixture_rows(version);
     let roster = roster_rows(&rows);
@@ -1260,7 +1261,89 @@ fn a_fitting_target_hovers_the_pick_hint() {
             &mut view,
             &roster,
         ),
-        Some("The instruction's target: click, then a pitch player".to_owned()),
+        Some("The instruction's target: click, then an outfield player".to_owned()),
         "a chip that fits hovers the pick's hint"
+    );
+
+    // Defensive's pick takes a pitch player, the keeper among them.
+    tactics.presets[0]
+        .attack_instructions
+        .as_mut()
+        .expect("instructions")[0]
+        .instruction = instruction::encode(version, Instruction::Defensive).expect("stored");
+    let (nodes, _) = window.tactics(version, &mut tactics, &mut view, &roster, vec![]);
+    let chip = chip_under(&nodes, combo_row(&nodes, 0)[0]);
+    assert_eq!(
+        window.tactics_tooltip(
+            centre(chip),
+            "The instruction's target",
+            version,
+            &mut tactics,
+            &mut view,
+            &roster,
+        ),
+        Some("The instruction's target: click, then a pitch player".to_owned()),
+        "Defensive's pick hovers the pitch-player hint"
+    );
+}
+
+// A Counter Target whose target byte names the keeper reads
+// "Unassigned" — PES 2019's picker offers the ten outfield players
+// alone — while Defensive and Anchoring still name him, and an
+// outfielder under Counter Target reads his name. The keeper is a
+// roster slot, not the GK formation slot's index: the swapped-in
+// eleven proves the comparison reads `starting_eleven`.
+#[test]
+fn a_keeper_under_counter_target_reads_unassigned() {
+    let version = PesVersion::Pes21;
+    let mut tactics = fixture_tactics(version);
+    // A non-identity eleven: the keeper's roster slot is no index.
+    tactics.starting_eleven.swap(0, 4);
+    let keeper = crate::tactics::keeper(&tactics, 0).expect("the fixture fields a keeper");
+    assert_eq!(
+        keeper, 4,
+        "premise: the keeper is the swapped-in starter's roster slot"
+    );
+    let rows = named_roster();
+    let roster = roster_rows(&rows);
+    for instruction in [
+        Instruction::CounterTarget,
+        Instruction::Defensive,
+        Instruction::Anchoring,
+    ] {
+        let expected = if instruction == Instruction::CounterTarget {
+            "Unassigned".to_owned()
+        } else {
+            name_at(&roster, keeper).to_owned()
+        };
+        assert_eq!(
+            target_text(Some(instruction), keeper, Some(keeper), &roster),
+            expected,
+            "{instruction:?} with the keeper's slot"
+        );
+    }
+    let outfielder = tactics.starting_eleven[1];
+    assert_ne!(outfielder, keeper, "premise: another starter");
+    assert_eq!(
+        target_text(
+            Some(Instruction::CounterTarget),
+            outfielder,
+            Some(keeper),
+            &roster
+        ),
+        name_at(&roster, outfielder),
+        "an outfielder under Counter Target reads his name"
+    );
+    // A wrong impl comparing the GK formation slot's index would read
+    // roster slot 0 as the keeper.
+    assert_eq!(
+        target_text(Some(Instruction::CounterTarget), 0, Some(keeper), &roster),
+        "Player 01",
+        "slot 0 is an outfielder now"
+    );
+    assert_eq!(
+        shown_target(Some(Instruction::CounterTarget), keeper, Some(keeper)),
+        NO_TARGET,
+        "the shown byte is none"
     );
 }

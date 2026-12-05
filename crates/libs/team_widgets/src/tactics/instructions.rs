@@ -118,6 +118,7 @@ fn target_chip(
     version: PesVersion,
     mode: Assign,
     entry: &AdvancedInstruction,
+    keeper: Option<u8>,
     view: &mut TacticsView,
     roster: &[RosterRow<'_>],
 ) {
@@ -133,12 +134,14 @@ fn target_chip(
     let text = if current.is_none() {
         "No target".to_owned()
     } else {
-        target_text(current, entry.player, roster)
+        target_text(current, entry.player, keeper, roster)
     };
     let title = if marking {
         "Its target is an opponent, picked in a match"
     } else if !targetable {
         "This instruction takes no target"
+    } else if current == Some(Instruction::CounterTarget) {
+        "The instruction's target: click, then an outfield player"
     } else {
         "The instruction's target: click, then a pitch player"
     };
@@ -152,6 +155,19 @@ fn target_chip(
     }
 }
 
+/// What the instruction table reads beyond the preset on screen: the
+/// preset's keeper roster slot (`super::keeper`), which the chips read
+/// a Counter Target's target through (`shown_target`), and the active
+/// ruleset's illegal-formations flag, which the combos' lists follow.
+pub(super) struct TableContext {
+    /// The shown preset's keeper roster slot, `None` where it fields
+    /// none.
+    pub(super) keeper: Option<u8>,
+    /// The ruleset's flag: its cup's Edit mode lists the whole table
+    /// on both sides' combos.
+    pub(super) illegal_formations: bool,
+}
+
 /// The "Advanced instructions" group's grid (the draft's `.tacinstr`,
 /// PES 17+): the headers Attack and Defence over their two equal
 /// columns, each instruction's number weak beside its two combos and
@@ -160,8 +176,8 @@ fn target_chip(
 /// NN+` tooltip instead of disabled rows. The panel's heading is the
 /// caller's `panel`. `opened` is the same preset as the file was
 /// opened or last saved, whose entries' target bytes each combo puts
-/// back. `illegal_formations` is the active ruleset's flag, handed on
-/// to the combos' lists.
+/// back. `context` is what the chips and combos read beyond the preset
+/// (`TableContext`).
 pub(super) fn instruction_table(
     ui: &mut egui::Ui,
     version: PesVersion,
@@ -169,7 +185,7 @@ pub(super) fn instruction_table(
     opened: Option<&TacticsPreset>,
     view: &mut TacticsView,
     roster: &[RosterRow<'_>],
-    illegal_formations: bool,
+    context: TableContext,
 ) {
     let (Some(attack), Some(defence)) = (
         preset.attack_instructions.as_mut(),
@@ -247,7 +263,7 @@ pub(super) fn instruction_table(
                 side,
                 entry,
                 opened_target,
-                illegal_formations,
+                context.illegal_formations,
             );
         }
         top += combo_height + INSTR_ROW_GAP;
@@ -268,6 +284,7 @@ pub(super) fn instruction_table(
                 version,
                 Assign::Target { side, index },
                 &entries[index],
+                context.keeper,
                 view,
                 roster,
             );
@@ -290,37 +307,55 @@ pub(super) fn instruction_table(
 pub(super) fn instruction_at(
     version: PesVersion,
     tactics: &TeamTactics,
-    preset: u8,
+    preset: usize,
     side: InstructionSide,
-    index: u8,
+    index: usize,
 ) -> Option<Instruction> {
-    let preset = tactics.presets.get(usize::from(preset))?;
+    let preset = tactics.presets.get(preset)?;
     let entries = match side {
         InstructionSide::Attack => &preset.attack_instructions,
         InstructionSide::Defence => &preset.defence_instructions,
     };
-    let entry = entries.as_ref()?.get(usize::from(index))?;
+    let entry = entries.as_ref()?.get(index)?;
     instruction::decode(version, entry.instruction)
         .ok()
         .flatten()
 }
 
+/// The target byte as it reads: `NO_TARGET` for a Counter Target whose
+/// stored byte names the preset's keeper — PES 2019's picker offers the
+/// ten outfield players alone and shows such a target as none, though
+/// the file keeps the byte — and the byte itself under every other
+/// instruction, Defensive and Anchoring taking a pitch player.
+pub(crate) fn shown_target(instruction: Option<Instruction>, target: u8, keeper: Option<u8>) -> u8 {
+    if instruction == Some(Instruction::CounterTarget) && Some(target) == keeper {
+        NO_TARGET
+    } else {
+        target
+    }
+}
+
 /// The target chip's text under the instruction in force: "An opponent"
 /// for a held Tight Marking (its byte is the opposing formation's slot,
 /// not one of ours), "No target" under an instruction that takes none
-/// (the game reads no target there), "Unassigned" for an unset byte,
-/// the roster slot's name else — `target_chip`'s text and the
-/// unsaved-changes row's one wording, so the two cannot drift.
+/// (the game reads no target there), "Unassigned" for an unset byte —
+/// and for a Counter Target whose byte names the keeper, which
+/// `shown_target` reads as none — the roster slot's name else.
+/// `keeper` is the shown preset's (`super::keeper`); `target_chip`'s
+/// text and the unsaved-changes row's one wording, so the two cannot
+/// drift.
 pub(crate) fn target_text(
     instruction: Option<Instruction>,
     target: u8,
+    keeper: Option<u8>,
     roster: &[RosterRow<'_>],
 ) -> String {
+    let shown = shown_target(instruction, target, keeper);
     match instruction {
         Some(Instruction::TightMarking) => "An opponent".to_owned(),
         Some(inst) if !inst.takes_player() => "No target".to_owned(),
-        _ if target == NO_TARGET => "Unassigned".to_owned(),
-        _ => name_at(roster, target).to_owned(),
+        _ if shown == NO_TARGET => "Unassigned".to_owned(),
+        _ => name_at(roster, shown).to_owned(),
     }
 }
 

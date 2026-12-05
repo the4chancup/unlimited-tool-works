@@ -465,6 +465,69 @@ fn a_target_chip_then_a_marker_click_writes_the_target_and_disarms() {
     assert_eq!(view.assign, None, "and the mode disarms");
 }
 
+// Under Counter Target the keeper is no candidate: his marker's click
+// writes nothing and the pick stays armed; an outfielder's click writes
+// him and disarms.
+#[test]
+fn a_counter_target_pick_refuses_the_keeper_and_stays_armed() {
+    // The window is wide enough to hold the whole chips row.
+    let mut window = Headless::sized(1400.0, 1100.0);
+    let version = PesVersion::Pes21;
+    let mut tactics = fixture_tactics(version);
+    // Defence 1 Counter Target, its pick unset; the fixture's identity
+    // eleven makes the keeper roster slot 0 at formation slot 0.
+    tactics.presets[0]
+        .defence_instructions
+        .as_mut()
+        .expect("PES 21 has instructions")[0]
+        .instruction =
+        instruction::encode(version, Instruction::CounterTarget).expect("PES 21 stores it");
+    tactics.presets[0]
+        .defence_instructions
+        .as_mut()
+        .expect("instructions")[0]
+        .player = u8::MAX;
+    assert_eq!(
+        tactics.starting_eleven[0], 0,
+        "premise: the fixture's keeper is roster slot 0"
+    );
+    let mut view = TacticsView::default();
+    let rows = fixture_rows(version);
+    let roster = roster_rows(&rows);
+    let formation = tactics.presets[0].formations[0].clone();
+
+    // Arm the chip, then click the keeper's marker: nothing is written
+    // and the pick stays armed.
+    let (nodes, _) = window.settings(version, &mut tactics, &mut view, &roster, vec![]);
+    let chip = chip_under(&nodes, combo_row(&nodes, 0)[1]);
+    let (_, _) = window.click_settings(centre(chip), version, &mut tactics, &mut view, &roster);
+    assert!(view.assign.is_some(), "armed");
+    let (nodes, _) = window.pitch(version, &mut tactics, &mut view, &roster, vec![]);
+    let at = marker_point(&nodes, &formation.players, 0);
+    let before = tactics.clone();
+    let (_, changed) = window.click_pitch(at, version, &mut tactics, &mut view, &roster);
+    assert!(!changed, "the keeper's click writes nothing");
+    assert_eq!(tactics, before, "the record is as it was");
+    assert!(view.assign.is_some(), "the pick stays armed");
+
+    // An outfielder's click writes him and disarms.
+    let (nodes, _) = window.pitch(version, &mut tactics, &mut view, &roster, vec![]);
+    let at = marker_point(&nodes, &formation.players, 3);
+    let starter = tactics.starting_eleven[3];
+    let (_, changed) = window.click_pitch(at, version, &mut tactics, &mut view, &roster);
+    assert!(changed, "the outfielder's click writes the record");
+    assert_eq!(
+        tactics.presets[0]
+            .defence_instructions
+            .as_ref()
+            .expect("instructions")[0]
+            .player,
+        starter,
+        "the outfielder's roster slot is the target"
+    );
+    assert_eq!(view.assign, None, "and the mode disarms");
+}
+
 // The popover's slot is of the preset it opened on: a preset switch
 // closes it (a formation switch is
 // `the_popover_closes_when_the_formation_changes`'s case).

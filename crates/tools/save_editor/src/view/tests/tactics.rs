@@ -2804,6 +2804,124 @@ fn the_instruction_target_is_picked_on_the_pitch() {
     );
 }
 
+// SE-GUI-110
+#[test]
+fn a_keeper_made_after_the_pick_reads_unassigned_and_refuses_the_pick() {
+    let path = fixture(PesVersion::Pes21, "counter_target_keeper_701");
+    let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes21)).unwrap();
+    {
+        let encode = |inst| {
+            pes_savefile::schema::instruction::encode(PesVersion::Pes21, inst)
+                .expect("PES 21 stores it")
+        };
+        let preset = &mut file.team_mut(701).unwrap().tactics.presets[0];
+        preset
+            .attack_instructions
+            .as_mut()
+            .expect("PES 21 stores instructions")[0]
+            .instruction = encode(Instruction::Defensive);
+        preset.defence_instructions.as_mut().expect("instructions")[0].instruction =
+            encode(Instruction::CounterTarget);
+        preset.defence_instructions.as_mut().expect("instructions")[0].player = u8::MAX;
+    }
+    file.save(&path).unwrap();
+    let mut view = SaveView::new();
+    view.open(&path);
+    let mut window = Headless::sized(DEFAULT_PANE.x, DEFAULT_PANE.y);
+    open_team_view(&mut window, &mut view, 701);
+    let defence_target = |view: &SaveView| {
+        team_entry(view, 701).tactics.presets[0]
+            .defence_instructions
+            .as_ref()
+            .expect("instructions")[0]
+            .player
+    };
+
+    // Defence 1's chip arms the pick; a click on formation slot 5's
+    // starter writes his roster slot as the target.
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let chip = chip_under(&nodes, instruction_combos(&nodes)[0][1]);
+    click(&mut window, chip, &mut view);
+    let canvas = canvas_of(&nodes);
+    let players = team_entry(&view, 701).tactics.presets[0].formations[0].players;
+    let starter = team_entry(&view, 701).tactics.starting_eleven[5];
+    let at = marker_point(canvas, &players, 5).expect("a point on the marker a click can reach");
+    click_at(&mut window, at, &mut view);
+    assert_eq!(
+        defence_target(&view),
+        starter,
+        "the clicked starter is the target"
+    );
+
+    // He is made the keeper through his popover's Make GK.
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let canvas = canvas_of(&nodes);
+    let players = team_entry(&view, 701).tactics.presets[0].formations[0].players;
+    let at = marker_point(canvas, &players, 5).expect("a point on the marker a click can reach");
+    click_at(&mut window, at, &mut view);
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    click(
+        &mut window,
+        node_labeled(&nodes, Role::Button, "Make GK"),
+        &mut view,
+    );
+    assert_eq!(
+        team_entry(&view, 701).tactics.starting_eleven[0],
+        starter,
+        "he sits in the keeper's slot now"
+    );
+
+    // The chip reads Unassigned; the byte keeps his roster slot.
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let chip = chip_under(&nodes, instruction_combos(&nodes)[0][1]);
+    assert_eq!(chip.label(), Some("Unassigned"), "the keeper reads as none");
+    assert_eq!(defence_target(&view), starter, "the file keeps its byte");
+
+    // The pick armed again, the keeper's click leaves the byte and the
+    // armed mode both.
+    click(&mut window, chip, &mut view);
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let chip = chip_under(&nodes, instruction_combos(&nodes)[0][1]);
+    assert_eq!(chip.toggled(), Some(accesskit::Toggled::True), "armed");
+    let canvas = canvas_of(&nodes);
+    let players = team_entry(&view, 701).tactics.presets[0].formations[0].players;
+    let at = marker_point(canvas, &players, 0).expect("a point on the keeper's marker");
+    click_at(&mut window, at, &mut view);
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let chip = chip_under(&nodes, instruction_combos(&nodes)[0][1]);
+    assert_eq!(
+        chip.toggled(),
+        Some(accesskit::Toggled::True),
+        "still armed"
+    );
+    assert_eq!(
+        defence_target(&view),
+        starter,
+        "the keeper's click wrote nothing"
+    );
+
+    // Defensive's pick takes a pitch player: disarm, arm Attack 1's
+    // chip, and the keeper's click makes him its target.
+    click(&mut window, chip, &mut view);
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let chip = chip_under(&nodes, instruction_combos(&nodes)[0][0]);
+    click(&mut window, chip, &mut view);
+    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let canvas = canvas_of(&nodes);
+    let players = team_entry(&view, 701).tactics.presets[0].formations[0].players;
+    let at = marker_point(canvas, &players, 0).expect("a point on the keeper's marker");
+    click_at(&mut window, at, &mut view);
+    assert_eq!(
+        team_entry(&view, 701).tactics.presets[0]
+            .attack_instructions
+            .as_ref()
+            .expect("instructions")[0]
+            .player,
+        starter,
+        "Defensive takes the keeper"
+    );
+}
+
 // A Defence combo's list follows the active ruleset: under DBC7,
 // which allows illegal formations, it offers the whole table and an
 // attacking instruction is a pick; under /vg/ League 27, which does

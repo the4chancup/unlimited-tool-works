@@ -696,14 +696,18 @@ pub fn pitch(
                 still_for = Some(still_for.map_or(until, |min: f32| min.min(until)));
             }
         };
+        let paint = MarkerPaint {
+            version,
+            tactics: &*tactics,
+            view: &*view,
+            roster,
+        };
         for index in order {
             if Some(index) != dragged {
                 record(paint_marker(
                     &painter,
                     palette,
-                    tactics,
-                    view,
-                    roster,
+                    &paint,
                     Spot {
                         index,
                         slot: players[index],
@@ -732,9 +736,7 @@ pub fn pitch(
             record(paint_marker(
                 &painter,
                 palette,
-                tactics,
-                view,
-                roster,
+                &paint,
                 Spot {
                     index,
                     slot: shown,
@@ -852,6 +854,12 @@ pub fn still_pitch(
         .players
         .map(|slot| clamp_centre(badge_centre(canvas.min, slot), canvas));
     let order = draw_order(&centres);
+    let paint = MarkerPaint {
+        version,
+        tactics,
+        view: &view,
+        roster,
+    };
     for index in order {
         let spot = Spot {
             index,
@@ -859,7 +867,7 @@ pub fn still_pitch(
             centre: centres[index],
         };
         // Still names never move, so there is no next move to wait for.
-        paint_marker(&painter, palette, tactics, &view, roster, spot, 0.0);
+        paint_marker(&painter, palette, &paint, spot, 0.0);
     }
     paint_formation_name(&painter, canvas, formation, palette);
     for index in order {
@@ -1397,6 +1405,22 @@ fn marker(
     response
 }
 
+/// What `paint_marker` reads of the frame besides the spot: the save's
+/// version (the armed pick's instruction decode, `Assign::takes`), the
+/// record, the view and the roster the names come from.
+#[derive(Clone, Copy)]
+struct MarkerPaint<'a> {
+    /// The save's version.
+    version: PesVersion,
+    /// The record the marker's starter, join fill and captain read.
+    tactics: &'a TeamTactics,
+    /// The view the armed mode, the popover, the portraits and the name
+    /// scroll read.
+    view: &'a TacticsView,
+    /// The roster the names, portraits, medals and overalls read.
+    roster: &'a [RosterRow<'a>],
+}
+
 /// One marker painted (the draft's `drawPitch` body): the portrait
 /// (none while `view.portraits` is off), the
 /// badge with the position's abbreviation in its group's colour, the
@@ -1413,12 +1437,16 @@ fn marker(
 fn paint_marker(
     painter: &egui::Painter,
     palette: &Palette,
-    tactics: &TeamTactics,
-    view: &TacticsView,
-    roster: &[RosterRow<'_>],
+    paint: &MarkerPaint,
     spot: Spot,
     seconds: f32,
 ) -> Option<f32> {
+    let MarkerPaint {
+        version,
+        tactics,
+        view,
+        roster,
+    } = *paint;
     let roster_slot = tactics.starting_eleven[spot.index];
     let badge = badge_rect(spot.centre);
     let radius = painter
@@ -1565,7 +1593,7 @@ fn paint_marker(
         Some(palette.selected_corners)
     } else if view
         .assign
-        .is_some_and(|assign| assign.takes(tactics, roster_slot))
+        .is_some_and(|assign| assign.takes(version, tactics, view.preset.min(2), roster_slot))
     {
         Some(palette.candidate_corners)
     } else {
