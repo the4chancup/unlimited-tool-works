@@ -2877,10 +2877,17 @@ const versionInstructions = v => v < 17 ? [] : v === 17 ? INSTRUCTIONS.slice(0, 
 // Patch's Edit mode puts any instruction on any slot.
 const instructionsFor = (v, side) => versionInstructions(v).filter(x => x !== "tight_marking"
   && (x === "off" || illegalFormations() || DEFENDING.includes(x) === (side === "defence")));
-// Instructions whose target-player field applies (the original's rule: the
-// player combo enables for Counter Target on 17, Counter Target or Defensive
-// on 18+).
-const takesTarget = ins => ins === "counter_target" || ins === "defensive";
+// Instructions whose target-player field applies (pes_savefile's
+// `Instruction::takes_player`).
+const takesTarget = ins => ins === "counter_target" || ins === "defensive" || ins === "anchoring";
+// The target byte instruction i of `side` held when the file was opened or
+// last saved (the unsaved-changes baseline): the game leaves its own byte
+// under an instruction that takes no target, so a pick of one puts it back.
+const openedTarget = (t, side, i) => {
+  const base = JSON.parse(S.baseline).find(b => b.id === t.id);
+  const e = base && base.tactics.presets[S.tac.preset].instructions[side][i];
+  return e ? e.player : 255;
+};
 // Counter Target's target is one of the ten outfield players: PES 2019's picker
 // lists them alone, and shows a keeper stored as the target as OFF.
 const outfieldTarget = ins => ins === "counter_target";
@@ -7644,7 +7651,9 @@ function tacticsTab(t) {
     return [combo((ins.includes(e.instruction) ? ins : ins.concat([e.instruction]))
         .map(x => [x, INSTRUCTION_LABEL[x] || titleCase(x)]),
         e.instruction, v => { edit(label, () => {
-          e.instruction = v; if (!takesTarget(v)) e.player = 255; }); render(); }),
+          const held = e.instruction; e.instruction = v;
+          if (!takesTarget(v)) e.player = openedTarget(t, side, i);
+          else if (!takesTarget(held)) e.player = 255; }); render(); }),
       pick];
   };
   // One grid: the Attack and Defence headers, then per instruction its
