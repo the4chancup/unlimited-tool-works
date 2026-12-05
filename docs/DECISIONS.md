@@ -21363,3 +21363,15 @@ version would wait on looks at the other five, for a value no real export on the
 machine holds.
 Plan: `spec/pes_savefile/model.md` "Colours and two-bit lists" and
 `spec/aesthetics_export/settings_toml.md` "The document" edited.
+
+## 2026-12-05 — save_editor — Counter Target's target is an outfield player
+Decision: while Counter Target's target is being picked, the keeper carries no pick marks and a
+click on him does nothing. A Counter Target whose target is the keeper shows Unassigned, and the
+file keeps its byte. Defensive and Anchoring still offer every starter. This holds on every
+version.
+Why: PES 2019's picker lists the ten outfield players only and shows a keeper stored as the
+target as OFF, so showing his name would claim a target the game does not use. The byte is kept,
+not cleared, because the editor writes no change the member did not make. Only PES 2019 and only
+Counter Target were looked at: a rule per version or per instruction would wait on looks at the
+others.
+Plan: `plans/save_editor.md` "the target-player pick" paragraph and SE-GUI-110 edited.

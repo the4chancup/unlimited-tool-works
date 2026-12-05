@@ -2881,6 +2881,9 @@ const instructionsFor = (v, side) => versionInstructions(v).filter(x => x !== "t
 // player combo enables for Counter Target on 17, Counter Target or Defensive
 // on 18+).
 const takesTarget = ins => ins === "counter_target" || ins === "defensive";
+// Counter Target's target is one of the ten outfield players: PES 2019's picker
+// lists them alone, and shows a keeper stored as the target as OFF.
+const outfieldTarget = ins => ins === "counter_target";
 // sample wording: the instruction display labels.
 const INSTRUCTION_LABEL = { off: "Unassigned", hug_the_touchline: "Hug the Touchline",
   false_no_9: "False No. 9", false_full_backs: "False Full-Backs",
@@ -6714,10 +6717,14 @@ function swapBench(t, i, j) {
 // Make GK: the picked player's roster index takes the GK formation slot, the
 // keeper takes his (the formation slots keep their positions and coords; the
 // game forces the GK's spot itself).
+const keeperSlot = t => tacFormation(t).players.findIndex(s => s.position === "GK");
+// The roster index an instruction's target shows: none (255) for a keeper
+// under Counter Target, which the game shows as OFF.
+const shownTarget = (t, e) => outfieldTarget(e.instruction)
+  && e.player === t.tactics.starting_eleven[keeperSlot(t)] ? 255 : e.player;
 function makeGk(t, i) {
   edit("Make GK", () => {
-    const f = tacFormation(t).players;
-    const gk = f.findIndex(s => s.position === "GK");
+    const gk = keeperSlot(t);
     if (gk < 0 || gk === i) return;
     const s = t.tactics.starting_eleven, tmp = s[gk]; s[gk] = s[i]; s[i] = tmp;
   });
@@ -6743,6 +6750,8 @@ function assignClick(t, fieldIdx) {
   }
   if (a.kind === "target") {
     const e = tacPreset(t).instructions[a.side][a.i];
+    // The keeper takes no Counter Target: his click does nothing, the pick stays armed.
+    if (outfieldTarget(e.instruction) && fieldIdx === keeperSlot(t)) return true;
     if (e.player !== roster) edit("Assign " + a.label, () => { e.player = roster; });
     S.assign = null;
     render();
@@ -7149,6 +7158,10 @@ function paintPitch(g, t, f0, live) {
   const target = d && d.moved ? dropTarget(t, d.px, d.py, d.i)
     : live && S.lineupOver !== undefined ? S.lineupOver : -1;
   const crosses = [];
+  // A Counter Target pick marks the outfield players alone.
+  const a = live ? S.assign : null;
+  const keeperOut = a && a.kind === "target"
+    && outfieldTarget(tacPreset(t).instructions[a.side][a.i].instruction);
   for (const i of order) {
     const s = f[i], roster = tac.starting_eleven[i], p = rosterPlayer(t, roster);
     const dragged = d && d.i === i && d.moved;
@@ -7235,7 +7248,7 @@ function paintPitch(g, t, f0, live) {
     }
     if (!live) continue;
     if (S.slotPop && S.slotPop.i === i) corners(g, x, y, "#14fbff");
-    else if (S.assign) corners(g, x, y, "#ff4e7f");
+    else if (S.assign && !(keeperOut && s.position === "GK")) corners(g, x, y, "#ff4e7f");
   }
   g.globalAlpha = 1;
   // The formation's name at the pitch's bottom left, as the screen writes it,
@@ -7620,12 +7633,13 @@ function tacticsTab(t) {
     const marking = e.instruction === "tight_marking";
     const pick = h("button", { class: "rolechip" + (armed ? " armed" : ""),
         disabled: !targetable, id: "target-" + side + "-" + i,
-        title: targetable ? "The instruction's target: click, then a pitch player"
+        title: targetable ? "The instruction's target: click, then "
+            + (outfieldTarget(e.instruction) ? "an outfield player" : "a pitch player")
           : marking ? "Its target is an opponent, picked in a match" : "This instruction takes no target",
         onclick: () => { S.assign = armed ? null
           : { kind: "target", side, i, label: label + "'s target" }; S.slotPop = null; render(); } },
       marking ? "An opponent" : !targetable ? "No target"
-        : e.player === 255 ? "Unassigned" : playerName(rosterPlayer(t, e.player)));
+        : shownTarget(t, e) === 255 ? "Unassigned" : playerName(rosterPlayer(t, e.player)));
     // The instruction's combo, then its target under it.
     return [combo((ins.includes(e.instruction) ? ins : ins.concat([e.instruction]))
         .map(x => [x, INSTRUCTION_LABEL[x] || titleCase(x)]),
@@ -7788,7 +7802,7 @@ function presetLines(t, pre) {
   if (v >= 17) {
     const side = (key, name) => pre.instructions[key].flatMap((e, i) => [
       [name + " " + (i + 1), INSTRUCTION_LABEL[e.instruction] || titleCase(e.instruction)],
-      ...(takesTarget(e.instruction) && e.player !== 255
+      ...(takesTarget(e.instruction) && shownTarget(t, e) !== 255
         ? [["", "↳ " + playerName(rosterPlayer(t, e.player))]] : [])]);
     lines.push(null, ["Advanced instructions"], ...side("attack", "Attack"), ...side("defence", "Defence"));
   }
