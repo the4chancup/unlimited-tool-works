@@ -34,14 +34,13 @@
 
 const FILE_EXPLORER_CSS = `
   .center.fe-view { overflow: hidden; padding: 0; }
-  .fe-args { display: flex; align-items: center; gap: 8px; padding: 4px 8px; }
   .fe-args .path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fe-args .gap { flex: 1; }
-  .fe-missing { display: flex; align-items: center; gap: 8px; padding: 4px 8px; color: var(--warn);
-    border-bottom: 1px solid var(--stroke); }
+  .fe-missing { color: var(--warn); }
   .fe-missing .text { flex: 1; min-width: 0; }
   .fe-body { flex: 1; min-height: 0; display: flex; }
-  .fe-tree { width: 400px; flex: none; overflow: auto; padding: 4px 8px 8px;
+  /* 400: the left panel's default width, sample; egui's panel is resizable, the draft's fixed. */
+  .fe-tree { width: 400px; flex: none; overflow: auto; padding: 8px;
     border-right: 1px solid var(--stroke); }
   .fe-tree details { margin: 0; }
   .fe-tree summary { white-space: nowrap; }
@@ -56,17 +55,19 @@ const FILE_EXPLORER_CSS = `
      changed row. */
   .fe-frow.changed { background: var(--changed); border-radius: 2px; }
   .fe-file { flex: 1; min-width: 0; overflow: auto; padding: 8px; }
-  .fe-file h2 { margin: 0 0 2px; }
-  .fe-file .grid td:first-child { color: #6e6e6e; padding-right: 12px; vertical-align: top; }
-  .fe-file .buttons { display: flex; gap: 8px; margin: 8px 0; }
+  /* The file view's gaps are the theme's item spacing, 8 across and 3 down; a Grid's the same. */
+  .fe-file .grid { margin-top: 3px; }
+  .fe-file .grid td:first-child { color: #6e6e6e; padding-right: 8px; vertical-align: top; }
+  .fe-file .buttons { display: flex; gap: 8px; margin: 3px 0; }
   .fe-pic { image-rendering: pixelated; display: block;
-    background: var(--extreme); margin-top: 6px; }
-  .fe-hex { font-family: var(--font-mono); font-size: 12px; white-space: pre; margin-top: 6px; }
-  .fe-order td { padding: 1px 8px 1px 0; }
+    background: var(--extreme); margin-top: 3px; }
+  .fe-hex { font-family: var(--font-mono); font-size: 12px; white-space: pre; margin-top: 3px; }
+  .fe-order td { padding: 0 8px 3px 0; }
   .fe-order .gone { color: var(--error); }
   .fe-changes { border-top: 1px solid var(--stroke); }
   .fe-changes .list { padding: 0 8px; max-height: 120px; overflow: auto; }
   .fe-changes .crow { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .fe-changes .crow + .crow { margin-top: 3px; }
   .fe-changes .crow .mono { flex: none; }
   .fe-changes .crow .weak { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .fe-name input { width: 150px; }
@@ -218,10 +219,10 @@ function openSource(src) {
 function missingBanner() {
   const gone = missingCpks();
   if (F.src !== "install" || !gone.length) return null;
-  return h("div", { class: "fe-missing", "data-panel": "missing" }, "⚠",
+  return h("div", { class: "fe-missing top", "data-panel": "missing" }, "⚠",
     h("span", { class: "text" }, "DpFileList.bin lists ", h("span", { class: "mono" }, gone.map(c => c + ".cpk").join(", ")),
-      ", which download lacks, so the game loads none of download's CPKs. The tree shows Data's alone."),
-    button("Open the list", () => { F.sel = "#order"; render(); }));
+      ", which is not in download, so the game loads none of the CPKs in download. The tree shows only the files of the CPKs in Data."),
+    button("Open the list", () => select("#order")));
 }
 
 // ---- The tree ----
@@ -254,30 +255,33 @@ function tree() {
 function folderTitle(name, path) {
   return h("span", { class: "fe-dir" }, name, h("button", { class: "fx", title: "Every file under it, as the tree shows them",
     onclick: e => { e.preventDefault(); e.stopPropagation();
-      publishNotice("Extracted " + path + " to C:\\Users\\you\\Downloads\\" + name); } }, "Extract…"));
+      publishNotice("Extracted " + path + " to C:\\Users\\you\\Downloads\\" + name, null, "success"); } }, "Extract…"));
 }
 // A path's state in the member's changes, as its row's tooltip: null when it has none.
 function changeTip(path) {
   const ch = changeOf(path), copy = packedCopy(path);
   if (!ch && !copy) return null;
   const blocked = missingCpks().length
-    ? " While DpFileList.bin lists a CPK download lacks, the game loads none of download's CPKs." : "";
+    ? " While DpFileList.bin lists a CPK that is not in download, the game loads none of the CPKs in download." : "";
   return (ch && copy === ch ? "In your changes, packed into " + F.packed.name + ".cpk."
     : ch ? "In your changes, not packed yet: the game reads it once you pack."
     : "Taken out of your changes: the game reads " + F.packed.name + ".cpk's copy until you pack again.") + blocked;
 }
+const neverRead = n => "the game never reads " + (n === 1 ? "that copy" : "those copies");
 function fileRow(name, path, f) {
   const hs = holders(path, f), winner = hs.at(-1), hidden = hs.length - 1;
   const tip = F.src === "install" ? changeTip(path) : null;
   const row_ = fileRowOf(name, path, F.src === "install" ? cpkLabel(winner) : null, tip,
     hidden > 0 ? h("span", { class: "chip", title: "Also in " + hs.slice(0, -1).map(cpkLabel).join(", ")
-      + ", loaded before " + cpkLabel(winner) + ": the game never reads " + (hidden === 1 ? "that copy" : "those copies") }, "+" + hidden) : null);
+      + ", loaded before " + cpkLabel(winner) + ": " + neverRead(hidden) }, "+" + hidden) : null);
   if (tip) row_.classList.add("changed");
   return row_;
 }
+// A file opened from the tree or the changes' list: its view starts at mip level 0.
+const select = key => { F.sel = key; F.mip = 0; render(); };
 function fileRowOf(name, key, cpk, title, chip) {
   return h("div", { class: "fe-frow", title },
-    h("span", { class: "sel" + (F.sel === key ? " on" : ""), onclick: () => { F.sel = key; F.mip = 0; render(); } }, name),
+    h("span", { class: "sel" + (F.sel === key ? " on" : ""), onclick: () => select(key) }, name),
     chip, cpk ? h("span", { class: "cpk" }, cpk) : null);
 }
 
@@ -299,23 +303,25 @@ function fileView() {
   const facts = shown.size ? [["Size", bytes(shown.size)]] : [];
   if (!loose) facts.push(["From", F.src === "cpk" ? DT10.split("\\").at(-1)
     : hs.length ? cpkLabel(hs.at(-1)) : "your changes, not packed yet"]);
-  if (hs.length > 1) facts.push(["Hidden copies", h("span", { title: "Loaded before " + cpkLabel(hs.at(-1)) + ": the game never reads them" },
+  if (hs.length > 1) facts.push(["Hidden copies", h("span", { title: "Loaded before " + cpkLabel(hs.at(-1)) + ": " + neverRead(hs.length - 1) },
     hs.slice(0, -1).map(cpkLabel).join(", "))]);
   if (f.wesys) facts.push(["Wrapped", `WESYS (${f.wesys[0]}), ${bytes(f.wesys[1])} stored, ${bytes(f.wesys[2])} unwrapped`]);
   if (f.tex) facts.push(["Texture", `${f.tex[0]} × ${f.tex[1]}, ${f.tex[2]}, ${f.tex[3]} mip level${f.tex[3] === 1 ? "" : "s"}`]);
   if (ch) facts.push(["Your copy", ch.from + (ch.note ? ", " + ch.note : "")
     + (mine === ch ? "" : ": shown here once packed")]);
   box.append(...[h("h2", {}, name), loose ? null : h("div", { class: "mono weak" }, path),
-    h("table", { class: "grid", style: "margin-top:6px" }, facts.map(([k, v]) => h("tr", {}, h("td", {}, k), h("td", {}, v)))),
+    h("table", { class: "grid" }, facts.map(([k, v]) => h("tr", {}, h("td", {}, k), h("td", {}, v)))),
     h("div", { class: "buttons" },
-      loose ? null : button("Extract…", () => publishNotice("Extracted " + name + (f.wesys ? ", unwrapped," : "") + " to C:\\Users\\you\\Downloads")),
-      F.src === "install" ? button("Replace…", () => askImport(path), { disabled: !!F.pack, title: f.tex
+      loose ? null : button("Extract…", () => publishNotice("Extracted " + name + (f.wesys ? ", unwrapped," : "") + " to C:\\Users\\you\\Downloads", null, "success")),
+      F.src === "install" ? button("Replace…", () => { askImport(path); render(); }, { disabled: !!F.pack, title: f.tex
         ? `Pick a PNG or DDS: it is converted to ${f.tex[2]} with ${f.tex[3]} mip level${f.tex[3] === 1 ? "" : "s"}`
         : f.wesys ? `Pick the file unwrapped, as Extract writes it: it is wrapped again with this one's first three bytes`
         : "Pick a file to go into your CPK in this one's place" }) : null,
       ch ? button("Take out of your changes", () => { dropChange(path); render(); }, { disabled: !!F.pack }) : null,
-      f.tex ? button("Export as PNG…", () => publishNotice("Exported " + name.replace(/\.\w+$/, ".png") + " to C:\\Users\\you\\Downloads")) : null,
-      f.tex ? button("Export as DDS…", () => publishNotice("Exported " + name.replace(/\.\w+$/, ".dds") + " to C:\\Users\\you\\Downloads")) : null)]
+      f.tex ? button("Export as PNG…", () => publishNotice("Exported " + name.replace(/\.\w+$/, ".png") + ", " + levelText(f.tex, F.mip)
+        + ", to C:\\Users\\you\\Downloads", null, "success"), { title: "Writes the mip level shown, " + levelText(f.tex, F.mip) }) : null,
+      f.tex ? button("Export as DDS…", () => publishNotice("Exported " + name.replace(/\.\w+$/, ".dds") + " to C:\\Users\\you\\Downloads", null, "success"),
+        { title: "Writes the whole texture, every mip level" }) : null)]
     .filter(Boolean));
   if (f.tex) box.append(...textureView(shown));
   else if (shown.hex) box.append(hexView(shown));
@@ -324,6 +330,7 @@ function fileView() {
 }
 // A texture: its mip level picked in a combo, drawn nearest-neighbour in a 256-point box at the
 // texture's own proportions.
+const levelText = ([w, hgt], i) => `level ${i} (${Math.max(1, w >> i)} × ${Math.max(1, hgt >> i)})`;
 function textureView(f) {
   const [w, hgt, , mips] = f.tex;
   const levels = Array.from({ length: mips }, (_, i) => [String(i), `Level ${i}: ${Math.max(1, w >> i)} × ${Math.max(1, hgt >> i)}`]);
@@ -359,7 +366,7 @@ function orderView() {
   const rows = list.map((c, i) => h("tr", {},
     h("td", { class: "weak" }, String(i + 1)),
     h("td", { class: "mono" + (gone.has(c) ? " gone" : "") }, c + ".cpk"),
-    h("td", {}, gone.has(c) ? h("span", { class: "gone", title: "With a listed CPK missing, the game loads none of download's CPKs" }, "not in download")
+    h("td", {}, gone.has(c) ? h("span", { class: "gone", title: "With a listed CPK missing, the game loads none of the CPKs in download" }, "not in download")
       : F.packed && c === F.packed.name ? weak("yours") : null),
     h("td", {}, button("⏶", () => move(i, -1), { disabled: i === 0, title: "Load it earlier" }), " ",
       button("⏷", () => move(i, 1), { disabled: i === list.length - 1, title: "Load it later: its files win over the ones before" }), " ",
@@ -367,8 +374,8 @@ function orderView() {
   return [h("h2", {}, "Load order"), h("div", { class: "mono weak" }, installFolder() + "\\download\\DpFileList.bin"),
     h("p", {}, "The game loads these CPKs in this order: a file in a later CPK wins over the same file in an earlier one."),
     h("div", { class: "buttons" },
-      button("Add a CPK…", () => publishNotice("sample: a CPK of download picked here goes at the end")),
-      button("Write the list", () => { F.written = [...order()]; F.orderEdited = false; publishNotice("DpFileList.bin written" + BAK); render(); },
+      button("Add a CPK…", () => publishNotice("sample: a CPK of download picked here goes at the end", null, "info")),
+      button("Write the list", () => { F.written = [...order()]; F.orderEdited = false; publishNotice("DpFileList.bin written" + BAK, null, "success"); render(); },
         { disabled: !F.orderEdited, title: F.orderEdited ? "The old list is kept beside it as DpFileList.bin.bak" : "Nothing changed" })),
     h("table", { class: "grid fe-order" }, rows)];
 }
@@ -386,7 +393,8 @@ function conversion(target) {
     : /\.ftex$/i.test(target) ? "converted to FTEX, its mip levels made" : null;
 }
 // Replace… (`path` the file replaced) and Add a file… (no path): the file picked, and the game
-// path it goes to, which the member may change.
+// path it goes to, which the member may change. The window is named for the link; the caller
+// renders, since linkOpen runs inside a render.
 function askImport(path) {
   const pick = path ? (/\.ftex$/i.test(path) ? PICS + "dbg_p1_new.png" : "C:\\Users\\you\\Documents\\" + path.split("/").at(-1))
     : PICS + "dbg_p6.png";
@@ -398,14 +406,13 @@ function askImport(path) {
     h("p", {}, weak("sample: a native file dialog picks the file; this one stands for it.")),
     h("p", { class: "mono" }, pick),
     h("p", {}, "Goes into your changes as:"), target, note),
-    [button("Cancel", closeWindow), button(path ? "Replace" : "Add", () => {
+    [button("Cancel", () => { closeWindow(); render(); }), button(path ? "Replace" : "Add", () => {
       const to = target.value.trim();
       if (!to) return;
       dropChange(to);
       myChanges().push({ path: to, from: pick, note: conversion(to), pic: /\.ftex$/i.test(to) ? NEW_PIC : null });
-      F.sel = to;
-      closeWindow(); render();
-    })]);
+      closeWindow(); select(to);
+    })], path ? "replace" : "add");
 }
 function dropChange(path) {
   const list = myChanges(), i = list.findIndex(c => c.path === path);
@@ -428,12 +435,13 @@ function changesPanel() {
   const name = h("span", { class: "fe-name" + (clash ? " bad" : ""),
     title: clash ? "DpFileList.bin already lists " + clash + ".cpk: packing would replace it" : "Your CPK's name in download" },
     h("input", { type: "text", class: "mono", value: F.name, disabled: !!F.pack,
-      oninput: e => { F.name = e.target.value; }, onchange: () => render() }));
+      oninput: e => { F.name = e.target.value; },
+      onchange: e => { F.name = e.target.value.trim().replace(/\.cpk$/i, ""); render(); } }));
   const strip = F.pack ? `Packing · ${F.pack.done} of ${F.pack.total} files`
     : !list.length && F.packed ? `Your changes are empty: Remove deletes ${F.packed.name}.cpk and takes it out of DpFileList.bin`
-    : !list.length ? "No changes: Replace a file, or add one, to start your CPK"
+    : !list.length ? "No changes yet: pick a file in the tree and Replace it, or Add a file…"
     : pending ? `${list.length} file${s(list.length)} in your changes, ${pending} change${s(pending)} not packed yet`
-    : renamed ? `${list.length} file${s(list.length)}, packed into ${F.packed.name}.cpk: Pack writes them as ${typedName()}.cpk instead`
+    : renamed ? `${list.length} file${s(list.length)}, packed into ${F.packed.name}.cpk: Pack writes them as ${typedName()}.cpk and deletes ${F.packed.name}.cpk`
     : `${list.length} file${s(list.length)}, packed into ${F.packed.name}.cpk`;
   const remove = !list.length && F.packed;
   const can = !F.pack && (remove || ((pending || renamed) && !clash && typedName()));
@@ -441,19 +449,19 @@ function changesPanel() {
     ? button("Remove " + F.packed.name + ".cpk", removePacked, { disabled: !!F.pack,
       title: "Deletes it from download and takes it out of DpFileList.bin" })
     : button("Pack", startPack, { disabled: !can, title: !list.length ? "Your changes are empty"
-      : clash ? "Pick another name" : !pending && !renamed ? "Nothing changed since the last Pack"
+      : !typedName() ? "Type a name for your CPK" : clash ? "Pick another name" : !pending && !renamed ? "Nothing changed since the last Pack"
       : "Writes " + typedName() + ".cpk into download, last in DpFileList.bin unless you moved it" });
   pack.className = can ? "tc-upgrade" : "";
   const rows = [...list.map(c => h("div", { class: "crow" },
-      h("span", { class: "sel mono", onclick: () => { F.sel = c.path; render(); } }, c.path),
+      h("span", { class: "sel mono", onclick: () => select(c.path) }, c.path),
       weak(c.from.split("\\").at(-1) + (c.note ? ", " + c.note : "") + (packedCopy(c.path) === c ? "" : ", not packed")),
       button("Take out", () => { dropChange(c.path); render(); }, { disabled: !!F.pack }))),
-    ...taken.map(p => h("div", { class: "crow" }, h("span", { class: "sel mono", onclick: () => { F.sel = p; render(); } }, p),
+    ...taken.map(p => h("div", { class: "crow" }, h("span", { class: "sel mono", onclick: () => select(p) }, p),
       weak("taken out: removed from your CPK at the next Pack")))];
   return named(h("div", { class: "fe-changes" },
     rows.length ? h("div", { class: "list" }, collapsing("file-explorer/changes", "Your changes (" + list.length + ")", () => rows, true)) : null,
     h("div", { class: "tc-bar" }, weak("Your CPK"), name, weak(".cpk"), h("span", { class: "strip" }, strip),
-      button("Add a file…", () => askImport(null), { disabled: !!F.pack, title: "A file from disk, at a game path you type" }), pack)), "changes");
+      button("Add a file…", () => { askImport(null); render(); }, { disabled: !!F.pack, title: "A file from disk, at a game path you type" }), pack)), "changes");
 }
 const PACK_BLOCKER = { tool: "File explorer", reason: "Your CPK is being packed for this version" };
 function startPack() {
@@ -470,8 +478,10 @@ function startPack() {
     toolActivity("file-explorer", { done: F.pack.done, total: F.pack.total, elapsed: (Date.now() - F.pack.start) / 1000 });
     if (F.pack.done >= F.pack.total) {
       clearInterval(F.timer);
+      const old = F.packed && F.packed.name;
       finishPack(typedName(), F.pack.files);
-      publishNotice(F.packed.name + ".cpk packed into download" + BAK);
+      publishNotice(F.packed.name + ".cpk packed into download" + (old && old !== F.packed.name ? ", " + old + ".cpk deleted" : "")
+        + BAK, null, "success");
     }
     render();
   }, 700);
@@ -496,7 +506,7 @@ function removePacked() {
   F.written = written().filter(c => c !== name);
   if (F.order) F.order = F.order.filter(c => c !== name);
   F.packed = null;
-  publishNotice(name + ".cpk deleted from download and taken out of DpFileList.bin" + BAK);
+  publishNotice(name + ".cpk deleted from download and taken out of DpFileList.bin" + BAK, null, "success");
   render();
 }
 
@@ -557,8 +567,11 @@ function linkKeys() {
   if (D.listMissing) k.list = "missing";
   if (F.sel !== firstSel(F.src)) k.sel = F.sel === "#order" ? "order" : F.sel;
   if (F.packed) k.packed = "1";
+  const w = document.querySelector("#overlay .window[data-dlg]");
+  if (w && DLGS.includes(w.dataset.dlg)) k.dialog = w.dataset.dlg;
   return k;
 }
+const DLGS = ["replace", "add"];
 const linkWarn = what => console.warn("file-explorer link: " + what);
 function linkOpen(scr, keys) {
   syncVersion();
@@ -569,6 +582,12 @@ function linkOpen(scr, keys) {
   if (keys.sel !== undefined) {
     if (keys.sel === "order") F.sel = "#order"; else if (fileOf(keys.sel)) F.sel = keys.sel; else linkWarn("sel=" + keys.sel);
   }
+  // Replace is the selected file's; both dialogs belong to the install.
+  if (keys.dialog !== undefined) {
+    if (F.src === "install" && keys.dialog === "add") askImport(null);
+    else if (F.src === "install" && keys.dialog === "replace" && fileOf(F.sel)) askImport(F.sel);
+    else linkWarn("dialog=" + keys.dialog);
+  }
 }
 
 registerTool({ id: "file-explorer", css: FILE_EXPLORER_CSS, draw: drawView,
@@ -577,5 +596,7 @@ registerTool({ id: "file-explorer", css: FILE_EXPLORER_CSS, draw: drawView,
   shots: ["file_explorer/main", "file_explorer/main?sel=order", "file_explorer/main?list=missing",
     "file_explorer/main?packed=1", "file_explorer/main?open=cpk", "file_explorer/main?open=file",
     "file_explorer/main?sel=common%2Fcharacter0%2Fmodel%2Fcharacter%2Funiform%2Fteam%2FUniformParameter.bin",
-    "file_explorer/main?sel=Asset%2Fmodel%2Fcharacter%2Funiform%2Ftexture%2F%23windx11%2Fu0789g1.ftex&packed=1"] });
+    "file_explorer/main?sel=Asset%2Fmodel%2Fcharacter%2Funiform%2Ftexture%2F%23windx11%2Fu0789g1.ftex&packed=1",
+    "file_explorer/main?dialog=replace", "file_explorer/main?dialog=add",
+    "file_explorer/main?sel=common%2Fetc%2Fpesdb%2FStadiumWeight.bin&dialog=replace"] });
 })();

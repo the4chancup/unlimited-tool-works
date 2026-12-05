@@ -71,7 +71,10 @@ copies, not a list of source paths, because a source file moved or edited after 
 would change the CPK unseen; and a folder laid out as the game's paths is what a sider liveCPK
 folder is, so the later sider work (below) writes the same folder to another place. The folder
 keeps the name the member gave the CPK. Packing refuses a name that another listed CPK has,
-unless it is the one this folder packed last.
+unless it is the one this folder packed last. Packing under a new name replaces the CPK this
+folder packed last: the old file is deleted from `download/`, and its entry in `DpFileList.bin`
+takes the new name where it stood (at the end, if the member took it out of the list). That
+way the folder never leaves a second CPK of its own behind.
 
 **`DpFileList.bin`** is the one file the explorer writes in place, since the game reads it
 loose from `download/` to know which CPKs to load: the CPK of the member's own is added at its
@@ -89,7 +92,7 @@ for the explorer; the window's own work (the views, a hex view) is the slices'.
 |---|---|---|---|---|
 | Any file | its size, its CPK, a hex view | extracted, replaced | `cpk` | none |
 | WESYS-wrapped file | unwrapped | written back wrapped, with its own first three bytes | `wezlib` | a write that keeps those bytes: `compress` always writes `00 10 01`, which differs by version (`libs/pes_strings.md`), and `apk` keeps them in its own code |
-| DDS, FTEX | the picture, each mip level | exported as PNG or DDS; a PNG or DDS imported in its place, converted to the path's format (DDS on PES 15-17, FTEX on 18-21) with its mip levels made anew | `dds_convert`, `ftex` | none for whole textures |
+| DDS, FTEX | the picture, each mip level | exported as PNG (the mip level shown) or DDS (the whole texture); a PNG or DDS imported in its place, converted to the path's format (DDS on PES 15-17, FTEX on 18-21) with its mip levels made anew | `dds_convert`, `ftex` | none for whole textures |
 | apk menu pack | each texture, its named regions | a texture or a region's pixels replaced | `apk` | moving or resizing a region |
 | FPK, FPKD | the files inside, browsed as a folder | a file inside replaced, the package repacked | `fpk` | none |
 | FMDL | its texture paths | texture paths rewritten | `fmdl` (`ops::paths`) | other strings of its string table |
