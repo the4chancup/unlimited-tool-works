@@ -900,23 +900,16 @@ fn texport_bytes(session: &Session, id: u32) -> anyhow::Result<Vec<u8>> {
             Ok((player, file.player_record(player_id).ok_or_else(missing)?))
         })
         .collect::<anyhow::Result<Vec<(&PlayerEntry, &[u8])>>>()?;
-    // The salt's first 32 bytes become the file's key. Seeded with the
-    // team's and its players' ids as well as the clock, two teams exported
-    // in one instant still get different keys, as every file the game
-    // writes has its own.
+    // The salt gives a PES 2017 Texport's container its file key. Seeded
+    // with the team's and its players' ids as well as the clock, two teams
+    // exported in one instant still get different keys, as every file the
+    // game writes has its own.
     let ids: Vec<u8> = std::iter::once(id)
         .chain(players.iter().map(|(player, _)| player.id))
         .flat_map(u32::to_le_bytes)
         .collect();
     let salt = fresh_salt(&ids);
-    let texport = Texport::new(
-        file.version(),
-        team,
-        &records,
-        &players,
-        &salt,
-        file.serial(),
-    )?;
+    let texport = Texport::new(file.version(), team, &records, &players, file.serial())?;
     Ok(texport.to_bytes(&salt)?)
 }
 

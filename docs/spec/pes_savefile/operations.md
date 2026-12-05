@@ -1097,9 +1097,13 @@ table (`schema/texport.rs`). Two eras:
   lost the 21 players.
 - **18-21** (`.ted`, 8128 / 9648 / 14760 / 14820 bytes for 18 / 19 / 20 / 21): plaintext header
   `0x00..0x30`, a 32-byte key at `0x30`, then the body XOR'd with the key starting at key index
-  `0x12` / `0x13` / `0x14` / `0x15` (18 / 19 / 20 / 21) and wrapping at 32. PES 20's size is
-  not the `0x39E4` the reference editor assumes for 20 and 21: its team record is 60 bytes
-  shorter than 21's.
+  `0x12` / `0x13` / `0x14` / `0x15` (18 / 19 / 20 / 21) and wrapping at 32. The key is the
+  SHA-256 of the plain body, from `0x50` to the file's end, in each of the 40 files the game
+  wrote on the reference machine (2026-12-05). The game checks it: PES 2019 refused a file
+  whose key was random bytes ("Rigging failed."), before asking for a target team. So the
+  writer gives every file it writes, an edited one included, its own body's digest as the key.
+  PES 20's size is not the `0x39E4` the reference editor assumes for 20 and 21: its team record
+  is 60 bytes shorter than 21's.
 
   The body is `team record | 88-byte coach block |
   roster record | tactics record | 660-byte block | player records × roster width | 12-byte tail`,
@@ -1109,8 +1113,7 @@ table (`schema/texport.rs`). Two eras:
 
   The header is constant per version (its u32 at `0x08` is the body length) except the u32 at
   `0x0C` (two values seen on 18, one each on 19 and 21, independent of content) and the u32s at
-  `0x10`/`0x14` (0 or 4). No content checksum was found (byte sums, CRC-32 and Adler-32 of
-  plaintext and ciphertext, with and without the key, match nothing).
+  `0x10`/`0x14` (0 or 4).
 
   The coach block is the save's coach record for the team (below). The 660-byte block is zero
   or one to five 125-188-byte runs (an edited coach, presumably; the writer writes it zero), and
@@ -1201,11 +1204,11 @@ impl Texport {
     /// entries' fields, ids checked against the roster and the record (`RosterMismatch`); the
     /// coach block is `records.coach` as it is (`NoCoach` when `None`); a record of the wrong
     /// size is `RecordSize`. Around the records, 18-21 the layout's header, a zero 660-byte
-    /// block, the tail and a key from `salt[..32]`; 17 a PES 2017 container around `PES17`'s
+    /// block and the tail, the key written by `to_bytes`; 17 a PES 2017 container around `PES17`'s
     /// payload template, carrying `serial`, the writer's serial (the open save's,
     /// `EditFile::serial`; unused on 18-21). 15 and 16 are `NoTemplate`: write by reading a real
     /// file and replacing its team and players (`team_mut`/`players_mut`).
-    pub fn new(version: PesVersion, team: &TeamEntry, records: &TeamRecords<'_>, players: &[(&PlayerEntry, &[u8])], salt: &[u8; 320], serial: &[u8]) -> Result<Texport, TexportError>;
+    pub fn new(version: PesVersion, team: &TeamEntry, records: &TeamRecords<'_>, players: &[(&PlayerEntry, &[u8])], serial: &[u8]) -> Result<Texport, TexportError>;
     pub fn version(&self) -> PesVersion;
     pub fn team(&self) -> &TeamEntry;            // team + roster + tactics, the file's records on
                                                  //   every version
@@ -1213,7 +1216,7 @@ impl Texport {
     pub fn team_mut(&mut self) -> &mut TeamEntry;
     pub fn players_mut(&mut self) -> &mut [PlayerEntry];
     /// The records re-encoded into the plaintext (unmodeled bytes as read), then encrypted:
-    /// XOR with the file's own key on 18-21, the container with `salt` on 15-17, whose
+    /// on 18-21 XOR with the key, written anew as the body's SHA-256; on 15-17 the container with `salt`, whose
     /// description takes the team's name at 0x80 (the name the game lists), cleared past it.
     pub fn to_bytes(&self, salt: &[u8; 320]) -> Result<Vec<u8>, TexportError>;
     /// The import document: `TeamToml::from_team` over the texport; on every version the
