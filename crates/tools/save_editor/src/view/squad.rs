@@ -54,8 +54,9 @@ pub(super) struct Cell {
     pub(super) column: usize,
     /// The block's other corner.
     pub(super) anchor: Anchor,
-    /// Set when Squad is entered; the next draw puts `slot` on the
-    /// selected player's and clears this.
+    /// Set when Squad is entered or a player is selected outside the
+    /// table; the next draw puts `slot` on the selected player's, scrolls
+    /// it into view and clears this.
     pub(super) follow: bool,
 }
 
@@ -224,6 +225,12 @@ pub(super) fn show(ui: &mut egui::Ui, view: &mut SaveView, span: egui::Rect) {
         && view.edit_mode_question.is_none()
         && view.changes_list.is_none()
         && view.tactics.popover_area().is_none();
+    // A selection made outside the table asks the player list to show its
+    // row, and the list is not drawn while Squad shows: the table follows
+    // it instead, even when the active cell is already on that row.
+    if view.reveal_selected.take().is_some() {
+        view.squad_cell.follow = true;
+    }
     let mut selection = grid::SelectionState {
         cell: &mut view.squad_cell,
         selected: &mut view.selected,
