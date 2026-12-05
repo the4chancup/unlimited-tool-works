@@ -261,7 +261,7 @@ A model value the record cannot hold is refused, never cut:
 - a roster longer than the record's slots (`RosterTooLong`).
 
 On PES 17 and later, `EditFile::save` also refuses a save in which two teams have the same manager
-(`SharedManager`), or a team's manager id names no manager entry (`NoManager`). PES 2019 throws such
+(`SharedManager`), or a team's manager id names no coach record (`NoManager`). PES 2019 throws such
 a save out whole and offers to create new edit data, while two teams that swap managers are fine.
 PES 2017 loads two teams with one manager, but lines one up with the other's starting eleven.
 The check is not in `to_bytes`, because a repro bundle holds the save as it is.
@@ -299,7 +299,7 @@ impl EditFile {
 `SaveError` wraps `ContainerError`, `CodecError`, `std::io::Error`, plus `Layout` (a section's
 count or a record runs past the payload) and `RecordId` (a roster or tactics record names a team
 id the team section lacks, or a PES 15/16 player has no appearance record), besides the two
-managers' refusals above. Loading is strict:
+refusals of a manager id above. Loading is strict:
 the three team sections must list the same ids in the same order, which every real save does.
 
 **Name colour codes, as measured** (2026-09-14, 346 decorated names across the PES 16/19/21
