@@ -77,7 +77,9 @@ their own beside the texture, where anyone copying the folder sees them:
   every smaller one, in any accepted source format. Level 0 is the texture itself, so a
   `_mip0` file is refused (`texture_mip_invalid`, E). The suffix is matched in any case and
   comes last (`body_nrm_mip2` gives `body_nrm`'s level 2). A `_mip` file with no texture of
-  its stem beside it in the same lookup namespace is an ordinary texture, as today.
+  its stem beside it in the same lookup namespace is an ordinary texture, as today. On PES
+  18-21, where a `Common/` subfolder's files are read only when a `.common` link reaches
+  them, a link to a texture there reaches its `_mip` files too.
 - Once a texture has an override, level 0 is the texture's top level, and each other level
   comes from the override whose suffix names it or, when none does, from the texture's top
   level, halved down to that level's size as a raster source's chain is. An override never

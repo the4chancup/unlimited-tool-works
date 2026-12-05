@@ -559,3 +559,101 @@ fn an_invalid_level_file_is_held_to_the_size_rule() {
         "an invalid level file is an ordinary texture for the size rule: {findings:?}"
     );
 }
+
+/// The `Common/jessie/` texture home on Fox, for a file of its own stem.
+const COMMON_JESSIE_BODY: &str =
+    "Asset/model/character/common/714/jessie/sourceimages/#windx11/body.ftex";
+
+/// Writes a player whose only `.common` link names `Common/jessie/body.png`, its own
+/// `body.png` beside it so its model resolves, and `Common/jessie/`'s `files`.
+fn write_linked_jessie(sandbox: &Sandbox, export: &str, files: &[(&str, Vec<u8>)]) {
+    write_body_player(
+        sandbox,
+        export,
+        "05",
+        &[
+            ("body.png", solid_png(256, 256, [200, 30, 30, 255])),
+            ("jessie/body.png.common", Vec::new()),
+        ],
+    );
+    for (name, bytes) in files {
+        sandbox.write(&format!("exports/{export}/Common/jessie/{name}"), bytes);
+    }
+}
+
+// A `.common` link naming a `Common/` texture also reaches the `_mip` files beside it.
+#[test]
+fn a_texture_link_brings_the_mip_files_beside_its_target() {
+    let sandbox = Sandbox::new("mip_levels_link");
+    let export = "co Midcup Mip Link";
+    write_linked_jessie(
+        &sandbox,
+        export,
+        &[
+            ("body.png", solid_png(256, 256, [200, 30, 30, 255])),
+            // A capitalised stem: a stem compare without case-folding misses it.
+            ("Body_MIP2.png", solid_png(256, 256, [30, 200, 30, 255])),
+        ],
+    );
+    let entries = compile_entries(&sandbox, export, 21);
+    let body = &entries[COMMON_JESSIE_BODY];
+    assert_level_color(
+        ftex_level_color(body, 2),
+        2,
+        [30, 200, 30],
+        "linked level 2",
+    );
+    assert!(
+        entries.keys().all(|path| !path.contains("_mip")),
+        "a level file is never written as a texture of its own: {:?}",
+        entries.keys().collect::<Vec<_>>()
+    );
+}
+
+// An invalid `_mip` file beside a linked texture reaches the member as its finding.
+#[test]
+fn a_texture_link_brings_an_invalid_level_file_for_its_finding() {
+    let sandbox = Sandbox::new("mip_levels_link_invalid");
+    let export = "co Midcup Mip Link Invalid";
+    write_linked_jessie(
+        &sandbox,
+        export,
+        &[
+            ("body.png", solid_png(256, 256, [200, 30, 30, 255])),
+            ("body_mip0.png", solid_png(64, 64, [30, 200, 30, 255])),
+        ],
+    );
+    sandbox.complete_for(&format!("exports/{export}"), PesVersion::Pes21, &[]);
+    let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
+    let lines = check.messages();
+    let findings = findings_of(&lines, export);
+    assert!(
+        findings
+            .iter()
+            .any(|line| line.contains("texture_mip_invalid") && line.contains("body_mip0")),
+        "{findings:?}"
+    );
+}
+
+// A link brings its target's `_mip` files only: an unrelated `_mip` file of the
+// directory, with no texture of its stem, is not read and not packed.
+#[test]
+fn a_texture_link_brings_only_the_targets_own_level_files() {
+    let sandbox = Sandbox::new("mip_levels_link_unrelated");
+    let export = "co Midcup Mip Link Unrelated";
+    write_linked_jessie(
+        &sandbox,
+        export,
+        &[
+            ("body.png", solid_png(256, 256, [200, 30, 30, 255])),
+            ("body_mip2.png", solid_png(256, 256, [30, 200, 30, 255])),
+            ("arms_mip2.png", solid_png(256, 256, [30, 30, 200, 255])),
+        ],
+    );
+    let entries = compile_entries(&sandbox, export, 21);
+    assert!(
+        entries.keys().all(|path| !path.contains("arms")),
+        "an unlinked `_mip` file is not packed: {:?}",
+        entries.keys().collect::<Vec<_>>()
+    );
+}

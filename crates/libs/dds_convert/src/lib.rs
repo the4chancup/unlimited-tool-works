@@ -2334,6 +2334,39 @@ mod tests {
             .unwrap();
         assert!(Arc::ptr_eq(&one, &again));
         assert_eq!(converter.retained_bytes(), retained);
+
+        // The same bytes at another level are another texture, and cache under their
+        // own key: `levels` is part of it.
+        let at_one = converter
+            .convert_levels(
+                &texture,
+                SourceFormat::Png,
+                &[LevelFile {
+                    levels: 1..=1,
+                    bytes: &green,
+                    format: SourceFormat::Png,
+                }],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        assert_ne!(&*one, &*at_one);
+        let retained = converter.retained_bytes();
+        let at_one_again = converter
+            .convert_levels(
+                &texture,
+                SourceFormat::Png,
+                &[LevelFile {
+                    levels: 1..=1,
+                    bytes: &green,
+                    format: SourceFormat::Png,
+                }],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        assert!(Arc::ptr_eq(&at_one, &at_one_again));
+        assert_eq!(converter.retained_bytes(), retained);
     }
 
     #[test]

@@ -18,6 +18,7 @@ use vtree::ScopePath;
 use crate::deep::relative;
 use crate::face_xml;
 use crate::kit_variants::model_variant_sets;
+use crate::mip_levels;
 
 /// The kit texture stems `compile` builds: first the five the kit config names, in the order
 /// of its texture-name fields, then the two maps the games read by name convention alone,
@@ -554,8 +555,10 @@ pub(crate) fn is_read_common_file(
 /// `.skl` of its stem, and every `.mtl`, since its `.mtl` search may land on any of them
 /// (`mtl_search::mtl_for`). It also reaches every texture directly in its directory and in each
 /// directory above it up to `Common/`, where its names resolve nearest first, and a link naming
-/// a `.mtl` brings those as well. The shared model keeps the textures beside it, as `Common/`'s
-/// own direct textures are packed whether a model names them or not.
+/// a `.mtl` brings those as well. A link naming a texture also reaches the `_mip` files
+/// beside it, which give the texture its hand-made levels. The shared model keeps the
+/// textures beside it, as `Common/`'s own direct textures are packed whether a model names
+/// them or not.
 pub(crate) fn linked_common_files(export: &ValidatedAestheticsExport) -> BTreeSet<ScopePath> {
     let mut linked = BTreeSet::new();
     for player in &export.players {
@@ -613,6 +616,23 @@ fn linked_common_of(
             }
             linked.insert(target.path.clone());
             let (directory, stem) = directory_stem(target);
+            // A texture link also reaches the `_mip` files beside each target, which give
+            // it hand-made levels, an invalid suffix included so its
+            // `texture_mip_invalid` reaches the member; paired as `mip_levels::level_files`
+            // pairs, on the stem without the suffix case-folded.
+            if target.kind == FileKind::Texture {
+                linked.extend(
+                    common
+                        .iter()
+                        .filter(|other| {
+                            other.kind == FileKind::Texture
+                                && directory_stem(other).0 == directory
+                                && mip_levels::level_suffix(file_stem(other.path.name()))
+                                    .is_some_and(|(base, _)| vtree::fold_name(base) == stem)
+                        })
+                        .map(|other| other.path.clone()),
+                );
+            }
             // The directories above the target's own up to `Common/` (`Common/`'s own
             // direct textures are packed anyway): `Common/jessie` for
             // `Common/jessie/parts/body.fmdl`. A name resolves nearest first from the
