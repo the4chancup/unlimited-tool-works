@@ -263,6 +263,7 @@ A model value the record cannot hold is refused, never cut:
 On PES 17 and later, `EditFile::save` also refuses a save in which two teams have the same manager
 (`SharedManager`), or a team's manager id names no manager entry (`NoManager`). PES 2019 throws such
 a save out whole and offers to create new edit data, while two teams that swap managers are fine.
+PES 2017 loads two teams with one manager, but lines one up with the other's starting eleven.
 The check is not in `to_bytes`, because a repro bundle holds the save as it is.
 
 ```rust

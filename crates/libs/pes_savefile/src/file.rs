@@ -72,9 +72,7 @@ pub enum SaveError {
         id: u32,
     },
     /// Two teams have the same manager (`save`, PES 17 and later).
-    #[error(
-        "{first} and {second} have the same Manager ID, {manager}: the game would refuse the save"
-    )]
+    #[error("{first} and {second} have the same Manager ID, {manager}: give each team its own")]
     SharedManager {
         /// The first team's name.
         first: String,
@@ -84,9 +82,7 @@ pub enum SaveError {
         manager: u32,
     },
     /// A team's manager id names no coach record (`save`, PES 17 and later).
-    #[error(
-        "{team} has Manager ID {manager}, which no manager in the save has: the game would refuse the save"
-    )]
+    #[error("{team} has Manager ID {manager}, which no manager in the save has")]
     NoManager {
         /// The team's name.
         team: String,
@@ -408,8 +404,9 @@ impl EditFile {
     }
 
     /// Every team's manager id names a coach record, and no two teams' the
-    /// same: PES 2019 refuses the whole save otherwise. `to_bytes` makes no
-    /// such check, since a repro bundle holds the save as it is.
+    /// same: PES 2019 refuses the whole save otherwise, and PES 2017 gives
+    /// one team the other's starting eleven. `to_bytes` makes no such check,
+    /// since a repro bundle holds the save as it is.
     #[cfg(not(target_arch = "wasm32"))]
     fn check_managers(&self) -> Result<(), SaveError> {
         let mut teams = HashMap::new();
@@ -992,9 +989,7 @@ mod tests {
         let error = file.save(&path).expect_err("702 leads both teams");
         assert_eq!(
             error.to_string(),
-            format!(
-                "{first} and {second} have the same Manager ID, 702: the game would refuse the save"
-            )
+            format!("{first} and {second} have the same Manager ID, 702: give each team its own")
         );
 
         file.team_mut(702).expect("team 702").manager_id = Some(999_999);
@@ -1003,10 +998,7 @@ mod tests {
             .expect_err("no coach record carries 999999");
         assert_eq!(
             error.to_string(),
-            format!(
-                "{second} has Manager ID 999999, which no manager in the save has: the game would \
-                 refuse the save"
-            )
+            format!("{second} has Manager ID 999999, which no manager in the save has")
         );
         assert!(!path.exists(), "a refused save writes nothing");
 
