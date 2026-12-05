@@ -1463,6 +1463,14 @@ TC-MOD-107 GIVEN slot 05's face_high.fmdl naming u0XXXp1.dds in team_common_fold
                 export-upgrader, and drops both folders; no kit_token_old names a
                 game-supplied path in an FMDL or into the team's Common in a .mtl, slot 07's
                 model, Faces/Round or the collar
+TC-MOD-108 GIVEN slot 05 linking the shared face folder Faces/Round, whose face.xml lists its
+           face_high.model alone, and holding the stock PES 17 cap model as its own
+           hair_high_win32.model, with the cap's .mtl as hair.mtl
+           WHEN the export is compiled for PES 15
+           THEN bone_folded_for_version is reported for the two bones PES 15 lacks, naming
+                hair_high_win32.model, the face CPK's hair_high_win32.model differs from the
+                source, and the written face.xml lists face_high.model and the face_neck dummy
+                alone
 ```
 
 **Textures**

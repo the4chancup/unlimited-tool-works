@@ -513,8 +513,9 @@ independent parallel task (Red: `export_move.py`):
    conversion does.
 
    Not pre-checked:
-   - the models a member's own `face.xml` lists (the member assembles that face, and the
-     compiler packs what it names);
+   - the models a member's own `face.xml` lists, and the hair the game loads by name beside
+     it: the member assembles that face, and the compiler packs it as he wrote it. Beside a
+     linked shared face's `face.xml`, his own hair is pre-checked like his other models;
    - an FMDL collar on Fox.
 
    A Fox collar: no `.skl` is read beside one, and no Fox version's body table differs from PES

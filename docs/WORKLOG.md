@@ -8385,6 +8385,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [ ] the Tier 2 rounds: `0.0.2-similar/p61`, `0.0.2-revdebt`'s other surfaces, `0.0.2-sel`'s round 2, `0.0.2-inst`,
     `0.0.2-upgall`'s round 4 (after its `--help` item), `0.0.2-wheelside`, and `0.0.2-frames`' edges part if no round
     has read it yet
+  - [ ] **hair** the hair the game loads by name on PES 15-17 (`REL003/hair` and its `noxml`, `af6d806b0` and
+    `44c8dd8e0`, with `SURV1205`'s removal of the clause), Tier 1: merged with SWE-2 rounds only (`S1hair`, `S2hair`),
+    so it owes Neon's loop, then Astra's, one round each over the three commits together, after `S1surv`
   - [ ] `HELDA1`, below, by tier, after `A1mips`
   - [ ] **extra** an extra pass over the most vital code (the maintainer, 2026-12-05: Neon is known as a quirky model, so
     it may see latent issues the other reviewers missed). Each part is one whole-module read at main's HEAD against its
@@ -8896,10 +8899,16 @@ points there.
   TC-XML-23 uses the player's own xml. The new test, beside TC-XML-14 in `tests/cli/prefox_user_xml.rs`, compiles that
   case on PES 17 and asserts the hair packed by its own names with no entry in the xml. It passes, and it **also passes
   with the mutant planted** (rebuilt, seen compiling): the hair is never listed anyway (`listed` in the same file,
-  `!loaded_by_name(&packed_path)`), and `pack_hair` packs it by its own names. So the clause looks redundant, a design
-  finding rather than a missing test. The test stays, for the case no test had. Next: find whether the mutant packs the
-  hair twice or otherwise changes the CPK; if not, remove the clause in a slice with its review, else write the test
-  that sees the difference. A survivor does not fail the checkpoint, so `PUSH1205` does not wait on this.
+  `!loaded_by_name(&packed_path)`), and `pack_hair` packs it by its own names. The test stays, for the case no test had.
+  Found 2026-12-05: the clause, from `af6d806b0`, kept the hair out of the xml until `44c8dd8e0` added `listed`'s guard;
+  since then its one effect was to pack that hair as it is, skipping the skeleton pre-check that
+  `spec/team_compiler/pipeline.md` "Per-model-folder parallel steps (rayon)" (its format conversion) spares only a
+  member's own xml's models. The mutant sent the hair the appended models' way, pre-checked
+  (`pack_hair` skips a name packed already), so it changed the CPK only for a hair the pre-check flags. The clause is
+  removed, and the hair beside a shared xml is pre-checked like his other models (TC-MOD-108, red first: on the old
+  code the stock cap as his hair, compiled for PES 15, lacked its three conversion lines); `pipeline.md` now names the
+  hair beside his own xml among the models not pre-checked. Tier 1.
+  - [ ] **S1surv** its SWE-2 round, on SWE-2.1 High; its paid rounds are `NEON`'s hair part
 - [x] resolved (2026-12-05) — **VPSHOLD** a `just remote` run that is killed no longer leaves the VPS mutation lane held for good. On
   2026-12-05 a sidekick killed its `just remote cargo check` while it waited for the lane's shard; the run's `finally`,
   which deletes the hold it made, never ran, and the later sidekick runs left the hold alone as one made before them.
