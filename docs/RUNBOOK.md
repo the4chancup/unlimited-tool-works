@@ -1162,3 +1162,9 @@ it reads divided by four, plus about 30K for the brief, the rules and the guidel
 - in every brief, has the reviewer read large files (fixtures, generated tables, a spec file
   past about 1,000 lines) by range or search, not whole;
 - under about 200K does not split: two parts repeat the fixed reading and save nothing.
+
+That sizing is for one slice's surface. Slices are never pooled into one round to fill it: each
+slice owes its own paid round, and two slices of one surface share a round only when their diff
+together is within about 500 new lines, since most of a round's cost is reading the surface they
+share. Slices of different surfaces, or a pair past that size, each get their own round, however
+small their total.
