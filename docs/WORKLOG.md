@@ -36,12 +36,13 @@ One line per piece of work in flight; the items below hold the detail.
   (`A1e`, `A1c`, `A1d`) done. The last checkpoint passed at
   `f380aa61`, with no mutation survivor; one more follows the rounds' fixes. The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
-- The game checks on PES 2019 and 2021 (`0.0.2-pes19`): PES 2019's are done; the referees' marker on PES 2021 runs, then
-  RD-65 and RD-27. This PC runs no cargo meanwhile; the sidekicks' cargo goes to the VPS.
+- The game checks on PES 2019 and 2021 (`0.0.2-pes19`): PES 2019's and the referees' marker on PES 2021 are done; RD-65 is
+  checked for gloves (`ef3cd1cb4` on `sk/findings`); RD-27's census is done, and its PES 15-17 half owes a look on PES 17
+  (`RD27/look17`). This PC's lane is released.
 - Counter Target never takes the keeper as its target (`cttarget`): built and committed on `sk/cttarget`, its SWE-2.1 round
   `S1cttarget` ruled, its fixes `r1` committed; then Astra's round `A1cttarget`, the built window beside the draft, the merge.
 - Hand-made mip levels (8.47's `mips`): slice `b1`, the `_mip` files, committed on `sk/mips`; its SWE-2.1 round `S1mips`
-  runs, then `b2`.
+  ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its round `S2mips` runs.
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
   review loops over the tooling end as they stand, their planned items are dropped, and the
@@ -5734,8 +5735,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         SWE-2 Flash (brief `sk_mips/.tmp/brief_mips_b1.md`, its cargo on the VPS while PES runs). The lead's review found an
         invalid level file lost under `pass_through` and two duplicated functions (rulings `sk_mips/.tmp/rulings_mips.md`),
         fixed in its rework `b1r1`; checks rerun on the VPS, committed `9a4fc7a57`
-        - [~] **S1mips** the SWE-2.1 round over a and b1 (`sk_mips/.tmp/s1mips.md`)
-      - [ ] **b2** [after b1] the `_mips_alpha` name (TC-TEX-28), `texture_claim`'s stem in aesthetics_export, the help paragraph
+        - [x] **S1mips** the SWE-2.1 round over a and b1 (`sk_mips/.tmp/s1mips.md`), ruled 2026-12-05: two of six accepted,
+          so the loop ends (a texture link into a `Common/` subfolder left its `_mip` files unread; the cache test kept one range)
+        - [x] **b1r2** their fixes, on SWE-2 Flash (`sk_mips/.tmp/brief_mips_b1r2.md`); the loop's own, owing no round;
+          checks rerun on the VPS, committed `373eccf76`
+      - [x] **b2** the `_mips_alpha` name (TC-TEX-28), `texture_claim`'s stem in aesthetics_export, the help paragraph: on
+        SWE-2 Flash, the b1 session resumed (brief `sk_mips/.tmp/brief_mips_b2.md`, from the code map `map_mips3`); ended
+        08:4x, reviewed (no concern; two wordings fixed by the lead), checks rerun, committed `1fbd3b9b6`. It found COMMONSTEM
+        (Issues)
+        - [~] **S2mips** b2's SWE-2.1 round (`sk_mips/.tmp/s2mips.md`); then one Astra round over a, b1 and b2
 - [ ] 8.48 for 0.1.0 (the maintainer, 2026-11-13): the compiler writes star 0 on a player with
   FPC on and no kit-dependent textures, so the pre-match screen shows a teammate whose kit
   shows; `star = -7` keeps the value, "only for special occasions"
@@ -5798,7 +5806,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **collarids/marker/pes21** 2026-12-05 the same match on PES 2021, with another model under `collar_255.fmdl`: the round logo lies under the
       centre referee and an assistant, at kick-off and in play, so PES 2021 loads `referee_collar_255.fmdl`, as PES 2019 does
       (`.tmp/ingame/collar_refs21f/findings.md`, its crop of the referee in play looked at). It ran from a copy in `4cc-studio-temp/PES2021`, linked as
-      `E:/PES2021` (`.tmp/lead/pes21_copy.py`): both go after RD-65, which uses the copy too, the link first, with `rmdir`
+      `E:/PES2021` (`.tmp/lead/pes21_copy.py`); both removed after RD-65 (2026-12-05)
   - [x] **collarids/fpc** 2026-12-04 FPC's empty collar stays at 105 (the maintainer)
 
 ### Releases 0.0.1 and 0.0.2 — the preview builds
@@ -9426,9 +9434,19 @@ points there.
   - skip the baseline's test when the gates passed (`cargo mutants --baseline=skip` needs an
     explicit `--timeout`, which the baseline now sets);
   - run a crate of one or two mutants on this machine alone.
+- open (2026-12-05, mips b2) — **COMMONSTEM**: two `Common/` textures of one stem (`body.png` beside `body.dds`, and now
+  `body.png` beside `body_mips_alpha255-0.png`) end the whole compile with `cpk_write_failed` (a duplicate path in the CPK), where a
+  player folder reports `texture_stem_conflict` on the folder. `Common/` has no stem-conflict check of its own; one, in
+  `aesthetics_export`'s validation, would name the two files instead.
 - open (2026-11-20) — **RDCHECK**: the differences from Red's output still marked Not checked in `spec/team_compiler/red_divergences.md`. 50 of the 53 are settled on real exports. Two were bugs
   of ours (`REL003/hair`). Left:
-  - RD-27 and RD-65 need a look on PES 2021;
+  - RD-65 checked for gloves on PES 2021 (2026-12-05, `.tmp/ingame/rd65/`): a modelless official's hands are his own model's with
+    no package and with Red's empty one; the spec entry says so on `sk/findings` (`ef3cd1cb4`); its boots half is not seen;
+  - RD-27: a census (2026-12-05, `.tmp/lead/rd27.tsv`, a build printing each re-bound model's furthest vertex move, over the 59
+    library exports that report `skeleton_retargeted`) found 339 re-bound models. On PES 18-21 none moves more than 1.3 cm, too little
+    to see. On PES 15-17 eight move 1 cm or more: up to 11 cm in a real export, ASP's (`medical_staff.model` of players 01 and 06,
+    `lilnaitch.model` of player 10, on `dsk_pectoralis_l`, `dsk_scapula_l` and `dsk_belly_scale`). **RD27/look17**: those three
+    players in PES 17's Edit mode, to see whether the re-bound chest and shoulder look right;
   - RD-5's pre-Fox half waits for the cup to return to a pre-Fox game
   where ours is wrong. Also owed: the parity rows' reasons, the spec's "unlike Red" sentences
   and `scripts/library_parity/classes.md`'s I-classes point at the entries, not restate them.
