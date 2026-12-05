@@ -8842,11 +8842,27 @@ points there.
 - [ ] **PUSH1205** open — main's commits from `a0ea5b2a1` to `e85a735a7` (23) go up under the maintainer's push yes of
   2026-12-05 once the checkpoint over `e85a735a7` passes (`.tmp/lead/pipeline_e85a735a.log`): `git push origin
   e85a735a7:main`. Commits after it (`605530a63` on) wait for the next yes
-- [ ] **CTXLOAD** open — the lead's context right after its post-compaction routine is about 130K tokens, which looks
+- [x] resolved (2026-12-05) — **CTXLOAD** the lead's context right after its post-compaction routine is about 130K tokens, which looks
   more than it needs (the maintainer, 2026-12-05). After the next compaction's routine, measure it
   (`context_usage.py --session <id>`) and find which large parts are loaded, such as hook outputs, skills restored whole
   and the files the routine reads. Then propose what can go without losing anything the work needs: low-hanging large
   parts only, nothing cut that matters.
+  Measured 2026-12-05 13:22: 100K tokens at the first request after the compaction, 121K once the routine had read
+  `RULES.md`, `docs/LEAD.md` and the handover. The largest parts, in tokens (characters / 4):
+  - the tool definitions, 26K, of which 14K are four tools the project's settings deny (Artifact alone 9K). The
+    session began before those settings, and a session keeps the tools its start loaded. Since 13:30 the settings also
+    have `enableArtifact: false` and `disableWorkflows: true`, which dropped Artifact and Workflow at once;
+  - the skills used before the compaction, restored, 19K: `helium` and `duck` are cut at 20,000 characters, so a
+    brief or review after a compaction invokes them again whole (about 11K more);
+  - the rules Claude Code loads (`CLAUDE.md`, `~/.claude/rules/`, `AGENTS.md`, `MEMORY.md`), 20K, all needed;
+  - `RULES.md` with the handover, read by the routine, 12K, needed; the handover was then read a second time;
+  - the lists of skills (6K, of which unused bundled skills are now off in the settings), deferred tools (5K, mostly
+    the stealth browser's ~110 tools) and agents (2.5K), the output style (4.6K), the summary (3.6K), the files read
+    last before the compaction (3.5K) and the Claude Docs connector's instructions (1.5K).
+  Done the same day, on the maintainer's word: `helium` and `duck` are stubs whose text is the `FULL.md` beside each
+  (claude-config-share `0c231bb`), so a compaction restores no cut copy; the Claude Docs connector is denied in the
+  user settings, for every project; the wiki is read by `~/.claude/tools/wiki_text.py`, so this project denies the
+  stealth browser's tools.
 - [x] resolved (2026-12-05) — **VDISPLAY** a virtual FHD monitor at 100% for the built-window checks, since the FHD
   screen they run on is to be replaced by a second 4K at 200% (the maintainer). The Virtual Display Driver (IddCx 1.11)
   never brought its monitor up on this Windows 10 and was uninstalled. The maintainer installed nomi-san's parsec-vdd
@@ -8859,7 +8875,11 @@ points there.
   with `--no-deploy`. A bisect over eight saves (`.tmp/segui34/run_bisect/`) cleared every value the save editor wrote, and
   with the CPK in place the save opened. `game.py launch` now refuses such an install and names the missing CPK
   (`scripts/ingame/game_test.py`).
-  - [ ] **S1scripts1205** the one SWE-2.1 round owed by three scripts of mine: this guard; the Stop hook
+  - [x] **S1scripts1205** the one SWE-2.1 round owed by four scripts of mine, ruled 2026-12-05 (`.tmp/lead/s1scripts1205_rulings.md`:
+    11 accepted, 8 rejected) and its fixes committed with the worklog's close: the hook reads the transcript only for a
+    turn ending with the sentinel (it took 2.6 s at every turn's end), `launch.py` waits for a slow first window,
+    `vdisplay.py` sets the mode to 1920x1080 and restarts a keeper whose display was dropped, the guard gains a test
+    of a complete install. The scripts: this guard; the Stop hook
     `~/.claude/tools/compact_check.py` with its test (claude-config-share `a5d7c5c`), which blocks a turn ending with the
     compaction sentinel under 300K once; `scripts/built_window/launch.py` running `gui.py place` (the maintainer asked for
     it on 2026-12-05, after a window opened on the scaled 4K main monitor); and `scripts/built_window/vdisplay.py`

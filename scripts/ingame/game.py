@@ -214,8 +214,8 @@ def cmd_launch(game: dict[str, str]) -> None:
     missing = missing_cpks(cwd)
     if missing:
         raise SystemExit(f"{cwd}/download/DpFileList.bin lists CPKs the folder lacks: {', '.join(missing)}; "
-                         "deploy the compile (or install.py the test slot) first, since the game refuses "
-                         "every save's edit data while one is missing")
+                         "put them back first (the test slot's: deploy the compile, or install.py it), since "
+                         "the game refuses every save's edit data while one is missing")
     if game["sider"] and not pids_of("sider.exe"):
         sider = f"{cwd}/{game['sider']}"
         subprocess.Popen([sider], cwd=os.path.dirname(sider), creationflags=subprocess.DETACHED_PROCESS)
