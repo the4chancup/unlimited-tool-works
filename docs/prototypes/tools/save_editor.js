@@ -6759,7 +6759,9 @@ function assignClick(t, fieldIdx) {
     const e = tacPreset(t).instructions[a.side][a.i];
     // The keeper takes no Counter Target: his click does nothing, the pick stays armed.
     if (outfieldTarget(e.instruction) && fieldIdx === keeperSlot(t)) return true;
-    if (e.player !== roster) edit("Assign " + a.label, () => { e.player = roster; });
+    // An instruction changed to one taking no player since the pick was armed: the
+    // click writes nothing and disarms.
+    if (takesTarget(e.instruction) && e.player !== roster) edit("Assign " + a.label, () => { e.player = roster; });
     S.assign = null;
     render();
     return true;
@@ -7165,10 +7167,12 @@ function paintPitch(g, t, f0, live) {
   const target = d && d.moved ? dropTarget(t, d.px, d.py, d.i)
     : live && S.lineupOver !== undefined ? S.lineupOver : -1;
   const crosses = [];
-  // A Counter Target pick marks the outfield players alone.
+  // A Counter Target pick marks the outfield players alone, and a pick whose
+  // instruction no longer takes a player marks none.
   const a = live ? S.assign : null;
-  const keeperOut = a && a.kind === "target"
-    && outfieldTarget(tacPreset(t).instructions[a.side][a.i].instruction);
+  const armed = a && a.kind === "target" ? tacPreset(t).instructions[a.side][a.i].instruction : null;
+  const keeperOut = armed !== null && outfieldTarget(armed);
+  const noneTaken = armed !== null && !takesTarget(armed);
   for (const i of order) {
     const s = f[i], roster = tac.starting_eleven[i], p = rosterPlayer(t, roster);
     const dragged = d && d.i === i && d.moved;
@@ -7255,7 +7259,7 @@ function paintPitch(g, t, f0, live) {
     }
     if (!live) continue;
     if (S.slotPop && S.slotPop.i === i) corners(g, x, y, "#14fbff");
-    else if (S.assign && !(keeperOut && s.position === "GK")) corners(g, x, y, "#ff4e7f");
+    else if (S.assign && !noneTaken && !(keeperOut && s.position === "GK")) corners(g, x, y, "#ff4e7f");
   }
   g.globalAlpha = 1;
   // The formation's name at the pitch's bottom left, as the screen writes it,

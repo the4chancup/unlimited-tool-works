@@ -1347,3 +1347,41 @@ fn a_keeper_under_counter_target_reads_unassigned() {
         "the shown byte is none"
     );
 }
+
+// The chip reads a keeper stored as Counter Target's target as
+// "Unassigned" — the panel hands the keeper its `TableContext` — and
+// the frame leaves the byte as it was.
+// SE-GUI-110
+#[test]
+fn a_keeper_under_counter_target_reads_unassigned_on_the_chip() {
+    let mut window = Headless::sized(800.0, 1200.0);
+    let version = PesVersion::Pes21;
+    let mut tactics = fixture_tactics(version);
+    // A Make GK between the keeper's starter and formation slot 3's:
+    // the keeper's roster slot is then no slot's index.
+    tactics.starting_eleven.swap(0, 3);
+    let keeper = tactics.starting_eleven[0];
+    assert_ne!(
+        keeper, 0,
+        "premise: the keeper's roster slot is not his slot's index"
+    );
+    tactics.presets[0]
+        .defence_instructions
+        .as_mut()
+        .expect("PES 21 has instructions")[0]
+        .instruction = instruction::encode(version, Instruction::CounterTarget).expect("stored");
+    tactics.presets[0]
+        .defence_instructions
+        .as_mut()
+        .expect("instructions")[0]
+        .player = keeper;
+    let mut view = TacticsView::default();
+    let rows = fixture_rows(version);
+    let roster = roster_rows(&rows);
+    let before = tactics.clone();
+
+    let (nodes, _) = window.tactics(version, &mut tactics, &mut view, &roster, vec![]);
+    let chip = chip_under(&nodes, combo_row(&nodes, 0)[1]);
+    assert_eq!(chip.label(), Some("Unassigned"), "the keeper reads as none");
+    assert_eq!(tactics, before, "the byte is unchanged");
+}

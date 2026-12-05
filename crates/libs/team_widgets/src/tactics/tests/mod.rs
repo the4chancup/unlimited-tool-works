@@ -2280,6 +2280,31 @@ fn a_counter_target_row_reads_unassigned_on_the_side_whose_keeper_it_is() {
         new_text, "Player 06",
         "the new side's keeper is an outfielder there"
     );
+
+    // Reversed: the byte is the new side's keeper's roster slot, an
+    // outfielder's on the old side.
+    let (_, old_text, new_text) = tactics_term(
+        version,
+        TacticsField::Instruction {
+            preset: 0,
+            side: InstructionSide::Defence,
+            index: 0,
+            part: InstructionPart::PlayerId,
+        },
+        7,
+        7,
+        &old,
+        &new,
+        (&roster, &roster),
+    );
+    assert_eq!(
+        old_text, "Player 08",
+        "the old side's keeper is an outfielder there"
+    );
+    assert_eq!(
+        new_text, "Unassigned",
+        "the new side's keeper reads as none"
+    );
 }
 
 // Every slot-valued term words its old side through the first roster

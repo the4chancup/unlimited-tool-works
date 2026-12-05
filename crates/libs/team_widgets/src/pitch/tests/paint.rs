@@ -1036,6 +1036,17 @@ fn a_counter_target_pick_marks_the_outfield_players_alone() {
         .iter()
         .position(|slot| slot.position == 0)
         .expect("the fixture fields a keeper");
+    // A Make GK between the keeper's starter and an outfielder's, as the
+    // popover does: the keeper's roster slot and the GK formation slot's
+    // index then differ, so an impl passing the index where the slot
+    // belongs marks the wrong marker.
+    let outfielder = 5;
+    assert_ne!(outfielder, keeper, "premise: an outfield slot");
+    tactics.starting_eleven.swap(keeper, outfielder);
+    assert_ne!(
+        tactics.starting_eleven[keeper], keeper as u8,
+        "premise: the keeper's roster slot is not his slot's index"
+    );
     let encode = |inst| instruction::encode(version, inst).expect("PES 21 stores it");
     tactics.presets[0]
         .defence_instructions
@@ -1087,7 +1098,11 @@ fn a_counter_target_pick_marks_the_outfield_players_alone() {
         10,
         "every marker but the keeper's: {arms:?}"
     );
-    assert_eq!(arms[keeper], 0, "the keeper carries none");
+    assert_eq!(arms[keeper], 0, "the keeper's marker carries none");
+    assert_eq!(
+        arms[outfielder], 8,
+        "the swapped-out outfielder's marker carries them"
+    );
     assert!(
         arms.iter().all(|&count| count == 0 || count == 8),
         "four corner arms a marker: {arms:?}"

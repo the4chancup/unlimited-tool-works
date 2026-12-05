@@ -475,8 +475,10 @@ fn a_counter_target_pick_refuses_the_keeper_and_stays_armed() {
     let mut window = Headless::sized(1400.0, 1100.0);
     let version = PesVersion::Pes21;
     let mut tactics = fixture_tactics(version);
-    // Defence 1 Counter Target, its pick unset; the fixture's identity
-    // eleven makes the keeper roster slot 0 at formation slot 0.
+    // Defence 1 Counter Target, its pick unset; then a Make GK between
+    // the keeper's starter and formation slot 3's, as the popover does:
+    // the keeper's roster slot (3) is then no slot's index, so an impl
+    // passing the index where the slot belongs writes the wrong player.
     tactics.presets[0]
         .defence_instructions
         .as_mut()
@@ -488,9 +490,10 @@ fn a_counter_target_pick_refuses_the_keeper_and_stays_armed() {
         .as_mut()
         .expect("instructions")[0]
         .player = u8::MAX;
-    assert_eq!(
+    tactics.starting_eleven.swap(0, 3);
+    assert_ne!(
         tactics.starting_eleven[0], 0,
-        "premise: the fixture's keeper is roster slot 0"
+        "premise: the keeper's roster slot is not his slot's index"
     );
     let mut view = TacticsView::default();
     let rows = fixture_rows(version);
