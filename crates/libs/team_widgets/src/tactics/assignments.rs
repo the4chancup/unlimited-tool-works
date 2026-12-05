@@ -40,7 +40,8 @@ impl Assign {
     /// Whether the armed mode can take the starter in roster `slot`, so
     /// his marker gets the candidates' corners: join takes its members (a
     /// click removes them) and anyone else only while the list has room;
-    /// a role takes every starter; a target takes every starter but the
+    /// a role takes every starter; a target takes a starter only while
+    /// the armed instruction still takes a player, and then not the
     /// keeper under Counter Target, whose picker offers the ten outfield
     /// players alone (PES 2019). `version` decodes the armed pick's
     /// instruction and `preset` is `view.preset`'s clamped index.
@@ -58,9 +59,11 @@ impl Assign {
             }
             Assign::Role(_) => true,
             Assign::Target { side, index } => {
-                !(super::instructions::instruction_at(version, tactics, preset, side, index)
-                    == Some(Instruction::CounterTarget)
-                    && Some(slot) == super::keeper(tactics, preset))
+                let inst =
+                    super::instructions::instruction_at(version, tactics, preset, side, index);
+                inst.is_some_and(|inst| inst.takes_player())
+                    && !(inst == Some(Instruction::CounterTarget)
+                        && Some(slot) == super::keeper(tactics, preset))
             }
         }
     }
@@ -72,10 +75,10 @@ impl Assign {
     /// first and 255 filling the end (a member leaving moves the later
     /// ones up, a non-member joins after the members, a fourth on a full
     /// list is ignored); join stays
-    /// armed; a target writes the starter's roster slot and disarms, but
-    /// only while that slot's instruction still takes a player (an
-    /// instruction changed while armed writes nothing and disarms) — and
-    /// never the keeper under Counter Target, whose click writes nothing
+    /// armed; a target writes the clicked starter's roster slot and
+    /// disarms while the armed instruction still takes a player; one
+    /// changed to an instruction that takes none writes nothing and
+    /// disarms. Under Counter Target the keeper's click writes nothing
     /// and leaves the pick armed.
     /// `version` is the save's (the target's instruction decode).
     pub(crate) fn write(

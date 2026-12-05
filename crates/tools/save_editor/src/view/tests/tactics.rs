@@ -2820,6 +2820,7 @@ fn a_keeper_made_after_the_pick_reads_unassigned_and_refuses_the_pick() {
             .as_mut()
             .expect("PES 21 stores instructions")[0]
             .instruction = encode(Instruction::Defensive);
+        preset.attack_instructions.as_mut().expect("instructions")[0].player = u8::MAX;
         preset.defence_instructions.as_mut().expect("instructions")[0].instruction =
             encode(Instruction::CounterTarget);
         preset.defence_instructions.as_mut().expect("instructions")[0].player = u8::MAX;
@@ -2910,6 +2911,15 @@ fn a_keeper_made_after_the_pick_reads_unassigned_and_refuses_the_pick() {
     let canvas = canvas_of(&nodes);
     let players = team_entry(&view, 701).tactics.presets[0].formations[0].players;
     let at = marker_point(canvas, &players, 0).expect("a point on the keeper's marker");
+    assert_ne!(
+        team_entry(&view, 701).tactics.presets[0]
+            .attack_instructions
+            .as_ref()
+            .expect("instructions")[0]
+            .player,
+        starter,
+        "Defensive's target is not him yet"
+    );
     click_at(&mut window, at, &mut view);
     assert_eq!(
         team_entry(&view, 701).tactics.presets[0]

@@ -1022,6 +1022,7 @@ fn the_corners_and_the_join_fill_mark_the_states() {
 // An armed Counter Target pick marks the ten outfield players alone:
 // the keeper's marker gets no candidates' corners (his click writes
 // nothing). Defensive's pick marks all eleven, the keeper's among them.
+// SE-GUI-110
 #[test]
 fn a_counter_target_pick_marks_the_outfield_players_alone() {
     let mut window = Headless::sized(600.0, 450.0);
@@ -1102,6 +1103,56 @@ fn a_counter_target_pick_marks_the_outfield_players_alone() {
         .map(|index| arms_at(&shapes, &centres, index))
         .collect();
     assert_eq!(arms, vec![8; 11], "Defensive marks all eleven");
+}
+
+// The candidates' corners follow what a click would write: a pick whose
+// instruction was changed while armed to one that takes no player marks
+// no marker.
+#[test]
+fn a_pick_whose_instruction_takes_no_player_marks_no_marker() {
+    let mut window = Headless::sized(600.0, 450.0);
+    let version = PesVersion::Pes21;
+    let mut tactics = fixture_tactics(version);
+    let mut view = TacticsView::default();
+    let rows = fixture_rows(version);
+    let roster = roster_rows(&rows);
+    let encode = |inst| instruction::encode(version, inst).expect("PES 21 stores it");
+    tactics.presets[0]
+        .defence_instructions
+        .as_mut()
+        .expect("instructions")[0]
+        .instruction = encode(Instruction::CounterTarget);
+    view.assign = Some(Assign::Target {
+        side: InstructionSide::Defence,
+        index: 0,
+    });
+    let marked = |shapes: &[egui::epaint::ClippedShape]| {
+        shapes
+            .iter()
+            .filter(|clipped| {
+                matches!(
+                    &clipped.shape,
+                    egui::Shape::LineSegment { stroke, .. }
+                        if stroke.color == Palette::DARK.candidate_corners
+                )
+            })
+            .count()
+    };
+    let (_, shapes) = window.pitch_paint(version, &mut tactics, &mut view, &roster);
+    assert_eq!(marked(&shapes), 80, "premise: the ten outfield markers");
+
+    // Changed while armed to an instruction that takes no player.
+    tactics.presets[0]
+        .defence_instructions
+        .as_mut()
+        .expect("instructions")[0]
+        .instruction = encode(Instruction::Gegenpress);
+    let (_, shapes) = window.pitch_paint(version, &mut tactics, &mut view, &roster);
+    assert_eq!(
+        marked(&shapes),
+        0,
+        "a pick that cannot write marks no marker"
+    );
 }
 
 // The selected marker's corner brackets frame his portrait's box with
