@@ -74,9 +74,9 @@ pub enum SaveError {
     /// Two teams have the same manager (`save`, PES 17 and later).
     #[error("{first} and {second} have the same Manager ID, {manager}: give each team its own")]
     SharedManager {
-        /// The first team's name.
+        /// The first team's id and name.
         first: String,
-        /// The second team's name.
+        /// The second team's id and name.
         second: String,
         /// Their manager id.
         manager: u32,
@@ -84,7 +84,7 @@ pub enum SaveError {
     /// A team's manager id names no coach record (`save`, PES 17 and later).
     #[error("{team} has Manager ID {manager}, which no manager in the save has")]
     NoManager {
-        /// The team's name.
+        /// The team's id and name.
         team: String,
         /// Its manager id.
         manager: u32,
@@ -409,6 +409,9 @@ impl EditFile {
     /// since a repro bundle holds the save as it is.
     #[cfg(not(target_arch = "wasm32"))]
     fn check_managers(&self) -> Result<(), SaveError> {
+        use crate::model::names::display_name;
+        // Two teams can have one name, and a name can hold colour codes.
+        let label = |team: &TeamEntry| format!("{} {}", team.id, display_name(&team.name));
         let mut teams = HashMap::new();
         for team in &self.teams {
             let Some(manager) = team.manager_id else {
@@ -416,14 +419,14 @@ impl EditFile {
             };
             if self.coach_record(manager).is_none() {
                 return Err(SaveError::NoManager {
-                    team: team.name.clone(),
+                    team: label(team),
                     manager,
                 });
             }
-            if let Some(first) = teams.insert(manager, &team.name) {
+            if let Some(first) = teams.insert(manager, team) {
                 return Err(SaveError::SharedManager {
-                    first: first.clone(),
-                    second: team.name.clone(),
+                    first: label(first),
+                    second: label(team),
                     manager,
                 });
             }
@@ -433,7 +436,8 @@ impl EditFile {
 
     /// `to_bytes` with a fresh salt, written next to `path` and renamed over
     /// it after the existing file was copied to `<path>.bak` (native only).
-    /// Refused when two teams share a manager or one names none.
+    /// Refused when two teams share a manager, or a team's manager id names no
+    /// coach record.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn save(&self, path: &std::path::Path) -> Result<(), SaveError> {
         use std::ffi::OsString;
@@ -981,15 +985,16 @@ mod tests {
     fn a_save_whose_teams_share_a_manager_or_lack_one_is_refused() {
         let (mut file, _bytes) = open(PesVersion::Pes17);
         let path = temp_dir("save_managers").join("EDIT00000000");
-        let name = |file: &EditFile, id| file.team(id).expect("the team").name.clone();
-        let (first, second) = (name(&file, 701), name(&file, 702));
-        assert_ne!(first, second, "premise: the names tell the teams apart");
+        file.team_mut(701).expect("team 701").name = "\x11cff0000ff/3/\x11d".to_owned();
+        file.team_mut(702).expect("team 702").name = "/a/".to_owned();
 
         file.team_mut(701).expect("team 701").manager_id = Some(702);
+        file.to_bytes(&test_salt())
+            .expect("a repro bundle holds the save as it is");
         let error = file.save(&path).expect_err("702 leads both teams");
         assert_eq!(
             error.to_string(),
-            format!("{first} and {second} have the same Manager ID, 702: give each team its own")
+            "701 /3/ and 702 /a/ have the same Manager ID, 702: give each team its own"
         );
 
         file.team_mut(702).expect("team 702").manager_id = Some(999_999);
@@ -998,7 +1003,7 @@ mod tests {
             .expect_err("no coach record carries 999999");
         assert_eq!(
             error.to_string(),
-            format!("{second} has Manager ID 999999, which no manager in the save has")
+            "702 /a/ has Manager ID 999999, which no manager in the save has"
         );
         assert!(!path.exists(), "a refused save writes nothing");
 
