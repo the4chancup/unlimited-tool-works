@@ -749,50 +749,60 @@ fn the_hair_the_game_loads_by_name_beside_a_shared_face_gets_no_entry_of_its_own
 // TC-MOD-108
 #[test]
 fn his_own_hair_beside_a_shared_face_s_xml_is_pre_checked_as_his_other_models_are() {
-    let sandbox = Sandbox::new("user_xml_shared_face_hair_moved");
-    let export = "co Midcup Xml";
-    let xml = face_xml(&[ROUND_FACE_HIGH]);
-    write_round(&sandbox, export, Some(&xml), &["05 - A"]);
-    // The stock PES 2017 cap, which PES 2015's pre-check flags, as his hair: no xml of his
-    // lists it, so it is not the shared face's to pack as it is.
+    // The stock PES 2017 cap, which PES 2015's pre-check flags, as his hair under one of the
+    // names the game loads and as the shared face's under the other: no xml lists either, so
+    // his is moved like his other models, and the shared face's is packed as its author left it.
     let cap = pre_fox_fixture("konami_modD_cap.model");
-    let player = format!("exports/{export}/Players/05 - A");
-    sandbox.write(&format!("{player}/hair_high_win32.model"), &cap);
-    sandbox.write(
-        &format!("{player}/hair.mtl"),
-        &pre_fox_fixture("konami_modD_cap.mtl"),
-    );
-    sandbox.complete_for(&format!("exports/{export}"), PesVersion::Pes15, &[]);
+    for (his, shared) in [
+        ("hair_high_win32.model", "hair_d_win32.model"),
+        ("hair_d_win32.model", "hair_high_win32.model"),
+    ] {
+        let sandbox = Sandbox::new(&format!("user_xml_shared_face_{his}"));
+        let export = "co Midcup Xml";
+        let xml = face_xml(&[ROUND_FACE_HIGH]);
+        write_round(&sandbox, export, Some(&xml), &["05 - A"]);
+        sandbox.write(&format!("exports/{export}/Faces/Round/{shared}"), &cap);
+        let player = format!("exports/{export}/Players/05 - A");
+        sandbox.write(&format!("{player}/{his}"), &cap);
+        sandbox.write(
+            &format!("{player}/hair.mtl"),
+            &pre_fox_fixture("konami_modD_cap.mtl"),
+        );
+        sandbox.complete_for(&format!("exports/{export}"), PesVersion::Pes15, &[]);
 
-    let run = sandbox.run(&pes15(&sandbox), &["compile", "--no-deploy"]);
+        let run = sandbox.run(&pes15(&sandbox), &["compile", "--no-deploy"]);
 
-    let lines = run.messages();
-    let moved =
-        |rest: &str| format!("Info {rest} at Players/05 - A (model=hair_high_win32.model, ");
-    assert_eq!(
-        findings_of(&lines, export),
-        [
-            "Info mtl_state_missing [Keep] at Players/05 - A (file=hair.mtl, count=7)".to_owned(),
-            IDENTIFIED.to_owned(),
-            "Info team_colors_missing [Keep] ()".to_owned(),
-            "Info link_combined [Keep] at Players/05 - A (link=Round.face)".to_owned(),
-            moved("native_field_dropped [Keep]") + "mesh=0, field=tags)",
-            moved("bone_folded_for_version [Keep]") + "bone=dsk_deltoid_l -> dsk_upperarm_l)",
-            moved("bone_folded_for_version [Keep]") + "bone=dsk_upperarm_long_l -> dsk_upperarm_l)",
-            FACE_NECK_ADDED.to_owned(),
-        ],
-        "{lines:#?}"
-    );
-    assert_eq!(run.exit_code(), 0, "{lines:#?}");
-    let face = slot_05_face(&cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk")));
-    assert!(face["hair_high_win32.model"] != cap);
-    assert_eq!(
-        ordered_entries(&face["face.xml"]),
-        owned_entries(&[
-            ("parts", "./face_high.model", "./face_high.mtl"),
-            ("face_neck", "./oral_dummy_*.model", "./dummy.mtl"),
-        ])
-    );
+        let lines = run.messages();
+        let moved = |rest: &str| format!("Info {rest} at Players/05 - A (model={his}, ");
+        assert_eq!(
+            findings_of(&lines, export),
+            [
+                "Info mtl_state_missing [Keep] at Players/05 - A (file=hair.mtl, count=7)"
+                    .to_owned(),
+                IDENTIFIED.to_owned(),
+                "Info team_colors_missing [Keep] ()".to_owned(),
+                "Info link_combined [Keep] at Players/05 - A (link=Round.face)".to_owned(),
+                moved("native_field_dropped [Keep]") + "mesh=0, field=tags)",
+                moved("bone_folded_for_version [Keep]") + "bone=dsk_deltoid_l -> dsk_upperarm_l)",
+                moved("bone_folded_for_version [Keep]")
+                    + "bone=dsk_upperarm_long_l -> dsk_upperarm_l)",
+                FACE_NECK_ADDED.to_owned(),
+            ],
+            "{his}: {lines:#?}"
+        );
+        assert_eq!(run.exit_code(), 0, "{his}: {lines:#?}");
+        let face = slot_05_face(&cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk")));
+        assert!(face[his] != cap, "{his}");
+        assert!(face[shared] == cap, "{shared}");
+        assert_eq!(
+            ordered_entries(&face["face.xml"]),
+            owned_entries(&[
+                ("parts", "./face_high.model", "./face_high.mtl"),
+                ("face_neck", "./oral_dummy_*.model", "./dummy.mtl"),
+            ]),
+            "{his}"
+        );
+    }
 }
 
 // TC-XML-14

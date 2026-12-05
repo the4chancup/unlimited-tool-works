@@ -1039,9 +1039,8 @@ reviewer sees code SWE-2 has nothing left to say about, and one over its fixes (
 next round's "before"). A paid loop never reruns inside another: an Astra round's fixes get
 the SWE-2 subloop, then the next Astra round, never a Neon one. Example, accepted counts in
 brackets: SWE(7) SWE(3) | Neon(6) SWE(2) Neon(3) SWE(1) | Astra(8) SWE(4) Astra(2) SWE(0).
-Which login runs each reviewer changes with the accounts' plans: "How the work runs" names
-the one file that holds them. A Devin login on the Free plan runs nothing. Neon spends a Devin plan's
-usage far faster than SWE-2's hidden limit does; Astra runs on Codex (`--reviewer astra`).
+Which login runs each reviewer, and what a round costs, changes with the accounts: "How the
+work runs" names the one file that holds them. Astra runs on Codex (`--reviewer astra`).
 A reviewer with no usable login waits for one: its loop is queued in the worklog, and the
 next loop in the order runs meanwhile.
 **How deep a surface is reviewed follows what a defect in it would cost.** *Tier 1*, a
