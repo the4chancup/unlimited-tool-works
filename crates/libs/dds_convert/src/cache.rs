@@ -3,15 +3,31 @@
 
 use std::borrow::Cow;
 use std::collections::HashMap;
+use std::ops::RangeInclusive;
 use std::sync::{Arc, Mutex};
 
-use crate::{CachePolicy, ConvertError, SourceFormat, SourceHash, Target, dds};
+use sha2::{Digest, Sha256};
+
+use crate::{
+    CachePolicy, ConvertError, Decoded, LevelSource, SourceFormat, SourceHash, Target, dds,
+    source_hash, with_levels,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 struct CacheKey {
     hash: SourceHash,
     format: SourceFormat,
     target: Target,
+}
+
+/// One file giving some of a texture's smaller levels, before decoding.
+pub struct LevelFile<'a> {
+    /// The levels it gives; those past the texture's smallest level are ignored.
+    pub levels: RangeInclusive<u32>,
+    /// The file's bytes, in `format`.
+    pub bytes: &'a [u8],
+    /// The format `bytes` is in.
+    pub format: SourceFormat,
 }
 
 /// The session cache in front of `decode` + `convert`: finished container
@@ -42,8 +58,40 @@ impl Converter {
         target: Target,
         cache: CachePolicy,
     ) -> Result<Arc<[u8]>, ConvertError> {
+        self.convert_keyed(hash, format, target, cache, || {
+            decode_and_convert(bytes, format, target)
+        })
+    }
+
+    /// `bytes` in `format` with the levels `files` give ([`crate::with_levels`], no
+    /// alpha), converted for `target`, cached under a key covering the texture's and
+    /// every file's bytes and levels. Unlike [`Converter::convert`] there is no
+    /// pass-through: the texture's own blocks are dropped with its authored levels.
+    pub fn convert_levels(
+        &self,
+        bytes: &[u8],
+        format: SourceFormat,
+        files: &[LevelFile],
+        target: Target,
+        cache: CachePolicy,
+    ) -> Result<Arc<[u8]>, ConvertError> {
+        self.convert_keyed(levels_hash(bytes, files), format, target, cache, || {
+            decode_levels_and_convert(bytes, format, files, target)
+        })
+    }
+
+    /// The cache's look-up, insert and `Bypass` logic, shared by `convert` and
+    /// `convert_levels`: `work` runs only on a miss or a bypass.
+    fn convert_keyed(
+        &self,
+        hash: SourceHash,
+        format: SourceFormat,
+        target: Target,
+        cache: CachePolicy,
+        work: impl FnOnce() -> Result<Vec<u8>, ConvertError>,
+    ) -> Result<Arc<[u8]>, ConvertError> {
         if cache == CachePolicy::Bypass {
-            return Ok(decode_and_convert(bytes, format, target)?.into());
+            return Ok(work()?.into());
         }
         let key = CacheKey {
             hash,
@@ -54,7 +102,7 @@ impl Converter {
             log::debug!("conversion cache hit");
             return Ok(hit);
         }
-        let output: Arc<[u8]> = decode_and_convert(bytes, format, target)?.into();
+        let output: Arc<[u8]> = work()?.into();
         log::debug!("conversion cache miss, storing {} bytes", output.len());
         self.entries.lock().unwrap().insert(key, output.clone());
         Ok(output)
@@ -82,6 +130,21 @@ impl Default for Converter {
     }
 }
 
+/// The cache key's hash for a texture with level files: a SHA-256 over a fixed tag,
+/// the texture's bytes, then for each file its range's two ends as little-endian
+/// `u32`s and its bytes' hash, so it never equals `source_hash` of the texture alone.
+fn levels_hash(bytes: &[u8], files: &[LevelFile]) -> SourceHash {
+    let mut hasher = Sha256::new();
+    hasher.update(b"levels");
+    hasher.update(bytes);
+    for file in files {
+        hasher.update(file.levels.start().to_le_bytes());
+        hasher.update(file.levels.end().to_le_bytes());
+        hasher.update(source_hash(file.bytes).0);
+    }
+    SourceHash(hasher.finalize().into())
+}
+
 /// `decode` + `convert`, skipping the decode when the source's blocks pass
 /// through: a whole mip chain decoded to RGBA (about 22 MB for a 2048x2048
 /// texture) would be thrown away unread.
@@ -105,4 +168,30 @@ fn decode_and_convert(
         return Ok(output);
     }
     crate::convert(&dds::decode_dds(&dds_bytes)?, target)
+}
+
+/// `decode` of the texture and of each level file, `with_levels` with no alpha,
+/// then `convert`: every level the files give is a resized copy of the file's
+/// top level, every other level made from the texture's top one.
+fn decode_levels_and_convert(
+    bytes: &[u8],
+    format: SourceFormat,
+    files: &[LevelFile],
+    target: Target,
+) -> Result<Vec<u8>, ConvertError> {
+    let texture = crate::decode(bytes, format)?;
+    let images = files
+        .iter()
+        .map(|file| crate::decode(file.bytes, file.format))
+        .collect::<Result<Vec<Decoded>, _>>()?;
+    let sources = files
+        .iter()
+        .zip(&images)
+        .map(|(file, image)| LevelSource {
+            levels: file.levels.clone(),
+            image,
+        })
+        .collect::<Vec<_>>();
+    let textured = with_levels(texture, &sources, &[])?;
+    crate::convert(&textured, target)
 }

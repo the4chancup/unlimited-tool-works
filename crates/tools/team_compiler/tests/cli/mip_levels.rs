@@ -1,0 +1,561 @@
+//! `compile` and `check` over hand-made mip level files beside a texture: a `<stem>_mipN`,
+//! `<stem>_mipN-M` or `<stem>_mipN+` file gives the levels it names to the texture of its
+//! stem in the same folder, is never written as a texture of its own, and the deep pass
+//! reports the invalid, overlapping and missing-level cases (TC-TEX-26, TC-TEX-27).
+
+use std::collections::BTreeMap;
+
+use dds_convert::{BlockCodec, Decoded, SourceFormat, chain_len, decode, encode_dds, encode_png};
+use pes_version::PesVersion;
+
+use crate::common::Sandbox;
+use crate::compile::{cpk_entries, pass_through_settings, pes_settings, pes21_settings};
+use crate::findings_of;
+use crate::textures::{bc1_dds_levels, hair_model_naming, write_skin_player};
+
+/// A solid-color PNG of `width`x`height`.
+fn solid_png(width: u32, height: u32, color: [u8; 4]) -> Vec<u8> {
+    encode_png(&color.repeat((width * height) as usize), width, height).unwrap()
+}
+
+/// Writes slot `slot` of `exports/<export>`, the folder `<slot> - A`, as the hair model
+/// naming `body` beside each of `files`.
+fn write_body_player(sandbox: &Sandbox, export: &str, slot: &str, files: &[(&str, Vec<u8>)]) {
+    let player = format!("exports/{export}/Players/{slot} - A");
+    sandbox.write(
+        &format!("{player}/fcl_hair.fmdl"),
+        &hair_model_naming("body.dds"),
+    );
+    for (name, bytes) in files {
+        sandbox.write(&format!("{player}/{name}"), bytes);
+    }
+}
+
+/// The player's texture home on Fox, the per-player common subfolder, for slot 05.
+const PLAYER_BODY: &str = "Asset/model/character/common/714/05 - A/sourceimages/#windx11/body.ftex";
+
+/// The same home on pre-Fox, where a player texture is a `.dds`.
+const PLAYER_BODY_DDS: &str =
+    "common/character1/model/character/uniform/common/714/05 - A/body.dds";
+
+/// The `Common/` texture home on Fox, for a file of its own stem.
+const COMMON_MIP0: &str = "Asset/model/character/common/714/sourceimages/#windx11/body_mip0.ftex";
+
+/// The player's texture home on Fox, for a file of its own stem.
+const PLAYER_MIP0: &str =
+    "Asset/model/character/common/714/05 - A/sourceimages/#windx11/body_mip0.ftex";
+
+/// The `Common/` texture home on Fox.
+const COMMON_BODY: &str = "Asset/model/character/common/714/sourceimages/#windx11/body.ftex";
+
+/// The mean color of mip `level` of the DDS `bytes` decodes to, as `[r, g, b, a]`.
+fn level_color(bytes: &[u8], level: usize) -> [u32; 4] {
+    let decoded = decode(bytes, SourceFormat::Dds).unwrap();
+    let pixels = &decoded.mips[level];
+    let mut sum = [0u64; 4];
+    for px in pixels.as_chunks::<4>().0 {
+        for (s, &v) in sum.iter_mut().zip(px) {
+            *s += u64::from(v);
+        }
+    }
+    let n = (pixels.len() / 4) as u64;
+    std::array::from_fn(|c| ((sum[c] + n / 2) / n) as u32)
+}
+
+/// The mean color of mip `level` of the FTEX `bytes`, converted back to a DDS first.
+fn ftex_level_color(bytes: &[u8], level: usize) -> [u32; 4] {
+    level_color(&ftex::ftex_to_dds(bytes).unwrap(), level)
+}
+
+/// Asserts mip `level`'s mean color is `expected` within block compression's error.
+fn assert_level_color(color: [u32; 4], level: usize, expected: [u8; 3], label: &str) {
+    for (channel, (&got, want)) in color[..3].iter().zip(expected).enumerate() {
+        let diff = got.abs_diff(u32::from(want));
+        assert!(
+            diff <= 48,
+            "{label} level {level} channel {channel}: got {got}, want {want}"
+        );
+    }
+}
+
+/// A BC1 DDS of `width`x`height` with the full mip chain, level `i` solid `colors[i]`
+/// (`colors` cycling when shorter), built from rasters so `encode_dds` block-encodes each.
+fn bc1_dds_solid_chain(width: u32, height: u32, colors: &[[u8; 4]]) -> Vec<u8> {
+    let levels = chain_len(width, height);
+    assert_eq!(colors.len(), levels as usize, "one color per level");
+    let mut mips = Vec::new();
+    for level in 0..levels {
+        let w = width.checked_shr(level).unwrap_or(0).max(1);
+        let h = height.checked_shr(level).unwrap_or(0).max(1);
+        mips.push(colors[level as usize].repeat((w * h) as usize));
+    }
+    encode_dds(
+        &Decoded {
+            width,
+            height,
+            mips,
+            blocks: None,
+            authored_mips: true,
+            uncompressed: false,
+        },
+        BlockCodec::Bc1,
+    )
+    .unwrap()
+}
+
+/// Completes `exports/<name>` and compiles the sandbox for PES `version`, returning the
+/// CPK's entries.
+fn compile_entries(sandbox: &Sandbox, name: &str, version: u8) -> BTreeMap<String, Vec<u8>> {
+    let pes = PesVersion::from_number(version.into()).unwrap();
+    sandbox.complete_for(&format!("exports/{name}"), pes, &[]);
+    let settings = pes_settings(sandbox, version);
+    let run = sandbox.run(&settings, &["compile", "--no-deploy"]);
+    assert_eq!(run.exit_code(), 0, "PES {version}");
+    cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"))
+}
+
+// TC-TEX-26
+#[test]
+fn hand_made_mip_levels_reach_the_written_texture() {
+    let red = [200, 30, 30];
+    let green = [30, 200, 30];
+    let blue = [30, 30, 200];
+    let red_px = [red[0], red[1], red[2], 255];
+    let green_px = [green[0], green[1], green[2], 255];
+    let blue_px = [blue[0], blue[1], blue[2], 255];
+
+    // GIVEN a red 1024x1024 body.png, a green body_mip2.png of 1024x1024 and a blue
+    // body_mip5+.png of 64x64.
+    let sandbox = Sandbox::new("mip_levels_png");
+    let export = "co Midcup Mips";
+    write_body_player(
+        &sandbox,
+        export,
+        "05",
+        &[
+            ("body.png", solid_png(1024, 1024, red_px)),
+            ("body_mip2.png", solid_png(1024, 1024, green_px)),
+            ("body_mip5+.png", solid_png(64, 64, blue_px)),
+        ],
+    );
+    let entries = compile_entries(&sandbox, export, 21);
+    let body = &entries[PLAYER_BODY];
+    for level in 0..11 {
+        let expected = match level {
+            2 => green,
+            5..=10 => blue,
+            _ => red,
+        };
+        assert_level_color(ftex_level_color(body, level), level, expected, "png");
+    }
+    assert!(
+        entries.keys().all(|path| !path.contains("_mip")),
+        "a level file is never written as a texture of its own: {:?}",
+        entries.keys().collect::<Vec<_>>()
+    );
+
+    // GIVEN body.dds with yellow lower levels in place of body.png: its levels 1, 3 and 4
+    // are its top level's color, its authored lower levels gone.
+    let top = [220, 220, 220, 255];
+    let yellow = [220, 190, 20, 255];
+    let mut colors = vec![top];
+    colors.extend(std::iter::repeat_n(yellow, 10));
+    let body_dds = bc1_dds_solid_chain(1024, 1024, &colors);
+    let sandbox = Sandbox::new("mip_levels_dds");
+    write_body_player(
+        &sandbox,
+        export,
+        "05",
+        &[
+            ("body.dds", body_dds),
+            ("body_mip2.png", solid_png(1024, 1024, green_px)),
+            ("body_mip5+.png", solid_png(64, 64, blue_px)),
+        ],
+    );
+    let entries = compile_entries(&sandbox, export, 21);
+    let body = &entries[PLAYER_BODY];
+    for level in 0..11 {
+        let expected = match level {
+            2 => green,
+            5..=10 => blue,
+            _ => [top[0], top[1], top[2]],
+        };
+        assert_level_color(ftex_level_color(body, level), level, expected, "dds");
+    }
+}
+
+// TC-TEX-26
+#[test]
+fn hand_made_mip_levels_reach_a_pre_fox_dds() {
+    // The same export as TC-TEX-26's first part on PES 17, where the texture is a `.dds`.
+    let sandbox = Sandbox::new("mip_levels_pes17");
+    let export = "co Midcup Mips";
+    write_body_player(
+        &sandbox,
+        export,
+        "05",
+        &[
+            ("body.png", solid_png(1024, 1024, [200, 30, 30, 255])),
+            ("body_mip2.png", solid_png(1024, 1024, [30, 200, 30, 255])),
+        ],
+    );
+    let entries = compile_entries(&sandbox, export, 17);
+    let body = &entries[PLAYER_BODY_DDS];
+    let plain = wezlib::decompress_if_wrapped(body).unwrap();
+    assert_level_color(level_color(&plain, 2), 2, [30, 200, 30], "pes17 level 2");
+    assert!(
+        entries.keys().all(|path| !path.contains("_mip")),
+        "a level file is never written as a texture of its own: {:?}",
+        entries.keys().collect::<Vec<_>>()
+    );
+}
+
+// TC-TEX-26
+#[test]
+fn common_mip_levels_pair_inside_their_directory() {
+    let sandbox = Sandbox::new("mip_levels_common");
+    let export = "co Midcup Common Mips";
+    sandbox.write(
+        &format!("exports/{export}/Common/body.png"),
+        &solid_png(256, 256, [200, 30, 30, 255]),
+    );
+    sandbox.write(
+        &format!("exports/{export}/Common/body_mip2.png"),
+        &solid_png(256, 256, [30, 200, 30, 255]),
+    );
+    let entries = compile_entries(&sandbox, export, 21);
+    let body = &entries[COMMON_BODY];
+    assert_level_color(
+        ftex_level_color(body, 2),
+        2,
+        [30, 200, 30],
+        "common level 2",
+    );
+    assert!(
+        entries.keys().all(|path| !path.contains("_mip")),
+        "a level file is never written as a texture of its own: {:?}",
+        entries.keys().collect::<Vec<_>>()
+    );
+}
+
+// TC-TEX-26
+#[test]
+fn a_level_file_is_held_to_no_size_rule() {
+    // GIVEN a 1024x1024 body.png beside a 100x60 body_mip2.png on PES 21: no
+    // texture_not_pow2 for the level file, and level 2 is the file's; GIVEN the same
+    // 100x60 file alone as skin.png it still reports texture_not_pow2.
+    let sandbox = Sandbox::new("mip_levels_size");
+    let export = "co Midcup Mip Size";
+    write_body_player(
+        &sandbox,
+        export,
+        "05",
+        &[
+            ("body.png", solid_png(1024, 1024, [200, 30, 30, 255])),
+            ("body_mip2.png", solid_png(100, 60, [30, 200, 30, 255])),
+        ],
+    );
+    write_skin_player(
+        &sandbox,
+        export,
+        "06",
+        "skin.png",
+        &solid_png(100, 60, [30, 30, 200, 255]),
+    );
+    let pes = PesVersion::from_number(21).unwrap();
+    sandbox.complete_for(&format!("exports/{export}"), pes, &[]);
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+    let messages = run.messages();
+    let findings = findings_of(&messages, export);
+    let pow2: Vec<&str> = findings
+        .iter()
+        .copied()
+        .filter(|line| line.contains("texture_not_pow2"))
+        .collect();
+    assert_eq!(
+        pow2,
+        ["Error texture_not_pow2 [DropFolder] at Players/06 - A (file=skin.png)"],
+        "only the lone 100x60 texture reports the size rule"
+    );
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+    let body = &entries[PLAYER_BODY];
+    assert_level_color(
+        ftex_level_color(body, 2),
+        2,
+        [30, 200, 30],
+        "resized level file",
+    );
+}
+
+// TC-TEX-27
+#[test]
+fn mip_level_findings_and_their_dispositions() {
+    let sandbox = Sandbox::new("mip_level_findings");
+    let green = solid_png(64, 64, [30, 200, 30, 255]);
+
+    // GIVEN a 256x256 body.png beside body_mip7-9.png: one texture_mip_level_missing, and
+    // its levels 7 and 8 come from the file.
+    write_body_player(
+        &sandbox,
+        "co Midcup Mips Missing",
+        "05",
+        &[
+            ("body.png", solid_png(256, 256, [200, 30, 30, 255])),
+            ("body_mip7-9.png", green.clone()),
+        ],
+    );
+
+    // GIVEN body_mip2.png and body_mip1-3.png beside a body.png: texture_mip_overlap.
+    write_body_player(
+        &sandbox,
+        "co Midcup Mips Overlap",
+        "05",
+        &[
+            ("body.png", solid_png(256, 256, [200, 30, 30, 255])),
+            ("body_mip2.png", green.clone()),
+            ("body_mip1-3.png", green.clone()),
+        ],
+    );
+
+    // GIVEN touching ranges, body_mip2.png and body_mip3-4.png: no overlap.
+    write_body_player(
+        &sandbox,
+        "co Midcup Mips Touching",
+        "05",
+        &[
+            ("body.png", solid_png(256, 256, [200, 30, 30, 255])),
+            ("body_mip2.png", green.clone()),
+            ("body_mip3-4.png", green.clone()),
+        ],
+    );
+
+    // GIVEN body_mip0.png beside a body.png: texture_mip_invalid.
+    write_body_player(
+        &sandbox,
+        "co Midcup Mips Invalid",
+        "05",
+        &[
+            ("body.png", solid_png(256, 256, [200, 30, 30, 255])),
+            ("body_mip0.png", green.clone()),
+        ],
+    );
+
+    // GIVEN a lone body_mip2.png (no body texture): an ordinary texture, no mip finding.
+    write_skin_player(
+        &sandbox,
+        "co Midcup Mips Lone",
+        "05",
+        "skin.png",
+        &solid_png(256, 256, [200, 30, 30, 255]),
+    );
+    sandbox.write(
+        "exports/co Midcup Mips Lone/Players/05 - A/body_mip2.png",
+        &green,
+    );
+
+    // GIVEN a single-level 256x256 body.dds beside body_mip7-9.png: the smallest level
+    // comes from the header's width and height, not the stored level count, so exactly one
+    // texture_mip_level_missing, on level 9.
+    write_body_player(
+        &sandbox,
+        "co Midcup Mips Stored",
+        "05",
+        &[
+            ("body.dds", bc1_dds_levels(256, 256, 1)),
+            ("body_mip7-9.png", green),
+        ],
+    );
+
+    let pes = PesVersion::Pes21;
+    for export in [
+        "co Midcup Mips Missing",
+        "co Midcup Mips Overlap",
+        "co Midcup Mips Touching",
+        "co Midcup Mips Invalid",
+        "co Midcup Mips Lone",
+        "co Midcup Mips Stored",
+    ] {
+        sandbox.complete_for(&format!("exports/{export}"), pes, &[]);
+    }
+    let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
+    let lines = check.messages();
+
+    let missing = findings_of(&lines, "co Midcup Mips Missing");
+    assert_eq!(
+        missing
+            .iter()
+            .filter(|line| line.contains("texture_mip"))
+            .count(),
+        1,
+        "{missing:?}"
+    );
+    assert!(
+        missing.iter().any(|line| line.contains(
+            "Warning texture_mip_level_missing [Keep] at Players/05 - A (file=body_mip7-9.png, smallest=8)"
+        )),
+        "{missing:?}"
+    );
+
+    let overlap = findings_of(&lines, "co Midcup Mips Overlap");
+    assert!(
+        overlap.iter().any(|line| line.contains(
+            "Error texture_mip_overlap [DropFolder] at Players/05 - A (file=body.png, levels=body_mip1-3.png, body_mip2.png)"
+        )),
+        "{overlap:?}"
+    );
+
+    let touching = findings_of(&lines, "co Midcup Mips Touching");
+    assert!(
+        touching.iter().all(|line| !line.contains("texture_mip")),
+        "touching ranges share no level: {touching:?}"
+    );
+
+    let invalid = findings_of(&lines, "co Midcup Mips Invalid");
+    assert!(
+        invalid.iter().any(|line| line.contains(
+            "Error texture_mip_invalid [DropFolder] at Players/05 - A (file=body_mip0.png)"
+        )),
+        "{invalid:?}"
+    );
+
+    let lone = findings_of(&lines, "co Midcup Mips Lone");
+    assert!(
+        lone.iter().all(|line| !line.contains("texture_mip")),
+        "a level file with no texture of its stem is an ordinary texture: {lone:?}"
+    );
+
+    let stored = findings_of(&lines, "co Midcup Mips Stored");
+    let stored_missing: Vec<&&str> = stored
+        .iter()
+        .filter(|line| line.contains("texture_mip_level_missing"))
+        .collect();
+    assert_eq!(
+        stored_missing.len(),
+        1,
+        "the smallest level is the full chain's last, not the stored count's: {stored:?}"
+    );
+    assert!(
+        stored_missing[0].contains("smallest=8"),
+        "a single-level 256x256 DDS still has levels 0 to 8: {stored:?}"
+    );
+
+    // The first case through compile, in an export of its own (six exports of one team
+    // would be duplicates): its levels 7 and 8 are the file's.
+    let sandbox = Sandbox::new("mip_level_compile");
+    write_body_player(
+        &sandbox,
+        "co Midcup Mips Missing",
+        "05",
+        &[
+            ("body.png", solid_png(256, 256, [200, 30, 30, 255])),
+            ("body_mip7-9.png", solid_png(64, 64, [30, 200, 30, 255])),
+        ],
+    );
+    let pes = PesVersion::Pes21;
+    sandbox.complete_for("exports/co Midcup Mips Missing", pes, &[]);
+    let compile = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+    let cpk = sandbox.root.join("output/4cc_99_test.cpk");
+    assert!(
+        cpk.exists(),
+        "no CPK; exit {} messages {:?}",
+        compile.exit_code(),
+        compile.messages()
+    );
+    let entries = cpk_entries(&cpk);
+    let body = &entries[PLAYER_BODY];
+    for level in [7, 8] {
+        assert_level_color(
+            ftex_level_color(body, level),
+            level,
+            [30, 200, 30],
+            "missing case",
+        );
+    }
+}
+
+// An invalid level file is no level file anywhere but its finding: under `pass_through`
+// it converts and is written as an ordinary texture of its own stem, and the deep pass
+// holds it to the ordinary size rule.
+#[test]
+fn an_invalid_level_file_is_an_ordinary_texture_under_pass_through() {
+    let sandbox = Sandbox::new("mip_levels_invalid_passthrough");
+    let export = "co Midcup Mips Invalid Kept";
+    write_body_player(
+        &sandbox,
+        export,
+        "05",
+        &[
+            ("body.png", solid_png(256, 256, [200, 30, 30, 255])),
+            ("body_mip0.png", solid_png(64, 64, [30, 200, 30, 255])),
+        ],
+    );
+    sandbox.write(
+        &format!("exports/{export}/Common/body.png"),
+        &solid_png(256, 256, [200, 30, 30, 255]),
+    );
+    sandbox.write(
+        &format!("exports/{export}/Common/body_mip0.png"),
+        &solid_png(64, 64, [30, 200, 30, 255]),
+    );
+    let pes = PesVersion::Pes21;
+    sandbox.complete_for(&format!("exports/{export}"), pes, &[]);
+    let run = sandbox.run(
+        &pass_through_settings(&sandbox),
+        &["compile", "--no-deploy"],
+    );
+    let cpk = sandbox.root.join("output/4cc_99_test.cpk");
+    assert!(
+        cpk.exists(),
+        "no CPK; exit {} messages {:?}",
+        run.exit_code(),
+        run.messages()
+    );
+    let entries = cpk_entries(&cpk);
+    assert!(
+        entries.contains_key(PLAYER_MIP0),
+        "the invalid level file is written as its own texture: {:?}",
+        entries.keys().collect::<Vec<_>>()
+    );
+    assert!(
+        entries.contains_key(COMMON_MIP0),
+        "the Common invalid level file is written as its own texture: {:?}",
+        entries.keys().collect::<Vec<_>>()
+    );
+    // Neither `body` takes the invalid file's levels: level 2 is the texture's own red.
+    for path in [PLAYER_BODY, COMMON_BODY] {
+        let body = &entries[path];
+        assert_level_color(ftex_level_color(body, 2), 2, [200, 30, 30], path);
+    }
+}
+
+#[test]
+fn an_invalid_level_file_is_held_to_the_size_rule() {
+    let sandbox = Sandbox::new("mip_levels_invalid_size");
+    let export = "co Midcup Mips Invalid Size";
+    write_body_player(
+        &sandbox,
+        export,
+        "05",
+        &[
+            ("body.png", solid_png(256, 256, [200, 30, 30, 255])),
+            ("body_mip0.png", solid_png(100, 60, [30, 200, 30, 255])),
+        ],
+    );
+    let pes = PesVersion::Pes21;
+    sandbox.complete_for(&format!("exports/{export}"), pes, &[]);
+    let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
+    let lines = check.messages();
+    let findings = findings_of(&lines, export);
+    assert!(
+        findings.iter().any(|line| line.contains(
+            "Error texture_mip_invalid [DropFolder] at Players/05 - A (file=body_mip0.png)"
+        )),
+        "{findings:?}"
+    );
+    assert!(
+        findings.iter().any(|line| line.contains(
+            "Error texture_not_pow2 [DropFolder] at Players/05 - A (file=body_mip0.png)"
+        )),
+        "an invalid level file is an ordinary texture for the size rule: {findings:?}"
+    );
+}

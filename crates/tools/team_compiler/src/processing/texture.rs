@@ -8,13 +8,14 @@
 //! and what a failure drops is the task's unit: a folder.
 
 use std::borrow::Cow;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::ops::RangeInclusive;
 use std::sync::Arc;
 
 use aesthetics_export::{FileDescriptor, variant_path, without_kit_token};
 use dds_convert::{
-    BlockCodec, ConvertError, SourceFormat, Target, TextureRole, decode, encode_dds, probe,
-    source_hash,
+    BlockCodec, ConvertError, LevelFile, SourceFormat, Target, TextureRole, chain_len, decode,
+    encode_dds, probe, source_hash,
 };
 use ftex::FtexError;
 use ftex::dds::{DdsPixel, read_layout};
@@ -26,6 +27,7 @@ use super::{CompileContext, Entry, Finding, TaskFailure, TaskFiles, take};
 use crate::deep::relative;
 use crate::kit_variants;
 use crate::messages::Code;
+use crate::mip_levels;
 use crate::paths;
 use crate::plan::roles::{ModelPackage, PlayerFile, file_stem, texture_conflict, texture_format};
 use crate::plan::{ENVIRONMENT_MAP_STEM, ModelFolder};
@@ -137,16 +139,72 @@ pub(super) fn folder_textures(
         // `roles` yields the folder's own files first; a combined folder's copy carries its
         // export path for `shared_texture_overridden`'s `folder`.
         let combined = (source_path != &folder.path).then(|| source_path.as_str().to_owned());
-        for (file, role) in source_files {
+        // A file carrying a `_mip` suffix beside a texture of its stem gives that texture's
+        // hand-made levels (`mip_levels::level_files`), converted into them and never written
+        // as a texture of its own. The pairing is per source folder, so a level file in one
+        // never feeds a texture of another.
+        let positions: Vec<usize> = source_files
+            .iter()
+            .enumerate()
+            .filter_map(|(index, (_, role))| {
+                matches!(role, PlayerFile::Texture { .. }).then_some(index)
+            })
+            .collect();
+        let belows: Vec<&str> = positions
+            .iter()
+            .map(|&index| match &source_files[index].1 {
+                PlayerFile::Texture { below, .. } => below.as_str(),
+                _ => unreachable!("positions holds the Texture roles only"),
+            })
+            .collect();
+        let paired = mip_levels::level_files(&belows);
+        // Every paired level file with a valid suffix is left out of `copies`; an invalid
+        // one is no level file anywhere but its finding, and converts as an ordinary
+        // texture of its own stem.
+        let level_positions: BTreeSet<usize> = paired
+            .values()
+            .flatten()
+            .filter(|(_, result)| result.is_ok())
+            .map(|&(index, _)| positions[index])
+            .collect();
+        let index_of: BTreeMap<usize, usize> = positions
+            .iter()
+            .enumerate()
+            .map(|(index, &position)| (position, index))
+            .collect();
+        for index in 0..source_files.len() {
+            let (file, role) = &source_files[index];
             match role {
                 PlayerFile::Texture { below, format } => {
-                    let bytes = convert(ctx, format, file.path.name(), &take(files, file), true)?;
+                    if level_positions.contains(&index) {
+                        continue;
+                    }
+                    let held = paired
+                        .get(&index_of[&index])
+                        .map(|levels| {
+                            take_level_files(files, levels, |level_index| {
+                                let (descriptor, role) = &source_files[positions[level_index]];
+                                match role {
+                                    PlayerFile::Texture { format, .. } => (*descriptor, *format),
+                                    _ => unreachable!("positions holds the Texture roles only"),
+                                }
+                            })
+                        })
+                        .unwrap_or_default();
+                    let level_files = level_views(&held);
+                    let name = file.path.name();
+                    let source = take(files, file);
+                    let bytes = if level_files.is_empty() {
+                        convert(ctx, *format, name, &source, true)?
+                    } else {
+                        convert_levels(ctx, *format, name, &source, &level_files, true)?
+                    };
                     copies
-                        .entry(vtree::fold_name(&below))
+                        .entry(vtree::fold_name(below))
                         .or_default()
                         .push(TextureCopy {
                             package,
-                            below,
+                            below: below.clone(),
                             bytes,
                             source: combined.clone(),
                         });
@@ -155,18 +213,20 @@ pub(super) fn folder_textures(
                     // A link of his stands at the path as the texture it names: it wins
                     // every copy there (`resolve_path`), and writes no entry of its own.
                     None => {
-                        own_links.entry(vtree::fold_name(&below)).or_insert(below);
+                        own_links
+                            .entry(vtree::fold_name(below))
+                            .or_insert_with(|| below.clone());
                     }
                     // A combined folder's link is a source with its folder's package, a
                     // claimant of the path like a copy (`resolve_path`).
                     Some(source) => {
                         combined_links
-                            .entry(vtree::fold_name(&below))
+                            .entry(vtree::fold_name(below))
                             .or_default()
                             .push(LinkCopy {
                                 package,
                                 folder: source.clone(),
-                                below,
+                                below: below.clone(),
                             });
                     }
                 },
@@ -374,10 +434,40 @@ pub(super) fn common_textures(
     ctx: &CompileContext,
     files: &mut TaskFiles,
 ) -> Result<Vec<(String, Vec<u8>)>, TaskFailure> {
+    // A file carrying a `_mip` suffix beside a texture of its stem gives that texture's
+    // hand-made levels (`mip_levels::level_files`), converted into them and never written
+    // as a texture of its own; the pairing is per `Common/` texture directory.
+    let belows: Vec<String> = textures
+        .iter()
+        .map(|file| file_stem(&relative(&file.path, folder)).to_owned())
+        .collect();
+    let below_refs: Vec<&str> = belows.iter().map(String::as_str).collect();
+    let paired = mip_levels::level_files(&below_refs);
+    let level_positions: BTreeSet<usize> = paired
+        .values()
+        .flatten()
+        .filter(|(_, result)| result.is_ok())
+        .map(|&(index, _)| index)
+        .collect();
     let mut converted = Vec::with_capacity(textures.len());
-    for file in textures {
+    for (index, file) in textures.iter().enumerate() {
+        if level_positions.contains(&index) {
+            continue;
+        }
         let name = relative(&file.path, folder);
-        let bytes = common_texture(file, &name, ctx, files)?;
+        let held = paired
+            .get(&index)
+            .map(|levels| {
+                take_level_files(files, levels, |level_index| {
+                    let level_file = &textures[level_index];
+                    let format = texture_format(level_file.path.name()).expect(
+                        "planning lists a Common texture by an extension `dds_convert` accepts",
+                    );
+                    (level_file, format)
+                })
+            })
+            .unwrap_or_default();
+        let bytes = common_texture(file, &name, &level_views(&held), ctx, files)?;
         converted.push((file_stem(&name).to_owned(), bytes));
     }
     if environment_map {
@@ -411,13 +501,14 @@ pub(super) fn common_texture_entries(
 }
 
 /// One texture of a team's Common output, `file`, converted from its bytes in `files` as any
-/// texture is (`convert`), in the format its extension names: a `Common/` texture, or the
-/// referees' marker. `name` is what the conversion's findings and failures name it by: a
-/// `Common/` texture's path below the task's folder (`kit2/armor_bsm.dds`), the marker's
-/// own file name.
+/// texture is (`convert_levels`, `level_files` empty for a texture with no hand-made levels),
+/// in the format its extension names: a `Common/` texture, or the referees' marker. `name`
+/// is what the conversion's findings and failures name it by: a `Common/` texture's path
+/// below the task's folder (`kit2/armor_bsm.dds`), the marker's own file name.
 pub(super) fn common_texture(
     file: &FileDescriptor,
     name: &str,
+    level_files: &[LevelFile],
     ctx: &CompileContext,
     files: &mut TaskFiles,
 ) -> Result<Vec<u8>, TextureError> {
@@ -425,7 +516,7 @@ pub(super) fn common_texture(
         "planning lists a Common texture, the marker included, by an extension `dds_convert` \
          accepts",
     );
-    convert(ctx, format, name, &take(files, file), true)
+    convert_levels(ctx, format, name, &take(files, file), level_files, true)
 }
 
 /// The texture file `name`, in `format`, converted for the run's version through its
@@ -446,13 +537,30 @@ pub(super) fn convert(
     bytes: &[u8],
     keep_uncompressed: bool,
 ) -> Result<Vec<u8>, TextureError> {
+    convert_levels(ctx, format, name, bytes, &[], keep_uncompressed)
+}
+
+/// `convert` with hand-made level files (`dds_convert::LevelFile`): `files` empty is
+/// `convert`'s own path exactly, the pre-Fox pass-through included; with files,
+/// `Converter::convert_levels`, which drops the texture's authored levels and blocks. With
+/// files, the decode is charged as `decode_charge` of the texture and of each level file,
+/// plus the RGBA size of the texture's full chain, which `with_levels` builds.
+pub(super) fn convert_levels(
+    ctx: &CompileContext,
+    format: SourceFormat,
+    name: &str,
+    bytes: &[u8],
+    files: &[LevelFile],
+    keep_uncompressed: bool,
+) -> Result<Vec<u8>, TextureError> {
     // The converter decodes into one 2D image and refuses a cube map, which the game takes on
     // both engines: on pre-Fox the DDS as it is, on Fox the FTEX cube map the container
     // conversion writes from the DDS's own blocks. Nothing is decoded, so no decode is charged:
     // the output is about the source's size, and the writer charges a task's entries. The
     // texture type is the normal-map one, the type every Fox texture the converter writes
     // carries, here with the cube bit. A WESYS-wrapped DDS's header is compressed, so a
-    // wrapped cube map is not recognized and fails in the converter.
+    // wrapped cube map is not recognized and fails in the converter. A cube map's level
+    // files are left unused: cube maps are environment maps, and nobody draws levels for them.
     if format == SourceFormat::Dds && ftex::dds::is_cube_map(bytes) {
         return match ctx.version.engine() {
             Engine::PreFox => Ok(bytes.to_vec()),
@@ -465,6 +573,17 @@ pub(super) fn convert(
         role: texture_role(file_stem(name)),
         keep_uncompressed,
     };
+    if !files.is_empty() {
+        let charges = levels_charge(&ctx.budget, bytes, format, files)
+            .map_err(|error| conversion_failure(name, error))?;
+        let converted = ctx
+            .converter
+            .convert_levels(bytes, format, files, target, ctx.cache)
+            .map_err(|error| conversion_failure(name, error))?;
+        drop(charges);
+        // As `convert`'s: the converter hands out the cache's own buffer.
+        return Ok(converted.to_vec());
+    }
     // A decode may happen inside the converter, so one is charged before the call. Only the
     // converter knows whether it will decode (blocks the target keeps are rewrapped without
     // one), and a cache hit decodes nothing: both are charged all the same, an over-charge
@@ -489,6 +608,69 @@ pub(super) fn convert(
     // The converter hands out the cache's own buffer, which it may hand out again for the same
     // source; the CPK entry owns its bytes, so the one copy of the texture is here.
     Ok(converted.to_vec())
+}
+
+/// The bytes of the level files `levels` names, taken out of `files`, each with the range
+/// its suffix gives (`_mipN+` as `N..=u32::MAX`); an invalid suffix feeds nothing, the deep
+/// pass reporting it. `file` resolves a belows index to its descriptor and format.
+fn take_level_files<'a>(
+    files: &mut TaskFiles,
+    levels: &[(usize, Result<mip_levels::Levels, ()>)],
+    mut file: impl FnMut(usize) -> (&'a FileDescriptor, SourceFormat),
+) -> Vec<(Vec<u8>, RangeInclusive<u32>, SourceFormat)> {
+    levels
+        .iter()
+        .filter_map(|&(index, result)| {
+            let Ok(levels) = result else {
+                return None;
+            };
+            let (descriptor, format) = file(index);
+            Some((
+                take(files, descriptor),
+                match levels.last {
+                    Some(last) => levels.first..=last,
+                    None => levels.first..=u32::MAX,
+                },
+                format,
+            ))
+        })
+        .collect()
+}
+
+/// The `LevelFile`s viewing `held`, what `take_level_files` returned.
+fn level_views(held: &[(Vec<u8>, RangeInclusive<u32>, SourceFormat)]) -> Vec<LevelFile<'_>> {
+    held.iter()
+        .map(|(bytes, levels, format)| LevelFile {
+            levels: levels.clone(),
+            bytes,
+            format: *format,
+        })
+        .collect()
+}
+
+/// The charge of converting `bytes` with the level files `files`: the sum of
+/// `decode_charge` of the texture and of each level file, plus the RGBA size of the
+/// texture's full chain, which `with_levels` builds. The permits are held as long as the
+/// decoded images are.
+fn levels_charge(
+    budget: &Arc<MemoryBudget>,
+    bytes: &[u8],
+    format: SourceFormat,
+    files: &[LevelFile],
+) -> Result<Vec<Permit>, ConvertError> {
+    let mut charges = Vec::with_capacity(files.len() + 2);
+    charges.push(decode_charge(budget, bytes, format)?);
+    for file in files {
+        charges.push(decode_charge(budget, file.bytes, file.format)?);
+    }
+    let size = probe(bytes, format)?;
+    let width = u64::from(size.width);
+    let height = u64::from(size.height);
+    let pixels: u64 = (0..chain_len(size.width, size.height))
+        .map(|level| (width >> level).max(1) * (height >> level).max(1))
+        .sum();
+    charges.push(budget.charge(usize::try_from(pixels.saturating_mul(4)).unwrap_or(usize::MAX)));
+    Ok(charges)
 }
 
 /// Whether `converted`, the DDS the converter made of the WESYS-wrapped DDS `wrapped`, holds
@@ -1165,6 +1347,31 @@ mod tests {
         drop(charge);
         // A header the probe cannot read is the decode's error.
         assert!(decode_charge(&budget, b"not a DDS", SourceFormat::Dds).is_err());
+    }
+
+    #[test]
+    fn level_files_are_charged_their_decodes_and_the_full_chain() {
+        let budget = MemoryBudget::new(usize::MAX);
+        // `odd.png` is 300x300: its full chain's RGBA size is the level sum of the decode
+        // charge test above. A level file adds its own decode charge on top.
+        let texture = texture_fixture("odd.png");
+        let level = texture_fixture("tiny.png");
+        let files = [LevelFile {
+            levels: 2..=4,
+            bytes: &level,
+            format: SourceFormat::Png,
+        }];
+        let charges = levels_charge(&budget, &texture, SourceFormat::Png, &files).unwrap();
+        let total: usize = charges.iter().map(Permit::size).sum();
+        let chain = 300 * 300 + 150 * 150 + 75 * 75 + 37 * 37 + 18 * 18 + 9 * 9 + 4 * 4 + 2 * 2 + 1;
+        let expected = decode_charge(&budget, &texture, SourceFormat::Png)
+            .unwrap()
+            .size()
+            + decode_charge(&budget, &level, SourceFormat::Png)
+                .unwrap()
+                .size()
+            + 4 * chain;
+        assert_eq!(total, expected);
     }
 
     #[test]

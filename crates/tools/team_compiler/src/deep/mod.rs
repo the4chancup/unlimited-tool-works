@@ -91,7 +91,9 @@ use vtree::ScopePath;
 use crate::bins::{KIT_COLORS, TEAM_COLORS};
 use crate::kit_variants::kit_lookup_keys;
 use crate::messages::Code;
+use crate::mip_levels;
 use crate::plan::EffectiveTeamKitFpc;
+use crate::plan::common_texture_directories;
 use crate::plan::roles::{
     FolderModels, PlayerFile, below_common, combined_folders, common_file, directory_stem,
     emits_kit_texture, file_stem, is_common_file, is_direct_root_folder_file, is_read_common_file,
@@ -327,12 +329,52 @@ pub(crate) fn content_findings(
             IssueScope::Export | IssueScope::RosterEntry { .. } => false,
         })
     };
+    // The `Common/` texture directories' hand-made mip pairing (`mip_levels::level_files`),
+    // the same one each CommonTextures task converts by: a `_mip` file beside a texture of
+    // its stem in its directory. A file the kit-token refusal drops pairs with nothing.
+    let mut common_levels_of: mip_levels::LevelFiles = BTreeMap::new();
+    let mut common_level_positions: BTreeSet<usize> = BTreeSet::new();
+    {
+        let index_of: BTreeMap<&ScopePath, usize> = export
+            .common
+            .iter()
+            .enumerate()
+            .map(|(index, file)| (&file.path, index))
+            .collect();
+        for (directory, directory_files) in
+            common_texture_directories(&export.common, engine, &linked_common).into_values()
+        {
+            let kept: Vec<&FileDescriptor> = directory_files
+                .iter()
+                .filter(|file| !refused_by_name(file))
+                .collect();
+            let belows: Vec<String> = kept
+                .iter()
+                .map(|file| file_stem(&relative(&file.path, &directory)).to_owned())
+                .collect();
+            let below_refs: Vec<&str> = belows.iter().map(String::as_str).collect();
+            for (texture_at, entries) in mip_levels::level_files(&below_refs) {
+                let texture_index = index_of[&kept[texture_at].path];
+                for &(level_at, result) in &entries {
+                    let level_index = index_of[&kept[level_at].path];
+                    common_levels_of
+                        .entry(texture_index)
+                        .or_default()
+                        .push((level_index, result));
+                    if result.is_ok() {
+                        common_level_positions.insert(level_index);
+                    }
+                }
+            }
+        }
+    }
     // Each group below is collected in its items' order (rayon's indexed `collect`), so the
     // findings come out in file order whatever the workers' scheduling.
     let mut common: Vec<ContentPass> = export
         .common
         .par_iter()
-        .map(|file| {
+        .enumerate()
+        .map(|(index, file)| {
             if refused_by_name(file) {
                 return ContentPass::default();
             }
@@ -347,7 +389,12 @@ pub(crate) fn content_findings(
                     && searched_mtls
                         .as_ref()
                         .is_some_and(|searched| !searched.contains(&file.path)));
-            let Some(checked) = checked_as(file, size_rule).filter(|_| !unread) else {
+            let rule = if common_level_positions.contains(&index) {
+                SizeRule::MipLevel
+            } else {
+                size_rule
+            };
+            let Some(checked) = checked_as(file, rule).filter(|_| !unread) else {
                 return ContentPass::default();
             };
             file_outcome(
@@ -361,6 +408,19 @@ pub(crate) fn content_findings(
             )
         })
         .collect();
+    {
+        let file_scope = |file: &FileDescriptor| IssueScope::File(file.path.clone());
+        let file_name = |file: &FileDescriptor| file.path.name().to_owned();
+        mip_level_findings(
+            content,
+            &export.common,
+            &common_levels_of,
+            &mut common,
+            &file_scope,
+            Disposition::DropFile,
+            &file_name,
+        );
+    }
     drop_beaten_common_models(
         &export.common,
         &mut common,
@@ -1148,22 +1208,73 @@ fn folder_findings(
             Engine::PreFox => xml_controls && xml_unnamed(folder, file, &xmls),
         }
     };
+    // Hand-made mip level files (`mip_levels`): a `_mip` file beside a texture of its stem
+    // gives that texture's levels, the pairing the Textures task converts by. A level file
+    // is held to no size rule: it is resized to every level it gives.
+    let mut texture_roles: Vec<(usize, String)> = Vec::new();
+    for (index, file) in files.iter().enumerate() {
+        if let Some(PlayerFile::Texture { below, .. }) = player_file(folder, file, models) {
+            texture_roles.push((index, below));
+        }
+    }
+    let belows: Vec<&str> = texture_roles
+        .iter()
+        .map(|(_, below)| below.as_str())
+        .collect();
+    let paired = mip_levels::level_files(&belows);
+    // Each texture file's level files and each level file's place, by file index.
+    let mut levels_of: mip_levels::LevelFiles = BTreeMap::new();
+    let mut level_positions: BTreeSet<usize> = BTreeSet::new();
+    for (texture_at, level_files) in &paired {
+        let (texture_index, _) = texture_roles[*texture_at];
+        for &(level_at, result) in level_files {
+            let (level_index, _) = texture_roles[level_at];
+            levels_of
+                .entry(texture_index)
+                .or_default()
+                .push((level_index, result));
+            // An invalid suffix is no level file but in its finding: it converts and is
+            // held to the ordinary size rule.
+            if result.is_ok() {
+                level_positions.insert(level_index);
+            }
+        }
+    }
     // Collected in file order (an indexed `collect`), whatever the scheduling.
     let mut per_file: Vec<ContentPass> = files
         .par_iter()
-        .map(|file| match checked_as(file, size_rule) {
-            Some(checked) if !unread(file) => file_outcome(
-                content,
-                file,
-                checked,
-                &scope,
-                Disposition::DropFolder,
-                &relative(&file.path, folder),
-                engine,
-            ),
-            Some(_) | None => ContentPass::default(),
+        .enumerate()
+        .map(|(index, file)| {
+            let rule = if level_positions.contains(&index) {
+                SizeRule::MipLevel
+            } else {
+                size_rule
+            };
+            match checked_as(file, rule) {
+                Some(checked) if !unread(file) => file_outcome(
+                    content,
+                    file,
+                    checked,
+                    &scope,
+                    Disposition::DropFolder,
+                    &relative(&file.path, folder),
+                    engine,
+                ),
+                Some(_) | None => ContentPass::default(),
+            }
         })
         .collect();
+    let folder_scope = |_: &FileDescriptor| scope.clone();
+    let below_folder = |file: &FileDescriptor| relative(&file.path, folder);
+    mip_level_findings(
+        content,
+        files,
+        &levels_of,
+        &mut per_file,
+        &folder_scope,
+        Disposition::DropFolder,
+        &below_folder,
+    );
     let mut materials = BTreeMap::new();
     for found in &mut per_file {
         materials.append(&mut found.materials);
@@ -1541,6 +1652,114 @@ fn listed_materials<'a>(
         }
     }
     listed
+}
+
+/// The `texture_mip_*` findings of one folder's hand-made mip pairing
+/// (`mip_levels::level_files`), appended to each file's pass in `per_file`, aligned with
+/// `files`: `texture_mip_invalid` on a level file whose suffix is invalid,
+/// `texture_mip_overlap` on a texture two of its level files give one level of, and
+/// `texture_mip_level_missing` on a level file naming a level past the texture's smallest.
+/// `scope_of`, `disposition` and `name` are the place's: a model folder's files share its
+/// folder scope and drop it, a `Common/` file's are its own and drop it alone.
+fn mip_level_findings(
+    content: &ContentSource,
+    files: &[FileDescriptor],
+    levels_of: &mip_levels::LevelFiles,
+    per_file: &mut [ContentPass],
+    scope_of: &dyn Fn(&FileDescriptor) -> IssueScope,
+    disposition: Disposition,
+    name: &dyn Fn(&FileDescriptor) -> String,
+) {
+    for (&texture_index, level_files) in levels_of {
+        // An invalid suffix is a finding whatever the texture's bytes say.
+        for &(level_index, result) in level_files {
+            if result.is_err() {
+                per_file[level_index].findings.push(ContentFinding {
+                    code: Code::TextureMipInvalid.as_str(),
+                    scope: scope_of(&files[level_index]),
+                    context: vec![("file", name(&files[level_index]))],
+                    disposition,
+                    pass_through_eligible: true,
+                });
+            }
+        }
+        // The overlap and missing-level findings need the texture's smallest level, the
+        // last of its full chain's, from its header's width and height; a texture whose
+        // header cannot be read already has its own finding.
+        let texture = &files[texture_index];
+        let Some(smallest) = texture_smallest(content, texture, &scope_of(texture), disposition)
+        else {
+            continue;
+        };
+        // The first pair of level files sharing a level the texture has (levels 0 to
+        // `smallest`): touching ranges share none.
+        let ranges: Vec<(usize, u32, u32)> = level_files
+            .iter()
+            .filter_map(|&(index, result)| {
+                let Ok(levels) = result else {
+                    return None;
+                };
+                let last = levels.last.unwrap_or(u32::MAX).min(smallest);
+                (levels.first <= last).then_some((index, levels.first, last))
+            })
+            .collect();
+        'pairs: for first in 0..ranges.len() {
+            for second in first + 1..ranges.len() {
+                let (a, a_first, a_last) = ranges[first];
+                let (b, b_first, b_last) = ranges[second];
+                if a_first.max(b_first) <= a_last.min(b_last) {
+                    per_file[texture_index].findings.push(ContentFinding {
+                        code: Code::TextureMipOverlap.as_str(),
+                        scope: scope_of(texture),
+                        context: vec![
+                            ("file", name(&files[texture_index])),
+                            (
+                                "levels",
+                                format!("{}, {}", name(&files[a]), name(&files[b])),
+                            ),
+                        ],
+                        disposition,
+                        pass_through_eligible: true,
+                    });
+                    break 'pairs;
+                }
+            }
+        }
+        for &(level_index, result) in level_files {
+            let Ok(levels) = result else {
+                continue;
+            };
+            // The level past the smallest the file names: its last for `_mipN` and
+            // `_mipN-M`, its first for `_mipN+`.
+            if levels.last.unwrap_or(levels.first) > smallest {
+                per_file[level_index].findings.push(ContentFinding {
+                    code: Code::TextureMipLevelMissing.as_str(),
+                    scope: scope_of(&files[level_index]),
+                    context: vec![
+                        ("file", name(&files[level_index])),
+                        ("smallest", smallest.to_string()),
+                    ],
+                    disposition: Disposition::Keep,
+                    pass_through_eligible: false,
+                });
+            }
+        }
+    }
+}
+
+/// The smallest level of `texture`'s full chain — the last of `dds_convert::chain_len`'s —
+/// from its header's width and height, or `None` when its bytes or header cannot be read:
+/// the file's own finding already says why.
+fn texture_smallest(
+    content: &ContentSource,
+    texture: &FileDescriptor,
+    scope: &IssueScope,
+    disposition: Disposition,
+) -> Option<u32> {
+    let bytes = read(content, texture, scope, disposition).ok()?;
+    let format = texture_format(texture.path.name())?;
+    let probe = dds_convert::probe(&bytes, format).ok()?;
+    Some(dds_convert::chain_len(probe.width, probe.height) - 1)
 }
 
 /// The bytes of `file`, or, when they cannot be read, its `source_read_failed` on `scope`

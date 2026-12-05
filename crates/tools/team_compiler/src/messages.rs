@@ -337,6 +337,16 @@ pub(crate) enum Code {
     /// paletted DDS, an incomplete cube map), `dds_convert` cannot convert in-process;
     /// discarded the same way.
     TextureCodecUnsupported,
+    /// A file that gives a texture's smaller mip levels names level 0, which is the texture
+    /// itself, or a range that ends before it starts; the file is left out, as for
+    /// `texture_too_small`.
+    TextureMipInvalid,
+    /// Two files give the same mip level of one texture; the texture is left out, as for
+    /// `texture_too_small`.
+    TextureMipOverlap,
+    /// A file gives mip levels past a texture's smallest one; the levels the texture does
+    /// not have are ignored, and the file's other levels are used.
+    TextureMipLevelMissing,
     /// A DDS portrait under a DX10 extension header went out under the header
     /// `ftex::dds::header_bytes` writes for its format (the legacy one for BC1, BC2, BC3 and
     /// BGRA8, an sRGB DXGI id as its UNORM twin), its pixel data unchanged: the game crashed on
@@ -609,7 +619,7 @@ impl Code {
     /// Every code, for the catalog test: a variant missing here would make its first message
     /// panic in `severity`, so a new variant is added to this list too.
     #[cfg(test)]
-    const ALL: [Code; 165] = [
+    const ALL: [Code; 168] = [
         Code::ExportExtractFailed,
         Code::NoExportsFound,
         Code::ExportDisabled,
@@ -702,6 +712,9 @@ impl Code {
         Code::TextureTypeMismatch,
         Code::TextureUnreadable,
         Code::TextureCodecUnsupported,
+        Code::TextureMipInvalid,
+        Code::TextureMipOverlap,
+        Code::TextureMipLevelMissing,
         Code::PortraitHeaderRewritten,
         Code::MaterialTextureUnused,
         Code::BoneFoldedForVersion,
@@ -872,6 +885,9 @@ impl Code {
             Code::TextureTypeMismatch => "texture_type_mismatch",
             Code::TextureUnreadable => "texture_unreadable",
             Code::TextureCodecUnsupported => "texture_codec_unsupported",
+            Code::TextureMipInvalid => "texture_mip_invalid",
+            Code::TextureMipOverlap => "texture_mip_overlap",
+            Code::TextureMipLevelMissing => "texture_mip_level_missing",
             Code::PortraitHeaderRewritten => "portrait_header_rewritten",
             Code::MaterialTextureUnused => "material_texture_unused",
             Code::BoneFoldedForVersion => "bone_folded_for_version",

@@ -28,6 +28,10 @@ pub(super) enum SizeRule {
     /// A portrait, a `Portraits/` file or a player folder's `portrait.*`, on any target:
     /// `texture_not_pow2` on a side that is not a power of two, whatever its level count.
     Portrait,
+    /// A hand-made mip level file (a `_mip` suffix beside a texture of its stem): it is
+    /// resized to every level it gives, so no size rule applies; its signature and header
+    /// are still checked.
+    MipLevel,
 }
 
 impl SizeRule {
@@ -94,6 +98,11 @@ pub(super) fn texture_finding(
         Ok(probe) => probe,
         Err(error) => return Some(probe_failure(&error)),
     };
+    // A level file is resized to every level it gives: `texture_too_small` and the size
+    // rules never fire on it.
+    if rule == SizeRule::MipLevel {
+        return None;
+    }
     if probe.width < 4 || probe.height < 4 {
         return Some(Code::TextureTooSmall);
     }
@@ -113,6 +122,7 @@ pub(super) fn texture_finding(
                 .then_some(Code::TextureNotDiv4)
         }
         SizeRule::Portrait => (!power_of_two).then_some(Code::TextureNotPow2),
+        SizeRule::MipLevel => None,
     }
 }
 

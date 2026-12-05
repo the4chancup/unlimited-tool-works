@@ -253,7 +253,8 @@ sock band of a kit and a number atlas's digit glyphs with it ("Layout conversion
 [pipeline spec](../team_compiler/pipeline.md)), and sizes the logo with it.
 
 `with_levels` gives a decoded texture hand-made mip levels: other images in place of its smaller
-levels, or its levels faded by a list of alpha values.
+levels, or its levels faded by a list of alpha values. `Converter::convert_levels` caches a
+texture with its level files.
 
 `encode_png` is the one raster this crate writes: the game reads a team's logo as three PNGs
 ("Logo" in the pipeline spec), and it lives here for `resize`'s reason.
@@ -332,15 +333,33 @@ pub fn source_hash(bytes: &[u8]) -> SourceHash;
 
 pub enum CachePolicy { Use, Bypass }
 
+/// One file giving some of a texture's smaller levels, before decoding.
+pub struct LevelFile<'a> {
+    /// The levels it gives; those past the texture's smallest level are ignored.
+    pub levels: RangeInclusive<u32>,
+    /// The file's bytes, in `format`.
+    pub bytes: &'a [u8],
+    /// The format `bytes` is in.
+    pub format: SourceFormat,
+}
+
 /// The session cache: finished container bytes by (source hash, source format, target).
 pub struct Converter { /* Mutex<HashMap<CacheKey, Arc<[u8]>>> */ }
 impl Converter {
     pub fn new() -> Self;
     pub fn convert(&self, hash: SourceHash, bytes: &[u8], format: SourceFormat, target: Target, cache: CachePolicy) -> Result<Arc<[u8]>, ConvertError>;
+    /// `bytes` in `format` with the levels `files` give (`with_levels`, no alpha),
+    /// converted for `target`, cached under a key covering the texture's and every
+    /// file's bytes and levels.
+    pub fn convert_levels(&self, bytes: &[u8], format: SourceFormat, files: &[LevelFile], target: Target, cache: CachePolicy) -> Result<Arc<[u8]>, ConvertError>;
     /// Bytes currently retained, for the pipeline's memory budget.
     pub fn retained_bytes(&self) -> usize;
     pub fn clear(&self);
 }
+
+/// How many levels the full chain of a `width`x`height` texture holds, its top level
+/// included: halving until both sides are 1.
+pub fn chain_len(width: u32, height: u32) -> u32;
 ```
 
 `decode` rejects the following, every one of them as `ConvertError::Ftex(UnsupportedDds)` from

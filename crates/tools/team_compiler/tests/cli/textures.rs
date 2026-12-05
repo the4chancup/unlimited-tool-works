@@ -66,7 +66,7 @@ pub(crate) fn hair_model_naming(file_name: &str) -> Vec<u8> {
 
 /// Writes slot `slot` of `exports/<export>`, the folder `<slot> - A`, as the hair model naming
 /// `skin` beside the texture file `texture_name` holding `bytes`.
-fn write_skin_player(
+pub(crate) fn write_skin_player(
     sandbox: &Sandbox,
     export: &str,
     slot: &str,
@@ -414,7 +414,7 @@ pub(crate) fn bc1_dds(width: u32, height: u32) -> Vec<u8> {
 
 /// `bc1_dds` with `levels` mip levels, each `max(1, side >> level)`, its block count the
 /// level's size rounded up to whole 4x4 blocks.
-fn bc1_dds_levels(width: u32, height: u32, levels: u32) -> Vec<u8> {
+pub(crate) fn bc1_dds_levels(width: u32, height: u32, levels: u32) -> Vec<u8> {
     let mut mips = Vec::new();
     let mut blocks = Vec::new();
     for level in 0..levels {

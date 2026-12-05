@@ -557,6 +557,24 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         r#"It is left out, as for `texture_too_small`, even with `pass_through` on. Resave it in a format the compiler reads."#,
     ),
     (
+        "texture_mip_invalid",
+        CatalogSeverity::Error,
+        r#"A file that gives a texture's smaller mip levels names level 0, which is the texture itself (`body_mip0.png`), or a range that ends before it starts (`body_mip5-2.png`)."#,
+        r#"It is left out, as for `texture_too_small`."#,
+    ),
+    (
+        "texture_mip_overlap",
+        CatalogSeverity::Error,
+        r#"Two files give the same mip level of one texture (`body_mip2.png` and `body_mip1-3.png` both give level 2)."#,
+        r#"The texture is left out, as for `texture_too_small`."#,
+    ),
+    (
+        "texture_mip_level_missing",
+        CatalogSeverity::Warning,
+        r#"A file gives mip levels past a texture's smallest one, which for a 256x256 texture is level 8 (`body_mip7-9.png` names a level 9 it does not have)."#,
+        r#"The levels the texture does not have are ignored, and the file's other levels are used."#,
+    ),
+    (
         "portrait_header_rewritten",
         CatalogSeverity::Info,
         r#"A `.dds` portrait under a DX10 extension header was written under the plain header of its format (the one the game reads), its pixels unchanged. A portrait with the DX10 header crashed PES 2019."#,

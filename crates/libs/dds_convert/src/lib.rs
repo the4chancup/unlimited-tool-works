@@ -62,8 +62,9 @@ mod resample;
 use pes_version::PesVersion;
 use sha2::{Digest, Sha256};
 
-pub use cache::Converter;
+pub use cache::{Converter, LevelFile};
 pub use levels::{LevelSource, with_levels};
+pub use mips::chain_len;
 pub use raster::encode_png;
 pub use resample::{resize, resize_straight_alpha};
 
@@ -2270,6 +2271,69 @@ mod tests {
 
         converter.clear();
         assert_eq!(converter.retained_bytes(), 0);
+    }
+
+    #[test]
+    fn convert_levels_keys_the_cache_on_the_texture_and_its_level_files() {
+        let converter = Converter::new();
+        let target = Target {
+            version: PesVersion::Pes21,
+            role: TextureRole::Color,
+            keep_uncompressed: true,
+        };
+        let png = |color: [u8; 4]| encode_png(&color.repeat(16), 4, 4).unwrap();
+        let texture = png([255, 0, 0, 255]);
+        let green = png([0, 255, 0, 255]);
+        let blue = png([0, 0, 255, 255]);
+        fn level<'a>(bytes: &'a [u8]) -> LevelFile<'a> {
+            LevelFile {
+                levels: 2..=2,
+                bytes,
+                format: SourceFormat::Png,
+            }
+        }
+        let plain = converter
+            .convert(
+                source_hash(&texture),
+                &texture,
+                SourceFormat::Png,
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        let one = converter
+            .convert_levels(
+                &texture,
+                SourceFormat::Png,
+                &[level(&green)],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        let other = converter
+            .convert_levels(
+                &texture,
+                SourceFormat::Png,
+                &[level(&blue)],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        assert_ne!(&*plain, &*one);
+        assert_ne!(&*one, &*other);
+
+        let retained = converter.retained_bytes();
+        let again = converter
+            .convert_levels(
+                &texture,
+                SourceFormat::Png,
+                &[level(&green)],
+                target,
+                CachePolicy::Use,
+            )
+            .unwrap();
+        assert!(Arc::ptr_eq(&one, &again));
+        assert_eq!(converter.retained_bytes(), retained);
     }
 
     #[test]

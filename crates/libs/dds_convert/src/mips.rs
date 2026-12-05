@@ -19,7 +19,7 @@ fn halved(width: u32, height: u32) -> (u32, u32) {
 
 /// How many levels the full chain of a `width`x`height` texture holds, its
 /// top level included: halving until both sides are 1.
-pub(crate) fn chain_len(width: u32, height: u32) -> u32 {
+pub fn chain_len(width: u32, height: u32) -> u32 {
     let mut levels = 1;
     let (mut width, mut height) = (width, height);
     while width > 1 || height > 1 {
