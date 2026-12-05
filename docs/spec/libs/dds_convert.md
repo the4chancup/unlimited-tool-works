@@ -348,10 +348,10 @@ pub struct Converter { /* Mutex<HashMap<CacheKey, Arc<[u8]>>> */ }
 impl Converter {
     pub fn new() -> Self;
     pub fn convert(&self, hash: SourceHash, bytes: &[u8], format: SourceFormat, target: Target, cache: CachePolicy) -> Result<Arc<[u8]>, ConvertError>;
-    /// `bytes` in `format` with the levels `files` give (`with_levels`, no alpha),
-    /// converted for `target`, cached under a key covering the texture's and every
-    /// file's bytes and levels.
-    pub fn convert_levels(&self, bytes: &[u8], format: SourceFormat, files: &[LevelFile], target: Target, cache: CachePolicy) -> Result<Arc<[u8]>, ConvertError>;
+    /// `bytes` in `format` with the levels `files` give and `alpha`'s fade
+    /// (`with_levels`), converted for `target`, cached under a key covering the
+    /// texture's and every file's bytes, their levels and `alpha`.
+    pub fn convert_levels(&self, bytes: &[u8], format: SourceFormat, files: &[LevelFile], alpha: &[u8], target: Target, cache: CachePolicy) -> Result<Arc<[u8]>, ConvertError>;
     /// Bytes currently retained, for the pipeline's memory budget.
     pub fn retained_bytes(&self) -> usize;
     pub fn clear(&self);

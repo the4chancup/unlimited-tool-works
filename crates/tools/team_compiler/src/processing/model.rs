@@ -23,6 +23,7 @@ use super::{CompileContext, Finding, TaskFailure, TaskFiles, disagreeing_parts, 
 use crate::deep::named_on_folder;
 use crate::face_diff;
 use crate::messages::Code;
+use crate::mip_levels;
 use crate::mtl_search::mtl_for;
 use crate::paths::{self, TextureDirectory};
 use crate::plan::ModelFolder;
@@ -368,7 +369,10 @@ pub(super) fn package(
     }
     for file in &folder.common_files {
         if file.kind == FileKind::Texture {
-            common_folders.insert(true, file_stem(below_common(&file.path)));
+            common_folders.insert(
+                true,
+                mip_levels::texture_stem(file_stem(below_common(&file.path))),
+            );
         }
     }
     // And each texture a link of the folder's stands for, an installed CPK's included, as its

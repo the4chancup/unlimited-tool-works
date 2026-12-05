@@ -48,6 +48,7 @@ use super::{CompileContext, Finding, TaskFailure, TaskFiles, disagreeing_parts, 
 use crate::deep::named_on_folder;
 use crate::face_xml::{XmlEntry, glove_xml, ratio};
 use crate::messages::Code;
+use crate::mip_levels;
 use crate::mtl_search::mtl_for;
 use crate::paths;
 use crate::plan::ModelFolder;
@@ -288,7 +289,7 @@ pub(super) fn package(
         .common_files
         .iter()
         .filter(|file| file.kind == FileKind::Texture)
-        .map(|file| file_stem(below_common(&file.path)).to_owned())
+        .map(|file| mip_levels::texture_stem(file_stem(below_common(&file.path))).to_owned())
         .collect();
     let common_places = FolderPlaces::common(&common_below, &common_home);
     // The places of a `.mtl` `file`, packed at the output's root: a `Common/` `.mtl`

@@ -5,6 +5,11 @@
 
 use std::collections::BTreeMap;
 
+use aesthetics_export::mips_alpha;
+use dds_convert::TextureRole;
+
+use crate::processing::texture_role;
+
 /// The levels a `<stem>_mip` name gives: `first` and, for `_mipN-M`, `last`; `None` for
 /// `_mipN+`, which gives `first` and every smaller level.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,6 +62,25 @@ fn level_number(digits: &str) -> Option<u32> {
         return None;
     }
     digits.parse().ok()
+}
+
+/// The base and alpha values of a stem's `_mips_alpha` name
+/// (`aesthetics_export::mips_alpha`), `Some` only for a well-formed list on a base whose
+/// `texture_role` is not `Normal`: a malformed list, or one on a normal map, is no alpha
+/// name anywhere but its `texture_mip_invalid`, the file an ordinary texture of its whole
+/// stem.
+pub(crate) fn alpha_name(stem: &str) -> Option<(&str, Vec<u8>)> {
+    let (base, values) = mips_alpha(stem)?;
+    let Ok(values) = values else {
+        return None;
+    };
+    (texture_role(base) != TextureRole::Normal).then_some((base, values))
+}
+
+/// `stem` as the texture it names: the base of a well-formed `_mips_alpha` name
+/// (`alpha_name`), else `stem` itself.
+pub(crate) fn texture_stem(stem: &str) -> &str {
+    alpha_name(stem).map_or(stem, |(base, _)| base)
 }
 
 /// Each texture's level files of one folder's pairing: the texture's index into the belows,
@@ -186,5 +210,32 @@ mod tests {
     fn a_suffixed_file_with_no_texture_of_its_stem_is_no_level_file() {
         assert!(level_files(&["body_mip0", "body_mip2"]).is_empty());
         assert!(level_files(&["body_mip2", "other"]).is_empty());
+    }
+
+    #[test]
+    fn an_alpha_name_gives_its_base_and_values_when_it_is_usable() {
+        assert_eq!(
+            alpha_name("body_mips_alpha255-255-127-0"),
+            Some(("body", vec![255, 255, 127, 0]))
+        );
+        assert_eq!(alpha_name("body"), None);
+        // A malformed list and a normal map's name are no alpha name.
+        assert_eq!(alpha_name("body_mips_alpha255-300"), None);
+        assert_eq!(alpha_name("body_nrm_mips_alpha255-0"), None);
+    }
+
+    #[test]
+    fn texture_stem_is_the_base_of_an_alpha_name_else_the_stem() {
+        assert_eq!(texture_stem("body_mips_alpha255-0"), "body");
+        assert_eq!(texture_stem("jessie/body_mips_alpha1-2"), "jessie/body");
+        assert_eq!(
+            texture_stem("body_mips_alpha255-300"),
+            "body_mips_alpha255-300"
+        );
+        assert_eq!(
+            texture_stem("body_nrm_mips_alpha255-0"),
+            "body_nrm_mips_alpha255-0"
+        );
+        assert_eq!(texture_stem("body"), "body");
     }
 }

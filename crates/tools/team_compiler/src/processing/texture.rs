@@ -193,12 +193,10 @@ pub(super) fn folder_textures(
                         .unwrap_or_default();
                     let level_files = level_views(&held);
                     let name = file.path.name();
+                    let alpha = alpha_of(name);
                     let source = take(files, file);
-                    let bytes = if level_files.is_empty() {
-                        convert(ctx, *format, name, &source, true)?
-                    } else {
-                        convert_levels(ctx, *format, name, &source, &level_files, true)?
-                    };
+                    let bytes =
+                        convert_levels(ctx, *format, name, &source, &level_files, &alpha, true)?;
                     copies
                         .entry(vtree::fold_name(below))
                         .or_default()
@@ -439,7 +437,7 @@ pub(super) fn common_textures(
     // as a texture of its own; the pairing is per `Common/` texture directory.
     let belows: Vec<String> = textures
         .iter()
-        .map(|file| file_stem(&relative(&file.path, folder)).to_owned())
+        .map(|file| mip_levels::texture_stem(file_stem(&relative(&file.path, folder))).to_owned())
         .collect();
     let below_refs: Vec<&str> = belows.iter().map(String::as_str).collect();
     let paired = mip_levels::level_files(&below_refs);
@@ -467,8 +465,15 @@ pub(super) fn common_textures(
                 })
             })
             .unwrap_or_default();
-        let bytes = common_texture(file, &name, &level_views(&held), ctx, files)?;
-        converted.push((file_stem(&name).to_owned(), bytes));
+        let bytes = common_texture(
+            file,
+            &name,
+            &level_views(&held),
+            &alpha_of(&name),
+            ctx,
+            files,
+        )?;
+        converted.push((mip_levels::texture_stem(file_stem(&name)).to_owned(), bytes));
     }
     if environment_map {
         converted.push((
@@ -501,7 +506,8 @@ pub(super) fn common_texture_entries(
 }
 
 /// One texture of a team's Common output, `file`, converted from its bytes in `files` as any
-/// texture is (`convert_levels`, `level_files` empty for a texture with no hand-made levels),
+/// texture is (`convert_levels`, `level_files` and `alpha` empty for a texture with no
+/// hand-made levels or fade),
 /// in the format its extension names: a `Common/` texture, or the referees' marker. `name`
 /// is what the conversion's findings and failures name it by: a `Common/` texture's path
 /// below the task's folder (`kit2/armor_bsm.dds`), the marker's own file name.
@@ -509,6 +515,7 @@ pub(super) fn common_texture(
     file: &FileDescriptor,
     name: &str,
     level_files: &[LevelFile],
+    alpha: &[u8],
     ctx: &CompileContext,
     files: &mut TaskFiles,
 ) -> Result<Vec<u8>, TextureError> {
@@ -516,7 +523,15 @@ pub(super) fn common_texture(
         "planning lists a Common texture, the marker included, by an extension `dds_convert` \
          accepts",
     );
-    convert_levels(ctx, format, name, &take(files, file), level_files, true)
+    convert_levels(
+        ctx,
+        format,
+        name,
+        &take(files, file),
+        level_files,
+        alpha,
+        true,
+    )
 }
 
 /// The texture file `name`, in `format`, converted for the run's version through its
@@ -537,20 +552,22 @@ pub(super) fn convert(
     bytes: &[u8],
     keep_uncompressed: bool,
 ) -> Result<Vec<u8>, TextureError> {
-    convert_levels(ctx, format, name, bytes, &[], keep_uncompressed)
+    convert_levels(ctx, format, name, bytes, &[], &[], keep_uncompressed)
 }
 
-/// `convert` with hand-made level files (`dds_convert::LevelFile`): `files` empty is
-/// `convert`'s own path exactly, the pre-Fox pass-through included; with files,
-/// `Converter::convert_levels`, which drops the texture's authored levels and blocks. With
-/// files, the decode is charged as `decode_charge` of the texture and of each level file,
-/// plus the RGBA size of the texture's full chain, which `with_levels` builds.
+/// `convert` with hand-made level files (`dds_convert::LevelFile`) and an alpha fade
+/// (`_mips_alpha`'s values): `files` and `alpha` both empty is `convert`'s own path
+/// exactly, the pre-Fox pass-through included; otherwise `Converter::convert_levels`,
+/// which drops the texture's authored levels and blocks. With files or alpha, the decode
+/// is charged as `decode_charge` of the texture and of each level file, plus the RGBA
+/// size of the texture's full chain, which `with_levels` builds.
 pub(super) fn convert_levels(
     ctx: &CompileContext,
     format: SourceFormat,
     name: &str,
     bytes: &[u8],
     files: &[LevelFile],
+    alpha: &[u8],
     keep_uncompressed: bool,
 ) -> Result<Vec<u8>, TextureError> {
     // The converter decodes into one 2D image and refuses a cube map, which the game takes on
@@ -570,15 +587,15 @@ pub(super) fn convert_levels(
     }
     let target = Target {
         version: ctx.version,
-        role: texture_role(file_stem(name)),
+        role: texture_role(mip_levels::texture_stem(file_stem(name))),
         keep_uncompressed,
     };
-    if !files.is_empty() {
+    if !files.is_empty() || !alpha.is_empty() {
         let charges = levels_charge(&ctx.budget, bytes, format, files)
             .map_err(|error| conversion_failure(name, error))?;
         let converted = ctx
             .converter
-            .convert_levels(bytes, format, files, target, ctx.cache)
+            .convert_levels(bytes, format, files, alpha, target, ctx.cache)
             .map_err(|error| conversion_failure(name, error))?;
         drop(charges);
         // As `convert`'s: the converter hands out the cache's own buffer.
@@ -646,6 +663,14 @@ fn level_views(held: &[(Vec<u8>, RangeInclusive<u32>, SourceFormat)]) -> Vec<Lev
             format: *format,
         })
         .collect()
+}
+
+/// The alpha values `name`'s `_mips_alpha` list gives (`mip_levels::alpha_name`), empty
+/// for any other name.
+fn alpha_of(name: &str) -> Vec<u8> {
+    mip_levels::alpha_name(file_stem(name))
+        .map(|(_, values)| values)
+        .unwrap_or_default()
 }
 
 /// The charge of converting `bytes` with the level files `files`: the sum of

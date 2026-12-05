@@ -559,7 +559,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "texture_mip_invalid",
         CatalogSeverity::Error,
-        r#"A file that gives a texture's smaller mip levels names level 0, which is the texture itself (`body_mip0.png`), or a range that ends before it starts (`body_mip5-2.png`)."#,
+        r#"A file that gives a texture's smaller mip levels names level 0, which is the texture itself (`body_mip0.png`), or a range that ends before it starts (`body_mip5-2.png`). Or a texture's name ends in a `_mips_alpha` list with a value that is not a number from 0 to 255 (`body_mips_alpha255-300.png`), or in one on a normal map, which cannot be faded (`body_nrm_mips_alpha255-0.png`)."#,
         r#"It is left out, as for `texture_too_small`."#,
     ),
     (
@@ -571,7 +571,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
     (
         "texture_mip_level_missing",
         CatalogSeverity::Warning,
-        r#"A file gives mip levels past a texture's smallest one, which for a 256x256 texture is level 8 (`body_mip7-9.png` names a level 9 it does not have)."#,
+        r#"A file gives mip levels past a texture's smallest one, which for a 256x256 texture is level 8 (`body_mip7-9.png` names a level 9 it does not have), or a `_mips_alpha` list holds more values than the texture has levels."#,
         r#"The levels the texture does not have are ignored, and the file's other levels are used."#,
     ),
     (

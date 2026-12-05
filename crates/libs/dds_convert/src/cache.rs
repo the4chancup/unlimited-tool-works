@@ -63,21 +63,27 @@ impl Converter {
         })
     }
 
-    /// `bytes` in `format` with the levels `files` give ([`crate::with_levels`], no
-    /// alpha), converted for `target`, cached under a key covering the texture's and
-    /// every file's bytes and levels. Unlike [`Converter::convert`] there is no
-    /// pass-through: the texture's own blocks are dropped with its authored levels.
+    /// `bytes` in `format` with the levels `files` give and `alpha`'s fade
+    /// ([`crate::with_levels`]), converted for `target`, cached under a key covering
+    /// the texture's and every file's bytes, their levels and `alpha`. Unlike
+    /// [`Converter::convert`] there is no pass-through: the texture's own blocks are
+    /// dropped with its authored levels.
     pub fn convert_levels(
         &self,
         bytes: &[u8],
         format: SourceFormat,
         files: &[LevelFile],
+        alpha: &[u8],
         target: Target,
         cache: CachePolicy,
     ) -> Result<Arc<[u8]>, ConvertError> {
-        self.convert_keyed(levels_hash(bytes, files), format, target, cache, || {
-            decode_levels_and_convert(bytes, format, files, target)
-        })
+        self.convert_keyed(
+            levels_hash(bytes, files, alpha),
+            format,
+            target,
+            cache,
+            || decode_levels_and_convert(bytes, format, files, alpha, target),
+        )
     }
 
     /// The cache's look-up, insert and `Bypass` logic, shared by `convert` and
@@ -132,8 +138,9 @@ impl Default for Converter {
 
 /// The cache key's hash for a texture with level files: a SHA-256 over a fixed tag,
 /// the texture's bytes, then for each file its range's two ends as little-endian
-/// `u32`s and its bytes' hash, so it never equals `source_hash` of the texture alone.
-fn levels_hash(bytes: &[u8], files: &[LevelFile]) -> SourceHash {
+/// `u32`s and its bytes' hash, then `alpha`'s length and bytes, so it never equals
+/// `source_hash` of the texture alone.
+fn levels_hash(bytes: &[u8], files: &[LevelFile], alpha: &[u8]) -> SourceHash {
     let mut hasher = Sha256::new();
     hasher.update(b"levels");
     hasher.update(bytes);
@@ -142,6 +149,8 @@ fn levels_hash(bytes: &[u8], files: &[LevelFile]) -> SourceHash {
         hasher.update(file.levels.end().to_le_bytes());
         hasher.update(source_hash(file.bytes).0);
     }
+    hasher.update((alpha.len() as u64).to_le_bytes());
+    hasher.update(alpha);
     SourceHash(hasher.finalize().into())
 }
 
@@ -170,13 +179,15 @@ fn decode_and_convert(
     crate::convert(&dds::decode_dds(&dds_bytes)?, target)
 }
 
-/// `decode` of the texture and of each level file, `with_levels` with no alpha,
+/// `decode` of the texture and of each level file, `with_levels` with `alpha`,
 /// then `convert`: every level the files give is a resized copy of the file's
-/// top level, every other level made from the texture's top one.
+/// top level, `alpha` fades the levels no source gives, every other level made
+/// from the texture's top one.
 fn decode_levels_and_convert(
     bytes: &[u8],
     format: SourceFormat,
     files: &[LevelFile],
+    alpha: &[u8],
     target: Target,
 ) -> Result<Vec<u8>, ConvertError> {
     let texture = crate::decode(bytes, format)?;
@@ -192,6 +203,6 @@ fn decode_levels_and_convert(
             image,
         })
         .collect::<Vec<_>>();
-    let textured = with_levels(texture, &sources, &[])?;
+    let textured = with_levels(texture, &sources, alpha)?;
     crate::convert(&textured, target)
 }

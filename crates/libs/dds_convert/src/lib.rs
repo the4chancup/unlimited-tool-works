@@ -2306,6 +2306,7 @@ mod tests {
                 &texture,
                 SourceFormat::Png,
                 &[level(&green)],
+                &[],
                 target,
                 CachePolicy::Use,
             )
@@ -2315,6 +2316,7 @@ mod tests {
                 &texture,
                 SourceFormat::Png,
                 &[level(&blue)],
+                &[],
                 target,
                 CachePolicy::Use,
             )
@@ -2328,6 +2330,7 @@ mod tests {
                 &texture,
                 SourceFormat::Png,
                 &[level(&green)],
+                &[],
                 target,
                 CachePolicy::Use,
             )
@@ -2346,6 +2349,7 @@ mod tests {
                     bytes: &green,
                     format: SourceFormat::Png,
                 }],
+                &[],
                 target,
                 CachePolicy::Use,
             )
@@ -2361,11 +2365,34 @@ mod tests {
                     bytes: &green,
                     format: SourceFormat::Png,
                 }],
+                &[],
                 target,
                 CachePolicy::Use,
             )
             .unwrap();
         assert!(Arc::ptr_eq(&at_one, &at_one_again));
+        assert_eq!(converter.retained_bytes(), retained);
+
+        // Two alpha lists, or a list and none, are other textures too: `alpha` is part
+        // of the key.
+        let faded = |alpha: &[u8]| {
+            converter
+                .convert_levels(
+                    &texture,
+                    SourceFormat::Png,
+                    &[],
+                    alpha,
+                    target,
+                    CachePolicy::Use,
+                )
+                .unwrap()
+        };
+        let half = faded(&[255, 127]);
+        let gone = faded(&[255, 0]);
+        assert_ne!(&*plain, &*half);
+        assert_ne!(&*half, &*gone);
+        let retained = converter.retained_bytes();
+        assert!(Arc::ptr_eq(&half, &faded(&[255, 127])));
         assert_eq!(converter.retained_bytes(), retained);
     }
 

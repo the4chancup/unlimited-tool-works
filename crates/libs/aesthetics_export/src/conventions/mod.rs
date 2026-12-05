@@ -3,6 +3,7 @@
 
 mod file_types;
 mod kit_token;
+mod mips_alpha;
 mod player_folder;
 
 use crate::slots::PlayerSlot;
@@ -19,6 +20,7 @@ pub use kit_token::{
     KitToken, LegacyKitToken, kit_folder, kit_path_token, kit_set_member, kit_token,
     kit_token_starts, legacy_kit_tokens, variant_path, variant_stem, without_kit_token,
 };
+pub use mips_alpha::mips_alpha;
 pub use player_folder::{
     ModelSuffix, ends_with_name, is_player_singleton, misplaced_type, model_suffix,
 };

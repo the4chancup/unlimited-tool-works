@@ -19,6 +19,7 @@ use vtree::ScopePath;
 use crate::deep::{Supply, TextureSources, held_textures, named_on_folder, supply};
 use crate::kit_variants::kit_lookup_keys;
 use crate::messages::{Code, tool_message};
+use crate::mip_levels;
 use crate::paths::{FOX_COMMON_DIRECTORY, is_kit_texture_directory};
 use crate::plan::ids::shared_folders_taking_ids;
 use crate::plan::mapped_players;
@@ -208,7 +209,7 @@ impl CommonTextures {
     fn of(common: &[&FileDescriptor], sources: &[Source]) -> CommonTextures {
         let mut held = CommonTextures::default();
         for file in common {
-            let below = file_stem(below_common(&file.path));
+            let below = mip_levels::texture_stem(file_stem(below_common(&file.path)));
             held.textures.insert(true, below);
             held.belows.extend(kit_lookup_keys(below));
             if is_direct_root_folder_file(&file.path) {

@@ -488,7 +488,7 @@ fn linked_model(link_name: &str) -> Option<String> {
 fn linked_texture_below(folder: &ScopePath, file: &FileDescriptor) -> Option<String> {
     let linked = common_link_target(&file.path, folder)?;
     texture_format(&linked)?;
-    Some(file_stem(&linked).to_owned())
+    Some(mip_levels::texture_stem(file_stem(&linked)).to_owned())
 }
 
 /// Whether `path`, a file of one of the export's root folders (`Common/`, `Collars/`), is
@@ -706,9 +706,11 @@ pub(crate) fn common_texture_below(common: &[FileDescriptor], below: &str) -> St
         .iter()
         .find(|file| {
             file.kind == FileKind::Texture
-                && vtree::fold_name(file_stem(below_common(&file.path))) == key
+                && vtree::fold_name(mip_levels::texture_stem(file_stem(below_common(
+                    &file.path,
+                )))) == key
         })
-        .map(|file| file_stem(below_common(&file.path)).to_owned())
+        .map(|file| mip_levels::texture_stem(file_stem(below_common(&file.path))).to_owned())
         .unwrap_or_else(|| below.to_owned())
 }
 
@@ -1571,7 +1573,7 @@ fn texture_or_face_diff(
     let name = file.path.name();
     match file.kind {
         FileKind::Texture => texture_format(name).map(|format| PlayerFile::Texture {
-            below: file_stem(&relative(&file.path, folder)).to_owned(),
+            below: mip_levels::texture_stem(file_stem(&relative(&file.path, folder))).to_owned(),
             format,
         }),
         FileKind::Bin if name.eq_ignore_ascii_case("face_diff.bin") => face_file(

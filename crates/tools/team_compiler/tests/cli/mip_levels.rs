@@ -657,3 +657,250 @@ fn a_texture_link_brings_only_the_targets_own_level_files() {
         entries.keys().collect::<Vec<_>>()
     );
 }
+
+/// Asserts mip `level`'s mean alpha is within `tolerance` of `expected`.
+fn assert_level_alpha(color: [u32; 4], level: usize, expected: u32, tolerance: u32, label: &str) {
+    let got = color[3];
+    assert!(
+        got.abs_diff(expected) <= tolerance,
+        "{label} level {level} alpha: got {got}, want {expected}"
+    );
+}
+
+// TC-TEX-28
+#[test]
+fn an_alpha_named_texture_is_its_base_with_faded_levels() {
+    // GIVEN an opaque 256x256 body_mips_alpha255-255-127-0.png: the player's `body`
+    // texture, BC3, levels 0 and 1 opaque, level 2 at half alpha, levels 3 and 8
+    // transparent; no entry's path holds `mips_alpha`.
+    let sandbox = Sandbox::new("mip_levels_alpha");
+    let export = "co Midcup Mips Alpha";
+    write_body_player(
+        &sandbox,
+        export,
+        "05",
+        &[(
+            "body_mips_alpha255-255-127-0.png",
+            solid_png(256, 256, [200, 30, 30, 255]),
+        )],
+    );
+    let pes = PesVersion::from_number(21).unwrap();
+    sandbox.complete_for(&format!("exports/{export}"), pes, &[]);
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+    let lines = run.messages();
+    let findings = findings_of(&lines, export);
+    assert!(
+        findings
+            .iter()
+            .all(|line| !line.contains("texture_not_found")),
+        "the model still names `body`: {findings:?}"
+    );
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+    let body = &entries[PLAYER_BODY];
+    let dds = ftex::ftex_to_dds(body).unwrap();
+    let decoded = decode(&dds, SourceFormat::Dds).unwrap();
+    assert_eq!(
+        decoded.blocks.as_ref().map(|blocks| blocks.codec),
+        Some(BlockCodec::Bc3),
+        "the written texture is BC3"
+    );
+    for level in 0..9 {
+        let color = ftex_level_color(body, level);
+        let (expected, tolerance) = match level {
+            0 | 1 => (255, 0),
+            2 => (127, 1),
+            _ => (0, 0),
+        };
+        assert_level_alpha(color, level, expected, tolerance, "alpha");
+    }
+    assert!(
+        entries.keys().all(|path| !path.contains("mips_alpha")),
+        "the alpha name is never written as a texture of its own: {:?}",
+        entries.keys().collect::<Vec<_>>()
+    );
+}
+
+// TC-TEX-28
+#[test]
+fn an_alpha_named_texture_fades_a_pre_fox_dds() {
+    // GIVEN the same file on PES 17: the `.dds` written as `body`, level 2's alpha
+    // 127 or 128.
+    let sandbox = Sandbox::new("mip_levels_alpha_prefox");
+    let export = "co Midcup Mips Alpha PreFox";
+    write_body_player(
+        &sandbox,
+        export,
+        "05",
+        &[(
+            "body_mips_alpha255-255-127-0.png",
+            solid_png(256, 256, [200, 30, 30, 255]),
+        )],
+    );
+    let entries = compile_entries(&sandbox, export, 17);
+    let body = &entries[PLAYER_BODY_DDS];
+    let color = level_color(body, 2);
+    assert!(
+        (127..=128).contains(&color[3]),
+        "pre-Fox level 2 alpha: got {}, want 127 or 128",
+        color[3]
+    );
+}
+
+// TC-TEX-28
+#[test]
+fn a_common_alpha_named_texture_fades_its_levels() {
+    // GIVEN Common/body_mips_alpha255-0.png: the Common `body` texture's level 1
+    // alpha 0.
+    let sandbox = Sandbox::new("mip_levels_alpha_common");
+    let export = "co Midcup Mips Alpha Common";
+    sandbox.write(
+        &format!("exports/{export}/Common/body_mips_alpha255-0.png"),
+        &solid_png(256, 256, [200, 30, 30, 255]),
+    );
+    let entries = compile_entries(&sandbox, export, 21);
+    let body = &entries[COMMON_BODY];
+    assert_level_alpha(ftex_level_color(body, 1), 1, 0, 0, "common level 1");
+}
+
+// TC-TEX-28
+#[test]
+fn a_level_file_wins_over_the_alpha_fade() {
+    // GIVEN body_mip1.png (green, opaque) beside body_mips_alpha255-0.png (red):
+    // level 1 green and opaque, level 2 alpha 0.
+    let sandbox = Sandbox::new("mip_levels_alpha_levels");
+    let export = "co Midcup Mips Alpha Levels";
+    write_body_player(
+        &sandbox,
+        export,
+        "05",
+        &[
+            (
+                "body_mips_alpha255-0.png",
+                solid_png(256, 256, [200, 30, 30, 255]),
+            ),
+            ("body_mip1.png", solid_png(256, 256, [30, 200, 30, 255])),
+        ],
+    );
+    let entries = compile_entries(&sandbox, export, 21);
+    let body = &entries[PLAYER_BODY];
+    assert_level_color(ftex_level_color(body, 1), 1, [30, 200, 30], "level 1");
+    assert_level_alpha(ftex_level_color(body, 1), 1, 255, 0, "level 1");
+    assert_level_alpha(ftex_level_color(body, 2), 2, 0, 0, "level 2");
+}
+
+// TC-TEX-28
+#[test]
+fn alpha_name_findings_and_their_dispositions() {
+    // GIVEN body_mips_alpha255-300.png and body_nrm_mips_alpha255-0.png each report
+    // texture_mip_invalid; a 4x4 body_mips_alpha255-255-255-0.png (4 values,
+    // smallest 2) reports texture_mip_level_missing with smallest=2; a 4x4
+    // body_mips_alpha255-255-0.png (3 values) reports none of the three codes.
+    let sandbox = Sandbox::new("mip_levels_alpha_findings");
+    let export = "co Midcup Mips Alpha Findings";
+    write_body_player(
+        &sandbox,
+        export,
+        "05",
+        &[(
+            "body_mips_alpha255-300.png",
+            solid_png(64, 64, [200, 30, 30, 255]),
+        )],
+    );
+    write_body_player(
+        &sandbox,
+        export,
+        "06",
+        &[(
+            "body_nrm_mips_alpha255-0.png",
+            solid_png(64, 64, [200, 30, 30, 255]),
+        )],
+    );
+    write_body_player(
+        &sandbox,
+        export,
+        "07",
+        &[(
+            "body_mips_alpha255-255-255-0.png",
+            solid_png(4, 4, [200, 30, 30, 255]),
+        )],
+    );
+    write_body_player(
+        &sandbox,
+        export,
+        "08",
+        &[(
+            "body_mips_alpha255-255-0.png",
+            solid_png(4, 4, [200, 30, 30, 255]),
+        )],
+    );
+    let pes = PesVersion::from_number(21).unwrap();
+    sandbox.complete_for(&format!("exports/{export}"), pes, &[]);
+    let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
+    let lines = check.messages();
+    let findings = findings_of(&lines, export);
+    for slot in ["05 - A", "06 - A"] {
+        assert!(
+            findings
+                .iter()
+                .any(|line| line.contains("texture_mip_invalid")
+                    && line.contains("mips_alpha")
+                    && line.contains(slot)),
+            "{slot}: {findings:?}"
+        );
+    }
+    assert!(
+        findings
+            .iter()
+            .any(|line| line.contains("texture_mip_level_missing")
+                && line.contains("smallest=2")
+                && line.contains("07 - A")),
+        "{findings:?}"
+    );
+    let slot08: Vec<&&str> = findings
+        .iter()
+        .filter(|line| line.contains("08 - A") && line.contains("texture_mip"))
+        .collect();
+    assert!(
+        slot08.is_empty(),
+        "no mip finding for three values: {slot08:?}"
+    );
+}
+
+// TC-TEX-28
+#[test]
+fn a_malformed_alpha_name_is_an_ordinary_texture_under_pass_through() {
+    // GIVEN body_mips_alpha255-300.png under `pass_through`: written as its own
+    // whole stem.
+    let sandbox = Sandbox::new("mip_levels_alpha_passthrough");
+    let export = "co Midcup Mips Alpha Kept";
+    write_body_player(
+        &sandbox,
+        export,
+        "05",
+        &[(
+            "body_mips_alpha255-300.png",
+            solid_png(64, 64, [200, 30, 30, 255]),
+        )],
+    );
+    let pes = PesVersion::Pes21;
+    sandbox.complete_for(&format!("exports/{export}"), pes, &[]);
+    let run = sandbox.run(
+        &pass_through_settings(&sandbox),
+        &["compile", "--no-deploy"],
+    );
+    let cpk = sandbox.root.join("output/4cc_99_test.cpk");
+    assert!(
+        cpk.exists(),
+        "no CPK; exit {} messages {:?}",
+        run.exit_code(),
+        run.messages()
+    );
+    let entries = cpk_entries(&cpk);
+    assert!(
+        entries
+            .keys()
+            .any(|path| path.contains("body_mips_alpha255-300")),
+        "the malformed alpha name is written as its own texture: {:?}",
+        entries.keys().collect::<Vec<_>>()
+    );
+}

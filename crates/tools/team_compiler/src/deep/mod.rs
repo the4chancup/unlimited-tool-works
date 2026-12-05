@@ -82,7 +82,7 @@ use aesthetics_export::{
     ModelFormat, PlayerFolder, SharedKind, SharedModelFolder, ValidatedAestheticsExport,
     common_link_target, legacy_kit_tokens,
 };
-use dds_convert::SourceFormat;
+use dds_convert::{SourceFormat, TextureRole};
 use pes_savefile::settings_toml::PlayerSettings;
 use pes_version::{Engine, PesVersion};
 use rayon::prelude::*;
@@ -100,7 +100,7 @@ use crate::plan::roles::{
     is_selected_common_model, is_user_face_xml, linked_common_files, part_source_models,
     player_file, role_position, texture_claims, texture_conflict, texture_format,
 };
-use crate::processing::{MAIN_LARGEST, SMALL_SIDE};
+use crate::processing::{MAIN_LARGEST, SMALL_SIDE, texture_role};
 use crate::reader::ContentSource;
 use crate::templates;
 use crate::user_face_xml::{
@@ -350,7 +350,10 @@ pub(crate) fn content_findings(
                 .collect();
             let belows: Vec<String> = kept
                 .iter()
-                .map(|file| file_stem(&relative(&file.path, &directory)).to_owned())
+                .map(|file| {
+                    mip_levels::texture_stem(file_stem(&relative(&file.path, &directory)))
+                        .to_owned()
+                })
                 .collect();
             let below_refs: Vec<&str> = belows.iter().map(String::as_str).collect();
             for (texture_at, entries) in mip_levels::level_files(&below_refs) {
@@ -420,6 +423,19 @@ pub(crate) fn content_findings(
             Disposition::DropFile,
             &file_name,
         );
+        // An alpha-named `Common/` texture the target does not read gets no finding, as
+        // its other checks get none.
+        alpha_name_findings(
+            content,
+            &export.common,
+            &mut common,
+            &file_scope,
+            Disposition::DropFile,
+            &file_name,
+            &|file| {
+                is_read_common_file(&file.path, engine, &linked_common) && !refused_by_name(file)
+            },
+        );
     }
     drop_beaten_common_models(
         &export.common,
@@ -477,13 +493,17 @@ pub(crate) fn content_findings(
         .files
         .iter()
         .filter(|file| file.kind == FileKind::Texture && is_direct_root_folder_file(&file.path))
-        .flat_map(|file| kit_lookup_keys(file_stem(file.path.name())))
+        .flat_map(|file| kit_lookup_keys(mip_levels::texture_stem(file_stem(file.path.name()))))
         .collect();
     kept_common.texture_belows = kept_common
         .files
         .iter()
         .filter(|file| file.kind == FileKind::Texture)
-        .flat_map(|file| kit_lookup_keys(file_stem(below_common(&file.path))))
+        .flat_map(|file| {
+            kit_lookup_keys(mip_levels::texture_stem(file_stem(below_common(
+                &file.path,
+            ))))
+        })
         .collect();
     match engine {
         Engine::Fox => {}
@@ -1275,6 +1295,15 @@ fn folder_findings(
         Disposition::DropFolder,
         &below_folder,
     );
+    alpha_name_findings(
+        content,
+        files,
+        &mut per_file,
+        &folder_scope,
+        Disposition::DropFolder,
+        &below_folder,
+        &|_| true,
+    );
     let mut materials = BTreeMap::new();
     for found in &mut per_file {
         materials.append(&mut found.materials);
@@ -1747,6 +1776,60 @@ fn mip_level_findings(
     }
 }
 
+/// The `texture_mip_*` findings of `_mips_alpha` names among `files`, appended to each
+/// file's pass in `per_file`, aligned with `files`: `texture_mip_invalid` on a file whose
+/// list is malformed or sits on a normal-role base (the file stays an ordinary texture of
+/// its whole stem), `texture_mip_level_missing` on a usable list holding more values than
+/// the texture has levels. `scope_of`, `disposition` and `name` are the place's, as
+/// `mip_level_findings`' are; `include` keeps the call to the files the place reads.
+fn alpha_name_findings(
+    content: &ContentSource,
+    files: &[FileDescriptor],
+    per_file: &mut [ContentPass],
+    scope_of: &dyn Fn(&FileDescriptor) -> IssueScope,
+    disposition: Disposition,
+    name: &dyn Fn(&FileDescriptor) -> String,
+    include: &dyn Fn(&FileDescriptor) -> bool,
+) {
+    for (index, file) in files.iter().enumerate() {
+        if file.kind != FileKind::Texture || !include(file) {
+            continue;
+        }
+        let file_name = name(file);
+        let stem = file_stem(&file_name);
+        let Some((base, result)) = aesthetics_export::mips_alpha(stem) else {
+            continue;
+        };
+        if result.is_err() || texture_role(base) == TextureRole::Normal {
+            per_file[index].findings.push(ContentFinding {
+                code: Code::TextureMipInvalid.as_str(),
+                scope: scope_of(file),
+                context: vec![("file", name(file))],
+                disposition,
+                pass_through_eligible: true,
+            });
+            continue;
+        }
+        let Ok(values) = result else {
+            continue;
+        };
+        // The list's values past the texture's levels are ignored, as a level file's
+        // are; the texture's own smallest decides, from its header's width and height.
+        let Some(smallest) = texture_smallest(content, file, &scope_of(file), disposition) else {
+            continue;
+        };
+        if values.len() > (smallest + 1) as usize {
+            per_file[index].findings.push(ContentFinding {
+                code: Code::TextureMipLevelMissing.as_str(),
+                scope: scope_of(file),
+                context: vec![("file", name(file)), ("smallest", smallest.to_string())],
+                disposition: Disposition::Keep,
+                pass_through_eligible: false,
+            });
+        }
+    }
+}
+
 /// The smallest level of `texture`'s full chain — the last of `dds_convert::chain_len`'s —
 /// from its header's width and height, or `None` when its bytes or header cannot be read:
 /// the file's own finding already says why.
@@ -1988,31 +2071,36 @@ fn file_outcome(
     let kind = match checked {
         Checked::Model(kind) => kind,
         Checked::Texture(format, rule) => {
-            let found = texture_finding(format, rule, file_stem(name), &bytes)
-                .map(|code| {
-                    // A renamed file cannot be converted as the format its name declares, nor
-                    // can one whose header cannot be read or whose codec or kind the converter
-                    // refuses: packed, each would fail its task; nor can a pre-Fox side that is
-                    // no multiple of 4 be kept: a texture the compile writes block-compressed
-                    // is one Direct3D 9 cannot create at such a size. A texture of another
-                    // odd size converts, and what the game makes of it is the member's risk.
-                    let eligible = !matches!(
-                        code,
-                        Code::TextureTypeMismatch
-                            | Code::TextureUnreadable
-                            | Code::TextureCodecUnsupported
-                            | Code::TextureNotDiv4
-                    );
-                    let mut context = vec![("file", name.to_owned())];
-                    if code == Code::TextureTypeMismatch
-                        && let Some(extension) = signature_extension(&bytes)
-                    {
-                        context.push(("format", extension.to_owned()));
-                    }
-                    finding(code.as_str(), context, disposition, eligible)
-                })
-                .into_iter()
-                .collect();
+            let found = texture_finding(
+                format,
+                rule,
+                mip_levels::texture_stem(file_stem(name)),
+                &bytes,
+            )
+            .map(|code| {
+                // A renamed file cannot be converted as the format its name declares, nor
+                // can one whose header cannot be read or whose codec or kind the converter
+                // refuses: packed, each would fail its task; nor can a pre-Fox side that is
+                // no multiple of 4 be kept: a texture the compile writes block-compressed
+                // is one Direct3D 9 cannot create at such a size. A texture of another
+                // odd size converts, and what the game makes of it is the member's risk.
+                let eligible = !matches!(
+                    code,
+                    Code::TextureTypeMismatch
+                        | Code::TextureUnreadable
+                        | Code::TextureCodecUnsupported
+                        | Code::TextureNotDiv4
+                );
+                let mut context = vec![("file", name.to_owned())];
+                if code == Code::TextureTypeMismatch
+                    && let Some(extension) = signature_extension(&bytes)
+                {
+                    context.push(("format", extension.to_owned()));
+                }
+                finding(code.as_str(), context, disposition, eligible)
+            })
+            .into_iter()
+            .collect();
             return ContentPass::findings_only(found);
         }
         Checked::Logo(format, fit, largest) => {
