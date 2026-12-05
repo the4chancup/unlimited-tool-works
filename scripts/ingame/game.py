@@ -58,6 +58,8 @@ import sys
 import tempfile
 import time
 
+# The external drive's games folder: the drive's letter changes when it is plugged in again.
+DRIVE = "H:/Games"
 # Per game: the install folder, the game's executable in it, Sider's executable relative to it,
 # the process name tasklist shows for the running game, and its window's title (also its
 # window class), which an OBS Game Capture source matches.
@@ -65,20 +67,20 @@ GAMES = {
     # No Sider (14, 15, 16, 18): used for save measurements, which load no CPK of ours.
     "14": {"dir": "E:/PES2014", "exe": "PES2014.exe", "sider": None, "proc": "pes2014.exe",
            "title": "Pro Evolution Soccer 2014"},
-    "15": {"dir": "G:/Games/PES2015", "exe": "PES2015.exe", "sider": None, "proc": "pes2015.exe",
+    "15": {"dir": f"{DRIVE}/PES2015", "exe": "PES2015.exe", "sider": None, "proc": "pes2015.exe",
            "title": "Pro Evolution Soccer 2015"},
-    "16": {"dir": "G:/Games/PES2016", "exe": "PES2016.exe", "sider": None, "proc": "pes2016.exe",
+    "16": {"dir": f"{DRIVE}/PES2016", "exe": "PES2016.exe", "sider": None, "proc": "pes2016.exe",
            "title": "Pro Evolution Soccer 2016"},
     "17": {"dir": "E:/PES2017", "exe": "PES2017.exe", "sider": "Sider/sider.exe", "proc": "pes2017.exe",
            "title": "Pro Evolution Soccer 2017"},
-    "18": {"dir": "G:/Games/PES2018", "exe": "PES2018.exe", "sider": None, "proc": "pes2018.exe",
+    "18": {"dir": f"{DRIVE}/PES2018", "exe": "PES2018.exe", "sider": None, "proc": "pes2018.exe",
            "title": "PRO EVOLUTION SOCCER 2018"},
     "19": {"dir": "E:/PES2019", "exe": "PES2019.exe", "sider": "sider-5.4.2/sider.exe", "proc": "pes2019.exe",
            "title": "PRO EVOLUTION SOCCER 2019"},
     # No Sider in this install: it is used for team exports, which load no CPK of ours.
-    "20": {"dir": "G:/Games/PES2020", "exe": "PES2020.exe", "sider": None, "proc": "pes2020.exe",
+    "20": {"dir": f"{DRIVE}/PES2020", "exe": "PES2020.exe", "sider": None, "proc": "pes2020.exe",
            "title": "eFootball PES 2020"},
-    "21": {"dir": "E:/PES2021", "exe": "PES2021.exe", "sider": "sider/sider.exe", "proc": "pes2021.exe",
+    "21": {"dir": f"{DRIVE}/PES2021", "exe": "PES2021.exe", "sider": "sider/sider.exe", "proc": "pes2021.exe",
            "title": "eFootball PES 2021 SEASON UPDATE"},
 }
 COMMANDS = ("launch", "shot", "keys", "pad", "chars", "status", "close")

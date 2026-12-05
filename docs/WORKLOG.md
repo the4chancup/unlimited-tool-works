@@ -46,6 +46,8 @@ One line per piece of work in flight; the items below hold the detail.
   ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, are under way (`b1` and `b2` ruled, their fixes `a1r` committed; `a` ruled, its fixes `a2r` committed: the branch's review is done, and it merges after 0.0.3's cut).
 - The hair the game loads by name (`NEON`'s hair part): its SWE-2 rounds are done, the last after the surviving
   mutant's fix (`SURV1205`); Neon's loop and then Astra's are owed.
+- The File explorer (`EXPLORER`): its first slice's draft is done; which of several CPKs holding a file the game reads
+  (`dataorder`) is being tried in game on PES 2021 (`runs`).
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
   review loops over the tooling end as they stand, their planned items are dropped, and the
@@ -1616,22 +1618,30 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       The maintainer then asked for in-game tests on PES 2021 (2026-12-05), its `Data/` CPKs open to edits; the
       plan's bullet changes once they answer. The PES 2021 install (`H:/Games/PES2021`) holds older `dt00`
       copies beside its exe (`.orig` 2021-07-03, `.old2` 2026-05-21): `dt00` has been replaced there before
-      - [ ] **tools** `game.py` and `install.py` run PES 2021 from `H:/Games/PES2021` (they still name
-        `E:/PES2021`, gone), its test slot `download/4cc_90_test.cpk`, the list's last entry (they name
-        `4cc_99_test.cpk`). The slot's file is missing today, so the game would load none of `download/` and
-        refuse saves: the cup's 6 KB placeholder (SHA-256 `9aba63a7…`, PES 2019's `4cc_69_midcup.cpk`) goes there
-        as its own file. README lines with them
-      - [ ] **repack** a `cpk` example that writes a copy of a CPK with given paths replaced (`CpkWriter`), and a
-        script that backs up each edited `Data/` CPK to `.tmp/ingame/dataorder/`, puts the copy in place and
-        restores the original after each run (`dt00_x64.cpk` is 195 MB; C:'s and H:'s free space checked first)
-      - [ ] **runs** driven by SWE-2.1 High (pad and `obs-shot`, saves backed up with `saves.py` first). The marker:
-        `common/menu/font/pes_fnt.bin` given `match_fnt.bin`'s bytes of the same size class (the base or the
-        `_4K_` one). Only `dt00`, `dt00_4K`, `dt11` and `dt11_4K` hold the fonts, and no listed CPK does. Each run
-        shoots the title and the top menu, against R0, the install as it is (with the placeholder in the slot).
-        R1 puts the marker in the test slot (do listed CPKs beat `dt00` and `dt11`?), R2 in `dt19_x64` (a higher
-        number, 9.7 MB: does the highest number win over `dt11`?), R3 in `dt00_x64` and `dt00_4K_x64` (does `dt00`
-        beat `dt11`?). Then, by what those show, two listed CPKs hold different markers (the first or the last
-        listed wins)
+      - [x] **tools** `game.py` and `install.py` run PES 2021 from the external drive (`DRIVE` in `game.py`, which
+        PES 15, 16, 18 and 20 use too), its test slot `download/4cc_90_test.cpk`, the list's last entry. The slot's
+        file was missing, which made the game load none of `download/`: the cup's 6 KB placeholder (SHA-256
+        `9aba63a7…`, a copy of the drive's own `4cc_89_midcup.cpk`) is there now. `E:/PES2014`, which `GAMES` still
+        names, is gone too; `H:/Games/PES2014` holds an install, unchecked
+      - [x] **repack** the `cpk` example `cpk_patch` writes a copy of a CPK with files replaced or added, and the
+        `dds_convert` example `ftex_fill` a copy of an FTEX filled with one colour. `cpk_list` no longer writes an
+        entry with no folder (`/placeholder`) to the drive's root. Scratch, in `.tmp/lead/`: `make_marker.py` (the
+        marker), `check_marker.py` (decoded by the legacy converter's reader: all 12 solid magenta, 2048 × 2048),
+        `build_run_cpks.py` (the runs' CPKs, each entry read back byte for byte) and `dataorder_swap.py` (puts a CPK
+        into the install, keeps the original in `.tmp/ingame/dataorder/backup/`, restores it by SHA-256)
+        - [ ] **review** one SWE-2.1 round over the three examples and the `scripts/ingame/` change (Tier 3), its
+          fixes getting no round of their own
+      - [~] **runs** driven by SWE-2.1 High (`.tmp/lead/ingame_dataorder.md`, findings in
+        `.tmp/ingame/dataorder/runs/findings.md`), this PC's mutation lane held meanwhile (`just driver release --lane
+        pc` after). The marker is the players' arm and thigh skin (`arm_1_bsm.ftex` … `thigh_6_bsm.ftex` in
+        `Asset/model/character/common/sourceimages/#windx11/`) filled solid magenta: only `dt00_x64` holds those
+        paths, no listed CPK does, and Edit mode draws them on every player. A font was the first idea and was
+        dropped, since two of the game's fonts may look alike and the menu may not draw the one changed. R0 is the
+        install as it is; R1, the control, the marker in `dt00`; R2 in the test slot (does a listed CPK beat
+        `dt00`?); R3 added to `dt42` (does `dt42` beat `dt00`?); R4 the marker in `dt00` and the normal skin added
+        to `dt42` (the same, turned round); R5 the marker in `4cc_89_midcup` and the normal skin in the slot (the
+        earlier or the later listed CPK?); R6 the marker in `dt17` and the normal skin in `dt42` (the lower or the
+        higher `Data/` CPK?). No magenta in R1 stops the rest
 15. [x] **CP1122** The checkpoints of 2026-11-22. The one on `f51c570a` left eight mutants alive, whose
     tests landed (merge `36458a20`). The one on `625e7147` passed its gates and ran every
     mutant, yet left the gate at `fc6e8cf0`, as `f51c570a`'s had. Neither was

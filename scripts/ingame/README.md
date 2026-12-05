@@ -35,10 +35,10 @@ probably three across, with left and right moving one row; that is not yet tried
 ## Requirements
 
 - Windows (the window and process calls are Win32), Python 3.10 or later.
-- The games installed where `GAMES` in `game.py` says (`E:/PES2014`, `G:/Games/PES2015`,
-  `G:/Games/PES2016`, `E:/PES2017`, `G:/Games/PES2018`, `E:/PES2019`, `G:/Games/PES2020`,
-  `E:/PES2021`), each with Sider at the path given there but PES 14, 15, 16 and 18 (used for
-  save measurements) and PES 20 (used for team exports), which have none.
+- The games installed where `GAMES` in `game.py` says: PES 14, 17 and 19 on `E:`, the others on
+  the external drive, under `DRIVE` there (`H:/Games`; change it when the drive gets another
+  letter). Each has Sider at the path given there but PES 14, 15, 16 and 18 (used for save
+  measurements) and PES 20 (used for team exports), which have none.
   `game.py launch` starts Sider first, then the game, not elevated.
 - For the pad: the ViGEmBus driver and `pip install vgamepad`, and the game's settings tool set
   to XInput controllers (with DirectInput and no pad assigned, the game ignores the pad).
@@ -54,10 +54,10 @@ probably three across, with left and right moving one row; that is not yet tried
   server's settings are `OBS` in `game.py`.
 - For keys and the screen: `pip install mss Pillow pydirectinput` (`pydirectinput` sends
   DirectInput scan codes, the only keys the games read).
-- `install.py` knows the test slots of PES 16 and PES 17 (`download/4cc_90_test.cpk`), PES 19
-  (`download/4cc_69_midcup.cpk`) and PES 21 (`download/4cc_99_test.cpk`), each the last entry of
-  its DpFileList, so it overrides every other CPK. Another game needs its own `TEST_SLOTS`
-  entry: the slot's file and the SHA-256 of the file installed there.
+- `install.py` knows the test slots of PES 16, 17 and 21 (`download/4cc_90_test.cpk`) and PES 19
+  (`download/4cc_69_midcup.cpk`), each the last entry of its DpFileList, so it overrides every
+  other CPK. Another game needs its own `TEST_SLOTS` entry: the slot's file and the SHA-256 of
+  the file installed there.
 
 ## One check, end to end (PES 17)
 
