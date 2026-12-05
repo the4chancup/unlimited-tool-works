@@ -63,6 +63,9 @@
 
 ### Fixes
 
+- **Save editor**: PES 2019 refused to import the Texports the editor wrote, and PES 2018, 2020
+  and 2021 likely did too, because the checksum the game checks in each file wasn't being
+  written. Texports now carry it.
 - **Save editor**: importing a team from a Team TOML file now sets the team's name flag when
   the import renames the team, as renaming it in the game does. The game shows a team's own
   name only with that flag set, so an imported team could show its league slot's label
