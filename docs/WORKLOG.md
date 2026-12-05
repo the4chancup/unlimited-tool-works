@@ -1603,6 +1603,35 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         the open dialog, the theme's spacing, a rename replacing the old CPK and a PNG export writing the level
         shown (both decided). `.tmp/lead/exdraft_checks.py` plays each fix (38 checks, all pass); every shot of
         `draft_shots.py file_explorer` was looked at, at both sizes
+    - [~] **dataorder** which of a version's `Data/` CPKs wins a path they share, the first slice's first step
+      (the plan's "The install's tree"), starting from a census of the copies: where they are byte-identical the
+      order changes nothing in game. PES 2021 (`.tmp/lead/data_order_diff.py`): of the 106 paths several `Data/`
+      CPKs hold, 92 have identical copies; the rest are the `_4K_` fonts beside their base fonts and
+      `common/etc/TeamColor.bin` (`dt00_x64` against `dt10_x64`), which the cup's CPKs replace. The census of
+      the other versions was stopped when the maintainer said the highest-numbered `Data/` CPK wins, maybe with
+      an exception. A foxden agent's dump of a running PES 2018 then showed an attach table searched
+      first-match-wins: `dt00_x64` first, the listed CPKs in the list's order, then `dt10` up. That conflicts
+      with "highest number wins", with the cup's later-listed CPKs overriding earlier ones, and with the cup's
+      `UniformParameter.bin` replacing `dt00`'s on PES 2021 (this drive's PES 2018 cup CPKs are placeholders).
+      The maintainer then asked for in-game tests on PES 2021 (2026-12-05), its `Data/` CPKs open to edits; the
+      plan's bullet changes once they answer. The PES 2021 install (`H:/Games/PES2021`) holds older `dt00`
+      copies beside its exe (`.orig` 2021-07-03, `.old2` 2026-05-21): `dt00` has been replaced there before
+      - [ ] **tools** `game.py` and `install.py` run PES 2021 from `H:/Games/PES2021` (they still name
+        `E:/PES2021`, gone), its test slot `download/4cc_90_test.cpk`, the list's last entry (they name
+        `4cc_99_test.cpk`). The slot's file is missing today, so the game would load none of `download/` and
+        refuse saves: the cup's 6 KB placeholder (SHA-256 `9aba63a7…`, PES 2019's `4cc_69_midcup.cpk`) goes there
+        as its own file. README lines with them
+      - [ ] **repack** a `cpk` example that writes a copy of a CPK with given paths replaced (`CpkWriter`), and a
+        script that backs up each edited `Data/` CPK to `.tmp/ingame/dataorder/`, puts the copy in place and
+        restores the original after each run (`dt00_x64.cpk` is 195 MB; C:'s and H:'s free space checked first)
+      - [ ] **runs** driven by SWE-2.1 High (pad and `obs-shot`, saves backed up with `saves.py` first). The marker:
+        `common/menu/font/pes_fnt.bin` given `match_fnt.bin`'s bytes of the same size class (the base or the
+        `_4K_` one). Only `dt00`, `dt00_4K`, `dt11` and `dt11_4K` hold the fonts, and no listed CPK does. Each run
+        shoots the title and the top menu, against R0, the install as it is (with the placeholder in the slot).
+        R1 puts the marker in the test slot (do listed CPKs beat `dt00` and `dt11`?), R2 in `dt19_x64` (a higher
+        number, 9.7 MB: does the highest number win over `dt11`?), R3 in `dt00_x64` and `dt00_4K_x64` (does `dt00`
+        beat `dt11`?). Then, by what those show, two listed CPKs hold different markers (the first or the last
+        listed wins)
 15. [x] **CP1122** The checkpoints of 2026-11-22. The one on `f51c570a` left eight mutants alive, whose
     tests landed (merge `36458a20`). The one on `625e7147` passed its gates and ran every
     mutant, yet left the gate at `fc6e8cf0`, as `f51c570a`'s had. Neither was
