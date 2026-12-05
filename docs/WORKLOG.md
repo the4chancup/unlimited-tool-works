@@ -43,10 +43,9 @@ One line per piece of work in flight; the items below hold the detail.
   `S1cttarget` and Astra's `A1cttarget` ruled, the fixes `a1r` committed, the built window matches the draft (`look`);
   the branch merges after 0.0.3's cut.
 - Hand-made mip levels (8.47's `mips`): slice `b1`, the `_mip` files, committed on `sk/mips`; its SWE-2.1 round `S1mips`
-  ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, are under way (`b1` and `b2` ruled, their fixes `a1r` committed, `a` next).
-- The last checkpoint's surviving mutant (`SURV1205`): it showed a clause that kept a player's own hair beside a shared
-  face's `face.xml` from the skeleton pre-check; the clause is removed (`1a398d861`), its SWE-2.1 round `S1surv` ruled and fixed; Neon's and Astra's rounds
-  follow in `NEON`'s hair part.
+  ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, are under way (`b1` and `b2` ruled, their fixes `a1r` committed; `a` ruled, its fixes `a2r` running, after which the branch's review is done).
+- The hair the game loads by name (`NEON`'s hair part): its SWE-2 rounds are done, the last after the surviving
+  mutant's fix (`SURV1205`); Neon's loop and then Astra's are owed.
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
   review loops over the tooling end as they stand, their planned items are dropped, and the
@@ -330,8 +329,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
      bundle reader (DECISIONS 2026-11-21 "a session keeps each save packed and
      compressed"): merged `53398fdc`, one rework, with the tests for the checkpoint's two
      missed mutants in `repro.rs` and `session.rs`. SWE-2 round S5c r1's fixes merged
-     `9d9e1786` (that loop ended). Astra round A-s5c r1 ran first, Carbon's login being spent
-     until its reset (RUNBOOK "Review rounds": the next loop runs meanwhile): 3 accepted,
+     `9d9e1786` (that loop ended). Astra round A-s5c r1 ran first, while Carbon's round waited
+     for its reviewer (RUNBOOK "Review rounds": the next loop runs meanwhile): 3 accepted,
      which ends Astra's loop (rulings "A-s5c r1"). Then:
      - [x] **unpack** `save-editor unpack-session <session.zip> <folder>` writes an earlier session's
        saves back as files, since no shipped command read a `.packed` save (SE-REP-08):
@@ -348,7 +347,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          time) the comparison worker's own test, and `compared`'s panic naming a reply that
          never landed; the loop's fixes, owing no round;
      - [x] **carbon** [after S-N2] Carbon's loop over slice 5c, `unpack`, N2 and `fixsn2`,
-       queued while Carbon's login was spent. Round 1 ran 2026-12-01 at `53902f18` in
+       queued while its reviewer could not run. Round 1 ran 2026-12-01 at `53902f18` in
        `4cc-studio-temp/review_repro5c` (brief and report
        `.tmp/carbon_review_repro5c.{md,report.md}` there), ruled under "Round P1repro5"
        in the rulings file: 6 of 10 accepted, none of reach (a), so Carbon's loop on 5c
@@ -1662,8 +1661,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       `.tmp/squad/multi_*.png`)
     - [x] **s1** the read-only table and the team selector, on a grid of our own (DECISIONS
       2026-12-01), and the selection the later slices build on: the active cell, its row
-      the selected player, and Ctrl+click's rows filled (no edit yet). Split small for SWE-2
-      (Claude's weekly usage over pace since 2026-11-29), each subslice briefed once the one
+      the selected player, and Ctrl+click's rows filled (no edit yet). Split small for SWE-2, each subslice briefed once the one
       before lands, each brief naming the help paragraphs its slice changes
       (`crates/tools/save_editor/help/02_window.md` "Editing", `04_appearance.md`'s
       opening):
@@ -5790,8 +5788,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [~] **A1mips** Astra's rounds, one per slice since together they pass the batching rule's 500 lines (`b1`
         and `b2` ruled 2026-12-05, five and four accepted, in `.tmp/lead/rulings_a1mips.md`, their fixes the slice `a1r`
         on `sk/mips`, committed `3cc5ae16e` (SWE-2 Flash; the lead replaced its tuple error by
-        `ConvertError::LevelFile` and reworded the help), `a`'s fixes a slice of their own after it; `a` waits for its
-        reviewer's usage): `b1`
+        `ConvertError::LevelFile` and reworded the help), `a` ruled 2026-12-05, two accepted, which ends Astra's loop: a BC3 normal map's X lost
+        once it has a level file, and a test gap on the fade's order; their fixes the slice `a2r` (SWE-2 Flash, brief
+        `sk_mips/.tmp/brief_mips_a2r.md`) running): `b1`
         (`9a4fc7a57`, `373eccf76`) first, then `b2` (`1fbd3b9b6`, `802cc0824`, `0c6f56881`), then `a`
         (`5a5c9639f`, `dds_convert`'s `with_levels`). Their briefs come from the first draft over all three
         (`sk_mips/.tmp/a1mips.{md,diff}`). From the worktree, `launchcheck.py astra && run_detached.py --in <wt>
@@ -6458,8 +6457,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         undo's merging (one key's pushes for several players in one frame are one entry
         already); pointers spot-checked
       - [x] **2a** 2026-12-01 the Stats screen's edits reach every selected player, one undo step each,
-        in two SWE-2 slices (the Claude weekly usage past its pace, so not Opus; the Opus
-        draft of the whole is `.tmp/similar/brief_similar2a.md`)
+        in two SWE-2 slices (the Opus draft of the whole is `.tmp/similar/brief_similar2a.md`)
         - [x] **2a-i** 2026-12-01 (SWE-2, landed first time, `09f7db18`, merge `c0daa350`;
           four red runs and four wrong versions in its report, the lead's rerun 1,335 tests,
           fmt, clippy; its two contradictions accepted: `edit_players` takes `FnMut`, and
@@ -6534,7 +6532,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **2b** 2026-12-01 (merge `43a27cc1`) the Make buttons, Set and Bump all stats (Ctrl+B too) and Ctrl+V
         on every selected player, each one sealed entry; the dialogs' lines and the paste's
         notice name "the N players" as the draft's `whoseStats` and `clipOnto` do; in two
-        SWE-2 slices (the Claude weekly usage past its pace); code map
+        SWE-2 slices; code map
         `.tmp/similar/code_map2.md` sections 2 and 4 (the batch ops go through
         `edit_players`/`edit_entries` under `SEALED_KEY`: one call for all members, or the
         undo step splits); the draft's `eachSelected` is the look
@@ -8389,8 +8387,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     has read it yet
   - [ ] **hair** the hair the game loads by name on PES 15-17 (`REL003/hair` and its `noxml`, with `SURV1205`'s removal
     of the clause), Tier 1: merged with SWE-2 rounds only (`S1hair`, `S2hair`), so it owes Neon's loop, then Astra's,
-    each round over the five commits together (`af6d806b0`, `7c28dadb5`, `44c8dd8e0`, `c4d47fa43`, `1a398d861`, with
-    `S1surv`'s fixes if any), after `S1surv`
+    each round over the six commits together (`af6d806b0`, `7c28dadb5`, `44c8dd8e0`, `c4d47fa43`, `1a398d861`, and
+    `S1surv`'s fixes `f1b25ba06`)
   - [ ] `HELDA1`, below, by tier, after `A1mips`
   - [ ] **extra** an extra pass over the most vital code (the maintainer, 2026-12-05: Neon is known as a quirky model, so
     it may see latent issues the other reviewers missed). Each part is one whole-module read at main's HEAD against its
@@ -8895,7 +8893,7 @@ points there.
   maintainer's push yes of 2026-12-05, once the checkpoint over `e85a735a7` passed with its Linux gates
   (`a0ea5b2a1..e85a735a7`). Commits after it wait for the next yes: main from `605530a63` on, and claude-config-share's
   commits from `0c231bb` on
-- [~] **SURV1205** open — a test for the one mutant the checkpoint over `e85a735a7` left alive: deleting the `!` of
+- [x] resolved (2026-12-05, `1a398d861`, `f1b25ba06`) — **SURV1205** a test for the one mutant the checkpoint over `e85a735a7` left alive: deleting the `!` of
   `!model.in_common` in `names_model` (`team_compiler/src/processing/prefox_face.rs`), so a player's own hair beside a
   linked shared face's `face.xml` would get an appended entry of its own. No test had that case: the hair test of
   TC-XML-23 uses the player's own xml. The new test, beside TC-XML-14 in `tests/cli/prefox_user_xml.rs`, compiles that
