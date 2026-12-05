@@ -43,7 +43,7 @@ One line per piece of work in flight; the items below hold the detail.
   `S1cttarget` and Astra's `A1cttarget` ruled, the fixes `a1r` committed, the built window matches the draft (`look`);
   the branch merges after 0.0.3's cut.
 - Hand-made mip levels (8.47's `mips`): slice `b1`, the `_mip` files, committed on `sk/mips`; its SWE-2.1 round `S1mips`
-  ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` waits for the Codex reset 14:46.
+  ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, come next.
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
   review loops over the tooling end as they stand, their planned items are dropped, and the
@@ -5607,7 +5607,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       player whose base copy named another and on one whose edit flags were clear
       (`scripts/ingame/`, saves backed up); with it, the FoxDen gloves issue rechecked, and
       SE-GUI-34 proved again in its patch form (a `SE-GUI-34 manual: checked` line). Look:
-      Pending looks
+      Pending looks, for SE-GUI-34 alone now
+      - [x] **look** the compiled look on three players of /out/: one with clear edit flags, one whose base copy named
+        another, one with the flags set; a fourth, untouched, for comparison.
+        - PES 2017 (2026-12-04, `.tmp/lead/ingame_patch/findings.md`): the skin, the face and the boots show on all three. The
+          gloves do not, which is the game's doing (`GLOVES17`).
+        - PES 2019 (2026-12-05, `.tmp/pes19patch/run/findings.md`): the skin, the boots and the gloves show on all three.
+        - [x] **patch21** PES 2021 (2026-12-05, `.tmp/pes21patch/run/findings.md`, three shots looked at): the same. The live PES 2021 save holds
+          no cup team, so the cases started from its unstripped copy of 2026-06-11.
+        - Long sleeves show on no version: Strip Style says Long, and the shirt is drawn sleeveless, with no arms on PES 2019 and
+          2021. That is /out/'s kit, not the patch: /out/'s player 2 draws no arms under Long either with /out/'s own files
+          (`.tmp/pes19patch/run_b/findings.md`), while a player under Short draws his arms
   - [x] 8.37 a dialog's title centred over the dialog (DECISIONS "A dialog's title is centred,
     as the windows' titles are"), with 8.37b Set all and Bump all stats' number on the
     sentence's row. Built (Opus sidekick, merged `72df1947`); seen in the built window
@@ -5758,10 +5768,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **S3mips** SWE-2.1 over b2 and b2r1 (`sk_mips/.tmp/s3mips.md`), ruled 2026-12-05: four of seven accepted, all
           texts (a doc comment, the help, a catalog row, the spec's crate tree), so the loop ends; fixed by the lead with
           TC-TEX-29 and the six uncited tests' citations, committed `0c6f56881`
-      - [ ] **A1mips** Astra's round over a, b1 and b2 (brief and diff `sk_mips/.tmp/a1mips.{md,diff}`), at the Codex
-        reset 14:46: from the worktree, `launchcheck.py astra && run_detached.py --in <wt> <wt>/.tmp/a1mips.run.log python
-        duck.py --reviewer astra <wt>/.tmp/a1mips.md`, its end watched by a probe `grep -c ^exit` on the run log; then a
-        SWE-2.1 loop after it, then the merge after `sk/findings`
+      - [ ] **A1mips** Astra's rounds, one per slice since together they pass the batching rule's 500 lines: `b1`
+        (`9a4fc7a57`, `373eccf76`) first, then `b2` (`1fbd3b9b6`, `802cc0824`, `0c6f56881`), then `a`
+        (`5a5c9639f`, `dds_convert`'s `with_levels`). Their briefs come from the first draft over all three
+        (`sk_mips/.tmp/a1mips.{md,diff}`). From the worktree, `launchcheck.py astra && run_detached.py --in <wt>
+        <wt>/.tmp/<round>.run.log python duck.py --reviewer astra <wt>/.tmp/<round>.md`, its end watched by a probe `grep -c
+        ^exit` on the run log; then a SWE-2.1 loop after them, then the merge after `sk/findings`
 - [ ] 8.48 for 0.1.0 (the maintainer, 2026-11-13): the compiler writes star 0 on a player with
   FPC on and no kit-dependent textures, so the pre-match screen shows a teammate whose kit
   shows; `star = -7` keeps the value, "only for special occasions"
@@ -8341,15 +8353,28 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 
 ### Release 0.0.3
 
-- [ ] **HELDA1** the Astra rounds owed by the branches that merge after 0.0.3's cut, whose SWE-2.1 loops have ended, in
-  two rounds on Codex, one per usage window after `A1mips`, sized by RUNBOOK "Review rounds":
-  - [ ] **A1findings** `sk/findings` whole (about 185K): brief `4cc-studio-temp/sk_squad_s3b/.tmp/a1findings.md`, diff and
-    the SWE rounds' rulings (`rulings_held.md`) beside it. Launch from that folder: `launchcheck.py astra && run_detached.py
-    --in <folder> <folder>/.tmp/a1findings.run.log python ~/.claude/skills/duck/duck.py --reviewer astra
-    <folder>/.tmp/a1findings.md`, then a probe counting `^exit` in its run log
-  - [ ] **A1held** the other held branches together (about 120K): `sk/saveearly`, `sk/aatfplayer`, `sk/firstrun`,
-    `sk/rulesundo`, `sk/music`, `sk/pitch`, `sk/portraits`, `sk/shirtnum`, `sk/aatflist`; brief to write, one diff per
-    branch, each read from its own worktree (two of them conflict, so no combined tree)
+- [ ] **HELDA1** the Astra rounds owed by the branches that merge after 0.0.3's cut, whose SWE-2.1 loops have ended. One
+  round per slice; two slices of one surface share a round only within about 500 new lines (rule "Astra review batching";
+  the overseer's firing 202 caught the first plan, one round over nine branches and one over `sk/findings` whole). On Codex,
+  one after another, in this order (the cost of a wrong result first). Astra's sandbox runs
+  no git command (and `duck.py` refuses a brief naming one), so each round runs in a folder holding its branch, with its
+  brief, its diff and the SWE rounds' rulings (`rulings_held.md`) in that folder's `.tmp/`: `sk/findings`'s rounds in
+  `4cc-studio-temp/sk_squad_s3b`; the others in `4cc-studio-temp/review_held`, a worktree moved to the round's branch
+  (`git -C <folder> checkout --detach sk/<branch>`) while no run is in it, or a second such worktree for a round beside it.
+  Launch from that folder:
+  `launchcheck.py astra && run_detached.py --in <folder> <folder>/.tmp/<round>.run.log python
+  ~/.claude/skills/duck/duck.py --reviewer astra <folder>/.tmp/<round>.md`, then a probe counting `^exit` in its run log.
+  The first drafts (`a1held.md`, and `a1findings.md` in `sk_squad_s3b/.tmp/`) are the model for the briefs' wording
+  - [ ] **A1findings** `sk/findings`, by its slices: `marker` (the referees' marker on collar 255, `842fdbec1` to
+    `6a6e40823` but `cdadd78f0`), `collars` (`0ccfaa880`, `0325c52b9`, `9e1ecf8c0`), `kitconfigs` (`d97da18cd`,
+    `4edfaf406`), `conflict` (`ad2db5171`, `8026cc9a1`), `fmdl` (`1f594ccca`, `44564e8d5`), `variants` (`d1ecc2b87`), `kits`
+    (`962aa1cb3`, `e8ddc03d8`), `parts` (`2a7e9427d`, `c3022727c`), `closest` (`384a287dc`, `6767eedac`, `343d71861`),
+    `warnings` (`misplaced` `5803d0aab` and `nokits` `a83aabe31`), `context` (`634b4c787`, `5b313fee1`), `phrase`
+    (`6cb658b9e`, `cdadd78f0`)
+  - [ ] **A1held** the other held branches, one round each: `sk/saveearly`, `sk/shirtnum`, `sk/pitch`, `sk/portraits`,
+    `sk/firstrun`, `sk/rulesundo`, `sk/music`, and `sk/aatfplayer` with `sk/aatflist` (one surface, about 175 new lines).
+    `sk/pitch` and `sk/portraits` change one file from different bases: the later of their two rounds asks whether both
+    still work once merged
   - Before the held branches merge, `.tmp/lead/held_id_clash.py` lists any scenario ID that two unrelated ones add. On
     2026-12-05 it found none left once `sk/cttarget`'s SE-GUI-110, which `sk/pitch` also took, became 112 (`149c45a0a`)
 
@@ -8487,7 +8512,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] `fixc1e` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
           (`b3160c94`)
         - [x] `A1e` 2026-12-04 the exports' Astra round: two sentences of the Export upgrader's help
-          corrected, and the part's reviews are closed. The next Codex rounds, one per usage window,
+          corrected, and the part's reviews are closed. The next Codex rounds, one after another,
           each started from its folder with `launchcheck.py astra`, then `duck.py --reviewer astra
           <brief>`: in `4cc-studio-temp/review_rel003` `.tmp/astra_savefile.md`, then
           `.tmp/astra_sessions.md`; in `4cc-studio-temp/review_rel003h`
@@ -8761,16 +8786,9 @@ list when its finding or `manual:` line lands in its step. Those only the mainta
 are cards in `docs/maintainer/tasks.html` (since 2026-11-15; a step line's "Pending looks" for
 one of them means that page).
 
-- The aesthetics patch on an unstripped save, the compiled look in Edit mode (boots and gloves,
-  a base-copied player, one with clear flags), the FoxDen gloves issue, SE-GUI-34 in patch
-  form; PES 2019, then 2021 and 2017; 8.36d; harness. On PES 2017 (2026-12-04,
-  `.tmp/lead/ingame_patch/findings.md`) the skin, the face and the boots show on all three players: one with
-  clear edit flags, one whose base copy named another, one with the flags set. The gloves do not,
-  which is the game's doing (`GLOVES17`). On PES 2019 (2026-12-05, `.tmp/pes19patch/run/findings.md`) the skin, the boots and
-  the gloves show on the same three cases. Long sleeves show on neither version: Strip Style says Long, and the shirt is drawn
-  sleeveless (on PES 2019 with no arms at all, the green gloves floating beside it). That is /out/'s doing, not the patch's: the
-  patched value is the one the game wrote for /out/'s player 2, who draws no arms under Long either, with /out/'s own files in
-  place (`.tmp/pes19patch/run_b/findings.md`), while a player under Short draws his arms. Left: PES 2021, not briefed yet
+- SE-GUI-34 in the patch's form: a PES 21 player's generated face, compiled and patched, shown over a changed record; PES 2021;
+  8.36d; harness. The rest of 8.36d's look is done (its step says what each version showed). A PES 2021 run needs a copy of
+  the game off the external drive: `.tmp/lead/pes21_lean_copy.py go`, removed by `.tmp/lead/remove_pes21_copy.py --do`
 - The Friendlies compiled with `--legacy-ids` (`4cc_90_test.cpk` and the patched save), boots
   and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness
 - A team's home stadium id (the u16 at +6) edited by the Save editor shows as that stadium in
@@ -10045,7 +10063,9 @@ points there.
   then an in-game retest with a `GloveList.bin` row for an outfield and a goalkeeper player.
   The Compiler's gloves output on Fox depends on it. Probably moot since 8.36: no
   `GloveList.bin` row is written, and the patch writes the record's gloves id, which
-  `[rsi+0x2C]` probably holds (not checked); 8.36d's in-game check settles it.
+  `[rsi+0x2C]` probably holds (not checked); 8.36d's in-game check settles it. On 2026-12-05 it showed
+  the patched gloves on PES 2021, with the cup install's exe (not the stock one, whose copies lie beside it; whether it is
+  `build_botch_21` itself was not checked), so the Compiler's gloves reach the game through the patch.
 - open — `pes_savefile::ops::fpc::is_fpc_player` finds no FPC player in a real cup save (step
   4.0 survey of the 2023 Winter Cup save): FPC teams there give each player a blank boots and
   gloves id of his own (`/a/`: 126/126 ... 148/148) rather than 55/11, which its doc comment
