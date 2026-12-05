@@ -105,10 +105,10 @@ replaced a texture of the referee template (`parts/referee/incom_bsm.dds` in the
 on Fox it wrote `cup_logo.ftex` into the system file `Data/dt00_x64.cpk` after an interactive
 prompt.
 
-Fox shows the marker through a **reserved collar** instead. The Fox prop cannot be reached from
-the refs CPK: `dt00_x64.cpk` holds the shaders and is loaded over every other CPK, `download/`
-ones included, so a texture of its own is replaced only by writing `dt00` itself, which is what
-Red did.
+Fox shows the marker through a **reserved collar** instead, which keeps everything inside the
+refs CPK: writing a system CPK needs a consent setting, a backup and a way back. Whether a copy
+of `cup_logo.ftex` in a `download/` CPK would show in place of `dt00_x64.cpk`'s own was never
+tested.
 
 Pre-Fox keeps Red's route, the template prop's texture replaced. In game on PES 17
 (2026-10-09), a `.mtl` beside a nocloth `.model` is read, and the collar model then stops

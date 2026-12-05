@@ -1582,13 +1582,21 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       a code map (SWE-2 Flash, `4cc-studio-temp/review_hair/.tmp/map_explorer.findings.md`); DECISIONS 2026-12-05
       (no CPK rewritten; the load order one type in `cpk`). Tier 3, a document: one SWE-2.1 round, `S1explorer`,
       ruled 2026-12-05 (`.tmp/lead/rulings_s1explorer.md`): twelve accepted, among them the `Data/` CPKs' order
-      (`dt00_x64.cpk` loads over every other on PES 2018-2021) and a list naming a missing CPK; the fixes made, with
+      (left to the first slice: dt00 holds files the cup's CPKs replace in game, so it is not loaded over every
+      other CPK, as the plan and two spec texts had said until the draft's samples showed it) and a list naming a
+      missing CPK; the fixes made, with
       a second DECISIONS entry (the changes a folder of copies; `DpFileList.bin` written in place)
     - [x] **itoc** 2026-12-05 which installs hold CPKs that list files by number only: none. All 533 CPKs of the
       PES 2015 to 2021 installs on the external drive, the cup's included, have a `TOC ` table (`.tmp/lead/itoc_census.py`,
       the header read as the `cpk` crate reads it, checked on a Konami and a cup CPK); the plan says so
-    - [ ] **draft** [after plan] the window's draft in `docs/prototypes/`: the tree, a file's view and the list of
-      changes
+    - [x] **draft** 2026-12-05 the window's draft, `docs/prototypes/tools/file_explorer.js`: the tree (each path
+      from the CPK that wins it, the hidden copies counted, `DpFileList.bin` as its first row), a file's view (a
+      texture by mip level with its exports, a hex view, the WESYS wrap, the load order's list), the changes with
+      Pack, a listed CPK missing, a CPK on its own and a loose file. Its samples are PES 2021's, read from the
+      install (`.tmp/lead/explorer_facts.py`). The fourth slice's views are drafted before that slice. Next: the
+      maintainer's look at it, which calls it buildable or not (`tasks.html`), and P63 and P64 (`proposals.html`)
+      - [ ] **S1exdraft** its one SWE-2 round (Tier 3, a draft), on SWE-2.1 High: the draft against the plan,
+        what egui can draw and the samples' truth
 15. [x] **CP1122** The checkpoints of 2026-11-22. The one on `f51c570a` left eight mutants alive, whose
     tests landed (merge `36458a20`). The one on `625e7147` passed its gates and ran every
     mutant, yet left the gate at `fc6e8cf0`, as `f51c570a`'s had. Neither was
@@ -8939,7 +8947,10 @@ points there.
   (claude-config-share `787a486`) refuses a `.tmp` script written or edited in the session until a whole Read of it
   follows; its eight wrong versions red (`.tmp/lead/perturb_readback.py`), and a live probe refused, then run once
   read. With it, `5950ace` brought a share test up to date with the Stop hooks. Tier 3, a hook:
-  - [ ] **S1readback** its one SWE-2 round, on SWE-2.1 High, over both commits, from the share's clone
+  - [~] **S1readback** its one SWE-2 round, on SWE-2.1 High, over both commits, from the share's clone: brief
+    `.tmp/lead/s1readback.md`, findings `.tmp/lead/s1readback.findings.md`. The hook's cost, measured 2026-12-05 on a
+    16 MB transcript: about 145 ms for a command running no `.tmp` script (the transcript not opened) and 320 ms for one
+    that does, which bounds what the round can ask of it
 - [x] resolved (2026-12-05) — **VPSHOLD** a `just remote` run that is killed no longer leaves the VPS mutation lane held for good. On
   2026-12-05 a sidekick killed its `just remote cargo check` while it waited for the lane's shard; the run's `finally`,
   which deletes the hold it made, never ran, and the later sidekick runs left the hold alone as one made before them.

@@ -97,6 +97,41 @@ in <code>DECISIONS.md</code>.</p>
   <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="p63">
+  <h3>P63: A filter box over the File explorer's tree</h3>
+  <p class="from">From: the File explorer's draft (<code>docs/prototypes/tools/file_explorer.js</code>);
+  <code>plans/file_explorer.md</code> "The install's tree"</p>
+  <p>A PES 2021 install with the cup's CPKs holds about 130,000 paths, and the draft's tree can only
+  be opened folder by folder.</p>
+  <p><b>Adds:</b> a box above the tree: type part of a path (<code>u0789</code>, <code>GloveList</code>)
+  and the tree keeps only the paths holding it, their folders opened. A member looking for one
+  team's kits or one file finds it without knowing its folder.</p>
+  <p><b>Costs:</b> a text box and a filtered tree in the first slice; the filter runs over the paths
+  in memory, never the files.</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="accept"><b>Accept</b></label>
+    <label class="opt"><input type="radio" value="veto"><b>Veto</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
+</section>
+
+<section class="entry" id="p64">
+  <h3>P64: Drop a file on a File explorer tree row to replace it</h3>
+  <p class="from">From: the File explorer's draft (<code>docs/prototypes/tools/file_explorer.js</code>);
+  <code>plans/file_explorer.md</code> "How an edit reaches the game"</p>
+  <p>In the draft, a file is replaced with the file view's Replace button, which opens a file dialog.</p>
+  <p><b>Adds:</b> a file dragged from Windows Explorer onto a row of the tree replaces that path,
+  as Replace does: a texture is converted to the path's format and goes into your changes. A member
+  replacing many textures skips a dialog for each.</p>
+  <p><b>Costs:</b> a drop target on every row, and a drop on the wrong row replaces the wrong file
+  (Take out undoes it). Nothing to learn for a member who never drags.</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="accept"><b>Accept</b></label>
+    <label class="opt"><input type="radio" value="veto"><b>Veto</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
+</section>
+
 <h2>Ruled earlier</h2>
 <details>
   <summary>Each ruling's <code>DECISIONS.md</code> entry</summary>

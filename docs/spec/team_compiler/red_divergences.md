@@ -1053,8 +1053,9 @@ check on record), or **Records disagree** (the repository states two different t
 - **Ours:** shows the marker through reserved collar 77 — a prop model (`referee_prop.fmdl`
   on Fox, the template's `referee_prop.model` on pre-Fox) and a texture inside the refs
   CPK; nothing outside the refs CPK is written and no consent/backup is needed.
-- **Why:** `dt00_x64.cpk` is loaded over every other CPK, so its own texture is replaced
-  only by writing the system file itself — which is what Red did.
+- **Why:** writing a system CPK needs a consent setting, a backup and a way back, while the
+  collar keeps everything inside the refs CPK. Whether a copy of `cup_logo.ftex` in a
+  `download/` CPK would show in place of dt00's own was never tested.
 - **Evidence:** in-game on PES 17 (2026-10-09): a `.mtl` beside a nocloth `.model` is read
   and stops the collar drawing, so the pre-Fox route keeps Red's template prop; the marker
   shows under each official checked on PES 17 with the cup's referee CPK in the form the
