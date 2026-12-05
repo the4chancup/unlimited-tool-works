@@ -116,7 +116,8 @@ Run every command from the repository root. Screenshots go under `.tmp/` (gitign
      drifts into a training drill is left with `start`, `down:5 a`, `right a` (Top Menu). A
      save the game refuses ("data from a different version", shown on opening Edit) starts
      the first-run "General Rigging" setup at launch instead of the top menu.
-   - **PES 19, the same view**, from the title screen: `a wait:6` (top menu), `rb:4 wait:2` (Extras),
+   - **PES 19, the same view**, from the title screen, which takes no press for about 25 seconds after
+     `launch` returns (start the first `pad` with `wait:25`): `a wait:6` (top menu), `rb:4 wait:2` (Extras),
      `a wait:5` (Edit, behind an "Image List" box), `a wait:4` (dismisses it), `a wait:3` (Players),
      `down wait:1 a wait:5` (Edit Player), `a wait:6` (4chan Cup), `down:38 wait:1 a wait:5` (/out/),
      then `a wait:4` and `down:5 wait:1 a wait:7` (Appearance). `hold:rt:1` zooms in and
