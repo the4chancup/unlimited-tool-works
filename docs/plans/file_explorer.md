@@ -5,30 +5,42 @@
 The File explorer (`crates/tools/file_explorer`, tool id `file-explorer`, sidebar label "File
 explorer") browses a PES version's CPK archives, an install's and a DLC's, and reads, edits or
 replaces the files inside them, as far as is practical. A file in a format the suite's crates
-read is shown and edited; any other file is at least extracted and replaced. It covers what
-members do today with two community tools, CPGE V0.7.1 and Jenkey's PES File Explorer 2014
-(`C:/Data/4cc/0Tools/`), and with the single-format tools listed under "What members do
-today". No phase holds it yet. It is built on the crates, the `apk` crate first
-(`libs/apk.md`).
+read is shown, and edited where the table below says so; any other file is at least extracted
+and replaced. It covers what members do today with two community tools, CPGE V0.7.1 and
+Jenkey's PES File Explorer 2014 (`C:/Data/4cc/0Tools/`), and with the single-format tools
+listed under "What members do today". No phase holds it yet.
 
 ## What it opens
 
 - **An install**: the PES folder the suite's settings hold for a version (PES 2015 to 2021).
   Its `Data/` and `download/` CPKs make one tree, as the game sees them (below).
-- **A single CPK**, a DLC's or one a member built, on its own.
-- **A loose file** from disk, shown and edited as one found in a CPK.
+- **A single CPK**, a DLC's or one a member built, on its own: read and extracted only, since
+  an edit belongs to an install (below).
+- **A loose file** from disk, shown in the same views as a file found in a CPK.
 
 ## The install's tree
 
-The game finds a path in the last CPK of `download/DpFileList.bin` that holds it, and in
-`Data/`'s own CPKs only when no listed CPK does: the `cpk` crate's `dp_file_list` reader states
-the first part, and the Save editor's portraits read `Data/` that way. The tree shows each path
-once, from the CPK that wins, and names that CPK. A path that other CPKs also hold lists them,
-the hidden copies, so a member sees why an edit of theirs does not show in game.
+How the game picks the CPK a path comes from:
+
+- Of the CPKs `download/DpFileList.bin` lists, the last one that holds the path wins (the `cpk`
+  crate's `dp_file_list` reader).
+- `Data/`'s own CPKs are not all below the listed ones: on PES 2018 to 2021, `dt00_x64.cpk`
+  holds the shaders and is loaded over every other CPK (`spec/team_compiler/referees.md`). The
+  order of the others is not known yet, so the first slice starts by finding it for each
+  version, from the game's executable or a test in game.
+- When the list names a CPK that `download/` lacks, the game loads none of `download/`'s CPKs
+  (the Save editor's portraits, `view/portraits.rs`, `Game::read`). The tree then shows
+  `Data/` alone and says which CPK is missing.
+
+The tree shows each path once, from the CPK that wins, and names that CPK. A path that other
+CPKs also hold lists them, the hidden copies, so a member sees why an edit of theirs does not
+show in game.
 
 Building the tree reads only each CPK's table of contents (`cpk::CpkArchive::open` and
 `entries`), never a file's content, so the tree opens before any file is read. A file's bytes
-are read when it is opened.
+are read when it is opened. Every CPK of the PES 2015 to 2021 installs at hand, the cup's
+included, lists its files by name; none lists them by number only (an `ITOC` table alone),
+which the reader would open as empty.
 
 The Compiler (`bins/installed.rs`, the installed kit and team bins, walking only the CPKs
 listed before its own) and the Save editor (`view/portraits.rs`, the portraits) each walk the
@@ -39,36 +51,45 @@ third.
 
 ## How an edit reaches the game
 
-An edit never rewrites a CPK that exists. Every edited or imported file goes into a list of
-the member's changes, which the explorer packs into a new CPK, written to `download/` and
-added to the end of `DpFileList.bin`, so it wins over every CPK before it. We do not write into
-the game's own CPKs or a DLC's: the `cpk` writer stores every file uncompressed and rebuilds the
-whole archive, so a rewritten CPK changes bytes the member never touched (and grows, where its
-files were compressed), a game update can replace it, and nothing undoes the edit but a
-reinstall. The explorer rebuilds or deletes a member's own CPK as a whole, and a change is
-undone by taking it off the list and packing again.
+The explorer never rewrites the game's own CPKs or a DLC's. Every edited or imported file goes
+into the member's changes, which the explorer packs into a CPK of the member's own, written to
+`download/` and added to the end of `DpFileList.bin`, so it wins over every CPK before it. We do
+not write into a CPK the explorer did not make: the `cpk` writer stores every file uncompressed
+and rebuilds the whole archive, so a rewritten CPK changes bytes the member never touched (and
+grows, where its files were compressed), a game update can replace it, and nothing undoes the
+edit but a reinstall. The member's own CPK is rebuilt or deleted as a whole, and a change is
+undone by taking it out of the changes and packing again.
 
-The list of changes is kept between sessions, so a member builds a CPK over several sittings.
-Packing it needs a `DpFileList.bin` writer in `cpk::dp_file_list`, which reads the file today
-but writes none: the Compiler's `upgrade-dpfl` copies the cup's official list in place.
+**The changes** are a folder per PES version in the suite's data folder, laid out as the game's
+paths, holding a copy of each file: an edited file is saved there under its path, and an
+imported one is copied there under the path it replaces or one the member picks. A folder of
+copies, not a list of source paths, because a source file moved or edited after the import
+would change the CPK unseen; and a folder laid out as the game's paths is what a sider liveCPK
+folder is, so the later sider work (below) writes the same folder to another place. The folder
+keeps the name the member gave the CPK. Packing refuses a name that another listed CPK has,
+unless it is the one this folder packed last.
 
-Writing the changes into a sider liveCPK folder instead of a CPK, as CPGE does, comes later
-(below).
+**`DpFileList.bin`** is the one file the explorer writes in place, since the game reads it
+loose from `download/` to know which CPKs to load: the CPK of the member's own is added at its
+end, and the member adds, removes and reorders CPKs. The old file is kept beside it as
+`DpFileList.bin.bak`, as the Compiler's `upgrade-dpfl` keeps it. That needs a writer in
+`cpk::dp_file_list`, which reads the file today but writes none: `upgrade-dpfl` copies the cup's
+official list in place.
 
 ## What it does with each kind of file
 
-What each kind gets, and which crate does it today. "Missing" is what the crate lacks for the
-explorer.
+What each kind gets, and which crate does it today. The last column is what that crate lacks
+for the explorer; the window's own work (the views, a hex view) is the slices'.
 
-| File | Shown | Edited | Crate today | Missing |
+| File | Shown | Edited | Crate today | The crate lacks |
 |---|---|---|---|---|
-| Any file | its size, its CPK, a hex view | extracted, replaced | `cpk` | a hex view widget |
-| WESYS-wrapped file | unwrapped | written back wrapped | `wezlib` | none |
-| DDS, FTEX | the picture, each mip level | exported and imported as PNG or DDS | `dds_convert`, `ftex` | none for whole textures |
+| Any file | its size, its CPK, a hex view | extracted, replaced | `cpk` | none |
+| WESYS-wrapped file | unwrapped | written back wrapped, with its own first three bytes | `wezlib` | a write that keeps those bytes: `compress` always writes `00 10 01`, which differs by version (`libs/pes_strings.md`), and `apk` keeps them in its own code |
+| DDS, FTEX | the picture, each mip level | exported as PNG or DDS; a PNG or DDS imported in its place, converted to the path's format (DDS on PES 15-17, FTEX on 18-21) with its mip levels made anew | `dds_convert`, `ftex` | none for whole textures |
 | apk menu pack | each texture, its named regions | a texture or a region's pixels replaced | `apk` | moving or resizing a region |
 | FPK, FPKD | the files inside, browsed as a folder | a file inside replaced, the package repacked | `fpk` | none |
 | FMDL | its texture paths | texture paths rewritten | `fmdl` (`ops::paths`) | other strings of its string table |
-| Pre-Fox `.model`, `.mtl` | texture paths, an `.mtl`'s shaders | paths rewritten, a shader renamed | `pes_model` | none |
+| Pre-Fox `.mtl` | its texture paths and shaders | paths rewritten, a shader renamed | `pes_model` | none |
 | Fox file (`.fox2`) | its entities as XML | none at first | `fox2` | none |
 | `.str` texts | the texts by section | none until the String editor's writer | `pes_strings` | a writer (`string_editor.md`) |
 | `DpFileList.bin` | its CPKs in load order | CPKs added, removed, reordered | `cpk::dp_file_list` | a writer |
@@ -112,12 +133,15 @@ under "To define":
 
 Slices in this order, each landed and reviewed before the next is briefed:
 
-1. **Browse**: an install's tree (the shared walk moved into `cpk`) and a single CPK's; a file
-   or folder extracted to disk, WESYS-wrapped files unwrapped on the way. The window's draft
-   comes first (`docs/prototypes/`), as every view's does.
-2. **Textures**: the preview of DDS and FTEX files, and their export as PNG or DDS.
-3. **The member's CPK**: the list of changes, a file imported from disk in a path's place, the
-   CPK packed into `download/`, and `DpFileList.bin` written.
+1. **Browse**: first, the order of each version's `Data/` CPKs found (above); then an install's
+   tree (the load order as one type in `cpk`) and a single CPK's, and a file or folder
+   extracted to disk, WESYS-wrapped files unwrapped on the way. The window's draft comes first
+   (`docs/prototypes/`), as every view's does.
+2. **Textures**: the preview of DDS and FTEX files, from a CPK or from disk, and their export
+   as PNG or DDS.
+3. **The member's CPK**: the changes folder, a file imported from disk in a path's place (a
+   texture converted to the path's format), the CPK packed into `download/`, and
+   `DpFileList.bin` written.
 4. **Inside files**: FPK packages browsed and repacked, apk textures and regions replaced,
    texture paths and `.mtl` shaders rewritten, `.str` and Fox files shown.
 
@@ -133,10 +157,6 @@ The hex view comes with the slice that first needs it, a file no other view show
 - **sider**: liveCPK folders laid over the tree, a file exported to its place in one, and
   `sider.ini` read and written. The Compiler writes a `livecpk/` tree for its sideload deploy
   (`output/deploy.rs`), and nothing reads one.
-- **CPKs that list files by number only** (an `ITOC` table): the `cpk` reader opens them with
-  no files. Which installs hold them, and whether a name map exists for them (Jenkey's
-  explorer ships what looks like one, `JenkeyMap.dll`), is looked up before the browse slice.
 - **The browser edition**: whether Limited Tool Works offers the explorer, which needs a
   folder of the game's files.
-- **The window**: the tree, the file's view and the list of changes, drafted before the first
-  slice.
+- **The window**: the tree, the file's view and the changes, drafted before the first slice.
