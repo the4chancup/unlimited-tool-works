@@ -1464,13 +1464,14 @@ TC-MOD-107 GIVEN slot 05's face_high.fmdl naming u0XXXp1.dds in team_common_fold
                 game-supplied path in an FMDL or into the team's Common in a .mtl, slot 07's
                 model, Faces/Round or the collar
 TC-MOD-108 GIVEN slot 05 linking the shared face folder Faces/Round, whose face.xml lists its
-           face_high.model alone, and holding the stock PES 17 cap model as its own
-           hair_high_win32.model, with the cap's .mtl as hair.mtl
+           face_high.model alone, slot 05 holding the stock PES 17 cap model as its own
+           hair_high_win32.model, with the cap's .mtl as hair.mtl, and Faces/Round the cap
+           as its hair_d_win32.model; then the same with the two hair names swapped
            WHEN the export is compiled for PES 15
            THEN bone_folded_for_version is reported for the two bones PES 15 lacks, naming
-                hair_high_win32.model, the face CPK's hair_high_win32.model differs from the
-                source, and the written face.xml lists face_high.model and the face_neck dummy
-                alone
+                slot 05's hair model alone; the face CPK's copy of slot 05's hair differs
+                from the source, the shared face's hair is packed byte-identical, and the
+                written face.xml lists face_high.model and the face_neck dummy alone
 ```
 
 **Textures**

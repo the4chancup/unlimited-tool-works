@@ -43,7 +43,10 @@ One line per piece of work in flight; the items below hold the detail.
   `S1cttarget` and Astra's `A1cttarget` ruled, the fixes `a1r` committed, the built window matches the draft (`look`);
   the branch merges after 0.0.3's cut.
 - Hand-made mip levels (8.47's `mips`): slice `b1`, the `_mip` files, committed on `sk/mips`; its SWE-2.1 round `S1mips`
-  ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, are under way (`b1` and `b2` ruled, their fixes `a1r` committed, `a` at the 19:46 Codex reset).
+  ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, are under way (`b1` and `b2` ruled, their fixes `a1r` committed, `a` next).
+- The last checkpoint's surviving mutant (`SURV1205`): it showed a clause that kept a player's own hair beside a shared
+  face's `face.xml` from the skeleton pre-check; the clause is removed (`1a398d861`), its SWE-2.1 round `S1surv` ruled and fixed; Neon's and Astra's rounds
+  follow in `NEON`'s hair part.
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
   review loops over the tooling end as they stand, their planned items are dropped, and the
@@ -5787,8 +5790,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [~] **A1mips** Astra's rounds, one per slice since together they pass the batching rule's 500 lines (`b1`
         and `b2` ruled 2026-12-05, five and four accepted, in `.tmp/lead/rulings_a1mips.md`, their fixes the slice `a1r`
         on `sk/mips`, committed `3cc5ae16e` (SWE-2 Flash; the lead replaced its tuple error by
-        `ConvertError::LevelFile` and reworded the help), `a`'s fixes a slice of their own after it; `a` waits for the
-        Codex reset at 19:46, since `b2` left 25% of the window and the floor is 15%): `b1`
+        `ConvertError::LevelFile` and reworded the help), `a`'s fixes a slice of their own after it; `a` waits for its
+        reviewer's usage): `b1`
         (`9a4fc7a57`, `373eccf76`) first, then `b2` (`1fbd3b9b6`, `802cc0824`, `0c6f56881`), then `a`
         (`5a5c9639f`, `dds_convert`'s `with_levels`). Their briefs come from the first draft over all three
         (`sk_mips/.tmp/a1mips.{md,diff}`). From the worktree, `launchcheck.py astra && run_detached.py --in <wt>
@@ -8375,9 +8378,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 
 - [ ] **NEON** the paid review rounds owed to Gemini 4 Carbon, run on Gemini 4 Neon High since the maintainer's ruling
   (DECISIONS 2026-12-05). Each named item holds its surface, its commits and its rulings; the round's ID is
-  `N<round><surface>`. Neon runs on Devin's `work` login only (the maintainer, 2026-12-05; `home` takes no run until
-  they say), so nothing here starts before `work`'s weekly reset, Sunday 2026-12-06 09:00 (99% used on 2026-12-05).
-  Launch with `launchcheck.py neon && run_detached.py
+  `N<round><surface>`. Which login runs Neon, and when it can, is in the `duck` skill's routing table; the
+  handover's Waiting line says what these rounds wait for. Launch with `launchcheck.py neon && run_detached.py
   ... duck.py --reviewer neon <brief>`; a Neon brief names no command (`duck.py` refuses one), so its diff is a file in
   the run's folder. In order, the cost of a wrong result first:
   - [ ] the Tier 1 debts of 0.0.2: `0.0.2-revdebt`'s "interchange and export settings" and "the Export upgrader's poc
@@ -8385,9 +8387,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [ ] the Tier 2 rounds: `0.0.2-similar/p61`, `0.0.2-revdebt`'s other surfaces, `0.0.2-sel`'s round 2, `0.0.2-inst`,
     `0.0.2-upgall`'s round 4 (after its `--help` item), `0.0.2-wheelside`, and `0.0.2-frames`' edges part if no round
     has read it yet
-  - [ ] **hair** the hair the game loads by name on PES 15-17 (`REL003/hair` and its `noxml`, `af6d806b0` and
-    `44c8dd8e0`, with `SURV1205`'s removal of the clause), Tier 1: merged with SWE-2 rounds only (`S1hair`, `S2hair`),
-    so it owes Neon's loop, then Astra's, one round each over the three commits together, after `S1surv`
+  - [ ] **hair** the hair the game loads by name on PES 15-17 (`REL003/hair` and its `noxml`, with `SURV1205`'s removal
+    of the clause), Tier 1: merged with SWE-2 rounds only (`S1hair`, `S2hair`), so it owes Neon's loop, then Astra's,
+    each round over the five commits together (`af6d806b0`, `7c28dadb5`, `44c8dd8e0`, `c4d47fa43`, `1a398d861`, with
+    `S1surv`'s fixes if any), after `S1surv`
   - [ ] `HELDA1`, below, by tier, after `A1mips`
   - [ ] **extra** an extra pass over the most vital code (the maintainer, 2026-12-05: Neon is known as a quirky model, so
     it may see latent issues the other reviewers missed). Each part is one whole-module read at main's HEAD against its
@@ -8395,13 +8398,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     phase's converge. Ranked by what a defect costs: bytes a member's save or the game reads written wrong and silently,
     then lost data, then a crash on a real input, then a test that passes on wrong code. One round per part; its
     accepted concerns are fixed in a slice with a SWE-2.1 subloop, and a part gets a second Neon round only by the round
-    rule. A part is one surface, a crate or a group of modules doing one job, whatever its size (the maintainer,
-    2026-12-05: the rounds run on `work`, so no size cap). The parts that cover a Tier 1 debt above take its Neon loop,
+    rule. A part is one surface, a crate or a group of modules doing one job, whatever its size, with no size cap (the maintainer,
+    2026-12-05). The parts that cover a Tier 1 debt above take its Neon loop,
     the debt's commits named in the brief as a focus. Sizes are of code with its inline tests. In order:
     - [ ] **cpk** first, as Neon's trial: `cpk` and `fpk` (about 115 KB), the archives every compile writes; its result
       (accepted concerns, usage spent) decides whether the rest goes on as planned. Round `N1cpk`, brief
-      `4cc-studio-temp/review_neon/.tmp/n1cpk.md` (a worktree at `1a2d00029`), launched from that folder after `work`'s
-      reset
+      `4cc-studio-temp/review_neon/.tmp/n1cpk.md` (a worktree at `1a2d00029`), launched from that folder
     - [ ] **savefile** `pes_savefile` whole (about 1.2 MB): the save's bytes, encryption and checksums, every field's
       place per game version, the aesthetics patch and the interchange file, covering `0.0.2-revdebt`'s "interchange and
       export settings"
@@ -8897,9 +8899,9 @@ points there.
   `!model.in_common` in `names_model` (`team_compiler/src/processing/prefox_face.rs`), so a player's own hair beside a
   linked shared face's `face.xml` would get an appended entry of its own. No test had that case: the hair test of
   TC-XML-23 uses the player's own xml. The new test, beside TC-XML-14 in `tests/cli/prefox_user_xml.rs`, compiles that
-  case on PES 17 and asserts the hair packed by its own names with no entry in the xml. It passes, and it **also passes
+  case on PES 17 and asserts the hair packed under the names the game loads it by, with no entry in the xml. It passes, and it **also passes
   with the mutant planted** (rebuilt, seen compiling): the hair is never listed anyway (`listed` in the same file,
-  `!loaded_by_name(&packed_path)`), and `pack_hair` packs it by its own names. The test stays, for the case no test had.
+  `!loaded_by_name(&packed_path)`), and `pack_hair` packs it under those names. The test stays, for the case no test had.
   Found 2026-12-05: the clause, from `af6d806b0`, kept the hair out of the xml until `44c8dd8e0` added `listed`'s guard;
   since then its one effect was to pack that hair as it is, skipping the skeleton pre-check that
   `spec/team_compiler/pipeline.md` "Per-model-folder parallel steps (rayon)" (its format conversion) spares only a
@@ -8908,7 +8910,10 @@ points there.
   removed, and the hair beside a shared xml is pre-checked like his other models (TC-MOD-108, red first: on the old
   code the stock cap as his hair, compiled for PES 15, lacked its three conversion lines); `pipeline.md` now names the
   hair beside his own xml among the models not pre-checked. Tier 1.
-  - [ ] **S1surv** its SWE-2 round, on SWE-2.1 High; its paid rounds are `NEON`'s hair part
+  - [x] **S1surv** its SWE-2 round, on SWE-2.1 High, over `1a398d861`, ruled 2026-12-05 (`.tmp/duck_rulings.md`): no
+    wrong CPK found; four accepted, none of reach (a), so the loop ends. Fixed by the lead: TC-MOD-108 runs both ways
+    round, his hair under one of the names the game loads and the shared face's under the other, the shared one packed
+    byte-identical; the comment and `pipeline.md` corrected. Its paid rounds are `NEON`'s hair part
 - [x] resolved (2026-12-05) — **VPSHOLD** a `just remote` run that is killed no longer leaves the VPS mutation lane held for good. On
   2026-12-05 a sidekick killed its `just remote cargo check` while it waited for the lane's shard; the run's `finally`,
   which deletes the hold it made, never ran, and the later sidekick runs left the hold alone as one made before them.
