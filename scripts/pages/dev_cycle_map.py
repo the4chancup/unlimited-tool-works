@@ -292,7 +292,7 @@ GUARDS = {
                  "a wrong version, so a wrong output passes every test after it.", False, [
         (3, "the lead writes them itself, with real identities and values copied from an "
             "authoritative source or a real file"),
-        (3, "before the review round of a script test the lead wrote, the likeliest wrong "
+        (3, "before the review round of a test the lead wrote, the likeliest wrong "
             "versions of the code it tests go through perturb_check.py, and each must turn "
             "the test red"),
         (4, "review rounds")]),
@@ -301,8 +301,8 @@ GUARDS = {
         (3, "the honesty and design sweeps"),
         (4, "mutants-diff's survivors on the changed lines, each triaged: a line no test "
             "checks leaves its mutants alive"),
-        (4, "for a script's tests, perturb_check.py, which refuses a perturbation its "
-            "test stays green under, when the reviewer runs it")]),
+        (4, "perturb_check.py over the wrong versions each new test's brief names, which "
+            "refuses a perturbation its test stays green under, run before the merge")]),
     "rulings": ("A real defect rejected as an edge case.", False, [
         (3, "an accepted concern names its reach, and a possible edge case the code does "
             "not settle goes to the maintainer")]),

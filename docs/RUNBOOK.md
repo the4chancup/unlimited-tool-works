@@ -906,6 +906,12 @@ hit among them. A brief for a script copies `CONTRIBUTING.md`'s "A test fails, i
 bullet: a sidekick that was never shown it wrote 30-second waits and a patched sleep with no
 bound.
 
+A test added to shipped code, by a slice or by the lead, is shown to fail on the wrong
+versions it exists to catch, not only on the code before the change: its brief (or, for the
+lead's own, its rulings) names each test's likeliest wrong implementation, and
+`scripts/review/perturb_check.py` runs that list (`COMMAND` `just cargo test -p <crate> ...`),
+every entry red, before the merge. The search for wrong versions covers the class, not the one test the ruling names:
+a fade tested only from opaque pixels was fixed in one test file and stayed in another.
 A step past one review's size is briefed as ordered slices, each landing as its own commit
 before the next is briefed: the review loops and mutation runs start from commits. A report
 that leaves out its "Errors hit" section, or an item of it (a removed or weakened assertion
