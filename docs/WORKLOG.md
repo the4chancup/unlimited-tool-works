@@ -40,9 +40,9 @@ One line per piece of work in flight; the items below hold the detail.
   checked for gloves (`ef3cd1cb4` on `sk/findings`); RD-27's census is done, and its PES 15-17 half owes a look on PES 17
   (`RD27/look17`). This PC's lane is released.
 - Counter Target never takes the keeper as its target (`cttarget`): built and committed on `sk/cttarget`, its SWE-2.1 round
-  `S1cttarget` ruled, its fixes `r1` committed; then Astra's round `A1cttarget`, the built window beside the draft, the merge.
+  `S1cttarget` and Astra's `A1cttarget` ruled; the fixes `a1r` run; then the built window beside the draft, the merge.
 - Hand-made mip levels (8.47's `mips`): slice `b1`, the `_mip` files, committed on `sk/mips`; its SWE-2.1 round `S1mips`
-  ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its round `S2mips` runs.
+  ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` waits for the Codex reset 14:46.
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
   review loops over the tooling end as they stand, their planned items are dropped, and the
@@ -375,6 +375,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
    (SWE-2.1's loop `S1ab` to `S4ab`, then the paid round `P1ab`) ended with `fixp1ab`
    merged `1ac213da`, and the maintainer's answers were built (`warnmenu`, `p61`).
 5. [ ] **0.0.2-pes19** The PES 2019 check, and with it the readme's PES 2019 claim.
+   - [~] **RD27/look17** ASP's three re-bound PES 17 models in PES 17's Edit mode (the census and the players are in Issues,
+     RDCHECK's RD-27 bullet): ASP's export compiled at HEAD (`.tmp/lead/rd27look_build.py`, its CPK in `.tmp/ingame/rd27look/`),
+     the run on SWE-2.1 High 2026-12-05 09:2x (brief `.tmp/lead/ingame_rd27look.md`, findings `.tmp/ingame/rd27look/`).
+     Rows 1 (Super Cena) and 6 (Vince) look whole; row 10 (Ref Bump) shows skin through his striped shirt (a patch at the
+     lower chest and belly, a band at the waist, most of the upper back; `10_chest_close_crop.png`). Whether Red's build
+     shows it too decides whether it is ours: Red's PES 17 CPK of the export built (`.tmp/lead/rd27look_red.py`, in
+     `.tmp/ingame/rd27look_red/`), and the same views from it run on SWE-2.1 High since 10:0x (brief
+     `.tmp/lead/ingame_rd27red.md`, findings `.tmp/ingame/rd27red/`). Ours only: a bug in the re-binding, a worklog issue
+     with the shots; in both: RD-27 checked on PES 17 too, the spec entry's evidence says so
 6. [ ] **GRID** The Compiler's view in the build, unpolished, for the VGL organizer (the maintainer,
    2026-11-20; `plans/core/development_plan.md` "Phase 8: GUI"): step 8.10's grid first,
    showing which of an export's components has an error or a warning and what it says;
@@ -5743,7 +5752,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         SWE-2 Flash, the b1 session resumed (brief `sk_mips/.tmp/brief_mips_b2.md`, from the code map `map_mips3`); ended
         08:4x, reviewed (no concern; two wordings fixed by the lead), checks rerun, committed `1fbd3b9b6`. It found COMMONSTEM
         (Issues)
-        - [~] **S2mips** b2's SWE-2.1 round (`sk_mips/.tmp/s2mips.md`); then one Astra round over a, b1 and b2
+        - [x] **S2mips** b2's SWE-2.1 round (`sk_mips/.tmp/s2mips.md`), ruled 2026-12-05: five of six accepted, so the loop
+          goes on (on PES 15-17 a shared folder's alpha-named texture claimed no stem; a link to an alpha-named `Common/`
+          texture left its `_mip` files unread; three texts named only the `_mip` files; a test counted with `.any`)
+        - [x] **b2r1** their fixes, on SWE-2 Flash, the b2 session resumed (`sk_mips/.tmp/brief_mips_b2r1.md`); reviewed (no
+          concern; two comments reworded by the lead), checks rerun, committed `802cc0824`
+        - [x] **S3mips** SWE-2.1 over b2 and b2r1 (`sk_mips/.tmp/s3mips.md`), ruled 2026-12-05: four of seven accepted, all
+          texts (a doc comment, the help, a catalog row, the spec's crate tree), so the loop ends; fixed by the lead with
+          TC-TEX-29 and the six uncited tests' citations, committed `0c6f56881`
+      - [ ] **A1mips** Astra's round over a, b1 and b2 (brief and diff `sk_mips/.tmp/a1mips.{md,diff}`), at the Codex
+        reset 14:46: from the worktree, `launchcheck.py astra && run_detached.py --in <wt> <wt>/.tmp/a1mips.run.log python
+        duck.py --reviewer astra <wt>/.tmp/a1mips.md`, its end watched by a probe `grep -c ^exit` on the run log; then a
+        SWE-2.1 loop after it, then the merge after `sk/findings`
 - [ ] 8.48 for 0.1.0 (the maintainer, 2026-11-13): the compiler writes star 0 on a player with
   FPC on and no kit-dependent textures, so the pre-match screen shows a teammate whose kit
   shows; `star = -7` keeps the value, "only for special occasions"
@@ -5872,7 +5892,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         instruction takes no player, two test citations and premises), rulings `sk_cttarget/.tmp/rulings_cttarget.md`
       - [x] **r1** 2026-12-05 the round's fixes, on SWE-2 Flash, `91c5a1ff3`: a pick whose instruction no longer takes a
         player marks no starter; SE-GUI-110 cited by the tests that prove it
-      - [ ] **A1cttarget** [after r1] Astra's round over the branch (held: the handover's Waiting line)
+      - [x] **A1cttarget** [after r1] Astra's round over the branch, ruled 2026-12-05 (`sk_cttarget/.tmp/rulings_cttarget.md`):
+        four of five accepted, none of reach (a), so the loop ends. Its draft fix (an armed pick whose instruction no longer
+        takes a player marks and writes nothing) is the lead's, uncommitted in `sk_cttarget/docs/prototypes/`, staged
+      - [~] **a1r** the three test fixes (identity elevens, the summary's new side, the chip tested in `team_widgets`), on
+        SWE-2 Flash, the build session resumed (`sk_cttarget/.tmp/brief_cttarget_a1r.md`); then review, checks, the commit
+        with the draft fix
       - [ ] **look** [after A1cttarget] the built window beside the draft (the chip's hover under Counter Target and Defensive,
         the corners while armed, "Unassigned"), built once no Fox PES run needs this PC free of cargo; then the merge
     - [x] 2026-12-05 PES 2019's stat names (8.29d's d3b), read off the read-back's shots
