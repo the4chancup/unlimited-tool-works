@@ -24,13 +24,22 @@ How the game picks the CPK a path comes from:
 
 - Of the CPKs `download/DpFileList.bin` lists, the last one that holds the path wins (the `cpk`
   crate's `dp_file_list` reader).
-- Where `Data/`'s CPKs stand in that order is not known yet. On PES 2021, `dt00_x64.cpk` holds
-  the kit bins `UniformParameter.bin` and `UniColor.bin`, which the cup's listed CPKs replace in
-  game, so for those files, at least, it loads below them. The first slice starts by finding the
-  order for each version, from the game's executable or a test in game. Marco's reverse
-  engineering of PES 2021 (`C:/Data/4cc/Tools_Marco/GodotFootball`, its `README.md`) mounts `Data/`'s CPKs by name, a `_4K_` CPK after its base, then
-  `download/`'s in the list's order, but has not checked that order in game. It also skips a
-  listed CPK that is missing, which the game does not do (below).
+- The listed CPKs win over `Data/`'s, for the files the game reads once it is running. On PES
+  2021 the cup's title screen (`4cc_10_seasonal.cpk`) shows in place of the copies in
+  `dt00_x64.cpk` and `dt11_x64.cpk`, and the cup's kit bins (`UniformParameter.bin`,
+  `UniColor.bin`) replace `dt00`'s.
+- The files the game reads while it starts come from `dt00_x64.cpk` alone, because the other
+  CPKs are not attached yet. On PES 2021, the players' skin textures
+  (`Asset/model/character/common/sourceimages/`) put in a listed CPK, in `dt17` or in `dt42` were
+  never drawn, whether `dt00` held them or not (worklog `dataorder`). Which files those are, the
+  explorer cannot tell from the archives (`questions.html`).
+- Among `Data/`'s CPKs the highest number wins, which no test in game has checked yet. On PES 2021
+  their shared copies are identical but for the `_4K_` fonts and `common/etc/TeamColor.bin`,
+  which the cup replaces, so the order rarely shows.
+- Marco's reverse engineering of PES 2021 (`C:/Data/4cc/Tools_Marco/GodotFootball`, its
+  `README.md`) mounts `Data/`'s CPKs by name, a `_4K_` CPK after its base, then `download/`'s in
+  the list's order. It also skips a listed CPK that is missing, which the game does not do
+  (below).
 - When the list names a CPK that `download/` lacks, the game loads none of `download/`'s CPKs
   (the Save editor's portraits, `view/portraits.rs`, `Game::read`). PES 2021 then refused every
   save as data from a different version, until the missing CPK was put back (worklog
@@ -140,7 +149,8 @@ under "To define":
 
 Slices in this order, each landed and reviewed before the next is briefed:
 
-1. **Browse**: first, the order of each version's `Data/` CPKs found (above); then an install's
+1. **Browse**: first, whether the order above holds on the other versions (it was tried on PES
+   2021 alone); then an install's
    tree (the load order as one type in `cpk`) and a single CPK's, and a file or folder
    extracted to disk, WESYS-wrapped files unwrapped on the way. The window's draft,
    `docs/prototypes/tools/file_explorer.js`, draws the first three slices: the tree, a file's

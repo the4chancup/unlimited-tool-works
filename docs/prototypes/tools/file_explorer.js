@@ -16,8 +16,8 @@
 // Marked "sample": wording and looks the plan does not fix. The paths, sizes, formats,
 // bytes and CPK names are PES 2021's, read from an install of the cup's CPKs (cpk_list),
 // the tree for every version. Where Data/'s CPKs and download/'s hold one path, the
-// draft takes download/'s copy as the winner and Data/'s CPKs in their names' order:
-// that order is what the first slice finds (plans/file_explorer.md "The install's tree").
+// draft takes download/'s copy as the winner and Data/'s CPKs in their names' order, the
+// highest number winning (plans/file_explorer.md "The install's tree").
 // Drawn only with what egui can draw (docs/plans/core/gui.md "Prototypes before
 // implementation"). Widget mapping: .fe-args = a Panel::top's row; .fe-tree = a
 // resizable Panel::left (the draft's at a fixed width) holding a ScrollArea of
