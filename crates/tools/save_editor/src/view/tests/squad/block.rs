@@ -1,4 +1,4 @@
-use super::typing::{pick, pick_block};
+use super::typing::{pick, pick_block, undo};
 use super::*;
 
 /// `gd_named`'s window with /gd/'s players' Finishing set apart — 72210's
@@ -353,6 +353,27 @@ fn the_active_cell_follows_a_player_selected_elsewhere() {
     let slot = view.squad_cell.slot;
     assert_eq!(view.selected, Some(Selection::Player(717, slot)));
     assert!(alone(&view), "no block carried to another team");
+}
+
+// An undo that moves the players selected together to other rows leaves the
+// active cell on one of theirs, and not on the row they left.
+#[test]
+fn an_undo_that_moves_the_group_keeps_the_active_cell_on_its_rows() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_group_undo", 1600.0, DEFAULT_PANE.y);
+    view.session.as_mut().unwrap().move_player(722, 9, 3);
+    let nodes = draw(&mut window, &mut view);
+    let prowess = "Attacking Prowess";
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", prowess, false);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72210", "Name", true);
+    assert_eq!(view.group, vec![(722, 2), (722, 3)]);
+    assert_eq!(view.squad_cell.slot, 3, "premise: 72210's cell is active");
+
+    undo(&mut window, &mut view);
+    draw(&mut window, &mut view);
+    assert_eq!(view.group, vec![(722, 2), (722, 9)]);
+    assert_eq!(view.squad_cell.slot, 2, "on 72203's row, not 72204's");
 }
 
 // With players selected together Up steps from one of their rows to the
