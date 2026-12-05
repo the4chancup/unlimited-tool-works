@@ -99,7 +99,8 @@ use crate::plan::roles::{
 use crate::reader::ContentSource;
 use crate::templates;
 use crate::user_face_xml::{
-    self, Child, FaceFiles, UserFaceXml, XmlError, XmlFinding, names_file, reference, resolve,
+    self, Child, FaceFiles, HAIR_MATERIAL, HAIR_MODELS, UserFaceXml, XmlError, XmlFinding,
+    hair_file, loaded_by_name, names_file, reference, resolve,
 };
 use collar::collar_findings;
 use documents::{
@@ -107,7 +108,7 @@ use documents::{
 };
 use materials::{TextureSources, held_common, held_textures, names_export_file, texture_findings};
 use model::{MaterialRead, ModelKind, fired};
-use pairings::{material_finding, pairings, searched_common_mtls, used_names};
+use pairings::{Pairing, material_finding, pairings, searched_common_mtls, used_names};
 use portrait::{folder_portrait, portrait_conflict, portrait_findings};
 use texture::{SizeRule, texture_finding};
 
@@ -1049,7 +1050,8 @@ fn folder_findings(
             listed_materials(&xmls, files, common, folder)
         }
     });
-    // The face of a folder holding its own `face.xml` packs only what its entries name.
+    // The face of a folder holding its own `face.xml` packs only what its entries name, and the
+    // hair the game loads by name.
     let xml_controls = !xmls.is_empty() && !xml_drops_folder;
     let pairings = pairings(folder, files, models, engine, listed, common);
     // Nothing reads a file with no role (a model the target's own format beats,
@@ -1370,7 +1372,8 @@ fn xml_legacy_kit_paths(xml: &UserFaceXml) -> Vec<&str> {
 /// `xml_model_not_found` otherwise), a file where it takes no role (`role_position`), or one
 /// no entry names, by its `path` for a
 /// `.model` and its `material` for a `.mtl`, a `kitN` name naming every member of its set
-/// (`user_face_xml::names_file`, the rule of `xml_model_unlisted` and of the face task).
+/// (`user_face_xml::names_file`, the rule of `xml_model_unlisted` and of the face task), but
+/// for the hair, which the game loads by name (`loaded_by_name`).
 /// False for any other file.
 fn xml_unnamed(
     folder: &ScopePath,
@@ -1403,22 +1406,23 @@ fn xml_unnamed(
             Child::Dif(_) | Child::Other(_) => None,
         })
         .any(|value| names_file(value, &relative(&file.path, folder)));
-    !(named && role_position(folder, file))
+    let packed = named || loaded_by_name(&relative(&file.path, folder));
+    !(packed && role_position(folder, file))
 }
 
-/// The `.model` files among `files`, those of the model folder at `folder`, that the
-/// folder's own
-/// `face.xml` files list, each with the `.mtl` its entry names (`user_face_xml::resolve`),
+/// The `.model` files among `files`, those of the model folder at `folder`, that the folder's
+/// own `face.xml` files list, each with the `.mtl` its entry names (`user_face_xml::resolve`),
 /// for `model_material_undefined` to compare: the xml overrides the search. An entry naming no
 /// `material`, or one the compiler cannot resolve, is compared with nothing, and a `material`
-/// naming no file is `xml_model_not_found` already. The caller asks only when no xml drops the
-/// folder.
+/// naming no file is `xml_model_not_found` already. The hair the game loads by name comes last,
+/// with `hair.mtl` (`hair_file`) and not compared, unless an entry names a `.mtl` for it. The
+/// caller asks only when no xml drops the folder.
 fn listed_materials<'a>(
     xmls: &[(&FileDescriptor, XmlOutcome)],
     files: &'a [FileDescriptor],
     common: &'a KeptCommon,
     folder: &'a ScopePath,
-) -> Vec<(&'a FileDescriptor, &'a FileDescriptor)> {
+) -> Vec<Pairing<'a>> {
     // The shared face's files are not the folder's own: a model there is checked in that
     // folder's pass.
     let face_files = FaceFiles {
@@ -1429,7 +1433,8 @@ fn listed_materials<'a>(
         folder,
     };
     let model_kind = FileKind::Model(ModelFormat::PesModel);
-    xmls.iter()
+    let mut listed: Vec<Pairing> = xmls
+        .iter()
         .filter_map(|(_, outcome)| outcome.parsed.as_ref())
         .flat_map(|xml| &xml.children)
         .filter_map(|child| match child {
@@ -1441,9 +1446,27 @@ fn listed_materials<'a>(
             let listed = resolve(&path, &face_files, model_kind)?;
             let material = reference(model.attribute("material")?);
             let mtl = resolve(&material, &face_files, FileKind::Mtl)?;
-            Some((listed, mtl))
+            Some(Pairing {
+                file: listed,
+                model: Some(&listed.path),
+                mtl: Some(mtl),
+                compared: true,
+            })
         })
-        .collect()
+        .collect();
+    if let Some(mtl) = hair_file(HAIR_MATERIAL, FileKind::Mtl, &face_files) {
+        for name in HAIR_MODELS {
+            let hair = hair_file(name, model_kind, &face_files)
+                .filter(|hair| listed.iter().all(|pairing| pairing.file.path != hair.path));
+            listed.extend(hair.map(|hair| Pairing {
+                file: hair,
+                model: Some(&hair.path),
+                mtl: Some(mtl),
+                compared: false,
+            }));
+        }
+    }
+    listed
 }
 
 /// The bytes of `file`, or, when they cannot be read, its `source_read_failed` on `scope`
@@ -2884,6 +2907,41 @@ mod tests {
             ],
         );
         assert_eq!(findings, unlisted);
+    }
+
+    #[test]
+    fn the_hair_the_game_loads_by_name_is_checked_though_the_xml_does_not_list_it() {
+        // A mesh of the hair binds `card`, so its missing texture is a Warning, as it is for a
+        // listed model. The other one is the game's own, which binds `modD_phone`: no
+        // `hair.mtl` defines that, the game's own neither, and it is no finding.
+        let findings = slot_05_findings(
+            "deep_xml_hair",
+            &[
+                ("hair_high_win32.model", card()),
+                (
+                    "hair_d_win32.model",
+                    pre_fox_fixture("konami_hair_d_win32.model"),
+                ),
+                ("hair.mtl", materials_naming(&[("card", &["./gone.dds"])])),
+                ("other.model", card()),
+                ("other.mtl", card_materials()),
+                ("texture.dds", bc1_dds(4, 4)),
+                (
+                    "face.xml",
+                    one_model_xml(r#"path="./other.model" material="./other.mtl""#),
+                ),
+            ],
+        );
+        assert_eq!(
+            findings,
+            [mtl_texture(
+                "mtl_texture_not_found",
+                folder("Players/05 - A"),
+                "hair.mtl",
+                "./gone.dds",
+                "card"
+            )]
+        );
     }
 
     #[test]
