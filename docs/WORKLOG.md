@@ -1595,8 +1595,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       Pack, a listed CPK missing, a CPK on its own and a loose file. Its samples are PES 2021's, read from the
       install (`.tmp/lead/explorer_facts.py`). The fourth slice's views are drafted before that slice. Next: the
       maintainer's look at it, which calls it buildable or not (`tasks.html`), and P63 and P64 (`proposals.html`)
-      - [ ] **S1exdraft** its one SWE-2 round (Tier 3, a draft), on SWE-2.1 High: the draft against the plan,
-        what egui can draw and the samples' truth
+      - [~] **S1exdraft** its one SWE-2 round (Tier 3, a draft), on SWE-2.1 High: the draft against the plan,
+        what egui can draw and the samples' truth. Runs from `4cc-studio-temp/review_explorer` at `63d214bbb`:
+        brief `.tmp/s1exdraft.md`, findings `.tmp/s1exdraft.findings.md`, log `.tmp/lead/s1exdraft.run.log` there.
+        Concerns 1 to 23 ruled (`.tmp/lead/rulings_s1exdraft.md`: 22 accepted, one nit) and fixed in the draft: the
+        list on disk apart from the one edited, the packed CPK apart from the changes, each version's own folder,
+        Add a file…, Remove, folder Extract, a wrapped sample, links keeping the file. Each fix is played by
+        `.tmp/lead/exdraft_checks.py` (24 checks, all pass). Left when the run ends: rule its later concerns, fix
+        them, rerun the checks, capture every shot with `draft_shots.py file_explorer` and look at each at both
+        sizes (the overseer's firing 7: the first draft's report claimed both sizes after seeing three of six)
 15. [x] **CP1122** The checkpoints of 2026-11-22. The one on `f51c570a` left eight mutants alive, whose
     tests landed (merge `36458a20`). The one on `625e7147` passed its gates and ran every
     mutant, yet left the gate at `fc6e8cf0`, as `f51c570a`'s had. Neither was
@@ -8941,16 +8948,18 @@ points there.
     wrong CPK found; four accepted, none of reach (a), so the loop ends. Fixed by the lead: TC-MOD-108 runs both ways
     round, his hair under one of the names the game loads and the shared face's under the other, the shared one packed
     byte-identical; the comment and `pipeline.md` corrected. Its paid rounds are `NEON`'s hair part
-- [~] **READBACK** 2026-12-05 a scratch script the lead wrote runs only once read back whole. The rule that the lead
+- [x] **READBACK** 2026-12-05 a scratch script the lead wrote runs only once read back whole. The rule that the lead
   reads such a script back from its file before running it broke three times in one evening, and one report told the
   maintainer a read had happened that never did (the overseer's firing 5). The Bash hook `readback_guard.py`
   (claude-config-share `787a486`) refuses a `.tmp` script written or edited in the session until a whole Read of it
   follows; its eight wrong versions red (`.tmp/lead/perturb_readback.py`), and a live probe refused, then run once
   read. With it, `5950ace` brought a share test up to date with the Stop hooks. Tier 3, a hook:
-  - [~] **S1readback** its one SWE-2 round, on SWE-2.1 High, over both commits, from the share's clone: brief
-    `.tmp/lead/s1readback.md`, findings `.tmp/lead/s1readback.findings.md`. The hook's cost, measured 2026-12-05 on a
-    16 MB transcript: about 145 ms for a command running no `.tmp` script (the transcript not opened) and 320 ms for one
-    that does, which bounds what the round can ask of it
+  - [x] **S1readback** its one SWE-2 round, on SWE-2.1 High, ruled 2026-12-05 (`.tmp/lead/rulings_s1readback.md`:
+    6 accepted, 8 rejected) and its fixes committed (claude-config-share `dba63d3`). A script given to a runner
+    (`run_detached.py`, `perturb_check.py`) now counts, a command that only names one (`grep`, `cat`) passes, and the
+    transcript is read as bytes, only the lines naming the script parsed: 1.3 s on this machine's 469 MB transcript,
+    where it took 5.6 s of the hook's 10 s. Each fix's wrong versions are red in `.tmp/lead/perturb_readback.py`, and
+    the install test now checks the Bash hooks in order. A Tier 3 hook: no further round
 - [x] resolved (2026-12-05) — **VPSHOLD** a `just remote` run that is killed no longer leaves the VPS mutation lane held for good. On
   2026-12-05 a sidekick killed its `just remote cargo check` while it waited for the lane's shard; the run's `finally`,
   which deletes the hold it made, never ran, and the later sidekick runs left the hold alone as one made before them.
