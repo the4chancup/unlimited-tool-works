@@ -28,6 +28,9 @@ pub struct LevelFile<'a> {
     pub bytes: &'a [u8],
     /// The format `bytes` is in.
     pub format: SourceFormat,
+    /// What the caller calls the file: a [`ConvertError::LevelFile`] gives the file's
+    /// place in `files`, and the caller reports it by this name. `""` when it has none.
+    pub name: &'a str,
 }
 
 /// The session cache in front of `decode` + `convert`: finished container
@@ -67,7 +70,8 @@ impl Converter {
     /// ([`crate::with_levels`]), converted for `target`, cached under a key covering
     /// the texture's and every file's bytes, their levels and `alpha`. Unlike
     /// [`Converter::convert`] there is no pass-through: the texture's own blocks are
-    /// dropped, and its authored levels too when `files` is not empty.
+    /// dropped, and its authored levels too when `files` is not empty. A level file that
+    /// cannot be decoded fails as [`ConvertError::LevelFile`], naming its place in `files`.
     pub fn convert_levels(
         &self,
         bytes: &[u8],
@@ -179,10 +183,8 @@ fn decode_and_convert(
     crate::convert(&dds::decode_dds(&dds_bytes)?, target)
 }
 
-/// `decode` of the texture and of each level file, `with_levels` with `alpha`,
-/// then `convert`: every level the files give is a resized copy of the file's
-/// top level, `alpha` fades the levels no source gives, every other level made
-/// from the texture's top one.
+/// `decode` of the texture and of each level file, [`with_levels`] with `alpha`,
+/// then `convert`.
 fn decode_levels_and_convert(
     bytes: &[u8],
     format: SourceFormat,
@@ -193,7 +195,13 @@ fn decode_levels_and_convert(
     let texture = crate::decode(bytes, format)?;
     let images = files
         .iter()
-        .map(|file| crate::decode(file.bytes, file.format))
+        .enumerate()
+        .map(|(index, file)| {
+            crate::decode(file.bytes, file.format).map_err(|error| ConvertError::LevelFile {
+                index,
+                source: Box::new(error),
+            })
+        })
         .collect::<Result<Vec<Decoded>, _>>()?;
     let sources = files
         .iter()

@@ -85,8 +85,9 @@ A normal map saved as an uncompressed `.dds` or `.ftex` needs a name ending in `
 **Mip levels of your own**
 
 The farther the camera is from a texture, the smaller the copy of it the game draws, called a mip level: level 0 is the texture
-itself, level 1 half its size, level 2 a quarter, and so on. The compiler makes these levels from the texture. You can give your
-own, to make a part fade or change with the distance:
+itself, level 1 half its size, level 2 a quarter, and so on. The compiler makes these levels from the texture, unless it is a
+`.dds` or `.ftex` that carries its own. You can give your own, to make a part fade or change with the distance, and then every
+level you do not give is made from the texture, even when the `.dds` or `.ftex` carried its own:
 
 - An image named after the texture plus `_mip2` gives level 2 (`body_mip2.png`, beside `body.png`). `_mip2-4` gives levels 2 to
   4, and `_mip3+` level 3 and every smaller one. The image can be any size: it is resized to each level.

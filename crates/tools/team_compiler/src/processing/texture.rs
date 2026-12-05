@@ -74,6 +74,8 @@ pub(super) fn conversion_failure(name: &str, error: ConvertError) -> TextureErro
         | ConvertError::Truncated => TextureError::Other(
             anyhow::Error::from(error).context(format!("cannot convert {name}")),
         ),
+        // `name` is the level file's here: `convert_levels` passes it.
+        ConvertError::LevelFile { source, .. } => conversion_failure(name, *source),
     }
 }
 
@@ -182,7 +184,7 @@ pub(super) fn folder_textures(
                     let held = paired
                         .get(&index_of[&index])
                         .map(|levels| {
-                            take_level_files(files, levels, |level_index| {
+                            take_level_files(files, levels, source_path, |level_index| {
                                 let (descriptor, role) = &source_files[positions[level_index]];
                                 match role {
                                     PlayerFile::Texture { format, .. } => (*descriptor, *format),
@@ -456,7 +458,7 @@ pub(super) fn common_textures(
         let held = paired
             .get(&index)
             .map(|levels| {
-                take_level_files(files, levels, |level_index| {
+                take_level_files(files, levels, folder, |level_index| {
                     let level_file = &textures[level_index];
                     let format = texture_format(level_file.path.name()).expect(
                         "planning lists a Common texture by an extension `dds_convert` accepts",
@@ -465,14 +467,8 @@ pub(super) fn common_textures(
                 })
             })
             .unwrap_or_default();
-        let bytes = common_texture(
-            file,
-            &name,
-            &level_views(&held),
-            &alpha_of(&name),
-            ctx,
-            files,
-        )?;
+        let level_files = level_views(&held);
+        let bytes = common_texture(file, &name, &level_files, &alpha_of(&name), ctx, files)?;
         converted.push((mip_levels::texture_stem(file_stem(&name)).to_owned(), bytes));
     }
     if environment_map {
@@ -597,7 +593,12 @@ pub(super) fn convert_levels(
         let converted = ctx
             .converter
             .convert_levels(bytes, format, files, alpha, target, ctx.cache)
-            .map_err(|error| conversion_failure(name, error))?;
+            .map_err(|error| match error {
+                ConvertError::LevelFile { index, .. } => {
+                    conversion_failure(files[index].name, error)
+                }
+                error => conversion_failure(name, error),
+            })?;
         drop(charges);
         // As `convert`'s: the converter hands out the cache's own buffer.
         return Ok(converted.to_vec());
@@ -628,14 +629,25 @@ pub(super) fn convert_levels(
     Ok(converted.to_vec())
 }
 
+/// A level file taken out of `files` for `convert_levels`: its bytes, the levels its
+/// suffix gives, its format, and the name a failure reports it by.
+struct HeldLevel {
+    name: String,
+    bytes: Vec<u8>,
+    levels: RangeInclusive<u32>,
+    format: SourceFormat,
+}
+
 /// The bytes of the level files `levels` names, taken out of `files`, each with the range
 /// its suffix gives (`_mipN+` as `N..=u32::MAX`); an invalid suffix feeds nothing, the deep
-/// pass reporting it. `file` resolves a belows index to its descriptor and format.
+/// pass reporting it. `file` resolves a belows index to its descriptor and format, and
+/// `folder` is what `name` is relative to, as the place names its files.
 fn take_level_files<'a>(
     files: &mut TaskFiles,
     levels: &[(usize, Result<mip_levels::Levels, ()>)],
+    folder: &ScopePath,
     mut file: impl FnMut(usize) -> (&'a FileDescriptor, SourceFormat),
-) -> Vec<(Vec<u8>, RangeInclusive<u32>, SourceFormat)> {
+) -> Vec<HeldLevel> {
     levels
         .iter()
         .filter_map(|&(index, result)| {
@@ -643,25 +655,27 @@ fn take_level_files<'a>(
                 return None;
             };
             let (descriptor, format) = file(index);
-            Some((
-                take(files, descriptor),
-                match levels.last {
+            Some(HeldLevel {
+                name: relative(&descriptor.path, folder),
+                bytes: take(files, descriptor),
+                levels: match levels.last {
                     Some(last) => levels.first..=last,
                     None => levels.first..=u32::MAX,
                 },
                 format,
-            ))
+            })
         })
         .collect()
 }
 
 /// The `LevelFile`s viewing `held`, what `take_level_files` returned.
-fn level_views(held: &[(Vec<u8>, RangeInclusive<u32>, SourceFormat)]) -> Vec<LevelFile<'_>> {
+fn level_views(held: &[HeldLevel]) -> Vec<LevelFile<'_>> {
     held.iter()
-        .map(|(bytes, levels, format)| LevelFile {
-            levels: levels.clone(),
-            bytes,
-            format: *format,
+        .map(|level| LevelFile {
+            levels: level.levels.clone(),
+            bytes: &level.bytes,
+            format: level.format,
+            name: level.name.as_str(),
         })
         .collect()
 }
@@ -1386,6 +1400,7 @@ mod tests {
             levels: 2..=4,
             bytes: &level,
             format: SourceFormat::Png,
+            name: "level",
         }];
         let charges = levels_charge(&budget, &texture, SourceFormat::Png, &files).unwrap();
         let total: usize = charges.iter().map(Permit::size).sum();

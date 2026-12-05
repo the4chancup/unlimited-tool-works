@@ -20,6 +20,10 @@ pub(super) enum SizeRule {
     /// Any other texture on a Fox target, a kit's main texture included: `texture_not_pow2`
     /// when it carries a mip chain and neither side is a power of two.
     FoxMipmapped,
+    /// `FoxMipmapped` for a texture whose level files give it a chain its source does not
+    /// carry: the compile writes the full chain, so the source's own level count is not
+    /// asked.
+    FoxChain,
     /// Any other texture on a pre-Fox target: `texture_not_div4` on a side that is not a
     /// multiple of 4, the size a block-compressed texture cannot have there; a
     /// stored-uncompressed source in the color role is written as it is and skips the
@@ -110,8 +114,9 @@ pub(super) fn texture_finding(
     match rule {
         SizeRule::MainKit => (probe.width > 2048 || probe.height > 2048 || !power_of_two)
             .then_some(Code::KitTextureTooBig),
-        SizeRule::FoxMipmapped => {
-            (probe.mipmaps > 1 && !probe.width.is_power_of_two() && !probe.height.is_power_of_two())
+        SizeRule::FoxMipmapped | SizeRule::FoxChain => {
+            let chained = rule == SizeRule::FoxChain || probe.mipmaps > 1;
+            (chained && !probe.width.is_power_of_two() && !probe.height.is_power_of_two())
                 .then_some(Code::TextureNotPow2)
         }
         SizeRule::PreFox => {
@@ -149,6 +154,7 @@ fn probe_failure(error: &ConvertError) -> Code {
         | ConvertError::Image(_)
         | ConvertError::InvalidDecoded(_)
         | ConvertError::Truncated => Code::TextureUnreadable,
+        ConvertError::LevelFile { source, .. } => probe_failure(source),
     }
 }
 

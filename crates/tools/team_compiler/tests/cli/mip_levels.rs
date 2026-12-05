@@ -9,8 +9,10 @@ use dds_convert::{BlockCodec, Decoded, SourceFormat, chain_len, decode, encode_d
 use pes_version::PesVersion;
 
 use crate::common::Sandbox;
+use crate::common_links::texture_directories;
 use crate::compile::{cpk_entries, pass_through_settings, pes_settings, pes21_settings};
 use crate::findings_of;
+use crate::models::face_package;
 use crate::textures::{bc1_dds_levels, hair_model_naming, write_skin_player};
 
 /// A solid-color PNG of `width`x`height`.
@@ -241,9 +243,9 @@ fn common_mip_levels_pair_inside_their_directory() {
 // TC-TEX-26
 #[test]
 fn a_level_file_is_held_to_no_size_rule() {
-    // GIVEN a 1024x1024 body.png beside a 100x60 body_mip2.png on PES 21: no
-    // texture_not_pow2 for the level file, and level 2 is the file's; GIVEN the same
-    // 100x60 file alone as skin.png it still reports texture_not_pow2.
+    // GIVEN a 1024x1024 body.png beside a 2x2 body_mip2.png on PES 21: no size finding
+    // for the level file, and level 2 is the file's, resized; GIVEN the same 100x60
+    // file alone as skin.png it still reports texture_not_pow2.
     let sandbox = Sandbox::new("mip_levels_size");
     let export = "co Midcup Mip Size";
     write_body_player(
@@ -252,7 +254,7 @@ fn a_level_file_is_held_to_no_size_rule() {
         "05",
         &[
             ("body.png", solid_png(1024, 1024, [200, 30, 30, 255])),
-            ("body_mip2.png", solid_png(100, 60, [30, 200, 30, 255])),
+            ("body_mip2.png", solid_png(2, 2, [30, 200, 30, 255])),
         ],
     );
     write_skin_player(
@@ -276,6 +278,12 @@ fn a_level_file_is_held_to_no_size_rule() {
         pow2,
         ["Error texture_not_pow2 [DropFolder] at Players/06 - A (file=skin.png)"],
         "only the lone 100x60 texture reports the size rule"
+    );
+    assert!(
+        findings
+            .iter()
+            .all(|line| !line.contains("texture_too_small")),
+        "a 2x2 level file is held to no size rule: {findings:?}"
     );
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
     let body = &entries[PLAYER_BODY];
@@ -562,6 +570,112 @@ fn an_invalid_level_file_is_held_to_the_size_rule() {
     );
 }
 
+// A texture that carries one level and is not a power of two is held to the chain
+// rule once a level file gives it a chain, in a player folder and in `Common/`
+// reached by a link; at powers of two it passes.
+// TC-TEX-26
+#[test]
+fn a_level_file_holds_a_one_level_texture_to_the_chain_rule() {
+    let sandbox = Sandbox::new("mip_levels_pow2");
+    let export = "co Midcup Mip Pow2";
+    write_body_player(
+        &sandbox,
+        export,
+        "05",
+        &[
+            ("body.dds", bc1_dds_levels(300, 300, 1)),
+            ("body_mip2.png", solid_png(64, 64, [30, 200, 30, 255])),
+        ],
+    );
+    write_body_player(
+        &sandbox,
+        export,
+        "06",
+        &[
+            ("body.dds", bc1_dds_levels(256, 256, 1)),
+            ("body_mip2.png", solid_png(64, 64, [30, 200, 30, 255])),
+        ],
+    );
+    // The same 300x300 pair in `Common/jessie/`, reached by slot 07's texture link.
+    let player = format!("exports/{export}/Players/07 - A");
+    sandbox.write(&format!("{player}/jessie/body.dds.common"), b"");
+    sandbox.write(
+        &format!("{player}/body.png"),
+        &solid_png(256, 256, [200, 30, 30, 255]),
+    );
+    sandbox.write(
+        &format!("{player}/fcl_hair.fmdl"),
+        &hair_model_naming("body.dds"),
+    );
+    sandbox.write(
+        &format!("exports/{export}/Common/jessie/body.dds"),
+        &bc1_dds_levels(300, 300, 1),
+    );
+    sandbox.write(
+        &format!("exports/{export}/Common/jessie/body_mip2.png"),
+        &solid_png(64, 64, [30, 200, 30, 255]),
+    );
+    sandbox.complete_for(&format!("exports/{export}"), PesVersion::Pes21, &[]);
+    let check = sandbox.run(&pes21_settings(&sandbox), &["check"]);
+    let lines = check.messages();
+    let findings = findings_of(&lines, export);
+    assert!(
+        findings.iter().any(|line| line
+            .contains("Error texture_not_pow2 [DropFolder] at Players/05 - A (file=body.dds)")),
+        "{findings:?}"
+    );
+    assert!(
+        findings.iter().any(|line| line.contains("texture_not_pow2")
+            && line.contains("Common/jessie")
+            && line.contains("body.dds")),
+        "{findings:?}"
+    );
+    assert!(
+        findings
+            .iter()
+            .all(|line| !(line.contains("texture_not_pow2") && line.contains("06 - A"))),
+        "256x256 is powers of two: {findings:?}"
+    );
+}
+
+// A level file whose header reads but whose pixel data is cut short fails the
+// texture's task under the level file's own name, not the texture's.
+// TC-TEX-26
+#[test]
+fn a_level_file_that_fails_to_decode_is_named_in_the_failure() {
+    let sandbox = Sandbox::new("mip_levels_decode");
+    let export = "co Midcup Mip Decode";
+    let mut cut = bc1_dds_levels(64, 64, 1);
+    cut.truncate(cut.len() / 2);
+    write_body_player(
+        &sandbox,
+        export,
+        "05",
+        &[
+            ("body.png", solid_png(256, 256, [200, 30, 30, 255])),
+            ("body_mip2.dds", cut),
+        ],
+    );
+    let pes = PesVersion::from_number(21).unwrap();
+    sandbox.complete_for(&format!("exports/{export}"), pes, &[]);
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+    let lines = run.messages();
+    let findings = findings_of(&lines, export);
+    assert!(
+        findings
+            .iter()
+            .any(|line| line.contains("folder_pack_failed")
+                && line.contains("cannot convert body_mip2.dds")),
+        "{findings:?}"
+    );
+    assert!(
+        findings
+            .iter()
+            .all(|line| !line.contains("cannot convert body.png")),
+        "the failure names the level file, not the texture: {findings:?}"
+    );
+}
+
 /// The `Common/jessie/` texture home on Fox, for a file of its own stem.
 const COMMON_JESSIE_BODY: &str =
     "Asset/model/character/common/714/jessie/sourceimages/#windx11/body.ftex";
@@ -812,6 +926,108 @@ fn a_common_alpha_named_texture_fades_its_levels() {
 
 // TC-TEX-28
 #[test]
+fn a_linked_common_model_finds_the_alpha_named_textures_base() {
+    // GIVEN a player whose only `.common` link reaches `Common/jessie/hair.fmdl`,
+    // which names `body`, and `Common/jessie/body_mips_alpha255-0.png` the only
+    // `body` texture: the written model's `body` path is the Common output's, and
+    // no missing-texture finding is reported.
+    let sandbox = Sandbox::new("mip_levels_alpha_common_model");
+    let export = "co Midcup Mips Alpha Common Model";
+    let player = format!("exports/{export}/Players/05 - A");
+    sandbox.write(&format!("{player}/jessie/hair.fmdl.common"), b"");
+    sandbox.write(
+        &format!("exports/{export}/Common/jessie/hair.fmdl"),
+        &hair_model_naming("body.dds"),
+    );
+    sandbox.write(
+        &format!("exports/{export}/Common/jessie/body_mips_alpha255-0.png"),
+        &solid_png(256, 256, [200, 30, 30, 255]),
+    );
+    let pes = PesVersion::from_number(21).unwrap();
+    sandbox.complete_for(&format!("exports/{export}"), pes, &[]);
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+    let lines = run.messages();
+    let findings = findings_of(&lines, export);
+    assert!(
+        findings
+            .iter()
+            .all(|line| !line.contains("texture_not_found")),
+        "{findings:?}"
+    );
+    assert_eq!(run.exit_code(), 0, "{findings:?}");
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+    assert!(
+        entries.contains_key(COMMON_JESSIE_BODY),
+        "{:?}",
+        entries.keys().collect::<Vec<_>>()
+    );
+    let package = face_package(&entries);
+    let fmdl = package
+        .entries()
+        .map(|(name, _)| name)
+        .find(|name| name.ends_with(".fmdl"))
+        .expect("the face package holds the linked model")
+        .to_owned();
+    let directories = texture_directories(package.get(&fmdl).unwrap(), "body.dds");
+    assert!(
+        directories.iter().all(|directory| directory
+            == "/Assets/pes16/model/character/common/714/jessie/sourceimages/"),
+        "{directories:?}"
+    );
+}
+
+// TC-TEX-28
+#[test]
+fn an_alpha_fade_multiplies_each_texels_own_alpha() {
+    // GIVEN a 256x256 body_mips_alpha255-127.png whose left half is alpha 255 and
+    // right half alpha 128: level 1's left half reads about 127 and its right half
+    // about 64 — the list's value multiplies the texel's alpha, it does not
+    // replace it.
+    let sandbox = Sandbox::new("mip_levels_alpha_half");
+    let export = "co Midcup Mips Alpha Half";
+    let mut rgba = Vec::with_capacity(256 * 256 * 4);
+    for _ in 0..256 {
+        for x in 0..256u32 {
+            rgba.extend_from_slice(&[200, 30, 30, if x < 128 { 255 } else { 128 }]);
+        }
+    }
+    write_body_player(
+        &sandbox,
+        export,
+        "05",
+        &[(
+            "body_mips_alpha255-127.png",
+            encode_png(&rgba, 256, 256).unwrap(),
+        )],
+    );
+    let entries = compile_entries(&sandbox, export, 21);
+    let body = &entries[PLAYER_BODY];
+    let decoded = decode(&ftex::ftex_to_dds(body).unwrap(), SourceFormat::Dds).unwrap();
+    let level1 = &decoded.mips[1];
+    let (mut left, mut right) = (0u64, 0u64);
+    for (index, px) in level1.as_chunks::<4>().0.iter().enumerate() {
+        if index % 128 < 64 {
+            left += u64::from(px[3]);
+        } else {
+            right += u64::from(px[3]);
+        }
+    }
+    let half = 64 * 128;
+    let mean = |sum: u64| sum as f64 / half as f64;
+    assert!(
+        (mean(left) - 127.0).abs() <= 2.0,
+        "level 1 left half alpha: got {}, want about 127",
+        mean(left)
+    );
+    assert!(
+        (mean(right) - 64.0).abs() <= 2.0,
+        "level 1 right half alpha: got {}, want about 64",
+        mean(right)
+    );
+}
+
+// TC-TEX-28
+#[test]
 fn a_level_file_wins_over_the_alpha_fade() {
     // GIVEN body_mip1.png (green, opaque) beside body_mips_alpha255-0.png (red):
     // level 1 green and opaque, level 2 alpha 0.
@@ -913,6 +1129,41 @@ fn alpha_name_findings_and_their_dispositions() {
         slot08.is_empty(),
         "no mip finding for three values: {slot08:?}"
     );
+
+    // The same fixture compiled without pass-through: each invalid alpha name
+    // drops its folder, as `texture_too_small` does, and the folders without an
+    // invalid name are written.
+    let compile = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+    let lines = compile.messages();
+    let compiled = findings_of(&lines, export);
+    for (slot, file) in [
+        ("05 - A", "body_mips_alpha255-300.png"),
+        ("06 - A", "body_nrm_mips_alpha255-0.png"),
+    ] {
+        let line =
+            format!("Error texture_mip_invalid [DropFolder] at Players/{slot} (file={file})");
+        assert!(
+            compiled.contains(&line.as_str()),
+            "{line} not in {compiled:?}"
+        );
+    }
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+    for slot in ["05 - A", "06 - A"] {
+        assert!(
+            entries
+                .keys()
+                .all(|path| !path.contains(&format!("714/{slot}"))),
+            "the invalid name's folder is left out: {slot}"
+        );
+    }
+    for slot in ["07 - A", "08 - A"] {
+        assert!(
+            entries
+                .keys()
+                .any(|path| path.contains(&format!("714/{slot}/sourceimages"))),
+            "the folder without an invalid name is written: {slot}"
+        );
+    }
 }
 
 // TC-TEX-28

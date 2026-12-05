@@ -334,6 +334,9 @@ pub(crate) fn content_findings(
     // its stem in its directory. A file the kit-token refusal drops pairs with nothing.
     let mut common_levels_of: mip_levels::LevelFiles = BTreeMap::new();
     let mut common_level_positions: BTreeSet<usize> = BTreeSet::new();
+    // The textures a valid level file gives a chain: the compile writes their full chain
+    // even when the source carries one level, so they are held to the Fox chain rule.
+    let mut common_chain: BTreeSet<usize> = BTreeSet::new();
     {
         let index_of: BTreeMap<&ScopePath, usize> = export
             .common
@@ -366,6 +369,7 @@ pub(crate) fn content_findings(
                         .push((level_index, result));
                     if result.is_ok() {
                         common_level_positions.insert(level_index);
+                        common_chain.insert(texture_index);
                     }
                 }
             }
@@ -394,6 +398,8 @@ pub(crate) fn content_findings(
                         .is_some_and(|searched| !searched.contains(&file.path)));
             let rule = if common_level_positions.contains(&index) {
                 SizeRule::MipLevel
+            } else if size_rule == SizeRule::FoxMipmapped && common_chain.contains(&index) {
+                SizeRule::FoxChain
             } else {
                 size_rule
             };
@@ -1242,9 +1248,12 @@ fn folder_findings(
         .map(|(_, below)| below.as_str())
         .collect();
     let paired = mip_levels::level_files(&belows);
-    // Each texture file's level files and each level file's place, by file index.
+    // Each texture file's level files and each level file's place, by file index, and the
+    // textures a valid level file gives a chain, held to the Fox chain rule as `Common/`'s
+    // are.
     let mut levels_of: mip_levels::LevelFiles = BTreeMap::new();
     let mut level_positions: BTreeSet<usize> = BTreeSet::new();
+    let mut chain: BTreeSet<usize> = BTreeSet::new();
     for (texture_at, level_files) in &paired {
         let (texture_index, _) = texture_roles[*texture_at];
         for &(level_at, result) in level_files {
@@ -1257,6 +1266,7 @@ fn folder_findings(
             // held to the ordinary size rule.
             if result.is_ok() {
                 level_positions.insert(level_index);
+                chain.insert(texture_index);
             }
         }
     }
@@ -1267,6 +1277,8 @@ fn folder_findings(
         .map(|(index, file)| {
             let rule = if level_positions.contains(&index) {
                 SizeRule::MipLevel
+            } else if size_rule == SizeRule::FoxMipmapped && chain.contains(&index) {
+                SizeRule::FoxChain
             } else {
                 size_rule
             };
