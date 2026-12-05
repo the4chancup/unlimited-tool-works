@@ -16,9 +16,9 @@ the GPU draws (a texture's sampling, a font's hinting, the window's own scaling)
 
 `gui.py`'s points are the capture's pixels only on a monitor at 100%; on this machine's 4K at
 200% a click lands at half the point given. So a series of checks starts with `vdisplay.py on`,
-which adds a virtual 1920x1080 monitor at 100% (the Parsec Virtual Display Adapter, from
-nomi-san's parsec-vdd), and ends with `vdisplay.py off`. `launch.py` moves the window onto that
-monitor (`gui.py place`), or onto another one at 100% when it is off.
+which adds a virtual 1920x1080 monitor at 100%, and ends with `vdisplay.py off`. `launch.py`
+moves the window onto the virtual monitor (`gui.py place`); while it is not on, onto another
+monitor at 100%.
 
 Each script's docstring has its exact usage. The portable copy is the folder `UTW_APP` names,
 `.tmp/0_0_1s4t_v2/app` by default (its `data/settings.toml` is the copy's own, so a check never
@@ -53,3 +53,6 @@ the window's edge, make its content longer (a long name, more rows), not the win
 ## Requirements
 
 Windows, Python with `psutil` and `Pillow`, and a release build (`target/release/utw.exe`).
+`vdisplay.py` also needs the Parsec Virtual Display Adapter installed (nomi-san's parsec-vdd), and
+Parsec's own manager app closed, since its pings would keep the monitor of a keeper that died
+on the desktop.

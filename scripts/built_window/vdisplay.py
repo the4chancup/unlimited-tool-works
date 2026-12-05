@@ -2,7 +2,7 @@
 
   python scripts/built_window/vdisplay.py on       add the monitor; returns once it is on the desktop
   python scripts/built_window/vdisplay.py off      remove it
-  python scripts/built_window/vdisplay.py status   the virtual monitors on the desktop, and this script's
+  python scripts/built_window/vdisplay.py status   the virtual monitors on the desktop, and this script's keeper
 
 `gui.py`'s points are pixels only on a monitor at 100% scaling (96 dpi), and this machine's own
 monitors are at 200%, so `gui.py place` moves the app's window onto the virtual one. The monitor
@@ -38,6 +38,7 @@ IOCTL_ADD, IOCTL_REMOVE, IOCTL_UPDATE, IOCTL_VERSION = 0x0022E004, 0x0022A008, 0
 # The driver drops a display not pinged within 100 ms.
 PING_SECONDS = 0.05
 WAIT_SECONDS = 15
+WIDTH, HEIGHT = 1920, 1080
 
 
 class GUID(ctypes.Structure):
@@ -79,13 +80,14 @@ def current_mode(name: str | None) -> DEVMODEW:
 
 
 def place_at_corner(name: str) -> None:
-    """Moves the display to touch the primary monitor's top-right corner, and only there."""
+    """Sets the display to WIDTH x HEIGHT, touching the primary monitor's top-right corner and only there."""
     user32 = ctypes.windll.user32
     user32.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))  # positions in physical pixels
     mode = current_mode(name)
-    mode.dmFields = 0x20  # DM_POSITION
+    mode.dmFields = 0x20 | 0x80000 | 0x100000  # DM_POSITION | DM_PELSWIDTH | DM_PELSHEIGHT
+    mode.dmPelsWidth, mode.dmPelsHeight = WIDTH, HEIGHT
     mode.dmPositionX = current_mode(None).dmPelsWidth  # the primary starts at (0, 0)
-    mode.dmPositionY = -mode.dmPelsHeight
+    mode.dmPositionY = -HEIGHT
     # CDS_UPDATEREGISTRY | CDS_NORESET, then a null call applies it.
     result = user32.ChangeDisplaySettingsExW(name, ctypes.byref(mode), None, 0x1 | 0x10000000, None)
     assert result == 0, f"vdisplay: {name} could not be placed (result {result})"
@@ -135,7 +137,8 @@ def open_device() -> int:
         path = ctypes.wstring_at(ctypes.addressof(detail) + 4)
     finally:
         setupapi.SetupDiDestroyDeviceInfoList(info)
-    # GENERIC_READ | GENERIC_WRITE, shared, OPEN_EXISTING, overlapped as the header opens it.
+    # GENERIC_READ | GENERIC_WRITE, shared, OPEN_EXISTING, overlapped (the header adds no-buffering and
+    # write-through, which these IOCTLs do not need).
     handle = kernel32.CreateFileW(path, 0xC0000000, 0x3, None, 3, 0x80 | 0x40000000, None)
     if handle in (None, wt.HANDLE(-1).value):
         sys.exit(f"vdisplay: the device could not be opened (error {kernel32.GetLastError()})")
@@ -180,6 +183,7 @@ def hold() -> None:
     index = ioctl(handle, IOCTL_ADD)
     if index in (-1, 0xFFFFFFFF):
         sys.exit("vdisplay: the driver added no display")
+    ioctl(handle, IOCTL_UPDATE)  # before the file write below, which a disk stall could stretch past 100 ms
     tmp = KEEPER_FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps({"pid": os.getpid(), "index": index}), encoding="utf-8")
     os.replace(tmp, KEEPER_FILE)
@@ -206,8 +210,10 @@ def wait_for(condition, what: str) -> None:
 
 def on() -> None:
     if keeper_pid():
-        print(f"already on: {', '.join(virtual_displays())}")
-        return
+        if virtual_displays():
+            print(f"already on: {', '.join(virtual_displays())}")
+            return
+        off()  # a keeper whose display the driver dropped (a ping came late): start a fresh one
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     STOP_FILE.unlink(missing_ok=True)
     before = set(virtual_displays())

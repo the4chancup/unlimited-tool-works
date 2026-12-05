@@ -19,4 +19,13 @@ subprocess.Popen([str(APP / "UTW.exe")], cwd=APP, creationflags=0x00000008 | 0x0
                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(4)
 print("started")
-subprocess.run([sys.executable, str(Path(__file__).with_name("gui.py")), "place"], check=True)
+# A first start can take longer (a virus scan reads a new exe), so `place` is tried until the window shows.
+for _ in range(15):
+    placed = subprocess.run([sys.executable, str(Path(__file__).with_name("gui.py")), "place"],
+                            capture_output=True, text=True)
+    if placed.returncode == 0:
+        break
+    time.sleep(2)
+sys.stdout.write(placed.stdout)
+sys.stderr.write(placed.stderr)
+sys.exit(placed.returncode)
