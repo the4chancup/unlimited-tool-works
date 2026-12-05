@@ -8839,7 +8839,10 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
-- [ ] open — **CTXLOAD** the lead's context right after its post-compaction routine is about 130K tokens, which looks
+- [ ] **PUSH1205** open — main's commits from `a0ea5b2a1` to `e85a735a7` (23) go up under the maintainer's push yes of
+  2026-12-05 once the checkpoint over `e85a735a7` passes (`.tmp/lead/pipeline_e85a735a.log`): `git push origin
+  e85a735a7:main`. Commits after it (`605530a63` on) wait for the next yes
+- [ ] **CTXLOAD** open — the lead's context right after its post-compaction routine is about 130K tokens, which looks
   more than it needs (the maintainer, 2026-12-05). After the next compaction's routine, measure it
   (`context_usage.py --session <id>`) and find which large parts are loaded, such as hook outputs, skills restored whole
   and the files the routine reads. Then propose what can go without losing anything the work needs: low-hanging large
