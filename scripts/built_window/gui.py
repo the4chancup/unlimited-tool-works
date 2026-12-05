@@ -35,9 +35,9 @@ Usage:
   gui.py cancel                       cancel the app's open dialog
   gui.py size W H | maximize          resize (outer size) or maximize the window
   gui.py place                        move the window onto a monitor at 100% scaling (96 dpi),
-                                      at the bottom of the z-order, unless it is on one
-                                      already; launch.py runs it, since this script's points
-                                      are pixels only at 96 dpi
+                                      vdisplay.py's virtual one when it is on, at the bottom
+                                      of the z-order; launch.py runs it, since this script's
+                                      points are pixels only at 96 dpi
 
 With two windows of the copy open, UTW_PID=<pid> picks the one each command acts on.
 """
@@ -48,6 +48,7 @@ import sys
 import time
 
 import psutil
+import vdisplay
 from PIL import Image
 
 user32 = ctypes.windll.user32
@@ -390,8 +391,6 @@ elif cmd == "size":
     assert user32.SetWindowPos(HWND, None, 0, 0, int(args[0]), int(args[1]), 0x0002 | 0x0004)
     time.sleep(0.8)
     print(f"outer size {args[0]}x{args[1]}")
-elif cmd == "place" and user32.GetDpiForWindow(HWND) == 96:
-    print("already on a monitor at 100% scaling")
 elif cmd == "place":
     # Monitors and positions in physical pixels for this call: unaware, Windows scales them.
     user32.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))  # PER_MONITOR_AWARE_V2
@@ -399,22 +398,28 @@ elif cmd == "place":
     user32.GetMonitorInfoW.argtypes = [wt.HMONITOR, ctypes.c_void_p]
     shcore.GetDpiForMonitor.argtypes = [wt.HMONITOR, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p]
     unscaled = []
+    # vdisplay.py's monitor first: it exists for these checks, and nobody works on it.
+    virtual = set(vdisplay.virtual_displays())
+
+    class MONITORINFOEXW(ctypes.Structure):
+        _fields_ = [("cbSize", wt.DWORD), ("rcMonitor", wt.RECT), ("rcWork", wt.RECT),
+                    ("dwFlags", wt.DWORD), ("szDevice", wt.WCHAR * 32)]
 
     def on_monitor(hmon, hdc, rect, data):
-        info = (ctypes.c_long * 10)()  # MONITORINFO: cbSize, rcMonitor, rcWork, dwFlags
-        info[0] = ctypes.sizeof(info)
-        user32.GetMonitorInfoW(hmon, info)
+        info = MONITORINFOEXW()
+        info.cbSize = ctypes.sizeof(info)
+        user32.GetMonitorInfoW(hmon, ctypes.byref(info))
         x, y = ctypes.c_uint(), ctypes.c_uint()
         shcore.GetDpiForMonitor(hmon, 0, ctypes.byref(x), ctypes.byref(y))
         if x.value == 96:
-            unscaled.append((info[5], info[6]))  # rcWork's left and top
+            unscaled.append((info.szDevice not in virtual, info.rcWork.left, info.rcWork.top))
         return True
 
     proto = ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p,
                                ctypes.POINTER(wt.RECT), ctypes.c_double)
     user32.EnumDisplayMonitors(None, None, proto(on_monitor), 0)
-    assert unscaled, "no monitor at 100% scaling: the points would not be pixels"
-    left, top = unscaled[0]
+    assert unscaled, "no monitor at 100% scaling: the points would not be pixels (vdisplay.py on adds one)"
+    _, left, top = min(unscaled)
     # HWND_BOTTOM, SWP_NOSIZE | SWP_NOACTIVATE: the maintainer's windows stay in front.
     assert user32.SetWindowPos(HWND, 1, left + 20, top + 10, 0, 0, 0x0001 | 0x0010)
     time.sleep(1.5)

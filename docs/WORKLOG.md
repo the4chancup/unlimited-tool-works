@@ -8844,6 +8844,13 @@ points there.
   (`context_usage.py --session <id>`) and find which large parts are loaded, such as hook outputs, skills restored whole
   and the files the routine reads. Then propose what can go without losing anything the work needs: low-hanging large
   parts only, nothing cut that matters.
+- [x] resolved (2026-12-05) — **VDISPLAY** a virtual FHD monitor at 100% for the built-window checks, since the FHD
+  screen they run on is to be replaced by a second 4K at 200% (the maintainer). The Virtual Display Driver (IddCx 1.11)
+  never brought its monitor up on this Windows 10 and was uninstalled. The maintainer installed nomi-san's parsec-vdd
+  (Parsec's signed driver). `scripts/built_window/vdisplay.py on` adds a 1920x1080 monitor at the primary's top-right
+  corner, kept alive by a detached keeper's pings; `off` removes it, and no administrator rights are needed. `gui.py
+  place`, which `launch.py` runs, prefers that monitor. Seen working: the app's window opened on it at 96 dpi and its
+  capture was clean. Its SWE-2.1 round joins `S1scripts1205`.
 - [x] resolved (2026-12-05) — **launchguard** PES 2021 refused every save as "data from a different version" while the
   game's CPK list (`download/DpFileList.bin`) named `4cc_90_test.cpk` and `download/` lacked it: SE-GUI-34's compile had run
   with `--no-deploy`. A bisect over eight saves (`.tmp/segui34/run_bisect/`) cleared every value the save editor wrote, and
@@ -8851,9 +8858,9 @@ points there.
   (`scripts/ingame/game_test.py`).
   - [ ] **S1scripts1205** the one SWE-2.1 round owed by three scripts of mine: this guard; the Stop hook
     `~/.claude/tools/compact_check.py` with its test (claude-config-share `a5d7c5c`), which blocks a turn ending with the
-    compaction sentinel under 300K once; and `scripts/built_window/launch.py` running `gui.py place`, which now does
-    nothing for a window already on a monitor at 100% (the maintainer asked for it on 2026-12-05, after a window opened on the
-    scaled 4K main monitor)
+    compaction sentinel under 300K once; `scripts/built_window/launch.py` running `gui.py place` (the maintainer asked for
+    it on 2026-12-05, after a window opened on the scaled 4K main monitor); and `scripts/built_window/vdisplay.py`
+    (`VDISPLAY`), with `place` preferring its monitor
 - resolved (2026-12-04) — **GLOVES17**: on PES 2017 a compiled outfield player with the game's own face has bare hands,
   whatever gloves he brings. The game does it, and no PES 2015 to 2017 export on record gives such a player gloves, so
   the compiler stays as it is (`docs/spec/aesthetics_export/player_folders.md`, "`ingame_face` marker"). Shots in
