@@ -37,8 +37,8 @@ One line per piece of work in flight; the items below hold the detail.
   `f380aa61`, with no mutation survivor; one more follows the rounds' fixes. The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 - The game checks on PES 2019 and 2021 (`0.0.2-pes19`): PES 2019's and the referees' marker on PES 2021 are done; RD-65 is
-  checked for gloves (`ef3cd1cb4` on `sk/findings`); RD-27 is checked, on PES 17 too (`RD27/look17`). This PC's lane is
-  released.
+  checked for gloves (`ef3cd1cb4` on `sk/findings`); RD-27 is checked, on PES 17 too (`RD27/look17`). SE-GUI-34 in the
+  patch's form is checked on PES 2021; PES 2019 comes next (`SEGUI34p19`).
 - Counter Target never takes the keeper as its target (`cttarget`): built and committed on `sk/cttarget`, its SWE-2.1 round
   `S1cttarget` and Astra's `A1cttarget` ruled, the fixes `a1r` committed, the built window matches the draft (`look`);
   the branch merges after 0.0.3's cut.
@@ -5606,8 +5606,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       unstripped save shows the compiled look in Edit mode, boots and gloves included, on a
       player whose base copy named another and on one whose edit flags were clear
       (`scripts/ingame/`, saves backed up); with it, the FoxDen gloves issue rechecked, and
-      SE-GUI-34 proved again in its patch form (a `SE-GUI-34 manual: checked` line). Look:
-      Pending looks, for SE-GUI-34 alone now
+      SE-GUI-34 proved again in its patch form (a `SE-GUI-34 manual: checked` line). Left: SE-GUI-34 on PES 2019
+      (`SEGUI34p19`), the version the cups target first; the scenario named PES 21 only because its first check, in
+      0.0.1h, ran there.
+      - [ ] **SEGUI34p19** SE-GUI-34 on PES 2019 (`E:/PES2019`, a local install), the same cases as on PES 2021, built
+        from `.tmp/pes19patch/`'s base save; the scenario then names PES 19
+      - SE-GUI-34 manual: checked (2026-12-05, PES 2021, `.tmp/segui34/run2/findings.md`, its hair and eye crops looked
+        at). /out/'s player 5 had long red hair, blue irises and a moved jaw slider in his record, and the Save editor's
+        window generated his two files from it. His record was then changed to short blond hair and green irises, and the
+        folder was compiled and patched. Edit mode shows him with long red hair and blue irises. Player 6, given the second
+        look outside the patch, shows short blond hair and green irises; player 7, untouched, keeps his brown.
       - [x] **look** the compiled look on three players of /out/: one with clear edit flags, one whose base copy named
         another, one with the flags set; a fourth, untouched, for comparison.
         - PES 2017 (2026-12-04, `.tmp/lead/ingame_patch/findings.md`): the skin, the face and the boots show on all three. The
@@ -8364,7 +8372,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   Launch from that folder:
   `launchcheck.py astra && run_detached.py --in <folder> <folder>/.tmp/<round>.run.log python
   ~/.claude/skills/duck/duck.py --reviewer astra <folder>/.tmp/<round>.md`, then a probe counting `^exit` in its run log.
-  The first drafts (`a1held.md`, and `a1findings.md` in `sk_squad_s3b/.tmp/`) are the model for the briefs' wording
+  The first drafts (`a1held.md`, and `a1findings.md` in `sk_squad_s3b/.tmp/`) are the model for the briefs' wording.
+  The ranges were checked against git before any round (2026-12-05, `.tmp/lead/verify_held_rounds.py`, after the overseer's
+  firing 203). The held rounds' bases are their merge bases with main, their heads the branches' tips, and every diff file
+  matches. The findings slices hold every commit of `sk/findings` but its 13 merges and two docs commits. Only one of the
+  merges resolves a conflict, in a spec's text. The mips slices hold `sk/mips`'s own commits; its merge of main resolves
+  only plan text.
   - [ ] **A1findings** `sk/findings`, by its slices: `marker` (the referees' marker on collar 255, `842fdbec1` to
     `6a6e40823` but `cdadd78f0`), `collars` (`0ccfaa880`, `0325c52b9`, `9e1ecf8c0`), `kitconfigs` (`d97da18cd`,
     `4edfaf406`), `conflict` (`ad2db5171`, `8026cc9a1`), `fmdl` (`1f594ccca`, `44564e8d5`), `variants` (`d1ecc2b87`), `kits`
@@ -8786,9 +8799,6 @@ list when its finding or `manual:` line lands in its step. Those only the mainta
 are cards in `docs/maintainer/tasks.html` (since 2026-11-15; a step line's "Pending looks" for
 one of them means that page).
 
-- SE-GUI-34 in the patch's form: a PES 21 player's generated face, compiled and patched, shown over a changed record; PES 2021;
-  8.36d; harness. The rest of 8.36d's look is done (its step says what each version showed). A PES 2021 run needs a copy of
-  the game off the external drive: `.tmp/lead/pes21_lean_copy.py go`, removed by `.tmp/lead/remove_pes21_copy.py --do`
 - The Friendlies compiled with `--legacy-ids` (`4cc_90_test.cpk` and the patched save), boots
   and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness
 - A team's home stadium id (the u16 at +6) edited by the Save editor shows as that stadium in
@@ -8821,6 +8831,19 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- [ ] open — **CTXLOAD** the lead's context right after its post-compaction routine is about 130K tokens, which looks
+  more than it needs (the maintainer, 2026-12-05). After the next compaction's routine, measure it
+  (`context_usage.py --session <id>`) and find which large parts are loaded, such as hook outputs, skills restored whole
+  and the files the routine reads. Then propose what can go without losing anything the work needs: low-hanging large
+  parts only, nothing cut that matters.
+- [x] resolved (2026-12-05) — **launchguard** PES 2021 refused every save as "data from a different version" while the
+  game's CPK list (`download/DpFileList.bin`) named `4cc_90_test.cpk` and `download/` lacked it: SE-GUI-34's compile had run
+  with `--no-deploy`. A bisect over eight saves (`.tmp/segui34/run_bisect/`) cleared every value the save editor wrote, and
+  with the CPK in place the save opened. `game.py launch` now refuses such an install and names the missing CPK
+  (`scripts/ingame/game_test.py`).
+  - [ ] **S1scripts1205** the one SWE-2.1 round owed by two scripts of mine: this guard, and the Stop hook
+    `~/.claude/tools/compact_check.py` with its test (claude-config-share `a5d7c5c`), which blocks a turn ending with the
+    compaction sentinel under 300K once
 - resolved (2026-12-04) — **GLOVES17**: on PES 2017 a compiled outfield player with the game's own face has bare hands,
   whatever gloves he brings. The game does it, and no PES 2015 to 2017 export on record gives such a player gloves, so
   the compiler stays as it is (`docs/spec/aesthetics_export/player_folders.md`, "`ingame_face` marker"). Shots in

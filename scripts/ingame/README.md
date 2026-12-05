@@ -115,7 +115,10 @@ Run every command from the repository root. Screenshots go under `.tmp/` (gitign
      wraps to Load, whose `a` asks to erase the edit data (B declines). A sequence that
      drifts into a training drill is left with `start`, `down:5 a`, `right a` (Top Menu). A
      save the game refuses ("data from a different version", shown on opening Edit) starts
-     the first-run "General Rigging" setup at launch instead of the top menu.
+     the first-run "General Rigging" setup at launch instead of the top menu. PES 2021 shows
+     that refusal for every save while `download/DpFileList.bin` lists a CPK the folder lacks
+     (a test slot a `--no-deploy` compile left empty), so `launch` refuses such an install and
+     names the missing CPK.
    - **PES 19, the same view**, from the title screen, which takes no press for about 25 seconds after
      `launch` returns (start the first `pad` with `wait:25`): `a wait:6` (top menu), `rb:4 wait:2` (Extras),
      `a wait:5` (Edit, behind an "Image List" box), `a wait:4` (dismisses it), `a wait:3` (Players),
