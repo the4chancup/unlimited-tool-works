@@ -13,9 +13,9 @@ the GPU draws (a texture's sampling, a font's hinting, the window's own scaling)
 | `launch.py` | starts the portable copy detached, in its own folder |
 | `gui.py` | `info`, `click`, `move`, `drag`, `wheel`, `hwheel`, `keys`, `type`, `shot`/`wshot`, `burst`, `open`/`folder`/`cancel` for the app's own dialogs, `size`/`maximize`, `place`, `close` |
 
-When the primary monitor is scaled (this machine's 4K runs at 200%), run `gui.py place` right
-after `launch.py`: it moves the window onto a monitor at 100%, where `gui.py`'s points are the
-capture's pixels. On the scaled monitor a click lands at half the point given.
+When the window opens on a scaled monitor (this machine's 4K runs at 200%), `launch.py` moves
+it onto a monitor at 100% (`gui.py place`), where `gui.py`'s points are the capture's pixels. On
+the scaled monitor a click lands at half the point given.
 
 Each script's docstring has its exact usage. The portable copy is the folder `UTW_APP` names,
 `.tmp/0_0_1s4t_v2/app` by default (its `data/settings.toml` is the copy's own, so a check never

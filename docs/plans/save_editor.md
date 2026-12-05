@@ -3859,13 +3859,13 @@ SE-GUI-33  GIVEN a player whose record has hair length 5 and iris 7
                 disabled; GIVEN him with that value valid and a lip size stored 15, past -7
                 to 7, the other way round, the in-game face dialog showing
                 `face.lip_size: 8 is outside -7 to 7`
-SE-GUI-34  manual  GIVEN a PES 21 player whose record has a non-default in-game face (long red
-                         hair, blue iris, a slider moved), his settings.toml and
+SE-GUI-34  manual  GIVEN a PES 19 player whose record has a non-default in-game face (long red
+                         hair, green iris, a slider moved), his settings.toml and
                          ingame_face.toml the view generated from it, then his record changed
-                         to another non-default look (short blond hair, green iris), the
-                         folder compiled into the test slot and its patch applied to the save
-                   WHEN he is opened in PES 21's Edit mode
-                   THEN he has the generated look (long red hair, blue iris), neither the
+                         to another non-default look (short blond hair, blue iris), the
+                         folder compiled and its patch applied to the save
+                   WHEN he is opened in PES 19's Edit mode
+                   THEN he has the generated look (long red hair, green iris), neither the
                         changed record's nor the default face
 SE-GUI-20  withdrawn: no save is stripped, so no Strip again window opens (step 8.36b)
 SE-GUI-21  manual  GIVEN the save's game running

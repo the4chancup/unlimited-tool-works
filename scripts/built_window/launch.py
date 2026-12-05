@@ -1,8 +1,11 @@
 """Start the portable copy detached (its own folder as the working directory, so it reads its
-own settings) and give its window time to appear. The copy is the folder `UTW_APP` names,
-`.tmp/0_0_1s4t_v2/app` by default. Run: python scripts/built_window/launch.py"""
+own settings), give its window time to appear, and move it onto a monitor at 100% scaling when
+it opened on a scaled one (`gui.py place`): `gui.py`'s points are pixels only there. The copy
+is the folder `UTW_APP` names, `.tmp/0_0_1s4t_v2/app` by default.
+Run: python scripts/built_window/launch.py"""
 import os
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -16,3 +19,4 @@ subprocess.Popen([str(APP / "UTW.exe")], cwd=APP, creationflags=0x00000008 | 0x0
                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(4)
 print("started")
+subprocess.run([sys.executable, str(Path(__file__).with_name("gui.py")), "place"], check=True)

@@ -35,9 +35,9 @@ Usage:
   gui.py cancel                       cancel the app's open dialog
   gui.py size W H | maximize          resize (outer size) or maximize the window
   gui.py place                        move the window onto a monitor at 100% scaling (96 dpi),
-                                      at the bottom of the z-order; run it right after launch
-                                      when the primary monitor is scaled, since this script's
-                                      points are pixels only at 96 dpi
+                                      at the bottom of the z-order, unless it is on one
+                                      already; launch.py runs it, since this script's points
+                                      are pixels only at 96 dpi
 
 With two windows of the copy open, UTW_PID=<pid> picks the one each command acts on.
 """
@@ -390,6 +390,8 @@ elif cmd == "size":
     assert user32.SetWindowPos(HWND, None, 0, 0, int(args[0]), int(args[1]), 0x0002 | 0x0004)
     time.sleep(0.8)
     print(f"outer size {args[0]}x{args[1]}")
+elif cmd == "place" and user32.GetDpiForWindow(HWND) == 96:
+    print("already on a monitor at 100% scaling")
 elif cmd == "place":
     # Monitors and positions in physical pixels for this call: unaware, Windows scales them.
     user32.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))  # PER_MONITOR_AWARE_V2
