@@ -9,8 +9,8 @@ use std::sync::{Arc, Mutex};
 use sha2::{Digest, Sha256};
 
 use crate::{
-    CachePolicy, ConvertError, Decoded, LevelSource, SourceFormat, SourceHash, Target, dds,
-    source_hash, with_levels,
+    BlockCodec, CachePolicy, ConvertError, Decoded, LevelSource, SourceFormat, SourceHash, Target,
+    TextureRole, dds, source_hash, with_levels,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -192,8 +192,8 @@ fn decode_levels_and_convert(
     alpha: &[u8],
     target: Target,
 ) -> Result<Vec<u8>, ConvertError> {
-    let texture = crate::decode(bytes, format)?;
-    let images = files
+    let mut texture = crate::decode(bytes, format)?;
+    let mut images = files
         .iter()
         .enumerate()
         .map(|(index, file)| {
@@ -203,6 +203,12 @@ fn decode_levels_and_convert(
             })
         })
         .collect::<Result<Vec<Decoded>, _>>()?;
+    if target.role == TextureRole::Normal {
+        bc3_normal_x_in_red(&mut texture);
+        for image in &mut images {
+            bc3_normal_x_in_red(image);
+        }
+    }
     let sources = files
         .iter()
         .zip(&images)
@@ -213,4 +219,183 @@ fn decode_levels_and_convert(
         .collect::<Vec<_>>();
     let textured = with_levels(texture, &sources, alpha)?;
     crate::convert(&textured, target)
+}
+
+/// A BC3 image bound for a normal-role target is stored in the DXT5nm
+/// layout — X in alpha, Y in green, red a value the shader does not read —
+/// but the normal-map encode reads X from red. Every level's red takes its
+/// alpha's value first. An image whose blocks are not BC3 (a raster decode,
+/// BC5) already carries X in red.
+fn bc3_normal_x_in_red(decoded: &mut Decoded) {
+    if !matches!(
+        decoded.blocks.as_ref().map(|blocks| blocks.codec),
+        Some(BlockCodec::Bc3)
+    ) {
+        return;
+    }
+    for mip in &mut decoded.mips {
+        for texel in mip.as_chunks_mut::<4>().0 {
+            texel[0] = texel[3];
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use pes_version::{Engine, PesVersion};
+
+    use super::*;
+    use crate::{BlockCodec, TextureRole, encode_png};
+
+    /// BC3's error on a flat texel: the color endpoints quantize to 565 and
+    /// the alpha block interpolates a ramp, so a flat value can land a few
+    /// steps off. 16 bounds that and stays far below the 40-against-200 gap
+    /// these tests read.
+    const BC3_TOLERANCE: u8 = 16;
+
+    fn target(version: PesVersion, role: TextureRole) -> Target {
+        Target {
+            version,
+            role,
+            keep_uncompressed: false,
+        }
+    }
+
+    /// A `side` x `side` texture of one flat texel, encoded to a BC3 DDS with
+    /// its whole chain generated. `texel` is what `decode` reads back: the
+    /// DXT5nm layout a normal-map source is stored in carries X in alpha and
+    /// Y in green.
+    fn bc3_dds(texel: [u8; 4], side: u32) -> Vec<u8> {
+        let decoded = Decoded {
+            width: side,
+            height: side,
+            mips: vec![texel.repeat((side * side) as usize)],
+            blocks: None,
+            authored_mips: false,
+            uncompressed: false,
+        };
+        crate::encode_dds(&decoded, BlockCodec::Bc3).unwrap()
+    }
+
+    /// A `side` x `side` PNG of one flat texel.
+    fn png(texel: [u8; 4], side: u32) -> Vec<u8> {
+        encode_png(&texel.repeat((side * side) as usize), side, side).unwrap()
+    }
+
+    /// `bytes` in `format` giving level 2, named as a member would name it.
+    fn level_file<'a>(bytes: &'a [u8], format: SourceFormat) -> LevelFile<'a> {
+        LevelFile {
+            levels: 2..=2,
+            bytes,
+            format,
+            name: "body_mip2",
+        }
+    }
+
+    /// The texture `bytes` converted for `target` with `files` as its level
+    /// files and no alpha list, decoded back to its mips.
+    fn convert_levels(
+        bytes: &[u8],
+        format: SourceFormat,
+        files: &[LevelFile],
+        target: Target,
+    ) -> Decoded {
+        let out = Converter::new()
+            .convert_levels(bytes, format, files, &[], target, CachePolicy::Use)
+            .unwrap();
+        let out_format = match target.version.engine() {
+            Engine::PreFox => SourceFormat::Dds,
+            Engine::Fox => SourceFormat::Ftex,
+        };
+        crate::decode(&out, out_format).unwrap()
+    }
+
+    /// Every texel's `channel` of `mip` within `BC3_TOLERANCE` of `expected`.
+    fn assert_channel(mip: &[u8], channel: usize, expected: u8) {
+        for texel in mip.as_chunks::<4>().0 {
+            assert!(
+                texel[channel].abs_diff(expected) <= BC3_TOLERANCE,
+                "channel {channel}: {texel:?} is not within {BC3_TOLERANCE} of {expected}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_bc3_normal_texture_gives_its_levels_x_from_alpha() {
+        // Pre-Fox DXT5nm: Y in every color channel, X in alpha.
+        let texture = bc3_dds([200, 200, 200, 40], 16);
+        let level_png = png([90, 160, 0, 255], 8);
+        let files = [level_file(&level_png, SourceFormat::Png)];
+        let decoded = convert_levels(
+            &texture,
+            SourceFormat::Dds,
+            &files,
+            target(PesVersion::Pes17, TextureRole::Normal),
+        );
+        for (mip, (x, y)) in decoded
+            .mips
+            .iter()
+            .take(3)
+            .zip([(40, 200), (40, 200), (90, 160)])
+        {
+            assert_channel(mip, 3, x);
+            assert_channel(mip, 1, y);
+        }
+    }
+
+    #[test]
+    fn a_bc3_normal_texture_on_a_fox_target_gives_its_levels_x_from_alpha() {
+        // Fox DXT5nm: red 255, blue 0, Y in green, X in alpha.
+        let texture = bc3_dds([255, 200, 0, 40], 16);
+        let level_png = png([90, 160, 0, 255], 8);
+        let files = [level_file(&level_png, SourceFormat::Png)];
+        let decoded = convert_levels(
+            &texture,
+            SourceFormat::Dds,
+            &files,
+            target(PesVersion::Pes21, TextureRole::Normal),
+        );
+        for (mip, (x, y)) in decoded
+            .mips
+            .iter()
+            .take(3)
+            .zip([(40, 200), (40, 200), (90, 160)])
+        {
+            assert_channel(mip, 3, x);
+            assert_channel(mip, 1, y);
+        }
+    }
+
+    #[test]
+    fn a_bc3_level_file_gives_its_level_x_from_alpha() {
+        let texture = bc3_dds([200, 200, 200, 40], 16);
+        let level_dds = bc3_dds([160, 160, 160, 90], 8);
+        let files = [level_file(&level_dds, SourceFormat::Dds)];
+        let decoded = convert_levels(
+            &texture,
+            SourceFormat::Dds,
+            &files,
+            target(PesVersion::Pes17, TextureRole::Normal),
+        );
+        assert_channel(&decoded.mips[0], 3, 40);
+        assert_channel(&decoded.mips[2], 3, 90);
+        assert_channel(&decoded.mips[2], 1, 160);
+    }
+
+    #[test]
+    fn a_bc3_colour_texture_keeps_its_channels() {
+        let texture = bc3_dds([200, 200, 200, 40], 16);
+        let level_png = png([90, 160, 0, 255], 8);
+        let files = [level_file(&level_png, SourceFormat::Png)];
+        let decoded = convert_levels(
+            &texture,
+            SourceFormat::Dds,
+            &files,
+            target(PesVersion::Pes17, TextureRole::Color),
+        );
+        assert_channel(&decoded.mips[0], 0, 200);
+        assert_channel(&decoded.mips[0], 3, 40);
+        assert_channel(&decoded.mips[2], 0, 90);
+        assert_channel(&decoded.mips[2], 3, 255);
+    }
 }

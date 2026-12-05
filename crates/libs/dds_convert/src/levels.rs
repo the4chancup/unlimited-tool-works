@@ -156,4 +156,14 @@ mod tests {
         let result = with_levels(flat(4, &[RED]), &[source(1..=1, &broken)], &[]);
         assert!(matches!(result, Err(ConvertError::InvalidDecoded(_))));
     }
+
+    #[test]
+    fn the_alpha_list_fades_every_generated_level_from_the_unmultiplied_chain() {
+        // A flat alpha of 127 fades once to 63 on every level: the smaller
+        // levels are generated from the unfaded top level, so a version that
+        // faded the top level first would halve them again to 31.
+        let levels = with_levels(flat(16, &[[200, 0, 0, 127]]), &[], &[127]).unwrap();
+        let alphas: Vec<u8> = colors(&levels).iter().map(|color| color[3]).collect();
+        assert_eq!(alphas, vec![63; 5]);
+    }
 }
