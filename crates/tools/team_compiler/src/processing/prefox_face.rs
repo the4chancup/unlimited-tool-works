@@ -50,7 +50,7 @@ use crate::plan::{ENVIRONMENT_MAP_STEM, ModelFolder};
 use crate::texture_lookup::{self, TextureFolders, TexturePlace};
 use crate::user_face_xml::{
     Child, FaceFiles, HAIR_MATERIAL, HAIR_MODELS, ModelElement, Reference, UNIFORM_COMMON,
-    UserFaceXml, loaded_by_name, parse, reference, resolve, variant_of,
+    UserFaceXml, hair_file, loaded_by_name, parse, reference, resolve, variant_of,
 };
 
 /// The `face.xml` type the game loads a player's face model as. A face whose models include
@@ -544,9 +544,10 @@ fn model_variant_missing(reference: &str, kit: u8, copied: &str) -> Finding {
 ///
 /// A face with a `face.xml` (`ModelFolder::face_xml`), the member's own or the one of the
 /// shared face he links, has no generated xml: the textures are read as above, and the xml is
-/// written back by `user_xml_face`, which packs only the models and `.mtl` files its
-/// references name, under the names they give, a `kitN` reference's set completed against
-/// `kit_numbers` too (`spec/team_compiler/messages.md` "User-supplied face.xml"). No
+/// written back by `user_xml_face`, which packs only the hair the game loads by name and the
+/// models and `.mtl` files its references name, under the names they give, a `kitN`
+/// reference's set completed against `kit_numbers` too
+/// (`spec/team_compiler/messages.md` "User-supplied face.xml"). No
 /// model of the source holding the xml is typed by its name, split or listed by kit there; the
 /// hand split is not planned for such a face. Beside a shared face's xml, each of the player's
 /// own models the xml does not name (`names_model`) takes the route above, its generated entry
@@ -1465,15 +1466,13 @@ impl<'a> XmlFace<'a> {
     }
 
     /// Packs the hair the face holds, the player's own files before his linked shared face's,
-    /// under the names the game loads it by (`loaded_by_name`), from `files`. A `hair.mtl` that
-    /// stands for a `Common/` one is left out: the game looks for it in the face alone.
+    /// under the names the game loads it by (`hair_file`), from `files`.
     fn pack_hair(&mut self, files: &mut TaskFiles) -> Result<(), TaskFailure> {
         let model = FileKind::Model(ModelFormat::PesModel);
         let mut wanted = vec![(HAIR_MATERIAL, FileKind::Mtl)];
         wanted.extend(HAIR_MODELS.map(|name| (name, model)));
         for (name, kind) in wanted {
-            let found = resolve(&Reference::Local(name.to_owned()), &self.named, kind);
-            if let Some(file) = found.filter(|file| !is_common_file(&file.path)) {
+            if let Some(file) = hair_file(name, kind, &self.named) {
                 self.pack(file, name, files)?;
             }
         }

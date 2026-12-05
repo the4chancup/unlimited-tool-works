@@ -13,6 +13,7 @@ use pes_version::PesVersion;
 
 use crate::common::Sandbox;
 use crate::compile::{cpk_entries, pes21_settings, tracer_kit};
+use crate::conversion::edited_card;
 use crate::models::{face_diff_fixture, template};
 use crate::prefox_faces::{
     CLEAN, card_materials, card_model, common_output, compile_pes17, complete_pes17, entries_under,
@@ -1002,8 +1003,11 @@ fn the_hair_the_game_loads_by_name_is_packed_though_the_member_s_xml_does_not_li
         &face_xml(&[FACE_HIGH]),
     );
     let player = format!("exports/{export}/Players/05 - A");
-    sandbox.write(&format!("{player}/Hair_High_win32.model"), &card_model());
-    sandbox.write(&format!("{player}/hair_d_win32.model"), &card_model());
+    // Each model's bytes are its own.
+    let [high, low] =
+        [0.01, 0.02].map(|x| edited_card(|model| model.meshes[0].vertices.positions[0][0] += x));
+    sandbox.write(&format!("{player}/Hair_High_win32.model"), &high);
+    sandbox.write(&format!("{player}/hair_d_win32.model"), &low);
     sandbox.write(&format!("{player}/hair.mtl"), &materials_naming("strand"));
     sandbox.write(&format!("{player}/strand.dds"), &small_dds());
 
@@ -1021,6 +1025,8 @@ fn the_hair_the_game_loads_by_name_is_packed_though_the_member_s_xml_does_not_li
             "hair_high_win32.model"
         ]
     );
+    assert_eq!(face["hair_high_win32.model"], high);
+    assert_eq!(face["hair_d_win32.model"], low);
     // The hair's texture is named where the face's is.
     assert_eq!(
         sampler_paths(&face["hair.mtl"]),
