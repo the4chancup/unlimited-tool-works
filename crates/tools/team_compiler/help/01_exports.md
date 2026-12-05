@@ -92,7 +92,8 @@ own, to make a part fade or change with the distance:
   4, and `_mip3+` level 3 and every smaller one. The image can be any size: it is resized to each level.
 - `_mips_alpha` and a list of values at the end of the texture's own name fade its levels one by one, 255 keeping a level as it is
   and 0 making it invisible: `body_mips_alpha255-255-127-0.png` keeps levels 0 and 1, makes level 2 half transparent and every
-  smaller level invisible. Models still name it `body`. A normal map cannot be faded this way.
+  smaller level invisible. A level given by a `_mip` image is used as drawn, not faded. Models still name it `body`. A normal
+  map cannot be faded this way.
 
 **Textures that change with the kit**
 

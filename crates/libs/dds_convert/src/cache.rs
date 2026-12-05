@@ -67,7 +67,7 @@ impl Converter {
     /// ([`crate::with_levels`]), converted for `target`, cached under a key covering
     /// the texture's and every file's bytes, their levels and `alpha`. Unlike
     /// [`Converter::convert`] there is no pass-through: the texture's own blocks are
-    /// dropped with its authored levels.
+    /// dropped, and its authored levels too when `files` is not empty.
     pub fn convert_levels(
         &self,
         bytes: &[u8],

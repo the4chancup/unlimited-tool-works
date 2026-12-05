@@ -476,6 +476,7 @@ fn mip_level_findings_and_their_dispositions() {
 // An invalid level file is no level file anywhere but its finding: under `pass_through`
 // it converts and is written as an ordinary texture of its own stem, and the deep pass
 // holds it to the ordinary size rule.
+// TC-TEX-27
 #[test]
 fn an_invalid_level_file_is_an_ordinary_texture_under_pass_through() {
     let sandbox = Sandbox::new("mip_levels_invalid_passthrough");
@@ -528,6 +529,7 @@ fn an_invalid_level_file_is_an_ordinary_texture_under_pass_through() {
     }
 }
 
+// TC-TEX-27
 #[test]
 fn an_invalid_level_file_is_held_to_the_size_rule() {
     let sandbox = Sandbox::new("mip_levels_invalid_size");
@@ -583,6 +585,7 @@ fn write_linked_jessie(sandbox: &Sandbox, export: &str, link: &str, files: &[(&s
 }
 
 // A `.common` link naming a `Common/` texture also reaches the `_mip` files beside it.
+// TC-TEX-29
 #[test]
 fn a_texture_link_brings_the_mip_files_beside_its_target() {
     let sandbox = Sandbox::new("mip_levels_link");
@@ -613,6 +616,7 @@ fn a_texture_link_brings_the_mip_files_beside_its_target() {
 }
 
 // An invalid `_mip` file beside a linked texture reaches the member as its finding.
+// TC-TEX-29
 #[test]
 fn a_texture_link_brings_an_invalid_level_file_for_its_finding() {
     let sandbox = Sandbox::new("mip_levels_link_invalid");
@@ -640,6 +644,7 @@ fn a_texture_link_brings_an_invalid_level_file_for_its_finding() {
 
 // A link brings its target's `_mip` files only: an unrelated `_mip` file of the
 // directory, with no texture of its stem, is not read and not packed.
+// TC-TEX-29
 #[test]
 fn a_texture_link_brings_only_the_targets_own_level_files() {
     let sandbox = Sandbox::new("mip_levels_link_unrelated");
@@ -664,6 +669,7 @@ fn a_texture_link_brings_only_the_targets_own_level_files() {
 
 // A link naming an alpha-named `Common/` texture also reaches the `_mip` files of its
 // base beside it.
+// TC-TEX-29
 #[test]
 fn a_texture_link_brings_the_mip_files_of_an_alpha_named_target() {
     let sandbox = Sandbox::new("mip_levels_link_alpha");
