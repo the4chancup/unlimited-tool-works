@@ -52,6 +52,7 @@ import ctypes
 import ctypes.wintypes as wt
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -192,10 +193,29 @@ def window_or_die(game: dict[str, str]) -> tuple[int, str]:
     return win
 
 
+def missing_cpks(install_dir: str) -> list[str]:
+    """The CPKs the install's `download/DpFileList.bin` lists that its `download/` folder lacks.
+    With one missing, PES 2021 refuses every save's edit data on opening Edit as "from a
+    different version", which reads as a fault of the save under test. An install with no list
+    lacks none."""
+    download = os.path.join(install_dir, "download")
+    listing = os.path.join(download, "DpFileList.bin")
+    if not os.path.isfile(listing):
+        return []
+    with open(listing, "rb") as f:
+        names = [name.decode("ascii") for name in re.findall(rb"[\w.-]+\.cpk", f.read())]
+    return [name for name in names if not os.path.isfile(os.path.join(download, name))]
+
+
 def cmd_launch(game: dict[str, str]) -> None:
     if pids_of(game["proc"]):
         raise SystemExit(f"{game['proc']} is already running")
     cwd = game["dir"]
+    missing = missing_cpks(cwd)
+    if missing:
+        raise SystemExit(f"{cwd}/download/DpFileList.bin lists CPKs the folder lacks: {', '.join(missing)}; "
+                         "deploy the compile (or install.py the test slot) first, since the game refuses "
+                         "every save's edit data while one is missing")
     if game["sider"] and not pids_of("sider.exe"):
         sider = f"{cwd}/{game['sider']}"
         subprocess.Popen([sider], cwd=os.path.dirname(sider), creationflags=subprocess.DETACHED_PROCESS)
