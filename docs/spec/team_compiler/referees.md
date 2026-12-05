@@ -123,8 +123,9 @@ needed:
   games draw a model under such an ID (in game, 255 on PES 2017 and PES 2019, 200 on PES 2021);
 - on Fox the refs CPK carries the marker model as that collar, bundled with the compiler like the
   other referee templates. Its file is `referee_collar_255.fmdl`, the prefix the games' own referee
-  collars have, so it takes no collar from the teams. With a different model in each file, PES
-  2019's referees drew that one and not `collar_255.fmdl` (in game, 2026-12-04).
+  collars have, so it takes no collar from the teams. With a different model in each file, the
+  referees of PES 2019 and PES 2021 drew that one and not `collar_255.fmdl` (in game, 2026-12-04
+  and 2026-12-05).
 
   On pre-Fox the refs CPK carries the marker texture as the template tree's
   `parts/referee/incom_bsm.dds`, in place of the tree's file. That is the texture of the prop
