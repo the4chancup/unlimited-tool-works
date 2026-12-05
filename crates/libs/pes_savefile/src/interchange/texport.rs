@@ -1,7 +1,8 @@
 //! `Texport`: PES's own in-game team export/import format. Two eras:
 //!
-//! - 18-21 `.ted`: a 0x50 plaintext header, a 32-byte XOR key at 0x30, then
-//!   the save's own team, roster, tactics and player records concatenated
+//! - 18-21 `.ted`: a 0x50 plaintext header, a 32-byte XOR key at 0x30 (the
+//!   body's SHA-256), then the save's own team, roster, tactics and player
+//!   records concatenated
 //!   (sizes in `schema/texport.rs`, measured on real 18-21 files).
 //! - 15-17 `TEXPORT00000000`: a whole savefile container; the team, roster,
 //!   tactics and player records' payload offsets are
@@ -14,6 +15,7 @@
 //! retained plaintext/container.
 
 use pes_version::PesVersion;
+use sha2::{Digest, Sha256};
 
 use crate::codec::{
     CodecError, read_player, read_player_into, read_roster_into, read_tactics_into, read_team,
@@ -207,6 +209,14 @@ fn crypt(bytes: &[u8], layout: &TexportLayout) -> Vec<u8> {
         k = (k + 1) % 0x20;
     }
     out
+}
+
+/// Writes an 18-21 plaintext's key: the SHA-256 of the body from 0x50 to the
+/// file's end, as in every file the game writes. The game checks it, and
+/// refuses a file whose key is anything else.
+fn seal(plain: &mut [u8]) {
+    let digest = Sha256::digest(&plain[HEADER..]);
+    plain[KEY..HEADER].copy_from_slice(&digest);
 }
 
 /// Whether the decrypted candidate's team, roster and tactics records carry
@@ -413,21 +423,20 @@ fn lay_records(
     )
 }
 
-/// A fresh 18-21 plaintext: the layout's header, the key `salt[..32]`, the
-/// records (`lay_records`), a zero 660-byte block and the tail.
+/// A fresh 18-21 plaintext: the layout's header, the records
+/// (`lay_records`), a zero 660-byte block and the tail. The key stays zero
+/// until `to_bytes` seals the file.
 fn ted_plaintext(
     version: PesVersion,
     team: &TeamEntry,
     records: &TeamRecords<'_>,
     players: &[(&PlayerEntry, &[u8])],
-    salt: &[u8; 320],
 ) -> Result<Vec<u8>, TexportError> {
     let schema = schema_for(version);
     let layout = texport_layout(version).ok_or(TexportError::NoTemplate(version))?;
     let off = Offsets::of(layout, schema);
     let mut plain = vec![0u8; layout.size];
     plain[..KEY].copy_from_slice(&layout.header);
-    plain[KEY..HEADER].copy_from_slice(&salt[..32]);
     plain[layout.size - TAIL..].copy_from_slice(&layout.tail);
     lay_records(&mut plain, &off, schema, team, records, players)?;
     Ok(plain)
@@ -646,24 +655,21 @@ impl Texport {
     /// the codec does not model keeps the save's value. The coach block is
     /// `records.coach` as it is (`NoCoach` when it is `None`); a record of
     /// the wrong size is `RecordSize`. Around the records, on 18-21 the
-    /// layout's header, a zero 660-byte block and the tail, with a key from
-    /// `salt[..32]`; on 17 a PES 2017 container around `PES17`'s payload
-    /// template. `serial` is the writer's serial a 15-17 container carries
-    /// (the open save's, `EditFile::serial`); it is unused on 18-21, as
-    /// `to_bytes` leaves `salt` unused there. 15 and 16 are `NoTemplate`:
-    /// write by reading a real file and replacing its team and players
-    /// (`team_mut`/`players_mut`).
+    /// layout's header, a zero 660-byte block and the tail; on 17 a PES 2017
+    /// container around `PES17`'s payload template. `serial` is the writer's
+    /// serial a 15-17 container carries (the open save's, `EditFile::serial`);
+    /// it is unused on 18-21. 15 and 16 are `NoTemplate`: write by reading a
+    /// real file and replacing its team and players (`team_mut`/`players_mut`).
     pub fn new(
         version: PesVersion,
         team: &TeamEntry,
         records: &TeamRecords<'_>,
         players: &[(&PlayerEntry, &[u8])],
-        salt: &[u8; 320],
         serial: &[u8],
     ) -> Result<Texport, TexportError> {
         let file = match version {
             PesVersion::Pes18 | PesVersion::Pes19 | PesVersion::Pes20 | PesVersion::Pes21 => {
-                File::Ted(ted_plaintext(version, team, records, players, salt)?)
+                File::Ted(ted_plaintext(version, team, records, players)?)
             }
             PesVersion::Pes17 => File::Old(pes17_container(team, records, players, serial)?),
             PesVersion::Pes15 | PesVersion::Pes16 => {
@@ -724,8 +730,8 @@ impl Texport {
     }
 
     /// The records re-encoded into the plaintext (unmodeled bytes as read),
-    /// then encrypted: XOR with the file's own key on 18-21 — `salt` is
-    /// unused on that path — the container with `salt` on 15-17, whose
+    /// then encrypted: on 18-21 XOR with the key `seal` writes, the body's
+    /// own digest, `salt` unused; on 15-17 the container with `salt`, whose
     /// description takes the team's name at 0x80, the name the game lists.
     pub fn to_bytes(&self, salt: &[u8; 320]) -> Result<Vec<u8>, TexportError> {
         match &self.file {
@@ -735,6 +741,7 @@ impl Texport {
                 let off = Offsets::of(layout, schema);
                 let mut plain = plaintext.clone();
                 write_records(&mut plain, &off, schema, &self.team, self.players.iter())?;
+                seal(&mut plain);
                 Ok(crypt(&plain, layout))
             }
             File::Old(container) => {
@@ -985,7 +992,6 @@ mod tests {
                 fixture.team(),
                 &records,
                 &paired(&players, &player_records),
-                &test_salt(),
                 &[],
             )
             .expect("synthesizes");
@@ -1037,15 +1043,11 @@ mod tests {
             let fixture = Texport::from_bytes(bytes, None).expect("opens");
             let players: Vec<&PlayerEntry> = fixture.players().iter().collect();
             let (records, player_records) = file_records(&fixture);
-            // The fixture's own key, so the plaintexts compare byte for byte.
-            let mut salt = test_salt();
-            salt[..32].copy_from_slice(&bytes[KEY..HEADER]);
             let made = Texport::new(
                 version,
                 fixture.team(),
                 &records,
                 &paired(&players, &player_records),
-                &salt,
                 &[],
             )
             .expect("synthesizes");
@@ -1059,16 +1061,17 @@ mod tests {
             assert_eq!(back.players(), fixture.players(), "{version:?} players");
 
             // The non-record regions equal the real file's: the header and
-            // key, and the tail. The records, written over the fixture's
-            // own, equal them byte for byte, the coach block included.
+            // the tail. The records, written over the fixture's own, equal
+            // them byte for byte, the coach block included. The key is the
+            // body's digest (`a_written_ted_s_key_is_the_digest_of_its_body`).
             let made_plain = crypt(&out, layout);
             let fixture_plain = crypt(bytes, layout);
             let schema = schema_for(version);
             let off = Offsets::of(layout, schema);
             assert_eq!(
-                &made_plain[..HEADER],
-                &fixture_plain[..HEADER],
-                "{version:?} header and key"
+                &made_plain[..KEY],
+                &fixture_plain[..KEY],
+                "{version:?} header"
             );
             let mut regions = vec![
                 (off.team, schema.team.size),
@@ -1108,6 +1111,44 @@ mod tests {
         }
     }
 
+    /// The game refuses an 18-21 file whose key is not the SHA-256 of its
+    /// plain body (PES 2019: "Rigging failed."), so a fresh file and an
+    /// edited one carry their own body's, as the game's own files do.
+    #[test]
+    fn a_written_ted_s_key_is_the_digest_of_its_body() {
+        let sealed = |plain: &[u8]| plain[KEY..HEADER] == Sha256::digest(&plain[HEADER..])[..];
+        for (version, bytes) in TEDS {
+            let layout = texport_layout(version).expect("a layout");
+            assert!(
+                sealed(&crypt(bytes, layout)),
+                "{version:?}: the game's file"
+            );
+
+            let fixture = Texport::from_bytes(bytes, None).expect("opens");
+            let players: Vec<&PlayerEntry> = fixture.players().iter().collect();
+            let (records, player_records) = file_records(&fixture);
+            let made = Texport::new(
+                version,
+                fixture.team(),
+                &records,
+                &paired(&players, &player_records),
+                &[],
+            )
+            .expect("synthesizes");
+            let out = made.to_bytes(&test_salt()).expect("encodes");
+            assert!(sealed(&crypt(&out, layout)), "{version:?}: a fresh file");
+
+            let mut edited = Texport::from_bytes(bytes, None).expect("opens");
+            edited.players_mut()[0].basic.age ^= 1;
+            let out = edited.to_bytes(&test_salt()).expect("encodes");
+            assert_ne!(
+                out, bytes,
+                "{version:?}: premise, the edit reaches the file"
+            );
+            assert!(sealed(&crypt(&out, layout)), "{version:?}: an edited file");
+        }
+    }
+
     #[test]
     fn new_refuses_players_out_of_roster_order() {
         let (_, bytes) = TEDS[1];
@@ -1120,7 +1161,6 @@ mod tests {
             fixture.team(),
             &records,
             &paired(&players, &player_records),
-            &test_salt(),
             &[],
         )
         .expect_err("order is the roster's");
@@ -1249,7 +1289,6 @@ mod tests {
                 fixture.team(),
                 &records,
                 &paired(&players[..players.len() - 1], &player_records),
-                &test_salt(),
                 &[],
             )
             .expect_err("a filled slot keeps its player");
@@ -1282,7 +1321,6 @@ mod tests {
                 fixture.team(),
                 &records,
                 &paired(&players, &player_records),
-                &test_salt(),
                 &[],
             )
             .expect_err("a player has no slot");
@@ -1374,14 +1412,7 @@ mod tests {
         let (records, player_records) = file_records(&fixture);
         let players = paired(&players, &player_records);
         for version in [PesVersion::Pes15, PesVersion::Pes16] {
-            let made = Texport::new(
-                version,
-                fixture.team(),
-                &records,
-                &players,
-                &test_salt(),
-                &[],
-            );
+            let made = Texport::new(version, fixture.team(), &records, &players, &[]);
             assert!(
                 matches!(made, Err(TexportError::NoTemplate(v)) if v == version),
                 "{version:?}: {made:?}"
@@ -1723,15 +1754,8 @@ mod tests {
             let records = file.team_records(team.id).expect("the team's records");
             let coach = records.coach.expect("the team's coach record");
             let players = save_players(&file, team);
-            let made = Texport::new(
-                version,
-                team,
-                &records,
-                &players,
-                &test_salt(),
-                file.serial(),
-            )
-            .expect("writes");
+            let made =
+                Texport::new(version, team, &records, &players, file.serial()).expect("writes");
             let out = made.to_bytes(&test_salt()).expect("encodes");
             let (plain, off) = written_plain(version, &out, team.roster.len());
             let schema = schema_for(version);
@@ -1793,15 +1817,8 @@ mod tests {
             team.name = "EDITED".to_string();
             player.name = "EDITED PLAYER".to_string();
             players[0].0 = &player;
-            let made = Texport::new(
-                version,
-                &team,
-                &records,
-                &players,
-                &test_salt(),
-                file.serial(),
-            )
-            .expect("writes");
+            let made =
+                Texport::new(version, &team, &records, &players, file.serial()).expect("writes");
             let out = made.to_bytes(&test_salt()).expect("encodes");
             let back = Texport::from_bytes(&out, None).expect("reopens");
             assert_eq!(back.team().name, "EDITED", "{version:?}");
@@ -1830,7 +1847,7 @@ mod tests {
                 coach: None,
                 ..records
             };
-            let err = Texport::new(version, &edited, &no_coach, &players, &test_salt(), &[])
+            let err = Texport::new(version, &edited, &no_coach, &players, &[])
                 .expect_err("no coach record");
             assert!(
                 matches!(
@@ -1844,7 +1861,7 @@ mod tests {
                 team: &records.team[..size - 1],
                 ..records
             };
-            let err = Texport::new(version, team, &short, &players, &test_salt(), &[])
+            let err = Texport::new(version, team, &short, &players, &[])
                 .expect_err("a short team record");
             assert!(
                 matches!(
@@ -1877,7 +1894,7 @@ mod tests {
                 .iter()
                 .position(|slot| slot.player_id != 0)
                 .expect("a filled slot");
-            let err = Texport::new(version, team, &records, &players, &test_salt(), &[])
+            let err = Texport::new(version, team, &records, &players, &[])
                 .expect_err("another player's record");
             assert!(
                 matches!(

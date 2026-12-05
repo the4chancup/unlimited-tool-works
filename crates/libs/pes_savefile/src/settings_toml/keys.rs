@@ -1257,8 +1257,9 @@ impl SettingKey {
             SettingKey::EyebrowThickness => KeySpec {
                 table: KeyTable::Face,
                 name: "eyebrow_thickness",
-                kind: Kind::Number { min: 0, max: 3 },
-                comment: "0 to 3",
+                // The field holds 3, but the game's editor offers 0 to 2 and shows 3 as 0.
+                kind: Kind::Number { min: 0, max: 2 },
+                comment: "0 to 2",
                 default: Some(1),
             },
             SettingKey::FacialHairColorRed => KeySpec {

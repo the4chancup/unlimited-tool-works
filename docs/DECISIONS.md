@@ -21341,3 +21341,25 @@ own material. This replaces today's entry that gave it a picture of its own.
 Why: in a PES 2019 match with the compiler's own output, the marker showed the referee kit's texture and not the picture its model names. The match before it could not tell the two apart,
 since the kits held the same logo.
 Plan: plans/team_compiler/referees.md "Referee export processing" edited.
+
+## 2026-12-05 — pes_savefile — an 18-21 Texport's key is its body's SHA-256, written on every write
+Decision: `Texport::to_bytes` writes the key at 0x30 of every PES 2018-2021 file, a fresh one or
+an opened one edited, as the SHA-256 of the plain body from 0x50 to the end, then encrypts under
+it. `Texport::new` no longer takes a salt. This corrects the 2026-09-20 entry on the measured
+Texport layout, whose census found no content checksum in the header: it never tried a digest,
+and each of the 40 files the game wrote on the reference machine holds this one.
+Why: PES 2019 refused the editor's file, whose key was random salt bytes ("Rigging failed.",
+before any target team), and an edited file kept a key that no longer matched its body.
+Plan: `spec/pes_savefile/operations.md` "Texport (read + write)" edited (the format, `new`,
+`to_bytes`).
+
+## 2026-12-05 — pes_savefile — `eyebrow_thickness` takes 0 to 2 on every version
+Decision: the key's range is 0 to 2 in `ingame_face.toml`, for every PES version, where it was
+the field's two bits, 0 to 3. A Team TOML still takes the stored range, as
+it does for every key, so it carries a 3; its comment gives 0 to 2, the editor's range.
+Why: PES 2019's Edit mode offers `+0` to `+2` and shows a stored 3 as `+0`, so a 3 gives the
+thinnest eyebrows, the opposite of what it asks for. Only PES 2019 was looked at: a range per
+version would wait on looks at the other five, for a value no real export on the reference
+machine holds.
+Plan: `spec/pes_savefile/model.md` "Colours and two-bit lists" and
+`spec/aesthetics_export/settings_toml.md` "The document" edited.
