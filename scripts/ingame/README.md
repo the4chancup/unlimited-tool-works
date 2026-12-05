@@ -35,10 +35,10 @@ probably three across, with left and right moving one row; that is not yet tried
 ## Requirements
 
 - Windows (the window and process calls are Win32), Python 3.10 or later.
-- The games installed where `GAMES` in `game.py` says: PES 14, 17 and 19 on `E:`, the others on
-  the external drive, under `DRIVE` there (`H:/Games`; change it when the drive gets another
-  letter). Each has Sider at the path given there but PES 14, 15, 16 and 18 (used for save
-  measurements) and PES 20 (used for team exports), which have none.
+- The games installed where `GAMES` in `game.py` says. PES 14, 17 and 19 are on `E:`; the others
+  are on the external drive, in the folder `DRIVE` in `game.py` names (`H:/Games`; change it when
+  the drive gets another letter). Each game has Sider at the path `GAMES` gives, but PES 14, 15,
+  16 and 18 (used for save measurements) and PES 20 (used for team exports), which have none.
   `game.py launch` starts Sider first, then the game, not elevated.
 - For the pad: the ViGEmBus driver and `pip install vgamepad`, and the game's settings tool set
   to XInput controllers (with DirectInput and no pad assigned, the game ignores the pad).
@@ -56,8 +56,10 @@ probably three across, with left and right moving one row; that is not yet tried
   DirectInput scan codes, the only keys the games read).
 - `install.py` knows the test slots of PES 16, 17 and 21 (`download/4cc_90_test.cpk`) and PES 19
   (`download/4cc_69_midcup.cpk`), each the last entry of its DpFileList, so it overrides every
-  other CPK. Another game needs its own `TEST_SLOTS` entry: the slot's file and the SHA-256 of
-  the file installed there.
+  other CPK. PES 16's is the exception: the external drive's PES 2016 lists no
+  `4cc_90_test.cpk` (its list ends with `4cc_removeplayers2.cpk`), so `install 16` refuses there
+  until the list and the folder get it. Another game needs its own `TEST_SLOTS` entry: the
+  slot's file and the SHA-256 of the file installed there.
 
 ## One check, end to end (PES 17)
 

@@ -1629,9 +1629,13 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         marker), `check_marker.py` (decoded by the legacy converter's reader: all 12 solid magenta, 2048 × 2048),
         `build_run_cpks.py` (the runs' CPKs, each entry read back byte for byte) and `dataorder_swap.py` (puts a CPK
         into the install, keeps the original in `.tmp/ingame/dataorder/backup/`, restores it by SHA-256)
-        - [ ] **review** one SWE-2.1 round over the three examples and the `scripts/ingame/` change (Tier 3), its
-          fixes getting no round of their own
-      - [~] **runs** driven by SWE-2.1 High (`.tmp/lead/ingame_dataorder.md`, findings in
+        - [x] **review** `S1dotools`, one SWE-2.1 round over the three examples and the `scripts/ingame/` change
+          (Tier 3): 6 concerns, all accepted (`.tmp/lead/rulings_s1dotools.md`), their fixes getting no round of
+          their own: `cpk_patch` replaces an entry with no folder instead of doubling it, refuses to write over
+          its input and flushes its last bytes; PES 16's test slot is said to be missing from the drive's PES
+          2016 list (pre-existing); two texts reworded. `cpk_patch` also leaves out the paths named after its
+          output, for `runs2`
+      - [x] **runs** driven by SWE-2.1 High (`.tmp/lead/ingame_dataorder.md`, findings in
         `.tmp/ingame/dataorder/runs/findings.md`), this PC's mutation lane held meanwhile (`just driver release --lane
         pc` after). The marker is the players' arm and thigh skin (`arm_1_bsm.ftex` … `thigh_6_bsm.ftex` in
         `Asset/model/character/common/sourceimages/#windx11/`) filled solid magenta: only `dt00_x64` holds those
@@ -1641,7 +1645,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         `dt00`?); R3 added to `dt42` (does `dt42` beat `dt00`?); R4 the marker in `dt00` and the normal skin added
         to `dt42` (the same, turned round); R5 the marker in `4cc_89_midcup` and the normal skin in the slot (the
         earlier or the later listed CPK?); R6 the marker in `dt17` and the normal skin in `dt42` (the lower or the
-        higher `Data/` CPK?). No magenta in R1 stops the rest
+        higher `Data/` CPK?). No magenta in R1 stops the rest. Result (`.tmp/ingame/dataorder/runs/findings.md`,
+        shots checked by the lead): R1 magenta, so the game reads a `Data/` CPK our writer rewrote; R2 and R3
+        normal skin, R4 magenta: **`dt00_x64` wins over the test slot and over `dt42`**, as the foxden dump said;
+        the cup's own kit showed in R2, so `download/` loaded. R5 and R6 normal skin, which says nothing while
+        `dt00` holds the textures
+      - [~] **runs2** the same with `dt00_x64` rewritten without the skin textures, so the other CPKs' copies
+        decide (`.tmp/lead/ingame_dataorder2.md`, findings in `.tmp/ingame/dataorder/runs2/findings.md`): R7 no skin
+        anywhere; R8 the marker in the slot (the control); R9 and R10 the marker in the earlier (89) then the later
+        (90) listed CPK, the other holding the normal skin; R11 and R12 the same for `dt17` and `dt42`; R13 and R14
+        for the slot against `dt42`. Then the plan's "The install's tree" bullet and DECISIONS get the order found
 15. [x] **CP1122** The checkpoints of 2026-11-22. The one on `f51c570a` left eight mutants alive, whose
     tests landed (merge `36458a20`). The one on `625e7147` passed its gates and ran every
     mutant, yet left the gate at `fc6e8cf0`, as `f51c570a`'s had. Neither was

@@ -31,8 +31,8 @@ from game import GAMES, pids_of
 # its DpFileList (the highest priority); its own file is a cup CPK of about 2 GB. A game gets an
 # entry here once its slot and that file's hash are known.
 TEST_SLOTS = {
-    # PES 16's slot is the last entry of its DpFileList too, and holds the cup's 6 KB placeholder
-    # CPK.
+    # PES 16's slot held the cup's 6 KB placeholder CPK, but the external drive's PES 2016 does
+    # not list it: its DpFileList ends with 4cc_removeplayers2.cpk.
     "16": {
         "file": "download/4cc_90_test.cpk",
         "original_sha256": "9aba63a7cb351a858aae33e89caf16dc9b0e9bc6dc62e1441ef4dd5730d31eba",
