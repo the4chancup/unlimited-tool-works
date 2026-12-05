@@ -490,8 +490,8 @@ pub(super) fn team_picker(ui: &mut egui::Ui, view: &mut SaveView, width: f32, wi
 }
 
 /// The step the page keys move by while the list holds at most one team
-/// row (a team picked): seven rows (the draft's `PAGE_ROWS`).
-const PAGE_ROWS: usize = 7;
+/// row (a team picked), and on Squad: seven rows (the draft's `PAGE_ROWS`).
+pub(super) const PAGE_ROWS: usize = 7;
 
 /// Selects the row `steps` rows after the selected row in the list as
 /// drawn (the team selector and the filter applied), or the one before

@@ -277,7 +277,10 @@ pub(super) fn move_step(ui: &egui::Ui, holder: egui::Id) -> Option<(isize, isize
     {
         return None;
     }
+    let page = player_list::PAGE_ROWS as isize;
     for (key, dr, dc) in [
+        (egui::Key::PageUp, -page, 0),
+        (egui::Key::PageDown, page, 0),
         (egui::Key::ArrowUp, -1, 0),
         (egui::Key::ArrowDown, 1, 0),
         (egui::Key::ArrowLeft, 0, -1),
