@@ -699,6 +699,53 @@ fn a_shared_face_s_xml_is_its_linking_face_s_with_his_own_models_appended() {
     }
 }
 
+// TC-XML-23
+#[test]
+fn the_hair_the_game_loads_by_name_beside_a_shared_face_gets_no_entry_of_its_own() {
+    let sandbox = Sandbox::new("user_xml_shared_face_hair");
+    let export = "co Midcup Xml";
+    let xml = face_xml(&[ROUND_FACE_HIGH]);
+    write_round(&sandbox, export, Some(&xml), &["05 - A"]);
+    let player = format!("exports/{export}/Players/05 - A");
+    sandbox.write(&format!("{player}/hair_high_win32.model"), &card_model());
+    sandbox.write(&format!("{player}/hair_d_win32.model"), &card_model());
+    sandbox.write(&format!("{player}/hair.mtl"), &card_materials());
+
+    let entries = compile_pes17(
+        &sandbox,
+        export,
+        &[
+            IDENTIFIED,
+            "Info team_colors_missing [Keep] ()",
+            "Info link_combined [Keep] at Players/05 - A (link=Round.face)",
+            FACE_NECK_ADDED,
+        ],
+    );
+
+    // His hair keeps the names the game loads it by, and the shared xml gains only the dummy.
+    let face = slot_05_face(&entries);
+    assert_eq!(
+        names(&face),
+        [
+            "dummy.mtl",
+            "face.xml",
+            "face_high.model",
+            "face_high.mtl",
+            "hair.mtl",
+            "hair_d_win32.model",
+            "hair_high_win32.model",
+            "oral_dummy_win32.model",
+        ]
+    );
+    assert_eq!(
+        ordered_entries(&face["face.xml"]),
+        owned_entries(&[
+            ("parts", "./face_high.model", "./face_high.mtl"),
+            ("face_neck", "./oral_dummy_*.model", "./dummy.mtl"),
+        ])
+    );
+}
+
 // TC-XML-14
 #[test]
 fn his_subfolder_s_model_of_a_name_the_shared_xml_names_is_appended_at_its_path() {
