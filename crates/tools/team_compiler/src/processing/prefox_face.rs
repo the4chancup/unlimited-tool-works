@@ -88,8 +88,7 @@ struct FaceModel<'a> {
     /// Its `face.xml` type.
     xml_type: String,
     /// The name it is packed under, in the face or, for a link, in the team's Common output:
-    /// `packed_model_name`'s, or its own for the hair the game loads by name
-    /// (`loaded_by_name`).
+    /// `packed_model_name`'s, or the game's for the hair it loads by name (`loaded_by_name`).
     packed: String,
     /// The directory it sits in below its source folder, `/`-terminated (`jessie/body/`),
     /// empty for a file directly in it: the face packs it, its hands and a converted model's
