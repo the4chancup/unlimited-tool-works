@@ -995,8 +995,12 @@ check on record), or **Records disagree** (the repository states two different t
 - **Ours:** writes nothing for it (referees are full FPC; compare RD-79's team-player
   `fpc_on` marker).
 - **Why:** an empty package and no package look the same in game.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** in game on PES 2021 (2026-12-05), with `refs lan party`, where all referees but two
+  have a gloves folder with no model, compiled once as ours and once with Red's empty gloves
+  package added for each of them. In both, a modelless official's hands were his own model's:
+  a gauntlet without the package, a mannequin's fingers with it. The export has no modelless
+  boots folder, so the boots half is not seen.
+- **Status:** Checked for gloves; boots not seen.
 - **Stated in:** classes.md I20; `spec/export_upgrader.md` step 3 (the modelless-folder
   rule the referee export shares).
 
