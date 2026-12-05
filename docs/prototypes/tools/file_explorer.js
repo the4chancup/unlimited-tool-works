@@ -1,0 +1,435 @@
+// The File explorer's draft (plans/file_explorer.md), a view of the drafts' host page,
+// index.html. The first draft, for the maintainer to refine: the window the plan's
+// "The first phase" builds, its first three slices' parts.
+// - The arguments: what is open (the install of the sidebar's PES version, a single CPK,
+//   a loose file) and the two buttons that open the others.
+// - The tree (left): the install's Data/ and download/ CPKs as one tree, each path once,
+//   from the CPK that wins it, with that CPK named and the hidden copies counted. Its
+//   first row is download\DpFileList.bin, the load order.
+// - The file's view (right): its facts (size, CPK, hidden copies, the WESYS wrap), then
+//   by kind a texture's picture with its mip levels and exports, the load order's list,
+//   or a hex view; Extract and Replace above.
+// - The changes (bottom): the files of the member's own CPK, its name, and Pack.
+// Not drawn yet: the inside-file views of the fourth slice (an FPK browsed as a folder,
+// apk regions, FMDL texture paths, .mtl shaders, .str and Fox files), each drafted before
+// its slice; a .fpk shows its hex view here.
+// Marked "sample": wording and looks the plan does not fix. The paths, sizes, formats,
+// bytes and CPK names are PES 2021's, read from an install of the cup's CPKs (cpk_list),
+// the tree for every version. Where Data/'s CPKs and download/'s hold one path, the
+// draft takes download/'s copy as the winner and Data/'s CPKs in their names' order:
+// that order is what the first slice finds (plans/file_explorer.md "The install's tree").
+// Drawn only with what egui can draw (docs/plans/core/gui.md "Prototypes before
+// implementation"). Widget mapping: .fe-args = a Panel::top's row; .fe-tree = a
+// resizable Panel::left (the draft's at a fixed width) holding a ScrollArea of
+// CollapsingHeaders (the folders) and rows of a SelectableLabel and two weak labels (the
+// files); .fe-file = the CentralPanel's ScrollArea; table.grid = a Grid; .fe-pic = an
+// Image of the decoded mip level, nearest-neighbour; .fe-hex = a monospace Label per line;
+// .fe-order = a Grid of rows with small buttons; .fe-changes = a Panel::bottom holding a
+// CollapsingHeader and the toolbar's row (.tc-bar, the Compiler's).
+// Names this script uses without declaring them (h, row, weak, strong, button, combo,
+// cb, collapsing, selectable, window_, closeWindow, publishNotice, render, structural,
+// toolActivity, registerTool, named, S) are the host's, index.html.
+(() => {
+"use strict";
+
+const FILE_EXPLORER_CSS = `
+  .center.fe-view { overflow: hidden; padding: 0; }
+  .fe-args { display: flex; align-items: center; gap: 8px; padding: 4px 8px; }
+  .fe-args .path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fe-args .gap { flex: 1; }
+  .fe-missing { display: flex; align-items: center; gap: 8px; padding: 4px 8px; color: var(--warn);
+    border-bottom: 1px solid var(--stroke); }
+  .fe-missing .text { flex: 1; min-width: 0; }
+  .fe-body { flex: 1; min-height: 0; display: flex; }
+  .fe-tree { width: 400px; flex: none; overflow: auto; padding: 4px 8px 8px;
+    border-right: 1px solid var(--stroke); }
+  .fe-tree details { margin: 0; }
+  .fe-tree summary { white-space: nowrap; }
+  .fe-frow { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .fe-frow .sel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .fe-frow .cpk { color: #6e6e6e; font-size: 12px; }
+  /* A file in the member's changes: the row on the changed fill, as the Compiler marks a
+     changed row. */
+  .fe-frow.changed { background: var(--changed); border-radius: 2px; }
+  .fe-file { flex: 1; min-width: 0; overflow: auto; padding: 8px; }
+  .fe-file h2 { margin: 0 0 2px; }
+  .fe-file .grid td:first-child { color: #6e6e6e; padding-right: 12px; vertical-align: top; }
+  .fe-file .buttons { display: flex; gap: 8px; margin: 8px 0; }
+  .fe-pic { width: 256px; height: 256px; image-rendering: pixelated; display: block;
+    background: var(--extreme); margin-top: 6px; }
+  .fe-hex { font-family: var(--font-mono); font-size: 12px; white-space: pre; margin-top: 6px; }
+  .fe-order td { padding: 1px 8px 1px 0; }
+  .fe-order .gone { color: var(--error); }
+  .fe-changes { border-top: 1px solid var(--stroke); }
+  .fe-changes .list { padding: 0 8px; max-height: 120px; overflow: auto; }
+  .fe-changes .crow { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .fe-changes .crow .mono { flex: none; }
+  .fe-changes .crow .weak { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .fe-name input { width: 150px; }
+  .fe-name.bad input { border-color: var(--error); color: var(--error); }
+`;
+
+// ---- Samples ----
+// download\DpFileList.bin as it is on the install the samples come from: it names
+// 4cc_90_test.cpk, which download\ lacks; the healthy list leaves it out.
+const LISTED = ["4cc_01_db", "4cc_02_misc", "4cc_04_fpc", "4cc_06_gameplay", "4cc_08_bins",
+  "4cc_10_seasonal", "4cc_15_billboard", "4cc_20_swipe", "4cc_25_gametips", "4cc_30_stadiums0",
+  "4cc_31_stadiums1", "4cc_32_stadiums2", "4cc_35_referees", "4cc_38_balls", "4cc_40_faces",
+  "4cc_45_uniform", "4cc_50_other_faces", "4cc_55_other_uniform",
+  ...Array.from({ length: 34 }, (_, i) => `4cc_${56 + i}_midcup`)];
+const MISSING = "4cc_90_test";
+const TEX = "Asset/model/character/uniform/texture/#windx11/";
+const BIN = "common/character0/model/character/";
+// A file: its path, then { size, in: the CPKs holding it (Data's as "Data\\dtNN"), kind,
+// and the kind's facts }. The winner is the last listed download CPK holding it.
+const FILES = [
+  [TEX + "u0789g1.ftex", { size: 70576, in: ["4cc_63_midcup"], tex: [2048, 2048, "BC1", 12], pic: "assets/kits/dbg_g1.png" }],
+  [TEX + "u0789g1_back.ftex", { size: 17424, in: ["4cc_63_midcup"], tex: [128, 2048, "BC3", 12] }],
+  [TEX + "u0789p1.ftex", { size: 76416, in: ["4cc_63_midcup"], tex: [2048, 2048, "BC1", 12], pic: "assets/kits/dbg_p1.png" }],
+  [TEX + "u0789p1_back.ftex", { size: 17424, in: ["4cc_63_midcup"], tex: [128, 2048, "BC3", 12] }],
+  [TEX + "u0710g1.ftex", { size: 79072, in: ["4cc_45_uniform", "4cc_79_midcup"], tex: [2048, 2048, "BC3", 1] }],
+  ["Asset/model/character/boots/k2952/#Win/boots.fpk", { size: 7073008,
+    in: ["4cc_40_faces", "4cc_50_other_faces", "4cc_64_midcup", "4cc_65_midcup", "4cc_67_midcup"],
+    hex: ["66 6f 78 66 70 6b 00 77 69 6e f0 ec 6b 00 00 00", "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "02 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00", "b0 00 00 00 00 00 00 00 5e cc 6b 00 00 00 00 00"] }],
+  [BIN + "glove/GloveList.bin", { size: 2520, in: ["Data\\dt00_x64", "Data\\dt33_g4", "4cc_02_misc"],
+    hex: ["54 03 00 00 65 00 00 00 d7 03 00 00 37 01 00 00", "b9 09 00 00 2d 01 00 00 ca 09 00 00 65 00 00 00",
+      "77 0c 00 00 37 01 00 00 96 0c 00 00 65 00 00 00", "c8 0c 00 00 85 03 00 00 59 0e 00 00 59 02 00 00"] }],
+  [BIN + "uniform/team/UniformParameter.bin", { size: 346252, in: ["Data\\dt00_x64", "4cc_08_bins", "4cc_40_faces",
+    "4cc_50_other_faces", ...[62, 63, 64, 65, 66, 67, 70, 71, 73, 75, 76, 77, 78, 79].map(n => `4cc_${n}_midcup`)],
+    hex: ["3d 08 00 00 08 00 00 00 0c 2a 01 00 78 00 00 00", "e4 62 00 00 8c 2a 01 00 78 00 00 00 fc 62 00 00",
+      "0c 2b 01 00 78 00 00 00 14 63 00 00 8c 2b 01 00", "78 00 00 00 2c 63 00 00 0c 2c 01 00 78 00 00 00"] }],
+];
+// Data\dt10_x64.cpk opened on its own: its database files, each WESYS-wrapped (the
+// wrap's first three bytes, stored and unwrapped sizes).
+const DT10 = "H:\\Games\\PES2021\\Data\\dt10_x64.cpk";
+const DB = "common/etc/pesdb/";
+const CPK_FILES = [
+  [DB + "Ball.bin", { size: 627, wesys: ["ff 10 81", 611, 6860],
+    hex: ["00 00 01 00 57 45 2d 50 45 53 20 43 6c 61 73 73", "69 63 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00", "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"] }],
+  [DB + "Coach.bin", { size: 16230, wesys: ["ff 10 81", 16214, 66300],
+    hex: ["08 00 00 00 92 3e 00 00 e3 82 a2 e3 83 ac e3 82", "af e3 82 b5 e3 83 b3 e3 83 87 e3 83 ab 20 e3 82",
+      "ac e3 83 9e 00 00 00 00 00 00 00 00 00 00 00 00", "00 00 00 00 00 00 41 4c 45 58 41 4e 44 52 45 20"] }],
+].map(([p, f]) => [p, { ...f, in: ["dt10_x64"] }]);
+// A loose file opened from disk.
+const LOOSE = "C:\\Users\\you\\Downloads\\u0789p1.ftex";
+const LOOSE_FILE = { size: 76416, tex: [2048, 2048, "BC1", 12], pic: "assets/kits/dbg_p1.png" };
+
+// ---- State ----
+// D: the draft's switches. F: the view's state. changes: the member's changes folder,
+// per version, each a path and where its copy came from.
+const D = { listMissing: false };
+const F = { src: "install", sel: TEX + "u0789p1.ftex", mip: 0, name: "my_edits", packedName: null,
+  order: null, orderEdited: false, pack: null };
+const changes = {};
+function sampleChanges() {
+  return [
+    { path: TEX + "u0789g1.ftex", from: "C:\\Users\\you\\Pictures\\dbg_gk_2026.png", note: "converted to BC1, 12 mip levels" },
+    { path: BIN + "glove/GloveList.bin", from: "C:\\Users\\you\\Documents\\GloveList.bin" },
+  ];
+}
+// sample: every version's folder starts with the same two changes.
+const myChanges = () => changes[S.pesVersion] || (changes[S.pesVersion] = sampleChanges());
+const changeOf = path => myChanges().find(c => c.path === path);
+function order() {
+  if (!F.order) F.order = [...LISTED, ...(D.listMissing ? [MISSING] : [])];
+  return F.order;
+}
+// The listed CPKs download\ lacks (a name in the list with no file).
+const missingCpks = () => order().filter(c => c === MISSING);
+const installFolder = () => S.pesFolder.replace("**", S.pesVersion.slice(2));
+const bytes = n => n.toLocaleString("en-GB") + " bytes";
+
+// The CPKs holding a path, in load order, the winner last: Data's first (by name), then
+// download's in the list's order, then the member's own once packed with the path in it.
+function holders(path, f) {
+  const data = f.in.filter(c => c.startsWith("Data\\")).sort();
+  if (F.src !== "install") return f.in;
+  const listed = missingCpks().length ? [] : order().filter(c => f.in.includes(c));
+  const mine = F.packedName && changeOf(path) && changeOf(path).packed ? [F.packedName] : [];
+  return [...data, ...listed, ...mine];
+}
+const files = () => F.src === "cpk" ? CPK_FILES : FILES;
+const fileOf = path => (files().find(([p]) => p === path) || [])[1];
+// A CPK's name as the tree names it: its file name, Data's with their folder.
+const cpkLabel = c => c + ".cpk";
+
+// ---- The arguments row ----
+function argsRow() {
+  const what = F.src === "install" ? [weak("PES " + S.pesVersion + " install"),
+      h("span", { class: "path mono", title: "The folder the settings hold for PES " + S.pesVersion }, installFolder())]
+    : F.src === "cpk" ? [weak("CPK"), h("span", { class: "path mono" }, DT10),
+      h("span", { class: "weak", title: "A file is changed in the install it belongs to, never in a CPK opened on its own" }, "read only")]
+    : [weak("File"), h("span", { class: "path mono" }, LOOSE)];
+  return h("div", { class: "fe-args top", "data-panel": "arguments" }, what, h("span", { class: "gap" }),
+    F.src !== "install" ? button("Back to the install", () => openSource("install")) : null,
+    button("Open a CPK…", () => openSource("cpk"), { title: "A CPK on its own: browsed and extracted" }),
+    button("Open a file…", () => openSource("file"), { title: "A file from disk, shown as one found in a CPK" }));
+}
+function openSource(src) {
+  F.src = src; F.mip = 0;
+  F.sel = src === "cpk" ? DB + "Coach.bin" : src === "install" ? TEX + "u0789p1.ftex" : null;
+  render();
+}
+
+// The banner over the tree when the list names a CPK download\ lacks.
+function missingBanner() {
+  const gone = missingCpks();
+  if (F.src !== "install" || !gone.length) return null;
+  return h("div", { class: "fe-missing", "data-panel": "missing" }, "⚠",
+    h("span", { class: "text" }, "DpFileList.bin lists ", h("span", { class: "mono" }, gone.map(c => c + ".cpk").join(", ")),
+      ", which download lacks, so the game loads none of download's CPKs. The tree shows Data's alone."),
+    button("Open the list", () => { F.sel = "#order"; render(); }));
+}
+
+// ---- The tree ----
+// Folders from the paths, each a CollapsingHeader, open at the start; a file a row.
+function tree() {
+  const root = { dirs: new Map(), files: [] };
+  for (const [path, f] of files()) {
+    if (F.src === "install" && missingCpks().length && !f.in.some(c => c.startsWith("Data\\"))) continue;
+    const parts = path.split("/");
+    let node = root;
+    for (const p of parts.slice(0, -1)) {
+      if (!node.dirs.has(p)) node.dirs.set(p, { dirs: new Map(), files: [] });
+      node = node.dirs.get(p);
+    }
+    node.files.push([parts.at(-1), path, f]);
+  }
+  const draw = (node, prefix) => [
+    ...[...node.dirs].sort(([a], [b]) => a.localeCompare(b)).map(([name, sub]) =>
+      collapsing("file-explorer/" + F.src + "/" + prefix + name, name, () => draw(sub, prefix + name + "/"), true)),
+    ...node.files.sort(([a], [b]) => a.localeCompare(b)).map(([name, path, f]) => fileRow(name, path, f))];
+  const top = F.src === "install" ? fileRowOf("DpFileList.bin", "#order",
+    F.orderEdited ? "not written" : "load order", "download\\DpFileList.bin: the CPKs the game loads, in order") : null;
+  return named(h("div", { class: "fe-tree" }, top, draw(root, "")), "tree");
+}
+function fileRow(name, path, f) {
+  const hs = holders(path, f), winner = hs.at(-1), hidden = hs.length - 1;
+  const ch = F.src === "install" && changeOf(path);
+  const chTip = ch ? (ch.packed ? "In your changes, packed into " + F.packedName + ".cpk"
+    : "In your changes: the game reads it once your CPK is packed") : null;
+  const row_ = fileRowOf(name, path, F.src === "install" ? cpkLabel(winner) : null, chTip,
+    hidden > 0 ? h("span", { class: "chip", title: "Also in " + hs.slice(0, -1).map(cpkLabel).join(", ")
+      + ", loaded before " + cpkLabel(winner) + ": the game never reads " + (hidden === 1 ? "that copy" : "those copies") }, "+" + hidden) : null);
+  if (ch) row_.classList.add("changed");
+  return row_;
+}
+function fileRowOf(name, key, cpk, title, chip) {
+  return h("div", { class: "fe-frow", title },
+    h("span", { class: "sel" + (F.sel === key ? " on" : ""), onclick: () => { F.sel = key; F.mip = 0; render(); } }, name),
+    chip, cpk ? h("span", { class: "cpk" }, cpk) : null);
+}
+
+// ---- The file's view ----
+function fileView() {
+  const box = h("div", { class: "fe-file", "data-panel": "file" });
+  if (F.sel === "#order") return box.append(...orderView()), box;
+  const loose = F.src === "file", path = loose ? LOOSE : F.sel, f = loose ? LOOSE_FILE : fileOf(path);
+  const hs = loose || !f ? [] : holders(path, f);
+  // A file the tree no longer holds (download's, with a listed CPK missing) is not shown.
+  if (!f || (!loose && !hs.length)) return box.append(weak("Pick a file in the tree.")), box;
+  const name = path.split(/[\\/]/).at(-1), ch = F.src === "install" && changeOf(path);
+  const facts = [["Size", bytes(f.size)]];
+  if (!loose) facts.push(["From", F.src === "cpk" ? DT10.split("\\").at(-1) : cpkLabel(hs.at(-1))]);
+  if (hs.length > 1) facts.push(["Hidden copies", h("span", { title: "Loaded before " + cpkLabel(hs.at(-1)) + ": the game never reads them" },
+    hs.slice(0, -1).map(cpkLabel).join(", "))]);
+  if (f.wesys) facts.push(["Wrapped", `WESYS (${f.wesys[0]}), ${bytes(f.wesys[1])} stored, ${bytes(f.wesys[2])} unwrapped`]);
+  if (f.tex) facts.push(["Texture", `${f.tex[0]} × ${f.tex[1]}, ${f.tex[2]}, ${f.tex[3]} mip level${f.tex[3] === 1 ? "" : "s"}`]);
+  if (ch) facts.push(["Your copy", ch.from + (ch.note ? ", " + ch.note : "")]);
+  box.append(...[h("h2", {}, name), loose ? null : h("div", { class: "mono weak" }, path),
+    h("table", { class: "grid", style: "margin-top:6px" }, facts.map(([k, v]) => h("tr", {}, h("td", {}, k), h("td", {}, v)))),
+    h("div", { class: "buttons" },
+      loose ? null : button("Extract…", () => publishNotice("Extracted " + name + (f.wesys ? ", unwrapped," : "") + " to C:\\Users\\you\\Downloads")),
+      F.src === "install" ? button("Replace…", () => askReplace(path, f), { title: f.tex
+        ? `Pick a PNG or DDS: it is converted to ${f.tex[2]} with ${f.tex[3]} mip level${f.tex[3] === 1 ? "" : "s"}`
+        : "Pick a file to go into your CPK in this one's place" }) : null,
+      ch ? button("Take out of your changes", () => { dropChange(path); render(); }) : null,
+      f.tex ? button("Export as PNG…", () => publishNotice("Exported " + name.replace(/\.\w+$/, ".png") + " to C:\\Users\\you\\Downloads")) : null,
+      f.tex ? button("Export as DDS…", () => publishNotice("Exported " + name.replace(/\.\w+$/, ".dds") + " to C:\\Users\\you\\Downloads")) : null)]
+    .filter(Boolean));
+  if (f.tex) box.append(...textureView(f));
+  else if (f.hex) box.append(hexView(f));
+  return box;
+}
+// A texture: its mip level picked in a combo, drawn nearest-neighbour at 256 points.
+function textureView(f) {
+  const [w, hgt, , mips] = f.tex;
+  const levels = Array.from({ length: mips }, (_, i) => [String(i), `Level ${i}: ${Math.max(1, w >> i)} × ${Math.max(1, hgt >> i)}`]);
+  const out = [mips > 1 ? row(weak("Mip level"), combo(levels, String(F.mip), v => { F.mip = Number(v); })) : null];
+  if (!f.pic) return [...out, weak("sample: no picture drawn for this texture")];
+  const canvas = h("canvas", { class: "fe-pic", width: 256, height: 256 });
+  const img = new Image();
+  img.onload = () => {
+    // The level's own pixels: the picture drawn down to the level's size (at most the
+    // sample's 180), then up to 256 without smoothing.
+    const side = Math.max(1, Math.min(img.width, w >> F.mip));
+    const small = document.createElement("canvas");
+    small.width = small.height = side;
+    small.getContext("2d").drawImage(img, 0, 0, side, side);
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(small, 0, 0, 256, 256);
+  };
+  img.src = f.pic;
+  return [...out, canvas];
+}
+function hexView(f) {
+  const ascii = line => line.split(" ").map(b => { const c = parseInt(b, 16); return c >= 32 && c < 127 ? String.fromCharCode(c) : "."; }).join("");
+  return h("div", { class: "fe-hex" }, f.hex.map((l, i) => (i * 16).toString(16).padStart(8, "0") + "  " + l + "  " + ascii(l)).join("\n"),
+    "\n", h("span", { class: "weak" }, "sample: the first 64 bytes"));
+}
+
+// ---- The load order (download\DpFileList.bin) ----
+function orderView() {
+  const list = order(), gone = new Set(missingCpks());
+  const move = (i, by) => { const j = i + by; [list[i], list[j]] = [list[j], list[i]]; F.orderEdited = true; render(); };
+  const rows = list.map((c, i) => h("tr", {},
+    h("td", { class: "weak" }, String(i + 1)),
+    h("td", { class: "mono" + (gone.has(c) ? " gone" : "") }, c + ".cpk"),
+    h("td", {}, gone.has(c) ? h("span", { class: "gone", title: "With a listed CPK missing, the game loads none of download's CPKs" }, "not in download")
+      : c === F.packedName ? weak("yours") : null),
+    h("td", {}, button("⏶", () => move(i, -1), { disabled: i === 0, title: "Load it earlier" }), " ",
+      button("⏷", () => move(i, 1), { disabled: i === list.length - 1, title: "Load it later: its files win over the ones before" }), " ",
+      button("✕", () => { list.splice(i, 1); F.orderEdited = true; render(); }, { title: "Take it out of the list; the CPK stays in download" }))));
+  return [h("h2", {}, "Load order"), h("div", { class: "mono weak" }, installFolder() + "\\download\\DpFileList.bin"),
+    h("p", {}, "The game loads these CPKs in this order: a file in a later CPK wins over the same file in an earlier one."),
+    h("div", { class: "buttons" },
+      button("Add a CPK…", () => publishNotice("sample: a CPK of download picked here goes at the end")),
+      button("Write the list", () => { F.orderEdited = false; publishNotice("DpFileList.bin written; the old list kept as DpFileList.bin.bak"); render(); },
+        { disabled: !F.orderEdited, title: F.orderEdited ? "The old list is kept beside it as DpFileList.bin.bak" : "Nothing changed" })),
+    h("table", { class: "grid fe-order" }, rows)];
+}
+
+// ---- Replace and the changes ----
+function askReplace(path, f) {
+  const pick = f.tex ? "C:\\Users\\you\\Pictures\\dbg_p1_new.png" : "C:\\Users\\you\\Documents\\" + path.split("/").at(-1);
+  window_("Replace " + path.split("/").at(-1), h("div", {},
+    h("p", {}, weak("sample: a native file dialog picks the file; this one stands for it.")),
+    h("p", { class: "mono" }, pick),
+    f.tex ? h("p", {}, "Converted to ", f.tex[2], " with ", String(f.tex[3]), " mip levels, and saved in your changes under the same path.")
+      : h("p", {}, "Copied into your changes under the same path.")),
+    [button("Cancel", closeWindow), button("Replace", () => {
+      dropChange(path);
+      myChanges().push({ path, from: pick, note: f.tex ? `converted to ${f.tex[2]}, ${f.tex[3]} mip levels` : null });
+      closeWindow(); render();
+    })]);
+}
+function dropChange(path) {
+  const list = myChanges(), i = list.findIndex(c => c.path === path);
+  if (i >= 0) list.splice(i, 1);
+}
+// The name refused: one another listed CPK has, unless it is the one this folder packed last.
+function nameClash() {
+  const n = F.name.trim().replace(/\.cpk$/i, "");
+  return n && n !== F.packedName && order().includes(n) ? n : null;
+}
+function changesPanel() {
+  if (F.src !== "install") return null;
+  const list = myChanges(), clash = nameClash(), unpacked = list.filter(c => !c.packed).length;
+  const name = h("span", { class: "fe-name" + (clash ? " bad" : ""),
+    title: clash ? "DpFileList.bin already lists " + clash + ".cpk: packing would replace it" : "Your CPK's name in download" },
+    h("input", { type: "text", class: "mono", value: F.name, disabled: !!F.pack,
+      oninput: e => { F.name = e.target.value; }, onchange: () => render() }));
+  const strip = F.pack ? `Packing · ${F.pack.done} of ${F.pack.total} files`
+    : !list.length ? "No changes: Replace a file to start your CPK"
+    : unpacked ? `${list.length} file${list.length === 1 ? "" : "s"} in your changes, ${unpacked} not packed yet`
+    : `${list.length} file${list.length === 1 ? "" : "s"}, packed into ${F.packedName}.cpk, the last CPK of DpFileList.bin`;
+  const can = list.length && !clash && F.name.trim() && !F.pack;
+  const pack = button("Pack", startPack, { disabled: !can, title: !list.length ? "Your changes are empty"
+    : clash ? "Pick another name" : "Writes " + F.name.trim() + ".cpk into download and puts it last in DpFileList.bin" });
+  pack.className = unpacked && can ? "tc-upgrade" : "";
+  return named(h("div", { class: "fe-changes" },
+    list.length ? h("div", { class: "list" }, collapsing("file-explorer/changes", "Your changes (" + list.length + ")", () =>
+      list.map(c => h("div", { class: "crow" },
+        h("span", { class: "sel mono", onclick: () => { F.sel = c.path; render(); } }, c.path),
+        weak(c.from.split("\\").at(-1) + (c.note ? ", " + c.note : "") + (c.packed ? "" : ", not packed")),
+        button("Take out", () => { dropChange(c.path); render(); }))), true)) : null,
+    h("div", { class: "tc-bar" }, weak("Your CPK"), name, weak(".cpk"), h("span", { class: "strip" }, strip), pack)), "changes");
+}
+function startPack() {
+  const list = myChanges();
+  F.pack = { done: 0, total: list.length, elapsed: 0 };
+  toolActivity("file-explorer", { done: 0, total: list.length, elapsed: 0 });
+  render();
+  const timer = setInterval(() => {
+    F.pack.done++; F.pack.elapsed++;
+    toolActivity("file-explorer", { done: F.pack.done, total: F.pack.total, elapsed: F.pack.elapsed });
+    if (F.pack.done >= F.pack.total) {
+      clearInterval(timer);
+      finishPack(F.name.trim().replace(/\.cpk$/i, ""));
+      publishNotice(F.packedName + ".cpk packed into download, last in DpFileList.bin");
+    }
+    render();
+  }, 700);
+}
+function finishPack(name) {
+  F.pack = null;
+  toolActivity("file-explorer", null);
+  const list = order();
+  if (F.packedName && F.packedName !== name) list.splice(list.indexOf(F.packedName), 1);
+  F.packedName = name;
+  if (!list.includes(name)) list.push(name);
+  for (const c of myChanges()) c.packed = true;
+}
+
+// ---- The view ----
+function drawView(center) {
+  const oldTree = center.querySelector(".fe-tree"), treeTop = oldTree ? oldTree.scrollTop : 0;
+  center.innerHTML = "";
+  center.classList.add("fe-view");
+  center.append(h("div", { class: "pipe" }, argsRow(), missingBanner(),
+    h("div", { class: "fe-body" }, F.src === "file" ? null : tree(), fileView()), changesPanel()));
+  const t = center.querySelector(".fe-tree");
+  if (t) t.scrollTop = treeTop;
+}
+
+// ---- Draft controls ----
+function reset() {
+  for (const k of Object.keys(changes)) delete changes[k];
+  Object.assign(F, { src: "install", sel: TEX + "u0789p1.ftex", mip: 0, name: "my_edits", packedName: null,
+    order: null, orderEdited: false, pack: null });
+}
+function draftControls() {
+  return [
+    h("label", { class: "cb" }, "DpFileList.bin ",
+      combo([["ok", "lists only CPKs download holds"], ["missing", "lists 4cc_90_test.cpk, missing"]],
+        D.listMissing ? "missing" : "ok", v => { D.listMissing = v === "missing"; F.order = null; })),
+    button("Reset the samples", () => { reset(); render(); }),
+    collapsing("file-explorer/walk", "What to look at", () => WALK.map(([what, how]) => h("div", {}, strong(what), " ", how)))];
+}
+const WALK = [
+  ["the tree", "each path once, from the CPK that wins it, named at the right; +N counts the hidden copies (rest on it for their CPKs): UniformParameter.bin has 18"],
+  ["a texture", "u0789p1.ftex, /dbg/'s first kit: its picture by mip level, Export as PNG or DDS, Replace (a PNG converted to BC1)"],
+  ["your changes", "the green rows, listed at the bottom: Pack writes your CPK into download and puts it last in the list; a name another listed CPK has is refused (try 4cc_63_midcup)"],
+  ["the load order", "DpFileList.bin, the tree's first row: move, remove, Write the list (the old one kept as .bak)"],
+  ["a missing CPK", "set DpFileList.bin to the missing CPK: the banner, the tree with Data's files alone, the list's red row"],
+  ["a CPK on its own", "Open a CPK…: Data\\dt10_x64.cpk, read only, its WESYS-wrapped database files"],
+  ["a loose file", "Open a file…: a texture from disk, no tree"],
+];
+
+const screen = () => "main";
+function linkKeys() {
+  const k = {};
+  if (F.src !== "install") k.open = F.src;
+  if (D.listMissing) k.list = "missing";
+  if (F.sel === "#order") k.sel = "order";
+  if (F.packedName) k.packed = "1";
+  return k;
+}
+const linkWarn = what => console.warn("file-explorer link: " + what);
+function linkOpen(scr, keys) {
+  if (scr !== "main") linkWarn("unknown screen " + scr);
+  if (keys.open !== undefined) { if (["cpk", "file"].includes(keys.open)) openSource(keys.open); else linkWarn("open=" + keys.open); }
+  if (keys.list !== undefined) { if (keys.list === "missing") { D.listMissing = true; F.order = null; } else linkWarn("list=" + keys.list); }
+  if (keys.sel !== undefined) { if (keys.sel === "order") F.sel = "#order"; else linkWarn("sel=" + keys.sel); }
+  if (keys.packed === "1") finishPack(F.name);
+}
+
+registerTool({ id: "file-explorer", css: FILE_EXPLORER_CSS, draw: drawView,
+  controls: draftControls, screen, linkKeys, linkOpen,
+  // The screens scripts/drafts/draft_shots.py captures, as the links this view writes.
+  shots: ["file_explorer/main", "file_explorer/main?sel=order", "file_explorer/main?list=missing",
+    "file_explorer/main?packed=1", "file_explorer/main?open=cpk", "file_explorer/main?open=file"] });
+})();

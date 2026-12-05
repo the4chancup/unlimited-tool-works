@@ -24,10 +24,10 @@ How the game picks the CPK a path comes from:
 
 - Of the CPKs `download/DpFileList.bin` lists, the last one that holds the path wins (the `cpk`
   crate's `dp_file_list` reader).
-- `Data/`'s own CPKs are not all below the listed ones: on PES 2018 to 2021, `dt00_x64.cpk`
-  holds the shaders and is loaded over every other CPK (`spec/team_compiler/referees.md`). The
-  order of the others is not known yet, so the first slice starts by finding it for each
-  version, from the game's executable or a test in game.
+- Where `Data/`'s CPKs stand in that order is not known yet. On PES 2021, `dt00_x64.cpk` holds
+  the kit bins `UniformParameter.bin` and `UniColor.bin`, which the cup's listed CPKs replace in
+  game, so for those files, at least, it loads below them. The first slice starts by finding the
+  order for each version, from the game's executable or a test in game.
 - When the list names a CPK that `download/` lacks, the game loads none of `download/`'s CPKs
   (the Save editor's portraits, `view/portraits.rs`, `Game::read`). The tree then shows
   `Data/` alone and says which CPK is missing.
@@ -135,15 +135,17 @@ Slices in this order, each landed and reviewed before the next is briefed:
 
 1. **Browse**: first, the order of each version's `Data/` CPKs found (above); then an install's
    tree (the load order as one type in `cpk`) and a single CPK's, and a file or folder
-   extracted to disk, WESYS-wrapped files unwrapped on the way. The window's draft comes first
-   (`docs/prototypes/`), as every view's does.
+   extracted to disk, WESYS-wrapped files unwrapped on the way. The window's draft,
+   `docs/prototypes/tools/file_explorer.js`, draws the first three slices: the tree, a file's
+   view and the changes.
 2. **Textures**: the preview of DDS and FTEX files, from a CPK or from disk, and their export
    as PNG or DDS.
 3. **The member's CPK**: the changes folder, a file imported from disk in a path's place (a
    texture converted to the path's format), the CPK packed into `download/`, and
    `DpFileList.bin` written.
 4. **Inside files**: FPK packages browsed and repacked, apk textures and regions replaced,
-   texture paths and `.mtl` shaders rewritten, `.str` and Fox files shown.
+   texture paths and `.mtl` shaders rewritten, `.str` and Fox files shown, each view drafted
+   before the slice.
 
 The hex view comes with the slice that first needs it, a file no other view shows.
 
@@ -159,4 +161,3 @@ The hex view comes with the slice that first needs it, a file no other view show
   (`output/deploy.rs`), and nothing reads one.
 - **The browser edition**: whether Limited Tool Works offers the explorer, which needs a
   folder of the game's files.
-- **The window**: the tree, the file's view and the changes, drafted before the first slice.

@@ -371,7 +371,7 @@
   /* The icon font the rail draws its 24 px glyphs in (assets/fonts/icons.ttf,
      scripts/fonts/make_icons.py's build of resources/icons/; licence above). */
   @font-face { font-family: "Icons"; src: url("assets/fonts/icons.ttf"); }
-  .ph { font-family: "Icons"; font-size: 24px; line-height: 1; }
+  .ph { font-family: "Icons", "emoji-icon-font"; font-size: 24px; line-height: 1; }
   /* Its scroll bar in the window's strip, kept while nothing scrolls (the .win comment). */
   .center { flex: 1; overflow: auto; padding: 8px 8px 40px; min-width: 0; scrollbar-gutter: stable; }
   /* A tool view's width at the default window: 1280 less the rail's 56 and the center's two
@@ -1354,6 +1354,9 @@ const TOOLS = [
   { id: "team-creator", label: "Team creator", icon: "\uE3D6", registered: false },
   { id: "ruleset-editor", label: "Ruleset editor (WIP)", icon: "\uEB7A", registered: false },
   { id: "db-generator", label: "DB generator", icon: "\uE1DE", registered: false },
+  // Not in the registry yet, no phase holding it (plans/file_explorer.md); its icon is egui's
+  // own open folder (emoji-icon-font) until its glyph is drawn into icons.ttf.
+  { id: "file-explorer", pes: true, label: "File explorer", icon: "\u{1F5C1}", registered: false, demo: false },
 ];
 // The tools whose draft is a script under tools/, by id: each calls registerTool once, at
 // load (plans/core/gui.md "Prototypes before implementation").
@@ -3457,6 +3460,7 @@ function copyRemarks() {
 <script src="tools/save_editor.js"></script>
 <script src="tools/export_upgrader.js"></script>
 <script src="tools/team_compiler.js"></script>
+<script src="tools/file_explorer.js"></script>
 <script>
 // Last, after the tool scripts: they must have registered their views with
 // registerTool first. The hash picks the first tool and carries its state:
