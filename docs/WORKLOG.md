@@ -1794,9 +1794,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       test now draws one pass a frame
       - [x] **cell** 2026-12-04 the cell keeps its look while its list is open (the maintainer), in the draft too
       - [x] **S1s4** 2026-12-04 the SWE-2.1 round over `s4` and `look7`: none accepted, so its loop ends
-      - [ ] **A1squad** [after s5] the Squad screen's one paid round (Astra), before release 0.0.3's cut: the
-        Codex window after the converge's two Compiler rounds. Its brief is written (`.tmp/lead/astra_squad.md`), for a
-        detached worktree at `s5`'s commit
+      - [~] **A1squad** 2026-12-05 the Squad screen's paid round (Astra): seven accepted, four of them reached by real use (a value lost on closing the window, the active cell left on another
+        player's row). The fixes are on `sk/squada1` (`2fd844c19`), with tests, clippy and format passing
+        - [~] **S1squada1** the SWE-2.1 round over the fixes
+        - [ ] **A2squad** [after S1squada1] Astra's second round, over the fixes alone, then the merge
     - [~] **s5** [after s4] the screen shown in every build, so in release 0.0.3: the version
       gate removed, the help's lines on it, the Show row's settings in the bundled settings file and the
       changelog's line, on main since 2026-12-04
@@ -5676,7 +5677,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         2017's stat names are checked"):
         - [x] d3a PES 2017's stat names (`pes_savefile` `labels::stat_name`). Done 2026-10-30
           (Opus sidekick, merged `34639d07`)
-        - [ ] d3b after 0.0.2, PES 2019's in 0.0.2-pes19: every other version's names, gathered from each game (the
+        - [ ] d3b after 0.0.2: every other version's names, PES 2019's done 2026-12-05, gathered from each game (the
           player.rs doc comments name no versions; Marco's RE reports for PES 2021, the
           games on G: for the rest) → verify: a test per version against the gathered names.
           Look: Pending looks
@@ -5815,12 +5816,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] part 1, 2026-11-16 (SWE-2, `.tmp/0_0_2/pes19/rb/`): the stepped Team TOML
         imported with no note, exported back unchanged, and only team 701 differs among
         the save's 210 cup teams; `expected.md` says what each Edit-mode screen should show
-      - [~] **readback** part 2, the read-back in game, four players, the team and its three presets. PES 2019 refused the stepped save on 2026-12-04, for its manager alone
-        (`REL003/manager`). Launch `.tmp/0_0_2/pes19/brief_rb4.md` on SWE-2.1, whose save keeps the team's own; results in `rb4/readback.md`
+      - [x] **readback** 2026-12-05 part 2, the read-back in game: four players, the team and its three presets (`.tmp/0_0_2/pes19/rb4/readback.md`). Every value Edit mode has a row for
+        shows as stored, except two that `ted`'s run looks at: an eyebrow thickness of 3 shows 0, and Counter Target given to the goalkeeper shows OFF. `pes_savefile/model.md` gets its paragraph then
     - [ ] **ted** once the read-back is done, a save with a `.ted` import (the organizer's first step) loaded in game, then a `.ted` the panel exported, imported by the game (8.9k's k5d), and whether that
       import writes the DLC bin's team name (k5g). Both files were made in the built window on 2026-12-04
       (`.tmp/pes19ted`). Launch `.tmp/0_0_2/pes19/brief_ted.md` on SWE-2.1
-    - PES 2019's stat names (8.29d's d3b), read off the read-back's shots
+    - [x] 2026-12-05 PES 2019's stat names (8.29d's d3b), read off the read-back's shots
     -> verify: a `manual: checked` line per field group; a wrong field becomes a test, red
     first, and its fix
   - [x] 0.0.2-left01 2026-11-16 (merge `9cfdf0ad`) `run_tests.py`'s timings in cargo's target
@@ -8287,10 +8288,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     the loop ends), its fixes `fixp1ab` merged `1ac213da` (the test file split by concern
     first)
   - [~] **hair** PES 15-17 players keep the hair their `face.xml` doesn't list. The game loads `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` by name: every face of PES 2017's own has
-    them, and none of its 1,379 `face.xml` files lists them. The Compiler left them out of the CPK with a Warning, which 110 compiles of the library's parity run hit (RD-47). The fix is on `sk/hair`;
-    left, its review, and a look on PES 2017 at a real player with and without it, which RD-48 waits for too
-  - [~] **manager** the Save editor refuses to write a save in which two teams share a manager. PES 2019 then throws the whole save out and offers to create new edit data (in game, 2026-12-04). Both the
-    Team view's `Manager ID` and a Team TOML can write one. Every save on this PC has one manager per team
+    them, and none of its 1,379 `face.xml` files lists them. The Compiler left them out of the CPK with a Warning, which 110 compiles of the library's parity run hit (RD-47).
+    The fix is on `sk/hair` (`7c28dadb5`), reviewed. The hair is paired with `hair.mtl` for its textures only: comparing its materials too would have dropped 287 of the library's 1,267 such folders.
+    - [~] **look** a real player on PES 2017 with and without it, which RD-48 waits for too (`.tmp/lead/ingame_hair/brief_hair.md`)
+    - [ ] **merge** [after look] RD-47's and RD-48's entries in `red_divergences.md`, then the merge
+  - [x] **manager** 2026-12-05 the Save editor refuses to write a save in which two teams share a manager, or a team names one the save lacks. Merged (`bfc6bbf34`); round `S1manager` accepted four.
+    PES 2019 throws such a save out and offers to create new edit data. The check is in `EditFile::save`, not `to_bytes`, since a repro bundle holds the save as it is
   - [ ] **converge** The converge and design-health pass over what 0.0.3 ships (RUNBOOK
     "Cutting a release"), the closure mutation run after the cut. Since `v0.0.2` the crates
     changed by about 55,000 lines added, most in the Save editor and the Compiler, so it runs

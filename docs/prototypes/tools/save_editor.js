@@ -2822,11 +2822,13 @@ function cardName(key) {
       : i > 0 && SMALL_WORDS.includes(w) ? w
       : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
-// A stat's name as the open save's PES version shows it: PES 2017 calls
-// heading Header. The other versions' own names are not gathered yet, so
-// they keep the id's title case.
-const STAT_NAMES_17 = { heading: "Header" };
-const statLabel = s => (version() === 17 && STAT_NAMES_17[s]) || STAT_LABEL[s];
+// A stat's name as the open save's PES version shows it, where it is not
+// the id's title case. Only PES 2017's and 2019's own names are gathered.
+const STAT_NAMES = {
+  17: { heading: "Header" },
+  19: { heading: "Header", body_control: "Unwavering Balance", catching: "GK Catch" },
+};
+const statLabel = s => STAT_NAMES[version()]?.[s] || STAT_LABEL[s];
 
 // Palette indices are a choice of the palette's entries, never a free colour
 // picker (save_editor.md "Crate layout", the view/ bullet). The labels are the
