@@ -1549,8 +1549,9 @@ fn face_files(folder: &ModelFolder) -> FaceFiles<'_> {
 /// first (`resolve`), or a `kitN` one naming a set it is a variant of, whose entry packs
 /// every variant of his (`XmlFace::written_local`); for a `.common` link, a Common reference
 /// resolving to the Common `.model` the link loads. An FMDL he holds is never named: a
-/// reference names a `.model`. His own hair counts as named: the game loads it by name
-/// (`loaded_by_name`), and `user_xml_face` packs it so.
+/// reference names a `.model`. His own hair, when no entry names it, takes the route of his
+/// other unnamed models: pre-checked, and packed under its own name, with no entry (`listed`
+/// in `face_contents`).
 fn names_model(xml: &UserFaceXml, model: &FaceModel, named: &FaceFiles) -> bool {
     let model_kind = FileKind::Model(ModelFormat::PesModel);
     let target = if model.in_common {
@@ -1562,9 +1563,6 @@ fn names_model(xml: &UserFaceXml, model: &FaceModel, named: &FaceFiles) -> bool 
     let Some(target) = target.filter(|target| target.kind == model_kind) else {
         return false;
     };
-    if !model.in_common && loaded_by_name(&relative(&target.path, named.folder)) {
-        return true;
-    }
     xml.children
         .iter()
         .filter_map(|child| match child {
