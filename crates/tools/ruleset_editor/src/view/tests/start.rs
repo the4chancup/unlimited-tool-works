@@ -35,7 +35,7 @@ fn the_start_page_offers_its_entries_in_order() {
             "/vt/ League 11",
             "/vt/ League 10",
             "Divegrass Before Christmas 7",
-            "Blank: one tier, no height brackets, universal rules on",
+            "Blank: one tier, no height brackets, universal rules set",
             "Sensible",
             "Weird",
             "Crazy",
@@ -57,7 +57,7 @@ fn the_start_pages_template_buttons_fill_its_frame() {
             .bounds()
             .unwrap_or_else(|| panic!("{label:?}'s bounds"))
     };
-    let longest = bounds("Blank: one tier, no height brackets, universal rules on");
+    let longest = bounds("Blank: one tier, no height brackets, universal rules set");
     for label in [
         "4cc Spring 26",
         "/vt/ League 10",
@@ -336,7 +336,7 @@ fn the_first_start_page_is_the_dialogs_frame_not_a_modal() {
             "/vt/ League 11",
             "/vt/ League 10",
             "Divegrass Before Christmas 7",
-            "Blank: one tier, no height brackets, universal rules on",
+            "Blank: one tier, no height brackets, universal rules set",
             "Sensible",
             "Weird",
             "Crazy",
@@ -509,7 +509,7 @@ fn blank_opens_as_new_ruleset_and_saves_back_equal() {
     click_prefix(
         &mut window,
         &frame.nodes,
-        "Blank: one tier, no height brackets, universal rules on",
+        "Blank: one tier, no height brackets, universal rules set",
         &mut view,
         &ctx,
     );

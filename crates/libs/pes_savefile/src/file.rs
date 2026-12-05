@@ -71,6 +71,24 @@ pub enum SaveError {
         /// The unmatched id.
         id: u32,
     },
+    /// Two teams have the same manager (`save`, PES 17 and later).
+    #[error("{first} and {second} have the same Manager ID, {manager}: give each team its own")]
+    SharedManager {
+        /// The first team's id and name.
+        first: String,
+        /// The second team's id and name.
+        second: String,
+        /// Their manager id.
+        manager: u32,
+    },
+    /// A team's manager id names no coach record (`save`, PES 17 and later).
+    #[error("{team} has Manager ID {manager}, which no manager in the save has")]
+    NoManager {
+        /// The team's id and name.
+        team: String,
+        /// Its manager id.
+        manager: u32,
+    },
 }
 
 /// The record count of a section and its bounds-checked record slices.
@@ -385,11 +403,45 @@ impl EditFile {
         Ok(container.to_bytes(salt)?)
     }
 
+    /// Every team's manager id names a coach record, and no two teams' the
+    /// same: PES 2019 refuses the whole save otherwise, and PES 2017 gives
+    /// one team the other's starting eleven. `to_bytes` makes no such check,
+    /// since a repro bundle holds the save as it is.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn check_managers(&self) -> Result<(), SaveError> {
+        use crate::model::names::display_name;
+        // Two teams can have one name, and a name can hold colour codes.
+        let label = |team: &TeamEntry| format!("{} {}", team.id, display_name(&team.name));
+        let mut teams = HashMap::new();
+        for team in &self.teams {
+            let Some(manager) = team.manager_id else {
+                continue;
+            };
+            if self.coach_record(manager).is_none() {
+                return Err(SaveError::NoManager {
+                    team: label(team),
+                    manager,
+                });
+            }
+            if let Some(first) = teams.insert(manager, team) {
+                return Err(SaveError::SharedManager {
+                    first: label(first),
+                    second: label(team),
+                    manager,
+                });
+            }
+        }
+        Ok(())
+    }
+
     /// `to_bytes` with a fresh salt, written next to `path` and renamed over
     /// it after the existing file was copied to `<path>.bak` (native only).
+    /// Refused when two teams share a manager, or a team's manager id names no
+    /// coach record.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn save(&self, path: &std::path::Path) -> Result<(), SaveError> {
         use std::ffi::OsString;
+        self.check_managers()?;
         let bytes = self.to_bytes(&fresh_salt(&self.container.payload))?;
         let sibling = |ext: &str| {
             let mut name: OsString = path.as_os_str().to_owned();
@@ -925,5 +977,39 @@ mod tests {
             !std::path::Path::new(&tmp).exists(),
             "the .tmp sibling was cleaned up"
         );
+    }
+
+    /// Two teams with one manager, then a team whose manager the save lacks,
+    /// are refused with nothing written; two teams that swap managers save.
+    #[test]
+    fn a_save_whose_teams_share_a_manager_or_lack_one_is_refused() {
+        let (mut file, _bytes) = open(PesVersion::Pes17);
+        let path = temp_dir("save_managers").join("EDIT00000000");
+        file.team_mut(701).expect("team 701").name = "\x11cff0000ff/3/\x11d".to_owned();
+        file.team_mut(702).expect("team 702").name = "/a/".to_owned();
+
+        file.team_mut(701).expect("team 701").manager_id = Some(702);
+        file.to_bytes(&test_salt())
+            .expect("a repro bundle holds the save as it is");
+        let error = file.save(&path).expect_err("702 leads both teams");
+        assert_eq!(
+            error.to_string(),
+            "701 /3/ and 702 /a/ have the same Manager ID, 702: give each team its own"
+        );
+
+        file.team_mut(702).expect("team 702").manager_id = Some(999_999);
+        let error = file
+            .save(&path)
+            .expect_err("no coach record carries 999999");
+        assert_eq!(
+            error.to_string(),
+            "702 /a/ has Manager ID 999999, which no manager in the save has"
+        );
+        assert!(!path.exists(), "a refused save writes nothing");
+
+        file.team_mut(702).expect("team 702").manager_id = Some(701);
+        file.save(&path).expect("the swapped managers save");
+        let back = EditFile::load(&path).expect("the save reopens");
+        assert_eq!(back.teams(), file.teams());
     }
 }

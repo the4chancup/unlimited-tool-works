@@ -720,7 +720,8 @@
   .msg-link { color: var(--link); }
   .msg-link:hover { text-decoration: underline; }
   .jump { position: absolute; right: 10px; bottom: 10px; }
-  .firstrun { display: flex; gap: 16px; margin: 2px 0 8px; }
+  .firstrun-pes { display: flex; align-items: center; gap: 8px; margin: 2px 0 12px; }
+  .firstrun { display: flex; gap: 16px; margin: 4px 0 8px; }
   .firstrun .choice { flex: 1; display: flex; flex-direction: column; gap: 4px; }
   .firstrun button { font-size: 15px; padding: 10px 14px; }
   input:disabled, select:disabled { color: #5a5a5a; opacity: .55; }
@@ -2161,13 +2162,17 @@ function drawSettings() {
 // ---- First-run dialog (distribution.md "Data location") ----
 // ST-RUN-01: neither settings file exists, so the GUI asks where settings and
 // data live before any tool view, a modal with no Cancel (the choice is needed
-// to start). The central panel stays empty while it is up.
-// sample wording: the title, the two buttons and hints, the footer line.
+// to start). The central panel stays empty while it is up. The PES version stands
+// above the buttons, since either of them closes the dialog.
+// sample wording: the title, the question, the two buttons and hints, the footer line.
 function drawFirstRun() {
   const choice = (label, hint, loc) => h("div", { class: "choice" },
     button(label, () => chooseDataLocation(loc)), weak(hint));
-  window_("Where should " + APP_NAME + " keep its settings and data?",
+  window_("Set up " + APP_NAME,
     h("div", {},
+      h("div", { class: "firstrun-pes" }, "PES version",
+        combo(PES_VERSIONS.map(v => [v, "PES " + v]), S.pesVersion, v => { S.pesVersion = v; })),
+      h("div", {}, "Where should it keep its settings and data?"),
       h("div", { class: "firstrun" },
         choice("Next to the program",
           "A portable data folder beside the program, which moves and is deleted with it", "portable"),
@@ -2443,7 +2448,7 @@ const WALK = [
   ["ST-LOG-02", "scroll up, then add lines: the view holds, \"↓ N new\" counts them and jumps back"],
   ["ST-LOG-03", "the All, Warnings, Errors chips: a filter hides lines, never drops them"],
   ["ST-LOG-04", "the header chevron collapses the panel; the thin divider above it drags its height"],
-  ["ST-RUN-01", "Settings file to none: the first-run dialog asks before any view; each button writes its location"],
+  ["ST-RUN-01", "Settings file to none: the first-run dialog asks before any view, PES 2017 picked; each button writes its location"],
   ["ST-RUN-02", "not drawn: launch logic, the GUI reopens the tool last used"],
   ["ST-RUN-03", "not drawn: launch logic, --gui <tool-id> <command> autoruns it"],
   ["ST-RUN-04", "not drawn: manual, no console window on double-click, terminal output stays in the terminal"],
@@ -2549,6 +2554,8 @@ function renderDraftControls() {
       combo([["portable", "data\\settings.toml beside the exe"], ["config", "in the user folder"],
         ["none", "none: first run"]], S.settingsFile,
         v => { const was = S.settingsFile; S.settingsFile = v;
+          // sample data: the search's pick, the PES whose savefile was changed last.
+          if (v === "none") S.pesVersion = "2017";
           if (was === "none" && v !== "none") closeWindow(); })),
     cb("the program folder cannot be written", S.exeDirUnwritable,
       v => { S.exeDirUnwritable = v; S.firstRunError = null; }),

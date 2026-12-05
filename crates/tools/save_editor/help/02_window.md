@@ -29,6 +29,19 @@ every selected player:
   checkbox. The first click takes the card from all of them, and the next click gives it to
   all of them.
 
+**The Squad screen**
+
+The table works like a spreadsheet:
+
+- Shift with an arrow key, Shift+click or a drag selects a block of cells. A typed value goes
+  into each of them that can take it.
+- Space ticks or clears the selected cards.
+- Enter or a double-click on a registered position or a playing style opens its list.
+- With several players selected, an edit reaches their rows alone.
+
+A click on a heading sorts the rows here, not in the save. A third click brings back the
+roster's order.
+
 **Copy and paste**
 
 Ctrl+C copies the selected row, and Ctrl+V pastes it onto another row of the same kind, or

@@ -1820,6 +1820,16 @@ TC-XML-22  GIVEN Common/legs.model and Common/hair.dds, slot 05's face.xml namin
                 06's, slot 07's and slot 08's, each text naming team_common_folder/, and the
                 four folders are dropped; on PES 21 mtl_common_path_invalid names slot 06's
                 path and drops his folder
+TC-XML-23  GIVEN a face.xml listing face_high.model alone, beside hair_high_win32.model,
+           hair_d_win32.model and hair.mtl
+           WHEN the export is compiled for PES 17
+           THEN the face CPK holds the three under those names, the xml lists none of them,
+                and no xml_model_unlisted is reported
+TC-XML-24  GIVEN slot 05 holding no face.xml, with face_high.model, hair_high_win32.model,
+           hair_d_win32.model and hair.mtl
+           WHEN the export is compiled for PES 17
+           THEN the face CPK holds the hair's three files under those names, and the generated
+                face.xml lists face_high alone
 ```
 
 **Kits**
@@ -2681,11 +2691,15 @@ TC-DEP-15  GIVEN an installed DPFL holding the official list's entries, or those
                 every listed CPK, else a placeholder is written for each missing one; a list with
                 an entry of its own is replaced, dpfilelist_cpk_dropped naming that entry's CPK,
                 which stays
-TC-DEP-16  GIVEN no PES folder or no download/, a DpFileList.bin that cannot be read, or a CPK to
-           rename held open without delete sharing
+TC-DEP-16  GIVEN no PES folder or no download/, or a DpFileList.bin that cannot be read
            WHEN upgrade-dpfl --yes runs
            THEN it is refused naming the missing folder and pes_folder_path (exit code 2) or the
                 file (exit code 3), and nothing in download/ is created, renamed or written
+TC-DEP-17  GIVEN TC-DEP-09's install with a 4cc_38_balls.cpk too, and its faces CPK held open without
+           delete sharing
+           WHEN upgrade-dpfl --yes runs, and again once the faces CPK is closed
+           THEN the first run is refused naming the faces CPK (exit code 3), with the balls CPK
+                renamed and nothing else in download/ changed, and the second finishes the upgrade
 ```
 
 **Phase 5 scope.** `compile` writes the aesthetics patch to the output folder and applies it to

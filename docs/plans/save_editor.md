@@ -882,11 +882,12 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
      Each stat is named as the save's PES version names it, from one per-version table in
      `pes_savefile` that every surface naming a stat reads (this view, the AATF rows, the
      Comparator and the changes lists), so a member reads the names his game shows. PES
-     2017's names are read off its Edit screen: the ids' title case but Header for `heading`
-     (the drafts' `statLabel`), and Form, Injury Resistance, Weak Foot Usage and Weak Foot
-     Accuracy in title case too, on every version. The other versions' names (PES 2021's
-     Offensive Awareness, PES 2016's Unwavering Balance) are gathered from each game after
-     0.0.1, the title case standing for them until then.
+     2017's and 2019's are read off their Edit screens: the ids' title case, but Header for
+     `heading`, and on PES 2019 also Unwavering Balance for `body_control` and GK Catch for
+     `catching` (the drafts' `statLabel`). Form, Injury Resistance, Weak Foot Usage and Weak
+     Foot Accuracy are in title case on every version. The other versions' names (PES 2021's
+     Offensive Awareness, PES 2016's Unwavering Balance) are yet to be gathered from each game,
+     the title case standing for them until then.
 
      The labels are left-aligned in one column starting at one x and the numbers in another,
      as General info's are. A short label such as Jump then stands far from its number, which
@@ -1319,19 +1320,6 @@ lists no All teams there, since the table shows one team.
   showed last.
 
 The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
-
-Until the screen is finished, only a development build shows it. The toggle's `Squad`
-segment appears when the build's version ends in `-dev` (`0.0.3-dev`), as the version main
-carries between releases. A released build (`0.0.3`, `0.0.2-pes14.3`) and a build handed to an
-organizer (`0.0.3-dev.1`) show the first three screens alone. The screen's tests draw the
-segment themselves, so they pass in a released build too. We gate on the version, not on a cargo feature, because a feature would build
-the release without the screen's code, and its tests and lints would never run on what ships.
-We do not use a release branch either: a commit there that removes the segment would break
-the screen's tests on that branch. The help leaves the screen out until then, since a
-released build's help would otherwise describe a screen it does not show. The bundled settings
-file leaves out the Show row's two settings for the same reason: they reach a member's file
-once the row changes them. This paragraph goes once the screen is finished, and its last slice
-brings back the help's lines on it and writes the settings file's.
 
 - **Columns.** Every value of the Stats screen, under its group's heading in the Stats
   screen's order: General info, Main stats (its small stats at the game's numbers), Playable
@@ -4109,7 +4097,11 @@ SE-GUI-108 GIVEN Squad on /gd/, 72203 holding Heading
                 THEN the selector reads All teams and the view is titled `2 players`; GIVEN
                 72203's Speed the active cell, WHEN 72206's number is clicked THEN 72206 is
                 selected and his Speed is the active cell, and WHEN his Pos is clicked THEN his
-                Pos is
+                Pos is; GIVEN 72203's, 72206's and 72210's Attacking Prowess selected WHEN
+                Shift+Right is pressed THEN their cells in the next column are selected too, and
+                no cell in the rows between theirs; GIVEN 72203's and 72206's Age selected WHEN
+                the pointer is dragged from 72206's Age to 72208's Nation THEN 72203's and
+                72206's Age and Nation are selected, and no other player's
 SE-GUI-109 GIVEN Squad on /gd/ in roster order, 72203's Finishing clicked
            WHEN Down is pressed
            THEN 72204's Finishing is the active cell and 72204 the selected player; WHEN Right

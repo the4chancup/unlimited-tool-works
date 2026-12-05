@@ -233,6 +233,11 @@ fn the_team_fields_edit_and_save_and_the_colour_is_the_nearest_the_save_holds() 
         |ui| show(ui, &mut view, &|| Vec::new()),
     );
     assert_eq!(team_entry(&view, 701).manager_id, Some(777));
+    // Team 777 takes 701's manager in exchange: a save with a shared one is refused.
+    let mut other = team_entry(&view, 777);
+    assert_eq!(other.manager_id, Some(777), "premise: 777's own manager");
+    other.manager_id = Some(701);
+    view.session.as_mut().unwrap().edit_team(1, other);
 
     // Colour 1: the picker's hex field takes #FF8000; the save keeps 6
     // bits a channel, so the stored colour is the nearest the save holds.

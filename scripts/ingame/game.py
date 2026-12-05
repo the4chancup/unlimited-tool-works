@@ -72,7 +72,7 @@ GAMES = {
            "title": "Pro Evolution Soccer 2017"},
     "18": {"dir": "G:/Games/PES2018", "exe": "PES2018.exe", "sider": None, "proc": "pes2018.exe",
            "title": "PRO EVOLUTION SOCCER 2018"},
-    "19": {"dir": "G:/Games/PES2019", "exe": "PES2019.exe", "sider": "sider-5.4.2/sider.exe", "proc": "pes2019.exe",
+    "19": {"dir": "E:/PES2019", "exe": "PES2019.exe", "sider": "sider-5.4.2/sider.exe", "proc": "pes2019.exe",
            "title": "PRO EVOLUTION SOCCER 2019"},
     # No Sider in this install: it is used for team exports, which load no CPK of ours.
     "20": {"dir": "G:/Games/PES2020", "exe": "PES2020.exe", "sider": None, "proc": "pes2020.exe",

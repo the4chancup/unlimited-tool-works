@@ -32,7 +32,7 @@ A line of one of these needs no action.
 | I15 | the last two BC blocks (the smallest mips) |
 | I18 | retired 2026-11-20: I12 covers it since referees share the team blank face |
 | I19 | `face.xml` model names (same types and materials, each names its own file) |
-| I19b | a generated `face.xml` lists `hair_high` as parts |
+| I19b | retired 2026-12-05: a generated `face.xml` leaves the hair out, as Red's does |
 | I20 | a referee's modelless item folder: Red packs an empty package, ours none |
 | I21 | a refs export's template output (bins, marker) and no referee portrait |
 | I22 | a file the game never reads (`.txt`, `.png`): Red packs it, ours reports `file_not_used` |

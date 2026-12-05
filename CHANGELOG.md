@@ -41,6 +41,8 @@
 - **All tools**: UTW now keeps a record of the five times it was opened before the current
   one, with the saves opened and written each time. Report a problem's new box `Include earlier sessions` adds
   them to the file, for a problem that began before UTW was last opened, such as a crash.
+- **Save editor**: added the **Squad** screen, beside **Gameplan**, which shows a whole team in
+  one table you can edit like a spreadsheet.
 - **Save editor**: several players can now be selected and their stats edited together. The
   **Select all similar players** button, under the player list, opens a window that selects
   the players like the selected one (a tier's, say), and Ctrl+click adds a row to the
@@ -56,6 +58,8 @@
   `logo_missing`, and nothing is written. On PES 2017 to 2021, a player with no portrait in an
   export upgraded as `Full` is now the warning `portrait_missing`, and the export is still
   written.
+- **Save editor and Compiler**: a save in which two teams have the same Manager ID, or a team's
+  Manager ID belongs to no manager, is no longer written. PES 2019 does not load such a save.
 
 ### Fixes
 
@@ -67,6 +71,10 @@
 - **Compiler**: a referee with no face model, whose body model brings his head, showed the
   game's own referee head floating over it. He now gets an empty face, as a team player in the
   same case does.
+- **Compiler**: on PES 2015 to 2017, a player lost his hair when his `face.xml` didn't list it,
+  and had it stretched down to his ankles when his folder held no `face.xml`. The game loads
+  `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` by name, so they are now always
+  packed under those names.
 - **Save editor**: a save holding no cup team (ids 701 to 920), such as one made from the stock
   game, opened to an empty list with no reason given. It now shows a warning saying so, and the
   command line's `check-aatf`, `export-toml --all-teams` and `export-teams-list` refuse it.

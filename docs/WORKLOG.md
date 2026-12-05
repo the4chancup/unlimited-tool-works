@@ -11,7 +11,9 @@ or a short new one where it has none. What a step waits on follows the ID as
 `[after ID, ID]`. An ID need only be unique among its siblings: a name in `[after …]` is
 looked up among the step's siblings first, then among its parent's, and so on up to the
 top-level items; a path such as `GRID/1b` names a step inside another, its first name looked
-up the same way. The maintainer's roadmap
+up the same way. A question to settle before a step is an item of its own, which the step
+waits on: one that was only a note saying "settle before 4.27" was passed over when the step was
+built. The maintainer's roadmap
 (`scripts/pages/roadmap.py`) draws its timeline from both, so a dependency written here is not
 traced again at a phase's converge. A step being worked on is marked `[~]`, and the
 timeline draws it on its "now" line. Every code the lead names to the maintainer (a step, a
@@ -27,15 +29,12 @@ while it runs, so a maintainer who meets it in a report finds it on that line.
 One line per piece of work in flight; the items below hold the detail.
 
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
-  is under way; the Squad screen is kept to development builds (`SQUAD/s1/hide`, merged
-  `0340f4f1`), the lead's audit and
-  design-health pass are done, and the converge review's first round
-  (`REL003/converge/review`, `C1`) runs. The checkpoint passed at `006a20f1` (`s1d`,
-  `hide` and `fixs4ab`).
-  Select all similar players' review is closed (`REL003/similar`: the paid round `P1ab`'s
-  fixes `fixp1ab` merged `1ac213da`). The converge parts are ruled and their fixes merged;
-  their Astra rounds run, the exports' (`A1e`) done, and the checkpoint over the fixes
-  passed at `53270545`. The
+  is under way; the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
+  `SQUAD/s5` and its paid review come before the cut; the lead's audit and
+  design-health pass are done. The converge parts are ruled and their fixes merged;
+  their Astra rounds run (`REL003/converge/review`), the exports', the Compiler's code and its tests
+  (`A1e`, `A1c`, `A1d`) done. The last checkpoint passed at
+  `f380aa61`, with no mutation survivor; one more follows the rounds' fixes. The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
@@ -204,7 +203,19 @@ One line per piece of work in flight; the items below hold the detail.
 - The pitch from the game's own texture (`PITCH`): the draft of its reader, left since
   November, is finished and merged (`reader/crate`), and so is
   the writer (`writer/texture`, `writer/region`), checked in the game (`ingame`); the crate's
-  reviews are closed (`A1apkcrate`). The Tactics screen draws from it after release 0.0.3.
+  reviews are closed (`A1apkcrate`). The Tactics screen draws from it after release 0.0.3: built
+  on its branch, in review (`PITCH/reader/tactics`).
+- The Compiler's accepted usability items (8.22), on branches until release 0.0.3 is cut: a
+  misspelled name's nearest one (`closest`) and a bad savefile refused before the compile
+  (`saveearly`), reviewed; a boots model named so that it becomes hair (`misplaced`), a team export
+  with no kits (`nokits`), the models that a failed merge could not join (`parts`), the first run that picks the PES last
+  played (`8.22g`) and more context in five findings (`context`), reviewed. What only a compile reported moves into `check`: a
+  model's missing textures (`fmdl`), reviewed; two teams replacing one collar (`collars`), reviewed; a kit's missing colors and an
+  enlarged logo (`kits`), reviewed; a texture set with no file for a kit (`variants`), reviewed; two shared folders holding
+  different textures of one name (`conflict`), reviewed; an installed kit that cannot take the FPC values or
+  the collar (`kitconfigs`), reviewed. Each finding's line says what was left out (`phrase`), reviewed. The referees' marker
+  becomes `referee_collar_255.fmdl` on PES 18-21, with its picture as the referee kits' texture (`collarids/marker/kits`), seen right on PES 2019; PES 2021 is next (`collarids/marker/pes21`).
+- The Save editor's portraits read again when UTW comes back into view (`portraits`), reviewed, on its branch until 0.0.3 is cut.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
   first").
@@ -1508,7 +1519,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       - [x] **crate** the draft finished, with no user yet, so nothing in release 0.0.3 changes. SWE-2
         Flash, landed first time; merged 2026-12-04 (`97dcf42a`). Every PES 2014 to 2021 pack at
         hand reads, its pitch at the plan's size
-      - [ ] **tactics** [after crate] the Tactics screen's pitch, once release 0.0.3 is cut
+      - [~] **tactics** [after crate] the Tactics screen's pitch, built on the branch `sk/pitch` (worktree
+        `4cc-studio-temp/sk_squad_s3b`), which merges once release 0.0.3 is cut. SE-GUI-110 is its
+        scenario; the changelog's line comes with the merge. Committed there 2026-12-04 (`4c8c0d566`): SWE-2
+        Flash's version worked, and the lead fixed a fault its brief had caused (the game's own
+        `player-dummy.png` no longer loaded) and made it smaller. The built window draws PES 2017's texture
+        - [x] **S1pitch** the first SWE-2.1 round over it: six accepted, fixed in `a7d0f75df`
+        - [x] **S2pitch** 2026-12-04 the second, which ends the SWE loop: four accepted, fixed in `03bf0d459`
+          (a range of pictures opened the game's CPKs again for each one). Then one Astra round, after release
+          0.0.3's
     - [x] **writer** 2026-12-04 the writer, checked in the game
       - [x] **texture** a pack written back, with a texture replaced. SWE-2 Flash, landed first time;
         merged 2026-12-04 (`1eb0c343`). Every stock pack at hand, written unchanged, is its payload
@@ -1770,15 +1789,22 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         - [x] **S1look7** its review, within `S1s4`
     - [x] **s4** 2026-12-04 the pick lists of Pos and Playing style, and a choice typed over their cells (LB over
       Pos), merged (`b965851e`). SWE-2 Flash's version worked, and the lead rewrote it smaller. The built window
-      matches the draft. A test of the table's marks that failed now and then is fixed with it
+      matches the draft. A test of the table's marks (`another_teams_result_marks_nothing`) that failed now and then is
+      fixed with it: a second pass in the same frame could already draw the check's new reply, so the
+      test now draws one pass a frame
       - [x] **cell** 2026-12-04 the cell keeps its look while its list is open (the maintainer), in the draft too
       - [x] **S1s4** 2026-12-04 the SWE-2.1 round over `s4` and `look7`: none accepted, so its loop ends
-      - [ ] **A1squad** [after S1s4] the Squad screen's one paid round (Astra), after the converge rounds of release 0.0.3.
-        Its Settled list says egui's `consume_key` ignores a held Shift when the pattern names none (`S1s4-2`)
-    - [ ] **s5** [after s4/A1squad] the screen shown in every build, once release 0.0.3 is cut: the version
-      gate removed, a block of cells dragged with the real pointer in the built window (`look7`),
-      the help's lines on it written and the Show row's settings put in the bundled
-      settings file (plan "The Squad screen")
+      - [~] **A1squad** 2026-12-05 the Squad screen's paid round (Astra): seven accepted, four of them reached by real use (a value lost on closing the window, the active cell left on another
+        player's row). The fixes are on `sk/squada1` (`2fd844c19`), with tests, clippy and format passing
+        - [x] **S1squada1** 2026-12-05 the SWE-2.1 round over the fixes: one accepted, fixed (`9a1a95003`), so its loop ends
+        - [ ] **A2squad** [after S1squada1] Astra's second round, over the fixes alone, then the merge
+    - [~] **s5** [after s4] the screen shown in every build, so in release 0.0.3: the version
+      gate removed, the help's lines on it, the Show row's settings in the bundled settings file and the
+      changelog's line, on main since 2026-12-04
+      - [x] **drag** a block of cells dragged with the real pointer in the built window, left over from
+        `look7`: seen on 2026-12-04, the block selected while held and after
+      - [~] **try** a build for the maintainer to try the screen on, with a card on the tasks page that asks for
+        the small changes they have in mind (`maintainer/tasks.html#squad-screen`): waits on the maintainer
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
@@ -2279,6 +2305,9 @@ and no phase closes with one outstanding.
       loop runs on the fixed code since 20:46. The overseer joined claude-config-share as
       its own part, installed only when named (`c68b3dd`, `4038738`), less the slicer's test, which holds an email address the
       share refuses (the maintainer's file).
+    - [x] **timeouts** 2026-12-04, two firings (176 and 184) reached the run's 30-minute limit and gave no answer, so those two 50-minute windows went unread.
+      The model's server did not reply: firing 176 waited 19 minutes for its last reply, and firing 184 waited minutes for each one, then 8 for the last. Nothing
+      changed for it: the firings around them answered
   - [x] **launchcheck** 2026-11-29, in claude-config-share `7923384`, awaiting the push
     yes. Its first use refused a launch beside one cargo job counted four times, since
     cargo-mutants starts several builds: a job now counts once for its whole tree of cargo,
@@ -5273,29 +5302,101 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] 8.22a the finding line's disposition phrase (`plans/core/architecture.md` "Every
       finding line says what was lost") → verify: a CLI test per phrase, the pinned lines
       updated
-    - [ ] 8.22b the `closest` context field on five codes (`plans/team_compiler/messages.md`
+      - [x] **phrase** 2026-12-04 a finding's line ends with what was left out. SWE-2 Flash, simplified by the lead: `6cb658b9e`, merged into
+        `sk/findings` (`45bb15ed8`). Both drafts' logs show it (`e8ddc03d8`). When the branch merges into main, the plan's paragraph
+        "Every finding line says what was lost" goes, since the spec has it
+        - [x] **S1phrase** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: two accepted, fixed in `cdadd78f0`. A failed face, boots or gloves package
+          now says `part left out`. Then the batched Astra round
+    - [~] 8.22b the `closest` context field on five codes (`plans/team_compiler/messages.md`
       "A failed name lookup names the nearest existing name") → verify: a test per code with a
-      real misspelling (`fpc-on`, a shared folder one letter off), and one with nothing near
-    - [ ] 8.22c the deep check runs every check whose inputs exist before a compile
-      (`plans/team_compiler/gui.md` "Deep check": a gap, not a proposal): first an audit of
+      real misspelling (`fpc-on`, a shared folder one letter off), and one with nothing near.
+      - [~] **closest** the field, built on the branch `sk/closest` in `4cc-studio-temp/sk_squad_s3a`
+        (`384a287dc`), which merges after release 0.0.3 is cut
+        - [x] **S1closest** its first SWE-2.1 round: five accepted, fixed in `6767eedac`
+        - [x] **S2closest** the second, which ends the SWE loop: four accepted, fixed in `343d71861` and merged
+          into `sk/findings`. Then one Astra round, batched with the branches' others
+    - [~] 8.22c the deep check runs every check whose inputs exist before a compile
+      (`plans/team_compiler/gui.md` "Deep check": a gap, not a proposal). Every slice is built on
+      `sk/findings`, which merges after 0.0.3's cut; the batched Astra round is owed. The course was: first an audit of
       every code the catalog marks "reported by `compile`", each kept with its reason or
       moved; then `fmdl_texture_not_found`'s lookup shared by both callers → verify: the
       audit's list; a deep check reporting a missing texture with no compile, a test pair
       keeping the two callers in agreement
+      - [x] **audit** 2026-12-04 the list of findings only `compile` reports, each with its reason
+        (`.tmp/deepcheck_audit.findings.md`, by `444d283c`'s line numbers, not checked line by line).
+        The Errors and Warnings whose inputs exist before a compile move to the check, in the slices
+        below; the Infos stay (DECISIONS 2026-12-04 "an Info that says what the compile did")
+      - [x] **fmdl** 2026-12-04 a model's missing textures are reported by `check`, before any compile:
+        `fmdl_texture_not_found` and `fmdl_texture_kit_path`. SWE-2 Flash, landed first time; the lead made the new module
+        smaller. `1f594ccca`, merged into `sk/findings` (`c5ab1a9f8`)
+        - [x] **S1fmdl** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: one accepted, fixed in `44564e8d5` and merged
+          (`98d997207`). Then the batched Astra round
+      - [x] **collars** 2026-12-04 two teams replacing one stock collar (`collar_id_conflict`), and a kit wearing the referees' one
+        (`kit_collar_reserved`), are reported by `check`. SWE-2 Flash, landed first time; the lead trimmed its tests and
+        docstrings. `0ccfaa880`, merged into `sk/findings` (`ad127f340`)
+        - [x] **S1collars** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: six accepted, fixed on `sk/findings`
+          (`0325c52b9`, `9e1ecf8c0`). A `Full` export whose only player kit is refused for the referees' collar gets its empty
+          `p1` again. Then the batched Astra round
+      - [x] **variants** 2026-12-04 a texture set with no file for one of the export's kits (`kit_variant_missing`) is
+        reported by `check`. SWE-2 Flash, landed first time; the lead made its path lookup shorter and undid a change that would have
+        given an export whose folder is spelled `common/` two tasks for it. `d1ecc2b87`, merged into `sk/findings` (`705d44acb`)
+        - [x] **S1variants** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: one accepted, fixed in `e8ddc03d8`.
+          Then the batched Astra round
+      - [x] **conflict** 2026-12-04 two shared folders a player links, holding one texture path with different pictures
+        (`shared_texture_conflict`, an Error that leaves the player out), are reported by `check`. SWE-2 Flash, whose rule also refused two
+        files inside one shared folder; the lead rebuilt it on the textures' own walk. `ad2db5171`, merged into `sk/findings` (`ac907635e`)
+        - [x] **S1conflict** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: five accepted, fixed in `8026cc9a1`, two rejected.
+          Then the batched Astra round
+      - [x] **kits** 2026-12-04 a kit with neither two listed colors nor a main texture (`kit_colors_missing`), and a logo too small
+        for the sizes made from it (`logo_upscaled`), are reported by `check`. The compile keeps the first for a main texture
+        whose shirt has no opaque pixel, which takes a decode to see. The lead's, `962aa1cb3`, merged into `sk/findings`
+        (`9241d2870`)
+        - [x] **S1kits** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: six accepted, fixed in `e8ddc03d8`.
+          Then the batched Astra round
+      - [x] **kitconfigs** 2026-12-04 an installed kit that the compile cannot give the FPC values or the team's collar
+        (`kit_config_fpc_unpatched`, `kit_config_collar_unpatched`), or whose name position it lowers
+        (`kit_config_version_clamped`), is reported by `check`. The lead's, `d97da18cd` on `sk/findings`
+        - [x] **S1kitconfigs** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: four accepted, fixed in `4edfaf406`, one rejected.
+          Then the batched Astra round
     - [ ] 8.22d `model_name_type_misplaced` and `kits_folder_missing`
       (`plans/team_compiler/messages.md`) → verify: a test each, and the full-body team not
       warned
-    - [ ] 8.22e an invalid `settings.toml` keeps the installed look
-      (`plans/aesthetics_export/settings_toml.md`) → verify: a Fox compile over an installed
-      row keeps it; the defaults with none installed; the pre-Fox patch holds no entry
-    - [ ] 8.22f the savefile in the preflight (`plans/team_compiler/pipeline.md` "6.
+      - [x] **misplaced** a warning on a boots, glove or hand model that its name makes part of the
+        hair (`boots2.fmdl`), built on the branch `sk/findings` (`5803d0aab`, worktree
+        `4cc-studio-temp/sk_squad_s2b`, started from `sk/closest`)
+      - [x] **nokits** a warning on a `Full` team export with no kits, on the same branch (`a83aabe31`)
+      - [x] **S1findings** one SWE-2.1 round over both and over `parts`, which ends the SWE loop: three accepted, fixed in
+        `c3022727c`. Then one Astra round, batched
+    - [x] 8.22e an invalid `settings.toml` keeps the player's look: built with the aesthetics patch, whose
+      entry for him then holds no look (TC-SAV-21)
+    - [~] 8.22f the savefile in the preflight (`plans/team_compiler/pipeline.md` "6.
       Post-processing") → verify: another version's save reported before any export is read
-    - [ ] 8.22g the first run finds the PES version and folder (`plans/core/distribution.md`
-      "Data location") → verify: a dialog test over a fake Documents and install tree (no real
-      install reached); nothing found keeps the defaults
+      - [~] **saveearly** a compile refuses a bad savefile before it reads any export, built on the
+        branch `sk/saveearly`, which merges after release 0.0.3 is
+        cut. The live check in the window is the plan's, for later
+        - [x] **S1saveearly** its first SWE-2.1 round: eight accepted, fixed in `2fc649b32`
+        - [x] **S2saveearly** 2026-12-04 the second, which ends the SWE loop: four accepted, fixed in
+          `e2fabb881`. Then one Astra round, batched with the branches' others
+    - [~] **8.22g** the first run picks the PES version last played (`plans/core/distribution.md`
+      "Data location") → verify: ST-RUN-14, over a fake Documents tree. Drafted (`docs/prototypes/index.html`,
+      the settings file set to none). Built on the branch `sk/firstrun` (`f9a8efd9a`, worktree
+      `4cc-studio-temp/sk_squad_s3a`), compared with its draft in the built window
+      - [x] **S1firstrun** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: two accepted, fixed in `4ace121a0`.
+        Then one Astra round, batched with the other branches' after 0.0.3's
     - [ ] 8.22h the context the findings' texts need (P22, accepted 2026-10-26;
       `plans/team_compiler/messages.md` "A finding carries the context its text needs"),
       before the texts that read it → verify: a test per code reading the new field
+      - [~] **context** the five findings an export's files give: which cause, which other folder, which
+        format, which names. Built (`634b4c787`) and merged into `sk/findings`, in `4cc-studio-temp/sk_squad_s2b`
+        - [x] **S1context** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: two accepted, fixed in
+          `5b313fee1` and merged. Then the batched Astra round
+      - [~] **aatfplayer** a `check-aatf` line names its player, built on the branch `sk/aatfplayer` (`43f10b52c`,
+        worktree `4cc-studio-temp/sk_squad_s2a`), which merges after 0.0.3's cut
+        - [x] **S1aatfplayer** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: four accepted, fixed in
+          `63e1cf92a`. Then the batched Astra round
+      - [x] **parts** the three merge conflicts name the two models that disagree, and
+        `model_conversion_failed` its stage (`2a7e9427d`, merged into `sk/findings`). `S1findings` reviews it with
+        the others
     - [x] 8.22i 2026-11-12 (`88c91de1`): `upgrade <export>...` (P20), built as 0.0.2-upgall
     - [ ] 8.22j the upgrader's view items (P18's pair, P19's dialog, P32-P36;
       `plans/export_upgrader.md` "GUI"), with the view (8.10), drafted first (8.17b) → verify:
@@ -5534,14 +5635,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     each slice's diff read line by line by the lead before it lands (a rewrite that changes what
     a line says is a finding) → verify: the gates; every rewritten line read in its place (the
     draft or a headless frame)
-    - [ ] a the Save editor, in three slices:
+    - [x] a the Save editor, in three slices:
       - [x] a1 the window's strings, tooltips and notices under `view/`: 34 lines rewritten
       - [x] a2 the message catalog and the CLI's output and `--help`: 76 lines rewritten; the
         spec's Messages table keeps its developers' wording
       - [x] a3 the help chapters and the draft `docs/prototypes/tools/save_editor.js`: 93 lines
     - [x] b the shell (`studio_core`) and the drafts host `docs/prototypes/index.html`: 35 lines
       rewritten (Opus, worktree `wt-829b`)
-    - [ ] c the Compiler and the Export upgrader: their message catalogs, help chapters,
+    - [x] c the Compiler and the Export upgrader: their message catalogs, help chapters,
       CLI output and the comments injected into `settings.toml`/`config.toml`/`materials.toml`
       (side-lead U, branch `side/text`), in six slices, the last outside its locks. Left by
       c4-c5 for whoever holds the files: `libs/fpc`'s hide-ID refusals keep a "key = value:
@@ -5558,7 +5659,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (c4a-c4d), and c4e the fact audit of both tools' help chapters against the catalog and
         the spec (c4e1-c4e3: 60 facts made true)
       - [x] c5 the Export upgrader: c5a its catalog (45 texts), c5b its `cli.rs` and help
-      - [ ] c6 the injected comments: they live in `pes_savefile` (`settings_toml/`, the
+      - [x] c6 (read in `REL003/text`, no edit needed) the injected comments: they live in `pes_savefile` (`settings_toml/`, the
         `settings.toml` and `ingame_face.toml` headers and key comments) and `kit_config`
         (`toml_form.rs`, `config.toml`), outside side-lead U's locks: for whoever holds those
         crates (no code writes comments into `materials.toml` today)
@@ -5576,14 +5677,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         2017's stat names are checked"):
         - [x] d3a PES 2017's stat names (`pes_savefile` `labels::stat_name`). Done 2026-10-30
           (Opus sidekick, merged `34639d07`)
-        - [ ] d3b after 0.0.2, PES 2019's in 0.0.2-pes19: every other version's names, gathered from each game (the
+        - [ ] d3b after 0.0.2: every other version's names, PES 2019's done 2026-12-05, gathered from each game (the
           player.rs doc comments name no versions; Marco's RE reports for PES 2021, the
           games on G: for the rest) → verify: a test per version against the gathered names.
           Look: Pending looks
       - [ ] d2 after 0.1.0, with Phase 20 (the maintainer, 2026-10-29): the Ruleset editor
         shows the game's names (Attacking Prowess) and writes the rules-file ids
         (`attacking_prowess`)
-    - [ ] e the help chapters' shape (the maintainer, 2026-10-29: "each paragraph is a single
+    - [x] e the help chapters' shape (the maintainer, 2026-10-29: "each paragraph is a single
       extremely long line, which explains multiple facts one after the other"; DECISIONS "Help
       topics in short paragraphs under subheadings, lists for parallel items", CONTRIBUTING's
       bullet): every topic restructured, its facts kept, each change read by the lead line by
@@ -5591,9 +5692,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] e1 before 0.0.1: the Save editor's eight chapters and the two core ones. Done
         2026-10-30 (Opus sidekick, merged `db1b149d`); e1r the search's labels as plain text
         (merged `1c1fb403`). The read in the built window was left open (look: Pending looks)
-      - [ ] e2 after 0.0.2: the Compiler's, the Export upgrader's and the other tools'
+      - [x] e2 (read in `REL003/text`) the Compiler's, the Export upgrader's and the other tools'
         chapters
-    - [ ] f a second read of every string a member reads, for how a person would say it
+    - [x] f (done by `REL003/text`, 2026-12-03) a second read of every string a member reads, for how a person would say it
       (the maintainer, 2026-11-12, after two lines of the Save editor's import panel that
       a1 had passed or that came after it: "and the file decides the format", unnecessary,
       and "one undoable edit; the changes stay unsaved until Save.", shorthand; both
@@ -5601,9 +5702,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       line by the lead; the Save editor's `view/` last, after 0.0.2-clip, -line and -undo,
       which edit the same files. To settle in it: the `Applied. The changes stay unsaved
       until Save.` notices beside the reworded line, which now says "until you click Save"
-      - [ ] f1 the shell (`studio_core`) and the drafts host
-      - [ ] f2 the Compiler and the Export upgrader (window, CLI, catalogs, help)
-      - [ ] f3 the Save editor (window, CLI, catalog, help, draft)
+      - [x] f1 the shell (`studio_core`) and the drafts host
+      - [x] f2 the Compiler and the Export upgrader (window, CLI, catalogs, help)
+      - [x] f3 the Save editor (window, CLI, catalog, help, draft)
   - [ ] 8.21 the app's font in the drafts (`core/gui.md` "The host's other review aids"; after
     8.9f4e picks the bundled font): `@font-face` rules at egui's sizes → verify: one width
     constant's row (`TOP_ROW_ONE_LINE`) measured in the draft and in the built window agree
@@ -5615,12 +5716,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   `body_mip2.png` gives `body`'s mip 2, `body_mip4-6.png` mips 4 to 6, `body_mip8+.png` mip 8
   and below, and `_mips_alpha255-255-127-0` on the texture's name fades it. Plan written
   (`plans/team_compiler/pipeline.md` "3. Per-model-folder parallel steps", DECISIONS
-  "hand-made mip levels"); left: its acceptance scenarios, then the code
+  "hand-made mip levels"), with its scenarios (TC-TEX-26 to 28). Left: the code
 - [ ] 8.48 for 0.1.0 (the maintainer, 2026-11-13): the compiler writes star 0 on a player with
   FPC on and no kit-dependent textures, so the pre-match screen shows a teammate whose kit
   shows; `star = -7` keeps the value, "only for special occasions"
   (`plans/aesthetics_export/settings_toml.md` "From 0.1.0, a pre-match screen that shows the
-  kit"); after 0.0.2-presentation. Left: the scenarios, then the code
+  kit"), with its scenario (TC-SAV-23). Left: the code, after `sk/findings` merges, whose `check` already reads the textures
+  each Fox model uses (only PES 19 and later have a star rating)
 - [ ] 8.49 the Save editor's Squad screen (the maintainer, 2026-11-14): one player per row,
   one stat or card per column, edited in place; it takes a larger window's extra width and
   height (`plans/save_editor.md` "The Squad screen"). Drafted with the maintainer
@@ -5630,10 +5732,54 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   `SQUAD` since 2026-12-01. The grid is our own, with no trial of `egui_extras`'
   `TableBuilder`, which can freeze neither the left columns nor a group heading row
   (DECISIONS 2026-12-01 "the Squad table is a grid of our own")
-- [ ] 8.50 for 0.1.0, low priority (the maintainer, 2026-11-23): the Save editor's portraits
-  follow a CPK changed while UTW stays open (a compile, a facepack), read again when the
-  window comes back into focus (`plans/save_editor.md` "Tactics editor", the Portraits item;
-  DECISIONS "portraits follow the game's CPKs"). Left: its scenario, then the code
+- [~] **portraits** (8.50, the maintainer, 2026-11-23) the Save editor's portraits are read again when UTW's window comes back
+  into focus, or the editor is shown after another tool, so one compiled meanwhile shows without a restart (SE-GUI-111). Built by
+  the lead on the branch `sk/portraits` (`92399fec2`), which merges after 0.0.3's cut. Seen in the built window on 2026-12-04:
+  a compile installed its CPK while the pitch showed the old portraits, and the new ones were there on coming back from another tool
+  - [x] **S1portraits** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: four accepted, fixed in `a36e59f4d`. Then the batched
+    Astra round
+- [x] **RULINGS** 2026-12-04 whether other rulings of the maintainer were lost the way the referees' marker's was. Of 507 worklog items cut since the start, with their text in no other
+  document, the suite went against one, the Ruleset editor's Blank button (`bd955a6ae`), and the documents needed three more corrections. `music_export`'s audit, stopped halfway, is 10.0j
+- [~] **collarids** (8.51, the maintainer, 2026-12-04) the suite's own collars, the referees' marker (77) and FPC's empty one (105),
+  move to IDs no stock collar has, such as 255, if the games load them. The teams then get 77 and 105 back.
+  - Known: PES 2021 drew a model under ID 200, and a plain neckline for 201, which had no model (2026-10-10). On PES 2015, whose stock
+    collars end at 101, the cup's FPC kits already wear 105
+  - [x] **collarids/game** 2026-12-04 PES 2017, whose stock collars end at 116, draws a collar model under 255 and one under 200
+    (`.tmp/ingame/collar_ids/findings2.md`, its two front shots looked at). The brief that drove it is `.tmp/lead/ingame_collarids.md`.
+    PES 2021 drew one under 200 in October, so 200 is seen on both engines, and 255 on pre-Fox alone
+  - [~] **collarids/move** the referees' marker on collar 255 instead of 77 (`plans/team_compiler/referees.md`), on a branch from
+    `sk/findings`, where `kit_collar_reserved` is in the deep pass. Most of it is deletion: the 77 claim, that finding and their tests
+    - Built by SWE-2 Flash, landed first time (`15f3bde20`), and merged into `sk/findings`
+    - [x] **S1marker** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: six accepted, all texts but one test, fixed in `a6d5d7185` on `sk/findings`.
+      Then the batched Astra round
+    - When it merges into main, its paragraph in `plans/team_compiler/referees.md` goes, since the spec has it
+  - [x] **collarids/fox** 2026-12-04 PES 2019 draws a collar model under 255 on a player and one under 200 on a keeper, so the referees'
+    marker takes 255 (`.tmp/ingame/collar_ids19/findings.md`, both front shots looked at)
+  - [x] **collarids/refs** 2026-12-04 whether PES 2019's referees show the marker in a match. Under collar 255 they do not (`.tmp/ingame/collar_refs19/findings.md`, its shots looked at):
+    - Their kits name 255, and the model and its texture are installed, but under `collar_255.fmdl`, which the referees do not load (`collarids/marker/ingame`). It cannot have
+      shown under 77 either, and no test of ours had ever seen it there
+    - The officials did stand on a picture: the last one that Red wrote into this install's `dt00_x64.cpk`, which the game draws by itself. Clean PES 2018 and 2020 installs
+      have none
+    - [x] **collarids/refs/face** 2026-12-04 as a part of each referee's face model, which draws its own textures, the marker shows on PES 2019, flat on the ground
+      (`.tmp/ingame/collar_refs19b/findings.md`, its close shot looked at). The build is `4cc-studio-temp/collar_refs19b`, made by hand from the cup's export
+    - `E:\PES2019\download` holds the cup's DLC since 2026-12-04, copied from the external drive for these checks, with the test's referees in place of `4cc_35_referees.cpk`:
+      the folder is emptied after `collarids/marker`
+  - [~] **collarids/marker** the marker as `referee_collar_255.fmdl`, with its picture as the referee kits' texture, on `sk/findings`
+    (`plans/team_compiler/referees.md`):
+    - [x] **collarids/marker/ingame** 2026-12-04 PES 2019's referees load `referee_collar_<ID>.fmdl`, and the marker's own material draws a round logo with
+      transparent corners (`.tmp/ingame/collar_refs19d/line11.png`, looked at). The game's collar materials gave filled or black squares. The kits' texture was the logo too in that
+      test, so it did not show whose picture was drawn (`match` did). An October test on PES 2021 had a referee
+      draw `collar_077` (worklog at `714f7088d`): its files are gone, so PES 2021 is owed a match (`pes21` below)
+    - [x] **collarids/marker/build** 2026-12-04 the change itself, `616d358f3` on `sk/findings`. Its review is the batched Astra round over the findings' branches
+    - [x] **collarids/marker/match** 2026-12-04 the compiler's own output in a PES 2019 match (`.tmp/ingame/collar_refs19e/findings.md`, its shots looked at). The officials are there
+      with no `collar_255` installed, which a PES 2017 referee needs. Under each lies a square with the referee kit's texture, not the marker's own
+    - [x] **collarids/marker/kits** 2026-12-05 the marker's picture as the five referee kits' texture, in place of the template's rainbow kit. Built 2026-12-04, `6a6e40823` on `sk/findings`; its
+      review is the batched Astra round over the findings' branches. In a PES 2019 match the round logo lies under each official who can be made out, with the grass
+      at its corners (`.tmp/ingame/collar_refs19f/findings.md`, two of its shots looked at)
+    - [~] **collarids/marker/pes21** the same match on PES 2021, with another model under `collar_255.fmdl`, which shows which of the two files that game loads.
+      It runs from a copy in `4cc-studio-temp/PES2021`, linked as `E:/PES2021` (`.tmp/lead/pes21_copy.py`): both go afterwards, the link first, with `rmdir`. Its files are
+      in place (`.tmp/lead/collar_refs_f_build.py place21`): launch `.tmp/lead/ingame_collarrefs21f.md`
+  - [x] **collarids/fpc** 2026-12-04 FPC's empty collar stays at 105 (the maintainer)
 
 ### Releases 0.0.1 and 0.0.2 — the preview builds
 
@@ -5670,14 +5816,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] part 1, 2026-11-16 (SWE-2, `.tmp/0_0_2/pes19/rb/`): the stepped Team TOML
         imported with no note, exported back unchanged, and only team 701 differs among
         the save's 210 cup teams; `expected.md` says what each Edit-mode screen should show
-      - [ ] part 2, the read-back in game, four players, the team and its three presets
-        (SWE-2, `.tmp/0_0_2/pes19/brief_rb2.md`), once no cargo runs
-    - a `.ted` import (the organizer's first step) loaded in game: only the window imports
-      a `.ted` (the CLI takes a Team TOML), so it waits for a built-window run with the
-      maintainer's yes
-    - PES 2019's case of three per-version looks: its stat names (8.29d's d3b), a Texport
-      the panel exports imported by the game (8.9k's k5d), and whether a team-file import
-      writes the DLC bin's team name (k5g)
+      - [x] **readback** 2026-12-05 part 2, the read-back in game: four players, the team and its three presets (`.tmp/0_0_2/pes19/rb4/readback.md`). Every value Edit mode has a row for
+        shows as stored, except two that `ted`'s run looks at: an eyebrow thickness of 3 shows 0, and Counter Target given to the goalkeeper shows OFF. `pes_savefile/model.md` gets its paragraph then
+    - [ ] **ted** once the read-back is done, a save with a `.ted` import (the organizer's first step) loaded in game, then a `.ted` the panel exported, imported by the game (8.9k's k5d), and whether that
+      import writes the DLC bin's team name (k5g). Both files were made in the built window on 2026-12-04
+      (`.tmp/pes19ted`). Launch `.tmp/0_0_2/pes19/brief_ted.md` on SWE-2.1
+    - [x] 2026-12-05 PES 2019's stat names (8.29d's d3b), read off the read-back's shots
     -> verify: a `manual: checked` line per field group; a wrong field becomes a test, red
     first, and its fix
   - [x] 0.0.2-left01 2026-11-16 (merge `9cfdf0ad`) `run_tests.py`'s timings in cargo's target
@@ -7928,24 +8072,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [ ] before it: the maintainer's "universal export" (the Team TOML and music in one
     export), remembered as devised but written nowhere; to be talked through with the
     maintainer when its time comes (2026-11-17)
-- [ ] after 0.0.2 (the maintainer, 2026-11-17, card `look-tactics-gaps`): 0.1-pitchring,
-  the Tactics pitch's turf reaches its border's inner curve, as `plans/save_editor.md` (the
-  Tactics screen's item 2) says: 0.0.2-pitchround (`1f958e81`) rounds the turf by the
-  border's whole radius, so grey shows between the border's inner curve and the turf in
-  each corner (the maintainer's capture on the 4K screen, at 200%)
-  -> verify: a test reads the painted turf's corner radius against the border's inner one,
-  red first; the corners looked at at 100% and 200%
+- [~] **pitchring** the Tactics pitch's turf meets its border in the corners, where grey showed between them (the
+  maintainer, 2026-11-17, card `look-tactics-gaps`; then 0.1-pitchring). Built on the branch `sk/pitch` (`889b7f226`),
+  which merges after 0.0.3's cut. Looked at in the built window at 100%; the look at 200% is owed. The
+  batched Astra round reads it with the branch
 - [ ] after 0.0.2 (the maintainer, 2026-11-15; DECISIONS 2026-11-15 "the File menu: the
   picker and the writes first"): the Ruleset editor's File menu takes the Save editor's
   layout: its picker, Save, Save as… with Ctrl+Shift+S, Recent files, Close file with
-  Ctrl+W, Exit with Ctrl+Q (`plans/ruleset_editor.md` to edit first)
-- [ ] after 0.0.2 (the maintainer, 2026-11-15; DECISIONS 2026-11-15 "the Ruleset editor's
-  findings read as text in its window"): the window's refused-open and refused-save lists show
-  each finding as `Line 12, column 39: …` or `tiers[1]: …` in place of `key=value` fields,
-  dropping the parser's own trailing "(line 12, position 39)"; the command line keeps every
-  tool's shared form (`studio_core` `events.rs` `message_line`). `ruleset_editor`
-  `messages.rs` `finding_text`, pinned by `view/tests/start.rs`. Examples and the options
-  weighed: `.tmp/text_choices/rules_lines.html`
+  Ctrl+W, Exit with Ctrl+Q (`plans/ruleset_editor.md` to edit first). It waits until the maintainer
+  calls the editor's draft buildable
+- [~] **ruleslines** the Ruleset editor's window lists a refused file's problems as text
+  (`Line 12, column 39: …`, `tiers[1]: …`) in place of `key=value` fields, and the command line keeps every
+  tool's shared form (DECISIONS 2026-11-15 "the Ruleset editor's findings read as text in its window").
+  Built on the branch `sk/rulesundo` (`e4744bc47`)
 - [ ] after 0.0.2 (the maintainer, 2026-11-15; DECISIONS 2026-11-15 "Each screen is measured
   against its draft in the tests (P57)"): each built screen compared with its draft by a
   headless test (`plans/core/gui.md` "Prototypes before implementation", the "Measured against
@@ -7953,13 +8092,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   fixtures with the draft's hash; `draft_compare.py`'s matching rules ported to Rust test
   support; one test per screen of its list. Then, if still worth it: `egui_kittest`
   (dev-dependency) for the colour and weight checks
-- [ ] after 0.0.2 (the maintainer, 2026-11-15; DECISIONS 2026-11-15 "A shirt number past
-  the target's range is clamped"): a team file import writes a shirt number past the target's
-  range as the range's end, listed among its notes, in place of refusing the file
-  (`plans/save_editor.md`, the paragraph starting "A shirt number past the target's range")
-  -> verify: `C:/Data/4cc/Lab/VGL27 Qualies/ted/gbfg_vgl27.ted` into a PES 2017 save
-  imports, player 03's number 255 and the note naming it (it refuses today with
-  `players.03.number: 420 is out of range (0 to 255)`)
+- [~] **shirtnum** a team file import writes a shirt number past the target's range as the range's end,
+  listed among its notes, in place of refusing the file (DECISIONS 2026-11-15 "A shirt number past the
+  target's range is clamped"). Built on the branch `sk/shirtnum` (`8020e2eb1`, worktree
+  `4cc-studio-temp/sk_squad_s2c`), which merges after 0.0.3's cut: `gbfg_vgl27.ted` imports into a PES 2017 save,
+  its 420 and 450 written as 255
+  - [x] **S1shirtnum** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: three accepted, fixed in `633aef440`. Then
+    the batched Astra round
 - [ ] after 0.0.2 (the maintainer, 2026-11-15): docstrings: every doc comment of the codebase reread under the Shakespeare rule's
   docstring part (`~/.claude/rules/shakespeare.md`: readings 1 and 2, reading 3 as
   reference text). The maintainer decides whether SWE-2 or Opus runs it. The trial,
@@ -7982,19 +8121,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   start waits on (a WPR trace needs an elevated prompt, so it is the maintainer's); then
   whether eframe's wgpu runs on one backend (`studio_core` `shell/window_size/mod.rs`
   `native_options`; about 130 ms at rest)
-- [ ] after 0.0.2 (from 0.0.1's cv23b and cv23c): Multi-team AATF's cost. A listing frame
-  takes 23 ms, 21.3 of them in `violations_list`, because every team's rows word their
-  sentences and lay out three texts each frame, in view or not: lay out only the rows in
-  view, or keep the worded rows per check key (`.tmp/0_0_2/cv23/run4.log`). A team check
-  takes about 160 ms of CPU, the team read again by each host call (`height_system` in
-  `player_tier`, `card_limits`, `tier_values` and `check_team`)
+- [~] **aatflist** Multi-team AATF's report draws the teams in view alone: the others' rows took about 21 ms of each frame. Built on
+  the branch `sk/aatflist` (`7c59458ea`), which merges after 0.0.3's cut
+  - [x] **S1aatflist** 2026-12-04 one SWE-2.1 round over it and over `pitchring`: nothing accepted. Then the batched Astra round
+- [x] after 0.0.2 (from 0.0.1's cv23b and cv23c): a team was read again by each call into its rules file. Done 2026-11-27
+  (**AATFSPEED**)
 - [ ] after 0.0.2 (from 0.0.1's cv7): split the modules past a thousand lines, with the tests'
   pass below: `save_editor` `view/mod.rs` (1,672 lines), `view/interchange.rs` (1,484),
   `team_widgets` `pitch/mod.rs` (1,600) and `tactics/mod.rs` (1,292)
-- [ ] after 0.0.2 (from 0.0.1's f6): the Ruleset editor's undo merges a run of steps to one
-  value as the Save editor's does (`plans/ruleset_editor.md`, the undo paragraph; DECISIONS
-  "A run of undo steps is keyed by the widget call") -> verify: ten wheel notches on a
-  tier's count, one Undo
+- [~] **rulesundo** the Ruleset editor's undo merges a run of steps to one value as the Save editor's does
+  (`plans/ruleset_editor.md`, the undo paragraph). Built on the branch `sk/rulesundo` (`db2836d67`, worktree
+  `4cc-studio-temp/sk_squad_s3a`), which merges after 0.0.3's cut
+  - [x] **S1rules** 2026-12-04 one SWE-2.1 round over it and over `ruleslines`, which ends the SWE loop: two accepted, fixed in
+    `7741bb94d`, where a save also ends the run, as in the Save editor. Then the batched Astra round
 - [x] mutfast (2026-11-19, `7feea20c`, `aa9928dd`): mutation runs test each mutant with
   cargo-nextest, which stops at its first failing test: a caught save_editor mutant's tests
   took 28-162 s against 303-771 s under `cargo test`, and the whole suite about the same
@@ -8053,14 +8192,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   distinct, 116 of them in `save_editor.js`. A pure refactor first, proven by
   `draft_shots.py` showing no changed shot on the dark theme; then the light values.
   Opus, when no draft edit is in flight
-- [ ] after 0.0.2 (the maintainer, 2026-11-13: "something we will have to fix"): the
-  unsaved changes list's sideways scroll bar at the list's bottom edge. Since the X
-  (0.0.2-undo b) the table sits in a sideways scroll inside the vertical one, so the X
-  column can stay outside it (`save_editor` `view/changes_popup.rs` `table_with_xs`), and
-  the bar is under the table's last row: on a list both taller than its 240 points and
-  wider than its room it shows only once scrolled to the end (S-undo-b-4; a mock of both,
-  `.tmp/0_0_2/undo/bar_edge.png` and `bar_under_top.png`, by `shot_bar.py`). The wheel
-  still scrolls sideways
+- [x] **undobar** 2026-12-04 the unsaved changes list's sideways scroll bar at its bottom edge (the maintainer, 2026-11-13:
+  "something we will have to fix"). Nothing to fix: the built list already draws it there, on a list both tall and wide,
+  before any scrolling. The pictures that showed it missing were a browser's drawing of the list, not the app
 - [ ] after 0.0.2 (the maintainer, 2026-11-14): PES 2017's two numbers, the live caller
   trace. The maintainer plays one exhibition with the automatic levels on while
   `.tmp/num17/watch.py`, extended to log the return address and ECX at the field copier's
@@ -8129,11 +8263,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 - [ ] **REL003** Release 0.0.3: the fixes and finished features since 0.0.2, with work still
   in flight hidden from members (the maintainer asked 2026-12-03). The Compiler and the
   Export upgrader stay CLI-only on main's sidebar (ST-SIDE-08, ST-SIDE-11), so the
-  Compiler's view (`GRID`) needs no hiding; the Save editor's Squad screen (`SQUAD`) does.
+  Compiler's view (`GRID`) needs no hiding. The Save editor's Squad screen was hidden at first, and
+  ships since 2026-12-04 (`squad` below).
   The course, put to the maintainer 2026-12-03:
   - [x] **hide** The Squad screen's segment of the Save editor's toggle left out of the
     release build: shown only when the version ends in `-dev` (plan "The Squad screen",
     DECISIONS 2026-12-03); built in `SQUAD/s1/hide`, merged `0340f4f1`
+  - [~] **squad** The finished Squad screen ships in 0.0.3 (DECISIONS 2026-12-04): `SQUAD/s5` shows it
+    in every build, then its paid review `SQUAD/s4/A1squad` and a look by the maintainer, whose few
+    small changes go on top
   - [x] **worktrees** The sidekick and review worktrees under `4cc-studio-temp` cut to those
     still in use (the maintainer, 2026-12-03: 307 were registered, filling the disk). The
     `target/` of every merged clean one was cleared first (33 to 61 GiB free); then
@@ -8149,6 +8287,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     merged `0b01775a`), then its paid round `P1ab` on Astra, ruled 2026-12-03 (4 accepted,
     the loop ends), its fixes `fixp1ab` merged `1ac213da` (the test file split by concern
     first)
+  - [x] **hair** PES 15-17 players keep the hair their `face.xml` doesn't list. The game loads `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` by name: every face of PES 2017's own has
+    them, and none of its 1,379 `face.xml` files lists them. The Compiler left them out of the CPK with a Warning, which 110 compiles of the library's parity run hit (RD-47).
+    Merged, and reviewed in `S1hair`. The hair is paired with `hair.mtl` for its textures only: comparing its materials too would have dropped 287 of the library's 1,267 such folders.
+    - [x] **look** 2026-12-05 a real player on PES 2017 with and without it: he has his hair, and is bald without the files
+    - [x] **noxml** 2026-12-05 a player with no `face.xml` keeps his hair too: the Compiler packed it renamed and listed as `parts`, and the game stretched it down to his ankles (RD-48). Four real
+      exports hold such a player. Seen right on PES 2017 (`44c8dd8e0`); round `S2hair` accepted two, both on texts
+  - [x] **manager** 2026-12-05 the Save editor refuses to write a save in which two teams share a manager, or a team names one the save lacks. Merged (`bfc6bbf34`); round `S1manager` accepted four.
+    PES 2019 throws such a save out and offers to create new edit data. The check is in `EditFile::save`, not `to_bytes`, since a repro bundle holds the save as it is
   - [ ] **converge** The converge and design-health pass over what 0.0.3 ships (RUNBOOK
     "Cutting a release"), the closure mutation run after the cut. Since `v0.0.2` the crates
     changed by about 55,000 lines added, most in the Save editor and the Compiler, so it runs
@@ -8208,11 +8354,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `python .tmp/rel003/write_diffs.py <worktree> <parts>`, then `python
       .tmp/rel003/make_briefs.py <worktree> <commit> <parts> --devin`, which writes
       `.tmp/astra_devin_<part>.md` there:
-      - [~] `C1a` sessions: the window's sessions, the crash monitor, Report a problem.
-        Ruled 2026-12-03 (`.tmp/rulings_rel003.md`): 3 accepted, so its SWE-2 loop ends;
-        next a fix slice (`C1a-1` a first run's window records its session, `C1a-3` a second
-        copy's crash files tested end to end, `C1a-4` the readme and help say to take the
-        session's zip out of the report first), then its Astra round
+      - [x] `C1a` sessions: the window's sessions, the crash monitor, Report a problem.
+        Ruled 2026-12-03 (`.tmp/rulings_rel003.md`): 3 accepted and fixed (`fixc1ab`), so its SWE-2 loop
+        ended
+        - [x] **A1a** 2026-12-04 its Astra round: one accepted, a comment, so the part's reviews are closed
       - [~] `C1b` shell: `studio_core`'s shell and widgets. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1b-2` the Help window keeps its
@@ -8222,13 +8367,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`c9bb2333`). The lead put the app's start back inside the crash guard and the
           browser build's condition on a re-export. `C1b-1` is rejected on its red run: egui's
           bottom panels do not resize by default
-      - [~] `C1c` compiler_src: the Compiler's code and help. Ruled 2026-12-03
+      - [x] `C1c` compiler_src: the Compiler's code and help. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 4 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1c-1` `check`'s installed-portrait lookup tested, `C1c-2` a help sentence,
         `C1c-3` the DpFileList Effects name the command alone, `C1c-4` a pre-Fox boots-only
         face's diff, red run first, `C1c-6` PES 2017's portrait spelling tested), then its
         Astra round
-      - [~] `C1d` compiler_tests: the Compiler's tests. Ruled 2026-12-03
+        - [x] `A1c` 2026-12-04 the Compiler's Astra round: three DpFileList findings now say that `upgrade-dpfl` installs
+          the official list only with `--yes` (`827c50efc`), and the part's reviews are closed
+      - [x] `C1d` compiler_tests: the Compiler's tests. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; four concerns were
         `C1c`'s again. Its fixes (`C1d-5` the referee boots and gloves tests read the packed
         model, not only its name; `C1d-6` three comments give the archive fixture's real
@@ -8237,6 +8384,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] `fixc1c` the fix slice of `C1c` and `C1d`: SWE-2 Flash, landed first time, merged
           2026-12-03 (`7b38368d`). `C1c-4` is rejected on its red run: on PES 2015 to 2017 a
           player's boots are part of his face, now said in `pipeline.md`
+        - [x] **A1d** 2026-12-04 its Astra round: three tests did not prove the scenario they cite (`c6072904c`), and the part's reviews are closed
       - [x] `C1e` exports: `aesthetics_export`, `export_upgrader`, `cpk`. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1e-1` the upgrader's `boots_folder`/`gloves_folder` comments name the modelless
@@ -8371,6 +8519,8 @@ The phase's steps are itemized when Phase 9 closes; its format crate was built a
   entries; PROPOSALS P40
 - [x] 10.0i 10.0f's part 2, Rigdio's player controls against `plans/music_player.md`. Done
   2026-10-27 (DECISIONS "The Music player's controls, ruled against Rigdio v2.2.0")
+- [x] 10.0j the other half of `music_export`'s audit, `select.rs`, `eval.rs`, `resolve.rs`, `state.rs` and `write.rs`. Done 2026-12-04
+  - [x] **S1music** the review of those five files on SWE-2.1: 3 accepted. The fix, a warcry that was skipped keeps its `once`, is on `sk/music` (`cf9b5b3f0`), which merges after 0.0.3's cut
 
 ### Phase 12 — Kit config editor
 
@@ -8523,7 +8673,8 @@ one of them means that page).
   form; PES 2019, then 2021 and 2017; 8.36d; harness. On PES 2017 (2026-12-04,
   `.tmp/lead/ingame_patch/findings.md`) the skin, the face and the boots show on all three players: one with
   clear edit flags, one whose base copy named another, one with the flags set. The gloves do not,
-  which is the game's doing (`GLOVES17`)
+  which is the game's doing (`GLOVES17`). PES 2019's case is ready (`.tmp/pes19patch`): launch `brief_patch19.md` there on SWE-2.1, after the other PES 2019 runs
+  (`0.0.2-pes19`)
 - The Friendlies compiled with `--legacy-ids` (`4cc_90_test.cpk` and the patched save), boots
   and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness
 - A team's home stadium id (the u16 at +6) edited by the Save editor shows as that stadium in
@@ -8905,10 +9056,9 @@ points there.
   is the Save editor tests' scratch (14.4 of 22 GB, 5.1 of 8.4, all of 2.2). The
   incremental cache is 10-15% of it, so `incremental = false` in the `mutants` profile stays
   untried: it would slow every mutant's rebuild to save a small share of a copy that goes
-  at the run's end anyway. The scratch went with `TESTSCRATCH`; the copies a stopped run
-  leaves belong to the mutation `driver`, which at its start deletes the copies of shards
-  not running. Until then, `rm_mutant_copies.py` removes
-  them after a run is stopped (RUNBOOK "The scratch folder").
+  at the run's end anyway. The scratch went with `TESTSCRATCH`. The copies a stopped run
+  leaves were for the mutation `driver` to delete at its start, which it did not do until
+  2026-12-04, when they held 76 GB and C: ran low.
 - resolved (2026-11-26) — **TARGETGROWTH**: a long-lived tree's build folder kept every older
   build and cache: the main tree's `target/` held 49 GB, of which 14.5 GB Save editor test
   scratch, 14.3 GB incremental caches, 5.7 GB in `tmp/` and 6.8 GB of older builds in
@@ -9131,6 +9281,12 @@ points there.
       `cargo test` 67 s both times against 78 s. Summed test time 308 s against 334 s (the
       faster of each test's two runs). The journal test no longer stands out: the heaviest
       left is a replay test at 3.5 s, and the median test takes 0.21 s against 0.22
+  - [x] **noop** 2026-12-04 a spot check for tests that check nothing (asked by the maintainer):
+    no survey or removal follows. Read whole (`.tmp/lean/noop_survey.py`): 60 of the crates' tests
+    picked at random, and 90 picked for a weak shape (no assertion in their own body, or only
+    ones like `is_none()`). By reading them, each of the 60 would fail on a likely wrong version. Of the
+    90, a few check next to nothing, such as `the_repro_state_is_empty_with_no_save_open`. The
+    Python scripts' tests were not read
 
 - resolved (2026-11-24) — `scripts/commit.py -a` left a new file out silently, as `git commit
   -a` does: `9ac41d0a` needed an amend for `docs/spec/core/design.md`. With `-a` it now
@@ -9221,19 +9377,13 @@ points there.
   - skip the baseline's test when the gates passed (`cargo mutants --baseline=skip` needs an
     explicit `--timeout`, which the baseline now sets);
   - run a crate of one or two mutants on this machine alone.
-- open (2026-11-20) — `spec/team_compiler/red_divergences.md` holds differences from Red's
-  output marked Not checked (none marked Records disagree since every entry was re-checked
-  against Red's code on 2026-11-26). Each needs the check the file's head describes: which real exports reach it, what Red's output
-  did for each, that ours is right. Its Status then becomes Checked, or the behavior changes
+- open (2026-11-20) — **RDCHECK**: the differences from Red's output still marked Not checked in `spec/team_compiler/red_divergences.md`. 50 of the 53 are settled on real exports. Two were bugs
+  of ours (`REL003/hair`). Left:
+  - RD-27 and RD-65 need a look on PES 2021;
+  - RD-5's pre-Fox half waits for the cup to return to a pre-Fox game
   where ours is wrong. Also owed: the parity rows' reasons, the spec's "unlike Red" sentences
   and `scripts/library_parity/classes.md`'s I-classes point at the entries, not restate them.
-- open (2026-11-20) — tests leave their scratch folders in `%TEMP%`: about 15,000 on the
-  maintainer's machine, 680 MiB, mostly `export_upgrader_*` (`test_support.rs` `scratch`) and
-  `studio_core_repro_*` / `studio_core_files_*`. Each folder's name ends in the test process's
-  ID, and `scratch` only clears a folder of the same name before a test, so every test run
-  (a mutation run's hundreds included) leaves its own. Fix: a scratch guard whose `Drop`
-  removes the folder, in each crate's helper. The 17,280 folders found then (657 MiB) were
-  deleted; about 700 more, whose process ID a running program now holds, were kept.
+- resolved 2026-12-05 — tests left their scratch folders in `%TEMP%`: fixed by `TESTSCRATCH`
 - open 2026-11-17 (the lead): the checkpoint's `wasm_check.py` warns that
   `ShellCondition`'s `SettingsSaveFailed`, `UpdateAvailable` and `UpdateReady` are never
   constructed (`studio_core/src/status.rs`): the code that builds them is native only. It
@@ -9346,14 +9496,8 @@ points there.
   a few tests dominate; a split pays only where slow suites are many tests, not a few. After
   0.0.2-poc ships (the maintainer: the PoC first).
 
-- open (2026-11-09) — A member's `Collars/` FMDL is packed as it is on PES 18-21
-  (`processing/mod.rs` `TaskKind::Collar`, `Engine::Fox if is_fmdl => Ok(bytes)`): its texture
-  table is never read, so a `team_folder` directory keeps the placeholder instead of the team's
-  ID, and since poc12 slice 2 so do `team_common_folder/` and `common_folder/` (the upgrader
-  keeps a collar's paths as written, so it writes neither). Found by slice 2's sidekick; not
-  measured how many real collars name the Fox common directory. The fix reads a collar like a
-  package part (the short forms, then the ID replacement), or refuses the Common directories
-  there.
+- resolved (2026-12-04) — a member's `Collars/` FMDL is packed as it is on PES 18-21, so a texture folder it names by `team_folder` keeps that word. No real collar does: the 123 on
+  this PC are one model, which names the game's common folder alone
 - open (2026-11-07) — Repro bundles in every tool (`plans/core/architecture.md` "Repro
   bundles", the maintainer's request after the 0.0.2-se19 report). To slice before briefing:
   (1) the button and dialog drafted in `docs/prototypes/` and looked at by the maintainer
@@ -9481,13 +9625,8 @@ points there.
   when the undo left a shorter list (`sections/tiers.rs`, the `dnd_drag_source` payload). A
   two-handed gesture, rejected for 20.6a2a as an edge case; the fix to weigh then is the
   tier's id as the payload, resolved at release
-- open — tests built on the default settings may reach the real install (Astra A1 on 8.9j1,
-  2026-10-24: a Save editor FPC test's `ToolContext` from `studio_core::Settings::default()`
-  kept the default `pes_folder_path`, and `Tool::view` with a save open started the portrait
-  worker against it; the Save editor's tests fixed in 8.9j1's rework 2). The other crates'
-  tests that build a `Settings::default()` (`team_compiler`, `export_upgrader`,
-  `ruleset_editor`, `studio_core`'s shell harness) are not audited yet: each one that reaches
-  a path setting gets a scratch path, before the 0.0.1 cut
+- resolved 2026-12-05 — tests built on the default settings could reach the real install: none does. The shell's
+  tests and the Compiler's set a test folder, and the other tools' tests never ask for the game's
 - open — repetition in the code (the maintainer, 2026-10-23, after the writer's review let
   `aatf`'s `writer/mod.rs` keep one six-line shape over 40 times): CONTRIBUTING's "The third
   copy is a function" had no check, so neither the sidekick nor the lead's sweeps applied it.
@@ -9673,8 +9812,8 @@ points there.
   folder. Harmless to the game; revisit if a census shows stray `.mtl` files are common.
 - open (2026-10-08) — the PC blue-screened three times during a local mutation run (4.14c2's
   half, 4.14e1's and 4.14e2's; MEMORY_MANAGEMENT at the first), never otherwise: the two
-  cargo-mutants jobs each build a copy of the tree, the heaviest load the machine gets now that
-  `team_compiler` runs locally whole. The maintainer memtested the RAM (clean), turned XMP off
+  cargo-mutants jobs each built a copy of the tree, the heaviest load the machine got while
+  `team_compiler` ran locally whole. The maintainer memtested the RAM (clean), turned XMP off
   after the second, and after the third set the paging file to 32 GB, the size it had before
   the crashes began. A killed run leaves its two `%TEMP%\cargo-mutants-4cc-studio-*.tmp`
   copies (3.6 GB each; `.tmp/lead/rm_mutant_copies.py` removes them, clearing the read-only flag

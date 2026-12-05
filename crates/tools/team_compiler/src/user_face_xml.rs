@@ -20,7 +20,7 @@ use crate::face_diff::{self, FaceDiffError};
 use crate::face_xml::is_generated_type;
 use crate::kit_variants::{kit_fallback_stem, member_kit, representative};
 use crate::messages::Code;
-use crate::plan::roles::{common_file, file_stem, role_position};
+use crate::plan::roles::{common_file, file_stem, is_common_file, role_position};
 use crate::texture_lookup::split;
 
 /// A finding `check` makes on the folder holding the xml: the code, what is done about it
@@ -481,7 +481,7 @@ const PES16_PREFIXES: [&str; 3] = ["face_high_", "hair_high_", "oral_"];
 ///   (`xml_face_neck_multiple`, once, after the entries), and each `.model` of the folder's
 ///   own, where it takes a role, that no `path` names by its path relative to the folder
 ///   (`names_file`; `xml_model_unlisted`, last, in the files' order; a `kitN` reference names
-///   every member of its set).
+///   every member of its set) and the game does not load by name (`loaded_by_name`).
 /// - Info: a `level` other than `0` (`xml_level_lod`).
 ///
 /// An entry without `material` is not a finding: it is written without one. An empty `type`
@@ -532,6 +532,7 @@ pub(crate) fn check(
         let below = relative(&file.path, files.folder);
         let unlisted = file.kind == FileKind::Model(ModelFormat::PesModel)
             && role_position(files.folder, file)
+            && !loaded_by_name(&below)
             && !paths.iter().any(|path| names_file(path, &below));
         if unlisted {
             findings.push(kept(Code::XmlModelUnlisted, vec![("file", below)]));
@@ -681,6 +682,34 @@ pub(crate) fn names_file(path: &str, below: &str) -> bool {
     };
     vtree::fold_name(&referenced) == vtree::fold_name(below)
         || variant_of(&referenced, below).is_some()
+}
+
+/// A face's hair models, which PES 15-17 load by these names with `HAIR_MATERIAL`: the
+/// game's own `face.xml` files never list them, and every one of its faces has them.
+pub(crate) const HAIR_MODELS: [&str; 2] = ["hair_high_win32.model", "hair_d_win32.model"];
+
+/// The `.mtl` of `HAIR_MODELS`.
+pub(crate) const HAIR_MATERIAL: &str = "hair.mtl";
+
+/// The face's own file of `kind` that the game loads as `name` (`HAIR_MODELS`,
+/// `HAIR_MATERIAL`), found as `resolve` finds a reference to it. A `hair.mtl` standing for a
+/// `Common/` one is none: the game looks for it in the face alone.
+pub(crate) fn hair_file<'a>(
+    name: &str,
+    kind: FileKind,
+    files: &FaceFiles<'a>,
+) -> Option<&'a FileDescriptor> {
+    resolve(&Reference::Local(name.to_owned()), files, kind)
+        .filter(|file| !is_common_file(&file.path))
+}
+
+/// Whether the game loads the file of a face folder at `below`, its path relative to the
+/// folder, whatever the folder's `face.xml` lists.
+pub(crate) fn loaded_by_name(below: &str) -> bool {
+    HAIR_MODELS
+        .iter()
+        .chain([&HAIR_MATERIAL])
+        .any(|name| name.eq_ignore_ascii_case(below))
 }
 
 /// Whether the folder holds a `face_diff.xml` where it takes a role: a second source

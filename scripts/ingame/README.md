@@ -36,7 +36,7 @@ probably three across, with left and right moving one row; that is not yet tried
 
 - Windows (the window and process calls are Win32), Python 3.10 or later.
 - The games installed where `GAMES` in `game.py` says (`E:/PES2014`, `G:/Games/PES2015`,
-  `G:/Games/PES2016`, `E:/PES2017`, `G:/Games/PES2018`, `G:/Games/PES2019`, `G:/Games/PES2020`,
+  `G:/Games/PES2016`, `E:/PES2017`, `G:/Games/PES2018`, `E:/PES2019`, `G:/Games/PES2020`,
   `E:/PES2021`), each with Sider at the path given there but PES 14, 15, 16 and 18 (used for
   save measurements) and PES 20 (used for team exports), which have none.
   `game.py launch` starts Sider first, then the game, not elevated.
@@ -68,6 +68,8 @@ Run every command from the repository root. Screenshots go under `.tmp/` (gitign
    install's kit configs and colors: `cpk_name = '4cc_90_test'` in the `[compiler]`
    settings, then `UTW compiler compile --no-deploy --export <export folder>`. The
    CPK lands in the output folder (the `output_folder_path` setting, beside the executable).
+   When the check is to show which file the game draws, every picture it could draw differs from the others, the
+   kits' and the template's included.
 2. With the game closed, put it into the test slot:
    `python scripts/ingame/install.py install 17 <output folder>/4cc_90_test.cpk`.
    The first install keeps the slot's own file as `.tmp/ingame/pes17/4cc_90_test.cpk.original`.
@@ -114,6 +116,16 @@ Run every command from the repository root. Screenshots go under `.tmp/` (gitign
      drifts into a training drill is left with `start`, `down:5 a`, `right a` (Top Menu). A
      save the game refuses ("data from a different version", shown on opening Edit) starts
      the first-run "General Rigging" setup at launch instead of the top menu.
+   - **PES 19, the same view**, from the title screen, which takes no press for about 25 seconds after
+     `launch` returns (start the first `pad` with `wait:25`): `a wait:6` (top menu), `rb:4 wait:2` (Extras),
+     `a wait:5` (Edit, behind an "Image List" box), `a wait:4` (dismisses it), `a wait:3` (Players),
+     `down wait:1 a wait:5` (Edit Player), `a wait:6` (4chan Cup), `down:38 wait:1 a wait:5` (/out/),
+     then `a wait:4` and `down:5 wait:1 a wait:7` (Appearance). `hold:rt:1` zooms in and
+     `hold:rs-down:0.5` moves the view up to the neck.
+   - **PES 19, a match**, the only place to see the referees, from the title screen: `a wait:6` (top menu),
+     `rb wait:1` (Kick Off), `a wait:4` (Exhibition Match), `a wait:4` (controller), `a wait:3 a wait:4` (a warning
+     and a message), `a wait:3 a wait:3 a wait:3` (4chan Cup, /a/ at home and its OK), `a wait:4` (/aco/ away),
+     `a` (KICK-OFF). After the line-up, `a wait:2` starts play.
    - **A match's walkout** (keys; the enters accept the last match's teams, which the game
      remembers only when that match was quit from the pause menu):
      `keys 17 wait:12 enter wait:3 enter wait:12 enter wait:5 enter wait:5 enter wait:2 enter

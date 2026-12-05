@@ -21230,3 +21230,118 @@ Plan: plans/save_editor.md "The Squad screen" and its Appearance screen's layout
 Decision: an image drawn for a texture's smaller levels is resized with `dds_convert::resize` (Lanczos3). This replaces the Triangle filter that the plan of 2026-11-13 named.
 Why: `resize` is the suite's one resampler, and a second filter would be one more thing to keep. Neither choice was measured in the game.
 Plan: plans/team_compiler/pipeline.md "3. Per-model-folder parallel steps (rayon)" edited.
+## 2026-12-04 — team_compiler — an Info that says what the compile did stays out of the deep check
+Decision: of the findings only `compile` reports, the Errors and Warnings whose inputs exist
+before a compile move to the deep check. The Infos that say what the compile did with a file stay
+with the compile.
+Why: the deep check exists so that a cell that looks fully checked does not turn red or yellow at
+Compile. An Info colours no cell and asks the member for nothing, and some would cost the check a
+decoded texture.
+Plan: plans/team_compiler/gui.md "Deep check"; worklog 8.22c.
+
+## 2026-12-04 — team_compiler — a bad savefile stops every compile that installs its CPKs, before any export is read
+Decision: a savefile that cannot be read, or is of another version than the compile's, stops the
+run at its start, even when the run would write nothing to it (an export of kits alone).
+Why: whether a run writes to the save is known only once its exports are read and compiled. The
+setting is wrong for that PES version either way, and one line fixes it.
+Plan: plans/team_compiler/pipeline.md "6. Post-processing" and its spec, edited on `sk/saveearly`.
+
+## 2026-12-04 — team_compiler — `model_name_type_misplaced` looks for boots, glove and hand words only
+Decision: a face type before a model name's end (`face_high_win32.model`) is not reported.
+Why: such a model is face content either way, and upgraded pre-Fox exports keep that name, so
+thousands of good files would be reported. Of the models on this PC, the boots, glove and hand
+words report 42 names, each a real boots, glove or hand model.
+Plan: spec/team_compiler/messages.md, edited on `sk/findings`.
+
+## 2026-12-04 — core — the first run preselects the PES whose savefile was changed last
+Decision: the first-run dialog's search for installed PES versions is built (worklog 8.22g), and it
+preselects the version whose savefile was changed last, where the plan had the newest installed.
+Why: the maintainer's answer. That version is most often the one the current event is played on.
+Plan: plans/core/distribution.md "Data location: asked on first run" edited.
+
+## 2026-12-04 — save_editor, release — release 0.0.3 ships the finished Squad screen
+Decision: the Squad screen is finished, reviewed and shown in every build before 0.0.3 is cut. The
+version gate that kept it to development builds goes, and with it the two decisions of 2026-12-03
+on that gate.
+Why: the maintainer's choice, who lets 0.0.3 take longer for it.
+Plan: plans/save_editor.md "The Squad screen" edited.
+
+## 2026-12-04 — core — the first run's PES version box is above the location's buttons and lists every version
+Decision: the first-run dialog's PES version box stands above the two location buttons, where the
+plan had it below them, and lists every version, where the plan had only those found. The PES
+folder is no longer searched for.
+Why: pressing either button closes the dialog, so a box below them could be missed. The default PES
+folder already follows the version.
+Plan: plans/core/distribution.md "Data location: asked on first run" edited.
+
+## 2026-12-04 — core — what a finding's line says was lost, for a finding passed through and for an upgrade's
+Decision: a finding kept by `pass_through` gets a disposition of its own, `PassedThrough`, and one that stops an
+export's upgrade always reads `export skipped`.
+Why: the plan's phrases follow the disposition, which said nothing of the first and the wrong thing of the second.
+Plan: plans/core/architecture.md "Event system" edited.
+
+## 2026-12-04 — team_compiler — the Warnings on per-kit models stay with the compile
+Decision: `check` reports a texture set with no file for one of the export's kits, and not the three Warnings on per-kit
+model files (`kit_variant_model_left_out`, `kit_variant_mtl_differs`, and `kit_variant_missing` on a model set).
+Why: exports hold per-kit textures, but none on record holds a per-kit model. Their rules follow the face as it is built, which a
+check would have to copy.
+Plan: plans/team_compiler/gui.md "Live validation" edited.
+
+## 2026-12-04 — team_compiler — a `team_kit` texture counts as showing the kit on the pre-match screen
+Decision: the star rating of a player with FPC on is written as 0 only when no model he wears, his own or a linked folder's,
+uses a `kitN` path or a `team_kit` stand-in.
+Why: the plan counted `kitN` paths in his own folder alone, so a player wearing the team's kit texture through `team_kit`, or
+socks from a linked boots folder, would have lost his rating with his kit in plain view.
+Plan: plans/aesthetics_export/settings_toml.md "From 0.1.0, a pre-match screen that shows the kit" edited; TC-SAV-23 added.
+
+## 2026-12-04 — studio_core, export_grid — a finding's line says what was left out, and the grid's window does not repeat it
+Decision: a finding's line ends with `: folder left out`, or another such phrase. The window of a grid cell shows
+no phrase, except that a finding kept by `pass_through` reads `Kept anyway.` in place of its effect.
+Why: the plan asked for the phrase in both places. The window has since gained the catalog's effect
+under each finding ("The folder is left out."), so the phrase would only repeat it.
+Plan: plans/core/architecture.md "Every finding line says what was lost" edited.
+
+## 2026-12-04 — team_compiler — the referees' marker moves from collar 77 to collar 255
+Decision: on PES 18-21 the marker is drawn as collar 255, which no version has as a stock collar. Teams can use collar 77 again, and
+`kit_collar_reserved` goes. FPC's blank collar stays at 105 (the maintainer).
+Why: the games draw a model under an ID past their stock set (255 on PES 2017 and PES 2019, 200 on PES 2021, in game), so the marker need not take
+a collar from the teams. FPC's stays because nearly every kit made so far wears 105, and one not compiled again after a move would
+show the collar of any team that replaced it.
+Plan: plans/team_compiler/referees.md "Referee export processing" edited.
+
+## 2026-12-04 — development plan — 1.0.0's main target is PES 2019
+Decision: PES 2019 is 1.0.0's main target (the maintainer).
+Why: the plan named no version.
+Plan: plans/core/development_plan.md, the paragraph on 1.0.0, edited.
+
+## 2026-12-04 — team_compiler — the referees' marker has one collar ID, 255, on every game that draws it as a collar
+Decision: no game gets an ID of its own for the marker (the maintainer). PES 15-17 draw it as a prop, so it takes no collar there.
+Why: the collars an export may replace then follow one rule on every game: its stock collars but 105.
+Plan: none changed; plans/team_compiler/referees.md "Referee export processing" already says so.
+
+## 2026-12-04 — team_compiler — on PES 18-21 the referees' marker is a collar drawn with the referee kits' texture
+Decision: the marker stays a collar, under 255, with the game's collar materials, and its picture becomes every referee kit's main texture (the maintainer).
+Why: the game draws a collar with the kit's texture, so the marker as a collar with a texture of its own showed nothing on PES 2019. The maintainer had ruled this on 2026-10-05, but
+only the worklog said so, and it was never built. As a part of the referees' face models the marker did show there, which is the fallback if a collar cannot.
+Plan: plans/team_compiler/referees.md "Referee export processing" edited.
+
+## 2026-12-04 — team_compiler — on PES 18-21 the referees' marker is `referee_collar_255.fmdl`, with a picture of its own
+Decision: the marker keeps its own material and texture, and goes out as the referees' collar 255 alone. The teams' `collar_255.fmdl` stays free (the maintainer). This replaces today's
+entry on drawing it with the referee kits' texture.
+Why: in a PES 2019 match with a different model in each file, the referees drew `referee_collar_255.fmdl`. The marker showed there as it is, a round logo with transparent corners. With
+the game's collar materials it was a filled square, or a black one. The compiler had written it as `collar_255.fmdl`, which the referees do not load, and that alone is why it never showed.
+Plan: plans/team_compiler/referees.md "Referee export processing" edited.
+
+## 2026-12-04 — tooling — two early rulings on the VPS's mutation runs no longer hold
+Decision: `team_compiler`'s mutants run on the VPS too, where the maintainer had kept them on this PC alone (2026-10-07). A run on the VPS may use the memory free when it starts, less 1 GiB, where
+the maintainer had kept a fixed 8 GiB (2026-10-02). Both changes were made in October, without an entry here (`021181bda`, `ced005a9e`).
+Why: `team_compiler`'s builds were killed there because the VPS keeps its `/tmp` in memory, with the builds' copies of the code in it. The copies are on its disk since. A fixed cap either wasted
+free memory or left the VPS's own services too little.
+Plan: none changed; docs/RUNBOOK.md, "The VPS's production Fluxer instance comes first", already says so.
+
+## 2026-12-04 — team_compiler — on PES 18-21 the referees' marker is drawn with their kits' texture after all
+Decision: the marker's picture becomes the main texture of every referee kit, as the maintainer ruled on 2026-10-05. The marker stays the referees' collar 255, `referee_collar_255.fmdl`, with its
+own material. This replaces today's entry that gave it a picture of its own.
+Why: in a PES 2019 match with the compiler's own output, the marker showed the referee kit's texture and not the picture its model names. The match before it could not tell the two apart,
+since the kits held the same logo.
+Plan: plans/team_compiler/referees.md "Referee export processing" edited.

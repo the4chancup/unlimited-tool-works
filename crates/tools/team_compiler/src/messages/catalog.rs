@@ -884,9 +884,10 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         CatalogSeverity::Warning,
         r#"The game's `DpFileList.bin` differs from the cup's official list (it is missing entries, it has entries the official list does not, or the order is different), while every CPK of this compile is listed."#,
         concat!(
-            "A compile goes ahead anyway. `",
+            "A compile goes ahead anyway. Run `",
             studio_core::exe_name!(),
-            " compiler upgrade-dpfl` installs the official list."
+            " compiler upgrade-dpfl` to see what the official list would change, and again with \
+             `--yes` to install it."
         ),
     ),
     (
@@ -894,10 +895,10 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         CatalogSeverity::Warning,
         r#"The game's `DpFileList.bin` names CPKs, other than this compile's own, with no file in `download/`, so the game rejects the whole `download/` folder and loads none of its CPKs."#,
         concat!(
-            "A compile goes ahead anyway, but the save step is skipped. `",
+            "A compile goes ahead anyway, but the save step is skipped. Run `",
             studio_core::exe_name!(),
-            " compiler upgrade-dpfl` writes a placeholder for each official entry missing \
-             its file."
+            " compiler upgrade-dpfl` to see what it would change, and again with `--yes` to write \
+             a placeholder for each official entry missing its file."
         ),
     ),
     (
@@ -906,10 +907,10 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         r#"The cup's official list names one or more CPKs of this compile that the game's older `DpFileList.bin` lacks."#,
         concat!(
             "A compile stops before compiling anything: nothing is installed \
-             or written, and the save is not touched. `",
+             or written, and the save is not touched. Run `",
             studio_core::exe_name!(),
-            " compiler upgrade-dpfl` installs the \
-             official list; then compile again."
+            " compiler upgrade-dpfl` to see what the official list would change, and again with \
+             `--yes` to install it. Then compile again."
         ),
     ),
     (

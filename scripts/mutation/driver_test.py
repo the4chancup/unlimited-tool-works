@@ -4466,6 +4466,13 @@ class Driver(unittest.TestCase):
                 self.assertEqual(len(self.calls), 1, "the lane ran its job's shard")
                 self.assertTrue((self.remote_queue() / orphan).exists())
 
+    def test_this_pc_s_start_deletes_the_copies_killed_runs_left(self):
+        copy = mutants.LOCAL_TMPDIR / "cargo-mutants-source-1YSupV.tmp"
+        (copy / "target").mkdir(parents=True)
+        driver.recover()
+        self.assertFalse(copy.exists())
+        self.assertEqual(self.takes, [(True, set())], "under the build slot")
+
     def test_a_vps_with_no_queue_yet_has_nothing_to_sweep(self):
         """A fresh VPS, which no job was ever sent to, has no queue folder:
         the listing finds nothing there and says nothing."""

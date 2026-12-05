@@ -49,8 +49,8 @@ use crate::plan::roles::{
 use crate::plan::{ENVIRONMENT_MAP_STEM, ModelFolder};
 use crate::texture_lookup::{self, TextureFolders, TexturePlace};
 use crate::user_face_xml::{
-    Child, FaceFiles, ModelElement, Reference, UNIFORM_COMMON, UserFaceXml, parse, reference,
-    resolve, variant_of,
+    Child, FaceFiles, HAIR_MATERIAL, HAIR_MODELS, ModelElement, Reference, UNIFORM_COMMON,
+    UserFaceXml, hair_file, loaded_by_name, parse, reference, resolve, variant_of,
 };
 
 /// The `face.xml` type the game loads a player's face model as. A face whose models include
@@ -87,8 +87,8 @@ struct FaceModel<'a> {
     stem: String,
     /// Its `face.xml` type.
     xml_type: String,
-    /// The name it is packed under (`packed_model_name`), in the face or, for a link, in the
-    /// team's Common output.
+    /// The name it is packed under, in the face or, for a link, in the team's Common output:
+    /// `packed_model_name`'s, or the game's for the hair it loads by name (`loaded_by_name`).
     packed: String,
     /// The directory it sits in below its source folder, `/`-terminated (`jessie/body/`),
     /// empty for a file directly in it: the face packs it, its hands and a converted model's
@@ -483,7 +483,8 @@ fn model_variant_missing(reference: &str, kit: u8, copied: &str) -> Finding {
 /// The files of `folder`'s pre-Fox face, compiled from its files' bytes in `files` for team
 /// `team_id`, by their names in the face CPK. The face reads the sources feeding it (the
 /// folder's own files and a combined shared face's); of a combined boots or gloves folder,
-/// which its own package writes, it reads only the texture stems. Each `.model` under its
+/// which its own package writes, it reads only the texture stems. The hair the game loads by
+/// name (`loaded_by_name`) under that name, with no entry; each other `.model` under its
 /// packed name (`packed_model_name`) and an entry of the `face.xml`, in the order of the
 /// models' export paths, case-folded, each naming the `.mtl` its search finds from its own
 /// source folder, the model moved onto `ctx.version`'s skeleton first when the conversion
@@ -544,9 +545,10 @@ fn model_variant_missing(reference: &str, kit: u8, copied: &str) -> Finding {
 ///
 /// A face with a `face.xml` (`ModelFolder::face_xml`), the member's own or the one of the
 /// shared face he links, has no generated xml: the textures are read as above, and the xml is
-/// written back by `user_xml_face`, which packs only the models and `.mtl` files its
-/// references name, under the names they give, a `kitN` reference's set completed against
-/// `kit_numbers` too (`spec/team_compiler/messages.md` "User-supplied face.xml"). No
+/// written back by `user_xml_face`, which packs only the hair the game loads by name and the
+/// models and `.mtl` files its references name, under the names they give, a `kitN`
+/// reference's set completed against `kit_numbers` too
+/// (`spec/team_compiler/messages.md` "User-supplied face.xml"). No
 /// model of the source holding the xml is typed by its name, split or listed by kit there; the
 /// hand split is not planned for such a face. Beside a shared face's xml, each of the player's
 /// own models the xml does not name (`names_model`) takes the route above, its generated entry
@@ -666,7 +668,11 @@ fn face_contents(
                     if xml_source => {}
                 PlayerFile::PreFoxModel { xml_type } => {
                     let stem = file_stem(file.path.name());
-                    let packed = packed_model_name(stem);
+                    let packed = if loaded_by_name(&relative(&file.path, source_path)) {
+                        file.path.name().to_ascii_lowercase()
+                    } else {
+                        packed_model_name(stem)
+                    };
                     let directory = directory_below(&file.path, source_path);
                     let key = vtree::fold_name(&format!("{directory}{packed}"));
                     if earlier.contains(&key) {
@@ -906,9 +912,12 @@ fn face_contents(
         } else {
             format!("./{}", model.directory)
         };
+        let packed_path = format!("{}{}", model.directory, model.packed);
         // A set's other members are listed by its lowest variant's entries, its `kitF`
-        // fallback by nothing.
-        let listed = matches!(place, KitPlace::Alone | KitPlace::Listed { .. });
+        // fallback by nothing. Listed too, the hair the game loads by name would be drawn as
+        // a `parts` model, its strands stretched down to the player's feet.
+        let listed = matches!(place, KitPlace::Alone | KitPlace::Listed { .. })
+            && !loaded_by_name(&packed_path);
         let xml_type = version_type(ctx.version, &model.xml_type).to_owned();
         if listed && xml_type != model.xml_type {
             findings.push((
@@ -931,7 +940,6 @@ fn face_contents(
         }
         // A member's `.mtl` is packed below, with the face's other `.mtl` files; a converted
         // model's material set is packed here, its texture paths pointed as a member's are.
-        let packed_path = format!("{}{}", model.directory, model.packed);
         let converted_material_path = format!(
             "{}{}",
             model.directory,
@@ -1464,6 +1472,20 @@ impl<'a> XmlFace<'a> {
         }
     }
 
+    /// Packs the hair the face holds, the player's own files before his linked shared face's,
+    /// under the names the game loads it by (`hair_file`), from `files`.
+    fn pack_hair(&mut self, files: &mut TaskFiles) -> Result<(), TaskFailure> {
+        let model = FileKind::Model(ModelFormat::PesModel);
+        let mut wanted = vec![(HAIR_MATERIAL, FileKind::Mtl)];
+        wanted.extend(HAIR_MODELS.map(|name| (name, model)));
+        for (name, kind) in wanted {
+            if let Some(file) = hair_file(name, kind, &self.named) {
+                self.pack(file, name, files)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Packs `file`, read from `files`, at `name`, its path in the face, a `.mtl` with its
     /// texture paths pointed at `places` (`rewritten_materials`), unless a file of that path,
     /// case-folded, is packed already: two references to one file pack it once, under the
@@ -1527,7 +1549,8 @@ fn face_files(folder: &ModelFolder) -> FaceFiles<'_> {
 /// first (`resolve`), or a `kitN` one naming a set it is a variant of, whose entry packs
 /// every variant of his (`XmlFace::written_local`); for a `.common` link, a Common reference
 /// resolving to the Common `.model` the link loads. An FMDL he holds is never named: a
-/// reference names a `.model`.
+/// reference names a `.model`. His own hair counts as named: the game loads it by name
+/// (`loaded_by_name`), and `user_xml_face` packs it so.
 fn names_model(xml: &UserFaceXml, model: &FaceModel, named: &FaceFiles) -> bool {
     let model_kind = FileKind::Model(ModelFormat::PesModel);
     let target = if model.in_common {
@@ -1539,6 +1562,9 @@ fn names_model(xml: &UserFaceXml, model: &FaceModel, named: &FaceFiles) -> bool 
     let Some(target) = target.filter(|target| target.kind == model_kind) else {
         return false;
     };
+    if !model.in_common && loaded_by_name(&relative(&target.path, named.folder)) {
+        return true;
+    }
     xml.children
         .iter()
         .filter_map(|child| match child {
@@ -1580,9 +1606,9 @@ fn last_dif(xml: &UserFaceXml) -> Option<&[u8]> {
 /// `findings` as `xml_face_neck_added` when the face has a `<model>` of its own (the xml's
 /// children or `XmlFace::own_entries`, the appended refkit body not counting: a face listing
 /// it alone is the blank face, whose dummy reports nothing); then `dif`, the face's diff.
-/// Only what the references name is packed beside what `face` holds: no other `.model` of
-/// the xml's folder (the deep pass reported each as `xml_model_unlisted`) and no other `.mtl`
-/// of it.
+/// Only what the references name is packed beside what `face` holds, and the hair the game
+/// loads by name (`XmlFace::pack_hair`): no other `.model` of the xml's folder (the deep pass
+/// reported each as `xml_model_unlisted`) and no other `.mtl` of it.
 fn user_xml_face(
     mut face: XmlFace,
     xml: &UserFaceXml,
@@ -1604,6 +1630,7 @@ fn user_xml_face(
             Child::Other(element) => children.push(WrittenChild::Other(element)),
         }
     }
+    face.pack_hair(files)?;
     children.extend(
         appended
             .iter()

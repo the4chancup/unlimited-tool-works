@@ -13,11 +13,12 @@ use pes_version::PesVersion;
 
 use crate::common::Sandbox;
 use crate::compile::{cpk_entries, pes21_settings, tracer_kit};
+use crate::conversion::edited_card;
 use crate::models::{face_diff_fixture, template};
 use crate::prefox_faces::{
     CLEAN, card_materials, card_model, common_output, compile_pes17, complete_pes17, entries_under,
     face_cpk, face_folder, materials_naming, nested_entries, ordered_entries, pes15, pes16, pes17,
-    pre_fox_fixture, sampler_paths, small_dds,
+    pre_fox_fixture, sampler_paths, small_dds, write_slot_05_face,
 };
 use crate::{clean_model, findings_of};
 
@@ -987,6 +988,91 @@ fn a_model_the_member_s_xml_does_not_list_is_reported_and_not_packed() {
         face.keys()
     );
     assert!(face.contains_key("hat.model"), "{:?}", face.keys());
+}
+
+/// Writes the hair the game loads by name into slot 05 of `export`, and returns the bytes of
+/// `hair_high_win32.model` and of `hair_d_win32.model`, which differ.
+fn write_hair(sandbox: &Sandbox, export: &str) -> [Vec<u8>; 2] {
+    let player = format!("exports/{export}/Players/05 - A");
+    let [high, low] =
+        [0.01, 0.02].map(|x| edited_card(|model| model.meshes[0].vertices.positions[0][0] += x));
+    sandbox.write(&format!("{player}/Hair_High_win32.model"), &high);
+    sandbox.write(&format!("{player}/hair_d_win32.model"), &low);
+    sandbox.write(&format!("{player}/hair.mtl"), &materials_naming("strand"));
+    sandbox.write(&format!("{player}/strand.dds"), &small_dds());
+    [high, low]
+}
+
+// TC-XML-24
+#[test]
+fn a_generated_face_xml_leaves_out_the_hair_the_game_loads_by_name() {
+    let sandbox = Sandbox::new("generated_xml_hair");
+    let export = "co Midcup Xml";
+    write_slot_05_face(&sandbox, export);
+    let [high, low] = write_hair(&sandbox, export);
+
+    let entries = compile_pes17(&sandbox, export, &CLEAN);
+
+    let face = slot_05_face(&entries);
+    assert_eq!(
+        names(&face),
+        [
+            "face.xml",
+            "face_high.mtl",
+            "hair.mtl",
+            "hair_d_win32.model",
+            "hair_high_win32.model",
+            "oral_face_high_win32.model"
+        ]
+    );
+    assert_eq!(face["hair_high_win32.model"], high);
+    assert_eq!(face["hair_d_win32.model"], low);
+    assert_eq!(
+        ordered_entries(&face["face.xml"]),
+        owned_entries(&[("face_neck", "./oral_face_high_*.model", "./face_high.mtl")])
+    );
+}
+
+// TC-XML-23
+#[test]
+fn the_hair_the_game_loads_by_name_is_packed_though_the_member_s_xml_does_not_list_it() {
+    let sandbox = Sandbox::new("user_xml_hair");
+    let export = "co Midcup Xml";
+    write_folder(
+        &sandbox,
+        export,
+        "05 - A",
+        "face_high",
+        &face_xml(&[FACE_HIGH]),
+    );
+    let [high, low] = write_hair(&sandbox, export);
+
+    let entries = compile_pes17(&sandbox, export, &CLEAN);
+
+    let face = slot_05_face(&entries);
+    assert_eq!(
+        names(&face),
+        [
+            "face.xml",
+            "face_high.model",
+            "face_high.mtl",
+            "hair.mtl",
+            "hair_d_win32.model",
+            "hair_high_win32.model"
+        ]
+    );
+    assert_eq!(face["hair_high_win32.model"], high);
+    assert_eq!(face["hair_d_win32.model"], low);
+    // The hair's texture is named where the face's is.
+    assert_eq!(
+        sampler_paths(&face["hair.mtl"]),
+        sampler_paths(&face["face_high.mtl"])
+            .iter()
+            .map(|path| path.replace("skin.dds", "strand.dds"))
+            .collect::<Vec<_>>()
+    );
+    let xml = String::from_utf8_lossy(&face["face.xml"]);
+    assert!(!xml.contains("hair"), "{xml}");
 }
 
 // TC-XML-01

@@ -15,7 +15,7 @@ as `Kit Configs/XXX_DEF_GK1st_realUni.bin`, `Kit Textures/u0728g1.dds` as `u0XXX
 every name follows the `XXX` placeholder convention. Changes from the source:
 
 - the player's hair set (`hair.mtl`, `hair_high_win32.model`, `hair_col.dds`,
-  `hair_parts_col.dds`) is left out: his `face.xml` does not list it, so the game never loaded it;
+  `hair_parts_col.dds`) is left out, to keep the tree small;
 - to keep the tree small, `face.dds` and `k2012_c.dds` (DXT1, 512×512) keep every fourth 4×4
   block in each direction (128×128), `k2012_sr.dds` (uncompressed 32-bit, 128×128) every second
   pixel (64×64), and the kit texture (DXT5, 2048×2048) every eighth block (256×256); headers
