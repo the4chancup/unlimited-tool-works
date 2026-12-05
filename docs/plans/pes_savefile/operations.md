@@ -84,11 +84,11 @@ save (2026-11-12) every team's manager id is its own team id, and a file exporte
 876 and imported onto 886 left both naming coach 876. A `manager_id` that differs from the
 file's team id is written as it is: it names a coach the member chose.
 
-Two teams sharing one coach record is a fault the game does not show as one. On PES 2017
-(2026-11-17), teams 701 and 702 both named record 701. Every pre-match and Edit screen drew
-both teams whole, with no blank, error or crash. But team 701 lined up with team 702's saved
-starting eleven, its own players standing in 702's slots and 702's captain slot, while 702
-kept its own. So the game plan a match uses is found through the manager id, the last team
+Two teams sharing one coach record is a fault PES 2017 does not show as one, while PES 2019
+refuses the save (`spec/pes_savefile/codec.md`). In a PES 2017 save (2026-11-17), teams 701 and
+702 both named record 701. Every pre-match and Edit screen drew both teams whole, with no blank,
+error or crash. But team 701 lined up with team 702's saved starting eleven, its own players
+standing in 702's slots and 702's captain slot, while 702 kept its own. So the game plan a match uses is found through the manager id, the last team
 naming it winning (inferred from the one pair seen). An import that left a team naming
 another's coach would quietly change that team's lineup, which is why the rule holds. The
 maintainer's PES 2017 save holds a swap, /k/ (732) and Invitational 12 (862) each naming the
