@@ -336,7 +336,8 @@ pub(super) fn show(
     // The active cell's row is the selected player's, and one selected
     // outside the table (a Live AATF row's click, an undo that moves the
     // roster) takes the cell to his row. With players selected together it
-    // moves along their rows, so it goes to the first one's only on entering.
+    // moves along their rows, so it goes to the first one's only on entering
+    // or when it is on none of them.
     let picked = group_rows(&rows, team_id, *selection.selected, selection.group);
     let held = match *selection.selected {
         Some(Selection::Player(team, slot)) if team == team_id => {
@@ -344,8 +345,13 @@ pub(super) fn show(
         }
         _ => None,
     };
-    let followed = std::mem::take(&mut selection.cell.follow)
-        || (picked.is_none() && held != Some(selection.cell.slot));
+    let on_row = match &picked {
+        Some(picked) => picked
+            .iter()
+            .any(|&row| rows[row].slot == selection.cell.slot),
+        None => held == Some(selection.cell.slot),
+    };
+    let followed = std::mem::take(&mut selection.cell.follow) || !on_row;
     if followed {
         alone = true;
         selection.cell.slot = held.unwrap_or(selection.cell.slot);
