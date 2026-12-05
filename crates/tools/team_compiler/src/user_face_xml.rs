@@ -20,7 +20,7 @@ use crate::face_diff::{self, FaceDiffError};
 use crate::face_xml::is_generated_type;
 use crate::kit_variants::{kit_fallback_stem, member_kit, representative};
 use crate::messages::Code;
-use crate::plan::roles::{common_file, file_stem, role_position};
+use crate::plan::roles::{common_file, file_stem, is_common_file, role_position};
 use crate::texture_lookup::split;
 
 /// A finding `check` makes on the folder holding the xml: the code, what is done about it
@@ -690,6 +690,18 @@ pub(crate) const HAIR_MODELS: [&str; 2] = ["hair_high_win32.model", "hair_d_win3
 
 /// The `.mtl` of `HAIR_MODELS`.
 pub(crate) const HAIR_MATERIAL: &str = "hair.mtl";
+
+/// The face's own file of `kind` that the game loads as `name` (`HAIR_MODELS`,
+/// `HAIR_MATERIAL`), found as `resolve` finds a reference to it. A `hair.mtl` standing for a
+/// `Common/` one is none: the game looks for it in the face alone.
+pub(crate) fn hair_file<'a>(
+    name: &str,
+    kind: FileKind,
+    files: &FaceFiles<'a>,
+) -> Option<&'a FileDescriptor> {
+    resolve(&Reference::Local(name.to_owned()), files, kind)
+        .filter(|file| !is_common_file(&file.path))
+}
 
 /// Whether the game loads the file of a face folder at `below`, its path relative to the
 /// folder, whatever the folder's `face.xml` lists.

@@ -494,7 +494,7 @@ fn compiled_for(
 }
 
 /// The card head's face model with `edit` applied to its parsed form, written back.
-fn edited_card(edit: impl FnOnce(&mut pes_model::model::Model)) -> Vec<u8> {
+pub(crate) fn edited_card(edit: impl FnOnce(&mut pes_model::model::Model)) -> Vec<u8> {
     let file = pes_model::format::PreFoxModel::read(&card_model()).unwrap();
     let mut model = pes_model::model::Model::from_file(&file).unwrap();
     edit(&mut model);

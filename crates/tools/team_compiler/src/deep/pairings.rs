@@ -35,6 +35,9 @@ pub(super) struct Pairing<'a> {
     /// The `.mtl`: the one the folder's `face.xml` entry names, or the search's (`mtl_for`);
     /// `None` when the search finds none.
     pub(super) mtl: Option<&'a FileDescriptor>,
+    /// Whether `model_material_undefined` compares the two. The hair the game loads by name
+    /// is not compared: the game's own names a material its `hair.mtl` does not define.
+    pub(super) compared: bool,
 }
 
 /// The pairings of the models among `files`, those of the model folder at `folder` whose
@@ -57,18 +60,11 @@ pub(super) fn pairings<'a>(
     files: &'a [FileDescriptor],
     models: &FolderModels,
     engine: Engine,
-    listed: Option<Vec<(&'a FileDescriptor, &'a FileDescriptor)>>,
+    listed: Option<Vec<Pairing<'a>>>,
     common: &'a KeptCommon,
 ) -> Vec<Pairing<'a>> {
     if let Some(listed) = listed {
-        return listed
-            .into_iter()
-            .map(|(model, mtl)| Pairing {
-                file: model,
-                model: Some(&model.path),
-                mtl: Some(mtl),
-            })
-            .collect();
+        return listed;
     }
     let link_targets: &[FileDescriptor] = match engine {
         Engine::Fox => &common.files,
@@ -90,6 +86,7 @@ pub(super) fn pairings<'a>(
                 file,
                 model,
                 mtl: mtl_for(&file.path, folder, files, link_targets),
+                compared: true,
             }
         })
         .collect()
@@ -230,8 +227,9 @@ pub(super) fn used_names<'a>(
 /// names the model binds (a link's: the linked `Common/` model's) that the `.mtl` does not
 /// define are the finding's, in the model's order, naming the model, the `.mtl` and those
 /// names; it is pass-through-eligible: the file packs as it is, and the game renders those
-/// meshes with its fallback material. No finding when every name is defined, or when either
-/// file did not parse (its own `model_broken` or `mtl_broken` drops it).
+/// meshes with its fallback material. No finding when every name is defined, when the pairing
+/// is not `compared`, or when either file did not parse (its own `model_broken` or
+/// `mtl_broken` drops it).
 pub(super) fn material_finding(
     pairing: &Pairing,
     folder: &ScopePath,
@@ -239,6 +237,9 @@ pub(super) fn material_finding(
     folder_materials: &BTreeMap<ScopePath, Vec<MaterialRead>>,
     scope: &IssueScope,
 ) -> Option<ContentFinding> {
+    if !pairing.compared {
+        return None;
+    }
     let name = named_on_folder(&pairing.file.path, folder);
     let Some(mtl) = pairing.mtl else {
         return Some(ContentFinding {

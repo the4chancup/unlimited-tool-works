@@ -384,7 +384,7 @@ pass-through-eligible, and the logo goes as one unit.
 | `xml_ratio_invalid` | W | `ratio` that is not a number | kept verbatim |
 | `xml_path_unchecked` | W | `path`/`material` in a form the compiler cannot resolve (`model/character/face/common/…` or any other game path): not verified to exist | kept verbatim |
 | `xml_face_neck_multiple` | W | more than one `face_neck` entry | kept verbatim |
-| `xml_model_unlisted` | W | a model file in the folder that the xml does not reference (a reference to a per-kit set names every variant of the set) | file not emitted, nor read by the deep pass; a `.mtl` the xml does not name is unread the same way, with no finding |
+| `xml_model_unlisted` | W | a model file in the folder that the xml does not reference (a reference to a per-kit set names every variant of the set), the hair the game loads by name aside | file not emitted, nor read by the deep pass; a `.mtl` the xml does not name is unread the same way, with no finding |
 | `xml_face_neck_added` | I | no `face_neck` entry among a face's models; the dummy entry was appended (Red's rule); not on a blank face | dummy model + mtl emitted |
 | `xml_uniform_pes15` | I | PES15 target: `type="uniform"` rewritten to `uniform_sub` (Red's rule) | rewritten |
 | `xml_ignored_fox` | I | a user `face.xml` in a folder compiled for a Fox target | xml ignored; models compile by the normal route |
@@ -445,8 +445,8 @@ Rules that follow from "the xml is the authority in its folder":
 - filename typing is off: the suffix table is for generating an xml, and this folder has one;
 - `.common` model links are not needed (the xml names Common paths itself) and an unlisted one is
   just an unlisted file;
-- only what the xml references is emitted, plus the MTLs and textures those models bind, which go
-  through the ordinary MTL and texture checks unchanged.
+- only what the xml references and the hair the game loads by name are emitted, plus the MTLs and
+  textures those models bind, which go through the ordinary MTL and texture checks unchanged.
 
 The compiler always re-serializes the xml it emits (it has to, for the ID substitution and the
 appended entries), so comments, whitespace and the encoding declaration of the source never reach
@@ -528,7 +528,9 @@ What is emitted from such a folder:
 
 The `.mtl` the deep pass compares a listed model's material names with
 (`model_material_undefined`) is the entry's `material`, not the search's (`mtl_search`), which
-the xml overrides. Any other unlisted `.model` is `xml_model_unlisted` and is neither emitted nor
+the xml overrides. The hair the game loads by name is paired with `hair.mtl` for its textures, but
+not compared with it: the game's own `hair_d_win32.model` names `modD_phone`, which its `hair.mtl`
+doesn't define. Any other unlisted `.model` is `xml_model_unlisted` and is neither emitted nor
 compared.
 
 The xml's own `<dif>` is decoded as a `face_diff.xml`'s is and checked the same way
