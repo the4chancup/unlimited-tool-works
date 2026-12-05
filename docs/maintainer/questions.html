@@ -98,6 +98,30 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<h2>File explorer</h2>
+
+<section class="entry" id="startup-files">
+  <h3>The files a cup CPK cannot replace</h3>
+  <p class="from">From: worklog EXPLORER/dataorder (in-game tests on PES 2021, 2026-12-05)</p>
+  <p>The tests put a coloured copy of the players' arm and leg skin into different CPKs. Only
+  <code>dt00_x64.cpk</code>'s copy was ever drawn: a copy in the cup's last CPK, in
+  <code>dt17</code> or in <code>dt42</code> never was, and with <code>dt00</code>'s copy taken out
+  the skin came out blank. The cup's title screen, though, replaces <code>dt00</code>'s. So the game
+  seems to read some files while it starts, before it opens any CPK but <code>dt00</code>, and
+  nothing can replace those. You said the highest-numbered <code>Data/</code> CPK wins, maybe with
+  an exception: this may be it.</p>
+  <p>The File explorer shows which copy of a file the game uses. It cannot tell from the archives
+  which files are read at startup.</p>
+  <p class="ask">Do you know which files the cup's CPKs cannot replace, or how modders tell them
+  apart?</p>
+  <div class="options" data-q="startup">
+    <label class="opt"><input type="radio" value="known, see note"><b>Yes</b>
+      <div class="note">Say below which files, or how to tell.</div></label>
+    <label class="opt"><input type="radio" value="not known"><b>No</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <h2>This PC</h2>
 
 <section class="entry" id="devin-old-sessions">

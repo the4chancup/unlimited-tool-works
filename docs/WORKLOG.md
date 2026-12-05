@@ -47,7 +47,8 @@ One line per piece of work in flight; the items below hold the detail.
 - The hair the game loads by name (`NEON`'s hair part): its SWE-2 rounds are done, the last after the surviving
   mutant's fix (`SURV1205`); Neon's loop and then Astra's are owed.
 - The File explorer (`EXPLORER`): its first slice's draft is done; which of several CPKs holding a file the game reads
-  (`dataorder`) is being tried in game on PES 2021 (`runs`).
+  (`dataorder`) was tried in game on PES 2021 and is in the plan; which files the game reads at startup waits
+  on the maintainer.
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
   review loops over the tooling end as they stand, their planned items are dropped, and the
@@ -1650,11 +1651,18 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         normal skin, R4 magenta: **`dt00_x64` wins over the test slot and over `dt42`**, as the foxden dump said;
         the cup's own kit showed in R2, so `download/` loaded. R5 and R6 normal skin, which says nothing while
         `dt00` holds the textures
-      - [~] **runs2** the same with `dt00_x64` rewritten without the skin textures, so the other CPKs' copies
+      - [x] **runs2** the same with `dt00_x64` rewritten without the skin textures, so the other CPKs' copies
         decide (`.tmp/lead/ingame_dataorder2.md`, findings in `.tmp/ingame/dataorder/runs2/findings.md`): R7 no skin
         anywhere; R8 the marker in the slot (the control); R9 and R10 the marker in the earlier (89) then the later
         (90) listed CPK, the other holding the normal skin; R11 and R12 the same for `dt17` and `dt42`; R13 and R14
-        for the slot against `dt42`. Then the plan's "The install's tree" bullet and DECISIONS get the order found
+        for the slot against `dt42`. Result (`.tmp/ingame/dataorder/runs2/findings.md`, shots checked by the
+        lead): R7, R8, R11 and R12 drew the skin untextured, no copy from the slot, `dt17` or `dt42`; R9, R10, R13
+        and R14 were skipped once R8 showed none. So the skin is read at startup, from `dt00` alone, before the
+        other CPKs are attached. The install's own CPKs settle the rest: the cup's title screen
+        (`4cc_10_seasonal.cpk`) shows over `dt00`'s and `dt11`'s copies (different sizes, checked), so a listed
+        CPK wins for files read later. The plan's "The install's tree" now says so. Open: which files are read
+        at startup (`questions.html` `startup-files`), and the order among `Data/`'s CPKs and among the listed
+        ones, untested
 15. [x] **CP1122** The checkpoints of 2026-11-22. The one on `f51c570a` left eight mutants alive, whose
     tests landed (merge `36458a20`). The one on `625e7147` passed its gates and ran every
     mutant, yet left the gate at `fc6e8cf0`, as `f51c570a`'s had. Neither was
