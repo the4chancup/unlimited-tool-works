@@ -237,8 +237,9 @@ check on record), or **Records disagree** (the repository states two different t
 - **Why:** the game does not load a `.mtl` texture path that climbs out of the `.mtl`'s
   folder.
 - **Evidence:** in game on PES 17 Edit mode (2026-10-15), a `grip/` `.mtl` naming
-  `../magenta.dds` drew white while `./magenta.dds` and `./sub/magenta.dds` loaded.
-- **Status:** Not checked: what Red's output placed for a gloves `.mtl` is not on record.
+  `../magenta.dds` drew white while `./magenta.dds` and `./sub/magenta.dds` loaded. The real
+  exports hold four gloves `.mtl` files, none in a subfolder, so both sides place them alike.
+- **Status:** Checked.
 - **Stated in:** `pipeline.md` "Per-model-folder parallel steps" step 7 (pre-Fox gloves
   output).
 
@@ -284,8 +285,10 @@ check on record), or **Records disagree** (the repository states two different t
   the game cannot take as stored.
 - **Evidence:** the PES 15-17 soft-crash is the cited mechanism; neither exception has been
   seen in game. A stored-uncompressed color-role source is written uncompressed, as Red
-  writes it: the pre-Fox parity row compares `k2012_sr.dds`'s codec with Red's.
-- **Status:** Not checked.
+  writes it: the pre-Fox parity row compares `k2012_sr.dds`'s codec with Red's. The library's
+  parity run holds no texture Red left uncompressed and ours compressed. Three real main kit
+  textures are uncompressed, GARUPAN's: on PES 15-17 Red refuses them, and ours compresses them.
+- **Status:** Checked.
 - **Stated in:** `spec/libs/dds_convert.md` "Passthrough"; `tests/fixtures/tracer_prefox/README.md`;
   classes.md I8; DECISIONS 2026-10-11 "a BC4, BC5 or BC7 portrait for PES 15-18 is encoded
   to BC3" (the codec rule it builds on); DECISIONS 2026-11-11 "texture_not_div4".
@@ -602,10 +605,11 @@ check on record), or **Records disagree** (the repository states two different t
   finding nothing is `model_material_undefined` (Error) instead of a broken reference.
 - **Why:** an exact name and a defined order give the same answer on every real export and
   one a member can predict; a name the game cannot load is an Error's subject.
-- **Evidence:** "the same answer on every real export" (asserted, not a counted census). No
-  real export holds a `.mtl` that only Red's looser name rule finds. Which `.mtl` each side
-  falls back to is not compared yet.
-- **Status:** Not checked.
+- **Evidence:** both searches, run over the file names of the 633 real face folders that hold
+  models and no `face.xml`, pick the same `.mtl` for each of their 1,677 models, 157 of which
+  have several to choose from. No real export holds a `.mtl` that only Red's looser name rule
+  finds.
+- **Status:** Checked.
 - **Stated in:** DECISIONS 2026-10-07 "the `.mtl` a pre-Fox `.model` uses, restated from
   Red's code"; `model_format.md` "Material files".
 
@@ -741,28 +745,32 @@ check on record), or **Records disagree** (the repository states two different t
 
 - **Red:** packed them.
 - **Ours:** a `.model` the member's `face.xml` does not list is `xml_model_unlisted`,
-  neither emitted nor compared; an `.mtl` no packed model uses is not packed either.
+  neither emitted nor compared; an `.mtl` no packed model uses is not packed either. The
+  hair the game loads by name (`hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl`)
+  is packed whatever the file lists.
 - **Why:** the xml is the member's statement of what the game should load; an unlisted
   model is almost always a mistake, occasionally the point — a Warning says so.
-- **Evidence:** none cited.
-- **Status:** Not checked.
+- **Evidence:** the library's parity run holds 1,588 such models in 114 compiles. Of these,
+  1,335 are that hair: PES 2017 drew a player with it though his `face.xml` doesn't list it,
+  and bald without its files (2026-12-05). The other 253 have names the game does not load by
+  itself: of its own faces' files, only the hair is unlisted.
+- **Status:** Checked.
 - **Stated in:** classes.md I10, I10b; `messages.md` "User-supplied `face.xml`"
   (`xml_model_unlisted`).
 
 ### RD-48: Packed model names and a generated `face.xml`'s types
 
-- **Red:** its own packed names (`face_high_win32.model` kept as listed); its generated
-  `face.xml` left out a model named `hair_high_win32.model` altogether (`xml_editing.py:20-22`,
-  `:296`).
+- **Red:** its own packed names (`face_high_win32.model` kept as listed).
 - **Ours:** packed names differ where the compiler generates the xml — `oral_`/`_win32`
-  affixes and lowercasing are applied, the types and materials the same — and a generated
-  `face.xml` lists `hair_high` as `parts`.
+  affixes and lowercasing are applied, the types and materials the same.
 - **Why:** the compiler's generated xml follows its own name rules, the same rules Red's
   own generator uses where they overlap.
 - **Evidence:** the `parts` typing for boots matches "the reference's own generator"
-  (parity_prefox.rs); the `hair_high` case has none cited.
-- **Status:** Not checked.
-- **Stated in:** classes.md I19, I19b; `parity_prefox.rs` `FACE_XML` table;
+  (parity_prefox.rs). 30 exports reach the renaming. PES 2017 drew a player's head the same
+  under our names and under the game's (2026-12-05). Both sides leave the hair the game loads by
+  name under that name and out of the generated xml: listed as `parts`, PES 2017 stretched it.
+- **Status:** Checked.
+- **Stated in:** classes.md I19; `parity_prefox.rs` `FACE_XML` table;
   `spec/aesthetics_export/player_folders.md` "Model names".
 
 ### RD-49: A WESYS-wrapped member `face.xml` is refused

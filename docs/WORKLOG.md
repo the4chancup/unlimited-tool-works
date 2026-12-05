@@ -1796,7 +1796,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       - [x] **S1s4** 2026-12-04 the SWE-2.1 round over `s4` and `look7`: none accepted, so its loop ends
       - [~] **A1squad** 2026-12-05 the Squad screen's paid round (Astra): seven accepted, four of them reached by real use (a value lost on closing the window, the active cell left on another
         player's row). The fixes are on `sk/squada1` (`2fd844c19`), with tests, clippy and format passing
-        - [~] **S1squada1** the SWE-2.1 round over the fixes
+        - [x] **S1squada1** 2026-12-05 the SWE-2.1 round over the fixes: one accepted, fixed (`9a1a95003`), so its loop ends
         - [ ] **A2squad** [after S1squada1] Astra's second round, over the fixes alone, then the merge
     - [~] **s5** [after s4] the screen shown in every build, so in release 0.0.3: the version
       gate removed, the help's lines on it, the Show row's settings in the bundled settings file and the
@@ -8287,11 +8287,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     merged `0b01775a`), then its paid round `P1ab` on Astra, ruled 2026-12-03 (4 accepted,
     the loop ends), its fixes `fixp1ab` merged `1ac213da` (the test file split by concern
     first)
-  - [~] **hair** PES 15-17 players keep the hair their `face.xml` doesn't list. The game loads `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` by name: every face of PES 2017's own has
+  - [x] **hair** PES 15-17 players keep the hair their `face.xml` doesn't list. The game loads `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` by name: every face of PES 2017's own has
     them, and none of its 1,379 `face.xml` files lists them. The Compiler left them out of the CPK with a Warning, which 110 compiles of the library's parity run hit (RD-47).
-    The fix is on `sk/hair` (`7c28dadb5`), reviewed. The hair is paired with `hair.mtl` for its textures only: comparing its materials too would have dropped 287 of the library's 1,267 such folders.
-    - [~] **look** a real player on PES 2017 with and without it, which RD-48 waits for too (`.tmp/lead/ingame_hair/brief_hair.md`)
-    - [ ] **merge** [after look] RD-47's and RD-48's entries in `red_divergences.md`, then the merge
+    Merged, and reviewed in `S1hair`. The hair is paired with `hair.mtl` for its textures only: comparing its materials too would have dropped 287 of the library's 1,267 such folders.
+    - [x] **look** 2026-12-05 a real player on PES 2017 with and without it: he has his hair, and is bald without the files
+    - [x] **noxml** 2026-12-05 a player with no `face.xml` keeps his hair too: the Compiler packed it renamed and listed as `parts`, and the game stretched it down to his ankles (RD-48). Four real
+      exports hold such a player. Seen right on PES 2017 (`44c8dd8e0`); round `S2hair` accepted two, both on texts
   - [x] **manager** 2026-12-05 the Save editor refuses to write a save in which two teams share a manager, or a team names one the save lacks. Merged (`bfc6bbf34`); round `S1manager` accepted four.
     PES 2019 throws such a save out and offers to create new edit data. The check is in `EditFile::save`, not `to_bytes`, since a repro bundle holds the save as it is
   - [ ] **converge** The converge and design-health pass over what 0.0.3 ships (RUNBOOK
@@ -9376,10 +9377,9 @@ points there.
   - skip the baseline's test when the gates passed (`cargo mutants --baseline=skip` needs an
     explicit `--timeout`, which the baseline now sets);
   - run a crate of one or two mutants on this machine alone.
-- open (2026-11-20) — **RDCHECK**: the differences from Red's output still marked Not checked in `spec/team_compiler/red_divergences.md`. 45 of the 53 were settled on real exports on 2026-12-04. One was a bug
+- open (2026-11-20) — **RDCHECK**: the differences from Red's output still marked Not checked in `spec/team_compiler/red_divergences.md`. 50 of the 53 are settled on real exports. Two were bugs
   of ours (`REL003/hair`). Left:
-  - RD-14 and RD-17 need a census of the real exports that opens archives, and RD-38 a comparison of which `.mtl` each side falls back to;
-  - RD-27 and RD-65 need a look on PES 2021, and RD-48 one on PES 2017;
+  - RD-27 and RD-65 need a look on PES 2021;
   - RD-5's pre-Fox half waits for the cup to return to a pre-Fox game
   where ours is wrong. Also owed: the parity rows' reasons, the spec's "unlike Red" sentences
   and `scripts/library_parity/classes.md`'s I-classes point at the entries, not restate them.
