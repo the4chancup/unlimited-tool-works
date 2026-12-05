@@ -1797,7 +1797,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       - [~] **A1squad** 2026-12-05 the Squad screen's paid round (Astra): seven accepted, four of them reached by real use (a value lost on closing the window, the active cell left on another
         player's row). The fixes are on `sk/squada1` (`2fd844c19`), with tests, clippy and format passing
         - [x] **S1squada1** 2026-12-05 the SWE-2.1 round over the fixes: one accepted, fixed (`9a1a95003`), so its loop ends
-        - [ ] **A2squad** [after S1squada1] Astra's second round, over the fixes alone, then the merge
+        - [x] **A2squad** 2026-12-05 Astra's second round, over the fixes alone: one accepted (a player selected again by a Live AATF
+          click did not scroll his row back), fixed (`b6938041e`), so Astra's loop ends. Left: the draft's page-key change captured
+          beside the build, then the merge
     - [~] **s5** [after s4] the screen shown in every build, so in release 0.0.3: the version
       gate removed, the help's lines on it, the Show row's settings in the bundled settings file and the
       changelog's line, on main since 2026-12-04
@@ -5171,7 +5173,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         written from templates and the open save"). Landed `740388f4` (Opus sidekick);
         SE-GUI-29's PES 17 case checked in game 2026-10-30; with the zero emblem the
         team keeps its own in Select Team (`.tmp/lead/clover17/run/`, seen 2026-11-20)
-      - [ ] k5g after 0.0.2, PES 2019's case in 0.0.2-pes19 (the maintainer, 2026-10-30: "the behavior applies to all
+      - [ ] k5g after 0.0.2, PES 2019's case measured 2026-12-05 in 0.0.2-pes19's **ted5**, as on PES 2017 (the maintainer, 2026-10-30: "the behavior applies to all
         versions, but we'll have to confirm it"): on PES 2015, 2016 and 2018-2021, import a
         team file in game and check whether the import writes the team name the DLC's team
         bin gives the target's id into the save, as on PES 2017 (`plans/save_editor.md` "Interchange
@@ -5716,7 +5718,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   `body_mip2.png` gives `body`'s mip 2, `body_mip4-6.png` mips 4 to 6, `body_mip8+.png` mip 8
   and below, and `_mips_alpha255-255-127-0` on the texture's name fades it. Plan written
   (`plans/team_compiler/pipeline.md` "3. Per-model-folder parallel steps", DECISIONS
-  "hand-made mip levels"), with its scenarios (TC-TEX-26 to 28). Left: the code
+  "hand-made mip levels"), with its scenarios (TC-TEX-26 to 28).
+  - [~] **mips** the code, on `sk/mips` (from `sk/findings`, merged after it):
+    - [x] a: `dds_convert::with_levels` builds a texture's levels from other images or an alpha
+      list (`5a5c9639f`); its SWE-2.1 round comes with b's, then Astra's
+    - [ ] b: the Compiler reads the override files and the alpha list (TC-TEX-26 to 28); main
+      merged in for the scenarios (`ae8227ae8`); a code map is in `sk_mips/.tmp/map_mips2.findings.md`
 - [ ] 8.48 for 0.1.0 (the maintainer, 2026-11-13): the compiler writes star 0 on a player with
   FPC on and no kit-dependent textures, so the pre-match screen shows a teammate whose kit
   shows; `star = -7` keeps the value, "only for special occasions"
@@ -5818,9 +5825,27 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         the save's 210 cup teams; `expected.md` says what each Edit-mode screen should show
       - [x] **readback** 2026-12-05 part 2, the read-back in game: four players, the team and its three presets (`.tmp/0_0_2/pes19/rb4/readback.md`). Every value Edit mode has a row for
         shows as stored, except two that `ted`'s run looks at: an eyebrow thickness of 3 shows 0, and Counter Target given to the goalkeeper shows OFF. `pes_savefile/model.md` gets its paragraph then
-    - [ ] **ted** once the read-back is done, a save with a `.ted` import (the organizer's first step) loaded in game, then a `.ted` the panel exported, imported by the game (8.9k's k5d), and whether that
-      import writes the DLC bin's team name (k5g). Both files were made in the built window on 2026-12-04
-      (`.tmp/pes19ted`). Launch `.tmp/0_0_2/pes19/brief_ted.md` on SWE-2.1
+    - [x] **ted** a save with a `.ted` import (the organizer's first step) loaded in game, then a `.ted` the panel exported, imported by the game (8.9k's k5d), and whether that
+      import writes the DLC bin's team name (k5g). Files made in the built window on 2026-12-04 (`.tmp/pes19ted`).
+      - [x] 2026-12-05 the save with the editor's import loads, and shows every field captured as written (`.tmp/0_0_2/pes19/ted/findings.md`)
+      - [x] 2026-12-05 the game refused the editor's `.ted` ("Rigging failed."): its key must be the body's SHA-256, which the editor
+        did not write. Fixed, merged `d5ea2a7b6` (S1ted, A1ted); `eyebrow_thickness` takes 0 to 2 there too. Re-keyed, the same file reached the target picker
+      - [x] 2026-12-05 the target picker did nothing on another team (701), and the game's own `.ted` does the same: PES 2019, like PES 2017,
+        imports a Texport onto its own team only; onto it, our file imports (`.tmp/0_0_2/pes19/ted3/findings.md`)
+      - [x] 2026-12-05 the import writes the file's player data (its goalkeeper renamed) but not its team name (`/z/` left the team `/a/`);
+        the save and the download folder's team data both named 702 `/a/`, and its "name edited" flag was off (`.tmp/0_0_2/pes19/ted4/`)
+      - [x] **ted5** 2026-12-05 which name the import leaves (k5g): onto a save whose 702 is `/q/` with the flag set, the import left the
+        DLC bin's `/a/` and cleared the flag, as on PES 2017; read back from the save the game wrote (Edit menu, Save), which also showed
+        the face, physique and strip flags set on all 23 players (`.tmp/0_0_2/pes19/ted5/`, `.tmp/pes19ted/q/import.diff`). Plan and spec
+        updated
+      - [x] **ted6** 2026-12-05 whether compiled looks still show on players whose look flags the game's import set (the aesthetics patch
+        leaves the flags, where the old converters cleared them): three of 702's players look the same in Edit mode with the flags clear
+        and set, face, body and kit (`.tmp/0_0_2/pes19/ted6/shots/compare_*.png`), so the Compiler need not clear them
+    - [~] **cttarget** the Save editor offers the goalkeeper as Counter Target's target, which PES 2019's picker never offers and shows as
+      OFF (`spec/pes_savefile/model.md` "What PES 2019's Edit mode shows of a written team"). UI change: draft first, plan
+      `save_editor.md` "Tactics editor" (its target-player pick), then the build; Defensive and Anchoring unmeasured.
+      The draft, the plan's paragraph, SE-GUI-110 and the decision are on `sk/cttarget` (`232abe6d4`); the build's brief is written
+      (`4cc-studio-temp/sk_cttarget/.tmp/brief_cttarget_build.md`), launched once no Fox PES run needs this PC free of cargo
     - [x] 2026-12-05 PES 2019's stat names (8.29d's d3b), read off the read-back's shots
     -> verify: a `manual: checked` line per field group; a wrong field becomes a test, red
     first, and its fix
