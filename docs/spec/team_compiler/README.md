@@ -1820,6 +1820,16 @@ TC-XML-22  GIVEN Common/legs.model and Common/hair.dds, slot 05's face.xml namin
                 06's, slot 07's and slot 08's, each text naming team_common_folder/, and the
                 four folders are dropped; on PES 21 mtl_common_path_invalid names slot 06's
                 path and drops his folder
+TC-XML-23  GIVEN a face.xml listing face_high.model alone, beside hair_high_win32.model,
+           hair_d_win32.model and hair.mtl
+           WHEN the export is compiled for PES 17
+           THEN the face CPK holds the three under those names, the xml lists none of them,
+                and no xml_model_unlisted is reported
+TC-XML-24  GIVEN slot 05 holding no face.xml, with face_high.model, hair_high_win32.model,
+           hair_d_win32.model and hair.mtl
+           WHEN the export is compiled for PES 17
+           THEN the face CPK holds the hair's three files under those names, and the generated
+                face.xml lists face_high alone
 ```
 
 **Kits**
