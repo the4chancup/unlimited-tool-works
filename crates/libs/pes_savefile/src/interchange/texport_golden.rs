@@ -372,7 +372,6 @@ fn a_pes17_texport_is_written_from_its_own_records() {
         fixture.team(),
         &records,
         &players,
-        &test_salt(),
         &serial,
     )
     .expect("writes");

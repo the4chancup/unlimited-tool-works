@@ -63,6 +63,9 @@
 
 ### Fixes
 
+- **Save editor**: PES 2019 refused to import the Texports the editor wrote, and PES 2018, 2020
+  and 2021 likely did too, because the checksum the game checks in each file wasn't being
+  written. Texports now carry it.
 - **Save editor**: importing a team from a Team TOML file now sets the team's name flag when
   the import renames the team, as renaming it in the game does. The game shows a team's own
   name only with that flag set, so an imported team could show its league slot's label
@@ -85,6 +88,11 @@
   form stretched across it. They now keep their default width, centred. The preview now
   stands at the window's right edge, wide enough for the data block's 100 columns, and can no
   longer be resized.
+
+### Minor fixes
+
+- **Compiler and Save editor**: `eyebrow_thickness` in `ingame_face.toml` now takes 0 to 2, as
+  PES 2019's Edit mode does, and no longer 3, which the game shows as 0.
 
 ### Other stuff
 
