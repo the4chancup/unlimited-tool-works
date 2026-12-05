@@ -4,10 +4,11 @@ load (the gates' build once crashed it under memory pressure).
 
 The mutation driver's VPS lane builds on the same host, so the run first makes
 the lane's hold (`mutants.VPS_HOLD`) and waits for the shard it is running
-(`mutants.SHARD_UNIT`) to end. The hold names the run's process, and the run
-deletes it when it ends, unless it was there before, made by hand (empty) or
-by a run still going. A hold naming a process that no longer runs is a killed
-run's, whose deletion never ran: the run takes it over.
+(`mutants.SHARD_UNIT`) to end. The hold names the run's process. A hold
+already there stays when it was made by hand (empty) or by a run still going;
+one naming a process that no longer runs was left by a run that ended without
+deleting it (killed, or its deletion failed), so this run takes it over. The
+run deletes the hold it made or took over when it ends.
 
 The tree goes over as a snapshot (`mutants.snapshot`, `mutants.transfer`) into
 the host's clone, so this refuses to start while other gates run there, or a
@@ -88,7 +89,7 @@ def main(command: list[str]) -> int:
     if hold.returncode == 255:
         print(f"cannot reach {host}")
         return 1
-    made = owns_hold(host, hold.stdout)
+    made = take_hold(host, hold.stdout)
     try:
         waiting = False
         while (
@@ -114,19 +115,22 @@ def main(command: list[str]) -> int:
                 )
 
 
-def owns_hold(host: str, answer: str) -> bool:
+def take_hold(host: str, answer: str) -> bool:
     """Whether this run deletes the VPS lane's hold when it ends, from the hold call's
     `answer`: it made the hold, or the hold names a process of this machine that no longer
-    runs, a killed run's, which it takes over by writing its own process there. A hold
-    made by hand (empty) or by a run still going stays."""
+    runs and it takes the hold over, writing its own process there. A hold made by hand
+    (empty), by a run still going, or one the takeover's write failed on stays."""
     word, _, owner = answer.strip().partition(" ")
     if word == "made":
         return True
     if not owner.isdigit() or psutil.pid_exists(int(owner)):
         return False
-    print(f"{mutants.VPS_HOLD} on {host} was left by process {owner}, which no longer "
-          "runs: this run takes it over", flush=True)
-    return status_call(host, f"echo {os.getpid()} > {mutants.VPS_HOLD}").returncode == 0
+    left = f"{mutants.VPS_HOLD} on {host} names process {owner}, which no longer runs"
+    if status_call(host, f"echo {os.getpid()} > {mutants.VPS_HOLD}").returncode != 0:
+        print(f"{left}, and this run could not take it over: it stays", flush=True)
+        return False
+    print(f"{left}: this run takes it over", flush=True)
+    return True
 
 
 def status_call(host: str, remote: str, **kwargs) -> subprocess.CompletedProcess:
