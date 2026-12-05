@@ -882,11 +882,12 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
      Each stat is named as the save's PES version names it, from one per-version table in
      `pes_savefile` that every surface naming a stat reads (this view, the AATF rows, the
      Comparator and the changes lists), so a member reads the names his game shows. PES
-     2017's names are read off its Edit screen: the ids' title case but Header for `heading`
-     (the drafts' `statLabel`), and Form, Injury Resistance, Weak Foot Usage and Weak Foot
-     Accuracy in title case too, on every version. The other versions' names (PES 2021's
-     Offensive Awareness, PES 2016's Unwavering Balance) are gathered from each game after
-     0.0.1, the title case standing for them until then.
+     2017's and 2019's are read off their Edit screens: the ids' title case, but Header for
+     `heading`, and on PES 2019 also Unwavering Balance for `body_control` and GK Catch for
+     `catching` (the drafts' `statLabel`). Form, Injury Resistance, Weak Foot Usage and Weak
+     Foot Accuracy are in title case on every version. The other versions' names (PES 2021's
+     Offensive Awareness, PES 2016's Unwavering Balance) are yet to be gathered from each game,
+     the title case standing for them until then.
 
      The labels are left-aligned in one column starting at one x and the numbers in another,
      as General info's are. A short label such as Jump then stands far from its number, which

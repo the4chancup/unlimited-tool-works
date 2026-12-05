@@ -217,21 +217,24 @@ pub fn card_name(id: &str) -> String {
 /// `ABILITY_STATS` entry, or `form`, `injury_resistance`, `weak_foot_usage`,
 /// `weak_foot_accuracy`): the place a stat's shown name comes from wherever
 /// it depends on the version, so the player view, the changes lists and the
-/// AATF rows' sentences read the names the member's game shows. PES 2017's
-/// Edit screen calls `heading` Header and every other stat by its spelling
-/// title-cased. The other versions' names are not read off their games yet,
-/// so they fall back to the title case. The AATF rows' rule column and the
-/// Main stats' labels name Form, Injury Resistance and the weak foot's
-/// halves with fixed strings instead, equal to the names here on every
-/// version so far.
+/// AATF rows' sentences read the names the member's game shows. Only PES
+/// 2017's and 2019's are read off their games; the other versions fall back
+/// to the spelling title-cased. The AATF rows' rule column and the Main
+/// stats' labels name Form, Injury Resistance and the weak foot's halves
+/// with fixed strings instead, equal to the names here on every version so
+/// far.
 pub fn stat_name(version: PesVersion, stat: &str) -> String {
     // Each version's stats whose name is not their spelling title-cased.
     let renamed: &[(&str, &str)] = match version {
         PesVersion::Pes17 => &[("heading", "Header")],
+        PesVersion::Pes19 => &[
+            ("heading", "Header"),
+            ("body_control", "Unwavering Balance"),
+            ("catching", "GK Catch"),
+        ],
         PesVersion::Pes15
         | PesVersion::Pes16
         | PesVersion::Pes18
-        | PesVersion::Pes19
         | PesVersion::Pes20
         | PesVersion::Pes21 => &[],
     };
@@ -451,12 +454,11 @@ mod tests {
         }
     }
 
-    /// PES 2017's Edit screen lists its 23 abilities, then the weak foot's
-    /// two, form and injury resistance, in this order and under these
-    /// names. Another version's `heading` keeps the title case until its
-    /// names are read off its game.
+    /// The Edit screen's 23 abilities, then the weak foot's two, form and
+    /// injury resistance, as PES 2017 and PES 2019 name them. Another
+    /// version keeps the title case until its names are read off its game.
     #[test]
-    fn pes_2017_names_its_stats_as_its_edit_screen_does() {
+    fn the_stats_are_named_as_the_games_edit_screens_name_them() {
         let edit_screen = [
             ("attacking_prowess", "Attacking Prowess"),
             ("ball_control", "Ball Control"),
@@ -486,8 +488,15 @@ mod tests {
             ("form", "Form"),
             ("injury_resistance", "Injury Resistance"),
         ];
+        let pes19_alone = [
+            ("body_control", "Unwavering Balance"),
+            ("catching", "GK Catch"),
+        ];
         for (stat, name) in edit_screen {
             assert_eq!(stat_name(PesVersion::Pes17, stat), name, "{stat}");
+            let own = pes19_alone.iter().find(|(renamed, _)| *renamed == stat);
+            let name = own.map_or(name, |(_, name)| name);
+            assert_eq!(stat_name(PesVersion::Pes19, stat), name, "{stat}");
         }
         assert_eq!(stat_name(PesVersion::Pes21, "heading"), "Heading");
     }
