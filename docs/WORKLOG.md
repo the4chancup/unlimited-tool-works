@@ -1577,12 +1577,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     third add-on, EssexDotDev's 4cc-FMDL-Toolkit, to the Blender plan.
     It waited for the whole of `PITCH` until 2026-12-05; its plan needs only the `apk` crate, merged, while `PITCH`'s
     open part, the Tactics screen's pitch, merges after release 0.0.3's cut and gives the explorer nothing.
-    - [~] **plan** the tool's plan, `plans/file_explorer.md`: what it reads and writes, which crate does each part
+    - [x] **plan** the tool's plan, `plans/file_explorer.md`: what it reads and writes, which crate does each part
       today and what is missing, how an edit reaches the game, and its first phase's slices. Written 2026-12-05 from
       a code map (SWE-2 Flash, `4cc-studio-temp/review_hair/.tmp/map_explorer.findings.md`); DECISIONS 2026-12-05
-      (no CPK rewritten; the load order one type in `cpk`). Tier 3, a document: one SWE-2.1 round, `S1explorer`
-    - [ ] **itoc** [after plan] which installs hold CPKs that list files by number only, and whether a name map
-      exists for them (the plan's "To define"), looked up before the browse slice
+      (no CPK rewritten; the load order one type in `cpk`). Tier 3, a document: one SWE-2.1 round, `S1explorer`,
+      ruled 2026-12-05 (`.tmp/lead/rulings_s1explorer.md`): twelve accepted, among them the `Data/` CPKs' order
+      (`dt00_x64.cpk` loads over every other on PES 2018-2021) and a list naming a missing CPK; the fixes made, with
+      a second DECISIONS entry (the changes a folder of copies; `DpFileList.bin` written in place)
+    - [x] **itoc** 2026-12-05 which installs hold CPKs that list files by number only: none. All 533 CPKs of the
+      PES 2015 to 2021 installs on the external drive, the cup's included, have a `TOC ` table (`.tmp/lead/itoc_census.py`,
+      the header read as the `cpk` crate reads it, checked on a Konami and a cup CPK); the plan says so
     - [ ] **draft** [after plan] the window's draft in `docs/prototypes/`: the tree, a file's view and the list of
       changes
 15. [x] **CP1122** The checkpoints of 2026-11-22. The one on `f51c570a` left eight mutants alive, whose
@@ -8929,6 +8933,13 @@ points there.
     wrong CPK found; four accepted, none of reach (a), so the loop ends. Fixed by the lead: TC-MOD-108 runs both ways
     round, his hair under one of the names the game loads and the shared face's under the other, the shared one packed
     byte-identical; the comment and `pipeline.md` corrected. Its paid rounds are `NEON`'s hair part
+- [~] **READBACK** 2026-12-05 a scratch script the lead wrote runs only once read back whole. The rule that the lead
+  reads such a script back from its file before running it broke three times in one evening, and one report told the
+  maintainer a read had happened that never did (the overseer's firing 5). The Bash hook `readback_guard.py`
+  (claude-config-share `787a486`) refuses a `.tmp` script written or edited in the session until a whole Read of it
+  follows; its eight wrong versions red (`.tmp/lead/perturb_readback.py`), and a live probe refused, then run once
+  read. With it, `5950ace` brought a share test up to date with the Stop hooks. Tier 3, a hook:
+  - [ ] **S1readback** its one SWE-2 round, on SWE-2.1 High, over both commits, from the share's clone
 - [x] resolved (2026-12-05) — **VPSHOLD** a `just remote` run that is killed no longer leaves the VPS mutation lane held for good. On
   2026-12-05 a sidekick killed its `just remote cargo check` while it waited for the lane's shard; the run's `finally`,
   which deletes the hold it made, never ran, and the later sidekick runs left the hold alone as one made before them.

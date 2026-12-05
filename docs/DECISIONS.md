@@ -21395,3 +21395,19 @@ walk, because the Compiler and the Save editor already walk the listed CPKs in c
 and copies of one rule drift.
 Plan: `file_explorer.md` written ("The install's tree", "How an edit reaches the game"); the
 development plan's "Unscheduled tools" entry now points at it.
+
+## 2026-12-05 — file_explorer — the member's changes are a folder of copies, and `DpFileList.bin` is written in place
+Decision: the File explorer keeps the member's changes as a folder per PES version in the suite's
+data folder, laid out as the game's paths and holding a copy of each edited or imported file,
+with the name the member gave the CPK it packs into; packing refuses a name another listed CPK
+has, unless it is the one this folder packed last. `DpFileList.bin` is the one file it writes in
+place, with the old file kept as `DpFileList.bin.bak`. A single CPK opened on its own is read and
+extracted only.
+Why: copies, not a list of source paths, because a source file moved or edited after its import
+would change the CPK unseen; a folder laid out as the game's paths, because that is what a sider
+liveCPK folder is, so the explorer's later sider work writes the same folder elsewhere.
+`DpFileList.bin` in place, because the game reads it loose from `download/` to know which CPKs
+to load, so no CPK can carry it. A single CPK read-only, because an edit needs an install's
+`download/` and list to reach the game.
+Plan: `file_explorer.md` "What it opens" and "How an edit reaches the game" edited (round
+`S1explorer`).
