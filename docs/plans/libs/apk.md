@@ -10,9 +10,8 @@ regions, and writes a pack with a texture replaced. Its users:
 
 - the Save editor, which draws the Tactics screen's pitch from the install's own texture
   when the PES folder is set (`save_editor.md`, "Tactics editor");
-- members replacing a texture in a DLC (a menu's pitch, an icon), through the PES file
-  explorer that comes after this crate (worklog), which edits apk textures as the community's
-  explorers do.
+- members replacing a texture in a DLC (a menu's pitch, an icon), through the [File
+  explorer](../file_explorer.md), which edits apk textures as the community's explorers do.
 
 The crate takes a file's bytes and returns its parts: finding the file in an install or a CPK
 is the caller's, through `cpk`. Layouts and shapes are kept as bytes, never decoded: nothing

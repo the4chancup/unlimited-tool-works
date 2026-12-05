@@ -21379,3 +21379,19 @@ Why: the maintainer's ruling. With Astra alone, Tier 1 lost its second paid fami
 round cost Astra's price; Neon is priced below Carbon.
 Plan: RUNBOOK.md "Review rounds" and its reviewer list, and the dev cycle chart's middle step,
 edited; the duck skill's reviewer `carbon` became `neon`.
+
+## 2026-12-05 — file_explorer, cpk — the explorer never rewrites a CPK, and the install's load order is one type in `cpk`
+Decision: the File explorer puts every edited or imported file into a list of the member's
+changes, packed into a new CPK in `download/` and added at the end of `DpFileList.bin`; it never
+rewrites a CPK that exists, the game's own or a DLC's. The order the game reads an install's CPKs
+in, and which CPK wins a path, moves into the `cpk` crate as one type that the explorer, the
+Compiler's installed-bins walk and the Save editor's portraits call, each tool keeping its own
+choice of CPKs.
+Why: a CPK of the member's own, not a rewritten Konami or DLC CPK, because the `cpk` writer
+stores every file uncompressed and rebuilds the whole archive: a rewritten CPK changes bytes the
+member never touched, a game update can replace it, and nothing undoes the edit but a reinstall,
+while a change on the list is undone by taking it off and packing again. One type, not a third
+walk, because the Compiler and the Save editor already walk the listed CPKs in code of their own,
+and copies of one rule drift.
+Plan: `file_explorer.md` written ("The install's tree", "How an edit reaches the game"); the
+development plan's "Unscheduled tools" entry now points at it.
