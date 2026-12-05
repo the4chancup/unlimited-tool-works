@@ -38,7 +38,7 @@ One line per piece of work in flight; the items below hold the detail.
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 - The game checks on PES 2019 and 2021 (`0.0.2-pes19`): PES 2019's and the referees' marker on PES 2021 are done; RD-65 is
   checked for gloves (`ef3cd1cb4` on `sk/findings`); RD-27 is checked, on PES 17 too (`RD27/look17`). SE-GUI-34 in the
-  patch's form is checked on PES 2021; PES 2019 comes next (`SEGUI34p19`).
+  patch's form is checked on PES 2019 and 2021, which ends 8.36d's game checks.
 - Counter Target never takes the keeper as its target (`cttarget`): built and committed on `sk/cttarget`, its SWE-2.1 round
   `S1cttarget` and Astra's `A1cttarget` ruled, the fixes `a1r` committed, the built window matches the draft (`look`);
   the branch merges after 0.0.3's cut.
@@ -5600,17 +5600,25 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (`.tmp/0_0_2/poc11/mutants_diff_8bcbf720/triage.md`)
         - the library parity p11 (release build of `ee80b0ac`): every change traced, five new
           intentional classes I36 to I40 (`.tmp/library_parity/library/diagnosis_p11.md`)
-    - [ ] d in game, before 0.0.2 (PES 2019 first, VGL 27's game and the likeliest for the
+    - [x] d in game, before 0.0.2 (PES 2019 first, VGL 27's game and the likeliest for the
       4cc's spring cup, then PES 2021 and PES 2017; the maintainer, 2026-11-04): a
       patch applied to an
       unstripped save shows the compiled look in Edit mode, boots and gloves included, on a
       player whose base copy named another and on one whose edit flags were clear
       (`scripts/ingame/`, saves backed up); with it, the FoxDen gloves issue rechecked, and
-      SE-GUI-34 proved again in its patch form (a `SE-GUI-34 manual: checked` line). Left: SE-GUI-34 on PES 2019
-      (`SEGUI34p19`), the version the cups target first; the scenario named PES 21 only because its first check, in
-      0.0.1h, ran there.
-      - [ ] **SEGUI34p19** SE-GUI-34 on PES 2019 (`E:/PES2019`, a local install), the same cases as on PES 2021, built
-        from `.tmp/pes19patch/`'s base save; the scenario then names PES 19
+      SE-GUI-34 proved again in its patch form (a `SE-GUI-34 manual: checked` line). All three done.
+      - [x] **SEGUI34p19** SE-GUI-34 manual: checked (2026-12-05, PES 2019, `.tmp/segui34_19/run/findings.md`, its back and
+        eye shots looked at). The scenario now names PES 19, the version the cups target first; it named PES 21 only
+        because its first check, in 0.0.1h, ran there.
+        - The same cases as on PES 2021, built from `.tmp/pes19patch/`'s base save (`.tmp/segui34_19/make_cases.py`).
+          /out/'s players there are real ones, so look A gives player 5 green irises, since his own are blue. The cup's
+          faces CPK holds no model for players 5 to 7, so the game draws their in-game face. The compile wrote the patch
+          only, with no CPK installed.
+        - Edit mode shows player 5 with the generated look, long red hair and green irises, over a record changed to
+          short blond hair and blue irises. Player 6, given that second look outside the patch, shows it, and player 7,
+          untouched, keeps his own.
+        - The cup's CPKs went back into `E:/PES2019/download` for the run (`.tmp/lead/restore_pes19_download.py`), and
+          were moved aside again after it (`.tmp/lead/empty_pes19_download.py`).
       - SE-GUI-34 manual: checked (2026-12-05, PES 2021, `.tmp/segui34/run2/findings.md`, its hair and eye crops looked
         at). /out/'s player 5 had long red hair, blue irises and a moved jaw slider in his record, and the Save editor's
         window generated his two files from it. His record was then changed to short blond hair and green irises, and the
@@ -8841,9 +8849,11 @@ points there.
   with `--no-deploy`. A bisect over eight saves (`.tmp/segui34/run_bisect/`) cleared every value the save editor wrote, and
   with the CPK in place the save opened. `game.py launch` now refuses such an install and names the missing CPK
   (`scripts/ingame/game_test.py`).
-  - [ ] **S1scripts1205** the one SWE-2.1 round owed by two scripts of mine: this guard, and the Stop hook
+  - [ ] **S1scripts1205** the one SWE-2.1 round owed by three scripts of mine: this guard; the Stop hook
     `~/.claude/tools/compact_check.py` with its test (claude-config-share `a5d7c5c`), which blocks a turn ending with the
-    compaction sentinel under 300K once
+    compaction sentinel under 300K once; and `scripts/built_window/launch.py` running `gui.py place`, which now does
+    nothing for a window already on a monitor at 100% (the maintainer asked for it on 2026-12-05, after a window opened on the
+    scaled 4K main monitor)
 - resolved (2026-12-04) — **GLOVES17**: on PES 2017 a compiled outfield player with the game's own face has bare hands,
   whatever gloves he brings. The game does it, and no PES 2015 to 2017 export on record gives such a player gloves, so
   the compiler stays as it is (`docs/spec/aesthetics_export/player_folders.md`, "`ingame_face` marker"). Shots in
