@@ -468,7 +468,7 @@ fn a_target_chip_then_a_marker_click_writes_the_target_and_disarms() {
 // Under Counter Target the keeper is no candidate: his marker's click
 // writes nothing and the pick stays armed; an outfielder's click writes
 // him and disarms.
-// SE-GUI-110
+// SE-GUI-112
 #[test]
 fn a_counter_target_pick_refuses_the_keeper_and_stays_armed() {
     // The window is wide enough to hold the whole chips row.

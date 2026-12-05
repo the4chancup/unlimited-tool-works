@@ -1351,7 +1351,7 @@ fn a_keeper_under_counter_target_reads_unassigned() {
 // The chip reads a keeper stored as Counter Target's target as
 // "Unassigned" — the panel hands the keeper its `TableContext` — and
 // the frame leaves the byte as it was.
-// SE-GUI-110
+// SE-GUI-112
 #[test]
 fn a_keeper_under_counter_target_reads_unassigned_on_the_chip() {
     let mut window = Headless::sized(800.0, 1200.0);

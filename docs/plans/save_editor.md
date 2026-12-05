@@ -3228,7 +3228,7 @@ SE-GUI-12  GIVEN the team view's Tactics on preset 1, and /vg/ League 27, which 
                 eleven, every formation unchanged; WHEN a set-piece role is assigned from the palette THEN the taker field
                 holds that player; WHEN "players to join attack" is in its assignment mode and
                 two pitch players are clicked THEN those two are the setting's players
-SE-GUI-110 GIVEN the PES 21 save's team 701 (/3/) on preset 1, Defence 1 set to Counter
+SE-GUI-112 GIVEN the PES 21 save's team 701 (/3/) on preset 1, Defence 1 set to Counter
                 Target and its target picked: the starter of formation slot 5
            WHEN he is made the keeper
            THEN the target reads Unassigned, and the saved file still holds his index there;

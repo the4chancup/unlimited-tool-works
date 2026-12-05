@@ -1022,7 +1022,7 @@ fn the_corners_and_the_join_fill_mark_the_states() {
 // An armed Counter Target pick marks the ten outfield players alone:
 // the keeper's marker gets no candidates' corners (his click writes
 // nothing). Defensive's pick marks all eleven, the keeper's among them.
-// SE-GUI-110
+// SE-GUI-112
 #[test]
 fn a_counter_target_pick_marks_the_outfield_players_alone() {
     let mut window = Headless::sized(600.0, 450.0);

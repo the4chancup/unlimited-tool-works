@@ -21374,4 +21374,4 @@ target as OFF, so showing his name would claim a target the game does not use. T
 not cleared, because the editor writes no change the member did not make. Only PES 2019 and only
 Counter Target were looked at: a rule per version or per instruction would wait on looks at the
 others.
-Plan: `plans/save_editor.md` "the target-player pick" paragraph and SE-GUI-110 edited.
+Plan: `plans/save_editor.md` "the target-player pick" paragraph edited and SE-GUI-112 added.

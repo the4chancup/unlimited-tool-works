@@ -2804,7 +2804,7 @@ fn the_instruction_target_is_picked_on_the_pitch() {
     );
 }
 
-// SE-GUI-110
+// SE-GUI-112
 #[test]
 fn a_keeper_made_after_the_pick_reads_unassigned_and_refuses_the_pick() {
     let path = fixture(PesVersion::Pes21, "counter_target_keeper_701");
