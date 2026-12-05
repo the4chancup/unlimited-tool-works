@@ -356,8 +356,8 @@ Offsets are relative to the run's first byte:
   - `eyebrow_style` 35:6 w2 (0 normal, 1 thick, 2 thin);
   - `eyebrow_density` 36:6 w2 (0 to 3) and `eyebrow_thickness` 37:6 w2 (0 to 2). PES 2019's
     Edit mode labels the density `+0` to `+3` and the thickness `+0` to `+2`, and shows a stored
-    thickness of 3 as `+0`, so `settings.toml` and `ingame_face.toml` refuse 3. A Team TOML,
-    which takes every field's stored range, still carries one;
+    thickness of 3 as `+0`, so `ingame_face.toml` refuses 3. A Team TOML, which takes every
+    field's stored range, still carries one;
   - `facial_hair_color_red` 39:4, `facial_hair_color_green` 40:2, `facial_hair_color_blue` 41:0;
   - `facial_hair_thickness` 41:6 w2.
 

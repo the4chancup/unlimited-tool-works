@@ -21354,8 +21354,8 @@ Plan: `spec/pes_savefile/operations.md` "Texport (read + write)" edited (the for
 `to_bytes`).
 
 ## 2026-12-05 — pes_savefile — `eyebrow_thickness` takes 0 to 2 on every version
-Decision: the key's range is 0 to 2 in `settings.toml` and `ingame_face.toml`, for every PES
-version, where it was the field's two bits, 0 to 3. A Team TOML still takes the stored range, as
+Decision: the key's range is 0 to 2 in `ingame_face.toml`, for every PES version, where it was
+the field's two bits, 0 to 3. A Team TOML still takes the stored range, as
 it does for every key, so it carries a 3; its comment gives 0 to 2, the editor's range.
 Why: PES 2019's Edit mode offers `+0` to `+2` and shows a stored 3 as `+0`, so a 3 gives the
 thinnest eyebrows, the opposite of what it asks for. Only PES 2019 was looked at: a range per
