@@ -8385,6 +8385,34 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `0.0.2-upgall`'s round 4 (after its `--help` item), `0.0.2-wheelside`, and `0.0.2-frames`' edges part if no round
     has read it yet
   - [ ] `HELDA1`, below, by tier, after `A1mips`
+  - [ ] **extra** an extra pass over the most vital code (the maintainer, 2026-12-05: Neon is known as a quirky model, so
+    it may see latent issues the other reviewers missed). Each part is one whole-module read at main's HEAD against its
+    spec sections, not a diff: since `v0.0.2` the reviews read diffs, and the code under them was last read whole at its
+    phase's converge. Ranked by what a defect costs: bytes a member's save or the game reads written wrong and silently,
+    then lost data, then a crash on a real input, then a test that passes on wrong code. One round per part; its
+    accepted concerns are fixed in a slice with a SWE-2.1 subloop, and a part gets a second Neon round only by the round
+    rule. Parts sized under about 300 KB of code (inline tests included), since a whole-module Carbon round once spent
+    `home`'s daily quota in 35 minutes. The parts that cover a Tier 1 debt above take its Neon loop, the debt's commits
+    named in the brief as a focus. In order:
+    - [ ] **cpk** first, as Neon's trial: `cpk` and `fpk` (about 115 KB), the archives every compile writes; its result
+      (accepted concerns, quota spent) decides whether the rest goes on as planned. Round `N1cpk`, brief
+      `4cc-studio-temp/review_neon/.tmp/n1cpk.md` (a worktree at `1a2d00029`), launched from that folder once the live
+      Devin login can move to `home` with no Devin run going
+    - [ ] **save-file** `pes_savefile`'s `container`, `file`, `codec` and `discovery` (about 130 KB): the save's bytes,
+      encryption and checksums
+    - [ ] **save-schema** `pes_savefile`'s `schema` and `model` (about 400 KB, two parts if the brief's reading passes
+      the size): every field's place per game version
+    - [ ] **save-patch** `pes_savefile`'s `ops` and `settings_toml` (about 260 KB): the aesthetics patch, covering
+      `0.0.2-revdebt`'s "interchange and export settings" for its settings half
+    - [ ] **interchange** `pes_savefile`'s `interchange` (about 420 KB, two parts): covering that debt's other half
+    - [ ] **compile-out** the Compiler's `output`, `compile` and `bins` (about 450 KB, two parts): what reaches the CPK
+      and the install
+    - [ ] **textures** `ftex` and `dds_convert` (about 280 KB)
+    - [ ] **models** `fmdl`, `pes_model` and `model_convert`, one part each (about 330 KB each)
+    - [ ] **upgrader** the Export upgrader (about 620 KB, two parts), covering `0.0.2-revdebt`'s poc fixes
+    - [ ] **updater** `studio_core`'s `updater` (about 60 KB): the swap that replaces the installed app
+    - Left for after this wave: the Compiler's `processing` and `plan` (about 1.2 MB), `fox2`, `kit_config`, `apk` and
+      `music_export`
   - Not here: `deep`, the mutation machinery's paid loops. Since the freeze of 2026-11-29 the machinery is Tier 3, one
     SWE-2 round per change and no paid round.
 - [ ] **HELDA1** the paid rounds owed by the branches that merge after 0.0.3's cut, whose SWE-2.1 loops have ended. Since
@@ -8865,6 +8893,16 @@ points there.
   2026-12-05 once the checkpoint over `e85a735a7` passes (`.tmp/lead/pipeline_e85a735a.log`): `git push origin
   e85a735a7:main`. Commits after it wait for the next yes: main from `605530a63` on, and claude-config-share's
   `0c231bb` and `2d7af79`
+- [~] **SURV1205** open — a test for the one mutant the checkpoint over `e85a735a7` left alive: deleting the `!` of
+  `!model.in_common` in `names_model` (`team_compiler/src/processing/prefox_face.rs`), so a player's own hair beside a
+  linked shared face's `face.xml` would get an appended entry of its own. No test had that case: the hair test of
+  TC-XML-23 uses the player's own xml. The new test, beside TC-XML-14 in `tests/cli/prefox_user_xml.rs`, compiles that
+  case on PES 17 and asserts the hair packed by its own names with no entry in the xml. It passes, and it **also passes
+  with the mutant planted** (rebuilt, seen compiling): the hair is never listed anyway (`listed` in the same file,
+  `!loaded_by_name(&packed_path)`), and `pack_hair` packs it by its own names. So the clause looks redundant, a design
+  finding rather than a missing test. The test stays, for the case no test had. Next: find whether the mutant packs the
+  hair twice or otherwise changes the CPK; if not, remove the clause in a slice with its review, else write the test
+  that sees the difference. A survivor does not fail the checkpoint, so `PUSH1205` does not wait on this.
 - [~] **VPSHOLD** open — a `just remote` run that is killed no longer leaves the VPS mutation lane held for good. On
   2026-12-05 a sidekick killed its `just remote cargo check` while it waited for the lane's shard; the run's `finally`,
   which deletes the hold it made, never ran, and the later sidekick runs left the hold alone as one made before them.
