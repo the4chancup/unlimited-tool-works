@@ -43,7 +43,7 @@ One line per piece of work in flight; the items below hold the detail.
   `S1cttarget` and Astra's `A1cttarget` ruled, the fixes `a1r` committed, the built window matches the draft (`look`);
   the branch merges after 0.0.3's cut.
 - Hand-made mip levels (8.47's `mips`): slice `b1`, the `_mip` files, committed on `sk/mips`; its SWE-2.1 round `S1mips`
-  ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, come next.
+  ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, are under way (`b1` and `b2` ruled, their fixes `a1r` committed, `a` at the 19:46 Codex reset).
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
   review loops over the tooling end as they stand, their planned items are dropped, and the
@@ -5784,7 +5784,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **S3mips** SWE-2.1 over b2 and b2r1 (`sk_mips/.tmp/s3mips.md`), ruled 2026-12-05: four of seven accepted, all
           texts (a doc comment, the help, a catalog row, the spec's crate tree), so the loop ends; fixed by the lead with
           TC-TEX-29 and the six uncited tests' citations, committed `0c6f56881`
-      - [ ] **A1mips** Astra's rounds, one per slice since together they pass the batching rule's 500 lines: `b1`
+      - [~] **A1mips** Astra's rounds, one per slice since together they pass the batching rule's 500 lines (`b1`
+        and `b2` ruled 2026-12-05, five and four accepted, in `.tmp/lead/rulings_a1mips.md`, their fixes the slice `a1r`
+        on `sk/mips`, committed `3cc5ae16e` (SWE-2 Flash; the lead replaced its tuple error by
+        `ConvertError::LevelFile` and reworded the help), `a`'s fixes a slice of their own after it; `a` waits for the
+        Codex reset at 19:46, since `b2` left 25% of the window and the floor is 15%): `b1`
         (`9a4fc7a57`, `373eccf76`) first, then `b2` (`1fbd3b9b6`, `802cc0824`, `0c6f56881`), then `a`
         (`5a5c9639f`, `dds_convert`'s `with_levels`). Their briefs come from the first draft over all three
         (`sk_mips/.tmp/a1mips.{md,diff}`). From the worktree, `launchcheck.py astra && run_detached.py --in <wt>
@@ -8841,7 +8845,8 @@ points there.
 
 - [ ] **PUSH1205** open — main's commits from `a0ea5b2a1` to `e85a735a7` (23) go up under the maintainer's push yes of
   2026-12-05 once the checkpoint over `e85a735a7` passes (`.tmp/lead/pipeline_e85a735a.log`): `git push origin
-  e85a735a7:main`. Commits after it (`605530a63` on) wait for the next yes
+  e85a735a7:main`. Commits after it wait for the next yes: main from `605530a63` on, and claude-config-share's
+  `0c231bb` and `2d7af79`
 - [x] resolved (2026-12-05) — **CTXLOAD** the lead's context right after its post-compaction routine is about 130K tokens, which looks
   more than it needs (the maintainer, 2026-12-05). After the next compaction's routine, measure it
   (`context_usage.py --session <id>`) and find which large parts are loaded, such as hook outputs, skills restored whole
