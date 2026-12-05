@@ -21363,3 +21363,19 @@ version would wait on looks at the other five, for a value no real export on the
 machine holds.
 Plan: `spec/pes_savefile/model.md` "Colours and two-bit lists" and
 `spec/aesthetics_export/settings_toml.md` "The document" edited.
+
+## 2026-12-05 — reviews — the middle paid loop is back, on Gemini 4 Neon High instead of Carbon
+Decision: the review tiers of before 2026-12-03 apply again, with Gemini 4 Neon High
+(`duck.py --reviewer neon`) where Gemini 4 Carbon was. A Tier 1 surface gets SWE-2's loop, then
+Neon's loop, then Astra's; a Tier 2 surface gets SWE-2's loop and one Neon round, which runs again
+only by the round rule. The entry of 2026-12-03 ("paid rounds run on Astra alone") is withdrawn.
+Rounds owed to Carbon run on Neon, and rounds the 2026-12-03 entry moved to Astra but that have not
+started go back to their tier: a held branch's one paid round (worklog `HELDA1`) is Neon's when the
+branch is Tier 2, and a Tier 1 branch gets Neon's loop before Astra's. An Astra loop already under
+way (`A1mips`) finishes as it stands, with no Neon loop added after it, since a paid loop never
+reruns inside another. Carbon's past rounds keep their IDs and rulings; Neon's rounds take the
+IDs `N<round><surface>`.
+Why: the maintainer's ruling. With Astra alone, Tier 1 lost its second paid family and every Tier 2
+round cost Astra's price; Neon is priced below Carbon.
+Plan: RUNBOOK.md "Review rounds" and its reviewer list, and the dev cycle chart's middle step,
+edited; the duck skill's reviewer `carbon` became `neon`.

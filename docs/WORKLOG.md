@@ -6598,13 +6598,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         tests, clippy, fmt; its contradiction accepted: the fixture names every player
         `PLACEHOLDER`, so the batch test gives each member his own name. Its SWE-2.1 round
         `S1p61` ruled 2026-12-01: five accepted, none of reach (a), which ends the SWE-2
-        loop; the paid round, when Carbon is back, carries under Settled that the head
+        loop; the paid round, Neon's (`NEON`), carries under Settled that the head
         covers every refusal met while making that player, the team's reads included, and
         that a nameless player is no real input) 2026-12-01 P61, accepted: with several players selected, a Make the
         rules refuse for one of them names that player and his team at the head of the
         dialog's message (`session/player_ops.rs`' `apply_tier`; `plans/save_editor.md`
-        "Several players selected"). One SWE-2 slice, then its SWE-2 round; its paid round
-        runs on Astra (DECISIONS 2026-12-03)
+        "Several players selected"). One SWE-2 slice, then its SWE-2 round; its paid round,
+        owed, runs on Neon (DECISIONS 2026-12-05; `NEON`)
         - [x] **fixs1p61** 2026-12-01 (SWE-2, landed first time, `001ef9a3`, merge
           `ad919ca5`) the round's fixes in the two failed-Make tests (`S1p61-3` to `-6`:
           a group across two teams, colour-coded names, the whole message compared,
@@ -8373,7 +8373,25 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 
 ### Release 0.0.3
 
-- [ ] **HELDA1** the Astra rounds owed by the branches that merge after 0.0.3's cut, whose SWE-2.1 loops have ended. One
+- [ ] **NEON** the paid review rounds owed to Gemini 4 Carbon, run on Gemini 4 Neon High since the maintainer's ruling
+  (DECISIONS 2026-12-05). Each named item holds its surface, its commits and its rulings; the round's ID is
+  `N<round><surface>`. Neon runs on Devin's `home` login while `work`'s weekly window is spent (99% until Sunday
+  2026-12-06 09:00), and a login is switched only between Devin runs. Launch with `launchcheck.py neon && run_detached.py
+  ... duck.py --reviewer neon <brief>`; a Neon brief names no command (`duck.py` refuses one), so its diff is a file in
+  the run's folder. In order, the cost of a wrong result first:
+  - [ ] the Tier 1 debts of 0.0.2: `0.0.2-revdebt`'s "interchange and export settings" and "the Export upgrader's poc
+    fixes", and `0.0.2-cli`, each Neon's loop before Astra's
+  - [ ] the Tier 2 rounds: `0.0.2-similar/p61`, `0.0.2-revdebt`'s other surfaces, `0.0.2-sel`'s round 2, `0.0.2-inst`,
+    `0.0.2-upgall`'s round 4 (after its `--help` item), `0.0.2-wheelside`, and `0.0.2-frames`' edges part if no round
+    has read it yet
+  - [ ] `HELDA1`, below, by tier, after `A1mips`
+  - Not here: `deep`, the mutation machinery's paid loops. Since the freeze of 2026-11-29 the machinery is Tier 3, one
+    SWE-2 round per change and no paid round.
+- [ ] **HELDA1** the paid rounds owed by the branches that merge after 0.0.3's cut, whose SWE-2.1 loops have ended. Since
+  the Neon ruling (DECISIONS 2026-12-05) each branch's tier decides them, read from the RUNBOOK's "Review rounds" before
+  its first round: a Tier 2 branch gets one Neon round in place of the Astra round planned below, a Tier 1 branch Neon's
+  loop and then Astra's. A Neon round runs on Devin, not Codex: its brief names no command, and its diff is a file in its
+  folder. What follows was written for Astra and holds for its rounds. One
   round per slice; two slices of one surface share a round only within about 500 new lines (rule "Astra review batching";
   the overseer's firing 202 caught the first plan, one round over nine branches and one over `sk/findings` whole). On Codex,
   one after another, in this order (the cost of a wrong result first). Astra's sandbox runs
@@ -8855,8 +8873,9 @@ points there.
   a hold naming a process that no longer runs takes it over and deletes it at its end, as `just gates-wsl` already
   does with the PC lane's hold. Tests in `mutants_test.GatesRemote`, each wrong version seen red
   (`.tmp/lead/perturb_vpshold.py`); RUNBOOK's lane-hold paragraph says so. A killed run with no later remote run
-  still leaves its hold until one comes.
-  - [ ] **S1vpshold** its one SWE-2 round, after the commit
+  still leaves its hold until one comes. Committed `944cc1769`.
+  - [~] **S1vpshold** its one SWE-2 round, on SWE-2.1 High (`.tmp/s1vpshold.md`, log `.tmp/s1vpshold.run.log`,
+    findings `.tmp/s1vpshold.findings.md`); its accepted concerns are fixed in one slice with no round of its own
 - [x] resolved (2026-12-05) — **CTXLOAD** the lead's context right after its post-compaction routine is about 130K tokens, which looks
   more than it needs (the maintainer, 2026-12-05). After the next compaction's routine, measure it
   (`context_usage.py --session <id>`) and find which large parts are loaded, such as hook outputs, skills restored whole

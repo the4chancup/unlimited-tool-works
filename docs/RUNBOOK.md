@@ -576,7 +576,7 @@ literally and reports plan gaps instead of deciding them, so it is trusted with
 implementation, not with judgment. A slice too large for SWE-2 (its output limit
 cuts its runs short, or its brief runs well past a few hundred lines) that cannot be
 conveniently split goes to an Opus 5.5 sidekick, whatever the phase's default route; a SWE-2
-run stopped by its output limit is not retried on a fresh SWE-2 session. Reviewers: SWE-2, Gemini 4 Carbon and GPT-6 Astra, run
+run stopped by its output limit is not retried on a fresh SWE-2 session. Reviewers: SWE-2, Gemini 4 Neon and GPT-6 Astra, run
 through the `duck` skill ("Review rounds"). A Devin lead's reviewer subagent profiles (global,
 `%APPDATA%\Devin\agents\`): `gpt-astra-high` (GPT, latest Astra) when the lead is a Claude, **or
 when you do not know what model you are**; `fable-medium` (Claude) only when you know you are a
@@ -1028,18 +1028,18 @@ undone one at a time), holding the few wrong versions the change's main path nee
 its 2.1 release on High (`duck.py --reviewer swe21`), which in its trial found most of what
 the paid rounds accepted. SWE-2.1 stops replying once its session reaches 262K tokens, and
 the script then resumes that session on SWE-2 High, which finishes the round. Then comes
-the loop of Gemini 4 Carbon on High thinking (`duck.py --reviewer carbon`, model
-`gemini-4-carbon-high`: paid, much cheaper than Astra, better than SWE-2 and not as good as
-Astra); then Astra's loop. Each loops
+the loop of Gemini 4 Neon on High thinking (`duck.py --reviewer neon`, model
+`gemini-4-neon-high`: paid, cheaper than Astra, in the place Gemini 4 Carbon held, whose past
+rounds keep their IDs); then Astra's loop. Each loops
 by the round rule (below: another round only when five or more were accepted, one of them a
-real input's defect). Every Carbon or Astra
+real input's defect). Every Neon or Astra
 round sits between two SWE-2 subloops, each looping by that rule: one before it, so the dearer
 reviewer sees code SWE-2 has nothing left to say about, and one over its fixes (which is the
 next round's "before"). A paid loop never reruns inside another: an Astra round's fixes get
-the SWE-2 subloop, then the next Astra round, never a Carbon one. Example, accepted counts in
-brackets: SWE(7) SWE(3) | Carbon(6) SWE(2) Carbon(3) SWE(1) | Astra(8) SWE(4) Astra(2) SWE(0).
+the SWE-2 subloop, then the next Astra round, never a Neon one. Example, accepted counts in
+brackets: SWE(7) SWE(3) | Neon(6) SWE(2) Neon(3) SWE(1) | Astra(8) SWE(4) Astra(2) SWE(0).
 Which login runs each reviewer changes with the accounts' plans: "How the work runs" names
-the one file that holds them. A Devin login on the Free plan runs nothing. Carbon spends a Devin plan's
+the one file that holds them. A Devin login on the Free plan runs nothing. Neon spends a Devin plan's
 usage far faster than SWE-2's hidden limit does; Astra runs on Codex (`--reviewer astra`).
 A reviewer with no usable login waits for one: its loop is queued in the worklog, and the
 next loop in the order runs meanwhile.
@@ -1049,10 +1049,7 @@ model or texture, the savefile codec and its patch, an interchange file, the Exp
 upgrader's output, the updater's swap, the "Report a problem" bundle, which the maintainer
 debugs from, so a wrong one misleads the fix): the three loops above. *Tier 2*, other shipped code
 (a check and its messages, a view, the command line's surface): SWE-2's
-loop, then one round of one paid reviewer, which runs again only by the round rule.
-**Until further notice, paid rounds run on Astra alone** (`DECISIONS.md` 2026-12-03):
-Carbon's loop is not run, and Tier 1 is reviewed as Tier 2, SWE-2's loop then one Astra
-round, which runs again only by the round rule.
+loop, then one Neon round, which runs again only by the round rule.
 *Tier 3*, scripts, CI, documents, drafts, the mutation machinery and every review tool, gate
 or hook: one SWE-2 round and never a second. Its accepted concerns are fixed in one slice,
 which gets no round of its own, and a later change to such a script gets a round only when
@@ -1122,7 +1119,7 @@ wrong fact), and
 one that names none is rejected; a nit fixed in passing counts toward no round.
 Past the fifth round on one surface the lead reports the counts and the
 classes found to the user and continues unless told otherwise: a check-in, not a stop. A
-Carbon loop that still owes a round after its fifth has not converged, so it ends there and
+Neon loop that still owes a round after its fifth has not converged, so it ends there and
 Astra's loop takes the surface: another family reads it, rather than a sixth or later round of
 the same blind spots. A review stopped for quota is queued in the lead's handover. Each
 round's reviewer is a fresh run, never a resumed one, even though resuming

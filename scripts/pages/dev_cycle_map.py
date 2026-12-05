@@ -122,10 +122,10 @@ NODES = [
      "The free first layer, on every surface: rounds until one accepts fewer than five "
      "concerns (one round for scripts and documents). It runs again after a dearer "
      "layer's fixes."),
-    ("argon", "Carbon rounds", "reviewers", 4, 1,
-     "Gemini 4 Carbon High, the middle layer: better than SWE-2, much cheaper than Astra. "
-     "Not run until further notice: paid rounds run on Astra alone, so every shipped "
-     "surface gets SWE-2's loop and one Astra round, again only by the round rule."),
+    ("argon", "Neon rounds", "reviewers", 4, 1,
+     "Gemini 4 Neon High, the middle layer, cheaper than Astra. A surface whose defect "
+     "reaches the game or a save gets its loop before Astra's; other shipped code gets one "
+     "Neon round, again only by the round rule."),
     ("astra", "Astra rounds", "reviewers", 4, 2,
      "GPT-6 Astra, the last layer, on what the cheaper ones could not see. Each layer loops "
      "until a round accepts fewer than five; a loop waiting for its reviewer's usage stays "
@@ -335,9 +335,9 @@ GUARDS = {
         (3, "a surface past the reviewer's window is split, and a report's first lines are "
             "read before ruling")]),
     "argon": ("A round ended by a command it may not run, read as a clean round.", False, [
-        (2, "duck.py refuses a Carbon brief naming a git, cargo, just or python command in "
+        (2, "duck.py refuses a Neon brief naming a git, cargo, just or python command in "
             "backticks"),
-        (3, "a Carbon brief names no command to run, even as a description: a diff it "
+        (3, "a Neon brief names no command to run, even as a description: a diff it "
             "needs is a file in its folder")]),
     "astra": ("A round blocked from reading, taken for a review.", False, [
         (3, "a report's first lines are read before ruling")]),
