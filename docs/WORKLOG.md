@@ -8375,8 +8375,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 
 - [ ] **NEON** the paid review rounds owed to Gemini 4 Carbon, run on Gemini 4 Neon High since the maintainer's ruling
   (DECISIONS 2026-12-05). Each named item holds its surface, its commits and its rulings; the round's ID is
-  `N<round><surface>`. Neon runs on Devin's `home` login while `work`'s weekly window is spent (99% until Sunday
-  2026-12-06 09:00), and a login is switched only between Devin runs. Launch with `launchcheck.py neon && run_detached.py
+  `N<round><surface>`. Neon runs on Devin's `work` login only (the maintainer, 2026-12-05; `home` takes no run until
+  they say), so nothing here starts before `work`'s weekly reset, Sunday 2026-12-06 09:00 (99% used on 2026-12-05).
+  Launch with `launchcheck.py neon && run_detached.py
   ... duck.py --reviewer neon <brief>`; a Neon brief names no command (`duck.py` refuses one), so its diff is a file in
   the run's folder. In order, the cost of a wrong result first:
   - [ ] the Tier 1 debts of 0.0.2: `0.0.2-revdebt`'s "interchange and export settings" and "the Export upgrader's poc
@@ -8391,28 +8392,24 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     phase's converge. Ranked by what a defect costs: bytes a member's save or the game reads written wrong and silently,
     then lost data, then a crash on a real input, then a test that passes on wrong code. One round per part; its
     accepted concerns are fixed in a slice with a SWE-2.1 subloop, and a part gets a second Neon round only by the round
-    rule. Parts sized under about 300 KB of code (inline tests included), since a whole-module Carbon round once spent
-    `home`'s daily quota in 35 minutes. The parts that cover a Tier 1 debt above take its Neon loop, the debt's commits
-    named in the brief as a focus. In order:
+    rule. A part is one surface, a crate or a group of modules doing one job, whatever its size (the maintainer,
+    2026-12-05: the rounds run on `work`, so no size cap). The parts that cover a Tier 1 debt above take its Neon loop,
+    the debt's commits named in the brief as a focus. Sizes are of code with its inline tests. In order:
     - [ ] **cpk** first, as Neon's trial: `cpk` and `fpk` (about 115 KB), the archives every compile writes; its result
-      (accepted concerns, quota spent) decides whether the rest goes on as planned. Round `N1cpk`, brief
-      `4cc-studio-temp/review_neon/.tmp/n1cpk.md` (a worktree at `1a2d00029`), launched from that folder once the live
-      Devin login can move to `home` with no Devin run going
-    - [ ] **save-file** `pes_savefile`'s `container`, `file`, `codec` and `discovery` (about 130 KB): the save's bytes,
-      encryption and checksums
-    - [ ] **save-schema** `pes_savefile`'s `schema` and `model` (about 400 KB, two parts if the brief's reading passes
-      the size): every field's place per game version
-    - [ ] **save-patch** `pes_savefile`'s `ops` and `settings_toml` (about 260 KB): the aesthetics patch, covering
-      `0.0.2-revdebt`'s "interchange and export settings" for its settings half
-    - [ ] **interchange** `pes_savefile`'s `interchange` (about 420 KB, two parts): covering that debt's other half
-    - [ ] **compile-out** the Compiler's `output`, `compile` and `bins` (about 450 KB, two parts): what reaches the CPK
-      and the install
+      (accepted concerns, usage spent) decides whether the rest goes on as planned. Round `N1cpk`, brief
+      `4cc-studio-temp/review_neon/.tmp/n1cpk.md` (a worktree at `1a2d00029`), launched from that folder after `work`'s
+      reset
+    - [ ] **savefile** `pes_savefile` whole (about 1.2 MB): the save's bytes, encryption and checksums, every field's
+      place per game version, the aesthetics patch and the interchange file, covering `0.0.2-revdebt`'s "interchange and
+      export settings"
+    - [ ] **compile-out** the Compiler's `output`, `compile` and `bins` (about 450 KB): what reaches the CPK and the
+      install
     - [ ] **textures** `ftex` and `dds_convert` (about 280 KB)
-    - [ ] **models** `fmdl`, `pes_model` and `model_convert`, one part each (about 330 KB each)
-    - [ ] **upgrader** the Export upgrader (about 620 KB, two parts), covering `0.0.2-revdebt`'s poc fixes
+    - [ ] **models** `fmdl`, `pes_model` and `model_convert` (about 1 MB): model conversion
+    - [ ] **upgrader** the Export upgrader (about 620 KB), covering `0.0.2-revdebt`'s poc fixes
     - [ ] **updater** `studio_core`'s `updater` (about 60 KB): the swap that replaces the installed app
-    - Left for after this wave: the Compiler's `processing` and `plan` (about 1.2 MB), `fox2`, `kit_config`, `apk` and
-      `music_export`
+    - [ ] **compile-in** the Compiler's `processing` and `plan` (about 1.2 MB): how an export becomes the files packed
+    - [ ] **gamefiles** `kit_config` and `fox2` (about 230 KB): the kit configs and Fox entity files the game reads
   - Not here: `deep`, the mutation machinery's paid loops. Since the freeze of 2026-11-29 the machinery is Tier 3, one
     SWE-2 round per change and no paid round.
 - [ ] **HELDA1** the paid rounds owed by the branches that merge after 0.0.3's cut, whose SWE-2.1 loops have ended. Since
@@ -8889,10 +8886,10 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
-- [ ] **PUSH1205** open — main's commits from `a0ea5b2a1` to `e85a735a7` (23) go up under the maintainer's push yes of
-  2026-12-05 once the checkpoint over `e85a735a7` passes (`.tmp/lead/pipeline_e85a735a.log`): `git push origin
-  e85a735a7:main`. Commits after it wait for the next yes: main from `605530a63` on, and claude-config-share's
-  `0c231bb` and `2d7af79`
+- [x] resolved (2026-12-05) — **PUSH1205** main's commits from `a0ea5b2a1` to `e85a735a7` (23) went up under the
+  maintainer's push yes of 2026-12-05, once the checkpoint over `e85a735a7` passed with its Linux gates
+  (`a0ea5b2a1..e85a735a7`). Commits after it wait for the next yes: main from `605530a63` on, and claude-config-share's
+  commits from `0c231bb` on
 - [~] **SURV1205** open — a test for the one mutant the checkpoint over `e85a735a7` left alive: deleting the `!` of
   `!model.in_common` in `names_model` (`team_compiler/src/processing/prefox_face.rs`), so a player's own hair beside a
   linked shared face's `face.xml` would get an appended entry of its own. No test had that case: the hair test of
@@ -8903,7 +8900,7 @@ points there.
   finding rather than a missing test. The test stays, for the case no test had. Next: find whether the mutant packs the
   hair twice or otherwise changes the CPK; if not, remove the clause in a slice with its review, else write the test
   that sees the difference. A survivor does not fail the checkpoint, so `PUSH1205` does not wait on this.
-- [~] **VPSHOLD** open — a `just remote` run that is killed no longer leaves the VPS mutation lane held for good. On
+- [x] resolved (2026-12-05) — **VPSHOLD** a `just remote` run that is killed no longer leaves the VPS mutation lane held for good. On
   2026-12-05 a sidekick killed its `just remote cargo check` while it waited for the lane's shard; the run's `finally`,
   which deletes the hold it made, never ran, and the later sidekick runs left the hold alone as one made before them.
   The lane took no shard from 09:22 to 17:10, so the checkpoint `PUSH1205` waits on stood still for four hours, until
@@ -8912,8 +8909,12 @@ points there.
   does with the PC lane's hold. Tests in `mutants_test.GatesRemote`, each wrong version seen red
   (`.tmp/lead/perturb_vpshold.py`); RUNBOOK's lane-hold paragraph says so. A killed run with no later remote run
   still leaves its hold until one comes. Committed `944cc1769`.
-  - [~] **S1vpshold** its one SWE-2 round, on SWE-2.1 High (`.tmp/s1vpshold.md`, log `.tmp/s1vpshold.run.log`,
-    findings `.tmp/s1vpshold.findings.md`); its accepted concerns are fixed in one slice with no round of its own
+  - [x] **S1vpshold** its one SWE-2 round, on SWE-2.1 High, ruled 2026-12-05 (`.tmp/lead/s1vpshold_rulings.md`): six
+    accepted, four rejected as states the PC and VPS do not reach. Fixed by the lead with no round of its own: the test
+    pins the hold's whole shell command, the pid asked about and no write to a hand-made or live hold; the takeover goes
+    through the call timeout and says so when its write fails; `owns_hold` is `take_hold`; the texts say a stale hold
+    is one a run left without deleting it, killed or not. Each wrong version seen failing
+    (`.tmp/lead/perturb_vpshold.py`, `perturb_vpshold2.py`)
 - [x] resolved (2026-12-05) — **CTXLOAD** the lead's context right after its post-compaction routine is about 130K tokens, which looks
   more than it needs (the maintainer, 2026-12-05). After the next compaction's routine, measure it
   (`context_usage.py --session <id>`) and find which large parts are loaded, such as hook outputs, skills restored whole

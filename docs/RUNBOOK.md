@@ -350,13 +350,14 @@ those only Windows can test, and, once the coverage map has come, those of this 
 (above). Such a job waits until the hold is deleted, since the rerun would build on the PC
 the hold keeps free.
 `just gates-remote` and `just remote` make the VPS lane's hold
-themselves, wait for its running shard to end, and delete the hold when they end.
+themselves, wait for its running shard to end, and delete the hold they made or took over when
+they end.
 `just gates-wsl` does the same with the PC lane's hold, but does not wait
 for the lane's running shard: a shard can run for hours, and this PC has the room to build
 beside it, as the Windows gates do. Each of these runs writes its process into the hold it
 makes. A hold it finds already there stays when it was made by hand (empty) or by a run still
-going; one naming a process that no longer runs was left by a killed run, so the run takes it
-over and deletes it when it ends. Otherwise a lane's hold is made with `just driver hold` and deleted
+going; one naming a process that no longer runs was left by a run that ended without deleting
+it (killed, or its deletion failed), so the run takes it over. Otherwise a lane's hold is made with `just driver hold` and deleted
 with `just driver release`, each taking `--lane pc`, `vps` or `both` (the default); `just
 driver status` shows whether each lane runs and is held, and how far each queued job has
 got.

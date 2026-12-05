@@ -13,7 +13,8 @@ creates.
 The gates build on this PC's CPUs, as the mutation driver's PC lane does, so the run makes
 that lane's hold (`driver.hold()`), naming its own process: the lane starts no new shard once
 it reads the hold. A hold already there stays when it was made by hand (empty) or by a run
-still going; one naming a process that no longer runs, a killed run's, is taken over. The run
+still going; one naming a process that no longer runs, left by a run that ended without
+deleting it, is taken over. The run
 deletes the hold it made or took over when it ends.
 
 The run does not wait for the lane's running shard (`mutants.run_lock()`) but builds beside
@@ -42,7 +43,8 @@ SCRIPT = Path(__file__).with_name("wsl_gates.sh")
 def take_hold(hold: Path) -> bool:
     """Makes `hold`, naming this process, and returns True; returns False when it is there
     already, made by hand (empty) or by a run still going, and stays. A hold naming a process
-    that no longer runs is a killed run's: this run takes it over and returns True."""
+    that no longer runs was left by a run that ended without deleting it: this run takes it
+    over and returns True."""
     try:
         with hold.open("x", encoding="utf-8") as file:
             file.write(str(os.getpid()))
