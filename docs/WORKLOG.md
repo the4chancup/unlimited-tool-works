@@ -8847,6 +8847,16 @@ points there.
   2026-12-05 once the checkpoint over `e85a735a7` passes (`.tmp/lead/pipeline_e85a735a.log`): `git push origin
   e85a735a7:main`. Commits after it wait for the next yes: main from `605530a63` on, and claude-config-share's
   `0c231bb` and `2d7af79`
+- [~] **VPSHOLD** open — a `just remote` run that is killed no longer leaves the VPS mutation lane held for good. On
+  2026-12-05 a sidekick killed its `just remote cargo check` while it waited for the lane's shard; the run's `finally`,
+  which deletes the hold it made, never ran, and the later sidekick runs left the hold alone as one made before them.
+  The lane took no shard from 09:22 to 17:10, so the checkpoint `PUSH1205` waits on stood still for four hours, until
+  the lead released it by hand. Fix: `remote_gates.py` writes its process into the hold it makes, and a run that finds
+  a hold naming a process that no longer runs takes it over and deletes it at its end, as `just gates-wsl` already
+  does with the PC lane's hold. Tests in `mutants_test.GatesRemote`, each wrong version seen red
+  (`.tmp/lead/perturb_vpshold.py`); RUNBOOK's lane-hold paragraph says so. A killed run with no later remote run
+  still leaves its hold until one comes.
+  - [ ] **S1vpshold** its one SWE-2 round, after the commit
 - [x] resolved (2026-12-05) — **CTXLOAD** the lead's context right after its post-compaction routine is about 130K tokens, which looks
   more than it needs (the maintainer, 2026-12-05). After the next compaction's routine, measure it
   (`context_usage.py --session <id>`) and find which large parts are loaded, such as hook outputs, skills restored whole

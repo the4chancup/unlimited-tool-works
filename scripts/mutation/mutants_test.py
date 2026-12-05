@@ -3771,7 +3771,8 @@ class GatesRemote(unittest.TestCase):
     @contextlib.contextmanager
     def gate(
         self, *, refusal=None, remote_tree="t2", remote_just="just 1.0",
-        run_code=0, interrupt=False, hold="made", hold_code=0, busy_polls=0,
+        run_code=0, interrupt=False, hold="made", hold_code=0, alive=True,
+        takeover_code=0, busy_polls=0,
         poll_code=3, sleep=None, hang=(), release_code=0, write_code=0,
         clean_code=0, clean_stderr="",
         clean_stdout=(
@@ -3784,7 +3785,9 @@ class GatesRemote(unittest.TestCase):
         the host's just at `remote_just`, the job file's write exiting
         `write_code` and the unit's run exiting `run_code`,
         or raising `KeyboardInterrupt` when `interrupt`. The VPS lane's hold
-        call prints `hold` and exits `hold_code`; the shard unit's first
+        call prints `hold` and exits `hold_code`; a process it names runs
+        here when `alive`, and the write that takes it over exits
+        `takeover_code`. The shard unit's first
         `busy_polls` polls answer 0 (running), the next ones `poll_code`. The
         wait's sleep is the probe `sleep`, then `sleep(seconds)` when given.
         The hold's deletion exits `release_code`, and the cleanup call exits
@@ -3797,7 +3800,8 @@ class GatesRemote(unittest.TestCase):
         test when not, since it would never return.
         Yields `(probe, snapshotted, calls, out)`: `calls` holds each ssh's
         remote command and stdin, in order; `probe.calls` tags the hold
-        `hold`, a shard poll `poll` and the hold's deletion `release`."""
+        `hold`, its takeover `takeover`, a shard poll `poll` and the hold's
+        deletion `release`."""
         snapshotted, calls, out = [], [], io.StringIO()
         polls = []
 
@@ -3811,10 +3815,13 @@ class GatesRemote(unittest.TestCase):
             code = run_code if "systemd-run" in remote else 0
             stdout = remote_just if "--version" in remote else ""
             stderr = ""
-            if remote.startswith(f"[ -e {mutants.VPS_HOLD} ]"):
+            if remote.startswith(f"if [ -e {mutants.VPS_HOLD} ]"):
                 probe("hold")
                 hangs("hold", remote, kwargs)
                 code, stdout = hold_code, f"{hold}\n"
+            elif remote == f"echo {os.getpid()} > {mutants.VPS_HOLD}":
+                probe("takeover")
+                code = takeover_code
             elif remote == f"systemctl is-active --quiet {mutants.SHARD_UNIT}":
                 probe("poll")
                 hangs("poll", remote, kwargs)
@@ -3871,6 +3878,7 @@ class GatesRemote(unittest.TestCase):
                 ),
                 mock.patch.object(mutants, "transfer", lambda *a: probe("transfer")),
                 mock.patch.object(mutants, "remote_memory_max", lambda host: 2**30),
+                mock.patch.object(remote_gates.psutil, "pid_exists", lambda pid: alive),
                 mock.patch.object(
                     time, "sleep",
                     lambda seconds: probe(f"sleep {seconds}") or (sleep and sleep(seconds)),
@@ -3975,6 +3983,37 @@ class GatesRemote(unittest.TestCase):
             self.assertEqual(remote_gates.main([]), 0)
         self.assertIn("unit", [tag for tag, _held in probe.calls])
         self.assertNotIn("release", [tag for tag, _held in probe.calls])
+
+    def test_the_hold_made_names_this_run_s_process(self):
+        with self.gate() as (probe, snapshotted, calls, out):
+            self.assertEqual(remote_gates.main([]), 0)
+        self.assertIn(f"echo {os.getpid()} > {mutants.VPS_HOLD}", calls[0][0])
+
+    def test_a_killed_run_s_hold_is_taken_over_and_deleted(self):
+        """A hold naming a process that no longer runs here is a killed run's,
+        whose deletion never ran: this run writes its own process into it and
+        deletes it when it ends. One made by hand (empty) or naming a process
+        still running stays, and so does one whose takeover could not be
+        written."""
+        with self.gate(hold="kept 4242", alive=False) as (probe, snapshotted, calls, out):
+            self.assertEqual(remote_gates.main([]), 0)
+        tags = [tag for tag, _held in probe.calls]
+        self.assertEqual(tags[:4], ["working_tree", "hold", "takeover", "poll"])
+        self.assertEqual(tags[-1], "release")
+        self.assertIn(
+            f"{mutants.VPS_HOLD} on bonfire was left by process 4242, which no longer "
+            "runs: this run takes it over",
+            out.getvalue(),
+        )
+        for options in (
+            {"hold": "kept", "alive": False},
+            {"hold": "kept 4242", "alive": True},
+            {"hold": "kept 4242", "alive": False, "takeover_code": 1},
+        ):
+            with self.subTest(**options):
+                with self.gate(**options) as (probe, snapshotted, calls, out):
+                    self.assertEqual(remote_gates.main([]), 0)
+                self.assertNotIn("release", [tag for tag, _held in probe.calls])
 
     def test_an_interrupt_still_deletes_the_hold_the_run_made(self):
         """Ctrl+C in the unit's run, or in the wait for the lane's shard."""
