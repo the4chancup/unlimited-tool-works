@@ -214,7 +214,7 @@ One line per piece of work in flight; the items below hold the detail.
   enlarged logo (`kits`), reviewed; a texture set with no file for a kit (`variants`), reviewed; two shared folders holding
   different textures of one name (`conflict`), reviewed; an installed kit that cannot take the FPC values or
   the collar (`kitconfigs`), reviewed. Each finding's line says what was left out (`phrase`), reviewed. The referees' marker
-  becomes `referee_collar_255.fmdl` on PES 18-21, with its picture as the referee kits' texture (`collarids/marker/kits`), under way.
+  becomes `referee_collar_255.fmdl` on PES 18-21, with its picture as the referee kits' texture (`collarids/marker/kits`), seen right on PES 2019; PES 2021 is next (`collarids/marker/pes21`).
 - The Save editor's portraits read again when UTW comes back into view (`portraits`), reviewed, on its branch until 0.0.3 is cut.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
@@ -5773,9 +5773,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **collarids/marker/build** 2026-12-04 the change itself, `616d358f3` on `sk/findings`. Its review is the batched Astra round over the findings' branches
     - [x] **collarids/marker/match** 2026-12-04 the compiler's own output in a PES 2019 match (`.tmp/ingame/collar_refs19e/findings.md`, its shots looked at). The officials are there
       with no `collar_255` installed, which a PES 2017 referee needs. Under each lies a square with the referee kit's texture, not the marker's own
-    - [~] **collarids/marker/kits** the marker's picture as the five referee kits' texture, in place of the template's rainbow kit. Built 2026-12-04, `6a6e40823` on `sk/findings`; its
-      review is the batched Astra round over the findings' branches. Left, the match again on PES 2019: `python .tmp/lead/collar_refs_f_build.py place19`, then launch
-      `.tmp/lead/ingame_collarrefs19f.md` on SWE-2.1
+    - [x] **collarids/marker/kits** 2026-12-05 the marker's picture as the five referee kits' texture, in place of the template's rainbow kit. Built 2026-12-04, `6a6e40823` on `sk/findings`; its
+      review is the batched Astra round over the findings' branches. In a PES 2019 match the round logo lies under each official who can be made out, with the grass
+      at its corners (`.tmp/ingame/collar_refs19f/findings.md`, two of its shots looked at)
     - [~] **collarids/marker/pes21** the same match on PES 2021, with another model under `collar_255.fmdl`, which shows which of the two files that game loads.
       It runs from a copy in `4cc-studio-temp/PES2021`, linked as `E:/PES2021` (`.tmp/lead/pes21_copy.py`): both go afterwards, the link first, with `rmdir`. Its files are
       in place (`.tmp/lead/collar_refs_f_build.py place21`): launch `.tmp/lead/ingame_collarrefs21f.md`
@@ -9383,13 +9383,7 @@ points there.
   - RD-5's pre-Fox half waits for the cup to return to a pre-Fox game
   where ours is wrong. Also owed: the parity rows' reasons, the spec's "unlike Red" sentences
   and `scripts/library_parity/classes.md`'s I-classes point at the entries, not restate them.
-- open (2026-11-20) — tests leave their scratch folders in `%TEMP%`: about 15,000 on the
-  maintainer's machine, 680 MiB, mostly `export_upgrader_*` (`test_support.rs` `scratch`) and
-  `studio_core_repro_*` / `studio_core_files_*`. Each folder's name ends in the test process's
-  ID, and `scratch` only clears a folder of the same name before a test, so every test run
-  (a mutation run's hundreds included) leaves its own. Fix: a scratch guard whose `Drop`
-  removes the folder, in each crate's helper. The 17,280 folders found then (657 MiB) were
-  deleted; about 700 more, whose process ID a running program now holds, were kept.
+- resolved 2026-12-05 — tests left their scratch folders in `%TEMP%`: fixed by `TESTSCRATCH`
 - open 2026-11-17 (the lead): the checkpoint's `wasm_check.py` warns that
   `ShellCondition`'s `SettingsSaveFailed`, `UpdateAvailable` and `UpdateReady` are never
   constructed (`studio_core/src/status.rs`): the code that builds them is native only. It
@@ -9631,13 +9625,8 @@ points there.
   when the undo left a shorter list (`sections/tiers.rs`, the `dnd_drag_source` payload). A
   two-handed gesture, rejected for 20.6a2a as an edge case; the fix to weigh then is the
   tier's id as the payload, resolved at release
-- open — tests built on the default settings may reach the real install (Astra A1 on 8.9j1,
-  2026-10-24: a Save editor FPC test's `ToolContext` from `studio_core::Settings::default()`
-  kept the default `pes_folder_path`, and `Tool::view` with a save open started the portrait
-  worker against it; the Save editor's tests fixed in 8.9j1's rework 2). The other crates'
-  tests that build a `Settings::default()` (`team_compiler`, `export_upgrader`,
-  `ruleset_editor`, `studio_core`'s shell harness) are not audited yet: each one that reaches
-  a path setting gets a scratch path, before the 0.0.1 cut
+- resolved 2026-12-05 — tests built on the default settings could reach the real install: none does. The shell's
+  tests and the Compiler's set a test folder, and the other tools' tests never ask for the game's
 - open — repetition in the code (the maintainer, 2026-10-23, after the writer's review let
   `aatf`'s `writer/mod.rs` keep one six-line shape over 40 times): CONTRIBUTING's "The third
   copy is a function" had no check, so neither the sidekick nor the lead's sweeps applied it.
