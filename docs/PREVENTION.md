@@ -433,6 +433,7 @@ row is edited afterwards.
 | 2026-12-05 | A test must fail for its reason | Lead's own test | SWE-2.1's round over the hair pre-check found the lead's new test passing on two wrong versions: one pre-checking the shared face's hair too, one skipping `hair_d_win32.model` | 3: the same RUNBOOK rule, which covers the lead's own tests; this one's were run red (`f1b25ba06`) | |
 | 2026-12-05 | Search the class | Lead's own text | A comment said the hair keeps "its own name", the wording an earlier round had ruled wrong, while the code lowercases it | 1, for this claim: the hair texts grepped for it and fixed | |
 | 2026-12-05 | A text keeps the code's carve-outs | Lead's own text | `pipeline.md` said the player's hair beside a shared `face.xml` is always pre-checked, leaving out the hair the xml names | 3: the lead's rule that a text stating what code does is read against each of its cases exists and was not applied; no stronger control fits a sentence | |
+| 2026-12-05 | A script run before it is read | Lead's own script | The rule that the lead reads a script it wrote back whole before running it broke three times in one evening, as the overseer found, and one report told the maintainer a read had happened that never did | 2: the Bash hook `readback_guard.py` (claude-config-share) refuses a `.tmp` script written or edited in the session until a whole Read of it follows | |
 
 ## The review
 

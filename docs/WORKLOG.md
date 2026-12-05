@@ -43,7 +43,7 @@ One line per piece of work in flight; the items below hold the detail.
   `S1cttarget` and Astra's `A1cttarget` ruled, the fixes `a1r` committed, the built window matches the draft (`look`);
   the branch merges after 0.0.3's cut.
 - Hand-made mip levels (8.47's `mips`): slice `b1`, the `_mip` files, committed on `sk/mips`; its SWE-2.1 round `S1mips`
-  ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, are under way (`b1` and `b2` ruled, their fixes `a1r` committed; `a` ruled, its fixes `a2r` running, after which the branch's review is done).
+  ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, are under way (`b1` and `b2` ruled, their fixes `a1r` committed; `a` ruled, its fixes `a2r` committed: the branch's review is done, and it merges after 0.0.3's cut).
 - The hair the game loads by name (`NEON`'s hair part): its SWE-2 rounds are done, the last after the surviving
   mutant's fix (`SURV1205`); Neon's loop and then Astra's are owed.
 
@@ -1559,7 +1559,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         pack read or written wrong, so the loop ends (`.tmp/duck_rulings.md`); its fixes merged (`252eec6b`)
       - [x] **A1apkcrate** 2026-12-04 the paid round over the whole crate, on Astra: 4 accepted, all on tests, so the
         crate's reviews are closed (`.tmp/duck_rulings.md`)
-14. [ ] **EXPLORER** [after PITCH] The PES file explorer (`plans/core/development_plan.md` "Unscheduled tools"), medium
+14. [~] **EXPLORER** [after PITCH/reader/crate] The PES file explorer (`plans/core/development_plan.md` "Unscheduled tools"), medium
     priority, from two tools: Jenkey's PES File Explorer for PES 2014
     (`C:/Data/4cc/0Tools/S_File_Explorer_2014`; native and BoxedApp-packed, so evidence by
     what it does, not by its code; it browses CPKs and edits DDS and apk textures) and CPGE
@@ -1575,6 +1575,16 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     a Video encoder for the cup's USM videos (the format in `plans/libs/usm.md`) and an Export
     viewer (MFG's FMDL-Viewer), two file kinds to the explorer (`.mtar`, `.fsop`), and a
     third add-on, EssexDotDev's 4cc-FMDL-Toolkit, to the Blender plan.
+    It waited for the whole of `PITCH` until 2026-12-05; its plan needs only the `apk` crate, merged, while `PITCH`'s
+    open part, the Tactics screen's pitch, merges after release 0.0.3's cut and gives the explorer nothing.
+    - [~] **plan** the tool's plan, `plans/file_explorer.md`: what it reads and writes, which crate does each part
+      today and what is missing, how an edit reaches the game, and its first phase's slices. Written 2026-12-05 from
+      a code map (SWE-2 Flash, `4cc-studio-temp/review_hair/.tmp/map_explorer.findings.md`); DECISIONS 2026-12-05
+      (no CPK rewritten; the load order one type in `cpk`). Tier 3, a document: one SWE-2.1 round, `S1explorer`
+    - [ ] **itoc** [after plan] which installs hold CPKs that list files by number only, and whether a name map
+      exists for them (the plan's "To define"), looked up before the browse slice
+    - [ ] **draft** [after plan] the window's draft in `docs/prototypes/`: the tree, a file's view and the list of
+      changes
 15. [x] **CP1122** The checkpoints of 2026-11-22. The one on `f51c570a` left eight mutants alive, whose
     tests landed (merge `36458a20`). The one on `625e7147` passed its gates and ran every
     mutant, yet left the gate at `fc6e8cf0`, as `f51c570a`'s had. Neither was
@@ -5785,12 +5795,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **S3mips** SWE-2.1 over b2 and b2r1 (`sk_mips/.tmp/s3mips.md`), ruled 2026-12-05: four of seven accepted, all
           texts (a doc comment, the help, a catalog row, the spec's crate tree), so the loop ends; fixed by the lead with
           TC-TEX-29 and the six uncited tests' citations, committed `0c6f56881`
-      - [~] **A1mips** Astra's rounds, one per slice since together they pass the batching rule's 500 lines (`b1`
+      - [x] **A1mips** (2026-12-05, closed by `a2r`, `e016411a9`, its wrong versions all red) Astra's rounds, one per slice since together they pass the batching rule's 500 lines (`b1`
         and `b2` ruled 2026-12-05, five and four accepted, in `.tmp/lead/rulings_a1mips.md`, their fixes the slice `a1r`
         on `sk/mips`, committed `3cc5ae16e` (SWE-2 Flash; the lead replaced its tuple error by
         `ConvertError::LevelFile` and reworded the help), `a` ruled 2026-12-05, two accepted, which ends Astra's loop: a BC3 normal map's X lost
         once it has a level file, and a test gap on the fade's order; their fixes the slice `a2r` (SWE-2 Flash, brief
-        `sk_mips/.tmp/brief_mips_a2r.md`) running): `b1`
+        `sk_mips/.tmp/brief_mips_a2r.md`), committed `e016411a9`): `b1`
         (`9a4fc7a57`, `373eccf76`) first, then `b2` (`1fbd3b9b6`, `802cc0824`, `0c6f56881`), then `a`
         (`5a5c9639f`, `dds_convert`'s `with_levels`). Their briefs come from the first draft over all three
         (`sk_mips/.tmp/a1mips.{md,diff}`). From the worktree, `launchcheck.py astra && run_detached.py --in <wt>
@@ -8388,7 +8398,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [ ] **hair** the hair the game loads by name on PES 15-17 (`REL003/hair` and its `noxml`, with `SURV1205`'s removal
     of the clause), Tier 1: merged with SWE-2 rounds only (`S1hair`, `S2hair`), so it owes Neon's loop, then Astra's,
     each round over the six commits together (`af6d806b0`, `7c28dadb5`, `44c8dd8e0`, `c4d47fa43`, `1a398d861`, and
-    `S1surv`'s fixes `f1b25ba06`)
+    `S1surv`'s fixes `f1b25ba06`). Round `N1hair`, brief `4cc-studio-temp/review_hair/.tmp/n1hair.md` (a worktree at
+    `5bdb6bd70`, with the diff `hair.diff` and the SWE rulings `rulings_hair.md` beside it), launched from that folder
   - [ ] `HELDA1`, below, by tier, after `A1mips`
   - [ ] **extra** an extra pass over the most vital code (the maintainer, 2026-12-05: Neon is known as a quirky model, so
     it may see latent issues the other reviewers missed). Each part is one whole-module read at main's HEAD against its
@@ -8436,6 +8447,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   matches. The findings slices hold every commit of `sk/findings` but its 13 merges and two docs commits. Only one of the
   merges resolves a conflict, in a spec's text. The mips slices hold `sk/mips`'s own commits; its merge of main resolves
   only plan text.
+  - The tiers, read from each branch's commits (2026-12-05). Tier 1, Neon's loop then Astra's: `sk/findings`'
+    `marker` (the referees' marker's picture inside the CPK) and `collars` (a kit refused for the referees' collar
+    is left out of the CPK), `sk/saveearly` (the compile's savefile step) and `sk/shirtnum` (a shirt number imported into the
+    save). Tier 2, one Neon round each: `sk/findings`' other slices (`check`'s findings and their texts), `sk/pitch`,
+    `sk/portraits`, `sk/firstrun`, `sk/rulesundo`, `sk/music` (which warcry plays, not a file the game reads) and
+    `sk/aatfplayer` with `sk/aatflist`
   - [ ] **A1findings** `sk/findings`, by its slices: `marker` (the referees' marker on collar 255, `842fdbec1` to
     `6a6e40823` but `cdadd78f0`), `collars` (`0ccfaa880`, `0325c52b9`, `9e1ecf8c0`), `kitconfigs` (`d97da18cd`,
     `4edfaf406`), `conflict` (`ad2db5171`, `8026cc9a1`), `fmdl` (`1f594ccca`, `44564e8d5`), `variants` (`d1ecc2b87`), `kits`
