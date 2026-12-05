@@ -421,6 +421,7 @@ row is edited afterwards.
 | 2026-12-04 | A question to settle with nothing waiting on it | Build | The referees' marker was built two days after a worklog note named a question to settle before that step. The step did not wait on the note, nobody read it again, and the marker never showed in a game | 4: the worklog's header makes such a question an item that the step waits on, which the roadmap shows. The open notes were searched: none is left | |
 | 2026-12-04 | One home for a fact | Text pass | A pass over the windows' texts undid a button's words, which the maintainer had chosen twelve days before | 4: before a rewording, the history and `DECISIONS.md` are searched for the words (`docs/CONTRIBUTING.md`, "Code style") | |
 | 2026-12-04 | A test must fail for its reason | In-game run | An in-game test gave the referees' kits the same picture as their marker, so it seemed to show that the marker draws its own. The plan, a decision and a commit said so, against the maintainer's ruling, until the next match | 4: a check of which file the game draws gives every picture it could draw a different look (`scripts/ingame/README.md`, "One check, end to end") | |
+| 2026-12-05 | A reviewer told to run what it cannot | Review round | Astra's brief had it run `git diff`, which git refuses under the Windows account Codex's sandbox runs as; the round ended "review blocked" and ran again | 2: `duck.py` refuses an Astra brief that names a git command, as it already did for Carbon's | |
 
 ## The review
 

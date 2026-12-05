@@ -759,6 +759,11 @@ The Save editor sets `player` when a member types a name or a shirt name, as 4cc
 import (Team TOML, legacy) writes the file's flags as they are, so a hand-renamed TOML with
 `edit_flags.player = false` stays PLACEHOLDER in game. Other versions are unmeasured.
 
+PES 2019's own Texport import sets the face, physique and strip flags on every player of the
+team it writes, though the file carries them clear (2026-12-05). The aesthetics patch leaves
+the flags as they are, and they change nothing seen: three of the team's players look the same
+in Edit mode (face, body and kit) with the flags clear and set.
+
 ### What PES 2019's Edit mode shows of a written team
 
 A Team TOML giving each field a value of its own, imported into a cup save, was read back in
