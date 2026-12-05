@@ -27,10 +27,14 @@ How the game picks the CPK a path comes from:
 - Where `Data/`'s CPKs stand in that order is not known yet. On PES 2021, `dt00_x64.cpk` holds
   the kit bins `UniformParameter.bin` and `UniColor.bin`, which the cup's listed CPKs replace in
   game, so for those files, at least, it loads below them. The first slice starts by finding the
-  order for each version, from the game's executable or a test in game.
+  order for each version, from the game's executable or a test in game. Marco's reverse
+  engineering of PES 2021 (`C:/Data/4cc/Tools_Marco/GodotFootball`, its `README.md`) mounts `Data/`'s CPKs by name, a `_4K_` CPK after its base, then
+  `download/`'s in the list's order, but has not checked that order in game. It also skips a
+  listed CPK that is missing, which the game does not do (below).
 - When the list names a CPK that `download/` lacks, the game loads none of `download/`'s CPKs
-  (the Save editor's portraits, `view/portraits.rs`, `Game::read`). The tree then shows
-  `Data/` alone and says which CPK is missing.
+  (the Save editor's portraits, `view/portraits.rs`, `Game::read`). PES 2021 then refused every
+  save as data from a different version, until the missing CPK was put back (worklog
+  `launchguard`). The tree shows `Data/` alone and says which CPK is missing.
 
 The tree shows each path once, from the CPK that wins, and names that CPK. A path that other
 CPKs also hold lists them, the hidden copies, so a member sees why an edit of theirs does not
