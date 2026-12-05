@@ -36,6 +36,12 @@ One line per piece of work in flight; the items below hold the detail.
   (`A1e`, `A1c`, `A1d`) done. The last checkpoint passed at
   `f380aa61`, with no mutation survivor; one more follows the rounds' fixes. The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
+- The game checks on PES 2019 and 2021 (`0.0.2-pes19`): PES 2019's are done; the referees' marker on PES 2021 runs, then
+  RD-65 and RD-27. This PC runs no cargo meanwhile; the sidekicks' cargo goes to the VPS.
+- Counter Target never takes the keeper as its target (`cttarget`): built and committed on `sk/cttarget`, its SWE-2.1 round
+  `S1cttarget` ruled, its fixes `r1` committed; then Astra's round `A1cttarget`, the built window beside the draft, the merge.
+- Hand-made mip levels (8.47's `mips`): slice `b1`, the `_mip` files, committed on `sk/mips`; its SWE-2.1 round `S1mips`
+  runs, then `b2`.
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
   review loops over the tooling end as they stand, their planned items are dropped, and the
@@ -214,7 +220,7 @@ One line per piece of work in flight; the items below hold the detail.
   enlarged logo (`kits`), reviewed; a texture set with no file for a kit (`variants`), reviewed; two shared folders holding
   different textures of one name (`conflict`), reviewed; an installed kit that cannot take the FPC values or
   the collar (`kitconfigs`), reviewed. Each finding's line says what was left out (`phrase`), reviewed. The referees' marker
-  becomes `referee_collar_255.fmdl` on PES 18-21, with its picture as the referee kits' texture (`collarids/marker/kits`), seen right on PES 2019; PES 2021 is next (`collarids/marker/pes21`).
+  becomes `referee_collar_255.fmdl` on PES 18-21, with its picture as the referee kits' texture (`collarids/marker/kits`), seen right on PES 2019 and PES 2021 (`collarids/marker/pes21`).
 - The Save editor's portraits read again when UTW comes back into view (`portraits`), reviewed, on its branch until 0.0.3 is cut.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
@@ -1794,12 +1800,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       test now draws one pass a frame
       - [x] **cell** 2026-12-04 the cell keeps its look while its list is open (the maintainer), in the draft too
       - [x] **S1s4** 2026-12-04 the SWE-2.1 round over `s4` and `look7`: none accepted, so its loop ends
-      - [~] **A1squad** 2026-12-05 the Squad screen's paid round (Astra): seven accepted, four of them reached by real use (a value lost on closing the window, the active cell left on another
+      - [x] **A1squad** 2026-12-05, merged `454f45e83`: the Squad screen's paid round (Astra): seven accepted, four of them reached by real use (a value lost on closing the window, the active cell left on another
         player's row). The fixes are on `sk/squada1` (`2fd844c19`), with tests, clippy and format passing
         - [x] **S1squada1** 2026-12-05 the SWE-2.1 round over the fixes: one accepted, fixed (`9a1a95003`), so its loop ends
         - [x] **A2squad** 2026-12-05 Astra's second round, over the fixes alone: one accepted (a player selected again by a Live AATF
-          click did not scroll his row back), fixed (`b6938041e`), so Astra's loop ends. Left: the draft's page-key change captured
-          beside the build, then the merge
+          click did not scroll his row back), fixed (`b6938041e`), so Astra's loop ends. The draft's page keys captured beside the
+          build (`.tmp/lead/pagekeys/`: both move seven rows, 3 to 10 to 17 and back to 10)
     - [~] **s5** [after s4] the screen shown in every build, so in release 0.0.3: the version
       gate removed, the help's lines on it, the Show row's settings in the bundled settings file and the
       changelog's line, on main since 2026-12-04
@@ -5722,8 +5728,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [~] **mips** the code, on `sk/mips` (from `sk/findings`, merged after it):
     - [x] a: `dds_convert::with_levels` builds a texture's levels from other images or an alpha
       list (`5a5c9639f`); its SWE-2.1 round comes with b's, then Astra's
-    - [ ] b: the Compiler reads the override files and the alpha list (TC-TEX-26 to 28); main
+    - [~] b: the Compiler reads the override files and the alpha list (TC-TEX-26 to 28); main
       merged in for the scenarios (`ae8227ae8`); a code map is in `sk_mips/.tmp/map_mips2.findings.md`
+      - [~] **b1** the `_mip` files as a texture's levels, with their three findings (TC-TEX-26, TC-TEX-27): built on
+        SWE-2 Flash (brief `sk_mips/.tmp/brief_mips_b1.md`, its cargo on the VPS while PES runs). The lead's review found an
+        invalid level file lost under `pass_through` and two duplicated functions (rulings `sk_mips/.tmp/rulings_mips.md`),
+        fixed in its rework `b1r1`; checks rerun on the VPS, committed `9a4fc7a57`
+        - [~] **S1mips** the SWE-2.1 round over a and b1 (`sk_mips/.tmp/s1mips.md`)
+      - [ ] **b2** [after b1] the `_mips_alpha` name (TC-TEX-28), `texture_claim`'s stem in aesthetics_export, the help paragraph
 - [ ] 8.48 for 0.1.0 (the maintainer, 2026-11-13): the compiler writes star 0 on a player with
   FPC on and no kit-dependent textures, so the pre-match screen shows a teammate whose kit
   shows; `star = -7` keeps the value, "only for special occasions"
@@ -5769,8 +5781,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       have none
     - [x] **collarids/refs/face** 2026-12-04 as a part of each referee's face model, which draws its own textures, the marker shows on PES 2019, flat on the ground
       (`.tmp/ingame/collar_refs19b/findings.md`, its close shot looked at). The build is `4cc-studio-temp/collar_refs19b`, made by hand from the cup's export
-    - `E:\PES2019\download` holds the cup's DLC since 2026-12-04, copied from the external drive for these checks, with the test's referees in place of `4cc_35_referees.cpk`:
-      the folder is emptied after `collarids/marker`
+    - `E:\PES2019\download` held the cup's DLC from 2026-12-04, copied from the external drive for these checks, with the test's referees in place of `4cc_35_referees.cpk`.
+      Emptied 2026-12-05 once PES 2019's checks were done: the set is `E:\PES2019\download_cup_refs_test`, renamed back for another PES 2019 check
   - [~] **collarids/marker** the marker as `referee_collar_255.fmdl`, with its picture as the referee kits' texture, on `sk/findings`
     (`plans/team_compiler/referees.md`):
     - [x] **collarids/marker/ingame** 2026-12-04 PES 2019's referees load `referee_collar_<ID>.fmdl`, and the marker's own material draws a round logo with
@@ -5783,9 +5795,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [x] **collarids/marker/kits** 2026-12-05 the marker's picture as the five referee kits' texture, in place of the template's rainbow kit. Built 2026-12-04, `6a6e40823` on `sk/findings`; its
       review is the batched Astra round over the findings' branches. In a PES 2019 match the round logo lies under each official who can be made out, with the grass
       at its corners (`.tmp/ingame/collar_refs19f/findings.md`, two of its shots looked at)
-    - [~] **collarids/marker/pes21** the same match on PES 2021, with another model under `collar_255.fmdl`, which shows which of the two files that game loads.
-      It runs from a copy in `4cc-studio-temp/PES2021`, linked as `E:/PES2021` (`.tmp/lead/pes21_copy.py`): both go afterwards, the link first, with `rmdir`. Its files are
-      in place (`.tmp/lead/collar_refs_f_build.py place21`): launch `.tmp/lead/ingame_collarrefs21f.md`
+    - [x] **collarids/marker/pes21** 2026-12-05 the same match on PES 2021, with another model under `collar_255.fmdl`: the round logo lies under the
+      centre referee and an assistant, at kick-off and in play, so PES 2021 loads `referee_collar_255.fmdl`, as PES 2019 does
+      (`.tmp/ingame/collar_refs21f/findings.md`, its crop of the referee in play looked at). It ran from a copy in `4cc-studio-temp/PES2021`, linked as
+      `E:/PES2021` (`.tmp/lead/pes21_copy.py`): both go after RD-65, which uses the copy too, the link first, with `rmdir`
   - [x] **collarids/fpc** 2026-12-04 FPC's empty collar stays at 105 (the maintainer)
 
 ### Releases 0.0.1 and 0.0.2 — the preview builds
@@ -5844,8 +5857,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [~] **cttarget** the Save editor offers the goalkeeper as Counter Target's target, which PES 2019's picker never offers and shows as
       OFF (`spec/pes_savefile/model.md` "What PES 2019's Edit mode shows of a written team"). UI change: draft first, plan
       `save_editor.md` "Tactics editor" (its target-player pick), then the build; Defensive and Anchoring unmeasured.
-      The draft, the plan's paragraph, SE-GUI-110 and the decision are on `sk/cttarget` (`232abe6d4`); the build's brief is written
-      (`4cc-studio-temp/sk_cttarget/.tmp/brief_cttarget_build.md`), launched once no Fox PES run needs this PC free of cargo
+      The draft, the plan's paragraph, SE-GUI-110 and the decision are on `sk/cttarget` (`232abe6d4`). The build (SWE-2 Flash,
+      brief `sk_cttarget/.tmp/brief_cttarget_build.md`) is reviewed and committed, `45d47d8a4`: an armed Counter Target pick
+      leaves the keeper unmarked and his click writes nothing; a stored keeper target reads "Unassigned"
+      - [x] **S1cttarget** 2026-12-05 its SWE-2.1 round, which ends the SWE loop: three accepted (the corners while the armed
+        instruction takes no player, two test citations and premises), rulings `sk_cttarget/.tmp/rulings_cttarget.md`
+      - [x] **r1** 2026-12-05 the round's fixes, on SWE-2 Flash, `91c5a1ff3`: a pick whose instruction no longer takes a
+        player marks no starter; SE-GUI-110 cited by the tests that prove it
+      - [ ] **A1cttarget** [after r1] Astra's round over the branch (held: the handover's Waiting line)
+      - [ ] **look** [after A1cttarget] the built window beside the draft (the chip's hover under Counter Target and Defensive,
+        the corners while armed, "Unassigned"), built once no Fox PES run needs this PC free of cargo; then the merge
     - [x] 2026-12-05 PES 2019's stat names (8.29d's d3b), read off the read-back's shots
     -> verify: a `manual: checked` line per field group; a wrong field becomes a test, red
     first, and its fix
@@ -8698,8 +8719,11 @@ one of them means that page).
   form; PES 2019, then 2021 and 2017; 8.36d; harness. On PES 2017 (2026-12-04,
   `.tmp/lead/ingame_patch/findings.md`) the skin, the face and the boots show on all three players: one with
   clear edit flags, one whose base copy named another, one with the flags set. The gloves do not,
-  which is the game's doing (`GLOVES17`). PES 2019's case is ready (`.tmp/pes19patch`): launch `brief_patch19.md` there on SWE-2.1, after the other PES 2019 runs
-  (`0.0.2-pes19`)
+  which is the game's doing (`GLOVES17`). On PES 2019 (2026-12-05, `.tmp/pes19patch/run/findings.md`) the skin, the boots and
+  the gloves show on the same three cases. Long sleeves show on neither version: Strip Style says Long, and the shirt is drawn
+  sleeveless (on PES 2019 with no arms at all, the green gloves floating beside it). That is /out/'s doing, not the patch's: the
+  patched value is the one the game wrote for /out/'s player 2, who draws no arms under Long either, with /out/'s own files in
+  place (`.tmp/pes19patch/run_b/findings.md`), while a player under Short draws his arms. Left: PES 2021, not briefed yet
 - The Friendlies compiled with `--legacy-ids` (`4cc_90_test.cpk` and the patched save), boots
   and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness
 - A team's home stadium id (the u16 at +6) edited by the Save editor shows as that stadium in
