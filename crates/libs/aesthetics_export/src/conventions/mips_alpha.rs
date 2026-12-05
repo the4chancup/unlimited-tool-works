@@ -31,9 +31,6 @@ fn alpha_values(rest: &str) -> Result<Vec<u8>, ()> {
         let value: u32 = part.parse().map_err(|_| ())?;
         values.push(u8::try_from(value).map_err(|_| ())?);
     }
-    if values.is_empty() {
-        return Err(());
-    }
     Ok(values)
 }
 

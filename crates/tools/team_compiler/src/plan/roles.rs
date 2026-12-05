@@ -619,8 +619,11 @@ fn linked_common_of(
             // A texture link also reaches the `_mip` files beside each target, which give
             // it hand-made levels, an invalid suffix included so its
             // `texture_mip_invalid` reaches the member; paired as `mip_levels::level_files`
-            // pairs, on the stem without the suffix case-folded.
+            // pairs: the `_mip` file's stem without its suffix, case-folded, against the
+            // texture the target is (a `_mips_alpha` name's base).
             if target.kind == FileKind::Texture {
+                let paired =
+                    vtree::fold_name(mip_levels::texture_stem(file_stem(target.path.name())));
                 linked.extend(
                     common
                         .iter()
@@ -628,7 +631,7 @@ fn linked_common_of(
                             other.kind == FileKind::Texture
                                 && directory_stem(other).0 == directory
                                 && mip_levels::level_suffix(file_stem(other.path.name()))
-                                    .is_some_and(|(base, _)| vtree::fold_name(base) == stem)
+                                    .is_some_and(|(base, _)| vtree::fold_name(base) == paired)
                         })
                         .map(|other| other.path.clone()),
                 );

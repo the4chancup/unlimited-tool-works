@@ -564,16 +564,17 @@ fn an_invalid_level_file_is_held_to_the_size_rule() {
 const COMMON_JESSIE_BODY: &str =
     "Asset/model/character/common/714/jessie/sourceimages/#windx11/body.ftex";
 
-/// Writes a player whose only `.common` link names `Common/jessie/body.png`, its own
+/// Writes a player whose only `.common` link is `link` in its `jessie/` subfolder, its own
 /// `body.png` beside it so its model resolves, and `Common/jessie/`'s `files`.
-fn write_linked_jessie(sandbox: &Sandbox, export: &str, files: &[(&str, Vec<u8>)]) {
+fn write_linked_jessie(sandbox: &Sandbox, export: &str, link: &str, files: &[(&str, Vec<u8>)]) {
+    let link_name = format!("jessie/{link}");
     write_body_player(
         sandbox,
         export,
         "05",
         &[
             ("body.png", solid_png(256, 256, [200, 30, 30, 255])),
-            ("jessie/body.png.common", Vec::new()),
+            (link_name.as_str(), Vec::new()),
         ],
     );
     for (name, bytes) in files {
@@ -589,6 +590,7 @@ fn a_texture_link_brings_the_mip_files_beside_its_target() {
     write_linked_jessie(
         &sandbox,
         export,
+        "body.png.common",
         &[
             ("body.png", solid_png(256, 256, [200, 30, 30, 255])),
             // A capitalised stem: a stem compare without case-folding misses it.
@@ -618,6 +620,7 @@ fn a_texture_link_brings_an_invalid_level_file_for_its_finding() {
     write_linked_jessie(
         &sandbox,
         export,
+        "body.png.common",
         &[
             ("body.png", solid_png(256, 256, [200, 30, 30, 255])),
             ("body_mip0.png", solid_png(64, 64, [30, 200, 30, 255])),
@@ -644,6 +647,7 @@ fn a_texture_link_brings_only_the_targets_own_level_files() {
     write_linked_jessie(
         &sandbox,
         export,
+        "body.png.common",
         &[
             ("body.png", solid_png(256, 256, [200, 30, 30, 255])),
             ("body_mip2.png", solid_png(256, 256, [30, 200, 30, 255])),
@@ -654,6 +658,44 @@ fn a_texture_link_brings_only_the_targets_own_level_files() {
     assert!(
         entries.keys().all(|path| !path.contains("arms")),
         "an unlinked `_mip` file is not packed: {:?}",
+        entries.keys().collect::<Vec<_>>()
+    );
+}
+
+// A link naming an alpha-named `Common/` texture also reaches the `_mip` files of its
+// base beside it.
+#[test]
+fn a_texture_link_brings_the_mip_files_of_an_alpha_named_target() {
+    let sandbox = Sandbox::new("mip_levels_link_alpha");
+    let export = "co Midcup Mip Link Alpha";
+    write_linked_jessie(
+        &sandbox,
+        export,
+        "body_mips_alpha255-0.png.common",
+        &[
+            (
+                "body_mips_alpha255-0.png",
+                solid_png(256, 256, [200, 30, 30, 255]),
+            ),
+            // A capitalised stem: a stem compare without case-folding misses it.
+            ("Body_MIP1.png", solid_png(256, 256, [30, 200, 30, 255])),
+        ],
+    );
+    let entries = compile_entries(&sandbox, export, 21);
+    let body = &entries[COMMON_JESSIE_BODY];
+    assert_level_color(
+        ftex_level_color(body, 1),
+        1,
+        [30, 200, 30],
+        "linked level 1",
+    );
+    assert_level_alpha(ftex_level_color(body, 1), 1, 255, 0, "linked level 1");
+    assert_level_alpha(ftex_level_color(body, 2), 2, 0, 0, "linked level 2");
+    assert!(
+        entries
+            .keys()
+            .all(|path| !path.contains("_mip") && !path.contains("mips_alpha")),
+        "a level file and the alpha name are never written as textures of their own: {:?}",
         entries.keys().collect::<Vec<_>>()
     );
 }
@@ -792,8 +834,8 @@ fn a_level_file_wins_over_the_alpha_fade() {
 #[test]
 fn alpha_name_findings_and_their_dispositions() {
     // GIVEN body_mips_alpha255-300.png and body_nrm_mips_alpha255-0.png each report
-    // texture_mip_invalid; a 4x4 body_mips_alpha255-255-255-0.png (4 values,
-    // smallest 2) reports texture_mip_level_missing with smallest=2; a 4x4
+    // texture_mip_invalid; a 4x4 body_mips_alpha255-255-255-0-0.png (5 values, smallest
+    // 2, two past it) reports texture_mip_level_missing once, with smallest=2; a 4x4
     // body_mips_alpha255-255-0.png (3 values) reports none of the three codes.
     let sandbox = Sandbox::new("mip_levels_alpha_findings");
     let export = "co Midcup Mips Alpha Findings";
@@ -820,7 +862,7 @@ fn alpha_name_findings_and_their_dispositions() {
         export,
         "07",
         &[(
-            "body_mips_alpha255-255-255-0.png",
+            "body_mips_alpha255-255-255-0-0.png",
             solid_png(4, 4, [200, 30, 30, 255]),
         )],
     );
@@ -848,14 +890,15 @@ fn alpha_name_findings_and_their_dispositions() {
             "{slot}: {findings:?}"
         );
     }
-    assert!(
-        findings
-            .iter()
-            .any(|line| line.contains("texture_mip_level_missing")
+    let missing: Vec<&&str> = findings
+        .iter()
+        .filter(|line| {
+            line.contains("texture_mip_level_missing")
                 && line.contains("smallest=2")
-                && line.contains("07 - A")),
-        "{findings:?}"
-    );
+                && line.contains("07 - A")
+        })
+        .collect();
+    assert_eq!(missing.len(), 1, "one finding per file: {findings:?}");
     let slot08: Vec<&&str> = findings
         .iter()
         .filter(|line| line.contains("08 - A") && line.contains("texture_mip"))

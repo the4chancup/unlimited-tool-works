@@ -558,9 +558,10 @@ pub(super) fn convert(
 /// `convert` with hand-made level files (`dds_convert::LevelFile`) and an alpha fade
 /// (`_mips_alpha`'s values): `files` and `alpha` both empty is `convert`'s own path
 /// exactly, the pre-Fox pass-through included; otherwise `Converter::convert_levels`,
-/// which drops the texture's authored levels and blocks. With files or alpha, the decode
-/// is charged as `decode_charge` of the texture and of each level file, plus the RGBA
-/// size of the texture's full chain, which `with_levels` builds.
+/// which drops the texture's blocks, and its authored levels too when `files` is not
+/// empty. With files or alpha, the decode is charged as `decode_charge` of the texture
+/// and of each level file, plus the RGBA size of the texture's full chain, the most
+/// `with_levels` builds.
 pub(super) fn convert_levels(
     ctx: &CompileContext,
     format: SourceFormat,

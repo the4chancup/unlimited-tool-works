@@ -572,7 +572,7 @@ pub(super) const CATALOG: &[(&str, CatalogSeverity, &str, &str)] = &[
         "texture_mip_level_missing",
         CatalogSeverity::Warning,
         r#"A file gives mip levels past a texture's smallest one, which for a 256x256 texture is level 8 (`body_mip7-9.png` names a level 9 it does not have), or a `_mips_alpha` list holds more values than the texture has levels."#,
-        r#"The levels the texture does not have are ignored, and the file's other levels are used."#,
+        r#"The levels or values past the texture's smallest level are ignored, and the rest are used."#,
     ),
     (
         "portrait_header_rewritten",

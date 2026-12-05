@@ -338,14 +338,16 @@ pub(crate) enum Code {
     /// discarded the same way.
     TextureCodecUnsupported,
     /// A file that gives a texture's smaller mip levels names level 0, which is the texture
-    /// itself, or a range that ends before it starts; the file is left out, as for
-    /// `texture_too_small`.
+    /// itself, or a range that ends before it starts; or a texture's name ends in a
+    /// malformed `_mips_alpha` list, or a well-formed one on a normal map. The file is left
+    /// out, as for `texture_too_small`.
     TextureMipInvalid,
     /// Two files give the same mip level of one texture; the texture is left out, as for
     /// `texture_too_small`.
     TextureMipOverlap,
-    /// A file gives mip levels past a texture's smallest one; the levels the texture does
-    /// not have are ignored, and the file's other levels are used.
+    /// A file gives mip levels past a texture's smallest one, or a `_mips_alpha` list holds
+    /// more values than the texture has levels; those levels or values are ignored, and the
+    /// rest are used.
     TextureMipLevelMissing,
     /// A DDS portrait under a DX10 extension header went out under the header
     /// `ftex::dds::header_bytes` writes for its format (the legacy one for BC1, BC2, BC3 and

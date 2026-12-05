@@ -674,13 +674,14 @@ fn alpha_claim(name: &str) -> String {
 }
 
 /// The claim function of a shared folder's files on a target of `engine`: `texture_claim`
-/// as a player's on PES 18-21, where the folder's links count; a texture's name alone on
-/// PES 15-17, where the links stay unread (`file_not_used`) and claim nothing.
+/// as a player's on PES 18-21, where the folder's links count; on PES 15-17 the links stay
+/// unread (`file_not_used`) and claim nothing, and a texture claims `alpha_claim` of its
+/// name, a well-formed `_mips_alpha` name its base's.
 fn shared_texture_claim(engine: pes_version::Engine) -> fn(&FileDescriptor) -> Option<String> {
     match engine {
         pes_version::Engine::Fox => texture_claim,
         pes_version::Engine::PreFox => {
-            |file| (file.kind == FileKind::Texture).then(|| file.path.name().to_owned())
+            |file| (file.kind == FileKind::Texture).then(|| alpha_claim(file.path.name()))
         }
     }
 }
