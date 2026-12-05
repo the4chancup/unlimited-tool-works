@@ -444,8 +444,9 @@ is case-insensitive and ignores underscores inside the suffix, as Red's typing d
 `_ratio_<n>` token anywhere in the free part still sets the `face.xml` entry's `ratio` attribute
 (Red's convention). Pre-Fox entries additionally get the `oral_`/`_win32` affixes on the emitted
 file name (a PES 16 loading requirement). The hair PES 15-17 load by name
-(`hair_high_win32.model` and `hair_d_win32.model`, with `hair.mtl`) keeps its name and gets no
-entry: listed as `parts`, it is drawn with its strands stretched down to the player's feet.
+(`hair_high_win32.model` and `hair_d_win32.model`, with `hair.mtl`), when it sits directly in the
+folder, is packed under those names and gets no entry: listed as `parts`, it is drawn with its
+strands stretched down to the player's feet.
 
 The type column applies **only when targeting pre-Fox and only when the compiler generates the
 `face.xml`**. A folder that ships its own xml carries the types there, and its file names are not
