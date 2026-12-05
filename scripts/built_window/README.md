@@ -10,12 +10,15 @@ the GPU draws (a texture's sampling, a font's hinting, the window's own scaling)
 |---|---|
 | `monitors.py` | prints each monitor's rectangle, work area and DPI: run first, since the primary monitor and its scaling decide where the window opens and what a capture's pixels mean |
 | `setup.py` | `dark` or `light`: copies `target/release/utw.exe` into the portable copy, its settings to the default window (1280 x 780) and the theme asked; refuses while the copy runs |
-| `launch.py` | starts the portable copy detached, in its own folder |
+| `vdisplay.py` | `on` or `off`: a virtual monitor at 100% for a series of checks |
+| `launch.py` | starts the portable copy detached, in its own folder, and moves its window onto a monitor at 100% |
 | `gui.py` | `info`, `click`, `move`, `drag`, `wheel`, `hwheel`, `keys`, `type`, `shot`/`wshot`, `burst`, `open`/`folder`/`cancel` for the app's own dialogs, `size`/`maximize`, `place`, `close` |
 
-When the window opens on a scaled monitor (this machine's 4K runs at 200%), `launch.py` moves
-it onto a monitor at 100% (`gui.py place`), where `gui.py`'s points are the capture's pixels. On
-the scaled monitor a click lands at half the point given.
+`gui.py`'s points are the capture's pixels only on a monitor at 100%; on this machine's 4K at
+200% a click lands at half the point given. So a series of checks starts with `vdisplay.py on`,
+which adds a virtual 1920x1080 monitor at 100% (the Parsec Virtual Display Adapter, from
+nomi-san's parsec-vdd), and ends with `vdisplay.py off`. `launch.py` moves the window onto that
+monitor (`gui.py place`), or onto another one at 100% when it is off.
 
 Each script's docstring has its exact usage. The portable copy is the folder `UTW_APP` names,
 `.tmp/0_0_1s4t_v2/app` by default (its `data/settings.toml` is the copy's own, so a check never
