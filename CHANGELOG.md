@@ -69,6 +69,10 @@
 - **Compiler**: a referee with no face model, whose body model brings his head, showed the
   game's own referee head floating over it. He now gets an empty face, as a team player in the
   same case does.
+- **Compiler**: on PES 2015 to 2017, a player lost his hair when his `face.xml` didn't list it,
+  and had it stretched down to his ankles when his folder held no `face.xml`. The game loads
+  `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` by name, so they are now always
+  packed under those names.
 - **Save editor**: a save holding no cup team (ids 701 to 920), such as one made from the stock
   game, opened to an empty list with no reason given. It now shows a warning saying so, and the
   command line's `check-aatf`, `export-toml --all-teams` and `export-teams-list` refuse it.

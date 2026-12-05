@@ -431,11 +431,6 @@ def cause_of(job, side, red, ours, class_, detail, version):
         return "D9 a stray FMDL copy (boots - Copy.fmdl) migrated into the player folder, merged as hair"
     if class_ == "fpk_differs" and "fcl_hair" in detail and "fmdl_fcl_hair_fallback" in job.codes.get(slot, ()):
         return "D9 a stray FMDL copy (boots - Copy.fmdl) migrated into the player folder, merged as hair"
-    if class_ == "xml_differs" and detail.startswith("entries "):
-        red_entries, ours_entries = entry_lists(detail)
-        kept = [(t, m) for t, p, m in ours_entries if "hair_high" not in p]
-        if sorted(kept) == sorted((t, m) for t, _p, m in red_entries):
-            return "I19b a generated face.xml lists hair_high as parts (Red leaves it to the game's by-name load)"
     if class_ == "red_only" and kind == "common" and "file_not_used" in job.all_codes and re.search(
             rf"file_not_used \(file=Common/[^)]*{re.escape(os.path.splitext(os.path.basename(lower))[0])}\.", job.compile, re.I):
         return "I28 a Common file nothing references is not packed (Common is a library; file_not_used)"
