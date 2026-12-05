@@ -54,6 +54,7 @@ mod gpu {
     }
 }
 mod jpeg_xl;
+mod levels;
 mod mips;
 mod raster;
 mod resample;
@@ -62,6 +63,7 @@ use pes_version::PesVersion;
 use sha2::{Digest, Sha256};
 
 pub use cache::Converter;
+pub use levels::{LevelSource, with_levels};
 pub use raster::encode_png;
 pub use resample::{resize, resize_straight_alpha};
 

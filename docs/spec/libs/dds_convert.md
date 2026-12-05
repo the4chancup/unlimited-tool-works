@@ -252,6 +252,9 @@ decodes rasters with, so no tool crate depends on `image` for it). The Compiler 
 sock band of a kit and a number atlas's digit glyphs with it ("Layout conversion" in the
 [pipeline spec](../team_compiler/pipeline.md)), and sizes the logo with it.
 
+`with_levels` gives a decoded texture hand-made mip levels: other images in place of its smaller
+levels, or its levels faded by a list of alpha values.
+
 `encode_png` is the one raster this crate writes: the game reads a team's logo as three PNGs
 ("Logo" in the pipeline spec), and it lives here for `resize`'s reason.
 

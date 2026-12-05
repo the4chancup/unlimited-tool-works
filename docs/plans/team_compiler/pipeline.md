@@ -87,8 +87,8 @@ their own beside the texture, where anyone copying the folder sees them:
   texture's format: a DDS or FTEX texture's own lower levels are dropped once it has an
   override, so every hand-made level is one a member can see. A DDS or FTEX override gives
   its top level. A texture with no override keeps its levels as today.
-- An override of any size is resized to each level it gives (`image`'s resize, Triangle
-  filter; a file already at the level's size is taken as it is). The member can draw it at
+- An override of any size is resized to each level it gives (`dds_convert::resize`, the suite's
+  one resampler; a file already at the level's size is taken as it is). The member can draw it at
   full size, and the levels keep working when the texture is later swapped for a larger or
   smaller one.
 - A level past the texture's smallest is a Warning (`texture_mip_level_missing`), and the
