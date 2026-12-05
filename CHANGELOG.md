@@ -91,8 +91,8 @@
 
 ### Minor fixes
 
-- **Compiler and Save editor**: `eyebrow_thickness` in `settings.toml` and `ingame_face.toml`
-  now takes 0 to 2, as PES 2019's Edit mode does, and no longer 3, which the game shows as 0.
+- **Compiler and Save editor**: `eyebrow_thickness` in `ingame_face.toml` now takes 0 to 2, as
+  PES 2019's Edit mode does, and no longer 3, which the game shows as 0.
 
 ### Other stuff
 
