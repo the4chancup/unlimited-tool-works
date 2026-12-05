@@ -333,6 +333,27 @@ fn the_hair_keys_ranges_are_the_plans() {
     }
 }
 
+/// PES 2019's Edit mode offers an eyebrow thickness of 0 to 2 and shows a
+/// stored 3 as 0, so 3 is refused; the density beside it keeps its 3.
+#[test]
+fn the_eyebrow_thickness_stops_at_2_and_the_density_at_3() {
+    for text in [
+        "[face]\neyebrow_thickness = 2\n",
+        "[face]\neyebrow_density = 3\n",
+    ] {
+        IngameFaceSettings::parse(text).unwrap_or_else(|e| panic!("{text}: {e}"));
+    }
+    match IngameFaceSettings::parse("[face]\neyebrow_thickness = 3\n") {
+        Err(SettingsError::OutOfRange { key, range, .. }) => {
+            assert_eq!(
+                (key.as_str(), range.as_str()),
+                ("face.eyebrow_thickness", "0 to 2")
+            );
+        }
+        other => panic!("expected OutOfRange, got {other:?}"),
+    }
+}
+
 #[test]
 fn parse_reports_the_first_error_with_its_key() {
     let cases: [(&str, SettingsError); 16] = [

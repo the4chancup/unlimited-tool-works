@@ -21352,3 +21352,13 @@ Why: PES 2019 refused the editor's file, whose key was random salt bytes ("Riggi
 before any target team), and an edited file kept a key that no longer matched its body.
 Plan: `spec/pes_savefile/operations.md` "Texport (read + write)" edited (the format, `new`,
 `to_bytes`).
+
+## 2026-12-05 — pes_savefile — `eyebrow_thickness` takes 0 to 2 on every version
+Decision: the key's range is 0 to 2 in `settings.toml`, `ingame_face.toml` and Team TOML, for
+every PES version, where it was the field's two bits, 0 to 3.
+Why: PES 2019's Edit mode offers `+0` to `+2` and shows a stored 3 as `+0`, so a 3 gives the
+thinnest eyebrows, the opposite of what it asks for. Only PES 2019 was looked at: a range per
+version would wait on looks at the other five, for a value no real export on the reference
+machine holds.
+Plan: `spec/pes_savefile/model.md` "Colours and two-bit lists" and
+`spec/aesthetics_export/settings_toml.md` "The document" edited.

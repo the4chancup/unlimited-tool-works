@@ -1471,7 +1471,7 @@ fn the_key_specs_match_the_plan_table() {
         "0 to 63",
         "\"normal\", \"thick\", \"thin\"",
         "0 to 3",
-        "0 to 3",
+        "0 to 2",
         "0 to 63",
         "0 to 63",
         "0 to 63",
