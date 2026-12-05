@@ -1339,15 +1339,15 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
 - **Cells.** A rating is its letter: A on green, B on the selection colour, C plain and weak,
   so the playable positions stand out. A card is a checkbox, Captain a radio (a team has
   one), Stronger foot and hand L or R.
-- **Editing, as in a spreadsheet.** Arrows and Tab move; Shift with an arrow, Shift+click or
-  a drag selects a block. Typing replaces the value, and Enter or a move writes it into
-  every selected cell that takes it, as one undo step: 88 typed over abilities and positions
-  changes the abilities. A cell takes only a value its control on the Stats screen can set,
-  so 120 over an ability changes nothing. A click elsewhere, a save and the page keys also
-  write what was typed, which would otherwise be lost. Escape drops it. Space flips the
-  selected cards to the opposite of the active cell's. Enter or a double-click on Registered
-  position or Playing style opens its list under the cell, which keeps its look, and the pick
-  goes into the selected cells of that column.
+- **Editing, as in a spreadsheet.** Arrows and Tab move, and Page Up and Page Down by seven
+  rows; Shift with an arrow, Shift+click or a drag selects a block. Typing replaces the value,
+  and Enter or a move writes it into every selected cell that takes it, as one undo step: 88
+  typed over abilities and positions changes the abilities. A cell takes only a value its
+  control on the Stats screen can set, so 120 over an ability changes nothing. A click
+  elsewhere, a save and closing the window also write what was typed, which would otherwise be
+  lost. Escape drops it. Space flips the selected cards to the opposite of the active cell's.
+  Enter or a double-click on Registered position or Playing style opens its list under the
+  cell, which keeps its look, and the pick goes into the selected cells of that column.
 - **Several players selected.** Ctrl+click on a row's cell adds the row's player to the
   players selected together, or takes him out, as in the player list ("Several players
   selected" above); a selection made there comes to Squad with it. Their rows' number and name are
@@ -1364,7 +1364,9 @@ The draft is `docs/prototypes/tools/save_editor.js` (`squadView`).
 - **The selected player.** Without players selected together, the active cell's row is the
   selected player: switching to Squad puts the active cell on his row (with several
   selected together, on the first one's), in the column it was in, and switching back
-  shows the player whose row it was on.
+  shows the player whose row it was on. A player selected outside the table while it shows,
+  by a Live AATF row's click or an undo that moves the roster, takes the active cell to his
+  row, which scrolls into view.
 - **Sorting.** A heading's click sorts the rows by its column, greatest first (▼); a second
   click sorts smallest first (▲), a third goes back to the roster's order. Cards held sorts
   by how many. Ties keep the roster's order, and the sort moves no record. The registered

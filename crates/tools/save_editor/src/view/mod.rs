@@ -729,6 +729,13 @@ impl SaveView {
             .is_some_and(|session| session.is_dirty())
     }
 
+    /// Writes the text being typed into the Squad table, if there is any.
+    pub(crate) fn write_typing(&mut self) {
+        if let Some(typing) = self.squad_typing.take() {
+            squad::write(self, &squad::Edit::Typed(typing));
+        }
+    }
+
     /// The open save's path (`Tool::title_detail`'s, for the idle window
     /// title); `None` with none open.
     pub(crate) fn save_path(&self) -> Option<&Path> {
@@ -1352,9 +1359,10 @@ fn toolbar(
     // team row while the list holds two or more, else seven rows at a
     // time. A held pointer button holds them off, and so does the
     // frame it is released on, where a click completes: the drag or press
-    // in flight would finish on the next player.
+    // in flight would finish on the next player. On Squad the table takes
+    // the two keys itself.
     let gesture = ui.input(|input| input.pointer.any_down() || input.pointer.any_released());
-    let page_step = if modal_up || gesture {
+    let page_step = if modal_up || gesture || view.squad {
         None
     } else {
         ui.input_mut(|input| {
@@ -1398,10 +1406,8 @@ fn toolbar(
     };
     // Text being typed into the Squad table is written before a key saves
     // the file.
-    if (save_key || save_as_key)
-        && let Some(typing) = view.squad_typing.take()
-    {
-        squad::write(view, &squad::Edit::Typed(typing));
+    if save_key || save_as_key {
+        view.write_typing();
     }
     // A shortcut consumed over an open menu closes it, as an entry
     // click does: else it floats over the view or dialog the shortcut
@@ -1541,10 +1547,6 @@ fn toolbar(
         // edits into that entry. A key that moved nothing leaves it be.
         surrender_focus(ui);
         view.reveal_selected = Some(reveal_for(view.selected));
-        // On Squad the page's new player is the table's active cell's.
-        if view.squad {
-            view.squad_cell.follow = true;
-        }
     }
     if let Some(forward) = arrow_step
         && player_list::step_selection(view, forward, 1)

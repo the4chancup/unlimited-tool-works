@@ -1,3 +1,4 @@
+use super::typing::{pick, pick_block, undo};
 use super::*;
 
 /// `gd_named`'s window with /gd/'s players' Finishing set apart — 72210's
@@ -292,6 +293,131 @@ fn the_block_moves_by_key_press_and_drag() {
     assert_eq!(view.squad_cell.slot, slot, "the active cell is in his row");
 }
 
+// The page keys step seven rows and stop at the first and the last, whatever the player list,
+// which Squad does not show, would list: its filter here leaves 72210's row alone.
+// SE-GUI-109
+#[test]
+fn the_page_keys_step_through_the_tables_rows() {
+    let (mut view, mut window) = squad_selection_window("squad_block_page", 1600.0, DEFAULT_PANE.y);
+    pick(&mut window, &mut view, "P72203", "Speed");
+    view.filter = "P72210".to_owned();
+    for (which, slot) in [
+        (egui::Key::PageDown, 9),
+        (egui::Key::PageDown, 16),
+        (egui::Key::PageDown, 22),
+        (egui::Key::PageUp, 15),
+        (egui::Key::PageUp, 8),
+        (egui::Key::PageUp, 1),
+        (egui::Key::PageUp, 0),
+    ] {
+        press_key(&mut window, &mut view, which, egui::Modifiers::NONE);
+        assert_eq!(view.squad_cell.slot, slot, "{which:?}");
+        assert_eq!(view.selected, Some(Selection::Player(722, slot)));
+    }
+}
+
+// A player selected outside the table, as a Live AATF row's click selects one, takes the active
+// cell to his row, scrolled into view; a team picked there leaves the cell's player selected.
+#[test]
+fn the_active_cell_follows_a_player_selected_elsewhere() {
+    let (mut view, mut window) = squad_selection_window("squad_block_follow", 1600.0, 400.0);
+    pick_block(
+        &mut window,
+        &mut view,
+        ("P72203", "Speed"),
+        ("P72205", "Speed"),
+    );
+    let column = view.squad_cell.column;
+    view.selected = Some(Selection::Player(722, 22));
+    draw(&mut window, &mut view);
+    // The table takes the scroll one frame after it is asked for.
+    draw(&mut window, &mut view);
+    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let alone = |view: &SaveView| {
+        let cell = &view.squad_cell;
+        (cell.anchor.slot, cell.anchor.column) == (cell.slot, cell.column)
+    };
+    assert_eq!((view.squad_cell.slot, view.squad_cell.column), (22, column));
+    assert!(alone(&view), "the block ended");
+    let visuals = window.ctx.global_style().visuals.clone();
+    let table = table_rect(&shapes, visuals.extreme_bg_color);
+    let (_, edged) = selection_paint(&shapes, &visuals);
+    assert!(
+        matches!(edged[..], [cell] if table.contains_rect(cell)),
+        "{edged:?} in {table:?}"
+    );
+
+    view.team = TeamChoice::Team(717);
+    view.selected = Some(Selection::Team(717));
+    draw(&mut window, &mut view);
+    let slot = view.squad_cell.slot;
+    assert_eq!(view.selected, Some(Selection::Player(717, slot)));
+    assert!(alone(&view), "no block carried to another team");
+}
+
+// The active cell's own player selected again outside the table, his row scrolled out of view,
+// scrolls it back: a Live AATF row's click asks the list to show his row, and Squad's table
+// follows the ask though the cell has not moved.
+#[test]
+fn the_active_cells_player_selected_again_elsewhere_scrolls_his_row_back() {
+    let (mut view, mut window) = squad_selection_window("squad_block_again", 1600.0, 400.0);
+    view.selected = Some(Selection::Player(722, 2));
+    draw(&mut window, &mut view);
+    draw(&mut window, &mut view);
+    assert_eq!(view.squad_cell.slot, 2, "premise: the cell is on his row");
+    let shown = |window: &mut Headless, view: &mut SaveView| {
+        let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+        let visuals = window.ctx.global_style().visuals.clone();
+        let table = table_rect(&shapes, visuals.extreme_bg_color);
+        let (_, edged) = selection_paint(&shapes, &visuals);
+        matches!(edged[..], [cell] if table.contains_rect(cell))
+    };
+    assert!(shown(&mut window, &mut view), "premise: his row shows");
+    let wheel = egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(0.0, -2000.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let over = egui::Event::PointerMoved(egui::pos2(800.0, 300.0));
+    window.frame(vec![over, wheel], |ui| show(ui, &mut view, &|| Vec::new()));
+    for _ in 0..20 {
+        drain_frame(&mut window, &mut view);
+    }
+    assert!(!shown(&mut window, &mut view), "premise: scrolled away");
+
+    // What a Live AATF row's click on him leaves (`live_aatf.rs`).
+    view.selected = Some(Selection::Player(722, 2));
+    view.reveal_selected = Some(Reveal::Nearest);
+    draw(&mut window, &mut view);
+    // The table takes the scroll one frame after it is asked for.
+    draw(&mut window, &mut view);
+    assert_eq!(view.squad_cell.slot, 2);
+    assert!(shown(&mut window, &mut view), "his row scrolled back");
+}
+
+// An undo that moves the players selected together to other rows leaves the
+// active cell on one of theirs, and not on the row they left.
+#[test]
+fn an_undo_that_moves_the_group_keeps_the_active_cell_on_its_rows() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_block_group_undo", 1600.0, DEFAULT_PANE.y);
+    view.session.as_mut().unwrap().move_player(722, 9, 3);
+    let nodes = draw(&mut window, &mut view);
+    let prowess = "Attacking Prowess";
+    click_squad_label(&mut window, &mut view, &nodes, "P72203", prowess, false);
+    let nodes = draw(&mut window, &mut view);
+    click_squad_label(&mut window, &mut view, &nodes, "P72210", "Name", true);
+    assert_eq!(view.group, vec![(722, 2), (722, 3)]);
+    assert_eq!(view.squad_cell.slot, 3, "premise: 72210's cell is active");
+
+    undo(&mut window, &mut view);
+    draw(&mut window, &mut view);
+    assert_eq!(view.group, vec![(722, 2), (722, 9)]);
+    assert_eq!(view.squad_cell.slot, 2, "on 72203's row, not 72204's");
+}
+
 // With players selected together Up steps from one of their rows to the
 // next — 72210's to 72206's, not the row above's — and the group holds.
 // SE-GUI-108
@@ -468,7 +594,7 @@ fn the_active_cell_is_kept_in_view() {
 
     // Left back to the table's first scrollable columns: each move
     // scrolls the cell back right of the frozen columns.
-    while view.squad_cell.column > 2 {
+    for _ in 2..view.squad_cell.column {
         press_key(
             &mut window,
             &mut view,

@@ -310,6 +310,20 @@ fn a_save_holds_the_text_being_typed() {
     assert_eq!(saved.player(72206).unwrap().basic.age, 44);
 }
 
+// Closing the window asks about the text being typed, as about any unsaved change.
+#[test]
+fn closing_the_window_counts_the_text_being_typed() {
+    let (mut view, mut window) =
+        squad_selection_window("squad_typing_close", 1600.0, DEFAULT_PANE.y);
+    pick(&mut window, &mut view, "P72206", info_strip::AGE_LABEL);
+    type_text(&mut window, &mut view, "44");
+    assert!(!view.is_dirty(), "premise: nothing written yet");
+    let mut tool = crate::Tool::new();
+    tool.view = view;
+    assert!(studio_core::StudioTool::hold_close(&mut tool));
+    assert_eq!(player(&tool.view, 72206).basic.age, 44);
+}
+
 // A page key writes the text being typed, then moves the selection.
 #[test]
 fn a_page_key_writes_the_text_being_typed() {

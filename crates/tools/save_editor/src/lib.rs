@@ -114,8 +114,10 @@ impl StudioTool for Tool {
     /// The unsaved-changes prompt guards the window's close (SE-GUI-05):
     /// a dirty session holds it and opens the prompt for `Close` (its
     /// Discard re-asks through `request_close`, answered once the session
-    /// is dropped). A prompt already up retargets.
+    /// is dropped). A prompt already up retargets. Text being typed into the
+    /// Squad table is an edit like any other.
     fn hold_close(&mut self) -> bool {
+        self.view.write_typing();
         if self.view.is_dirty() {
             view::prompt::open(&mut self.view, view::prompt::Pending::Close);
             true

@@ -5729,7 +5729,8 @@ function squadMove(rows, cols, dr, dc, extend) {
 // active cell's; Enter on a choice opens its list.
 function squadKey(e, rows, cols) {
   const k = e.key, col = cols[SQ.active.c];
-  const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+  const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
+    PageUp: [-PAGE_ROWS, 0], PageDown: [PAGE_ROWS, 0] };
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (moves[k]) { squadCommit(rows, cols); squadMove(rows, cols, ...moves[k], e.shiftKey); }
   else if (k === "Tab") { squadCommit(rows, cols); squadMove(rows, cols, 0, e.shiftKey ? -1 : 1, false); }

@@ -138,6 +138,15 @@ fn pick_lists_open_on_enter_and_double_click_and_write_their_column() {
         shift_click(&mut window, &mut view, cell);
     }
     assert!(!lists_lb(&mut window, &mut view), "a Shift+double-click");
+
+    // Playing style's list opens at the cell double-clicked too.
+    wait(&mut window, &mut view);
+    double_click_cell(&mut window, &mut view, "P72204", "Playing style");
+    let nodes = draw(&mut window, &mut view);
+    let cell = cell_in_row(&nodes, "P72204", "Playing style", Role::Label);
+    let first = list_row(&nodes, &playing_styles(PesVersion::Pes21)[0].1);
+    let under = first.bounds().expect("bounds").y0 - cell.bounds().expect("bounds").y1;
+    assert!((0.0..20.0).contains(&under), "{under} under 72204's cell");
 }
 
 // A pick writes the active cell's column of the block alone, and typed
