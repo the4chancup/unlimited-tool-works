@@ -1,7 +1,7 @@
 """Put a compiled CPK into a PES install's test slot for an in-game check, and take it out again.
 
   python scripts/ingame/install.py install GAME CPK   keep the slot's original aside, then put CPK
-                                                      in its place (e.g. output/4cc_99_test.cpk)
+                                                      in its place (e.g. output/4cc_90_test.cpk)
   python scripts/ingame/install.py revert GAME        put the kept original back
 
 The test slot is one CPK the game already loads last, so whatever it holds overrides every
@@ -48,7 +48,7 @@ TEST_SLOTS = {
         "original_sha256": "9aba63a7cb351a858aae33e89caf16dc9b0e9bc6dc62e1441ef4dd5730d31eba",
     },
     "21": {
-        "file": "download/4cc_99_test.cpk",
+        "file": "download/4cc_90_test.cpk",
         "original_sha256": "9aba63a7cb351a858aae33e89caf16dc9b0e9bc6dc62e1441ef4dd5730d31eba",
     },
 }

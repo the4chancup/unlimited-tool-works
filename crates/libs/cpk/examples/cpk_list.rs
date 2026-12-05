@@ -45,7 +45,10 @@ fn list<R: Read + Seek>(
         if filter.is_none_or(|filter| path.to_lowercase().contains(filter)) {
             writeln!(out, "{:>10} {:>10} {path}", entry.size, entry.packed_size)?;
             if let Some(folder) = folder {
-                let target = folder.join(format!("{extract_prefix}{}", entry.path));
+                // An entry with no folder reads `/<name>`, which `join` would take from the
+                // drive's root.
+                let target =
+                    folder.join(format!("{extract_prefix}{}", entry.path).trim_start_matches('/'));
                 if let Some(parent) = target.parent() {
                     std::fs::create_dir_all(parent)?;
                 }
