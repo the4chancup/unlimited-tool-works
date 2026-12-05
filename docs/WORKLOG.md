@@ -37,10 +37,11 @@ One line per piece of work in flight; the items below hold the detail.
   `f380aa61`, with no mutation survivor; one more follows the rounds' fixes. The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 - The game checks on PES 2019 and 2021 (`0.0.2-pes19`): PES 2019's and the referees' marker on PES 2021 are done; RD-65 is
-  checked for gloves (`ef3cd1cb4` on `sk/findings`); RD-27's census is done, and its PES 15-17 half owes a look on PES 17
-  (`RD27/look17`). This PC's lane is released.
+  checked for gloves (`ef3cd1cb4` on `sk/findings`); RD-27 is checked, on PES 17 too (`RD27/look17`). This PC's lane is
+  released.
 - Counter Target never takes the keeper as its target (`cttarget`): built and committed on `sk/cttarget`, its SWE-2.1 round
-  `S1cttarget` and Astra's `A1cttarget` ruled; the fixes `a1r` run; then the built window beside the draft, the merge.
+  `S1cttarget` and Astra's `A1cttarget` ruled, the fixes `a1r` committed, the built window matches the draft (`look`);
+  the branch merges after 0.0.3's cut.
 - Hand-made mip levels (8.47's `mips`): slice `b1`, the `_mip` files, committed on `sk/mips`; its SWE-2.1 round `S1mips`
   ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` waits for the Codex reset 14:46.
 
@@ -375,15 +376,12 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
    (SWE-2.1's loop `S1ab` to `S4ab`, then the paid round `P1ab`) ended with `fixp1ab`
    merged `1ac213da`, and the maintainer's answers were built (`warnmenu`, `p61`).
 5. [ ] **0.0.2-pes19** The PES 2019 check, and with it the readme's PES 2019 claim.
-   - [~] **RD27/look17** ASP's three re-bound PES 17 models in PES 17's Edit mode (the census and the players are in Issues,
-     RDCHECK's RD-27 bullet): ASP's export compiled at HEAD (`.tmp/lead/rd27look_build.py`, its CPK in `.tmp/ingame/rd27look/`),
-     the run on SWE-2.1 High 2026-12-05 09:2x (brief `.tmp/lead/ingame_rd27look.md`, findings `.tmp/ingame/rd27look/`).
-     Rows 1 (Super Cena) and 6 (Vince) look whole; row 10 (Ref Bump) shows skin through his striped shirt (a patch at the
-     lower chest and belly, a band at the waist, most of the upper back; `10_chest_close_crop.png`). Whether Red's build
-     shows it too decides whether it is ours: Red's PES 17 CPK of the export built (`.tmp/lead/rd27look_red.py`, in
-     `.tmp/ingame/rd27look_red/`), and the same views from it run on SWE-2.1 High since 10:0x (brief
-     `.tmp/lead/ingame_rd27red.md`, findings `.tmp/ingame/rd27red/`). Ours only: a bug in the re-binding, a worklog issue
-     with the shots; in both: RD-27 checked on PES 17 too, the spec entry's evidence says so
+   - [x] **RD27/look17** 2026-12-05 ASP's three players whose PES 17 models the re-binding moves most (the census,
+     `.tmp/lead/rd27.tsv`: up to 11 cm, `medical_staff.model` of players 01 and 06, `lilnaitch.model` of player 10) in PES
+     17's Edit mode, built at HEAD (`.tmp/lead/rd27look_build.py`; run and findings `.tmp/ingame/rd27look/`): rows 1 and 6
+     look whole, row 10 (Ref Bump) shows skin through his striped shirt. Red's build of the same export
+     (`.tmp/lead/rd27look_red.py`; findings `.tmp/ingame/rd27red/`) shows him the same, and row 1 alike: the skin is in his
+     model. RD-27 is Checked in the spec
 6. [ ] **GRID** The Compiler's view in the build, unpolished, for the VGL organizer (the maintainer,
    2026-11-20; `plans/core/development_plan.md` "Phase 8: GUI"): step 8.10's grid first,
    showing which of an export's components has an error or a warning and what it says;
@@ -5885,21 +5883,25 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [~] **cttarget** the Save editor offers the goalkeeper as Counter Target's target, which PES 2019's picker never offers and shows as
       OFF (`spec/pes_savefile/model.md` "What PES 2019's Edit mode shows of a written team"). UI change: draft first, plan
       `save_editor.md` "Tactics editor" (its target-player pick), then the build; Defensive and Anchoring unmeasured.
-      The draft, the plan's paragraph, SE-GUI-110 and the decision are on `sk/cttarget` (`232abe6d4`). The build (SWE-2 Flash,
+      The draft, the plan's paragraph, SE-GUI-112 and the decision are on `sk/cttarget` (`232abe6d4`; the scenario was
+      SE-GUI-110 until `149c45a0a`, since `sk/pitch` holds that number). The build (SWE-2 Flash,
       brief `sk_cttarget/.tmp/brief_cttarget_build.md`) is reviewed and committed, `45d47d8a4`: an armed Counter Target pick
       leaves the keeper unmarked and his click writes nothing; a stored keeper target reads "Unassigned"
       - [x] **S1cttarget** 2026-12-05 its SWE-2.1 round, which ends the SWE loop: three accepted (the corners while the armed
         instruction takes no player, two test citations and premises), rulings `sk_cttarget/.tmp/rulings_cttarget.md`
       - [x] **r1** 2026-12-05 the round's fixes, on SWE-2 Flash, `91c5a1ff3`: a pick whose instruction no longer takes a
-        player marks no starter; SE-GUI-110 cited by the tests that prove it
+        player marks no starter; the scenario cited by the tests that prove it
       - [x] **A1cttarget** [after r1] Astra's round over the branch, ruled 2026-12-05 (`sk_cttarget/.tmp/rulings_cttarget.md`):
         four of five accepted, none of reach (a), so the loop ends. Its draft fix (an armed pick whose instruction no longer
         takes a player marks and writes nothing) is the lead's, uncommitted in `sk_cttarget/docs/prototypes/`, staged
-      - [~] **a1r** the three test fixes (identity elevens, the summary's new side, the chip tested in `team_widgets`), on
-        SWE-2 Flash, the build session resumed (`sk_cttarget/.tmp/brief_cttarget_a1r.md`); then review, checks, the commit
-        with the draft fix
-      - [ ] **look** [after A1cttarget] the built window beside the draft (the chip's hover under Counter Target and Defensive,
-        the corners while armed, "Unassigned"), built once no Fox PES run needs this PC free of cargo; then the merge
+      - [x] **a1r** 2026-12-05 `5bca54a67` the three test fixes (identity elevens, the summary's new side, the chip tested
+        in `team_widgets`), on SWE-2 Flash, and the lead's draft fix; fmt, clippy and both crates' tests passed
+      - [x] **look** 2026-12-05 the built window (`5bca54a67`) beside the draft, no difference (captures `.tmp/ctlook/`):
+        armed under Counter Target the ten outfielders carry corners and the keeper none, a click on him writes nothing and
+        keeps the pick armed; an outfielder picked reads his name, then made the keeper reads "Unassigned"; under Defensive
+        (PES 2019's save, since PES 2017's list has no Defensive) the keeper carries corners too; both tooltips read as the
+        draft's. The armed chip's outline in the draft's earlier capture was its hover; off it, the fill matches
+      - [ ] **merge** [after REL003] `sk/cttarget` merges after 0.0.3's cut, with its CHANGELOG line
     - [x] 2026-12-05 PES 2019's stat names (8.29d's d3b), read off the read-back's shots
     -> verify: a `manual: checked` line per field group; a wrong field becomes a test, red
     first, and its fix
@@ -8339,6 +8341,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 
 ### Release 0.0.3
 
+- [ ] **HELDA1** the Astra rounds owed by the branches that merge after 0.0.3's cut, whose SWE-2.1 loops have ended, in
+  two rounds on Codex, one per usage window after `A1mips`, sized by RUNBOOK "Review rounds":
+  - [ ] **A1findings** `sk/findings` whole (about 185K): brief `4cc-studio-temp/sk_squad_s3b/.tmp/a1findings.md`, diff and
+    the SWE rounds' rulings (`rulings_held.md`) beside it. Launch from that folder: `launchcheck.py astra && run_detached.py
+    --in <folder> <folder>/.tmp/a1findings.run.log python ~/.claude/skills/duck/duck.py --reviewer astra
+    <folder>/.tmp/a1findings.md`, then a probe counting `^exit` in its run log
+  - [ ] **A1held** the other held branches together (about 120K): `sk/saveearly`, `sk/aatfplayer`, `sk/firstrun`,
+    `sk/rulesundo`, `sk/music`, `sk/pitch`, `sk/portraits`, `sk/shirtnum`, `sk/aatflist`; brief to write, one diff per
+    branch, each read from its own worktree (two of them conflict, so no combined tree)
+  - Before the held branches merge, `.tmp/lead/held_id_clash.py` lists any scenario ID that two unrelated ones add. On
+    2026-12-05 it found none left once `sk/cttarget`'s SE-GUI-110, which `sk/pitch` also took, became 112 (`149c45a0a`)
+
 - [ ] **REL003** Release 0.0.3: the fixes and finished features since 0.0.2, with work still
   in flight hidden from members (the maintainer asked 2026-12-03). The Compiler and the
   Export upgrader stay CLI-only on main's sidebar (ST-SIDE-08, ST-SIDE-11), so the
@@ -9463,15 +9477,10 @@ points there.
   `body.png` beside `body_mips_alpha255-0.png`) end the whole compile with `cpk_write_failed` (a duplicate path in the CPK), where a
   player folder reports `texture_stem_conflict` on the folder. `Common/` has no stem-conflict check of its own; one, in
   `aesthetics_export`'s validation, would name the two files instead.
-- open (2026-11-20) — **RDCHECK**: the differences from Red's output still marked Not checked in `spec/team_compiler/red_divergences.md`. 50 of the 53 are settled on real exports. Two were bugs
+- open (2026-11-20) — **RDCHECK**: the differences from Red's output still marked Not checked in `spec/team_compiler/red_divergences.md`. 51 of the 53 are settled on real exports. Two were bugs
   of ours (`REL003/hair`). Left:
   - RD-65 checked for gloves on PES 2021 (2026-12-05, `.tmp/ingame/rd65/`): a modelless official's hands are his own model's with
     no package and with Red's empty one; the spec entry says so on `sk/findings` (`ef3cd1cb4`); its boots half is not seen;
-  - RD-27: a census (2026-12-05, `.tmp/lead/rd27.tsv`, a build printing each re-bound model's furthest vertex move, over the 59
-    library exports that report `skeleton_retargeted`) found 339 re-bound models. On PES 18-21 none moves more than 1.3 cm, too little
-    to see. On PES 15-17 eight move 1 cm or more: up to 11 cm in a real export, ASP's (`medical_staff.model` of players 01 and 06,
-    `lilnaitch.model` of player 10, on `dsk_pectoralis_l`, `dsk_scapula_l` and `dsk_belly_scale`). **RD27/look17**: those three
-    players in PES 17's Edit mode, to see whether the re-bound chest and shoulder look right;
   - RD-5's pre-Fox half waits for the cup to return to a pre-Fox game
   where ours is wrong. Also owed: the parity rows' reasons, the spec's "unlike Red" sentences
   and `scripts/library_parity/classes.md`'s I-classes point at the entries, not restate them.

@@ -442,9 +442,14 @@ check on record), or **Records disagree** (the repository states two different t
   `model_convert`'s IR (the conversion intermediate representation); its bytes differ where
   Red's kept the source binding.
 - **Why:** cross-version skeleton retargeting is an IR operation the plan names.
-- **Evidence:** 67 exports of the library's parity run of 2026-11-09. Whether the re-bound
-  model bends better than Red's is still to be seen in game.
-- **Status:** Not checked.
+- **Evidence:** 67 exports of the library's parity run of 2026-11-09. A census of 2026-12-05
+  measured how far the re-binding moves each vertex of the 339 re-bound models in the 59
+  library exports that report `skeleton_retargeted`. On PES 18-21 none moves more than 1.3 cm,
+  too little to see. On PES 15-17 eight models move 1 cm or more, up to 11 cm in ASP's export.
+  Its three players with such a model were looked at in PES 2017's Edit mode: two look
+  whole, and the third shows skin through his shirt. Red's build of the same export shows
+  him the same, so the skin is in his model, not made by the re-binding.
+- **Status:** Checked.
 - **Stated in:** classes.md I14, I14? (an FMDL re-bound or paired, checked by hand).
 
 ### RD-28: A model with every mesh hidden is dropped
