@@ -87,8 +87,9 @@ struct FaceModel<'a> {
     stem: String,
     /// Its `face.xml` type.
     xml_type: String,
-    /// The name it is packed under (`packed_model_name`), in the face or, for a link, in the
-    /// team's Common output.
+    /// The name it is packed under, in the face or, for a link, in the team's Common output:
+    /// `packed_model_name`'s, or its own for the hair the game loads by name
+    /// (`loaded_by_name`).
     packed: String,
     /// The directory it sits in below its source folder, `/`-terminated (`jessie/body/`),
     /// empty for a file directly in it: the face packs it, its hands and a converted model's
@@ -483,7 +484,8 @@ fn model_variant_missing(reference: &str, kit: u8, copied: &str) -> Finding {
 /// The files of `folder`'s pre-Fox face, compiled from its files' bytes in `files` for team
 /// `team_id`, by their names in the face CPK. The face reads the sources feeding it (the
 /// folder's own files and a combined shared face's); of a combined boots or gloves folder,
-/// which its own package writes, it reads only the texture stems. Each `.model` under its
+/// which its own package writes, it reads only the texture stems. The hair the game loads by
+/// name (`loaded_by_name`) under that name, with no entry; each other `.model` under its
 /// packed name (`packed_model_name`) and an entry of the `face.xml`, in the order of the
 /// models' export paths, case-folded, each naming the `.mtl` its search finds from its own
 /// source folder, the model moved onto `ctx.version`'s skeleton first when the conversion
@@ -667,7 +669,11 @@ fn face_contents(
                     if xml_source => {}
                 PlayerFile::PreFoxModel { xml_type } => {
                     let stem = file_stem(file.path.name());
-                    let packed = packed_model_name(stem);
+                    let packed = if loaded_by_name(&relative(&file.path, source_path)) {
+                        file.path.name().to_ascii_lowercase()
+                    } else {
+                        packed_model_name(stem)
+                    };
                     let directory = directory_below(&file.path, source_path);
                     let key = vtree::fold_name(&format!("{directory}{packed}"));
                     if earlier.contains(&key) {
@@ -907,9 +913,12 @@ fn face_contents(
         } else {
             format!("./{}", model.directory)
         };
+        let packed_path = format!("{}{}", model.directory, model.packed);
         // A set's other members are listed by its lowest variant's entries, its `kitF`
-        // fallback by nothing.
-        let listed = matches!(place, KitPlace::Alone | KitPlace::Listed { .. });
+        // fallback by nothing. Listed too, the hair the game loads by name would be drawn as
+        // a `parts` model, its strands stretched down to the player's feet.
+        let listed = matches!(place, KitPlace::Alone | KitPlace::Listed { .. })
+            && !loaded_by_name(&packed_path);
         let xml_type = version_type(ctx.version, &model.xml_type).to_owned();
         if listed && xml_type != model.xml_type {
             findings.push((
@@ -932,7 +941,6 @@ fn face_contents(
         }
         // A member's `.mtl` is packed below, with the face's other `.mtl` files; a converted
         // model's material set is packed here, its texture paths pointed as a member's are.
-        let packed_path = format!("{}{}", model.directory, model.packed);
         let converted_material_path = format!(
             "{}{}",
             model.directory,
