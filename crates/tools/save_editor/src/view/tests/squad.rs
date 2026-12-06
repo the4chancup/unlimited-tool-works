@@ -2448,7 +2448,7 @@ fn a_click_picks_the_active_cell_and_its_player() {
     let (mut view, mut window) =
         squad_selection_window("squad_click_active", 1600.0, DEFAULT_PANE.y);
     check(&mut window, &mut view, "P72206", "Speed", 5);
-    check(&mut window, &mut view, "P72215", "Attacking Prowess", 14);
+    check(&mut window, &mut view, "P72215", "Offensive Awareness", 14);
 
     // A short window, scrolled down two rows before the click.
     let (mut view, mut window) = squad_selection_window("squad_click_scrolled", 1600.0, 400.0);
@@ -2497,9 +2497,9 @@ fn a_click_picks_the_active_cell_and_its_player() {
     );
 }
 
-// Ctrl+clicking two names after 72203's Attacking Prowess selects the
-// three players together: their # and Name cells fill, their Attacking
-// Prowess cells alone wash, and the last pressed row's is active. Taking
+// Ctrl+clicking two names after 72203's Offensive Awareness selects the
+// three players together: their # and Name cells fill, their Offensive
+// Awareness cells alone wash, and the last pressed row's is active. Taking
 // one out moves the active cell to a remaining row; a plain click inside
 // the group only moves the column, and one outside it ends the group.
 // SE-GUI-108
@@ -2513,7 +2513,7 @@ fn ctrl_click_selects_players_together_in_the_active_column() {
         &mut view,
         &nodes,
         "P72203",
-        "Attacking Prowess",
+        "Offensive Awareness",
         false,
     );
     for name in ["P72206", "P72210"] {
@@ -2542,20 +2542,20 @@ fn ctrl_click_selects_players_together_in_the_active_column() {
     assert_eq!(
         washed.len(),
         3,
-        "the three Attacking Prowess cells alone wash"
+        "the three Offensive Awareness cells alone wash"
     );
     for name in ["P72203", "P72206", "P72210"] {
-        let cell = table_cell_bounds(&nodes, name, "Attacking Prowess");
+        let cell = table_cell_bounds(&nodes, name, "Offensive Awareness");
         assert!(
             washed.iter().any(|&rect| painted_cell(rect, cell)),
-            "{name}'s Attacking Prowess cell is washed"
+            "{name}'s Offensive Awareness cell is washed"
         );
     }
-    let active = table_cell_bounds(&nodes, "P72210", "Attacking Prowess");
+    let active = table_cell_bounds(&nodes, "P72210", "Offensive Awareness");
     assert_eq!(edged.len(), 1, "one active cell");
     assert!(
         edged.iter().any(|&rect| painted_cell(rect, active)),
-        "72210's Attacking Prowess is active"
+        "72210's Offensive Awareness is active"
     );
 
     let nodes = draw(&mut window, &mut view);
@@ -2565,7 +2565,7 @@ fn ctrl_click_selects_players_together_in_the_active_column() {
     let visuals = window.ctx.global_style().visuals.clone();
     assert_row_fills(&shapes, &nodes, &visuals, &["P72206"], false);
     let (_, edged) = selection_paint(&shapes, &visuals);
-    let active = table_cell_bounds(&nodes, "P72203", "Attacking Prowess");
+    let active = table_cell_bounds(&nodes, "P72203", "Offensive Awareness");
     assert!(
         edged.iter().any(|&rect| painted_cell(rect, active)),
         "the active cell stands on a remaining row"
@@ -2638,7 +2638,7 @@ fn entering_squad_puts_the_active_cell_on_the_selected_players_row() {
         &mut view,
         &nodes,
         "P72203",
-        "Attacking Prowess",
+        "Offensive Awareness",
         false,
     );
     press_segment(&mut window, &mut view, "Stats");
@@ -2648,10 +2648,10 @@ fn entering_squad_puts_the_active_cell_on_the_selected_players_row() {
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     let visuals = window.ctx.global_style().visuals.clone();
     let (_, edged) = selection_paint(&shapes, &visuals);
-    let active = table_cell_bounds(&nodes, "P72210", "Attacking Prowess");
+    let active = table_cell_bounds(&nodes, "P72210", "Offensive Awareness");
     assert!(
         edged.iter().any(|&rect| painted_cell(rect, active)),
-        "entering Squad edges 72210's Attacking Prowess"
+        "entering Squad edges 72210's Offensive Awareness"
     );
 
     let nodes = draw(&mut window, &mut view);

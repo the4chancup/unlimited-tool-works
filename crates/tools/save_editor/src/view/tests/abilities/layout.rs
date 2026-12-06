@@ -189,8 +189,8 @@ fn the_stats_screens_sections_stand_at_the_drafts_offsets() {
             70.5,
         ),
         (
-            "Attacking Prowess under Ability stats' heading",
-            label_bounds(&nodes, "Attacking Prowess").y0 - heading("Ability stats"),
+            "Offensive Awareness under Ability stats' heading",
+            label_bounds(&nodes, "Offensive Awareness").y0 - heading("Ability stats"),
             22.5,
         ),
         (
@@ -1056,12 +1056,8 @@ fn the_stats_screens_fields_stand_24_apart_and_its_checkboxes_22() {
     let foot = first_right_of("Stronger foot", Role::Button);
     let hand = first_right_of("Stronger hand", Role::Button);
     let registered = first_right_of("Registered position", Role::ComboBox);
-    let stats: Vec<String> = pes_savefile::interchange::team_toml::labels::ABILITY_STATS[..2]
-        .iter()
-        .map(|name| pes_savefile::interchange::team_toml::labels::title_case(name))
-        .collect();
-    let first_stat = first_right_of(&stats[0], Role::SpinButton);
-    let second_stat = first_right_of(&stats[1], Role::SpinButton);
+    let first_stat = first_right_of(PES21_STATS[0], Role::SpinButton);
+    let second_stat = first_right_of(PES21_STATS[1], Role::SpinButton);
     // The checkbox under Heading, the first card of the Skills' first
     // column: the nearest one below it at its x.
     let heading = node_labeled(&nodes, Role::CheckBox, "Heading")

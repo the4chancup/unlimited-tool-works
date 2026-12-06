@@ -724,12 +724,13 @@ fn every_panels_content_stands_six_in_from_its_title() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
-// The Ability stats column is the draft's 191.4 points: the stats grid's
-// 177.4 of cells (each row a label cell and a value cell with 6 points of
-// padding a side, the draft's `stats-grid`) inside the 6-point group
-// frame, so the widest label stands 6 in from the title and the boxes
-// end 13 short of the frame's right edge (the cell's 6, the frame's own
-// 6 and its point of stroke).
+// The Ability stats column is the draft's 205.1 points on PES 2021: the
+// stats grid's 191.1 of cells (each row a label cell and a value cell
+// with 6 points of padding a side, the draft's `stats-grid`) inside the
+// 6-point group frame, the widest label — Defensive Awareness — setting
+// the label cell, so it stands 6 in from the title and the boxes end 13
+// short of the frame's right edge (the cell's 6, the frame's own 6 and
+// its point of stroke).
 #[test]
 fn the_ability_stats_column_is_the_drafts_width() {
     let path = fixture(PesVersion::Pes21, "ability_column");
@@ -746,19 +747,14 @@ fn the_ability_stats_column_is_the_drafts_width() {
         .data(|data| data.get_temp(egui::Id::unique(crate::view::abilities::COLUMN_WIDTHS_ID)))
         .expect("the fixed columns' measured widths");
     assert!(
-        (widths[1] - 191.4).abs() <= 0.5,
-        "the Ability stats column 191.4 wide ({widths:?})"
+        (widths[1] - 205.1).abs() <= 0.5,
+        "the Ability stats column 205.1 wide ({widths:?})"
     );
 
     let title = label_bounds(&nodes, "Ability stats").x0;
-    let widest = pes_savefile::interchange::team_toml::labels::ABILITY_STATS
+    let widest = PES21_STATS
         .iter()
-        .map(|name| {
-            label_bounds(
-                &nodes,
-                &pes_savefile::interchange::team_toml::labels::title_case(name),
-            )
-        })
+        .map(|name| label_bounds(&nodes, name))
         .max_by(|a, b| (a.x1 - a.x0).total_cmp(&(b.x1 - b.x0)))
         .expect("the stats' labels");
     assert!(

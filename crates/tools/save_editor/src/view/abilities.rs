@@ -1309,7 +1309,9 @@ fn registered_outline(ui: &egui::Ui, rect: egui::Rect) {
     );
 }
 
-/// The 25 stats of `ABILITY_STATS` in one column in the game's order (the
+/// The 25 stats of `ABILITY_STATS` in one column in PES 2017's Edit
+/// screen's order, PES 2020's Tight Possession and Aggression last, on
+/// every version (the
 /// view's third column), each label beside its `DragValue` 40-99 (the
 /// draft's `td.ilabel`): the labels start at one x, the grid's first
 /// column, and the numbers stand in its second, so a short label stands
