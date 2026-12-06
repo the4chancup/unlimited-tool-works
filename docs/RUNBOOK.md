@@ -983,7 +983,7 @@ a trait or a signature, the implementation starts from that block, pasted, and a
 is a decision entry, never a silent rewrite.
 
 **This project's part of the skill's maxims.** The `helium` skill names no project, so what
-four of its maxims mean here is written here. For "search, don't recall", the texts that can
+five of its maxims mean here is written here. For "search, don't recall", the texts that can
 state a behaviour are: the spec and plan sections, the help topics, the message catalog's
 rows, tooltips and other UI strings, the comments the app writes into `settings.toml`,
 `config.toml` and `materials.toml`, the fixtures' READMEs, docstrings and comments. For a
@@ -1006,7 +1006,12 @@ missing file read as empty) names the call that reaches it in real runs, found b
 whose hits the brief pastes; a guard that no call reaches is not ordered. For "take the
 sibling's whole contract", a review concern about what a step leaves behind (a stale file, a
 folder a retry reuses) is rejected as harmless only once the ruling has read what the step's
-sibling clears, and says what that is. What a sidekick needs while it codes (egui's
+sibling clears, and says what that is. For "a test must fail for its reason", a test of
+something a member does in the window (a press, a key, a move) starts from a state in which
+every field it asserts afterwards holds some other value: Squad is entered from another
+page than the one pressed to leave it, and the active cell is moved off the row selected
+before, so that the action is what sets each field. Three tests of leaving Squad started on the
+page and the player they then asserted, and passed on wrong versions. What a sidekick needs while it codes (egui's
 layers and keys, what a frame may touch, the rules for tests) is in `CONTRIBUTING.md`.
 
 **Working in parallel.** An Opus sidekick works in its own worktree; a SWE-2 one may work in

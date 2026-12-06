@@ -881,9 +881,10 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   3. **Ability stats**, ~25 in one column in PES 2017's Edit screen's order on every version
      (PES 2020's Tight Possession and Aggression last), each label beside its number.
      Each stat is named as the save's PES version names it, from one per-version table in
-     `pes_savefile` that every surface naming a stat reads (this view, the AATF rows, the
-     Comparator and the changes lists), so a member reads the names his game shows. Every
-     version's is read off its Edit screen (the drafts' `statLabel`): the ids' title case, but
+     `pes_savefile` that every surface naming a stat reads (this view, the Squad screen, the AATF
+     rows, the changes lists and a team import's notes), so a member reads the names his game
+     shows. Every version's is read off its Edit screen (the drafts' `statLabel`): the ids'
+     title case, but
      - PES 2015 to 2019: Header for `heading`;
      - PES 2015: Body Balance for `body_control` and Saving for `catching`;
      - PES 2016: Body Balance for `body_control`;
@@ -892,11 +893,12 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
      - PES 2020 and 2021: Offensive Awareness, Curl, Acceleration, Balance and Defensive
        Awareness for `attacking_prowess`, `swerve`, `explosive_power`, `body_control` and
        `defensive_prowess`, and GK Awareness, GK Catching, GK Clearing, GK Reflexes and GK
-       Reach for the goalkeeper's five.
+       Reach for `goalkeeping`, `catching`, `clearing`, `reflexes` and `coverage`.
      PES 2021's screen also calls Form Conditioning, while the Save editor says Form on every
      version: whether it follows the game there is open (`docs/maintainer/questions.html`,
-     "Form on PES 2021"), since Form is also named in the Main stats' label, whose column of
-     labels it would widen, the AATF rows' rule column and the Squad screen's column.
+     "Form on PES 2021: Form or Conditioning"). Following the game would rename Form in the Main
+     stats panel, the Squad screen's column, the AATF rows and the changes lists, and would
+     widen the Main stats' column of labels.
 
      The labels are left-aligned in one column starting at one x and the numbers in another,
      as General info's are. A short label such as Jump then stands far from its number, which

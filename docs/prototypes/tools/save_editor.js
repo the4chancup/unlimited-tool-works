@@ -6113,7 +6113,8 @@ function gated(widget, minV) {
   });
   return h("span", { class: "gate", title: "PES " + minV + "+" }, widget);
 }
-// The ability stats in one column, the game's order; a version-gated stat
+// The ability stats in one column, in PES 2017's Edit screen's order, PES 2020's Tight
+// Possession and Aggression last; a version-gated stat
 // sits disabled in its value cell, its label dimmed as a gated card's is.
 function abilityPanel(p) {
   const stats = h("table", { class: "grid stats-grid" });
