@@ -97,8 +97,9 @@
 
 ### Other stuff
 
-- **Save editor**: on PES 2015, 2016 and 2019 saves, the stats are now named as the game names them:
-  Body Balance and Saving on PES 2015, Body Balance on PES 2016, Unwavering Balance and GK Catch on PES 2019.
+- **Save editor**: on PES 2015, 2016 and 2019 saves, the stats are now named as the game names them: Header on
+  all three, and Body Balance and Saving on PES 2015, Body Balance on PES 2016, Unwavering Balance and GK Catch on
+  PES 2019.
 - **All tools**: the sidebar no longer opens over a window: Help and a tool's windows now stay
   on top of it.
 - **Save editor**: a PES 2017 Texport now carries the 4cc clover as its thumbnail, in place of

@@ -73,6 +73,9 @@ A report, worklog line or commit message that says something was checked names t
 capture, a log, a run's output), and is written only after that file was read in the same turn. A check with no file
 read yet is still to do, and is written that way.
 
+Before a draft edit changes what a screen does (not only how it looks), `DECISIONS.md` is searched for that
+behaviour: an entry found is followed, or argued against with the maintainer before the edit.
+
 End every turn that changed something with a short report: what changed, which gates ran and their
 result, what was not verified, second-opinion concerns and how each was answered, worklog steps
 updated, decisions logged in `docs/DECISIONS.md`, and open questions.

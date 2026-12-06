@@ -406,7 +406,7 @@ PLAYER = {
     "reflex": ("Reflexes", "Reflexes (GK Reflexes)."),
     "injury": ("InjuryResistance", "Injury Resistance."),
     "b_edit_basicset": ("EditedBasicSettings", "The basic settings were edited."),
-    "body_ctrl": ("BodyControl", "Body Control (Body Balance on PES 16)."),
+    "body_ctrl": ("BodyControl", "Body Control (Body Balance on PES 15 and 16)."),
     "phys_cont": ("PhysicalContact", "Physical Contact."),
     "kick_pwr": ("KickingPower", "Kicking Power."),
     "exp_pwr": ("ExplosivePower", "Explosive Power (Acceleration)."),
