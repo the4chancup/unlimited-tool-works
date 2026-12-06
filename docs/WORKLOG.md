@@ -1911,7 +1911,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         `look7`: seen on 2026-12-04, the block selected while held and after
       - [~] **try** a build for the maintainer to try the screen on, with a card on the tasks page that asks for
         the small changes they have in mind (`maintainer/tasks.html#squad-screen`): waits on the maintainer.
-        The build is `tasks_build/UTW-3d0a6d0e.exe` since 2026-12-06
+        The build is `tasks_build/UTW-1d424454.exe` since 2026-12-06
       - [~] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid
@@ -1920,10 +1920,11 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         every other is held (the class: a screen drawn after the toggle undoing the press); a typed value is
         written when Squad is left. Committed `f1305eb4b`; each test seen red on the old code, the typing one
         on the fix without its write too; the built window walked into and out of Squad from each screen
-        (`.tmp/squadgp/1*.png`); the tasks page's build is `UTW-f1305eb4.exe`. Review: a SWE-2.1 loop, then
+        (`.tmp/squadgp/1*.png`); the tasks page's build is `UTW-1d424454.exe` since 2026-12-06, walked out of Squad
+        to Gameplan, Appearance and Stats again (`.tmp/a1ha/walk_*.png`). Review: a SWE-2.1 loop, then
         one Neon round (shipped code, Tier 2). Round `S1leavegp` ruled 2026-12-06 (`.tmp/lead/rulings_leavegp.md`):
         2 accepted, both tests (the typing one presses every segment; a test walks SE-GUI-94's return to Squad
-        from Gameplan), so the SWE loop ends; its Neon round is `NEON`'s
+        from Gameplan; `211aeb5b8`), so the SWE loop ends; its Neon round is `NEON`'s
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
@@ -8487,7 +8488,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [ ] the Tier 2 rounds: `0.0.2-similar/p61`, `0.0.2-revdebt`'s other surfaces, `0.0.2-sel`'s round 2, `0.0.2-inst`,
     `0.0.2-upgall`'s round 4 (after its `--help` item), `0.0.2-wheelside`, and `0.0.2-frames`' edges part if no round
     has read it yet; `SQUAD/s5/leavegp` (its SWE loop ended 2026-12-06: `f1305eb4b` and its tests' fix), ahead of
-    the 0.0.2 debts since it ships in 0.0.3; `CLOSEFLASH` once its SWE loop ends
+    the 0.0.2 debts since it ships in 0.0.3; `CLOSEFLASH` (its SWE loop ended 2026-12-06: `1d4244546` and the
+    plan's Wayland sentence)
   - [ ] **hair** the hair the game loads by name on PES 15-17 (`REL003/hair` and its `noxml`, with `SURV1205`'s removal
     of the clause), Tier 1: merged with SWE-2 rounds only (`S1hair`, `S2hair`), so it owes Neon's loop, then Astra's,
     each round over the six commits together (`af6d806b0`, `7c28dadb5`, `44c8dd8e0`, `c4d47fa43`, `1a398d861`, and
@@ -8726,11 +8728,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           same session, it read the whole map (and every Devin run's note now says a summary
           is not the end of the task). Ruled 2026-12-03: one nit, fixed in `fixp1ab`, none
           accepted, so its SWE-2 loop ends
-          - [~] **A1ha** its Astra round on Codex (`.tmp/astra_save_editor_src.md` in
+          - [x] **A1ha** its Astra round on Codex (`.tmp/astra_save_editor_src.md` in
             `4cc-studio-temp/review_rel003`, at `3d0a6d0e1`): ran 2026-12-06, 3 concerns, all accepted, ruled
             2026-12-06 (`.tmp/rulings_rel003.md`), so its loop ends: Down in the open Nation list no longer ends the
             opening's undo entry; the help's Copy/swap Destination follows "a plain click" again; the range pictures'
-            result reads "written to:". The fixes are the lead's, to commit
+            result reads "written to:". Fixed in `9adb46efa`
         - [~] `C1hb` the tests. Ruled 2026-12-03: 2 accepted, so its SWE-2 loop ends; next a
           fix slice (`C1hb-2` a formation picture carries the active ruleset's medal
           outlines; `C1hb-3` the floating windows open against a larger window's edges),
@@ -9010,8 +9012,11 @@ points there.
   `save_and_destroy`, winit 0.30's window class): eframe drops the wgpu surface before the window, and in
   between Windows shows the window's redirection surface, never painted (winit registers no background
   brush). Fix: a close no tool holds sends `ViewportCommand::Visible(false)` on its frame, which eframe
-  applies before it tears down, so nothing shows (plan `core/gui.md`, ST-RUN-15). To commit; then the
-  maintainer's look on the next tasks build, and one SWE-2.1 round (shipped code, Tier 2: then one Neon round)
+  applies before it tears down, so nothing shows (plan `core/gui.md`, ST-RUN-15). Committed `1d4244546`, each
+  test seen red on its wrong version (never hiding; hiding a held close too). Owed: the maintainer's look on the
+  tasks build (`tasks.html#close-flash`); one Neon round (`NEON`). Its SWE loop ended with round `S1closeflash`
+  (`.tmp/lead/rulings_closeflash.md`): 1 accepted, the plan now saying Wayland cannot hide a window. A screen
+  grab of the close saw the IDE, not the window, so the flash is not checked on screen
 - [x] resolved (2026-12-06, claude-config-share `8e5b5ac`, not pushed) — **USAGEFB** the watcher printed a stale reading as current: with the API refusing a read
   (HTTP 429), `usage_now.py` fell back on a status-line record from before the weekly window reset. Fixed in
   claude-config-share `69d0513`: the fallback drops a window whose reset has passed, and fails the read when

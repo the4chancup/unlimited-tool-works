@@ -1149,7 +1149,7 @@ in between continues.
 **A review is sized before it is briefed.** Every plan's quota (Devin's, Codex's, Claude's) is
 a fixed amount of API-priced dollars shown as a percentage, so a review costs what its tokens
 cost. Each request resends the whole context, so a review costs about its requests times its
-average context, and GPT-6 Astra charges the whole of any request whose prompt passes 272K
+average context, and GPT-6.2 Astra charges the whole of any request whose prompt passes 272K
 tokens at twice its input rates (output 1.5x). Measured over the 34 Devin-route Astra exports
 to 2026-10-16 (`~/.claude/tools/long_context.py`): a typical review peaks at 150-220K over about
 55 requests and costs $7-11 at API prices; only four crossed 272K, adding 5% to the total; one
