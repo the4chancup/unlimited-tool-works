@@ -183,9 +183,10 @@ mod tests {
         ));
     }
 
-    /// A CRILAYLA buffer whose bitstream yields `fields` in decode order
-    /// (each a value read `bits` wide, MSB first), then `payload_size`
-    /// bytes of declared payload and a zeroed raw prefix.
+    /// A CRILAYLA buffer whose header declares `payload_size` bytes of
+    /// output beyond the raw prefix, whose bitstream yields `fields` in
+    /// decode order (each a value read `bits` wide, MSB first), and whose
+    /// raw prefix is zeroed.
     fn stream_buffer(payload_size: u32, fields: &[(u64, u32)]) -> Vec<u8> {
         let mut stream = Vec::new();
         let mut pooled = 0u64;
@@ -218,7 +219,8 @@ mod tests {
 
     #[test]
     fn a_bitstream_that_ends_early_is_an_error() {
-        // One literal flag, then no bits left for the literal's byte.
+        // One literal flag, then fewer than eight bits left for the
+        // literal's byte.
         let buffer = stream_buffer(1, &[(0, 1)]);
         assert!(matches!(
             decompress(&buffer, PREFIX_LEN + 1),
@@ -226,12 +228,11 @@ mod tests {
         ));
     }
 
-    #[test]
-    fn a_back_reference_past_the_payload_is_an_error() {
-        // Three literals fill 3 of the 4 payload bytes; the length-3
-        // back-reference (offset 3) asks for two more.
-        let buffer = stream_buffer(
-            4,
+    /// Three literals, then a length-3 back-reference whose 13-bit offset
+    /// field is `offset_field` (the offset is the field plus 3).
+    fn back_reference_after_three_literals(payload_size: u32, offset_field: u64) -> Vec<u8> {
+        stream_buffer(
+            payload_size,
             &[
                 (0, 1),
                 (0xAA, 8),
@@ -240,10 +241,17 @@ mod tests {
                 (0, 1),
                 (0xCC, 8),
                 (1, 1),
-                (0, 13),
+                (offset_field, 13),
                 (0, 2),
             ],
-        );
+        )
+    }
+
+    #[test]
+    fn a_back_reference_past_the_payload_is_an_error() {
+        // The literals fill 3 of the 4 payload bytes; the back-reference
+        // (offset 3) asks for two more.
+        let buffer = back_reference_after_three_literals(4, 0);
         assert!(matches!(
             decompress(&buffer, PREFIX_LEN + 4),
             Err(CpkError::Crilayla("back-reference out of range"))
@@ -252,23 +260,11 @@ mod tests {
 
     #[test]
     fn a_back_reference_past_the_written_output_is_an_error() {
-        // Same stream, but offset 4 reaches past the three written bytes.
-        let buffer = stream_buffer(
-            4,
-            &[
-                (0, 1),
-                (0xAA, 8),
-                (0, 1),
-                (0xBB, 8),
-                (0, 1),
-                (0xCC, 8),
-                (1, 1),
-                (1, 13),
-                (0, 2),
-            ],
-        );
+        // The 6 payload bytes have room for the back-reference, but its
+        // offset 4 reaches past the three written bytes.
+        let buffer = back_reference_after_three_literals(6, 1);
         assert!(matches!(
-            decompress(&buffer, PREFIX_LEN + 4),
+            decompress(&buffer, PREFIX_LEN + 6),
             Err(CpkError::Crilayla("back-reference out of range"))
         ));
     }
