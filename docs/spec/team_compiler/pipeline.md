@@ -666,8 +666,9 @@ independent parallel task (Red: `export_move.py`):
 4. **Pre-Fox fixups**:
    - `face.xml` created, with every model of the player folder listed under its category's type
      attribute (boots and gloves models included: the typed XML is why pre-Fox needs no
-     per-player boots/gloves folders), or a user-supplied one checked and re-serialized (see
-     "User-supplied `face.xml`" under the XML/MTL checks);
+     per-player boots/gloves folders) but the hair the game loads by name, which keeps its name
+     and gets no entry; or a user-supplied one checked and re-serialized (see "User-supplied
+     `face.xml`" under the XML/MTL checks);
    - `glove.xml` for shared gloves folders;
    - `.common` links resolve to Common paths in the generated XML (Red's common-link behavior).
 

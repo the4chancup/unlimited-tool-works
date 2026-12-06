@@ -2942,6 +2942,40 @@ mod tests {
                 "card"
             )]
         );
+        // `hair_d_win32.model` alone binds `modD_phone`: `hair.mtl` defining it with a
+        // texture the folder lacks is a finding only when its pairing counts the material
+        // mesh-used — pair `hair_high_win32.model` alone and it does not.
+        let findings = slot_05_findings(
+            "deep_xml_hair_d",
+            &[
+                ("hair_high_win32.model", card()),
+                (
+                    "hair_d_win32.model",
+                    pre_fox_fixture("konami_hair_d_win32.model"),
+                ),
+                (
+                    "hair.mtl",
+                    materials_naming(&[("modD_phone", &["./gone.dds"])]),
+                ),
+                ("other.model", card()),
+                ("other.mtl", card_materials()),
+                ("texture.dds", bc1_dds(4, 4)),
+                (
+                    "face.xml",
+                    one_model_xml(r#"path="./other.model" material="./other.mtl""#),
+                ),
+            ],
+        );
+        assert_eq!(
+            findings,
+            [mtl_texture(
+                "mtl_texture_not_found",
+                folder("Players/05 - A"),
+                "hair.mtl",
+                "./gone.dds",
+                "modD_phone"
+            )]
+        );
     }
 
     #[test]

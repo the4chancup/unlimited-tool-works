@@ -16,11 +16,12 @@ use pes_version::Engine;
 use vtree::ScopePath;
 
 use super::model::MaterialRead;
-use super::{KeptCommon, MODEL_MATERIAL_UNDEFINED, named_on_folder};
+use super::{KeptCommon, MODEL_MATERIAL_UNDEFINED, named_on_folder, relative};
 use crate::mtl_search::mtl_for;
 use crate::plan::roles::{
     FolderModels, PlayerFile, is_common_file, player_file, selected_common_model, shared_folders,
 };
+use crate::user_face_xml::loaded_by_name;
 
 /// A `.model` of a model folder paired with the `.mtl` it binds its materials from: what
 /// `model_material_undefined` compares, what makes a `.mtl` material mesh-used for the
@@ -82,11 +83,19 @@ pub(super) fn pairings<'a>(
                 }
                 None => Some(&file.path),
             };
+            let mtl = mtl_for(&file.path, folder, files, link_targets);
+            // The hair the game loads by name is paired for its textures only, as
+            // `listed_materials` pairs it when the folder has an xml: never compared. With
+            // no `.mtl` found it is compared all the same, so the folder is still dropped
+            // for a model no `.mtl` is found for.
+            let hair = engine == Engine::PreFox
+                && file.kind == FileKind::Model(ModelFormat::PesModel)
+                && loaded_by_name(&relative(&file.path, folder));
             Pairing {
                 file,
                 model,
-                mtl: mtl_for(&file.path, folder, files, link_targets),
-                compared: true,
+                compared: !hair || mtl.is_none(),
+                mtl,
             }
         })
         .collect()

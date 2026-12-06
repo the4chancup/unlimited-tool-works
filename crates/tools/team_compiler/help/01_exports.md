@@ -113,7 +113,9 @@ named `env` (`env.png`) to the folder.
 
 On PES 2015 to 2017 a face is listed in a `face.xml`, which `compile` writes from the models' names. A
 player folder can hold its own instead, and only the models and `.mtl` files it names are then
-used. It names a file of the folder as `./body.model`.
+used. The exception is the hair: `hair_high_win32.model`, `hair_d_win32.model` and `hair.mtl` are
+packed whether or not the xml lists them, because the game loads them by name. The xml names a
+file of the folder as `./body.model`.
 
 **Kits**
 
