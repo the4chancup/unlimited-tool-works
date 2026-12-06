@@ -19,6 +19,8 @@ class Main(unittest.TestCase):
         self.gate = Path(folder.name) / "gate"
         (self.gate / ".git").mkdir(parents=True)
         self.marker = self.gate / ".tmp" / "pipeline.running"
+        self.waiting = Path(folder.name) / "main" / ".tmp" / "pipeline.waiting"
+        self.waiting.parent.mkdir(parents=True)
 
     def run_main(self, flags: list[str], fail: str | None = None, refusal: str | None = None,
                  status: str = ""):
@@ -31,6 +33,9 @@ class Main(unittest.TestCase):
         `self.lane_shard`."""
         commands = []
         self.cwd, self.where, self.marked = {}, {}, []
+        # Per step: the file its environment names to free its slot, and whether the
+        # waiting file stood when it started.
+        self.names, self.freed = {}, {}
         held = []
 
         def run(command, **kwargs):
@@ -38,6 +43,9 @@ class Main(unittest.TestCase):
             self.cwd[" ".join(command)] = kwargs.get("cwd")
             if command[0] == "just":
                 self.marked.append(self.marker.exists())
+                env = kwargs.get("env") or {}
+                self.names[" ".join(command)] = env.get("STUDIO_PIPELINE_WAITING")
+                self.freed[" ".join(command)] = self.waiting.exists()
             code = 1 if fail and " ".join(command).startswith(fail) else 0
             return subprocess.CompletedProcess(command, code)
 
@@ -64,6 +72,7 @@ class Main(unittest.TestCase):
         with (
             mock.patch.object(pipeline, "GATE", self.gate),
             mock.patch.object(pipeline, "MARKER", self.marker),
+            mock.patch.object(pipeline, "WAITING", self.waiting),
             mock.patch.object(pipeline.subprocess, "run", run),
             mock.patch.object(pipeline, "git", git),
             mock.patch.object(pipeline.mutants, "remote_host", return_value="bonfire") as host,
@@ -101,6 +110,27 @@ class Main(unittest.TestCase):
         self.host.assert_not_called()
         self.assertIn("passed the checkpoint and the Linux gates", printed)
         self.assertFalse(self.marker.exists())
+
+    def test_a_run_frees_its_slot_only_once_it_builds_nothing_more_here(self) -> None:
+        """Remote and local runs name the waiting file to their checkpoint, whose mutation
+        wait creates it, and a remote run's VPS gates start with it standing. A WSL run, whose
+        gates build here, never does. A killed run's file goes at the start, and every run's
+        at its end."""
+        self.waiting.touch()
+        code, _, _ = self.run_main(["--remote"])
+        self.assertEqual(code, 0)
+        self.assertEqual(self.names["just checkpoint"], str(self.waiting))
+        self.assertEqual(self.freed, {"just checkpoint": False, "just gates-remote": True})
+        self.assertFalse(self.waiting.exists())
+
+        self.run_main(["--local"])
+        self.assertEqual(self.names["just checkpoint"], str(self.waiting))
+        self.assertFalse(self.waiting.exists())
+
+        self.run_main([])
+        self.assertEqual(self.names, {"just checkpoint": None, "just gates-wsl " + HEAD: None})
+        self.assertEqual(self.freed, {"just checkpoint": False, "just gates-wsl " + HEAD: False})
+        self.assertFalse(self.waiting.exists())
 
     def test_a_vm_that_will_not_start_is_refused_before_the_checkpoint(self) -> None:
         code, commands, _ = self.run_main([], fail="wsl.exe")
