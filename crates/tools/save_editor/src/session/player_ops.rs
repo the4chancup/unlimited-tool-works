@@ -255,9 +255,10 @@ impl Session {
 /// The field set Copy and Swap stats move (the parity row's field set):
 /// height, weight, `stats` but the star rating and playing attitude
 /// (aesthetics: they change no play), `positions` and `skills`, and the
-/// eight gameplay edit flags. Everything else — name, shirt name,
-/// nationality, age, every motion, the free kick's with them, the motion
-/// and base-copy flags, every appearance field — stays `dest`'s.
+/// seven gameplay edit flags. Everything else — name, shirt name,
+/// nationality, age, every motion, the free kick's with them, the edited-
+/// player flag with the names it gates, the motion and base-copy flags,
+/// every appearance field — stays `dest`'s.
 fn copy_stat_fields(source: &PlayerEntry, dest: &mut PlayerEntry) {
     dest.basic.height = source.basic.height;
     dest.basic.weight = source.basic.weight;
@@ -269,7 +270,6 @@ fn copy_stat_fields(source: &PlayerEntry, dest: &mut PlayerEntry) {
     dest.stats.playing_attitude = playing_attitude;
     dest.positions = source.positions.clone();
     dest.skills = source.skills.clone();
-    dest.edit_flags.player = source.edit_flags.player;
     dest.edit_flags.basic_settings = source.edit_flags.basic_settings;
     dest.edit_flags.registered_position = source.edit_flags.registered_position;
     dest.edit_flags.playable_positions = source.edit_flags.playable_positions;
@@ -516,13 +516,46 @@ mod tests {
         assert_eq!(dest.stats.star, Some(7), "the target's star stays");
         assert_eq!(dest.stats.playing_attitude, Some(3));
 
+        session.file.player_mut(a).unwrap().stats.speed = 70;
+        session.file.player_mut(b).unwrap().stats.speed = 80;
         session.swap_stats(a, b);
         let first = session.file().player(a).unwrap();
         let second = session.file().player(b).unwrap();
+        assert_eq!(first.stats.speed, 80, "the first took the second's speed");
+        assert_eq!(second.stats.speed, 70, "the second took the first's");
         assert_eq!(first.stats.star, Some(3));
         assert_eq!(first.stats.playing_attitude, Some(1));
         assert_eq!(second.stats.star, Some(7));
         assert_eq!(second.stats.playing_attitude, Some(3));
+    }
+
+    // The edited-player flag gates the kept name, so Copy and Swap stats
+    // leave it the target's: a source's clear flag cannot hide it.
+    #[test]
+    fn copy_and_swap_stats_leave_the_targets_edited_player_flag() {
+        let mut session = open(PesVersion::Pes21, "copy_player_flag");
+        let (a, b) = (70101, 70102);
+        session.file.player_mut(a).unwrap().edit_flags.player = false;
+        session.file.player_mut(a).unwrap().stats.speed = 50;
+        session.file.player_mut(b).unwrap().edit_flags.player = true;
+        session.file.player_mut(b).unwrap().stats.speed = 60;
+
+        session.copy_stats(b, a);
+        let dest = session.file().player(b).unwrap();
+        assert_eq!(dest.stats.speed, 50, "the stats moved");
+        assert!(dest.edit_flags.player, "the target's flag stays set");
+
+        session.file.player_mut(a).unwrap().stats.speed = 70;
+        session.file.player_mut(b).unwrap().stats.speed = 80;
+        session.swap_stats(a, b);
+        let (first, second) = (
+            session.file().player(a).unwrap(),
+            session.file().player(b).unwrap(),
+        );
+        assert_eq!(first.stats.speed, 80, "the first took the second's speed");
+        assert_eq!(second.stats.speed, 70, "the second took the first's");
+        assert!(!first.edit_flags.player, "the first keeps his clear flag");
+        assert!(second.edit_flags.player, "the second keeps his set flag");
     }
 
     // Set all stats leaves a `None` ability alone on a version that lacks

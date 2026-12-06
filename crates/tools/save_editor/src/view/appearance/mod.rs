@@ -1089,37 +1089,29 @@ fn motion_grid(
             // The dribbling motion sits between the kicks and the celebrations
             // (the draft's fourth row's last cell); a version without it draws
             // a disabled `-` with the `PES NN+` tooltip.
-            if motion.dribbling.is_some() {
-                ui.label(DRIBBLING_MOTION_LABEL);
-            } else {
-                gated_label(
-                    ui,
-                    DRIBBLING_MOTION_LABEL,
-                    gating_tooltip(PlayerField::DribblingMotion),
-                );
-            }
             match motion.dribbling {
                 Some(stored) => {
                     // Shown from 1, as the motions beside it are.
-                    let mut shown = stored + 1;
-                    let range = dribbling_range();
-                    let mut response = number_arrows(ui, &mut shown, range.clone(), |ui, value| {
-                        ui.add(number_box(
-                            egui::DragValue::new(value)
-                                .range(range.clone())
-                                .clamp_existing_to_range(false),
-                        ))
-                    });
-                    if step_number(&mut shown, number_wheel_steps(ui, &response), range) {
-                        response.mark_changed();
-                    }
-                    if response.changed() {
-                        edit_player(session, player_id, response.id.value(), |player| {
+                    number(
+                        ui,
+                        session,
+                        player_id,
+                        DRIBBLING_MOTION_LABEL,
+                        stored + 1,
+                        dribbling_range(),
+                        |player, shown| {
                             player.motion.dribbling = Some(shown - 1);
-                        });
-                    }
+                        },
+                    );
                 }
-                None => gated_number(ui, gating_tooltip(PlayerField::DribblingMotion)),
+                None => {
+                    gated_label(
+                        ui,
+                        DRIBBLING_MOTION_LABEL,
+                        gating_tooltip(PlayerField::DribblingMotion),
+                    );
+                    gated_number(ui, gating_tooltip(PlayerField::DribblingMotion));
+                }
             }
             pair += 1;
             maybe_end_row(ui, pair, per_row);

@@ -171,7 +171,7 @@ fn kept_player(player: PlayerSection, sections: Sections) -> PlayerSection {
         positions: kept(stats, positions),
         skills: kept(stats, skills),
         edit_flags: EditFlagsSection {
-            player: kept(stats, edited),
+            player: kept(aesthetics, edited),
             basic_settings: kept(stats, basic_settings),
             registered_position: kept(stats, registered_position),
             playable_positions: kept(stats, playable_positions),
@@ -313,7 +313,6 @@ mod tests {
             key("stats", &player.stats),
             key("positions", &player.positions),
             key("skills", &player.skills),
-            key("edit_flags.player", &flags.player),
             key("edit_flags.basic_settings", &flags.basic_settings),
             key("edit_flags.registered_position", &flags.registered_position),
             key("edit_flags.playable_positions", &flags.playable_positions),
@@ -334,6 +333,7 @@ mod tests {
             key("shirt_number", &player.shirt_number),
             key("nationality", &player.nationality),
             key("age", &player.age),
+            key("edit_flags.player", &flags.player),
             key("boots_id", &player.boots_id),
             key("gloves_id", &player.gloves_id),
             key("base_copy_id", &player.base_copy_id),
@@ -507,8 +507,8 @@ mod tests {
     }
 
     /// An Aesthetics-only import writes a changed name and the flag that lets
-    /// PES 2019 show it, though the filtered document carries no
-    /// `edit_flags.player`.
+    /// PES 2019 show it; the file's own `edit_flags.player` is not read
+    /// beside a name key.
     #[test]
     fn aesthetics_alone_sets_the_edited_player_flag_for_a_changed_name() {
         let file = fixture();
@@ -520,10 +520,11 @@ mod tests {
             "premise: slot 17 is DOOM"
         );
         section.name = Some("DOOM2".to_string());
+        let held = section.edit_flags.player;
         keep_sections(&mut document, ONLY_AESTHETICS);
         assert_eq!(
-            document.players[&17].edit_flags.player, None,
-            "premise: aesthetics drops the player flag"
+            document.players[&17].edit_flags.player, held,
+            "premise: aesthetics keeps the player flag"
         );
 
         let dir = crate::test_support::scratch("aesthetics_player_flag");
@@ -545,6 +546,67 @@ mod tests {
         let player = session.file().player(id).unwrap();
         assert_eq!(player.name, "DOOM2");
         assert!(player.edit_flags.player, "the changed name sets the flag");
+    }
+
+    /// The edited-player flag goes with the names: a Stats-only import leaves
+    /// the target's set, and an Aesthetics-only import whose name is equal
+    /// leaves it too, the file's clear flag not read beside a name key.
+    #[test]
+    fn the_player_flag_stays_the_targets_when_the_names_do() {
+        let file = fixture();
+        let mut document = export(&file, CO);
+        document
+            .players
+            .get_mut(&17)
+            .expect("slot 17")
+            .edit_flags
+            .player = Some(false);
+        let mut stats = document.clone();
+        keep_sections(&mut stats, ONLY_STATS);
+        assert_eq!(
+            stats.players[&17].edit_flags.player, None,
+            "premise: stats drops the player flag"
+        );
+        assert_eq!(
+            stats.players[&17].name, None,
+            "premise: stats drops the name"
+        );
+        let mut aesthetics = document.clone();
+        keep_sections(&mut aesthetics, ONLY_AESTHETICS);
+        assert_eq!(
+            aesthetics.players[&17].name.as_deref(),
+            Some("DOOM"),
+            "premise: the name is equal"
+        );
+        assert_eq!(
+            aesthetics.players[&17].edit_flags.player,
+            Some(false),
+            "premise: aesthetics keeps the file's clear flag"
+        );
+
+        let dir = crate::test_support::scratch("player_flag_stays");
+        let path = dir.join("EDIT00000000");
+        std::fs::write(&path, pes_savefile::fixture_save(VERSION)).unwrap();
+        let mut session =
+            crate::session::Session::open(&path, studio_core::Recorder::default()).unwrap();
+        let id = session.file().team(CO).unwrap().roster[16].player_id;
+        session.file.player_mut(id).unwrap().edit_flags.player = true;
+        assert!(
+            session.file().player(id).unwrap().edit_flags.player,
+            "premise: the flag starts set"
+        );
+
+        session.import_team(&stats).unwrap();
+        assert!(
+            session.file().player(id).unwrap().edit_flags.player,
+            "stats alone leaves the target's flag set"
+        );
+
+        session.import_team(&aesthetics).unwrap();
+        assert!(
+            session.file().player(id).unwrap().edit_flags.player,
+            "an equal name leaves the target's flag set"
+        );
     }
 
     #[test]
@@ -833,6 +895,49 @@ mod tests {
         );
     }
 
+    /// PES 21's `appearance.presentation`, which PES 19's document lacks,
+    /// is aesthetics like the dribbling motion: both the star and the
+    /// playing attitude route with it.
+    #[test]
+    fn pes_21s_presentation_goes_with_aesthetics() {
+        let file = EditFile::from_bytes(&pes_savefile::fixture_save(PesVersion::Pes21))
+            .expect("the PES 21 fixture reads");
+        let players: Vec<&PlayerEntry> = file.players().iter().collect();
+        let original =
+            TeamToml::from_team(PesVersion::Pes21, file.team(CO).unwrap(), &players).unwrap();
+        let (slot, presentation) = original
+            .players
+            .iter()
+            .find(|(_, player)| {
+                player.appearance.presentation.star.is_some()
+                    && player.appearance.presentation.playing_attitude.is_some()
+            })
+            .map(|(slot, player)| (*slot, player.appearance.presentation.clone()))
+            .expect("premise: a player holds the star and playing attitude");
+
+        let mut aesthetics = original.clone();
+        keep_sections(&mut aesthetics, ONLY_AESTHETICS);
+        assert_eq!(
+            aesthetics.players[&slot].appearance.presentation, presentation,
+            "aesthetics keeps the presentation"
+        );
+
+        let mut stats = original.clone();
+        keep_sections(&mut stats, ONLY_STATS);
+        assert_eq!(
+            stats.players[&slot].appearance.presentation.star, None,
+            "stats drops the star"
+        );
+        assert_eq!(
+            stats.players[&slot]
+                .appearance
+                .presentation
+                .playing_attitude,
+            None,
+            "stats drops the playing attitude"
+        );
+    }
+
     /// /co/'s document with stats alone, applied onto /3/ as `Session::import_team` does:
     /// every one of the 23 roster slots compared, 701's slot `i` against 714's slot `i`.
     #[test]
@@ -883,6 +988,12 @@ mod tests {
                 |slot| before.roster[slot].number != file.team(CO).unwrap().roster[slot].number
             ),
             "premise: the shirt numbers differ"
+        );
+        assert!(
+            (0..23).any(|slot| {
+                player_at(THREE, slot).stats.star != player_at(CO, slot).stats.star
+            }),
+            "premise: a slot's star differs"
         );
 
         document.apply(VERSION, &mut team, &mut players).unwrap();

@@ -801,11 +801,24 @@ fn the_motion_grid_holds_two_pairs_a_row_in_two_columns() {
 // unlocked, and on PES 21 with the switch on.
 #[test]
 fn the_appearance_screen_fits_the_pane_the_shell_leaves() {
-    for (version, test) in [
-        (PesVersion::Pes17, "appearance_pane_17"),
-        (PesVersion::Pes21, "appearance_pane_21"),
+    for (version, test, winter_gloves) in [
+        (PesVersion::Pes17, "appearance_pane_17", false),
+        (PesVersion::Pes21, "appearance_pane_21", false),
+        (PesVersion::Pes17, "appearance_pane_17_winter_gloves", true),
     ] {
         let path = fixture(version, test);
+        if winter_gloves {
+            let mut file = EditFile::from_bytes(&fixture_save(version)).unwrap();
+            let player_id = file.team(734).unwrap().roster[0].player_id;
+            let player = file.player_mut(player_id).unwrap();
+            player.appearance.gloves_id = 0;
+            player
+                .appearance
+                .ingame_face
+                .set(IngameFaceField::PlayerGloves, 1)
+                .expect("the gloves checkbox is in the run");
+            file.save(&path).unwrap();
+        }
         let mut view = SaveView::new();
         view.open(&path);
         view.aesthetics_from_exports = true;
@@ -817,6 +830,15 @@ fn the_appearance_screen_fits_the_pane_the_shell_leaves() {
         let mut window = Headless::sized(DEFAULT_PANE.x, DEFAULT_PANE.y);
         open_appearance(&mut window, &mut view);
         let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        if winter_gloves {
+            assert!(
+                nodes.iter().any(|node| {
+                    node.value()
+                        .is_some_and(|value| value.contains("Outfielder gloves is Worn in winter"))
+                }),
+                "premise: the winter-gloves finding draws"
+            );
+        }
         for node in &nodes {
             if let Some(bounds) = node.bounds() {
                 assert!(
