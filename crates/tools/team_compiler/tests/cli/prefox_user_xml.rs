@@ -1,6 +1,7 @@
 //! A player folder's own `face.xml` (`spec/team_compiler/messages.md` "User-supplied `face.xml`"):
 //! read and checked by `check` for PES 2015 to 2017, its errors dropping the folder, and
-//! written back by `compile` with only the files it names packed; ignored for PES 2018 to 2021,
+//! written back by `compile` with only the files it names packed, the hair the game loads by
+//! name beside them; ignored for PES 2018 to 2021,
 //! whose `compile` builds the folder as without it.
 
 use std::collections::BTreeMap;
@@ -706,10 +707,7 @@ fn the_hair_the_game_loads_by_name_beside_a_shared_face_gets_no_entry_of_its_own
     let export = "co Midcup Xml";
     let xml = face_xml(&[ROUND_FACE_HIGH]);
     write_round(&sandbox, export, Some(&xml), &["05 - A"]);
-    let player = format!("exports/{export}/Players/05 - A");
-    sandbox.write(&format!("{player}/hair_high_win32.model"), &card_model());
-    sandbox.write(&format!("{player}/hair_d_win32.model"), &card_model());
-    sandbox.write(&format!("{player}/hair.mtl"), &card_materials());
+    let [high, low] = write_hair(&sandbox, export);
 
     let entries = compile_pes17(
         &sandbox,
@@ -737,6 +735,8 @@ fn the_hair_the_game_loads_by_name_beside_a_shared_face_gets_no_entry_of_its_own
             "oral_dummy_win32.model",
         ]
     );
+    assert_eq!(face["hair_high_win32.model"], high);
+    assert_eq!(face["hair_d_win32.model"], low);
     assert_eq!(
         ordered_entries(&face["face.xml"]),
         owned_entries(&[
@@ -1115,7 +1115,17 @@ fn a_generated_face_xml_leaves_out_the_hair_the_game_loads_by_name() {
     let sandbox = Sandbox::new("generated_xml_hair");
     let export = "co Midcup Xml";
     write_slot_05_face(&sandbox, export);
-    let [high, low] = write_hair(&sandbox, export);
+    let player = format!("exports/{export}/Players/05 - A");
+    // The game's own `hair_d_win32.model` binds `modD_phone`, which `hair.mtl` does not
+    // define: the hair is paired for its textures only, never material-compared.
+    let high = edited_card(|model| model.meshes[0].vertices.positions[0][0] += 0.01);
+    sandbox.write(&format!("{player}/Hair_High_win32.model"), &high);
+    sandbox.write(
+        &format!("{player}/hair_d_win32.model"),
+        &pre_fox_fixture("konami_hair_d_win32.model"),
+    );
+    sandbox.write(&format!("{player}/hair.mtl"), &materials_naming("strand"));
+    sandbox.write(&format!("{player}/strand.dds"), &small_dds());
 
     let entries = compile_pes17(&sandbox, export, &CLEAN);
 
@@ -1132,7 +1142,10 @@ fn a_generated_face_xml_leaves_out_the_hair_the_game_loads_by_name() {
         ]
     );
     assert_eq!(face["hair_high_win32.model"], high);
-    assert_eq!(face["hair_d_win32.model"], low);
+    assert_eq!(
+        face["hair_d_win32.model"],
+        pre_fox_fixture("konami_hair_d_win32.model")
+    );
     assert_eq!(
         ordered_entries(&face["face.xml"]),
         owned_entries(&[("face_neck", "./oral_face_high_*.model", "./face_high.mtl")])
@@ -1179,6 +1192,75 @@ fn the_hair_the_game_loads_by_name_is_packed_though_the_member_s_xml_does_not_li
     );
     let xml = String::from_utf8_lossy(&face["face.xml"]);
     assert!(!xml.contains("hair"), "{xml}");
+}
+
+// TC-XML-25
+#[test]
+fn a_hair_model_in_a_subfolder_is_an_ordinary_model() {
+    // Only a hair directly in the folder keeps the name the game loads it by: in `sub/` it
+    // is typed and listed like any other model, and an xml that does not name it reports it.
+    let export = "co Midcup Xml";
+    let sub = |sandbox: &Sandbox| {
+        let player = format!("exports/{export}/Players/05 - A");
+        sandbox.write(
+            &format!("{player}/sub/hair_high_win32.model"),
+            &card_model(),
+        );
+        sandbox.write(&format!("{player}/sub/hair_high.mtl"), &card_materials());
+    };
+
+    // With no `face.xml`, the generated one lists it under its `oral_` name at its path.
+    let sandbox = Sandbox::new("subfolder_hair_generated");
+    write_slot_05_face(&sandbox, export);
+    sub(&sandbox);
+    let entries = compile_pes17(&sandbox, export, &CLEAN);
+    let face = slot_05_face(&entries);
+    assert_eq!(
+        names(&face),
+        [
+            "face.xml",
+            "face_high.mtl",
+            "oral_face_high_win32.model",
+            "sub/hair_high.mtl",
+            "sub/oral_hair_high_win32.model",
+        ]
+    );
+    assert_eq!(
+        ordered_entries(&face["face.xml"]),
+        owned_entries(&[
+            ("face_neck", "./oral_face_high_*.model", "./face_high.mtl"),
+            (
+                "parts",
+                "./sub/oral_hair_high_*.model",
+                "./sub/hair_high.mtl"
+            ),
+        ])
+    );
+
+    // Beside the member's own `face.xml`, which does not name it, it is `xml_model_unlisted`.
+    let sandbox = Sandbox::new("subfolder_hair_own_xml");
+    write_folder(
+        &sandbox,
+        export,
+        "05 - A",
+        "face_high",
+        &face_xml(&[FACE_HIGH]),
+    );
+    sub(&sandbox);
+    let entries = compile_pes17(
+        &sandbox,
+        export,
+        &[
+            "Warning xml_model_unlisted [Keep] at Players/05 - A (file=sub/hair_high_win32.model)",
+            IDENTIFIED,
+            "Info team_colors_missing [Keep] ()",
+        ],
+    );
+    let face = slot_05_face(&entries);
+    assert_eq!(
+        names(&face),
+        ["face.xml", "face_high.model", "face_high.mtl"]
+    );
 }
 
 // TC-XML-01
