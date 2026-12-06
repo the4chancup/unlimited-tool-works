@@ -402,6 +402,32 @@ mod tests {
             .collect()
     }
 
+    /// One vertex's position, normal and uv maps as bit patterns.
+    type AttributeTuple = ([u32; 3], Option<[u32; 3]>, Vec<[u32; 2]>);
+
+    fn attribute_tuple(mesh: &Mesh, index: usize) -> AttributeTuple {
+        (
+            mesh.vertices.positions[index].map(f32::to_bits),
+            mesh.vertices
+                .normals
+                .as_ref()
+                .map(|normals| normals[index].map(f32::to_bits)),
+            mesh.vertices
+                .uvs
+                .iter()
+                .map(|map| map[index].map(f32::to_bits))
+                .collect(),
+        )
+    }
+
+    /// The attributes each face corner resolves to, in face order.
+    fn face_attributes(mesh: &Mesh, faces: &[[u16; 3]]) -> Vec<[AttributeTuple; 3]> {
+        faces
+            .iter()
+            .map(|face| face.map(|index| attribute_tuple(mesh, usize::from(index))))
+            .collect()
+    }
+
     #[test]
     fn encode_collapses_identical_loops() {
         let mut mesh = loop_mesh(true);
@@ -813,18 +839,19 @@ mod tests {
     #[test]
     fn lower_lods_remap() {
         let model = load(COLLAR);
-        let mut mesh = model.meshes[0].clone();
+        let before = model.meshes[0].clone();
+        let mut mesh = before.clone();
         let owner = decode(&mesh).unwrap();
         let owner = encode(&mut mesh, &owner).unwrap();
+        assert_ne!(mesh.vertices.positions, before.vertices.positions);
         assert_eq!(mesh.lower_lods.len(), 5);
         assert_eq!(decode(&mesh).unwrap(), owner);
-        for (level, before) in mesh.lower_lods.iter().zip(&model.meshes[0].lower_lods) {
-            assert_eq!(level.len(), before.len());
-            for face in level {
-                for index in face {
-                    assert!(usize::from(*index) < mesh.vertices.positions.len());
-                }
-            }
+        for (level, before_level) in mesh.lower_lods.iter().zip(&before.lower_lods) {
+            assert_eq!(level.len(), before_level.len());
+            assert_eq!(
+                face_attributes(&mesh, level),
+                face_attributes(&before, before_level)
+            );
         }
     }
 }

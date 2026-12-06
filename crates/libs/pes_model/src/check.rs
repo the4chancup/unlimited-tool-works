@@ -700,23 +700,38 @@ mod tests {
                 .iter()
                 .any(|finding| finding.code == "model_weights_not_normalized")
         );
-    }
 
-    #[test]
-    fn degenerate_face() {
-        let mut model = load(CARD);
-        model.meshes[0].faces[0] = [1, 1, 2];
+        let mut model = load(CAP);
+        model.meshes[0].vertices.bone_weights.as_mut().unwrap()[0] = [0.7, 0.5, 0.0, 0.0];
         let findings = check(&model);
         assert!(findings.contains(&finding(
-            "model_degenerate_face",
+            "model_weights_not_normalized",
             Severity::Info,
             Subject::Mesh(0),
             1,
         )));
+    }
 
+    #[test]
+    fn degenerate_face() {
         // Two equal indices, whichever pair they are.
-        let mut model = load(CARD);
-        model.meshes[0].faces[0] = [1, 2, 2];
+        for face in [[1, 1, 2], [1, 2, 2], [1, 2, 1]] {
+            let mut model = load(CARD);
+            model.meshes[0].faces[0] = face;
+            assert!(
+                check(&model).contains(&finding(
+                    "model_degenerate_face",
+                    Severity::Info,
+                    Subject::Mesh(0),
+                    1,
+                )),
+                "{face:?}"
+            );
+        }
+
+        // Lower LOD levels count too.
+        let mut model = load(COLLAR);
+        model.meshes[0].lower_lods[0][0] = [1, 2, 1];
         assert!(check(&model).contains(&finding(
             "model_degenerate_face",
             Severity::Info,
@@ -881,6 +896,47 @@ mod tests {
             1,
         )));
 
+        let set = materials(vec![material("m", vec![state("ztest", 2)])]);
+        let findings = check_materials(&set);
+        assert!(findings.contains(&finding(
+            "mtl_state_invalid",
+            Severity::Error,
+            Subject::MtlMaterial(0),
+            1,
+        )));
+
+        let set = materials(vec![material("m", vec![state("blendmode", 2)])]);
+        let findings = check_materials(&set);
+        assert!(findings.contains(&finding(
+            "mtl_state_invalid",
+            Severity::Error,
+            Subject::MtlMaterial(0),
+            1,
+        )));
+
+        let set = materials(vec![material(
+            "m",
+            vec![state("alphablend", 1), state("zwrite", 1)],
+        )]);
+        let findings = check_materials(&set);
+        assert!(findings.contains(&finding(
+            "mtl_state_nonrecommended",
+            Severity::Info,
+            Subject::MtlMaterial(0),
+            1,
+        )));
+
+        let set = materials(vec![material(
+            "m",
+            vec![state("alphablend", 1), state("zwrite", 0)],
+        )]);
+        let findings = check_materials(&set);
+        assert!(
+            !findings
+                .iter()
+                .any(|finding| finding.code == "mtl_state_nonrecommended")
+        );
+
         let set = materials(vec![material("m", vec![state("shadowcaster", 1)])]);
         let findings = check_materials(&set);
         assert!(findings.contains(&finding(
@@ -900,6 +956,16 @@ mod tests {
                 .iter()
                 .all(|finding| finding.severity < Severity::Error)
         );
+
+        let mut empty = load(CAP);
+        empty.meshes[0].faces.clear();
+        let findings = check_bundle(&empty, &set(CAP_MTL));
+        assert!(findings.contains(&finding(
+            "model_mesh_empty",
+            Severity::Warning,
+            Subject::Mesh(0),
+            1,
+        )));
 
         let mut model = load(CAP);
         model.materials[0] = "nope".to_owned();
