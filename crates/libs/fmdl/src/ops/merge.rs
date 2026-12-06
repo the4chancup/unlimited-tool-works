@@ -564,4 +564,44 @@ mod tests {
         crate::ops::antiblur::encode(&mut merged).unwrap();
         assert_eq!(merged, before);
     }
+
+    // Shared bones come in different orders and part 1 lists a new child
+    // before its new parent: every merged bone's parent must resolve to
+    // the right unioned bone, and the second mesh's bone group must be
+    // remapped through the same map.
+    #[test]
+    fn parents_remap_across_reordered_shared_bones() {
+        let mut first = part(&[("root", None), ("shared", Some(0))]);
+        first.meshes[0].bone_group = vec![0, 1];
+        // Part 1's order: new_child, shared, new_parent, root — the child
+        // precedes its parent, and `shared` sits at a different index.
+        let mut second = part(&[
+            ("new_child", Some(2)),
+            ("shared", Some(3)),
+            ("new_parent", None),
+            ("root", None),
+        ]);
+        second.meshes[0].bone_group = vec![0, 1, 2, 3];
+
+        let merged = merge(&[first, second]).unwrap();
+        assert_eq!(
+            merged
+                .bones
+                .iter()
+                .map(|bone| bone.name.as_str())
+                .collect::<Vec<_>>(),
+            ["root", "shared", "new_child", "new_parent"]
+        );
+        let parent_name = |index: usize| {
+            merged.bones[index]
+                .parent
+                .map(|parent| merged.bones[parent].name.as_str())
+        };
+        assert_eq!(parent_name(0), None);
+        assert_eq!(parent_name(1), Some("root"));
+        assert_eq!(parent_name(2), Some("new_parent"));
+        assert_eq!(parent_name(3), None);
+        assert_eq!(merged.meshes[0].bone_group, vec![0, 1]);
+        assert_eq!(merged.meshes[1].bone_group, vec![2, 1, 3, 0]);
+    }
 }
