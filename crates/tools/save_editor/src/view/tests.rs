@@ -144,6 +144,38 @@ fn fixture(version: PesVersion, test: &str) -> PathBuf {
     path
 }
 
+/// The 25 ability stats' labels as a PES 2021 save names them, in the
+/// game's order (`ABILITY_STATS`' order under `stat_name(PesVersion::
+/// Pes21, _)`, spelled out): a lookup names the stat literally so the
+/// test fails when the drawn name drifts from the game's.
+const PES21_STATS: [&str; 25] = [
+    "Offensive Awareness",
+    "Ball Control",
+    "Dribbling",
+    "Low Pass",
+    "Lofted Pass",
+    "Finishing",
+    "Place Kicking",
+    "Curl",
+    "Heading",
+    "Defensive Awareness",
+    "Ball Winning",
+    "Kicking Power",
+    "Speed",
+    "Acceleration",
+    "Balance",
+    "Physical Contact",
+    "Jump",
+    "GK Awareness",
+    "GK Catching",
+    "GK Clearing",
+    "GK Reflexes",
+    "GK Reach",
+    "Stamina",
+    "Tight Possession",
+    "Aggression",
+];
+
 /// Opens `path` again over `view`'s open save: the open itself is the
 /// step under test, and the new session's revision differs.
 fn open_again(view: &mut SaveView, path: &Path) {

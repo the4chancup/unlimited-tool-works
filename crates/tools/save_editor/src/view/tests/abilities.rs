@@ -288,13 +288,17 @@ fn version_gated_controls_are_disabled_in_place_with_their_first_version() {
     // Presentation pair's half of the scenario lives on the Appearance
     // screen's test):
     // the same player on PES 17 (no hand stored) and PES 21 (stored), the
-    // Left | Right toggle in the same span, disabled with the `PES NN+`
+    // Left | Right toggle in the same place in its panel, disabled with the `PES NN+`
     // tooltip on 17, Right held as on every save without the field.
     let bounds_of = |version: PesVersion, test: &str| {
         let path = fixture(version, test);
         let mut view = SaveView::new();
         view.open(&path);
         let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+        // The columns' widths settle over the first frames.
+        for _ in 0..3 {
+            window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        }
         let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
         let sides = right_of_label(&nodes, "Stronger hand", Role::Button);
         assert_eq!(sides.len(), 2, "the hand is two choices");
@@ -309,7 +313,7 @@ fn version_gated_controls_are_disabled_in_place_with_their_first_version() {
     };
     let (mut view17, mut window17, nodes17, shapes17, hand17) =
         bounds_of(PesVersion::Pes17, "gated_17");
-    let (_view21, _window21, nodes21, shapes21, hand21) = bounds_of(PesVersion::Pes21, "gated_21");
+    let (_view21, window21, nodes21, shapes21, hand21) = bounds_of(PesVersion::Pes21, "gated_21");
 
     let sides17 = right_of_label(&nodes17, "Stronger hand", Role::Button);
     assert!(
@@ -349,7 +353,11 @@ fn version_gated_controls_are_disabled_in_place_with_their_first_version() {
         "the label's hover names the same first version"
     );
 
-    // Enabled on PES 21, the toggle in the same span as its PES 17 stand-in.
+    // Enabled on PES 21, the toggle in the same place in its panel as its
+    // PES 17 stand-in: the Main stats panels differ in width (the Ability
+    // stats column's wider labels on PES 2021 leave them narrower), so
+    // each span is read against its own panel — the same left edge and
+    // the same gap to the panel's right edge.
     assert!(
         !control_right_of(&nodes21, "Stronger hand").is_disabled(),
         "Stronger hand is enabled on PES 21"
@@ -359,7 +367,21 @@ fn version_gated_controls_are_disabled_in_place_with_their_first_version() {
         text_color,
         "the stored hand's label paints the normal text colour"
     );
-    assert_eq!(hand17, hand21, "the Stronger hand control's span");
+    let in_panel = |hand: (f64, f64, f64, f64), panel: egui::Rect| {
+        (
+            hand.0 - f64::from(panel.min.x),
+            f64::from(panel.max.x) - hand.1,
+        )
+    };
+    let panel17 = group_frame(&window17, &nodes17, &shapes17, "Main stats");
+    let panel21 = group_frame(&window21, &nodes21, &shapes21, "Main stats");
+    let (left17, right17) = in_panel(hand17, panel17);
+    let (left21, right21) = in_panel(hand21, panel21);
+    assert!(
+        (left17 - left21).abs() <= 0.5 && (right17 - right21).abs() <= 0.5,
+        "the Stronger hand control stands in the same place in its panel \
+         ({hand17:?} in {panel17:?}, {hand21:?} in {panel21:?})"
+    );
 }
 
 // A stat the version lacks shows `-`, disabled, its tooltip naming the first
@@ -544,13 +566,9 @@ fn the_stats_fill_one_column_in_the_games_order() {
             .bounds()
             .expect("bounds")
     };
-    let labels: Vec<String> = pes_savefile::interchange::team_toml::labels::ABILITY_STATS
-        .iter()
-        .map(|name| pes_savefile::interchange::team_toml::labels::title_case(name))
-        .collect();
-    let x0 = at(&labels[0]).x0;
+    let x0 = at(PES21_STATS[0]).x0;
     let mut top = f64::MIN;
-    for label in &labels {
+    for label in PES21_STATS {
         let bounds = at(label);
         assert!(
             (bounds.x0 - x0).abs() < 1.0,
@@ -591,7 +609,7 @@ fn the_stats_are_named_as_the_saves_game_names_them() {
 // The ability stats' labels stand left-aligned in one column: every
 // label's left edge at the label cell's, the cell padding (6) in from the
 // panel's title, a short label (Jump) at the same x as a long one
-// (Defensive Prowess). Every box starts at one x, 20 points after the
+// (Defensive Awareness). Every box starts at one x, 20 points after the
 // widest label's right edge, and each label is centred on its box's row.
 #[test]
 fn the_stats_labels_start_at_one_x_and_their_boxes_at_another() {
@@ -600,25 +618,21 @@ fn the_stats_labels_start_at_one_x_and_their_boxes_at_another() {
     view.open(&path);
     let mut window = Headless::sized(DEFAULT_PANE.x, DEFAULT_PANE.y);
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let labels: Vec<String> = pes_savefile::interchange::team_toml::labels::ABILITY_STATS
-        .iter()
-        .map(|name| pes_savefile::interchange::team_toml::labels::title_case(name))
-        .collect();
     let title = label_bounds(&nodes, "Ability stats").x0;
     let cell_left = title + 6.0;
     let jump = label_bounds(&nodes, "Jump");
-    let defensive = label_bounds(&nodes, "Defensive Prowess");
+    let defensive = label_bounds(&nodes, "Defensive Awareness");
     assert!(
         jump.x1 - jump.x0 < defensive.x1 - defensive.x0,
         "premise: Jump is the shorter label ({jump:?} vs {defensive:?})"
     );
     assert!(
         (jump.x0 - defensive.x0).abs() <= 0.5,
-        "Jump starts where Defensive Prowess does ({} vs {})",
+        "Jump starts where Defensive Awareness does ({} vs {})",
         jump.x0,
         defensive.x0
     );
-    let widest = labels
+    let widest = PES21_STATS
         .iter()
         .map(|label| {
             let bounds = label_bounds(&nodes, label);
@@ -626,7 +640,7 @@ fn the_stats_labels_start_at_one_x_and_their_boxes_at_another() {
         })
         .fold(f64::MIN, f64::max);
     let box_left = cell_left + widest + 20.0;
-    for label in &labels {
+    for label in PES21_STATS {
         let bounds = label_bounds(&nodes, label);
         let field = right_of_label(&nodes, label, Role::SpinButton)
             .first()
@@ -662,13 +676,9 @@ fn the_stats_rows_stand_24_apart() {
         window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     }
     let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let labels: Vec<String> = pes_savefile::interchange::team_toml::labels::ABILITY_STATS
-        .iter()
-        .map(|name| pes_savefile::interchange::team_toml::labels::title_case(name))
-        .collect();
-    for pair in labels.windows(2) {
-        let upper = label_bounds(&nodes, &pair[0]).y0;
-        let lower = label_bounds(&nodes, &pair[1]).y0;
+    for pair in PES21_STATS.windows(2) {
+        let upper = label_bounds(&nodes, pair[0]).y0;
+        let lower = label_bounds(&nodes, pair[1]).y0;
         assert!(
             (lower - upper - 24.0).abs() <= 0.5,
             "{} stands 24 below {}, not {}",
@@ -761,6 +771,10 @@ fn the_positions_grid_draws_five_centered_rows_with_the_registered_outlined() {
     let mut view = SaveView::new();
     view.open(&path);
     let mut window = Headless::sized(DEFAULT_PANE.x, 800.0);
+    // The columns' widths settle over the first frames: measure after them.
+    for _ in 0..3 {
+        window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    }
     let (_, nodes, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
 
     // The five rows in the pitch's order, each on its own y, x order as
