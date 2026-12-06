@@ -335,11 +335,9 @@ GUARDS = {
     "swe": ("A round that read less than its surface, taken for a full review.", False, [
         (3, "a surface past the reviewer's window is split, and a report's first lines are "
             "read before ruling")]),
-    "argon": ("A round ended by a command it may not run, read as a clean round.", False, [
-        (2, "duck.py refuses a Neon brief naming a git, cargo, just or python command in "
-            "backticks"),
-        (3, "a Neon brief names no command to run, even as a description: a diff it "
-            "needs is a file in its folder")]),
+    "argon": ("A round that read less than its surface, taken for a full review.", False, [
+        (3, "the files no read named are counted from the round's events before ruling"),
+        (3, "a surface is split into module groups a round can read whole")]),
     "astra": ("A round blocked from reading, taken for a review.", False, [
         (3, "a report's first lines are read before ruling")]),
     "unit": ("A test that hangs, or asserts nothing.", False, [
