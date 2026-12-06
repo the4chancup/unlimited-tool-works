@@ -26,7 +26,8 @@ use crate::schema::fields::{PlayerField, PlayerText};
 use crate::schema::ingame_face::{FaceLayout, IngameFaceField};
 use crate::schema::schema_for;
 
-pub use keys::{KeySpec, KeyTable, Kind, SettingKey};
+pub(crate) use keys::KeyTable;
+pub use keys::{KeySpec, Kind, SettingKey};
 
 /// The player-name setting: `true` in TOML derives from the folder, a string
 /// is written as is, absent leaves the savefile name untouched.
@@ -455,9 +456,9 @@ pub struct IngameFaceSettings {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NarrowedValue {
     /// The key's dotted TOML path in the file that holds it
-    /// (`appearance.motion.dribbling` in `settings.toml`,
-    /// `face.facial_hair_type` in `ingame_face.toml`; a top-level key is just
-    /// its name).
+    /// (`appearance.motion.hunching_dribbling` in `settings.toml`,
+    /// `face.facial_hair_type` in `ingame_face.toml`; a top-level key is
+    /// just its name).
     pub key: String,
     /// The value as the file wrote it: its TOML text (`7` a number,
     /// `"custom"` a label's name with its quotes; a one-based motion's
@@ -474,7 +475,9 @@ pub struct NarrowedValue {
 pub struct RefusedValue {
     /// The key's dotted TOML path, as `NarrowedValue::key`.
     pub key: String,
-    /// The stored value, as `SettingsError::OutOfRange::value` reports it.
+    /// The stored value as `SettingsError::OutOfRange::value` reports it:
+    /// the number in the file's units for a numeric key, the stored number
+    /// for a `Mapped`, `Labels` or `Bool` key.
     pub value: i64,
     /// The key's widest range as the file would write it ("0 to 162").
     pub range: String,
@@ -1295,8 +1298,8 @@ pub(crate) enum Ownership {
     /// A setting authored in `settings.toml` or `ingame_face.toml`.
     Settings,
     /// Written by Studio's own tools, never authored in either file: the
-    /// compiler's model ids, edit flags and base copy, and the Save editor's
-    /// strip of the appearance id.
+    /// player's edit flags, its base copy (`BaseCopy`, `BaseCopyId`), and
+    /// the appearance id the compile resolves.
     CompilerOwned,
     /// Gameplay data neither file carries.
     Gameplay,
