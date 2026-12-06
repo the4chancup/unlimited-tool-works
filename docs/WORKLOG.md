@@ -110,7 +110,7 @@ One line per piece of work in flight; the items below hold the detail.
   ran once through it as the "before" of `LEAN/save_editor`.
 - The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
   `backtest` replayed a day's windows through Claude Opus and SWE-2.1 XHigh, both scored,
-  and `live`, the loop, runs on the lead's session, on SWE-2.1 alone since 2026-11-28;
+  and `live`, the loop, runs on the lead's session, on both models again since 2026-12-06;
   its review round `S1live` is ruled and fixed. `handovergate`, a gate holding the lead's
   calls after a compaction until the handover is read, ended its review loop and waits for
   the push yes; `launchcheck` and `barecommit`, a check before each launch and a refusal of a
@@ -1660,9 +1660,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         and R14 were skipped once R8 showed none. So the skin is read at startup, from `dt00` alone, before the
         other CPKs are attached. The install's own CPKs settle the rest: the cup's title screen
         (`4cc_10_seasonal.cpk`) shows over `dt00`'s and `dt11`'s copies (different sizes, checked), so a listed
-        CPK wins for files read later. The plan's "The install's tree" now says so. Open: which files are read
-        at startup (`questions.html` `startup-files`), and the order among `Data/`'s CPKs and among the listed
-        ones, untested
+        CPK wins for files read later. The plan's "The install's tree" now says so. Among the listed CPKs,
+        `DpFileList.bin`'s order decides, and by convention it lists them by number (the maintainer, 2026-12-06,
+        DECISIONS). Open: which files are read at startup (`questions.html` `startup-files`); the order among
+        `Data/`'s CPKs is the maintainer's word, untested in game
 15. [x] **CP1122** The checkpoints of 2026-11-22. The one on `f51c570a` left eight mutants alive, whose
     tests landed (merge `36458a20`). The one on `625e7147` passed its gates and ran every
     mutant, yet left the gate at `fc6e8cf0`, as `f51c570a`'s had. Neither was
@@ -1909,7 +1910,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       - [x] **drag** a block of cells dragged with the real pointer in the built window, left over from
         `look7`: seen on 2026-12-04, the block selected while held and after
       - [~] **try** a build for the maintainer to try the screen on, with a card on the tasks page that asks for
-        the small changes they have in mind (`maintainer/tasks.html#squad-screen`): waits on the maintainer
+        the small changes they have in mind (`maintainer/tasks.html#squad-screen`): waits on the maintainer.
+        The build is `tasks_build/UTW-3d0a6d0e.exe` since 2026-12-06
+      - [~] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
+        the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
+        frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid
+        the team Gameplan had selected. Fix: `squad::show` stops after the title once Squad is left, writing the
+        text being typed first. Tests: each exit from Squad shows its screen and row; every segment pressed from
+        every other is held (the class: a screen drawn after the toggle undoing the press); a typed value is
+        written when Squad is left. Review: a SWE-2.1 loop, then one Neon round (shipped code, Tier 2)
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
@@ -2375,9 +2384,9 @@ and no phase closes with one outstanding.
     shared items were written once and marked, about $0.25 a window. The loop runs since
     2026-11-27 18:34 on the lead's session: `~/.claude/tools/overseer_live.py <session>
     --work 4cc-studio-temp/overseer_live --worklog docs/WORKLOG.md`, detached, log
-    `.tmp/overseer_live.log`. Since 2026-11-28 it runs SWE-2.1 alone (`--models swe21x`,
-    no Opus verdict and no merge; log `.tmp/overseer_live_swe.log`), until the maintainer
-    says otherwise; the SWE-2.1 overseer still reads Opus's last "## Sent" list. Its prompts are `overseer_prompt.md` (the backtest's, uncapped,
+    `.tmp/overseer_live.log`. From 2026-11-28 it ran SWE-2.1 alone (`--models swe21x`,
+    no Opus verdict and no merge); since 2026-12-06 it runs both again (the maintainer), its
+    log still `.tmp/overseer_live_swe.log`. Its prompts are `overseer_prompt.md` (the backtest's, uncapped,
     with the other model's "## Sent" list as `other_sent.md`) and `overseer_merge_prompt.md`
     beside it. The ledgers and the waiting note are in `~/.claude/overseer/<session>/`, and the
     PreToolUse hook `overseer_notes.py` shows the note once, at the lead's next tool call
@@ -8629,15 +8638,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       briefs `.tmp/rel003_<part>.md` in the worktree `4cc-studio-temp/review_rel003` at
       `79817b80` (the generator `.tmp/rel003/make_briefs.py`). Round `C1` on SWE-2.1 High
       first, then one Astra round per part (a model that wrote none of the code), each part
-      looping by the round rule; rulings in `.tmp/rulings_rel003.md`. The Astra rounds take
-      two routes (the maintainer, 2026-12-03): `C1a`, `C1c`, `C1d`, `C1e` and `C1f`, which
-      write what the game or a save reads or what the maintainer debugs from, run through
-      Codex (`--reviewer astra`); `C1b`, `C1g` and `C1h`'s two parts through Devin
-      (`--reviewer astra-devin`). Their briefs come from two scripts run over a fresh detached
-      worktree at main's HEAD, with the parts `shell widgets save_editor_src save_editor_tests`:
-      `python .tmp/rel003/write_diffs.py <worktree> <parts>`, then `python
-      .tmp/rel003/make_briefs.py <worktree> <commit> <parts> --devin`, which writes
-      `.tmp/astra_devin_<part>.md` there:
+      looping by the round rule; rulings in `.tmp/rulings_rel003.md`. Every Astra round runs
+      on Codex (`--reviewer astra`): `C1b`, `C1g` and `C1h`'s two parts, put on Astra through Devin on
+      2026-12-03, came back to Codex on 2026-12-06 (the maintainer: that route is a last resort for a
+      tight deadline). Their briefs come from two scripts run over a fresh detached worktree at main's
+      HEAD, with the parts `shell widgets save_editor_src save_editor_tests`: `python
+      .tmp/rel003/write_diffs.py <worktree> <parts>`, then `python .tmp/rel003/make_briefs.py <worktree>
+      <commit> <parts> --astra`, which writes `.tmp/astra_<part>.md` there. The four are written
+      (2026-12-06, `4cc-studio-temp/review_rel003` at `3d0a6d0e1`) and run one per Codex window, a wrong
+      result's cost first: `save_editor_src` (running since 2026-12-06), then `save_editor_tests`,
+      `widgets`, `shell`; written again first if their crates' code has moved since:
       - [x] `C1a` sessions: the window's sessions, the crash monitor, Report a problem.
         Ruled 2026-12-03 (`.tmp/rulings_rel003.md`): 3 accepted and fixed (`fixc1ab`), so its SWE-2 loop
         ended
@@ -8698,7 +8708,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         slice (`C1g-1` the picker's hex comment names the three spellings, `C1g-2` the
         Abilities help no longer lists what a tier reads, `C1g-4` a group Make reads each
         team once per click, `C1g-5` an R, G or B edit through grey keeps the chosen hue),
-        then its Astra round on the Devin route
+        then its Astra round on Codex
         - [x] `fixc1g` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
           (`63f981a7`). The lead cut a help sentence its brief had dictated, which repeated
           the one before, and made the test's teams alternate
@@ -8709,11 +8719,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           context, calling its review partial with most view files unread; resumed on the
           same session, it read the whole map (and every Devin run's note now says a summary
           is not the end of the task). Ruled 2026-12-03: one nit, fixed in `fixp1ab`, none
-          accepted, so its SWE-2 loop ends; its Astra round next, on the Devin route
+          accepted, so its SWE-2 loop ends
+          - [~] **A1ha** its Astra round on Codex (`.tmp/astra_save_editor_src.md` in
+            `4cc-studio-temp/review_rel003`, at `3d0a6d0e1`): ran 2026-12-06, 3 concerns, to be ruled
         - [~] `C1hb` the tests. Ruled 2026-12-03: 2 accepted, so its SWE-2 loop ends; next a
           fix slice (`C1hb-2` a formation picture carries the active ruleset's medal
           outlines; `C1hb-3` the floating windows open against a larger window's edges),
-          then its Astra round on the Devin route
+          then its Astra round on Codex
           - [x] `fixc1hb` the fix slice: SWE-2 Flash, landed first time, merged 2026-12-03
             (`01e8f765`)
   - [x] **check** The checkpoint over the fix slices and the text pass: passed 2026-12-03 at
@@ -8984,6 +8996,23 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- [ ] open 2026-12-06 — **CLOSEFLASH** the window flashes white as it closes, on the dark theme too (the
+  maintainer): it should flash black at least, the theme's background at best. Cause not looked for yet
+- [~] open 2026-12-06 — **USAGEFB** the watcher printed a stale reading as current: with the API refusing a read
+  (HTTP 429), `usage_now.py` fell back on a status-line record from before the weekly window reset. Fixed in
+  claude-config-share `69d0513`: the fallback drops a window whose reset has passed, and fails the read when
+  none is left; the fix and two wrong versions (no filter, the comparison inverted) run by
+  `.tmp/lead/usage_fallback_check.py`, both wrong ones red. The record was stale because only the status line
+  wrote it, and Devin Desktop runs none. `f8d913e` saved every good read there too, which limited no request
+  and was taken out again: the cause of the refusals is that `usage_now.py` asked the endpoint on every call
+  (each watcher's every few minutes), beside devin-patches' quota status bar, whose Devin windows share one
+  request every few minutes through `devin-patches-claude-quota.json` in the temp folder because frequent
+  requests are refused. Since `7508012` it reads that shared answer while it is current and asks the endpoint
+  only when it is not (Devin Desktop closed); `.tmp/lead/usage_shared_check.py` counts the requests: none for
+  a current answer, one for one past due or empty, one in every case on the version before
+  - [~] **review** a SWE-2.1 review loop over `69d0513`, `f8d913e` and `7508012`, with `48f8f91` (the watcher's
+    docstring line) (the maintainer, 2026-12-06: a loop, not the one round of a tool's change). Round
+    `S1usagefb` running in `claude-config-share-temp/review_usagefb` (brief and findings `.tmp/usagefb_s1.*`)
 - [x] resolved (2026-12-05) — **PUSH1205** main's commits from `a0ea5b2a1` to `e85a735a7` (23) went up under the
   maintainer's push yes of 2026-12-05, once the checkpoint over `e85a735a7` passed with its Linux gates
   (`a0ea5b2a1..e85a735a7`). Commits after it wait for the next yes: main from `605530a63` on, and claude-config-share's

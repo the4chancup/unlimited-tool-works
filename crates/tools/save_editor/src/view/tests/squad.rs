@@ -240,6 +240,69 @@ fn leaving_squad_restores_all_teams_when_it_stood_there() {
     );
 }
 
+// From Squad, each other segment shows its own screen: Gameplan the shown
+// team's, its row selected; Stats and Appearance the active cell's player's.
+// SE-GUI-94
+#[test]
+fn leaving_squad_shows_the_segment_pressed() {
+    let path = fixture(PesVersion::Pes21, "squad_leave_each");
+    for (label, selected) in [
+        ("Stats", Selection::Player(722, 4)),
+        ("Appearance", Selection::Player(722, 4)),
+        ("Gameplan", Selection::Team(722)),
+    ] {
+        let mut view = SaveView::new();
+        view.open(&path);
+        view.selected = Some(Selection::Player(722, 4));
+        let mut window = Headless::new();
+        press_squad(&mut window, &mut view);
+        press_segment(&mut window, &mut view, label);
+        let nodes = draw(&mut window, &mut view);
+        assert_eq!(
+            segment(&nodes, label).toggled(),
+            Some(accesskit::Toggled::True),
+            "{label} pressed on Squad: {label} is held"
+        );
+        assert_eq!(
+            view.selected,
+            Some(selected),
+            "{label} pressed on Squad: the row selected"
+        );
+    }
+}
+
+// Every segment pressed from every other is the one held on the next frame:
+// a screen drawn after the toggle in the press's frame must not undo it.
+#[test]
+fn every_segment_pressed_from_another_is_held() {
+    let path = fixture(PesVersion::Pes21, "toggle_each_pair");
+    let segments = ["Stats", "Appearance", "Gameplan", "Squad"];
+    for from in segments {
+        for to in segments.into_iter().filter(|&to| to != from) {
+            let mut view = SaveView::new();
+            view.open(&path);
+            view.selected = Some(Selection::Player(722, 4));
+            let mut window = Headless::new();
+            if from != "Stats" {
+                press_segment(&mut window, &mut view, from);
+            }
+            let nodes = draw(&mut window, &mut view);
+            assert_eq!(
+                segment(&nodes, from).toggled(),
+                Some(accesskit::Toggled::True),
+                "premise: {from} held"
+            );
+            press_segment(&mut window, &mut view, to);
+            let nodes = draw(&mut window, &mut view);
+            assert_eq!(
+                segment(&nodes, to).toggled(),
+                Some(accesskit::Toggled::True),
+                "{to} pressed on {from}: {to} is held"
+            );
+        }
+    }
+}
+
 // The selector on /e/ instead, its 71701 selected: Squad, /f/ picked,
 // Stats clicked — the selector keeps /f/, the team the table showed.
 // SE-GUI-94
