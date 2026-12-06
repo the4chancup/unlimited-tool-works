@@ -694,35 +694,55 @@ mod tests {
     /// slice plus the keys' fields, which is what the export carries.
     #[test]
     fn a_field_is_aesthetics_exactly_when_the_copy_or_a_key_carries_it() {
-        let schema = schema_for(PesVersion::Pes21);
-        let a = player(PesVersion::Pes21, 70101);
-        for (field, _, width) in crate::codec::runs(schema.player) {
-            let old = a.get(field).expect("covered");
-            let new = if old == 0 { 1 } else { 0 };
-            assert!(width == 32 || new < (1u32 << width), "{field:?}");
-            let mut b = a.clone();
-            b.set(field, new).expect("fits");
-            let diffs = compare_players(&a, &b, schema).expect("compares");
-            assert_eq!(diffs, [PlayerDiff::Field { field, old, new }], "{field:?}");
-            let mut c = a.clone();
-            crate::test_support::copy_appearance(&mut c, &b);
-            // The appearance id is the appearance block's, but a copied
-            // look keeps the target's own id, so the copy leaves it.
-            let moved = field == PlayerField::AppearanceId
-                || c.get(field).expect("covered") == new
-                || SettingKey::ALL
-                    .iter()
-                    .any(|key| key.source() == Source::Player(field));
-            assert_eq!(
-                diffs
-                    .first()
-                    .is_some_and(|d| d.scope() == DiffScope::Aesthetics),
-                moved,
-                "{field:?}"
-            );
+        for version in PesVersion::ALL {
+            let schema = schema_for(version);
+            let a = player(version, 70101);
+            // The comparator's walk: the player record's runs, then the
+            // separate appearance record's on PES 15/16 (its `Id` repeat
+            // skipped), so a field only an older version stores is checked.
+            let mut fields: Vec<(PlayerField, u32, u32)> = codec::runs(schema.player).collect();
+            if let Some((_, appearance)) = &schema.appearance {
+                fields.extend(
+                    codec::runs(appearance).filter(|(field, _, _)| !schema.player.has(*field)),
+                );
+            }
+            for (field, _, width) in fields {
+                let old = a.get(field).expect("covered");
+                let new = if old == 0 { 1 } else { 0 };
+                assert!(
+                    width == 32 || new < (1u32 << width),
+                    "{version:?} {field:?}"
+                );
+                let mut b = a.clone();
+                b.set(field, new).expect("fits");
+                let diffs = compare_players(&a, &b, schema).expect("compares");
+                assert_eq!(
+                    diffs,
+                    [PlayerDiff::Field { field, old, new }],
+                    "{version:?} {field:?}"
+                );
+                let mut c = a.clone();
+                crate::test_support::copy_appearance(&mut c, &b);
+                // The appearance id is the appearance block's, but a copied
+                // look keeps the target's own id, so the copy leaves it.
+                let moved = field == PlayerField::AppearanceId
+                    || c.get(field).expect("covered") == new
+                    || SettingKey::ALL
+                        .iter()
+                        .any(|key| key.source() == Source::Player(field));
+                assert_eq!(
+                    diffs
+                        .first()
+                        .is_some_and(|d| d.scope() == DiffScope::Aesthetics),
+                    moved,
+                    "{version:?} {field:?}"
+                );
+            }
         }
 
         // The texts are gameplay.
+        let a = player(PesVersion::Pes21, 70101);
+        let schema = schema_for(PesVersion::Pes21);
         let mut b = a.clone();
         b.name.push('X');
         b.shirt_name.push('X');
