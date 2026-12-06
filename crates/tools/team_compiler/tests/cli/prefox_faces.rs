@@ -137,6 +137,15 @@ pub(crate) fn compile_pes17(
     compile_for(sandbox, 17, name, findings)
 }
 
+/// `compile_pes17` for PES 15.
+pub(crate) fn compile_pes15(
+    sandbox: &Sandbox,
+    name: &str,
+    findings: &[&str],
+) -> BTreeMap<String, Vec<u8>> {
+    compile_for(sandbox, 15, name, findings)
+}
+
 /// `compile_pes17` for PES `version`.
 fn compile_for(
     sandbox: &Sandbox,

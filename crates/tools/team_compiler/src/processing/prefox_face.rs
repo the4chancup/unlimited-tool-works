@@ -31,10 +31,11 @@ use pes_version::{Engine, PesVersion};
 use vtree::ScopePath;
 
 use super::conversion::{
-    ConvertedMaterials, PreFoxConversion, fmdl_for_pre_fox, model_for_pre_fox,
+    ConvertedMaterials, PreFoxConversion, fmdl_for_pre_fox, fox_bundle, model_for_pre_fox,
+    pre_fox_bundle,
 };
 use super::materialize::PackageFiles;
-use super::prefox_split::split_face_model;
+use super::prefox_split::{SplitModel, split_face_model};
 use super::{CompileContext, Finding, TaskFailure, TaskFiles, take};
 use crate::deep::{named_on_folder, relative};
 use crate::face_diff;
@@ -127,6 +128,15 @@ enum FaceSource<'a> {
     /// do over a Common `.model`'s: the FMDL carries its materials, and the set is the
     /// conversion's.
     CommonConversion,
+    /// A hand-split `.model` (`ModelFolder::hand_split`): split and converted at packing
+    /// (`split_face_model`), as a member's model is converted there, its parts named with the
+    /// member's own `.mtl`.
+    SplitMember { material: &'a FileDescriptor },
+    /// A hand-split FMDL, split and converted as it is read, where an unsplit FMDL's
+    /// conversion findings keep their place before the packing loop's: the parts' union
+    /// material set packed as `<stem>.mtl` (`converted_material_name`), as a converted
+    /// model's is.
+    SplitFox(SplitModel),
 }
 
 /// The name a converted model's material set is packed under: `<stem>.mtl`, the stem as the
@@ -414,14 +424,16 @@ fn set_completions(
 /// `None` for a Common `.mtl`, which is the team's Common output's.
 fn packed_material(model: &FaceModel) -> Option<String> {
     match &model.source {
-        FaceSource::Member { material } => (!is_common_file(&material.path)).then(|| {
-            format!(
-                "{}{}",
-                directory_below(&material.path, model.source_path),
-                material.path.name()
-            )
-        }),
-        FaceSource::Converted(_) => Some(format!(
+        FaceSource::Member { material } | FaceSource::SplitMember { material } => {
+            (!is_common_file(&material.path)).then(|| {
+                format!(
+                    "{}{}",
+                    directory_below(&material.path, model.source_path),
+                    material.path.name()
+                )
+            })
+        }
+        FaceSource::Converted(_) | FaceSource::SplitFox(_) => Some(format!(
             "{}{}",
             model.directory,
             converted_material_name(&model.stem)
@@ -683,6 +695,7 @@ fn face_contents(
                         continue;
                     }
                     packed_here.push(key);
+                    let name = named_on_folder(&file.path, &folder.path);
                     let source = if file.kind == FileKind::Model(ModelFormat::Fmdl) {
                         packed_here.push(vtree::fold_name(&format!(
                             "{directory}{}",
@@ -694,15 +707,31 @@ fn face_contents(
                             .find(|skeleton| vtree::fold_name(path_stem(skeleton)) == path_fold)
                             .map(|skeleton| take(files, skeleton));
                         let bytes = take(files, file);
-                        let conversion = fmdl_for_pre_fox(
-                            &named_on_folder(&file.path, &folder.path),
-                            &bytes,
-                            skeleton.as_deref(),
-                            ctx,
-                            findings,
-                            ConvertedMaterials::Converted,
-                        )?;
-                        FaceSource::Converted(conversion)
+                        if folder.hand_split.contains(&file.path) {
+                            // Split before it is conformed, so the body keeps the body
+                            // skeleton: its findings keep a converted FMDL's place.
+                            FaceSource::SplitFox(split_face_model(
+                                &name,
+                                || fox_bundle(&bytes, skeleton.as_deref()),
+                                bytes.len(),
+                                ctx,
+                                findings,
+                            )?)
+                        } else {
+                            let conversion = fmdl_for_pre_fox(
+                                &name,
+                                &bytes,
+                                skeleton.as_deref(),
+                                ctx,
+                                findings,
+                                ConvertedMaterials::Converted,
+                            )?;
+                            FaceSource::Converted(conversion)
+                        }
+                    } else if folder.hand_split.contains(&file.path) {
+                        FaceSource::SplitMember {
+                            material: material_of(file),
+                        }
                     } else {
                         FaceSource::Member {
                             material: material_of(file),
@@ -857,15 +886,17 @@ fn face_contents(
         .zip(&kits)
         .map(|(model, kit)| {
             let (directory, name) = match &model.source {
-                FaceSource::Member { material } if is_common_file(&material.path) => {
+                FaceSource::Member { material } | FaceSource::SplitMember { material }
+                    if is_common_file(&material.path) =>
+                {
                     let (directory, name) = texture_lookup::split(below_common(&material.path));
                     (format!("{common_directory}{directory}"), name.to_owned())
                 }
-                FaceSource::Member { material } => (
+                FaceSource::Member { material } | FaceSource::SplitMember { material } => (
                     format!("./{}", directory_below(&material.path, model.source_path)),
                     material.path.name().to_owned(),
                 ),
-                FaceSource::Converted(_) => (
+                FaceSource::Converted(_) | FaceSource::SplitFox(_) => (
                     format!("./{}", model.directory),
                     converted_material_name(&model.stem),
                 ),
@@ -949,7 +980,7 @@ fn face_contents(
             model.directory,
             converted_material_name(&model.stem)
         );
-        let (bytes, member_material) = match model.source {
+        let (bytes, split) = match model.source {
             FaceSource::Member { material } => {
                 let source = take(files, model.file);
                 let mtl = files.get(&material.path).expect(
@@ -964,7 +995,7 @@ fn face_contents(
                     findings,
                     ConvertedMaterials::Converted,
                 )?;
-                (bytes, Some(material))
+                (bytes, None)
             }
             FaceSource::Converted(PreFoxConversion {
                 model: converted,
@@ -986,29 +1017,50 @@ fn face_contents(
                 )?;
                 (converted, None)
             }
+            FaceSource::SplitMember { material } => {
+                // A member's `.model`, split before it is conformed, its parts named with
+                // the member's own `.mtl`, packed below with the face's other `.mtl` files.
+                let source = take(files, model.file);
+                let mtl = files.get(&material.path).expect(
+                    "the face task's files include every `.mtl` a member's model is paired \
+                     with, a Common one too (`TaskKind::files`)",
+                );
+                let split = split_face_model(
+                    &model_name,
+                    || pre_fox_bundle(&source, mtl),
+                    source.len(),
+                    ctx,
+                    findings,
+                )?;
+                (Vec::new(), Some(split))
+            }
+            FaceSource::SplitFox(mut split) => {
+                // The union set the parts carry, packed as a converted model's is.
+                add_environment_map(&mut split.materials, &home.of(""));
+                point_materials(
+                    &mut split.materials,
+                    &places.of(model.source_path, &model.file.path),
+                );
+                point_reserved_kit_stems(&mut split.materials, &common_directory);
+                insert(
+                    &mut contents,
+                    ModelPackage::Face,
+                    converted_material_path.clone(),
+                    split.materials.write(),
+                )?;
+                (Vec::new(), Some(split))
+            }
             FaceSource::CommonConversion => {
                 unreachable!("a converted Common model is a link's, its entry pushed above")
             }
         };
-        if !folder.hand_split.contains(&model.file.path) {
+        let Some(split) = split else {
             if listed {
                 entries.push(entry);
             }
             insert(&mut contents, ModelPackage::Face, packed_path, bytes)?;
             continue;
-        }
-        // A split model's `.mtl` is read in place: a member's is taken below, a converted
-        // model's was packed above.
-        let mtl = match member_material {
-            Some(material) => files.get(&material.path).expect(
-                "the face task's files include every `.mtl` a member's model is paired with, a \
-                 Common one too (`TaskKind::files`)",
-            ),
-            None => contents
-                .get(&converted_material_path)
-                .expect("a converted model's material set is packed above"),
         };
-        let split = split_face_model(&model_name, &bytes, mtl, ctx, findings)?;
         let gloves = [
             ("glove_l", "gloveL", split.glove_l),
             ("glove_r", "gloveR", split.glove_r),
@@ -1021,6 +1073,15 @@ fn face_contents(
                 entries.push(entry.clone());
             }
         }
+        let made: Vec<&str> = gloves
+            .iter()
+            .filter(|(_, _, part)| part.is_some())
+            .map(|(hand, _, _)| *hand)
+            .collect();
+        findings.push((
+            Code::ModelHandSplit,
+            vec![("model", model_name.clone()), ("gloves", made.join(", "))],
+        ));
         for (hand, hand_type, part) in gloves {
             let Some(part) = part else {
                 continue;
