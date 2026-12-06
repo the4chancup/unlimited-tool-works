@@ -514,7 +514,7 @@ mod tests {
     use pes_version::PesVersion;
 
     use super::*;
-    use crate::test_support::{FIXTURES, open, test_salt};
+    use crate::test_support::{FIXTURES, fixture_container, open, test_salt};
 
     #[test]
     fn every_fixture_opens_and_rewrites_byte_for_byte() {
@@ -675,13 +675,18 @@ mod tests {
         file.player_mut(70101).expect("player").basic.age = 33;
         file.player_mut(70101).expect("player").name = "EDITED".to_string();
         file.team_mut(701).expect("team").tactics.set_pieces.captain = 4;
+        let roster_number = file.team(701).expect("team").roster[0].number;
+        let roster_number = roster_number.wrapping_add(1) % 256;
+        file.team_mut(701).expect("team").roster[0].number = roster_number;
 
         let out = file.to_bytes(&test_salt()).expect("the save writes");
         let back = EditFile::from_bytes(&out).expect("the save reopens");
         let player = back.player(70101).expect("player");
         assert_eq!(player.basic.age, 33);
         assert_eq!(player.name, "EDITED");
-        assert_eq!(back.team(701).expect("team").tactics.set_pieces.captain, 4);
+        let team = back.team(701).expect("team");
+        assert_eq!(team.tactics.set_pieces.captain, 4);
+        assert_eq!(team.roster[0].number, roster_number);
         // Every other entry is unchanged.
         for (a, b) in file.players().iter().zip(back.players()) {
             if a.id != 70101 {
@@ -723,6 +728,77 @@ mod tests {
             assert!(
                 ranges.iter().any(|(at, size)| i >= *at && i < at + size),
                 "payload byte {i} changed outside the edited records"
+            );
+        }
+    }
+
+    /// On PES 16 a player's appearance fields live in the separate
+    /// appearance record `appearance_records` maps to by player id, an
+    /// order that need not match the player records'. The fixture keeps
+    /// them in player order, so its first two appearance records are
+    /// swapped (each starts with its player's id, which `from_bytes` maps
+    /// by). The payload diff must sit inside the edited player's record:
+    /// writing by player order would permute the records and still decode,
+    /// but move every diff.
+    #[test]
+    fn an_appearance_edit_lands_on_the_mapped_appearance_record() {
+        let schema = schema_for(PesVersion::Pes16);
+        let (section, appearance) = schema
+            .appearance
+            .as_ref()
+            .expect("PES 16's appearance section");
+        let size = appearance.size;
+        let at = section.offset;
+        let mut container = fixture_container(PesVersion::Pes16);
+        let (head, tail) = container.payload.split_at_mut(at + size);
+        let (first, second) = (&mut head[at..], &mut tail[..size]);
+        let moved = first.to_vec();
+        first.copy_from_slice(second);
+        second.copy_from_slice(&moved);
+        let bytes = container.to_bytes(&test_salt()).expect("container encodes");
+        let mut file = EditFile::from_bytes(&bytes).expect("the swapped save opens");
+        let player_at = file
+            .appearance_records
+            .iter()
+            .enumerate()
+            .find_map(|(i, &record)| (record != i).then_some(i))
+            .expect("a player whose appearance index differs from his");
+        assert_ne!(file.appearance_records[player_at], player_at);
+        let player_id = file.players()[player_at].id;
+        let neck_length = {
+            let player = file.player_mut(player_id).expect("the player");
+            let new = if player.appearance.neck_length == 0 {
+                1
+            } else {
+                0
+            };
+            player.appearance.neck_length = new;
+            new
+        };
+
+        let out = file.to_bytes(&test_salt()).expect("the save writes");
+        let back = EditFile::from_bytes(&out).expect("the save reopens");
+        assert_eq!(
+            back.player(player_id)
+                .expect("the player")
+                .appearance
+                .neck_length,
+            neck_length
+        );
+        // The neck length lives only in the appearance record: the diff
+        // must sit inside the one `appearance_records` maps the player to.
+        let record_at = section.offset + file.appearance_records[player_at] * size;
+        let old_payload = SaveContainer::decrypt(&bytes).expect("decrypt").payload;
+        let new_payload = SaveContainer::decrypt(&out).expect("decrypt").payload;
+        assert_eq!(old_payload.len(), new_payload.len());
+        let diffs: Vec<usize> = (0..old_payload.len())
+            .filter(|&i| old_payload[i] != new_payload[i])
+            .collect();
+        assert!(!diffs.is_empty(), "the edit changed something");
+        for i in diffs {
+            assert!(
+                i >= record_at && i < record_at + size,
+                "payload byte {i} changed outside the edited appearance record"
             );
         }
     }
