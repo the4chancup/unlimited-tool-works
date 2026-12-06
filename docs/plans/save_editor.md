@@ -878,7 +878,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
      So the names read `GK Long Throw`, `Cut Behind & Turn`, `Fox in the Box` and
      `Classic No. 10` (the drafts' `cardName`), where the bare title case drew
      `Gk Long Throw` and `Classic No 10`.
-  3. **Ability stats**, ~25 in one column in the game's order, each label beside its number.
+  3. **Ability stats**, ~25 in one column in PES 2017's Edit screen's order on every version
+     (PES 2020's Tight Possession and Aggression last), each label beside its number.
      Each stat is named as the save's PES version names it, from one per-version table in
      `pes_savefile` that every surface naming a stat reads (this view, the AATF rows, the
      Comparator and the changes lists), so a member reads the names his game shows. Every
@@ -891,10 +892,11 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
      - PES 2020 and 2021: Offensive Awareness, Curl, Acceleration, Balance and Defensive
        Awareness for `attacking_prowess`, `swerve`, `explosive_power`, `body_control` and
        `defensive_prowess`, and GK Awareness, GK Catching, GK Clearing, GK Reflexes and GK
-       Reach for the goalkeeper's five;
-     - PES 2021: Conditioning for `form`.
-     Form is also named in the Main stats' label, the AATF rows' rule column and the Squad
-     screen's column; on a PES 2021 save each of them says Conditioning too.
+       Reach for the goalkeeper's five.
+     PES 2021's screen also calls Form Conditioning, while the Save editor says Form on every
+     version: whether it follows the game there is open (`docs/maintainer/questions.html`,
+     "Form on PES 2021"), since Form is also named in the Main stats' label, whose column of
+     labels it would widen, the AATF rows' rule column and the Squad screen's column.
 
      The labels are left-aligned in one column starting at one x and the numbers in another,
      as General info's are. A short label such as Jump then stands far from its number, which
@@ -4063,12 +4065,12 @@ SE-GUI-97  GIVEN Squad on /gd/, 72210's Speed set to 90 and 72204's to 70
                 the first Cards held heading is clicked THEN 72203's row is first and 72207's
                 second
 SE-GUI-98  GIVEN Squad on /gd/
-           WHEN 72202's GK rating is clicked, 72203's Attacking Prowess Shift+clicked, 88
+           WHEN 72202's GK rating is clicked, 72203's Offensive Awareness Shift+clicked, 88
                 typed and Enter pressed
-           THEN the three players' Attacking Prowess read 88 and every rating in the block C,
+           THEN the three players' Offensive Awareness read 88 and every rating in the block C,
                 the unsaved changes list shows three rows, and one Undo puts all three back to
                 77; WHEN the same block gets A typed and Enter THEN every rating in the block
-                reads A and the Attacking Prowess cells keep their values; WHEN 99 is typed
+                reads A and the Offensive Awareness cells keep their values; WHEN 99 is typed
                 and Escape pressed, or 120 typed and Enter pressed over the same block, THEN
                 nothing changes; WHEN 72205's Speed is clicked, 66 typed and Down pressed THEN 72205's
                 Speed reads 66 and 72206's Speed is the active cell
@@ -4095,13 +4097,13 @@ SE-GUI-101 GIVEN Squad on /gd/, the official ruleset picked, Live AATF on and it
                 AATF off; WHEN 72215's CB rating is set to A and the check returns THEN his Pos
                 cell carries no mark
 SE-GUI-108 GIVEN Squad on /gd/, 72203 holding Heading
-           WHEN 72203's Attacking Prowess is clicked, then 72206's and 72210's names
+           WHEN 72203's Offensive Awareness is clicked, then 72206's and 72210's names
                 Ctrl+clicked
            THEN those three rows' number and name are filled and no other row's, and their
-                Attacking Prowess cells are the selected ones, 72210's the active one; WHEN 88
+                Offensive Awareness cells are the selected ones, 72210's the active one; WHEN 88
                 is typed and Enter pressed THEN the three read 88 and 72204's and 72205's still
                 77, one Undo putting the three back to 77; WHEN Up is pressed THEN 72206's
-                Attacking Prowess is the active cell; WHEN 72210's Heading box is clicked THEN
+                Offensive Awareness is the active cell; WHEN 72210's Heading box is clicked THEN
                 all three hold Heading, one Undo putting each one's own back; WHEN 72215's Speed
                 is clicked THEN no row is filled and 72215's Speed alone is selected; GIVEN the
                 save on All teams, /gd/'s 72210 and 72212 and /e/'s 71701 selected together on
@@ -4110,7 +4112,7 @@ SE-GUI-108 GIVEN Squad on /gd/, 72203 holding Heading
                 THEN the selector reads All teams and the view is titled `2 players`; GIVEN
                 72203's Speed the active cell, WHEN 72206's number is clicked THEN 72206 is
                 selected and his Speed is the active cell, and WHEN his Pos is clicked THEN his
-                Pos is; GIVEN 72203's, 72206's and 72210's Attacking Prowess selected WHEN
+                Pos is; GIVEN 72203's, 72206's and 72210's Offensive Awareness selected WHEN
                 Shift+Right is pressed THEN their cells in the next column are selected too, and
                 no cell in the rows between theirs; GIVEN 72203's and 72206's Age selected WHEN
                 the pointer is dragged from 72206's Age to 72208's Nation THEN 72203's and
