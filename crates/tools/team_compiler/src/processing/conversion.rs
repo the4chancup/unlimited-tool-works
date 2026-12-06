@@ -151,6 +151,23 @@ pub(super) fn model_for_pre_fox(
     Ok(converted.model)
 }
 
+/// `model` written as `.model` bytes after `pes_model`'s check finds no Error in it
+/// (`target_form_failure`), `name` naming it in a failure: `pre_fox_written`'s tail, which
+/// the hand split's per-part writes share.
+pub(super) fn pre_fox_model_written(
+    name: &str,
+    model: &pes_model::model::Model,
+) -> Result<Vec<u8>, TaskFailure> {
+    let fired = pes_model::check::check(model)
+        .into_iter()
+        .map(Fired::pre_fox);
+    target_form_failure(name, fired.collect())?;
+    model
+        .to_file()
+        .and_then(|file| file.write())
+        .map_err(|error| failed(name, error.into()))
+}
+
 /// The model `name` (as its findings name it), `converted` for the PES 15-17 `version`,
 /// written, its materials named as `materials` says, with the conversion's loss findings: the
 /// `.model`, checked by `pes_model`'s check (`target_form_failure`), and the converter's
@@ -173,12 +190,7 @@ fn pre_fox_written(
         ConvertedMaterials::Converted => {}
         ConvertedMaterials::StockCollar => stock_collar_materials(&mut model, version),
     }
-    let fired = pes_model::check::check(&model)
-        .into_iter()
-        .map(Fired::pre_fox);
-    target_form_failure(name, fired.collect())?;
-    let written = model.to_file().and_then(|file| file.write());
-    let model = written.map_err(|error| failed(name, error.into()))?;
+    let model = pre_fox_model_written(name, &model)?;
     let converted = PreFoxConversion {
         model,
         materials: material_set,
@@ -278,7 +290,7 @@ pub(super) fn fmdl_for_fox(
 /// The `.model` `bytes` read, with the `.mtl` `mtl` defining its materials, a kit
 /// stand-in the `.mtl` names read in the game's spelling, so a model converted for
 /// Fox names what the exes substitute.
-fn pre_fox_bundle(bytes: &[u8], mtl: &[u8]) -> anyhow::Result<NativeModelBundle> {
+pub(super) fn pre_fox_bundle(bytes: &[u8], mtl: &[u8]) -> anyhow::Result<NativeModelBundle> {
     let model = pes_model::model::Model::from_file(&PreFoxModel::read(bytes)?)?;
     let mut mtl = MaterialSet::read(mtl)?;
     pes_model::ops::paths::rewrite_texture_paths(&mut mtl, |path| {
@@ -294,7 +306,10 @@ fn pre_fox_bundle(bytes: &[u8], mtl: &[u8]) -> anyhow::Result<NativeModelBundle>
 /// (`paths::export_fmdl_directory`), so the conversion sees the long form alone and a
 /// `.mtl` written from it names what the long spelling would; a kit stand-in's file
 /// name is read in the game's spelling in the same pass.
-fn fox_bundle(bytes: &[u8], skeleton: Option<&[u8]>) -> anyhow::Result<NativeModelBundle> {
+pub(super) fn fox_bundle(
+    bytes: &[u8],
+    skeleton: Option<&[u8]>,
+) -> anyhow::Result<NativeModelBundle> {
     let mut model = fmdl::Model::from_file(&fmdl::FmdlFile::read(bytes)?)?;
     for material in &mut model.materials {
         for (_, texture) in &mut material.textures {
@@ -403,7 +418,7 @@ fn stock_collar_fox_materials(model: &mut fmdl::Model) -> anyhow::Result<()> {
 
 /// `model_conversion_failed` for the model `name` (as its findings name it), carrying
 /// `error`'s chain.
-fn failed(name: &str, error: anyhow::Error) -> TaskFailure {
+pub(super) fn failed(name: &str, error: anyhow::Error) -> TaskFailure {
     TaskFailure {
         code: Code::ModelConversionFailed,
         context: vec![("model", name.to_owned()), ("error", format!("{error:#}"))],
@@ -452,7 +467,7 @@ fn target_form_failure(name: &str, fired: Vec<Fired>) -> Result<(), TaskFailure>
 /// `native_field_dropped` of the Fox mesh flag a `.mtl` cannot express, `no_shadow_cast`, is
 /// `mesh_flags_dropped`, a Warning: the mesh casts a shadow where the source did not. `None`
 /// for a code `model_convert::loss` does not document.
-fn reported(name: &str, loss: &loss::Finding) -> Option<Finding> {
+pub(super) fn reported(name: &str, loss: &loss::Finding) -> Option<Finding> {
     let (code, detail_key) = match loss.code {
         "bone_matrix_unknown" => (Code::BoneMatrixUnknown, Some("name")),
         "bone_slot_dropped" => (Code::BoneSlotDropped, Some("count")),
