@@ -940,7 +940,7 @@ fn a_range_run_writes_one_picture_per_team_and_reports_it() {
         assert_eq!(files_so_far(&folder), written, "after frame {frame}");
     }
     let nodes = scene.range_nodes();
-    assert_folder_under(&nodes, "3 pictures written, they are here:", &folder);
+    assert_folder_under(&nodes, "3 pictures written to:", &folder);
     assert!(has_button(&nodes, "Open folder"));
     let mut expected: Vec<String> = teams.iter().map(|id| scene.file_name(*id)).collect();
     expected.sort_unstable();
@@ -977,7 +977,7 @@ fn a_range_run_with_the_settings_box_writes_the_settings_pictures() {
         scene.draw();
     }
     let nodes = scene.range_nodes();
-    assert_folder_under(&nodes, "3 pictures written, they are here:", &folder);
+    assert_folder_under(&nodes, "3 pictures written to:", &folder);
     assert_eq!(
         png_size(&folder.join(scene.file_name(LAST))),
         (ONE_COLUMN.0 + 12 + 240, ONE_COLUMN.1 + 30),
@@ -1014,11 +1014,7 @@ fn stop_ends_the_run_with_the_pictures_written_so_far() {
         "Stop pressed on the fourth frame"
     );
     let nodes = scene.range_nodes();
-    assert_folder_under(
-        &nodes,
-        "Stopped after 2 of 3 pictures, they are here:",
-        &kept,
-    );
+    assert_folder_under(&nodes, "Stopped after 2 of 3 pictures, written to:", &kept);
     assert!(has_button(&nodes, "Open folder"));
     assert!(has_button(&nodes, "Close"));
     let mut expected = [scene.file_name(FIRST), scene.file_name(MIDDLE)];
@@ -1156,7 +1152,7 @@ fn the_dialog_keeps_its_width_through_the_run() {
         assert_eq!(scene.dialog_width(), picking, "writing frame {frame}");
     }
     let nodes = scene.range_nodes();
-    assert_folder_under(&nodes, "3 pictures written, they are here:", &folder);
+    assert_folder_under(&nodes, "3 pictures written to:", &folder);
     assert_eq!(scene.dialog_width(), picking, "the result");
 }
 

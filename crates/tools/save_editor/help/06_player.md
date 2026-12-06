@@ -11,7 +11,7 @@ skills and COM styles, stronger foot and hand, and the gameplay edit flags move
 with the stats. Names, nationality, age, every motion, the star rating and playing
 attitude, and every appearance field stay as they are.
 
-While the window is open, a click on a player row in the list sets the Destination
+While the window is open, a plain click on a player row in the list sets the Destination
 to that player, so you can copy one player's stats onto several others with a
 click on each and **Copy**.
 

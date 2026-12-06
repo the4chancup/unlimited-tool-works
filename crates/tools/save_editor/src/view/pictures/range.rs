@@ -499,11 +499,11 @@ fn result(
     width: f32,
 ) -> Asked {
     let line = if written == total {
-        format!("{} written, they are here:", counted(written, "picture"))
+        format!("{} written to:", counted(written, "picture"))
     } else if written == 0 {
         "Stopped before any picture was written".to_owned()
     } else {
-        format!("Stopped after {written} of {total} pictures, they are here:")
+        format!("Stopped after {written} of {total} pictures, written to:")
     };
     pinned_label(ui, &line, width, false);
     if written > 0 {
