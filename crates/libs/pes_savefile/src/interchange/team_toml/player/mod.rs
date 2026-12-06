@@ -667,23 +667,21 @@ fn apply_player(
         return Err(TeamTomlError::PlayerMissing { id: player_id });
     };
     if let Some(number) = section.shirt_number {
-        // The roster's number field is 8 bits on the ≤ 18 schemas; a wider
-        // value would fail `write_roster` after `apply` said Ok, so it is
-        // refused here instead of clamped.
+        // The roster's number field is 8 bits on the ≤ 18 schemas, and one
+        // number past it is no reason to refuse the rest of the document.
         let max = schema_for(target.context.to)
             .roster
-            .arrays
-            .iter()
-            .find(|a| matches!((a.make)(0), RosterField::Number(0)))
-            .map_or(u32::from(u16::MAX), |a| (1 << a.bit_width) - 1);
-        if u32::from(number) > max {
-            return Err(TeamTomlError::OutOfRange {
-                key: format!("{path}.shirt_number"),
-                value: i64::from(number),
-                range: format!("0 to {max}"),
+            .max_value(RosterField::Number(0))
+            .and_then(|max| u16::try_from(max).ok())
+            .expect("every version's roster stores a shirt number of at most 16 bits");
+        if number > max {
+            target.notes.push(ImportNote::Capped {
+                path: format!("{path}.shirt_number"),
+                from: number.to_string(),
+                to: max.to_string(),
             });
         }
-        target.team.roster[index].number = number;
+        target.team.roster[index].number = number.min(max);
     }
     if let Some(name) = &section.name {
         player.name = apply_text(

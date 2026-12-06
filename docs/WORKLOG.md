@@ -29,13 +29,9 @@ One line per piece of work in flight; the items below hold the detail.
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
   is under way; the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
   `SQUAD/s5` and its paid review come before the cut; the lead's audit and
-  design-health pass are done, and the converge review's first round
-  (`REL003/converge/review`, `C1`) runs. The checkpoint passed at `006a20f1` (`s1d`,
-  `hide` and `fixs4ab`).
-  Select all similar players' review is closed (`REL003/similar`: the paid round `P1ab`'s
-  fixes `fixp1ab` merged `1ac213da`). The converge parts are ruled and their fixes merged;
-  their Astra rounds run, the exports' (`A1e`) done, and the checkpoint over the fixes
-  passed at `53270545`. The
+  design-health pass are done. The converge parts are ruled and their fixes merged;
+  their Astra rounds run (`REL003/converge/review`), the exports' (`A1e`) done. The last checkpoint passed at
+  `f380aa61`, with no mutation survivor; one more follows the rounds' fixes. The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 
 - **The machinery is frozen** (2026-11-29, DECISIONS "machinery serves the suite"): the open
@@ -5293,11 +5289,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     P32-P36, h to j), each its own commit:
     - [ ] 8.22a the finding line's disposition phrase (`plans/core/architecture.md` "Every
       finding line says what was lost") → verify: a CLI test per phrase, the pinned lines
-      updated. Briefed once the findings' branches are merged, since it changes their expected lines.
-      The plan settles two points first:
-      - a finding passed through loses its mark (`ValidationIssue::passed_through`) when it becomes a
-        `Message`, where it looks like one that always keeps its content (`logo_missing`)
-      - an Error makes the Export upgrader write nothing, so `folder left out` would be wrong in its lines
+      updated. Briefed once the findings' branches are merged, since it changes their expected lines
     - [~] 8.22b the `closest` context field on five codes (`plans/team_compiler/messages.md`
       "A failed name lookup names the nearest existing name") → verify: a test per code with a
       real misspelling (`fpc-on`, a shared folder one letter off), and one with nothing near.
@@ -5325,7 +5317,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         is written (`.tmp/lead/brief_collars.md`); the lead first has TC-CMN-03 and TC-REF-07 say that `check`
         finds the same
       - [ ] **variants** [after collars] `kit_variant_model_left_out`, `kit_variant_missing`,
-        `kit_variant_mtl_differs`, `shared_texture_conflict`
+        `kit_variant_mtl_differs`, `shared_texture_conflict`. Read for the brief: the first moves as it is
+        (`kit_variant_model_messages` takes the export alone). The next two are decided inside the tasks, as the copies are
+        packed, and need a lookup both callers share. The last compares converted bytes, where `check` would have the
+        sources' bytes: two files of one path in two formats always differ there
       - [ ] **kits** [after variants] `kit_colors_missing`, `logo_upscaled`, and the three findings on an
         installed kit config: `kit_config_fpc_unpatched`, `kit_config_collar_unpatched`,
         `kit_config_version_clamped`
@@ -5350,18 +5345,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `e2fabb881`. Then one Astra round, batched with the branches' others
     - [~] **8.22g** the first run picks the PES version last played (`plans/core/distribution.md`
       "Data location") → verify: ST-RUN-14, over a fake Documents tree. Drafted (`docs/prototypes/index.html`,
-      the settings file set to none). Built on the branch `sk/firstrun` in `4cc-studio-temp/sk_squad_s3a`, reviewed by
-      the lead and compared with its draft in the built window: the version box was 100 points wide to the draft's 78, and is
-      now set to 80. Uncommitted. Left: `studio_core`'s tests and clippy with that width, the commit
-      (`.tmp/msg_firstrun.txt` there), then one SWE-2.1 round, `S1firstrun`. Its Astra round is batched with the other
-      branches' after 0.0.3's
+      the settings file set to none). Built on the branch `sk/firstrun` (`f9a8efd9a`, worktree
+      `4cc-studio-temp/sk_squad_s3a`), compared with its draft in the built window
+      - [x] **S1firstrun** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: two accepted, fixed in `4ace121a0`.
+        Then one Astra round, batched with the other branches' after 0.0.3's
     - [ ] 8.22h the context the findings' texts need (P22, accepted 2026-10-26;
       `plans/team_compiler/messages.md` "A finding carries the context its text needs"),
       before the texts that read it → verify: a test per code reading the new field
       - [~] **context** the five findings an export's files give: which cause, which other folder, which
-        format, which names. A sidekick builds it on the branch `sk/context`, in `4cc-studio-temp/sk_squad_s2c`
-        (`.tmp/brief_context.md` there). After it, the lead's review, then `.tmp/docscontext.py` run in that worktree for
-        the spec's rows
+        format, which names. Built (`634b4c787`) and merged into `sk/findings`, in `4cc-studio-temp/sk_squad_s2b`
+        - [x] **S1context** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: two accepted, fixed in
+          `5b313fee1` and merged. Then the batched Astra round
+      - [~] **aatfplayer** a `check-aatf` line names its player, built on the branch `sk/aatfplayer` (`43f10b52c`,
+        worktree `4cc-studio-temp/sk_squad_s2a`), which merges after 0.0.3's cut
+        - [x] **S1aatfplayer** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: four accepted, fixed in
+          `63e1cf92a`. Then the batched Astra round
       - [x] **parts** the three merge conflicts name the two models that disagree, and
         `model_conversion_failed` its stage (`2a7e9427d`, merged into `sk/findings`). `S1findings` reviews it with
         the others

@@ -9772,7 +9772,7 @@ function ixExportTed() {
 const IX_NOTE_TEXT = {
   import_key_not_in_version: "The team file holds a key the file's version stores but the save's does not. The key is dropped from the import, and the rest of the import is written.",
   import_value_not_encodable: "The team file holds a value the save's version cannot store: an instruction or a playing style it lacks. The value is written as off (a playing style as None), and the rest of the import is written.",
-  import_value_capped: "The team file holds a value above what the save's version stores: a face type above its cap, a motion above its last, or a custom skin it has no slot for. The value is lowered (the face type to 0, the motion to its last, the skin to light), and the rest of the import is written.",
+  import_value_capped: "The team file holds a value above what the save's version stores: a shirt number or a motion above its highest, a face type above its cap, or a custom skin it has no slot for. The value is lowered (the number or motion to the highest, the face type to 0, the skin to light), and the rest of the import is written.",
   import_slot_empty: "The team file holds a player for a roster slot the team leaves empty. The player is skipped, and the rest of the import is written.",
 };
 // A note's key in words: its last part as the views name it (a stat at the
