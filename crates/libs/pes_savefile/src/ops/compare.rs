@@ -690,8 +690,9 @@ mod tests {
     }
 
     /// The scope rule: `Aesthetics` exactly when `copy_appearance` moves the
-    /// field or a `SettingKey` has it as its source — the appearance block's
-    /// slice plus the keys' fields, which is what the export carries.
+    /// field, a `SettingKey` has it as its source, or the field is
+    /// `AppearanceId`: what the export carries. The copy keeps the target's
+    /// own appearance ID, but the export's appearance block still holds one.
     #[test]
     fn a_field_is_aesthetics_exactly_when_the_copy_or_a_key_carries_it() {
         for version in PesVersion::ALL {

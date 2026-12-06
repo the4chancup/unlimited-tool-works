@@ -234,10 +234,19 @@ mod tests {
             apply_team(&mut back, &row.reversed()).expect(kind);
             assert_eq!(back, a, "{kind}: the reversed row puts the old value back");
             let mut entry = b.clone();
-            assert!(
-                matches!(apply_team(&mut entry, &row), Err(ApplyError::Stale { .. })),
-                "{kind}: a stale row is refused"
-            );
+            let expected = match &row {
+                TeamDiff::Field { field, .. } => b.get(*field).expect("get").to_string(),
+                TeamDiff::Text { text, .. } => match text {
+                    TeamText::Name => b.name.clone(),
+                    TeamText::ShortName => b.short_name.clone(),
+                },
+                TeamDiff::Roster { field, .. } => b.roster_get(*field).expect("get").to_string(),
+                TeamDiff::Tactics { field, .. } => b.tactics_get(*field).expect("get").to_string(),
+            };
+            match apply_team(&mut entry, &row) {
+                Err(ApplyError::Stale { holds }) => assert_eq!(holds, expected, "{kind}"),
+                other => panic!("{kind}: expected Stale, got {other:?}"),
+            }
             assert_eq!(entry, b, "{kind}: a stale row changes nothing");
         }
     }

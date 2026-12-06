@@ -1000,7 +1000,7 @@ mod tests {
     fn an_unencodable_instruction_is_a_note_and_no_table_is_silent() {
         let text = "pes_version = 19\n\n[tactics.preset_1.instructions]\n\
             attack = [{ instruction = \"wing_back\", player = 3 }, { instruction = \"off\", player = 1 }]\n\
-            defence = [{ instruction = \"off\", player = 1 }, { instruction = \"off\", player = 1 }]\n";
+            defence = [{ instruction = \"wing_back\", player = 1 }, { instruction = \"off\", player = 1 }]\n";
         let doc = TeamToml::parse(text).expect("parses");
 
         let (file17, _) = open(PesVersion::Pes17);
@@ -1011,16 +1011,27 @@ mod tests {
             .expect("applies");
         assert_eq!(
             notes,
-            vec![ImportNote::NotEncodable {
-                path: "tactics.preset_1.instructions.attack".to_string(),
-                label: "wing_back".to_string()
-            }]
+            vec![
+                ImportNote::NotEncodable {
+                    path: "tactics.preset_1.instructions.attack".to_string(),
+                    label: "wing_back".to_string()
+                },
+                ImportNote::NotEncodable {
+                    path: "tactics.preset_1.instructions.defence".to_string(),
+                    label: "wing_back".to_string()
+                }
+            ]
         );
         let stored = target.tactics.presets[0]
             .attack_instructions
             .expect("PES 17 has instructions");
         assert_eq!(stored[0].instruction, 0, "wing_back fell back to Off");
         assert_eq!(stored[0].player, 2);
+        let stored = target.tactics.presets[0]
+            .defence_instructions
+            .expect("PES 17 has instructions");
+        assert_eq!(stored[0].instruction, 0, "wing_back fell back to Off");
+        assert_eq!(stored[0].player, 0);
 
         let (file16, _) = open(PesVersion::Pes16);
         let team16 = file16.teams().first().expect("a team");

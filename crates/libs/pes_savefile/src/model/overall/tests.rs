@@ -209,14 +209,30 @@ fn a_keepers_overall_follows_clearing_and_reflexes_alone() {
     }
 }
 
-// Every ability at its lowest stored value: the weighted sum is empty and
-// the bonus alone is under the floor, so every position clamps to 40.
+// Every ability at its lowest stored value: each weighted term counts at
+// least 1, so the weighted sum is at its minimum and every position clamps
+// to 40.
 #[test]
 fn a_player_at_the_lowest_abilities_overalls_40_everywhere() {
     let player = PlayerEntry::bare(PesVersion::Pes21);
     for position in 0..13 {
         assert_eq!(player.overall_at(position), Some(40), "position {position}");
     }
+}
+
+// A registered goalkeeper with every ability 60 but jump 0: the terms at
+// or under 25 (jump, and the two-bit field) still count 1 each, so LB and
+// RB read 45; a term counting 0 there would read 44.
+#[test]
+fn a_keeper_with_no_jump_overalls_45_at_full_back() {
+    let mut player = PlayerEntry::bare(PesVersion::Pes21);
+    player.positions.registered = 0;
+    for index in 0..25 {
+        player.stats.set_ability(index, 60);
+    }
+    player.stats.jump = 0;
+    assert_eq!(player.overall_at(2), Some(45), "LB");
+    assert_eq!(player.overall_at(3), Some(45), "RB");
 }
 
 // The abilities the weights read, `PlayerStats`' field names in
@@ -249,10 +265,11 @@ const READ: [(&str, usize); 23] = [
 ];
 
 // Each ability raised alone from a common base moves the overall of at
-// least one position. The weights' terms are private, so the set they read
-// is found behaviourally: an ability a row reads moves an overall (through
-// its column's weights, or through the registered position's blend mean,
-// which every ability row feeds), and one no row reads moves none; the
+// least one position. The weights' terms are function pointers that do not
+// name their ability, so the set they read is found behaviourally: an
+// ability a row reads moves an overall (through its column's weights, or
+// through the registered position's blend mean, which every ability row
+// feeds), and one no row reads moves none; the
 // sweep over all 25 `abilities()` slots is therefore the weights' set, and
 // the hand list must equal it.
 #[test]
