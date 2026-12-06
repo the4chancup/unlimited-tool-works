@@ -8584,8 +8584,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   (DECISIONS 2026-12-05). Each named item holds its surface, its commits and its rulings; the round's ID is
   `N<round><surface>`. Which login runs Neon, and when it can, is in the `duck` skill's routing table; the
   handover's Waiting line says what these rounds wait for. Launch with `launchcheck.py neon && run_detached.py
-  ... duck.py --reviewer neon <brief>`; a Neon brief names no command (`duck.py` refuses one), so its diff is a file in
-  the run's folder. In order, the cost of a wrong result first:
+  ... duck.py --reviewer neon <brief>`, after `git add -A` in the run's folder: since 2026-12-06 Neon runs commands as the
+  SWE-2.1 rounds do (the `duck` skill, section 2d). In order, the cost of a wrong result first:
   - [ ] the Tier 1 debts of 0.0.2: `0.0.2-revdebt`'s "interchange and export settings" and "the Export upgrader's poc
     fixes", and `0.0.2-cli`, each Neon's loop before Astra's
   - [ ] the Tier 2 rounds: `0.0.2-similar/p61`, `0.0.2-revdebt`'s other surfaces, `0.0.2-sel`'s round 2, `0.0.2-inst`,
@@ -8951,14 +8951,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `just bindings` passed on the sidekick's tree and was not rerun: the lead's edits to `model_convert` are
           one line inside `convert_hand_split`'s body and its tests, which the lib test build compiled.
           Committed `cf877684f`, merged `d13a285cc`. Owed:
-          - [~] **S1mofixc1** one SWE-2.1 High round over `cf877684f` (its subloop), the brief naming the lead's
-            review notes as settled and asking about the two `skeleton_retargeted` findings two parts can report
-            for one model; running since the evening of 2026-12-06 in `4cc-studio-temp/review_mofixc1` (at
-            `d13a285cc`; brief `.tmp/s1mofixc1.md`, findings `.tmp/s1mofixc1.findings.md`, log
-            `.tmp/s1mofixc1.run.log` there)
+          - [x] **S1mofixc1** one SWE-2.1 High round over `cf877684f` (its subloop), run 2026-12-06 in
+            `4cc-studio-temp/review_mofixc1` (findings `.tmp/s1mofixc1.findings.md` there). Ruled
+            (`.tmp/lead/rulings_models.md`): 4 of 5 accepted, one of reach (a): a full-body model compiled for PES 15
+            reports two `skeleton_retargeted` rows, one per part. Under five, so the subloop ends; its fixes owe no
+            round:
+            - [ ] **mofixc1/r1** the fixes: one `skeleton_retargeted` per model (the parts' counts summed), tests of
+              the bone mapping (or a report that no path renumbers bones) and of the union `.mtl` with several
+              materials, `FaceSource::Member`'s doc. Brief `sk_mofixc1/.tmp/mofixc1_r1.md`, resuming the sidekick's
+              session `petite-fiction` once a cargo slot is free (refused at three on 2026-12-06), before
+              `mofixb/red`
         - [ ] **mofixc2** the rest: moE-1, moE-2, moE-3, moE-10, moF-2 to moF-5, moF-10 to moF-12, moF-14, moF-15;
           brief written (`.tmp/lead/mofixc2.md`), launched after `mofixa` (both touch `model_convert`'s FMDL format)
-          and `mofixc1` (both touch `convert.rs`) merge, from a worktree at that merge, its HEAD filled into the brief
+          and `mofixc1` with its fixes `mofixc1/r1` (both touch `convert.rs`'s neighbourhood) merge, from a worktree at that merge, its HEAD filled into the brief
           and the two reports (`review_models/.tmp/moE.report.md`, `moF.report.md`) copied in
       - [ ] **moF2** the second Neon round over `model_convert`'s core, after `mofixc`
     - [~] **mcheck** the checkpoint after `pes_model`'s and `model_convert`'s first fix slices (`mofixb`,
@@ -8994,8 +8999,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 - [ ] **HELDA1** the paid rounds owed by the branches that merge after 0.0.3's cut, whose SWE-2.1 loops have ended. Since
   the Neon ruling (DECISIONS 2026-12-05) each branch's tier decides them, read from the RUNBOOK's "Review rounds" before
   its first round: a Tier 2 branch gets one Neon round in place of the Astra round planned below, a Tier 1 branch Neon's
-  loop and then Astra's. A Neon round runs on Devin, not Codex: its brief names no command, and its diff is a file in its
-  folder. What follows was written for Astra and holds for its rounds. One
+  loop and then Astra's. A Neon round runs on Devin, not Codex. What follows was written for Astra and holds for its rounds. One
   round per slice; two slices of one surface share a round only within about 500 new lines (rule "Astra review batching";
   the overseer's firing 202 caught the first plan, one round over nine branches and one over `sk/findings` whole). On Codex,
   one after another, in this order (the cost of a wrong result first). Astra's sandbox runs

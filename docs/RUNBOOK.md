@@ -911,7 +911,10 @@ Wayland cannot hide a window, while the code's comment beside the fix still said
 code's cases, its fallbacks included: three texts named the new log head and left out the
 export the check has not listed, which keeps its file name. A hit that produces the same
 output a second way (a second list of the lines the log shows) is ordered as one helper both
-call: a copy built by its own walk came back in another order. A brief that removes or renames
+call: a copy built by its own walk came back in another order. A job moved from an item to a
+new one beside it (an enum variant, a function) makes the old item's doc false too, so the
+search covers it: the hand split moved to a variant of its own, and the old variant's doc
+still called itself the split's. A brief that removes or renames
 something lists the names it removes, and its Verify list searches the whole repository for
 each one, expecting no hit outside the history (`LOG.md`, `DECISIONS.md`, git): after the
 mutation driver replaced the old remote half, test docstrings still named its classes and a

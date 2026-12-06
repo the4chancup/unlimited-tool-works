@@ -21472,3 +21472,13 @@ that starts them at 6), so its gates were the one job on this PC that did not yi
 programs. WSL is quicker (about six minutes against the VPS's eight, built cold), but the speed does not weigh
 against the load.
 Plan: `RUNBOOK.md` "The checkpoint runs beside the work, not in front of it".
+
+## 2026-12-06 — reviews — Neon runs commands, as the SWE-2.1 rounds do
+Decision (the maintainer's suggestion, applied by the lead): `duck.py --reviewer neon` runs Gemini 4 Neon High in
+Devin's Bypass mode minus the deny rules for deletes and work-discarding git, as the SWE-2.1 rounds run, so a Neon
+round can run `git diff`, `git show` and searches and write a findings file. Its folder is staged first and checked
+against the index afterwards, as for SWE-2.1.
+Why: the read-only mode came from Carbon, where a command ended the run with no report; Neon kept it untested. A
+probe on 2026-12-06 showed Neon running a git command once allowed. Read-only, a Neon brief had to carry every diff
+as a file and the reviewer could not check what the code does beyond reading it.
+Plan: the `duck` skill, section 2d; the development cycle chart's Neon box.
