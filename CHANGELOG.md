@@ -71,6 +71,11 @@
   name only with that flag set, so an imported team could show its league slot's label
   instead. A team imported with 0.0.2 keeps the flag clear when the same file is imported
   again: rename it once in the game.
+- **Save editor**: PES 2019 shows a player's own name only when the save marks him as edited,
+  and PLACEHOLDER otherwise. Importing a Team TOML file that changes a player's name or shirt
+  name now marks him, as renaming him in the game does. Copy/swap stats now leaves each
+  player's mark as it was, so copying stats from an unmarked player no longer hides the
+  target's name.
 - **Compiler**: a referee with no face model, whose body model brings his head, showed the
   game's own referee head floating over it. He now gets an empty face, as a team player in the
   same case does.
