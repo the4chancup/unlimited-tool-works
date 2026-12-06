@@ -33,9 +33,15 @@ One line per piece of work in flight; the items below hold the detail.
   `SQUAD/s5` and its paid review come before the cut; the lead's audit and
   design-health pass are done. The converge parts are ruled and their fixes merged;
   their Astra rounds run (`REL003/converge/review`), the exports', the Compiler's code and its tests
-  (`A1e`, `A1c`, `A1d`) done. The last checkpoint passed at
+  (`A1e`, `A1c`, `A1d`) and the Save editor's code (`A1ha`) done; the last three (the Save editor's tests,
+  the widgets, the shell) wait on the maintainer's choice of route, after `A1hb` was cut off with no report.
+  The last checkpoint passed at
   `f380aa61`, with no mutation survivor; one more follows the rounds' fixes. The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
+- The stats named as each game names them (`d3b`): every version's names read off its game; PES 2015 to 2020's
+  are in main, PES 2021's on `sk/names21`, whose sidekick updates the Save editor's tests (`names21`). Form,
+  which PES 2021 calls Conditioning, waits on the maintainer (`CONDNAME`); one Neon round over all the stat
+  names' commits follows the merge (`NEON`).
 - The game checks on PES 2019 and 2021 (`0.0.2-pes19`): PES 2019's and the referees' marker on PES 2021 are done; RD-65 is
   checked for gloves (`ef3cd1cb4` on `sk/findings`); RD-27 is checked, on PES 17 too (`RD27/look17`). SE-GUI-34 in the
   patch's form is checked on PES 2019 and 2021, which ends 8.36d's game checks.
@@ -5846,18 +5852,30 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             SWE-2.1 run that created Edit Data first (`PES21REFUSE`; `.tmp/lead/ingame_statnames21.md`, crops
             `.tmp/ingame/statnames21/run/pes21_stats{1,3}_crop.png`): PES 2020's ten names, and Conditioning for
             Form, which is `CONDNAME`; the ten put in the draft by the lead
-            - [ ] **names21** the ten in the code: `stat_name` gives PES 2021 PES 2020's names, its test checks PES
-              2021 too (Form left out, for `CONDNAME`), and the CHANGELOG line covers PES 2021 (the lead's patch
-              `.tmp/lead/statnames21.patch`). It breaks 17 Save editor tests, which open the PES 2021 fixture and
-              look stats up by their old names or pin the Ability column at the draft's PES 2017 width: a
-              sidekick slice on its own branch updates them, with the draft's new widths measured by the lead
+            - [~] **names21** the ten in the code: `stat_name` gives PES 2021 PES 2020's names, its test checks PES
+              2021 too (Form left out, for `CONDNAME`), and the CHANGELOG line covers PES 2021: the lead's
+              `cd19e16d8` on `sk/names21` (worktree `4cc-studio-temp/sk_names21`), its test seen red with PES 2021
+              back on the title case. It breaks 17 Save editor tests, which open the PES 2021 fixture and look
+              stats up by their old names or pin the Ability column at the draft's PES 2017 width (the draft's PES
+              2021 column measures 205.14, the build's 205.125): a SWE-2 Flash sidekick updated them, landed first
+              time, its diff reviewed and its gates rerun by the lead (`d0be728ae`, with the CHANGELOG line saying
+              Form keeps its name on PES 2021). Two layout tests had measured on the first frame, before the
+              columns' widths settle; they now settle first, as the others do
+              - [x] **S1names21** its SWE-2.1 round over `cd19e16d8` and `d0be728ae`, ruled 2026-12-06
+                (`.tmp/lead/rulings_statnames.md`): 6 of 9 accepted, none of reach (a), so the SWE loop ends. Texts
+                still stating the old state (comments on "the game's order", stale doc sentences, a Squad comment,
+                SE-GUI-98 and SE-GUI-108 on main's plan) and the Stronger hand test's rows, fixed by the lead on the
+                branch. Prevention: a RUNBOOK brief line, a change to a shown name pastes the old name's search hits.
+                Next the merge, then `NEON`'s round over all the stat names
             - [ ] **CONDNAME** PES 2021 calls Form "Conditioning": every place the Save editor names Form (the Main
               stats' label, the Squad screen's column, the AATF rows' rule column and sentences, the changes lists)
               says so on a PES 2021 save (the plan's "Ability stats" paragraph). Before 0.0.3's cut, since the
               CHANGELOG line claims every stat is named as the game names it. A UI change: the draft first (the
               Main stats' pair row Injury Resistance | Form gets a much wider label), DECISIONS searched for
               Form's label before the draft edit; then the code, with `stat_name` giving it and the fixed labels
-              (`abilities::SMALL_STATS`, `team_widgets`' rule column) reading it
+              (`abilities::SMALL_STATS`, `team_widgets`' rule column) reading it. Waits on the maintainer:
+              DECISIONS 2026-10-29 keeps Form's name on every version, and 2026-11-17 sizes Main stats'
+              second label column on Accuracy, so the question is on `docs/maintainer/questions.html` ("Form on PES 2021")
             - [x] **S1statnamesfox** its SWE-2.1 round over `7618a558d`, ruled 2026-12-06
               (`.tmp/lead/rulings_statnames.md`): 2 accepted, none of reach (a), so the SWE loop ends: the stats' doc
               comments no longer copy the games' names in brackets (they point at `stat_name`), and the plan's
@@ -8527,13 +8545,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     plan's Wayland sentence). Their rounds `N1leavegp` and `N1closeflash` are briefed: `.tmp/leavegp_n1.md` in
     `4cc-studio-temp/review_leavegp` and `.tmp/closeflash_n1.md` in `4cc-studio-temp/review_closeflash` (both at
     `c8e5c6737`, the diff, the SWE rulings and `duck_rulings.md` beside each), each launched from its folder;
-    `S1statnames`' change, PES 2015's and 2016's stat names (its SWE loop ended 2026-12-06:
-    `70e8bf0be` and its two text fixes)
+    the stat names (`d3b`): one round over all their commits together (`70e8bf0be`, `17816ba55`, `7618a558d`,
+    `d1e0584a0`, and `names21`'s once merged), held until `names21` merges, never one over `70e8bf0be` alone
   - [ ] **hair** the hair the game loads by name on PES 15-17 (`REL003/hair` and its `noxml`, with `SURV1205`'s removal
     of the clause), Tier 1: merged with SWE-2 rounds only (`S1hair`, `S2hair`), so it owes Neon's loop, then Astra's,
     each round over the six commits together (`af6d806b0`, `7c28dadb5`, `44c8dd8e0`, `c4d47fa43`, `1a398d861`, and
     `S1surv`'s fixes `f1b25ba06`). Round `N1hair`, brief `4cc-studio-temp/review_hair/.tmp/n1hair.md` (a worktree at
-    `5bdb6bd70`, with the diff `hair.diff` and the SWE rulings `rulings_hair.md` beside it), launched from that folder
+    `5bdb6bd70`, with the diff `hair.diff` and the SWE rulings `rulings_hair.md` beside it), running since 2026-12-06
+    09:09 from that folder (log `.tmp/n1hair.run.log` there). `N1leavegp` and `N1closeflash` launch once these two's
+    spend is read
   - [ ] `HELDA1`, below, by tier, after `A1mips`
   - [ ] **extra** an extra pass over the most vital code (the maintainer, 2026-12-05: Neon is known as a quirky model, so
     it may see latent issues the other reviewers missed). Each part is one whole-module read at main's HEAD against its
@@ -8544,9 +8564,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     rule. A part is one surface, a crate or a group of modules doing one job, whatever its size, with no size cap (the maintainer,
     2026-12-05). The parts that cover a Tier 1 debt above take its Neon loop,
     the debt's commits named in the brief as a focus. Sizes are of code with its inline tests. In order:
-    - [ ] **cpk** first, as Neon's trial: `cpk` and `fpk` (about 115 KB), the archives every compile writes; its result
+    - [~] **cpk** first, as Neon's trial: `cpk` and `fpk` (about 115 KB), the archives every compile writes; its result
       (accepted concerns, usage spent) decides whether the rest goes on as planned. Round `N1cpk`, brief
-      `4cc-studio-temp/review_neon/.tmp/n1cpk.md` (a worktree at `1a2d00029`), launched from that folder
+      `4cc-studio-temp/review_neon/.tmp/n1cpk.md` (a worktree at `1a2d00029`), running since 2026-12-06 09:09 from
+      that folder (log `.tmp/n1cpk.run.log` there), beside `N1hair`
     - [ ] **savefile** `pes_savefile` whole (about 1.2 MB): the save's bytes, encryption and checksums, every field's
       place per game version, the aesthetics patch and the interchange file, covering `0.0.2-revdebt`'s "interchange and
       export settings"
@@ -8694,8 +8715,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       <commit> <parts> --astra`, which writes `.tmp/astra_<part>.md` there. The four are written
       (2026-12-06, `4cc-studio-temp/review_rel003` at `3d0a6d0e1`; the last three written again at `c8e5c6737`, since
       the stat names moved the Save editor's tests) and run one per Codex window, a wrong
-      result's cost first: `save_editor_src` (running since 2026-12-06), then `save_editor_tests`,
-      `widgets`, `shell`; written again first if their crates' code has moved since:
+      result's cost first: `save_editor_src` (ruled, `A1ha`), `save_editor_tests` (round `A1hb`), then
+      `widgets`, `shell`. `A1hb` failed on 2026-12-06 (cause found, recorded in the `duck` skill's
+      `accounts.md`): Codex cut it off ten minutes in, and the run ended with no report, so nothing of it was
+      kept. The three rounds left wait on the maintainer's choice of route
+      (`docs/maintainer/questions.html`, "The last three Astra rounds of 0.0.3"); written again first if their crates' code has moved since:
       - [x] `C1a` sessions: the window's sessions, the crash monitor, Report a problem.
         Ruled 2026-12-03 (`.tmp/rulings_rel003.md`): 3 accepted and fixed (`fixc1ab`), so its SWE-2 loop
         ended
