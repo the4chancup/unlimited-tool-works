@@ -136,6 +136,15 @@ materials and every face, and changes two things nothing in the game reads diffe
 - the meshes of a split-mesh group are re-chunked (the faces regrouped by bone-group size);
 - Konami's per-bone matrix block is written empty, as every community FMDL has it.
 
+On pre-Fox the face task splits a model before it converts it, then conforms each part to the
+version's skeleton on its own (`model_convert::convert_hand_split`): the body to the body table,
+each glove to its hand table (step 4 of "Skeleton retargeting and bone conformance" in
+[conversion.md](conversion.md)). Converted whole, a model with hand weights takes the hand tables'
+pose for every bone they hold, and on PES 15 those sit up to 0.5 off the body table on the forearm
+and wrist bones, so the body would keep the hand pose there. The parts' losses are reported as
+the source model's, and a loss two parts share is reported once: a finding that names a part's
+material or bone names the source's of the same name.
+
 ### Where it lives
 
 `model_convert`, as an IR-level operation (`split_by_skeleton_group`). It operates on the IR's

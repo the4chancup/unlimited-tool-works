@@ -10,6 +10,7 @@ use pes_version::{Engine, PesVersion};
 
 use crate::affine::Affine;
 use crate::formats::{ConvertError, Imported};
+use crate::ir::CanonicalModel;
 use crate::loss::Finding;
 use crate::ops::hand_split::{MIN_CARRIED_WEIGHT, fox_has_hand_weights, prefox_has_hand_weights};
 use crate::skeletons::retarget::{bone_delta, bone_moved, retarget};
@@ -58,16 +59,31 @@ pub fn convert(bundle: NativeModelBundle, target: PesVersion) -> Result<Converte
     let Imported {
         model,
         mut findings,
-    } = match &bundle {
+    } = import(&bundle)?;
+    let (bundle, converted) = retarget_export(model, target)?;
+    findings.extend(converted);
+    Ok(Converted { bundle, findings })
+}
+
+/// `bundle` imported to the IR, the format following its engine.
+pub(crate) fn import(bundle: &NativeModelBundle) -> Result<Imported, ConvertError> {
+    match bundle {
         NativeModelBundle::Fox { model, skl } => {
-            crate::formats::fmdl::fmdl_to_ir(model, skl.as_ref())?
+            crate::formats::fmdl::fmdl_to_ir(model, skl.as_ref())
         }
         NativeModelBundle::PreFox { model, mtl } => {
-            crate::formats::pes_model::model_to_ir(model, mtl)?
+            crate::formats::pes_model::model_to_ir(model, mtl)
         }
-    };
-    let (ir, retargeted) = retarget(model, target)?;
-    findings.extend(retargeted);
+    }
+}
+
+/// `ir` conformed to `target`'s skeleton and exported in `target`'s format: `convert`'s
+/// retarget and export, which `convert_hand_split` runs per part.
+pub(crate) fn retarget_export(
+    ir: CanonicalModel,
+    target: PesVersion,
+) -> Result<(NativeModelBundle, Vec<Finding>), ConvertError> {
+    let (ir, mut findings) = retarget(ir, target)?;
     let bundle = match target.engine() {
         Engine::Fox => {
             let exported = crate::formats::fmdl::ir_to_fmdl(&ir)?;
@@ -86,7 +102,7 @@ pub fn convert(bundle: NativeModelBundle, target: PesVersion) -> Result<Converte
             }
         }
     };
-    Ok(Converted { bundle, findings })
+    Ok((bundle, findings))
 }
 
 /// Whether `convert` would go through the IR: another engine, a bone the bundle's groups use
