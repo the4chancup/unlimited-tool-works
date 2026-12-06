@@ -657,6 +657,46 @@ mod tests {
     }
 
     #[test]
+    fn a_toc_row_with_backslashes_and_stray_slashes_reads_as_one_path() {
+        let header = table(
+            b"CPK ",
+            "CpkHeader",
+            &[("ContentOffset", UtfKind::U64), ("TocOffset", UtfKind::U64)],
+            vec![vec![UtfValue::U64(0x1000), UtfValue::U64(0x800)]],
+        );
+        let toc = table(
+            b"TOC ",
+            "CpkTocInfo",
+            TOC_COLUMNS,
+            vec![vec![
+                UtfValue::String("a\\b\\".into()),
+                UtfValue::String("\\c.bin".into()),
+                UtfValue::U32(4),
+                UtfValue::U32(4),
+                UtfValue::U64(0),
+            ]],
+        );
+        let bytes = place(&[(0, &header), (0x800, &toc)]);
+
+        let archive = open(&bytes);
+        assert_eq!(archive.entries()[0].path, "a/b/c.bin");
+    }
+
+    #[test]
+    fn the_toc_sorts_entries_by_uppercase_path() {
+        // "x/B.bin" sorts before "x/a.bin" by bytes but after it by
+        // upper case; the writer was given the byte order.
+        let mut writer = CpkWriter::new(Cursor::new(Vec::new()), "studio-test").unwrap();
+        writer.add("x/B.bin", b"b", None).unwrap();
+        writer.add("x/a.bin", b"a", None).unwrap();
+        let bytes = writer.finish().unwrap().into_inner();
+
+        let archive = open(&bytes);
+        let paths: Vec<&str> = archive.entries().iter().map(|e| e.path.as_str()).collect();
+        assert_eq!(paths, ["x/a.bin", "x/B.bin"]);
+    }
+
+    #[test]
     fn an_archive_with_both_tables_is_read_by_its_names() {
         // CRI's tools can write an `ITOC` beside the `TOC `: the names still win.
         let toc = table(
@@ -697,6 +737,8 @@ mod tests {
         let archive = open(&bytes);
         let paths: Vec<&str> = archive.entries().iter().map(|e| e.path.as_str()).collect();
         assert_eq!(paths, ["dir/a.bin"]);
+        // FileOffset 0 lands on the earlier of ContentOffset and TocOffset.
+        assert_eq!(archive.entries()[0].offset, 0x400);
     }
 
     #[test]
