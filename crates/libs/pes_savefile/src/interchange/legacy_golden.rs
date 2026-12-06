@@ -569,9 +569,17 @@ fn a_wrong_tag_or_version_is_refused() {
     let (file, _) = open(PesVersion::Pes19);
     let (team, players) = squad_target(&file);
     let err = read_squad(NIGHTLY, team, players).expect_err("a .4cct is not a .4ccs");
-    assert!(matches!(err, LegacyError::BadTag { .. }), "{err:?}");
+    let found = String::from_utf8_lossy(&NIGHTLY[..3]);
+    assert_eq!(
+        err.to_string(),
+        format!("not a legacy squad file: it starts {found:?}, not \"20a\" or \"21a\"")
+    );
     let err = read_tactics(SQUAD).expect_err("a .4ccs is not a .4cct");
-    assert!(matches!(err, LegacyError::BadTag { .. }), "{err:?}");
+    let found = String::from_utf8_lossy(&SQUAD[..3]);
+    assert_eq!(
+        err.to_string(),
+        format!("not a legacy tactics file: it starts {found:?}, not \"001\"")
+    );
     let mut bad = SQUAD.to_vec();
     bad[3..5].copy_from_slice(b"1x");
     let err = read_squad(&bad, team, players).expect_err("version digits");
