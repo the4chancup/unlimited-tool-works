@@ -9,13 +9,14 @@ exports** setting, in the Save editor's Settings section, which locks this
 screen and every other control that writes the look, such as the Team menu's FPC
 items. The setting is off by default, for the cups whose looks live in the save.
 
-**Edit aesthetics anyway** unlocks them until the program is closed, for the
-cases the lock does not cover: a team with no export, or a cup-night fix when
-recompiling is not an option.
+**Edit aesthetics anyway**, the checkbox at the top of the Appearance screen while
+**Aesthetics from exports** is on, unlocks the controls that write the look until the
+program is closed, for the cases the lock does not cover: a team with no export, or a
+cup-night fix when recompiling is not an option.
 
 **Full Player Customization**
 
-The line above the **Hide default body** and **Show default body** buttons says
+The reading beside the **Hide default body** and **Show default body** buttons says
 that the body is hidden when the player's boots ID is the hide ID from Settings
 (55 unless changed) or his skin is Custom.
 

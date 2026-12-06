@@ -386,17 +386,7 @@ fn player_field_term(version: PesVersion, diff: &PlayerDiff) -> Term {
         PlayerField::WristTapeColorRight => {
             keyed(field, appearance::WRIST_TAPE_RIGHT_LABEL, old, new)
         }
-        PlayerField::SpectaclesColor => {
-            let key = key_writing(|key| key.player_field() == Some(field))
-                .expect("the strip palettes have settings keys");
-            let palette = fields::palette(version, key);
-            Term {
-                label: palette.label.to_owned(),
-                old: palette.shown(stored_u8(old)),
-                new: palette.shown(stored_u8(new)),
-                swatches: None,
-            }
-        }
+        PlayerField::SpectaclesColor => keyed(field, appearance::SPECTACLES_COLOR_LABEL, old, new),
         // The rest is drawn by no view (the ids and gameplay edit flags
         // among them): named in words.
         _ => report_term(diff),
@@ -417,9 +407,7 @@ fn face_field_term(version: PesVersion, diff: &PlayerDiff) -> Term {
             new: gloves_reading(new).to_owned(),
             swatches: None,
         },
-        IngameFaceField::SkinColor
-        | IngameFaceField::IrisColor
-        | IngameFaceField::PlayerGlovesColor => {
+        IngameFaceField::SkinColor | IngameFaceField::IrisColor => {
             let key = key_writing(|key| key.face_field() == Some(field))
                 .expect("the colour fields have settings keys");
             let palette = fields::palette(version, key);
@@ -429,6 +417,15 @@ fn face_field_term(version: PesVersion, diff: &PlayerDiff) -> Term {
                 new: palette.shown(new),
                 swatches: None,
             }
+        }
+        IngameFaceField::PlayerGlovesColor => {
+            let key = key_writing(|key| key.face_field() == Some(field))
+                .expect("the strip colours have settings keys");
+            term(
+                appearance::GLOVES_COLOR_LABEL,
+                fields::option_name(key, old),
+                fields::option_name(key, new),
+            )
         }
         _ => report_term(diff),
     }

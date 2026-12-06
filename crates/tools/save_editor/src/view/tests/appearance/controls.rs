@@ -1147,3 +1147,424 @@ fn the_base_copy_flag_is_disabled_in_place_on_pes21() {
         "the gate's hover"
     );
 }
+
+// The Appearance controls' shared drives: a fixture with `edit` already on
+// player 70101, the unlocked screen, and the save's readback.
+fn fixture_player(version: PesVersion, test: &str, edit: impl FnOnce(&mut PlayerEntry)) -> PathBuf {
+    let path = fixture(version, test);
+    let mut file = EditFile::load(&path).unwrap();
+    edit(file.player_mut(70101).unwrap());
+    file.save(&path).unwrap();
+    path
+}
+
+fn unlocked_appearance(path: &Path) -> (SaveView, Headless) {
+    let mut view = SaveView::new();
+    view.open(path);
+    view.aesthetics_from_exports = true;
+    view.edit_aesthetics = true;
+    let mut window = Headless::sized(DEFAULT_PANE.x, DEFAULT_PANE.y);
+    open_appearance(&mut window, &mut view);
+    (view, window)
+}
+
+fn save_reopened(path: &Path, view: &mut SaveView) -> PlayerEntry {
+    assert!(save(view, &|| Vec::new()), "the save wrote");
+    EditFile::load(path).unwrap().player(70101).unwrap().clone()
+}
+
+fn pick_combo(window: &mut Headless, view: &mut SaveView, label: &str, option: &str) {
+    let nodes = scroll_into_view(window, view, |node| {
+        node.role() == Role::Label && node.value() == Some(label)
+    });
+    let combo = right_of_label(&nodes, label, Role::ComboBox)
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| panic!("the {label} combo"));
+    click(window, combo, view);
+    let (_, nodes, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
+    let (item, _) = nodes
+        .iter()
+        .find(|(_, node)| node.label() == Some(option))
+        .unwrap_or_else(|| panic!("the {option} option of {label}"));
+    action_click(window, view, *item);
+}
+
+fn type_right_of_label(
+    window: &mut Headless,
+    view: &mut SaveView,
+    label: &str,
+    role: Role,
+    text: &str,
+) {
+    let nodes = scroll_into_view(window, view, |node| {
+        node.role() == Role::Label && node.value() == Some(label)
+    });
+    let field = right_of_label(&nodes, label, role)
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| panic!("the {label} field"));
+    type_number(window, view, field, text);
+}
+
+fn click_flag(window: &mut Headless, view: &mut SaveView, label: &str) {
+    let nodes = scroll_into_view(window, view, |node| {
+        node.role() == Role::CheckBox && node.label() == Some(label)
+    });
+    let checkbox = node_labeled(&nodes, Role::CheckBox, label);
+    click(window, checkbox, view);
+}
+
+fn click_strip_checkbox(window: &mut Headless, view: &mut SaveView, label: &str) {
+    let nodes = scroll_into_view(window, view, |node| {
+        node.role() == Role::Label && node.value() == Some(label)
+    });
+    let checkbox = right_of_label(&nodes, label, Role::CheckBox)
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| panic!("the {label} checkbox"));
+    click(window, checkbox, view);
+}
+
+#[derive(Clone, Copy)]
+enum StripValue {
+    WristTaping,
+    WristTapeLeft,
+    WristTapeRight,
+    SpectaclesStyle,
+    SpectaclesColor,
+    GlovesColor,
+    PlayerGloves,
+}
+
+fn strip_value(entry: &PlayerEntry, value: StripValue) -> u8 {
+    match value {
+        StripValue::WristTaping => entry.appearance.wrist_taping,
+        StripValue::WristTapeLeft => entry.appearance.wrist_tape_color_left,
+        StripValue::WristTapeRight => entry.appearance.wrist_tape_color_right,
+        StripValue::SpectaclesStyle => entry.appearance.spectacles_style,
+        StripValue::SpectaclesColor => entry.appearance.spectacles_color,
+        StripValue::GlovesColor => entry
+            .appearance
+            .ingame_face
+            .get(IngameFaceField::PlayerGlovesColor)
+            .unwrap(),
+        StripValue::PlayerGloves => entry
+            .appearance
+            .ingame_face
+            .get(IngameFaceField::PlayerGloves)
+            .unwrap(),
+    }
+}
+
+#[derive(Clone, Copy)]
+enum StripBool {
+    AnkleTaping,
+    ShirttailOut,
+}
+
+fn strip_bool(entry: &PlayerEntry, value: StripBool) -> bool {
+    match value {
+        StripBool::AnkleTaping => entry.appearance.ankle_taping,
+        StripBool::ShirttailOut => entry.appearance.untucked,
+    }
+}
+
+#[derive(Clone, Copy)]
+enum EditFlag {
+    Face,
+    Hair,
+    Physique,
+    Strip,
+    Motion,
+}
+
+fn edit_flag(entry: &PlayerEntry, flag: EditFlag) -> bool {
+    match flag {
+        EditFlag::Face => entry.edit_flags.face,
+        EditFlag::Hair => entry.edit_flags.hair,
+        EditFlag::Physique => entry.edit_flags.physique,
+        EditFlag::Strip => entry.edit_flags.strip,
+        EditFlag::Motion => entry.edit_flags.motion,
+    }
+}
+
+fn strip_starts(player: &mut PlayerEntry) {
+    player.appearance.wrist_taping = 0;
+    player.appearance.wrist_tape_color_left = 1;
+    player.appearance.wrist_tape_color_right = 0;
+    player.appearance.spectacles_style = 0;
+    player.appearance.spectacles_color = 1;
+    player.appearance.ankle_taping = false;
+    player.appearance.untucked = true;
+    player
+        .appearance
+        .ingame_face
+        .set(IngameFaceField::PlayerGloves, 1)
+        .unwrap();
+    player
+        .appearance
+        .ingame_face
+        .set(IngameFaceField::PlayerGlovesColor, 2)
+        .unwrap();
+}
+
+// The strip's dropdowns write their own fields and leave the cell beside
+// them: Wrist taping, Wrist tape right, Gloves color, Spectacles,
+// Spectacles color and Outfielder gloves' Off.
+#[test]
+fn the_strip_combos_write_their_fields_and_leave_their_neighbours() {
+    let cases = [
+        (
+            StripValue::WristTaping,
+            StripValue::WristTapeLeft,
+            "Wrist taping",
+            "Both",
+            3,
+        ),
+        (
+            StripValue::WristTapeRight,
+            StripValue::WristTapeLeft,
+            "Wrist tape right",
+            "Beige",
+            3,
+        ),
+        (
+            StripValue::GlovesColor,
+            StripValue::PlayerGloves,
+            "Gloves color",
+            "Turquoise",
+            7,
+        ),
+        (
+            StripValue::SpectaclesStyle,
+            StripValue::SpectaclesColor,
+            "Spectacles",
+            "Round full frame",
+            7,
+        ),
+        (
+            StripValue::SpectaclesColor,
+            StripValue::SpectaclesStyle,
+            "Spectacles color",
+            "Turquoise",
+            7,
+        ),
+        (
+            StripValue::PlayerGloves,
+            StripValue::GlovesColor,
+            "Outfielder gloves",
+            "Off",
+            0,
+        ),
+    ];
+    for (read, neighbour, label, option, expected) in cases {
+        let path = fixture_player(PesVersion::Pes21, "appearance_combo", strip_starts);
+        let (mut view, mut window) = unlocked_appearance(&path);
+        let before = player_entry(&view, 70101);
+
+        pick_combo(&mut window, &mut view, label, option);
+
+        let after = save_reopened(&path, &mut view);
+        assert_eq!(
+            strip_value(&after, read),
+            expected,
+            "{label} writes {expected}"
+        );
+        assert_eq!(
+            strip_value(&after, neighbour),
+            strip_value(&before, neighbour),
+            "{label}'s neighbour stays"
+        );
+    }
+}
+
+// The strip's two bare checkboxes write their own flags: Ankle taping and
+// Shirttail out.
+#[test]
+fn the_strip_checkboxes_write_their_fields_and_leave_their_neighbours() {
+    let cases = [
+        (
+            StripBool::AnkleTaping,
+            StripValue::GlovesColor,
+            "Ankle taping",
+        ),
+        (
+            StripBool::ShirttailOut,
+            StripValue::SpectaclesColor,
+            "Shirttail out",
+        ),
+    ];
+    for (read, neighbour, label) in cases {
+        let path = fixture_player(PesVersion::Pes21, "appearance_strip_box", strip_starts);
+        let (mut view, mut window) = unlocked_appearance(&path);
+        let before = player_entry(&view, 70101);
+
+        click_strip_checkbox(&mut window, &mut view, label);
+
+        let after = save_reopened(&path, &mut view);
+        assert_eq!(
+            strip_bool(&after, read),
+            !strip_bool(&before, read),
+            "{label} toggles"
+        );
+        assert_eq!(
+            strip_value(&after, neighbour),
+            strip_value(&before, neighbour),
+            "{label}'s neighbour stays"
+        );
+    }
+}
+
+// The strip's ID boxes, Copy from ID and the dribbling motion write their
+// own fields and leave the control beside them.
+#[test]
+fn the_number_controls_write_their_fields_and_leave_their_neighbours() {
+    let path = fixture_player(PesVersion::Pes21, "appearance_gloves_id", |player| {
+        player.appearance.gloves_id = 10;
+        player.appearance.boots_id = 20;
+    });
+    let (mut view, mut window) = unlocked_appearance(&path);
+    let before = player_entry(&view, 70101);
+    type_right_of_label(&mut window, &mut view, "Gloves ID", Role::SpinButton, "12");
+    let after = save_reopened(&path, &mut view);
+    assert_eq!(after.appearance.gloves_id, 12, "Gloves ID writes 12");
+    assert_eq!(
+        after.appearance.boots_id, before.appearance.boots_id,
+        "Boots ID stays"
+    );
+
+    let path = fixture_player(PesVersion::Pes21, "appearance_copy_from", |player| {
+        player.appearance.base_copy_id = 0;
+        player.edit_flags.motion = false;
+    });
+    let (mut view, mut window) = unlocked_appearance(&path);
+    let before = player_entry(&view, 70101);
+    type_right_of_label(
+        &mut window,
+        &mut view,
+        "Copy from ID",
+        Role::SpinButton,
+        "70102",
+    );
+    let after = save_reopened(&path, &mut view);
+    assert_eq!(
+        after.appearance.base_copy_id, 70102,
+        "Copy from ID writes 70102"
+    );
+    assert_eq!(
+        after.edit_flags.motion, before.edit_flags.motion,
+        "the Motion flag stays"
+    );
+
+    let path = fixture_player(PesVersion::Pes21, "appearance_dribbling", |player| {
+        player.motion.dribbling = Some(0);
+        player.motion.penalty_kick = 4;
+    });
+    let (mut view, mut window) = unlocked_appearance(&path);
+    let before = player_entry(&view, 70101);
+    type_right_of_label(
+        &mut window,
+        &mut view,
+        "Dribbling motion",
+        Role::SpinButton,
+        "3",
+    );
+    let after = save_reopened(&path, &mut view);
+    assert_eq!(after.motion.dribbling, Some(2), "shown 3 stores 2");
+    assert_eq!(
+        after.motion.penalty_kick, before.motion.penalty_kick,
+        "Penalty kick stays"
+    );
+}
+
+fn flag_starts(player: &mut PlayerEntry) {
+    player.edit_flags.face = false;
+    player.edit_flags.hair = true;
+    player.edit_flags.physique = false;
+    player.edit_flags.strip = true;
+    player.edit_flags.motion = false;
+}
+
+// The edit flags' five checkboxes a version without Base copy shows write
+// their own flags and leave the checkbox beside them.
+#[test]
+fn the_edit_flag_checkboxes_write_their_flags_and_leave_their_neighbours() {
+    let cases = [
+        (EditFlag::Face, EditFlag::Hair, "Face"),
+        (EditFlag::Hair, EditFlag::Face, "Hair"),
+        (EditFlag::Physique, EditFlag::Hair, "Physique"),
+        (EditFlag::Strip, EditFlag::Motion, "Strip"),
+        (EditFlag::Motion, EditFlag::Strip, "Motion"),
+    ];
+    for (flag, neighbour, label) in cases {
+        let path = fixture_player(PesVersion::Pes21, "appearance_flag", flag_starts);
+        let (mut view, mut window) = unlocked_appearance(&path);
+        let before = player_entry(&view, 70101);
+
+        click_flag(&mut window, &mut view, label);
+
+        let after = save_reopened(&path, &mut view);
+        assert_eq!(
+            edit_flag(&after, flag),
+            !edit_flag(&before, flag),
+            "{label} toggles"
+        );
+        assert_eq!(
+            edit_flag(&after, neighbour),
+            edit_flag(&before, neighbour),
+            "{label}'s neighbour stays"
+        );
+    }
+}
+
+// An Iris swatch click writes its index and leaves the Skin row's colour
+// alone, the swatch drive `a_swatch_click_stores_its_index` covers for Skin.
+#[test]
+fn an_iris_swatch_click_stores_its_index_and_leaves_the_skin() {
+    let path = fixture_player(PesVersion::Pes21, "appearance_iris", |player| {
+        player
+            .appearance
+            .ingame_face
+            .set(IngameFaceField::SkinColor, 1)
+            .unwrap();
+        player
+            .appearance
+            .ingame_face
+            .set(IngameFaceField::IrisColor, 0)
+            .unwrap();
+    });
+    let (mut view, mut window) = unlocked_appearance(&path);
+    let before = player_entry(&view, 70101);
+
+    let (_, nodes, _) = window.frame_ids(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    let (swatch, _) = nodes
+        .iter()
+        .find(|(_, node)| node.role() == Role::ColorWell && node.label() == Some("Iris Blue"))
+        .expect("the Iris Blue swatch");
+    action_click(&mut window, &mut view, *swatch);
+
+    let after = save_reopened(&path, &mut view);
+    assert_eq!(
+        after
+            .appearance
+            .ingame_face
+            .get(IngameFaceField::IrisColor)
+            .unwrap(),
+        7,
+        "Iris Blue stores 7"
+    );
+    assert_eq!(
+        after
+            .appearance
+            .ingame_face
+            .get(IngameFaceField::SkinColor)
+            .unwrap(),
+        before
+            .appearance
+            .ingame_face
+            .get(IngameFaceField::SkinColor)
+            .unwrap(),
+        "Skin stays"
+    );
+}
