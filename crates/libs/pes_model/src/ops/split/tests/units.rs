@@ -1,6 +1,5 @@
 use super::*;
 
-// 1
 #[test]
 fn needs_splitting_limits() {
     let mut mesh = grid(8, 8, 0);
@@ -23,7 +22,6 @@ fn needs_splitting_limits() {
     assert!(needs_splitting(&mesh));
 }
 
-// 2
 #[test]
 fn effective_parents_chain() {
     let model = Model {
