@@ -266,9 +266,11 @@ pub struct Probe {
     /// source's own, a raster source's full chain down to 1x1, which
     /// conversion generates.
     pub mipmaps: u32,
-    /// True when the source is a DDS or FTEX stored uncompressed, the
-    /// notion [`Decoded::uncompressed`] records; false for a
-    /// block-compressed or raster source.
+    /// True when the source is a DDS or FTEX in no block codec this crate
+    /// keeps: stored uncompressed, the notion [`Decoded::uncompressed`]
+    /// records, or in a format [`decode`] refuses (BC6H, the float and
+    /// packed formats). False for a source in a block codec this crate
+    /// keeps, and for a raster source.
     pub uncompressed: bool,
 }
 
@@ -280,7 +282,14 @@ pub struct Probe {
 /// # Errors
 ///
 /// What [`decode`] returns for a header it cannot read. A texture that
-/// probes can still fail to decode: the pixel data is not read.
+/// probes can still fail to decode, on its pixel data, which is not read,
+/// or on a layout its header gives that only the decode refuses:
+/// - BC6H, and the float and packed formats;
+/// - a pixel of other than 8, 16, 24 or 32 bits, or channel masks other
+///   than byte-aligned 8-bit fields;
+/// - a block texture past the decoder's 4 GiB limit;
+/// - an FTEX cube map or volume, or an FTEX whose size is zero or whose mip
+///   count runs past its full chain.
 pub fn probe(bytes: &[u8], format: SourceFormat) -> Result<Probe, ConvertError> {
     match format {
         SourceFormat::Dds => {
