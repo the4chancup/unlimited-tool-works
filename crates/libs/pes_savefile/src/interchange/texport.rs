@@ -1524,17 +1524,47 @@ mod tests {
             let mut t = Texport::from_bytes(bytes, None).expect("opens");
             assert_ne!(t.team().name, "EDITED", "{version:?}");
             assert_ne!(t.players()[0].stats.attacking_prowess, 99, "{version:?}");
+            // The last filled slot and the last player, so a writer that
+            // stops after the first fails.
+            let slot = t
+                .team()
+                .roster
+                .iter()
+                .rposition(|slot| slot.player_id != 0)
+                .expect("a filled slot");
+            let last = t.players().len() - 1;
+            assert!(slot > 0 && last > 0, "{version:?}: premise, past the first");
+            let number = t.team().roster[slot].number % 99 + 1;
+            let slider = t.team().tactics.presets[0].sliders.support_range % 10 + 1;
+            let prowess = t.players()[last].stats.attacking_prowess % 99 + 1;
+            assert_ne!(t.team().roster[slot].number, number, "{version:?}");
+            assert_ne!(
+                t.team().tactics.presets[0].sliders.support_range,
+                slider,
+                "{version:?}"
+            );
+            assert_ne!(
+                t.players()[last].stats.attacking_prowess,
+                prowess,
+                "{version:?}"
+            );
             t.team_mut().name = "EDITED".to_string();
+            t.team_mut().roster[slot].number = number;
+            t.team_mut().tactics.presets[0].sliders.support_range = slider;
             t.players_mut()[0].stats.attacking_prowess = 99;
+            t.players_mut()[last].stats.attacking_prowess = prowess;
             let out = t.to_bytes(&test_salt()).expect("encodes");
             let back = Texport::from_bytes(&out, None).expect("reopens");
             assert_eq!(back.team().name, "EDITED", "{version:?}");
             assert_eq!(back.players()[0].stats.attacking_prowess, 99, "{version:?}");
             let mut expected_team = original.team().clone();
             expected_team.name = "EDITED".to_string();
+            expected_team.roster[slot].number = number;
+            expected_team.tactics.presets[0].sliders.support_range = slider;
             assert_eq!(back.team(), &expected_team, "{version:?}");
             let mut expected_players = original.players().to_vec();
             expected_players[0].stats.attacking_prowess = 99;
+            expected_players[last].stats.attacking_prowess = prowess;
             assert_eq!(back.players(), &expected_players[..], "{version:?}");
         }
     }

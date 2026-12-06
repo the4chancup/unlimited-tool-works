@@ -1,5 +1,7 @@
 use super::*;
 
+use crate::model::player::STRIPPED_APPEARANCE_ID;
+
 /// `player`'s own appearance for the patch, every key `version` holds set,
 /// `changes` applied on top: a whole `[appearance]` whose diff against his
 /// record is `changes` alone. `changes` are stored values, as the patch's
@@ -83,8 +85,20 @@ fn patched(before: &PlayerEntry, patch: &PatchPlayer, version: PesVersion) -> Pl
 #[test]
 fn apply_writes_the_look_names_and_ids_and_nothing_else() {
     let (mut save, _) = open(PesVersion::Pes21);
+    // One patched player starts stripped, the state an old save leaves:
+    // apply must give him his own appearance id back.
+    let stripped = save.player_mut(70105).expect("the fixture has the player");
+    assert_ne!(
+        stripped.appearance_id,
+        Some(STRIPPED_APPEARANCE_ID),
+        "premise"
+    );
+    stripped.appearance_id = Some(STRIPPED_APPEARANCE_ID);
     let slots = [5u8, 6, 7];
     let patched_ids: Vec<u32> = slots.iter().map(|s| 70100 + u32::from(*s)).collect();
+    // The gloves ID a compiled patch resolves for a hidden-strip player
+    // (`fpc_hide_gloves_id`'s 11), never the fixture's stock 0.
+    let gloves_id = 11u16;
     let before: Vec<PlayerEntry> = save.players().to_vec();
     let teams = save.teams().to_vec();
     let mut players = BTreeMap::new();
@@ -99,12 +113,17 @@ fn apply_writes_the_look_names_and_ids_and_nothing_else() {
             name: Some(format!("PATCH{slot:02}")),
             shirt_name: Some(format!("SHIRT{slot:02}")),
             boots_id: Some(600 + u16::from(slot)),
-            gloves_id: Some(0),
+            gloves_id: Some(gloves_id),
             base_copy_id: None,
             appearance: Some(appearance),
         };
         // The patch's values differ from the save's, or the write
         // proves nothing.
+        assert_ne!(
+            player.appearance.gloves_id,
+            u32::from(gloves_id),
+            "player {id}: the patch's gloves must differ"
+        );
         assert_ne!(
             patched(player, &patch_player, PesVersion::Pes21),
             *player,
@@ -125,12 +144,23 @@ fn apply_writes_the_look_names_and_ids_and_nothing_else() {
     for (slot, patch_player) in &patch.teams[0].players {
         let id = 70100 + u32::from(*slot);
         let before = before.iter().find(|p| p.id == id).expect("in before");
+        let player = save.player(id).expect("the player");
         assert_eq!(
-            save.player(id).expect("the player"),
+            player,
             &patched(before, patch_player, PesVersion::Pes21),
             "player {id}"
         );
+        assert_eq!(
+            player.appearance.gloves_id,
+            u32::from(gloves_id),
+            "player {id} gloves"
+        );
     }
+    assert_eq!(
+        save.player(70105).expect("the player").appearance_id,
+        Some(70105),
+        "the stripped player's appearance id is his own again"
+    );
     for (after, before) in save.players().iter().zip(&before) {
         if !patched_ids.contains(&after.id) {
             assert_eq!(after, before, "player {}", after.id);
@@ -485,6 +515,49 @@ fn a_broken_patch_is_refused_whole() {
     }
     assert_eq!(save.players(), &before[..]);
     assert_eq!(save.teams(), &teams[..]);
+
+    // `boots_id` one past the 14-bit field on a later team's player:
+    // PES 21 holds boots in the player record, PES 16 in the separate
+    // appearance record, so the two versions reach the two `write_player`
+    // checks in `build`. The first team's player is valid, so the refusal
+    // is the codec's, not an earlier check's.
+    for version in [PesVersion::Pes21, PesVersion::Pes16] {
+        let (mut save, _) = open(version);
+        let before = save.players().to_vec();
+        let teams = save.teams().to_vec();
+        let slot_of = |team: u32| {
+            save.players()
+                .iter()
+                .find(|p| p.id / 100 == team)
+                .map(|p| u8::try_from(p.id % 100).expect("a slot fits u8"))
+                .expect("the team has a player")
+        };
+        let (first, second) = (save.teams()[0].id, save.teams()[1].id);
+        assert_ne!(first, second, "{version:?}: premise, two teams");
+        let patch = patch_at(
+            version,
+            vec![
+                team(first, BTreeMap::from([(slot_of(first), named("FINE"))])),
+                team(
+                    second,
+                    BTreeMap::from([(
+                        slot_of(second),
+                        PatchPlayer {
+                            boots_id: Some(16384),
+                            ..bare()
+                        },
+                    )]),
+                ),
+            ],
+        );
+        let err = patch.apply(&mut save).expect_err("refused");
+        assert!(
+            matches!(err, PatchError::Settings(SettingsError::Codec(_))),
+            "{version:?}: {err:?}"
+        );
+        assert_eq!(save.players(), &before[..], "{version:?}");
+        assert_eq!(save.teams(), &teams[..], "{version:?}");
+    }
 }
 
 /// A motion past the patch's own version's top is refused at the key's
