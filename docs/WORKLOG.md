@@ -50,9 +50,10 @@ One line per piece of work in flight; the items below hold the detail.
 - Hand-made mip levels (8.47's `mips`): slice `b1`, the `_mip` files, committed on `sk/mips`; its SWE-2.1 round `S1mips`
   ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, are under way (`b1` and `b2` ruled, their fixes `a1r` committed; `a` ruled, its fixes `a2r` committed: the branch's review is done, and it merges after 0.0.3's cut).
 - The hair the game loads by name (`NEON`'s hair part): its SWE-2 rounds are done, the last after the surviving
-  mutant's fix (`SURV1205`); Neon's first round `N1hair` ended 2026-12-06 and is being ruled, then Astra's loop.
-- Neon's rounds (`NEON`): five ran 2026-12-06. `N1closeflash` is ruled and fixed; `N1hair` is being ruled;
-  `N1cpk`, `N1leavegp` and `N1statnames` are to be ruled.
+  mutant's fix (`SURV1205`); Neon's round `N1hair` is ruled (6 accepted), its fixes run on `sk/hairfix`
+  (`hairfix`), then Astra's loop.
+- Neon's rounds (`NEON`): five ran 2026-12-06. `N1closeflash` and `N1hair` are ruled; `N1cpk`, `N1leavegp` and
+  `N1statnames` are to be ruled.
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): the PES 2018 file
   is being made, its in-game run waiting for no cargo job to run.
 - The File explorer (`EXPLORER`): its first slice's draft is done; which of several CPKs holding a file the game reads
@@ -8562,8 +8563,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     of the clause), Tier 1: merged with SWE-2 rounds only (`S1hair`, `S2hair`), so it owes Neon's loop, then Astra's,
     each round over the six commits together (`af6d806b0`, `7c28dadb5`, `44c8dd8e0`, `c4d47fa43`, `1a398d861`, and
     `S1surv`'s fixes `f1b25ba06`). Round `N1hair`, brief `4cc-studio-temp/review_hair/.tmp/n1hair.md` (a worktree at
-    `5bdb6bd70`, with the diff `hair.diff` and the SWE rulings `rulings_hair.md` beside it), ended 2026-12-06 with nine
-    concerns (`n1hair.report.md` there), being ruled
+    `5bdb6bd70`, with the diff `hair.diff` and the SWE rulings `rulings_hair.md` beside it), ruled 2026-12-06
+    (`.tmp/lead/rulings_hair.md`): 6 of 9 accepted, none of reach (a), so Neon's loop ends. The by-name hair in a
+    folder with no `face.xml` still had its materials compared (no real export reaches it: the 7 such folders on this
+    PC are referee source models); three tests passed on wrong versions; the help, the catalog row, the spec and a
+    module doc still said an own `face.xml` packs only what it names.
+    - [~] **hairfix** the six fixes, one slice on SWE-2 Flash (`4cc-studio-temp/sk_hairfix`, branch `sk/hairfix` at
+      `eb83adc04`, brief `.tmp/brief_hairfix.md` there, log `.tmp/brief_hairfix.run.log`). Then Astra's loop over the
+      hair commits and this slice, its brief copying the rulings' real-data counts
   - [ ] `HELDA1`, below, by tier, after `A1mips`
   - [ ] **extra** an extra pass over the most vital code (the maintainer, 2026-12-05: Neon is known as a quirky model, so
     it may see latent issues the other reviewers missed). Each part is one whole-module read at main's HEAD against its
