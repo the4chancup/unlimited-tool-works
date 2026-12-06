@@ -31,6 +31,10 @@ A commit that changes a file under `docs/prototypes/` first runs the drafts bund
 (`scripts/drafts/bundle_drafts_test.py`, under a second) and commits nothing when it fails:
 a draft is pushed for the maintainer to open on the project's pages, often before a
 checkpoint, and a template-literal image path once reached CI that way. A commit that
+changes a help topic (a `.md` under a crate's `help/` folder) commits nothing unless
+`docs/prototypes/help.js` changes in it too: every topic's text is in that file, which only
+`just draft-help` writes, and a test in `studio` that a tool's own tests never run fails
+while the two differ. A commit that
 changes a file the doc-pointer gate may read (a `.md`, `.html`, `.rs`, `.py`, `.toml` or
 `.yml` file or the `justfile`) runs the gate (`scripts/gates/doc_pointers.py`,
 under a second) the same way: a broken pointer otherwise surfaces only at the next
@@ -116,6 +120,10 @@ PAGES = (
      ("scripts/pages/crate_map.py", "Cargo.toml"), "the crate map could not be drawn"),
 )
 
+# A help topic, from the repository's root, and the drafts' copy of the help built from them.
+HELP_TOPIC = re.compile(r"crates/.+/help/[^/]+\.md")
+DRAFT_HELP = "docs/prototypes/help.js"
+
 # Phrases saying where the maintainer is, when they are free or that they are ill, which no
 # tracked file or message holds (docs/CONTRIBUTING.md "Commits"). Another wording slips past
 # them and a match can be about something else, so they warn and the commit goes on.
@@ -184,6 +192,14 @@ def main(argv: list[str]) -> int:
     drafts = any(path.startswith("docs/prototypes/") for path in changed)
     if drafts and not passes("scripts/drafts/bundle_drafts_test.py"):
         print("commit: nothing committed; the drafts bundler's test failed (above)")
+        return 1
+    # Every help topic's text is in the drafts' copy of the help, which only a cargo build
+    # writes; a test in `studio`, which a tool's own tests never run, holds the two equal, so a
+    # topic committed alone failed the next checkpoint.
+    topics = [path for path in changed if HELP_TOPIC.fullmatch(path)]
+    if topics and DRAFT_HELP not in changed:
+        print(f"commit: nothing committed; {', '.join(topics)} changes the help, and "
+              f"{DRAFT_HELP} is not in the commit: run `just draft-help`, then commit both")
         return 1
     pages = [entry for entry in PAGES if any(rebuilds(path, entry[2]) for path in changed)]
     # A script reads the working copy, so an input the commit leaves out would be drawn into

@@ -82,6 +82,51 @@ class CommitAll(unittest.TestCase):
         files = git(self.repo, "show", "--name-only", "--format=", "HEAD").split()
         self.assertEqual(sorted(files), ["design.txt", "notes.txt"])
 
+    def commit_help(self) -> None:
+        """Passing stubs of the gates a help topic's commit runs (the pointer gate for a `.md`,
+        the drafts bundler's test for `help.js`), a help topic and the drafts' copy of the
+        help, committed."""
+        for stub in ("scripts/gates/doc_pointers.py", "scripts/drafts/bundle_drafts_test.py"):
+            (self.repo / stub).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / stub).write_text("", encoding="utf-8")
+        self.topic = self.repo / "crates" / "tools" / "x" / "help" / "01_window.md"
+        self.topic.parent.mkdir(parents=True)
+        self.topic.write_text("**The list**\n", encoding="utf-8")
+        self.draft = self.repo / "docs" / "prototypes" / "help.js"
+        self.draft.parent.mkdir(parents=True)
+        self.draft.write_text('"**The list**"\n', encoding="utf-8")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "chore(test): a help topic")
+
+    def test_a_help_topic_committed_without_the_drafts_help_is_refused(self) -> None:
+        self.commit_help()
+        head = git(self.repo, "rev-parse", "HEAD")
+        self.topic.write_text("**The whole list**\n", encoding="utf-8")
+        run = self.commit_all()
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("crates/tools/x/help/01_window.md changes the help", run.stdout)
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), head)
+
+    def test_a_help_topic_committed_with_the_drafts_help_goes_through(self) -> None:
+        self.commit_help()
+        self.topic.write_text("**The whole list**\n", encoding="utf-8")
+        self.draft.write_text('"**The whole list**"\n', encoding="utf-8")
+        run = self.commit_all()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        files = git(self.repo, "show", "--name-only", "--format=", "HEAD").split()
+        self.assertIn("crates/tools/x/help/01_window.md", files)
+        self.assertIn("docs/prototypes/help.js", files)
+
+    def test_a_crate_s_text_outside_its_help_needs_no_drafts_help(self) -> None:
+        self.commit_help()
+        readme = self.repo / "crates" / "tools" / "x" / "README.md"
+        readme.write_text("The x tool.\n", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        run = self.commit_all()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("crates/tools/x/README.md",
+                      git(self.repo, "show", "--name-only", "--format=", "HEAD"))
+
     def machinery(self) -> None:
         """The machinery the scripted pages' commits need, uncommitted: the roadmap
         and inbox builds, passing stubs of the pointer and comment gates (a commit of
