@@ -89,6 +89,84 @@ fn a_partial_hide_preset_reports_a_preset_skin_and_keeps_a_custom_one() {
     assert_eq!(settings.get(SettingKey::SkinColor), Some(7));
 }
 
+/// A default settings' strip style: every flag false — each absent key
+/// takes its `KeySpec` default — and the given gloves ID carried.
+#[test]
+fn the_strip_style_of_a_default_settings_is_every_flag_off() {
+    let style = PlayerSettings::default().strip_style(11);
+    assert!(!style.inners_worn);
+    assert!(!style.undershorts_worn);
+    assert!(!style.wrist_taping);
+    assert!(!style.ankle_taping);
+    assert!(!style.gloves_checkbox);
+    assert_eq!(style.gloves_id, 11);
+    assert_eq!(style.skin_color, ::fpc::SkinColor::Preset);
+}
+
+/// Each key set alone turns on its own flag and no other: a hard-coded or
+/// swapped flag fails here.
+#[test]
+fn the_strip_style_reads_each_flag_from_its_key() {
+    // [inners, undershorts, wrist taping, ankle taping, gloves]
+    for (line, flags) in [
+        ("inners = \"normal\"", [true, false, false, false, false]),
+        (
+            "undershorts = \"short\"",
+            [false, true, false, false, false],
+        ),
+        (
+            "wrist_taping = \"both\"",
+            [false, false, true, false, false],
+        ),
+        ("ankle_taping = true", [false, false, false, true, false]),
+        ("gloves = true", [false, false, false, false, true]),
+    ] {
+        let settings =
+            PlayerSettings::parse(&format!("[appearance.strip]\n{line}\n")).expect("parses");
+        let style = settings.strip_style(0);
+        let read = [
+            style.inners_worn,
+            style.undershorts_worn,
+            style.wrist_taping,
+            style.ankle_taping,
+            style.gloves_checkbox,
+        ];
+        assert_eq!(read, flags, "{line}");
+    }
+}
+
+/// The hide preset's `socks` (short) and `untucked` (tucked) conflicts are
+/// reported like `sleeves`'s: a file holding another value is named and
+/// overwritten, the preset's own value kept and unreported.
+#[test]
+fn the_hide_preset_reports_socks_and_untucked_conflicts() {
+    let mut settings =
+        PlayerSettings::parse("[appearance.strip]\nsocks = \"standard\"\nuntucked = true\n")
+            .expect("parses");
+    let overridden = settings.apply_fpc_preset(&::fpc::preset(
+        ::fpc::Preset::Hide,
+        ::fpc::HideIds::CONVENTION,
+    ));
+    assert_eq!(
+        overridden,
+        ["appearance.strip.socks", "appearance.strip.untucked"]
+    );
+    assert_eq!(settings.get(SettingKey::Socks), Some(2), "preset short");
+    assert_eq!(settings.get(SettingKey::Untucked), Some(0), "preset tucked");
+
+    let mut settings =
+        PlayerSettings::parse("[appearance.strip]\nsocks = \"short\"\nuntucked = false\n")
+            .expect("parses");
+    assert_eq!(
+        settings.apply_fpc_preset(&::fpc::preset(
+            ::fpc::Preset::Hide,
+            ::fpc::HideIds::CONVENTION
+        )),
+        Vec::<String>::new(),
+        "the preset's own values are no conflict"
+    );
+}
+
 /// The strip style of a file setting inners and wrist taping, the absent
 /// keys at their defaults and the given gloves ID carried.
 #[test]

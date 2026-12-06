@@ -615,65 +615,143 @@ fn the_wrist_tape_colours_range_is_the_games_four() {
     }
 }
 
-/// The strip's colour and spectacles `Kind::Labels` keys, five of its ten,
-/// write each index of their lists as its name and read the name back to
-/// the index: the file carries the names, never the screen's words
-/// (`rectangle_half_frame`, not `Rectangle half frame`).
+/// The strip table's ten `Kind::Labels` keys and the names the file writes
+/// for each index, in list order — the names are the test's own, never read
+/// from the `KeySpec`. `the_strip_label_keys_write_and_read_every_name`
+/// iterates it, `every_labels_key_is_covered_by_a_round_trip` reads its keys.
+const STRIP_LABELS: &[(SettingKey, &[&str])] = &[
+    (SettingKey::Sleeves, &["seasonal", "short", "long"]),
+    (SettingKey::Inners, &["off", "normal", "turtleneck"]),
+    (SettingKey::Socks, &["standard", "long", "short"]),
+    (
+        SettingKey::Undershorts,
+        &["off", "short", "winter_long", "short_winter_long"],
+    ),
+    (SettingKey::WristTaping, &["off", "right", "left", "both"]),
+    (
+        SettingKey::WristTapeColorLeft,
+        &["strip_color", "white", "black", "beige"],
+    ),
+    (
+        SettingKey::WristTapeColorRight,
+        &["strip_color", "white", "black", "beige"],
+    ),
+    (
+        SettingKey::Spectacles,
+        &[
+            "none",
+            "rectangle_rimless",
+            "rectangle_half_frame",
+            "rectangle_full_frame",
+            "oval_rimless",
+            "oval_half_frame",
+            "oval_full_frame",
+            "round_full_frame",
+        ],
+    ),
+    (
+        SettingKey::SpectaclesColor,
+        &[
+            "white",
+            "black",
+            "red",
+            "blue",
+            "yellow",
+            "green",
+            "pink",
+            "turquoise",
+        ],
+    ),
+    (
+        SettingKey::GlovesColor,
+        &[
+            "white",
+            "black",
+            "red",
+            "blue",
+            "yellow",
+            "green",
+            "pink",
+            "turquoise",
+        ],
+    ),
+];
+
+/// `the_skin_writes_and_reads_every_name`'s one key and its names.
+const SKIN_LABELS: &[(SettingKey, &[&str])] = &[(
+    SettingKey::SkinColor,
+    &[
+        "white", "light", "fair", "medium", "olive", "brown", "black", "custom",
+    ],
+)];
+
+/// `the_in_game_face_label_keys_write_and_read_every_name`'s keys and names.
+const INGAME_FACE_LABELS: &[(SettingKey, &[&str])] = &[
+    (
+        SettingKey::IrisColor,
+        &[
+            "black",
+            "dark_brown",
+            "brown",
+            "sable",
+            "navy_blue",
+            "charcoal",
+            "gray",
+            "blue",
+            "sienna",
+            "green",
+            "violet",
+        ],
+    ),
+    (SettingKey::EyebrowStyle, &["normal", "thick", "thin"]),
+    (
+        SettingKey::HairAccessoryColor,
+        &[
+            "white",
+            "dark_grey",
+            "red",
+            "blue",
+            "yellow",
+            "green",
+            "magenta",
+            "cyan",
+        ],
+    ),
+    (
+        SettingKey::Pes15HairType,
+        &["none", "straight", "wavy", "permed", "dreadlocks"],
+    ),
+];
+
+/// The strip table's ten `Kind::Labels` keys write each index of their
+/// lists as its name and read the name back to the index: the file carries
+/// the names, never the screen's words (`rectangle_half_frame`, not
+/// `Rectangle half frame`).
 #[test]
 fn the_strip_label_keys_write_and_read_every_name() {
-    for (key, names) in [
-        (
-            SettingKey::WristTapeColorLeft,
-            ["strip_color", "white", "black", "beige"].as_slice(),
-        ),
-        (
-            SettingKey::WristTapeColorRight,
-            ["strip_color", "white", "black", "beige"].as_slice(),
-        ),
-        (
-            SettingKey::Spectacles,
-            [
-                "none",
-                "rectangle_rimless",
-                "rectangle_half_frame",
-                "rectangle_full_frame",
-                "oval_rimless",
-                "oval_half_frame",
-                "oval_full_frame",
-                "round_full_frame",
-            ]
-            .as_slice(),
-        ),
-        (
-            SettingKey::SpectaclesColor,
-            [
-                "white",
-                "black",
-                "red",
-                "blue",
-                "yellow",
-                "green",
-                "pink",
-                "turquoise",
-            ]
-            .as_slice(),
-        ),
-        (
-            SettingKey::GlovesColor,
-            [
-                "white",
-                "black",
-                "red",
-                "blue",
-                "yellow",
-                "green",
-                "pink",
-                "turquoise",
-            ]
-            .as_slice(),
-        ),
-    ] {
+    for &(key, names) in STRIP_LABELS {
         assert_names_round_trip(key, "[appearance.strip]", names);
+    }
+}
+
+/// Every `Kind::Labels` key of `SettingKey::ALL` is round-tripped by one of
+/// the three every-name tests: a label key added to the table fails here
+/// until a test names it.
+#[test]
+fn every_labels_key_is_covered_by_a_round_trip() {
+    let covered: HashSet<SettingKey> = STRIP_LABELS
+        .iter()
+        .chain(SKIN_LABELS)
+        .chain(INGAME_FACE_LABELS)
+        .map(|(key, _)| *key)
+        .collect();
+    for key in SettingKey::ALL {
+        if matches!(key.spec().kind, Kind::Labels(_)) {
+            assert!(
+                covered.contains(&key),
+                "{key:?} has no every-name round trip"
+            );
+        }
     }
 }
 
@@ -682,13 +760,9 @@ fn the_strip_label_keys_write_and_read_every_name() {
 /// sits: the file carries the names, never the screen's words.
 #[test]
 fn the_skin_writes_and_reads_every_name() {
-    assert_names_round_trip(
-        SettingKey::SkinColor,
-        "[appearance]",
-        &[
-            "white", "light", "fair", "medium", "olive", "brown", "black", "custom",
-        ],
-    );
+    for &(key, names) in SKIN_LABELS {
+        assert_names_round_trip(key, "[appearance]", names);
+    }
 }
 
 /// Each index of `key`'s list, set alone, emits `<key> = "<name>"` among
@@ -961,6 +1035,9 @@ fn an_explicit_name_with_nul_is_refused() {
 fn accepts_stored_bounds_each_kind() {
     for (kind, accepted, refused) in [
         (Kind::Number { min: 0, max: 7 }, 7, 8),
+        // A `Number` whose minimum is above 0: its minimum accepted, one
+        // below refused — a bound check that drops the lower side fails.
+        (Kind::Number { min: 1, max: 6 }, 1, 0),
         (Kind::Signed { limit: 7 }, 14, 15),
         (Kind::Signed { limit: 1 }, 2, 3),
         (Kind::OneBased { max: 5 }, 4, 5),
@@ -1401,47 +1478,7 @@ fn ingame_face_parse_reports_the_first_error_with_its_path() {
 /// `Dark brown`).
 #[test]
 fn the_in_game_face_label_keys_write_and_read_every_name() {
-    for (key, names) in [
-        (
-            SettingKey::IrisColor,
-            [
-                "black",
-                "dark_brown",
-                "brown",
-                "sable",
-                "navy_blue",
-                "charcoal",
-                "gray",
-                "blue",
-                "sienna",
-                "green",
-                "violet",
-            ]
-            .as_slice(),
-        ),
-        (
-            SettingKey::EyebrowStyle,
-            ["normal", "thick", "thin"].as_slice(),
-        ),
-        (
-            SettingKey::HairAccessoryColor,
-            [
-                "white",
-                "dark_grey",
-                "red",
-                "blue",
-                "yellow",
-                "green",
-                "magenta",
-                "cyan",
-            ]
-            .as_slice(),
-        ),
-        (
-            SettingKey::Pes15HairType,
-            ["none", "straight", "wavy", "permed", "dreadlocks"].as_slice(),
-        ),
-    ] {
+    for &(key, names) in INGAME_FACE_LABELS {
         for (index, name) in names.iter().enumerate() {
             let stored = u8::try_from(index).expect("a label index");
             let mut face = IngameFaceSettings::default();
