@@ -1,7 +1,9 @@
 **Hide and Show default body**
 
-A player hidden by his model's own boots ID reads "The default body is currently
-shown", so for him the entry hides him again; to show his default body, use
+The Player menu's FPC entry, **Hide default body (Enable FPC)** or **Show default
+body (Disable FPC)** (Ctrl+I), follows the Appearance screen's reading: a player
+hidden by his model's own boots ID reads "The default body is currently shown",
+so for him the entry hides him again; to show his default body, use
 **Show default body** on the Appearance screen instead.
 
 **Copy and Swap stats**
@@ -21,7 +23,7 @@ click on each and **Copy**.
 player's look to a player folder of your choice, for a team moving its looks from
 the save into its export. `ingame_face.toml` holds his in-game face (iris color,
 face and hair) and `settings.toml` holds the rest. The save cannot say which players
-wear the in-game face, so generate it only for those who do.
+wear the in-game face, so generate `ingame_face.toml` only for those who do.
 
 When the folder already holds a `settings.toml`, its comments stay while the
 values become the player's. `ingame_face.toml` is written whole.

@@ -202,7 +202,7 @@ pub(crate) const STRIP_ENUMS: [AppearanceField; 4] = [
     ),
 ];
 
-/// One motion control (`plans`' measured tops, the draft's `mv` rows):
+/// One motion control (the measured tops, the draft's `mv` rows):
 /// label, the schema field `motion_top` reads, whether the shown scale is
 /// 1-based (a celebration is stored as shown, 0 being OFF), and the
 /// `PlayerMotion` accessors.
@@ -290,20 +290,6 @@ pub(crate) const MOTIONS: [MotionField; 9] = [
     },
 ];
 
-/// The strip palettes' swatch colours, approximations of the spectacles
-/// colours' names (`SettingKey::SpectaclesColor`). The gloves colour has the
-/// same eight in the same order, as PES 2019's Edit mode lists them.
-const STRIP_COLORS: [[u8; 3]; 8] = [
-    [0xE8, 0xE8, 0xE8],
-    [0x1C, 0x1C, 0x1C],
-    [0xC0, 0x30, 0x28],
-    [0x2A, 0x4F, 0xC0],
-    [0xE0, 0xC0, 0x20],
-    [0x2F, 0x8A, 0x3F],
-    [0xE0, 0x80, 0xA8],
-    [0x38, 0xB8, 0xB0],
-];
-
 /// The skin palette's swatch colours, the draft's approximations; the last
 /// is Custom (the invisible body), which pre-Fox alone has.
 const SKIN_COLORS: [[u8; 3]; 8] = [
@@ -366,8 +352,6 @@ pub(crate) fn palette(version: PesVersion, key: SettingKey) -> Palette {
     let (label, colors) = match key {
         SettingKey::SkinColor => ("Skin", SKIN_COLORS.as_slice()),
         SettingKey::IrisColor => ("Iris", IRIS_COLORS.as_slice()),
-        SettingKey::SpectaclesColor => (super::SPECTACLES_COLOR_LABEL, STRIP_COLORS.as_slice()),
-        SettingKey::GlovesColor => (super::GLOVES_COLOR_LABEL, STRIP_COLORS.as_slice()),
         _ => unreachable!("{key:?} is not a palette key"),
     };
     Palette {

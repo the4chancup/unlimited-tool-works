@@ -371,8 +371,9 @@ fn a_long_sentence_widens_the_number_row_to_the_sentence_the_gap_and_the_box() {
 
 /// `entry` with the copy/swap field set taken from `source`: height,
 /// weight, the stats but the star rating and playing attitude, which
-/// stay `entry`'s, positions and skills, and the eight gameplay edit
-/// flags: Copy player stats' field set.
+/// stay `entry`'s, positions and skills, and the seven gameplay edit
+/// flags: Copy player stats' field set. The edited-player flag stays
+/// `entry`'s with the names it gates.
 pub(super) fn with_stats_of(entry: &PlayerEntry, source: &PlayerEntry) -> PlayerEntry {
     let mut entry = entry.clone();
     entry.basic.height = source.basic.height;
@@ -385,7 +386,6 @@ pub(super) fn with_stats_of(entry: &PlayerEntry, source: &PlayerEntry) -> Player
     entry.stats.playing_attitude = playing_attitude;
     entry.positions = source.positions.clone();
     entry.skills = source.skills.clone();
-    entry.edit_flags.player = source.edit_flags.player;
     entry.edit_flags.basic_settings = source.edit_flags.basic_settings;
     entry.edit_flags.registered_position = source.edit_flags.registered_position;
     entry.edit_flags.playable_positions = source.edit_flags.playable_positions;
@@ -415,7 +415,9 @@ pub(super) fn mark_copy_players(path: &std::path::Path, version: PesVersion) {
         dest.stats.star = Some(3);
         dest.stats.playing_attitude = Some(1);
         // The kept flags all held on the destination, clear on the source:
-        // a wrong copy shows.
+        // a wrong copy shows. The edited-player flag is kept with the
+        // names, so it differs the same way.
+        dest.edit_flags.player = true;
         dest.edit_flags.motion = true;
         dest.edit_flags.face = true;
         dest.edit_flags.hair = true;
@@ -448,7 +450,7 @@ pub(super) fn mark_copy_players(path: &std::path::Path, version: PesVersion) {
         source.motion.penalty_kick = 3;
         source.motion.goal_celebration_1 = 50;
         let flags = &mut source.edit_flags;
-        flags.player = true;
+        flags.player = false;
         flags.basic_settings = true;
         flags.registered_position = true;
         flags.playable_positions = true;
