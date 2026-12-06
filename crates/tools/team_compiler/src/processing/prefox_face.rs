@@ -115,9 +115,9 @@ struct FaceModel<'a> {
 /// one.
 enum FaceSource<'a> {
     /// The member's own model, packed from its file, or moved onto the version's skeleton
-    /// when the conversion pre-check flags it (`model_for_pre_fox`), and split when it is
-    /// hand-split; named with the `.mtl` its search finds from its source folder (`mtl_for`),
-    /// packed as the member wrote it whichever way the model is.
+    /// when the conversion pre-check flags it (`model_for_pre_fox`); named with the `.mtl`
+    /// its search finds from its source folder (`mtl_for`), packed as the member wrote it
+    /// whichever way the model is.
     Member { material: &'a FileDescriptor },
     /// An FMDL converted for the target (`fmdl_for_pre_fox`): the `.model` written, packed in
     /// its place, and its material set, packed as `<stem>.mtl` (`converted_material_name`).

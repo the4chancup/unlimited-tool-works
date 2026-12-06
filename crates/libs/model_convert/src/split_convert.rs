@@ -36,7 +36,9 @@ pub struct SplitConverted {
 /// always made — and goes through `convert`, staying as it is when `needs_conversion` finds
 /// it native; on another engine the part IR is retargeted and exported directly. A part
 /// whose export fails `EveryMeshHidden` is left out; when every part is, the call fails
-/// with it, as a whole conversion does when all its meshes are hidden.
+/// with it, as a whole conversion does when all its meshes are hidden. The parts'
+/// `skeleton_retargeted` findings merge into one whose count is their sum: a bone two
+/// parts hold, such as `sk_hand_l`, counts once per part that moved it.
 pub fn convert_hand_split(
     bundle: NativeModelBundle,
     target: PesVersion,
@@ -98,6 +100,33 @@ pub fn convert_hand_split(
     }
     if existed && kept == 0 {
         return Err(ConvertError::EveryMeshHidden);
+    }
+    // Each part reports its own `skeleton_retargeted`, but the caller reads the run's
+    // findings as one model's: merge them into the first one's place.
+    let retargeted_total: usize = findings
+        .iter()
+        .filter(|finding| finding.code == "skeleton_retargeted")
+        .map(|finding| {
+            finding
+                .detail
+                .parse::<usize>()
+                .expect("retarget writes skeleton_retargeted's detail as its moved-bone count")
+        })
+        .sum();
+    let mut retargeted_kept = false;
+    findings.retain(|finding| {
+        if finding.code != "skeleton_retargeted" {
+            return true;
+        }
+        let keep = !retargeted_kept;
+        retargeted_kept = true;
+        keep
+    });
+    if let Some(first) = findings
+        .iter_mut()
+        .find(|finding| finding.code == "skeleton_retargeted")
+    {
+        first.detail = retargeted_total.to_string();
     }
     // Exact duplicates (same code, subject and detail) keep the first.
     let mut deduped: Vec<Finding> = Vec::with_capacity(findings.len());
@@ -299,11 +328,16 @@ mod tests {
         }
     }
 
-    /// The test model: `meshes` on `materials`, one group over them all, `format` its
-    /// source engine.
-    fn model(meshes: Vec<Mesh>, materials: Vec<Material>, format: SourceFormat) -> CanonicalModel {
+    /// The test model: `meshes` on `materials`, one group over them all, `bones` its bone
+    /// list, `format` its source engine.
+    fn model(
+        bones: Vec<Bone>,
+        meshes: Vec<Mesh>,
+        materials: Vec<Material>,
+        format: SourceFormat,
+    ) -> CanonicalModel {
         CanonicalModel {
-            bones: test_bones(PesVersion::Pes15),
+            bones,
             mesh_groups: vec![MeshGroup {
                 name: "strip".to_owned(),
                 parent: None,
@@ -321,7 +355,12 @@ mod tests {
     /// The one-mesh, one-material hand-split model as a pre-Fox source (T1) or, exported
     /// through FMDL, a Fox one (T2).
     fn authored(format: SourceFormat) -> CanonicalModel {
-        model(vec![split_mesh(0)], vec![material("body_mat")], format)
+        model(
+            test_bones(PesVersion::Pes15),
+            vec![split_mesh(0)],
+            vec![material("body_mat")],
+            format,
+        )
     }
 
     /// The pose `bone` of `tables`' `table` holds.
@@ -478,6 +517,7 @@ mod tests {
             1,
         );
         model(
+            test_bones(PesVersion::Pes15),
             vec![body_only, glove_only, shared],
             vec![
                 material("body_mat"),
@@ -536,6 +576,56 @@ mod tests {
         assert_eq!(shared[0].subject, Subject::Material(2));
     }
 
+    /// The folded-bone model: the hand-split mesh plus `dsk_pos_1_wrist_l`, a bone PES
+    /// 15's tables lack, weighted on the finger vertex (glove only). The split's prune
+    /// drops the bones no part weights, so the glove's list renumbers it: part index 3
+    /// for the source's 4.
+    fn folded_bone_model() -> CanonicalModel {
+        let mut bones = test_bones(PesVersion::Pes15);
+        bones.push(Bone {
+            name: "dsk_pos_1_wrist_l".to_owned(),
+            parent: None,
+            matrix: pose_of(&skeletons(PesVersion::Pes19).body, "dsk_pos_1_wrist_l"),
+            global_position: None,
+            local_position: None,
+            bounding_box: None,
+        });
+        let mut mesh = split_mesh(0);
+        mesh.bone_group.push(4);
+        mesh.vertices.bone_indices.as_mut().unwrap()[3] = [3, 4, 0, 0];
+        mesh.vertices.bone_weights.as_mut().unwrap()[3] = [0.5, 0.5, 0.0, 0.0];
+        model(
+            bones,
+            vec![mesh],
+            vec![material("body_mat")],
+            SourceFormat::Fox,
+        )
+    }
+
+    #[test]
+    fn part_bone_findings_name_the_source_model_s_bones() {
+        premise();
+        let ir = folded_bone_model();
+        let exported = ir_to_fmdl(&ir).unwrap();
+        let bundle = NativeModelBundle::Fox {
+            model: exported.model,
+            skl: exported.skl,
+        };
+        let split = convert_hand_split(bundle, PesVersion::Pes15).unwrap();
+        let folded: Vec<&Finding> = split
+            .findings
+            .iter()
+            .filter(|finding| finding.code == "bone_folded_for_version")
+            .collect();
+        assert_eq!(folded.len(), 1, "only the glove weights the folded bone");
+        assert_eq!(
+            folded[0].subject,
+            Subject::Bone(4),
+            "the source's index of `dsk_pos_1_wrist_l`, not the glove's 3"
+        );
+        assert_eq!(folded[0].detail, "dsk_pos_1_wrist_l -> sk_hand_l");
+    }
+
     /// The two-mesh model T4 splits: a body-only mesh on a visible material and a
     /// glove-only one on an invisible material alone, so the glove's export finds every
     /// mesh hidden.
@@ -565,6 +655,7 @@ mod tests {
             1,
         );
         model(
+            test_bones(PesVersion::Pes15),
             vec![body, glove],
             vec![
                 material("body_mat"),
@@ -627,5 +718,58 @@ mod tests {
         let split = convert_hand_split(bundle, PesVersion::Pes17).unwrap();
         assert!(split.body.is_some() && split.glove_l.is_some());
         assert_eq!(split.findings, []);
+    }
+
+    /// The merge test's model: `test_bones` on `version`, plus `dsk_elbow_l` at that
+    /// version's body pose; the wrist vertex also weighs `sk_hand_l` and the finger
+    /// vertex also `dsk_elbow_l`, so the body moves two bones and `glove_l` one.
+    fn moved_parts_model(version: PesVersion) -> CanonicalModel {
+        let tables = skeletons(version);
+        let mut bones = test_bones(version);
+        bones.push(Bone {
+            name: "dsk_elbow_l".to_owned(),
+            parent: None,
+            matrix: pose_of(&tables.body, "dsk_elbow_l"),
+            global_position: None,
+            local_position: None,
+            bounding_box: None,
+        });
+        let mut mesh = split_mesh(0);
+        mesh.bone_group.push(4);
+        // The wrist vertex (body face only) blends forearm and hand.
+        mesh.vertices.bone_indices.as_mut().unwrap()[4] = [1, 2, 0, 0];
+        mesh.vertices.bone_weights.as_mut().unwrap()[4] = [0.5, 0.5, 0.0, 0.0];
+        // The finger vertex (glove face only) blends the finger bone and `dsk_elbow_l`.
+        mesh.vertices.bone_indices.as_mut().unwrap()[3] = [3, 4, 0, 0];
+        mesh.vertices.bone_weights.as_mut().unwrap()[3] = [0.5, 0.5, 0.0, 0.0];
+        model(
+            bones,
+            vec![mesh],
+            vec![material("body_mat")],
+            SourceFormat::Fox,
+        )
+    }
+
+    /// The hand-split model on PES 21's tables as a Fox source, converted for PES 15:
+    /// the body moves 2 bones (`sk_forearm_l`, `sk_hand_l`) and `glove_l` 1
+    /// (`dsk_elbow_l`), so the run reports one `skeleton_retargeted` whose detail is
+    /// their sum, 3 — a bone two parts hold counts once per part that moved it.
+    #[test]
+    fn one_skeleton_retargeted_per_model_summing_the_parts() {
+        premise();
+        let ir = moved_parts_model(PesVersion::Pes21);
+        let exported = ir_to_fmdl(&ir).unwrap();
+        let bundle = NativeModelBundle::Fox {
+            model: exported.model,
+            skl: exported.skl,
+        };
+        let split = convert_hand_split(bundle, PesVersion::Pes15).unwrap();
+        let retargeted: Vec<&str> = split
+            .findings
+            .iter()
+            .filter(|finding| finding.code == "skeleton_retargeted")
+            .map(|finding| finding.detail.as_str())
+            .collect();
+        assert_eq!(retargeted, ["3"]);
     }
 }

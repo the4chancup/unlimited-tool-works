@@ -107,8 +107,13 @@ mod tests {
     use crate::bins::installed::InstalledPaths;
     use crate::messages::Code;
     use crate::processing::EntryTarget;
-    use crate::processing::conversion::pre_fox_bundle;
+    use crate::processing::conversion::{fox_bundle, pre_fox_bundle};
     use crate::templates::Templates;
+    use model_convert::formats::fmdl::ir_to_fmdl;
+    use model_convert::ir::{
+        Bone, CanonicalModel, Material, MaterialFamily, Mesh, MeshGroup, SourceFormat, Vertices,
+    };
+    use model_convert::skeletons::{Skeleton, skeletons};
 
     /// The bytes of `tests/fixtures/hand_split/<name>`: the full-body strip as a pre-Fox pair
     /// (`tests/fixtures/hand_split/README.md`).
@@ -251,5 +256,186 @@ mod tests {
         assert_eq!(failure.code, Code::ModelConversionFailed);
         assert_eq!(failure.context[0], ("model", "body.model".to_owned()));
         assert!(findings.is_empty());
+    }
+
+    /// The four bones the hand-split test model is authored on: the left arm chain at
+    /// PES 15's `body` poses and `skh_index_mcp_l` at `hand_l`'s.
+    fn test_bones() -> Vec<Bone> {
+        let tables = skeletons(PesVersion::Pes15);
+        let pose = |table: &Skeleton, name: &str| table.bone(name).unwrap().matrix;
+        [
+            ("sk_upperarm_l", &tables.body),
+            ("sk_forearm_l", &tables.body),
+            ("sk_hand_l", &tables.body),
+            ("skh_index_mcp_l", &tables.hand_l),
+        ]
+        .into_iter()
+        .map(|(name, table)| Bone {
+            name: name.to_owned(),
+            parent: None,
+            matrix: pose(table, name),
+            global_position: None,
+            local_position: None,
+            bounding_box: None,
+        })
+        .collect()
+    }
+
+    /// A mesh on the four test bones (`bone_group` their indices), `material` its index.
+    fn test_mesh(
+        positions: Vec<[f32; 3]>,
+        indices: Vec<[u8; 4]>,
+        weights: Vec<[f32; 4]>,
+        faces: Vec<[u16; 3]>,
+        material: usize,
+    ) -> Mesh {
+        Mesh {
+            vertices: Vertices {
+                positions,
+                bone_indices: Some(indices),
+                bone_weights: Some(weights),
+                bone_weight_width: Some(4),
+                ..Vertices::default()
+            },
+            faces,
+            bone_group: vec![0, 1, 2, 3],
+            material,
+            extension_headers: Default::default(),
+            custom_bounding_box: None,
+        }
+    }
+
+    /// A material with no engine tables and no parameters.
+    fn material(name: &str) -> Material {
+        Material {
+            name: name.to_owned(),
+            family: MaterialFamily::Shaded,
+            two_sided: None,
+            transparent: None,
+            textures: vec![],
+            parameters: vec![],
+            fox: None,
+            prefox: None,
+        }
+    }
+
+    /// The three-material hand-split model as IR, `body_mat` on a body-only mesh,
+    /// `glove_mat` on a glove-only one and `shared_mat` on a mesh whose faces land in
+    /// both parts.
+    fn three_material_model() -> CanonicalModel {
+        // The shared mesh: `s`, `a`, `b` weigh on `skh_index_mcp_l` (seeds), `m` on the
+        // forearm alone but adjacent to them (grown into the glove), `f`, `g` on the
+        // forearm two edges out (stay the body's): `(s,a,b)` and `(s,m,a)` are glove
+        // faces, `(m,f,g)` a body one.
+        let shared = test_mesh(
+            vec![
+                [10.0, 0.0, 0.0],
+                [11.0, 0.0, 0.0],
+                [12.0, 0.0, 0.0],
+                [13.0, 0.0, 0.0],
+                [14.0, 0.0, 0.0],
+                [15.0, 0.0, 0.0],
+            ],
+            vec![
+                [3, 0, 0, 0],
+                [3, 0, 0, 0],
+                [2, 3, 0, 0],
+                [1, 0, 0, 0],
+                [1, 0, 0, 0],
+                [1, 0, 0, 0],
+            ],
+            vec![
+                [1.0, 0.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0, 0.0],
+                [0.5, 0.5, 0.0, 0.0],
+                [1.0, 0.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0, 0.0],
+            ],
+            vec![[0, 1, 2], [0, 3, 1], [3, 4, 5]],
+            2,
+        );
+        // A body-only triangle on the upper arm and forearm.
+        let body_only = test_mesh(
+            vec![[20.0, 0.0, 0.0], [21.0, 0.0, 0.0], [20.0, 1.0, 0.0]],
+            vec![[0, 1, 0, 0], [1, 0, 0, 0], [0, 1, 0, 0]],
+            vec![
+                [0.5, 0.5, 0.0, 0.0],
+                [1.0, 0.0, 0.0, 0.0],
+                [0.5, 0.5, 0.0, 0.0],
+            ],
+            vec![[0, 1, 2]],
+            0,
+        );
+        // A glove-only triangle on the finger bone.
+        let glove_only = test_mesh(
+            vec![[30.0, 0.0, 0.0], [31.0, 0.0, 0.0], [30.0, 1.0, 0.0]],
+            vec![[3, 0, 0, 0], [3, 0, 0, 0], [3, 0, 0, 0]],
+            vec![
+                [1.0, 0.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0, 0.0],
+            ],
+            vec![[0, 1, 2]],
+            1,
+        );
+        CanonicalModel {
+            bones: test_bones(),
+            meshes: vec![body_only, glove_only, shared],
+            mesh_groups: vec![MeshGroup {
+                name: "strip".to_owned(),
+                parent: None,
+                meshes: vec![0, 1, 2],
+                visible: true,
+            }],
+            materials: vec![
+                material("body_mat"),
+                material("glove_mat"),
+                material("shared_mat"),
+            ],
+            textures: vec![],
+            extension_headers: Default::default(),
+            source_format: SourceFormat::Fox,
+        }
+    }
+
+    #[test]
+    fn an_fmdl_source_s_union_material_set_holds_each_material_once_in_first_seen_order() {
+        let ctx = context();
+        // The three-material model exported as an FMDL, its `.skl` the export's.
+        let exported = ir_to_fmdl(&three_material_model()).unwrap();
+        let model = exported.model.to_file().unwrap().write();
+        let skl = exported
+            .skl
+            .expect("the PES 15 poses write an `.skl`")
+            .write();
+        let mut findings = Vec::new();
+        let read = || fox_bundle(&model, Some(skl.as_slice()));
+        let split = split_face_model("body.fmdl", read, model.len(), &ctx, &mut findings)
+            .map_err(|failure| failure.context)
+            .unwrap();
+
+        // The union holds each material once: the body's set (`body_mat`, `shared_mat`),
+        // then `glove_l`'s new one (`glove_mat`).
+        let names: Vec<&str> = split
+            .materials
+            .materials
+            .iter()
+            .map(|material| material.name.as_str())
+            .collect();
+        assert_eq!(names, ["body_mat", "shared_mat", "glove_mat"]);
+        // Every material a written part names is in the union.
+        for part in [&split.body, &split.glove_l, &split.glove_r]
+            .into_iter()
+            .flatten()
+        {
+            for name in &parsed(part).materials {
+                assert!(
+                    names.contains(&name.as_str()),
+                    "{name} is not in the union ({})",
+                    names.join(", ")
+                );
+            }
+        }
     }
 }
