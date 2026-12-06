@@ -127,9 +127,10 @@ fn mip_size(layout: &DdsLayout, level: u32, width: u32, height: u32) -> Result<u
 }
 
 /// The block codec behind `pixel`, when it is one this crate keeps or
-/// emits, paired with its `block_compression` variant. `None` for a
-/// pixel-stored layout, the notion `Decoded::uncompressed` records, and
-/// for a block format no target keeps (BC6H), which the decode refuses.
+/// emits, paired with its `block_compression` variant. `None` for the
+/// uncompressed layouts the decode reads (the notion `Decoded::uncompressed`
+/// records), and for the formats it refuses: the float and packed ones, and
+/// BC6H, a block format no target keeps.
 pub(crate) fn block_codec(pixel: DdsPixel) -> Option<(BlockCodec, CompressionVariant)> {
     let format = match pixel {
         DdsPixel::Format(format) => format,
