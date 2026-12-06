@@ -18,7 +18,7 @@ ROADMAP = Path(__file__).parent / "pages" / "roadmap.py"
 INBOX = Path(__file__).parent / "pages" / "inbox.py"
 DEV_CYCLE = Path(__file__).parent / "pages" / "dev_cycle_map.py"
 sys.path.insert(0, str(SCRIPT.parent))
-from commit import PAGES, personal_matches  # noqa: E402
+from commit import PAGES, WINDOWS_SCAN, personal_matches  # noqa: E402
 
 GENERATED = {page for page, *_ in PAGES}
 # Two of the fixture's steps set running, one by each side of a merge.
@@ -843,24 +843,46 @@ class CommitAll(unittest.TestCase):
         git(self.repo, "add", "-A")
         self.assert_refused(self.commit_all(), head, "the acceptance gate failed")
 
-    def test_a_crate_s_source_the_windows_only_scan_refuses_stops_the_commit(self) -> None:
+    def windows_scan_gates(self, scan_fails: bool) -> str:
+        """Commits passing gates beside a Windows-only scan stub that, when `scan_fails`, fails
+        only when given exactly the selectors the real scan is run with, else passes; returns
+        HEAD."""
         gates = self.repo / "scripts" / "gates"
         gates.mkdir(parents=True)
         for gate in ("comment_refs.py", "doc_pointers.py", "acceptance.py"):
             (gates / gate).write_text("", encoding="utf-8")
         mutation = self.repo / "scripts" / "mutation"
         mutation.mkdir()
-        # Fails only when given the test class the real scan is.
-        (mutation / "mutants_test.py").write_text(
-            "import sys\nraise SystemExit(sys.argv[1:] == ['WindowsOnly'])\n", encoding="utf-8")
+        verdict = (f"import sys\nraise SystemExit(sys.argv[1:] == {list(WINDOWS_SCAN)!r})\n"
+                   if scan_fails else "")
+        (mutation / "mutants_test.py").write_text(verdict, encoding="utf-8")
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", "chore(test): the gates")
-        head = git(self.repo, "rev-parse", "HEAD")
+        return git(self.repo, "rev-parse", "HEAD")
+
+    def test_a_crate_s_source_the_windows_only_scan_refuses_stops_the_commit(self) -> None:
+        head = self.windows_scan_gates(scan_fails=True)
         source = self.repo / "crates" / "x" / "lib.rs"
         source.parent.mkdir(parents=True)
         source.write_text("", encoding="utf-8")
         git(self.repo, "add", "-A")
         self.assert_refused(self.commit_all(), head, "the Windows-only scan failed")
+
+    def test_a_commit_of_the_scan_s_tables_alone_runs_the_scan(self) -> None:
+        head = self.windows_scan_gates(scan_fails=True)
+        tables = self.repo / "scripts" / "mutation" / "mutants_test.py"
+        tables.write_text(tables.read_text(encoding="utf-8") + "# an entry\n", encoding="utf-8")
+        self.assert_refused(self.commit_all(), head, "the Windows-only scan failed")
+
+    def test_a_crate_commit_leaving_a_table_change_out_stops_naming_it(self) -> None:
+        head = self.windows_scan_gates(scan_fails=False)
+        source = self.repo / "crates" / "x" / "lib.rs"
+        source.parent.mkdir(parents=True)
+        source.write_text("", encoding="utf-8")
+        tables = self.repo / "scripts" / "mutation" / "mutants_test.py"
+        tables.write_text("# an entry\n", encoding="utf-8")
+        self.assert_refused(self.commit_all("crates/x/lib.rs"), head,
+                            "leaves out: scripts/mutation/mutants_test.py")
 
     def commit_python(
         self, *paths: str, gate_passes: bool = False
