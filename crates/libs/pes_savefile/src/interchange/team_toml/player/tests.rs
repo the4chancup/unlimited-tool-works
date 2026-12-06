@@ -892,6 +892,8 @@ fn a_converted_skill_the_source_version_lacks_is_still_dropped_silently() {
 /// A skill the document's source version stores but the target's does
 /// not is a `NotInThisVersion` note at the skill's own key, and the
 /// target's slot stands: Double Touch in a PES 19 document, onto PES 18.
+/// A skill both versions store is written — without one, a foreign path
+/// that notes but writes no skill would pass.
 #[test]
 fn a_foreign_skill_the_target_lacks_is_a_note_and_not_written() {
     const DOUBLE_TOUCH: usize = 28;
@@ -902,10 +904,22 @@ fn a_foreign_skill_the_target_lacks_is_a_note_and_not_written() {
     let (team, slot) = first_slot(&file);
     let id = team.roster[slot].player_id;
     let before = file.player(id).expect("the player");
-    // The document's array is the player's own, with Double Touch set:
-    // every other slot writes back what it holds.
+    // The document's array is the player's own, with Double Touch and a
+    // shared skill set: every other slot writes back what it holds.
     let mut skills = before.skills.skills;
     skills[DOUBLE_TOUCH] = true;
+    let shared = (0..DOUBLE_TOUCH)
+        .find(|&i| !before.skills.skills[i])
+        .expect("a skill both versions store that he lacks");
+    for version in [PesVersion::Pes18, PesVersion::Pes19] {
+        assert!(
+            schema_for(version).player_has(PlayerField::Skill(
+                u8::try_from(shared).expect("a skill fits u8")
+            )),
+            "{version:?} stores skill {shared}"
+        );
+    }
+    skills[shared] = true;
     let mut section = PlayerSection::default();
     section.skills.skills = Some(skills);
 
@@ -925,9 +939,11 @@ fn a_foreign_skill_the_target_lacks_is_a_note_and_not_written() {
         .iter()
         .find(|player| player.id == id)
         .expect("the player");
+    let mut expected = before.skills.skills;
+    expected[shared] = true;
     assert_eq!(
-        after.skills.skills, before.skills.skills,
-        "the slot the target cannot store stands"
+        after.skills.skills, expected,
+        "the noted slot stands, the shared skill wrote"
     );
 }
 
@@ -2193,9 +2209,18 @@ fn a_minimal_document_writes_only_its_keys() {
         .find(|team| team.roster.len() >= 3 && team.roster[2].player_id != 0)
         .expect("a team whose slot 3 is rostered");
     let id = team.roster[2].player_id;
+    let player = file.player(id).expect("the player");
     assert!(
-        !file.player(id).expect("the player").edit_flags.player,
+        !player.edit_flags.player,
         "the premise: his edited-player flag starts clear"
+    );
+    assert_ne!(
+        player.name, "PATCH",
+        "the premise: his name is not already the written one"
+    );
+    assert_ne!(
+        player.appearance.neck_length, 9,
+        "the premise: his neck_length is not already the written one"
     );
     let doc = TeamToml::parse(&format!(
         "[team]\nid = {}\n\n[players.03]\nname = \"PATCH\"\n\n[players.03.appearance.physique]\nneck_length = 2\n",
