@@ -59,8 +59,8 @@ One line per piece of work in flight; the items below hold the detail.
   the savefile crate (`savefile`): its first round read a quarter of the crate, so it goes on in six module
   groups (`sfA` to `sfF`), and the one real defect it found, a placeholder player's imported names left hidden on
   PES 2019, gets its fix slice (`savefilefix`).
-- The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): the PES 2018 file
-  is being made, its in-game run waiting for no cargo job to run.
+- The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): PES 2018's
+  in-game run is under way.
 - The File explorer (`EXPLORER`): its first slice's draft is done; which of several CPKs holding a file the game reads
   (`dataorder`) was tried in game on PES 2021 and is in the plan; which files the game reads at startup waits
   on the maintainer.
@@ -5305,7 +5305,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`ae9fd2a2`); release build checked 2026-10-30
       - [x] k5b2r the rework of SWE-2 round 1 on k5b2 and round 2 on k5a, and of k5c's round 1.
         Merged 2026-10-29 (`e194f974`, tests `17cfd6d8`)
-      - [~] k5d after 0.0.2, PES 2019's case in 0.0.2-pes19 (the maintainer, 2026-10-30: 0.0.1
+      - [~] **k5d** after 0.0.2, PES 2019's case in 0.0.2-pes19 (the maintainer, 2026-10-30: 0.0.1
         targets PES 2017 only):
         SE-GUI-29 manual, each Texport the panel exports imported by the game's own team import
         in PES 18, 19, 20 and 21 (the installs on G:; saves backed up first). Look: Pending looks.
@@ -5313,9 +5313,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         renamed by `import-toml`, opened in the built window to export 701's Texport, which the game then imports
         onto the live save's 701 (the game takes a Texport onto its own team only, as PES 2019 showed). The file is
         made (`t701_renamed.ted`) and the in-game run briefed (`brief_k5d18.md` there, SWE-2.1 High). This PC's lane is
-        held (`just driver hold --lane pc`, again 2026-12-06 after it was released with `check2`'s pipeline): once the
-        driver logs "held by" and no `cargo.exe` is left, the run launches (PES 2018 is Fox); the lane is released
-        when it ends. PES 2020 and 2021 follow the same way
+        held (`just driver hold --lane pc`, again 2026-12-06 after it was released with `check2`'s pipeline): the run
+        launched 2026-12-06 (SWE-2.1, log `.tmp/k5d/18/k5d18.run.log`, findings `.tmp/k5d/18/run/findings.md`), no
+        cargo beside it until it ends (PES 2018 is Fox); then read its findings and shots, `just driver release
+        --lane pc`, and launch `savefilefix`. PES 2020 and 2021 follow the same way
       - [x] k5e PES 2015-2017 Texports in the panel (no extension; on PES 2015-2017 the dialog
         opens on All files). Landed `81daabdb` (Opus sidekick); checked in PES 2017 2026-10-30
       - [x] k5f Texport export on PES 2017, from the open save (DECISIONS "PES 2017 Texports
@@ -8642,10 +8643,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       (`.tmp/lead/neon_reads.py <events.json> <crate src>`), its brief naming this round's rulings:
       - [ ] **savefilefix** N1savefile-1 and -5: a changed name or shirt name sets the edited-player flag (plan
         "A written player name shows", DECISIONS 2026-12-06), and `TeamToml::apply`'s doc on the roster; one slice
-        on SWE-2 Flash, then its SWE-2.1 subloop; the spec's `model.md` 758-760 sentence changes at its merge
-      - [ ] **sfA** `container/`, `codec/`, `file.rs`, `discovery.rs`, `portrait.rs`, `lib.rs`, `fixtures.rs`,
-        `test_support.rs` (about 210 KB)
-      - [ ] **sfB** `schema/` (about 240 KB, mostly per-version tables)
+        on SWE-2 Flash, then its SWE-2.1 subloop; the spec's `model.md` 758-760 sentence changes at its merge.
+        Briefed: `4cc-studio-temp/sk_savefilefix` (branch `sk/savefilefix` at `d37072dcc`), brief
+        `.tmp/brief_savefilefix.md` there; launches once `k5d` ends (`git add -A`, then `launchcheck.py
+        swe-sidekick && run_detached.py --in <wt> <wt>/.tmp/brief_savefilefix.run.log python
+        ~/.claude/skills/sidekick/devin_sidekick.py --allow crates/libs/pes_savefile/src/interchange/team_toml/
+        crates/tools/save_editor/src/session/ .tmp/brief_savefilefix.md`)
+      - [~] **sfA** `container/`, `codec/`, `file.rs`, `discovery.rs`, `portrait.rs`, `lib.rs`, `fixtures.rs`,
+        `test_support.rs` (about 210 KB): running, brief `.tmp/sfA.md` in `4cc-studio-temp/review_savefile` (moved
+        to `d37072dcc`), log `sfA.run.log` there; the later groups' briefs copy it, changing the title, the
+        group sentence and the file list
+      - [~] **sfB** `schema/` (about 240 KB, mostly per-version tables): running, brief `.tmp/sfB.md` there
       - [ ] **sfC** `model/` and `ops/` (about 255 KB)
       - [ ] **sfD** `settings_toml/` with its tests (about 305 KB)
       - [ ] **sfE** `interchange/team_toml/` with its tests (about 320 KB), and the debt's Save editor files
