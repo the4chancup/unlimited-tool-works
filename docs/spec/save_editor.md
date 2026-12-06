@@ -357,7 +357,9 @@ The commands:
 
   Each violation is one finding line, `aatf_violation`, at the violation's severity:
   - the team;
-  - the player's id for a player's violation;
+  - the player for a player's violation, as the window's rows head him (`player=71802 - 10 - Bob`, his id,
+    shirt number and name); for a roster slot holding another player than its own, the one who belongs there too
+    when he is in the team (`expected`);
   - the rule named in words (`rule=Fielded position`);
   - and what is wrong, the sentence the window's AATF rows print (`problem=Attacking Prowess
     82, over the 77 the rules allow`; `aatf_rules.md` "Hints at a valid value").
@@ -431,7 +433,7 @@ something says so with its own code.
 | `teams_list_written` | Info | `export-teams-list`: the merged list was written (`path`) | informational; goes on |
 | `teams_list_not_written` | Info | `export-teams-list` without `--yes`: the summary only, the file untouched (`path`) | nothing is written |
 | `teams_list_read_only` | Error | `export-teams-list --yes`: the file could not be written into the data folder, because none is chosen yet or it cannot be written to (`path`, `error`) | nothing is written; exit 1 |
-| `aatf_violation` | the violation's (Error or Warning) | `check-aatf`: one rule the team breaks under the ruleset (`team`; `player` for a player's violation; `rule`, the rule's name in words; `problem`, what is wrong) | printed; an error-severity violation makes the exit code 1 |
+| `aatf_violation` | the violation's (Error or Warning) | `check-aatf`: one rule the team breaks under the ruleset (`team`; `player` for a player's violation; `expected`, the team's player who belongs in a roster slot holding another; `rule`, the rule's name in words; `problem`, what is wrong) | printed; an error-severity violation makes the exit code 1 |
 | `aatf_check_failed` | Error | `check-aatf`: the ruleset's check itself failed on the team, so the team has no result (`team`, `error`) | the other teams are still checked; exit 1 |
 | `aatf_ruleset_gone` | Warning | `check-aatf` without `--rules`: the `aatf_ruleset` setting names a ruleset that is gone from the data folder or no longer loads (`ruleset`, `used`) | the first embedded ruleset, which the line names, is checked instead |
 
