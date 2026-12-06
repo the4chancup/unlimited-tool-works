@@ -455,9 +455,9 @@ pub(super) fn split_mesh(
                 for &(bone, _) in &mappings[usize::from(vertex_index)] {
                     let mut current = Some(bone);
                     while let Some(ancestor) = current {
-                        let items = items_per_bone.get_mut(&Some(ancestor)).ok_or(
-                            ModelError::VertexMismatch("split parents index out of range"),
-                        )?;
+                        let items = items_per_bone
+                            .get_mut(&Some(ancestor))
+                            .expect("split parents index out of range");
                         if !items.faces.insert(face_index) {
                             break;
                         }
@@ -470,9 +470,9 @@ pub(super) fn split_mesh(
             for &(bone, _) in &mappings[sets[set][0]] {
                 let mut current = Some(bone);
                 while let Some(ancestor) = current {
-                    let items = items_per_bone.get_mut(&Some(ancestor)).ok_or(
-                        ModelError::VertexMismatch("split parents index out of range"),
-                    )?;
+                    let items = items_per_bone
+                        .get_mut(&Some(ancestor))
+                        .expect("split parents index out of range");
                     if !items.loose.insert(set) {
                         break;
                     }
