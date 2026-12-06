@@ -8117,8 +8117,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     and 18 (DECISIONS 2026-11-11; `8cb837d6`, merge `395e734c`); tier 1: Carbon, then
     Astra
   - [x] 0.0.2-st15 the home stadium id on PES 2015 and 2016 (DECISIONS 2026-11-11;
-    `9975abe6`, merge `9ae8e390`): the u16 at +6, shown live. Not checked in game (look:
-    Pending looks); tier 1: Carbon, then Astra
+    `9975abe6`, merge `9ae8e390`): the u16 at +6, shown live. Checked in game 2026-12-06 on both
+    (`spec/pes_savefile/codec.md`; shots `.tmp/ingame/stadium/run/*_homeground_crop.png`); tier 1: Carbon, then Astra
   - [ ] 0.0.2b (tier 1) no BC7 encoding until the GPU encoder (`spec/libs/dds_convert.md` "Target codecs
     and CPU encoder"; DECISIONS 2026-10-30): PES 19–21 encode as
     PES 15–18, BC7 sources kept; the Compiler's tests and goldens that expect BC7
@@ -8980,9 +8980,6 @@ one of them means that page).
 
 - The Friendlies compiled with `--legacy-ids` (`4cc_90_test.cpk` and the patched save), boots
   and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness
-- A team's home stadium id (the u16 at +6) edited by the Save editor shows as that stadium in
-  game; PES 2015 and 2016; 0.0.2-st15 (DECISIONS 2026-11-11); harness. Running since 2026-12-06: a SWE-2.1 run
-  (`.tmp/lead/ingame_stadium.md`) on two test saves with team 701's stadium changed (`.tmp/ingame/stadium/`)
 - A motion and a face edit in Edit mode on a save with a compiled team's patch: which keys the
   record then holds; PES 2021; 8.23a; harness
 - SE-GUI-29: each Texport the panel exports, imported by the game's team import; PES 2018 to

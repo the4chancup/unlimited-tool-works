@@ -78,7 +78,9 @@ def replace(src: Path, dst: Path) -> None:
 
 
 def recorded(version: str) -> dict[str, str]:
-    lines = (HERE / f"backup_{version}" / "hashes.txt").read_text(encoding="utf-8").splitlines()
+    hashes = HERE / f"backup_{version}" / "hashes.txt"
+    assert hashes.is_file(), f"no backup of {version}: `restore` retires it, and `backup` takes a new one"
+    lines = hashes.read_text(encoding="utf-8").splitlines()
     return dict(line.split("  ", 1)[::-1] for line in lines)
 
 

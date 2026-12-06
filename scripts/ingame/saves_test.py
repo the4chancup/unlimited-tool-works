@@ -126,8 +126,10 @@ class Saves(unittest.TestCase):
         self.call("backup", VERSION)
         self.call("restore", VERSION)
         self.edit.write_bytes(b"the user played on")
-        with self.assertRaises(FileNotFoundError):
-            self.call("restore", VERSION)
+        for action in ("restore", "status"):
+            with self.assertRaises(AssertionError) as err:
+                self.call(action, VERSION)
+            self.assertIn("no backup of", str(err.exception))
         self.assertEqual(self.edit.read_bytes(), b"the user played on")
         self.call("backup", VERSION)
         self.edit.write_bytes(b"a test save")

@@ -153,7 +153,10 @@ PES 15 and 16 have no manager id: their record is PES 17's without its four byte
 stadium sits at +6. On the same saves the u16 there equals the same team's PES 19 stadium on 198
 of 210 PES 15 teams (all 220 hold 29, as on PES 17) and 158 of 192 PES 16 ones (23 distinct
 values over 273 teams), and PES 17's on 166 of 192; no other even offset from 4 to 16 matches
-more than once. The 15/16 offset is not checked in game.
+more than once. The game confirms the 15/16 offset (2026-12-06): with one team's u16 at +6 changed
+through a Team TOML import, Edit mode shows that team's Home Ground as the new value's stadium. On
+PES 15, 3 shows Stadium.blend and 29 KONAMI Stadium; on PES 16, 8 shows the stadium of another team
+holding 8.
 
 Variant names are the readable model names (`TightPossession`, not `tight_pos`). The table
 module's doc comment says which reference walk it was derived from, and this section is the
