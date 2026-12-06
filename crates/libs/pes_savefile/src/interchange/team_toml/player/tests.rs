@@ -74,10 +74,7 @@ fn every_fixture_player_round_trips_through_the_document() {
                 team.id
             );
             let mut targets = foreign_players(&file, team);
-            let stand_in_ids: Vec<(u32, Option<u32>)> = targets
-                .iter()
-                .map(|player| (player.id, player.appearance_id))
-                .collect();
+            let stand_ins = targets.clone();
             let notes = doc
                 .apply(version, &mut target_team, &mut targets)
                 .unwrap_or_else(|e| panic!("{version:?} team {} apply: {e}", team.id));
@@ -99,17 +96,19 @@ fn every_fixture_player_round_trips_through_the_document() {
                     .iter()
                     .find(|player| player.id == slot.player_id)
                     .expect("the stand-in");
-                // `appearance_id` is not the document's to set: the
-                // stand-in's own stands, everything else is the source's.
-                let stand_in_id = stand_in_ids
+                let stand_in = stand_ins
                     .iter()
-                    .find(|(id, _)| *id == slot.player_id)
-                    .map(|(_, appearance_id)| *appearance_id)
+                    .find(|player| player.id == slot.player_id)
                     .expect("the stand-in");
                 let mut expected = PlayerEntry {
-                    appearance_id: stand_in_id,
+                    appearance_id: stand_in.appearance_id,
                     ..source.clone()
                 };
+                // The document's names are the source's: a changed name sets
+                // the flag, an equal one leaves the stand-in's own.
+                expected.edit_flags.player = stand_in.edit_flags.player
+                    || source.name != stand_in.name
+                    || source.shirt_name != stand_in.shirt_name;
                 // The run's unused bits are no key: the stand-in keeps its
                 // own (absent = untouched), so both sides compare at the
                 // games' values.
@@ -2111,10 +2110,10 @@ fn stripped_is_an_unknown_player_key() {
     );
 }
 
-/// A document of `[team] id`, one name and one physique key writes
-/// exactly those onto slot 3's player — every other field of his,
-/// appearance fields included, and every other player and team, is
-/// unchanged.
+/// A document of `[team] id`, one name and one physique key writes the
+/// name, the edited-player flag a changed name sets, and the physique key
+/// onto slot 3's player — every other field of his, appearance fields
+/// included, and every other player and team, is unchanged.
 #[test]
 fn a_minimal_document_writes_only_its_keys() {
     let (file, _) = open(PesVersion::Pes21);
@@ -2142,10 +2141,11 @@ fn a_minimal_document_writes_only_its_keys() {
             .find(|p| p.id == id)
             .expect("the player");
         patched.name = "PATCH".to_string();
+        patched.edit_flags.player = true;
         // `neck_length = 2` is the TOML number: stored + 7.
         patched.appearance.neck_length = 9;
     }
-    assert_eq!(players, expected, "only slot 3's two keys changed");
+    assert_eq!(players, expected, "only slot 3's keys changed");
     assert_eq!(&target, team, "no team field was written");
 }
 
@@ -2403,5 +2403,159 @@ fn only_the_appearance_header_notes_the_stored_ranges() {
             .split_once(']')
             .is_some_and(|(header, _)| header.ends_with(".appearance"))),
         "only appearance headers carry it: {noted:?}"
+    );
+}
+
+/// `section` applied to the fixture's first rostered player on PES 19, his
+/// edited-player flag first set to `flag`.
+fn apply_to_first_rostered(file: &EditFile, section: PlayerSection, flag: bool) -> PlayerEntry {
+    let (team, slot) = first_slot(file);
+    let id = team.roster[slot].player_id;
+    let mut target_team = team.clone();
+    let mut players = file.players().to_vec();
+    players
+        .iter_mut()
+        .find(|player| player.id == id)
+        .expect("the rostered player")
+        .edit_flags
+        .player = flag;
+    one_section(PesVersion::Pes19, slot, section)
+        .apply(PesVersion::Pes19, &mut target_team, &mut players)
+        .expect("applies");
+    players
+        .into_iter()
+        .find(|player| player.id == id)
+        .expect("the player")
+}
+
+/// A `name` that differs from the stored one sets the edited-player flag,
+/// which PES 19 needs before the name shows in game.
+#[test]
+fn a_changed_name_sets_the_edited_player_flag() {
+    let (file, _) = open(PesVersion::Pes19);
+    let (team, slot) = first_slot(&file);
+    let stored = file
+        .player(team.roster[slot].player_id)
+        .expect("the rostered player");
+    let name = if stored.name == "RENAMED" {
+        "RENAMED2"
+    } else {
+        "RENAMED"
+    };
+    assert_ne!(
+        stored.name, name,
+        "the name differs, or the write is invisible"
+    );
+    let section = PlayerSection {
+        name: Some(name.to_string()),
+        ..PlayerSection::default()
+    };
+
+    let player = apply_to_first_rostered(&file, section, false);
+
+    assert_eq!(player.name, name);
+    assert!(player.edit_flags.player, "the changed name sets the flag");
+}
+
+/// A `shirt_name` that differs from the stored one sets the flag too.
+#[test]
+fn a_changed_shirt_name_sets_the_edited_player_flag() {
+    let (file, _) = open(PesVersion::Pes19);
+    let (team, slot) = first_slot(&file);
+    let stored = file
+        .player(team.roster[slot].player_id)
+        .expect("the rostered player");
+    let shirt_name = if stored.shirt_name == "X" { "Y" } else { "X" };
+    assert_ne!(
+        stored.shirt_name, shirt_name,
+        "the shirt name differs, or the write is invisible"
+    );
+    let section = PlayerSection {
+        shirt_name: Some(shirt_name.to_string()),
+        ..PlayerSection::default()
+    };
+
+    let player = apply_to_first_rostered(&file, section, false);
+
+    assert_eq!(player.shirt_name, shirt_name);
+    assert!(
+        player.edit_flags.player,
+        "the changed shirt name sets the flag"
+    );
+}
+
+/// With `name` present the file's own `edit_flags.player` is not read: a
+/// changed name sets the flag even where the file says false.
+#[test]
+fn a_changed_name_does_not_read_the_files_edited_player_flag() {
+    let (file, _) = open(PesVersion::Pes19);
+    let (team, slot) = first_slot(&file);
+    let stored = file
+        .player(team.roster[slot].player_id)
+        .expect("the rostered player");
+    let name = if stored.name == "RENAMED" {
+        "RENAMED2"
+    } else {
+        "RENAMED"
+    };
+    assert_ne!(
+        stored.name, name,
+        "the name differs, or the write is invisible"
+    );
+    let mut section = PlayerSection {
+        name: Some(name.to_string()),
+        ..PlayerSection::default()
+    };
+    section.edit_flags.player = Some(false);
+
+    let player = apply_to_first_rostered(&file, section, false);
+
+    assert!(
+        player.edit_flags.player,
+        "the changed name sets the flag the file left clear"
+    );
+}
+
+/// An equal `name` changes nothing, and the file's `edit_flags.player` is
+/// still not read beside it: a file's true cannot set the flag the player
+/// does not hold.
+#[test]
+fn an_equal_name_leaves_the_edited_player_flag_and_ignores_the_files() {
+    let (file, _) = open(PesVersion::Pes19);
+    let (team, slot) = first_slot(&file);
+    let stored = file
+        .player(team.roster[slot].player_id)
+        .expect("the rostered player");
+    let mut section = PlayerSection {
+        name: Some(stored.name.clone()),
+        ..PlayerSection::default()
+    };
+    section.edit_flags.player = Some(true);
+
+    let player = apply_to_first_rostered(&file, section, false);
+
+    assert_eq!(player.name, stored.name);
+    assert!(
+        !player.edit_flags.player,
+        "the equal name leaves the flag clear"
+    );
+}
+
+/// With neither name key the file's `edit_flags.player` is written as it
+/// stands: true sets the flag, false clears it.
+#[test]
+fn without_a_name_key_the_files_edited_player_flag_is_written() {
+    let (file, _) = open(PesVersion::Pes19);
+    let mut section = PlayerSection::default();
+    section.edit_flags.player = Some(true);
+    let player = apply_to_first_rostered(&file, section, false);
+    assert!(player.edit_flags.player, "the file's true sets the flag");
+
+    let mut section = PlayerSection::default();
+    section.edit_flags.player = Some(false);
+    let player = apply_to_first_rostered(&file, section, true);
+    assert!(
+        !player.edit_flags.player,
+        "the file's false clears the flag"
     );
 }

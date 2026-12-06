@@ -400,11 +400,16 @@ fn an_import_writes_only_the_players_the_roster_names() {
         lines.contains(&format!("team 701: ShortName {short_before} → IMP")),
         "the team's own line: {lines:?}"
     );
+    // A changed name also sets the edited-player flag, which the fixture's
+    // 70103 holds clear.
     let players = steps_with(&lines, "player ");
     assert_eq!(
         players,
-        [&format!("player 70103: Name {name_before} → NEWNAME")],
-        "only the rostered player's line: {lines:?}"
+        [
+            &"player 70103: EditedPlayer 0 → 1".to_owned(),
+            &format!("player 70103: Name {name_before} → NEWNAME"),
+        ],
+        "only the rostered player's lines: {lines:?}"
     );
     assert_eq!(
         session.file().player(70103).unwrap().name,

@@ -506,6 +506,47 @@ mod tests {
         }
     }
 
+    /// An Aesthetics-only import writes a changed name and the flag that lets
+    /// PES 2019 show it, though the filtered document carries no
+    /// `edit_flags.player`.
+    #[test]
+    fn aesthetics_alone_sets_the_edited_player_flag_for_a_changed_name() {
+        let file = fixture();
+        let mut document = export(&file, CO);
+        let section = document.players.get_mut(&17).expect("slot 17");
+        assert_eq!(
+            section.name.as_deref(),
+            Some("DOOM"),
+            "premise: slot 17 is DOOM"
+        );
+        section.name = Some("DOOM2".to_string());
+        keep_sections(&mut document, ONLY_AESTHETICS);
+        assert_eq!(
+            document.players[&17].edit_flags.player, None,
+            "premise: aesthetics drops the player flag"
+        );
+
+        let dir = crate::test_support::scratch("aesthetics_player_flag");
+        let path = dir.join("EDIT00000000");
+        std::fs::write(&path, pes_savefile::fixture_save(VERSION)).unwrap();
+        let mut session =
+            crate::session::Session::open(&path, studio_core::Recorder::default()).unwrap();
+        let id = session.file().team(CO).unwrap().roster[16].player_id;
+        let mut cleared = session.file().player(id).unwrap().clone();
+        cleared.edit_flags.player = false;
+        session.edit_player(1, cleared);
+        assert!(
+            !session.file().player(id).unwrap().edit_flags.player,
+            "premise: the flag starts clear"
+        );
+
+        session.import_team(&document).unwrap();
+
+        let player = session.file().player(id).unwrap();
+        assert_eq!(player.name, "DOOM2");
+        assert!(player.edit_flags.player, "the changed name sets the flag");
+    }
+
     #[test]
     fn gameplan_alone_keeps_the_tactics_table_and_no_player() {
         let (original, document) = filtered(ONLY_GAMEPLAN);
