@@ -2806,6 +2806,12 @@ class WindowsOnly(unittest.TestCase):
         ("crates/tools/team_compiler/src/output/deploy.rs",
          "a_previous_tree_that_cannot_be_removed_fails_the_promotion_and_is_not_overlaid"):
             (("crates/tools/team_compiler/src/output/deploy.rs", "promote_tree"),),
+        ("crates/tools/team_compiler/src/output/deploy.rs",
+         "a_previous_cpk_held_open_fails_the_promotion_and_every_cpk_keeps_its_old_bytes"):
+            "drives `promote_all`'s failed-rename arm, which "
+            "`a_folder_where_a_later_cpk_goes_fails_the_run_and_every_cpk_keeps_its_old_bytes` "
+            "reaches on Linux through a folder; `promote_all`'s mutants die in "
+            "`every_staged_cpk_is_promoted_and_no_old_is_left`",
         ("crates/tools/team_compiler/src/upgrade.rs",
          "a_ticked_cpk_whose_delete_fails_is_reported_dropped_with_the_error"):
             "drives `run`'s failed-delete arm, which holds no mutant in either "
