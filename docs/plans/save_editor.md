@@ -882,20 +882,19 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
      Each stat is named as the save's PES version names it, from one per-version table in
      `pes_savefile` that every surface naming a stat reads (this view, the AATF rows, the
      Comparator and the changes lists), so a member reads the names his game shows. Every
-     version's but PES 2021's is read off its Edit screen (the drafts' `statLabel`): the ids'
-     title case, but
-     - PES 2015: Header, Body Balance for `body_control` and Saving for `catching`;
-     - PES 2016: Header and Body Balance;
-     - PES 2017: Header;
-     - PES 2018: Header and Strength On the Ball;
-     - PES 2019: Header, Unwavering Balance and GK Catch;
-     - PES 2020: Offensive Awareness, Curl, Acceleration, Balance and Defensive Awareness for
-       `attacking_prowess`, `swerve`, `explosive_power`, `body_control` and
+     version's is read off its Edit screen (the drafts' `statLabel`): the ids' title case, but
+     - PES 2015 to 2019: Header for `heading`;
+     - PES 2015: Body Balance for `body_control` and Saving for `catching`;
+     - PES 2016: Body Balance for `body_control`;
+     - PES 2018: Strength On the Ball for `body_control`;
+     - PES 2019: Unwavering Balance for `body_control` and GK Catch for `catching`;
+     - PES 2020 and 2021: Offensive Awareness, Curl, Acceleration, Balance and Defensive
+       Awareness for `attacking_prowess`, `swerve`, `explosive_power`, `body_control` and
        `defensive_prowess`, and GK Awareness, GK Catching, GK Clearing, GK Reflexes and GK
-       Reach for the goalkeeper's five.
-     Form, Injury Resistance, Weak Foot Usage and Weak Foot Accuracy are in title case on every
-     version. PES 2021's names are yet to be read: its game refused the installed save's
-     edit data as from another version. The title case stands for them until then.
+       Reach for the goalkeeper's five;
+     - PES 2021: Conditioning for `form`.
+     Form is also named in the Main stats' label, the AATF rows' rule column and the Squad
+     screen's column; on a PES 2021 save each of them says Conditioning too.
 
      The labels are left-aligned in one column starting at one x and the numbers in another,
      as General info's are. A short label such as Jump then stands far from its number, which
