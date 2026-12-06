@@ -554,10 +554,11 @@ fn a_gated_stats_dash_keeps_the_disabled_grey_on_the_dark_theme() {
     );
 }
 
-// The ability stats sit in one column in PES 2017's Edit screen's order
-// (kept on every version), each label
-// beside its number: the 25 stats run top to bottom, their labels'
-// left edges at one x, each label's SpinButton on its row.
+// The ability stats sit in one column in PES 2017's Edit screen's
+// order, PES 2020's Tight Possession and Aggression last, on every
+// version, each label beside its number: the 25 stats run top to
+// bottom, their labels' left edges at one x, each label's SpinButton
+// on its row.
 #[test]
 fn the_stats_fill_one_column_in_the_games_order() {
     let path = fixture(PesVersion::Pes21, "stats_column");
