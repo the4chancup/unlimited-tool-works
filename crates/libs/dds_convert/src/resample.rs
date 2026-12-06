@@ -40,8 +40,10 @@ pub fn resize(
 /// blends into its opaque neighbours as a dark fringe along the edge; premultiplied, it adds
 /// nothing. Each colour is multiplied by its alpha over 255, resampled, held at most its alpha
 /// (Lanczos3 overshoots near a sharp edge, and a premultiplied colour above its alpha is no
-/// colour), then divided back; a texel left with alpha 0 gets colour 0. Both steps round, so a
-/// partly transparent texel's colour can move by one.
+/// colour), then divided back; a texel left with alpha 0 gets colour 0. Both steps round at 8
+/// bits, so even at its own size a partly transparent texel's colour moves: by up to about
+/// 128 over its alpha (a red of 127 at alpha 1 comes back 0), while the colour it shows, its
+/// colour times its alpha, moves by at most one level, and an opaque texel's not at all.
 ///
 /// # Errors
 ///
@@ -220,6 +222,36 @@ mod tests {
         assert_eq!(
             resize_straight_alpha(&picture, 3, 1, 3, 1).unwrap(),
             [255, 128, 0, 128, 0, 0, 0, 0, 10, 20, 30, 255]
+        );
+    }
+
+    #[test]
+    fn at_its_own_size_a_texel_shows_its_colour_within_one_level() {
+        // Every colour against every alpha but 0.
+        let picture = image(256, 255, |x, y| [x as u8, 255 - x as u8, 0, y as u8 + 1]);
+        let resized = resize_straight_alpha(&picture, 256, 255, 256, 255).unwrap();
+        let mut largest_move = 0;
+        for (before, after) in picture
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(resized.as_chunks::<4>().0)
+        {
+            let alpha = u32::from(before[3]);
+            assert_eq!(after[3], before[3], "{before:?}");
+            for channel in 0..3 {
+                let moved = u32::from(before[channel].abs_diff(after[channel]));
+                largest_move = largest_move.max(moved);
+                // Each rounding moves it by half a step: half of 255 over its alpha, then half a
+                // level, so times its alpha by at most one level of 255; opaque, not at all.
+                assert!(2 * moved * alpha <= 255 + alpha, "{before:?} -> {after:?}");
+                assert!(moved * alpha <= 255, "{before:?} -> {after:?}");
+                assert!(alpha < 255 || moved == 0, "{before:?} -> {after:?}");
+            }
+        }
+        assert!(
+            largest_move > 100,
+            "premise: a faint texel's colour moves far: {largest_move}"
         );
     }
 

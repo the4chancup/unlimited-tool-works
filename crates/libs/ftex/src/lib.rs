@@ -909,6 +909,15 @@ mod tests {
     }
 
     #[test]
+    fn a_frame_record_ftexs_number_is_not_read() {
+        // A member's boots texture stores `ftexs` number 1 in its one frame
+        // record, with no `ftexs` file counted and the frame in the `.ftex`.
+        let mut numbered = BC1.to_vec();
+        numbered[64 + 13] = 1; // the first frame record's ftexs number
+        assert_eq!(ftex_to_dds(&numbered).unwrap(), BC1_DDS);
+    }
+
+    #[test]
     fn chunkless_frames_convert() {
         // Frames stored raw (chunk count 0, compressed size 0) and as a
         // single zlib stream (chunk count 0, compressed size > 0).
