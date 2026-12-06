@@ -469,12 +469,14 @@ pub(crate) enum DeployFailure {
     Rename { cpk: CpkStem, error: io::Error },
 }
 
-/// A deployment installed and not yet committed: the run's CPKs in place in `download/`,
-/// the old ones they replaced kept aside, until the patch and the savefile are written.
+/// A deployment or a promotion installed and not yet committed: the run's CPKs in place
+/// in the target folder (`download/` for a deployment, the output folder for a
+/// promotion), the old ones they replaced kept aside until the run commits or rolls
+/// back.
 #[derive(Debug)]
 #[must_use]
 pub(crate) struct Installed {
-    /// The run's CPKs now in `download/`.
+    /// The run's CPKs now in the target folder.
     placed: Vec<PathBuf>,
     /// Each old CPK moved aside: its `.old` path, then its own.
     moved: Vec<(PathBuf, PathBuf)>,
@@ -488,7 +490,7 @@ impl Installed {
         }
     }
 
-    /// Puts `download/` back as the run found it: `undo` over `placed` and `moved`.
+    /// Puts the target folder back as the run found it: `undo` over `placed` and `moved`.
     pub(crate) fn roll_back(self) {
         undo(&self.placed, &self.moved, &[]);
     }
@@ -1406,10 +1408,12 @@ mod tests {
         );
     }
 
-    // The rename into place fails only when something takes a name step 2 freed, which no
-    // file-system state can do between two steps of one run. A run naming one CPK twice
-    // reaches it with real files: the second copy replaces the first `.partial`, the second
-    // move aside finds no old CPK, and the second rename into place finds no `.partial`.
+    // The rename into place fails when a folder stands at the CPK's path — the move-aside
+    // pass's `is_dir` skip leaves it there — or when something takes a name the move-aside
+    // freed, which no file-system state can do between the move-aside and the renames of
+    // one run. A run naming one CPK twice reaches the second with real files: the second
+    // copy replaces the first `.partial`, the second move aside finds no old CPK, and the
+    // second rename into place finds no `.partial`.
     #[test]
     fn a_partial_that_cannot_be_renamed_into_place_undoes_the_install_whole() {
         let temp = scratch("deploy_several_into_place_failed");
