@@ -8713,18 +8713,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **S1sfdfix** its SWE-2.1 round over `85d67d897`, ruled 2026-12-06: 3 of 3 accepted, none of reach
           (a), so the subloop ends (the strip flags read at one worn value each, the presets' strip tested on Hide
           alone)
-          - [ ] **S1sfdfix/fix** the lead's fixes, written on main in `settings_toml/tests/fpc.rs` (a
-            `short_winter_long` and a `right` row, an Unhide test), not yet run: once a cargo slot frees,
-            `just cargo test -p pes_savefile`, then `perturb_check.py .tmp/perturb_s1sfdfix.py` from main (four wrong
-            versions), then fmt, then one commit with `S1sffix/fix`; owes no round
+          - [x] **S1sfdfix/fix** the lead's fixes in `settings_toml/tests/fpc.rs` (a `short_winter_long` and a
+            `right` row, an Unhide test), landed `90ef823cb` with `S1sffix/fix`: `pes_savefile` 483 tests and fmt
+            passed, four wrong versions red by `perturb_check.py`; owes no round
       - [x] **sfE** `interchange/team_toml/` with its tests (about 330 KB), brief `.tmp/sfE.md` in `review_savefile`.
         Ruled 2026-12-06: every file read; 6 of 8 accepted, none of reach (a), so its loop ends (two wrong doc lines,
         four tests that pass on wrong code)
-        - [ ] **sfefix** `sfE`'s accepted fixes (sfE-2 to sfE-8) and `S1savefilefix`'s three `team_toml` test gaps
+        - [~] **sfefix** `sfE`'s accepted fixes (sfE-2 to sfE-8) and `S1savefilefix`'s three `team_toml` test gaps
           (S1savefilefix-2, S1savefilefix-3, S1savefilefix-5), and `S1sfcfix`'s six (S1sfcfix-1 to S1sfcfix-6, in
           `ops/` and `model/overall/` tests), one slice on SWE-2 Flash, then its SWE-2.1 subloop: briefed
-          (`4cc-studio-temp/sk_sfefix`, branch `sk/sfefix` at `e526ea01e`, `.tmp/brief_sfefix.md`), launched when a
-          cargo slot frees
+          (`4cc-studio-temp/sk_sfefix`, branch `sk/sfefix` at `e526ea01e`, `.tmp/brief_sfefix.md`), ran
+          2026-12-06, report `.tmp/brief_sfefix.notes.md` there: next its diff review (`git add -A` first), the
+          Verify rerun (`pes_savefile` and `save_editor` whole), `perturb_check.py` on its list, the merge, then its
+          SWE-2.1 round
       - [~] **sfG** the debt's Save editor files (about 230 KB: `session/import_sections.rs`, `player_ops.rs`, the
         Appearance screen and its tests, two help pages), with `fb42b800`, `3667be9b` and `b222d710`'s Save editor
         diffs as the focus, brief `.tmp/sfG.md` in `review_savefile`. Ruled 2026-12-06: every file read; 8 of 14
@@ -8751,10 +8752,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           3 of 3 accepted, none of reach (a), so the subloop ends (a names-only patch never tested on a stripped
           player, a PES 16 boots edit too small to reach the field's high bits, a doc claiming a record the test
           never edits)
-          - [ ] **S1sffix/fix** the lead's fixes, written on main beside `S1sfdfix/fix` (a names-only test in
-            `aesthetics_patch/tests/apply.rs`, the boots id's 14 bits flipped and the doc in `texport_golden.rs`),
-            not yet run: run with `S1sfdfix/fix`'s tests, then `perturb_check.py .tmp/perturb_s1sffix.py` from main
-            (four wrong versions), then fmt, then one commit with `S1sfdfix/fix`; owes no round
+          - [x] **S1sffix/fix** the lead's fixes (a names-only test in `aesthetics_patch/tests/apply.rs`, the
+            boots id's 14 bits flipped and the doc in `texport_golden.rs`), landed `90ef823cb` with
+            `S1sfdfix/fix`: four wrong versions red by `perturb_check.py`; owes no round
       Whether the fix slices share a worktree, as `HELDA1/one`'s did, is on `docs/maintainer/questions.html` "One
       worktree per fix slice"; until it is answered each keeps its own.
       The first brief had Neon read `b222d710`'s Appearance screen only for what reaches the crate; `sfG` reads it
@@ -8771,13 +8771,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **coA** `output/`: 3 of 8 accepted, none of reach (a), so its loop ends (a spec sentence promising the
         previous `livecpk/` stays when its replacement fails, a savefile test a fresh salt satisfies, four doc
         comments)
-      - [~] **coB** `compile.rs` and `bins/`: 6 of 11 accepted, two of reach (a), so it owes `coB2`. The (a)s: a
+      - [~] **coB** `compile.rs` and `bins/`: 5 of 11 accepted, two of reach (a), so it owes `coB2`. The (a)s: a
         multi-CPK promotion to the output folder renames CPK by CPK, so one held open leaves a mixed set; and a
         `/refs/` export disabled by `NO_USE` still makes a deploying run check the referees CPK and abort on a list
         without it. Also a side event's `teams2` compile rebuilds the shared bins CPK without the main cup's teams,
-        its fix waiting on `docs/maintainer/questions.html` "A side event's bins"; and three test gaps
-      - [ ] **cofix** the accepted fixes of `coA` and `coB` but coB-1, one slice on SWE-2 Flash, then its SWE-2.1
-        subloop; to brief
+        its fix waiting on `docs/maintainer/questions.html` "A side event's bins"; and two test gaps
+      - [~] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
+        SWE-2.1 subloop: running since 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`,
+        brief `.tmp/brief_cofix.md`, log `.tmp/brief_cofix.run.log` there). coA-2
+        is the lead's sentence in `spec/team_compiler/pipeline.md` "5. Writer" step 5 (read against
+        `promote_tree`'s arms), committed on main with the worklog, and read by `cofix`'s SWE-2.1 round
       - [ ] **coB2** a second Neon round over `cofix`'s diff, owed by `coB`'s reach (a)
     - [ ] **textures** `ftex` and `dds_convert` (about 280 KB)
     - [ ] **models** `fmdl`, `pes_model` and `model_convert` (about 1 MB): model conversion
