@@ -21463,3 +21463,12 @@ carried the flag with the stats; that served no purpose once a changed name set 
 above). A departure from 4ccEditor, like the free-kick motion, star and playing attitude.
 Plan: `plans/save_editor.md`, the Feature inventory's Copy player stats row and the import's "Three departures"
 paragraph; `plans/pes_savefile/operations.md` "A written player name shows".
+
+## 2026-12-06 — checkpoint — the Linux gates run on the VPS, WSL only when a deadline is tight and the VPS is busy
+Decision (the maintainer): the lead starts a checkpoint with `just pipeline --remote`, so its Linux gates run on
+the VPS. Plain `just pipeline`, in WSL, is the fallback for a tight deadline while the VPS is busy.
+Why: WSL's VM runs at normal priority whatever starts it (`vmmem` and `vmwp.exe` at base priority 8, the `wsl.exe`
+that starts them at 6), so its gates were the one job on this PC that did not yield to the maintainer's
+programs. WSL is quicker (about six minutes against the VPS's eight, built cold), but the speed does not weigh
+against the load.
+Plan: `RUNBOOK.md` "The checkpoint runs beside the work, not in front of it".
