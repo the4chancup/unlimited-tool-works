@@ -462,8 +462,7 @@ pub enum TeamTomlError {
     },
     /// The document claims the target's version (`pes_version` absent or
     /// equal to it) and the target does not store the field. A foreign
-    /// document's key the target lacks is an `ImportNote::NotInThisVersion`
-    /// note instead.
+    /// document's keys go by [`TeamToml::apply`]'s rules instead.
     #[error("{path}: not in this version")]
     NotInThisVersion {
         /// The dotted key path.
