@@ -58,7 +58,8 @@ One line per piece of work in flight; the items below hold the detail.
   (`S1cpkfix`) ruled and its fixes merged, and `statnamesfix` merged. The `extra` pass's second part,
   the savefile crate (`savefile`): its first round read a quarter of the crate, so it goes on in module groups
   (`sfA` to `sfG`). The one real defect it found, a placeholder player's imported names left hidden on PES 2019,
-  is fixed and merged (`savefilefix`), its in-game check waiting for the maintainer's word. All seven groups are
+  is fixed and merged (`savefilefix`), its in-game check on PES 2019 the first one due, once no cargo job runs
+  (PES 2019 is Fox). All seven groups are
   ruled and every group's fixes merged with their SWE-2.1 rounds' fixes; owed: the built Help window's look
   (`S1sfgfix/look`), then `sfG`'s second Neon round `sfG2`. The third part, the Compiler's output
   (`compile-out`), and the fourth, the texture crates (`textures`): their rounds are ruled and their fixes merged
@@ -72,7 +73,8 @@ One line per piece of work in flight; the items below hold the detail.
   `sfF`'s squad file onto another team, a side event's bins and a disabled referees export.
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): PES 2018's
   in-game run was stopped before its import, since the maintainer needed OBS; in-game runs are allowed again
-  since the evening of 2026-12-06, and it reruns once no cargo job runs (PES 2018 is Fox).
+  since the evening of 2026-12-06, and it reruns after `savefilefix`'s PES 2019 check, once no cargo job runs
+  (PES 2018 is Fox).
 - The File explorer (`EXPLORER`): its first slice's draft is done; which of several CPKs holding a file the game reads
   (`dataorder`) was tried in game on PES 2021 and is in the plan; which files the game reads at startup waits
   on the maintainer.
@@ -130,9 +132,10 @@ One line per piece of work in flight; the items below hold the detail.
 - The per-player rules calls read a team once (`AATFSPEED`): the slice `reading` is merged
   and its reviews are closed, and `86dab4ed` passed the checkpoint.
 - The Linux gates on WSL (`WSLGATES`): `just pipeline` runs its Linux gates in WSL
-  (`just gates-wsl`), the VPS kept for when WSL will not start (`--remote`); its review
-  round is closed and its fixes are in, the PC lane's hold among them, which held in its
-  first real run (the checkpoint of `d1c2fdb2`).
+  (`just gates-wsl`); its review round is closed and its fixes are in, the PC lane's hold among them, which held
+  in its first real run (the checkpoint of `d1c2fdb2`). Since 2026-12-06 the lead runs `just pipeline --remote`,
+  the Linux gates on the VPS, and WSL only when a deadline is tight and the VPS is busy, since WSL's VM runs at
+  normal priority (`WSLPRIO`).
 - The rolling mutation job runs in the driver (`driver/switch`). `save_editor`'s main pass
   ran once through it as the "before" of `LEAN/save_editor`.
 - The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
@@ -5329,8 +5332,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `.tmp/k5d/18/run/findings.md`) and was stopped the same day on the maintainer's word, who needed OBS; they
         allowed in-game runs again that evening. It had backed up the save (its hashes in the findings),
         copied the Texport into the game's `WEPES` folder and reached the title screen's Extras tab (shots 001 to
-        004); nothing was imported. This PC's lane was released. To resume: a fresh run on the same brief, once the
-        maintainer lifts the stop, with the lane held again (`just driver hold --lane pc`) and no cargo beside it
+        004); nothing was imported. This PC's lane was released. To resume: a fresh run on the same brief, after
+        `savefilefix`'s PES 2019 check (the stop is lifted), with the lane held again (`just driver hold --lane pc`) and no cargo beside it
         (PES 2018 is Fox). PES 2020 and 2021 follow the same way
       - [x] k5e PES 2015-2017 Texports in the panel (no extension; on PES 2015-2017 the dialog
         opens on All files). Landed `81daabdb` (Opus sidekick); checked in PES 2017 2026-10-30
@@ -8673,9 +8676,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         on SWE-2 Flash, landed with one lead fix (`19bb19fd4`, merge `d86614eb3`): the brief missed a journal test
         the new flag line changes, which the lead updated (a wrong version, the flag never set, red on it). Five
         wrong versions red by `perturb_check.py`; `pes_savefile` 472, `save_editor` 1,284 and `export_upgrader`
-        tests, clippy and fmt passed. The spec's `model.md` says what an import does with the flag. Owed: once the
-        maintainer lifts the in-game stop, PES 2019's Edit mode showing the names of an Aesthetics-only import with
-        the fix (the first in-game run after the stop, ahead of `k5d`)
+        tests, clippy and fmt passed. The spec's `model.md` says what an import does with the flag. Owed, the
+        in-game stop being lifted on the evening of 2026-12-06: PES 2019's Edit mode showing the names of an
+        Aesthetics-only import with the fix, the first in-game run, ahead of `k5d`, once no cargo job runs
         - [x] **S1savefilefix** its SWE-2.1 round over `19bb19fd4`, ruled 2026-12-06 (`.tmp/lead/rulings_savefile.md`):
           5 of 6 accepted, none of reach (a), so the subloop ends. Its finding that SE-TOML-04 no longer stated the
           import's outcome was worse than reported: that scenario's CLI test failed on main, since the rename now
@@ -8903,9 +8906,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (report `mofixb_r1.notes.md`). The lead's review: the split's move is pure (`.tmp/lead/move_check.py`: every
         test unchanged but the two moD-7 and moD-8 changed), the four re-checks it removed (moD-11) are unreachable
         as it says (`encode`'s validation and parent checks, `decode`'s enumerated groups, every bone keyed when
-        skinned). Owed when a cargo slot frees: `just cargo test -p pes_model -p model_convert`, `just bindings`,
-        clippy and fmt rerun, and `.tmp/lead/perturb_mofixb.py` (eleven wrong versions; moD-8's rests on the
-        sidekick's pasted red run); then the merge and its SWE-2.1 subloop
+        skinned). Rerun by the lead: `pes_model` 183 and `model_convert` 182 tests, `just bindings`, clippy and
+        fmt pass, and `.tmp/lead/perturb_mofixb.py`'s eleven wrong versions all red (moD-8's rests on the
+        sidekick's pasted red run). Committed `233beb259`, merged `41841bb52`. Owed: its SWE-2.1 round,
+        `S1mofixb`
       - [ ] **mofixa** `fmdl`'s fixes (moA, moB): brief written (`4cc-studio-temp/sk_mofixa/.tmp/mofixa.md`, its
         worktree at `e1b29c6fd`), launched on SWE-2 Flash once `moB` is ruled and a cargo slot is free
       - [~] **moE** `model_convert`'s `formats/` and `materials/` (about 200 KB): ruled, 4 of 10 accepted (two of
@@ -8939,10 +8943,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `mutants_test.py` pass on Windows and in WSL. The rerun at `e1b29c6f` (log `.tmp/pipeline_e1b29c6f.log`) got
       through every gate; it was stopped in its mutation stage when the maintainer stopped all jobs on this PC
       (2026-12-06); the checkpoint reruns at `6b488698` since the evening (log `.tmp/pipeline_6b488698.log`).
-      During that rerun, read the priority
-      class of WSL's VM process (`vmmemWSL`) while the Linux gates run: every other job runs below normal, and
-      whether WSL's VM does too is unchecked. The gate's one SWE-2 round:
-      - [~] **xcheck/S1** one SWE-2.1 round over the two commits (`b793e23ec`, `e1b29c6fd`; Tier 3: its fixes owe no
+      WSL's VM runs at normal priority, read 2026-12-06 with the VM up (`vmmem` and `vmwp.exe` at base priority 8,
+      the `wsl.exe` that started it at 6): the checkpoint's Linux gates are the one part of the work that does not
+      yield to the maintainer's programs (issue `WSLPRIO`). The gate's one SWE-2 round:
+      - [x] **xcheck/S1** (fixes `ae4e32b82`) one SWE-2.1 round over the two commits (`b793e23ec`, `e1b29c6fd`; Tier 3: its fixes owe no
         round), in `4cc-studio-temp/review_xcheck` (brief `.tmp/xcheck_s1.md`, findings
         `.tmp/xcheck_s1.findings.md`, log `.tmp/xcheck_s1.run.log` there); stopped midway 2026-12-06 with the other
         jobs, its findings file partly written; its session resumed the same evening (log
@@ -9463,6 +9467,11 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- [x] **WSLPRIO** resolved 2026-12-06 — WSL's VM (`vmmem`, `vmwp.exe`) runs at normal priority whatever starts
+  it, while every other job runs below normal, so the checkpoint's Linux gates competed with the maintainer's
+  programs (read with the VM up: base priority 8 against `wsl.exe`'s 6). The maintainer's answer: the Linux gates
+  run on the VPS (`just pipeline --remote`), WSL only when a deadline is tight and the VPS is busy (RUNBOOK,
+  DECISIONS).
 - [ ] **PIPELOCK** open 2026-12-06 — `just pipeline` refused to start after the run before it had been stopped by
   `taskkill /F` (the maintainer's pause of all jobs): its lock, `4cc-studio-temp/gate/.tmp/pipeline.running`, still
   named the dead pid 1860. It was removed by hand once that pid was shown gone (`.tmp/lead/drop_pipeline_lock.py`),

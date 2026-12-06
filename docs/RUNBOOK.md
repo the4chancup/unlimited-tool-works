@@ -57,11 +57,14 @@ on when it started, from the gate worktree (`../4cc-studio-temp/gate`, with its 
 tree stays free: the lead commits, merges and briefs the next slice while it runs, and reads
 its log when it ends (`scripts/gates/pipeline.py`; started detached and logged, one run at a
 time). It refuses at once when WSL's VM will not start, rather than after the checkpoint's
-tests. The Linux gates run in WSL, not on the VPS, for two reasons. The clone `just
-gates-wsl` builds in keeps its build between runs, so they take about six minutes, where the
-VPS's take eight, built cold. And WSL's setup installs CI's Python packages itself, where the
-VPS's are installed by hand. Wherever they run, they first hold that machine's mutation lane
-and wait for the shard it is running to end. When WSL's VM will not start, `just pipeline --remote` runs them on the
+tests. **The lead runs `just pipeline --remote`, which runs the Linux gates on the VPS**, and
+plain `just pipeline`, in WSL, only when a deadline is tight and the VPS is busy. WSL's VM runs at
+normal priority whatever starts it, so its gates are the one job on this PC that does not yield
+to the maintainer's programs. WSL would be quicker: the clone `just gates-wsl` builds in keeps
+its build between runs, so its gates take about six minutes, where the VPS's take eight, built
+cold; and WSL's setup installs CI's Python packages itself, where the VPS's are installed by
+hand. Wherever they run, they first hold that machine's mutation lane
+and wait for the shard it is running to end. `just pipeline --remote` runs them on the
 VPS (`just gates-remote`): it first waits for another remote gates run from this PC to end
 (the remote lock), then refuses at once when the remote cannot be reached, the host's gates
 unit is running or it is short of disk. A shard the VPS lane is running is no reason for the
