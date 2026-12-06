@@ -210,11 +210,7 @@ fn emit_player(
     emit(
         out,
         "playing_style",
-        section
-            .positions
-            .playing_style
-            .map(play_style_text)
-            .transpose()?,
+        section.positions.playing_style.map(play_style_text),
         "\"none\"",
         "the playing style's name, or \"none\"",
     );
@@ -331,12 +327,12 @@ fn playable_text(playable: [u8; 13]) -> String {
 }
 
 /// `"goal_poacher"` — the canonical label.
-fn play_style_text(style: PlayStyle) -> Result<String, TeamTomlError> {
+fn play_style_text(style: PlayStyle) -> String {
     let index = PlayStyle::ALL
         .iter()
         .position(|s| *s == style)
         .expect("a canonical style is in ALL");
-    Ok(format!("\"{}\"", labels::PLAY_STYLES[index]))
+    format!("\"{}\"", labels::PLAY_STYLES[index])
 }
 
 /// `["a", "b"]` of the set flags' names, canonical order.

@@ -889,6 +889,76 @@ fn a_converted_skill_the_source_version_lacks_is_still_dropped_silently() {
     }
 }
 
+/// A skill the document's source version stores but the target's does
+/// not is a `NotInThisVersion` note at the skill's own key, and the
+/// target's slot stands: Double Touch in a PES 19 document, onto PES 18.
+#[test]
+fn a_foreign_skill_the_target_lacks_is_a_note_and_not_written() {
+    const DOUBLE_TOUCH: usize = 28;
+    assert!(!schema_for(PesVersion::Pes18).player_has(PlayerField::Skill(28)));
+    assert!(schema_for(PesVersion::Pes19).player_has(PlayerField::Skill(28)));
+    assert_eq!(labels::SKILLS[DOUBLE_TOUCH], "double_touch");
+    let (file, _) = open(PesVersion::Pes18);
+    let (team, slot) = first_slot(&file);
+    let id = team.roster[slot].player_id;
+    let before = file.player(id).expect("the player");
+    // The document's array is the player's own, with Double Touch set:
+    // every other slot writes back what it holds.
+    let mut skills = before.skills.skills;
+    skills[DOUBLE_TOUCH] = true;
+    let mut section = PlayerSection::default();
+    section.skills.skills = Some(skills);
+
+    let mut target_team = team.clone();
+    let mut players = file.players().to_vec();
+    let notes = one_section(PesVersion::Pes19, slot, section)
+        .apply(PesVersion::Pes18, &mut target_team, &mut players)
+        .expect("applies");
+    assert_eq!(
+        notes,
+        [ImportNote::NotInThisVersion {
+            path: format!("players.{:02}.skills.skills.double_touch", slot + 1),
+        }],
+        "{notes:?}"
+    );
+    let after = players
+        .iter()
+        .find(|player| player.id == id)
+        .expect("the player");
+    assert_eq!(
+        after.skills.skills, before.skills.skills,
+        "the slot the target cannot store stands"
+    );
+}
+
+/// A `pes_version = 15` document's `pes15_nose_angle` onto a PES 19
+/// target: the key is a `NotInThisVersion` note at its own path, and the
+/// player's face — every appearance field — is unchanged.
+#[test]
+fn a_pes15_nose_angle_on_a_later_target_is_a_note_and_writes_nothing() {
+    let (file, _) = open(PesVersion::Pes19);
+    let (team, slot) = first_slot(&file);
+    let doc = TeamToml::parse(&format!(
+        "pes_version = 15\n\n[players.{:02}.appearance.face]\npes15_nose_angle = -1\n",
+        slot + 1
+    ))
+    .expect("parses");
+    let mut target_team = team.clone();
+    let mut players = file.players().to_vec();
+    let notes = doc
+        .apply(PesVersion::Pes19, &mut target_team, &mut players)
+        .expect("applies");
+    assert_eq!(
+        notes,
+        [ImportNote::NotInThisVersion {
+            path: format!("players.{:02}.appearance.face.pes15_nose_angle", slot + 1),
+        }],
+        "{notes:?}"
+    );
+    assert_eq!(players, file.players(), "the face fields stand");
+    assert_eq!(&target_team, team);
+}
+
 /// A converted document's COM style is written: every version stores all
 /// seven, so the source-version rule that drops a skill never drops one.
 /// Trickster in a PES 16 document, onto PES 17.
@@ -2123,6 +2193,10 @@ fn a_minimal_document_writes_only_its_keys() {
         .find(|team| team.roster.len() >= 3 && team.roster[2].player_id != 0)
         .expect("a team whose slot 3 is rostered");
     let id = team.roster[2].player_id;
+    assert!(
+        !file.player(id).expect("the player").edit_flags.player,
+        "the premise: his edited-player flag starts clear"
+    );
     let doc = TeamToml::parse(&format!(
         "[team]\nid = {}\n\n[players.03]\nname = \"PATCH\"\n\n[players.03.appearance.physique]\nneck_length = 2\n",
         team.id
@@ -2538,6 +2612,55 @@ fn an_equal_name_leaves_the_edited_player_flag_and_ignores_the_files() {
     assert!(
         !player.edit_flags.player,
         "the equal name leaves the flag clear"
+    );
+}
+
+/// A `shirt_name` alone, equal to the stored one, keeps the file's
+/// `edit_flags.player` out of the key loop just as `name` does: its true
+/// cannot set the flag the player does not hold.
+#[test]
+fn an_equal_shirt_name_leaves_the_edited_player_flag_and_ignores_the_files() {
+    let (file, _) = open(PesVersion::Pes19);
+    let (team, slot) = first_slot(&file);
+    let stored = file
+        .player(team.roster[slot].player_id)
+        .expect("the rostered player");
+    let mut section = PlayerSection {
+        shirt_name: Some(stored.shirt_name.clone()),
+        ..PlayerSection::default()
+    };
+    section.edit_flags.player = Some(true);
+
+    let player = apply_to_first_rostered(&file, section, false);
+
+    assert_eq!(player.shirt_name, stored.shirt_name);
+    assert!(
+        !player.edit_flags.player,
+        "the equal shirt name leaves the flag clear"
+    );
+}
+
+/// The same from a set flag: an equal `name` beside the file's
+/// `edit_flags.player = false` leaves the flag the player holds.
+#[test]
+fn an_equal_name_keeps_a_set_edited_player_flag() {
+    let (file, _) = open(PesVersion::Pes19);
+    let (team, slot) = first_slot(&file);
+    let stored = file
+        .player(team.roster[slot].player_id)
+        .expect("the rostered player");
+    let mut section = PlayerSection {
+        name: Some(stored.name.clone()),
+        ..PlayerSection::default()
+    };
+    section.edit_flags.player = Some(false);
+
+    let player = apply_to_first_rostered(&file, section, true);
+
+    assert_eq!(player.name, stored.name);
+    assert!(
+        player.edit_flags.player,
+        "the equal name leaves the set flag set"
     );
 }
 

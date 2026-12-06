@@ -231,14 +231,9 @@ pub(super) fn kit_slots(item: &Item, key: &str) -> Result<[KitSlot; 10], TeamTom
                 key: key.to_string(),
                 expected: "an array of ten { number, binding } tables",
             })?;
-        let binding = integer(&Item::Value(binding.clone()), key)?;
         *slot = KitSlot {
-            number: ranged(&Item::Value(number.clone()), key, 0, 255)?,
-            binding: u32::try_from(binding).map_err(|_| TeamTomlError::OutOfRange {
-                key: key.to_string(),
-                value: binding,
-                range: "0 to 4294967295".to_string(),
-            })?,
+            number: u8_val(&Item::Value(number.clone()), key)?,
+            binding: u32_val(&Item::Value(binding.clone()), key)?,
         };
     }
     Ok(slots)

@@ -933,13 +933,13 @@ pub(super) fn apply_tactics(
                 instructions.attack,
                 notes,
                 &format!("tactics.preset_{n}.instructions.attack"),
-            )?);
+            ));
             target.defence_instructions = Some(encode_side(
                 to,
                 instructions.defence,
                 notes,
                 &format!("tactics.preset_{n}.instructions.defence"),
-            )?);
+            ));
         }
     }
     Ok(())
@@ -952,7 +952,7 @@ fn encode_side(
     entries: [InstructionEntry; 2],
     notes: &mut Vec<ImportNote>,
     path: &str,
-) -> Result<[AdvancedInstruction; 2], TeamTomlError> {
+) -> [AdvancedInstruction; 2] {
     let mut out = [AdvancedInstruction::default(); 2];
     for (target, entry) in out.iter_mut().zip(entries.iter()) {
         let stored = match instruction::encode(to, entry.instruction) {
@@ -974,5 +974,5 @@ fn encode_side(
             player: entry.player,
         };
     }
-    Ok(out)
+    out
 }
