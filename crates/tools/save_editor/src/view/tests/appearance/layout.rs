@@ -806,9 +806,10 @@ fn the_appearance_screen_fits_the_pane_the_shell_leaves() {
         (PesVersion::Pes21, "appearance_pane_21", false),
         (PesVersion::Pes17, "appearance_pane_17_winter_gloves", true),
     ] {
-        let path = fixture(version, test);
-        if winter_gloves {
-            let mut file = EditFile::from_bytes(&fixture_save(version)).unwrap();
+        let path = if winter_gloves {
+            let path = crate::test_support::scratch(test).join("EDIT00000000");
+            let mut file =
+                EditFile::from_bytes(&fixture_save(version)).expect("the fixture save reads");
             let player_id = file.team(734).unwrap().roster[0].player_id;
             let player = file.player_mut(player_id).unwrap();
             player.appearance.gloves_id = 0;
@@ -818,7 +819,10 @@ fn the_appearance_screen_fits_the_pane_the_shell_leaves() {
                 .set(IngameFaceField::PlayerGloves, 1)
                 .expect("the gloves checkbox is in the run");
             file.save(&path).unwrap();
-        }
+            path
+        } else {
+            fixture(version, test)
+        };
         let mut view = SaveView::new();
         view.open(&path);
         view.aesthetics_from_exports = true;

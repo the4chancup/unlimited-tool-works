@@ -202,10 +202,9 @@ pub(crate) const STRIP_ENUMS: [AppearanceField; 4] = [
     ),
 ];
 
-/// One motion control (the measured tops, the draft's `mv` rows):
-/// label, the schema field `motion_top` reads, whether the shown scale is
-/// 1-based (a celebration is stored as shown, 0 being OFF), and the
-/// `PlayerMotion` accessors.
+/// One motion control: label, the schema field `motion_top` reads,
+/// whether the shown scale is 1-based (a celebration is stored as shown,
+/// 0 being OFF), and the `PlayerMotion` accessors.
 #[derive(Clone, Copy)]
 pub(crate) struct MotionField {
     /// The control's label.
@@ -322,7 +321,7 @@ const IRIS_COLORS: [[u8; 3]; 11] = [
 /// entry names come from, the last index drawn and the swatch
 /// colours (the draft's approximations).
 pub(crate) struct Palette {
-    /// The swatch labels' stem (`"Skin"`, `"Gloves color"`).
+    /// The swatch labels' stem (`"Skin"`, `"Iris"`).
     pub(crate) label: &'static str,
     /// The settings key the entry names come from (`option_name`).
     pub(super) key: SettingKey,
