@@ -434,19 +434,22 @@ impl CpkOutput {
 
     /// Writes the bins and closes the CPK, when a team's batch committed something, there is
     /// an override, the referee configs changed the bins on PES 18-21, team colors, a kit's
-    /// colors or a configless slot's edit went in, or the patch holds an entry once its IDs
+    /// colors or any configless slot committed, or the patch holds an entry once its IDs
     /// are settled (else no file exists, no bin is built and nothing is reported):
     /// `UniformParameter.bin`, built on `bins`' by `kit_configs` from `team_kits` and the
-    /// committed kit configs, when that changed it; on PES 15-17, which have no such bin (a
+    /// committed kit configs, when that changed it, and the loose kit configs `kit_configs`
+    /// generates for the configless kits whether it changed or not; on PES 15-17, which have
+    /// no such bin (a
     /// committed kit config there is an error), the installed loose kit configs that
     /// `loose_kit_configs` edits for `team_kits`, each at its loose path; then `TeamColor.bin`,
     /// built on `bins`' with every record's header set from its position and each of
     /// `team_colors` (team id, colors) set in its team's record; then `UniColor.bin`, built on
     /// `bins`' the same way, each `Full` export's team of `team_kits` keeping only its kit
     /// tasks' kits in its record, then each committed kit's entry merged into its team's record
-    /// in commit order; with parts, the teams parts are finished after the sink, the slots
-    /// left over written as the placeholder (no part and no placeholder when no file is
-    /// written). Returns whether a CPK was written, the entries written across the run's
+    /// in commit order; then every team's shared-IDs record, the planned assignment whatever
+    /// the folders' tasks' outcomes; with parts, the teams parts are finished after the sink,
+    /// the slots left over written as the placeholder (no part and no placeholder when no
+    /// file is written). Returns whether a CPK was written, the entries written across the run's
     /// outputs so far (`self.entries`: the sink's, the parts' and the refs CPK's), the
     /// findings to report: `kit_configs`'
     /// (or `loose_kit_configs`') FPC findings, one `bin_header_repaired` per working bin that
@@ -470,8 +473,8 @@ impl CpkOutput {
         // or the patch still holds an entry once its task-gated IDs are settled against the
         // committed batches: the patch is the run's work as an override is, a settings-only
         // export's compile otherwise losing it with no error; or the
-        // team colors, a kit's committed `UniColor.bin` entry or a configless slot's edit
-        // went in: the bins are then the run's whole work.
+        // team colors, a kit's committed `UniColor.bin` entry or any configless slot
+        // committed: the bins are then the run's whole work.
         if !self.started
             && self.overrides.is_empty()
             && self.uniform_parameters.is_empty()
