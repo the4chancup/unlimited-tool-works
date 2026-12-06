@@ -70,7 +70,7 @@ pub enum FpkError {
     /// outside the file is [`FpkError::Truncated`] instead.
     #[error("entry points outside the file: {name}")]
     OutOfBounds {
-        /// The entry whose ranges are out of bounds.
+        /// The entry whose content range is out of bounds.
         name: String,
     },
     /// Two entries share a name.
