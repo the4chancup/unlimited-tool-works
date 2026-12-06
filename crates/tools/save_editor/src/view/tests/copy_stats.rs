@@ -1180,7 +1180,7 @@ fn the_team_combo_lists_every_cup_team_whatever_the_category() {
 }
 
 // The copy's full field set — height, weight, the whole stats, positions
-// and skills, and the eight gameplay edit flags — lands on the
+// and skills, and the seven gameplay edit flags — lands on the
 // destination and nothing outside it moves: names, nationality, age,
 // every motion, the motion and appearance flags and the whole
 // appearance stay. One undoable edit, saved and reopened.
