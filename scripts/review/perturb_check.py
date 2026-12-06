@@ -56,6 +56,22 @@ def run_test(command: list[str], root: Path, test: str) -> subprocess.CompletedP
     )
 
 
+def reason(stdout: str, stderr: str) -> str:
+    """Why a test run failed, as one line: a Rust test's first panic with the line after it
+    (the assertion's message), else a compile error (`error[...]`, so a wrong version that does
+    not build reads as one), else the last line naming an `Error` (a Python test's). Cargo's
+    closing "error: test failed" line names no reason, so it is never the one picked."""
+    lines = (stdout + "\n" + stderr).splitlines()
+    for index, line in enumerate(lines):
+        if "panicked at" in line:
+            return " ".join(lines[index:index + 2])
+    for line in lines:
+        if line.startswith("error[") or line.startswith("error: could not compile"):
+            return line
+    errors = [line for line in stderr.splitlines() if "Error" in line]
+    return (errors or ["(no error line)"])[-1]
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2 or argv[1].startswith("--"):
         raise SystemExit("usage: perturb_check.py <list.py> [label...]")
@@ -88,8 +104,7 @@ def main(argv: list[str]) -> int:
             print(run.stdout[-3000:], run.stderr[-3000:])
         caught = run.returncode != 0
         green += not caught
-        errors = [line for line in run.stderr.splitlines() if "Error" in line]
-        print(f"{'RED  ' if caught else 'GREEN'} {label}: {(errors or ['(no error line)'])[-1][:140]}",
+        print(f"{'RED  ' if caught else 'GREEN'} {label}: {reason(run.stdout, run.stderr)[:200]}",
               flush=True)
     print("every perturbation red" if not green else f"{green} perturbations stayed green")
     return 1 if green else 0
