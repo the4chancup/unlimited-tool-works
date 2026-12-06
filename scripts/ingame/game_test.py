@@ -1,4 +1,5 @@
-"""Tests of `game`: the launch's refusal of an install whose CPK list names a missing CPK."""
+"""Tests of `game`: the launch's refusal of an install whose CPK list names a missing CPK, and
+`pad-serve` closing AntiMicroX before it plugs the pad in."""
 import os
 import struct
 import sys
@@ -73,6 +74,56 @@ class MissingCpks(unittest.TestCase):
             game.cmd_launch(install)
         popen.assert_called_once()
         self.assertEqual(popen.call_args.args[0], [f"{self.install}/PES2021.exe"])
+
+
+@unittest.skipUnless(sys.platform == "win32", SKIP)
+class ClosesAntiMicroX(unittest.TestCase):
+    def close(self, running: list[list[int]]) -> list[list[str]]:
+        """`close_antimicrox` against AntiMicroX's pids at each look (`running`, in order; the
+        last one repeats); returns the taskkill commands it ran."""
+        looks = iter(running)
+        last = []
+
+        def pids_of(name):
+            nonlocal last
+            self.assertEqual(name, "antimicrox.exe")
+            last = next(looks, last)
+            return last
+
+        with mock.patch.object(game, "pids_of", side_effect=pids_of), \
+                mock.patch.object(game.time, "sleep"), \
+                mock.patch.object(game.subprocess, "run") as run:
+            game.close_antimicrox()
+        return [call.args[0] for call in run.call_args_list]
+
+    def test_nothing_runs_nothing_is_closed(self):
+        self.assertEqual(self.close([[]]), [])
+
+    def test_one_that_closes_when_asked_is_not_ended(self):
+        self.assertEqual(self.close([[812], []]), [["taskkill", "/PID", "812"]])
+
+    def test_one_that_ignores_the_ask_is_ended(self):
+        # Still running at every look until the forced end.
+        with mock.patch.object(game, "ANTIMICROX_CLOSE_SECONDS", 0):
+            commands = self.close([[812], [812], [812], []])
+        self.assertEqual(commands, [["taskkill", "/PID", "812"], ["taskkill", "/PID", "812", "/F"]])
+
+    def test_one_that_survives_its_end_stops_the_pad(self):
+        with mock.patch.object(game, "ANTIMICROX_CLOSE_SECONDS", 0), \
+                self.assertRaises(SystemExit) as stopped:
+            self.close([[812]])
+        self.assertIn("AntiMicroX", str(stopped.exception))
+
+    def test_pad_serve_closes_it_before_plugging_the_pad_in(self):
+        order = []
+        vgamepad = mock.Mock()
+        vgamepad.VX360Gamepad.side_effect = lambda: order.append("pad") or sys.exit(0)
+        with mock.patch.dict(sys.modules, {"vgamepad": vgamepad}), \
+                mock.patch.object(game, "close_antimicrox", side_effect=lambda: order.append("close")), \
+                mock.patch.object(game, "xinput_slots", return_value=set()), \
+                self.assertRaises(SystemExit):
+            game.cmd_pad_serve()
+        self.assertEqual(order, ["close", "pad"])
 
 
 if __name__ == "__main__":

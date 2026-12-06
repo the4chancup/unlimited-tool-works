@@ -899,6 +899,12 @@ A brief that adds tests to a file past about a thousand lines orders that file's
 (`CONTRIBUTING.md` "Placement") as its first step, a pure move: slices had grown `fmdl`'s and
 `pes_model`'s split tests past the line one test at a time.
 
+`fmdl::ops` and `pes_model::ops` are twins: each holds the same operations for its own format
+(the mesh split and its combine, the merge, texture paths, vertex encoding). A defect a review
+finds in one is searched for in the other before its fix brief goes out, and each copy found
+joins the brief: `pes_model`'s re-checked indices were fixed while
+`fmdl`'s copy of the same split kept them until the next review round.
+
 The texts a change makes false (comments, plans, drafts) are searched by the lead over the
 whole repository before the brief goes out, never in the sidekick's files alone: each hit
 outside them is given to the sidekick or listed in the brief as the lead's to fix at the
