@@ -549,6 +549,53 @@ fn a_failing_copy_of_one_cpk_is_deploy_target_unwritable_and_installs_none() {
     assert!(blocking.is_dir(), "the folder that was there stays");
 }
 
+#[test]
+fn a_folder_where_a_later_cpk_goes_fails_the_run_and_every_cpk_keeps_its_old_bytes() {
+    let sandbox = sandbox_with("multicpk_promotion_blocked", &EXPORTS[..1]);
+    // Every CPK the run writes already in output/, `4cc_42_teams.cpk`'s path a folder: the
+    // run promotes the bins CPK and `4cc_41_teams.cpk` before it.
+    for name in run_cpks() {
+        if name == "4cc_42_teams.cpk" {
+            sandbox.write(&format!("output/{name}/kept.txt"), b"kept");
+        } else {
+            sandbox.write(&format!("output/{name}"), format!("old {name}").as_bytes());
+        }
+    }
+
+    let run = compile(&sandbox, &multicpk_settings(&sandbox, ""));
+
+    let output = sandbox.root.join("output");
+    let lines = run.messages();
+    let last = lines.last().unwrap();
+    // The error ends with the platform's own text, so only its shape is fixed.
+    let prefix = format!(
+        "Fatal output_commit_failed [AbortRun] (path={}, error=cannot replace {} with the new CPK: ",
+        sandbox.display("output"),
+        sandbox.display("output/4cc_42_teams.cpk")
+    );
+    assert!(
+        last.starts_with(&prefix) && last.ends_with(')'),
+        "{lines:#?}"
+    );
+    assert_eq!(run.exit_code(), 3);
+    for name in run_cpks() {
+        if name == "4cc_42_teams.cpk" {
+            continue;
+        }
+        assert_eq!(
+            fs::read(output.join(&name)).unwrap(),
+            format!("old {name}").into_bytes(),
+            "{name} keeps its old bytes"
+        );
+    }
+    assert!(output.join("4cc_42_teams.cpk/kept.txt").is_file());
+    assert_eq!(
+        output_files(&sandbox),
+        run_cpks().into_iter().collect::<BTreeSet<_>>(),
+        "the CPKs' names alone: no .old, no .staging"
+    );
+}
+
 // TC-OUT-07
 #[test]
 fn test_mode_writes_its_loose_files_as_without_multi_cpk_mode() {

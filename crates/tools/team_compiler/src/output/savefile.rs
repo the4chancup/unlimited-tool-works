@@ -398,6 +398,17 @@ mod tests {
                 },
             )]),
         });
+        // The written player is compared with the fixture's patched below, which an
+        // unapplied patch would pass too: assert the patch changes player 71405 first.
+        let unpatched =
+            EditFile::from_bytes(&pes_savefile::fixture_save(PesVersion::Pes21)).unwrap();
+        let mut patched = unpatched.clone();
+        patch.apply(&mut patched).unwrap();
+        assert_ne!(
+            unpatched.player(71405),
+            patched.player(71405),
+            "the patch leaves player 71405 as the fixture has him"
+        );
         let (mut events, rx) = run_events(false);
 
         update(
