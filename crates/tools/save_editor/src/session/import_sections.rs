@@ -895,9 +895,9 @@ mod tests {
         );
     }
 
-    /// PES 21's `appearance.presentation`, which PES 19's document lacks,
-    /// is aesthetics like the dribbling motion: both the star and the
-    /// playing attitude route with it.
+    /// PES 21's `appearance.presentation` is aesthetics like the dribbling
+    /// motion: both the star and the playing attitude route with it. PES 19
+    /// stores the star but lacks only the playing attitude.
     #[test]
     fn pes_21s_presentation_goes_with_aesthetics() {
         let file = EditFile::from_bytes(&pes_savefile::fixture_save(PesVersion::Pes21))
