@@ -240,37 +240,6 @@ fn leaving_squad_restores_all_teams_when_it_stood_there() {
     );
 }
 
-// From Squad, each other segment shows its own screen: Gameplan the shown
-// team's, its row selected; Stats and Appearance the active cell's player's.
-// SE-GUI-94
-#[test]
-fn leaving_squad_shows_the_segment_pressed() {
-    let path = fixture(PesVersion::Pes21, "squad_leave_each");
-    for (label, selected) in [
-        ("Stats", Selection::Player(722, 4)),
-        ("Appearance", Selection::Player(722, 4)),
-        ("Gameplan", Selection::Team(722)),
-    ] {
-        let mut view = SaveView::new();
-        view.open(&path);
-        view.selected = Some(Selection::Player(722, 4));
-        let mut window = Headless::new();
-        press_squad(&mut window, &mut view);
-        press_segment(&mut window, &mut view, label);
-        let nodes = draw(&mut window, &mut view);
-        assert_eq!(
-            segment(&nodes, label).toggled(),
-            Some(accesskit::Toggled::True),
-            "{label} pressed on Squad: {label} is held"
-        );
-        assert_eq!(
-            view.selected,
-            Some(selected),
-            "{label} pressed on Squad: the row selected"
-        );
-    }
-}
-
 // Squad entered again from Gameplan, which left /gd/'s row selected, and
 // Appearance pressed: Appearance shows the active cell's player, 72205.
 // SE-GUI-94
@@ -309,33 +278,78 @@ fn appearance_after_a_trip_through_gameplan_shows_the_active_cells_player() {
     );
 }
 
-// Every segment pressed from every other is the one held on the next frame:
-// a screen drawn after the toggle in the press's frame must not undo it.
+// Every segment pressed from every other is the one held on the next
+// frame, with the row it selects: the screen drawn is the segment held
+// and the selection together. From Squad the active cell is first moved
+// to 72215's row, so Stats and Appearance show its player — not the one
+// selected before Squad — and Squad is entered from Appearance for the
+// Stats pair and from Stats for the Appearance one, so a press that
+// leaves Squad without setting the page fails the held assertion.
+// Gameplan selects the shown team's row; Squad the selected player's —
+// the table's first row's from Gameplan, the cell never having been on
+// Squad. SE-GUI-94
 #[test]
 fn every_segment_pressed_from_another_is_held() {
-    let path = fixture(PesVersion::Pes21, "toggle_each_pair");
+    let path = gd_named("toggle_each_pair");
     let segments = ["Stats", "Appearance", "Gameplan", "Squad"];
     for from in segments {
         for to in segments.into_iter().filter(|&to| to != from) {
             let mut view = SaveView::new();
             view.open(&path);
+            assert_eq!(
+                view.session.as_ref().unwrap().slot_player(722, 4),
+                Some(72205),
+                "premise: /gd/'s slot 4 holds 72205"
+            );
             view.selected = Some(Selection::Player(722, 4));
-            let mut window = Headless::new();
-            if from != "Stats" {
-                press_segment(&mut window, &mut view, from);
+            let mut window = Headless::sized(1600.0, DEFAULT_PANE.y);
+            draw(&mut window, &mut view);
+            match from {
+                "Stats" => {}
+                "Appearance" | "Gameplan" => press_segment(&mut window, &mut view, from),
+                _ => {
+                    if to == "Stats" {
+                        press_segment(&mut window, &mut view, "Appearance");
+                    }
+                    press_squad(&mut window, &mut view);
+                }
             }
             let nodes = draw(&mut window, &mut view);
             assert_eq!(
                 segment(&nodes, from).toggled(),
                 Some(accesskit::Toggled::True),
-                "premise: {from} held"
+                "premise: {from} held ({from} -> {to})"
             );
+            if from == "Squad" {
+                assert_eq!(
+                    view.session.as_ref().unwrap().slot_player(722, 14),
+                    Some(72215),
+                    "premise: /gd/'s slot 14 holds 72215"
+                );
+                click_squad_label(&mut window, &mut view, &nodes, "P72215", "Speed", false);
+                assert_eq!(
+                    view.selected,
+                    Some(Selection::Player(722, 14)),
+                    "premise: the active cell's move selected 72215"
+                );
+            }
+            let expected = match (from, to) {
+                (_, "Gameplan") => Selection::Team(722),
+                ("Squad", "Stats" | "Appearance") => Selection::Player(722, 14),
+                ("Gameplan", "Squad") => Selection::Player(722, 0),
+                _ => Selection::Player(722, 4),
+            };
             press_segment(&mut window, &mut view, to);
             let nodes = draw(&mut window, &mut view);
             assert_eq!(
                 segment(&nodes, to).toggled(),
                 Some(accesskit::Toggled::True),
                 "{to} pressed on {from}: {to} is held"
+            );
+            assert_eq!(
+                view.selected,
+                Some(expected),
+                "{to} pressed on {from}: the row selected"
             );
         }
     }
