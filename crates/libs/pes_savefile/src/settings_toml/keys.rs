@@ -328,7 +328,7 @@ impl Kind {
     /// Whether a stored `u8` is one the kind can represent. A hostile save
     /// can hold a value outside it (a 2-bit label field reading 3); the
     /// parser never produces one and `from_player` refuses it.
-    pub fn accepts_stored(self, stored: u8) -> bool {
+    pub(crate) fn accepts_stored(self, stored: u8) -> bool {
         match self {
             Kind::Number { min, max } => (min..=max).contains(&stored),
             Kind::Signed { limit } => u16::from(stored) <= 2 * u16::from(limit),
@@ -343,7 +343,7 @@ impl Kind {
 
 /// The TOML table a settings key sits under.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum KeyTable {
+pub(crate) enum KeyTable {
     /// The document root: the key is a top-level line.
     Top,
     /// `[appearance]` itself.
@@ -364,7 +364,7 @@ pub enum KeyTable {
 
 impl KeyTable {
     /// The table's dotted TOML path ("" for `Top`).
-    pub fn path(self) -> &'static str {
+    pub(crate) fn path(self) -> &'static str {
         match self {
             KeyTable::Top => "",
             KeyTable::Appearance => "appearance",
@@ -379,7 +379,7 @@ impl KeyTable {
 
     /// The sub-table name under `[appearance]`; `None` for `Top` and
     /// `Appearance` (which is the root itself).
-    pub fn sub_table(self) -> Option<&'static str> {
+    pub(crate) fn sub_table(self) -> Option<&'static str> {
         match self {
             KeyTable::Physique => Some("physique"),
             KeyTable::Strip => Some("strip"),
@@ -396,20 +396,20 @@ impl KeyTable {
 #[derive(Debug, Clone, Copy)]
 pub struct KeySpec {
     /// The TOML table the key sits under.
-    pub table: KeyTable,
+    pub(crate) table: KeyTable,
     /// The TOML key name.
-    pub name: &'static str,
+    pub(crate) name: &'static str,
     /// How the TOML value maps to the stored `u8`.
     pub kind: Kind,
     /// The range comment the template emits after the key, verbatim from the
     /// spec block.
-    pub comment: &'static str,
+    pub(crate) comment: &'static str,
     /// The stored value an absent key applies: the template's shown value (a
     /// physique `0` stores 7, a 1-based motion `1` stores 0, a label its
     /// index, `true` 1). `None` only for `BootsId`/`GlovesId`: an absent
     /// stock ID is the compiler's to resolve (the folder's models, the FPC
     /// marker), not a fixed value.
-    pub default: Option<u8>,
+    pub(crate) default: Option<u8>,
 }
 
 /// Which savefile field a key writes: the gate cross-version imports check
@@ -883,27 +883,9 @@ impl SettingKey {
                 IngameFaceField::LowerLipType,
                 "0 to 2 (PES 15: 0 to 7; PES 20 and 21: 0 to 4)",
             ),
-            SettingKey::Jawline => KeySpec {
-                table: KeyTable::Face,
-                name: "jawline",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::JawHeight => KeySpec {
-                table: KeyTable::Face,
-                name: "jaw_height",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::Cheekbones => KeySpec {
-                table: KeyTable::Face,
-                name: "cheekbones",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
+            SettingKey::Jawline => face_slider("jawline"),
+            SettingKey::JawHeight => face_slider("jaw_height"),
+            SettingKey::Cheekbones => face_slider("cheekbones"),
             SettingKey::CheekboneHeight => KeySpec {
                 table: KeyTable::Face,
                 name: "cheekbone_height",
@@ -911,258 +893,42 @@ impl SettingKey {
                 comment: "-7 to 7 (PES 16 to 21: no editor slider)",
                 default: Some(7),
             },
-            SettingKey::ChinWidth => KeySpec {
-                table: KeyTable::Face,
-                name: "chin_width",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::ChinHeight => KeySpec {
-                table: KeyTable::Face,
-                name: "chin_height",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::ChinDepth => KeySpec {
-                table: KeyTable::Face,
-                name: "chin_depth",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::FaceSize => KeySpec {
-                table: KeyTable::Face,
-                name: "face_size",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::FaceHeight => KeySpec {
-                table: KeyTable::Face,
-                name: "face_height",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::BrowWidth => KeySpec {
-                table: KeyTable::Face,
-                name: "brow_width",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::InnerEyebrowHeight => KeySpec {
-                table: KeyTable::Face,
-                name: "inner_eyebrow_height",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::EyebrowDepth => KeySpec {
-                table: KeyTable::Face,
-                name: "eyebrow_depth",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::TempleWidth => KeySpec {
-                table: KeyTable::Face,
-                name: "temple_width",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::OuterEyebrowHeight => KeySpec {
-                table: KeyTable::Face,
-                name: "outer_eyebrow_height",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::PupilSize => KeySpec {
-                table: KeyTable::Face,
-                name: "pupil_size",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::EyeDepth => KeySpec {
-                table: KeyTable::Face,
-                name: "eye_depth",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::InnerEyePosition => KeySpec {
-                table: KeyTable::Face,
-                name: "inner_eye_position",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::InnerEyeHeight => KeySpec {
-                table: KeyTable::Face,
-                name: "inner_eye_height",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::OuterEyePosition => KeySpec {
-                table: KeyTable::Face,
-                name: "outer_eye_position",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::EyeCornerHeight => KeySpec {
-                table: KeyTable::Face,
-                name: "eye_corner_height",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::UpperEyelidWidthInner => KeySpec {
-                table: KeyTable::Face,
-                name: "upper_eyelid_width_inner",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::UpperEyelidHeightInner => KeySpec {
-                table: KeyTable::Face,
-                name: "upper_eyelid_height_inner",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::UpperEyelidWidthOuter => KeySpec {
-                table: KeyTable::Face,
-                name: "upper_eyelid_width_outer",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::UpperEyelidHeightOuter => KeySpec {
-                table: KeyTable::Face,
-                name: "upper_eyelid_height_outer",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::BottomEyelidHeight => KeySpec {
-                table: KeyTable::Face,
-                name: "bottom_eyelid_height",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::HorizontalEyePosition => KeySpec {
-                table: KeyTable::Face,
-                name: "horizontal_eye_position",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::EyeHeight => KeySpec {
-                table: KeyTable::Face,
-                name: "eye_height",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::NoseHeight => KeySpec {
-                table: KeyTable::Face,
-                name: "nose_height",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::NoseTipDepth => KeySpec {
-                table: KeyTable::Face,
-                name: "nose_tip_depth",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::NostrilWidth => KeySpec {
-                table: KeyTable::Face,
-                name: "nostril_width",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::NoseDepth => KeySpec {
-                table: KeyTable::Face,
-                name: "nose_depth",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::NoseWidth => KeySpec {
-                table: KeyTable::Face,
-                name: "nose_width",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::MouthHeight => KeySpec {
-                table: KeyTable::Face,
-                name: "mouth_height",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::MouthDepth => KeySpec {
-                table: KeyTable::Face,
-                name: "mouth_depth",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::LipSize => KeySpec {
-                table: KeyTable::Face,
-                name: "lip_size",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::MouthCornerHeight => KeySpec {
-                table: KeyTable::Face,
-                name: "mouth_corner_height",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::LipWidth => KeySpec {
-                table: KeyTable::Face,
-                name: "lip_width",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::EarLength => KeySpec {
-                table: KeyTable::Face,
-                name: "ear_length",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::EarWidth => KeySpec {
-                table: KeyTable::Face,
-                name: "ear_width",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
-            SettingKey::EarAngle => KeySpec {
-                table: KeyTable::Face,
-                name: "ear_angle",
-                kind: Kind::Signed { limit: 7 },
-                comment: "-7 to 7",
-                default: Some(7),
-            },
+            SettingKey::ChinWidth => face_slider("chin_width"),
+            SettingKey::ChinHeight => face_slider("chin_height"),
+            SettingKey::ChinDepth => face_slider("chin_depth"),
+            SettingKey::FaceSize => face_slider("face_size"),
+            SettingKey::FaceHeight => face_slider("face_height"),
+            SettingKey::BrowWidth => face_slider("brow_width"),
+            SettingKey::InnerEyebrowHeight => face_slider("inner_eyebrow_height"),
+            SettingKey::EyebrowDepth => face_slider("eyebrow_depth"),
+            SettingKey::TempleWidth => face_slider("temple_width"),
+            SettingKey::OuterEyebrowHeight => face_slider("outer_eyebrow_height"),
+            SettingKey::PupilSize => face_slider("pupil_size"),
+            SettingKey::EyeDepth => face_slider("eye_depth"),
+            SettingKey::InnerEyePosition => face_slider("inner_eye_position"),
+            SettingKey::InnerEyeHeight => face_slider("inner_eye_height"),
+            SettingKey::OuterEyePosition => face_slider("outer_eye_position"),
+            SettingKey::EyeCornerHeight => face_slider("eye_corner_height"),
+            SettingKey::UpperEyelidWidthInner => face_slider("upper_eyelid_width_inner"),
+            SettingKey::UpperEyelidHeightInner => face_slider("upper_eyelid_height_inner"),
+            SettingKey::UpperEyelidWidthOuter => face_slider("upper_eyelid_width_outer"),
+            SettingKey::UpperEyelidHeightOuter => face_slider("upper_eyelid_height_outer"),
+            SettingKey::BottomEyelidHeight => face_slider("bottom_eyelid_height"),
+            SettingKey::HorizontalEyePosition => face_slider("horizontal_eye_position"),
+            SettingKey::EyeHeight => face_slider("eye_height"),
+            SettingKey::NoseHeight => face_slider("nose_height"),
+            SettingKey::NoseTipDepth => face_slider("nose_tip_depth"),
+            SettingKey::NostrilWidth => face_slider("nostril_width"),
+            SettingKey::NoseDepth => face_slider("nose_depth"),
+            SettingKey::NoseWidth => face_slider("nose_width"),
+            SettingKey::MouthHeight => face_slider("mouth_height"),
+            SettingKey::MouthDepth => face_slider("mouth_depth"),
+            SettingKey::LipSize => face_slider("lip_size"),
+            SettingKey::MouthCornerHeight => face_slider("mouth_corner_height"),
+            SettingKey::LipWidth => face_slider("lip_width"),
+            SettingKey::EarLength => face_slider("ear_length"),
+            SettingKey::EarWidth => face_slider("ear_width"),
+            SettingKey::EarAngle => face_slider("ear_angle"),
             SettingKey::Pes15JawDepth => KeySpec {
                 table: KeyTable::Face,
                 name: "pes15_jaw_depth",
@@ -1684,6 +1450,17 @@ fn physique(name: &'static str) -> KeySpec {
         kind: Kind::Signed { limit: 7 },
         comment: SEVEN,
         // The block's `0`, stored +7.
+        default: Some(7),
+    }
+}
+
+/// A `[appearance.face]` slider: -7 to 7, stored +7, the template's `0`.
+fn face_slider(name: &'static str) -> KeySpec {
+    KeySpec {
+        table: KeyTable::Face,
+        name,
+        kind: Kind::Signed { limit: 7 },
+        comment: SEVEN,
         default: Some(7),
     }
 }
