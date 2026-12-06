@@ -218,11 +218,10 @@ pub fn card_name(id: &str) -> String {
 /// `weak_foot_accuracy`): the place a stat's shown name comes from wherever
 /// it depends on the version, so the player view, the changes lists and the
 /// AATF rows' sentences read the names the member's game shows. Every
-/// version's but PES 2021's is read off its game; PES 2021 falls back to the
-/// spelling title-cased. The AATF rows' rule column and the Main
+/// version's is read off its game. The AATF rows' rule column and the Main
 /// stats' labels name Form, Injury Resistance and the weak foot's halves
-/// with fixed strings instead, equal to the names here on every version so
-/// far.
+/// with fixed strings instead, equal to the names here; PES 2021 calls Form
+/// Conditioning, which neither gives yet.
 pub fn stat_name(version: PesVersion, stat: &str) -> String {
     // Each version's stats whose name is not their spelling title-cased.
     let renamed: &[(&str, &str)] = match version {
@@ -242,7 +241,7 @@ pub fn stat_name(version: PesVersion, stat: &str) -> String {
             ("body_control", "Unwavering Balance"),
             ("catching", "GK Catch"),
         ],
-        PesVersion::Pes20 => &[
+        PesVersion::Pes20 | PesVersion::Pes21 => &[
             ("attacking_prowess", "Offensive Awareness"),
             ("swerve", "Curl"),
             ("explosive_power", "Acceleration"),
@@ -254,7 +253,6 @@ pub fn stat_name(version: PesVersion, stat: &str) -> String {
             ("reflexes", "GK Reflexes"),
             ("coverage", "GK Reach"),
         ],
-        PesVersion::Pes21 => &[],
     };
     renamed
         .iter()
@@ -511,7 +509,20 @@ mod tests {
         // Each version: its names that differ from PES 2017's, and the
         // stats its Edit screen does not list.
         type Renamed = &'static [(&'static str, &'static str)];
-        let versions: [(PesVersion, Renamed, &[&str]); 6] = [
+        const FOX_LATE: Renamed = &[
+            ("attacking_prowess", "Offensive Awareness"),
+            ("swerve", "Curl"),
+            ("heading", "Heading"),
+            ("explosive_power", "Acceleration"),
+            ("body_control", "Balance"),
+            ("defensive_prowess", "Defensive Awareness"),
+            ("goalkeeping", "GK Awareness"),
+            ("catching", "GK Catching"),
+            ("clearing", "GK Clearing"),
+            ("reflexes", "GK Reflexes"),
+            ("coverage", "GK Reach"),
+        ];
+        let versions: [(PesVersion, Renamed, &[&str]); 7] = [
             (
                 PesVersion::Pes15,
                 &[("body_control", "Body Balance"), ("catching", "Saving")],
@@ -536,23 +547,10 @@ mod tests {
                 ],
                 &[],
             ),
-            (
-                PesVersion::Pes20,
-                &[
-                    ("attacking_prowess", "Offensive Awareness"),
-                    ("swerve", "Curl"),
-                    ("heading", "Heading"),
-                    ("explosive_power", "Acceleration"),
-                    ("body_control", "Balance"),
-                    ("defensive_prowess", "Defensive Awareness"),
-                    ("goalkeeping", "GK Awareness"),
-                    ("catching", "GK Catching"),
-                    ("clearing", "GK Clearing"),
-                    ("reflexes", "GK Reflexes"),
-                    ("coverage", "GK Reach"),
-                ],
-                &[],
-            ),
+            (PesVersion::Pes20, FOX_LATE, &[]),
+            // PES 2021 shows Form as Conditioning, which the Save editor
+            // does not give yet.
+            (PesVersion::Pes21, FOX_LATE, &["form"]),
         ];
         for (version, own, unlisted) in versions {
             for (stat, name) in edit_screen {
@@ -564,13 +562,11 @@ mod tests {
                 assert_eq!(stat_name(version, stat), name, "{version:?} {stat}");
             }
         }
-        // PES 2020's two stats PES 2017 lacks, between its others.
-        assert_eq!(
-            stat_name(PesVersion::Pes20, "tight_possession"),
-            "Tight Possession"
-        );
-        assert_eq!(stat_name(PesVersion::Pes20, "aggression"), "Aggression");
-        assert_eq!(stat_name(PesVersion::Pes21, "heading"), "Heading");
+        // PES 2020's and 2021's two stats PES 2017 lacks, between their others.
+        for version in [PesVersion::Pes20, PesVersion::Pes21] {
+            assert_eq!(stat_name(version, "tight_possession"), "Tight Possession");
+            assert_eq!(stat_name(version, "aggression"), "Aggression");
+        }
     }
 
     #[test]
