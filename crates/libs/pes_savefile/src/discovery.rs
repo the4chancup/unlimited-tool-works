@@ -145,9 +145,24 @@ mod tests {
     fn discovery_finds_saves_under_both_layouts() {
         let root = temp_dir("tree");
         let konami = root.join("KONAMI");
+        // PES 15: `EDIT.bin`, no account folder.
+        let p15 = konami
+            .join("Pro Evolution Soccer 2015")
+            .join("save")
+            .join("EDIT.bin");
+        // PES 16: `EDIT00000000`, no account folder.
+        let p16 = konami
+            .join("Pro Evolution Soccer 2016")
+            .join("save")
+            .join("EDIT00000000");
         // PES 17: flat layout.
         let p17 = konami
             .join("Pro Evolution Soccer 2017")
+            .join("save")
+            .join("EDIT00000000");
+        // PES 18: flat too — upper-case folder, no account folder.
+        let p18 = konami
+            .join("PRO EVOLUTION SOCCER 2018")
             .join("save")
             .join("EDIT00000000");
         // PES 19: two account saves plus an account folder without one.
@@ -179,7 +194,13 @@ mod tests {
             .join("76561199320748656")
             .join("save")
             .join("EDIT00000000");
-        for path in [&p17, &p19a, &p19b, &p19bad, &p20] {
+        // PES 21: the season-update folder, an 18-digit account folder.
+        let p21 = konami
+            .join("eFootball PES 2021 SEASON UPDATE")
+            .join("444444444444444444")
+            .join("save")
+            .join("EDIT00000000");
+        for path in [&p15, &p16, &p17, &p18, &p19a, &p19b, &p19bad, &p20, &p21] {
             std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
             std::fs::write(path, b"save").expect("seed");
         }
@@ -214,7 +235,19 @@ mod tests {
         assert_eq!(found[0].path, p20);
         assert_eq!(found[0].account.as_deref(), Some("76561199320748656"));
 
-        assert!(discover_savefiles_in(&root, PesVersion::Pes15).is_empty());
+        // Each version finds its own literal path: the flat layouts report
+        // no account, PES 21's the account folder's digits.
+        for (version, path, account) in [
+            (PesVersion::Pes15, &p15, None),
+            (PesVersion::Pes16, &p16, None),
+            (PesVersion::Pes18, &p18, None),
+            (PesVersion::Pes21, &p21, Some("444444444444444444")),
+        ] {
+            let found = discover_savefiles_in(&root, version);
+            assert_eq!(found.len(), 1, "{version:?}");
+            assert_eq!(&found[0].path, path, "{version:?}");
+            assert_eq!(found[0].account.as_deref(), account, "{version:?}");
+        }
         // A missing KONAMI folder finds nothing.
         let other = temp_dir("empty");
         assert!(discover_savefiles_in(&other, PesVersion::Pes17).is_empty());

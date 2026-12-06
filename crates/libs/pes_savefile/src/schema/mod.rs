@@ -224,7 +224,7 @@ pub struct SectionLayout {
 
 /// The byte size of a coach record, on every version that has a coach
 /// section.
-pub const COACH_RECORD_SIZE: usize = 88;
+pub(crate) const COACH_RECORD_SIZE: usize = 88;
 
 /// Every section's layout for one game version.
 pub struct VersionSchema {
@@ -481,7 +481,9 @@ mod tests {
     /// relies on.
     #[test]
     fn tactics_has_answers_by_version() {
-        use crate::schema::fields::{PresetField, TacticsField};
+        use crate::schema::fields::{
+            FormationPart, InstructionPart, InstructionSide, PresetField, TacticsField,
+        };
 
         assert!(
             schema_for(PesVersion::Pes15)
@@ -537,6 +539,50 @@ mod tests {
                 .tactic
                 .has_preset(PresetField::FluidFormation)
         );
+        // `has`'s own arms, before the field tables: a preset setting (one
+        // every version stores, one from PES 16), a formation slot (every
+        // version), an advanced instruction (PES 17's alone).
+        for (version, fluid, instructions) in [
+            (PesVersion::Pes15, false, false),
+            (PesVersion::Pes16, true, false),
+            (PesVersion::Pes17, true, true),
+        ] {
+            let tactic = schema_for(version).tactic;
+            assert!(
+                tactic.has(TacticsField::Preset {
+                    preset: 0,
+                    field: PresetField::AttackingStyle,
+                }),
+                "{version:?} AttackingStyle"
+            );
+            assert_eq!(
+                tactic.has(TacticsField::Preset {
+                    preset: 0,
+                    field: PresetField::FluidFormation,
+                }),
+                fluid,
+                "{version:?} FluidFormation"
+            );
+            assert!(
+                tactic.has(TacticsField::Formation {
+                    preset: 0,
+                    formation: 0,
+                    slot: 0,
+                    part: FormationPart::Position,
+                }),
+                "{version:?} formation"
+            );
+            assert_eq!(
+                tactic.has(TacticsField::Instruction {
+                    preset: 0,
+                    side: InstructionSide::Attack,
+                    index: 0,
+                    part: InstructionPart::Instruction,
+                }),
+                instructions,
+                "{version:?} instruction"
+            );
+        }
     }
 
     /// `player_has` answers for both records: a player-record field, an
