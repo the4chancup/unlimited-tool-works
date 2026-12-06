@@ -64,12 +64,13 @@ One line per piece of work in flight; the items below hold the detail.
   (`S1sfgfix/look`), then `sfG`'s second Neon round `sfG2`. The third part, the Compiler's output
   (`compile-out`), and the fourth, the texture crates (`textures`): their rounds are ruled and their fixes merged
   with their SWE-2.1 rounds' fixes. The fifth, the model crates (`models`): its map and census are done, its six
-  Neon rounds ran and five are ruled: `moF` found a full-body model retargeted wrongly for PES 15 and owes a second
-  round; `moB` waits on a count of files. The checkpoint after
-  the fixes (`xcheck`) failed on a Windows-only test missing from the mutation tool's tables: fixed, and
-  `commit.py` now runs that scan. The maintainer paused every job on this PC for the afternoon of 2026-12-06;
-  since the evening `pes_model`'s fixes (`mofixb`), the count, the checkpoint's rerun and the scan's review are
-  resumed; `model_convert`'s fixes (`mofixc`) are briefed. Questions went to the maintainer on
+  Neon rounds ran and five are ruled: `moF` found a full-body model retargeted wrongly for PES 15, fixed and merged
+  (`mofixc1`), and owes a second round; `moB` found the Export upgrader writing models the Compiler refuses (593
+  files here could meet it), its fixes running (`mofixa`). The checkpoint after
+  the fixes (`xcheck`) failed on a Windows-only test missing from the mutation tool's tables: fixed,
+  `commit.py` now runs that scan, and the rerun at `6b488698` passed. The maintainer paused every job on this PC for the afternoon of 2026-12-06;
+  since the evening `pes_model`'s fixes (`mofixb`) are merged, their SWE-2.1 round and `mofixc1`'s run, and the
+  count and the checkpoint's rerun are resumed. Questions went to the maintainer on
   `sfF`'s squad file onto another team, a side event's bins and a disabled referees export.
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): PES 2018's
   in-game run was stopped before its import, since the maintainer needed OBS; in-game runs are allowed again
@@ -8888,12 +8889,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       each starting with a pure move of a test module past CONTRIBUTING's thousand lines:
       - [~] **moA** `fmdl`'s `format/`, `model/`, `check.rs` (about 225 KB): ruled, 4 of 11 accepted plus the
         lead's census finding (`moL-1`, the bone-matrix doc), none of reach (a): the loop ends; fixes in `mofixa`
-      - [~] **moB** `fmdl`'s `ops/` (about 190 KB): reported; its first concern (anti-blur stripped from a model
-        still split leaves an empty split-mesh group, in the upgrader's write-off) waits on a count of the files
-        holding such a group (`.tmp/lead/antiblur_split_census.py`, log `antiblur_split_census.log`; stopped
-        unfinished when the maintainer paused all jobs on 2026-12-06, rerunning since the evening). The rest is
-        ruled (`.tmp/lead/rulings_models.md`): 6 of 10 accepted, moB-1 among them whatever the count. A file found
-        makes moB-1 reach (a), so the round owes a second, `moB2`, after `mofixa`; none found ends the loop
+      - [~] **moB** `fmdl`'s `ops/` (about 190 KB): ruled (`.tmp/lead/rulings_models.md`), 6 of 10 accepted, one of
+        reach (a): anti-blur stripped from a model still split leaves an empty split-mesh group, which the
+        upgrader's write-off writes and the Compiler then refuses. The count (`.tmp/lead/antiblur_split_census.log`,
+        2026-12-06) finds 593 FMDLs here holding a split-mesh group of anti-blur copies only, 422 of them in cup
+        exports, mostly boots. Fixes in `mofixa`; the round owes a second:
+        - [ ] **moB2** a second Neon round over `fmdl`'s `ops/`, after `mofixa` merges
       - [~] **moC** `pes_model`'s `format/`, `model/`, `check.rs` (about 245 KB): ruled, 5 of 13 accepted, none of
         reach (a): the loop ends; fixes in `mofixb`
       - [~] **moD** `pes_model`'s `ops/` (about 170 KB): ruled, 6 of 11 accepted, none of reach (a): the loop ends;
@@ -8908,10 +8909,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         as it says (`encode`'s validation and parent checks, `decode`'s enumerated groups, every bone keyed when
         skinned). Rerun by the lead: `pes_model` 183 and `model_convert` 182 tests, `just bindings`, clippy and
         fmt pass, and `.tmp/lead/perturb_mofixb.py`'s eleven wrong versions all red (moD-8's rests on the
-        sidekick's pasted red run). Committed `233beb259`, merged `41841bb52`. Owed: its SWE-2.1 round,
-        `S1mofixb`
-      - [ ] **mofixa** `fmdl`'s fixes (moA, moB): brief written (`4cc-studio-temp/sk_mofixa/.tmp/mofixa.md`, its
-        worktree at `e1b29c6fd`), launched on SWE-2 Flash once `moB` is ruled and a cargo slot is free
+        sidekick's pasted red run). Committed `233beb259`, merged `41841bb52`. Owed: its SWE-2.1 round, and:
+        - [ ] **mofixb/red** the eleven wrong versions rerun with `perturb_check.py`, which now prints a Rust
+          test's panic and its assertion, or the compile error, where it printed "(no error line)": until then
+          only moC-6's red is shown to be an assertion's (`check.rs:707`), the other ten could be build errors.
+          Once a cargo slot is free
+        - [~] **S1mofixb** one SWE-2.1 High round over `233beb259` (the fix slice's subloop), naming
+          `.tmp/lead/rulings_models.md`'s moC and moD rulings as settled; running since the evening of 2026-12-06 in
+          `4cc-studio-temp/review_mofixb` (at `41841bb52`; brief `.tmp/s1mofixb.md`, findings
+          `.tmp/s1mofixb.findings.md`, log `.tmp/s1mofixb.run.log` there)
+      - [~] **mofixa** `fmdl`'s fixes (moA, moB): the three oversized test files split by a pure move, tests made
+        to fail on the wrong versions named, the anti-blur decode removing the split groups it empties, `fmdl`'s
+        split inverting a supplied hierarchy as `pes_model`'s does, two docs; running on SWE-2 Flash since the
+        evening of 2026-12-06 in `4cc-studio-temp/sk_mofixa` (at `e1b29c6fd`; brief `.tmp/mofixa.md`, log
+        `.tmp/mofixa.run.log` there)
       - [~] **moE** `model_convert`'s `formats/` and `materials/` (about 200 KB): ruled, 4 of 10 accepted (two of
         reach (a): a hidden mesh's findings filed though it is left out, and an empty bone-matrix block reported as
         a dropped value), under five, so the loop ends; fixes in `mofixc`
@@ -8921,20 +8932,39 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         pose's forearm matrices. Owes a second round, `moF2`, after `mofixc`
       - [ ] **mofixc** `model_convert`'s fixes (moE, moF), in two slices one after the other, since both touch
         `model_convert`:
-        - [~] **mofixc1** the face task splits at the wrists before it retargets, so the body conforms to `body`
+        - [x] **mofixc1** the face task splits at the wrists before it retargets, so the body conforms to `body`
           and the gloves to the hand table (moF-1; `team_compiler`'s `prefox_face.rs` and `model_convert`): brief
           `.tmp/lead/mofixc1.md`: a new `model_convert::convert_hand_split` splits, then conforms each part
           alone, and both pre-Fox arms of the face task call it. It first measures whether PES 18-21's body and hand
           tables part too, which would put the Fox face path (`model.rs`) in the same case, a slice of its own.
-          Running on SWE-2 Flash since the evening of 2026-12-06 in `4cc-studio-temp/sk_mofixc1` (at `6b488698d`,
-          log `.tmp/mofixc1.run.log` there). After its merge, `docs/spec/model_conversion/hand_split.md` "Pipeline
-          integration" gains the order (split, then each part conformed), written by the lead
+          Ran on SWE-2 Flash in `4cc-studio-temp/sk_mofixc1` (at `6b488698d`, report `.tmp/mofixc1.notes.md`
+          there): its measurement finds only PES 15's hand tables off its body table (0.50 on the wrist chain; PES 16
+          to 21 within 1.3e-5), so the Fox face path is sound. The lead's review: the diff follows the brief; one
+          fix, the split reading its model inside the memory budget's charge as the conversions it replaces did (the
+          brief's signature had the callers read it first), which also brings back the unreadable-model test; three
+          nits in `split_convert.rs`, and a test pinning the `.model` arm, which the engine test inverted left
+          green (`.tmp/lead/mofixc1_review.md`). The slice carries the lead's paragraph in
+          `docs/spec/model_conversion/hand_split.md` "Pipeline integration" (split, then each part conformed).
+          Rerun by the lead: `model_convert` 188 and `team_compiler` 1039 and 684 tests, clippy and fmt pass; the
+          wrong versions of the lead's fix red (`.tmp/lead/perturb_mofixc1.py`, `perturb_mofixc1_cli.py`), the two
+          engine ones seen failing on their assertions, the read failure's not seen (the tool printed no reason).
+          `just bindings` passed on the sidekick's tree and was not rerun: the lead's edits to `model_convert` are
+          one line inside `convert_hand_split`'s body and its tests, which the lib test build compiled.
+          Committed `cf877684f`, merged `d13a285cc`. Owed:
+          - [~] **S1mofixc1** one SWE-2.1 High round over `cf877684f` (its subloop), the brief naming the lead's
+            review notes as settled and asking about the two `skeleton_retargeted` findings two parts can report
+            for one model; running since the evening of 2026-12-06 in `4cc-studio-temp/review_mofixc1` (at
+            `d13a285cc`; brief `.tmp/s1mofixc1.md`, findings `.tmp/s1mofixc1.findings.md`, log
+            `.tmp/s1mofixc1.run.log` there)
         - [ ] **mofixc2** the rest: moE-1, moE-2, moE-3, moE-10, moF-2 to moF-5, moF-10 to moF-12, moF-14, moF-15;
           brief written (`.tmp/lead/mofixc2.md`), launched after `mofixa` (both touch `model_convert`'s FMDL format)
           and `mofixc1` (both touch `convert.rs`) merge, from a worktree at that merge, its HEAD filled into the brief
           and the two reports (`review_models/.tmp/moE.report.md`, `moF.report.md`) copied in
       - [ ] **moF2** the second Neon round over `model_convert`'s core, after `mofixc`
-    - [~] **xcheck** the checkpoint after the pass's fix slices: `just pipeline` at `75bdabcd` (2026-12-06, log
+    - [~] **mcheck** the checkpoint after `pes_model`'s and `model_convert`'s first fix slices (`mofixb`,
+      `mofixc1`) and `commit.py`'s scan fix: `just pipeline --remote` at `d13a285c` since the evening of
+      2026-12-06 (log `.tmp/pipeline_d13a285c.log`), the first with its Linux gates on the VPS
+    - [x] **xcheck** the checkpoint after the pass's fix slices: `just pipeline` at `75bdabcd` (2026-12-06, log
       `.tmp/pipeline_75bdabcd.log`) failed one script test, `mutants_test.py`'s Windows-only scan, since `fbc0d9327`
       (`compile-out`'s fixes) added a `#[cfg(windows)]` test to `deploy.rs` with no entry in that file's tables. The
       entry is added (the test drives `promote_all`'s failed-rename arm, which TC-OUT-05's folder test reaches on
@@ -8942,7 +8972,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       crate's Rust file, its test beside the acceptance gate's, two wrong versions red; `commit_test.py` and
       `mutants_test.py` pass on Windows and in WSL. The rerun at `e1b29c6f` (log `.tmp/pipeline_e1b29c6f.log`) got
       through every gate; it was stopped in its mutation stage when the maintainer stopped all jobs on this PC
-      (2026-12-06); the checkpoint reruns at `6b488698` since the evening (log `.tmp/pipeline_6b488698.log`).
+      (2026-12-06); the rerun at `6b488698` passed the checkpoint and the Linux gates, its mutation run over
+      `ftex`, `pes_savefile` and `team_compiler` leaving no survivor (log `.tmp/pipeline_6b488698.log`).
       WSL's VM runs at normal priority, read 2026-12-06 with the VM up (`vmmem` and `vmwp.exe` at base priority 8,
       the `wsl.exe` that started it at 6): the checkpoint's Linux gates are the one part of the work that does not
       yield to the maintainer's programs (issue `WSLPRIO`). The gate's one SWE-2 round:

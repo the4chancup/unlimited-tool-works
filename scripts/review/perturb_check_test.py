@@ -53,6 +53,32 @@ class PerturbCheck(unittest.TestCase):
             self.check("GuardedTest.test_missing")
 
 
+class Reason(unittest.TestCase):
+    def test_a_rust_panic_is_named_with_its_assertion_not_cargo_s_closing_line(self):
+        stdout = (
+            "running 1 test\n"
+            "thread 'tests::t' (1) panicked at src\\lib.rs:7:9:\n"
+            "assertion `left == right` failed\n"
+            "test result: FAILED. 0 passed; 1 failed\n"
+        )
+        stderr = "error: test failed, to rerun pass `--lib`\n"
+        self.assertEqual(
+            perturb_check.reason(stdout, stderr),
+            "thread 'tests::t' (1) panicked at src\\lib.rs:7:9: assertion `left == right` failed",
+        )
+
+    def test_a_wrong_version_that_does_not_build_reads_as_a_compile_error(self):
+        stderr = (
+            "error[E0308]: mismatched types\n"
+            "error: could not compile `fmdl` (lib test) due to 1 previous error\n"
+        )
+        self.assertEqual(perturb_check.reason("", stderr), "error[E0308]: mismatched types")
+
+    def test_a_python_failure_keeps_its_last_error_line(self):
+        stderr = "Traceback\nKeyError: 'a'\nAssertionError: 1 != 2\n"
+        self.assertEqual(perturb_check.reason("", stderr), "AssertionError: 1 != 2")
+
+
 class Write(unittest.TestCase):
     def write_denied(
         self, error: OSError, denials: int
