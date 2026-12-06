@@ -167,13 +167,12 @@ mod tests {
             decompress(&wrong_magic, 0),
             Err(CpkError::Crilayla("bad magic"))
         ));
-        let mut header_only = *b"CRILAYLA\0\0\0\0\0\0\0\0";
+        let header_only = *b"CRILAYLA\0\0\0\0\0\0\0\0";
         assert!(matches!(
             decompress(&header_only, PREFIX_LEN),
             Err(CpkError::Crilayla("buffer too short"))
         ));
         let packed = include_bytes!("../tests/fixtures/crilayla/settings_json.crilayla");
-        header_only[..8].copy_from_slice(&packed[..8]);
         assert!(matches!(
             decompress(&packed[..200], 1614),
             Err(CpkError::Crilayla("buffer too short"))
@@ -181,6 +180,96 @@ mod tests {
         assert!(matches!(
             decompress(packed, 1613),
             Err(CpkError::Crilayla("declared size differs from the entry's"))
+        ));
+    }
+
+    /// A CRILAYLA buffer whose bitstream yields `fields` in decode order
+    /// (each a value read `bits` wide, MSB first), then `payload_size`
+    /// bytes of declared payload and a zeroed raw prefix.
+    fn stream_buffer(payload_size: u32, fields: &[(u64, u32)]) -> Vec<u8> {
+        let mut stream = Vec::new();
+        let mut pooled = 0u64;
+        let mut pooled_bits = 0u32;
+        for &(value, bits) in fields {
+            for shift in (0..bits).rev() {
+                pooled = (pooled << 1) | ((value >> shift) & 1);
+                pooled_bits += 1;
+                if pooled_bits == 8 {
+                    stream.push(pooled as u8);
+                    pooled = 0;
+                    pooled_bits = 0;
+                }
+            }
+        }
+        if pooled_bits > 0 {
+            stream.push((pooled << (8 - pooled_bits)) as u8);
+        }
+        // The decoder takes the stream's last byte first.
+        stream.reverse();
+
+        let mut buffer = Vec::new();
+        buffer.extend_from_slice(b"CRILAYLA");
+        buffer.extend_from_slice(&payload_size.to_le_bytes());
+        buffer.extend_from_slice(&(stream.len() as u32).to_le_bytes());
+        buffer.extend_from_slice(&stream);
+        buffer.resize(0x10 + stream.len() + PREFIX_LEN, 0);
+        buffer
+    }
+
+    #[test]
+    fn a_bitstream_that_ends_early_is_an_error() {
+        // One literal flag, then no bits left for the literal's byte.
+        let buffer = stream_buffer(1, &[(0, 1)]);
+        assert!(matches!(
+            decompress(&buffer, PREFIX_LEN + 1),
+            Err(CpkError::Crilayla("bitstream exhausted"))
+        ));
+    }
+
+    #[test]
+    fn a_back_reference_past_the_payload_is_an_error() {
+        // Three literals fill 3 of the 4 payload bytes; the length-3
+        // back-reference (offset 3) asks for two more.
+        let buffer = stream_buffer(
+            4,
+            &[
+                (0, 1),
+                (0xAA, 8),
+                (0, 1),
+                (0xBB, 8),
+                (0, 1),
+                (0xCC, 8),
+                (1, 1),
+                (0, 13),
+                (0, 2),
+            ],
+        );
+        assert!(matches!(
+            decompress(&buffer, PREFIX_LEN + 4),
+            Err(CpkError::Crilayla("back-reference out of range"))
+        ));
+    }
+
+    #[test]
+    fn a_back_reference_past_the_written_output_is_an_error() {
+        // Same stream, but offset 4 reaches past the three written bytes.
+        let buffer = stream_buffer(
+            4,
+            &[
+                (0, 1),
+                (0xAA, 8),
+                (0, 1),
+                (0xBB, 8),
+                (0, 1),
+                (0xCC, 8),
+                (1, 1),
+                (1, 13),
+                (0, 2),
+            ],
+        );
+        assert!(matches!(
+            decompress(&buffer, PREFIX_LEN + 4),
+            Err(CpkError::Crilayla("back-reference out of range"))
         ));
     }
 }
