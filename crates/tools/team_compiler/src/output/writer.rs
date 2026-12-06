@@ -446,7 +446,7 @@ impl CpkOutput {
     /// `team_colors` (team id, colors) set in its team's record; then `UniColor.bin`, built on
     /// `bins`' the same way, each `Full` export's team of `team_kits` keeping only its kit
     /// tasks' kits in its record, then each committed kit's entry merged into its team's record
-    /// in commit order; then every team's shared-IDs record, the planned assignment whatever
+    /// in commit order; then each planned shared-IDs record, the planned assignment whatever
     /// the folders' tasks' outcomes; with parts, the teams parts are finished after the sink,
     /// the slots left over written as the placeholder (no part and no placeholder when no
     /// file is written). Returns whether a CPK was written, the entries written across the run's
@@ -571,8 +571,8 @@ impl CpkOutput {
             bin.set_kit(team_id, &entry)?;
         }
         self.add_bin(paths::UNI_COLOR, &bin.into_bytes(), &mut messages)?;
-        // Every compiled team's shared-IDs record, the planned assignment whatever the
-        // folders' tasks' outcomes, beside the bins.
+        // Each planned shared-IDs record, the planned assignment whatever the folders'
+        // tasks' outcomes, beside the bins.
         for (team_id, record) in shared_ids {
             self.add_bin(&paths::shared_ids(*team_id), &record.write(), &mut messages)?;
         }
