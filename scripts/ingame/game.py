@@ -11,7 +11,8 @@ Each command is one process call, so whoever drives a check reads a screenshot b
                                                          "wait:N" sleeps N seconds; "hold:KEY:N"
                                                          holds KEY N seconds)
   python scripts/ingame/game.py pad-serve                plug in a virtual Xbox 360 pad and keep
-                                                         it plugged in (run it in the background)
+                                                         it plugged in (run it in the background);
+                                                         closes AntiMicroX first if it runs
   python scripts/ingame/game.py pad GAME INPUT [INPUT ...]   press pad inputs in order through
                                                          `pad-serve`'s pad (`PAD_BUTTONS`,
                                                          `PAD_STICKS`, `PAD_TRIGGERS` names;
@@ -122,6 +123,11 @@ PAD_GAP_SECONDS = 0.3
 PAD_CONNECT_SECONDS = 2.0
 # The local port `pad-serve` listens on for `pad`'s input lists.
 PAD_PORT = 47017
+# AntiMicroX, the maintainer's pad-to-keyboard mapper: running, it turns each virtual-pad press
+# into a keystroke typed into the window in front. `pad-serve`
+# closes it, waiting this long for it to close as from its own menu before ending it.
+ANTIMICROX = "antimicrox.exe"
+ANTIMICROX_CLOSE_SECONDS = 10
 user32 = ctypes.windll.user32
 
 
@@ -327,16 +333,42 @@ def xinput_slots() -> set[int]:
             if ctypes.windll.xinput1_4.XInputGetState(slot, ctypes.byref(state)) == 0}
 
 
+def close_antimicrox() -> None:
+    """Closes AntiMicroX if it is running: asked first, as from its own menu, so it can save
+    its settings; ended after `ANTIMICROX_CLOSE_SECONDS` if it is still running."""
+    pids = pids_of(ANTIMICROX)
+    if not pids:
+        return
+    for pid in pids:
+        subprocess.run(["taskkill", "/PID", str(pid)], capture_output=True, check=False)
+    deadline = time.monotonic() + ANTIMICROX_CLOSE_SECONDS
+    while pids_of(ANTIMICROX) and time.monotonic() < deadline:
+        time.sleep(1)
+    left = pids_of(ANTIMICROX)
+    for pid in left:
+        subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True, check=False)
+    if left:
+        time.sleep(1)
+    if pids_of(ANTIMICROX):
+        raise SystemExit(f"pad-serve: AntiMicroX (pids {pids_of(ANTIMICROX)}) did not close; close it,"
+                         " then start `pad-serve` again")
+    print(f"closed AntiMicroX (pids {pids}): it would type each pad press as a key")
+
+
 def cmd_pad_serve() -> None:
     """Plugs in one virtual pad and keeps it plugged in until `pad-stop`, playing each input
     list `pad` sends. One pad for the whole session, not one per `pad` call: a pad plugged in
     and out at every call is never taken by the game as its controller.
+
+    AntiMicroX is closed first (`close_antimicrox`), since it would turn each press into a
+    keystroke.
 
     The pad must take XInput slot 0: PES 2017 ignored one in slot 1, behind a pad already
     holding slot 0, and answered one in slot 0. With slot 0 held, it stops at
     once and names the slots, rather than serve a pad whose presses reach nothing."""
     import socket
     import vgamepad as vg
+    close_antimicrox()
     held = xinput_slots()
     pad = vg.VX360Gamepad()
     time.sleep(PAD_CONNECT_SECONDS)
