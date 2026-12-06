@@ -23,7 +23,7 @@ use aatf::Ruleset;
 use studio_core::ToolContext;
 use studio_core::widgets::{
     add_enabled, add_enabled_ui, consume_ctrl, menu_button, modal_buttons, modal_frame,
-    toolbar_framed, toolbar_separator,
+    toolbar_framed, toolbar_separator, wheel_stepped,
 };
 
 pub(crate) use prompt::Pending;
@@ -808,13 +808,17 @@ fn pending_differs(view: &RulesetView) -> bool {
 /// `save_to`: an undo, a redo or a write seals a gesture in flight
 /// rather than lose its start).
 fn seal_pending(view: &mut RulesetView) {
+    seal_pending_with(view, Document::record);
+}
+
+/// `seal_pending` with `record` in place of the document's own.
+fn seal_pending_with(view: &mut RulesetView, record: impl FnOnce(&mut Document, Snapshot)) {
     if !pending_differs(view) {
         view.pending = None;
         return;
     }
     let before = view.pending.take().expect("a differing gesture is pending");
-    let document = view.document.as_mut().expect("a document is open");
-    document.record(before);
+    record(view.document.as_mut().expect("a document is open"), before);
     remember_changed(view);
 }
 
@@ -960,13 +964,22 @@ fn dialog(ui: &mut egui::Ui, view: &mut RulesetView) {
 /// the pre-gesture snapshot `edit` took is recorded when the gesture ends,
 /// on the pointer up with no widget holding the keyboard, or when the
 /// focused widget loses it. A `None` to `Some` focus
-/// move never seals.
+/// move never seals. A wheel notch is a gesture by itself, and a run of them
+/// over one control is one entry (`Document::record_notch`).
 fn seal_gesture(ui: &mut egui::Ui, view: &mut RulesetView) {
     let focused = ui.ctx().memory(|memory| memory.focused());
     let sealed = (!ui.input(|input| input.pointer.any_down()) && focused.is_none())
         || (view.focused.is_some() && view.focused != focused);
     if sealed {
-        seal_pending(view);
+        match wheel_stepped(ui.ctx()) {
+            Some(control) => {
+                let now = ui.input(|input| input.time);
+                seal_pending_with(view, |document, before| {
+                    document.record_notch(before, control.value(), now);
+                });
+            }
+            None => seal_pending(view),
+        }
     }
     view.focused = focused;
 }

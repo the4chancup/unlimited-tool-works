@@ -22,7 +22,7 @@ use pes_savefile::schema::fields::{PlayerField, PlayerText, RosterField};
 use pes_savefile::schema::{VersionSchema, portable_text_max, schema_for};
 use pes_version::PesVersion;
 use studio_core::widgets::{
-    FIELD_SPACING, RADIO_EDGE, add_enabled, add_enabled_ui, combo_item, number_arrows,
+    FIELD_SPACING, RADIO_EDGE, RUN_PAUSE, add_enabled, add_enabled_ui, combo_item, number_arrows,
     number_wheel_steps, radio, resting_edge, step_choice, step_number, text_box, wheel_steps,
 };
 use team_widgets::cards;
@@ -30,7 +30,6 @@ use team_widgets::names::append_name;
 
 use crate::nations::nations;
 use crate::session::Session;
-use crate::session::undo::RUN_PAUSE;
 use crate::view::abilities::{
     CELL_PADDING, PLAYING_STYLE_LABEL, REGISTERED_POSITION_LABEL, SMALL_STATS, STRONGER_FOOT_LABEL,
     STRONGER_HAND_LABEL, SmallStat, gated_label, gating_tooltip, locked_number, position_label,

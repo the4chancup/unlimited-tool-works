@@ -7,6 +7,7 @@
 
 use pes_savefile::EditFile;
 use pes_savefile::model::{PlayerEntry, TeamEntry};
+use studio_core::widgets::RUN_PAUSE;
 
 use crate::session::{Origins, trade};
 
@@ -39,12 +40,6 @@ pub(crate) enum Change {
         took: Vec<(u32, u32)>,
     },
 }
-
-/// How long, in seconds, a run of steps to one value stays joinable after
-/// its last push: a wheel spun in one go stays one undo entry, while a
-/// value nudged again a while later is a new one. The Nation combo's
-/// typed keys run by the same pause.
-pub(crate) const RUN_PAUSE: f64 = 1.0;
 
 /// One undo step: the widget whose gesture made it (the merge key) and the
 /// model entries it changed.

@@ -16,6 +16,10 @@ const NOTCH: f32 = 50.0;
 /// How long, in seconds, a wheel scrolling a pane must rest before a control
 /// under the pointer takes it.
 const REST: f64 = 0.5;
+/// How long, in seconds, a run of steps to one value stays one undo entry
+/// after its last step: a wheel spun in one go is one entry, while a value
+/// nudged again a while later is a new one.
+pub const RUN_PAUSE: f64 = 1.0;
 
 /// The steps the wheel gives the control `response` belongs to this frame:
 /// `+1` for a notch up, `-1` for a notch down, 0 otherwise. A notch is one
@@ -26,7 +30,7 @@ const REST: f64 = 0.5;
 /// pointer passes over such controls, until it has rested 500 ms, so
 /// scrolling a pane never edits the boxes it sweeps past. One step at most
 /// a frame, the rest of a fast turn coming on the next frames: an editor
-/// seals its undo entry between frames, so each notch is its own undo step.
+/// seals its undo entry between frames, so each notch is an edit of its own.
 /// A notch first takes the keyboard from whatever widget holds it, the
 /// control itself included, and steps two frames later: an editor seals
 /// only once no widget holds the keyboard, so a step while a field kept it
@@ -41,13 +45,14 @@ const REST: f64 = 0.5;
 /// does apply. One call a frame per control: it consumes the gesture.
 pub fn wheel_steps(ui: &egui::Ui, response: &egui::Response) -> i32 {
     let ctx = ui.ctx();
-    // The context's data is shared by every window it draws, and each
-    // window has its own wheel.
-    let key = egui::Id::unique(("studio_core wheel gesture", ctx.viewport_id()));
+    let key = gesture_key(ctx);
     let mut gesture = ctx
         .data(|data| data.get_temp::<Gesture>(key))
         .unwrap_or_default();
     let steps = gesture.steps(ui, response);
+    if steps != 0 {
+        gesture.stepped = Some((ctx.cumulative_pass_nr(), response.id));
+    }
     ctx.data_mut(|data| data.insert_temp(key, gesture));
     if steps != 0 {
         // The control drew its old value this frame, and the rest of a fast
@@ -55,6 +60,20 @@ pub fn wheel_steps(ui: &egui::Ui, response: &egui::Response) -> i32 {
         ctx.request_repaint();
     }
     steps
+}
+
+/// The control a notch stepped this frame, for an editor that makes one undo
+/// entry of a run of notches over one control.
+pub fn wheel_stepped(ctx: &egui::Context) -> Option<egui::Id> {
+    let gesture = ctx.data(|data| data.get_temp::<Gesture>(gesture_key(ctx)))?;
+    let (pass, control) = gesture.stepped?;
+    (pass == ctx.cumulative_pass_nr()).then_some(control)
+}
+
+/// The context-data key of the window's `Gesture`: the data is shared by
+/// every window the context draws, and each window has its own wheel.
+fn gesture_key(ctx: &egui::Context) -> egui::Id {
+    egui::Id::unique(("studio_core wheel gesture", ctx.viewport_id()))
 }
 
 /// `wheel_steps` for a number box (a drag value, or a slider's value
@@ -119,6 +138,8 @@ struct Gesture {
     /// The first pass a step may come on: two after the last pass on which
     /// a due step took the keyboard.
     step_from: u64,
+    /// The last pass a step came on, and the control it stepped.
+    stepped: Option<(u64, egui::Id)>,
 }
 
 impl Default for Gesture {
@@ -131,6 +152,7 @@ impl Default for Gesture {
             pending: 0.0,
             pending_for: None,
             step_from: 0,
+            stepped: None,
         }
     }
 }
@@ -354,6 +376,10 @@ mod tests {
         drag_rect: egui::Rect,
         combo_rect: egui::Rect,
         empty_rect: egui::Rect,
+        drag_id: egui::Id,
+        combo_id: egui::Id,
+        /// What `wheel_stepped` answered after the controls were drawn.
+        stepped: Option<egui::Id>,
     }
 
     impl Window {
@@ -376,6 +402,9 @@ mod tests {
                 drag_rect: egui::Rect::NOTHING,
                 combo_rect: egui::Rect::NOTHING,
                 empty_rect: egui::Rect::NOTHING,
+                drag_id: egui::Id::NULL,
+                combo_id: egui::Id::NULL,
+                stepped: None,
             };
             window.frame(Vec::new());
             window
@@ -398,6 +427,8 @@ mod tests {
             let mut selected = self.selected;
             let drag_enabled = self.drag_enabled;
             let mut rects = (egui::Rect::NOTHING, egui::Rect::NOTHING);
+            let mut ids = (egui::Id::NULL, egui::Id::NULL);
+            let mut stepped = None;
             let mut offset = 0.0;
             let mut field = (egui::Id::NULL, egui::Rect::NOTHING);
             let output = self.ctx.run_ui(input, |ui| {
@@ -435,9 +466,11 @@ mod tests {
                             selected = next;
                         }
                         rects = (drag.rect, combo.rect);
+                        ids = (drag.id, combo.id);
                         ui.add_space(1000.0);
                     });
                 offset = shown.state.clamped_offset().y;
+                stepped = wheel_stepped(ui.ctx());
             });
             output.drop_without_applying_deltas();
             self.text = text;
@@ -446,6 +479,8 @@ mod tests {
             self.selected = selected;
             self.offset = offset;
             (self.drag_rect, self.combo_rect) = rects;
+            (self.drag_id, self.combo_id) = ids;
+            self.stepped = stepped;
             // Below the combo, inside the view: no control there.
             self.empty_rect = egui::Rect::from_min_size(
                 egui::pos2(rects.1.left(), rects.1.bottom() + 20.0),
@@ -527,6 +562,27 @@ mod tests {
         assert_eq!(window.selected, 0, "the first item stays: no wrap");
         assert_eq!(window.value, 179);
         assert_eq!(window.offset, 0.0, "no notch scrolled the area");
+    }
+
+    /// The control a notch stepped is known on the frame it did, and on no
+    /// other.
+    #[test]
+    fn wheel_stepped_names_the_control_a_notch_stepped() {
+        let mut window = Window::new();
+        for (at, control) in [
+            (window.drag_rect, Some(window.drag_id)),
+            (window.combo_rect, Some(window.combo_id)),
+            (window.empty_rect, None),
+        ] {
+            window.frame(vec![
+                egui::Event::PointerMoved(at.center()),
+                wheel(egui::MouseWheelUnit::Line, -1.0),
+            ]);
+            assert_eq!(window.stepped, control);
+            window.frame(Vec::new());
+            assert_eq!(window.stepped, None, "the frame after");
+            window.settle();
+        }
     }
 
     // ST-WHEEL-01

@@ -561,14 +561,16 @@ fn assert_finding(labels: &[String], predicate: impl Fn(&str) -> bool) {
 fn a_parse_error_is_refused_with_its_line_and_column() {
     let labels = refused_open_labels("open_parse", &crate::test_support::parse_error_file());
     assert_finding(&labels, |label| label == "Could not open rules.4ccrules:");
-    assert_finding(&labels, |label| label.starts_with("line=12, column="));
+    assert_finding(&labels, |label| {
+        label == "Line 12, column 39: Expecting ',' to separate the items of this array literal"
+    });
 }
 
 // RE-FILE-03
 #[test]
 fn a_schema_error_is_refused_with_its_key_path() {
     let labels = refused_open_labels("open_schema", &crate::test_support::schema_error_file());
-    assert_finding(&labels, |label| label.contains("tiers[2].free.tricks"));
+    assert_finding(&labels, |label| label.starts_with("tiers[2].free.tricks: "));
 }
 
 // RE-FILE-03
@@ -576,7 +578,7 @@ fn a_schema_error_is_refused_with_its_key_path() {
 fn a_duplicate_tier_id_is_refused_with_its_key_path() {
     let labels = refused_open_labels("open_duplicate", &crate::test_support::duplicate_id_file());
     assert_finding(&labels, |label| {
-        label.contains("tiers[1]") && label.contains("gold")
+        label == "tiers[1]: tier id \"gold\" is used twice"
     });
 }
 
@@ -605,7 +607,7 @@ fn a_broken_file_is_refused_over_an_open_document() {
         &frame.nodes,
         "Could not open broken.4ccrules:"
     ));
-    assert!(contains_label(&frame.nodes, "line=12"));
+    assert!(contains_label(&frame.nodes, "Line 12"));
     click_labeled(&mut window, &frame.nodes, "OK", &mut view, &ctx);
     assert!(view.dialog.is_none(), "OK closes the refusal");
 }
