@@ -11,9 +11,9 @@ use super::{
     VERTEX_LIMIT_SOFT, bone_mapping, empty_like, push_vertex,
 };
 /// Vertex `index`'s split key: the stored bytes of its position followed
-/// by its `(model bone, weight)` pairs — the identity `combine` matches
-/// on, so a zero-weight lane's raw index never splits coincident
-/// vertices.
+/// by its `(model bone, weight)` pairs: `combine`'s match key without the
+/// loop's own attributes (normal, colour, uv maps, tangent, bitangent), so
+/// a zero-weight lane's raw index never splits coincident vertices.
 fn split_key(mesh: &Mesh, index: usize, mapping: &BoneMapping) -> Vec<u8> {
     let mut key = Vec::new();
     for component in mesh.vertices.positions[index] {
@@ -457,7 +457,7 @@ pub(super) fn split_mesh(
                     while let Some(ancestor) = current {
                         let items = items_per_bone
                             .get_mut(&Some(ancestor))
-                            .expect("split parents index out of range");
+                            .expect("every bone is keyed: encode validated the bone group and each parent index");
                         if !items.faces.insert(face_index) {
                             break;
                         }
@@ -472,7 +472,7 @@ pub(super) fn split_mesh(
                 while let Some(ancestor) = current {
                     let items = items_per_bone
                         .get_mut(&Some(ancestor))
-                        .expect("split parents index out of range");
+                        .expect("every bone is keyed: encode validated the bone group and each parent index");
                     if !items.loose.insert(set) {
                         break;
                     }

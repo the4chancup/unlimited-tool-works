@@ -1,6 +1,5 @@
 use super::*;
 
-// 8
 #[test]
 fn decode_errors() {
     // A component with a face index past its vertices.
