@@ -22,8 +22,9 @@ listed under "What members do today". No phase holds it yet.
 
 How the game picks the CPK a path comes from:
 
-- Of the CPKs `download/DpFileList.bin` lists, the last one that holds the path wins (the `cpk`
-  crate's `dp_file_list` reader).
+- Of the CPKs `download/DpFileList.bin` lists, the last one that holds the path wins. The list
+  sets their order, and by convention it lists them by their names' numbers, lowest first, so
+  the highest number wins (the `cpk` crate's `dp_file_list` reads them in the list's order).
 - The listed CPKs win over `Data/`'s, for the files the game reads once it is running. On PES
   2021 the cup's title screen (`4cc_10_seasonal.cpk`) shows in place of the copies in
   `dt00_x64.cpk` and `dt11_x64.cpk`, and the cup's kit bins (`UniformParameter.bin`,

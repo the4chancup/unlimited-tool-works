@@ -3991,7 +3991,9 @@ SE-GUI-94  GIVEN the save open on All teams, /gd/'s player 72205 selected on his
                 /gd/ and lists no All teams; the table shows /gd/'s 23 players in roster
                 order; the toggle's four buttons stand where they stood on Stats; WHEN /f/ is
                 picked in the selector and Stats is clicked THEN the selector reads All teams;
-                GIVEN the selector on /e/ instead, its player 71701 selected, WHEN Squad is
+                GIVEN 72205 selected again, WHEN Squad and then Gameplan is clicked THEN
+                Gameplan shows /gd/'s screen, /gd/'s row selected; WHEN Squad and then
+                Appearance is clicked THEN Appearance shows 72205's; GIVEN the selector on /e/ instead, its player 71701 selected, WHEN Squad is
                 clicked, /f/ picked and Stats clicked THEN the selector reads /f/
 SE-GUI-95  GIVEN the save open on /gd/, the official ruleset picked
            WHEN Squad is drawn

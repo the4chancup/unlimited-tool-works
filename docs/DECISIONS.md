@@ -21431,3 +21431,11 @@ is a file the member would have to find and delete by hand. In place, not moved 
 because the member may have moved their CPK in the list, and a rename should not undo that.
 Plan: `file_explorer.md` "How an edit reaches the game", the changes paragraph, edited (round
 `S1exdraft`).
+
+## 2026-12-06 — file explorer — among the listed CPKs, DpFileList.bin's order decides
+Decision: of the CPKs `download/DpFileList.bin` lists, the one listed last that holds a path wins,
+and the list names them by their numbers, lowest first, by convention (the maintainer). The
+in-game tests on PES 2021 left this order untested, and it needs none.
+Why: the list's order, not the CPKs' names, because the game loads the CPKs in the order the
+list gives; the convention is why the highest-numbered CPK wins in practice.
+Plan: `file_explorer.md` "The install's tree" edited (its first bullet).
