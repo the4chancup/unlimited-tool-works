@@ -1769,8 +1769,12 @@ not a serial scheduling requirement.
    dropped from the export never lingers there. The tree is staged like a CPK ("Staging" below)
    and replaces `livecpk\`'s contents only once the run has written it whole: a run that fails,
    is aborted or writes nothing leaves the previous tree in place, as a normal run leaves the
-   previous CPK. A sideload run deploys nothing to `download/`, so a missing `DpFileList.bin` is
-   the Warning a `--no-deploy` run gets, and a `pes_folder_path` that is not a folder is an
+   previous CPK. The replacement itself removes the previous tree, then renames the new one into
+   place, or copies it when the output folder is on another drive than the game. A file of the
+   previous tree held open stops the removal partway, and a copy that fails stops partway too:
+   the run then fails naming the folder, and the next run replaces whatever is left. A sideload
+   run deploys nothing to `download/`, so a missing `DpFileList.bin` is the Warning a
+   `--no-deploy` run gets, and a `pes_folder_path` that is not a folder is an
    invalid configuration (exit code 2): there is no folder to put `livecpk\` in.
 
    The runtime is not Studio's:
