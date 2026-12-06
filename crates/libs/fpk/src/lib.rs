@@ -66,7 +66,8 @@ pub enum FpkError {
     /// (names the field).
     #[error("unsupported fpk field: {0}")]
     Unsupported(&'static str),
-    /// An entry's name or content range points outside the file.
+    /// An entry's content range points outside the file; a name range
+    /// outside the file is [`FpkError::Truncated`] instead.
     #[error("entry points outside the file: {name}")]
     OutOfBounds {
         /// The entry whose ranges are out of bounds.
@@ -468,6 +469,14 @@ mod tests {
         // Magic "foxfpk" at 0-5 intact, platform "win" at 7-9 corrupted.
         let mut bad = SAMPLE_FPK.to_vec();
         bad[7] = b'x';
+        assert!(matches!(FpkFile::read(&bad), Err(FpkError::BadMagic)));
+    }
+
+    #[test]
+    fn wrong_magic_with_good_platform_is_bad_magic() {
+        // Platform "win" at 7-9 intact, magic "foxfpk" at 0-5 corrupted.
+        let mut bad = SAMPLE_FPK.to_vec();
+        bad[0] = b'x';
         assert!(matches!(FpkFile::read(&bad), Err(FpkError::BadMagic)));
     }
 
