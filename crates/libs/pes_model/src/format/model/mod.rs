@@ -20,7 +20,7 @@ pub struct PreFoxModel {
     pub version: u16,
     /// Header flags word (0; 4 in two face-montage models, meaning unknown).
     pub flags: u32,
-    /// In file order; bone-group entries and vertex bone indices index this list.
+    /// In file order; bone-group entries index this list.
     pub bones: Vec<Bone>,
     /// Section 0 entries after the matrices, in order: each a list of indices into `bones`.
     pub bone_groups: Vec<Vec<u16>>,

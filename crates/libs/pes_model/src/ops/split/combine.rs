@@ -72,10 +72,7 @@ fn permute_vertices(vertices: &mut MeshVertices, order: &[usize]) {
 pub(super) fn combine(meshes: &[Mesh], indices: &[usize]) -> Result<Mesh, ModelError> {
     let mut components = Vec::with_capacity(indices.len());
     for &mesh_index in indices {
-        components.push(meshes.get(mesh_index).ok_or(ModelError::BadReference {
-            what: "mesh",
-            offset: mesh_index as i64,
-        })?);
+        components.push(&meshes[mesh_index]);
     }
     let first: &Mesh = components
         .first()
@@ -147,13 +144,7 @@ pub(super) fn combine(meshes: &[Mesh], indices: &[usize]) -> Result<Mesh, ModelE
         for face in &component.faces {
             let mut triple = [0usize; 3];
             for (slot, &index) in triple.iter_mut().zip(face) {
-                *slot = local
-                    .get(usize::from(index))
-                    .copied()
-                    .ok_or(ModelError::BadReference {
-                        what: "vertex",
-                        offset: i64::from(index),
-                    })?;
+                *slot = local[usize::from(index)];
             }
             faces.push(triple);
         }
