@@ -41,6 +41,11 @@ from wsl_release import BUILD_USER, DISTRO  # noqa: E402
 TEMP = ROOT.parent / "4cc-studio-temp"
 GATE = Path(os.environ.get("STUDIO_GATE_WORKTREE") or TEMP / "gate")
 MARKER = GATE / ".tmp" / "pipeline.running"
+# Present while the run builds nothing more on this PC: a run whose Linux gates are not WSL's,
+# once its checkpoint's mutation run waits on the driver (`mutants_diff.py` creates it) or the
+# checkpoint is done. `launchcheck.py` then stops counting the run as a cargo job, by this name
+# in the run's working folder: a run that only waits holds no build slot.
+WAITING = ROOT / ".tmp" / "pipeline.waiting"
 # Past this, a long-lived tree's `target/` is mostly caches and older builds.
 TRIM_GB = 30
 
@@ -83,6 +88,7 @@ def main(argv: list[str]) -> int:
     head = git(ROOT, "rev-parse", "HEAD")
     MARKER.parent.mkdir(exist_ok=True)
     MARKER.write_text(f"{head[:8]}, pid {os.getpid()}\n", encoding="utf-8")
+    WAITING.unlink(missing_ok=True)  # a killed run's
     try:
         # Main's and the gate's `target/` keep every older build and cache; past TRIM_GB they
         # go, and the current builds stay. A tree a build or test runs in is skipped.
@@ -96,8 +102,15 @@ def main(argv: list[str]) -> int:
             steps.append(["just", "gates-remote"])
         elif not local:
             steps.append(["just", "gates-wsl", head])
+        # WSL's gates build here after the checkpoint, so only a run without them frees its slot.
+        frees = remote or local
         for step in steps:
-            code = subprocess.run(step, cwd=GATE).returncode
+            env = None
+            if frees and step is checkpoint:
+                env = {**os.environ, "STUDIO_PIPELINE_WAITING": str(WAITING)}
+            elif frees:
+                WAITING.touch()  # `just gates-remote` builds on the VPS alone
+            code = subprocess.run(step, cwd=GATE, env=env).returncode
             if code != 0:
                 print(f"`{' '.join(step)}` failed on {head[:8]} (exit code {code})")
                 return code
@@ -107,6 +120,7 @@ def main(argv: list[str]) -> int:
             print(f"{head[:8]} passed the checkpoint and the Linux gates")
         return 0
     finally:
+        WAITING.unlink(missing_ok=True)
         MARKER.unlink()
 
 

@@ -1783,6 +1783,30 @@ class Driver(unittest.TestCase):
         self.assertEqual(flushes, [{"flush": True}] * 2)
         self.assertIn("just driver run", self.out.getvalue())
 
+    def test_a_wait_leaves_the_file_a_pipeline_names_and_none_otherwise(self):
+        """A pipeline that builds nothing more here names a file in
+        `STUDIO_PIPELINE_WAITING`; the wait creates it, and without the name
+        creates nothing."""
+        self.diff_run_setup()
+        done = self.driver / "done"
+        job = done / "20261127T101500-cpk"
+        marker = self.root / "pipeline.waiting"
+
+        def wait(environ):
+            # The job is done before the wait starts; the wait moves it away.
+            job.mkdir(parents=True)
+            (job / "result.json").write_text('{"code": 0, "missed": []}', encoding="utf-8")
+            with mock.patch.dict(os.environ, environ, clear=True):
+                mutants_diff.wait_for({"cpk": job.name}, done, driver.POLL_SECONDS)
+
+        others = {k: v for k, v in os.environ.items() if k != "STUDIO_PIPELINE_WAITING"}
+        wait({**others, "STUDIO_PIPELINE_WAITING": str(marker)})
+        self.assertTrue(marker.exists())
+        marker.unlink()
+        shutil.rmtree(mutants_diff.RESULTS)
+        wait(others)
+        self.assertFalse(marker.exists())
+
     def test_a_wait_says_once_per_hold_that_this_pc_s_lane_is_held(self):
         """Four polls find this PC's lane held, held, free, then held again:
         the wait says it is held once for the first two polls and once more

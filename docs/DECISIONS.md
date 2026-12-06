@@ -21482,3 +21482,14 @@ Why: the read-only mode came from Carbon, where a command ended the run with no 
 probe on 2026-12-06 showed Neon running a git command once allowed. Read-only, a Neon brief had to carry every diff
 as a file and the reviewer could not check what the code does beyond reading it.
 Plan: the `duck` skill, section 2d; the development cycle chart's Neon box.
+
+## 2026-12-07 — builds — a checkpoint that only waits on the VPS takes no build slot
+Decision (the maintainer): a `just pipeline --remote` or `--local` run stops counting as one of the three cargo
+builds once its checkpoint's mutation run waits on the driver. From then on it builds nothing on this PC: its
+mutation jobs run on the driver's lanes, each counted as its own job, and a remote run's Linux gates run on the VPS.
+`mutants_diff.py` leaves `.tmp/pipeline.waiting` when the wait starts (`pipeline.py` names it to the checkpoint),
+`pipeline.py` leaves it before `just gates-remote` too, and `launchcheck.py` does not count a pipeline whose
+working folder holds it. A plain `just pipeline` keeps its slot to the end: its Linux gates build in WSL.
+Why: each of the evening's two checkpoints waited about an hour on its mutation jobs, holding a slot while it
+built nothing, and sidekick slices and test runs queued behind it.
+Plan: `RUNBOOK.md` "Agents and harness", the paragraph "At most three cargo builds at once".

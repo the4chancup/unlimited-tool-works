@@ -485,6 +485,9 @@ row is edited afterwards.
 | 2026-12-06 | Walk every path | Brief | The hand split's findings dropped exact duplicates only, so a full-body model compiled for PES 15 reported two `skeleton_retargeted` rows with different counts, one per part (SWE-2.1, S1mofixc1-2) | 1: the fix's test, a body and a glove moving different counts, seen red on the unmerged version | |
 | 2026-12-06 | A test must fail for its reason | Brief | The split's finding mapping was tested on materials and not bones, and its union `.mtl` on one material only (SWE-2.1, S1mofixc1-3, S1mofixc1-4) | 1: each fix's test seen red on its wrong version by `scripts/review/perturb_check.py` | |
 | 2026-12-06 | Search, don't recall | Brief | A face model's hand split moved to an enum variant of its own, and the old variant's doc still called itself the split's (SWE-2.1, S1mofixc1-5) | 3: RUNBOOK "What a brief names here" names a job moved to a new item beside the old one among the texts searched | |
+| 2026-12-06 | CONTRIBUTING's `expect` rule | Review | Two `expect`s a sidekick added to the model split said what failed, not why it cannot, and the lead's review passed them (SWE-2.1, S1mofixb-2) | 3: RUNBOOK's honesty sweep searches the diff for `.expect(` outside tests and reads each message | |
+| 2026-12-06 | A test must fail for its reason | Brief | The degenerate-face check's lower levels were tested on the first level only, and their remap on a model where no loop collapses (SWE-2.1, S1mofixb-3, S1mofixb-4) | 1: each fix's test seen red on its wrong version by `scripts/review/perturb_check.py` | |
+| 2026-12-06 | Search, don't recall | Brief | A brief had a module doc made to agree with a function's doc that overstated what it matched (SWE-2.1, S1mofixb-5) | 3: RUNBOOK "What a brief names here" has a doc named as a model read against its code first | |
 
 ## The review
 

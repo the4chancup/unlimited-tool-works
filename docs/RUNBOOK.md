@@ -681,7 +681,9 @@ crates as up to date (main's `gates-changed` once failed to compile against the 
 a pipeline or this PC's mutation driver lane, a lead's gates or package tests and a release build
 each count as one. A sidekick, a pipeline or the driver lane counts for its whole run, since it
 builds whenever its work needs to, so the count is taken before each launch, against what is
-already running.
+already running. A pipeline whose Linux gates are not WSL's is the exception: once its
+checkpoint's mutation run waits on the driver, it builds nothing more here, so it leaves
+`.tmp/pipeline.waiting` and `launchcheck.py` stops counting it.
 A sidekick compiles for under a third of its run and reads and writes the rest, so with two
 jobs the CPU, the project's bottleneck, often has nothing to do: a third job is launched
 whenever work is ready for one, and only a fourth waits for a job to end. A running job is
@@ -914,7 +916,9 @@ output a second way (a second list of the lines the log shows) is ordered as one
 call: a copy built by its own walk came back in another order. A job moved from an item to a
 new one beside it (an enum variant, a function) makes the old item's doc false too, so the
 search covers it: the hand split moved to a variant of its own, and the old variant's doc
-still called itself the split's. A brief that removes or renames
+still called itself the split's. A doc the brief names as the model for another text is read
+against its code first, as a text the brief writes: a brief had a module doc made to agree with a
+function's doc that called its key the whole of the key a neighbour matches on. A brief that removes or renames
 something lists the names it removes, and its Verify list searches the whole repository for
 each one, expecting no hit outside the history (`LOG.md`, `DECISIONS.md`, git): after the
 mutation driver replaced the old remote half, test docstrings still named its classes and a
@@ -970,7 +974,8 @@ corner-radius wait-bounds draft-save-layout acceptance` (`acceptance` last, sinc
 
 - The **honesty sweep** searches the diff for `#[allow`, `#[expect`, `#[ignore`, `.ok();`,
   `let _ =`, `drop(` on a `Result`, `unwrap_or_default`, `unwrap_or(`, and a `while` or
-  `loop` in a test with no bound (`CONTRIBUTING.md`: a test fails, it never hangs), and a
+  `loop` in a test with no bound (`CONTRIBUTING.md`: a test fails, it never hangs), an
+  `.expect(` outside tests whose message does not say why it holds (`CONTRIBUTING.md`), and a
   script test's wait bounded other than by 120 seconds in a shape `just wait-bounds` does not
   read (its docstring lists them). It also reads each test citing a GUI scenario for the call
   that draws the window (a frame, a click): a test that only builds the view's model is a

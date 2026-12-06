@@ -341,6 +341,10 @@ def wait_for(jobs: dict[str, str], done: Path, poll_seconds: float) -> dict[str,
     import driver  # deferred, as in `run_jobs`
 
     print(f"mutants_diff: waiting for the driver's jobs: {', '.join(jobs.values())}", flush=True)
+    # A pipeline that builds nothing more on this PC names a file here: once it exists, the
+    # launch check no longer counts that pipeline as a cargo job (`scripts/gates/pipeline.py`).
+    if waiting := os.environ.get("STUDIO_PIPELINE_WAITING"):
+        Path(waiting).touch()
     results = {}
     stopped = False
     held = False
