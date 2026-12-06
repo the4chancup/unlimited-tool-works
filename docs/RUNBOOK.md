@@ -883,8 +883,10 @@ implement against is briefed to a sidekick.
 that a plan gap is reported, never decided in silence. Its Verify list names, beside the
 changed crate's own tests:
 
-- the tests of every crate that consumes it; `fmdl`'s and `pes_model`'s consumers include
-  `python_bindings`, whose test is `just bindings`, outside `just gates`;
+- the tests of every crate that consumes it, each crate's whole suite (`just cargo test -p
+  <crate>`, never `--lib` alone, which leaves out the CLI tests that compare a written file's
+  bytes); `fmdl`'s and `pes_model`'s consumers include `python_bindings`, whose test is `just
+  bindings`, outside `just gates`;
 - `just acceptance`, which takes seconds, when the slice's tests cite a scenario ID;
 - `just wasm-check`, when the slice changes `studio_core` or a lib crate.
 
@@ -892,7 +894,11 @@ The texts a change makes false (comments, plans, drafts) are searched by the lea
 whole repository before the brief goes out, never in the sidekick's files alone: each hit
 outside them is given to the sidekick or listed in the brief as the lead's to fix at the
 merge. A brief once scoped that search to its owned files, and three comments and five draft
-texts stayed stale until the sidekick reported them. The lead's own fix of a wrong fact a
+texts stayed stale until the sidekick reported them. A change to what a field means (a rule
+that now sets it, or a game behaviour it turns out to gate) also rereads every field set that
+carries it, such as what a copy, a swap or an import section moves, and the brief keeps or
+changes each: the edited-player flag, which gates only the player's name, kept travelling
+with copied stats after a rename came to set it. The lead's own fix of a wrong fact a
 review found gets the same search before its commit: a plan sentence was corrected to say
 Wayland cannot hide a window, while the code's comment beside the fix still said it hides. Each hit is then read against each of the
 code's cases, its fallbacks included: three texts named the new log head and left out the

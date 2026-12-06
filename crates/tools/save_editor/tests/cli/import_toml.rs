@@ -92,6 +92,8 @@ fn a_minimal_document_writes_its_keys_and_nothing_else() {
     let player = before.player(CO_SLOT_3).unwrap();
     assert_eq!(before.team(CO).unwrap().roster[2].player_id, CO_SLOT_3);
     assert_ne!(player.name, "PATCH");
+    // The rename sets the edited-player flag, so it must start clear.
+    assert!(!player.edit_flags.player);
     // `neck_length = 2` in the file is stored as 2 + 7.
     assert_ne!(player.appearance.neck_length, 9);
     fs::write(
@@ -108,6 +110,7 @@ fn a_minimal_document_writes_its_keys_and_nothing_else() {
     let expected = payload_after(&sandbox.path("EDIT"), |file| {
         let player = file.player_mut(CO_SLOT_3).unwrap();
         player.name = "PATCH".to_owned();
+        player.edit_flags.player = true;
         player.appearance.neck_length = 9;
     });
     assert_eq!(payload(&sandbox.path("OUT")), expected);

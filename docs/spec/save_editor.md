@@ -491,8 +491,9 @@ SE-TOML-03 GIVEN the PES 21 fixture save
 SE-TOML-04 GIVEN a Team TOML whose only content is [team] id, [players.03] name and one key of
                 [players.03.appearance.physique], for a team whose slot 3 is rostered
            WHEN it is imported into the PES 21 fixture save
-           THEN slot 3 of that team carries the name and the key's value, and every other byte
-                of the payload, the player's other appearance fields included, is unchanged
+           THEN slot 3 of that team carries the name and the key's value, his edited-player flag
+                is set since his name changed, and every other byte of the payload, the
+                player's other appearance fields included, is unchanged
 SE-TOML-05 GIVEN a Team TOML, exported from the PES 21 fixture save, of a team both fixture
                 saves hold, one of whose players has a goal celebration above PES 18's top
            WHEN it is imported into the PES 18 fixture save

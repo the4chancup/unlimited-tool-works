@@ -21451,3 +21451,15 @@ section, so it wrote names the game showed as PLACEHOLDER. The 2026-11-22 entry 
 rule already sets the edited-player flag on a written player name": that was true of the aesthetics patch
 (2026-11-08), not of a Team TOML import, which wrote the file's flag as it was.
 Plan: `plans/pes_savefile/operations.md` "Team TOML", the paragraph "A written player name shows".
+
+## 2026-12-06 — save_editor — the edited-player flag goes with the names: Aesthetics in an import, the target's in a copy
+Decision (the lead, from Neon's read of the Save editor's import and copy code, sfG-1): in the Save editor's import
+sections the player's edited-player flag (`edit_flags.player`) goes with Aesthetics, beside the names, and Copy and
+Swap stats leave it the target's. The player's other edit flags stay where they were.
+Why: on PES 2019 the flag gates only whether the player's stored name shows. Copy and Swap stats keep the target's
+name, and a Stats-only import keeps the target's names, but both wrote the source's flag: a source with it clear
+(every player of a cup save's placeholder teams) hid the kept name as PLACEHOLDER. 4ccEditor's squad load and copy
+carried the flag with the stats; that served no purpose once a changed name set the flag on its own (the entry
+above). A departure from 4ccEditor, like the free-kick motion, star and playing attitude.
+Plan: `plans/save_editor.md`, the Feature inventory's Copy player stats row and the import's "Three departures"
+paragraph; `plans/pes_savefile/operations.md` "A written player name shows".
