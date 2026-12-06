@@ -5846,13 +5846,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **S1statnames** the SWE-2.1 round over PES 2015's and 2016's names (`70e8bf0be`), ruled 2026-12-06
             (`.tmp/lead/rulings_statnames.md`): 2 accepted, none of reach (a), so the SWE loop ends: the schema
             generator's Body Control comment and the CHANGELOG line's Header; its Neon round is `NEON`'s
-          - [~] **fox** PES 2018's, 2020's and 2021's names: 2018's and 2020's read 2026-12-06 (a SWE-2.1 run,
+          - [x] **fox** PES 2018's, 2020's and 2021's names (merged 2026-12-06, `0d0428e4d`): 2018's and 2020's read 2026-12-06 (a SWE-2.1 run,
             `.tmp/lead/ingame_statnames_fox.md`; crops `.tmp/ingame/statnames_fox/run/pes{18,20}_stats_*_crop.png`)
             and put in the code by the lead, its test seen red on them dropped. PES 2021's read 2026-12-06 by a
             SWE-2.1 run that created Edit Data first (`PES21REFUSE`; `.tmp/lead/ingame_statnames21.md`, crops
             `.tmp/ingame/statnames21/run/pes21_stats{1,3}_crop.png`): PES 2020's ten names, and Conditioning for
             Form, which is `CONDNAME`; the ten put in the draft by the lead
-            - [~] **names21** the ten in the code: `stat_name` gives PES 2021 PES 2020's names, its test checks PES
+            - [x] **names21** (merged 2026-12-06, `0d0428e4d`) the ten in the code: `stat_name` gives PES 2021 PES 2020's names, its test checks PES
               2021 too (Form left out, for `CONDNAME`), and the CHANGELOG line covers PES 2021: the lead's
               `cd19e16d8` on `sk/names21` (worktree `4cc-studio-temp/sk_names21`), its test seen red with PES 2021
               back on the title case. It breaks 17 Save editor tests, which open the PES 2021 fixture and look
@@ -5866,7 +5866,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 still stating the old state (comments on "the game's order", stale doc sentences, a Squad comment,
                 SE-GUI-98 and SE-GUI-108 on main's plan) and the Stronger hand test's rows, fixed by the lead on the
                 branch. Prevention: a RUNBOOK brief line, a change to a shown name pastes the old name's search hits.
-                Next the merge, then `NEON`'s round over all the stat names
+                Merged; next `NEON`'s round over all the stat names
             - [ ] **CONDNAME** PES 2021 calls Form "Conditioning": every place the Save editor names Form (the Main
               stats' label, the Squad screen's column, the AATF rows' rule column and sentences, the changes lists)
               says so on a PES 2021 save (the plan's "Ability stats" paragraph). Before 0.0.3's cut, since the
@@ -8546,7 +8546,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `4cc-studio-temp/review_leavegp` and `.tmp/closeflash_n1.md` in `4cc-studio-temp/review_closeflash` (both at
     `c8e5c6737`, the diff, the SWE rulings and `duck_rulings.md` beside each), each launched from its folder;
     the stat names (`d3b`): one round over all their commits together (`70e8bf0be`, `17816ba55`, `7618a558d`,
-    `d1e0584a0`, and `names21`'s once merged), held until `names21` merges, never one over `70e8bf0be` alone
+    `d1e0584a0`, and `names21`'s merge `0d0428e4d`), never one over `70e8bf0be` alone: `names21` merged 2026-12-06,
+    so its brief is next (round `N1statnames`, a worktree at `0d0428e4d` with the diff from `70e8bf0be`'s parent and
+    `.tmp/lead/rulings_statnames.md` copied in)
   - [ ] **hair** the hair the game loads by name on PES 15-17 (`REL003/hair` and its `noxml`, with `SURV1205`'s removal
     of the clause), Tier 1: merged with SWE-2 rounds only (`S1hair`, `S2hair`), so it owes Neon's loop, then Astra's,
     each round over the six commits together (`af6d806b0`, `7c28dadb5`, `44c8dd8e0`, `c4d47fa43`, `1a398d861`, and
