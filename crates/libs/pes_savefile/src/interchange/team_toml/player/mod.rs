@@ -685,25 +685,38 @@ fn apply_player(
         }
         target.team.roster[index].number = number;
     }
+    let mut renamed = false;
     if let Some(name) = &section.name {
-        player.name = apply_text(
+        let text = apply_text(
             &format!("{path}.name"),
             PlayerText::Name,
             name,
             target.context.to,
             target.notes,
         )?;
+        renamed |= player.name != text;
+        player.name = text;
     }
     if let Some(shirt_name) = &section.shirt_name {
-        player.shirt_name = apply_text(
+        let text = apply_text(
             &format!("{path}.shirt_name"),
             PlayerText::ShirtName,
             shirt_name,
             target.context.to,
             target.notes,
         )?;
+        renamed |= player.shirt_name != text;
+        player.shirt_name = text;
     }
+    // A name shows in game only with the edited-player flag set, and the
+    // flag in a file describes the save it came from: a `name` or
+    // `shirt_name` key keeps the file's `player` flag out of the key loop,
+    // and a changed name sets the flag after it.
+    let named = section.name.is_some() || section.shirt_name.is_some();
     for key in PlayerKey::ALL {
+        if named && key == PlayerKey::EditedPlayer {
+            continue;
+        }
         let Some(value) = key.get_section(section) else {
             continue;
         };
@@ -729,6 +742,9 @@ fn apply_player(
             value
         };
         key.set(player, value)?;
+    }
+    if renamed && target.context.fields.contains(&PlayerField::EditedPlayer) {
+        player.edit_flags.player = true;
     }
     if let Some(playable) = section.positions.playable {
         player.positions.playable = playable;
