@@ -8915,9 +8915,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           only moC-6's red is shown to be an assertion's (`check.rs:707`), the other ten could be build errors.
           Once a cargo slot is free
         - [~] **S1mofixb** one SWE-2.1 High round over `233beb259` (the fix slice's subloop), naming
-          `.tmp/lead/rulings_models.md`'s moC and moD rulings as settled; running since the evening of 2026-12-06 in
+          `.tmp/lead/rulings_models.md`'s moC and moD rulings as settled; ran 2026-12-06 in
           `4cc-studio-temp/review_mofixb` (at `41841bb52`; brief `.tmp/s1mofixb.md`, findings
-          `.tmp/s1mofixb.findings.md`, log `.tmp/s1mofixb.run.log` there)
+          `.tmp/s1mofixb.findings.md` there, five concerns): to rule into `rulings_models.md`, then its fixes as a
+          slice resuming `mofixb`'s sidekick session (find it with `.tmp/lead/devin_sessions.py sk_mofixb`)
       - [~] **mofixa** `fmdl`'s fixes (moA, moB): the three oversized test files split by a pure move, tests made
         to fail on the wrong versions named, the anti-blur decode removing the split groups it empties, `fmdl`'s
         split inverting a supplied hierarchy as `pes_model`'s does, two docs; running on SWE-2 Flash since the
