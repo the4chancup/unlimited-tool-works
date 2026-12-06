@@ -193,6 +193,44 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="disabled-referees-export">
+  <h3>A disabled referees export</h3>
+  <p class="from">From: worklog NEON, the Compiler review's round coB</p>
+  <p>A <code>NO_USE</code> file at an export's root keeps the Compiler from compiling it. As built,
+  a compile that installs into the game still treats a referees export disabled that way as
+  present: it checks that the game's <code>DpFileList.bin</code> names the referees CPK and, when it
+  does not, stops before compiling anything, asking for the list to be upgraded. None of the game
+  installs on this PC names it.
+  No disabled referees export was found on this PC, so a fix would only matter if cups really
+  disable one.</p>
+  <p class="ask">Does a cup ever keep its referees export in the library with a <code>NO_USE</code>
+  file, to leave the referees out of a compile?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="yes"><b>Yes, that happens</b>
+      <div class="note">The compile then skips the referees CPK's check too.</div></label>
+    <label class="opt"><input type="radio" value="no"><b>No, a cup removes it or never had one</b>
+      <div class="note">Nothing changes.</div></label>
+    <label class="opt"><input type="radio" value="not known"><b>I don't know</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
+<section class="entry" id="held-lane-build-slot">
+  <h3>The held mutation lane and the build slots</h3>
+  <p class="from">From: worklog driver/d4/d4b (the overseer's question)</p>
+  <p>At most three cargo builds run on this PC at once. This PC's mutation lane counts as one of
+  them for as long as it is on hold, though it runs no job while held. So while you use OBS, only
+  two other builds run (two sidekicks, or a sidekick and a test run), and the rest of the work
+  waits for one of them to end.</p>
+  <p class="ask">While the lane is held, should it still count as one of the three build slots?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="counts"><b>Yes: the hold is there to keep the PC light</b></label>
+    <label class="opt"><input type="radio" value="does not count"><b>No: a held lane takes no slot</b>
+      <div class="note">Three builds then run beside OBS.</div></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <h2>File explorer</h2>
 
 <section class="entry" id="startup-files">

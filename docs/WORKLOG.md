@@ -36,7 +36,7 @@ One line per piece of work in flight; the items below hold the detail.
   (`A1e`, `A1c`, `A1d`) and the Save editor's code (`A1ha`) done; the last three (the Save editor's tests,
   the widgets, the shell) wait on the maintainer's choice of route, after `A1hb` was cut off with no report.
   The last checkpoint passed at
-  `aca44fcc` (`check2`), Linux gates included, with no mutation survivor. The
+  `3a741777`, Linux gates included. The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 - The stats named as each game names them (`d3b`): every version's names read off its game and in main, PES 2021's
   merged 2026-12-06 (`names21`). Form, which PES 2021 calls Conditioning, waits on the maintainer (`CONDNAME`); the
@@ -58,10 +58,13 @@ One line per piece of work in flight; the items below hold the detail.
   (`S1cpkfix`) ruled and its fixes merged, and `statnamesfix` merged. The `extra` pass's second part,
   the savefile crate (`savefile`): its first round read a quarter of the crate, so it goes on in module groups
   (`sfA` to `sfG`). The one real defect it found, a placeholder player's imported names left hidden on PES 2019,
-  is fixed and merged (`savefilefix`), its in-game check waiting for the maintainer's word. Groups `sfA` to `sfD`
-  and `sfF` are ruled, their fixes merged or running; `sfE` (Team TOML) and `sfG` (the Save editor's import
-  sections and Appearance screen) are running. One question went to the maintainer (`sfF`'s squad file onto
-  another team).
+  is fixed and merged (`savefilefix`), its in-game check waiting for the maintainer's word. All seven groups are
+  ruled and every group's fixes merged, the last two, `sfefix` (Team TOML) and `sfgfix` (the Save editor's import
+  sections and Appearance screen), now in their SWE-2.1 rounds, `sfG`'s second Neon round `sfG2` owed after
+  `sfgfix`'s. The third part, the Compiler's output (`compile-out`): its rounds `coA` and `coB` are ruled, their
+  fixes (`cofix`) merged and in their SWE-2.1 round. The fourth, the texture crates (`textures`): Neon's round `tx`
+  runs. Questions went to the maintainer on
+  `sfF`'s squad file onto another team, a side event's bins and a disabled referees export.
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): PES 2018's
   in-game run was stopped before its import, since the maintainer needed OBS; in-game runs wait for their word.
 - The File explorer (`EXPLORER`): its first slice's draft is done; which of several CPKs holding a file the game reads
@@ -8699,14 +8702,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **sfD** `settings_toml/` with its tests (about 325 KB), brief `.tmp/sfD.md` there. Ruled 2026-12-06:
         every file read; 7 of 11 accepted, none of reach (a), so its loop ends (three tests that pass on wrong
         code, three wrong doc lines, a key table copying one literal per face slider)
-      - [~] **sfcfix** `sfC`'s four test fixes, one slice on SWE-2 Flash, landed first time (`e2112c0dd`, merge
+      - [x] **sfcfix** `sfC`'s four test fixes, one slice on SWE-2 Flash, landed first time (`e2112c0dd`, merge
         `fa3b7ddc7`); the brief's count of the abilities the weights read was wrong (19, not 23), which the
         sidekick's sweep corrected. Eight wrong versions red by `perturb_check.py`; `pes_savefile` 470 and
         `save_editor` 1,283 tests, clippy and fmt passed
         - [x] **S1sfcfix** its SWE-2.1 round over `e2112c0dd`, ruled 2026-12-06: 6 of 6 accepted, none of reach
           (a), so the subloop ends (three tests that pass on wrong code, three comments stating the code wrongly);
           the fixes go to `sfefix`
-      - [~] **sfdfix** `sfD`'s seven fixes, the same way, landed with one lead fix (`85d67d897`, merge
+      - [x] **sfdfix** `sfD`'s seven fixes, the same way, landed with one lead fix (`85d67d897`, merge
         `3a7417771`): the strip flag test now compares all five flags per key, a flag read from two keys red on it.
         Eleven wrong versions red by `perturb_check.py`; `pes_savefile` 471 and `save_editor` 1,283 tests, clippy
         and fmt passed. Worktree `4cc-studio-temp/sk_sfdfix`
@@ -8723,9 +8726,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (S1savefilefix-2, S1savefilefix-3, S1savefilefix-5), and `S1sfcfix`'s six (S1sfcfix-1 to S1sfcfix-6, in
           `ops/` and `model/overall/` tests), one slice on SWE-2 Flash, then its SWE-2.1 subloop: briefed
           (`4cc-studio-temp/sk_sfefix`, branch `sk/sfefix` at `e526ea01e`, `.tmp/brief_sfefix.md`), ran
-          2026-12-06, report `.tmp/brief_sfefix.notes.md` there: next its diff review (`git add -A` first), the
-          Verify rerun (`pes_savefile` and `save_editor` whole), `perturb_check.py` on its list, the merge, then its
-          SWE-2.1 round
+          2026-12-06, report `.tmp/brief_sfefix.notes.md` there. Landed first time with three comments reworded by
+          the lead (`85f2bab2c`, merge `a35c4b28f`): eleven wrong versions red by `perturb_check.py`; `pes_savefile`
+          485 and `save_editor` 1,284 + 62 tests, clippy and fmt passed
+          - [~] **S1sfefix** its SWE-2.1 round over `85f2bab2c`, running since 2026-12-06 in `sk_sfefix` (brief
+            `.tmp/s1sfefix.md`, log `.tmp/s1sfefix.run.log`, findings `.tmp/s1sfefix.findings.md` there)
       - [~] **sfG** the debt's Save editor files (about 230 KB: `session/import_sections.rs`, `player_ops.rs`, the
         Appearance screen and its tests, two help pages), with `fb42b800`, `3667be9b` and `b222d710`'s Save editor
         diffs as the focus, brief `.tmp/sfG.md` in `review_savefile`. Ruled 2026-12-06: every file read; 8 of 14
@@ -8734,17 +8739,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         that name on PES 2019; decided (DECISIONS 2026-12-06) that the flag goes with the names. The lead fixed the
         plan's title gap (6 points, as SE-GUI-84)
         - [~] **sfgfix** `sfG`'s accepted fixes (sfG-1 to sfG-14 but sfG-7 and sfG-12), one slice on SWE-2 Flash
-          owning the Save editor's files, then its SWE-2.1 subloop: running since 2026-12-06 in
-          `4cc-studio-temp/sk_sfgfix` (branch `sk/sfgfix` at `e526ea01e`, brief `.tmp/brief_sfgfix.md`, log
-          `.tmp/brief_sfgfix.run.log` there). Owed after its merge: a capture of the Appearance screen beside its
-          draft if sfG-2 changed the layout
+          owning the Save editor's files, then its SWE-2.1 subloop: ran 2026-12-06 in `4cc-studio-temp/sk_sfgfix`
+          (brief `.tmp/brief_sfgfix.md`, report `.tmp/brief_sfgfix.notes.md` there). Landed first time
+          (`ae3f27bba`, merge `cdc881dd3`): ten wrong versions red by `perturb_check.py`; `save_editor` 1,292 + 62,
+          `pes_savefile` 480 and `draft_help` tests, clippy, fmt and `comment-refs` passed. sfG-2's pane-fit case
+          passed on the old layout, so no layout changed and no capture is owed. Its CHANGELOG line (with
+          `savefilefix`'s) rides with the worklog commit
+          - [~] **S1sfgfix** its SWE-2.1 round over `ae3f27bba`, in two parts (`_a` the code and help, `_b` the
+            Appearance tests), running since 2026-12-06 in `sk_sfgfix` (briefs `.tmp/s1sfgfix_a.md` and `_b.md`,
+            logs `.tmp/s1sfgfix_a.run.log` and `_b.run.log`, findings `.tmp/s1sfgfix_a.findings.md` and `_b`)
         - [ ] **sfG2** a second Neon round over `sfgfix`'s diff, owed by `sfG`'s reach (a)
       - [x] **sfF** `interchange/` `texport`, `legacy`, `aesthetics_patch` with their goldens and tests (about
         260 KB), brief `.tmp/sfF.md` in `review_savefile`. Ruled 2026-12-06: every file read; 5 of 8 accepted, none
         of reach (a), so its loop ends (four tests that pass on wrong code, a member-facing error naming 4ccEditor);
         sfF-1 parked on `docs/maintainer/questions.html` "A squad file imported onto another team": a `.4ccs` imported onto
         another team makes its players copy the source team's faces, as 4ccEditor's import does
-      - [~] **sffix** `sfF`'s accepted fixes (sfF-2 to sfF-7), one slice on SWE-2 Flash, landed with one lead fix
+      - [x] **sffix** `sfF`'s accepted fixes (sfF-2 to sfF-7), one slice on SWE-2 Flash, landed with one lead fix
         (`8a66f4dc8`, merge `0fc9c2f47`): the round trips edit the last slot and player, so a writer stopping after
         the first fails (two wrong versions added). Fifteen wrong versions red by `perturb_check.py`; `pes_savefile`
         469 and `save_editor` 1,283 + 62 tests, clippy and fmt passed. Worktree `4cc-studio-temp/sk_sffix`
@@ -8771,18 +8781,34 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **coA** `output/`: 3 of 8 accepted, none of reach (a), so its loop ends (a spec sentence promising the
         previous `livecpk/` stays when its replacement fails, a savefile test a fresh salt satisfies, four doc
         comments)
-      - [~] **coB** `compile.rs` and `bins/`: 5 of 11 accepted, two of reach (a), so it owes `coB2`. The (a)s: a
-        multi-CPK promotion to the output folder renames CPK by CPK, so one held open leaves a mixed set; and a
-        `/refs/` export disabled by `NO_USE` still makes a deploying run check the referees CPK and abort on a list
-        without it. Also a side event's `teams2` compile rebuilds the shared bins CPK without the main cup's teams,
-        its fix waiting on `docs/maintainer/questions.html` "A side event's bins"; and two test gaps
+      - [~] **coB** `compile.rs` and `bins/`: 4 of 11 accepted, one of reach (a), so its loop ends unless coB-7
+        becomes real. The (a): a multi-CPK promotion to the output folder renames CPK by CPK, so one held open
+        leaves a mixed set. Also a side event's `teams2` compile rebuilds the shared bins CPK without the main cup's
+        teams, its fix waiting on `docs/maintainer/questions.html` "A side event's bins"; and two test gaps. coB-7
+        (a `/refs/` export disabled by `NO_USE` still makes a deploying run check the referees CPK and abort on a
+        list without it) was first ruled (a), then re-ruled on the overseer's note, since no disabled referees
+        export exists on this PC: it waits on "A disabled referees export" there
       - [~] **cofix** the accepted fixes of `coA` and `coB` but coB-1 and coA-2, one slice on SWE-2 Flash, then its
-        SWE-2.1 subloop: running since 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`,
-        brief `.tmp/brief_cofix.md`, log `.tmp/brief_cofix.run.log` there). coA-2
+        SWE-2.1 subloop: ran 2026-12-06 (`4cc-studio-temp/sk_cofix`, branch `sk/cofix` at `90ef823cb`, brief
+        `.tmp/brief_cofix.md`, report `.tmp/brief_cofix.notes.md` there). Its diff is reviewed: every deliverable
+        as briefed, plus a guard the sidekick added so a folder at a CPK's path still fails the commit (TC-OUT-05);
+        the lead reworded `promote_all`'s and `finish_team`'s docs. Its deliverable 2 (coB-7's fix) is taken out of
+        the tree and kept as `.tmp/lead/cob7_held.patch` until the maintainer's answer. Landed (`fbc0d9327`, merge
+        `8e998ec36`): seven wrong versions red by `perturb_check.py`, three of them shown failing on their
+        assertion; `team_compiler` 1,038 + 681 and `studio` tests, clippy and fmt passed. coA-2
         is the lead's sentence in `spec/team_compiler/pipeline.md` "5. Writer" step 5 (read against
         `promote_tree`'s arms), committed on main with the worklog, and read by `cofix`'s SWE-2.1 round
-      - [ ] **coB2** a second Neon round over `cofix`'s diff, owed by `coB`'s reach (a)
-    - [ ] **textures** `ftex` and `dds_convert` (about 280 KB)
+        - [~] **S1cofix** its SWE-2.1 round over `fbc0d9327` and the coA-2 sentences, running since 2026-12-06 in
+          `sk_cofix` (brief `.tmp/s1cofix.md`, log `.tmp/s1cofix.run.log`, findings `.tmp/s1cofix.findings.md`
+          there). Owed in its fixes whatever it finds: `deploy.rs`'s `Installed` docs still name `download/` alone,
+          though `promote_all` now installs into the output folder through it (the lead's own reading)
+      - [ ] **coB2** a second Neon round over `cofix`'s diff, owed only if the answer on coB-7 makes it real (then
+        5 accepted, two of reach (a))
+    - [~] **textures** `ftex` and `dds_convert` (about 290 KB, one round): its census of the DDS, FTEX and image
+      files on this PC (`.tmp/lead/tex_census.py`, log `tex_census.log`) ran 2026-12-06, its facts in the brief's
+      Settled. Round `tx` running since 2026-12-06 in `4cc-studio-temp/review_textures` (at `ee759fbb7`; brief
+      `.tmp/tx.md`, log `.tmp/tx.run.log`, report `.tmp/tx.report.md` there); then its reads counted
+      (`.tmp/lead/neon_reads.py`) and its rulings in `.tmp/lead/rulings_textures.md`
     - [ ] **models** `fmdl`, `pes_model` and `model_convert` (about 1 MB): model conversion
     - [ ] **upgrader** the Export upgrader (about 620 KB), covering `0.0.2-revdebt`'s poc fixes
     - [ ] **updater** `studio_core`'s `updater` (about 60 KB): the swap that replaces the installed app
