@@ -1205,8 +1205,8 @@ fn pes15_has_no_columns_for_what_it_does_not_store() {
             "premise: PES 21 has {stat}"
         );
     }
-    // A skill PES 15 lacks whose heading no other column spells (the
-    // Heading stat's column carries that name too).
+    // A skill PES 15 lacks whose heading no other column spells (PES 15
+    // calls the Heading stat Header, so the Heading skill's name is its own).
     let (missing, missing_name) = SKILLS
         .iter()
         .enumerate()
@@ -1224,7 +1224,7 @@ fn pes15_has_no_columns_for_what_it_does_not_store() {
         })
         .expect("a skill PES 15 lacks with a name of its own");
     assert_eq!(
-        missing_name, "Heel Trick",
+        missing_name, "Heading",
         "premise: the first missing skill named for no other column"
     );
     let path = fixture(PesVersion::Pes15, "squad_columns_15");

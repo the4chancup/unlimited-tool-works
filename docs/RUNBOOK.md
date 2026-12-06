@@ -461,7 +461,9 @@ moves aside to `.tmp/kept_saves/` first), and what may be the only copy of cup d
 about. A pointer into `.tmp/` in a document is a historical
 note, never kept current: what matters past its step is in the documents, and scratch is
 scratch. A folder's name being unique, a stale path still finds it (`.tmp/4_17/` is
-`.tmp/.old/phase_04/4_17/` now) through the Everything index. **A temporary folder outside the repository** (a git worktree for a review, a
+`.tmp/.old/phase_04/4_17/` now) through the Everything index. **A search of `.tmp/` names its folders**: the
+folder holds tens of gigabytes (saves and CPKs among them), so a recursive grep over the whole of it outruns the
+shell's two-minute timeout. A file found by name goes through the Everything index instead. **A temporary folder outside the repository** (a git worktree for a review, a
 side-lead, a release or in-game build) goes under `../4cc-studio-temp/<name>`, never loose beside
 the repository: the maintainer browses that folder, and seventeen `4cc-studio-*` siblings once
 buried the repository. **A slice's worktree and branch go once it is merged and its review

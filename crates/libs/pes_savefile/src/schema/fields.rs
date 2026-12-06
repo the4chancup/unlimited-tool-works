@@ -53,7 +53,7 @@ pub enum PlayerField {
     InjuryResistance,
     /// The basic settings were edited.
     EditedBasicSettings,
-    /// Body Control (Body Balance on PES 16).
+    /// Body Control (Body Balance on PES 15 and 16).
     BodyControl,
     /// Physical Contact.
     PhysicalContact,
