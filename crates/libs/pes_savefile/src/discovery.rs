@@ -188,7 +188,7 @@ mod tests {
             .join("save")
             .join("EDIT00000000");
         // PES 20 bought on Steam: the account folder is the 17-digit Steam
-        // ID64 (the maintainer's own), not an 18-digit Konami ID.
+        // ID64, not an 18-digit Konami ID.
         let p20 = konami
             .join("eFootball PES 2020")
             .join("76561199320748656")
@@ -200,7 +200,30 @@ mod tests {
             .join("444444444444444444")
             .join("save")
             .join("EDIT00000000");
-        for path in [&p15, &p16, &p17, &p18, &p19a, &p19b, &p19bad, &p20, &p21] {
+        // A save in the layout its version does not use, each ignored: the
+        // two layouts are alternatives, not a union.
+        let p17account = konami
+            .join("Pro Evolution Soccer 2017")
+            .join("555555555555555555")
+            .join("save")
+            .join("EDIT00000000");
+        let p19flat = konami
+            .join("PRO EVOLUTION SOCCER 2019")
+            .join("save")
+            .join("EDIT00000000");
+        for path in [
+            &p15,
+            &p16,
+            &p17,
+            &p18,
+            &p19a,
+            &p19b,
+            &p19bad,
+            &p20,
+            &p21,
+            &p17account,
+            &p19flat,
+        ] {
             std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
             std::fs::write(path, b"save").expect("seed");
         }

@@ -658,6 +658,8 @@ mod tests {
         assert_eq!(file.serial(), serial);
     }
 
+    /// The edited player and team are past the first of their records, so a
+    /// write loop that stops after its first entry fails.
     #[test]
     fn an_edit_round_trip_touches_only_the_edited_records() {
         let (mut file, bytes) = open(PesVersion::Pes17);
@@ -665,36 +667,46 @@ mod tests {
         let player_at = file
             .players()
             .iter()
-            .position(|p| p.id == 70101)
-            .expect("player 70101");
+            .position(|p| p.id == 70201)
+            .expect("player 70201");
         let team_at = file
             .teams()
             .iter()
-            .position(|t| t.id == 701)
-            .expect("team 701");
-        file.player_mut(70101).expect("player").basic.age = 33;
-        file.player_mut(70101).expect("player").name = "EDITED".to_string();
-        file.team_mut(701).expect("team").tactics.set_pieces.captain = 4;
-        let roster_number = file.team(701).expect("team").roster[0].number;
+            .position(|t| t.id == 702)
+            .expect("team 702");
+        assert!(
+            player_at > 0 && team_at > 0,
+            "premise: not the first records"
+        );
+        assert_ne!(file.player(70201).expect("player").basic.age, 33, "premise");
+        assert_ne!(
+            file.team(702).expect("team").tactics.set_pieces.captain,
+            4,
+            "premise"
+        );
+        file.player_mut(70201).expect("player").basic.age = 33;
+        file.player_mut(70201).expect("player").name = "EDITED".to_string();
+        file.team_mut(702).expect("team").tactics.set_pieces.captain = 4;
+        let roster_number = file.team(702).expect("team").roster[0].number;
         let roster_number = roster_number.wrapping_add(1) % 256;
-        file.team_mut(701).expect("team").roster[0].number = roster_number;
+        file.team_mut(702).expect("team").roster[0].number = roster_number;
 
         let out = file.to_bytes(&test_salt()).expect("the save writes");
         let back = EditFile::from_bytes(&out).expect("the save reopens");
-        let player = back.player(70101).expect("player");
+        let player = back.player(70201).expect("player");
         assert_eq!(player.basic.age, 33);
         assert_eq!(player.name, "EDITED");
-        let team = back.team(701).expect("team");
+        let team = back.team(702).expect("team");
         assert_eq!(team.tactics.set_pieces.captain, 4);
         assert_eq!(team.roster[0].number, roster_number);
         // Every other entry is unchanged.
         for (a, b) in file.players().iter().zip(back.players()) {
-            if a.id != 70101 {
+            if a.id != 70201 {
                 assert_eq!(a, b, "player {}", a.id);
             }
         }
         for (a, b) in file.teams().iter().zip(back.teams()) {
-            if a.id != 701 {
+            if a.id != 702 {
                 assert_eq!(a, b, "team {}", a.id);
             }
         }
@@ -735,11 +747,12 @@ mod tests {
     /// On PES 16 a player's appearance fields live in the separate
     /// appearance record `appearance_records` maps to by player id, an
     /// order that need not match the player records'. The fixture keeps
-    /// them in player order, so its first two appearance records are
+    /// them in player order, so its second and third appearance records are
     /// swapped (each starts with its player's id, which `from_bytes` maps
-    /// by). The payload diff must sit inside the edited player's record:
-    /// writing by player order would permute the records and still decode,
-    /// but move every diff.
+    /// by), which puts the edited player and his record past the first. The
+    /// payload diff must sit inside the edited player's record: writing by
+    /// player order would permute the records and still decode, but move
+    /// every diff.
     #[test]
     fn an_appearance_edit_lands_on_the_mapped_appearance_record() {
         let schema = schema_for(PesVersion::Pes16);
@@ -748,7 +761,7 @@ mod tests {
             .as_ref()
             .expect("PES 16's appearance section");
         let size = appearance.size;
-        let at = section.offset;
+        let at = section.offset + size;
         let mut container = fixture_container(PesVersion::Pes16);
         let (head, tail) = container.payload.split_at_mut(at + size);
         let (first, second) = (&mut head[at..], &mut tail[..size]);
@@ -764,6 +777,10 @@ mod tests {
             .find_map(|(i, &record)| (record != i).then_some(i))
             .expect("a player whose appearance index differs from his");
         assert_ne!(file.appearance_records[player_at], player_at);
+        assert!(
+            player_at > 0 && file.appearance_records[player_at] > 0,
+            "premise: neither the first player nor the first record"
+        );
         let player_id = file.players()[player_at].id;
         let neck_length = {
             let player = file.player_mut(player_id).expect("the player");
