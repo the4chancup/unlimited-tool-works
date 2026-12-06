@@ -56,9 +56,12 @@ One line per piece of work in flight; the items below hold the detail.
 - Neon's rounds (`NEON`): five ran 2026-12-06 and are ruled; none found a defect a real input reaches, so each
   loop ends. Their fix slices: `hairfix`, `cpkfix` and `leavegpfix` merged, `cpkfix`'s SWE-2.1 round
   (`S1cpkfix`) ruled and its fixes merged, and `statnamesfix` merged. The `extra` pass's second part,
-  the savefile crate (`savefile`): its first round read a quarter of the crate, so it goes on in six module
-  groups (`sfA` to `sfF`), and the one real defect it found, a placeholder player's imported names left hidden on
-  PES 2019, gets its fix slice (`savefilefix`).
+  the savefile crate (`savefile`): its first round read a quarter of the crate, so it goes on in module groups
+  (`sfA` to `sfG`). The one real defect it found, a placeholder player's imported names left hidden on PES 2019,
+  is fixed and merged (`savefilefix`), its in-game check waiting for the maintainer's word. Groups `sfA` to `sfD`
+  and `sfF` are ruled, their fixes merged or running; `sfE` (Team TOML) and `sfG` (the Save editor's import
+  sections and Appearance screen) are running. One question went to the maintainer (`sfF`'s squad file onto
+  another team).
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): PES 2018's
   in-game run was stopped before its import, since the maintainer needed OBS; in-game runs wait for their word.
 - The File explorer (`EXPLORER`): its first slice's draft is done; which of several CPKs holding a file the game reads
@@ -5465,7 +5468,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [~] 8.22b the `closest` context field on five codes (`plans/team_compiler/messages.md`
       "A failed name lookup names the nearest existing name") → verify: a test per code with a
       real misspelling (`fpc-on`, a shared folder one letter off), and one with nothing near.
-      - [~] **closest** the field, built on the branch `sk/closest` in `4cc-studio-temp/sk_squad_s3a`
+      - [~] **closest** the field, built on the branch `sk/closest` (now in `sk/findings`, worktree `4cc-studio-temp/sk_squad_s3b`)
         (`384a287dc`), which merges after release 0.0.3 is cut
         - [x] **S1closest** its first SWE-2.1 round: five accepted, fixed in `6767eedac`
         - [x] **S2closest** the second, which ends the SWE loop: four accepted, fixed in `343d71861` and merged
@@ -5518,7 +5521,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       warned
       - [x] **misplaced** a warning on a boots, glove or hand model that its name makes part of the
         hair (`boots2.fmdl`), built on the branch `sk/findings` (`5803d0aab`, worktree
-        `4cc-studio-temp/sk_squad_s2b`, started from `sk/closest`)
+        `4cc-studio-temp/sk_squad_s3b`, started from `sk/closest`)
       - [x] **nokits** a warning on a `Full` team export with no kits, on the same branch (`a83aabe31`)
       - [x] **S1findings** one SWE-2.1 round over both and over `parts`, which ends the SWE loop: three accepted, fixed in
         `c3022727c`. Then one Astra round, batched
@@ -5534,19 +5537,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `e2fabb881`. Then one Astra round, batched with the branches' others
     - [~] **8.22g** the first run picks the PES version last played (`plans/core/distribution.md`
       "Data location") → verify: ST-RUN-14, over a fake Documents tree. Drafted (`docs/prototypes/index.html`,
-      the settings file set to none). Built on the branch `sk/firstrun` (`f9a8efd9a`, worktree
-      `4cc-studio-temp/sk_squad_s3a`), compared with its draft in the built window
+      the settings file set to none). Built on the branch `sk/firstrun` (`f9a8efd9a`,
+      now in `sk/findings`, worktree `4cc-studio-temp/sk_squad_s3b`), compared with its draft in the built window
       - [x] **S1firstrun** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: two accepted, fixed in `4ace121a0`.
         Then one Astra round, batched with the other branches' after 0.0.3's
     - [ ] 8.22h the context the findings' texts need (P22, accepted 2026-10-26;
       `plans/team_compiler/messages.md` "A finding carries the context its text needs"),
       before the texts that read it → verify: a test per code reading the new field
       - [~] **context** the five findings an export's files give: which cause, which other folder, which
-        format, which names. Built (`634b4c787`) and merged into `sk/findings`, in `4cc-studio-temp/sk_squad_s2b`
+        format, which names. Built (`634b4c787`) and merged into `sk/findings`, in `4cc-studio-temp/sk_squad_s3b`
         - [x] **S1context** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: two accepted, fixed in
           `5b313fee1` and merged. Then the batched Astra round
       - [~] **aatfplayer** a `check-aatf` line names its player, built on the branch `sk/aatfplayer` (`43f10b52c`,
-        worktree `4cc-studio-temp/sk_squad_s2a`), which merges after 0.0.3's cut
+        now in `sk/findings`, worktree `4cc-studio-temp/sk_squad_s3b`), which merges after 0.0.3's cut
         - [x] **S1aatfplayer** 2026-12-04 one SWE-2.1 round over it, which ends the SWE loop: four accepted, fixed in
           `63e1cf92a`. Then the batched Astra round
       - [x] **parts** the three merge conflicts name the two models that disagree, and
@@ -8398,8 +8401,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   (dev-dependency) for the colour and weight checks
 - [~] **shirtnum** a team file import writes a shirt number past the target's range as the range's end,
   listed among its notes, in place of refusing the file (DECISIONS 2026-11-15 "A shirt number past the
-  target's range is clamped"). Built on the branch `sk/shirtnum` (`8020e2eb1`, worktree
-  `4cc-studio-temp/sk_squad_s2c`), which merges after 0.0.3's cut: `gbfg_vgl27.ted` imports into a PES 2017 save,
+  target's range is clamped"). Built on the branch `sk/shirtnum` (`8020e2eb1`,
+  now in `sk/findings`, worktree `4cc-studio-temp/sk_squad_s3b`), which merges after 0.0.3's cut: `gbfg_vgl27.ted` imports into a PES 2017 save,
   its 420 and 450 written as 255
   - [x] **S1shirtnum** 2026-12-04 its SWE-2.1 round, which ends the SWE loop: three accepted, fixed in `633aef440`. Then
     the batched Astra round
@@ -8434,8 +8437,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   pass below: `save_editor` `view/mod.rs` (1,672 lines), `view/interchange.rs` (1,484),
   `team_widgets` `pitch/mod.rs` (1,600) and `tactics/mod.rs` (1,292)
 - [~] **rulesundo** the Ruleset editor's undo merges a run of steps to one value as the Save editor's does
-  (`plans/ruleset_editor.md`, the undo paragraph). Built on the branch `sk/rulesundo` (`db2836d67`, worktree
-  `4cc-studio-temp/sk_squad_s3a`), which merges after 0.0.3's cut
+  (`plans/ruleset_editor.md`, the undo paragraph). Built on the branch `sk/rulesundo` (`db2836d67`,
+  now in `sk/findings`, worktree `4cc-studio-temp/sk_squad_s3b`), which merges after 0.0.3's cut
   - [x] **S1rules** 2026-12-04 one SWE-2.1 round over it and over `ruleslines`, which ends the SWE loop: two accepted, fixed in
     `7741bb94d`, where a save also ends the run, as in the Save editor. Then the batched Astra round
 - [x] mutfast (2026-11-19, `7feea20c`, `aa9928dd`): mutation runs test each mutant with
@@ -8654,14 +8657,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       context near 231K tokens) and listed every file clean, six that do not exist among them, so the part is
       read again in module groups, each a fresh Neon round whose reads are counted before its ruling
       (`.tmp/lead/neon_reads.py <events.json> <crate src>`), its brief naming this round's rulings:
-      - [ ] **savefilefix** N1savefile-1 and -5: a changed name or shirt name sets the edited-player flag (plan
+      - [~] **savefilefix** N1savefile-1 and -5: a changed name or shirt name sets the edited-player flag (plan
         "A written player name shows", DECISIONS 2026-12-06), and `TeamToml::apply`'s doc on the roster; one slice
-        on SWE-2 Flash, then its SWE-2.1 subloop; the spec's `model.md` 758-760 sentence changes at its merge.
-        Briefed: `4cc-studio-temp/sk_savefilefix` (branch `sk/savefilefix` at `d37072dcc`), brief
-        `.tmp/brief_savefilefix.md` there; running since 2026-12-06, once `k5d`'s run was stopped (log
-        `.tmp/brief_savefilefix.run.log` there); then its diff reviewed, its checks rerun, the merge, and once the
-        maintainer lifts the in-game stop, PES 2019's Edit mode showing the names of an Aesthetics-only import
-        with the fix (the first in-game run after the stop, ahead of `k5d`)
+        on SWE-2 Flash, landed with one lead fix (`19bb19fd4`, merge `d86614eb3`): the brief missed a journal test
+        the new flag line changes, which the lead updated (a wrong version, the flag never set, red on it). Five
+        wrong versions red by `perturb_check.py`; `pes_savefile` 472, `save_editor` 1,284 and `export_upgrader`
+        tests, clippy and fmt passed. The spec's `model.md` says what an import does with the flag. Owed: once the
+        maintainer lifts the in-game stop, PES 2019's Edit mode showing the names of an Aesthetics-only import with
+        the fix (the first in-game run after the stop, ahead of `k5d`)
+        - [~] **S1savefilefix** its SWE-2.1 round over `19bb19fd4`: running since 2026-12-06, brief
+          `.tmp/s1savefilefix.md` in `sk_savefilefix`, findings `s1savefilefix.findings.md` there; ruled in
+          `.tmp/lead/rulings_savefile.md`
       - [x] **sfA** `container/`, `codec/`, `file.rs`, `discovery.rs`, `portrait.rs`, `lib.rs`, `fixtures.rs`,
         `test_support.rs` (about 210 KB): brief `.tmp/sfA.md` in `4cc-studio-temp/review_savefile` (moved to
         `d37072dcc`), which the later groups' briefs copy, changing the title, the group sentence and the file list.
@@ -8671,31 +8677,49 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **sfB** `schema/` (about 240 KB, mostly per-version tables), brief `.tmp/sfB.md` there. Ruled
         2026-12-06: every file read; 3 of 5 accepted, none of reach (a), so its loop ends (three untested arms of
         `TacticsSchema::has`, a doc naming the wrong field, a `pub` constant no other crate uses)
-      - [~] **sfabfix** the six accepted concerns of `sfA` and `sfB`, one slice on SWE-2 Flash, landed first time
+      - [x] **sfabfix** the six accepted concerns of `sfA` and `sfB`, one slice on SWE-2 Flash, landed first time
         (`53c692e59`, merge `821bcb09a`, brief `4cc-studio-temp/sk_sfabfix/.tmp/brief_sfabfix.md`). The sidekick
         found the brief's PES 16 test passed on its own named wrong version (records written in player order
         still decode) and added a check of where the bytes land; the lead made the record swap unconditional (the
         fixture keeps player order). Ten wrong versions red by `perturb_check.py` on the lead's tree; `pes_savefile`
         468 and `save_editor` 1,283 tests, clippy and fmt passed
-        - [ ] **S1sfabfix** its SWE-2.1 round over `53c692e59` (the `extra` pass's subloop for a fix slice)
+        - [x] **S1sfabfix** its SWE-2.1 round over `53c692e59` (the `extra` pass's subloop for a fix slice),
+          ruled 2026-12-06 (`.tmp/lead/rulings_savefile.md`): 3 of 3 accepted, none of reach (a), so the subloop
+          ends: two tests edit the first team or player of a loop, and the discovery test has no save in the
+          layout a version does not use
+          - [ ] **S1sfabfix/fix** the lead's three test fixes, each wrong version seen red, on `sk/sfabfix`, then
+            merged; owes no round. Waits for a cargo slot
       - [x] **sfC** `model/` and `ops/` (about 300 KB), brief `.tmp/sfC.md` in `review_savefile`. Ruled 2026-12-06:
         every file read; 5 of 7 accepted, none of reach (a), so its loop ends (four tests that pass on wrong code,
         and the spec calling `catching` PES 15's alone, fixed by the lead in `spec/pes_savefile/model.md`)
       - [x] **sfD** `settings_toml/` with its tests (about 325 KB), brief `.tmp/sfD.md` there. Ruled 2026-12-06:
         every file read; 7 of 11 accepted, none of reach (a), so its loop ends (three tests that pass on wrong
         code, three wrong doc lines, a key table copying one literal per face slider)
-      - [ ] **sfcfix** `sfC`'s four test fixes, one slice on SWE-2 Flash, then its SWE-2.1 subloop: running since
-        2026-12-06 in `4cc-studio-temp/sk_sfcfix` (branch `sk/sfcfix` at `5f1dfd6a7`, brief `.tmp/brief_sfcfix.md`)
-      - [ ] **sfdfix** `sfD`'s seven fixes, the same way: briefed in `4cc-studio-temp/sk_sfdfix` (branch `sk/sfdfix` at
-        `5f1dfd6a7`, brief `.tmp/brief_sfdfix.md`), launches when a cargo slot frees (`--allow
-        crates/libs/pes_savefile/src/settings_toml/`)
-      - [ ] **sfE** `interchange/team_toml/` with its tests (about 320 KB), and the debt's Save editor files: briefed
-        from `sfC.md` once `savefilefix` merges, its worktree moved to the merge, since that slice changes
-        `team_toml/player/`
-      - [ ] **sfF** `interchange/` `texport`, `legacy`, `aesthetics_patch` with their goldens and tests (about
-        260 KB): briefed (`.tmp/sfF.md` in `review_savefile`), launches when `sfC` or `sfD` ends
-      The first brief had Neon read `b222d710`'s Appearance screen only for what reaches the crate, so its layout
-      stays owed under `0.0.2-revdebt`'s item unless `sfE`'s report shows it read
+      - [~] **sfcfix** `sfC`'s four test fixes, one slice on SWE-2 Flash, landed first time (`e2112c0dd`, merge
+        `fa3b7ddc7`); the brief's count of the abilities the weights read was wrong (19, not 23), which the
+        sidekick's sweep corrected. Eight wrong versions red by `perturb_check.py`; `pes_savefile` 470 and
+        `save_editor` 1,283 tests, clippy and fmt passed
+        - [~] **S1sfcfix** its SWE-2.1 round over `e2112c0dd`: running since 2026-12-06, brief `.tmp/s1sfcfix.md` in
+          `sk_sfcfix`, findings `s1sfcfix.findings.md` there
+      - [~] **sfdfix** `sfD`'s seven fixes, the same way: running since 2026-12-06 in `4cc-studio-temp/sk_sfdfix`
+        (branch `sk/sfdfix` at `5f1dfd6a7`, brief `.tmp/brief_sfdfix.md`, log `.tmp/brief_sfdfix.run.log` there)
+      - [~] **sfE** `interchange/team_toml/` with its tests (about 330 KB): running since 2026-12-06, brief
+        `.tmp/sfE.md` in `review_savefile` (moved to `fa3b7ddc7`), log `.tmp/sfE.run.log` there; its Settled says
+        what a colour code is (sfC-5's gap). Its reads are counted by `neon_reads.py` before the ruling
+      - [~] **sfG** the debt's Save editor files (about 230 KB: `session/import_sections.rs`, `player_ops.rs`, the
+        Appearance screen and its tests, two help pages), with `fb42b800`, `3667be9b` and `b222d710`'s Save editor
+        diffs as the focus: split from `sfE` to keep each round's reading whole. Running since 2026-12-06, brief
+        `.tmp/sfG.md` in `review_savefile`, log `.tmp/sfG.run.log` there
+      - [x] **sfF** `interchange/` `texport`, `legacy`, `aesthetics_patch` with their goldens and tests (about
+        260 KB), brief `.tmp/sfF.md` in `review_savefile`. Ruled 2026-12-06: every file read; 5 of 8 accepted, none
+        of reach (a), so its loop ends (four tests that pass on wrong code, a member-facing error naming 4ccEditor);
+        sfF-1 parked on `docs/maintainer/questions.html` "A squad file imported onto another team": a `.4ccs` imported onto
+        another team makes its players copy the source team's faces, as 4ccEditor's import does
+      - [~] **sffix** `sfF`'s accepted fixes (sfF-2 to sfF-7), one slice on SWE-2 Flash, then its SWE-2.1 subloop:
+        running since 2026-12-06 in `4cc-studio-temp/sk_sffix` (branch `sk/sffix` at `5c7ff03a0`, brief
+        `.tmp/brief_sffix.md`, log `.tmp/brief_sffix.run.log` there)
+      The first brief had Neon read `b222d710`'s Appearance screen only for what reaches the crate; `sfG` reads it
+      whole, and its look is checked by captures, not by review
     - [ ] **compile-out** the Compiler's `output`, `compile` and `bins` (about 450 KB): what reaches the CPK and the
       install
     - [ ] **textures** `ftex` and `dds_convert` (about 280 KB)
@@ -8743,6 +8767,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `sk/firstrun`, `sk/rulesundo`, `sk/music`, and `sk/aatfplayer` with `sk/aatflist` (one surface, about 175 new lines).
     `sk/pitch` and `sk/portraits` change one file from different bases: the later of their two rounds asks whether both
     still work once merged
+  - [~] **HELDA1/one** the squad slices' five worktrees made one (the maintainer, 2026-12-06): `sk/firstrun`,
+    `sk/aatfplayer`, `sk/shirtnum` and `sk/rulesundo`, built in them, are merged into `sk/findings` (merges
+    `d26954c00` to `8ecc2f3cb`; one plan-text conflict kept the held branch's wording plus main's later sentence),
+    and the four worktrees other than `sk_squad_s3b` are removed, their branches kept (C: from 46 to 124 GB free).
+    The rounds above still read each slice's own range. Owed: the workspace tests on the merged `sk/findings`, once
+    a cargo slot frees
   - Before the held branches merge, `.tmp/lead/held_id_clash.py` lists any scenario ID that two unrelated ones add. On
     2026-12-05 it found none left once `sk/cttarget`'s SE-GUI-110, which `sk/pitch` also took, became 112 (`149c45a0a`)
 

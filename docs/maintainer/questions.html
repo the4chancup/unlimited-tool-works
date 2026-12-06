@@ -211,6 +211,31 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<h2>The Save editor's imports</h2>
+
+<section class="entry" id="squad-file-other-team">
+  <h3>A squad file imported onto another team</h3>
+  <p class="from">From: worklog NEON, the savefile review's sfF-1</p>
+  <p>A 4ccEditor squad file (<code>.4ccs</code>) holds, for each player, the id of the player
+  whose face and hair he copies. A player who copies nobody holds his own id there, and that id
+  carries his team's number: in a file exported from team 713, it is 713 followed by his slot.</p>
+  <p>Imported back onto team 713, in any save, those ids are the players' own again, so nothing
+  changes. Imported onto another team, say 714, every player who copied nobody is set to copy a
+  team 713 player, and PES 2021 shows that player's face over his own. 4ccEditor's import does
+  the same (its "Data fix" menu clears such copies afterwards). The Save editor lets you pick
+  any team to import onto.</p>
+  <p class="ask">Is a squad file ever imported onto a team other than the one it was exported
+  from?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="own team only"><b>No: a squad file always goes back onto its own team</b></label>
+    <label class="opt"><input type="radio" value="sometimes another team"><b>Yes, sometimes</b>
+      <div class="note">Say below when, if you know (a cup whose save gives the team another
+      number, for example).</div></label>
+    <label class="opt"><input type="radio" value="not known"><b>I don't know</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <div class="picks">
   <button id="copy">Copy my answers</button>
   <button id="clear">Clear my answers</button>

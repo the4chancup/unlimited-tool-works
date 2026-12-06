@@ -756,8 +756,10 @@ Friendlies save every filled team holds `player` on all 23 players and the gamep
 nearly all, and every placeholder team holds none.
 
 The Save editor sets `player` when a member types a name or a shirt name, as 4ccEditor does. An
-import (Team TOML, legacy) writes the file's flags as they are, so a hand-renamed TOML with
-`edit_flags.player = false` stays PLACEHOLDER in game. Other versions are unmeasured.
+import (a Team TOML, or a Texport or legacy file read as one) sets it too when it changes a
+player's name or shirt name, whatever the file's own `player` flag says; with the names equal it
+leaves the flag as it is, and a player section with no name key writes the file's flag as it
+stands. Other versions are unmeasured.
 
 PES 2019's own Texport import sets the face, physique and strip flags on every player of the
 team it writes, though the file carries them clear (2026-12-05). The aesthetics patch leaves
