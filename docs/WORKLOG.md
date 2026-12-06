@@ -54,8 +54,8 @@ One line per piece of work in flight; the items below hold the detail.
   mutant's fix (`SURV1205`); Neon's round `N1hair` is ruled (6 accepted) and its fixes merged (`hairfix`);
   Astra's loop waits on the maintainer's choice of route.
 - Neon's rounds (`NEON`): five ran 2026-12-06 and are ruled; none found a defect a real input reaches, so each
-  loop ends. Their fix slices: `hairfix` and `cpkfix` merged (`cpkfix`'s SWE-2.1 round, `S1cpkfix`, next),
-  `leavegpfix` and `statnamesfix` running. Next, the `extra` pass's second part (`savefile`).
+  loop ends. Their fix slices: `hairfix`, `cpkfix` and `leavegpfix` merged, `cpkfix`'s SWE-2.1 round
+  (`S1cpkfix`) and `statnamesfix` running. Next, the `extra` pass's second part (`savefile`).
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): the PES 2018 file
   is being made, its in-game run waiting for no cargo job to run.
 - The File explorer (`EXPLORER`): its first slice's draft is done; which of several CPKs holding a file the game reads
@@ -1924,7 +1924,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       - [~] **try** a build for the maintainer to try the screen on, with a card on the tasks page that asks for
         the small changes they have in mind (`maintainer/tasks.html#squad-screen`): waits on the maintainer.
         The build is `tasks_build/UTW-1d424454.exe` since 2026-12-06
-      - [~] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
+      - [x] **leavegp** found by the maintainer on that build (2026-12-06): Gameplan pressed on Squad showed Stats,
         the team's first player selected. `squad::show` draws the title's toggle, then the table in the same
         frame, whose selection sync (`squad/grid.rs`, a team's row giving way to the active cell's player) undid
         the team Gameplan had selected. Fix: `squad::show` stops after the title once Squad is left, writing the
@@ -1939,9 +1939,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         from Gameplan; `211aeb5b8`), so the SWE loop ends. Neon's round `N1leavegp` ruled 2026-12-06 (same file):
         3 of 5 accepted, all tests that started on the page and the player they then asserted, none of reach (a),
         so the reviews end; a pick list left open off Squad was rejected, since egui drops a popup nobody draws
-        - [~] **leavegpfix** the three test fixes, one slice on SWE-2 Flash (`4cc-studio-temp/sk_leavegpfix`, branch
-          `sk/leavegpfix` at `ad29489d7`, brief `.tmp/brief_leavegpfix.md` there, log
-          `.tmp/brief_leavegpfix.run.log`), running; its fixes owe no round
+        - [x] **leavegpfix** the three test fixes, one slice on SWE-2 Flash, landed first time (`a6d9f01d6`, merge
+          `3e9e65434`): every segment pressed from every other asserts its row, red on four wrong versions. Its one
+          contradiction accepted: Squad entered from Gameplan's row keeps the active cell on the table's first row,
+          as the draft does (`save_editor.js`, the `SQ.follow` block)
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
@@ -8614,9 +8615,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         ten wrong versions, each red by `perturb_check.py`; the CRILAYLA error tests build their streams in the test
       - [~] **S1cpkfix** its SWE-2.1 round over `ec4ae570c` (the `extra` pass's subloop for a fix slice): brief
         `.tmp/s1cpkfix.md` in `4cc-studio-temp/sk_cpkfix`, findings `.tmp/s1cpkfix.findings.md` there, running
-    - [ ] **savefile** `pes_savefile` whole (about 1.2 MB): the save's bytes, encryption and checksums, every field's
-      place per game version, the aesthetics patch and the interchange file, covering `0.0.2-revdebt`'s "interchange and
-      export settings"
+    - [ ] **savefile** `pes_savefile` whole (about 1.6 MB with its tests): the save's bytes, encryption and
+      checksums, every field's place per game version, the aesthetics patch and the interchange file, covering
+      `0.0.2-revdebt`'s "interchange and export settings" (its commits `fb42b800`, `7b2e9ea2`, `3667be9b`, `b222d710`
+      named as a focus). Next to brief: read `docs/spec/pes_savefile/` (`README.md`, `codec.md`, `container.md`,
+      `model.md`, `operations.md`, `verification.md`) for the variants the reader accepts, then a census of the saves
+      and interchange files on this PC (`.tmp/lead/cpk_census.py` is the shape) whose counts go under the brief's
+      Settled; a worktree at main's HEAD; the brief names no command (Neon)
     - [ ] **compile-out** the Compiler's `output`, `compile` and `bins` (about 450 KB): what reaches the CPK and the
       install
     - [ ] **textures** `ftex` and `dds_convert` (about 280 KB)
