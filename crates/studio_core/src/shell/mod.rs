@@ -882,13 +882,23 @@ impl eframe::App for StudioApp {
         // path, `ShellRequest::Close` coming back as a close request, so no second path
         // exists. A CLI-only tool is never asked:
         // it can never become the active view, so it could never show its prompt.
+        // A close no tool holds goes through after this frame, and hides the window first:
+        // eframe applies the frame's commands, then drops the drawing surface before the
+        // window, and in between Windows shows what lies under it, never painted and white
+        // on either theme.
         let cli_only = self.cli_only;
-        if egui_ctx.input(|input| input.viewport().close_requested())
-            && let Some(index) = self
-                .tools
-                .iter_mut()
-                .position(|tool| !cli_only.contains(&tool.id()) && tool.hold_close())
-        {
+        let closing = egui_ctx.input(|input| input.viewport().close_requested());
+        let holder = closing
+            .then(|| {
+                self.tools
+                    .iter_mut()
+                    .position(|tool| !cli_only.contains(&tool.id()) && tool.hold_close())
+            })
+            .flatten();
+        if closing && holder.is_none() {
+            egui_ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+        }
+        if let Some(index) = holder {
             egui_ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.set_active(index);
             // The holder's prompt decides; no shell modal (the settings menu, the About
@@ -1353,7 +1363,7 @@ mod tests {
         );
     }
 
-    // ST-RUN-05
+    // ST-RUN-05, ST-RUN-15
     #[test]
     fn a_close_is_held_by_the_first_tool_with_unsaved_work_then_the_next() {
         let dir = TestDir::new("close_unsaved");
@@ -1369,6 +1379,11 @@ mod tests {
         assert!(
             out.commands.contains(&egui::ViewportCommand::CancelClose),
             "the window stays while a tool holds the close"
+        );
+        assert!(
+            !out.commands
+                .contains(&egui::ViewportCommand::Visible(false)),
+            "a held close leaves the window shown"
         );
         assert_eq!(app.active, 0, "A's prompt is the active view");
         assert_eq!(
@@ -1662,6 +1677,7 @@ mod tests {
         );
     }
 
+    // ST-RUN-15
     #[test]
     fn a_close_no_tool_holds_goes_through() {
         let egui_ctx = test_context();
@@ -1676,6 +1692,11 @@ mod tests {
         assert!(
             !out.commands.contains(&egui::ViewportCommand::CancelClose),
             "nothing held: no cancel"
+        );
+        assert!(
+            out.commands
+                .contains(&egui::ViewportCommand::Visible(false)),
+            "the window hidden before eframe drops its surface"
         );
         assert_eq!(
             (calls[0].holds(), calls[1].holds()),

@@ -1464,6 +1464,11 @@ The prompt offers these two because an exit cannot discard the run's staging as 
 does, and a run killed while writing leaves a torn output (an upgrade's half-written folder
 then blocks the next run, EU-CLI-05) (ST-RUN-05, ST-RUN-06, TC-GUI-23, EU-GUI-07).
 
+A close no tool holds hides the window on the frame it goes through. eframe drops the window's
+drawing surface before the window itself, and in between Windows shows what lies under that
+surface, never painted and white on either theme; hidden first, the window shows nothing as it
+goes (ST-RUN-15).
+
 ### Browser deployment: Studio Web
 
 What exists of this is in `spec/core/gui.md` "Browser deployment: Studio Web".
@@ -2065,6 +2070,11 @@ ST-RUN-05   GIVEN two stub tools each reporting unsaved work, a third tool's vie
                  THEN the window stays and no further prompt shows; GIVEN a menu open over
                  the view when the close is asked THEN it is closed on that frame, so
                  nothing covers the prompt
+ST-RUN-15   GIVEN two stub tools, neither reporting unsaved work or a run
+            WHEN the window's close is requested
+            THEN the frame hides the window and does not cancel the close; GIVEN a stub
+                 reporting unsaved work THEN the frame cancels the close and leaves the
+                 window shown
 ST-RUN-06   GIVEN a stub tool reporting a run in flight, another tool's view active
             WHEN the window's close is requested
             THEN the window stays and the stub's view is active with its prompt; WHEN it
