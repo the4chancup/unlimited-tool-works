@@ -109,3 +109,36 @@ fn table_of(table: &toml::Table, name: &str) -> anyhow::Result<BTreeMap<u16, Str
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::*;
+
+    #[test]
+    fn a_record_with_both_tables_round_trips_through_write_and_read() {
+        let record = SharedIds {
+            boots: BTreeMap::from([(644, "adidas".to_owned()), (645, "Crocs".to_owned())]),
+            gloves: BTreeMap::from([(646, "Birk".to_owned()), (647, "Grip".to_owned())]),
+        };
+
+        let read = SharedIds::read(&record.write()).unwrap();
+
+        assert_eq!(read, record);
+    }
+
+    #[test]
+    fn read_refuses_a_key_that_is_not_a_shared_id_and_a_value_that_is_not_a_folder_name() {
+        let not_an_id = SharedIds::read(b"[boots]\nadidas = \"Crocs\"\n").unwrap_err();
+        assert!(
+            format!("{not_an_id:#}").contains("is not a shared ID"),
+            "{not_an_id:#}"
+        );
+        let not_a_folder = SharedIds::read(b"[gloves]\n1 = 5\n").unwrap_err();
+        assert!(
+            format!("{not_a_folder:#}").contains("is not a folder name"),
+            "{not_a_folder:#}"
+        );
+    }
+}

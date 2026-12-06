@@ -414,6 +414,17 @@ mod tests {
         let codes: Vec<&str> = messages.iter().map(|(code, _)| code.as_str()).collect();
         assert_eq!(codes, ["savefile_written"]);
         assert_ne!(fs::read(&save).unwrap(), before, "the save is written");
+        // The written save holds the patch's player, not only different bytes: the same
+        // patch applied to the fixture's own player, through the same round trip, is the
+        // expected entry.
+        let written = EditFile::load(&save).unwrap();
+        let mut expected =
+            EditFile::from_bytes(&pes_savefile::fixture_save(PesVersion::Pes21)).unwrap();
+        patch.apply(&mut expected).unwrap();
+        let expected_path = temp.path().join("expected");
+        expected.save(&expected_path).unwrap();
+        let expected = EditFile::load(&expected_path).unwrap();
+        assert_eq!(written.player(71405), expected.player(71405));
     }
 
     #[test]

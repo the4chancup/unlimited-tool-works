@@ -462,9 +462,10 @@ pub(crate) enum DeployFailure {
     /// A copy to `{name}.cpk.partial` failed: the folder denies writes
     /// (`deploy_target_unwritable`).
     Copy(io::Error),
-    /// A rename failed, of `cpk`'s `.partial` over its old CPK, or (when the run writes
-    /// several CPKs) of its old CPK aside to `.cpk.old` or of its `.partial` into place: the
-    /// old CPK is in use, by PES most likely (`old_cpk_locked`).
+    /// A rename failed: `install_all` moves every old CPK aside to `.cpk.old` before any
+    /// `.partial` goes in, one CPK or several, so `cpk`'s failure is its old CPK's move
+    /// aside or its `.partial`'s rename into place — the old CPK is in use, by PES most
+    /// likely (`old_cpk_locked`).
     Rename { cpk: CpkStem, error: io::Error },
 }
 
@@ -520,42 +521,48 @@ pub(crate) fn deploy(
     install_all(download, cpks, &names, &partials)
 }
 
-/// Renames the copied `partials` of the CPKs `cpks` (file `names`) into place in `download`,
-/// all of them or none: each old CPK there is moved aside to `<name>.cpk.old`, then each
-/// `.partial` renamed to its name. The old CPKs stay aside in the
-/// returned `Installed` until the run commits or rolls back. A rename that fails undoes the
-/// ones made (`undo`) and is the `Rename` failure naming its CPK.
+/// Renames the run's new CPKs `incoming` into place in `folder` as the file `names` of the
+/// CPKs `cpks`, all of them or none: `deploy` passes the `.partial` copies it made in
+/// `download`, `promote_all` the staged CPKs for `output`. Each old CPK in `folder` is moved
+/// aside to `<name>.cpk.old` first, then each `incoming` renamed to its name; the old CPKs
+/// stay aside in the returned `Installed` until the run commits or rolls back. A rename that
+/// fails undoes the ones made (`undo`) and is the `Rename` failure naming its CPK.
 fn install_all(
-    download: &Path,
+    folder: &Path,
     cpks: &[CpkStem],
     names: &[String],
-    partials: &[PathBuf],
+    incoming: &[PathBuf],
 ) -> Result<Installed, DeployFailure> {
-    let installed: Vec<PathBuf> = names.iter().map(|name| download.join(name)).collect();
+    let installed: Vec<PathBuf> = names.iter().map(|name| folder.join(name)).collect();
     let asides: Vec<PathBuf> = names
         .iter()
-        .map(|name| download.join(format!("{name}.old")))
+        .map(|name| folder.join(format!("{name}.old")))
         .collect();
     // A `.old` a killed run left needs no removal: the rename aside replaces it (std's
     // Windows rename replaces an existing file), and this run's commit removes the new one.
-    // The old CPKs move aside before any new one goes in: renaming each `.partial` over its
+    // The old CPKs move aside before any new one goes in: renaming each `incoming` over its
     // old CPK could not be undone once a later rename failed, the old CPKs being gone, while
     // a CPK moved aside can still be moved back.
     let mut moved: Vec<(PathBuf, PathBuf)> = Vec::new();
     for (index, cpk) in cpks.iter().enumerate() {
+        // A folder where the CPK goes is no old CPK to move aside: it stays, and the rename
+        // into place below fails on it, so the run fails and keeps the folder.
+        if installed[index].is_dir() {
+            continue;
+        }
         match fs::rename(&installed[index], &asides[index]) {
             Ok(()) => moved.push((asides[index].clone(), installed[index].clone())),
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
             Err(error) => {
-                undo(&[], &moved, partials);
+                undo(&[], &moved, incoming);
                 let cpk = cpk.clone();
                 return Err(DeployFailure::Rename { cpk, error });
             }
         }
     }
     for (index, cpk) in cpks.iter().enumerate() {
-        if let Err(error) = fs::rename(&partials[index], &installed[index]) {
-            undo(&installed[..index], &moved, &partials[index..]);
+        if let Err(error) = fs::rename(&incoming[index], &installed[index]) {
+            undo(&installed[..index], &moved, &incoming[index..]);
             let cpk = cpk.clone();
             return Err(DeployFailure::Rename { cpk, error });
         }
@@ -566,18 +573,20 @@ fn install_all(
     })
 }
 
-/// Puts `download/` back as `install_all` found it, after a rename failed or the run rolled
-/// its deployment back: the new CPKs `placed` removed, then each old CPK `moved` aside (its
-/// `.old` path, its own) moved back, then the `partials` left removed. A failure is logged,
-/// not returned: the failure reported is the one that started the undo.
-fn undo(placed: &[PathBuf], moved: &[(PathBuf, PathBuf)], partials: &[PathBuf]) {
+/// Puts `folder` back as `install_all` found it, after a rename failed or the run rolled its
+/// installation back: the new CPKs `placed` removed, then each old CPK `moved` aside (its
+/// `.old` path, its own) moved back, then the `incoming` sources not yet renamed removed — a
+/// deployment's `.partial` copies, or a promotion's staged CPKs, which the run's staging drop
+/// removes anyway. A failure is logged, not returned: the failure reported is the one that
+/// started the undo.
+fn undo(placed: &[PathBuf], moved: &[(PathBuf, PathBuf)], incoming: &[PathBuf]) {
     remove_all(placed);
     for (aside, installed) in moved {
         if let Err(error) = fs::rename(aside, installed) {
             log::debug!("{}: not moved back: {error}", aside.display());
         }
     }
-    remove_all(partials);
+    remove_all(incoming);
 }
 
 /// Removes each of `files`, logging a failure.
@@ -594,18 +603,29 @@ fn remove_logged(file: &Path) {
     }
 }
 
-/// Moves the CPK staged in `staging` to `<output>/<cpk_stem>.cpk`, replacing a previous one.
-/// The rename stays on one volume, so the final path holds either the previous CPK or the
-/// whole new one, never part of it. Returns the promoted path.
-pub(crate) fn promote(
+/// Moves every CPK staged in `staging` to `<output>/<cpk_stem>.cpk`, all of them or none,
+/// through `install_all` as `deploy` does in `download/` (the staging folder sits in `output`,
+/// so each move is a rename). A failed rename puts `output` back as it was and is the error
+/// `cannot replace <path> with the new CPK`, naming the CPK whose rename failed. Returns the
+/// promoted paths in `cpks`' order.
+pub(crate) fn promote_all(
     staging: &Staging,
     output: &Path,
-    cpk_stem: &CpkStem,
-) -> anyhow::Result<PathBuf> {
-    let name = cpk_file_name(cpk_stem);
-    let promoted = output.join(&name);
-    fs::rename(staging.folder.join(&name), &promoted)
-        .with_context(|| format!("cannot replace {} with the new CPK", promoted.display()))?;
+    cpks: &[CpkStem],
+) -> anyhow::Result<Vec<PathBuf>> {
+    let names: Vec<String> = cpks.iter().map(cpk_file_name).collect();
+    let incoming: Vec<PathBuf> = names.iter().map(|name| staging.folder.join(name)).collect();
+    let installed = install_all(output, cpks, &names, &incoming).map_err(|failure| {
+        let DeployFailure::Rename { cpk, error } = failure else {
+            unreachable!("promote_all copies nothing: install_all fails on renames alone")
+        };
+        anyhow::Error::new(error).context(format!(
+            "cannot replace {} with the new CPK",
+            output.join(cpk_file_name(&cpk)).display()
+        ))
+    })?;
+    let promoted = installed.placed.clone();
+    installed.commit();
     Ok(promoted)
 }
 
@@ -1429,19 +1449,65 @@ mod tests {
         assert_eq!(contents(&download), before);
     }
 
-    #[test]
-    fn promotion_replaces_the_previous_cpk_and_the_staging_goes_with_the_run() {
-        let temp = scratch("promote");
-        let output = temp.path();
-        let stem = CpkStem::new("cup").unwrap();
-        let staging = staged_cpk(output, b"new");
-        fs::write(output.join("cup.cpk"), "previous").unwrap();
+    /// A staging under `output` holding `bins.cpk` and `part.cpk`, and an `output` already
+    /// holding an older copy of each.
+    fn staged_and_previous(output: &Path) -> Staging {
+        fs::write(output.join("bins.cpk"), "old bins").unwrap();
+        fs::write(output.join("part.cpk"), "old part").unwrap();
+        staged_cpks(output, &["bins", "part"])
+    }
 
-        let promoted = promote(&staging, output, &stem).unwrap();
+    #[cfg(windows)]
+    #[test]
+    fn a_previous_cpk_held_open_fails_the_promotion_and_every_cpk_keeps_its_old_bytes() {
+        use std::os::windows::fs::OpenOptionsExt;
+        /// `FILE_SHARE_READ` alone: the file may be read but not replaced while it is open.
+        const FILE_SHARE_READ: u32 = 1;
+
+        let temp = scratch("promote_all_held");
+        let output = temp.path();
+        let staging = staged_and_previous(output);
+        // A CPK viewer on the previous build holds the second CPK open.
+        let held_open = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(FILE_SHARE_READ)
+            .open(output.join("part.cpk"))
+            .unwrap();
+
+        let error = promote_all(&staging, output, &stems(&["bins", "part"])).unwrap_err();
+
+        drop(held_open);
+        assert_eq!(
+            error.to_string(),
+            format!(
+                "cannot replace {} with the new CPK",
+                output.join("part.cpk").display()
+            )
+        );
+        assert_eq!(fs::read(output.join("bins.cpk")).unwrap(), b"old bins");
+        assert_eq!(fs::read(output.join("part.cpk")).unwrap(), b"old part");
+    }
+
+    #[test]
+    fn every_staged_cpk_is_promoted_and_no_old_is_left() {
+        let temp = scratch("promote_all");
+        let output = temp.path();
+        let staging = staged_and_previous(output);
+
+        let promoted = promote_all(&staging, output, &stems(&["bins", "part"])).unwrap();
         drop(staging);
 
-        assert_eq!(promoted, output.join("cup.cpk"));
-        assert_eq!(fs::read(&promoted).unwrap(), b"new");
+        assert_eq!(promoted, [output.join("bins.cpk"), output.join("part.cpk")]);
+        assert_eq!(fs::read(output.join("bins.cpk")).unwrap(), b"new bins");
+        assert_eq!(fs::read(output.join("part.cpk")).unwrap(), b"new part");
+        assert!(
+            fs::read_dir(output).unwrap().all(|entry| !entry
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .ends_with(".old")),
+            "no .old is left in the output folder"
+        );
         assert!(!output.join(STAGING).exists());
     }
 
