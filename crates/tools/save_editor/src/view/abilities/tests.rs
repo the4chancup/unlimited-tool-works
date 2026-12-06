@@ -173,7 +173,13 @@ fn the_small_stats_labels_are_the_games_names() {
             .iter()
             .find(|small| small.field == field)
             .expect("a Main stats field");
-        assert_eq!(small.label, stat_name(PesVersion::Pes17, stat), "{field:?}");
+        for version in PesVersion::ALL {
+            assert_eq!(
+                small.label,
+                stat_name(version, stat),
+                "{version:?} {field:?}"
+            );
+        }
     }
 }
 
