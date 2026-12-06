@@ -549,6 +549,7 @@ fn a_failing_copy_of_one_cpk_is_deploy_target_unwritable_and_installs_none() {
     assert!(blocking.is_dir(), "the folder that was there stays");
 }
 
+// TC-OUT-05
 #[test]
 fn a_folder_where_a_later_cpk_goes_fails_the_run_and_every_cpk_keeps_its_old_bytes() {
     let sandbox = sandbox_with("multicpk_promotion_blocked", &EXPORTS[..1]);

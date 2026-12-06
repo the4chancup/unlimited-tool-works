@@ -717,10 +717,12 @@ TC-OUT-04  GIVEN a previous <cpk_name>.cpk and one export whose only player fold
            WHEN it is compiled
            THEN no CPK is written, the previous CPK is byte-identical to before, and the exit
                 code is 1
-TC-OUT-05  GIVEN a previous <cpk_name>.cpk that another process holds open without delete sharing
-           WHEN a run writes its new CPK completely and then replaces the previous one
-           THEN output_commit_failed is reported, the exit code is 3, the previous CPK is
-                byte-identical to before, and no partial output is left beside it
+TC-OUT-05  GIVEN a previous <cpk_name>.cpk that another process holds open without delete sharing,
+           or, with multicpk_mode on, a folder at the path of a CPK the run promotes after the
+           first and a previous CPK at each other one's path
+           WHEN a run writes its new CPKs completely and then replaces the previous ones
+           THEN output_commit_failed is reported, the exit code is 3, every previous CPK is
+                byte-identical to before, and no partial output is left beside them
 TC-OUT-06  withdrawn: the subset gate it tested went at step 4.20; a gloves model naming no hand
            is TC-MOD-53's
 ```
