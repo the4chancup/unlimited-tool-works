@@ -188,7 +188,7 @@ mod tests {
             .join("save")
             .join("EDIT00000000");
         // PES 20 bought on Steam: the account folder is the 17-digit Steam
-        // ID64 (the maintainer's own), not an 18-digit Konami ID.
+        // ID64, not an 18-digit Konami ID.
         let p20 = konami
             .join("eFootball PES 2020")
             .join("76561199320748656")
