@@ -2498,8 +2498,8 @@ fn a_click_picks_the_active_cell_and_its_player() {
 }
 
 // Ctrl+clicking two names after 72203's Offensive Awareness selects the
-// three players together: their # and Name cells fill, their Attacking
-// Prowess cells alone wash, and the last pressed row's is active. Taking
+// three players together: their # and Name cells fill, their Offensive
+// Awareness cells alone wash, and the last pressed row's is active. Taking
 // one out moves the active cell to a remaining row; a plain click inside
 // the group only moves the column, and one outside it ends the group.
 // SE-GUI-108

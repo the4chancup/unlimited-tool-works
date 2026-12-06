@@ -144,10 +144,10 @@ fn fixture(version: PesVersion, test: &str) -> PathBuf {
     path
 }
 
-/// The 25 ability stats' labels as a PES 2021 save names them, in the
-/// game's order (`ABILITY_STATS`' order under `stat_name(PesVersion::
-/// Pes21, _)`, spelled out): a lookup names the stat literally so the
-/// test fails when the drawn name drifts from the game's.
+/// The 25 ability stats' labels as a PES 2021 save names them, in
+/// `ABILITY_STATS`' order (PES 2017's Edit screen's, which the Save
+/// editor keeps on every version), spelled out: a lookup names the stat
+/// literally so the test fails when the drawn name drifts from the game's.
 const PES21_STATS: [&str; 25] = [
     "Offensive Awareness",
     "Ball Control",

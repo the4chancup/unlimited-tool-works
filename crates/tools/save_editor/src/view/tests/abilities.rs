@@ -356,8 +356,8 @@ fn version_gated_controls_are_disabled_in_place_with_their_first_version() {
     // Enabled on PES 21, the toggle in the same place in its panel as its
     // PES 17 stand-in: the Main stats panels differ in width (the Ability
     // stats column's wider labels on PES 2021 leave them narrower), so
-    // each span is read against its own panel — the same left edge and
-    // the same gap to the panel's right edge.
+    // each span is read against its own panel: the same left edge, the
+    // same gap to the panel's right edge, and the same row.
     assert!(
         !control_right_of(&nodes21, "Stronger hand").is_disabled(),
         "Stronger hand is enabled on PES 21"
@@ -367,18 +367,24 @@ fn version_gated_controls_are_disabled_in_place_with_their_first_version() {
         text_color,
         "the stored hand's label paints the normal text colour"
     );
+    // Each edge's distance from its panel's: left, right, top, bottom.
     let in_panel = |hand: (f64, f64, f64, f64), panel: egui::Rect| {
-        (
+        [
             hand.0 - f64::from(panel.min.x),
             f64::from(panel.max.x) - hand.1,
-        )
+            hand.2 - f64::from(panel.min.y),
+            hand.3 - f64::from(panel.min.y),
+        ]
     };
     let panel17 = group_frame(&window17, &nodes17, &shapes17, "Main stats");
     let panel21 = group_frame(&window21, &nodes21, &shapes21, "Main stats");
-    let (left17, right17) = in_panel(hand17, panel17);
-    let (left21, right21) = in_panel(hand21, panel21);
+    let edges17 = in_panel(hand17, panel17);
+    let edges21 = in_panel(hand21, panel21);
     assert!(
-        (left17 - left21).abs() <= 0.5 && (right17 - right21).abs() <= 0.5,
+        edges17
+            .iter()
+            .zip(edges21)
+            .all(|(a, b)| (a - b).abs() <= 0.5),
         "the Stronger hand control stands in the same place in its panel \
          ({hand17:?} in {panel17:?}, {hand21:?} in {panel21:?})"
     );
@@ -548,7 +554,8 @@ fn a_gated_stats_dash_keeps_the_disabled_grey_on_the_dark_theme() {
     );
 }
 
-// The ability stats sit in one column in the game's order, each label
+// The ability stats sit in one column in PES 2017's Edit screen's order
+// (kept on every version), each label
 // beside its number: the 25 stats run top to bottom, their labels'
 // left edges at one x, each label's SpinButton on its row.
 #[test]

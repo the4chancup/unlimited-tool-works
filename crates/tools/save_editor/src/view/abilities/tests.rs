@@ -158,8 +158,8 @@ fn every_ranges_top_fits_the_fields_bit_width() {
 }
 
 // The Main stats' labels are fixed strings, not looked up per version:
-// they are PES 2017's names, the one version whose names are read off
-// its game. A version found to name them otherwise needs them looked up
+// every game names these stats so but PES 2021, which calls Form
+// Conditioning, an open question. Naming it so would need them looked up
 // through `stat_name` like the ability column.
 #[test]
 fn the_small_stats_labels_are_the_games_names() {
