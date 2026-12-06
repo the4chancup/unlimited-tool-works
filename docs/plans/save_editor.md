@@ -881,16 +881,21 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   3. **Ability stats**, ~25 in one column in the game's order, each label beside its number.
      Each stat is named as the save's PES version names it, from one per-version table in
      `pes_savefile` that every surface naming a stat reads (this view, the AATF rows, the
-     Comparator and the changes lists), so a member reads the names his game shows. PES
-     2015's, 2016's, 2017's and 2019's are read off their Edit screens: the ids' title case,
-     but Header for `heading`, and for `body_control` and `catching`:
-     - PES 2015: Body Balance and Saving;
-     - PES 2016: Body Balance;
-     - PES 2019: Unwavering Balance and GK Catch
-     (the drafts' `statLabel`). Form, Injury Resistance, Weak Foot Usage and Weak Foot Accuracy
-     are in title case on every version. PES 2018's, 2020's and 2021's names (PES 2021's
-     Offensive Awareness) are yet to be gathered from each game, the title case standing for
-     them until then.
+     Comparator and the changes lists), so a member reads the names his game shows. Every
+     version's but PES 2021's is read off its Edit screen (the drafts' `statLabel`): the ids'
+     title case, but
+     - PES 2015: Header, Body Balance for `body_control` and Saving for `catching`;
+     - PES 2016: Header and Body Balance;
+     - PES 2017: Header;
+     - PES 2018: Header and Strength On the Ball;
+     - PES 2019: Header, Unwavering Balance and GK Catch;
+     - PES 2020: Offensive Awareness, Curl, Acceleration, Balance and Defensive Awareness for
+       `attacking_prowess`, `swerve`, `explosive_power`, `body_control` and
+       `defensive_prowess`, and GK Awareness, GK Catching, GK Clearing, GK Reflexes and GK
+       Reach for the goalkeeper's five.
+     Form, Injury Resistance, Weak Foot Usage and Weak Foot Accuracy are in title case on every
+     version. PES 2021's names are yet to be read: its game refused the installed save's
+     edit data as from another version. The title case stands for them until then.
 
      The labels are left-aligned in one column starting at one x and the numbers in another,
      as General info's are. A short label such as Jump then stands far from its number, which

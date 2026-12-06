@@ -217,9 +217,9 @@ pub fn card_name(id: &str) -> String {
 /// `ABILITY_STATS` entry, or `form`, `injury_resistance`, `weak_foot_usage`,
 /// `weak_foot_accuracy`): the place a stat's shown name comes from wherever
 /// it depends on the version, so the player view, the changes lists and the
-/// AATF rows' sentences read the names the member's game shows. PES 2015's,
-/// 2016's, 2017's and 2019's are read off their games; the other versions
-/// fall back to the spelling title-cased. The AATF rows' rule column and the Main
+/// AATF rows' sentences read the names the member's game shows. Every
+/// version's but PES 2021's is read off its game; PES 2021 falls back to the
+/// spelling title-cased. The AATF rows' rule column and the Main
 /// stats' labels name Form, Injury Resistance and the weak foot's halves
 /// with fixed strings instead, equal to the names here on every version so
 /// far.
@@ -233,12 +233,28 @@ pub fn stat_name(version: PesVersion, stat: &str) -> String {
         ],
         PesVersion::Pes16 => &[("heading", "Header"), ("body_control", "Body Balance")],
         PesVersion::Pes17 => &[("heading", "Header")],
+        PesVersion::Pes18 => &[
+            ("heading", "Header"),
+            ("body_control", "Strength On the Ball"),
+        ],
         PesVersion::Pes19 => &[
             ("heading", "Header"),
             ("body_control", "Unwavering Balance"),
             ("catching", "GK Catch"),
         ],
-        PesVersion::Pes18 | PesVersion::Pes20 | PesVersion::Pes21 => &[],
+        PesVersion::Pes20 => &[
+            ("attacking_prowess", "Offensive Awareness"),
+            ("swerve", "Curl"),
+            ("explosive_power", "Acceleration"),
+            ("body_control", "Balance"),
+            ("defensive_prowess", "Defensive Awareness"),
+            ("goalkeeping", "GK Awareness"),
+            ("catching", "GK Catching"),
+            ("clearing", "GK Clearing"),
+            ("reflexes", "GK Reflexes"),
+            ("coverage", "GK Reach"),
+        ],
+        PesVersion::Pes21 => &[],
     };
     renamed
         .iter()
@@ -495,7 +511,7 @@ mod tests {
         // Each version: its names that differ from PES 2017's, and the
         // stats its Edit screen does not list.
         type Renamed = &'static [(&'static str, &'static str)];
-        let versions: [(PesVersion, Renamed, &[&str]); 4] = [
+        let versions: [(PesVersion, Renamed, &[&str]); 6] = [
             (
                 PesVersion::Pes15,
                 &[("body_control", "Body Balance"), ("catching", "Saving")],
@@ -508,10 +524,32 @@ mod tests {
             ),
             (PesVersion::Pes17, &[], &[]),
             (
+                PesVersion::Pes18,
+                &[("body_control", "Strength On the Ball")],
+                &[],
+            ),
+            (
                 PesVersion::Pes19,
                 &[
                     ("body_control", "Unwavering Balance"),
                     ("catching", "GK Catch"),
+                ],
+                &[],
+            ),
+            (
+                PesVersion::Pes20,
+                &[
+                    ("attacking_prowess", "Offensive Awareness"),
+                    ("swerve", "Curl"),
+                    ("heading", "Heading"),
+                    ("explosive_power", "Acceleration"),
+                    ("body_control", "Balance"),
+                    ("defensive_prowess", "Defensive Awareness"),
+                    ("goalkeeping", "GK Awareness"),
+                    ("catching", "GK Catching"),
+                    ("clearing", "GK Clearing"),
+                    ("reflexes", "GK Reflexes"),
+                    ("coverage", "GK Reach"),
                 ],
                 &[],
             ),
@@ -526,6 +564,12 @@ mod tests {
                 assert_eq!(stat_name(version, stat), name, "{version:?} {stat}");
             }
         }
+        // PES 2020's two stats PES 2017 lacks, between its others.
+        assert_eq!(
+            stat_name(PesVersion::Pes20, "tight_possession"),
+            "Tight Possession"
+        );
+        assert_eq!(stat_name(PesVersion::Pes20, "aggression"), "Aggression");
         assert_eq!(stat_name(PesVersion::Pes21, "heading"), "Heading");
     }
 
