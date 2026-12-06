@@ -989,10 +989,12 @@ rows, tooltips and other UI strings, the comments the app writes into `settings.
 `config.toml` and `materials.toml`, the fixtures' READMEs, docstrings and comments. For a
 behaviour a member sees there are two more, the Acceptance scenario and the draft function
 that state it: a ruling that changes such a behaviour names both in a line of its own, or
-says why they stay. A change to a name the window shows (a stat's, a label's) pastes, in its
-brief, the hits of a search for the old name across `crates/` and `docs/`, each to update or
-keep: the tests that fail list only the lookups, never the comments and scenarios that state
-the old name. For "walk every path", the special entries of an export shown in a view
+says why they stay. A change to a name the window shows (a stat's, a label's), or to a rule a
+message, a help topic or a catalog row states (which files a step packs, what a finding
+means), pastes, in its brief, the hits of a search for the old name or rule across `crates/`
+and `docs/`, each to update or keep: the tests that fail list only the lookups, never the
+comments and scenarios that state the old name, and the hair's exception to "an own
+`face.xml` packs only what it names" left that sentence in the help and the catalog. For "walk every path", the special entries of an export shown in a view
 are: a folder a validator makes up, a wrapper folder flattened away, items set aside before
 they were read, reserved names, two folders claiming one slot, a row whose files the output
 leaves out (a referee export's logo), and a file packed with no folder of its own (a
