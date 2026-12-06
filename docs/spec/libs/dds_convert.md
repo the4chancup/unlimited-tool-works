@@ -318,8 +318,9 @@ pub fn encode_png(pixels: &[u8], width: u32, height: u32) -> Result<Vec<u8>, Con
 
 /// What a source's header says of its texture, read without decoding a pixel.
 pub struct Probe { pub width: u32, pub height: u32, pub mipmaps: u32,
-    /// True for a DDS or FTEX source stored uncompressed, `Decoded::uncompressed`'s notion;
-    /// false for a block-compressed or raster source.
+    /// True for a DDS or FTEX source in no block codec this crate keeps: stored uncompressed,
+    /// `Decoded::uncompressed`'s notion, or in a format `decode` refuses (BC6H, the float and
+    /// packed formats). False for a block codec this crate keeps and for a raster source.
     pub uncompressed: bool }
 pub fn probe(bytes: &[u8], format: SourceFormat) -> Result<Probe, ConvertError>;
 
@@ -410,11 +411,16 @@ pass, which checks every texture of an export and must not pay a decode for each
 
 `Probe.mipmaps` is the level count the converted texture carries: a DDS or FTEX source's own
 count, and for a raster source the full chain down to 1x1, which conversion generates.
-`Probe.uncompressed` is `Decoded::uncompressed`'s notion read from the header: true for a DDS or
-FTEX stored uncompressed, false for a block-compressed codec and for every raster source.
+`Probe.uncompressed` is true for a DDS or FTEX in no block codec this crate keeps: stored
+uncompressed, `Decoded::uncompressed`'s notion read from the header, or in a format `decode`
+refuses (BC6H, the float and packed formats). It is false for a block codec this crate keeps and
+for every raster source.
 
-`probe` fails on a header `decode` would fail to read. It says nothing of the pixel data behind
-the header, so a texture that probes can still fail to decode.
+`probe` fails on a header `decode` would fail to read, except the layouts only the decode refuses:
+BC6H and the float and packed formats, a block texture past 4 GiB, an uncompressed pixel
+`decode`'s channel reader does not take, and an FTEX cube map, volume, zero size or mip count past its chain,
+which the FTEX header's read lets through. It also says nothing of the pixel data behind the
+header, so a texture that probes can still fail to decode.
 
 ### In-memory conversion cache
 

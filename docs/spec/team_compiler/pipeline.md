@@ -1767,10 +1767,11 @@ not a serial scheduling requirement.
    same access path as deployment to `download/`, elevation included). Studio is the folder's
    only writer, so a sideload run replaces its whole contents with the run's output and a file
    dropped from the export never lingers there. The tree is staged like a CPK ("Staging" below)
-   and replaces `livecpk\`'s contents only once the run has written it whole: a run that fails,
-   is aborted or writes nothing leaves the previous tree in place, as a normal run leaves the
-   previous CPK. The replacement itself removes the previous tree, then renames the new one into
-   place, or copies it when the output folder is on another drive than the game. A file of the
+   and replaces `livecpk\`'s contents only once the run has written it whole: a run that fails
+   before the replacement, is aborted or writes nothing leaves the previous tree in place, as a
+   normal run leaves the previous CPK. The replacement itself removes the previous tree, then
+   renames the new one into place, or copies it when the rename fails, as it does when the
+   output folder is on another drive than the game. A file of the
    previous tree held open stops the removal partway, and a copy that fails stops partway too:
    the run then fails naming the folder, and the next run replaces whatever is left. A sideload
    run deploys nothing to `download/`, so a missing `DpFileList.bin` is the Warning a
