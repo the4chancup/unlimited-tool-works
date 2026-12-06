@@ -47,9 +47,10 @@ changes a script test (a `*_test.py` under `scripts/`) runs the wait-bound gate
 surfaces only at the next checkpoint. A commit that changes a `.rs` file under `crates/` runs the
 acceptance gate (`scripts/gates/acceptance.py report`, a few seconds) likewise: a test's
 miswritten scenario citation otherwise surfaces only at the next checkpoint. It also runs the
-mutation tool's Windows-only scan (`scripts/mutation/mutants_test.py WindowsOnly`, about a second)
-likewise: a `#[cfg(windows)]` test merged without its entry in that file's tables failed the
-next checkpoint. A merge runs none of
+mutation tool's Windows-only scan (`WINDOWS_SCAN`, about two seconds) likewise, as does a commit of
+the scan's tables (`WINDOWS_SCAN_TABLES`): a `#[cfg(windows)]` test merged without its entry in
+those tables failed the next checkpoint. The scan reads the working copy, so the commit is
+refused while it leaves a change to those tables out. A merge runs none of
 these gates: each commit it brings in was made through this script. A commit that changes a `.rs` file runs
 rustfmt in check mode on the changed ones (`formatted`) and commits nothing when it would
 change one: an import out of order once passed the tests and clippy, and failed only the
@@ -126,6 +127,11 @@ PAGES = (
 # A help topic, from the repository's root, and the drafts' copy of the help built from them.
 HELP_TOPIC = re.compile(r"crates/.+/help/[^/]+\.md")
 DRAFT_HELP = "docs/prototypes/help.js"
+# The Windows-only scan: the census of `#[cfg(windows)]` tests against the mutation tool's
+# tables, and the test holding those tables against each other, and the files holding them.
+WINDOWS_SCAN = ("WindowsOnly",
+                "RecheckWindows.test_windows_only_extra_matches_its_files_untagged_lines_alone")
+WINDOWS_SCAN_TABLES = ("scripts/mutation/mutants_test.py", "scripts/mutation/mutants.py")
 
 # Phrases saying where the maintainer is, when they are free or that they are ill, which no
 # tracked file or message holds (docs/CONTRIBUTING.md "Commits"). Another wording slips past
@@ -235,9 +241,17 @@ def main(argv: list[str]) -> int:
     if crates and not passes("scripts/gates/acceptance.py", "report"):
         print("commit: nothing committed; the acceptance gate failed (above)")
         return 1
-    if crates and not passes("scripts/mutation/mutants_test.py", "WindowsOnly"):
-        print("commit: nothing committed; the Windows-only scan failed (above)")
-        return 1
+    # A commit of the scan's own tables runs it too. The scan reads the working copy, so a table
+    # change the commit leaves out would pass a commit whose own tree fails the checkpoint.
+    if crates or any(path in WINDOWS_SCAN_TABLES for path in changed):
+        missing = [path for path in left_out(rest) if path in WINDOWS_SCAN_TABLES]
+        if missing:
+            print(f"commit: nothing committed; the Windows-only scan would read changes this "
+                  f"commit leaves out: {', '.join(missing)}: stage or name them, then commit again")
+            return 1
+        if not passes("scripts/mutation/mutants_test.py", *WINDOWS_SCAN):
+            print("commit: nothing committed; the Windows-only scan failed (above)")
+            return 1
     script_tests = any(
         path.startswith("scripts/") and path.endswith("_test.py") for path in changed
     )

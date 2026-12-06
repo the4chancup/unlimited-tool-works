@@ -64,13 +64,15 @@ One line per piece of work in flight; the items below hold the detail.
   (`compile-out`), and the fourth, the texture crates (`textures`): their rounds are ruled and their fixes merged
   with their SWE-2.1 rounds' fixes. The fifth, the model crates (`models`): its map and census are done, its six
   Neon rounds ran and five are ruled: `moF` found a full-body model retargeted wrongly for PES 15 and owes a second
-  round; `pes_model`'s fixes (`mofixb`) are under way, `model_convert`'s (`mofixc`) next; `moB` waits on a count
-  of files. The checkpoint after
+  round; `moB` waits on a count of files. The checkpoint after
   the fixes (`xcheck`) failed on a Windows-only test missing from the mutation tool's tables: fixed, and
-  `commit.py` now runs that scan; it reruns. Questions went to the maintainer on
+  `commit.py` now runs that scan. The maintainer paused every job on this PC for the afternoon of 2026-12-06;
+  since the evening `pes_model`'s fixes (`mofixb`), the count, the checkpoint's rerun and the scan's review are
+  resumed; `model_convert`'s fixes (`mofixc`) are briefed. Questions went to the maintainer on
   `sfF`'s squad file onto another team, a side event's bins and a disabled referees export.
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): PES 2018's
-  in-game run was stopped before its import, since the maintainer needed OBS; in-game runs wait for their word.
+  in-game run was stopped before its import, since the maintainer needed OBS; in-game runs are allowed again
+  since the evening of 2026-12-06, and it reruns once no cargo job runs (PES 2018 is Fox).
 - The File explorer (`EXPLORER`): its first slice's draft is done; which of several CPKs holding a file the game reads
   (`dataorder`) was tried in game on PES 2021 and is in the plan; which files the game reads at startup waits
   on the maintainer.
@@ -5324,8 +5326,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         onto the live save's 701 (the game takes a Texport onto its own team only, as PES 2019 showed). The file is
         made (`t701_renamed.ted`) and the in-game run briefed (`brief_k5d18.md` there, SWE-2.1 High). This PC's lane is
         The run launched 2026-12-06 (SWE-2.1, log `.tmp/k5d/18/k5d18.run.log`, findings
-        `.tmp/k5d/18/run/findings.md`) and was stopped the same day on the maintainer's word, who needed OBS: in-game
-        runs are off until the maintainer says otherwise. It had backed up the save (its hashes in the findings),
+        `.tmp/k5d/18/run/findings.md`) and was stopped the same day on the maintainer's word, who needed OBS; they
+        allowed in-game runs again that evening. It had backed up the save (its hashes in the findings),
         copied the Texport into the game's `WEPES` folder and reached the title screen's Extras tab (shots 001 to
         004); nothing was imported. This PC's lane was released. To resume: a fresh run on the same brief, once the
         maintainer lifts the stop, with the lane held again (`just driver hold --lane pc`) and no cargo beside it
@@ -8885,14 +8887,25 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         lead's census finding (`moL-1`, the bone-matrix doc), none of reach (a): the loop ends; fixes in `mofixa`
       - [~] **moB** `fmdl`'s `ops/` (about 190 KB): reported; its first concern (anti-blur stripped from a model
         still split leaves an empty split-mesh group, in the upgrader's write-off) waits on a count of the files
-        holding such a group (`.tmp/lead/antiblur_split_census.py`), which decides whether the round owes another
+        holding such a group (`.tmp/lead/antiblur_split_census.py`, log `antiblur_split_census.log`; stopped
+        unfinished when the maintainer paused all jobs on 2026-12-06, rerunning since the evening). The rest is
+        ruled (`.tmp/lead/rulings_models.md`): 6 of 10 accepted, moB-1 among them whatever the count. A file found
+        makes moB-1 reach (a), so the round owes a second, `moB2`, after `mofixa`; none found ends the loop
       - [~] **moC** `pes_model`'s `format/`, `model/`, `check.rs` (about 245 KB): ruled, 5 of 13 accepted, none of
         reach (a): the loop ends; fixes in `mofixb`
       - [~] **moD** `pes_model`'s `ops/` (about 170 KB): ruled, 6 of 11 accepted, none of reach (a): the loop ends;
         fixes in `mofixb`
       - [~] **mofixb** `pes_model`'s fixes (moC, moD): the split tests' pure move, eight tests made to fail on
-        the wrong versions named, three docs, the re-checks the spec rules out; sidekick (SWE-2 Flash) running in
-        `4cc-studio-temp/sk_mofixb` (brief `.tmp/mofixb.md` there) since 2026-12-06; then its SWE-2.1 subloop
+        the wrong versions named, three docs, the re-checks the spec rules out; sidekick (SWE-2 Flash) in
+        `4cc-studio-temp/sk_mofixb` (brief `.tmp/mofixb.md` there), stopped 2026-12-06 with the other jobs midway
+        through its step 2 (the move and the moC and moD tests reported in `mofixb.notes.md`, the tree's edits left);
+        its session resumed the same evening (brief `.tmp/mofixb_r1.md`, log `mofixb_r1.run.log`) and finished
+        (report `mofixb_r1.notes.md`). The lead's review: the split's move is pure (`.tmp/lead/move_check.py`: every
+        test unchanged but the two moD-7 and moD-8 changed), the four re-checks it removed (moD-11) are unreachable
+        as it says (`encode`'s validation and parent checks, `decode`'s enumerated groups, every bone keyed when
+        skinned). Owed when a cargo slot frees: `just cargo test -p pes_model -p model_convert`, `just bindings`,
+        clippy and fmt rerun, and `.tmp/lead/perturb_mofixb.py` (eleven wrong versions; moD-8's rests on the
+        sidekick's pasted red run); then the merge and its SWE-2.1 subloop
       - [ ] **mofixa** `fmdl`'s fixes (moA, moB): brief written (`4cc-studio-temp/sk_mofixa/.tmp/mofixa.md`, its
         worktree at `e1b29c6fd`), launched on SWE-2 Flash once `moB` is ruled and a cargo slot is free
       - [~] **moE** `model_convert`'s `formats/` and `materials/` (about 200 KB): ruled, 4 of 10 accepted (two of
@@ -8904,12 +8917,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         pose's forearm matrices. Owes a second round, `moF2`, after `mofixc`
       - [ ] **mofixc** `model_convert`'s fixes (moE, moF), in two slices one after the other, since both touch
         `model_convert`:
-        - [ ] **mofixc1** the face task splits at the wrists before it retargets, so the body conforms to `body`
-          and the gloves to the hand table (moF-1; `team_compiler`'s `prefox_face.rs` and `model_convert`)
+        - [~] **mofixc1** the face task splits at the wrists before it retargets, so the body conforms to `body`
+          and the gloves to the hand table (moF-1; `team_compiler`'s `prefox_face.rs` and `model_convert`): brief
+          `.tmp/lead/mofixc1.md`: a new `model_convert::convert_hand_split` splits, then conforms each part
+          alone, and both pre-Fox arms of the face task call it. It first measures whether PES 18-21's body and hand
+          tables part too, which would put the Fox face path (`model.rs`) in the same case, a slice of its own.
+          Running on SWE-2 Flash since the evening of 2026-12-06 in `4cc-studio-temp/sk_mofixc1` (at `6b488698d`,
+          log `.tmp/mofixc1.run.log` there). After its merge, `docs/spec/model_conversion/hand_split.md` "Pipeline
+          integration" gains the order (split, then each part conformed), written by the lead
         - [ ] **mofixc2** the rest: moE-1, moE-2, moE-3, moE-10, moF-2 to moF-5, moF-10 to moF-12, moF-14, moF-15;
-          brief written (`.tmp/lead/mofixc2.md`), launched after `mofixa` merges (both touch
-          `model_convert`'s FMDL format), from a worktree at that merge, its HEAD filled into the brief and the two
-          reports (`review_models/.tmp/moE.report.md`, `moF.report.md`) copied in
+          brief written (`.tmp/lead/mofixc2.md`), launched after `mofixa` (both touch `model_convert`'s FMDL format)
+          and `mofixc1` (both touch `convert.rs`) merge, from a worktree at that merge, its HEAD filled into the brief
+          and the two reports (`review_models/.tmp/moE.report.md`, `moF.report.md`) copied in
       - [ ] **moF2** the second Neon round over `model_convert`'s core, after `mofixc`
     - [~] **xcheck** the checkpoint after the pass's fix slices: `just pipeline` at `75bdabcd` (2026-12-06, log
       `.tmp/pipeline_75bdabcd.log`) failed one script test, `mutants_test.py`'s Windows-only scan, since `fbc0d9327`
@@ -8917,9 +8936,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       entry is added (the test drives `promote_all`'s failed-rename arm, which TC-OUT-05's folder test reaches on
       Linux), and, as the failure cost a checkpoint run, `commit.py` now runs that scan on every commit changing a
       crate's Rust file, its test beside the acceptance gate's, two wrong versions red; `commit_test.py` and
-      `mutants_test.py` pass on Windows and in WSL. Owed: the checkpoint rerun at the fix's commit, and the gate's one
-      SWE-2 round:
-      - [ ] **xcheck/S1** one SWE-2.1 round over the gate's commit (Tier 3: its fixes owe no round)
+      `mutants_test.py` pass on Windows and in WSL. The rerun at `e1b29c6f` (log `.tmp/pipeline_e1b29c6f.log`) got
+      through every gate; it was stopped in its mutation stage when the maintainer stopped all jobs on this PC
+      (2026-12-06); the checkpoint reruns at `6b488698` since the evening (log `.tmp/pipeline_6b488698.log`).
+      During that rerun, read the priority
+      class of WSL's VM process (`vmmemWSL`) while the Linux gates run: every other job runs below normal, and
+      whether WSL's VM does too is unchecked. The gate's one SWE-2 round:
+      - [~] **xcheck/S1** one SWE-2.1 round over the two commits (`b793e23ec`, `e1b29c6fd`; Tier 3: its fixes owe no
+        round), in `4cc-studio-temp/review_xcheck` (brief `.tmp/xcheck_s1.md`, findings
+        `.tmp/xcheck_s1.findings.md`, log `.tmp/xcheck_s1.run.log` there); stopped midway 2026-12-06 with the other
+        jobs, its findings file partly written; its session resumed the same evening (log
+        `.tmp/xcheck_s1_r2.run.log`) and ended. Ruled (`.tmp/lead/rulings_xcheck.md`): 3 of 4 accepted. The scan
+        now also runs on a commit of its tables, names `RecheckWindows`' cross-table test too, and is refused while
+        the commit leaves a table change out. The lead's fix: three wrong versions red (`.tmp/lead/
+        perturb_xcheck_s1fix.py`), `commit_test.py` green on Windows and in WSL
     - [ ] **upgrader** the Export upgrader (about 620 KB), covering `0.0.2-revdebt`'s poc fixes
     - [ ] **updater** `studio_core`'s `updater` (about 60 KB): the swap that replaces the installed app
     - [ ] **compile-in** the Compiler's `processing` and `plan` (about 1.2 MB): how an export becomes the files packed
@@ -9433,6 +9463,12 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- [ ] **PIPELOCK** open 2026-12-06 — `just pipeline` refused to start after the run before it had been stopped by
+  `taskkill /F` (the maintainer's pause of all jobs): its lock, `4cc-studio-temp/gate/.tmp/pipeline.running`, still
+  named the dead pid 1860. It was removed by hand once that pid was shown gone (`.tmp/lead/drop_pipeline_lock.py`),
+  and the run restarted at once, so the cost was one refused launch. To weigh: `pipeline.py` taking over a lock
+  whose pid is dead, as the driver takes over a killed run's hold. Small, but it changes a gate, so it waits for
+  a second refusal or the maintainer's yes ("Machinery serves the work").
 - [x] **PES21REFUSE** closed 2026-12-06, no fault of ours — PES 2021 on `H:/Games/PES2021` refused the installed save's
   edit data on opening Edit ("Unable to load because data is from different version") and offered to create new Edit
   Data (`.tmp/ingame/statnames_fox/run/findings.md`, `pes21_nav05.png`). Not new: the dataorder runs of 2026-12-05

@@ -332,8 +332,10 @@ doc-pointers` and `just acceptance`; one that touches a draft (`docs/prototypes/
 the drafts bundler's test. `scripts/commit.py` runs the bundler's test itself, the
 pointer gate on any commit changing a file it may read (a `.md`, `.html`, `.rs`, `.py`,
 `.toml` or `.yml` file or the `justfile`), the comment gate on any
-changing a `.rs`, `.toml` or `.py` file, the acceptance gate and the mutation tool's
-Windows-only scan on any changing a `.rs` file under `crates/`, and the wait-bound gate on any changing a script
+changing a `.rs`, `.toml` or `.py` file, the acceptance gate on any changing a `.rs` file under
+`crates/`, the mutation tool's Windows-only scan on any changing such a file or the tables it checks
+(`scripts/mutation/mutants_test.py`, `mutants.py`),
+and the wait-bound gate on any changing a script
 test (a `*_test.py` under `scripts/`), because a draft is often pushed for the maintainer
 before a checkpoint, and a broken pointer otherwise fails the next checkpoint long after.
 A merge runs none of them, since each commit it brings in was made through the script. A code commit reruns, in the real workspace, the changed
