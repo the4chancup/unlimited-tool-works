@@ -220,9 +220,12 @@ fn a_player_at_the_lowest_abilities_overalls_40_everywhere() {
     }
 }
 
-// A registered goalkeeper with every ability 60 but jump 0: the terms at
-// or under 25 (jump, and the two-bit field) still count 1 each, so LB and
-// RB read 45; a term counting 0 there would read 44.
+// A registered goalkeeper with every ability 60 but jump 0 and body
+// control 50 — the 50 puts the sums below near the rounding edge. The
+// floored terms (jump at 0, the two-bit field at 1) still count 1 each:
+// LB and RB sum 4455 and read 45, DMF 4654 and 47. A floor lost on the
+// jump term alone gives 4443 and 4649, on the two-bit term alone 4397
+// and 4630, each reading one overall lower.
 #[test]
 fn a_keeper_with_no_jump_overalls_45_at_full_back() {
     let mut player = PlayerEntry::bare(PesVersion::Pes21);
@@ -231,8 +234,10 @@ fn a_keeper_with_no_jump_overalls_45_at_full_back() {
         player.stats.set_ability(index, 60);
     }
     player.stats.jump = 0;
+    player.stats.body_control = 50;
     assert_eq!(player.overall_at(2), Some(45), "LB");
     assert_eq!(player.overall_at(3), Some(45), "RB");
+    assert_eq!(player.overall_at(4), Some(47), "DMF");
 }
 
 // The abilities the weights read, `PlayerStats`' field names in

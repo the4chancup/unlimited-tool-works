@@ -197,7 +197,10 @@ impl TeamToml {
     ///
     /// A key the target's schema lacks is a `NotInThisVersion` note when the
     /// document's `pes_version` differs from `to`, and a
-    /// `TeamTomlError::NotInThisVersion` when it matches or is absent. The
+    /// `TeamTomlError::NotInThisVersion` when it matches or is absent. One
+    /// exception in a foreign document: a skill or COM style the document's
+    /// own version cannot store is dropped silently, the target's value
+    /// standing note-free — the document's array says nothing about it. The
     /// instructions table is dropped silently on versions with no instruction
     /// block; an instruction the target cannot store becomes `Off` with a
     /// `NotEncodable` note.
@@ -999,13 +1002,32 @@ mod tests {
     #[test]
     fn an_unencodable_instruction_is_a_note_and_no_table_is_silent() {
         let text = "pes_version = 19\n\n[tactics.preset_1.instructions]\n\
-            attack = [{ instruction = \"wing_back\", player = 3 }, { instruction = \"off\", player = 1 }]\n\
-            defence = [{ instruction = \"wing_back\", player = 1 }, { instruction = \"off\", player = 1 }]\n";
+            attack = [{ instruction = \"wing_back\", player = 3 }, { instruction = \"off\", player = 2 }]\n\
+            defence = [{ instruction = \"wing_back\", player = 1 }, { instruction = \"off\", player = 2 }]\n";
         let doc = TeamToml::parse(text).expect("parses");
 
         let (file17, _) = open(PesVersion::Pes17);
         let team17 = file17.teams().first().expect("a team");
         let mut target = team17.clone();
+        // Neither side's stored entry 1 may already hold what the document
+        // writes (`off` on roster slot 2), or a skipped second entry would
+        // pass.
+        for side in [
+            target.tactics.presets[0].attack_instructions,
+            target.tactics.presets[0].defence_instructions,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            assert_ne!(
+                side[1],
+                AdvancedInstruction {
+                    instruction: 0,
+                    player: 1
+                },
+                "the fixture's entry 1 is not already the written one"
+            );
+        }
         let notes = doc
             .apply(PesVersion::Pes17, &mut target, &mut [])
             .expect("applies");
@@ -1027,11 +1049,27 @@ mod tests {
             .expect("PES 17 has instructions");
         assert_eq!(stored[0].instruction, 0, "wing_back fell back to Off");
         assert_eq!(stored[0].player, 2);
+        assert_eq!(
+            stored[1],
+            AdvancedInstruction {
+                instruction: 0,
+                player: 1
+            },
+            "the second entry wrote too"
+        );
         let stored = target.tactics.presets[0]
             .defence_instructions
             .expect("PES 17 has instructions");
         assert_eq!(stored[0].instruction, 0, "wing_back fell back to Off");
         assert_eq!(stored[0].player, 0);
+        assert_eq!(
+            stored[1],
+            AdvancedInstruction {
+                instruction: 0,
+                player: 1
+            },
+            "the second entry wrote too"
+        );
 
         let (file16, _) = open(PesVersion::Pes16);
         let team16 = file16.teams().first().expect("a team");
