@@ -882,7 +882,8 @@ impl eframe::App for StudioApp {
         // path, `ShellRequest::Close` coming back as a close request, so no second path
         // exists. A CLI-only tool is never asked:
         // it can never become the active view, so it could never show its prompt.
-        // A close no tool holds goes through after this frame, and hides the window first:
+        // A close no tool holds goes through after this frame, and asks the window to hide
+        // first (Wayland cannot hide one):
         // eframe applies the frame's commands, then drops the drawing surface before the
         // window, and in between Windows shows what lies under it, never painted and white
         // on either theme.
@@ -1688,6 +1689,12 @@ mod tests {
             ..
         } = shell();
 
+        let out = frame(&egui_ctx, &mut app, Vec::new(), true);
+        assert!(
+            !out.commands
+                .contains(&egui::ViewportCommand::Visible(false)),
+            "no close asked: the window stays shown"
+        );
         let out = frame_closing(&egui_ctx, &mut app);
         assert!(
             !out.commands.contains(&egui::ViewportCommand::CancelClose),

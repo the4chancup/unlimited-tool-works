@@ -892,7 +892,9 @@ The texts a change makes false (comments, plans, drafts) are searched by the lea
 whole repository before the brief goes out, never in the sidekick's files alone: each hit
 outside them is given to the sidekick or listed in the brief as the lead's to fix at the
 merge. A brief once scoped that search to its owned files, and three comments and five draft
-texts stayed stale until the sidekick reported them. Each hit is then read against each of the
+texts stayed stale until the sidekick reported them. The lead's own fix of a wrong fact a
+review found gets the same search before its commit: a plan sentence was corrected to say
+Wayland cannot hide a window, while the code's comment beside the fix still said it hides. Each hit is then read against each of the
 code's cases, its fallbacks included: three texts named the new log head and left out the
 export the check has not listed, which keeps its file name. A hit that produces the same
 output a second way (a second list of the lines the log shows) is ordered as one helper both
