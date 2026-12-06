@@ -739,18 +739,11 @@ fn build(
                             ));
                             // The compiled artifacts remain available: the staged CPKs
                             // promoted to the output folder beside the patch naming them.
-                            for cpk_stem in &staged {
-                                if let Err(error) =
-                                    deploy::promote(&staging, output_folder, cpk_stem)
-                                {
-                                    abort_output(
-                                        &mut events,
-                                        &target,
-                                        Code::OutputCommitFailed,
-                                        error,
-                                    );
-                                    return Ok(end_run(&events, 0));
-                                }
+                            if let Err(error) =
+                                deploy::promote_all(&staging, output_folder, &staged)
+                            {
+                                abort_output(&mut events, &target, Code::OutputCommitFailed, error);
+                                return Ok(end_run(&events, 0));
                             }
                             // An AbortRun publishes nothing more: no teamnotes.
                         }
@@ -949,9 +942,9 @@ fn promote(
                     }
                 }
             }
-            for cpk_stem in staged {
-                let path = deploy::promote(staging, output_folder, cpk_stem)?;
-                if *no_deploy {
+            let promoted = deploy::promote_all(staging, output_folder, staged)?;
+            if *no_deploy {
+                for path in &promoted {
                     events.message(tool_message(
                         Code::DeploySkippedByFlag,
                         Scope::Run,
@@ -1481,12 +1474,12 @@ mod tests {
 
     /// `coordinate` over the tracer's source and `tasks` on a spawned thread with a budget of
     /// `cap` bytes, the batches dropped as they arrive (the writer's role, so permits free
-    /// mid-run): the change it returned and the budget's peak, or `None` when it did not come
-    /// back within the guard.
+    /// mid-run): the change it returned, the budget's peak and the batches the drain thread
+    /// received, or `None` when it did not come back within the guard.
     fn coordinated_with_cap(
         tasks: Vec<BuildTask>,
         cap: usize,
-    ) -> Option<(Option<SourceChange>, usize)> {
+    ) -> Option<(Option<SourceChange>, usize, usize)> {
         let (done_tx, done) = std::sync::mpsc::channel();
         thread::spawn(move || {
             let budget = MemoryBudget::new(cap);
@@ -1497,15 +1490,20 @@ mod tests {
                 .build()
                 .unwrap();
             let (batches_tx, batches_rx) = unbounded();
+            let (sent_tx, sent_rx) = std::sync::mpsc::channel();
             thread::spawn(move || {
+                let mut sent = 0;
                 for batch in &batches_rx {
                     drop(batch);
+                    sent += 1;
                 }
+                sent_tx.send(sent).unwrap();
             });
             let change = pool
                 .in_place_scope(|scope| coordinate(sources, tasks, &context, &batches_tx, scope));
             drop(batches_tx);
-            done_tx.send((change, budget.peak())).unwrap();
+            let sent = sent_rx.recv().unwrap();
+            done_tx.send((change, budget.peak(), sent)).unwrap();
         });
         done.recv_timeout(Duration::from_secs(120)).ok()
     }
@@ -1608,10 +1606,12 @@ mod tests {
         // acquires once the group's batches are gone — the coordinator's own
         // share must not hold the group charged.
         let tasks = grouped_tasks(&[(0, 2, 50)], &[5]);
-        assert!(
-            coordinated_with_cap(tasks, 30).is_some(),
-            "the coordinator never returned"
-        );
+        let task_count = tasks.len();
+        let Some((change, _peak, sent)) = coordinated_with_cap(tasks, 30) else {
+            panic!("the coordinator never returned")
+        };
+        assert_eq!(change, None, "no source change");
+        assert_eq!(sent, task_count, "every task's batch was sent");
     }
 
     #[test]
@@ -1620,10 +1620,12 @@ mod tests {
         // acquires only after the first's batches are dropped — again only if
         // the coordinator released its own share first.
         let tasks = grouped_tasks(&[(0, 2, 30), (2, 4, 30)], &[]);
-        assert!(
-            coordinated_with_cap(tasks, 40).is_some(),
-            "the coordinator never returned"
-        );
+        let task_count = tasks.len();
+        let Some((change, _peak, sent)) = coordinated_with_cap(tasks, 40) else {
+            panic!("the coordinator never returned")
+        };
+        assert_eq!(change, None, "no source change");
+        assert_eq!(sent, task_count, "every task's batch was sent");
     }
 
     /// The tracer's file at `relative`, size unknown.
@@ -1720,7 +1722,7 @@ mod tests {
         let mut tasks = tracer_tasks();
         tasks.push(tracer_kit_task(5));
 
-        let (change, peak) =
+        let (change, peak, _sent) =
             coordinated_with_cap(tasks, 1024).expect("the coordinator never returned");
 
         assert_eq!(change, None);

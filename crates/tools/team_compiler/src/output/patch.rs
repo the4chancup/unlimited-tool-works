@@ -3,8 +3,7 @@
 //! `write_names` export's names
 //! (`spec/pes_savefile/operations.md` "Aesthetics patch"). A run whose patch holds no
 //! entry once its IDs are settled moves an earlier file of the name aside to
-//! `.bak`, as `teamnotes` does, so a left-over patch does not speak for a run that wrote
-//! none.
+//! `.bak`, so a left-over patch does not speak for a run that wrote none.
 
 use std::fs;
 use std::path::Path;
