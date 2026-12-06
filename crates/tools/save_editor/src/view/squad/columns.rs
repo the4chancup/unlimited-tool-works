@@ -311,7 +311,7 @@ pub(super) struct Shown<'a> {
 /// pair order (Injury Resistance with Form, the two weak foot's), the
 /// foot and hand, the playing style — then the thirteen playable
 /// positions' ratings in `POSITIONS` order, the `ABILITY_STATS` stats
-/// in the game's order, the skills, the ruleset's apart cards under
+/// in PES 2017's Edit screen's order, the skills, the ruleset's apart cards under
 /// their own group when it names them (every skill under Skills when
 /// not), and the COM playing styles — a field the schema says the
 /// version does not store left out entirely, as the Stats screen's

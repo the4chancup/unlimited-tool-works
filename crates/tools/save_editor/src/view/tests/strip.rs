@@ -1702,13 +1702,10 @@ fn the_field_labels_paint_the_normal_text_colour() {
             "the {prefix}counted label in the normal text colour"
         );
     }
-    // Ability stats' labels, the game's order.
-    for name in pes_savefile::interchange::team_toml::labels::ABILITY_STATS
-        .iter()
-        .map(|label| pes_savefile::interchange::team_toml::labels::title_case(label))
-    {
+    // Ability stats' labels, in `ABILITY_STATS`' order.
+    for name in PES21_STATS {
         assert_eq!(
-            painted_label_color(&nodes, &shapes, &name),
+            painted_label_color(&nodes, &shapes, name),
             text_color,
             "{name} in the normal text colour"
         );
