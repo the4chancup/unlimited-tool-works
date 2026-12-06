@@ -61,7 +61,10 @@ happens and sized to the failure, a new tool or gate included; tooling that no s
 calls for needs the maintainer's yes.
 
 No look reaches the maintainer unchecked: the built window is captured beside its draft and
-compared first (`RUNBOOK.md` "Looks owed have one home each").
+compared first (`RUNBOOK.md` "Looks owed have one home each"). A build handed to the maintainer
+to try a screen is first walked in the built window as a member would use it: into the screen
+from each screen that leads there, and out of it to each, a capture each, so that a way in or
+out no scenario names is still seen once.
 
 End every turn that changed something with a short report: what changed, which gates ran and their
 result, what was not verified, second-opinion concerns and how each was answered, worklog steps

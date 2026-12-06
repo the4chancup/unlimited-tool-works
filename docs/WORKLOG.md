@@ -1918,7 +1918,10 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         the team Gameplan had selected. Fix: `squad::show` stops after the title once Squad is left, writing the
         text being typed first. Tests: each exit from Squad shows its screen and row; every segment pressed from
         every other is held (the class: a screen drawn after the toggle undoing the press); a typed value is
-        written when Squad is left. Review: a SWE-2.1 loop, then one Neon round (shipped code, Tier 2)
+        written when Squad is left. Committed `f1305eb4b`; each test seen red on the old code, the typing one
+        on the fix without its write too; the built window walked into and out of Squad from each screen
+        (`.tmp/squadgp/1*.png`); the tasks page's build is `UTW-f1305eb4.exe`. Review: a SWE-2.1 loop, then
+        one Neon round (shipped code, Tier 2); round `S1leavegp` running in `4cc-studio-temp/review_leavegp`
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
@@ -8996,9 +8999,9 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
-- [ ] open 2026-12-06 — **CLOSEFLASH** the window flashes white as it closes, on the dark theme too (the
+- [ ] **CLOSEFLASH** open 2026-12-06 — the window flashes white as it closes, on the dark theme too (the
   maintainer): it should flash black at least, the theme's background at best. Cause not looked for yet
-- [~] open 2026-12-06 — **USAGEFB** the watcher printed a stale reading as current: with the API refusing a read
+- [x] resolved (2026-12-06, claude-config-share `8e5b5ac`, not pushed) — **USAGEFB** the watcher printed a stale reading as current: with the API refusing a read
   (HTTP 429), `usage_now.py` fell back on a status-line record from before the weekly window reset. Fixed in
   claude-config-share `69d0513`: the fallback drops a window whose reset has passed, and fails the read when
   none is left; the fix and two wrong versions (no filter, the comparison inverted) run by
@@ -9010,9 +9013,11 @@ points there.
   requests are refused. Since `7508012` it reads that shared answer while it is current and asks the endpoint
   only when it is not (Devin Desktop closed); `.tmp/lead/usage_shared_check.py` counts the requests: none for
   a current answer, one for one past due or empty, one in every case on the version before
-  - [~] **review** a SWE-2.1 review loop over `69d0513`, `f8d913e` and `7508012`, with `48f8f91` (the watcher's
+  - [x] **review** a SWE-2.1 review loop over `69d0513`, `f8d913e` and `7508012`, with `48f8f91` (the watcher's
     docstring line) (the maintainer, 2026-12-06: a loop, not the one round of a tool's change). Round
-    `S1usagefb` running in `claude-config-share-temp/review_usagefb` (brief and findings `.tmp/usagefb_s1.*`)
+    `S1usagefb` (`claude-config-share-temp/review_usagefb`) ruled 2026-12-06 (`.tmp/lead/rulings_usagefb.md`):
+    4 of 9 accepted, under five, so the loop ends; fixes `8e5b5ac`: numbers kept from a failed try marked
+    not current and never an alarm's input, no request on a current answer with no numbers, a 10 s grace
 - [x] resolved (2026-12-05) — **PUSH1205** main's commits from `a0ea5b2a1` to `e85a735a7` (23) went up under the
   maintainer's push yes of 2026-12-05, once the checkpoint over `e85a735a7` passed with its Linux gates
   (`a0ea5b2a1..e85a735a7`). Commits after it wait for the next yes: main from `605530a63` on, and claude-config-share's
