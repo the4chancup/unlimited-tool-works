@@ -315,6 +315,8 @@ mod tests {
 
     #[test]
     fn strip_style_reads_the_booleans_and_the_skin_in_both_directions() {
+        // One baseline, every input off and the skin a preset other than
+        // 1 (3): each input then moves alone and every output is asserted.
         let mut player = player_70101(PesVersion::Pes19);
         player.appearance.undershorts = 0;
         player.appearance.wrist_taping = 0;
@@ -323,42 +325,91 @@ mod tests {
         player
             .appearance
             .ingame_face
-            .set(IngameFaceField::SkinColor, 1)
+            .set(IngameFaceField::SkinColor, 3)
             .expect("set");
         player
             .appearance
             .ingame_face
             .set(IngameFaceField::PlayerGloves, 0)
             .expect("set");
-        let style = strip_style(&player).expect("strip_style");
-        assert!(!style.undershorts_worn);
-        assert!(!style.wrist_taping);
-        assert!(!style.inners_worn);
-        assert!(!style.ankle_taping);
-        assert!(!style.gloves_checkbox);
-        assert_eq!(style.skin_color, fpc::SkinColor::Preset);
+        let off = fpc::StripStyle {
+            inners_worn: false,
+            undershorts_worn: false,
+            wrist_taping: false,
+            ankle_taping: false,
+            gloves_checkbox: false,
+            gloves_id: player.appearance.gloves_id,
+            skin_color: fpc::SkinColor::Preset,
+        };
+        assert_eq!(strip_style(&player).expect("strip_style"), off);
 
-        player.appearance.undershorts = 2;
-        player.appearance.wrist_taping = 3;
-        player.appearance.inners = 1;
-        player.appearance.ankle_taping = true;
-        player
-            .appearance
-            .ingame_face
-            .set(IngameFaceField::SkinColor, 7)
-            .expect("set");
-        player
+        let mut moved = player.clone();
+        moved.appearance.inners = 1;
+        assert_eq!(
+            strip_style(&moved).expect("strip_style"),
+            fpc::StripStyle {
+                inners_worn: true,
+                ..off
+            }
+        );
+
+        let mut moved = player.clone();
+        moved.appearance.undershorts = 2;
+        assert_eq!(
+            strip_style(&moved).expect("strip_style"),
+            fpc::StripStyle {
+                undershorts_worn: true,
+                ..off
+            }
+        );
+
+        let mut moved = player.clone();
+        moved.appearance.wrist_taping = 3;
+        assert_eq!(
+            strip_style(&moved).expect("strip_style"),
+            fpc::StripStyle {
+                wrist_taping: true,
+                ..off
+            }
+        );
+
+        let mut moved = player.clone();
+        moved.appearance.ankle_taping = true;
+        assert_eq!(
+            strip_style(&moved).expect("strip_style"),
+            fpc::StripStyle {
+                ankle_taping: true,
+                ..off
+            }
+        );
+
+        let mut moved = player.clone();
+        moved
             .appearance
             .ingame_face
             .set(IngameFaceField::PlayerGloves, 1)
             .expect("set");
-        let style = strip_style(&player).expect("strip_style");
-        assert!(style.undershorts_worn);
-        assert!(style.wrist_taping);
-        assert!(style.inners_worn);
-        assert!(style.ankle_taping);
-        assert!(style.gloves_checkbox);
-        assert_eq!(style.skin_color, fpc::SkinColor::Custom);
+        assert_eq!(
+            strip_style(&moved).expect("strip_style"),
+            fpc::StripStyle {
+                gloves_checkbox: true,
+                ..off
+            }
+        );
+
+        let mut moved = player.clone();
+        moved
+            .appearance
+            .ingame_face
+            .set(IngameFaceField::SkinColor, 7)
+            .expect("set");
+        assert_eq!(
+            strip_style(&moved).expect("strip_style"),
+            fpc::StripStyle {
+                skin_color: fpc::SkinColor::Custom,
+                ..off
+            }
+        );
     }
 
     // A stored gloves ID wider than the save's other versions' 14 bits is
