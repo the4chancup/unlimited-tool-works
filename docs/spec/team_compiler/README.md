@@ -1839,6 +1839,12 @@ TC-XML-24  GIVEN slot 05 holding no face.xml, with face_high.model, hair_high_wi
            WHEN the export is compiled for PES 17
            THEN the face CPK holds the hair's three files under those names, and the generated
                 face.xml lists face_high alone
+TC-XML-25  GIVEN slot 05's hair_high_win32.model and hair_high.mtl in a subfolder sub/, once
+           with no face.xml and once beside a face.xml listing face_high.model alone
+           WHEN the export is compiled for PES 17
+           THEN the generated face.xml lists sub/oral_hair_high_*.model as parts; beside the
+                member's xml, xml_model_unlisted names sub/hair_high_win32.model and nothing
+                under sub/ is packed
 ```
 
 **Kits**

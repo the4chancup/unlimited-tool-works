@@ -384,7 +384,7 @@ pass-through-eligible, and the logo goes as one unit.
 | `xml_ratio_invalid` | W | `ratio` that is not a number | kept verbatim |
 | `xml_path_unchecked` | W | `path`/`material` in a form the compiler cannot resolve (`model/character/face/common/…` or any other game path): not verified to exist | kept verbatim |
 | `xml_face_neck_multiple` | W | more than one `face_neck` entry | kept verbatim |
-| `xml_model_unlisted` | W | a model file in the folder that the xml does not reference (a reference to a per-kit set names every variant of the set), the hair the game loads by name aside | file not emitted, nor read by the deep pass; a `.mtl` the xml does not name is unread the same way, with no finding |
+| `xml_model_unlisted` | W | a model file in the folder that the xml does not reference (a reference to a per-kit set names every variant of the set), the hair the game loads by name aside | file not emitted, nor read by the deep pass; a `.mtl` the xml does not name is unread the same way, with no finding; the hair is packed whether or not the xml names it |
 | `xml_face_neck_added` | I | no `face_neck` entry among a face's models; the dummy entry was appended (Red's rule); not on a blank face | dummy model + mtl emitted |
 | `xml_uniform_pes15` | I | PES15 target: `type="uniform"` rewritten to `uniform_sub` (Red's rule) | rewritten |
 | `xml_ignored_fox` | I | a user `face.xml` in a folder compiled for a Fox target | xml ignored; models compile by the normal route |
@@ -427,8 +427,10 @@ checks it carefully, and the severity line is drawn by evidence, not by taste:
   `.mtl`, a Warning for a texture: one of the compiler's pre-Fox gaps against Red, worklog
   "Issues". The value is **kept verbatim**: a warning is the compiler saying "I can't vouch for
   this", never "I changed this". A model file in the folder that the xml does not list is also a
-  warning: it will not be in the game, which is almost always a mistake and occasionally the
-  point.
+  warning, the hair the game loads by name aside: it will not be in the game, which is almost
+  always a mistake and occasionally the point. The hair (`hair_high_win32.model`,
+  `hair_d_win32.model` and `hair.mtl`) is packed whether or not the xml lists it, the game
+  loading it by name.
 - **Info**: the compiler's own rewrites, which it performs on a user xml exactly as it would on a
   generated one and reports so the user knows the emitted file differs from the source: the
   `face_neck` dummy appended when no entry has that type; `uniform` → `uniform_sub` on PES15.
