@@ -38,9 +38,11 @@ use crate::settings_toml::set_appearance;
 #[derive(Debug, thiserror::Error)]
 pub enum LegacyError {
     /// The file's tag is not the format's.
-    #[error("not a 4ccEditor file: it starts {found:?}, not {expected:?}")]
+    #[error("not a legacy {kind} file: it starts {found:?}, not {expected}")]
     BadTag {
-        /// The tag the format carries.
+        /// The file kind the reader wanted, as the message names it.
+        kind: &'static str,
+        /// The tag or tags the format accepts, quotes included.
         expected: &'static str,
         /// What the file starts with.
         found: String,
@@ -438,10 +440,10 @@ fn read_player(
     }
     section.skills.com_styles = Some(com_styles);
     for &(offset, key) in APPEARANCE_U8 {
-        put_appearance(&mut section, fields, key, u32::from(record[offset]))?;
+        put_appearance(&mut section, fields, key, record[offset]);
     }
     for &(offset, key) in APPEARANCE_BOOL {
-        put_appearance(&mut section, fields, key, u32::from(record[offset] != 0))?;
+        put_appearance(&mut section, fields, key, u8::from(record[offset] != 0));
     }
     for (i, &key) in PHYSIQUE_KEYS.iter().enumerate() {
         let value = i32_at(record, PHYSIQUE + 4 * i);
@@ -450,7 +452,7 @@ fn read_player(
             value: i64::from(value),
             range: "0 to 255".to_string(),
         })?;
-        put_appearance(&mut section, fields, key, u32::from(value))?;
+        put_appearance(&mut section, fields, key, value);
     }
     Ok(section)
 }
@@ -462,22 +464,16 @@ fn put_appearance(
     section: &mut PlayerSection,
     fields: &HashSet<PlayerField>,
     key: SettingKey,
-    value: u32,
-) -> Result<(), LegacyError> {
+    value: u8,
+) {
     let stored = match key.source() {
         Source::Player(field) => fields.contains(&field),
         // A legacy export carries none of the layout-only keys.
         Source::Face(_) | Source::NoseAngle => true,
     };
     if stored {
-        let value = u8::try_from(value).map_err(|_| TeamTomlError::OutOfRange {
-            key: key.spec().name.to_string(),
-            value: i64::from(value),
-            range: "0 to 255".to_string(),
-        })?;
         set_appearance(&mut section.appearance, key, Some(value));
     }
-    Ok(())
 }
 
 /// The 405-byte tactics block both formats carry, into `tactics`, read in
@@ -607,7 +603,8 @@ pub fn read_squad(
     let tag = &bytes[..3];
     if tag != b"21a" && tag != b"20a" {
         return Err(LegacyError::BadTag {
-            expected: "21a",
+            kind: "squad",
+            expected: "\"20a\" or \"21a\"",
             found: String::from_utf8_lossy(tag).into_owned(),
         });
     }
@@ -701,7 +698,8 @@ pub fn read_tactics(bytes: &[u8]) -> Result<TeamToml, LegacyError> {
     const LENGTH: usize = 13 + TACTICS;
     if bytes.get(..3) != Some(b"001".as_slice()) {
         return Err(LegacyError::BadTag {
-            expected: "001",
+            kind: "tactics",
+            expected: "\"001\"",
             found: String::from_utf8_lossy(bytes.get(..3).unwrap_or(b"")).into_owned(),
         });
     }
@@ -979,6 +977,26 @@ mod tests {
         let mut target = team.clone();
         doc.apply(PesVersion::Pes16, &mut target, &mut [])
             .expect("applies to a PES 16 team");
+
+        // PES 15 stores no fluid formation: the same block read as 15
+        // leaves every preset's `fluid` `None`, and applies to a PES 15
+        // team.
+        let mut bytes = NIGHTLY.to_vec();
+        bytes[3..5].copy_from_slice(b"15");
+        let doc = read_tactics(&bytes).expect("a .4cct labelled 15");
+        assert_eq!(doc.pes_version, Some(PesVersion::Pes15));
+        for preset in &doc.tactics.presets {
+            assert!(preset.style.fluid.is_none(), "15 stores no fluid formation");
+        }
+        let (file, _) = open(PesVersion::Pes15);
+        let team = file
+            .teams()
+            .iter()
+            .find(|team| team.roster.iter().any(|slot| slot.player_id != 0))
+            .expect("a team");
+        let mut target = team.clone();
+        doc.apply(PesVersion::Pes15, &mut target, &mut [])
+            .expect("applies to a PES 15 team");
     }
 
     /// Each of the block's last four bytes lands on its own auto field:

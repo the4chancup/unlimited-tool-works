@@ -573,3 +573,49 @@ fn a_pes16_rename_reaches_the_team_record_and_the_description() {
     let back = Texport::from_bytes(&out, None).expect("reopens");
     assert_eq!(back.team().name, "VGL");
 }
+
+/// An opened PES 16 texport edited through `team_mut` and `players_mut` —
+/// a roster number, a tactics slider, a stat and a boots id — writes each
+/// record `write_pes15_16` owns and reads every edit back.
+#[test]
+fn pes16_edits_through_the_mut_accessors_survive_the_round_trip() {
+    let bytes = pes16_texport_bytes();
+    let mut t = Texport::from_bytes(&bytes, None).expect("opens");
+    // The last filled slot and the last player, so a writer that stops
+    // after the first fails.
+    let slot = t
+        .team()
+        .roster
+        .iter()
+        .rposition(|slot| slot.player_id != 0)
+        .expect("a filled slot");
+    let last = t.players().len() - 1;
+    assert!(slot > 0 && last > 0, "premise: past the first");
+    let number = t.team().roster[slot].number % 99 + 1;
+    let slider = t.team().tactics.presets[0].sliders.support_range % 10 + 1;
+    let prowess = t.players()[last].stats.attacking_prowess % 99 + 1;
+    let boots = t.players()[last].appearance.boots_id % 16383 + 1;
+    assert_ne!(t.team().roster[slot].number, number, "premise");
+    assert_ne!(
+        t.team().tactics.presets[0].sliders.support_range,
+        slider,
+        "premise"
+    );
+    assert_ne!(
+        t.players()[last].stats.attacking_prowess,
+        prowess,
+        "premise"
+    );
+    assert_ne!(t.players()[last].appearance.boots_id, boots, "premise");
+    assert!(boots < 16384, "premise: inside the 14-bit field");
+    t.team_mut().roster[slot].number = number;
+    t.team_mut().tactics.presets[0].sliders.support_range = slider;
+    t.players_mut()[last].stats.attacking_prowess = prowess;
+    t.players_mut()[last].appearance.boots_id = boots;
+    let out = t.to_bytes(&test_salt()).expect("encodes");
+    let back = Texport::from_bytes(&out, None).expect("reopens");
+    assert_eq!(back.team().roster[slot].number, number);
+    assert_eq!(back.team().tactics.presets[0].sliders.support_range, slider);
+    assert_eq!(back.players()[last].stats.attacking_prowess, prowess);
+    assert_eq!(back.players()[last].appearance.boots_id, boots);
+}
