@@ -5843,7 +5843,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [~] **fox** PES 2018's, 2020's and 2021's names: 2018's and 2020's read 2026-12-06 (a SWE-2.1 run,
             `.tmp/lead/ingame_statnames_fox.md`; crops `.tmp/ingame/statnames_fox/run/pes{18,20}_stats_*_crop.png`)
             and put in the code by the lead, its test seen red on them dropped. PES 2021's wait on `PES21REFUSE`
-            - [ ] **S1statnamesfox** its SWE-2.1 round, then one Neon round (shipped code, Tier 2)
+            - [~] **S1statnamesfox** its SWE-2.1 round over `7618a558d`, running since 2026-12-06 from the worktree
+              `4cc-studio-temp/review_statnamesfox` (brief `.tmp/swe_brief_statnamesfox.md` there; rulings go to
+              `.tmp/lead/rulings_statnames.md`), then one Neon round (shipped code, Tier 2)
       - [ ] d2 after 0.1.0, with Phase 20 (the maintainer, 2026-10-29): the Ruleset editor
         shows the game's names (Attacking Prowess) and writes the rules-file ids
         (`attacking_prowess`)
