@@ -1,6 +1,5 @@
 use super::*;
 
-// 12
 #[test]
 fn combine_limits_the_bone_group_to_u8() {
     // Two components of one split group weighted to disjoint halves of

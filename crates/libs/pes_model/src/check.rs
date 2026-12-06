@@ -729,9 +729,11 @@ mod tests {
             );
         }
 
-        // Lower LOD levels count too.
+        // Lower LOD levels count too, the last as well as the first.
         let mut model = load(COLLAR);
-        model.meshes[0].lower_lods[0][0] = [1, 2, 1];
+        let last = model.meshes[0].lower_lods.len() - 1;
+        assert!(last > 0);
+        model.meshes[0].lower_lods[last][0] = [1, 2, 1];
         assert!(check(&model).contains(&finding(
             "model_degenerate_face",
             Severity::Info,
