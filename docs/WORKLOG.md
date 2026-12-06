@@ -36,12 +36,11 @@ One line per piece of work in flight; the items below hold the detail.
   (`A1e`, `A1c`, `A1d`) and the Save editor's code (`A1ha`) done; the last three (the Save editor's tests,
   the widgets, the shell) wait on the maintainer's choice of route, after `A1hb` was cut off with no report.
   The last checkpoint passed at
-  `f380aa61`, with no mutation survivor; one more follows the rounds' fixes. The
+  `f380aa61`, with no mutation survivor; the next (`check2`) failed on the drafts' help and runs again. The
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
-- The stats named as each game names them (`d3b`): every version's names read off its game; PES 2015 to 2020's
-  are in main, PES 2021's on `sk/names21`, whose sidekick updates the Save editor's tests (`names21`). Form,
-  which PES 2021 calls Conditioning, waits on the maintainer (`CONDNAME`); one Neon round over all the stat
-  names' commits follows the merge (`NEON`).
+- The stats named as each game names them (`d3b`): every version's names read off its game and in main, PES 2021's
+  merged 2026-12-06 (`names21`). Form, which PES 2021 calls Conditioning, waits on the maintainer (`CONDNAME`); the
+  Neon round over all the stat names' commits, `N1statnames`, is running (`NEON`).
 - The game checks on PES 2019 and 2021 (`0.0.2-pes19`): PES 2019's and the referees' marker on PES 2021 are done; RD-65 is
   checked for gloves (`ef3cd1cb4` on `sk/findings`); RD-27 is checked, on PES 17 too (`RD27/look17`). SE-GUI-34 in the
   patch's form is checked on PES 2019 and 2021, which ends 8.36d's game checks.
@@ -51,7 +50,11 @@ One line per piece of work in flight; the items below hold the detail.
 - Hand-made mip levels (8.47's `mips`): slice `b1`, the `_mip` files, committed on `sk/mips`; its SWE-2.1 round `S1mips`
   ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, are under way (`b1` and `b2` ruled, their fixes `a1r` committed; `a` ruled, its fixes `a2r` committed: the branch's review is done, and it merges after 0.0.3's cut).
 - The hair the game loads by name (`NEON`'s hair part): its SWE-2 rounds are done, the last after the surviving
-  mutant's fix (`SURV1205`); Neon's loop and then Astra's are owed.
+  mutant's fix (`SURV1205`); Neon's first round `N1hair` ended 2026-12-06 and is being ruled, then Astra's loop.
+- Neon's rounds (`NEON`): its trial over the archives (`N1cpk`) ended 2026-12-06, to be ruled; `N1leavegp`,
+  `N1closeflash` and `N1statnames` are running.
+- The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): the PES 2018 file
+  is being made, its in-game run waiting for no cargo job to run.
 - The File explorer (`EXPLORER`): its first slice's draft is done; which of several CPKs holding a file the game reads
   (`dataorder`) was tried in game on PES 2021 and is in the plan; which files the game reads at startup waits
   on the maintainer.
@@ -5290,10 +5293,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`ae9fd2a2`); release build checked 2026-10-30
       - [x] k5b2r the rework of SWE-2 round 1 on k5b2 and round 2 on k5a, and of k5c's round 1.
         Merged 2026-10-29 (`e194f974`, tests `17cfd6d8`)
-      - [ ] k5d after 0.0.2, PES 2019's case in 0.0.2-pes19 (the maintainer, 2026-10-30: 0.0.1
+      - [~] k5d after 0.0.2, PES 2019's case in 0.0.2-pes19 (the maintainer, 2026-10-30: 0.0.1
         targets PES 2017 only):
         SE-GUI-29 manual, each Texport the panel exports imported by the game's own team import
-        in PES 18, 19, 20 and 21 (the installs on G:; saves backed up first). Look: Pending looks
+        in PES 18, 19, 20 and 21 (the installs on G:; saves backed up first). Look: Pending looks.
+        PES 2018 under way 2026-12-06 (`.tmp/k5d/18/`): a copy of the live save with team 701's first player
+        renamed by `import-toml`, opened in the built window to export 701's Texport, which the game then imports
+        onto the live save's 701 (the game takes a Texport onto its own team only, as PES 2019 showed). The file is
+        made (`t701_renamed.ted`) and the in-game run briefed (`brief_k5d18.md` there, SWE-2.1 High). It launches once
+        `check2`'s pipeline ends: `just driver hold --lane pc`, no `cargo.exe` left, then the run (PES 2018 is Fox);
+        the lane is released when it ends. PES 2020 and 2021 follow the same way
       - [x] k5e PES 2015-2017 Texports in the panel (no extension; on PES 2015-2017 the dialog
         opens on All files). Landed `81daabdb` (Opus sidekick); checked in PES 2017 2026-10-30
       - [x] k5f Texport export on PES 2017, from the open save (DECISIONS "PES 2017 Texports
@@ -8542,20 +8551,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `0.0.2-upgall`'s round 4 (after its `--help` item), `0.0.2-wheelside`, and `0.0.2-frames`' edges part if no round
     has read it yet; `SQUAD/s5/leavegp` (its SWE loop ended 2026-12-06: `f1305eb4b` and its tests' fix), ahead of
     the 0.0.2 debts since it ships in 0.0.3; `CLOSEFLASH` (its SWE loop ended 2026-12-06: `1d4244546` and the
-    plan's Wayland sentence). Their rounds `N1leavegp` and `N1closeflash` are briefed: `.tmp/leavegp_n1.md` in
-    `4cc-studio-temp/review_leavegp` and `.tmp/closeflash_n1.md` in `4cc-studio-temp/review_closeflash` (both at
-    `c8e5c6737`, the diff, the SWE rulings and `duck_rulings.md` beside each), each launched from its folder;
+    plan's Wayland sentence). Their rounds `N1leavegp` and `N1closeflash` are running, launched 2026-12-06:
+    `.tmp/leavegp_n1.md` in `4cc-studio-temp/review_leavegp` and `.tmp/closeflash_n1.md` in
+    `4cc-studio-temp/review_closeflash` (both at `c8e5c6737`, the diff, the SWE rulings and `duck_rulings.md` beside
+    each; logs `.tmp/n1leavegp.run.log` and `.tmp/n1closeflash.run.log` there);
     the stat names (`d3b`): one round over all their commits together (`70e8bf0be`, `17816ba55`, `7618a558d`,
-    `d1e0584a0`, and `names21`'s merge `0d0428e4d`), never one over `70e8bf0be` alone: `names21` merged 2026-12-06,
-    so its brief is next (round `N1statnames`, a worktree at `0d0428e4d` with the diff from `70e8bf0be`'s parent and
-    `.tmp/lead/rulings_statnames.md` copied in)
+    `d1e0584a0`, and `names21`'s merge `0d0428e4d`), never one over `70e8bf0be` alone. Round `N1statnames` is
+    briefed: `.tmp/statnames_n1.md` in `4cc-studio-temp/review_statnames_n1` (at `0d0428e4d`, the diff from
+    `70e8bf0be`'s parent cut to the change's paths, the SWE rulings, `duck_rulings.md` and the games' crops beside it),
+    running since 2026-12-06 beside them (log `.tmp/n1statnames.run.log` there)
   - [ ] **hair** the hair the game loads by name on PES 15-17 (`REL003/hair` and its `noxml`, with `SURV1205`'s removal
     of the clause), Tier 1: merged with SWE-2 rounds only (`S1hair`, `S2hair`), so it owes Neon's loop, then Astra's,
     each round over the six commits together (`af6d806b0`, `7c28dadb5`, `44c8dd8e0`, `c4d47fa43`, `1a398d861`, and
     `S1surv`'s fixes `f1b25ba06`). Round `N1hair`, brief `4cc-studio-temp/review_hair/.tmp/n1hair.md` (a worktree at
-    `5bdb6bd70`, with the diff `hair.diff` and the SWE rulings `rulings_hair.md` beside it), running since 2026-12-06
-    09:09 from that folder (log `.tmp/n1hair.run.log` there). `N1leavegp` and `N1closeflash` launch once these two's
-    spend is read
+    `5bdb6bd70`, with the diff `hair.diff` and the SWE rulings `rulings_hair.md` beside it), ended 2026-12-06 with nine
+    concerns (`n1hair.report.md` there), being ruled
   - [ ] `HELDA1`, below, by tier, after `A1mips`
   - [ ] **extra** an extra pass over the most vital code (the maintainer, 2026-12-05: Neon is known as a quirky model, so
     it may see latent issues the other reviewers missed). Each part is one whole-module read at main's HEAD against its
@@ -8568,8 +8578,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     the debt's commits named in the brief as a focus. Sizes are of code with its inline tests. In order:
     - [~] **cpk** first, as Neon's trial: `cpk` and `fpk` (about 115 KB), the archives every compile writes; its result
       (accepted concerns, usage spent) decides whether the rest goes on as planned. Round `N1cpk`, brief
-      `4cc-studio-temp/review_neon/.tmp/n1cpk.md` (a worktree at `1a2d00029`), running since 2026-12-06 09:09 from
-      that folder (log `.tmp/n1cpk.run.log` there), beside `N1hair`
+      `4cc-studio-temp/review_neon/.tmp/n1cpk.md` (a worktree at `1a2d00029`), ended 2026-12-06 (`n1cpk.report.md`
+      there), to be ruled after `N1hair`
     - [ ] **savefile** `pes_savefile` whole (about 1.2 MB): the save's bytes, encryption and checksums, every field's
       place per game version, the aesthetics patch and the interchange file, covering `0.0.2-revdebt`'s "interchange and
       export settings"
@@ -8807,6 +8817,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             (`01e8f765`)
   - [x] **check** The checkpoint over the fix slices and the text pass: passed 2026-12-03 at
     `53270545`, Linux gates included
+  - [~] **check2** The checkpoint over the commits since `5bdb6bd7` (the stat names, the Squad screen's and the
+    close's fixes among them). `just pipeline` over `0cbceb6f` failed 2026-12-06 (`.tmp/pipeline_0cbceb6f.log`): the
+    drafts' `help.js` differed from the build's help, since `A1ha`'s fix `9adb46efa` changed a help page without
+    `just draft-help`. Fixed with `help.js` regenerated, and `commit.py` now refuses a help topic committed without it
+    (tests seen red on three wrong versions; passed on Windows and Linux). The pipeline runs again over that commit
   - [x] **text** A full pass over the text members read in what 0.0.3 ships, cutting what
     states the obvious and fixing what else the three Shakespeare readings find (the
     maintainer, 2026-12-03): help pages, messages, tooltips, labels, dialogs, the bundled
@@ -9056,8 +9071,6 @@ one of them means that page).
   mode never places them, no competition type being chosen there. With it, whether the
   player still draws see-through under an opaque texture (the first capture's test pattern
   had alpha about 68, `.tmp/0_0_2/ingame/poc/s42_egg_body.png`); PES 2019; 0.0.2b; harness
-- Each version's stat names, read off its Edit screen; PES 2015, 2016, 2018 to 2021; 8.29d's
-  d3b; harness
 - Each launcher prints in its console and its `pause` waits, on 0.0.2's bundle; any PES;
   0.0.2 (from 0.0.1l); harness
 - The Live AATF pitch's warning cross (`#D29922` from 0.0.2-noticeerr), drawn for a Warning-severity position mark (no
