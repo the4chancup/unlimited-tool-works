@@ -220,8 +220,9 @@ pub fn card_name(id: &str) -> String {
 /// AATF rows' sentences read the names the member's game shows. Every
 /// version's is read off its game. The AATF rows' rule column and the Main
 /// stats' labels name Form, Injury Resistance and the weak foot's halves
-/// with fixed strings instead, equal to the names here; PES 2021 calls Form
-/// Conditioning, which neither gives yet.
+/// with fixed strings instead: the rule column's are the names here, while
+/// Main stats shortens the weak foot's to "Weak Foot: Usage" and
+/// "Accuracy". PES 2021 calls Form Conditioning, which neither gives yet.
 pub fn stat_name(version: PesVersion, stat: &str) -> String {
     // Each version's stats whose name is not their spelling title-cased.
     let renamed: &[(&str, &str)] = match version {
@@ -473,8 +474,7 @@ mod tests {
     /// PES 2017's Edit screen's 23 abilities, then the weak foot's two, form
     /// and injury resistance, under the names each version read off its game
     /// gives them; a stat a version's Edit screen does not list is left out of
-    /// its check. Another version keeps the title case until its names are
-    /// read off its game.
+    /// its check.
     #[test]
     fn the_stats_are_named_as_the_games_edit_screens_name_them() {
         let edit_screen = [
