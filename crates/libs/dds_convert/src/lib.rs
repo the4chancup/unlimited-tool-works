@@ -285,8 +285,9 @@ pub struct Probe {
 /// probes can still fail to decode, on its pixel data, which is not read,
 /// or on a layout its header gives that only the decode refuses:
 /// - BC6H, and the float and packed formats;
-/// - a pixel of other than 8, 16, 24 or 32 bits, or channel masks other
-///   than byte-aligned 8-bit fields;
+/// - a pixel of other than 8, 16, 24 or 32 bits, a nonzero channel mask
+///   that is no byte-aligned 8-bit field inside the pixel, or no channel
+///   mask at all;
 /// - a block texture past the decoder's 4 GiB limit;
 /// - an FTEX cube map or volume, or an FTEX whose size is zero or whose mip
 ///   count runs past its full chain.

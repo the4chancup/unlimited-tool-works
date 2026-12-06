@@ -74,8 +74,8 @@ pub(crate) struct Dx10Header {
 /// How the pixels of a DDS are stored.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DdsPixel {
-    /// A format FTEX also knows (BC1..BC7, `Argb8` = B,G,R,A byte order, `R8`,
-    /// and the float formats).
+    /// A format FTEX also knows, any `PixelFormat` (BC1..BC7, `Argb8` =
+    /// B,G,R,A byte order, `R8`, and the float and packed formats).
     Format(PixelFormat),
     /// Any other byte-aligned uncompressed layout, described by its channel
     /// masks. DXGI 28/29 (R8G8B8A8) arrives as `bit_count: 32`,
