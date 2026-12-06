@@ -106,6 +106,31 @@ pub fn decode(model: &mut Model) -> Result<(), FmdlError> {
             *mesh = old_to_new[*mesh];
         }
     }
+    // A split duplicate emptied its whole split-mesh group: drop every
+    // `split_mesh_group` left with no meshes and no children, remap the
+    // survivors' parents, and let the mesh-splitting flag follow.
+    let has_children = |index: usize| {
+        model
+            .mesh_groups
+            .iter()
+            .any(|group| group.parent == Some(index))
+    };
+    let mut group_map = vec![usize::MAX; model.mesh_groups.len()];
+    let mut groups = Vec::with_capacity(model.mesh_groups.len());
+    for (index, group) in model.mesh_groups.iter().enumerate() {
+        if group.split_mesh_group && group.meshes.is_empty() && !has_children(index) {
+            continue;
+        }
+        group_map[index] = groups.len();
+        groups.push(group.clone());
+    }
+    for group in &mut groups {
+        if let Some(parent) = group.parent {
+            group.parent = Some(group_map[parent]);
+        }
+    }
+    model.extensions.mesh_splitting = groups.iter().any(|group| group.split_mesh_group);
+    model.mesh_groups = groups;
     model.extensions.antiblur = false;
     Ok(())
 }
@@ -450,5 +475,81 @@ mod tests {
         let before = model.clone();
         encode(&mut model).unwrap();
         assert_eq!(model, before);
+    }
+
+    // The community exporter duplicates anti-blur meshes first and splits
+    // after, so a split duplicate empties a whole split-mesh group on
+    // decode: the group must go with it, or the file it writes fails
+    // `split::decode` ("a split-mesh group holds no meshes").
+    #[test]
+    fn decode_drops_a_split_group_the_duplicate_emptied() {
+        let mut model = load(ORAL);
+        model.extensions.antiblur = false;
+        model.meshes[0].has_antiblur_meshes = true;
+
+        // Make the mesh need splitting before the duplicate is cloned, so
+        // both copies split into groups of their own.
+        model.bones.extend((1usize..40).map(|index| Bone {
+            name: format!("bone{index}"),
+            parent: index.checked_sub(1),
+            bounding_box: BoundingBox {
+                max: [0.0; 4],
+                min: [0.0; 4],
+            },
+            local_position: [0.0; 4],
+            world_position: [0.0, index as f32, 0.0, 1.0],
+        }));
+        let mesh = &mut model.meshes[0];
+        mesh.bone_group = (0..40).collect();
+        for slot in 1usize..40 {
+            mesh.vertices.positions.push([10.0 + slot as f32, 0.0, 0.0]);
+            if let Some(normals) = &mut mesh.vertices.normals {
+                normals.push(normals[0]);
+            }
+            if let Some(tangents) = &mut mesh.vertices.tangents {
+                tangents.push(tangents[0]);
+            }
+            if let Some(colors) = &mut mesh.vertices.colors {
+                colors.push(colors[0]);
+            }
+            for uvs in &mut mesh.vertices.uvs {
+                uvs.push(uvs[0]);
+            }
+            if let Some(weights) = &mut mesh.vertices.bone_weights {
+                weights.push([255, 0, 0, 0]);
+            }
+            if let Some(indices) = &mut mesh.vertices.bone_indices {
+                indices.push([slot as u8, 0, 0, 0]);
+            }
+        }
+
+        encode(&mut model).unwrap();
+        assert_eq!(model.meshes.len(), 2);
+        crate::ops::split::encode(&mut model, None).unwrap();
+        // Two split groups: one per copy, both children of group 0.
+        assert_eq!(
+            model
+                .mesh_groups
+                .iter()
+                .filter(|group| group.split_mesh_group)
+                .count(),
+            2
+        );
+
+        decode(&mut model).unwrap();
+        // The duplicate's group is gone entirely; the source's stays.
+        let split_groups: Vec<_> = model
+            .mesh_groups
+            .iter()
+            .filter(|group| group.split_mesh_group)
+            .collect();
+        assert_eq!(split_groups.len(), 1);
+        assert!(!split_groups[0].meshes.is_empty());
+        assert!(model.extensions.mesh_splitting);
+
+        // The written file reads back and its split decodes.
+        let file = model.to_file().unwrap();
+        let mut again = Model::from_file(&FmdlFile::read(&file.write()).unwrap()).unwrap();
+        crate::ops::split::decode(&mut again).unwrap();
     }
 }

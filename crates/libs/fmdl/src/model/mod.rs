@@ -26,8 +26,9 @@ pub struct Model {
     pub mesh_groups: Vec<MeshGroup>,
     /// The `X-FMDL-Extensions` header: which encodings the file declares.
     pub extensions: Extensions,
-    /// Section-1 block 1, 64 bytes per bone in Konami files; carried as is
-    /// (a non-Konami file may carry it empty).
+    /// Section-1 block 1: absent, empty, 64 bytes per bone, or fewer
+    /// 64-byte matrices than bones (some of Konami's own PES 2019 files
+    /// hold fewer); carried as is.
     pub bone_matrices: Option<Vec<u8>>,
 }
 

@@ -62,8 +62,9 @@ pub struct Finding {
     pub severity: Severity,
     /// What it is about.
     pub subject: Subject,
-    /// How many items tripped the rule: the faces, vertices or bone slots
-    /// inside the subject, or 1 when the subject itself is the item (an
+    /// How many items tripped the rule: the faces or vertices inside the
+    /// subject — `fmdl_bone_slot_out_of_range` counts the vertices with a
+    /// bad weighted slot — or 1 when the subject itself is the item (an
     /// empty mesh, an unused material, a duplicated bone).
     pub count: usize,
 }
@@ -397,8 +398,9 @@ mod tests {
         let model_with = |index: u8, weight: u8| {
             let mut mesh = small_mesh();
             mesh.bone_group = vec![0];
-            mesh.vertices.bone_weights = Some(vec![[weight, 0, 0, 0]]);
-            mesh.vertices.bone_indices = Some(vec![[index, 0, 0, 0]]);
+            // The weighted slot sits in lane 3.
+            mesh.vertices.bone_weights = Some(vec![[0, 0, 0, weight]]);
+            mesh.vertices.bone_indices = Some(vec![[0, 0, 0, index]]);
             small_model(mesh)
         };
 
@@ -487,8 +489,10 @@ mod tests {
 
     #[test]
     fn face_index_out_of_range() {
+        // Three vertices: index 3 is one past the end and fires, index 2
+        // is the last real vertex and does not.
         let mut mesh = small_mesh();
-        mesh.faces.push([0, 1, 9]);
+        mesh.faces.push([0, 1, 3]);
         let findings = check(&small_model(mesh));
         assert!(findings.contains(&Finding {
             code: "fmdl_face_index_out_of_range",
@@ -496,6 +500,14 @@ mod tests {
             subject: Subject::Mesh(0),
             count: 1,
         }));
+
+        let mut mesh = small_mesh();
+        mesh.faces.push([0, 1, 2]);
+        assert!(
+            !check(&small_model(mesh))
+                .iter()
+                .any(|finding| finding.code == "fmdl_face_index_out_of_range")
+        );
     }
 
     #[test]
