@@ -890,6 +890,10 @@ changed crate's own tests:
 - `just acceptance`, which takes seconds, when the slice's tests cite a scenario ID;
 - `just wasm-check`, when the slice changes `studio_core` or a lib crate.
 
+A brief that adds tests to a file past about a thousand lines orders that file's split
+(`CONTRIBUTING.md` "Placement") as its first step, a pure move: slices had grown `fmdl`'s and
+`pes_model`'s split tests past the line one test at a time.
+
 The texts a change makes false (comments, plans, drafts) are searched by the lead over the
 whole repository before the brief goes out, never in the sidekick's files alone: each hit
 outside them is given to the sidekick or listed in the brief as the lead's to fix at the

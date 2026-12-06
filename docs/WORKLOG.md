@@ -62,8 +62,10 @@ One line per piece of work in flight; the items below hold the detail.
   ruled and every group's fixes merged with their SWE-2.1 rounds' fixes; owed: the built Help window's look
   (`S1sfgfix/look`), then `sfG`'s second Neon round `sfG2`. The third part, the Compiler's output
   (`compile-out`), and the fourth, the texture crates (`textures`): their rounds are ruled and their fixes merged
-  with their SWE-2.1 rounds' fixes. The fifth, the model crates (`models`): its map and census are done, and four
-  of its six Neon rounds run (`moA` to `moD`), `moE` and `moF` waiting for a free Devin session. The checkpoint after
+  with their SWE-2.1 rounds' fixes. The fifth, the model crates (`models`): its map and census are done, its six
+  Neon rounds ran and five are ruled: `moF` found a full-body model retargeted wrongly for PES 15 and owes a second
+  round; `pes_model`'s fixes (`mofixb`) are under way, `model_convert`'s (`mofixc`) next; `moB` waits on a count
+  of files. The checkpoint after
   the fixes (`xcheck`) failed on a Windows-only test missing from the mutation tool's tables: fixed, and
   `commit.py` now runs that scan; it reruns. Questions went to the maintainer on
   `sfF`'s squad file onto another team, a side event's bins and a disabled referees export.
@@ -8877,13 +8879,38 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       bytes per bone in Konami files and `ops::merge` drops the matrices of a part not holding 64 per bone. Then
       six module groups, each a fresh Neon round in `review_models` (briefs `.tmp/moA.md` to `moF.md`, logs
       `.tmp/<round>.run.log` there) whose reads are counted before its ruling, the briefs copying `sfA`'s shape.
-      `moA` to `moD` running since 2026-12-06; `moE` and `moF` launch when a Devin session frees (seven ran):
-      - [~] **moA** `fmdl`'s `format/`, `model/`, `check.rs` (about 225 KB)
-      - [~] **moB** `fmdl`'s `ops/` (about 190 KB)
-      - [~] **moC** `pes_model`'s `format/`, `model/`, `check.rs` (about 245 KB)
-      - [~] **moD** `pes_model`'s `ops/` (about 170 KB)
-      - [ ] **moE** `model_convert`'s `formats/` and `materials/` (about 200 KB)
-      - [ ] **moF** `model_convert`'s `convert.rs`, `ir/`, `ops/`, `skeletons/`, `affine.rs`, `loss.rs` (about 210 KB)
+      All six ran 2026-12-06; rulings in `.tmp/lead/rulings_models.md`. The fixes go in two slices, one per crate,
+      each starting with a pure move of a test module past CONTRIBUTING's thousand lines:
+      - [~] **moA** `fmdl`'s `format/`, `model/`, `check.rs` (about 225 KB): ruled, 4 of 11 accepted plus the
+        lead's census finding (`moL-1`, the bone-matrix doc), none of reach (a): the loop ends; fixes in `mofixa`
+      - [~] **moB** `fmdl`'s `ops/` (about 190 KB): reported; its first concern (anti-blur stripped from a model
+        still split leaves an empty split-mesh group, in the upgrader's write-off) waits on a count of the files
+        holding such a group (`.tmp/lead/antiblur_split_census.py`), which decides whether the round owes another
+      - [~] **moC** `pes_model`'s `format/`, `model/`, `check.rs` (about 245 KB): ruled, 5 of 13 accepted, none of
+        reach (a): the loop ends; fixes in `mofixb`
+      - [~] **moD** `pes_model`'s `ops/` (about 170 KB): ruled, 6 of 11 accepted, none of reach (a): the loop ends;
+        fixes in `mofixb`
+      - [~] **mofixb** `pes_model`'s fixes (moC, moD): the split tests' pure move, eight tests made to fail on
+        the wrong versions named, three docs, the re-checks the spec rules out; sidekick (SWE-2 Flash) running in
+        `4cc-studio-temp/sk_mofixb` (brief `.tmp/mofixb.md` there) since 2026-12-06; then its SWE-2.1 subloop
+      - [ ] **mofixa** `fmdl`'s fixes (moA, moB): brief written (`4cc-studio-temp/sk_mofixa/.tmp/mofixa.md`, its
+        worktree at `e1b29c6fd`), launched on SWE-2 Flash once `moB` is ruled and a cargo slot is free
+      - [~] **moE** `model_convert`'s `formats/` and `materials/` (about 200 KB): ruled, 4 of 10 accepted (two of
+        reach (a): a hidden mesh's findings filed though it is left out, and an empty bone-matrix block reported as
+        a dropped value), under five, so the loop ends; fixes in `mofixc`
+      - [~] **moF** `model_convert`'s `convert.rs`, `ir/`, `ops/`, `skeletons/`, `affine.rs`, `loss.rs` (about 210 KB):
+        ruled, 10 of 15 accepted, one of reach (a): a full-body model with hand weights, compiled for PES 15, is
+        retargeted whole to the hand table before the face task splits it at the wrists, so the body keeps the hand
+        pose's forearm matrices. Owes a second round, `moF2`, after `mofixc`
+      - [ ] **mofixc** `model_convert`'s fixes (moE, moF), in two slices one after the other, since both touch
+        `model_convert`:
+        - [ ] **mofixc1** the face task splits at the wrists before it retargets, so the body conforms to `body`
+          and the gloves to the hand table (moF-1; `team_compiler`'s `prefox_face.rs` and `model_convert`)
+        - [ ] **mofixc2** the rest: moE-1, moE-2, moE-3, moE-10, moF-2 to moF-5, moF-10 to moF-12, moF-14, moF-15;
+          brief written (`.tmp/lead/mofixc2.md`), launched after `mofixa` merges (both touch
+          `model_convert`'s FMDL format), from a worktree at that merge, its HEAD filled into the brief and the two
+          reports (`review_models/.tmp/moE.report.md`, `moF.report.md`) copied in
+      - [ ] **moF2** the second Neon round over `model_convert`'s core, after `mofixc`
     - [~] **xcheck** the checkpoint after the pass's fix slices: `just pipeline` at `75bdabcd` (2026-12-06, log
       `.tmp/pipeline_75bdabcd.log`) failed one script test, `mutants_test.py`'s Windows-only scan, since `fbc0d9327`
       (`compile-out`'s fixes) added a `#[cfg(windows)]` test to `deploy.rs` with no entry in that file's tables. The
