@@ -8895,9 +8895,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     gates included, its mutation jobs (`pes_savefile`, `studio_core`) with no survivor
     (`.tmp/pipeline_aca44fcc.log`). It was first reported passed from the line printed after its gates, while
     the mutation jobs and Linux gates still ran; that line no longer says "passed" (`checkpoint.py`)
-    - [~] **S1ckline** one SWE-2 round over the commit changing that line (a script: one round, never a second),
-      with the commit's RUNBOOK, plan, draft and PREVENTION texts: SWE-2.1 in `4cc-studio-temp/review_ckline` (at
-      `d2a94eb2c`), brief and findings `.tmp/s1ckline.md`, `.tmp/s1ckline.findings.md` there, running
+    - [x] **S1ckline** one SWE-2 round over the commit changing that line (a script: one round, never a second),
+      with the commit's RUNBOOK, plan, draft and PREVENTION texts, ruled 2026-12-06 (`.tmp/lead/rulings_ckline.md`):
+      7 accepted. The line pointed at a last line only the pipeline prints, no test read it, and four texts
+      overstated (the plan's surfaces, the RUNBOOK sentence, two PREVENTION rows); fixed by the lead, the new test
+      seen red on the old wording, passed on Windows and Linux
   - [x] **text** A full pass over the text members read in what 0.0.3 ships, cutting what
     states the obvious and fixing what else the three Shakespeare readings find (the
     maintainer, 2026-12-03): help pages, messages, tooltips, labels, dialogs, the bundled

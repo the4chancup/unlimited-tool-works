@@ -64,7 +64,7 @@ def ref(name: str, seed: str) -> str:
 
 
 def gated() -> str:
-    return ref(REF, "the last commit the gates passed at")
+    return ref(REF, "the last commit the checkpoint passed at")
 
 
 def mutated() -> str:
@@ -140,9 +140,9 @@ def run(mutants: bool) -> int:
         if git("rev-parse", "HEAD") != head or git("status", "--porcelain"):
             print(f"the tree changed while the gates ran: {REF} stays at {base[:8]}; run the checkpoint again")
             return 1
-        # Not "passed": the mutation run and the Linux gates still follow, and a pass here
-        # read as the checkpoint's would be claimed too early.
-        print(f"the gates are through on {head[:8]}; the checkpoint's result is the run's last line", flush=True)
+        # Not "passed": a mutation run may still follow, and under `just pipeline` the Linux
+        # gates too, so a pass read here would be claimed too early.
+        print(f"the gates are through on {head[:8]}; whether the checkpoint passed is the pipeline's last line", flush=True)
     if mutants_due:
         diff = subprocess.run([*MUTANTS_DIFF, mutation_base], cwd=ROOT)
         # 0, 2 and 3 mean every mutant ran (missed, timed out, or caught). On

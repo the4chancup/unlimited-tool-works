@@ -1007,11 +1007,13 @@ whose hits the brief pastes; a guard that no call reaches is not ordered. For "t
 sibling's whole contract", a review concern about what a step leaves behind (a stale file, a
 folder a retry reuses) is rejected as harmless only once the ruling has read what the step's
 sibling clears, and says what that is. For "a test must fail for its reason", a test of
-something a member does in the window (a press, a key, a move) starts from a state in which
-every field it asserts afterwards holds some other value: Squad is entered from another
-page than the one pressed to leave it, and the active cell is moved off the row selected
-before, so that the action is what sets each field. Three tests of leaving Squad started on the
-page and the player they then asserted, and passed on wrong versions. What a sidekick needs while it codes (egui's
+something a member does in the window (a click, a key press, a drag) starts from a state in
+which each field the action should set holds some other value, so that only the action can
+set it. For example, a test of pressing Stats to leave Squad first enters Squad from
+Appearance, and moves the active cell off the row the press should select. A field the action
+must leave alone keeps its value, and is asserted kept. The tests of leaving Squad entered it
+from the page they then pressed and left the active cell on the player they then asserted, so
+they passed on wrong versions. What a sidekick needs while it codes (egui's
 layers and keys, what a frame may touch, the rules for tests) is in `CONTRIBUTING.md`.
 
 **Working in parallel.** An Opus sidekick works in its own worktree; a SWE-2 one may work in
