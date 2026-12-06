@@ -1212,15 +1212,17 @@ impl GestureEnd {
 /// and no text edit holds it (`text_edit_focused`, which a focused
 /// `DragValue` being typed reports as its `TextEdit` keeps its state
 /// under the DragValue's own id), else `Held`. An open popup holds the
-/// gesture too — a combo's open list is the gesture's own — so its
-/// picks merge into the one entry, however long between them.
+/// gesture before anything else is asked — a combo's open list is the
+/// gesture's own — so its picks merge into the one entry, however long
+/// between them, and the arrows moving the keyboard between its rows end
+/// nothing: Escape after them still finds the entry open.
 /// `show`'s seal rule, which the AATF checks' start shares.
 fn edit_settled(ui: &egui::Ui, last_focused: Option<egui::Id>) -> (Option<egui::Id>, GestureEnd) {
     let focused = ui.ctx().memory(|memory| memory.focused());
-    let end = if last_focused.is_some() && last_focused != focused {
-        GestureEnd::FocusMoved
-    } else if egui::Popup::is_any_open(ui.ctx()) {
+    let end = if egui::Popup::is_any_open(ui.ctx()) {
         GestureEnd::Held
+    } else if last_focused.is_some() && last_focused != focused {
+        GestureEnd::FocusMoved
     } else if !ui.input(|input| input.pointer.any_down()) && !ui.ctx().text_edit_focused() {
         GestureEnd::Settled
     } else {

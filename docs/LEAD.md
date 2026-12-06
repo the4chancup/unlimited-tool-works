@@ -66,6 +66,9 @@ to try a screen is first walked in the built window as a member would use it: in
 from each screen that leads there, and out of it to each, a capture each, so that a way in or
 out no scenario names is still seen once.
 
+A pass that cuts text keeps each condition a sentence carries ("a plain click", "only",
+"unless") unless the code dropped it, since a cut that only shortens can make the sentence false.
+
 End every turn that changed something with a short report: what changed, which gates ran and their
 result, what was not verified, second-opinion concerns and how each was answered, worklog steps
 updated, decisions logged in `docs/DECISIONS.md`, and open questions.

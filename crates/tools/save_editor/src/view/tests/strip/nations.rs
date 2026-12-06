@@ -534,6 +534,51 @@ fn escape_puts_back_the_nation_held_at_open() {
     );
 }
 
+// The arrows move the keyboard between the list's rows without ending
+// the opening's gesture: `231` typed, Down, then Escape puts 135 back
+// with nothing left to undo; `231` typed, Down, then Enter picks the
+// next row and one undo puts 135 back.
+// SE-GUI-106
+#[test]
+fn down_in_the_open_list_keeps_one_opening_one_change() {
+    for (test, last) in [
+        ("nation_down_escape", egui::Key::Escape),
+        ("nation_down_enter", egui::Key::Enter),
+    ] {
+        let (mut view, player_id) = open_with_nation(PesVersion::Pes21, test, 135);
+        let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
+        assert_eq!(nation_of(&view, player_id), 135, "premise: 135 held");
+        open_nation_list(&mut window, &mut view);
+        window.frame(vec![egui::Event::Text("231".to_owned())], |ui| {
+            show(ui, &mut view, &|| Vec::new())
+        });
+        assert_eq!(nation_of(&view, player_id), 231, "the typed 231 picked");
+        for keys in [
+            vec![key(egui::Key::ArrowDown, egui::Modifiers::NONE, true)],
+            Vec::new(),
+            vec![key(last, egui::Modifiers::NONE, true)],
+            Vec::new(),
+        ] {
+            window.frame(keys, |ui| show(ui, &mut view, &|| Vec::new()));
+        }
+        if last == egui::Key::Escape {
+            assert_eq!(nation_of(&view, player_id), 135, "Escape put 135 back");
+            assert!(
+                !view.session.as_ref().unwrap().can_undo(),
+                "Escape after Down left nothing to undo"
+            );
+        } else {
+            assert_ne!(
+                nation_of(&view, player_id),
+                231,
+                "premise: Enter picked the row Down reached"
+            );
+            view.session.as_mut().unwrap().undo();
+            assert_eq!(nation_of(&view, player_id), 135, "one undo put 135 back");
+        }
+    }
+}
+
 // Down moves the list's keyboard focus and a typed pick puts it on the
 // picked row: Enter after `231` re-picks SAN MARINO, not the row Down
 // left focused.

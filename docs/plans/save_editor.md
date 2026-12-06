@@ -1970,8 +1970,8 @@ Win32 original hurt the most):
   and fields sit on one grid. An existing file is replaced, the file-name line saying so.
 
   The dialog then turns into the run's progress ("Writing 2 of 4: /f/ (718)", a ProgressBar,
-  Stop, which keeps the pictures written so far) and then its result ("4 pictures written,
-  they are here:", or "Stopped after 2 of 4 pictures, they are here:", the folder on the line
+  Stop, which keeps the pictures written so far) and then its result ("4 pictures written
+  to:", or "Stopped after 2 of 4 pictures, written to:", the folder on the line
   under it, then Open folder and Close). The folder has a line of its own because the dialog
   keeps its width through the run, and a long folder would otherwise break the sentence
   wherever it wraps. The run is the tool's own, so it reports in its view, not the status bar. The teams' portraits are read
@@ -3739,10 +3739,10 @@ SE-GUI-89  GIVEN a cup save open
                 its width when the settings box flips, the file-name line naming the same file
                 in both states; WHEN Save pictures is pressed on a
                 range of three teams THEN it reads `Writing 1 of 3: <name> (<id>)` over a
-                progress bar with Stop, then `3 pictures written, they are here:` over a
+                progress bar with Stop, then `3 pictures written to:` over a
                 line `<folder>`, with Open folder and Close, and the folder holds one PNG per
                 team; WHEN Stop is pressed after the first picture THEN it reads `Stopped
-                after 1 of 3 pictures, they are here:` over `<folder>`, and the folder holds
+                after 1 of 3 pictures, written to:` over `<folder>`, and the folder holds
                 that one picture
 SE-DIF-07  GIVEN SE-GUI-77's save and its second copy
            WHEN diff is run, and with --json

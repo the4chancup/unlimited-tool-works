@@ -8078,9 +8078,9 @@ function drawPicturesRange() {
     const n = run.done, m = run.teams.length;
     // The folder on a line of its own: a long path would otherwise wrap mid-sentence.
     body = h("p", { id: "pic-result", style: "white-space:pre-line" },
-      !run.stopped ? (n === 1 ? "1 picture" : n + " pictures") + " written, they are here:\n" + folder
+      !run.stopped ? (n === 1 ? "1 picture" : n + " pictures") + " written to:\n" + folder
       : n === 0 ? "Stopped before any picture was written"
-      : "Stopped after " + n + " of " + m + " pictures, they are here:\n" + folder);
+      : "Stopped after " + n + " of " + m + " pictures, written to:\n" + folder);
     buttons = [n ? button("Open folder", openOutputStub) : null,
       button("Close", () => { picRange.run = null; closeWindow(); })];
   }
