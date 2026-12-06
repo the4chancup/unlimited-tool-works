@@ -40,7 +40,7 @@ One line per piece of work in flight; the items below hold the detail.
   text pass (`REL003/text`) is done, and the changelog waits for the maintainer.
 - The stats named as each game names them (`d3b`): every version's names read off its game and in main, PES 2021's
   merged 2026-12-06 (`names21`). Form, which PES 2021 calls Conditioning, waits on the maintainer (`CONDNAME`); the
-  Neon round over all the stat names' commits, `N1statnames`, is running (`NEON`).
+  Neon round over all the stat names' commits, `N1statnames`, ended and is to be ruled (`NEON`).
 - The game checks on PES 2019 and 2021 (`0.0.2-pes19`): PES 2019's and the referees' marker on PES 2021 are done; RD-65 is
   checked for gloves (`ef3cd1cb4` on `sk/findings`); RD-27 is checked, on PES 17 too (`RD27/look17`). SE-GUI-34 in the
   patch's form is checked on PES 2019 and 2021, which ends 8.36d's game checks.
@@ -51,8 +51,8 @@ One line per piece of work in flight; the items below hold the detail.
   ruled, its fixes `b1r2` committed; `b2`, the `_mips_alpha` name, committed, its rounds `S2mips` and `S3mips` ruled and fixed; Astra's `A1mips` rounds, one per slice, are under way (`b1` and `b2` ruled, their fixes `a1r` committed; `a` ruled, its fixes `a2r` committed: the branch's review is done, and it merges after 0.0.3's cut).
 - The hair the game loads by name (`NEON`'s hair part): its SWE-2 rounds are done, the last after the surviving
   mutant's fix (`SURV1205`); Neon's first round `N1hair` ended 2026-12-06 and is being ruled, then Astra's loop.
-- Neon's rounds (`NEON`): its trial over the archives (`N1cpk`) ended 2026-12-06, to be ruled; `N1leavegp`,
-  `N1closeflash` and `N1statnames` are running.
+- Neon's rounds (`NEON`): five ran 2026-12-06. `N1closeflash` is ruled and fixed; `N1hair` is being ruled;
+  `N1cpk`, `N1leavegp` and `N1statnames` are to be ruled.
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): the PES 2018 file
   is being made, its in-game run waiting for no cargo job to run.
 - The File explorer (`EXPLORER`): its first slice's draft is done; which of several CPKs holding a file the game reads
@@ -8551,15 +8551,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `0.0.2-upgall`'s round 4 (after its `--help` item), `0.0.2-wheelside`, and `0.0.2-frames`' edges part if no round
     has read it yet; `SQUAD/s5/leavegp` (its SWE loop ended 2026-12-06: `f1305eb4b` and its tests' fix), ahead of
     the 0.0.2 debts since it ships in 0.0.3; `CLOSEFLASH` (its SWE loop ended 2026-12-06: `1d4244546` and the
-    plan's Wayland sentence). Their rounds `N1leavegp` and `N1closeflash` are running, launched 2026-12-06:
-    `.tmp/leavegp_n1.md` in `4cc-studio-temp/review_leavegp` and `.tmp/closeflash_n1.md` in
-    `4cc-studio-temp/review_closeflash` (both at `c8e5c6737`, the diff, the SWE rulings and `duck_rulings.md` beside
-    each; logs `.tmp/n1leavegp.run.log` and `.tmp/n1closeflash.run.log` there);
+    plan's Wayland sentence): `N1closeflash` is ruled and fixed (the issue `CLOSEFLASH` has its counts); `N1leavegp`
+    ended 2026-12-06, to be ruled (its report `.tmp/leavegp_n1.report.md` in `4cc-studio-temp/review_leavegp`);
     the stat names (`d3b`): one round over all their commits together (`70e8bf0be`, `17816ba55`, `7618a558d`,
     `d1e0584a0`, and `names21`'s merge `0d0428e4d`), never one over `70e8bf0be` alone. Round `N1statnames` is
     briefed: `.tmp/statnames_n1.md` in `4cc-studio-temp/review_statnames_n1` (at `0d0428e4d`, the diff from
     `70e8bf0be`'s parent cut to the change's paths, the SWE rulings, `duck_rulings.md` and the games' crops beside it),
-    running since 2026-12-06 beside them (log `.tmp/n1statnames.run.log` there)
+    ended 2026-12-06, to be ruled (its report `.tmp/statnames_n1.report.md` there)
   - [ ] **hair** the hair the game loads by name on PES 15-17 (`REL003/hair` and its `noxml`, with `SURV1205`'s removal
     of the clause), Tier 1: merged with SWE-2 rounds only (`S1hair`, `S2hair`), so it owes Neon's loop, then Astra's,
     each round over the six commits together (`af6d806b0`, `7c28dadb5`, `44c8dd8e0`, `c4d47fa43`, `1a398d861`, and
@@ -9101,8 +9099,10 @@ points there.
   brush). Fix: a close no tool holds sends `ViewportCommand::Visible(false)` on its frame, which eframe
   applies before it tears down, so nothing shows (plan `core/gui.md`, ST-RUN-15). Committed `1d4244546`, each
   test seen red on its wrong version (never hiding; hiding a held close too). Owed: the maintainer's look on the
-  tasks build (`tasks.html#close-flash`); one Neon round (`NEON`). Its SWE loop ended with round `S1closeflash`
-  (`.tmp/lead/rulings_closeflash.md`): 1 accepted, the plan now saying Wayland cannot hide a window. A screen
+  tasks build (`tasks.html#close-flash`). Its SWE loop ended with round `S1closeflash`
+  (`.tmp/lead/rulings_closeflash.md`): 1 accepted, the plan now saying Wayland cannot hide a window. Neon's round
+  `N1closeflash`, ruled 2026-12-06: 2 accepted, both fixed (a test that reads an ordinary frame too, seen red on
+  hiding every frame; the fix's comment saying Wayland cannot hide), none of reach (a), so the reviews are done. A screen
   grab of the close saw the IDE, not the window, so the flash is not checked on screen
 - [x] resolved (2026-12-06, claude-config-share `8e5b5ac`, not pushed) — **USAGEFB** the watcher printed a stale reading as current: with the API refusing a read
   (HTTP 429), `usage_now.py` fell back on a status-line record from before the weekly window reset. Fixed in
