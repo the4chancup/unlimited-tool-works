@@ -11,7 +11,8 @@
 //! groups) *and* X and Y are both the Nth vertex of that encoding in
 //! their component. To keep that convention decodable, every vertex that
 //! shares a source vertex's *split key* (position and the positive-weight
-//! bone mapping — the identity `combine` matches on) travels with it into
+//! bone mapping: `combine`'s match key without the loop's own attributes)
+//! travels with it into
 //! every component that takes any of them, in the same relative order;
 //! this is also what keeps `vertex-loop-preservation` loops intact across
 //! a split.
@@ -88,12 +89,11 @@ fn cut_parent_cycles(parents: &[Option<usize>]) -> Vec<Option<usize>> {
     cut
 }
 
-/// The effective parent of every bone for splitting: the model's parents,
-/// cycles broken, and the chest/belly/hip chain inverted so `sk_chest` is
-/// the root when that chain is intact.
-pub(crate) fn effective_parents(model: &Model) -> Vec<Option<usize>> {
-    let raw: Vec<Option<usize>> = model.bones.iter().map(|bone| bone.parent).collect();
-    let mut parents = cut_parent_cycles(&raw);
+/// The effective parent of every bone for splitting: `parents` with every
+/// parent loop cut, and the chest/belly/hip chain inverted so `sk_chest`
+/// is the root when that chain is intact.
+pub(crate) fn effective_parents(model: &Model, parents: &[Option<usize>]) -> Vec<Option<usize>> {
+    let mut parents = cut_parent_cycles(parents);
 
     // Invert `sk_chest -> sk_belly -> dsk_hip` when the intact chain runs
     // that way (belly's parent is the hip), so the chest is the effective
@@ -121,8 +121,9 @@ pub(crate) fn effective_parents(model: &Model) -> Vec<Option<usize>> {
 /// and unmarked. Each split mesh is replaced, in its group, by a child
 /// group named `split-mesh` (same box and visibility, `split_mesh_group`
 /// set) holding the components; sets `extensions.mesh_splitting`.
-/// `parents` overrides `effective_parents` (the model converter passes a
-/// skeleton-extended hierarchy). Returns whether anything was split. An
+/// `parents` supplies the hierarchy `effective_parents` works on (the
+/// model converter passes a skeleton-extended hierarchy); `None` uses the
+/// model's own bone parents. Returns whether anything was split. An
 /// invalid model is an error, never a panic.
 pub fn encode(model: &mut Model, parents: Option<&[Option<usize>]>) -> Result<bool, FmdlError> {
     model.validate()?;
@@ -133,11 +134,20 @@ pub fn encode(model: &mut Model, parents: Option<&[Option<usize>]>) -> Result<bo
                     "parents length does not match bone count",
                 ));
             }
-            // A supplied hierarchy gets the same cycle cut — a loop would
-            // otherwise hang the subtree climb.
-            cut_parent_cycles(given)
+            if given
+                .iter()
+                .any(|parent| parent.is_some_and(|index| index >= model.bones.len()))
+            {
+                return Err(FmdlError::VertexMismatch(
+                    "split parents index out of range",
+                ));
+            }
+            effective_parents(model, given)
         }
-        None => effective_parents(model),
+        None => {
+            let raw: Vec<Option<usize>> = model.bones.iter().map(|bone| bone.parent).collect();
+            effective_parents(model, &raw)
+        }
     };
 
     let mut components: HashMap<usize, Vec<Mesh>> = HashMap::new();

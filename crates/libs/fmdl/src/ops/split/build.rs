@@ -12,8 +12,9 @@ use super::{
 };
 
 /// Vertex `index`'s split key: the stored bytes of its position followed
-/// by its `(model bone, weight)` pairs — the identity `combine` matches on,
-/// so a zero-weight lane's raw index never splits coincident vertices.
+/// by its `(model bone, weight)` pairs: `combine`'s match key without the
+/// loop's own attributes (normal, colour, uv maps, tangent), so a
+/// zero-weight lane's raw index never splits coincident vertices.
 fn split_key(mesh: &Mesh, index: usize, mapping: &BoneMapping) -> Vec<u8> {
     let mut key = Vec::new();
     for component in mesh.vertices.positions[index] {
