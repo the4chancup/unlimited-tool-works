@@ -124,7 +124,7 @@ fn space_on_captain_makes_the_active_rows_player_the_captain() {
 #[test]
 fn a_box_clicked_in_a_group_flips_the_card_for_all_of_it() {
     let (mut view, mut window) = gd_cards("squad_boxes_108", &[72203]);
-    pick(&mut window, &mut view, "P72203", "Attacking Prowess");
+    pick(&mut window, &mut view, "P72203", "Offensive Awareness");
     for name in ["P72206", "P72210"] {
         let nodes = draw(&mut window, &mut view);
         click_squad_label(&mut window, &mut view, &nodes, name, "Name", true);

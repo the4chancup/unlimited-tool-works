@@ -63,7 +63,7 @@ fn typed_text_lands_in_every_selected_cell_that_takes_it() {
     let prowess_name = stat_name(PesVersion::Pes21, "attacking_prowess");
     let prowess = |view: &SaveView, id: u32| player(view, id).stats.attacking_prowess;
     let ids = [72202, 72201, 72203];
-    // Every cell of the three in the block: their ratings, all alike, and Attacking Prowess.
+    // Every cell of the three in the block: their ratings, all alike, and Offensive Awareness.
     let assert_block = |view: &SaveView, rating: u8, number: u8, when: &str| {
         for id in ids {
             assert_eq!(

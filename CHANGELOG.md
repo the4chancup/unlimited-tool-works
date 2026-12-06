@@ -98,7 +98,8 @@
 ### Other stuff
 
 - **Save editor**: the stats are now named as the save's PES version names them, such as Saving on PES 2015,
-  Strength On the Ball on PES 2018, and Offensive Awareness and GK Reach on PES 2020 and 2021.
+  Strength On the Ball on PES 2018, and Offensive Awareness and GK Reach on PES 2020 and 2021. Form keeps its name
+  on PES 2021, which calls it Conditioning.
 - **All tools**: the sidebar no longer opens over a window: Help and a tool's windows now stay
   on top of it.
 - **Save editor**: a PES 2017 Texport now carries the 4cc clover as its thumbnail, in place of

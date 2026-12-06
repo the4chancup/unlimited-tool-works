@@ -405,7 +405,7 @@ fn an_undo_that_moves_the_group_keeps_the_active_cell_on_its_rows() {
         squad_selection_window("squad_block_group_undo", 1600.0, DEFAULT_PANE.y);
     view.session.as_mut().unwrap().move_player(722, 9, 3);
     let nodes = draw(&mut window, &mut view);
-    let prowess = "Attacking Prowess";
+    let prowess = "Offensive Awareness";
     click_squad_label(&mut window, &mut view, &nodes, "P72203", prowess, false);
     let nodes = draw(&mut window, &mut view);
     click_squad_label(&mut window, &mut view, &nodes, "P72210", "Name", true);
@@ -425,7 +425,7 @@ fn an_undo_that_moves_the_group_keeps_the_active_cell_on_its_rows() {
 fn up_steps_between_the_groups_rows() {
     let (mut view, mut window) =
         squad_selection_window("squad_block_group_step", 1600.0, DEFAULT_PANE.y);
-    let prowess = "Attacking Prowess";
+    let prowess = "Offensive Awareness";
     let nodes = draw(&mut window, &mut view);
     click_squad_label(&mut window, &mut view, &nodes, "P72203", prowess, false);
     for name in ["P72206", "P72210"] {
@@ -466,7 +466,7 @@ fn up_steps_between_the_groups_rows() {
 fn the_block_under_a_group_washes_their_rows_alone() {
     let (mut view, mut window) =
         squad_selection_window("squad_block_group_wash", 1600.0, DEFAULT_PANE.y);
-    let prowess = "Attacking Prowess";
+    let prowess = "Offensive Awareness";
     let nodes = draw(&mut window, &mut view);
     click_squad_label(&mut window, &mut view, &nodes, "P72203", prowess, false);
     for name in ["P72206", "P72210"] {
@@ -486,7 +486,7 @@ fn the_block_under_a_group_washes_their_rows_alone() {
     let at = headings
         .iter()
         .position(|(text, _)| text == prowess)
-        .expect("Attacking Prowess heads a column");
+        .expect("Offensive Awareness heads a column");
     let two = [prowess, headings[at + 1].0.as_str()];
     for name in ["P72203", "P72206", "P72210"] {
         for heading in two {

@@ -169,9 +169,9 @@ fn a_notch_on_another_stat_between_two_on_one_is_three_undo_steps() {
     let control = |view: &SaveView| player_entry(view, 70101).stats.ball_control;
     let (attacking_before, control_before) = (attacking(&view), control(&view));
 
-    // One notch on Attacking Prowess, one on Ball Control, one on
-    // Attacking Prowess: the second stat ends the first's run.
-    let attacking_at = aimed_stat(&mut window, &mut view, "Attacking Prowess");
+    // One notch on Offensive Awareness, one on Ball Control, one on
+    // Offensive Awareness: the second stat ends the first's run.
+    let attacking_at = aimed_stat(&mut window, &mut view, "Offensive Awareness");
     let control_at = aimed_stat(&mut window, &mut view, "Ball Control");
     notch(&mut window, &mut view, attacking_at, true);
     notch(&mut window, &mut view, control_at, true);
@@ -179,7 +179,7 @@ fn a_notch_on_another_stat_between_two_on_one_is_three_undo_steps() {
     assert_eq!(
         attacking(&view),
         attacking_before + 2,
-        "premise: two notches landed on Attacking Prowess"
+        "premise: two notches landed on Offensive Awareness"
     );
     assert_eq!(
         control(&view),
@@ -194,7 +194,7 @@ fn a_notch_on_another_stat_between_two_on_one_is_three_undo_steps() {
     assert_eq!(
         attacking(&view),
         attacking_before + 1,
-        "the second Attacking Prowess notch undone"
+        "the second Offensive Awareness notch undone"
     );
     assert_eq!(control(&view), control_before + 1, "Ball Control stays");
     window.frame(vec![key(egui::Key::Z, egui::Modifiers::CTRL, true)], |ui| {
