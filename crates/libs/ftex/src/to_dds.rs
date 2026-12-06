@@ -60,6 +60,10 @@ pub fn ftex_to_dds(ftex: &[u8]) -> Result<Vec<u8>, FtexError> {
     for _ in 0..image_count {
         for level in 0..u32::from(header.mipmap_count) {
             let record = MipRecord::read(&mut cursor).map_err(|_| FtexError::Truncated)?;
+            // The record's `ftexs` number is not checked: the header counts
+            // no `ftexs` file (`read_header` refuses any), so every frame is
+            // in this file, and a member's boots texture stores 1 there all
+            // the same.
             if record.index != level as u8 {
                 return Err(FtexError::UnexpectedMipmap {
                     expected: level as u8,
