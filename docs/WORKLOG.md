@@ -5837,6 +5837,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           player.rs doc comments name no versions; Marco's RE reports for PES 2021, the
           games on G: for the rest) → verify: a test per version against the gathered names.
           Look: Pending looks
+          - [x] **S1statnames** the SWE-2.1 round over PES 2015's and 2016's names (`70e8bf0be`), ruled 2026-12-06
+            (`.tmp/lead/rulings_statnames.md`): 2 accepted, none of reach (a), so the SWE loop ends: the schema
+            generator's Body Control comment and the CHANGELOG line's Header; its Neon round is `NEON`'s
+          - [~] **fox** PES 2018's, 2020's and 2021's names, being read in game since 2026-12-06 (a SWE-2.1 run,
+            `.tmp/lead/ingame_statnames_fox.md`)
       - [ ] d2 after 0.1.0, with Phase 20 (the maintainer, 2026-10-29): the Ruleset editor
         shows the game's names (Attacking Prowess) and writes the rules-file ids
         (`attacking_prowess`)
@@ -8499,7 +8504,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `0.0.2-upgall`'s round 4 (after its `--help` item), `0.0.2-wheelside`, and `0.0.2-frames`' edges part if no round
     has read it yet; `SQUAD/s5/leavegp` (its SWE loop ended 2026-12-06: `f1305eb4b` and its tests' fix), ahead of
     the 0.0.2 debts since it ships in 0.0.3; `CLOSEFLASH` (its SWE loop ended 2026-12-06: `1d4244546` and the
-    plan's Wayland sentence)
+    plan's Wayland sentence); `S1statnames`' change, PES 2015's and 2016's stat names (its SWE loop ended 2026-12-06:
+    `70e8bf0be` and its two text fixes)
   - [ ] **hair** the hair the game loads by name on PES 15-17 (`REL003/hair` and its `noxml`, with `SURV1205`'s removal
     of the clause), Tier 1: merged with SWE-2 rounds only (`S1hair`, `S2hair`), so it owes Neon's loop, then Astra's,
     each round over the six commits together (`af6d806b0`, `7c28dadb5`, `44c8dd8e0`, `c4d47fa43`, `1a398d861`, and
