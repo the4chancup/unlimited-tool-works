@@ -5748,7 +5748,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
   - [x] 8.38 (closed by 0.0.1's cut: the maintainer, 2026-11-05) the built-window check of
     2026-10-30 (`.tmp/phase_08/8_30c/findings.md`): a the number dialogs' 52-point box (merged
     `bd940680`), b a disabled widget's look, `studio_core::widgets::add_enabled` (merged
-    `6cb1a234`). The Fox ownership line's Apply link went unchecked (look: Pending looks)
+    `6cb1a234`). The Fox ownership line's Apply link opens the patch panel in the built window, seen 2026-12-06 on
+    a PES 2019 save (`.tmp/ingame/fox_link/after_link.png`); the pre-Fox link's click has a test
+    (`the_pre_fox_ownership_link_opens_the_panel`). That one click stands for PES 2018 to 2021: the line and its link
+    (`view/appearance/mod.rs`, `ownership_line`) take no version, and the Appearance screen draws them whenever the
+    setting is on
   - [ ] 8.39 after 0.0.2 (the maintainer, 2026-10-30): rename `dds_convert` to `image_convert`.
     The crate decodes every picture the suite reads (PNG, DDS, FTEX), resizes, writes PNGs and
     encodes the games' textures; the Save editor, the Ruleset editor and `team_widgets` use it
@@ -5826,7 +5830,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         2017's stat names are checked"):
         - [x] d3a PES 2017's stat names (`pes_savefile` `labels::stat_name`). Done 2026-10-30
           (Opus sidekick, merged `34639d07`)
-        - [ ] d3b after 0.0.2: every other version's names, PES 2019's done 2026-12-05, gathered from each game (the
+        - [ ] d3b after 0.0.2: every other version's names, PES 2019's done 2026-12-05, PES 2015's and 2016's
+          2026-12-06 (read off each game's Ability screen by a SWE-2.1 run, `.tmp/lead/ingame_statnames.md`; the
+          lead's change, its test seen red on each version's names dropped); PES 2018's, 2020's and 2021's next,
+          gathered from each game (the
           player.rs doc comments name no versions; Marco's RE reports for PES 2021, the
           games on G: for the rest) → verify: a test per version against the gathered names.
           Look: Pending looks
@@ -8979,7 +8986,9 @@ are cards in `docs/maintainer/tasks.html` (since 2026-11-15; a step line's "Pend
 one of them means that page).
 
 - The Friendlies compiled with `--legacy-ids` (`4cc_90_test.cpk` and the patched save), boots
-  and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness
+  and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness. Held: `--legacy-ids` left
+  main for the branch `vgl27` (DECISIONS 2026-11-22 "VGL27's legacy mode leaves main"), so this look runs only if
+  that branch is built for a cup again
 - A motion and a face edit in Edit mode on a save with a compiled team's patch: which keys the
   record then holds; PES 2021; 8.23a; harness
 - SE-GUI-29: each Texport the panel exports, imported by the game's team import; PES 2018 to
@@ -8995,7 +9004,6 @@ one of them means that page).
   d3b; harness
 - Each launcher prints in its console and its `pause` waits, on 0.0.2's bundle; any PES;
   0.0.2 (from 0.0.1l); harness
-- The Fox ownership line's Apply link in the built window; PES 2018 to 2021; 8.38; harness
 - The Live AATF pitch's warning cross (`#D29922` from 0.0.2-noticeerr), drawn for a Warning-severity position mark (no
   real save under 4cc Autumn 26 raises one); any PES; 8.9m's m4; harness
 

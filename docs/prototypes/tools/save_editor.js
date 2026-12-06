@@ -2823,8 +2823,11 @@ function cardName(key) {
       : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 // A stat's name as the open save's PES version shows it, where it is not
-// the id's title case. Only PES 2017's and 2019's own names are gathered.
+// the id's title case. PES 2018's, 2020's and 2021's own names are not
+// gathered yet.
 const STAT_NAMES = {
+  15: { heading: "Header", body_control: "Body Balance", catching: "Saving" },
+  16: { heading: "Header", body_control: "Body Balance" },
   17: { heading: "Header" },
   19: { heading: "Header", body_control: "Unwavering Balance", catching: "GK Catch" },
 };

@@ -91,7 +91,7 @@ pub struct PlayerStats {
     pub speed: u8,
     /// Explosive Power (Acceleration).
     pub explosive_power: u8,
-    /// Body Control (Body Balance on PES 16).
+    /// Body Control (Body Balance on PES 15 and 16).
     pub body_control: u8,
     /// Physical Contact (PES 17+).
     pub physical_contact: Option<u8>,

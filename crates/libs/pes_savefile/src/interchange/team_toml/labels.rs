@@ -217,26 +217,28 @@ pub fn card_name(id: &str) -> String {
 /// `ABILITY_STATS` entry, or `form`, `injury_resistance`, `weak_foot_usage`,
 /// `weak_foot_accuracy`): the place a stat's shown name comes from wherever
 /// it depends on the version, so the player view, the changes lists and the
-/// AATF rows' sentences read the names the member's game shows. Only PES
-/// 2017's and 2019's are read off their games; the other versions fall back
-/// to the spelling title-cased. The AATF rows' rule column and the Main
+/// AATF rows' sentences read the names the member's game shows. PES 2015's,
+/// 2016's, 2017's and 2019's are read off their games; the other versions
+/// fall back to the spelling title-cased. The AATF rows' rule column and the Main
 /// stats' labels name Form, Injury Resistance and the weak foot's halves
 /// with fixed strings instead, equal to the names here on every version so
 /// far.
 pub fn stat_name(version: PesVersion, stat: &str) -> String {
     // Each version's stats whose name is not their spelling title-cased.
     let renamed: &[(&str, &str)] = match version {
+        PesVersion::Pes15 => &[
+            ("heading", "Header"),
+            ("body_control", "Body Balance"),
+            ("catching", "Saving"),
+        ],
+        PesVersion::Pes16 => &[("heading", "Header"), ("body_control", "Body Balance")],
         PesVersion::Pes17 => &[("heading", "Header")],
         PesVersion::Pes19 => &[
             ("heading", "Header"),
             ("body_control", "Unwavering Balance"),
             ("catching", "GK Catch"),
         ],
-        PesVersion::Pes15
-        | PesVersion::Pes16
-        | PesVersion::Pes18
-        | PesVersion::Pes20
-        | PesVersion::Pes21 => &[],
+        PesVersion::Pes18 | PesVersion::Pes20 | PesVersion::Pes21 => &[],
     };
     renamed
         .iter()
@@ -454,9 +456,11 @@ mod tests {
         }
     }
 
-    /// The Edit screen's 23 abilities, then the weak foot's two, form and
-    /// injury resistance, as PES 2017 and PES 2019 name them. Another
-    /// version keeps the title case until its names are read off its game.
+    /// PES 2017's Edit screen's 23 abilities, then the weak foot's two, form
+    /// and injury resistance, under the names each version read off its game
+    /// gives them; a stat a version's Edit screen does not list is left out of
+    /// its check. Another version keeps the title case until its names are
+    /// read off its game.
     #[test]
     fn the_stats_are_named_as_the_games_edit_screens_name_them() {
         let edit_screen = [
@@ -488,15 +492,39 @@ mod tests {
             ("form", "Form"),
             ("injury_resistance", "Injury Resistance"),
         ];
-        let pes19_alone = [
-            ("body_control", "Unwavering Balance"),
-            ("catching", "GK Catch"),
+        // Each version: its names that differ from PES 2017's, and the
+        // stats its Edit screen does not list.
+        type Renamed = &'static [(&'static str, &'static str)];
+        let versions: [(PesVersion, Renamed, &[&str]); 4] = [
+            (
+                PesVersion::Pes15,
+                &[("body_control", "Body Balance"), ("catching", "Saving")],
+                &["physical_contact", "clearing", "reflexes", "coverage"],
+            ),
+            (
+                PesVersion::Pes16,
+                &[("body_control", "Body Balance")],
+                &["physical_contact"],
+            ),
+            (PesVersion::Pes17, &[], &[]),
+            (
+                PesVersion::Pes19,
+                &[
+                    ("body_control", "Unwavering Balance"),
+                    ("catching", "GK Catch"),
+                ],
+                &[],
+            ),
         ];
-        for (stat, name) in edit_screen {
-            assert_eq!(stat_name(PesVersion::Pes17, stat), name, "{stat}");
-            let own = pes19_alone.iter().find(|(renamed, _)| *renamed == stat);
-            let name = own.map_or(name, |(_, name)| name);
-            assert_eq!(stat_name(PesVersion::Pes19, stat), name, "{stat}");
+        for (version, own, unlisted) in versions {
+            for (stat, name) in edit_screen {
+                if unlisted.contains(&stat) {
+                    continue;
+                }
+                let own = own.iter().find(|(renamed, _)| *renamed == stat);
+                let name = own.map_or(name, |(_, name)| name);
+                assert_eq!(stat_name(version, stat), name, "{version:?} {stat}");
+            }
         }
         assert_eq!(stat_name(PesVersion::Pes21, "heading"), "Heading");
     }
