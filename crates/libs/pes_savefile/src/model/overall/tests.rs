@@ -1,3 +1,5 @@
+use pes_version::PesVersion;
+
 use super::*;
 use crate::interchange::team_toml::labels::{PLAYABLE_POSITIONS, POSITIONS};
 
@@ -176,4 +178,99 @@ fn a_keeper_mean_counts_the_stored_abilities() {
     let mut zeros = full.clone();
     zeros.stats.coverage = Some(0);
     assert_ne!(zeros.overall_at(0), full.overall_at(0));
+}
+
+/// A keeper whose `catching`, `clearing` and `reflexes` are all 40, the rest
+/// of his abilities 60: raising `clearing` or `reflexes` alone to 99 moves
+/// the mean the keeper's position weighs, so his overall there rises.
+fn equal_keeper() -> PlayerEntry {
+    let mut player = PlayerEntry::bare(PesVersion::Pes21);
+    for index in 0..25 {
+        player.stats.set_ability(index, 60);
+    }
+    player.stats.catching = Some(40);
+    player.stats.clearing = Some(40);
+    player.stats.reflexes = Some(40);
+    player
+}
+
+#[test]
+fn a_keepers_overall_follows_clearing_and_reflexes_alone() {
+    let keeper = equal_keeper();
+    let before = keeper.overall_at(0).expect("a keeper's position");
+    for raised in [
+        (|s: &mut PlayerStats| s.clearing = Some(99)) as fn(&mut PlayerStats),
+        (|s: &mut PlayerStats| s.reflexes = Some(99)) as fn(&mut PlayerStats),
+    ] {
+        let mut player = keeper.clone();
+        raised(&mut player.stats);
+        let after = player.overall_at(0).expect("a keeper's position");
+        assert!(after > before, "{after} did not rise over {before}");
+    }
+}
+
+// Every ability at its lowest stored value: the weighted sum is empty and
+// the bonus alone is under the floor, so every position clamps to 40.
+#[test]
+fn a_player_at_the_lowest_abilities_overalls_40_everywhere() {
+    let player = PlayerEntry::bare(PesVersion::Pes21);
+    for position in 0..13 {
+        assert_eq!(player.overall_at(position), Some(40), "position {position}");
+    }
+}
+
+// The abilities the weights read, `PlayerStats`' field names in
+// `abilities()`' order; `tight_possession` and `aggression` are the two it
+// does not read.
+const READ: [(&str, usize); 23] = [
+    ("attacking_prowess", 0),
+    ("ball_control", 1),
+    ("dribbling", 2),
+    ("low_pass", 3),
+    ("lofted_pass", 4),
+    ("finishing", 5),
+    ("place_kicking", 6),
+    ("swerve", 7),
+    ("heading", 8),
+    ("defensive_prowess", 9),
+    ("ball_winning", 10),
+    ("kicking_power", 11),
+    ("speed", 12),
+    ("explosive_power", 13),
+    ("body_control", 14),
+    ("physical_contact", 15),
+    ("jump", 16),
+    ("goalkeeping", 17),
+    ("catching", 18),
+    ("clearing", 19),
+    ("reflexes", 20),
+    ("coverage", 21),
+    ("stamina", 22),
+];
+
+// Each ability raised alone from a common base moves the overall of at
+// least one position. The weights' terms are private, so the set they read
+// is found behaviourally: an ability a row reads moves an overall (through
+// its column's weights, or through the registered position's blend mean,
+// which every ability row feeds), and one no row reads moves none; the
+// sweep over all 25 `abilities()` slots is therefore the weights' set, and
+// the hand list must equal it.
+#[test]
+fn each_ability_the_weights_read_moves_some_positions_overall() {
+    let mut base = PlayerEntry::bare(PesVersion::Pes21);
+    base.positions.registered = 12;
+    for index in 0..25 {
+        base.stats.set_ability(index, 60);
+    }
+    let mut movers = Vec::new();
+    for index in 0..25 {
+        let mut player = base.clone();
+        player.stats.set_ability(index, 99);
+        let moved =
+            (0..13).any(|position| player.overall_at(position) != base.overall_at(position));
+        if moved {
+            movers.push(index);
+        }
+    }
+    assert_eq!(movers, READ.map(|(_, index)| index));
 }
