@@ -1151,8 +1151,8 @@ fn the_base_copy_flag_is_disabled_in_place_on_pes21() {
 // The Appearance controls' shared drives: a fixture with `edit` already on
 // player 70101, the unlocked screen, and the save's readback.
 fn fixture_player(version: PesVersion, test: &str, edit: impl FnOnce(&mut PlayerEntry)) -> PathBuf {
-    let path = fixture(version, test);
-    let mut file = EditFile::load(&path).unwrap();
+    let path = crate::test_support::scratch(test).join("EDIT00000000");
+    let mut file = EditFile::from_bytes(&fixture_save(version)).expect("the fixture save reads");
     edit(file.player_mut(70101).unwrap());
     file.save(&path).unwrap();
     path
@@ -1207,15 +1207,30 @@ fn type_right_of_label(
     type_number(window, view, field, text);
 }
 
-fn click_flag(window: &mut Headless, view: &mut SaveView, label: &str) {
+/// The checkbox's shown state is the fixture's stored `shown`: a box
+/// inverted on both sides (shown `!stored`, written `!v`) fails here.
+fn assert_shown(checkbox: &accesskit::Node, label: &str, shown: bool) {
+    assert_eq!(
+        checkbox.toggled(),
+        Some(if shown {
+            accesskit::Toggled::True
+        } else {
+            accesskit::Toggled::False
+        }),
+        "{label} shows the stored value"
+    );
+}
+
+fn click_flag(window: &mut Headless, view: &mut SaveView, label: &str, shown: bool) {
     let nodes = scroll_into_view(window, view, |node| {
         node.role() == Role::CheckBox && node.label() == Some(label)
     });
     let checkbox = node_labeled(&nodes, Role::CheckBox, label);
+    assert_shown(checkbox, label, shown);
     click(window, checkbox, view);
 }
 
-fn click_strip_checkbox(window: &mut Headless, view: &mut SaveView, label: &str) {
+fn click_strip_checkbox(window: &mut Headless, view: &mut SaveView, label: &str, shown: bool) {
     let nodes = scroll_into_view(window, view, |node| {
         node.role() == Role::Label && node.value() == Some(label)
     });
@@ -1223,6 +1238,7 @@ fn click_strip_checkbox(window: &mut Headless, view: &mut SaveView, label: &str)
         .into_iter()
         .next()
         .unwrap_or_else(|| panic!("the {label} checkbox"));
+    assert_shown(checkbox, label, shown);
     click(window, checkbox, view);
 }
 
@@ -1286,6 +1302,16 @@ fn edit_flag(entry: &PlayerEntry, flag: EditFlag) -> bool {
         EditFlag::Physique => entry.edit_flags.physique,
         EditFlag::Strip => entry.edit_flags.strip,
         EditFlag::Motion => entry.edit_flags.motion,
+    }
+}
+
+fn set_edit_flag(entry: &mut PlayerEntry, flag: EditFlag, value: bool) {
+    match flag {
+        EditFlag::Face => entry.edit_flags.face = value,
+        EditFlag::Hair => entry.edit_flags.hair = value,
+        EditFlag::Physique => entry.edit_flags.physique = value,
+        EditFlag::Strip => entry.edit_flags.strip = value,
+        EditFlag::Motion => entry.edit_flags.motion = value,
     }
 }
 
@@ -1400,7 +1426,7 @@ fn the_strip_checkboxes_write_their_fields_and_leave_their_neighbours() {
         let (mut view, mut window) = unlocked_appearance(&path);
         let before = player_entry(&view, 70101);
 
-        click_strip_checkbox(&mut window, &mut view, label);
+        click_strip_checkbox(&mut window, &mut view, label, strip_bool(&before, read));
 
         let after = save_reopened(&path, &mut view);
         assert_eq!(
@@ -1434,11 +1460,14 @@ fn the_number_controls_write_their_fields_and_leave_their_neighbours() {
         "Boots ID stays"
     );
 
-    let path = fixture_player(PesVersion::Pes21, "appearance_copy_from", |player| {
+    // PES 18, the last version whose record stores the Base copy flag.
+    let path = fixture_player(PesVersion::Pes18, "appearance_copy_from", |player| {
         player.appearance.base_copy_id = 0;
-        player.edit_flags.motion = false;
+        player.edit_flags.base_copy = Some(false);
     });
     let (mut view, mut window) = unlocked_appearance(&path);
+    // The readback reads player 70101, team 701's first slot: the screen edits him.
+    view.selected = Some(Selection::Player(701, 0));
     let before = player_entry(&view, 70101);
     type_right_of_label(
         &mut window,
@@ -1453,8 +1482,8 @@ fn the_number_controls_write_their_fields_and_leave_their_neighbours() {
         "Copy from ID writes 70102"
     );
     assert_eq!(
-        after.edit_flags.motion, before.edit_flags.motion,
-        "the Motion flag stays"
+        after.edit_flags.base_copy, before.edit_flags.base_copy,
+        "the Base copy flag stays"
     );
 
     let path = fixture_player(PesVersion::Pes21, "appearance_dribbling", |player| {
@@ -1463,13 +1492,20 @@ fn the_number_controls_write_their_fields_and_leave_their_neighbours() {
     });
     let (mut view, mut window) = unlocked_appearance(&path);
     let before = player_entry(&view, 70101);
-    type_right_of_label(
-        &mut window,
-        &mut view,
-        "Dribbling motion",
-        Role::SpinButton,
-        "3",
+    // Shown from 1: stored 0 draws 1.
+    let nodes = scroll_into_view(&mut window, &mut view, |node| {
+        node.role() == Role::Label && node.value() == Some("Dribbling motion")
+    });
+    let dribbling = right_of_label(&nodes, "Dribbling motion", Role::SpinButton)
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| panic!("the Dribbling motion field"));
+    assert_eq!(
+        dribbling.value(),
+        Some("1"),
+        "the box shows the stored 0 plus one"
     );
+    type_number(&mut window, &mut view, dribbling, "3");
     let after = save_reopened(&path, &mut view);
     assert_eq!(after.motion.dribbling, Some(2), "shown 3 stores 2");
     assert_eq!(
@@ -1487,33 +1523,29 @@ fn flag_starts(player: &mut PlayerEntry) {
 }
 
 // The edit flags' five checkboxes a version without Base copy shows write
-// their own flags and leave the checkbox beside them.
+// their own flags and leave every other flag as it was.
 #[test]
 fn the_edit_flag_checkboxes_write_their_flags_and_leave_their_neighbours() {
     let cases = [
-        (EditFlag::Face, EditFlag::Hair, "Face"),
-        (EditFlag::Hair, EditFlag::Face, "Hair"),
-        (EditFlag::Physique, EditFlag::Hair, "Physique"),
-        (EditFlag::Strip, EditFlag::Motion, "Strip"),
-        (EditFlag::Motion, EditFlag::Strip, "Motion"),
+        (EditFlag::Face, "Face"),
+        (EditFlag::Hair, "Hair"),
+        (EditFlag::Physique, "Physique"),
+        (EditFlag::Strip, "Strip"),
+        (EditFlag::Motion, "Motion"),
     ];
-    for (flag, neighbour, label) in cases {
+    for (flag, label) in cases {
         let path = fixture_player(PesVersion::Pes21, "appearance_flag", flag_starts);
         let (mut view, mut window) = unlocked_appearance(&path);
         let before = player_entry(&view, 70101);
 
-        click_flag(&mut window, &mut view, label);
+        click_flag(&mut window, &mut view, label, edit_flag(&before, flag));
 
         let after = save_reopened(&path, &mut view);
+        let mut expected = before.clone();
+        set_edit_flag(&mut expected, flag, !edit_flag(&before, flag));
         assert_eq!(
-            edit_flag(&after, flag),
-            !edit_flag(&before, flag),
-            "{label} toggles"
-        );
-        assert_eq!(
-            edit_flag(&after, neighbour),
-            edit_flag(&before, neighbour),
-            "{label}'s neighbour stays"
+            after.edit_flags, expected.edit_flags,
+            "{label} toggles alone"
         );
     }
 }
