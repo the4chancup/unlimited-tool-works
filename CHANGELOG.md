@@ -41,6 +41,8 @@
 - **All tools**: UTW now keeps a record of the five times it was opened before the current
   one, with the saves opened and written each time. Report a problem's new box `Include earlier sessions` adds
   them to the file, for a problem that began before UTW was last opened, such as a crash.
+- **Save editor**: added the **Squad** screen, beside **Gameplan**, which shows a whole team in
+  one table you can edit like a spreadsheet.
 - **Save editor**: several players can now be selected and their stats edited together. The
   **Select all similar players** button, under the player list, opens a window that selects
   the players like the selected one (a tier's, say), and Ctrl+click adds a row to the

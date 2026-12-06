@@ -50,11 +50,8 @@ fn gd_ids(file: &EditFile) -> Vec<u32> {
         .collect()
 }
 
-/// Shows the Squad screen by its toggle segment. A release build's version
-/// hides the segment, and these tests run in that build too (its gates test
-/// the screen's code it ships), so the segment is drawn before the press.
+/// Shows the Squad screen by its toggle segment.
 fn press_squad(window: &mut Headless, view: &mut SaveView) {
-    view.squad_shown = true;
     press_segment(window, view, "Squad");
 }
 
@@ -157,8 +154,6 @@ fn squad_lists_the_whole_team_with_the_selector_on_the_title_row() {
         "premise: /gd/'s place 05 holds player 72205"
     );
     view.selected = Some(Selection::Player(722, 4));
-    // The four segments in a release build too, as `press_squad` draws them.
-    view.squad_shown = true;
     let mut window = Headless::new();
     let nodes = draw(&mut window, &mut view);
     let segments = ["Stats", "Appearance", "Gameplan", "Squad"];
@@ -2624,49 +2619,6 @@ fn a_frozen_press_keeps_the_active_column() {
         edged.iter().any(|&rect| painted_cell(rect, active)),
         "the Pos press edges the frozen Pos cell"
     );
-}
-
-// Only a development build shows the unfinished Squad screen: its
-// version ends in `-dev`, while a release's, a side line's pre-release's
-// and a hand-given build's do not.
-#[test]
-fn squad_shown_only_for_a_development_version() {
-    for (version, shown) in [
-        ("0.0.3-dev", true),
-        ("0.0.3", false),
-        ("0.0.2-pes14.3", false),
-        ("0.0.3-vgl27.1", false),
-        ("0.0.3-dev.1", false),
-    ] {
-        assert_eq!(info_strip::squad_shown(version), shown, "{version}");
-    }
-}
-
-// The development-build rule: a release build's toggle has no Squad
-// segment; a development build's has it.
-#[test]
-fn the_toggle_draws_squad_only_in_a_development_build() {
-    let path = fixture(PesVersion::Pes21, "squad_toggle_gate");
-    let mut view = SaveView::new();
-    view.open(&path);
-    view.selected = Some(Selection::Player(722, 0));
-    let mut window = Headless::new();
-
-    view.squad_shown = false;
-    let nodes = draw(&mut window, &mut view);
-    for label in ["Stats", "Appearance", "Gameplan"] {
-        segment(&nodes, label);
-    }
-    assert!(
-        !nodes
-            .iter()
-            .any(|node| node.label() == Some("Squad") || node.value() == Some("Squad")),
-        "no node reads Squad"
-    );
-
-    view.squad_shown = true;
-    let nodes = draw(&mut window, &mut view);
-    segment(&nodes, "Squad");
 }
 
 // A cell left past a smaller table comes back inside it: the slot to

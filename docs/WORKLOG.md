@@ -27,8 +27,8 @@ while it runs, so a maintainer who meets it in a report finds it on that line.
 One line per piece of work in flight; the items below hold the detail.
 
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
-  is under way; the Squad screen is kept to development builds (`SQUAD/s1/hide`, merged
-  `0340f4f1`), the lead's audit and
+  is under way; the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
+  `SQUAD/s5` and its paid review come before the cut; the lead's audit and
   design-health pass are done, and the converge review's first round
   (`REL003/converge/review`, `C1`) runs. The checkpoint passed at `006a20f1` (`s1d`,
   `hide` and `fixs4ab`).
@@ -204,7 +204,13 @@ One line per piece of work in flight; the items below hold the detail.
 - The pitch from the game's own texture (`PITCH`): the draft of its reader, left since
   November, is finished and merged (`reader/crate`), and so is
   the writer (`writer/texture`, `writer/region`), checked in the game (`ingame`); the crate's
-  reviews are closed (`A1apkcrate`). The Tactics screen draws from it after release 0.0.3.
+  reviews are closed (`A1apkcrate`). The Tactics screen draws from it after release 0.0.3: built
+  on its branch, in review (`PITCH/reader/tactics`).
+- The Compiler's accepted usability items (8.22), on branches until release 0.0.3 is cut: a
+  misspelled name's nearest one (`closest`), in review; a bad savefile refused before the compile
+  (`saveearly`), reviewed; a boots model named so that it becomes hair (`misplaced`), built; a
+  team export with no kits (`nokits`) and the models that a failed merge could not join (`parts`),
+  being built.
 - The method's own repository (`FACTORY`, Bonsai): the inventory `inv` is done and the
   lead's proposal waits on the maintainer's ruling (questions page, "What moves to Bonsai
   first").
@@ -1508,7 +1514,15 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       - [x] **crate** the draft finished, with no user yet, so nothing in release 0.0.3 changes. SWE-2
         Flash, landed first time; merged 2026-12-04 (`97dcf42a`). Every PES 2014 to 2021 pack at
         hand reads, its pitch at the plan's size
-      - [ ] **tactics** [after crate] the Tactics screen's pitch, once release 0.0.3 is cut
+      - [~] **tactics** [after crate] the Tactics screen's pitch, built on the branch `sk/pitch` (worktree
+        `4cc-studio-temp/sk_squad_s3b`), which merges once release 0.0.3 is cut. SE-GUI-110 is its
+        scenario; the changelog's line comes with the merge. Committed there 2026-12-04 (`4c8c0d566`): SWE-2
+        Flash's version worked, and the lead fixed a fault its brief had caused (the game's own
+        `player-dummy.png` no longer loaded) and made it smaller. The built window draws PES 2017's texture
+        - [x] **S1pitch** the first SWE-2.1 round over it: six accepted, fixed in `a7d0f75df`
+        - [x] **S2pitch** 2026-12-04 the second, which ends the SWE loop: four accepted, fixed in `03bf0d459`
+          (a range of pictures opened the game's CPKs again for each one). Then one Astra round, after release
+          0.0.3's
     - [x] **writer** 2026-12-04 the writer, checked in the game
       - [x] **texture** a pack written back, with a texture replaced. SWE-2 Flash, landed first time;
         merged 2026-12-04 (`1eb0c343`). Every stock pack at hand, written unchanged, is its payload
@@ -1770,15 +1784,20 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
         - [x] **S1look7** its review, within `S1s4`
     - [x] **s4** 2026-12-04 the pick lists of Pos and Playing style, and a choice typed over their cells (LB over
       Pos), merged (`b965851e`). SWE-2 Flash's version worked, and the lead rewrote it smaller. The built window
-      matches the draft. A test of the table's marks that failed now and then is fixed with it
+      matches the draft. A test of the table's marks (`another_teams_result_marks_nothing`) that failed now and then is
+      fixed with it: a second pass in the same frame could already draw the check's new reply, so the
+      test now draws one pass a frame
       - [x] **cell** 2026-12-04 the cell keeps its look while its list is open (the maintainer), in the draft too
       - [x] **S1s4** 2026-12-04 the SWE-2.1 round over `s4` and `look7`: none accepted, so its loop ends
-      - [ ] **A1squad** [after S1s4] the Squad screen's one paid round (Astra), after the converge rounds of release 0.0.3.
-        Its Settled list says egui's `consume_key` ignores a held Shift when the pattern names none (`S1s4-2`)
-    - [ ] **s5** [after s4/A1squad] the screen shown in every build, once release 0.0.3 is cut: the version
-      gate removed, a block of cells dragged with the real pointer in the built window (`look7`),
-      the help's lines on it written and the Show row's settings put in the bundled
-      settings file (plan "The Squad screen")
+      - [ ] **A1squad** [after s5] the Squad screen's one paid round (Astra), before release 0.0.3's cut: the
+        Codex window after the converge's two Compiler rounds. Its brief is written (`.tmp/lead/astra_squad.md`), for a
+        detached worktree at `s5`'s commit
+    - [~] **s5** [after s4] the screen shown in every build, so in release 0.0.3: the version
+      gate removed, the help's lines on it, the Show row's settings in the bundled settings file and the
+      changelog's line, on main since 2026-12-04
+      - [ ] **drag** a block of cells dragged with the real pointer in the built window, left over from `look7`
+      - [ ] **try** [after drag] a build for the maintainer to try the screen on, with a card on the tasks
+        page that asks for the small changes they have in mind
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
@@ -5273,29 +5292,70 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [ ] 8.22a the finding line's disposition phrase (`plans/core/architecture.md` "Every
       finding line says what was lost") → verify: a CLI test per phrase, the pinned lines
       updated
-    - [ ] 8.22b the `closest` context field on five codes (`plans/team_compiler/messages.md`
+    - [~] 8.22b the `closest` context field on five codes (`plans/team_compiler/messages.md`
       "A failed name lookup names the nearest existing name") → verify: a test per code with a
-      real misspelling (`fpc-on`, a shared folder one letter off), and one with nothing near
+      real misspelling (`fpc-on`, a shared folder one letter off), and one with nothing near.
+      - [~] **closest** the field, built on the branch `sk/closest` in `4cc-studio-temp/sk_squad_s3a`
+        (`384a287dc`), which merges after release 0.0.3 is cut
+        - [x] **S1closest** its first SWE-2.1 round: five accepted, fixed in `6767eedac`
+        - [~] **S2closest** the second (`.tmp/s2closest.md` there). Then one Astra round, batched with the
+          branches' others
     - [ ] 8.22c the deep check runs every check whose inputs exist before a compile
       (`plans/team_compiler/gui.md` "Deep check": a gap, not a proposal): first an audit of
       every code the catalog marks "reported by `compile`", each kept with its reason or
       moved; then `fmdl_texture_not_found`'s lookup shared by both callers → verify: the
       audit's list; a deep check reporting a missing texture with no compile, a test pair
       keeping the two callers in agreement
+      - [x] **audit** 2026-12-04 the list of findings only `compile` reports, each with its reason
+        (`.tmp/deepcheck_audit.findings.md`, by `444d283c`'s line numbers, not checked line by line).
+        The Errors and Warnings whose inputs exist before a compile move to the check, in the slices
+        below; the Infos stay (DECISIONS 2026-12-04 "an Info that says what the compile did")
+      - [ ] **fmdl** [after nokits, parts] a model's missing textures are reported by `check`, before any compile:
+        `fmdl_texture_not_found` and `fmdl_texture_kit_path` move from the compile's Models task to the
+        validation pass both run. Its brief is written (`.tmp/lead/brief_fmdl.md`, its scenario TC-TEX-23 in
+        `.tmp/lead/tc_tex_23.md`); it starts from `sk/findings`
+      - [ ] **collars** [after fmdl] `collar_id_conflict` between two exports, `kit_collar_reserved`. Its brief
+        is written (`.tmp/lead/brief_collars.md`); the lead first has TC-CMN-03 and TC-REF-07 say that `check`
+        finds the same
+      - [ ] **variants** [after collars] `kit_variant_model_left_out`, `kit_variant_missing`,
+        `kit_variant_mtl_differs`, `shared_texture_conflict`
+      - [ ] **kits** [after variants] `kit_colors_missing`, `logo_upscaled`, and the three findings on an
+        installed kit config: `kit_config_fpc_unpatched`, `kit_config_collar_unpatched`,
+        `kit_config_version_clamped`
     - [ ] 8.22d `model_name_type_misplaced` and `kits_folder_missing`
       (`plans/team_compiler/messages.md`) → verify: a test each, and the full-body team not
       warned
-    - [ ] 8.22e an invalid `settings.toml` keeps the installed look
-      (`plans/aesthetics_export/settings_toml.md`) → verify: a Fox compile over an installed
-      row keeps it; the defaults with none installed; the pre-Fox patch holds no entry
-    - [ ] 8.22f the savefile in the preflight (`plans/team_compiler/pipeline.md` "6.
+      - [x] **misplaced** a warning on a boots, glove or hand model that its name makes part of the
+        hair (`boots2.fmdl`), built on the branch `sk/findings` (`5803d0aab`, worktree
+        `4cc-studio-temp/sk_squad_s2b`, started from `sk/closest`)
+      - [~] **nokits** a warning on a `Full` team export with no kits, on the same branch. The check, its
+        texts and its spec are the lead's, staged there; a sidekick gives the tests' default export
+        a kit (`.tmp/brief_nokits.md`, its notes beside it). Then the lead's review, `just draft-help` and the
+        commit
+      - [ ] **S1findings** [after nokits] one SWE-2.1 round over both, then one Astra round, batched
+    - [x] 8.22e an invalid `settings.toml` keeps the player's look: built with the aesthetics patch, whose
+      entry for him then holds no look (TC-SAV-21)
+    - [~] 8.22f the savefile in the preflight (`plans/team_compiler/pipeline.md` "6.
       Post-processing") → verify: another version's save reported before any export is read
-    - [ ] 8.22g the first run finds the PES version and folder (`plans/core/distribution.md`
-      "Data location") → verify: a dialog test over a fake Documents and install tree (no real
-      install reached); nothing found keeps the defaults
+      - [~] **saveearly** a compile refuses a bad savefile before it reads any export, built on the
+        branch `sk/saveearly`, which merges after release 0.0.3 is
+        cut. The live check in the window is the plan's, for later
+        - [x] **S1saveearly** its first SWE-2.1 round: eight accepted, fixed in `2fc649b32`
+        - [x] **S2saveearly** 2026-12-04 the second, which ends the SWE loop: four accepted, fixed in
+          `e2fabb881`. Then one Astra round, batched with the branches' others
+    - [ ] **8.22g** the first run picks the PES version last played (`plans/core/distribution.md`
+      "Data location") → verify: ST-RUN-14, over a fake Documents tree. Drafted (`docs/prototypes/index.html`,
+      the settings file set to none), and its brief is written (`.tmp/lead/brief_firstrun.md`), for a worktree at
+      main's HEAD once the draft is committed. Its Astra round is batched with the other branches' after 0.0.3's
     - [ ] 8.22h the context the findings' texts need (P22, accepted 2026-10-26;
       `plans/team_compiler/messages.md` "A finding carries the context its text needs"),
       before the texts that read it → verify: a test per code reading the new field
+      - [ ] **context** [after nokits] the five findings an export's files give: which cause, which other
+        folder, which format, which names. Its brief is written (`.tmp/lead/brief_context.md`)
+      - [~] **parts** the three merge conflicts name the two models that disagree, and
+        `model_conversion_failed` its stage: a sidekick on the branch `sk/parts` (worktree
+        `4cc-studio-temp/sk_squad_s2c`, `.tmp/brief_parts.md`, started from `misplaced`'s commit), merged into
+        `sk/findings` before `fmdl` starts. The lead updates the spec's rows and the catalog texts after it
     - [x] 8.22i 2026-11-12 (`88c91de1`): `upgrade <export>...` (P20), built as 0.0.2-upgall
     - [ ] 8.22j the upgrader's view items (P18's pair, P19's dialog, P32-P36;
       `plans/export_upgrader.md` "GUI"), with the view (8.10), drafted first (8.17b) → verify:
@@ -8129,11 +8189,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
 - [ ] **REL003** Release 0.0.3: the fixes and finished features since 0.0.2, with work still
   in flight hidden from members (the maintainer asked 2026-12-03). The Compiler and the
   Export upgrader stay CLI-only on main's sidebar (ST-SIDE-08, ST-SIDE-11), so the
-  Compiler's view (`GRID`) needs no hiding; the Save editor's Squad screen (`SQUAD`) does.
+  Compiler's view (`GRID`) needs no hiding. The Save editor's Squad screen was hidden at first, and
+  ships since 2026-12-04 (`squad` below).
   The course, put to the maintainer 2026-12-03:
   - [x] **hide** The Squad screen's segment of the Save editor's toggle left out of the
     release build: shown only when the version ends in `-dev` (plan "The Squad screen",
     DECISIONS 2026-12-03); built in `SQUAD/s1/hide`, merged `0340f4f1`
+  - [~] **squad** The finished Squad screen ships in 0.0.3 (DECISIONS 2026-12-04): `SQUAD/s5` shows it
+    in every build, then its paid review `SQUAD/s4/A1squad` and a look by the maintainer, whose few
+    small changes go on top
   - [x] **worktrees** The sidekick and review worktrees under `4cc-studio-temp` cut to those
     still in use (the maintainer, 2026-12-03: 307 were registered, filling the disk). The
     `target/` of every merged clean one was cleared first (33 to 61 GiB free); then
@@ -8208,11 +8272,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `python .tmp/rel003/write_diffs.py <worktree> <parts>`, then `python
       .tmp/rel003/make_briefs.py <worktree> <commit> <parts> --devin`, which writes
       `.tmp/astra_devin_<part>.md` there:
-      - [~] `C1a` sessions: the window's sessions, the crash monitor, Report a problem.
-        Ruled 2026-12-03 (`.tmp/rulings_rel003.md`): 3 accepted, so its SWE-2 loop ends;
-        next a fix slice (`C1a-1` a first run's window records its session, `C1a-3` a second
-        copy's crash files tested end to end, `C1a-4` the readme and help say to take the
-        session's zip out of the report first), then its Astra round
+      - [x] `C1a` sessions: the window's sessions, the crash monitor, Report a problem.
+        Ruled 2026-12-03 (`.tmp/rulings_rel003.md`): 3 accepted and fixed (`fixc1ab`), so its SWE-2 loop
+        ended
+        - [x] **A1a** 2026-12-04 its Astra round: one accepted, a comment, so the part's reviews are closed
       - [~] `C1b` shell: `studio_core`'s shell and widgets. Ruled 2026-12-03
         (`.tmp/rulings_rel003.md`): 2 accepted, so its SWE-2 loop ends; next a fix slice
         (`C1b-2` the Help window keeps its
@@ -9131,6 +9194,12 @@ points there.
       `cargo test` 67 s both times against 78 s. Summed test time 308 s against 334 s (the
       faster of each test's two runs). The journal test no longer stands out: the heaviest
       left is a replay test at 3.5 s, and the median test takes 0.21 s against 0.22
+  - [x] **noop** 2026-12-04 a spot check for tests that check nothing (asked by the maintainer):
+    no survey or removal follows. Read whole (`.tmp/lean/noop_survey.py`): 60 of the crates' tests
+    picked at random, and 90 picked for a weak shape (no assertion in their own body, or only
+    ones like `is_none()`). By reading them, each of the 60 would fail on a likely wrong version. Of the
+    90, a few check next to nothing, such as `the_repro_state_is_empty_with_no_save_open`. The
+    Python scripts' tests were not read
 
 - resolved (2026-11-24) — `scripts/commit.py -a` left a new file out silently, as `git commit
   -a` does: `9ac41d0a` needed an amend for `docs/spec/core/design.md`. With `-a` it now
