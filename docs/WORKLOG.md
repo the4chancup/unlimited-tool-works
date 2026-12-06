@@ -8665,9 +8665,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         tests, clippy and fmt passed. The spec's `model.md` says what an import does with the flag. Owed: once the
         maintainer lifts the in-game stop, PES 2019's Edit mode showing the names of an Aesthetics-only import with
         the fix (the first in-game run after the stop, ahead of `k5d`)
-        - [~] **S1savefilefix** its SWE-2.1 round over `19bb19fd4`: running since 2026-12-06, brief
-          `.tmp/s1savefilefix.md` in `sk_savefilefix`, findings `s1savefilefix.findings.md` there; ruled in
-          `.tmp/lead/rulings_savefile.md`
+        - [x] **S1savefilefix** its SWE-2.1 round over `19bb19fd4`, ruled 2026-12-06 (`.tmp/lead/rulings_savefile.md`):
+          5 of 6 accepted, none of reach (a), so the subloop ends. Its finding that SE-TOML-04 no longer stated the
+          import's outcome was worse than reported: that scenario's CLI test failed on main, since the rename now
+          sets slot 3's flag. The lead fixed the test (the clear start asserted, the flag expected set) and the
+          scenario's text, the wrong version red. Its three test gaps in `team_toml` go to `sfefix`
       - [x] **sfA** `container/`, `codec/`, `file.rs`, `discovery.rs`, `portrait.rs`, `lib.rs`, `fixtures.rs`,
         `test_support.rs` (about 210 KB): brief `.tmp/sfA.md` in `4cc-studio-temp/review_savefile` (moved to
         `d37072dcc`), which the later groups' briefs copy, changing the title, the group sentence and the file list.
@@ -8688,7 +8690,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           ends: two tests edit the first team or player of a loop, and the discovery test has no save in the
           layout a version does not use
           - [ ] **S1sfabfix/fix** the lead's three test fixes, each wrong version seen red, on `sk/sfabfix`, then
-            merged; owes no round. Waits for a cargo slot
+            merged; owes no round. Written in `sk_sfabfix` (`file.rs`, `discovery.rs`), not yet run: the
+            `pes_savefile` tests, then `perturb_check.py .tmp/perturb_s1sfabfix.py` there (four wrong versions), then
+            the commit (`.tmp/lead/msg_s1sfabfix.txt`, gated). The same tree holds a comment fix of its own commit: the
+            discovery test called its Steam ID the maintainer's, which it is not, and no comment may say so of any
+            account (the maintainer, 2026-12-06)
       - [x] **sfC** `model/` and `ops/` (about 300 KB), brief `.tmp/sfC.md` in `review_savefile`. Ruled 2026-12-06:
         every file read; 5 of 7 accepted, none of reach (a), so its loop ends (four tests that pass on wrong code,
         and the spec calling `catching` PES 15's alone, fixed by the lead in `spec/pes_savefile/model.md`)
@@ -8701,22 +8707,31 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         `save_editor` 1,283 tests, clippy and fmt passed
         - [~] **S1sfcfix** its SWE-2.1 round over `e2112c0dd`: running since 2026-12-06, brief `.tmp/s1sfcfix.md` in
           `sk_sfcfix`, findings `s1sfcfix.findings.md` there
-      - [~] **sfdfix** `sfD`'s seven fixes, the same way: running since 2026-12-06 in `4cc-studio-temp/sk_sfdfix`
+      - [~] **sfdfix** `sfD`'s seven fixes, the same way: ran 2026-12-06 and ended (exit 0), its diff to review, in `4cc-studio-temp/sk_sfdfix`
         (branch `sk/sfdfix` at `5f1dfd6a7`, brief `.tmp/brief_sfdfix.md`, log `.tmp/brief_sfdfix.run.log` there)
-      - [~] **sfE** `interchange/team_toml/` with its tests (about 330 KB): running since 2026-12-06, brief
-        `.tmp/sfE.md` in `review_savefile` (moved to `fa3b7ddc7`), log `.tmp/sfE.run.log` there; its Settled says
-        what a colour code is (sfC-5's gap). Its reads are counted by `neon_reads.py` before the ruling
+      - [x] **sfE** `interchange/team_toml/` with its tests (about 330 KB), brief `.tmp/sfE.md` in `review_savefile`.
+        Ruled 2026-12-06: every file read; 6 of 8 accepted, none of reach (a), so its loop ends (two wrong doc lines,
+        four tests that pass on wrong code)
+        - [ ] **sfefix** `sfE`'s accepted fixes (sfE-2 to sfE-8) and `S1savefilefix`'s three `team_toml` test gaps
+          (S1savefilefix-2, S1savefilefix-3, S1savefilefix-5), one slice on SWE-2 Flash owning `team_toml/`, then its
+          SWE-2.1 subloop: to brief
       - [~] **sfG** the debt's Save editor files (about 230 KB: `session/import_sections.rs`, `player_ops.rs`, the
         Appearance screen and its tests, two help pages), with `fb42b800`, `3667be9b` and `b222d710`'s Save editor
-        diffs as the focus: split from `sfE` to keep each round's reading whole. Running since 2026-12-06, brief
-        `.tmp/sfG.md` in `review_savefile`, log `.tmp/sfG.run.log` there
+        diffs as the focus, brief `.tmp/sfG.md` in `review_savefile`. Ruled 2026-12-06: every file read; 8 of 14
+        accepted, one of reach (a), so it owes a second round. The (a): Copy and Swap stats, and a Stats-only
+        import, wrote the source's edited-player flag under the target's kept name, so a source with it clear hid
+        that name on PES 2019; decided (DECISIONS 2026-12-06) that the flag goes with the names. The lead fixed the
+        plan's title gap (6 points, as SE-GUI-84)
+        - [ ] **sfgfix** `sfG`'s accepted fixes (sfG-1 to sfG-14 but sfG-7 and sfG-12), one slice on SWE-2 Flash
+          owning the Save editor's files, then its SWE-2.1 subloop: to brief
+        - [ ] **sfG2** a second Neon round over `sfgfix`'s diff, owed by `sfG`'s reach (a)
       - [x] **sfF** `interchange/` `texport`, `legacy`, `aesthetics_patch` with their goldens and tests (about
         260 KB), brief `.tmp/sfF.md` in `review_savefile`. Ruled 2026-12-06: every file read; 5 of 8 accepted, none
         of reach (a), so its loop ends (four tests that pass on wrong code, a member-facing error naming 4ccEditor);
         sfF-1 parked on `docs/maintainer/questions.html` "A squad file imported onto another team": a `.4ccs` imported onto
         another team makes its players copy the source team's faces, as 4ccEditor's import does
       - [~] **sffix** `sfF`'s accepted fixes (sfF-2 to sfF-7), one slice on SWE-2 Flash, then its SWE-2.1 subloop:
-        running since 2026-12-06 in `4cc-studio-temp/sk_sffix` (branch `sk/sffix` at `5c7ff03a0`, brief
+        ran 2026-12-06 and ended (exit 0), its diff to review, in `4cc-studio-temp/sk_sffix` (branch `sk/sffix` at `5c7ff03a0`, brief
         `.tmp/brief_sffix.md`, log `.tmp/brief_sffix.run.log` there)
       The first brief had Neon read `b222d710`'s Appearance screen only for what reaches the crate; `sfG` reads it
       whole, and its look is checked by captures, not by review

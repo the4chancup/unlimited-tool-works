@@ -64,10 +64,10 @@ edited-player flag" (`spec/pes_savefile/operations.md`, the aesthetics patch). O
 player's stored one also sets his edited-player flag (`[players.NN.edit_flags] player`), and
 with either key present the file's own `player` flag is not read. On PES 2019 a player's stored
 names show only with that flag set, PLACEHOLDER otherwise (`spec/pes_savefile/model.md`, "What
-the player's edit flags gate in game"), and a cup save's placeholder players hold it clear. An
-import of the Aesthetics section alone carries the names without the flag, which the Stats
-section holds, so it would write names the game never shows. Equal names leave the flag as it
-is, for the team's reasons above.
+the player's edit flags gate in game"), and a cup save's placeholder players hold it clear, so
+a rename that left the flag clear would write a name the game never shows. The Save editor's
+import carries the flag in the Aesthetics section, with the names (`plans/save_editor.md`,
+the import's sections). Equal names leave the flag as it is, for the team's reasons above.
 
 A team imported with 0.0.2, which wrote the file's flag, may keep it clear: importing the same
 file again renames nothing, so the flag stays as it is. Renaming the team once, in the game or
