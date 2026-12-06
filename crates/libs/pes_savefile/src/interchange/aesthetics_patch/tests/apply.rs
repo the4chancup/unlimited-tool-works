@@ -730,6 +730,37 @@ fn a_name_past_latin1_applies() {
     assert_eq!(save.player(70105).expect("the player").name, "本田");
 }
 
+/// A patch with names and no `[appearance]` leaves the look's ids as the
+/// save holds them: a stripped player stays stripped, and a base copy
+/// linking him to another player stays linked.
+#[test]
+fn a_names_only_patch_leaves_the_appearance_id_and_the_base_copy() {
+    let (mut save, _) = open(PesVersion::Pes21);
+    let player = save.player_mut(70105).expect("the fixture has the player");
+    assert!(player.appearance_id.is_some(), "premise: PES 21 has the id");
+    player.appearance_id = Some(STRIPPED_APPEARANCE_ID);
+    assert_ne!(player.appearance.base_copy_id, 70106, "premise");
+    player.appearance.base_copy_id = 70106;
+    let before = player.clone();
+    let patch = patch_at(
+        PesVersion::Pes21,
+        vec![team(701, BTreeMap::from([(5, named("NAMED"))]))],
+    );
+    patch.apply(&mut save).expect("applies");
+    let after = save.player(70105).expect("the player");
+    assert_eq!(after.appearance_id, Some(STRIPPED_APPEARANCE_ID));
+    assert_eq!(after.appearance.base_copy_id, 70106);
+    assert_eq!(
+        after,
+        &patched(
+            &before,
+            patch.teams[0].players.get(&5).expect("player 05"),
+            PesVersion::Pes21
+        ),
+        "only the name and the edited-player flag change"
+    );
+}
+
 /// A written name, and a written shirt name, each set the edited-player
 /// flag of a PES 2019 player whose flag is clear: without it the game
 /// shows PLACEHOLDER for the new name (in game, 2026-11-08). A look alone
