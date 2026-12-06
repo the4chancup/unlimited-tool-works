@@ -211,7 +211,7 @@ mod tests {
     use super::*;
     use crate::format::fixtures::*;
     use crate::format::mtl::{MaterialSet, MtlStyle};
-    use crate::format::{LodRecord, MeshVertices, PreFoxModel};
+    use crate::format::{BoundingBox, LodRecord, MeshVertices, PreFoxModel};
     use crate::model::Model;
 
     fn model(bytes: &[u8]) -> Model {
@@ -312,8 +312,17 @@ mod tests {
 
     #[test]
     fn two_parts_remap_indices() {
-        let card = model(CARD);
-        let cap = model(CAP);
+        let mut card = model(CARD);
+        let mut cap = model(CAP);
+        card.bounds = BoundingBox {
+            min: [-10.0, -20.0, -30.0, 0.0],
+            max: [1.0, 2.0, 3.0, 0.0],
+        };
+        cap.bounds = BoundingBox {
+            min: [4.0, 5.0, 6.0, 9.0],
+            max: [40.0, 50.0, 60.0, 9.0],
+        };
+        assert_ne!(card.bounds, cap.bounds);
         let card_red = set(CARD_RED_MTL);
         let cap_mtl = set(CAP_MTL);
         // Precondition: the two parts share no bone names.
@@ -324,6 +333,13 @@ mod tests {
         );
 
         let (merged, merged_set) = merge(&[(&card, &card_red), (&cap, &cap_mtl)]).unwrap();
+        assert_eq!(
+            merged.bounds,
+            BoundingBox {
+                min: [-10.0, -20.0, -30.0, 0.0],
+                max: [40.0, 50.0, 60.0, 0.0],
+            }
+        );
         assert_eq!(merged.bones.len(), card.bones.len() + cap.bones.len());
         assert_eq!(
             merged.materials,
@@ -442,6 +458,20 @@ mod tests {
         let cardhead_mtl = set(CARDHEAD_MTL);
         let (merged, _) = merge(&[(&cardhead, &cardhead_mtl), (&cardhead, &cardhead_mtl)]).unwrap();
         assert_eq!(merged.extension_headers, cardhead.extension_headers);
+    }
+
+    #[test]
+    fn extension_headers_union() {
+        let mut cardhead = model(CARDHEAD);
+        let cardhead_mtl = set(CARDHEAD_MTL);
+        let mut second = cardhead.clone();
+        cardhead.extension_headers = vec!["first".to_owned()];
+        second.extension_headers = vec!["second".to_owned(), "first".to_owned()];
+        let (merged, _) = merge(&[(&cardhead, &cardhead_mtl), (&second, &cardhead_mtl)]).unwrap();
+        assert_eq!(
+            merged.extension_headers,
+            ["first".to_owned(), "second".to_owned()]
+        );
     }
 
     #[test]
