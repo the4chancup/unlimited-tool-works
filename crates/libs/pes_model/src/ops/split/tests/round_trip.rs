@@ -24,7 +24,7 @@ fn a_repeated_triangle_survives_the_round_trip() {
     check_round_trip(model, source, &vec![None; 70]);
 }
 
-// 7: two byte-identical vertices, each referenced by faces that must
+// Two byte-identical vertices, each referenced by faces that must
 // land in different components (disjoint bone sets over the limit).
 #[test]
 fn duplicate_vertices() {
@@ -107,7 +107,6 @@ fn duplicate_vertices() {
     assert_eq!(face_tuples(combined), source_faces);
 }
 
-// 10
 #[test]
 fn file_round_trip() {
     let mut model = grid_model(grid(70, 20, 70), 70);

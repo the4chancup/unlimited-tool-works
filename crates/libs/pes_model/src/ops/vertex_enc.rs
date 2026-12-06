@@ -445,6 +445,40 @@ mod tests {
     }
 
     #[test]
+    fn lower_lods_follow_collapsed_loops() {
+        let uv = [0.0f32, 0.25];
+        let mut mesh = bare_mesh(
+            MeshVertices {
+                positions: vec![
+                    [4.0, 5.0, 6.0],
+                    [1.0, 2.0, 3.0],
+                    [7.0, 8.0, 9.0],
+                    [1.0, 2.0, 3.0],
+                ],
+                normals: Some(vec![[0.0, 0.0, 1.0]; 4]),
+                tangents: None,
+                bitangents: None,
+                colors: None,
+                uvs: vec![vec![uv; 4]],
+                bone_indices: None,
+                bone_weights: None,
+                bone_weight_width: 4,
+            },
+            vec![[0, 1, 2]],
+        );
+        // Only the lower level reaches the duplicate, whose survivor is not
+        // the first vertex out.
+        mesh.lower_lods = vec![vec![[0, 3, 2]]];
+        let before = mesh.clone();
+        encode(&mut mesh, &[0, 1, 2, 1]).unwrap();
+        assert_eq!(mesh.vertices.positions.len(), 3);
+        assert_eq!(
+            face_attributes(&mesh, &mesh.lower_lods[0]),
+            face_attributes(&before, &before.lower_lods[0])
+        );
+    }
+
+    #[test]
     fn encode_groups_loops_of_one_vertex() {
         let mut mesh = loop_mesh(false);
         let faces_before = face_tuples(&mesh);

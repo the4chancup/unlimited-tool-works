@@ -158,7 +158,6 @@ fn split_headers(mesh: &Mesh) -> Vec<String> {
         .collect()
 }
 
-// 6
 fn check_round_trip(mut model: Model, source: Mesh, parents: &[Option<usize>]) {
     let source_faces = face_tuples(&source);
     let source_bones = used_bones(&source);

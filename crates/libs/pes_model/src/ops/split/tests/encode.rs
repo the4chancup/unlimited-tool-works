@@ -1,6 +1,5 @@
 use super::*;
 
-// 3
 #[test]
 fn untouched_mesh() {
     let mut model = grid_model(grid(8, 8, 2), 2);
@@ -9,7 +8,6 @@ fn untouched_mesh() {
     assert_eq!(model, before);
 }
 
-// 4
 #[test]
 fn split_bones() {
     let source = grid(70, 20, 70);
@@ -31,7 +29,6 @@ fn split_bones() {
     assert_eq!(face_tuples(combined), source_faces);
 }
 
-// 5
 #[test]
 fn split_vertices() {
     let source = grid(300, 300, 0);
@@ -46,7 +43,6 @@ fn split_vertices() {
     assert_eq!(union, source_faces);
 }
 
-// 9
 #[test]
 fn lods_refuse_to_split() {
     let mut mesh = grid(150, 150, 0);
@@ -58,7 +54,6 @@ fn lods_refuse_to_split() {
     ));
 }
 
-// 11
 #[test]
 fn split_parents_must_index_bones() {
     // `sk_foot_l` is the first preferred base bone; with nothing under it
@@ -205,7 +200,6 @@ fn coincident_vertices_share_the_mapping_key() {
     assert_eq!(face_tuples(&model.meshes[0]), faces_before);
 }
 
-// 13
 #[test]
 fn two_sources_number_from_one() {
     let mut model = Model {
