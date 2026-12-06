@@ -2823,13 +2823,18 @@ function cardName(key) {
       : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 // A stat's name as the open save's PES version shows it, where it is not
-// the id's title case. PES 2018's, 2020's and 2021's own names are not
-// gathered yet.
+// the id's title case. PES 2021's own names are not gathered yet.
 const STAT_NAMES = {
   15: { heading: "Header", body_control: "Body Balance", catching: "Saving" },
   16: { heading: "Header", body_control: "Body Balance" },
   17: { heading: "Header" },
+  18: { heading: "Header", body_control: "Strength On the Ball" },
   19: { heading: "Header", body_control: "Unwavering Balance", catching: "GK Catch" },
+  20: {
+    attacking_prowess: "Offensive Awareness", swerve: "Curl", explosive_power: "Acceleration",
+    body_control: "Balance", defensive_prowess: "Defensive Awareness", goalkeeping: "GK Awareness",
+    catching: "GK Catching", clearing: "GK Clearing", reflexes: "GK Reflexes", coverage: "GK Reach",
+  },
 };
 const statLabel = s => STAT_NAMES[version()]?.[s] || STAT_LABEL[s];
 

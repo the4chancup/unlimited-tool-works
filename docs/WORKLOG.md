@@ -5840,8 +5840,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [x] **S1statnames** the SWE-2.1 round over PES 2015's and 2016's names (`70e8bf0be`), ruled 2026-12-06
             (`.tmp/lead/rulings_statnames.md`): 2 accepted, none of reach (a), so the SWE loop ends: the schema
             generator's Body Control comment and the CHANGELOG line's Header; its Neon round is `NEON`'s
-          - [~] **fox** PES 2018's, 2020's and 2021's names, being read in game since 2026-12-06 (a SWE-2.1 run,
-            `.tmp/lead/ingame_statnames_fox.md`)
+          - [~] **fox** PES 2018's, 2020's and 2021's names: 2018's and 2020's read 2026-12-06 (a SWE-2.1 run,
+            `.tmp/lead/ingame_statnames_fox.md`; crops `.tmp/ingame/statnames_fox/run/pes{18,20}_stats_*_crop.png`)
+            and put in the code by the lead, its test seen red on them dropped. PES 2021's wait on `PES21REFUSE`
+            - [ ] **S1statnamesfox** its SWE-2.1 round, then one Neon round (shipped code, Tier 2)
       - [ ] d2 after 0.1.0, with Phase 20 (the maintainer, 2026-10-29): the Ruleset editor
         shows the game's names (Attacking Prowess) and writes the rules-file ids
         (`attacking_prowess`)
@@ -9022,6 +9024,12 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
+- [ ] **PES21REFUSE** open 2026-12-06 (a failure, cause not found yet) — PES 2021 on `H:/Games/PES2021` refused the
+  installed save's edit data on opening Edit ("Unable to load because data is from different version"), and offered
+  only to create new edit data; the in-game runs of the night before reached Edit on the same install. The stat names'
+  run stopped there and restored the save (`.tmp/ingame/statnames_fox/run/findings.md`, `pes21_nav05.png`). To look
+  at: the install's `download/DpFileList.bin` against its folder (the README's known cause). Not the dataorder runs'
+  CPKs: `dataorder_swap.py status` reads each one original. PES 2021's stat names wait on it
 - [~] **CLOSEFLASH** open 2026-12-06 — the window flashes white as it closes, on the dark theme too (the
   maintainer): it should flash black at least, the theme's background at best. Cause (eframe 0.37's
   `save_and_destroy`, winit 0.30's window class): eframe drops the wgpu surface before the window, and in
