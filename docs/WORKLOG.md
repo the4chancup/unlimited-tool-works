@@ -8716,7 +8716,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           - [ ] **S1sfdfix/fix** the lead's fixes, written on main in `settings_toml/tests/fpc.rs` (a
             `short_winter_long` and a `right` row, an Unhide test), not yet run: once a cargo slot frees,
             `just cargo test -p pes_savefile`, then `perturb_check.py .tmp/perturb_s1sfdfix.py` from main (four wrong
-            versions), then fmt, then the commit; owes no round
+            versions), then fmt, then one commit with `S1sffix/fix`; owes no round
       - [x] **sfE** `interchange/team_toml/` with its tests (about 330 KB), brief `.tmp/sfE.md` in `review_savefile`.
         Ruled 2026-12-06: every file read; 6 of 8 accepted, none of reach (a), so its loop ends (two wrong doc lines,
         four tests that pass on wrong code)
@@ -8747,17 +8747,38 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         (`8a66f4dc8`, merge `0fc9c2f47`): the round trips edit the last slot and player, so a writer stopping after
         the first fails (two wrong versions added). Fifteen wrong versions red by `perturb_check.py`; `pes_savefile`
         469 and `save_editor` 1,283 + 62 tests, clippy and fmt passed. Worktree `4cc-studio-temp/sk_sffix`
-        - [~] **S1sffix** its SWE-2.1 round over `8a66f4dc8`: running since 2026-12-06, brief `.tmp/s1sffix.md` in
-          `sk_sffix`, findings `s1sffix.findings.md` there
+        - [x] **S1sffix** its SWE-2.1 round over `8a66f4dc8`, ruled 2026-12-06 (`.tmp/lead/rulings_savefile.md`):
+          3 of 3 accepted, none of reach (a), so the subloop ends (a names-only patch never tested on a stripped
+          player, a PES 16 boots edit too small to reach the field's high bits, a doc claiming a record the test
+          never edits)
+          - [ ] **S1sffix/fix** the lead's fixes, written on main beside `S1sfdfix/fix` (a names-only test in
+            `aesthetics_patch/tests/apply.rs`, the boots id's 14 bits flipped and the doc in `texport_golden.rs`),
+            not yet run: run with `S1sfdfix/fix`'s tests, then `perturb_check.py .tmp/perturb_s1sffix.py` from main
+            (four wrong versions), then fmt, then one commit with `S1sfdfix/fix`; owes no round
+      Whether the fix slices share a worktree, as `HELDA1/one`'s did, is on `docs/maintainer/questions.html` "One
+      worktree per fix slice"; until it is answered each keeps its own.
       The first brief had Neon read `b222d710`'s Appearance screen only for what reaches the crate; `sfG` reads it
       whole, and its look is checked by captures, not by review
-    - [ ] **compile-out** the Compiler's `output`, `compile` and `bins` (about 460 KB): what reaches the CPK and the
+    - [~] **compile-out** the Compiler's `output`, `compile` and `bins` (about 460 KB): what reaches the CPK and the
       install. Two module groups of about 230 KB, each a fresh Neon round as the savefile groups were: `coA`
       `output/` (`writer.rs`, `deploy.rs`, `parts.rs`, `savefile.rs`, `sink.rs`, `teamnotes.rs`, `patch.rs`), `coB`
       `compile.rs` and `bins/`. Each brief's Settled names the format variants the files on hand use, from a census
       run before it: `co_map`, a SWE-2.1 search mapping the files written, the variants the code branches on and
       which the installs hold, running since 2026-12-06 in `4cc-studio-temp/review_compile` (at `0fc9c2f47`; brief
-      `.tmp/co_map.md`, findings `.tmp/co_map.findings.md` there)
+      `.tmp/co_map.md`, findings `.tmp/co_map.findings.md` there), ended 2026-12-06. Both rounds ran 2026-12-06 in
+      that folder (briefs `.tmp/coA.md` and `.tmp/coB.md`, their Settled lines carrying its install facts) and are
+      ruled (`.tmp/lead/rulings_compile.md`), every file of each group read:
+      - [x] **coA** `output/`: 3 of 8 accepted, none of reach (a), so its loop ends (a spec sentence promising the
+        previous `livecpk/` stays when its replacement fails, a savefile test a fresh salt satisfies, four doc
+        comments)
+      - [~] **coB** `compile.rs` and `bins/`: 6 of 11 accepted, two of reach (a), so it owes `coB2`. The (a)s: a
+        multi-CPK promotion to the output folder renames CPK by CPK, so one held open leaves a mixed set; and a
+        `/refs/` export disabled by `NO_USE` still makes a deploying run check the referees CPK and abort on a list
+        without it. Also a side event's `teams2` compile rebuilds the shared bins CPK without the main cup's teams,
+        its fix waiting on `docs/maintainer/questions.html` "A side event's bins"; and three test gaps
+      - [ ] **cofix** the accepted fixes of `coA` and `coB` but coB-1, one slice on SWE-2 Flash, then its SWE-2.1
+        subloop; to brief
+      - [ ] **coB2** a second Neon round over `cofix`'s diff, owed by `coB`'s reach (a)
     - [ ] **textures** `ftex` and `dds_convert` (about 280 KB)
     - [ ] **models** `fmdl`, `pes_model` and `model_convert` (about 1 MB): model conversion
     - [ ] **upgrader** the Export upgrader (about 620 KB), covering `0.0.2-revdebt`'s poc fixes
@@ -8808,7 +8829,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `d26954c00` to `8ecc2f3cb`; one plan-text conflict kept the held branch's wording plus main's later sentence),
     and the four worktrees other than `sk_squad_s3b` are removed, their branches kept (C: from 46 to 124 GB free).
     The rounds above still read each slice's own range. Owed: the workspace tests on the merged `sk/findings`, once
-    a cargo slot frees
+    a cargo slot frees. Whether the four stay merged and the six other held branches join is on
+    `docs/maintainer/questions.html` "Which held branches join the findings branch"
   - Before the held branches merge, `.tmp/lead/held_id_clash.py` lists any scenario ID that two unrelated ones add. On
     2026-12-05 it found none left once `sk/cttarget`'s SE-GUI-110, which `sk/pitch` also took, became 112 (`149c45a0a`)
 

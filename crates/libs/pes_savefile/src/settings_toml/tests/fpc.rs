@@ -115,6 +115,14 @@ fn the_strip_style_reads_each_flag_from_its_key() {
             [false, true, false, false, false],
         ),
         (
+            "undershorts = \"short_winter_long\"",
+            [false, true, false, false, false],
+        ),
+        (
+            "wrist_taping = \"right\"",
+            [false, false, true, false, false],
+        ),
+        (
             "wrist_taping = \"both\"",
             [false, false, true, false, false],
         ),
@@ -165,6 +173,32 @@ fn the_hide_preset_reports_socks_and_untucked_conflicts() {
         Vec::<String>::new(),
         "the preset's own values are no conflict"
     );
+}
+
+/// The show preset, which the compiler applies to an `fpc_off` folder,
+/// writes its own strip (short sleeves, standard socks, untucked), not the
+/// hide preset's, and reports a file holding the hide preset's values.
+#[test]
+fn the_show_preset_writes_its_own_strip_and_reports_the_hide_one() {
+    let mut settings = PlayerSettings::parse(
+        "[appearance.strip]\nsleeves = \"long\"\nsocks = \"short\"\nuntucked = false\n",
+    )
+    .expect("parses");
+    let overridden = settings.apply_fpc_preset(&::fpc::preset(
+        ::fpc::Preset::Unhide,
+        ::fpc::HideIds::CONVENTION,
+    ));
+    assert_eq!(
+        overridden,
+        [
+            "appearance.strip.sleeves",
+            "appearance.strip.socks",
+            "appearance.strip.untucked"
+        ]
+    );
+    assert_eq!(settings.get(SettingKey::Sleeves), Some(1), "short");
+    assert_eq!(settings.get(SettingKey::Socks), Some(0), "standard");
+    assert_eq!(settings.get(SettingKey::Untucked), Some(1), "untucked");
 }
 
 /// The strip style of a file setting inners and wrist taping, the absent

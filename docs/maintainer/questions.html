@@ -137,6 +137,62 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="held-branches-into-findings">
+  <h3>Which held branches join the findings branch</h3>
+  <p class="from">From: worklog HELDA1/one</p>
+  <p>You asked for the five worktrees of the check's findings work to be made one. Four other
+  branches waiting for 0.0.3's cut had been built in those worktrees, so they were merged into
+  its branch, <code>sk/findings</code>, with them: <code>sk/firstrun</code>, <code>sk/aatfplayer</code>,
+  <code>sk/shirtnum</code> and <code>sk/rulesundo</code>. Six more wait for the cut on branches of
+  their own: <code>sk/saveearly</code>, <code>sk/pitch</code>, <code>sk/portraits</code>,
+  <code>sk/music</code>, <code>sk/aatflist</code> and <code>sk/cttarget</code>.</p>
+  <p class="ask">Which of these branches should be in the findings branch?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="four stay, six apart"><b>The four stay merged, the six stay apart</b></label>
+    <label class="opt"><input type="radio" value="all ten"><b>The four stay merged, and the six join too</b></label>
+    <label class="opt"><input type="radio" value="none"><b>None: the four go back to branches of their own</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
+<section class="entry" id="side-event-bins">
+  <h3>A side event's bins</h3>
+  <p class="from">From: worklog NEON, the Compiler review's round coB</p>
+  <p>In multi-CPK mode a side event compiles its teams into the <code>teams2</code> CPKs, and its
+  team colors, kit configs and shared boots and gloves IDs into the same bins CPK as the main
+  cup, <code>4cc_08_bins</code>. As built, a side event's compile rebuilds that bins CPK with its
+  own teams only, so the main cup's teams lose their colors and kits in it, and the main cup's
+  next compile does the same to the side event's.</p>
+  <p class="ask">Is a side event played on the same game install as the main cup, with both
+  cups' CPKs installed together?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="same install"><b>Yes, on the same install</b>
+      <div class="note">Each compile must then keep the other cup's teams in the bins CPK.</div></label>
+    <label class="opt"><input type="radio" value="own install"><b>No, each on its own install</b>
+      <div class="note">Each cup's bins CPK then holds its own teams only.</div></label>
+    <label class="opt"><input type="radio" value="not known"><b>I don't know, I'd have to ask</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
+<section class="entry" id="worktree-per-fix-slice">
+  <h3>One worktree per fix slice</h3>
+  <p class="from">From: worklog NEON, the savefile review</p>
+  <p>Each fix slice of a review gets its own worktree and branch, kept until the slice's own
+  review round ends. The savefile review now has seven, five of them for slices already merged
+  into main, and the Compiler's review will add more. Your ruling on <code>sk/findings</code> made
+  its five worktrees one.</p>
+  <p class="ask">Does that ruling cover the review's fix slices too?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="no, one per slice"><b>No: each slice keeps its own worktree</b></label>
+    <label class="opt"><input type="radio" value="one per review"><b>Yes: one worktree per review, its slices taking turns</b>
+      <div class="note">Two of its slices can then no longer run at once.</div></label>
+    <label class="opt"><input type="radio" value="remove once merged"><b>Each slice keeps one until it merges, then it goes</b>
+      <div class="note">Its review round then runs in one review worktree shared by the slices.</div></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <h2>File explorer</h2>
 
 <section class="entry" id="startup-files">

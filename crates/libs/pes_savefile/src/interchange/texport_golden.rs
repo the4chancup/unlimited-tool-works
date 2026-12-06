@@ -575,8 +575,9 @@ fn a_pes16_rename_reaches_the_team_record_and_the_description() {
 }
 
 /// An opened PES 16 texport edited through `team_mut` and `players_mut` —
-/// a roster number, a tactics slider, a stat and a boots id — writes each
-/// record `write_pes15_16` owns and reads every edit back.
+/// a roster number, a tactics slider, a stat and a boots id — writes the
+/// roster, the tactics, the player record and his appearance record, and
+/// reads every edit back (the team record is the rename test's above).
 #[test]
 fn pes16_edits_through_the_mut_accessors_survive_the_round_trip() {
     let bytes = pes16_texport_bytes();
@@ -594,7 +595,9 @@ fn pes16_edits_through_the_mut_accessors_survive_the_round_trip() {
     let number = t.team().roster[slot].number % 99 + 1;
     let slider = t.team().tactics.presets[0].sliders.support_range % 10 + 1;
     let prowess = t.players()[last].stats.attacking_prowess % 99 + 1;
-    let boots = t.players()[last].appearance.boots_id % 16383 + 1;
+    // Every bit of the 14-bit field flipped: a writer narrower than the
+    // field loses the high bits, which a small id never sets.
+    let boots = t.players()[last].appearance.boots_id ^ 0x3FFF;
     assert_ne!(t.team().roster[slot].number, number, "premise");
     assert_ne!(
         t.team().tactics.presets[0].sliders.support_range,
@@ -618,4 +621,7 @@ fn pes16_edits_through_the_mut_accessors_survive_the_round_trip() {
     assert_eq!(back.team().tactics.presets[0].sliders.support_range, slider);
     assert_eq!(back.players()[last].stats.attacking_prowess, prowess);
     assert_eq!(back.players()[last].appearance.boots_id, boots);
+    // And the fields beside it kept: a writer wider than the field
+    // spills into its neighbours.
+    assert_eq!(back.players()[last], t.players()[last]);
 }
