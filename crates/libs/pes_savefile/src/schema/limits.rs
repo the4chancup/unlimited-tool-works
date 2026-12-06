@@ -144,7 +144,7 @@ fn bit_max(field: IngameFaceField) -> Option<u8> {
 }
 
 /// The highest stored value of motion field `field` on `version`, `None` for the fields that
-/// are not motions with a measured range (`Dribbling` included). The 1-based motions store
+/// are not motions with a measured range (`DribblingMotion` included). The 1-based motions store
 /// one below what the editor shows; the goal celebrations are stored as shown, 0 being OFF.
 pub fn motion_top(version: PesVersion, field: PlayerField) -> Option<u8> {
     // (PES 15, PES 16, PES 17, PES 18, PES 19, PES 20, PES 21): the spec's

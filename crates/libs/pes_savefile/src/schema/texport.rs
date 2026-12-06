@@ -162,7 +162,7 @@ pub(crate) fn texport_old(version: PesVersion) -> Option<TexportOld> {
     let (tactics_at, players_at, coach) = match version {
         PesVersion::Pes15 => (0x10298, 0x51065C, 0),
         PesVersion::Pes16 => (0x10298, 0x510660, 0),
-        PesVersion::Pes17 => (0x10330, 0x510840, 88),
+        PesVersion::Pes17 => (0x10330, 0x510840, super::COACH_RECORD_SIZE),
         PesVersion::Pes18 | PesVersion::Pes19 | PesVersion::Pes20 | PesVersion::Pes21 => {
             return None;
         }
