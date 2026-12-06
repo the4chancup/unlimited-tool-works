@@ -46,7 +46,10 @@ changes a script test (a `*_test.py` under `scripts/`) runs the wait-bound gate
 (`scripts/gates/wait_bounds.py`, under a second) likewise: a test's over-long wait otherwise
 surfaces only at the next checkpoint. A commit that changes a `.rs` file under `crates/` runs the
 acceptance gate (`scripts/gates/acceptance.py report`, a few seconds) likewise: a test's
-miswritten scenario citation otherwise surfaces only at the next checkpoint. A merge runs none of
+miswritten scenario citation otherwise surfaces only at the next checkpoint. It also runs the
+mutation tool's Windows-only scan (`scripts/mutation/mutants_test.py WindowsOnly`, about a second)
+likewise: a `#[cfg(windows)]` test merged without its entry in that file's tables failed the
+next checkpoint. A merge runs none of
 these gates: each commit it brings in was made through this script. A commit that changes a `.rs` file runs
 rustfmt in check mode on the changed ones (`formatted`) and commits nothing when it would
 change one: an import out of order once passed the tests and clippy, and failed only the
@@ -231,6 +234,9 @@ def main(argv: list[str]) -> int:
     crates = any(path.startswith("crates/") and path.endswith(".rs") for path in changed)
     if crates and not passes("scripts/gates/acceptance.py", "report"):
         print("commit: nothing committed; the acceptance gate failed (above)")
+        return 1
+    if crates and not passes("scripts/mutation/mutants_test.py", "WindowsOnly"):
+        print("commit: nothing committed; the Windows-only scan failed (above)")
         return 1
     script_tests = any(
         path.startswith("scripts/") and path.endswith("_test.py") for path in changed

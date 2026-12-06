@@ -843,6 +843,25 @@ class CommitAll(unittest.TestCase):
         git(self.repo, "add", "-A")
         self.assert_refused(self.commit_all(), head, "the acceptance gate failed")
 
+    def test_a_crate_s_source_the_windows_only_scan_refuses_stops_the_commit(self) -> None:
+        gates = self.repo / "scripts" / "gates"
+        gates.mkdir(parents=True)
+        for gate in ("comment_refs.py", "doc_pointers.py", "acceptance.py"):
+            (gates / gate).write_text("", encoding="utf-8")
+        mutation = self.repo / "scripts" / "mutation"
+        mutation.mkdir()
+        # Fails only when given the test class the real scan is.
+        (mutation / "mutants_test.py").write_text(
+            "import sys\nraise SystemExit(sys.argv[1:] == ['WindowsOnly'])\n", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "chore(test): the gates")
+        head = git(self.repo, "rev-parse", "HEAD")
+        source = self.repo / "crates" / "x" / "lib.rs"
+        source.parent.mkdir(parents=True)
+        source.write_text("", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        self.assert_refused(self.commit_all(), head, "the Windows-only scan failed")
+
     def commit_python(
         self, *paths: str, gate_passes: bool = False
     ) -> tuple[subprocess.CompletedProcess[str], str]:

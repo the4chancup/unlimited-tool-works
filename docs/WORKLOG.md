@@ -63,7 +63,9 @@ One line per piece of work in flight; the items below hold the detail.
   (`S1sfgfix/look`), then `sfG`'s second Neon round `sfG2`. The third part, the Compiler's output
   (`compile-out`), and the fourth, the texture crates (`textures`): their rounds are ruled and their fixes merged
   with their SWE-2.1 rounds' fixes. The fifth, the model crates (`models`): its map and census are done, and four
-  of its six Neon rounds run (`moA` to `moD`), `moE` and `moF` waiting for a free Devin session. Questions went to the maintainer on
+  of its six Neon rounds run (`moA` to `moD`), `moE` and `moF` waiting for a free Devin session. The checkpoint after
+  the fixes (`xcheck`) failed on a Windows-only test missing from the mutation tool's tables: fixed, and
+  `commit.py` now runs that scan; it reruns. Questions went to the maintainer on
   `sfF`'s squad file onto another team, a side event's bins and a disabled referees export.
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): PES 2018's
   in-game run was stopped before its import, since the maintainer needed OBS; in-game runs wait for their word.
@@ -8882,6 +8884,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [~] **moD** `pes_model`'s `ops/` (about 170 KB)
       - [ ] **moE** `model_convert`'s `formats/` and `materials/` (about 200 KB)
       - [ ] **moF** `model_convert`'s `convert.rs`, `ir/`, `ops/`, `skeletons/`, `affine.rs`, `loss.rs` (about 210 KB)
+    - [~] **xcheck** the checkpoint after the pass's fix slices: `just pipeline` at `75bdabcd` (2026-12-06, log
+      `.tmp/pipeline_75bdabcd.log`) failed one script test, `mutants_test.py`'s Windows-only scan, since `fbc0d9327`
+      (`compile-out`'s fixes) added a `#[cfg(windows)]` test to `deploy.rs` with no entry in that file's tables. The
+      entry is added (the test drives `promote_all`'s failed-rename arm, which TC-OUT-05's folder test reaches on
+      Linux), and, as the failure cost a checkpoint run, `commit.py` now runs that scan on every commit changing a
+      crate's Rust file, its test beside the acceptance gate's, two wrong versions red; `commit_test.py` and
+      `mutants_test.py` pass on Windows and in WSL. Owed: the checkpoint rerun at the fix's commit, and the gate's one
+      SWE-2 round:
+      - [ ] **xcheck/S1** one SWE-2.1 round over the gate's commit (Tier 3: its fixes owe no round)
     - [ ] **upgrader** the Export upgrader (about 620 KB), covering `0.0.2-revdebt`'s poc fixes
     - [ ] **updater** `studio_core`'s `updater` (about 60 KB): the swap that replaces the installed app
     - [ ] **compile-in** the Compiler's `processing` and `plan` (about 1.2 MB): how an export becomes the files packed
