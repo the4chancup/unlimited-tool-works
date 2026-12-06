@@ -249,10 +249,11 @@ pub struct PlayerSection {
     pub appearance: AppearanceSettings,
 }
 
-/// `[players.NN.stats]`: the ability numbers.
+/// `[players.NN.stats]`: the ability numbers. Each game's own name for a stat is
+/// `labels::stat_name`'s.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct StatsSection {
-    /// Attacking Prowess (Offensive Awareness).
+    /// Attacking Prowess.
     pub attacking_prowess: Option<u8>,
     /// Ball Control.
     pub ball_control: Option<u8>,
@@ -266,15 +267,15 @@ pub struct StatsSection {
     pub lofted_pass: Option<u8>,
     /// Finishing.
     pub finishing: Option<u8>,
-    /// Header (Heading).
+    /// Heading.
     pub heading: Option<u8>,
     /// Place Kicking.
     pub place_kicking: Option<u8>,
-    /// Swerve (Curl).
+    /// Swerve.
     pub swerve: Option<u8>,
-    /// Defensive Prowess (Defensive Awareness).
+    /// Defensive Prowess.
     pub defensive_prowess: Option<u8>,
-    /// Ball Winning (Tackling).
+    /// Ball Winning.
     pub ball_winning: Option<u8>,
     /// Aggression (PES 20+).
     pub aggression: Option<u8>,
@@ -282,7 +283,7 @@ pub struct StatsSection {
     pub kicking_power: Option<u8>,
     /// Speed.
     pub speed: Option<u8>,
-    /// Explosive Power (Acceleration).
+    /// Explosive Power.
     pub explosive_power: Option<u8>,
     /// Body Control.
     pub body_control: Option<u8>,
@@ -292,9 +293,9 @@ pub struct StatsSection {
     pub jump: Option<u8>,
     /// Stamina.
     pub stamina: Option<u8>,
-    /// Goalkeeping (GK Awareness).
+    /// Goalkeeping.
     pub goalkeeping: Option<u8>,
-    /// Catching (PES 15; folded into the GK set later).
+    /// Catching.
     pub catching: Option<u8>,
     /// Clearing (PES 16+).
     pub clearing: Option<u8>,
@@ -306,7 +307,7 @@ pub struct StatsSection {
     pub weak_foot_usage: Option<u8>,
     /// Weak Foot Accuracy.
     pub weak_foot_accuracy: Option<u8>,
-    /// Form (Condition), 1 to 8.
+    /// Form, 1 to 8.
     pub form: Option<u8>,
     /// Injury Resistance.
     pub injury_resistance: Option<u8>,

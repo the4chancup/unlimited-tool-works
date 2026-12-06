@@ -61,9 +61,10 @@ pub struct PlayerBasics {
 
 /// The ability numbers. The `Option` fields exist only from the version on
 /// that introduced them (`None` = this save's version has no such stat).
+/// Each game's own name for a stat is `interchange::team_toml::labels::stat_name`'s.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct PlayerStats {
-    /// Attacking Prowess (Offensive Awareness).
+    /// Attacking Prowess.
     pub attacking_prowess: u8,
     /// Ball Control.
     pub ball_control: u8,
@@ -77,29 +78,29 @@ pub struct PlayerStats {
     pub finishing: u8,
     /// Place Kicking.
     pub place_kicking: u8,
-    /// Swerve (Curl).
+    /// Swerve.
     pub swerve: u8,
-    /// Header (Heading).
+    /// Heading.
     pub heading: u8,
-    /// Defensive Prowess (Defensive Awareness).
+    /// Defensive Prowess.
     pub defensive_prowess: u8,
-    /// Ball Winning (Tackling).
+    /// Ball Winning.
     pub ball_winning: u8,
     /// Kicking Power.
     pub kicking_power: u8,
     /// Speed.
     pub speed: u8,
-    /// Explosive Power (Acceleration).
+    /// Explosive Power.
     pub explosive_power: u8,
-    /// Body Control (Body Balance on PES 15 and 16).
+    /// Body Control.
     pub body_control: u8,
     /// Physical Contact (PES 17+).
     pub physical_contact: Option<u8>,
     /// Jump.
     pub jump: u8,
-    /// Goalkeeping (GK Awareness).
+    /// Goalkeeping.
     pub goalkeeping: u8,
-    /// Catching (Saving on PES 15; folded into the GK set from PES 16).
+    /// Catching.
     pub catching: Option<u8>,
     /// Clearing (PES 16+).
     pub clearing: Option<u8>,
@@ -113,7 +114,7 @@ pub struct PlayerStats {
     pub weak_foot_usage: u8,
     /// Weak Foot Accuracy.
     pub weak_foot_accuracy: u8,
-    /// Form (Condition), 1 to 8 stored 0 to 7.
+    /// Form, 1 to 8 stored 0 to 7.
     pub form: u8,
     /// Injury Resistance.
     pub injury_resistance: u8,

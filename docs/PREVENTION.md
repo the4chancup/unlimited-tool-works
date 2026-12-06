@@ -442,6 +442,7 @@ row is edited afterwards.
 | 2026-12-06 | A sentence built from a count, read only with several | Lead's own text | The range pictures' result read "1 picture written, they are here:" (Astra, A1ha-3) | 1: neither result line has a word that depends on the count | |
 | 2026-12-06 | A test must fail for its reason | Diff review and sweeps | The Squad fix's tests pressed only Gameplan with text being typed, and never walked SE-GUI-94's return to Squad from Gameplan's team row (SWE, S1leavegp-1, S1leavegp-3) | 1: the typing test presses each segment, and a test walks the return (`view/tests/squad.rs`, `squad/typing.rs`) | |
 | 2026-12-06 | A result named before it was read | The lead's reports | Five reports in about seven hours named a result as checked before reading it: the draft captures in every state, the seven CPKs, the second set's shots, a walk's Stats capture, and clippy's log said read before the commits it was read after | 3: a checked claim names the file it rests on, read in the same turn (`docs/LEAD.md`). No script can tell which file a claim rests on | The overseer, each time |
+| 2026-12-06 | One home for a fact | Lead's own text | The stats' doc comments kept partial copies of the games' names: the schema generator and `fields.rs` named Coverage "GK Coverage" after PES 2020 was read as GK Reach, and Catching "GK Catching later" against PES 2019's GK Catch (SWE, S1statnamesfox-1) | 1: the copies are gone; the comments name the stat alone and point at `stat_name` | |
 
 ## The review
 

@@ -19,11 +19,11 @@ pub enum PlayerField {
     GoalCelebration1,
     /// Second goal celebration.
     GoalCelebration2,
-    /// Attacking Prowess (Offensive Awareness).
+    /// Attacking Prowess.
     AttackingProwess,
-    /// Defensive Prowess (Defensive Awareness).
+    /// Defensive Prowess.
     DefensiveProwess,
-    /// Goalkeeping (GK Awareness).
+    /// Goalkeeping.
     Goalkeeping,
     /// Dribbling.
     Dribbling,
@@ -35,31 +35,31 @@ pub enum PlayerField {
     LowPass,
     /// Lofted Pass.
     LoftedPass,
-    /// Header (Heading).
+    /// Heading.
     Heading,
-    /// Form (Condition), 1 to 8 stored 0 to 7.
+    /// Form, 1 to 8 stored 0 to 7.
     Form,
     /// The player was created or edited.
     EditedPlayer,
-    /// Swerve (Curl).
+    /// Swerve.
     Swerve,
-    /// Catching (Saving on PES 15, GK Catching later).
+    /// Catching.
     Catching,
-    /// Clearing (GK Clearing).
+    /// Clearing.
     Clearing,
-    /// Reflexes (GK Reflexes).
+    /// Reflexes.
     Reflexes,
     /// Injury Resistance.
     InjuryResistance,
     /// The basic settings were edited.
     EditedBasicSettings,
-    /// Body Control (Body Balance on PES 15 and 16).
+    /// Body Control.
     BodyControl,
     /// Physical Contact.
     PhysicalContact,
     /// Kicking Power.
     KickingPower,
-    /// Explosive Power (Acceleration).
+    /// Explosive Power.
     ExplosivePower,
     /// Arm movement while dribbling.
     ArmMovementDribbling,
@@ -73,7 +73,7 @@ pub enum PlayerField {
     PlayingStyle,
     /// Ball Control.
     BallControl,
-    /// Ball Winning (Tackling).
+    /// Ball Winning.
     BallWinning,
     /// Weak Foot Accuracy.
     WeakFootAccuracy,
@@ -83,7 +83,7 @@ pub enum PlayerField {
     ArmMovementRunning,
     /// Corner kick motion.
     CornerKickMotion,
-    /// Coverage (GK Coverage).
+    /// Coverage.
     Coverage,
     /// Weak Foot Usage.
     WeakFootUsage,

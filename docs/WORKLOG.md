@@ -5842,10 +5842,26 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             generator's Body Control comment and the CHANGELOG line's Header; its Neon round is `NEON`'s
           - [~] **fox** PES 2018's, 2020's and 2021's names: 2018's and 2020's read 2026-12-06 (a SWE-2.1 run,
             `.tmp/lead/ingame_statnames_fox.md`; crops `.tmp/ingame/statnames_fox/run/pes{18,20}_stats_*_crop.png`)
-            and put in the code by the lead, its test seen red on them dropped. PES 2021's wait on `PES21REFUSE`
-            - [~] **S1statnamesfox** its SWE-2.1 round over `7618a558d`, running since 2026-12-06 from the worktree
-              `4cc-studio-temp/review_statnamesfox` (brief `.tmp/swe_brief_statnamesfox.md` there; rulings go to
-              `.tmp/lead/rulings_statnames.md`), then one Neon round (shipped code, Tier 2)
+            and put in the code by the lead, its test seen red on them dropped. PES 2021's read 2026-12-06 by a
+            SWE-2.1 run that created Edit Data first (`PES21REFUSE`; `.tmp/lead/ingame_statnames21.md`, crops
+            `.tmp/ingame/statnames21/run/pes21_stats{1,3}_crop.png`): PES 2020's ten names, and Conditioning for
+            Form, which is `CONDNAME`; the ten put in the draft by the lead
+            - [ ] **names21** the ten in the code: `stat_name` gives PES 2021 PES 2020's names, its test checks PES
+              2021 too (Form left out, for `CONDNAME`), and the CHANGELOG line covers PES 2021 (the lead's patch
+              `.tmp/lead/statnames21.patch`). It breaks 17 Save editor tests, which open the PES 2021 fixture and
+              look stats up by their old names or pin the Ability column at the draft's PES 2017 width: a
+              sidekick slice on its own branch updates them, with the draft's new widths measured by the lead
+            - [ ] **CONDNAME** PES 2021 calls Form "Conditioning": every place the Save editor names Form (the Main
+              stats' label, the Squad screen's column, the AATF rows' rule column and sentences, the changes lists)
+              says so on a PES 2021 save (the plan's "Ability stats" paragraph). Before 0.0.3's cut, since the
+              CHANGELOG line claims every stat is named as the game names it. A UI change: the draft first (the
+              Main stats' pair row Injury Resistance | Form gets a much wider label), DECISIONS searched for
+              Form's label before the draft edit; then the code, with `stat_name` giving it and the fixed labels
+              (`abilities::SMALL_STATS`, `team_widgets`' rule column) reading it
+            - [x] **S1statnamesfox** its SWE-2.1 round over `7618a558d`, ruled 2026-12-06
+              (`.tmp/lead/rulings_statnames.md`): 2 accepted, none of reach (a), so the SWE loop ends: the stats' doc
+              comments no longer copy the games' names in brackets (they point at `stat_name`), and the plan's
+              bullets name each name's id. One Neon round over all the stat names' commits is `NEON`'s
       - [ ] d2 after 0.1.0, with Phase 20 (the maintainer, 2026-10-29): the Ruleset editor
         shows the game's names (Attacking Prowess) and writes the rules-file ids
         (`attacking_prowess`)
@@ -8508,7 +8524,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `0.0.2-upgall`'s round 4 (after its `--help` item), `0.0.2-wheelside`, and `0.0.2-frames`' edges part if no round
     has read it yet; `SQUAD/s5/leavegp` (its SWE loop ended 2026-12-06: `f1305eb4b` and its tests' fix), ahead of
     the 0.0.2 debts since it ships in 0.0.3; `CLOSEFLASH` (its SWE loop ended 2026-12-06: `1d4244546` and the
-    plan's Wayland sentence); `S1statnames`' change, PES 2015's and 2016's stat names (its SWE loop ended 2026-12-06:
+    plan's Wayland sentence). Their rounds `N1leavegp` and `N1closeflash` are briefed: `.tmp/leavegp_n1.md` in
+    `4cc-studio-temp/review_leavegp` and `.tmp/closeflash_n1.md` in `4cc-studio-temp/review_closeflash` (both at
+    `c8e5c6737`, the diff, the SWE rulings and `duck_rulings.md` beside each), each launched from its folder;
+    `S1statnames`' change, PES 2015's and 2016's stat names (its SWE loop ended 2026-12-06:
     `70e8bf0be` and its two text fixes)
   - [ ] **hair** the hair the game loads by name on PES 15-17 (`REL003/hair` and its `noxml`, with `SURV1205`'s removal
     of the clause), Tier 1: merged with SWE-2 rounds only (`S1hair`, `S2hair`), so it owes Neon's loop, then Astra's,
@@ -8673,7 +8692,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       HEAD, with the parts `shell widgets save_editor_src save_editor_tests`: `python
       .tmp/rel003/write_diffs.py <worktree> <parts>`, then `python .tmp/rel003/make_briefs.py <worktree>
       <commit> <parts> --astra`, which writes `.tmp/astra_<part>.md` there. The four are written
-      (2026-12-06, `4cc-studio-temp/review_rel003` at `3d0a6d0e1`) and run one per Codex window, a wrong
+      (2026-12-06, `4cc-studio-temp/review_rel003` at `3d0a6d0e1`; the last three written again at `c8e5c6737`, since
+      the stat names moved the Save editor's tests) and run one per Codex window, a wrong
       result's cost first: `save_editor_src` (running since 2026-12-06), then `save_editor_tests`,
       `widgets`, `shell`; written again first if their crates' code has moved since:
       - [x] `C1a` sessions: the window's sessions, the crash monitor, Report a problem.
@@ -9026,12 +9046,15 @@ pruned when their phase closes; they stay in git history. A question only the ma
 can answer is not an issue: it goes to `docs/maintainer/questions.html`, and an issue that waits on one
 points there.
 
-- [ ] **PES21REFUSE** open 2026-12-06 (a failure, cause not found yet) — PES 2021 on `H:/Games/PES2021` refused the
-  installed save's edit data on opening Edit ("Unable to load because data is from different version"), and offered
-  only to create new edit data; the in-game runs of the night before reached Edit on the same install. The stat names'
-  run stopped there and restored the save (`.tmp/ingame/statnames_fox/run/findings.md`, `pes21_nav05.png`). To look
-  at: the install's `download/DpFileList.bin` against its folder (the README's known cause). Not the dataorder runs'
-  CPKs: `dataorder_swap.py status` reads each one original. PES 2021's stat names wait on it
+- [x] **PES21REFUSE** closed 2026-12-06, no fault of ours — PES 2021 on `H:/Games/PES2021` refused the installed save's
+  edit data on opening Edit ("Unable to load because data is from different version") and offered to create new Edit
+  Data (`.tmp/ingame/statnames_fox/run/findings.md`, `pes21_nav05.png`). Not new: the dataorder runs of 2026-12-05
+  met the same "Create Edit Data?" prompt on the same save (EDIT hash `370fee7a`) and accepted it after `saves.py
+  backup` (the `dataorder` item's `runs` findings, "Oddities"), so no recorded run has loaded that save's edit
+  data on this install; the earlier entry's "the night before reached Edit" was wrong. Not the README's known cause:
+  `game.missing_cpks` reads the install's `DpFileList.bin` and finds none missing. The cause is the save itself, by the
+  game's own message: its edit data comes from another version of the game's data than this install's. Runs on
+  PES 2021 that need Edit create Edit Data after the backup (the stat names' run does)
 - [~] **CLOSEFLASH** open 2026-12-06 — the window flashes white as it closes, on the dark theme too (the
   maintainer): it should flash black at least, the theme's background at best. Cause (eframe 0.37's
   `save_and_destroy`, winit 0.30's window class): eframe drops the wgpu surface before the window, and in
