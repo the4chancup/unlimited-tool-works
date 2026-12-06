@@ -684,16 +684,17 @@ mod tests {
 
     #[test]
     fn the_toc_sorts_entries_by_uppercase_path() {
-        // "x/B.bin" sorts before "x/a.bin" by bytes but after it by
-        // upper case; the writer was given the byte order.
+        // Upper case puts 'B' before '_', while bytes and lower case put
+        // '_' before 'b', and the file names alone sort the other way:
+        // only the whole path in upper case gives this order.
         let mut writer = CpkWriter::new(Cursor::new(Vec::new()), "studio-test").unwrap();
-        writer.add("x/B.bin", b"b", None).unwrap();
-        writer.add("x/a.bin", b"a", None).unwrap();
+        writer.add("x/a_/a.bin", b"a", None).unwrap();
+        writer.add("x/ab/z.bin", b"z", None).unwrap();
         let bytes = writer.finish().unwrap().into_inner();
 
         let archive = open(&bytes);
         let paths: Vec<&str> = archive.entries().iter().map(|e| e.path.as_str()).collect();
-        assert_eq!(paths, ["x/a.bin", "x/B.bin"]);
+        assert_eq!(paths, ["x/ab/z.bin", "x/a_/a.bin"]);
     }
 
     #[test]
