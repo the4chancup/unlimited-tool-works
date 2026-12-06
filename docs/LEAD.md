@@ -69,6 +69,10 @@ out no scenario names is still seen once.
 A pass that cuts text keeps each condition a sentence carries ("a plain click", "only",
 "unless") unless the code dropped it, since a cut that only shortens can make the sentence false.
 
+A report, worklog line or commit message that says something was checked names the file the check rests on (a
+capture, a log, a run's output), and is written only after that file was read in the same turn. A check with no file
+read yet is still to do, and is written that way.
+
 End every turn that changed something with a short report: what changed, which gates ran and their
 result, what was not verified, second-opinion concerns and how each was answered, worklog steps
 updated, decisions logged in `docs/DECISIONS.md`, and open questions.

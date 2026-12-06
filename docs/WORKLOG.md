@@ -2784,6 +2784,9 @@ and no phase closes with one outstanding.
     active service, no host, each lane's choice and lines. 2026-12-01, merge `2ffbc1a6`
     (landed first time; the lead's review in the scratch folder's rulings file; 196 tests
     on Windows and on Linux)
+- [ ] **P65** a warning at an Astra round's launch when the installed Codex CLI or the configured Astra model is
+  older than what is out (the Astra rounds ran on GPT-6 Astra after GPT-6.2 had shipped, since the old CLI was never
+  offered the newer model): a tooling change, so it waits on the maintainer's ruling on `proposals.html#p65`
 - [ ] **FACTORY** a project-agnostic home for the development method (the procedure, the
   gates, the review rounds, the maintainer pages, the mutation driver's lanes), so this
   project and another of the maintainer's stop drifting apart. Named Bonsai; decided with
@@ -8978,7 +8981,8 @@ one of them means that page).
 - The Friendlies compiled with `--legacy-ids` (`4cc_90_test.cpk` and the patched save), boots
   and gloves under their old IDs in Edit mode; PES 2019; 0.0.2-poc13's poc.2; harness
 - A team's home stadium id (the u16 at +6) edited by the Save editor shows as that stadium in
-  game; PES 2015 and 2016; 0.0.2-st15 (DECISIONS 2026-11-11); harness
+  game; PES 2015 and 2016; 0.0.2-st15 (DECISIONS 2026-11-11); harness. Running since 2026-12-06: a SWE-2.1 run
+  (`.tmp/lead/ingame_stadium.md`) on two test saves with team 701's stadium changed (`.tmp/ingame/stadium/`)
 - A motion and a face edit in Edit mode on a save with a compiled team's patch: which keys the
   record then holds; PES 2021; 8.23a; harness
 - SE-GUI-29: each Texport the panel exports, imported by the game's team import; PES 2018 to
