@@ -269,6 +269,7 @@ pub(crate) fn nontopological_encoding(vertices: &MeshVertices, index: usize) -> 
 mod tests {
     use super::*;
     use crate::format::FmdlFile;
+    use crate::model::{Extensions, MaterialInstance};
     use std::collections::BTreeSet;
 
     const ORAL: &[u8] = include_bytes!("../../tests/fixtures/addon_oral.fmdl");
@@ -663,5 +664,156 @@ mod tests {
             custom_bounding_box: None,
         };
         assert_eq!(decode(&mesh).unwrap(), vec![0, 1]);
+    }
+
+    /// Every stored attribute of a vertex, as bits so the tuples compare
+    /// exactly: position, normal, tangent, color, uvs, weights, indices.
+    type Snapshot = (
+        [u32; 3],
+        Option<[u32; 4]>,
+        Option<[u32; 4]>,
+        Option<[u32; 4]>,
+        Vec<[u32; 2]>,
+        Option<[u32; 4]>,
+        Option<[u32; 4]>,
+    );
+
+    fn vertex_snapshot(vertices: &MeshVertices, index: usize) -> Snapshot {
+        (
+            vertices.positions[index].map(f32::to_bits),
+            vertices
+                .normals
+                .as_ref()
+                .map(|normals| normals[index].map(f32::to_bits)),
+            vertices
+                .tangents
+                .as_ref()
+                .map(|tangents| tangents[index].map(f32::to_bits)),
+            vertices
+                .colors
+                .as_ref()
+                .map(|colors| colors[index].map(u32::from)),
+            vertices
+                .uvs
+                .iter()
+                .map(|map| map[index].map(f32::to_bits))
+                .collect(),
+            vertices
+                .bone_weights
+                .as_ref()
+                .map(|weights| weights[index].map(u32::from)),
+            vertices
+                .bone_indices
+                .as_ref()
+                .map(|indices| indices[index].map(u32::from)),
+        )
+    }
+
+    // `encode` reorders a mesh: every attribute must travel with its
+    // vertex, per face corner.
+    #[test]
+    fn encode_permutates_every_attribute() {
+        let mesh = Mesh {
+            vertices: MeshVertices {
+                positions: vec![
+                    [1.0, 2.0, 3.0],
+                    [4.0, 5.0, 6.0],
+                    [1.0, 2.0, 3.0],
+                    [4.0, 5.0, 6.0],
+                ],
+                // Vertices 0 and 2 are loops of one topological vertex,
+                // 1 and 3 of another: each loop carries its own normal,
+                // tangent, colour and uv, and the two vertices differ in
+                // weights and indices so a dropped permute of any of
+                // them is visible.
+                normals: Some(vec![
+                    [0.0, 0.0, 1.0, 0.0],
+                    [0.0, 1.0, 0.0, 1.0],
+                    [0.0, 0.0, 0.0, 1.0],
+                    [1.0, 0.0, 0.0, 1.0],
+                ]),
+                tangents: Some(vec![
+                    [1.0, 0.0, 0.0, 1.0],
+                    [0.0, 1.0, 0.0, 1.0],
+                    [0.0, 0.0, 1.0, 1.0],
+                    [1.0, 1.0, 0.0, 1.0],
+                ]),
+                colors: Some(vec![
+                    [255, 0, 0, 255],
+                    [0, 255, 0, 255],
+                    [0, 0, 255, 255],
+                    [255, 255, 0, 255],
+                ]),
+                uvs: vec![vec![[0.0, 0.0], [0.5, 0.0], [1.0, 0.0], [0.25, 0.0]]],
+                uv_high_precision: vec![false],
+                bone_weights: Some(vec![
+                    [255, 0, 0, 0],
+                    [0, 255, 0, 0],
+                    [255, 0, 0, 0],
+                    [0, 255, 0, 0],
+                ]),
+                bone_indices: Some(vec![[0, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 0], [0, 1, 0, 0]]),
+            },
+            faces: vec![[0, 1, 2], [1, 3, 2], [0, 2, 3]],
+            bone_group: vec![0, 1],
+            material: 0,
+            alpha_flags: 0,
+            shadow_flags: 0,
+            has_antiblur_meshes: false,
+            is_antiblur_mesh: false,
+            custom_bounding_box: None,
+        };
+        let corners = |mesh: &Mesh| {
+            mesh.faces
+                .iter()
+                .flat_map(|face| {
+                    face.iter()
+                        .map(|index| vertex_snapshot(&mesh.vertices, usize::from(*index)))
+                })
+                .collect::<Vec<_>>()
+        };
+        let before = corners(&mesh);
+        let mut mesh = mesh;
+        let owner = encode(&mut mesh, &[0, 1, 0, 1]).unwrap();
+        assert_eq!(owner, [0, 0, 2, 2]);
+        // The emission order interleaved the pairs' loops.
+        assert_eq!(
+            mesh.vertices.uvs[0],
+            vec![[1.0, 0.0], [0.0, 0.0], [0.5, 0.0], [0.25, 0.0]]
+        );
+        assert_eq!(corners(&mesh), before);
+        assert_eq!(decode(&mesh).unwrap(), owner);
+    }
+
+    // `encode_model` declares the convention; `decode_model` reads it only
+    // while the flag stands.
+    #[test]
+    fn encode_model_sets_the_flag_decode_model_gates_on_it() {
+        let mut model = Model {
+            bones: Vec::new(),
+            materials: vec![MaterialInstance {
+                name: "mat".to_owned(),
+                shader: "shader".to_owned(),
+                technique: "technique".to_owned(),
+                textures: Vec::new(),
+                parameters: Vec::new(),
+            }],
+            meshes: vec![loop_mesh(false)],
+            mesh_groups: Vec::new(),
+            extensions: Extensions::default(),
+            bone_matrices: None,
+        };
+        assert!(!model.extensions.vertex_loop_preservation);
+        assert!(matches!(
+            encode_model(&mut model, &[]),
+            Err(FmdlError::VertexMismatch(_))
+        ));
+        let owners = encode_model(&mut model, &[vec![0, 1, 0, 1]]).unwrap();
+        assert!(model.extensions.vertex_loop_preservation);
+
+        model.extensions.vertex_loop_preservation = false;
+        assert_eq!(decode_model(&model).unwrap(), vec![vec![0, 1, 2, 3]]);
+        model.extensions.vertex_loop_preservation = true;
+        assert_eq!(decode_model(&model).unwrap(), owners);
     }
 }
