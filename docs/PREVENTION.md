@@ -441,6 +441,7 @@ row is edited afterwards.
 | 2026-12-06 | A text without the carve-out the code has | Lead's own text | A cut pass over the help dropped "plain" from "a plain click", which a ruling had added, so the help said a Ctrl+click sets Copy/swap's Destination (Astra, A1ha-2) | 3: a pass that cuts text keeps each condition a sentence carries (`docs/LEAD.md`) | |
 | 2026-12-06 | A sentence built from a count, read only with several | Lead's own text | The range pictures' result read "1 picture written, they are here:" (Astra, A1ha-3) | 1: neither result line has a word that depends on the count | |
 | 2026-12-06 | A test must fail for its reason | Diff review and sweeps | The Squad fix's tests pressed only Gameplan with text being typed, and never walked SE-GUI-94's return to Squad from Gameplan's team row (SWE, S1leavegp-1, S1leavegp-3) | 1: the typing test presses each segment, and a test walks the return (`view/tests/squad.rs`, `squad/typing.rs`) | |
+| 2026-12-06 | A result named before it was read | The lead's reports | Five reports in about seven hours named a result as checked before reading it: the draft captures in every state, the seven CPKs, the second set's shots, a walk's Stats capture, and clippy's log said read before the commits it was read after | 3: a checked claim names the file it rests on, read in the same turn (`docs/LEAD.md`). No script can tell which file a claim rests on | The overseer, each time |
 
 ## The review
 
