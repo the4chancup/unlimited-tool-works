@@ -908,7 +908,10 @@ call: a copy built by its own walk came back in another order. A brief that remo
 something lists the names it removes, and its Verify list searches the whole repository for
 each one, expecting no hit outside the history (`LOG.md`, `DECISIONS.md`, git): after the
 mutation driver replaced the old remote half, test docstrings still named its classes and a
-threshold that no longer existed. A brief for a tool whose output the lead reads (a lister for
+threshold that no longer existed. A brief whose deliverables include a doc comment or a help
+sentence asks its report for each fact the text states, kept or new, with the file and line of
+the code that holds it: a test's doc said a save lacked a whole table it holds part of, and a
+help sentence rewritten around a new clause kept an old promise the button cannot keep. A brief for a tool whose output the lead reads (a lister for
 the diff review) has its Verify list run it on two real diffs, and states the most entries and
 seconds each run may take, measured before the brief goes out: a lister of stale mentions
 passed its fixtures, then printed 51 mentions in over two minutes on a real diff, its one real

@@ -63,7 +63,8 @@ One line per piece of work in flight; the items below hold the detail.
   sections and Appearance screen), now in their SWE-2.1 rounds, `sfG`'s second Neon round `sfG2` owed after
   `sfgfix`'s. The third part, the Compiler's output (`compile-out`): its rounds `coA` and `coB` are ruled, their
   fixes (`cofix`) merged and in their SWE-2.1 round. The fourth, the texture crates (`textures`): Neon's round `tx`
-  runs. Questions went to the maintainer on
+  is ruled (no defect a real input reaches, so its loop ends), its fixes (`txfix`) merged and in their SWE-2.1
+  round. Questions went to the maintainer on
   `sfF`'s squad file onto another team, a side event's bins and a disabled referees export.
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): PES 2018's
   in-game run was stopped before its import, since the maintainer needed OBS; in-game runs wait for their word.
@@ -8622,7 +8623,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     counted against its files before it is ruled. The parts that cover a Tier 1 debt above take its Neon loop,
     the debt's commits named in the brief as a focus. Sizes are of code with its inline tests. Each part's brief
     states under Settled which format variants the files on hand use (a census of them run before the brief, as
-    `.tmp/lead/cpk_census.py` did for `cpk`), that a concern about a function's input names the caller passing it,
+    `.tmp/lead/cpk_census.py` did for `cpk`; it counts the repository's own folders, `4cc-studio` and
+    `4cc-studio-temp`, as a group of their own, and each Settled row names where its variant lies: members' exports,
+    the games' files, the community's tools, or tests only), that a concern about a function's input names the caller passing it,
     and that speed is weighed per file or per entry against the work beside it (a disk read, the entry's content).
     In order:
     - [x] **cpk** first, as Neon's trial: `cpk` and `fpk` (about 115 KB), the archives every compile writes; its result
@@ -8730,7 +8733,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           the lead (`85f2bab2c`, merge `a35c4b28f`): eleven wrong versions red by `perturb_check.py`; `pes_savefile`
           485 and `save_editor` 1,284 + 62 tests, clippy and fmt passed
           - [~] **S1sfefix** its SWE-2.1 round over `85f2bab2c`, running since 2026-12-06 in `sk_sfefix` (brief
-            `.tmp/s1sfefix.md`, log `.tmp/s1sfefix.run.log`, findings `.tmp/s1sfefix.findings.md` there)
+            `.tmp/s1sfefix.md`, log `.tmp/s1sfefix.run.log`, findings `.tmp/s1sfefix.findings.md` there). Ruled
+            (`.tmp/lead/rulings_savefile.md`): 5 of 5 accepted, none of reach (a), so the subloop ends (a doc
+            stating the foreign-key note rule without the skill the source version lacks, four tests passing on a
+            likely wrong version, one under a comment of the lead's that was false)
+            - [~] **s1sfefix** its fixes, one slice on SWE-2 Flash, owing no round: ran 2026-12-06 in
+              `4cc-studio-temp/sk_s1sfefix` (branch `sk/s1sfefix` at `0359eb284`, brief `.tmp/brief_s1sfefix.md`,
+              report `.tmp/brief_s1sfefix.notes.md` there). Its diff is reviewed: every deliverable as briefed,
+              each red run pasted; its one contradiction holds (the review's SS position has no jump weight, so
+              the keeper test sets body control 50, which puts LB, RB and DMF at the rounding edge); the lead
+              reworded `NotInThisVersion`'s doc. Next, once a cargo slot frees: `perturb_check.py` on
+              `.tmp/perturb_s1sfefix.py` there (W1 to W4, all red), `pes_savefile` and `save_editor` whole,
+              clippy, fmt, then the commit and the merge
       - [~] **sfG** the debt's Save editor files (about 230 KB: `session/import_sections.rs`, `player_ops.rs`, the
         Appearance screen and its tests, two help pages), with `fb42b800`, `3667be9b` and `b222d710`'s Save editor
         diffs as the focus, brief `.tmp/sfG.md` in `review_savefile`. Ruled 2026-12-06: every file read; 8 of 14
@@ -8747,7 +8761,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `savefilefix`'s) rides with the worklog commit
           - [~] **S1sfgfix** its SWE-2.1 round over `ae3f27bba`, in two parts (`_a` the code and help, `_b` the
             Appearance tests), running since 2026-12-06 in `sk_sfgfix` (briefs `.tmp/s1sfgfix_a.md` and `_b.md`,
-            logs `.tmp/s1sfgfix_a.run.log` and `_b.run.log`, findings `.tmp/s1sfgfix_a.findings.md` and `_b`)
+            logs `.tmp/s1sfgfix_a.run.log` and `_b.run.log`, findings `.tmp/s1sfgfix_a.findings.md` and `_b`).
+            Part a is ruled (`.tmp/lead/rulings_savefile.md`): 4 of 6 accepted, none of reach (a) (a palette doc
+            naming a removed stem, a test doc saying PES 19 lacks a table it holds part of, a help line promising
+            Show default body shows a player his model's boots ID hides, no test of the dribbling control's shown
+            value). Part b is ruled: 3 of 5 accepted, none of reach (a) (checkbox tests blind to a box inverted
+            on both sides, edit-flag cases checking one neighbour, Copy from ID tested on a version without the
+            Base copy flag). The round: 7 accepted, none of reach (a), so the subloop ends
+            - [~] **s1sfgfix** its fixes, one slice on SWE-2 Flash owing no round: running since 2026-12-06 in
+              `4cc-studio-temp/sk_s1sfgfix` (branch `sk/s1sfgfix` at `0359eb284`, brief `.tmp/brief_s1sfgfix.md`,
+              the help sentence dictated there; log `.tmp/brief_s1sfgfix.run.log`, report
+              `.tmp/brief_s1sfgfix.notes.md`). Then `sfG2`.
+            The fix slice's help edit
+            (S1sfgfixa-3) ends with a look the lead owes: the built Help window's Appearance and Player pages,
+            captured and read where they stand. `sfgfix`'s own change to `docs/prototypes/help.js` was that file
+            regenerated from the build by `just draft-help` (a `studio` test fails while it differs), the two
+            help pages' text and no draft edit; a fix brief names the recipe, never a hand edit of the file
         - [ ] **sfG2** a second Neon round over `sfgfix`'s diff, owed by `sfG`'s reach (a)
       - [x] **sfF** `interchange/` `texport`, `legacy`, `aesthetics_patch` with their goldens and tests (about
         260 KB), brief `.tmp/sfF.md` in `review_savefile`. Ruled 2026-12-06: every file read; 5 of 8 accepted, none
@@ -8801,14 +8830,35 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [~] **S1cofix** its SWE-2.1 round over `fbc0d9327` and the coA-2 sentences, running since 2026-12-06 in
           `sk_cofix` (brief `.tmp/s1cofix.md`, log `.tmp/s1cofix.run.log`, findings `.tmp/s1cofix.findings.md`
           there). Owed in its fixes whatever it finds: `deploy.rs`'s `Installed` docs still name `download/` alone,
-          though `promote_all` now installs into the output folder through it (the lead's own reading)
+          though `promote_all` now installs into the output folder through it (the lead's own reading). Ruled
+          (`.tmp/lead/rulings_compile.md`): 6 of 7 accepted, none of reach (a), so the subloop ends (two spec
+          sentences, fixed by the lead on main; two comments; a caller test; a premise)
+          - [~] **s1cofix** its fixes but the spec's, with `Installed`'s docs, one slice on SWE-2 Flash owing no
+            round: running since 2026-12-06 in `4cc-studio-temp/sk_s1cofix` (branch `sk/s1cofix` at `0359eb284`,
+            brief `.tmp/brief_s1cofix.md`, log `.tmp/brief_s1cofix.run.log`, report `.tmp/brief_s1cofix.notes.md`)
       - [ ] **coB2** a second Neon round over `cofix`'s diff, owed only if the answer on coB-7 makes it real (then
         5 accepted, two of reach (a))
     - [~] **textures** `ftex` and `dds_convert` (about 290 KB, one round): its census of the DDS, FTEX and image
       files on this PC (`.tmp/lead/tex_census.py`, log `tex_census.log`) ran 2026-12-06, its facts in the brief's
-      Settled. Round `tx` running since 2026-12-06 in `4cc-studio-temp/review_textures` (at `ee759fbb7`; brief
-      `.tmp/tx.md`, log `.tmp/tx.run.log`, report `.tmp/tx.report.md` there); then its reads counted
-      (`.tmp/lead/neon_reads.py`) and its rulings in `.tmp/lead/rulings_textures.md`
+      Settled. Round `tx` ran 2026-12-06 in `4cc-studio-temp/review_textures` (at `ee759fbb7`; brief `.tmp/tx.md`,
+      report `.tmp/tx.report.md` there), every file of both crates read, and is ruled (`.tmp/lead/rulings_textures.md`,
+      checked against the census and two scans of the 4cc folders): 3 of 8 accepted, none of reach (a), so the loop
+      ends (a member's boots FTEX whose frame record carries an `ftexs` number no test reads, `probe`'s docs naming
+      fewer reasons a probed texture fails to decode than `decode` has, a resample doc promising a colour moves by one
+      where a faint one moves by up to about 128)
+      - [~] **txfix** the three fixes, made by the lead (two tests, four doc comments, in `ftex` and `dds_convert`), in
+        `4cc-studio-temp/sk_txfix` (branch `sk/txfix`). Landed (`9094a1f70`, merge `0359eb284`): three wrong versions
+        red by `perturb_check.py` (`.tmp/perturb_txfix.py` there), two shown failing on their assertion; both
+        crates' tests, clippy and fmt passed. The first run left one wrong version green (a floor in the divide
+        back), so the test now also asserts the straight colour's bound the doc states
+        - [~] **S1txfix** its SWE-2.1 round over `9094a1f70` in `sk_txfix` (brief `.tmp/s1txfix.md`, findings
+          `.tmp/s1txfix.findings.md` there), ruled 2026-12-06 (`.tmp/lead/rulings_textures.md`): 6 of 6 accepted,
+          none of reach (a), so the subloop ends (four doc wordings of the lead's, an older `ftex` doc of the
+          same class, the spec's copy of the probe text, a resample test that never moved blue). The spec is
+          fixed on main (uncommitted); the code fixes are made, uncommitted, in `sk_txfix` on `sk/txfix`. Next,
+          once a cargo slot frees: `perturb_check.py` on `.tmp/perturb_txfix.py` there (W1 to W4, W4 the
+          premultiply skipping blue, all red), both crates' tests, clippy, fmt, the commit there, then the
+          merge into main with the spec edit
     - [ ] **models** `fmdl`, `pes_model` and `model_convert` (about 1 MB): model conversion
     - [ ] **upgrader** the Export upgrader (about 620 KB), covering `0.0.2-revdebt`'s poc fixes
     - [ ] **updater** `studio_core`'s `updater` (about 60 KB): the swap that replaces the installed app
@@ -8857,8 +8907,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     `sk/aatfplayer`, `sk/shirtnum` and `sk/rulesundo`, built in them, are merged into `sk/findings` (merges
     `d26954c00` to `8ecc2f3cb`; one plan-text conflict kept the held branch's wording plus main's later sentence),
     and the four worktrees other than `sk_squad_s3b` are removed, their branches kept (C: from 46 to 124 GB free).
-    The rounds above still read each slice's own range. Owed: the workspace tests on the merged `sk/findings`, once
-    a cargo slot frees. Whether the four stay merged and the six other held branches join is on
+    The rounds above still read each slice's own range. The workspace tests on the merged `sk/findings` passed
+    2026-12-06 (`sk_squad_s3b/.tmp/one_tests.log`: 7,288 passed, none failed, 6 ignored). Whether the four stay merged and the six other held branches join is on
     `docs/maintainer/questions.html` "Which held branches join the findings branch"
   - Before the held branches merge, `.tmp/lead/held_id_clash.py` lists any scenario ID that two unrelated ones add. On
     2026-12-05 it found none left once `sk/cttarget`'s SE-GUI-110, which `sk/pitch` also took, became 112 (`149c45a0a`)
@@ -10123,6 +10173,11 @@ points there.
   - skip the baseline's test when the gates passed (`cargo mutants --baseline=skip` needs an
     explicit `--timeout`, which the baseline now sets);
   - run a crate of one or two mutants on this machine alone.
+- open (2026-12-06, `S1sfgfix`) — **SWEEPLIT**: a diff review tool that lists each string literal a diff removes and
+  that still occurs in the repository, as a line of `scripts/review/review_sweep.py`'s output. `sfgfix` removed the
+  Save editor's strip palettes and left `"Gloves color"` as a palette label in `Palette`'s doc: the rule that a
+  brief lists the names it removes (RUNBOOK "What a brief names here") did not reach the strings the removed arms
+  carried (S1sfgfixa-1)
 - open (2026-12-05, mips b2) — **COMMONSTEM**: two `Common/` textures of one stem (`body.png` beside `body.dds`, and now
   `body.png` beside `body_mips_alpha255-0.png`) end the whole compile with `cpk_write_failed` (a duplicate path in the CPK), where a
   player folder reports `texture_stem_conflict` on the folder. `Common/` has no stem-conflict check of its own; one, in
