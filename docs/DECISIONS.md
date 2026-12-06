@@ -21439,3 +21439,15 @@ in-game tests on PES 2021 left this order untested, and it needs none.
 Why: the list's order, not the CPKs' names, because the game loads the CPKs in the order the
 list gives; the convention is why the highest-numbered CPK wins in practice.
 Plan: `file_explorer.md` "The install's tree" edited (its first bullet).
+
+## 2026-12-06 — pes_savefile — a Team TOML import that changes a player's name sets his edited-player flag
+Decision (the lead, from Neon's whole read of the crate, N1savefile-1): a player section whose `name` or
+`shirt_name` differs from the player's stored one sets his `edit_flags.player`, and with either key present the
+file's own `player` flag is not read; equal names leave the flag as it is. Every importer of a Team TOML goes
+through it: a Team TOML, a Texport and a legacy file alike, whatever sections are kept.
+Why: on PES 2019 a player's stored names show only with that flag set, and a cup save's placeholder players hold it
+clear. An import of the Aesthetics section alone keeps the names and drops the flag, which belongs to the Stats
+section, so it wrote names the game showed as PLACEHOLDER. The 2026-11-22 entry on the team's name said "the same
+rule already sets the edited-player flag on a written player name": that was true of the aesthetics patch
+(2026-11-08), not of a Team TOML import, which wrote the file's flag as it was.
+Plan: `plans/pes_savefile/operations.md` "Team TOML", the paragraph "A written player name shows".

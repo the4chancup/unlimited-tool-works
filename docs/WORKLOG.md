@@ -41,7 +41,7 @@ One line per piece of work in flight; the items below hold the detail.
 - The stats named as each game names them (`d3b`): every version's names read off its game and in main, PES 2021's
   merged 2026-12-06 (`names21`). Form, which PES 2021 calls Conditioning, waits on the maintainer (`CONDNAME`); the
   Neon round over all the stat names' commits, `N1statnames`, is ruled (7 accepted, none on a real input), its
-  fixes waiting for a cargo slot (`statnamesfix`).
+  fixes merged (`statnamesfix`), which ends the stat names' reviews.
 - The game checks on PES 2019 and 2021 (`0.0.2-pes19`): PES 2019's and the referees' marker on PES 2021 are done; RD-65 is
   checked for gloves (`ef3cd1cb4` on `sk/findings`); RD-27 is checked, on PES 17 too (`RD27/look17`). SE-GUI-34 in the
   patch's form is checked on PES 2019 and 2021, which ends 8.36d's game checks.
@@ -55,7 +55,10 @@ One line per piece of work in flight; the items below hold the detail.
   Astra's loop waits on the maintainer's choice of route.
 - Neon's rounds (`NEON`): five ran 2026-12-06 and are ruled; none found a defect a real input reaches, so each
   loop ends. Their fix slices: `hairfix`, `cpkfix` and `leavegpfix` merged, `cpkfix`'s SWE-2.1 round
-  (`S1cpkfix`) and `statnamesfix` running. Next, the `extra` pass's second part (`savefile`).
+  (`S1cpkfix`) ruled and its fixes merged, and `statnamesfix` merged. The `extra` pass's second part,
+  the savefile crate (`savefile`): its first round read a quarter of the crate, so it goes on in six module
+  groups (`sfA` to `sfF`), and the one real defect it found, a placeholder player's imported names left hidden on
+  PES 2019, gets its fix slice (`savefilefix`).
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): the PES 2018 file
   is being made, its in-game run waiting for no cargo job to run.
 - The File explorer (`EXPLORER`): its first slice's draft is done; which of several CPKs holding a file the game reads
@@ -5309,9 +5312,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         PES 2018 under way 2026-12-06 (`.tmp/k5d/18/`): a copy of the live save with team 701's first player
         renamed by `import-toml`, opened in the built window to export 701's Texport, which the game then imports
         onto the live save's 701 (the game takes a Texport onto its own team only, as PES 2019 showed). The file is
-        made (`t701_renamed.ted`) and the in-game run briefed (`brief_k5d18.md` there, SWE-2.1 High). It launches once
-        `check2`'s pipeline ends: `just driver hold --lane pc`, no `cargo.exe` left, then the run (PES 2018 is Fox);
-        the lane is released when it ends. PES 2020 and 2021 follow the same way
+        made (`t701_renamed.ted`) and the in-game run briefed (`brief_k5d18.md` there, SWE-2.1 High). This PC's lane is
+        held (`just driver hold --lane pc`, again 2026-12-06 after it was released with `check2`'s pipeline): once the
+        driver logs "held by" and no `cargo.exe` is left, the run launches (PES 2018 is Fox); the lane is released
+        when it ends. PES 2020 and 2021 follow the same way
       - [x] k5e PES 2015-2017 Texports in the panel (no extension; on PES 2015-2017 the dialog
         opens on All files). Landed `81daabdb` (Opus sidekick); checked in PES 2017 2026-10-30
       - [x] k5f Texport export on PES 2017, from the open save (DECISIONS "PES 2017 Texports
@@ -5885,10 +5889,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 SE-GUI-98 and SE-GUI-108 on main's plan) and the Stronger hand test's rows, fixed by the lead on the
                 branch. Prevention: a RUNBOOK brief line, a change to a shown name pastes the old name's search hits.
                 Merged; next `NEON`'s round over all the stat names
-              - [ ] **firstframe** whether the built window's Stats screen on a PES 2021 save draws its first frame
+              - [x] **firstframe** whether the built window's Stats screen on a PES 2021 save draws its first frame
                 about 4 points off before the columns' widths settle, as the two layout tests measured before they
-                were made to settle first: not yet checked in the real window. A built-window look (`gui.py`),
-                captured on the first frame after opening a PES 2021 save and again once settled, compared
+                were made to settle first. Checked 2026-12-06 on the release build of `4c600d66d`
+                (`.tmp/firstframe/`): it does not. The frame left on screen after opening a PES 2021 save with cup
+                teams, after picking another player, and after coming back from Appearance is pixel-identical to
+                the one after a further input (`compare.py`: 0 pixels differ each time). Why the two layout tests saw
+                an unsettled frame while the window never shows one is not looked into: the tests now settle
+                first, and no member can see the difference
             - [ ] **CONDNAME** PES 2021 calls Form "Conditioning": every place the Save editor names Form (the Main
               stats' label, the Squad screen's column, the AATF rows' rule column and sentences, the changes lists)
               says so on a PES 2021 save (the plan's "Ability stats" paragraph). Before 0.0.3's cut, since the
@@ -8573,9 +8581,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     ruled 2026-12-06 (`.tmp/lead/rulings_statnames.md`): 7 of 8 accepted, three tests that skip rows of the names'
     table and four texts listing too few surfaces or the stats' order without PES 2020's two last, none of reach
     (a), so the stat names' reviews end. The plan's item and the draft's comment are fixed by the lead (uncommitted)
-    - [~] **statnamesfix** the tests and doc comments, one slice on SWE-2 Flash (`4cc-studio-temp/sk_statnamesfix`,
-      branch `sk/statnamesfix` at `ad29489d7`, brief `.tmp/brief_statnamesfix.md` there, log
-      `.tmp/brief_statnamesfix.run.log`), running; its fixes owe no round
+    - [x] **statnamesfix** the tests and doc comments, one slice on SWE-2 Flash, landed first time (`784493c24`,
+      merge `4c600d66d`): every stat on every version asserted, each test red on its named wrong versions by
+      `perturb_check.py` (rerun by the lead); its fixes owe no round
   - [ ] **hair** the hair the game loads by name on PES 15-17 (`REL003/hair` and its `noxml`, with `SURV1205`'s removal
     of the clause), Tier 1: merged with SWE-2 rounds only (`S1hair`, `S2hair`), so it owes Neon's loop, then Astra's,
     each round over the six commits together (`af6d806b0`, `7c28dadb5`, `44c8dd8e0`, `c4d47fa43`, `1a398d861`, and
@@ -8599,13 +8607,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     then lost data, then a crash on a real input, then a test that passes on wrong code. One round per part; its
     accepted concerns are fixed in a slice with a SWE-2.1 subloop, and a part gets a second Neon round only by the round
     rule. A part is one surface, a crate or a group of modules doing one job, whatever its size, with no size cap (the maintainer,
-    2026-12-05). The parts that cover a Tier 1 debt above take its Neon loop,
+    2026-12-05); a part past about 300 KB is read in rounds over its module groups, since a whole-crate round of
+    1.6 MB read a quarter of its files and listed all clean (`savefile`, 2026-12-06), and every round's reads are
+    counted against its files before it is ruled. The parts that cover a Tier 1 debt above take its Neon loop,
     the debt's commits named in the brief as a focus. Sizes are of code with its inline tests. Each part's brief
     states under Settled which format variants the files on hand use (a census of them run before the brief, as
     `.tmp/lead/cpk_census.py` did for `cpk`), that a concern about a function's input names the caller passing it,
     and that speed is weighed per file or per entry against the work beside it (a disk read, the entry's content).
     In order:
-    - [~] **cpk** first, as Neon's trial: `cpk` and `fpk` (about 115 KB), the archives every compile writes; its result
+    - [x] **cpk** first, as Neon's trial: `cpk` and `fpk` (about 115 KB), the archives every compile writes; its result
       (accepted concerns, usage spent) decides whether the rest goes on as planned. Round `N1cpk`, brief
       `4cc-studio-temp/review_neon/.tmp/n1cpk.md` (a worktree at `1a2d00029`), ruled 2026-12-06
       (`.tmp/lead/rulings_cpk.md`): 6 of 15 accepted, five tests that pass on wrong code and one wrong doc comment,
@@ -8613,15 +8623,36 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       tables in ways none of the 2,412 on this PC do (census `.tmp/lead/cpk_census.log`)
       - [x] **cpkfix** the six fixes, one slice on SWE-2 Flash, landed first time (`ec4ae570c`, merge `ec7a43534`):
         ten wrong versions, each red by `perturb_check.py`; the CRILAYLA error tests build their streams in the test
-      - [~] **S1cpkfix** its SWE-2.1 round over `ec4ae570c` (the `extra` pass's subloop for a fix slice): brief
-        `.tmp/s1cpkfix.md` in `4cc-studio-temp/sk_cpkfix`, findings `.tmp/s1cpkfix.findings.md` there, running
-    - [ ] **savefile** `pes_savefile` whole (about 1.6 MB with its tests): the save's bytes, encryption and
+      - [x] **S1cpkfix** its SWE-2.1 round over `ec4ae570c` (the `extra` pass's subloop for a fix slice), ruled
+        2026-12-06 (`.tmp/lead/rulings_cpk.md`): 5 of 5 accepted, none of reach (a), so the subloop ends. Two tests
+        still passed on likely rewrites (a sort by lower case or file name, a copy loop checking its length
+        first), two doc comments were wrong and two tests copied one stream; the lead's fixes `197dc4786`, each
+        rewrite seen red, merge `d2a94eb2c`
+    - [~] **savefile** `pes_savefile` whole (about 1.6 MB with its tests): the save's bytes, encryption and
       checksums, every field's place per game version, the aesthetics patch and the interchange file, covering
       `0.0.2-revdebt`'s "interchange and export settings" (its commits `fb42b800`, `7b2e9ea2`, `3667be9b`, `b222d710`
-      named as a focus). Next to brief: read `docs/spec/pes_savefile/` (`README.md`, `codec.md`, `container.md`,
-      `model.md`, `operations.md`, `verification.md`) for the variants the reader accepts, then a census of the saves
-      and interchange files on this PC (`.tmp/lead/cpk_census.py` is the shape) whose counts go under the brief's
-      Settled; a worktree at main's HEAD; the brief names no command (Neon)
+      named as a focus, their diffs in the brief's folder). Its census (`.tmp/lead/savefile_census.py`, log
+      `savefile_census.log`): 238 distinct saves load, the other 69 files named like a save are shortcuts, bundles,
+      TOMLs and archives, one truncated copy and the known CP1252 name; no PES 2015 save on this PC. Round
+      `N1savefile` (brief `4cc-studio-temp/review_savefile/.tmp/n1savefile.md`, a worktree at `961c59a6a`), ruled
+      2026-12-06 (`.tmp/lead/rulings_savefile.md`): 2 of 7 accepted, one of reach (a), an Aesthetics-only import
+      writing names PES 2019 shows as PLACEHOLDER. But the round read about 20 of the crate's 80 files (its
+      context near 231K tokens) and listed every file clean, six that do not exist among them, so the part is
+      read again in module groups, each a fresh Neon round whose reads are counted before its ruling
+      (`.tmp/lead/neon_reads.py <events.json> <crate src>`), its brief naming this round's rulings:
+      - [ ] **savefilefix** N1savefile-1 and -5: a changed name or shirt name sets the edited-player flag (plan
+        "A written player name shows", DECISIONS 2026-12-06), and `TeamToml::apply`'s doc on the roster; one slice
+        on SWE-2 Flash, then its SWE-2.1 subloop; the spec's `model.md` 758-760 sentence changes at its merge
+      - [ ] **sfA** `container/`, `codec/`, `file.rs`, `discovery.rs`, `portrait.rs`, `lib.rs`, `fixtures.rs`,
+        `test_support.rs` (about 210 KB)
+      - [ ] **sfB** `schema/` (about 240 KB, mostly per-version tables)
+      - [ ] **sfC** `model/` and `ops/` (about 255 KB)
+      - [ ] **sfD** `settings_toml/` with its tests (about 305 KB)
+      - [ ] **sfE** `interchange/team_toml/` with its tests (about 320 KB), and the debt's Save editor files
+      - [ ] **sfF** `interchange/` `texport`, `legacy`, `aesthetics_patch` with their goldens and tests (about
+        260 KB)
+      The first brief had Neon read `b222d710`'s Appearance screen only for what reaches the crate, so its layout
+      stays owed under `0.0.2-revdebt`'s item unless `sfE`'s report shows it read
     - [ ] **compile-out** the Compiler's `output`, `compile` and `bins` (about 450 KB): what reaches the CPK and the
       install
     - [ ] **textures** `ftex` and `dds_convert` (about 280 KB)
@@ -8864,7 +8895,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     gates included, its mutation jobs (`pes_savefile`, `studio_core`) with no survivor
     (`.tmp/pipeline_aca44fcc.log`). It was first reported passed from the line printed after its gates, while
     the mutation jobs and Linux gates still ran; that line no longer says "passed" (`checkpoint.py`)
-    - [ ] **S1ckline** one SWE-2 round over the commit changing that line (a script: one round, never a second)
+    - [~] **S1ckline** one SWE-2 round over the commit changing that line (a script: one round, never a second),
+      with the commit's RUNBOOK, plan, draft and PREVENTION texts: SWE-2.1 in `4cc-studio-temp/review_ckline` (at
+      `d2a94eb2c`), brief and findings `.tmp/s1ckline.md`, `.tmp/s1ckline.findings.md` there, running
   - [x] **text** A full pass over the text members read in what 0.0.3 ships, cutting what
     states the obvious and fixing what else the three Shakespeare readings find (the
     maintainer, 2026-12-03): help pages, messages, tooltips, labels, dialogs, the bundled
