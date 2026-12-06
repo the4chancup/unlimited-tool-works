@@ -27,7 +27,7 @@ pub struct PlayerEntry {
     pub basic: PlayerBasics,        // nationality, age, height, weight
     pub stats: PlayerStats,         // the ability values, form, injury, weak foot, and the
                                     // version-gated ones: physical_contact (17+),
-                                    // catching (15), clearing/reflexes/coverage (16+),
+                                    // clearing/reflexes/coverage (16+),
                                     // star (19+), tight_possession, aggression
                                     // and playing_attitude (20+)
     pub positions: PlayerPositions, // registered position, play_pos[13] (A/B/C), playstyle
@@ -43,7 +43,7 @@ Version-gated fields are `Option<T>` (`None` = this save's version has no such f
 
 | Fields | Versions |
 |--------|----------|
-| `catching` ("Saving") | 15 only (replaced by clearing/reflex/coverage) |
+| `catching` ("Saving" on 15) | every version: an `Option` all the same, though no version lacks it |
 | `clearing`, `reflex`, `coverage` | 16+ |
 | `phys_cont` | 17+ |
 | `star` | 19+ |

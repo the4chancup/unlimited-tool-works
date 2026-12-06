@@ -60,7 +60,7 @@ One line per piece of work in flight; the items below hold the detail.
   groups (`sfA` to `sfF`), and the one real defect it found, a placeholder player's imported names left hidden on
   PES 2019, gets its fix slice (`savefilefix`).
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): PES 2018's
-  in-game run is under way.
+  in-game run was stopped before its import, since the maintainer needed OBS; in-game runs wait for their word.
 - The File explorer (`EXPLORER`): its first slice's draft is done; which of several CPKs holding a file the game reads
   (`dataorder`) was tried in game on PES 2021 and is in the plan; which files the game reads at startup waits
   on the maintainer.
@@ -5313,10 +5313,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         renamed by `import-toml`, opened in the built window to export 701's Texport, which the game then imports
         onto the live save's 701 (the game takes a Texport onto its own team only, as PES 2019 showed). The file is
         made (`t701_renamed.ted`) and the in-game run briefed (`brief_k5d18.md` there, SWE-2.1 High). This PC's lane is
-        held (`just driver hold --lane pc`, again 2026-12-06 after it was released with `check2`'s pipeline): the run
-        launched 2026-12-06 (SWE-2.1, log `.tmp/k5d/18/k5d18.run.log`, findings `.tmp/k5d/18/run/findings.md`), no
-        cargo beside it until it ends (PES 2018 is Fox); then read its findings and shots, `just driver release
-        --lane pc`, and launch `savefilefix`. PES 2020 and 2021 follow the same way
+        The run launched 2026-12-06 (SWE-2.1, log `.tmp/k5d/18/k5d18.run.log`, findings
+        `.tmp/k5d/18/run/findings.md`) and was stopped the same day on the maintainer's word, who needed OBS: in-game
+        runs are off until the maintainer says otherwise. It had backed up the save (its hashes in the findings),
+        copied the Texport into the game's `WEPES` folder and reached the title screen's Extras tab (shots 001 to
+        004); nothing was imported. This PC's lane was released. To resume: a fresh run on the same brief, once the
+        maintainer lifts the stop, with the lane held again (`just driver hold --lane pc`) and no cargo beside it
+        (PES 2018 is Fox). PES 2020 and 2021 follow the same way
       - [x] k5e PES 2015-2017 Texports in the panel (no extension; on PES 2015-2017 the dialog
         opens on All files). Landed `81daabdb` (Opus sidekick); checked in PES 2017 2026-10-30
       - [x] k5f Texport export on PES 2017, from the open save (DECISIONS "PES 2017 Texports
@@ -8621,7 +8624,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `4cc-studio-temp/review_neon/.tmp/n1cpk.md` (a worktree at `1a2d00029`), ruled 2026-12-06
       (`.tmp/lead/rulings_cpk.md`): 6 of 15 accepted, five tests that pass on wrong code and one wrong doc comment,
       none of reach (a), so Neon's loop on the part ends. Three of the rejected concerns imagined CPKs storing
-      tables in ways none of the 2,412 on this PC do (census `.tmp/lead/cpk_census.log`)
+      tables in ways none of the 2,412 on this PC do (census `.tmp/lead/cpk_census.log`). The trial's result,
+      2026-12-06: the pass goes on as planned, with one change. Neon found real test gaps and wrong doc lines here,
+      and the savefile part's first round a real defect, but that round read only a quarter of its 1.6 MB
+      surface and called the rest clean; so a part past about 300 KB is read in module groups with each round's
+      reads counted (below), and `sfA` and `sfB` read their groups whole. What the rounds cost is read from the
+      account, not written here
       - [x] **cpkfix** the six fixes, one slice on SWE-2 Flash, landed first time (`ec4ae570c`, merge `ec7a43534`):
         ten wrong versions, each red by `perturb_check.py`; the CRILAYLA error tests build their streams in the test
       - [x] **S1cpkfix** its SWE-2.1 round over `ec4ae570c` (the `extra` pass's subloop for a fix slice), ruled
@@ -8634,7 +8642,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       `0.0.2-revdebt`'s "interchange and export settings" (its commits `fb42b800`, `7b2e9ea2`, `3667be9b`, `b222d710`
       named as a focus, their diffs in the brief's folder). Its census (`.tmp/lead/savefile_census.py`, log
       `savefile_census.log`): 238 distinct saves load, the other 69 files named like a save are shortcuts, bundles,
-      TOMLs and archives, one truncated copy and the known CP1252 name; no PES 2015 save on this PC. Round
+      TOMLs and archives, one truncated copy and the known CP1252 name. It listed `EDIT0000*` names only and so
+      missed every save named `EDIT.bin` (PES 2015's, the cup's official PES 2015 saves among them, and PES 2014's):
+      rerun 2026-12-06 with those names (log `savefile_census2.log`): 250 distinct saves load, 12 of them PES
+      2015's; it refuses PES 2014's (another game) and two scratch files of an old experiment
+      (`.tmp/akko7/EDIT_rt.bin`, `EDIT_smoketest.bin`, a name not UTF-8). The briefs from `sfC` on carry these
+      counts. Round
       `N1savefile` (brief `4cc-studio-temp/review_savefile/.tmp/n1savefile.md`, a worktree at `961c59a6a`), ruled
       2026-12-06 (`.tmp/lead/rulings_savefile.md`): 2 of 7 accepted, one of reach (a), an Aesthetics-only import
       writing names PES 2019 shows as PLACEHOLDER. But the round read about 20 of the crate's 80 files (its
@@ -8645,20 +8658,42 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         "A written player name shows", DECISIONS 2026-12-06), and `TeamToml::apply`'s doc on the roster; one slice
         on SWE-2 Flash, then its SWE-2.1 subloop; the spec's `model.md` 758-760 sentence changes at its merge.
         Briefed: `4cc-studio-temp/sk_savefilefix` (branch `sk/savefilefix` at `d37072dcc`), brief
-        `.tmp/brief_savefilefix.md` there; launches once `k5d` ends (`git add -A`, then `launchcheck.py
-        swe-sidekick && run_detached.py --in <wt> <wt>/.tmp/brief_savefilefix.run.log python
-        ~/.claude/skills/sidekick/devin_sidekick.py --allow crates/libs/pes_savefile/src/interchange/team_toml/
-        crates/tools/save_editor/src/session/ .tmp/brief_savefilefix.md`)
-      - [~] **sfA** `container/`, `codec/`, `file.rs`, `discovery.rs`, `portrait.rs`, `lib.rs`, `fixtures.rs`,
-        `test_support.rs` (about 210 KB): running, brief `.tmp/sfA.md` in `4cc-studio-temp/review_savefile` (moved
-        to `d37072dcc`), log `sfA.run.log` there; the later groups' briefs copy it, changing the title, the
-        group sentence and the file list
-      - [~] **sfB** `schema/` (about 240 KB, mostly per-version tables): running, brief `.tmp/sfB.md` there
-      - [ ] **sfC** `model/` and `ops/` (about 255 KB)
-      - [ ] **sfD** `settings_toml/` with its tests (about 305 KB)
-      - [ ] **sfE** `interchange/team_toml/` with its tests (about 320 KB), and the debt's Save editor files
+        `.tmp/brief_savefilefix.md` there; running since 2026-12-06, once `k5d`'s run was stopped (log
+        `.tmp/brief_savefilefix.run.log` there); then its diff reviewed, its checks rerun, the merge, and once the
+        maintainer lifts the in-game stop, PES 2019's Edit mode showing the names of an Aesthetics-only import
+        with the fix (the first in-game run after the stop, ahead of `k5d`)
+      - [x] **sfA** `container/`, `codec/`, `file.rs`, `discovery.rs`, `portrait.rs`, `lib.rs`, `fixtures.rs`,
+        `test_support.rs` (about 210 KB): brief `.tmp/sfA.md` in `4cc-studio-temp/review_savefile` (moved to
+        `d37072dcc`), which the later groups' briefs copy, changing the title, the group sentence and the file list.
+        Ruled 2026-12-06 (`.tmp/lead/rulings_savefile.md`): every file of the group read; 3 of 5 accepted, none of
+        reach (a), so its loop ends (a doc claiming `to_bytes` refuses a NUL, no test of the roster or PES 15/16
+        appearance write-back, discovery tested on three of seven games)
+      - [x] **sfB** `schema/` (about 240 KB, mostly per-version tables), brief `.tmp/sfB.md` there. Ruled
+        2026-12-06: every file read; 3 of 5 accepted, none of reach (a), so its loop ends (three untested arms of
+        `TacticsSchema::has`, a doc naming the wrong field, a `pub` constant no other crate uses)
+      - [~] **sfabfix** the six accepted concerns of `sfA` and `sfB`, one slice on SWE-2 Flash, landed first time
+        (`53c692e59`, merge `821bcb09a`, brief `4cc-studio-temp/sk_sfabfix/.tmp/brief_sfabfix.md`). The sidekick
+        found the brief's PES 16 test passed on its own named wrong version (records written in player order
+        still decode) and added a check of where the bytes land; the lead made the record swap unconditional (the
+        fixture keeps player order). Ten wrong versions red by `perturb_check.py` on the lead's tree; `pes_savefile`
+        468 and `save_editor` 1,283 tests, clippy and fmt passed
+        - [ ] **S1sfabfix** its SWE-2.1 round over `53c692e59` (the `extra` pass's subloop for a fix slice)
+      - [x] **sfC** `model/` and `ops/` (about 300 KB), brief `.tmp/sfC.md` in `review_savefile`. Ruled 2026-12-06:
+        every file read; 5 of 7 accepted, none of reach (a), so its loop ends (four tests that pass on wrong code,
+        and the spec calling `catching` PES 15's alone, fixed by the lead in `spec/pes_savefile/model.md`)
+      - [x] **sfD** `settings_toml/` with its tests (about 325 KB), brief `.tmp/sfD.md` there. Ruled 2026-12-06:
+        every file read; 7 of 11 accepted, none of reach (a), so its loop ends (three tests that pass on wrong
+        code, three wrong doc lines, a key table copying one literal per face slider)
+      - [ ] **sfcfix** `sfC`'s four test fixes, one slice on SWE-2 Flash, then its SWE-2.1 subloop: running since
+        2026-12-06 in `4cc-studio-temp/sk_sfcfix` (branch `sk/sfcfix` at `5f1dfd6a7`, brief `.tmp/brief_sfcfix.md`)
+      - [ ] **sfdfix** `sfD`'s seven fixes, the same way: briefed in `4cc-studio-temp/sk_sfdfix` (branch `sk/sfdfix` at
+        `5f1dfd6a7`, brief `.tmp/brief_sfdfix.md`), launches when a cargo slot frees (`--allow
+        crates/libs/pes_savefile/src/settings_toml/`)
+      - [ ] **sfE** `interchange/team_toml/` with its tests (about 320 KB), and the debt's Save editor files: briefed
+        from `sfC.md` once `savefilefix` merges, its worktree moved to the merge, since that slice changes
+        `team_toml/player/`
       - [ ] **sfF** `interchange/` `texport`, `legacy`, `aesthetics_patch` with their goldens and tests (about
-        260 KB)
+        260 KB): briefed (`.tmp/sfF.md` in `review_savefile`), launches when `sfC` or `sfD` ends
       The first brief had Neon read `b222d710`'s Appearance screen only for what reaches the crate, so its layout
       stays owed under `0.0.2-revdebt`'s item unless `sfE`'s report shows it read
     - [ ] **compile-out** the Compiler's `output`, `compile` and `bins` (about 450 KB): what reaches the CPK and the
