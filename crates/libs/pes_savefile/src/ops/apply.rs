@@ -184,11 +184,19 @@ mod tests {
     // with the team untouched.
     #[test]
     fn a_team_row_applies_both_ways_and_a_stale_one_is_refused() {
-        // The kind of row, as the cases below name it.
+        // The kind of row, as the cases below name it; the two texts are
+        // told apart by which `TeamText` the row carries.
         fn kind_of(row: &TeamDiff) -> &'static str {
             match row {
                 TeamDiff::Field { .. } => "field",
-                TeamDiff::Text { .. } => "text",
+                TeamDiff::Text {
+                    text: TeamText::Name,
+                    ..
+                } => "text:name",
+                TeamDiff::Text {
+                    text: TeamText::ShortName,
+                    ..
+                } => "text:short_name",
                 TeamDiff::Roster { .. } => "roster",
                 TeamDiff::Tactics { .. } => "tactics",
             }
@@ -199,7 +207,8 @@ mod tests {
                 (|team: &mut TeamEntry| team.manager_id = team.manager_id.map(|id| id + 1))
                     as fn(&mut TeamEntry),
             ),
-            ("text", |team| team.name.push('Z')),
+            ("text:name", |team| team.name.push('Z')),
+            ("text:short_name", |team| team.short_name.push('Z')),
             ("roster", |team| team.roster[0].number += 1),
             ("tactics", |team| {
                 team.tactics.presets[0].sliders.support_range ^= 1;
@@ -208,6 +217,16 @@ mod tests {
         for (kind, edit) in cases {
             let (a, b, row) = team_row_of(edit);
             assert_eq!(kind_of(&row), kind, "{row:?}");
+            if let TeamDiff::Text { text, .. } = &row {
+                let (a_other, b_other) = match text {
+                    TeamText::Name => (&a.short_name, &b.short_name),
+                    TeamText::ShortName => (&a.name, &b.name),
+                };
+                assert_eq!(
+                    a_other, b_other,
+                    "{kind}: the edit leaves the other text as it was"
+                );
+            }
             let mut applied = a.clone();
             apply_team(&mut applied, &row).expect(kind);
             assert_eq!(applied, b, "{kind}: the row applies");

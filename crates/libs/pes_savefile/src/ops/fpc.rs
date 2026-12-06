@@ -318,26 +318,46 @@ mod tests {
         let mut player = player_70101(PesVersion::Pes19);
         player.appearance.undershorts = 0;
         player.appearance.wrist_taping = 0;
+        player.appearance.inners = 0;
+        player.appearance.ankle_taping = false;
         player
             .appearance
             .ingame_face
             .set(IngameFaceField::SkinColor, 1)
             .expect("set");
+        player
+            .appearance
+            .ingame_face
+            .set(IngameFaceField::PlayerGloves, 0)
+            .expect("set");
         let style = strip_style(&player).expect("strip_style");
         assert!(!style.undershorts_worn);
         assert!(!style.wrist_taping);
+        assert!(!style.inners_worn);
+        assert!(!style.ankle_taping);
+        assert!(!style.gloves_checkbox);
         assert_eq!(style.skin_color, fpc::SkinColor::Preset);
 
         player.appearance.undershorts = 2;
         player.appearance.wrist_taping = 3;
+        player.appearance.inners = 1;
+        player.appearance.ankle_taping = true;
         player
             .appearance
             .ingame_face
             .set(IngameFaceField::SkinColor, 7)
             .expect("set");
+        player
+            .appearance
+            .ingame_face
+            .set(IngameFaceField::PlayerGloves, 1)
+            .expect("set");
         let style = strip_style(&player).expect("strip_style");
         assert!(style.undershorts_worn);
         assert!(style.wrist_taping);
+        assert!(style.inners_worn);
+        assert!(style.ankle_taping);
+        assert!(style.gloves_checkbox);
         assert_eq!(style.skin_color, fpc::SkinColor::Custom);
     }
 
