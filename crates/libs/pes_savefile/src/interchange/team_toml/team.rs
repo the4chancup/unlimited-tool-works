@@ -191,8 +191,9 @@ impl TeamToml {
 
     /// Writes the document's present keys into `team`, all-or-nothing: a
     /// cloned team is patched and swapped in only when every key applied (or
-    /// was noted and skipped). `team.id` and the roster are never written —
-    /// `id` is informational and Team TOML does not carry roster data.
+    /// was noted and skipped). `team.id` and which player fills each roster
+    /// slot are never written — `id` is informational, and a player
+    /// section's `shirt_number` is written to his slot's number.
     ///
     /// A key the target's schema lacks is a `NotInThisVersion` note when the
     /// document's `pes_version` differs from `to`, and a
