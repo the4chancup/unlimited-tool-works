@@ -882,7 +882,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
      (PES 2020's Tight Possession and Aggression last), each label beside its number.
      Each stat is named as the save's PES version names it, from one per-version table in
      `pes_savefile` that every surface naming a stat reads (this view, the Squad screen, the AATF
-     rows, the changes lists and a team import's notes), so a member reads the names his game
+     rows, the changes lists of the Comparator, the patch preview and the `diff` command, and a team
+     import's notes), so a member reads the names his game
      shows. Every version's is read off its Edit screen (the drafts' `statLabel`): the ids'
      title case, but
      - PES 2015 to 2019: Header for `heading`;

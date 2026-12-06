@@ -92,6 +92,12 @@ class Run(unittest.TestCase):
         self.assertEqual(repo.run(), 0)
         self.assertEqual(repo.ran, ["gates-changed", "mutants-diff"])
         self.assertEqual(repo.moved, [(checkpoint.REF, "started"), (checkpoint.MUTATED, "started")])
+        # The line after the gates, read in a log while the mutation run goes on, claims no
+        # pass: a checkpoint was once reported passed from it.
+        through = [line for line in repo.output.splitlines() if line.startswith("the gates are through")]
+        self.assertEqual(len(through), 1, repo.output)
+        self.assertNotIn("passed on", through[0])
+        self.assertIn("whether the checkpoint passed", through[0])
 
     def test_gates_that_fail_leave_the_ref_and_skip_the_mutation_run(self):
         repo = Repo(codes={"gates-changed": 3})
