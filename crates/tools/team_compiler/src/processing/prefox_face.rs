@@ -5,13 +5,17 @@
 //! texture paths pointed at his common folder (a texture link's at the team's Common output),
 //! each file at its path below its folder (`jessie/body/oral_x_win32.model`),
 //! and the generated `face.xml` typing every model, his `.common` links to a Common model
-//! included, his face diff as its `<dif>`. A per-kit model set is packed whole and listed once,
-//! its kit token spelled `kitN` (`spec/team_compiler/pipeline.md` "4. Per-export non-model steps",
+//! included, his face diff as its `<dif>`. The hair the game loads by name
+//! (`hair_high_win32.model`, `hair_d_win32.model`, with `hair.mtl`) is packed under those
+//! names and gets no `face.xml` entry, the xml generated or the member's own. A per-kit
+//! model set is packed whole and listed once, its kit token spelled `kitN`
+//! (`spec/team_compiler/pipeline.md` "4. Per-export non-model steps",
 //! Kit-dependent assets). A face with no `face_neck` model, the blank face of a folder with no
 //! model included, gets the bundled dummy as one. A face with the member's own `face.xml`, his
 //! folder's or his linked shared face's, gets that xml written back instead, with only the
-//! files it names packed, and beside a shared face's xml the generated entries of his own
-//! models it does not name appended (`user_xml_face`).
+//! files it names packed, the hair the game loads by name beside them, and beside a
+//! shared face's xml the generated entries of his own models it does not name appended
+//! (`user_xml_face`).
 //! `materialize` packs the files into the face CPK.
 
 use std::collections::{BTreeMap, BTreeSet};
