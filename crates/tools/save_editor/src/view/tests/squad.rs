@@ -271,6 +271,44 @@ fn leaving_squad_shows_the_segment_pressed() {
     }
 }
 
+// Squad entered again from Gameplan, which left /gd/'s row selected, and
+// Appearance pressed: Appearance shows the active cell's player, 72205.
+// SE-GUI-94
+#[test]
+fn appearance_after_a_trip_through_gameplan_shows_the_active_cells_player() {
+    let path = fixture(PesVersion::Pes21, "squad_leave_walk");
+    let mut view = SaveView::new();
+    view.open(&path);
+    assert_eq!(
+        view.session.as_ref().unwrap().slot_player(722, 4),
+        Some(72205),
+        "premise: /gd/'s slot 4 holds 72205"
+    );
+    view.selected = Some(Selection::Player(722, 4));
+    let mut window = Headless::new();
+    press_squad(&mut window, &mut view);
+    press_segment(&mut window, &mut view, "Gameplan");
+    draw(&mut window, &mut view);
+    assert_eq!(
+        view.selected,
+        Some(Selection::Team(722)),
+        "premise: Gameplan selects /gd/'s row"
+    );
+    press_squad(&mut window, &mut view);
+    press_segment(&mut window, &mut view, "Appearance");
+    let nodes = draw(&mut window, &mut view);
+    assert_eq!(
+        segment(&nodes, "Appearance").toggled(),
+        Some(accesskit::Toggled::True),
+        "Appearance is held"
+    );
+    assert_eq!(
+        view.selected,
+        Some(Selection::Player(722, 4)),
+        "72205 selected"
+    );
+}
+
 // Every segment pressed from every other is the one held on the next frame:
 // a screen drawn after the toggle in the press's frame must not undo it.
 #[test]

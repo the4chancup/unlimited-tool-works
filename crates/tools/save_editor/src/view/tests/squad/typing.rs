@@ -324,18 +324,23 @@ fn closing_the_window_counts_the_text_being_typed() {
     assert_eq!(player(&tool.view, 72206).basic.age, 44);
 }
 
-// Gameplan pressed while a value is being typed writes it, as a press
-// anywhere else in the window does.
+// Each other segment pressed while a value is being typed writes it, as a
+// press anywhere else in the window does.
 #[test]
 fn leaving_squad_writes_the_text_being_typed() {
-    let (mut view, mut window) =
-        squad_selection_window("squad_typing_leave", 1600.0, DEFAULT_PANE.y);
-    pick(&mut window, &mut view, "P72206", info_strip::AGE_LABEL);
-    type_text(&mut window, &mut view, "44");
-    assert!(!view.is_dirty(), "premise: nothing written yet");
-    press_segment(&mut window, &mut view, "Gameplan");
-    draw(&mut window, &mut view);
-    assert_eq!(player(&view, 72206).basic.age, 44);
+    for label in ["Stats", "Appearance", "Gameplan"] {
+        let (mut view, mut window) = squad_selection_window(
+            &format!("squad_typing_leave_{label}"),
+            1600.0,
+            DEFAULT_PANE.y,
+        );
+        pick(&mut window, &mut view, "P72206", info_strip::AGE_LABEL);
+        type_text(&mut window, &mut view, "44");
+        assert!(!view.is_dirty(), "premise: nothing written yet");
+        press_segment(&mut window, &mut view, label);
+        draw(&mut window, &mut view);
+        assert_eq!(player(&view, 72206).basic.age, 44, "{label} pressed");
+    }
 }
 
 // A page key writes the text being typed, then moves the selection.
