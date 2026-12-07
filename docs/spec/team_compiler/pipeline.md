@@ -1811,7 +1811,11 @@ not a serial scheduling requirement.
      would put two textures of one name in one place.
 
    A model package's files are emitted once, by their names in the package (`fcl_hair.fmdl`,
-   `face_diff.bin`), not packed into an `.fpk` per ID. The bins go under `test_output/_bins/`
+   `face_diff.bin`), not packed into an `.fpk` per ID. A player folder's boots and gloves
+   packages go below a `boots/` or `gloves/` of their own under `<folder>`: their files can
+   share a name (one `.mtl` both use), which one folder cannot hold twice; the face's files
+   and a shared `Boots/` or `Gloves/` folder's one package stay at `<folder>`'s root. The bins
+   go under `test_output/_bins/`
    at their game paths, and `test_output/` is replaced whole once the run has written it, as
    `livecpk\` is, so an export no longer compiled leaves no folder behind.
 
