@@ -129,7 +129,7 @@ fn refs_list_txt_and_root_referee_folders_migrate_the_same_way() {
 fn a_root_referee_folders_model_counts_toward_the_pre_fox_version() {
     let sandbox = Sandbox::new("ref_root_model");
     // A `.model` inside a root-layout referee folder is inside the old
-    // format: it reads the export as pre-Fox (`upgrade.rs`'s version
+    // format: it reads the export as pre-Fox (`upgrade/mod.rs`'s version
     // check), under which `hair.xml` is an edit-hair file a model folder
     // may not hold. Validated as PES 21 — the read the version check's
     // `referees_at_root` exists to prevent — the same file means nothing.

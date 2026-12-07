@@ -297,11 +297,13 @@ fn flatten(
             ));
         } else {
             for member in members {
-                // Two candidates for the one folded name: `other` is the
-                // other file's input path (the first different member).
+                // Two locations claim the one folded name: `other` is the
+                // input path of the first member from another location (a
+                // sibling from the member's own location is no clash).
+                let origin = vtree::fold_name(member.origin);
                 let other = members
                     .iter()
-                    .find(|other| other.input != member.input)
+                    .find(|other| vtree::fold_name(other.origin) != origin)
                     .map(|other| other.input.to_owned());
                 refusals.push((
                     member.input,
@@ -721,6 +723,36 @@ mod tests {
             [
                 "file Players/a/common/u0XXXp1.dds Keep (reason=name_taken, other=Players/a/face/u0731p1.dds)",
                 "file Players/a/face/u0731p1.dds Keep (reason=name_taken, other=Players/a/common/u0XXXp1.dds)",
+            ]
+        );
+        assert!(plan.copies.is_empty());
+        assert_eq!(plan.untouched, pairs(&files.map(|file| (file, file))));
+    }
+
+    #[test]
+    fn a_clash_names_the_other_location_never_a_sibling() {
+        // `face/` holds both spellings and sorts first; `gloves/` holds the
+        // third copy. Each `face/` file's clash is with `gloves/`, never
+        // with its own sibling.
+        let files = [
+            "Players/a/face/u0731p1.dds",
+            "Players/a/face/u0XXXp1.dds",
+            "Players/a/gloves/u0XXXp1.dds",
+        ];
+        let plan = plan(
+            &files,
+            &[
+                ("Players/a/face/u0731p1.dds", b"older"),
+                ("Players/a/face/u0XXXp1.dds", b"newer"),
+                ("Players/a/gloves/u0XXXp1.dds", b"theirs"),
+            ],
+        );
+        assert_eq!(
+            findings(&plan),
+            [
+                "file Players/a/face/u0731p1.dds Keep (reason=name_taken, other=Players/a/gloves/u0XXXp1.dds)",
+                "file Players/a/face/u0XXXp1.dds Keep (reason=name_taken, other=Players/a/gloves/u0XXXp1.dds)",
+                "file Players/a/gloves/u0XXXp1.dds Keep (reason=name_taken, other=Players/a/face/u0731p1.dds)",
             ]
         );
         assert!(plan.copies.is_empty());

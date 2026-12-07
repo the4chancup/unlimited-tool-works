@@ -46,9 +46,11 @@ pub(crate) struct PlayerFolders {
     /// fallback reports each `leftover_dropped`, the run clean, rather than
     /// `unmigrated_content`. A file here is not in `consumed`.
     pub(crate) leftovers: BTreeSet<String>,
-    /// The findings on the input, appended in planning order: the face
-    /// folders' (each folder's refusals and portraits, in folder order),
-    /// the pairing's, then the boots folders', then the gloves folders'.
+    /// The findings on the input, appended in planning order. A team's:
+    /// the face folders' (each folder's refusals, empty roster slot and
+    /// portraits, in folder order), the pairing's, then the boots folders',
+    /// then the gloves folders'. A referee export's: each folder's
+    /// refusals, or, when it has none, its unreferenced models.
     pub(crate) findings: Vec<Message>,
     /// Each slot's face-folder portrait: slot (1-23) → its input path, for
     /// step 7's comparison with `Portraits/`.

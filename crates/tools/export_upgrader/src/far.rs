@@ -339,6 +339,36 @@ mod tests {
     }
 
     #[test]
+    fn a_far_model_deeper_down_is_dropped_only_in_the_old_layouts_folders() {
+        // Three segments: each of the old layout's folders is in scope, any
+        // other folder is not; a file at the root never is, whatever
+        // `any_folder` says.
+        let far = shifted_fmdl(6000.0);
+        let files = [
+            "far.fmdl",
+            "Other/sub/far.fmdl",
+            "Boots/k0001/far.fmdl",
+            "Players/a/far.fmdl",
+            "Common/sub/far.fmdl",
+            "Collars/sub/far.fmdl",
+        ];
+        let bytes = files.map(|file| (file, far.as_slice()));
+        let out = drops(&files, false, &bytes);
+        assert_eq!(
+            out.dropped.iter().map(String::as_str).collect::<Vec<_>>(),
+            [
+                "Boots/k0001/far.fmdl",
+                "Collars/sub/far.fmdl",
+                "Common/sub/far.fmdl",
+                "Players/a/far.fmdl",
+            ]
+        );
+        let out = drops(&files, true, &bytes);
+        assert!(!out.dropped.iter().any(|file| file == "far.fmdl"));
+        assert_eq!(out.dropped.len(), 5);
+    }
+
+    #[test]
     fn a_far_model_below_any_folder_is_dropped_when_every_folder_is_in_scope() {
         // `any_folder` (a referee export's root layout) puts every file
         // below a top folder in scope, a `Stadium/` model included; the

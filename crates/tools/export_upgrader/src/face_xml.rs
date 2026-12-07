@@ -18,7 +18,7 @@ use crate::source::SourceFailure;
 use crate::upgrade::Identity;
 
 /// The `model/character/uniform/common/` prefix the team's `Common/`
-/// stands in, as `materials.rs` spells it.
+/// stands in, as `materials/mod.rs` spells it.
 const COMMON_PREFIX: &str = "model/character/uniform/common/";
 
 /// Whether `output` is a member `face.xml`: `Players/<folder>/face.xml`
@@ -28,8 +28,8 @@ fn is_member_face_xml(output: &str) -> bool {
     let Some(rest) = output.strip_prefix("Players/") else {
         return false;
     };
-    rest.rsplit_once('/').is_some_and(|(_, name)| {
-        name.eq_ignore_ascii_case("face.xml") && !rest[..rest.len() - name.len() - 1].contains('/')
+    rest.rsplit_once('/').is_some_and(|(folder, name)| {
+        name.eq_ignore_ascii_case("face.xml") && !folder.contains('/')
     })
 }
 
@@ -420,6 +420,17 @@ mod tests {
             text,
             "<face><model path=\"team_common_folder/gk_kit1_shirt.model\"/></face>"
         );
+    }
+
+    #[test]
+    fn a_game_directory_value_keeps_its_kit_token() {
+        // Neither `./` nor the team's Common: a path into the game's own
+        // files stays as written, its kit token included.
+        let copies = vec![("Faces/x".to_owned(), "Players/07 - A/face.xml".to_owned())];
+        let text = "<face><model path=\"model/character/uniform/texture/u0XXXp1.dds\" material=\"model/character/uniform/texture/u0XXXp1.mtl\"/></face>";
+        let mut read = reader(vec![("Faces/x".to_owned(), text.as_bytes().to_vec())]);
+        let rewrites = face_xml_rewrites(&copies, &team(), &mut read);
+        assert!(rewrites.is_empty(), "{rewrites:?}");
     }
 
     #[test]
