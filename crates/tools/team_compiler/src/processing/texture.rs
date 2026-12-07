@@ -1313,6 +1313,17 @@ mod tests {
                 ("kit3/armor_bsm".to_owned(), b"one".to_vec()),
             ]
         );
+        assert_eq!(
+            findings,
+            [(
+                Code::KitVariantMissing,
+                vec![
+                    ("texture", "kitN/armor_bsm".to_owned()),
+                    ("kit", "3".to_owned()),
+                    ("copied", "kit1/armor_bsm".to_owned()),
+                ]
+            )]
+        );
         // The `kitF` member serves and is never emitted: `kitN/a` holds its bytes, no
         // finding.
         let mut textures = vec![

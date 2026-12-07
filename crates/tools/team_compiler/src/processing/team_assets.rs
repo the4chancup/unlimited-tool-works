@@ -547,6 +547,53 @@ mod tests {
         assert_eq!(outputs[0].2, image(512, 512, color));
     }
 
+    #[test]
+    fn each_logo_size_is_resampled_from_the_source() {
+        // A detailed 1024 x 1024 source: chained resampling (512, then 256 from it,
+        // then 128) differs from each size resampled straight from the source.
+        let color = |x: u32, y: u32| {
+            [
+                (x % 256) as u8,
+                (y % 256) as u8,
+                ((x * 3 + y * 5) % 256) as u8,
+                255,
+            ]
+        };
+        let pixels = image(1024, 1024, color);
+
+        let (outputs, _) = run(
+            ("logo.png", None, encode_png(&pixels, 1024, 1024).unwrap()),
+            None,
+        );
+
+        for (path, side, output) in &outputs {
+            let direct = resize_straight_alpha(&pixels, 1024, 1024, *side, *side).unwrap();
+            assert_eq!(*output, direct, "{path}");
+        }
+    }
+
+    #[test]
+    fn a_resampled_logo_keeps_partial_alpha() {
+        let (outputs, _) = run(
+            ("logo.png", None, flat(1024, 1024, [200, 100, 50, 128])),
+            None,
+        );
+
+        let sides: Vec<u32> = outputs.iter().map(|(_, side, _)| *side).collect();
+        assert_eq!(sides, [512, 256, 128]);
+        for (path, _, pixels) in &outputs {
+            for (index, texel) in pixels.as_chunks::<4>().0.iter().enumerate() {
+                assert_eq!(texel[3], 128, "{path} texel {index}");
+                for (channel, want) in texel[..3].iter().zip([200, 100, 50]) {
+                    assert!(
+                        (i32::from(*channel) - want).abs() <= 1,
+                        "{path} texel {index}: {texel:?}"
+                    );
+                }
+            }
+        }
+    }
+
     /// Opaque white on transparent black: resampled on premultiplied colour, the transparent
     /// texels add nothing, so every texel the filter gives alpha to stays white; a straight
     /// resample would blend the black border into the crest's edge.

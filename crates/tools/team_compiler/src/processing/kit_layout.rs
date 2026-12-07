@@ -405,13 +405,20 @@ fn write_glyph(
     {
         return Ok(());
     }
-    let glyph = resize_straight_alpha(
+    let mut glyph = resize_straight_alpha(
         &rectangle(source, source_width, &step.columns, &step.rows),
         span(&step.columns),
         span(&step.rows),
         step.glyph_width,
         step.glyph_height,
     )?;
+    // The resample gives a texel at alpha 0 colour 0; the atlas's fill rule is the
+    // top-left texel's colour at alpha 0, so a glyph's transparent texels take it too.
+    for texel in glyph.as_chunks_mut::<4>().0 {
+        if texel[3] == 0 {
+            texel[..3].copy_from_slice(&source[..3]);
+        }
+    }
     let glyph_row_len = step.glyph_width as usize * 4;
     let kept_len = kept_columns as usize * 4;
     for (row, y) in glyph.chunks_exact(glyph_row_len).zip(step.y..) {
@@ -704,6 +711,35 @@ mod tests {
         }
     }
 
+    /// A stock-shaped column: opaque white where the glyphs are, the fill — white at alpha
+    /// 0 — everywhere else.
+    fn stock_glyph_column() -> Decoded {
+        texture(128, 2048, |x, _| {
+            if x < 100 {
+                [255, 255, 255, 255]
+            } else {
+                [255, 255, 255, 0]
+            }
+        })
+    }
+
+    #[test]
+    fn a_re_arranged_glyph_keeps_the_fill_colour_at_alpha_zero() {
+        let row = number_atlas_rearranged(&stock_glyph_column(), KitLayout::Fox)
+            .unwrap()
+            .expect("a column re-arranged for a Fox target");
+        for texel in row.mips[0].as_chunks::<4>().0 {
+            if texel[3] == 0 {
+                assert_eq!(texel[..3], [255, 255, 255], "{texel:?}");
+            } else {
+                assert!(
+                    texel[..3].iter().all(|&channel| channel >= 254),
+                    "{texel:?}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn a_level_too_small_for_a_band_leaves_that_band_s_texels_alone() {
         // At 8 texels the island's rows are 2 to 5. Fox to pre-Fox, left band 1 is column 0
@@ -952,6 +988,36 @@ mod tests {
     }
 
     #[test]
+    fn a_re_arranged_atlas_is_one_raster_level() {
+        // A BC3 DDS with a mip chain, as a real kit_back decodes: not already one level.
+        let mut column = column_atlas(128, &CELL_EDGES_2048);
+        // Alpha under 255 makes the PES 15-17 conversion pick BC3 over BC1.
+        let last = column.mips[0].len() - 1;
+        column.mips[0][last] = 254;
+        let dds = convert(
+            &column,
+            Target {
+                version: PesVersion::Pes17,
+                role: TextureRole::Color,
+                keep_uncompressed: false,
+            },
+        )
+        .unwrap();
+        let decoded = decode(&dds, SourceFormat::Dds).unwrap();
+        assert!(decoded.blocks.is_some());
+        assert!(decoded.authored_mips);
+        assert!(decoded.mips.len() > 1);
+
+        let row = number_atlas_rearranged(&decoded, KitLayout::Fox)
+            .unwrap()
+            .expect("a column re-arranged for a Fox target");
+
+        assert_eq!(row.mips.len(), 1);
+        assert!(!row.authored_mips);
+        assert_eq!(row.blocks, None);
+    }
+
+    #[test]
     fn a_row_becomes_a_column_with_each_digit_scaled_into_its_cell() {
         let column = number_atlas_rearranged(&row_atlas(2048, 256), KitLayout::PreFox)
             .unwrap()
@@ -1007,6 +1073,51 @@ mod tests {
             ftex::dds::read_layout(&emitted).unwrap().pixel,
             ftex::dds::DdsPixel::Format(ftex::PixelFormat::Argb8)
         );
+    }
+
+    /// A column whose digit 0 cell marks columns 0 to 8 and digit 1's columns 120 to 128,
+    /// opaque red on the fill at alpha 0.
+    fn marked_glyph_column() -> Decoded {
+        texture(128, 2048, |x, y| {
+            let digit = cell_digit(&CELL_EDGES_2048, y);
+            let cell = CELL_EDGES_2048[digit]..CELL_EDGES_2048[digit + 1];
+            let marked = match digit {
+                0 => x < 8,
+                1 => x >= 120,
+                _ => false,
+            };
+            if marked && y > cell.start {
+                [255, 0, 0, 255]
+            } else {
+                [255, 255, 255, 0]
+            }
+        })
+    }
+
+    #[test]
+    fn a_glyph_is_scaled_not_stretched_to_its_slot() {
+        let row = number_atlas_rearranged(&marked_glyph_column(), KitLayout::Fox)
+            .unwrap()
+            .expect("a column re-arranged for a Fox target");
+        let top = &row.mips[0];
+
+        // Digit 0's mark: its cell's columns 0 to 8 of 128 scale by 160/128 to the
+        // slot's first 10 texels, the slot starting at 0; the filter's bleed past
+        // them stays under alpha 200.
+        assert_eq!(texel(top, 2048, 0, 128), [255, 0, 0, 255]);
+        for x in 0..10 {
+            assert!(texel(top, 2048, x, 128)[3] >= 200, "({x}, 128)");
+        }
+        for x in 13..160 {
+            assert_eq!(texel(top, 2048, x, 128)[3], 0, "({x}, 128)");
+        }
+        // Digit 1's mark: columns 120 to 128 of 128 scale to glyph columns 150 to
+        // 160, past its slot (190 to 340, 150 long), which ends where digit 2's
+        // starts; only the filter's bleed a few columns short of the slot's end
+        // shows. Stretched to the slot, the mark would land inside it.
+        for x in 190..340 {
+            assert!(texel(top, 2048, x, 128)[3] <= 32, "({x}, 128)");
+        }
     }
 
     #[test]
