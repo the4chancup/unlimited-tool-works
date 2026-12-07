@@ -185,8 +185,9 @@ pub fn needs_conversion(bundle: &NativeModelBundle, target: PesVersion) -> bool 
                     return true;
                 };
                 // The source pose is the inline inverse bind matrix, inverted; a singular
-                // one counts as needing conversion. The delta is `table · bind` — the
-                // pose's own inverse is the stored matrix — so one inversion serves both.
+                // one counts as needing conversion. The delta is the table pose times the
+                // stored inverse bind matrix — the pose's own inverse — so one inversion
+                // serves both.
                 if Affine(bone.matrix).inverse().is_none() {
                     return true;
                 }

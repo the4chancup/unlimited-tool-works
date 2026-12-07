@@ -1,7 +1,7 @@
 //! The fold table: when a target version lacks a bone the model uses, the bone that takes its
 //! weight. One table for every version; an entry whose target the version also lacks is followed
-//! as a chain. Sources: the 19to16 converter's and the model simplifier's `missingBones` tables
-//! verbatim, then name-based entries for the bones only one version family has (PES15's
+//! as a chain. The first entries are a `missingBones` table carried over verbatim; the
+//! name-based entries cover the bones only one version family has (PES15's
 //! `dsk_belly`/`dsk_chest`/`dsk_upperarm_{b,m,t}`, PES19's `dsk_pos_*` helpers, PES21's sleeves,
 //! underarm, hem fakes, kneeback, thighmain, sternum). The name-based entries are judgment, not
 //! game-verified. Bones absent here (`dsk_back`, `pos_arm_target_*`) fall back to the nearest

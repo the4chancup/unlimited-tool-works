@@ -48,7 +48,7 @@ fn sampler_settings(sampler: &mtl::Sampler) -> SamplerSettings {
     }
 }
 
-/// `[x, y, z]` rows widened with `w = 1.0` (the 16→21 converter's convention).
+/// `[x, y, z]` rows widened with `w = 1.0`.
 fn widen(rows: &[[f32; 3]]) -> Vec<[f32; 4]> {
     rows.iter().map(|&[x, y, z]| [x, y, z, 1.0]).collect()
 }
@@ -74,7 +74,7 @@ pub fn model_to_ir(model: &Model, mtl: &mtl::MaterialSet) -> Result<Imported, Co
     let mut findings = Vec::new();
 
     // Each bone's render parent resolved to a bone index; a parent the model does not
-    // carry leaves the bone a root (no climbing, as the legacy converters did).
+    // carry leaves the bone a root.
     let render_parents: Vec<Option<usize>> = model
         .bones
         .iter()
