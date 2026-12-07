@@ -28,10 +28,9 @@ pub fn encode(model: &mut Model) -> Result<(), FmdlError> {
     let mut old_to_new = Vec::with_capacity(old_meshes.len());
     let mut duplicates: HashMap<usize, usize> = HashMap::new();
     let mut antiblur_materials: HashMap<usize, usize> = HashMap::new();
-    for (index, mesh) in old_meshes.iter().enumerate() {
+    for (index, mesh) in old_meshes.into_iter().enumerate() {
         old_to_new.push(meshes.len());
-        meshes.push(mesh.clone());
-        if mesh.has_antiblur_meshes && !mesh.is_antiblur_mesh {
+        let duplicate = if mesh.has_antiblur_meshes && !mesh.is_antiblur_mesh {
             let material = *antiblur_materials.entry(mesh.material).or_insert_with(|| {
                 let index = model.materials.len();
                 model
@@ -45,6 +44,12 @@ pub fn encode(model: &mut Model) -> Result<(), FmdlError> {
             duplicate.shadow_flags = 1;
             duplicate.has_antiblur_meshes = false;
             duplicate.is_antiblur_mesh = true;
+            Some(duplicate)
+        } else {
+            None
+        };
+        meshes.push(mesh);
+        if let Some(duplicate) = duplicate {
             duplicates.insert(index, meshes.len());
             meshes.push(duplicate);
         }
@@ -70,15 +75,16 @@ pub fn encode(model: &mut Model) -> Result<(), FmdlError> {
 /// `Model::validate` names) is an error, never a panic.
 pub fn decode(model: &mut Model) -> Result<(), FmdlError> {
     model.validate()?;
-    let mut kept = Vec::with_capacity(model.meshes.len());
-    let mut old_to_new = vec![usize::MAX; model.meshes.len()];
+    let old_meshes = std::mem::take(&mut model.meshes);
+    let mut kept = Vec::with_capacity(old_meshes.len());
+    let mut old_to_new = vec![usize::MAX; old_meshes.len()];
     let mut removable = vec![false; model.materials.len()];
-    for (index, mesh) in model.meshes.iter().enumerate() {
+    for (index, mesh) in old_meshes.into_iter().enumerate() {
         if mesh.is_antiblur_mesh {
             removable[mesh.material] = true;
         } else {
             old_to_new[index] = kept.len();
-            kept.push(mesh.clone());
+            kept.push(mesh);
         }
     }
     // A material still used by a surviving mesh is not removable.
@@ -109,20 +115,21 @@ pub fn decode(model: &mut Model) -> Result<(), FmdlError> {
     // A split duplicate emptied its whole split-mesh group: drop every
     // `split_mesh_group` left with no meshes and no children, remap the
     // survivors' parents, and let the mesh-splitting flag follow.
-    let has_children = |index: usize| {
-        model
-            .mesh_groups
-            .iter()
-            .any(|group| group.parent == Some(index))
-    };
-    let mut group_map = vec![usize::MAX; model.mesh_groups.len()];
-    let mut groups = Vec::with_capacity(model.mesh_groups.len());
-    for (index, group) in model.mesh_groups.iter().enumerate() {
-        if group.split_mesh_group && group.meshes.is_empty() && !has_children(index) {
+    let mut has_children = vec![false; model.mesh_groups.len()];
+    for group in &model.mesh_groups {
+        if let Some(parent) = group.parent {
+            has_children[parent] = true;
+        }
+    }
+    let old_groups = std::mem::take(&mut model.mesh_groups);
+    let mut group_map = vec![usize::MAX; old_groups.len()];
+    let mut groups = Vec::with_capacity(old_groups.len());
+    for (index, group) in old_groups.into_iter().enumerate() {
+        if group.split_mesh_group && group.meshes.is_empty() && !has_children[index] {
             continue;
         }
         group_map[index] = groups.len();
-        groups.push(group.clone());
+        groups.push(group);
     }
     for group in &mut groups {
         if let Some(parent) = group.parent {
@@ -200,8 +207,8 @@ fn antiblur_material(source: &MaterialInstance) -> MaterialInstance {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::format::FmdlFile;
-    use crate::model::{Bone, BoundingBox};
+    use crate::format::{FmdlFile, MeshVertices};
+    use crate::model::{Bone, BoundingBox, Extensions, Mesh, MeshGroup};
 
     const ORAL: &[u8] = include_bytes!("../../tests/fixtures/addon_oral.fmdl");
     const AU_LOW: &[u8] = include_bytes!("../../tests/fixtures/konami_au_Low_parts.fmdl");
@@ -551,5 +558,100 @@ mod tests {
         let file = model.to_file().unwrap();
         let mut again = Model::from_file(&FmdlFile::read(&file.write()).unwrap()).unwrap();
         crate::ops::split::decode(&mut again).unwrap();
+    }
+
+    /// A mesh with no vertices on material `material`, flagged
+    /// `is_antiblur_mesh` when `antiblur`.
+    fn bare_mesh(material: usize, antiblur: bool) -> Mesh {
+        Mesh {
+            vertices: MeshVertices::default(),
+            faces: Vec::new(),
+            bone_group: Vec::new(),
+            material,
+            alpha_flags: 0,
+            shadow_flags: 0,
+            has_antiblur_meshes: false,
+            is_antiblur_mesh: antiblur,
+            custom_bounding_box: None,
+        }
+    }
+
+    fn material(name: &str) -> MaterialInstance {
+        MaterialInstance {
+            name: name.to_owned(),
+            shader: "shader".to_owned(),
+            technique: "technique".to_owned(),
+            textures: Vec::new(),
+            parameters: Vec::new(),
+        }
+    }
+
+    fn group(name: &str, parent: Option<usize>, meshes: Vec<usize>, split: bool) -> MeshGroup {
+        MeshGroup {
+            name: name.to_owned(),
+            parent,
+            meshes,
+            bounding_box: None,
+            visible: true,
+            split_mesh_group: split,
+        }
+    }
+
+    // An emptied split-mesh group ahead of a surviving parent group
+    // shifts the survivors' indices: the child's parent must be
+    // remapped, not left pointing at its old slot.
+    #[test]
+    fn decode_remaps_a_childs_parent_past_a_dropped_group() {
+        let mut model = Model {
+            bones: Vec::new(),
+            materials: vec![material("a"), material("b")],
+            meshes: vec![bare_mesh(0, false), bare_mesh(1, true), bare_mesh(0, false)],
+            mesh_groups: vec![
+                group("split-mesh", Some(1), vec![1], true),
+                group("parent", None, vec![0], false),
+                group("child", Some(1), vec![2], false),
+            ],
+            extensions: Extensions {
+                mesh_splitting: true,
+                antiblur: true,
+                ..Extensions::default()
+            },
+            bone_matrices: None,
+        };
+        decode(&mut model).unwrap();
+
+        assert_eq!(model.meshes.len(), 2);
+        assert_eq!(model.mesh_groups.len(), 2);
+        assert_eq!(model.mesh_groups[0].name, "parent");
+        assert_eq!(model.mesh_groups[0].meshes, vec![0]);
+        assert_eq!(model.mesh_groups[1].name, "child");
+        assert_eq!(model.mesh_groups[1].parent, Some(0));
+        assert_eq!(model.mesh_groups[1].meshes, vec![1]);
+    }
+
+    // When the emptied split-mesh group was the last one, no
+    // `split_mesh_group` survives and the flag must clear.
+    #[test]
+    fn decode_clears_mesh_splitting_with_the_last_split_group() {
+        let mut model = Model {
+            bones: Vec::new(),
+            materials: vec![material("a"), material("b")],
+            meshes: vec![bare_mesh(0, false), bare_mesh(1, true)],
+            mesh_groups: vec![
+                group("parent", None, vec![0], false),
+                group("split-mesh", Some(0), vec![1], true),
+            ],
+            extensions: Extensions {
+                mesh_splitting: true,
+                antiblur: true,
+                ..Extensions::default()
+            },
+            bone_matrices: None,
+        };
+        decode(&mut model).unwrap();
+
+        assert_eq!(model.mesh_groups.len(), 1);
+        assert!(!model.extensions.mesh_splitting);
+        assert!(!model.extensions.antiblur);
     }
 }

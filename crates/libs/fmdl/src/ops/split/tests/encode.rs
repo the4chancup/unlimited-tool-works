@@ -112,9 +112,9 @@ fn a_referenced_vertex_past_u16_reorders_the_combine() {
     for index in 0..LOOSE_FILL {
         push(&mut vertices, [index as f32 + 60001.0, 0.0, 0.0]);
     }
-    // Face-referenced vertices carry two weight patterns on the same
-    // bone, so a dropped weight permute in `combine` misaligns them;
-    // the loose sets keep one pattern so equipresence still merges.
+    // Face-referenced vertices carry two weight patterns, so a dropped
+    // weight permute in `combine` misaligns them; the loose sets keep
+    // one pattern so equipresence still merges.
     for (offset, weights) in vertices
         .bone_weights
         .as_mut()
@@ -130,6 +130,12 @@ fn a_referenced_vertex_past_u16_reorders_the_combine() {
             [200, 55, 0, 0]
         };
     }
+    // The three face-referenced vertices carry different bone indices,
+    // so a dropped bone-index permute in `combine` misaligns them too.
+    let indices = vertices.bone_indices.as_mut().unwrap();
+    indices[target] = [0, 0, 0, 0];
+    indices[target + 1] = [1, 0, 0, 0];
+    indices[target + 2] = [0, 1, 0, 0];
     let mut faces: Vec<[u16; 3]> = (0..FILLERS)
         .map(|face| {
             let first = LOOSE_BEFORE + 3 * face;
@@ -140,7 +146,7 @@ fn a_referenced_vertex_past_u16_reorders_the_combine() {
     let mesh = Mesh {
         vertices,
         faces,
-        bone_group: vec![0],
+        bone_group: vec![0, 1],
         material: 0,
         alpha_flags: 0,
         shadow_flags: 0,
@@ -148,7 +154,7 @@ fn a_referenced_vertex_past_u16_reorders_the_combine() {
         is_antiblur_mesh: false,
         custom_bounding_box: None,
     };
-    check_round_trip(grid_model(mesh.clone(), 1), mesh);
+    check_round_trip(grid_model(mesh.clone(), 2), mesh);
 }
 
 #[test]
