@@ -214,24 +214,39 @@ mod tests {
     use crate::materials::FoxMaterial;
     use crate::skeletons::{Skeleton, retarget::bone_moved, skeletons};
 
-    /// The four bones the hand-split model is authored on: the left arm chain at `version`'s
-    /// `body` poses and `skh_index_mcp_l` at `hand_l`'s.
-    fn test_bones(version: PesVersion) -> Vec<Bone> {
+    /// The arm `test_bones` builds: the `_l`/`_r` suffix and the `hand_l`/`hand_r`
+    /// table the finger bone takes its pose from.
+    #[derive(Clone, Copy)]
+    enum Arm {
+        Left,
+        Right,
+    }
+
+    /// The four bones the hand-split model is authored on for `arm`: the arm chain at
+    /// `version`'s `body` poses and `skh_index_mcp_*` at that hand's.
+    fn test_bones(version: PesVersion, arm: Arm) -> Vec<Bone> {
         let tables = skeletons(version);
+        let (suffix, hand) = match arm {
+            Arm::Left => ("_l", &tables.hand_l),
+            Arm::Right => ("_r", &tables.hand_r),
+        };
         [
-            ("sk_upperarm_l", &tables.body),
-            ("sk_forearm_l", &tables.body),
-            ("sk_hand_l", &tables.body),
-            ("skh_index_mcp_l", &tables.hand_l),
+            ("sk_upperarm", &tables.body),
+            ("sk_forearm", &tables.body),
+            ("sk_hand", &tables.body),
+            ("skh_index_mcp", hand),
         ]
         .into_iter()
-        .map(|(name, table)| Bone {
-            name: name.to_owned(),
-            parent: None,
-            matrix: pose_of(table, name),
-            global_position: None,
-            local_position: None,
-            bounding_box: None,
+        .map(|(name, table)| {
+            let name = format!("{name}{suffix}");
+            Bone {
+                name: name.clone(),
+                parent: None,
+                matrix: pose_of(table, &name),
+                global_position: None,
+                local_position: None,
+                bounding_box: None,
+            }
         })
         .collect()
     }
@@ -356,7 +371,7 @@ mod tests {
     /// through FMDL, a Fox one (T2).
     fn authored(format: SourceFormat) -> CanonicalModel {
         model(
-            test_bones(PesVersion::Pes15),
+            test_bones(PesVersion::Pes15, Arm::Left),
             vec![split_mesh(0)],
             vec![material("body_mat")],
             format,
@@ -517,7 +532,7 @@ mod tests {
             1,
         );
         model(
-            test_bones(PesVersion::Pes15),
+            test_bones(PesVersion::Pes15, Arm::Left),
             vec![body_only, glove_only, shared],
             vec![
                 material("body_mat"),
@@ -581,7 +596,7 @@ mod tests {
     /// drops the bones no part weights, so the glove's list renumbers it: part index 3
     /// for the source's 4.
     fn folded_bone_model() -> CanonicalModel {
-        let mut bones = test_bones(PesVersion::Pes15);
+        let mut bones = test_bones(PesVersion::Pes15, Arm::Left);
         bones.push(Bone {
             name: "dsk_pos_1_wrist_l".to_owned(),
             parent: None,
@@ -655,7 +670,7 @@ mod tests {
             1,
         );
         model(
-            test_bones(PesVersion::Pes15),
+            test_bones(PesVersion::Pes15, Arm::Left),
             vec![body, glove],
             vec![
                 material("body_mat"),
@@ -708,7 +723,7 @@ mod tests {
         // needs converting; its `.mtl` shader `Skin` makes the import report
         // `material_family_approximated`, which a part kept as it is never reported.
         let mut ir = authored(SourceFormat::PreFox);
-        ir.bones = test_bones(PesVersion::Pes17);
+        ir.bones = test_bones(PesVersion::Pes17, Arm::Left);
         let mut exported = ir_to_model(&ir).unwrap();
         exported.mtl.materials[0].shader = "Skin".to_owned();
         let bundle = NativeModelBundle::PreFox {
@@ -725,7 +740,7 @@ mod tests {
     /// vertex also `dsk_elbow_l`, so the body moves two bones and `glove_l` one.
     fn moved_parts_model(version: PesVersion) -> CanonicalModel {
         let tables = skeletons(version);
-        let mut bones = test_bones(version);
+        let mut bones = test_bones(version, Arm::Left);
         bones.push(Bone {
             name: "dsk_elbow_l".to_owned(),
             parent: None,
@@ -773,28 +788,6 @@ mod tests {
         assert_eq!(retargeted, ["3"]);
     }
 
-    /// `test_bones` mirrored to the right arm: the same four bones `_r`, the finger
-    /// bone at `hand_r`'s pose.
-    fn test_bones_r(version: PesVersion) -> Vec<Bone> {
-        let tables = skeletons(version);
-        [
-            ("sk_upperarm_r", &tables.body),
-            ("sk_forearm_r", &tables.body),
-            ("sk_hand_r", &tables.body),
-            ("skh_index_mcp_r", &tables.hand_r),
-        ]
-        .into_iter()
-        .map(|(name, table)| Bone {
-            name: name.to_owned(),
-            parent: None,
-            matrix: pose_of(table, name),
-            global_position: None,
-            local_position: None,
-            bounding_box: None,
-        })
-        .collect()
-    }
-
     /// The split model on the right arm: `split_mesh`'s weights land on the `_r`
     /// bones, so the split makes a `glove_r` with meshes — the part the right
     /// glove's `!meshes.is_empty()` filter must keep.
@@ -802,7 +795,7 @@ mod tests {
     fn a_right_glove_with_meshes_is_kept() {
         premise();
         let ir = model(
-            test_bones_r(PesVersion::Pes15),
+            test_bones(PesVersion::Pes15, Arm::Right),
             vec![split_mesh(0)],
             vec![material("body_mat")],
             SourceFormat::PreFox,

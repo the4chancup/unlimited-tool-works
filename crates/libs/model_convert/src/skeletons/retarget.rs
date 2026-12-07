@@ -1,6 +1,7 @@
-//! Skeleton retargeting: conforming an IR model to another PES version's skeleton. Bones the
-//! target lacks fold onto the bones that take their weight; every surviving standard bone
-//! re-binds from its source pose to the target's (the `Dᵢ = B_target · B_source⁻¹` blend per
+//! Skeleton retargeting: conforming an IR model to another PES version's skeleton. A
+//! standard bone the target lacks folds onto the bone that takes its weight when a vertex
+//! weights it, and is dropped when nothing does; every surviving standard bone re-binds
+//! from its source pose to the target's (the `Dᵢ = B_target · B_source⁻¹` blend per
 //! vertex). A same-version retarget is a no-op by construction.
 
 use pes_version::PesVersion;
@@ -44,11 +45,12 @@ fn normalized(v: [f32; 3]) -> Option<[f32; 3]> {
     (len > 0.0).then(|| [v[0] / len, v[1] / len, v[2] / len])
 }
 
-/// Conforms `ir` to `target`'s skeleton: folds standard bones the target lacks onto the
-/// bones that take their weight, then re-binds every surviving standard bone from its
-/// source pose (`Bone.matrix`) to the target's. Custom bones and a face's `skf_*` bones pass
-/// through with their own matrices. Takes the model by value, so an error can never leave a
-/// half-retargeted model behind; returns it with the losses.
+/// Conforms `ir` to `target`'s skeleton: folds each standard bone the target lacks
+/// onto the bone that takes its weight (an unweighted one is dropped), then re-binds
+/// every surviving standard bone from its source pose (`Bone.matrix`) to the target's.
+/// Custom bones and a face's `skf_*` bones pass through with their own matrices. Takes
+/// the model by value, so an error can never leave a half-retargeted model behind;
+/// returns it with the losses.
 pub fn retarget(
     mut ir: CanonicalModel,
     target: PesVersion,
@@ -192,6 +194,10 @@ pub fn retarget(
         }
     }
     if moved > 0 {
+        // A re-posed vertex can sit on an unmoved bone's box too: every bone
+        // positively weighting a moved vertex loses its cached box, which the
+        // FMDL export then recomputes.
+        let mut stale_boxes = vec![false; ir.bones.len()];
         for mesh in &mut ir.meshes {
             let (Some(indices), Some(weights)) =
                 (&mesh.vertices.bone_indices, &mesh.vertices.bone_weights)
@@ -213,6 +219,11 @@ pub fn retarget(
                 }
                 if !any_moved {
                     continue;
+                }
+                for (slot, &entry) in row.iter().enumerate() {
+                    if ws[slot] > 0.0 {
+                        stale_boxes[mesh.bone_group[usize::from(entry)]] = true;
+                    }
                 }
                 // The stored weights may not sum to 1 (validation only bounds them);
                 // divide the blend by their sum so a part-weighted vertex still
@@ -271,6 +282,11 @@ pub fn retarget(
                         bitangents[vertex] = blended;
                     }
                 }
+            }
+        }
+        for (index, stale) in stale_boxes.iter().enumerate() {
+            if *stale {
+                ir.bones[index].bounding_box = None;
             }
         }
         findings.push(Finding {
@@ -865,6 +881,51 @@ mod tests {
         assert_eq!(t[3], -1.0);
         let b = vertices.bitangents.as_ref().expect("bitangents")[0];
         assert_close(b, want_bitangent);
+    }
+
+    #[test]
+    fn a_reposed_vertex_drops_every_box_it_weights() {
+        // sk_belly carries the moved pose; sk_chest and sk_neck keep the table
+        // pose. The belly vertex blends belly and chest half and half, so it
+        // moves and both bones' cached boxes go stale; sk_neck's only vertex
+        // weights it alone and stays put, so its box survives.
+        let tables = skeletons(PesVersion::Pes15);
+        let target = tables.body.bone("sk_belly").expect("sk_belly").matrix;
+        let source = Affine::from_rotation_translation(
+            [[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]],
+            target.translation(),
+        )
+        .multiply(&target);
+        let mut ir = ir_with_bones(&["sk_belly", "sk_chest", "sk_neck"], PesVersion::Pes15);
+        let index = |name: &str| {
+            ir.bones
+                .iter()
+                .position(|bone| bone.name == name)
+                .expect(name)
+        };
+        let (belly, chest) = (index("sk_belly"), index("sk_chest"));
+        ir.bones[belly].matrix = source;
+        for bone in &mut ir.bones {
+            bone.bounding_box = Some(crate::ir::BoundingBox {
+                min: [0.0; 4],
+                max: [1.0; 4],
+            });
+        }
+        let mesh = &mut ir.meshes[0];
+        mesh.vertices.bone_indices.as_mut().expect("indices")[belly] =
+            [belly as u8, chest as u8, 0, 0];
+        mesh.vertices.bone_weights.as_mut().expect("weights")[belly] = [0.5, 0.5, 0.0, 0.0];
+        let (ir, _) = retarget(ir, PesVersion::Pes15).expect("retarget");
+        let bounding_box = |name: &str| {
+            ir.bones
+                .iter()
+                .find(|bone| bone.name == name)
+                .expect(name)
+                .bounding_box
+        };
+        assert!(bounding_box("sk_belly").is_none());
+        assert!(bounding_box("sk_chest").is_none());
+        assert!(bounding_box("sk_neck").is_some());
     }
 
     #[test]
