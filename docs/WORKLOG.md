@@ -18,7 +18,9 @@ built. The maintainer's roadmap
 traced again at a phase's converge. A step being worked on is marked `[~]`, and the
 timeline draws it on its "now" line. Every code the lead names to the maintainer (a step, a
 slice, a review round) is an item here under that ID from the moment it is first named, `[~]`
-while it runs, so a maintainer who meets it in a report finds it on that line.
+while it runs, so a maintainer who meets it in a report finds it on that line. An item turned
+`[~]` is named by its code in "Now" below in the same commit: the script refuses a commit that
+leaves it out.
 
 ---
 
@@ -74,13 +76,15 @@ One line per piece of work in flight; the items below hold the detail.
   passed. `model_convert`'s other fixes (`mofixc2`) are merged; their SWE-2.1 round (`S1mofixc2`) found a stale
   bone box after a retarget, whose fixes (`mofixc2r1`) are merged; their SWE-2.1 round (`S2mofixc2`) ended the subloop, its small fixes
   (`mofixc2r2`) merged. Neon's second round over the core (`moF2`) is ruled (12 accepted, none on a real input),
-  which ends its loop; its fixes (`mofixc3`) are under way: the moves (`mofixc3a`) merged, the edits (`mofixc3b`) running. The checkpoint after
+  which ends its loop; its fixes (`mofixc3`) are under way: the moves (`mofixc3a`) merged, the edits (`mofixc3b`) in the lead's review. The checkpoint after
   the merged fixes (`mcheck3`) passed; the checkpoint after `mofixc2` (`mcheck2`) passed. The pass's next parts are ruled: the Export upgrader
-  (`upgrader`), mapped and its old exports counted, in four group rounds (`uA` to `uD`), whose fixes (`upfixa`,
-  `upfixb`) are next, then second rounds over the frame and the players (`uA2`, `uB2`); and the self-updater
-  (`N1updater`), whose fixes (`updfix`) end its loop. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
+  (`upgrader`), mapped and its old exports counted, in four group rounds (`uA` to `uD`), whose fixes are under way:
+  the moves their tests need (`upmove`) running, then the fixes (`upfixa`, `upfixb`), then second rounds over the
+  frame and the players (`uA2`, `uB2`); and the self-updater (`N1updater`), whose fixes (`updfix`, running) end its
+  loop. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
-  its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. Questions went to the maintainer on
+  its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. A commit that turns an item `[~]` without naming
+  it in this block is now refused (`NOWSYNC`), its SWE-2.1 round next. Questions went to the maintainer on
   `sfF`'s squad file onto another team, a side event's bins and a disabled referees export.
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): PES 2018
   imported one on 2026-12-07, its squad showing the file's renamed player. PES 2020's run could not import:
@@ -2835,14 +2839,17 @@ and no phase closes with one outstanding.
 - [ ] **P65** a warning at an Astra round's launch when the installed Codex CLI or the configured Astra model is
   older than what is out (the Astra rounds ran on GPT-6 Astra after GPT-6.2 had shipped, since the old CLI was never
   offered the newer model): a tooling change, so it waits on the maintainer's ruling on `proposals.html#p65`
-- [ ] **NOWSYNC** 2026-12-07 (a failure that reached the maintainer's roadmap): the worklog's "### Now" block falls out
-  of step with the items' states. The overseer flagged it four times in one night (01:05, 01:55, 02:45, 03:35), each
-  fixed by hand and back within the hour: an item opened `[~]` or closed `[x]` while the Now line about it stayed as
-  it was, so the roadmap's "now" line, drawn from that block, showed the maintainer stale work. Cause: the rule that
-  each state edit fixes its Now line in the same edit is kept from memory, and a run of quick item edits (a map, a
-  census, rounds launched) outpaces it. Control, to make: `commit.py` refuses a commit whose `WORKLOG.md` diff turns
-  an item `[~]` whose code the Now block does not name, the refusal naming the codes; its test, a wrong version seen
-  red, the script tests on Linux, and its one SWE-2.1 round (a script)
+- [~] **NOWSYNC** 2026-12-07 (a failure that cost the lead's time): the worklog's "### Now" block, the summary read
+  before the items, falls out of step with the items' states. The overseer flagged it four times in one night
+  (01:05, 01:55, 02:45, 03:35), each fixed by hand and back within the hour: an item opened `[~]` or closed `[x]`
+  while the Now line about it stayed as it was. (The roadmap's "now" line is drawn from the `[~]` items, not from
+  that block; `docs/LEAD.md` said otherwise, now corrected.) Cause: the rule that each state edit fixes its Now line
+  in the same edit is kept from memory, and a run of quick item edits (a map, a census, rounds launched) outpaces it.
+  The control: `scripts/pages/roadmap.py`, which `commit.py` runs on every worklog commit, refuses a worklog that
+  turns an item `[~]` (against HEAD's) whose code the Now block does not name, the problem naming the item's line;
+  items already `[~]` at HEAD are left alone (twelve were unnamed when it was made). Written by the lead: six wrong
+  versions red on a copy (`.tmp/lead/perturb_nowsync.log`). Owed: the Linux run, the commit, and its one SWE-2.1
+  round (a script)
 - [ ] **FACTORY** a project-agnostic home for the development method (the procedure, the
   gates, the review rounds, the maintainer pages, the mutation driver's lanes), so this
   project and another of the maintainer's stop drifting apart. Named Bonsai; decided with
@@ -9123,8 +9130,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             names), the module's visibility and the texts (the three named and three more comments that name a
             legacy converter): SWE-2 Flash, ran 2026-12-07 on `sk/mofixc3b` at `4e8d5a348` (brief
             `.tmp/mofixc3b.md`, log `.tmp/mofixc3b.run.log`, report `.tmp/mofixc3b.notes.md` there) and ended
-            (exit 0, no suppression reported). Next: the lead's review of its diff (14 files, about 330 lines), then
-            the SWE-2.1 subloop over both slices
+            (exit 0, no suppression reported). The lead's review read the whole diff: the retarget's clear indexes
+            the bone list after its rebuild, each test's red run is pasted, the shader and sampler names are the
+            ones the crate's other tests use; the lead reworded one vague comment (`pes_model/export.rs`, the
+            encoders' order, and its stale `fmdl.rs` pointer) and restored a test comment the slice had broken
+            (`hand_split/tests/split.rs`). Next: the lead's rerun of the tests, clippy, fmt and `just bindings` once a
+            cargo slot frees (message `.tmp/lead/msg_mofixc3b.txt`, gated), commit, merge
+          - [ ] **S1mofixc3** the SWE-2.1 round over both slices, after `mofixc3b` merges: brief
+            `.tmp/lead/s1mofixc3.md` (its `MOFIXC3B_MERGE` filled in), run in `4cc-studio-temp/review_models` moved
+            to the merge, with `.tmp/mofixc3b.diff`, `mofixc3b.md`, `mofixc3b.notes.md` and `rulings_models.md`
+            copied in
     - [x] **mcheck3** the checkpoint after `mofixc2r1`, `mofixc2r2` and `sfg2fix`: `just pipeline --remote` at
       `fd6d2481d` (log `.tmp/pipeline_fd6d2481.log`): passed the checkpoint and the Linux gates on the VPS,
       2026-12-07
@@ -9179,6 +9194,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [x] **upcensus** the census of the old exports on this PC by those variants (`.tmp/lead/up_census.py`, log
         `up_census.log` beside it), 2026-12-07: 266 old exports in members' and cup folders and 55 in the
         community's tools (a `.7z` counted by its listing only); its counts are in each group brief's Settled
+      - [ ] **upchecks** the real-input checks the rulings rest on (Notes opening with a byte-order mark, kit-token
+        folders and the names that clash in them, the token folders inside archives, the Studio names tokens
+        respell to, a `.dds` beside a `.ftex`), run on 2026-12-07 as six one-off scripts in `.tmp/lead/` beside
+        `up_census.py`: folded into the census kit (`scripts/census/`, `just census-index`) as one recipe with its
+        test, so the maintainer can rerun what a ruling rests on, before `uA2` and `uB2` are briefed, whose Settled
+        sections cite these checks (the overseer's note of 2026-12-07; the rule that a command reached for twice
+        becomes a recipe)
       - [~] the four group rounds, all four run 2026-12-07 on Neon (brief `.tmp/<group>.md`, findings
         `.tmp/<group>.findings.md`, log `.tmp/<group>.run.log` in the worktree; the census counts in each brief's
         Settled), each over `src/` files with their `tests/cli/` files and the spec's steps
@@ -9190,21 +9212,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `messages`; tests `cli`, `input`, `loose`, `report`, `roots`, `common`, `upgraded_golden` (about 295 KB);
           steps 1, 2, 6, 10, 11, "CLI", "Message catalog"; focus `14241e1d`, `8ac5658c`, `6268280c`. Round `N1uA`
           ruled: 6 of 11 accepted, one on a real input (a refused run printing a finding), so the loop goes on
-          - [ ] **uA2** [after upfixa] Neon's second round over the frame; its brief carries the rulings' real-input
+          - [ ] **uA2** [after upfixa, upchecks] Neon's second round over the frame; its brief carries the rulings' real-input
             checks under Settled and "a variant the census counts at zero is no real input"
         - [~] **uB** players and referees: `players`, `referees`, `face_xml`, `far`, `model_names`; tests
           `players`, `referees` (about 280 KB); steps 3, 4, 9, 12; focus `2b028e34`'s pairing. Round `N1uB` ruled: 6 of
           9 accepted, one on a real export (uB-3), so the loop goes on
-          - [ ] **uB2** [after upfixa] Neon's second round over players and referees, briefed as `uA2`
+          - [ ] **uB2** [after upfixa, upchecks] Neon's second round over players and referees, briefed as `uA2`
         - [x] **uC** kits and settings: `kits`, `kit_magic`, `settings`; tests `kits`, `settings` (about 180 KB);
           steps 5, 8; focus `975e68a7`. Round `N1uC` ruled: 4 of 9 accepted, none on a real input: its loop ends
         - [x] **uD** carried folders and materials: `carried`, `materials/`, `texture_pairs`; test `carried`
           (about 190 KB); step 7; focus `2b028e34`'s `.dds` beside a `.ftex`, `975e68a7`'s `materials` part. Round
           `N1uD` ruled: 6 of 16 accepted, none on a real input: its loop ends
-      - [ ] **upmove** the three files the fixes add tests to, past the split line (`players.rs`, `kits.rs`,
-        `materials/tests.rs`), split as pure moves first, as `mofixc3a`: SWE-2 Flash in `4cc-studio-temp/sk_upfix` on
-        `sk/upmove` at `4e8d5a348` (brief `.tmp/upmove.md` there), launched once a cargo slot is free; `upfixa` and
-        `upfixb` branch from its merge
+      - [~] **upmove** the three files the fixes add tests to, past the split line (`players.rs`, `kits.rs`,
+        `materials/tests.rs`), split as pure moves first, as `mofixc3a`: SWE-2 Flash, running since 2026-12-07 in
+        `4cc-studio-temp/sk_upfix` on `sk/upmove` at `4e8d5a348` (brief `.tmp/upmove.md`, log `.tmp/upmove.run.log`
+        there); `upfixa` and `upfixb` branch from its merge
       - [ ] **upfixa** the frame's and the players' fixes (uA-3, uA-4, uA-6, uA-8, uA-9, uA-10, uB-1, uB-2, uB-3,
         uB-5, uB-8, uB-9; `test_support::data_dir` and `kind_state`'s duplicate set removed in passing), each with a
         test seen red, one slice with a SWE-2.1 subloop; owns `upgrade/`, `messages.rs`, `test_support.rs`, `help/`,
