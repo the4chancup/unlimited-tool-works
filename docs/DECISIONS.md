@@ -21522,3 +21522,13 @@ Why: the census found 34 distinct configs with a zero winter collar, nine in the
 zero collar. A finding on a value the games ship breaks "validation flags only what is known to be wrong"; a zero
 collar meets only a value typed by hand, where reporting it would add a row for no real export.
 Plan: `kit_config_editor.md` "The format", the validation list; `team_compiler/pipeline.md` "Kit configs".
+
+## 2026-12-07 — gates — every commit touching a crate fails a command-line test that cites no scenario
+Decision (the lead, as the control for a review concern): the acceptance gate's `report` mode, which `commit.py` runs
+on every commit changing a crate's `.rs` file and `just gates` runs at each checkpoint, fails a test under a tool's
+`tests/cli/` that has no scenario ID alone on a comment line above it. Before, only `strict`, at converge, failed it.
+A scenario named in a sentence counts as no citation. Proposals card P66, which asked for this, is withdrawn.
+Why: three new Export upgrader tests reached a commit citing no scenario, and only a review round found them, which
+cost a fix commit. A concern in a crate's tests is owed its control, so this is not a proposal to wait on. No command-line
+test lacks a citation today, so the check refuses nothing already written.
+Plan: no plan edit needed: `CONTRIBUTING.md` "Testing" lists what every mode of the gate fails on, and gains the case.

@@ -15,12 +15,12 @@ of the comment block above a `#[test]` that starts with IDs and a colon (`// TC-
 a citation the scan would miss), a manual
 check for a scenario not marked `manual`, an ID defined twice (an archived ID reused live
 included), a line in an Acceptance section that starts with an ID but is not a scenario, a range
-that does not run forward, an archive line that is not a withdrawn scenario, and a withdrawn line
-both in its spec and archived. `report` (in `just gates`) lists unproven
-scenarios, and the tests of a tool's CLI suite (`crates/tools/<tool>/tests/cli/`) that cite no
-scenario, without failing, since an open phase's scenarios precede their tests; `strict` (at
-converge) also fails on every unproven scenario and every uncited CLI test (unit tests cite
-none: they check internals, which no scenario describes). Because Acceptance sections are written just in
+that does not run forward, an archive line that is not a withdrawn scenario, a withdrawn line
+both in its spec and archived, and a test of a tool's CLI suite (`crates/tools/<tool>/tests/cli/`)
+that cites no scenario (unit tests cite none: they check internals, which no scenario
+describes). `report` (in `just gates`) lists unproven scenarios without failing, since an open
+phase's scenarios precede their tests; `strict` (at converge) also fails on every unproven
+scenario. Because Acceptance sections are written just in
 time, every scenario in the plans and the spec at a converge belongs to the closing phase or an earlier one,
 so strict checks them all.
 """
@@ -223,7 +223,7 @@ def unproven(scan: Scan) -> list[str]:
 
 
 def fails(scan: Scan, strict: bool) -> bool:
-    return bool(scan.problems) or (strict and bool(unproven(scan) or scan.uncited))
+    return bool(scan.problems or scan.uncited) or (strict and bool(unproven(scan)))
 
 
 def relative(path: Path) -> str:

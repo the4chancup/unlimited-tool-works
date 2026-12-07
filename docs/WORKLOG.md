@@ -81,7 +81,7 @@ One line per piece of work in flight; the items below hold the detail.
   (`upgrader`), mapped and its old exports counted, in four group rounds (`uA` to `uD`), whose fixes are under way:
   the moves their tests need (`upmove`) merged, the frame's and players' fixes (`upfixa`) and the kits' and
   materials' (`upfixb`) merged, their SWE-2.1 rounds (`S1upfixa`, `S1upfixb`) ruled, which end their loops, their fixes (`upfix2`) merged, the checks the rulings rest on made a recipe (`upchecks`, merged, its round `S1upchecks` ruled, its fixes `upchecksfix` merged), and the second rounds over the
-  frame and the players (`uA2`, `uB2`) ruled: the frame's loop ends, the players' found the merge keeping the older copy of a texture, so their fixes (`upfix3`) are merged, their SWE-2.1 round (`S1upfix3`) ruled and fixed, and Neon's third round (`uB3`) ruled, which ends the loop, its fixes (`n3ubfix`) committed; and the self-updater (`N1updater`), whose fixes (`updfix`) are merged and end its
+  frame and the players (`uA2`, `uB2`) ruled: the frame's loop ends, the players' found the merge keeping the older copy of a texture, so their fixes (`upfix3`) are merged, their SWE-2.1 round (`S1upfix3`) ruled and fixed (its control, the acceptance gate failing an uncited command-line test at every commit, `uncitedgate`, committed and owing its SWE-2.1 round), and Neon's third round (`uB3`) ruled, which ends the loop, its fixes (`n3ubfix`) committed; and the self-updater (`N1updater`), whose fixes (`updfix`) are merged and end its
   loop, their SWE-2.1 round (`S1updfix`) ruled, its fixes (`updfix2`) merged, which ends the updater's reviews. The next part, the kit configs (`gamefiles`; the Fox entity files wait for a tool that uses them), has its
   map (`gfmap`) done and its census (`gfcensus`) merged, its SWE-2.1 round (`S1gfcensus`) ruled, its fixes (`gfcensusfix`) merged, and Neon's round over `kit_config` (`N1gamefiles`) ruled: the codec moved real configs' Name Y, three decisions are applied and their fixes (`gfixa`) merged, their SWE-2.1 round (`S1gfixa`) ruled, its fixes (`gfixafix`) running, then Neon's second round (`N2gamefiles`). The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) running. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
@@ -9344,8 +9344,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             - [x] **S1upfix3** its SWE-2.1 round, ruled 2026-12-07 (`.tmp/lead/rulings_upgrader.md`): 2 of 2
               accepted, none on a real input, which ends the SWE-2.1 loop: the three new CLI tests cited no
               scenario (now EU-MDL-44, EU-MDL-45 and EU-REF-15), and two referee comments promised a winner
-              numbered copies alone do not get. Fixed by the lead with the worklog's next commit; proposals card
-              P66 asks for the gate that would have caught the first. Ran in `4cc-studio-temp/review_upfix3`
+              numbered copies alone do not get. Fixed by the lead with the worklog's next commit. Ran in
+              `4cc-studio-temp/review_upfix3`
+              - [~] **uncitedgate** the first concern's control, by the lead: the acceptance gate, which every
+                commit touching a crate's `.rs` runs, now fails a CLI test that cites no scenario (only converge
+                did before); a scenario named in prose counts as no citation. Two wrong versions red
+                (`.tmp/lead/perturb_uncited.py`), its tests green on Windows and Linux. It replaces proposals
+                card P66, withdrawn
+                - [ ] **S1uncitedgate** its one SWE-2.1 round (a gate: one round, fixes owe none)
             - [x] **uB3** Neon's third round over players and referees, the focus `upfix3` and its SWE-2.1
               round's fixes, ruled 2026-12-07 (`N3uB` in `.tmp/lead/rulings_upgrader.md`): 4 of 5 accepted, none
               on a real input (a referee clash naming a sibling from its own location, two untested branches, stale

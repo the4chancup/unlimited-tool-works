@@ -177,7 +177,7 @@ install-test-runner:
 wasm-check:
     {{python}} scripts/gates/wasm_check.py
 
-# Gate 5: the acceptance-ID scanner's own tests, then the scan (`report` fails on untrustworthy citations; `strict`, at converge, also on unproven scenarios)
+# Gate 5: the acceptance-ID scanner's own tests, then the scan (`report` fails on untrustworthy citations and uncited CLI tests; `strict`, at converge, also on unproven scenarios)
 acceptance mode="report":
     {{script_test}} scripts/gates/acceptance_test.py
     {{script_test}} scripts/gates/citation_audit_test.py

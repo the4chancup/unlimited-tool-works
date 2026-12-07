@@ -150,26 +150,6 @@ in <code>DECISIONS.md</code>.</p>
   <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
 </section>
 
-<section class="entry" id="p66">
-  <h3>P66: The acceptance gate refuses a command-line test that cites no scenario</h3>
-  <p class="from">From: a review round over the Export upgrader's fixes</p>
-  <p>The project's rules say every test of a tool's command-line suite cites a scenario, an ID
-  alone on the comment line above it. Three new upgrader tests carried a sentence naming a
-  scenario instead, or nothing; the acceptance gate read no citation in them and passed, and only
-  a review found it.</p>
-  <p><b>Adds:</b> the acceptance gate, which runs at every commit of a crate's code, refuses a test
-  under a tool's <code>tests/cli/</code> folder with no scenario ID alone on a line above it, and a
-  comment above a test that starts with an ID followed by prose (<code>// EU-PLY-09's shape</code>),
-  as it already refuses <code>// ID: prose</code>.</p>
-  <p><b>Costs:</b> one more check in the gate and its tests; any command-line test written today
-  without a citation would have to gain one (or a scenario) before the next commit of its crate.</p>
-  <div class="options">
-    <label class="opt"><input type="radio" value="accept"><b>Accept</b></label>
-    <label class="opt"><input type="radio" value="veto"><b>Veto</b></label>
-  </div>
-  <textarea class="own" placeholder="Your own ruling or a note (optional)"></textarea>
-</section>
-
 <h2>Ruled earlier</h2>
 <details>
   <summary>Each ruling's <code>DECISIONS.md</code> entry</summary>
