@@ -8,6 +8,10 @@ import collections
 import re
 import sys
 
+# Paths and file names can hold characters Windows' default code page lacks: printed to a
+# file or a pipe, the output stopped at the first one.
+sys.stdout.reconfigure(encoding="utf-8")
+
 by_class = collections.defaultdict(list)
 with open(sys.argv[1], encoding="utf-8") as handle:
     for line in handle:

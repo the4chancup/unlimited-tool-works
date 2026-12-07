@@ -16,6 +16,7 @@ import os
 import shutil
 import sqlite3
 import struct
+import sys
 import time
 import zlib
 from collections import Counter
@@ -279,4 +280,6 @@ def main():
 
 
 if __name__ == "__main__":
+    # Paths and folder names can hold characters Windows' default code page lacks.
+    sys.stdout.reconfigure(encoding="utf-8")
     main()

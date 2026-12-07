@@ -11,6 +11,10 @@ from collections import defaultdict
 
 import config
 
+# Paths and export names can hold characters Windows' default code page lacks: printed to a
+# file or a pipe, the output stopped at the first one.
+sys.stdout.reconfigure(encoding="utf-8")
+
 HERE = config.CENSUS_DIR
 a_tag, b_tag = sys.argv[1], sys.argv[2]
 
