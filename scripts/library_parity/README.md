@@ -62,9 +62,11 @@ and only from a folder or a `.zip`. It writes nothing.
     just upgrader-variants [question...]
 
 With no question it answers all. Every count is over the listed exports, not over
-every file Everything knows; `archive-token-dirs` counts archive exports only, and
-the checks that read a Note, `face.xml` or `.mtl` count a `.7z` or `.rar` export's
-as `unreadable`.
+every file Everything knows; `archive-token-dirs` counts archive exports only,
+`note-bom` counts a `.7z` or `.rar` export's Note as `unreadable`, and the
+`variants` rows that read a Note, `face.xml` or `.mtl` leave such exports out.
+Each question counts by the rule the upgrader or the Compiler applies, read from
+its crate.
 
 - `variants`: each variant of an old export the upgrader branches on (its container
   and root, its name, the Note, faces, boots and gloves folders, kit configs and
@@ -75,7 +77,8 @@ as `unreadable`.
 - `token-clash`: faces versus boots/gloves token spellings that fold to one name.
 - `archive-token-dirs`: `u0…[pg]#` directory segments inside archive exports.
 - `studio-token-names`: `kitN`/`kitF` file names under faces/boots/gloves/common.
-- `dds-ftex-pairs`: unpacked `.ftex` files with a same-stem `.dds` beside them.
+- `dds-ftex-pairs`: `.ftex` files with a same-stem `.dds` beside them, folder and
+  archive exports alike.
 
 ## A run against Red
 
