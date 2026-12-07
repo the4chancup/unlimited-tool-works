@@ -11,7 +11,8 @@ use std::sync::Arc;
 
 use aesthetics_export::KitLayout;
 use dds_convert::{
-    BlockCodec, Blocks, ConvertError, Decoded, SourceFormat, decode, encode_dds, resize,
+    BlockCodec, Blocks, ConvertError, Decoded, SourceFormat, decode, encode_dds,
+    resize_straight_alpha,
 };
 use pipeline::MemoryBudget;
 
@@ -159,7 +160,7 @@ fn relaid_level(pixels: &[u8], width: u32, moves: &[Move]) -> Result<Vec<u8>, Co
     for step in moves {
         let band = rectangle(pixels, width, &step.source, &step.rows);
         let band_height = span(&step.rows);
-        let resampled = resize(
+        let resampled = resize_straight_alpha(
             &band,
             span(&step.source),
             band_height,
@@ -315,8 +316,8 @@ struct GlyphMove {
 ///
 /// # Errors
 ///
-/// What `dds_convert::resize` returns for a glyph it refuses; never for a `decoded` that
-/// `decode` produced, since every glyph resized has a texel.
+/// What `dds_convert::resize_straight_alpha` returns for a glyph it refuses; never for a
+/// `decoded` that `decode` produced, since every glyph resized has a texel.
 pub(super) fn number_atlas_rearranged(
     decoded: &Decoded,
     to: KitLayout,
@@ -404,7 +405,7 @@ fn write_glyph(
     {
         return Ok(());
     }
-    let glyph = resize(
+    let glyph = resize_straight_alpha(
         &rectangle(source, source_width, &step.columns, &step.rows),
         span(&step.columns),
         span(&step.rows),
@@ -640,6 +641,67 @@ mod tests {
                 .mips[0]
         );
         assert_ne!(relaid_source.mips[1], source.mips[1]);
+    }
+
+    /// Opaque white on the left half of `rectangles` (over `ROWS_256`), transparent black
+    /// elsewhere: a straight resample of a moved band would blend the black into the white
+    /// edge inside the band's own rectangle, the part `relaid_level` hands the resampler.
+    fn white_bands(rectangles: &[Range<u32>; 4]) -> Vec<u8> {
+        pixels(256, 256, |x, y| {
+            if inside(rectangles, x, y) {
+                [255, 255, 255, 255]
+            } else {
+                [0, 0, 0, 0]
+            }
+        })
+    }
+
+    #[test]
+    fn a_moved_band_keeps_every_visible_texel_white() {
+        for drawn_for in [KitLayout::PreFox, KitLayout::Fox] {
+            let moves = level_moves(drawn_for, 256, 256);
+            // The lit half of each source band: the resampler sees the band's transparent
+            // texels, not only its white ones.
+            let mut lit = [0..0, 0..0, 0..0, 0..0];
+            for (lit, source) in lit.iter_mut().zip(sources(drawn_for)) {
+                *lit = source.start..source.start + (source.end - source.start) / 2;
+            }
+            let relaid = relaid_level(&white_bands(&lit), 256, &moves).unwrap();
+            for texel in relaid.as_chunks::<4>().0 {
+                if texel[3] > 0 {
+                    assert!(
+                        texel[..3].iter().all(|&channel| channel >= 254),
+                        "{drawn_for:?}: {texel:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    /// A 128 x 2048 column whose every texel is a white glyph column on transparent black.
+    fn white_glyph_column() -> Decoded {
+        texture(128, 2048, |x, _| {
+            if x < 100 {
+                [255, 255, 255, 255]
+            } else {
+                [0, 0, 0, 0]
+            }
+        })
+    }
+
+    #[test]
+    fn a_re_arranged_glyph_keeps_every_visible_texel_white() {
+        let row = number_atlas_rearranged(&white_glyph_column(), KitLayout::Fox)
+            .unwrap()
+            .expect("a column re-arranged for a Fox target");
+        for texel in row.mips[0].as_chunks::<4>().0 {
+            if texel[3] > 0 {
+                assert!(
+                    texel[..3].iter().all(|&channel| channel >= 254),
+                    "{texel:?}"
+                );
+            }
+        }
     }
 
     #[test]

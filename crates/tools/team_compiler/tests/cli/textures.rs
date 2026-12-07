@@ -2929,9 +2929,11 @@ fn a_bc7_portrait_is_encoded_to_bc3_on_pes_18_and_re_headered_on_pes_21() {
     let sandbox = Sandbox::new("tex_bc7_portrait");
     let export = "co Midcup Portrait";
     // A 128x128 single-level BC7 DDS under a DX10 header, arbitrary blocks: the cup's
-    // BC7 portraits' shape.
+    // BC7 portraits' shape. Its DXGI id is 99 (BC7_UNORM_SRGB), which reads as BC7 too,
+    // so the rewrite has a header to change.
     let mut source = ftex::dds::header_bytes(PixelFormat::Bc7, 128, 128, 1);
     assert_eq!(source.len(), 148, "a DX10 header");
+    source[128..132].copy_from_slice(&99u32.to_le_bytes());
     let blocks: Vec<u8> = (0..=u8::MAX).cycle().take(128 * 128).collect();
     source.extend_from_slice(&blocks);
     sandbox.write(
@@ -2981,16 +2983,18 @@ fn a_bc7_portrait_is_encoded_to_bc3_on_pes_18_and_re_headered_on_pes_21() {
         [
             "Info export_identified [Keep] (team=/co/, id=714)",
             "Info team_colors_missing [Keep] ()",
-            "Info portrait_header_rewritten [Keep] at Players/05 - A/portrait.dds (file=portrait.dds, dxgi=98)",
+            "Info portrait_header_rewritten [Keep] at Players/05 - A/portrait.dds (file=portrait.dds, dxgi=99)",
         ],
         "PES 21: {lines:#?}"
     );
     assert_eq!(run.exit_code(), 0, "PES 21");
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
     let portrait = &entries["common/render/symbol/player/71405.dds"];
+    let mut expected = ftex::dds::header_bytes(PixelFormat::Bc7, 128, 128, 1);
+    expected.extend_from_slice(&blocks);
     assert!(
-        *portrait == source,
-        "PES 21: {} bytes, not the source's blocks under the header it wrote",
+        *portrait == expected,
+        "PES 21: {} bytes, not the source's blocks under the canonical header",
         portrait.len()
     );
 }
