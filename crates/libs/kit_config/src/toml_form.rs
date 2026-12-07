@@ -503,15 +503,17 @@ pub fn from_toml(text: &str) -> Result<KitConfig, KitConfigError> {
     if let Some(source) = reader.table("source_texture_names")? {
         refuse_unknown_keys(source, &TEXTURE_NAME_FIELDS, "source_texture_names")?;
         let mut names = [[0u8; 16]; 5];
-        for (i, field) in TEXTURE_NAME_FIELDS.iter().enumerate() {
-            let key = match *field {
-                "kit" => "source_texture_names.kit",
-                "back" => "source_texture_names.back",
-                "chest" => "source_texture_names.chest",
-                "leg" => "source_texture_names.leg",
-                _ => "source_texture_names.name",
-            };
-            if let Some(value) = source.get(*field) {
+        for (i, (field, key)) in [
+            ("kit", "source_texture_names.kit"),
+            ("back", "source_texture_names.back"),
+            ("chest", "source_texture_names.chest"),
+            ("leg", "source_texture_names.leg"),
+            ("name", "source_texture_names.name"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if let Some(value) = source.get(field) {
                 names[i] = parse_name_hex(key, value)?;
             }
         }
@@ -584,7 +586,7 @@ pub fn to_toml(config: &KitConfig) -> String {
     ));
     line(&padded(
         &format!("winter_collar = {}", c.shirt.winter_collar),
-        "1-131 (PES 15: 1-101, 16: 1-105, 17-18: 1-116, 19: 1-124, 20: 1-127)",
+        "0-131 (PES 15: 0-101, 16: 0-105, 17-18: 0-116, 19: 0-124, 20: 0-127)",
     ));
     line(&padded(
         &format!("tight = {}", c.shirt.tight),

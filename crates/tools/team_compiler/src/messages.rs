@@ -55,8 +55,9 @@ pub(crate) enum Code {
     /// A kit's `config.toml` that is not UTF-8 text or that `kit_config` refuses (a
     /// value of the wrong type or out of range); the kit is left out.
     KitConfigInvalid,
-    /// A value of a kit's `config.toml` that the target version's kit config cannot hold;
-    /// it is clamped to one the version holds when the config is emitted.
+    /// A value of a kit's `config.toml` past its packed field's maximum (the same on every
+    /// version), or a shirt pattern PES 15 has none for; it is clamped when the config is
+    /// emitted.
     KitConfigVersionClamped,
     /// A sleeve or fit option of a kit's `config.toml` that its shirt model does not take
     /// (cut-out short sleeves, undershirt-only long sleeves, the tight fit on a model other than

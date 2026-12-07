@@ -1089,15 +1089,16 @@ not a serial scheduling requirement.
   a raster source's is.
 
   The TOML config is compiled to the game's 120-byte binary via `libs/kit_config`
-  (texture-name fields derived from the effective texture set, version-specific bit packing
-  applied, including the PES 15 shirt-pattern clamp; see the [Kit config editor
+  (texture-name fields derived from the effective texture set, the PES 15 shirt-pattern
+  clamp applied; see the [Kit config editor
   spec](../kit_config_editor.md)) and emitted under the game's kit-config name for its slot
   (old `XXX_DEF_1st_realUni.bin` pattern with the team ID applied).
 
-  A supplied config's value that does not fit the target version is reported by the deep pass,
-  so by `check` as by `compile`, and clamped when the binary is emitted. The finding is
+  A supplied config's value past its packed field's maximum (the same on every version), or
+  a shirt pattern PES 15 has none for, is reported by the deep pass, so by `check` as by
+  `compile`, and clamped when the binary is emitted. The finding is
   `kit_config_version_clamped`, on the file (which is kept), and it names the field, the value
-  and the version's maximum (`kit_config`'s `kit_value_out_of_range` and
+  and the maximum (`kit_config`'s `kit_value_out_of_range` and
   `kit_pattern_unsupported_pes15` findings).
 
   A sleeve or fit option the config's shirt model does not take (`kit_config`'s three
@@ -1515,8 +1516,8 @@ not a serial scheduling requirement.
   them (`kit_config_fpc_adjusted`), and encoded again. A slot with no entry, or one that does
   not decode as a kit config, is left alone (`kit_config_fpc_unpatched`). Both name the slot
   and are the team export's. A config so edited, or given the export's collar ("Collars"), is
-  encoded again for the target version, so a value the installed config holds past that
-  version's limit is clamped, and reported as a supplied config's is
+  encoded again for the target version, so on PES 15 an installed shirt pattern of 12 or more,
+  which PES 15 has none for, is clamped, and reported as a supplied config's is
   (`kit_config_version_clamped`, the team export's, naming the slot): the edit changes it, so
   the member hears of it. The bin is written whenever the run changes it: a committed kit
   config, a patched slot, a removed config.

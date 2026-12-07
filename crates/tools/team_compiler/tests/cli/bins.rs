@@ -792,29 +792,17 @@ fn a_midcup_fpc_on_pes_17_export_re_emits_the_loose_configs_of_the_kits_it_does_
     assert_eq!(bins, Vec::<&String>::new());
 }
 
-/// `config` with its Name Y bits (0x1C bits 3-7, 0x1D bit 0) set to `y`, as a config
-/// another tool wrote may carry it.
-fn with_name_y(mut config: Vec<u8>, y: u8) -> Vec<u8> {
-    config[0x1C] = (config[0x1C] & 0x07) | ((y & 0x1F) << 3);
-    config[0x1D] = (config[0x1D] & !0x01) | (y >> 5);
-    assert_eq!(
-        KitConfig::decode(&config, PesVersion::Pes17)
-            .unwrap()
-            .name
-            .y,
-        y
-    );
-    config
-}
-
 // TC-BIN-24
 #[test]
 fn an_installed_loose_config_re_encoded_for_the_fpc_values_keeps_name_y_as_read() {
     let sandbox = Sandbox::new("bins_fpc_loose_name_y");
-    let installed = with_name_y(
-        shirt_144_config(PesVersion::Pes17, 714, KitSlot::P1, false),
-        40,
-    );
+    let mut config = KitConfig::decode(
+        &shirt_144_config(PesVersion::Pes17, 714, KitSlot::P1, false),
+        PesVersion::Pes17,
+    )
+    .unwrap();
+    config.name.y = 40;
+    let installed = config.encode(PesVersion::Pes17).to_vec();
     install_pre_fox(&sandbox, &installed);
     p2_export(&sandbox);
     write_fpc_player(&sandbox, "co Midcup Kits");

@@ -198,7 +198,7 @@ fn absent_slots(uni_color: &UniColorBin, team: &TeamKits) -> anyhow::Result<Vec<
 /// `kit_config_collar_unpatched` when there is no config or it does not decode, unless
 /// `kit_config_fpc_unpatched` has named the slot: one warning per slot. Each value an edit's
 /// encoding clamps (`edit_config`) is then reported as `kit_config_version_clamped`, naming
-/// the slot, the field, the value and the version's maximum. Returns the edited config when
+/// the slot, the field, the value and the maximum. Returns the edited config when
 /// it changed.
 fn edit_absent_slot(
     current: Option<&[u8]>,
@@ -886,27 +886,15 @@ mod tests {
         );
     }
 
-    /// `config` with its Name Y bits (0x1C bits 3-7, 0x1D bit 0) set to `y`, as a config
-    /// another tool wrote may carry it.
-    fn with_name_y(mut config: Vec<u8>, y: u8) -> Vec<u8> {
-        config[0x1C] = (config[0x1C] & 0x07) | ((y & 0x1F) << 3);
-        config[0x1D] = (config[0x1D] & !0x01) | (y >> 5);
-        assert_eq!(
-            KitConfig::decode(&config, PesVersion::Pes21)
-                .unwrap()
-                .name
-                .y,
-            y
-        );
-        config
-    }
-
     #[test]
     fn a_name_y_of_40_is_re_emitted_as_read_for_the_fpc_and_collar_edits() {
+        let mut config =
+            KitConfig::decode(&shirt_144(714, KitSlot::P1), PesVersion::Pes21).unwrap();
+        config.name.y = 40;
         let mut bin = UniformParameter::new();
         bin.insert(
             "714_DEF_1st_realUni.bin".to_owned(),
-            with_name_y(shirt_144(714, KitSlot::P1), 40),
+            config.encode(PesVersion::Pes21).to_vec(),
         )
         .unwrap();
 
@@ -930,6 +918,53 @@ mod tests {
         let p1 = bin.get("714_DEF_1st_realUni.bin").unwrap();
         let p1 = KitConfig::decode(p1, PesVersion::Pes21).unwrap();
         assert_eq!((p1.name.y, p1.shirt.collar), (40, 12));
+    }
+
+    #[test]
+    fn a_pes15_config_s_pattern_13_is_reported_and_emitted_as_11() {
+        // The installed config's shirt pattern 13 has no PES 15 entry: the
+        // FPC edit re-encodes it, reporting one kit_config_version_clamped
+        // and emitting pattern 11.
+        let mut bin = installed(&[(714, KitSlot::P1)]);
+
+        let (changed, _, messages) = kit_configs(
+            &mut bin,
+            &uni_color_714(1, &[0]),
+            &[team_714(
+                ExportCoverage::Midcup,
+                EffectiveTeamKitFpc::On,
+                &[],
+            )],
+            Vec::new(),
+            &[],
+            PesVersion::Pes15,
+        )
+        .unwrap();
+
+        assert!(changed);
+        assert_eq!(
+            messages,
+            [
+                slot_finding(Code::KitConfigFpcAdjusted, "p1"),
+                tool_message(
+                    Code::KitConfigVersionClamped,
+                    Scope::Export { export_id: EXPORT },
+                    Disposition::Keep,
+                    vec![
+                        ("slot", "p1".to_owned()),
+                        ("field", "shirt.pattern".to_owned()),
+                        ("value", "13".to_owned()),
+                        ("max", "11".to_owned()),
+                    ],
+                ),
+            ]
+        );
+        let p1 = KitConfig::decode(
+            bin.get("714_DEF_1st_realUni.bin").unwrap(),
+            PesVersion::Pes15,
+        )
+        .unwrap();
+        assert_eq!(p1.shirt.pattern, 11);
     }
 
     #[test]
