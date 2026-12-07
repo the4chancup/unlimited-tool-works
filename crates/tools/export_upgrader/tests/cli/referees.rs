@@ -250,8 +250,7 @@ fn one_name_with_different_bytes_leaves_the_referee_folder_as_it_was() {
     sandbox.assert_nothing_written("refs Spring upgraded", &run.stdout());
 }
 
-// EU-REF-03's shape with the kit-token spellings of one texture inside a
-// single location: the output's collision rule keeps the lettered one.
+// EU-REF-15
 #[test]
 fn two_spellings_of_one_kit_texture_in_one_location_keep_the_lettered_one() {
     let sandbox = Sandbox::new("ref_token_pair");

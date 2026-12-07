@@ -14,8 +14,9 @@
 //!   out: a `face.xml` `path` is the only reference that names a model;
 //! - spellings of one name inside a single location (`face/u0731p1.dds`
 //!   beside `face/u0XXXp1.dds`) are no clash here: each is copied and the
-//!   output's collision rule keeps the one the old compile's rename made
-//!   win; one name in two locations is copied once when the bytes agree
+//!   output's collision rule decides, keeping a lettered copy as the old
+//!   compile's rename made it win, and refusing numbered copies alone as
+//!   unmigrated content; one name in two locations is copied once when the bytes agree
 //!   and is a clash otherwise, as is one texture stem from two locations;
 //!   a clash leaves the folder as it was;
 //! - a folder left as it was keeps its old paths in the planned layout, out
@@ -267,9 +268,9 @@ fn flatten(
     for members in groups.values() {
         // Members of one location are the output's collision rule's: each
         // goes on as its own copy, whatever their bytes, and
-        // `drop_collisions` keeps the one the old compile's rename made
-        // win. The byte compare and `name_taken` are for a name two
-        // locations claim.
+        // `drop_collisions` keeps a lettered copy as the old compile's
+        // rename made it win, or refuses numbered copies alone. The byte
+        // compare and `name_taken` are for a name two locations claim.
         let origins: BTreeSet<String> = members
             .iter()
             .map(|member| vtree::fold_name(member.origin))

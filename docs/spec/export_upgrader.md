@@ -1967,6 +1967,15 @@ EU-MDL-38  GIVEN a /co/ export whose face folder "XXX07 - Ann" holds u0714p2.dds
            WHEN the export is upgraded, then with --loose
            THEN both times unmigrated_content is reported for u0799p2.dds, naming
                 u0714p2.dds, nothing is written, and the exit code is 1
+EU-MDL-44  GIVEN a /co/ export whose boots folder k0860, worn by the save's player in slot 05
+                ("XXX05 - A"), holds u0731p2.dds and u0XXXp2.dds of different bytes
+           WHEN the export is upgraded
+           THEN Players/05 - A/ holds kit2.dds with u0XXXp2.dds's bytes, leftover_dropped is
+                reported for Boots/k0860/u0731p2.dds, and the exit code is 0
+EU-MDL-45  GIVEN EU-MDL-44's export with u0799p2.dds in place of u0XXXp2.dds
+           WHEN the export is upgraded
+           THEN unmigrated_content is reported for Boots/k0860/u0799p2.dds, naming
+                Boots/k0860/u0731p2.dds, nothing is written, and the exit code is 1
 EU-MDL-39  GIVEN a Fox face folder whose face_high.fmdl names dummy_kit in
                 /Assets/pes16/model/character/common/000/sourceimages/, hair in
                 /Assets/pes16/model/character/common/ikachan/sourceimages/, shoe in
@@ -2149,6 +2158,11 @@ EU-REF-03  GIVEN a referee folder whose boots/ and gloves/ hold one file name wi
            WHEN the export is upgraded
            THEN it is reported as unmigrated content naming both files, nothing is written, and
                 the exit code is 1
+EU-REF-15  GIVEN a referee folder "arbiter" whose face/ holds u0731p1.dds and u0XXXp1.dds of
+                different bytes
+           WHEN the export is upgraded
+           THEN Players/arbiter/ holds kit1.dds with u0XXXp1.dds's bytes, leftover_dropped is
+                reported for u0731p1.dds, and the exit code is 0
 EU-REF-04  GIVEN a team export's face folder and a referee folder each holding a subfolder alt/
                 with a face model
            WHEN each export is upgraded
