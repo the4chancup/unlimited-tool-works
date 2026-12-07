@@ -87,6 +87,7 @@ test:
     {{script_test}} scripts/drafts/draft_compare_test.py
     {{script_test}} scripts/census/census_test.py
     {{script_test}} scripts/library_parity/checkpoint_test.py
+    {{script_test}} scripts/library_parity/variants_test.py
     {{script_test}} scripts/release/release_test.py
     {{script_test}} scripts/pages/roadmap_test.py
     {{script_test}} scripts/pages/inbox_test.py
@@ -142,6 +143,7 @@ test-changed base="HEAD":
     {{script_test}} scripts/drafts/draft_compare_test.py
     {{script_test}} scripts/census/census_test.py
     {{script_test}} scripts/library_parity/checkpoint_test.py
+    {{script_test}} scripts/library_parity/variants_test.py
     {{script_test}} scripts/release/release_test.py
     {{script_test}} scripts/pages/roadmap_test.py
     {{script_test}} scripts/pages/inbox_test.py
@@ -295,6 +297,10 @@ draft-help:
 # (.census/index.sqlite; queries: scripts/census/README.md)
 census-index *args:
     {{python}} scripts/census/index.py {{args}}
+
+# The old exports' variant census and the six real-input checks the Export upgrader's rulings cite
+upgrader-variants *args:
+    {{python}} scripts/library_parity/variants.py {{args}}
 
 # Guardrail 4 (fmdl/pes_model dependency denylist), the license allowlist (deny.toml) and the
 # crates allowed to compile C (scripts/gates/c_crates.py)
