@@ -76,7 +76,7 @@ pub(super) struct FoxConversion {
 /// The FMDL `name` (as its findings name it: `named_on_folder`, a collar's file name), `bytes`,
 /// converted for `ctx.version`, a PES 15-17 target,
 /// `skeleton` being the bytes of its paired `.skl`, its bind pose, when its folder holds one
-/// (`None` binds it to the version's body table), its `.model`'s material names as
+/// (`None` binds it to PES 21's template tables, `fmdl_to_ir`'s), its `.model`'s material names as
 /// `materials` says. The conversion's parsed forms are charged to the run's memory budget at
 /// the source's size while they live. What the conversion reports that the member is told is
 /// noted in `findings` naming the model (`reported`), but for a collar's losses about a
@@ -117,17 +117,14 @@ pub(super) fn fmdl_for_pre_fox(
 /// re-binding would change nothing, otherwise the `.model` moved onto the version's skeleton.
 /// The material set the conversion writes is dropped: the member's `.mtl` is packed and
 /// pointed as for any model of theirs (a collar writes none), and moving the bones changes no
-/// material. The `.model` keeps its own material names whatever `materials` says: a collar
-/// already in the target's format keeps its author's, so
-/// `materials` decides only which losses are reported (`ConvertedMaterials::reports`).
-/// Charged, reported and failed as `fmdl_for_pre_fox` is.
+/// material, so the conversion's losses about a material are not reported. The `.model` keeps
+/// its own material names. Charged, reported and failed as `fmdl_for_pre_fox` is.
 pub(super) fn model_for_pre_fox(
     name: &str,
     source: Vec<u8>,
     mtl: &[u8],
     ctx: &CompileContext,
     findings: &mut Vec<Finding>,
-    materials: ConvertedMaterials,
 ) -> Result<Vec<u8>, TaskFailure> {
     let (converted, losses) = {
         // The `.model`, its IR and the `.model` written, charged at the source's size, an
@@ -145,7 +142,7 @@ pub(super) fn model_for_pre_fox(
     findings.extend(
         losses
             .iter()
-            .filter(|loss| materials.reports(loss))
+            .filter(|loss| !matches!(loss.subject, Subject::Material(_)))
             .filter_map(|loss| reported(name, loss)),
     );
     Ok(converted.model)
@@ -657,10 +654,12 @@ mod tests {
     }
 
     #[test]
-    fn a_model_collar_moved_for_pre_fox_keeps_its_names_and_reports_no_material_loss() {
+    fn a_model_moved_for_pre_fox_reports_no_material_loss() {
         // PES 17's stock collar 1, posed off PES 15's skeleton, read with the templates'
-        // `uniform.mtl` whose `uni_shirts` has a shader no family rule knows, which the import
-        // reports as `material_family_approximated`, a loss about a material.
+        // `uniform.mtl` whose `uni_shirts` has a shader no family rule knows, which the
+        // import reports as `material_family_approximated`, a loss about a material. The
+        // member's `.mtl` is what is packed, so the loss describes nothing the member can
+        // change and is not reported.
         let source = pre_fox_fixture("konami_collar_001.wesys.model");
         let mut set = MaterialSet::read(Templates::embedded().uniform_mtl()).unwrap();
         set.materials
@@ -669,34 +668,21 @@ mod tests {
             .unwrap()
             .shader = "Unknown_Collar_Shader".to_owned();
         let mtl = set.write();
-        let moved = |materials: ConvertedMaterials| {
-            let mut findings = Vec::new();
-            let Ok(bytes) = model_for_pre_fox(
-                "collar_12.model",
-                source.clone(),
-                &mtl,
-                &context(PesVersion::Pes15),
-                &mut findings,
-                materials,
-            ) else {
-                panic!("the collar converts");
-            };
-            let model =
-                pes_model::model::Model::from_file(&PreFoxModel::read(&bytes).unwrap()).unwrap();
-            let codes: Vec<Code> = findings.into_iter().map(|(code, _)| code).collect();
-            (model.materials, codes)
+        let mut findings = Vec::new();
+        let Ok(bytes) = model_for_pre_fox(
+            "collar_12.model",
+            source,
+            &mtl,
+            &context(PesVersion::Pes15),
+            &mut findings,
+        ) else {
+            panic!("the collar converts");
         };
-
-        // A player's `.model` is told of the approximated family.
-        let (names, codes) = moved(ConvertedMaterials::Converted);
-        assert_eq!(names, ["uni_shirts", "uni_collar"]);
-        assert!(
-            codes.contains(&Code::MaterialFamilyApproximated),
-            "{codes:?}"
-        );
-        // A collar skips it, its names kept and its bone losses still reported.
-        let (names, codes) = moved(ConvertedMaterials::StockCollar);
-        assert_eq!(names, ["uni_shirts", "uni_collar"]);
+        let model =
+            pes_model::model::Model::from_file(&PreFoxModel::read(&bytes).unwrap()).unwrap();
+        assert_eq!(model.materials, ["uni_shirts", "uni_collar"]);
+        // Its bone losses are still reported; the approximated material's is not.
+        let codes: Vec<Code> = findings.into_iter().map(|(code, _)| code).collect();
         assert_eq!(
             codes,
             [

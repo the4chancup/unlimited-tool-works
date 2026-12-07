@@ -16,6 +16,7 @@ use crate::compile_exports::{
     TEAM_COLOR, UNI_COLOR, UNIFORM_PARAMETER, bundled_uni_color, uni_record,
 };
 use crate::deploy::tracer_copy;
+use crate::prefox_faces::{card_model, complete_pes17, materials_naming, pes17, small_dds};
 use crate::sideload::slashed;
 use crate::snapshot;
 use crate::textures::hair_model_naming;
@@ -330,5 +331,46 @@ fn an_archive_export_s_folder_in_test_output_is_named_with_its_extension() {
         ),
         "{:#?}",
         written.keys()
+    );
+}
+
+// TC-OUT-19
+#[test]
+fn test_mode_gives_a_player_s_boots_and_gloves_packages_their_own_subfolders() {
+    // An `ingame_face` player's folder whose boots and gloves models share the one `.mtl`
+    // at its root: each package writes that name, so each needs a folder of its own.
+    let sandbox = Sandbox::new("test_mode_shared_mtl");
+    let export = "co Midcup Boots Gloves";
+    let player = &format!("exports/{export}/Players/05 - A");
+    sandbox.write(&format!("{player}/ingame_face.toml"), b"");
+    sandbox.write(&format!("{player}/kit_boots.model"), &card_model());
+    sandbox.write(&format!("{player}/x_gloveL.model"), &card_model());
+    sandbox.write(&format!("{player}/boots.mtl"), &materials_naming("boots"));
+    sandbox.write(&format!("{player}/boots.dds"), &small_dds());
+    complete_pes17(&sandbox, export);
+
+    let run = sandbox.run(&pes17(&sandbox), &["compile", "--mode", "test"]);
+
+    let lines = run.messages();
+    assert_eq!(run.exit_code(), 0, "{lines:#?}");
+    let written = test_output(&sandbox);
+    let folder = "co Midcup Boots Gloves/Players/05 - A";
+    for path in [
+        "boots/boots.model".to_owned(),
+        "boots/boots.mtl".to_owned(),
+        "gloves/glove.xml".to_owned(),
+        "gloves/x_glovel.model".to_owned(),
+        "gloves/boots.mtl".to_owned(),
+        "boots.dds".to_owned(),
+    ] {
+        assert!(
+            written.contains_key(&format!("{folder}/{path}")),
+            "{path}: {:#?}",
+            written.keys()
+        );
+    }
+    assert!(
+        !written.contains_key(&format!("{folder}/boots.mtl")),
+        "the shared `.mtl` is written once per package, never at the folder's root"
     );
 }

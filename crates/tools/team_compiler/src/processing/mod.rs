@@ -356,14 +356,9 @@ pub(crate) fn process_task(
                     ConvertedMaterials::StockCollar,
                 )
                 .map(|converted| converted.model),
-                Engine::PreFox => conversion::model_for_pre_fox(
-                    name,
-                    bytes,
-                    uniform_mtl,
-                    ctx,
-                    &mut findings,
-                    ConvertedMaterials::StockCollar,
-                ),
+                Engine::PreFox => {
+                    conversion::model_for_pre_fox(name, bytes, uniform_mtl, ctx, &mut findings)
+                }
                 Engine::Fox if is_fmdl => Ok(bytes),
                 Engine::Fox => conversion::model_for_fox(
                     name,
@@ -3646,7 +3641,9 @@ mod tests {
             2 * tracer_model("fcl_hair.fmdl").meshes.len()
         );
 
-        let custom = std::fs::read(tracer().join(format!("{PLAYER}/fcl_hair.skl"))).unwrap();
+        // Both hair parts bring a skeleton of their own (the tracer's `fcl_hair.skl` is the
+        // template the package falls back to, so it would prove nothing), merged as one.
+        let custom = other_skeleton();
         let hairs = player_with(
             vec![
                 named(&format!("{PLAYER}/face_diff.bin"), "face_diff.bin"),
@@ -3658,7 +3655,13 @@ mod tests {
             ],
             Vec::new(),
         );
-        let batch = run(face(hairs));
+        let batch = run_with(
+            face(hairs),
+            &[
+                (&format!("{PLAYER}/fcl_hair.skl"), custom.as_slice()),
+                (&format!("{PLAYER}/x_fcl_hair.skl"), custom.as_slice()),
+            ],
+        );
         assert_eq!(one_message(&batch).0, "fmdl_merged");
         assert_eq!(
             package_names(&batch),
