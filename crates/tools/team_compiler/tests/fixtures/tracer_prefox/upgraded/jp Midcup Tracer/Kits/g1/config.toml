@@ -20,13 +20,13 @@ socks = "#00994B"
 [name]
 show = true
 shape = "straight"               # "straight" / "light-curve" / "medium-curve" / "extreme-curve"
-y = 31                           # 0-39 (PES 15-20: 0-33)
+y = 31                           # 0-63
 size = 14                        # 0-20
 
 [number.back]
 y = 18                           # 0-29
-size = 12                        # 0-13
-spacing = 1                      # 0-2
+size = 12                        # 0-15
+spacing = 1                      # 0-3
 
 [number.chest]
 x = 7                            # 0-14
@@ -45,8 +45,8 @@ left_short = { x = 7, y = 16 }
 right_long = { x = 7, y = 22 }
 left_long = { x = 7, y = 16 }
 
-[unknown]                        # bits not yet decoded, carried over unchanged;
-# listed only where they differ from the default kit config
+# bits not yet decoded, carried over unchanged; listed only where they differ from the default kit config
+[unknown]
 "0x13" = 0
 "0x16" = 0
 "0x18" = 0
