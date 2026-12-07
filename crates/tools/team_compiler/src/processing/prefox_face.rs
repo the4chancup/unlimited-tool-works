@@ -54,8 +54,8 @@ use crate::plan::roles::{
 use crate::plan::{ENVIRONMENT_MAP_STEM, ModelFolder};
 use crate::texture_lookup::{self, TextureFolders, TexturePlace};
 use crate::user_face_xml::{
-    Child, FaceFiles, HAIR_MATERIAL, HAIR_MODELS, ModelElement, Reference, UNIFORM_COMMON,
-    UserFaceXml, hair_file, loaded_by_name, parse, reference, resolve, variant_of,
+    Child, FaceFiles, HAIR_MATERIAL, HAIR_MODELS, ModelElement, Reference, TEAM_FOLDER,
+    UNIFORM_COMMON, UserFaceXml, hair_file, loaded_by_name, parse, reference, resolve, variant_of,
 };
 
 /// The `face.xml` type the game loads a player's face model as. A face whose models include
@@ -1001,14 +1001,12 @@ fn face_contents(
                 model: converted,
                 mut materials,
             }) => {
-                // Before the pointing, which respells the environment map's path as the
-                // folder spells its own `env` texture when it holds one.
-                add_environment_map(&mut materials, &home.of(""));
-                point_materials(
+                point_converted_materials(
                     &mut materials,
-                    &places.of(model.source_path, &model.file.path),
+                    &home.of(""),
+                    places.of(model.source_path, &model.file.path),
+                    &common_directory,
                 );
-                point_reserved_kit_stems(&mut materials, &common_directory);
                 insert(
                     &mut contents,
                     ModelPackage::Face,
@@ -1036,12 +1034,12 @@ fn face_contents(
             }
             FaceSource::SplitFox(mut split) => {
                 // The union set the parts carry, packed as a converted model's is.
-                add_environment_map(&mut split.materials, &home.of(""));
-                point_materials(
+                point_converted_materials(
                     &mut split.materials,
-                    &places.of(model.source_path, &model.file.path),
+                    &home.of(""),
+                    places.of(model.source_path, &model.file.path),
+                    &common_directory,
                 );
-                point_reserved_kit_stems(&mut split.materials, &common_directory);
                 insert(
                     &mut contents,
                     ModelPackage::Face,
@@ -1853,7 +1851,11 @@ pub(super) fn read_materials(
 /// the places that path names alone, each texture where its home puts it. A `team_folder`
 /// path no place holds the stem of still names the team's Common output, written with the
 /// team's ID in `team_folder`'s place (`user_face_xml::reference`): the export's `Common/`
-/// does not supply it, but an installed CPK may. A file directly below `common_folder/` (the
+/// does not supply it, but an installed CPK may. The same places written in the Fox long
+/// form, as a converted model's material set names them, are read the same way
+/// (`fox_common_reference`): `team_folder/<sub>sourceimages/` below the game's Fox common
+/// directory as `team_common_folder/<sub>`, `sourceimages/` there as `common_folder/`. A
+/// file directly below `common_folder/` (the
 /// game's own) is written in the long form, the only one the game reads. Any other path is
 /// left as it is.
 pub(super) fn point_materials(set: &mut MaterialSet, places: &MaterialPlaces) {
@@ -1894,7 +1896,9 @@ pub(super) fn point_materials(set: &mut MaterialSet, places: &MaterialPlaces) {
             path.file_name = format!("{name}.dds");
             return;
         }
-        match reference(&format!("{}{}", path.directory, path.file_name)) {
+        let named = fox_common_reference(&path.directory, &path.file_name)
+            .unwrap_or_else(|| reference(&format!("{}{}", path.directory, path.file_name)));
+        match named {
             Reference::Common { file_name } => {
                 let (subdirectory, name) = texture_lookup::split(&file_name);
                 path.directory = folder.common_directory.of(subdirectory);
@@ -1907,6 +1911,43 @@ pub(super) fn point_materials(set: &mut MaterialSet, places: &MaterialPlaces) {
             Reference::Local(_) | Reference::CommonInvalid | Reference::Unchecked(_) => {}
         }
     });
+}
+
+/// The `Reference` a texture path whose directory is below the game's Fox common directory
+/// (`paths::FOX_COMMON_DIRECTORY`, the prefix compared ASCII case-insensitively) names, read
+/// as the pre-Fox spelling of the same place: `team_folder/<sub>sourceimages/` (`team_folder`
+/// and `sourceimages` in any letter case, `<sub>` a `Common/` subfolder path or empty) the
+/// team's Common at `<sub>`, as `team_common_folder/<sub>` reads, and `sourceimages/` the
+/// game's own, as `common_folder/` reads; the file name in both the stem as `<stem>.dds`,
+/// since PES 15-17 read DDS where a Fox texture table names `.tga` or `.ftex`. `None` for
+/// any other directory below it (another team's folder, a `team_folder` path not ending
+/// `sourceimages/`), which is left as written.
+fn fox_common_reference(directory: &str, file_name: &str) -> Option<Reference> {
+    const SOURCEIMAGES: &str = "sourceimages/";
+    let rest = directory
+        .get(..paths::FOX_COMMON_DIRECTORY.len())
+        .filter(|prefix| prefix.eq_ignore_ascii_case(paths::FOX_COMMON_DIRECTORY))
+        .map(|_| &directory[paths::FOX_COMMON_DIRECTORY.len()..])?;
+    let name = format!("{}.dds", file_stem(file_name));
+    if rest.eq_ignore_ascii_case(SOURCEIMAGES) {
+        return Some(Reference::GameCommon(name));
+    }
+    let sub = rest
+        .get(..TEAM_FOLDER.len() + 1)
+        .filter(|head| {
+            head[..TEAM_FOLDER.len()].eq_ignore_ascii_case(TEAM_FOLDER) && head.ends_with('/')
+        })
+        .map(|_| &rest[TEAM_FOLDER.len() + 1..])?;
+    let bytes = sub.as_bytes();
+    let at = bytes.len().checked_sub(SOURCEIMAGES.len())?;
+    if !bytes[at..].eq_ignore_ascii_case(SOURCEIMAGES.as_bytes()) {
+        return None;
+    }
+    // `at` precedes an ASCII byte, so it is a character boundary.
+    let sub = &sub[..at];
+    Some(Reference::Common {
+        file_name: format!("{sub}{name}"),
+    })
 }
 
 /// Points every texture path of `set`, a converted model's material set, whose file stem is a
@@ -1972,6 +2013,23 @@ pub(super) fn add_environment_map(set: &mut MaterialSet, home: &str) {
             .entries
             .insert(after_samplers, MaterialEntry::Sampler(sampler));
     }
+}
+
+/// The three pointings a converted model's material set gets, in order: the environment map
+/// first, since the pointing respells its path as the folder spells its own `env` texture
+/// when it holds one; then the texture paths as a `.mtl`'s (`point_materials`, `places` the
+/// set's model folder's); then the reserved kit stems at `common_directory`, the team's
+/// Common texture directory. `home` is the directory the environment map's path is written
+/// below, the model folder's texture home (`TextureDirectory::of("")`).
+pub(super) fn point_converted_materials(
+    set: &mut MaterialSet,
+    home: &str,
+    places: MaterialPlaces<'_>,
+    common_directory: &str,
+) {
+    add_environment_map(set, home);
+    point_materials(set, &places);
+    point_reserved_kit_stems(set, common_directory);
 }
 
 /// Adds `bytes` to `contents`, the files of `package`, as `name`; a name already there, in any
@@ -2187,6 +2245,67 @@ mod tests {
         assert_eq!(paths(&converted), ["home/Skin.dds"]);
     }
 
+    /// The card's `.mtl` with its one texture path's directory `directory` and file name
+    /// `file_name`.
+    fn set_at(directory: &str, file_name: &str) -> MaterialSet {
+        let mut set = card_set_naming(file_name);
+        rewrite_texture_paths(&mut set, |path| {
+            directory.to_owned().clone_into(&mut path.directory)
+        });
+        set
+    }
+
+    #[test]
+    fn a_converted_set_s_fox_common_paths_are_pointed_as_their_pre_fox_spellings() {
+        let fox = "/Assets/pes16/model/character/common/";
+        let textures = BTreeMap::new();
+        let linked = BTreeMap::new();
+        let places = by_name(&[(&textures, &HOME), (&linked, &COMMON)]);
+        for (directory, file_name, expected) in [
+            // The team's Common, `team_folder/sourceimages/` read as `team_common_folder/`.
+            (
+                format!("{fox}team_folder/sourceimages/"),
+                "kit_shirt.tga",
+                "common/kit_shirt.dds".to_owned(),
+            ),
+            // `team_folder` in any letter case, a `Common/` subfolder kept below it.
+            (
+                format!("{fox}TEAM_FOLDER/Boots/sourceimages/"),
+                "kit_shirt.tga",
+                "common/Boots/kit_shirt.dds".to_owned(),
+            ),
+            // The game's own Common, `sourceimages/` read as `common_folder/`, written long.
+            (
+                format!("{fox}sourceimages/"),
+                "skin_base.tga",
+                "model/character/uniform/common/skin_base.dds".to_owned(),
+            ),
+            // Another team's folder is the game's: left as written.
+            (
+                format!("{fox}0101/sourceimages/"),
+                "x.tga",
+                format!("{fox}0101/sourceimages/x.tga"),
+            ),
+        ] {
+            let mut set = set_at(&directory, file_name);
+            point_materials(&mut set, &places);
+            assert_eq!(paths(&set), [expected], "{directory}");
+        }
+    }
+
+    #[test]
+    fn a_stem_a_place_holds_is_pointed_there_not_at_the_fox_common_path() {
+        let fox = "/Assets/pes16/model/character/common/team_folder/sourceimages/";
+        let textures = BTreeMap::from([("kit_shirt".to_owned(), "Kit_Shirt".to_owned())]);
+        let linked = BTreeMap::new();
+        let places = by_name(&[(&textures, &HOME), (&linked, &COMMON)]);
+
+        let mut set = set_at(fox, "kit_shirt.tga");
+        point_materials(&mut set, &places);
+
+        assert_eq!(paths(&set), ["home/Kit_Shirt.dds"]);
+    }
+
     #[test]
     fn a_converted_model_s_reserved_kit_stem_is_pointed_at_the_team_s_common_directory() {
         let fox_directory = "/Assets/pes16/model/character/common/team_folder/sourceimages/";
@@ -2227,10 +2346,44 @@ mod tests {
             source: path.clone(),
             path,
         };
-        let Ok(member) = read_materials(&file, &fox_set("dummy_kit.dds").write(), &places) else {
+        let Ok(member) = read_materials(&file, &set_at("./", "dummy_kit.dds").write(), &places)
+        else {
             panic!("the member's `.mtl` reads");
         };
-        assert_eq!(paths(&member), [format!("{fox_directory}dummy_kit.dds")]);
+        assert_eq!(paths(&member), ["./dummy_kit.dds"]);
+    }
+
+    #[test]
+    fn a_converted_set_gets_the_environment_map_the_common_pointing_and_the_kit_stem() {
+        let fox = "/Assets/pes16/model/character/common/team_folder/sourceimages/";
+        let common = "model/character/uniform/common/714/";
+        // `env` held by the folder's home, so the environment map's path is respelled only
+        // when the map is added before the pointing.
+        let textures = BTreeMap::from([("env".to_owned(), "Env".to_owned())]);
+        let linked = BTreeMap::new();
+        let places = by_name(&[(&textures, &HOME), (&linked, &COMMON)]);
+        let text = format!(
+            "<materialset>\
+             <material name=\"metal\" shader=\"Basic_CNSR\">\
+             <sampler name=\"DiffuseMap\" path=\"{fox}kit_shirt.ftex\" srgb=\"1\" />\
+             </material>\
+             <material name=\"boots\" shader=\"Basic_C\">\
+             <sampler name=\"DiffuseMap\" path=\"./dummy_kit.dds\" srgb=\"1\" />\
+             </material>\
+             </materialset>"
+        );
+        let mut set = MaterialSet::read(text.as_bytes()).unwrap();
+
+        point_converted_materials(&mut set, "home/", places, common);
+
+        assert_eq!(
+            paths(&set),
+            [
+                "common/kit_shirt.dds",
+                "home/Env.dds",
+                "model/character/uniform/common/714/dummy_kit.dds",
+            ]
+        );
     }
 
     /// The directory `home/` a test's texture home is named by.
