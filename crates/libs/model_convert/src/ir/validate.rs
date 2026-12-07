@@ -51,7 +51,7 @@ pub enum ValidationError {
     AttributeLength {
         /// The mesh's index.
         mesh: usize,
-        /// Which attribute (`"normals"`, `"uvs[0]"`, `"uv_high_precision"`, ...).
+        /// Which attribute (`"normals"`, `"uvs"`, `"uv_high_precision"`, ...).
         attribute: &'static str,
         /// The attribute's actual length.
         len: usize,

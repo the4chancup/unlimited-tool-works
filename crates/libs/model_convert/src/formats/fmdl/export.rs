@@ -260,9 +260,9 @@ pub fn ir_to_fmdl(ir: &CanonicalModel) -> Result<ExportedFox, ConvertError> {
         });
     }
 
-    // FMDL binds every vertex to a bone: an unskinned mesh gets one `static` bone (the
-    // legacy converter's values — the name no Konami skeleton has, so the game leaves the
-    // mesh where it is placed) and is weighted fully to it.
+    // FMDL binds every vertex to a bone: an unskinned mesh gets one `static` bone (a name
+    // no Konami skeleton has, so the game leaves the mesh where it is placed) and is
+    // weighted fully to it.
     let static_bone = ir
         .meshes
         .iter()

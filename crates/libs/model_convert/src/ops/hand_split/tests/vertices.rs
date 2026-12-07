@@ -145,7 +145,7 @@ fn a_zero_weight_lane_s_index_does_not_split_a_vertex() {
 
 #[test]
 fn each_class_key_part_splits_its_own_pair() {
-    // Three vertex pairs over the group [sk_forearm_l, skh_index_l], each
+    // Five vertex pairs over the group [sk_forearm_l, skh_index_l], each
     // pair's entries identical but for one `class_key` part — position,
     // bone-index row, weights. In each pair one entry is selected (a seed,
     // or grown through the seed triangle's face) and its twin's own face
@@ -167,13 +167,47 @@ fn each_class_key_part_splits_its_own_pair() {
                 [20.0, 0.0, 0.0],
                 [30.0, 0.0, 0.0],
                 [30.0, 0.0, 0.0],
+                [40.0, 0.0, 0.0],
+                [40.0, 0.0, 0.0],
+                [50.0, 0.0, 0.0],
+                [50.0, 0.0, 0.0],
             ],
             // 4, 5: a seam pair differing only in the bone-index row —
             // 5's row weights the forearm where 4's weights the hand.
             // 6, 7: a seam pair differing only in weights — 7's all-zero
             // row is under MIN_CARRIED_WEIGHT where 6's is over.
-            bone_indices: Some(vec![arm, hand, hand, arm, hand, arm, hand, hand]),
-            bone_weights: Some(vec![unit, unit, unit, unit, unit, unit, unit, [0.0; 4]]),
+            // 8, 9: same bones, different weights — 9's hand slot is over
+            // zero but under MIN_CARRIED_WEIGHT where 8's is over it.
+            // 10, 11: differing only in slot 1's bone index — 11's names
+            // the forearm where 10's names the hand.
+            bone_indices: Some(vec![
+                arm,
+                hand,
+                hand,
+                arm,
+                hand,
+                arm,
+                hand,
+                hand,
+                [0, 1, 0, 0],
+                [0, 1, 0, 0],
+                [0, 1, 0, 0],
+                [0, 0, 0, 0],
+            ]),
+            bone_weights: Some(vec![
+                unit,
+                unit,
+                unit,
+                unit,
+                unit,
+                unit,
+                unit,
+                [0.0; 4],
+                [0.5, 0.5, 0.0, 0.0],
+                [0.999, 0.0009, 0.0, 0.0],
+                [0.5, 0.5, 0.0, 0.0],
+                [0.5, 0.5, 0.0, 0.0],
+            ]),
             bone_weight_width: Some(4),
             ..Vertices::default()
         },
@@ -184,6 +218,10 @@ fn each_class_key_part_splits_its_own_pair() {
             [5, 5, 5],
             [6, 6, 6],
             [7, 7, 7],
+            [8, 8, 8],
+            [9, 9, 9],
+            [10, 10, 10],
+            [11, 11, 11],
         ],
         bone_group: vec![0, 1],
         material: 0,
@@ -209,6 +247,13 @@ fn each_class_key_part_splits_its_own_pair() {
     // And the all-zero twin's face stays on the body likewise.
     assert_eq!(faces_at(&split.body, [30.0, 0.0, 0.0]), 1);
     assert_eq!(faces_at(&glove, [30.0, 0.0, 0.0]), 1);
+    // The different-weights twin's face stays on the body: only the weight
+    // values tell the pair apart.
+    assert_eq!(faces_at(&split.body, [40.0, 0.0, 0.0]), 1);
+    assert_eq!(faces_at(&glove, [40.0, 0.0, 0.0]), 1);
+    // And the slot-1-index twin's likewise.
+    assert_eq!(faces_at(&split.body, [50.0, 0.0, 0.0]), 1);
+    assert_eq!(faces_at(&glove, [50.0, 0.0, 0.0]), 1);
 }
 
 #[test]
@@ -241,4 +286,83 @@ fn the_65536th_vertex_keeps_its_own_index() {
     let part = part_mesh(&mesh, &mesh.faces.clone());
     assert_eq!(part.vertices.len(), 65_536);
     assert_eq!(part.faces.last(), Some(&[u16::MAX, 0, 0]));
+}
+
+#[test]
+fn a_part_keeps_each_vertex_column_of_its_source_vertex() {
+    // normals, tangents, bitangents and colors are per-vertex columns
+    // `part_mesh` takes through `order`: each part vertex keeps the values
+    // of the source vertex its position names, not a dropped column nor a
+    // whole clone.
+    let mut positions = Vec::new();
+    let mut indices = Vec::new();
+    let mut weights = Vec::new();
+    let mut normals = Vec::new();
+    let mut tangents = Vec::new();
+    let mut bitangents = Vec::new();
+    let mut colors = Vec::new();
+    for i in 0..6 {
+        let i = i as f32;
+        positions.push([i * 10.0, 0.0, 0.0]);
+        indices.push([u8::from(i >= 3.0), 0, 0, 0]);
+        weights.push([1.0, 0.0, 0.0, 0.0]);
+        normals.push([i, i + 0.25, -i, 1.0]);
+        tangents.push([i + 0.5, -i, 0.75, -1.0]);
+        bitangents.push([i * 0.5, 1.0, i]);
+        colors.push([i as u8, 255 - i as u8, (i * 7.0) as u8, 200]);
+    }
+    let mesh = Mesh {
+        vertices: Vertices {
+            positions,
+            normals: Some(normals),
+            tangents: Some(tangents),
+            bitangents: Some(bitangents),
+            colors: Some(colors),
+            bone_indices: Some(indices),
+            bone_weights: Some(weights),
+            bone_weight_width: Some(4),
+            ..Vertices::default()
+        },
+        faces: vec![[0, 1, 2], [3, 4, 5]],
+        bone_group: vec![0, 1],
+        material: 0,
+        extension_headers: Default::default(),
+        custom_bounding_box: None,
+    };
+    let source = mesh.clone();
+    let split = split_by_skeleton_group(&model(
+        vec![bone("sk_forearm_l"), bone("skh_index_l")],
+        mesh,
+    ));
+    for part in [&split.body, split.glove_l.as_ref().expect("left glove")] {
+        let vertices = &part.meshes[0].vertices;
+        assert_eq!(vertices.len(), 3);
+        for vertex in 0..vertices.len() {
+            let src = source
+                .vertices
+                .positions
+                .iter()
+                .position(|p| *p == vertices.positions[vertex])
+                .expect("a source position");
+            fn at<T: Copy>(column: &Option<Vec<T>>, index: usize) -> T {
+                column.as_ref().expect("column")[index]
+            }
+            assert_eq!(
+                vertices.normals.as_ref().expect("normals")[vertex],
+                at(&source.vertices.normals, src)
+            );
+            assert_eq!(
+                vertices.tangents.as_ref().expect("tangents")[vertex],
+                at(&source.vertices.tangents, src)
+            );
+            assert_eq!(
+                vertices.bitangents.as_ref().expect("bitangents")[vertex],
+                at(&source.vertices.bitangents, src)
+            );
+            assert_eq!(
+                vertices.colors.as_ref().expect("colors")[vertex],
+                at(&source.vertices.colors, src)
+            );
+        }
+    }
 }
