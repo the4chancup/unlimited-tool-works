@@ -1409,11 +1409,13 @@ mod tests {
         }
     }
 
-    /// Every `field_limits` entry: a config holding each field one past its
-    /// maximum encodes each at its maximum, and decoding gives every field at
-    /// its maximum with the `unknown` remainders unchanged. A `limit("...")`
-    /// key misspelled in `encode` falls back to `u8::MAX`, writes the
-    /// unclamped value into the field's bits and fails the decoded maximum.
+    /// Every `field_limits` entry, one at a time on the template: the field
+    /// set one past its maximum is the one `validate` flags
+    /// (`kit_value_out_of_range`), and the config decodes, once encoded, as the
+    /// template with that field at its maximum, every other field and the
+    /// `unknown` remainders unchanged. A `limit("...")` key misspelled in
+    /// `encode` falls back to `u8::MAX`, writes the unclamped value into the
+    /// field's bits and fails that decode.
     /// The `(field, max)` pairs are first held to a literal table written
     /// from the spec's bit table (each packed field's 2^bits - 1), so a
     /// dropped row or an off-by-one maximum cannot pass.
