@@ -1479,6 +1479,12 @@ TC-MOD-109 GIVEN slot 05 holding two parts of its fcl_hair model, m.fmdl and z/a
            WHEN the export is compiled for PES 21
            THEN the merged fcl_hair.fmdl's meshes come in file-name order, a.fmdl's first,
                 not in path order
+TC-MOD-110 GIVEN slot 05 holding two .model parts of its fcl_hair model and their .mtl, taken
+           from a member export whose parts, converted one by one, disagreed at a shared bone
+           WHEN the export is compiled for PES 21
+           THEN the parts are merged before their conversion: fmdl_merged is reported for
+                fcl_hair.fmdl, no skl_merge_conflict, and the packed fcl_hair.fmdl parents
+                sk_chest to sk_belly
 ```
 
 **Textures**

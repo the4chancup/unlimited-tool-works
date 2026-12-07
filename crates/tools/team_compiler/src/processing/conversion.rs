@@ -240,13 +240,23 @@ pub(super) fn model_for_fox(
     findings: &mut Vec<Finding>,
     materials: ConvertedMaterials,
 ) -> Result<FoxConversion, TaskFailure> {
-    let (converted, losses) = {
-        // The `.model`, its IR and the FMDL written, charged at the source's size, an estimate
-        // of each form, while they are built.
-        let _conversion_charge = ctx.budget.charge(bytes.len());
-        let bundle = pre_fox_bundle(bytes, mtl).map_err(|error| failed(name, error))?;
-        fox_written(name, bundle, ctx.version, materials)?
-    };
+    let _conversion_charge = ctx.budget.charge(bytes.len());
+    let bundle = pre_fox_bundle(bytes, mtl).map_err(|error| failed(name, error))?;
+    fox_model(name, bundle, ctx, findings, materials)
+}
+
+/// `model_for_fox` once the `.model` and its material set are read (`pre_fox_bundle`, or
+/// several parts' merged into one bundle by the caller, which charges the budget at the
+/// parts' total size while they live): the bundle converted for `ctx.version` and written,
+/// its losses reported naming `name` as `model_for_fox` reports them.
+pub(super) fn fox_model(
+    name: &str,
+    bundle: NativeModelBundle,
+    ctx: &CompileContext,
+    findings: &mut Vec<Finding>,
+    materials: ConvertedMaterials,
+) -> Result<FoxConversion, TaskFailure> {
+    let (converted, losses) = fox_written(name, bundle, ctx.version, materials)?;
     findings.extend(
         losses
             .iter()
