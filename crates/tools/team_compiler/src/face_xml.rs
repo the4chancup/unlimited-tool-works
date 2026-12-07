@@ -4,7 +4,9 @@
 //! member's own `face.xml` written back in that shape (`user_face_xml`), and the `glove.xml`
 //! of a shared gloves output, the same file without the face diff.
 
-use aesthetics_export::{ModelSuffix, ends_with_name, model_suffix, without_kit_token};
+use aesthetics_export::{
+    ModelSuffix, ends_with_name, model_suffix, without_kit_token, without_platform,
+};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use pes_version::PesVersion;
@@ -120,20 +122,6 @@ const NATIVE_TYPES: [&str; 7] = [
     "parts",
 ];
 
-/// `stem` without the `_win32` suffix of a packed name, in any case, when it carries it: the
-/// suffix would hide the name's own tail (`face_high_win32` is `face_high`).
-fn without_platform(stem: &str) -> &str {
-    // The suffix is ASCII, so bytes that match it start on a character boundary.
-    let Some(at) = stem.len().checked_sub(WIN32_SUFFIX.len()) else {
-        return stem;
-    };
-    if stem.as_bytes()[at..].eq_ignore_ascii_case(WIN32_SUFFIX.as_bytes()) {
-        &stem[..at]
-    } else {
-        stem
-    }
-}
-
 /// The prefix of a packed model's name.
 pub(crate) const ORAL_PREFIX: &str = "oral_";
 
@@ -183,11 +171,12 @@ pub(crate) fn ratio(stem: &str) -> Option<&str> {
     (!token.is_empty()).then_some(token)
 }
 
-/// The suffix (`model_suffix`) of the model with file stem `stem`, read without the packed
-/// name's `_win32` suffix. Its `oral_` prefix needs no stripping, as in `xml_type`: a suffix is
-/// read at the stem's end, so the prefix can only make `oral_` alone the `oral` suffix.
+/// The suffix (`model_suffix`) of the model with file stem `stem`, which reads the stem
+/// without the packed name's `_win32` suffix itself. Its `oral_` prefix needs no stripping,
+/// as in `xml_type`: a suffix is read at the stem's end, so the prefix can only make `oral_`
+/// alone the `oral` suffix.
 pub(crate) fn suffix(stem: &str) -> Option<ModelSuffix> {
-    model_suffix(without_platform(stem))
+    model_suffix(stem)
 }
 
 /// The `face.xml` listing `entries` in their order, with `dif`, the face's `face_diff.bin`, as
