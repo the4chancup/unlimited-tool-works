@@ -444,6 +444,29 @@ mod tests {
         assert_eq!(file.string_table.as_deref(), Some(expected.as_slice()));
     }
 
+    // A rewrite whose new texts are already strings appends nothing:
+    // the texture records repoint at the held strings.
+    #[test]
+    fn a_rewrite_to_held_strings_adds_none() {
+        let mut file = FmdlFile::read(HIGHNECK).unwrap();
+        let strings = file.strings.len();
+        // Every texture's file name is already a string: point each
+        // directory at a held one.
+        let held = texture_paths(&file).unwrap()[0].file_name.clone();
+        let changed = rewrite_texture_paths(&mut file, |path| {
+            path.directory = held.clone();
+        })
+        .unwrap();
+        assert_eq!(changed, 4);
+        assert_eq!(file.strings.len(), strings);
+        assert!(
+            texture_paths(&file)
+                .unwrap()
+                .iter()
+                .all(|path| path.directory == held)
+        );
+    }
+
     #[test]
     fn deduplication_is_idempotent() {
         let mut file = FmdlFile::read(HIGHNECK).unwrap();

@@ -97,15 +97,17 @@ fn grid(width: usize, height: usize, bones: usize) -> Mesh {
     }
 }
 
-/// Pushes a vertex's normal, tangent, colour and uv. The tangent and
-/// colour derive from `position` so each vertex carries its own values:
-/// a dropped attribute permute in `combine` then fails the round trip.
+/// Pushes a vertex's normal, tangent, colour and uv. The normal, tangent
+/// and colour derive from `position` so each vertex carries its own
+/// values: a dropped attribute permute in `combine` then fails the round
+/// trip, and a copy of a vertex keeps its normal.
 fn push_attrs(vertices: &mut MeshVertices, position: [f32; 3], uv: [f32; 2]) {
-    vertices
-        .normals
-        .as_mut()
-        .unwrap()
-        .push([0.0, 0.0, 1.0, 0.0]);
+    vertices.normals.as_mut().unwrap().push([
+        (position[0] as usize % 8) as f32 / 8.0,
+        (position[1] as usize % 8) as f32 / 8.0,
+        (position[2] as usize % 8) as f32 / 8.0,
+        0.0,
+    ]);
     vertices
         .tangents
         .as_mut()

@@ -506,6 +506,20 @@ mod tests {
         oral
     }
 
+    // A shared bone whose parents have different names in the two parts
+    // is a skeleton conflict even though both parents exist.
+    #[test]
+    fn shared_bones_with_different_parent_names_conflict() {
+        let first = part(&[("root_a", None), ("shared", Some(0))]);
+        let second = part(&[("root_b", None), ("shared", Some(0))]);
+        assert_eq!(
+            merge(&[first, second]),
+            Err(MergeError::SkeletonConflict {
+                name: "shared".to_owned()
+            })
+        );
+    }
+
     #[test]
     fn a_part_with_repeated_bone_names_errors() {
         let part = part(&[("A", Some(2)), ("A", Some(2)), ("P", None)]);
