@@ -4793,6 +4793,7 @@ dependencies = [
  "crash-handler",
  "crossbeam-channel",
  "directories",
+ "egui",
  "env_logger",
  "export_upgrader",
  "indicatif",
@@ -4807,6 +4808,7 @@ dependencies = [
  "studio_core",
  "team_compiler",
  "test_scratch",
+ "toml",
  "windows",
  "winresource",
 ]
