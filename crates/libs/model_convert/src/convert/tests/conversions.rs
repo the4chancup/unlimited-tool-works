@@ -22,6 +22,9 @@ fn a_converted_face_carries_its_own_skf_pose_in_the_skl_it_writes() {
     .expect("invertible");
     let Converted { bundle, .. } =
         convert(prefox(TRACER_FACE_M, TRACER_FACE_T), PesVersion::Pes21).expect("convert");
+    // The bundle it wrote is already native to PES21: the `skf_*` bones' own
+    // poses take no part in the pre-check, and nothing else differs.
+    assert!(!needs_conversion(&bundle, PesVersion::Pes21));
     let NativeModelBundle::Fox { skl, .. } = bundle else {
         unreachable!()
     };

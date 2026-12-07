@@ -59,8 +59,8 @@ fn mtl_text(text: &str) -> Result<(), ConvertError> {
 }
 
 /// IR → `.model` + `.mtl`. Validates, resolves each material for pre-Fox, writes the
-/// inverse bind matrices back, and runs the format crate's encoders in the legacy
-/// `saveModel` order (the vertex-loop convention, then mesh splitting).
+/// inverse bind matrices back, and runs the format crate's encoders — the vertex-loop
+/// convention, then mesh splitting.
 ///
 /// A mesh whose material is hidden (the Fox `invisible` flag) is left out, with no
 /// finding; every mesh hidden is `ConvertError::EveryMeshHidden`. Findings name a mesh by
@@ -298,8 +298,8 @@ pub fn ir_to_model(ir: &CanonicalModel) -> Result<ExportedPreFox, ConvertError> 
         lod: ::pes_model::format::LodRecord::for_levels(0),
     };
 
-    // The encoders in the legacy `saveModel` order: the vertex-loop convention, then
-    // mesh splitting. Owners come from the IR vertex order itself (see fmdl.rs).
+    // The vertex-loop convention is encoded first, then the meshes are split.
+    // Owners come from the IR vertex order itself (see `formats/fmdl/export.rs`).
     let owners: Vec<Vec<usize>> = model
         .meshes
         .iter()

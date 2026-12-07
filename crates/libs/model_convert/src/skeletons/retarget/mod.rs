@@ -195,6 +195,16 @@ pub fn retarget(
             bone.bounding_box = None;
         }
     }
+    // A bone whose parent re-bound keeps a parent-relative position measured
+    // against the parent's old place: clear it so the export recomputes it
+    // from the model-space positions. Custom and `skf_*` bones take no part
+    // in the re-bind above, but their parent's move invalidates theirs all
+    // the same.
+    for bone in &mut ir.bones {
+        if bone.parent.is_some_and(|parent| deltas[parent].is_some()) {
+            bone.local_position = None;
+        }
+    }
     if moved > 0 {
         // A re-posed vertex can sit on an unmoved bone's box too: every bone
         // positively weighting a moved vertex loses its cached box, which the

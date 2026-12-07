@@ -251,6 +251,21 @@ fn pes19_to_pes21_folds_the_pos_helpers() {
 }
 
 #[test]
+fn a_two_hop_fold_follows_the_table_to_its_end() {
+    // PES15 lacks both `dsk_pos_trapezius_l` and its fold entry
+    // `dsk_trapezius_l`: the chain ends at `sk_shoulder_l`, two hops on.
+    let ir = ir_with_bones(&["dsk_pos_trapezius_l"], PesVersion::Pes19);
+    let (_, findings) = retarget(ir, PesVersion::Pes15).expect("retarget");
+    assert_eq!(
+        codes(&findings),
+        [(
+            "bone_folded_for_version",
+            "dsk_pos_trapezius_l -> sk_shoulder_l"
+        )]
+    );
+}
+
+#[test]
 fn same_version_is_a_noop() {
     let names: Vec<String> = body_names(PesVersion::Pes21);
     let refs: Vec<&str> = names.iter().map(String::as_str).collect();
@@ -436,6 +451,7 @@ fn normalized_recovers_unit_length() {
 fn distance_is_a_difference_not_a_sum() {
     assert_eq!(distance([3.0, 0.0, 0.0], [1.0, 0.0, 0.0]), 2.0);
     assert_eq!(distance([0.0, 0.0, 3.0], [0.0, 0.0, 1.0]), 2.0);
+    assert_eq!(distance([0.0, 3.0, 0.0], [0.0, 1.0, 0.0]), 2.0);
 }
 
 #[test]
@@ -795,6 +811,60 @@ fn a_stale_unweighted_index_is_skipped_when_nothing_folds() {
             .iter()
             .all(|c| c.is_finite())
     );
+}
+
+#[test]
+fn a_child_of_a_moved_bone_loses_its_local_position() {
+    // `dsk_pectoralis_l`'s PES21 and PES15 poses differ past the moved
+    // tolerance, `sk_belly`'s do not; each carries a custom child whose
+    // parent-relative position was authored against the parent's old pose.
+    let pose = |version: PesVersion, name: &str| {
+        version_bone(skeletons(version), name).expect(name).matrix
+    };
+    assert_eq!(
+        bone_moved(
+            &pose(PesVersion::Pes21, "dsk_pectoralis_l"),
+            &pose(PesVersion::Pes15, "dsk_pectoralis_l")
+        ),
+        Some(true)
+    );
+    assert_eq!(
+        bone_moved(
+            &pose(PesVersion::Pes21, "sk_belly"),
+            &pose(PesVersion::Pes15, "sk_belly")
+        ),
+        Some(false)
+    );
+    let mut ir = ir_with_bones(
+        &["dsk_pectoralis_l", "sk_belly", "cup_moved", "cup_still"],
+        PesVersion::Pes21,
+    );
+    for (child, parent) in [("cup_moved", "dsk_pectoralis_l"), ("cup_still", "sk_belly")] {
+        let parent = ir
+            .bones
+            .iter()
+            .position(|bone| bone.name == parent)
+            .expect(parent);
+        let bone = ir
+            .bones
+            .iter_mut()
+            .find(|bone| bone.name == child)
+            .expect(child);
+        bone.parent = Some(parent);
+        bone.local_position = Some([0.25, 0.5, 0.75, 1.0]);
+    }
+    let (ir, _) = retarget(ir, PesVersion::Pes15).expect("retarget");
+    let local_position = |name: &str| {
+        ir.bones
+            .iter()
+            .find(|bone| bone.name == name)
+            .expect(name)
+            .local_position
+    };
+    // The export recomputes the moved parent's child's position from the
+    // model-space positions; the unmoved parent's child's stays valid.
+    assert_eq!(local_position("cup_moved"), None);
+    assert_eq!(local_position("cup_still"), Some([0.25, 0.5, 0.75, 1.0]));
 }
 
 #[test]
