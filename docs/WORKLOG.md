@@ -84,8 +84,9 @@ One line per piece of work in flight; the items below hold the detail.
   materials' (`upfixb`) merged, their SWE-2.1 rounds (`S1upfixa`, `S1upfixb`) ruled, which end their loops, their fixes (`upfix2`) merged, the checks the rulings rest on made a recipe (`upchecks`, merged, its round `S1upchecks` ruled, its fixes `upchecksfix` merged), and the second rounds over the
   frame and the players (`uA2`, `uB2`) ruled: the frame's loop ends, the players' found the merge keeping the older copy of a texture, so their fixes (`upfix3`) are merged, their SWE-2.1 round (`S1upfix3`) ruled and fixed (its control, the acceptance gate failing an uncited command-line test at every commit, `uncitedgate`, committed, its SWE-2.1 round `S1uncitedgate` ruled with nothing to fix), and Neon's third round (`uB3`) ruled, which ends the loop, its fixes (`n3ubfix`) committed; and the self-updater (`N1updater`), whose fixes (`updfix`) are merged and end its
   loop, their SWE-2.1 round (`S1updfix`) ruled, its fixes (`updfix2`) merged, which ends the updater's reviews. The next part, the kit configs (`gamefiles`; the Fox entity files wait for a tool that uses them), has its
-  map (`gfmap`) done and its census (`gfcensus`) merged, its SWE-2.1 round (`S1gfcensus`) ruled, its fixes (`gfcensusfix`) merged, and Neon's round over `kit_config` (`N1gamefiles`) ruled: the codec moved real configs' Name Y, three decisions are applied and their fixes (`gfixa`) merged, their SWE-2.1 round (`S1gfixa`) ruled, its fixes (`gfixafix`) merged, and Neon's second round (`N2gamefiles`) ruled (one real input: the winter collar's comment), its fixes (`n2fix`) merged, their SWE-2.1 round (`S1n2fix`) running, then Neon's third round. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled, and their
-  fixes (`ciABfix`, `ciDfix`, `ciEfix`, then `ciCfix`) come next. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
+  map (`gfmap`) done and its census (`gfcensus`) merged, its SWE-2.1 round (`S1gfcensus`) ruled, its fixes (`gfcensusfix`) merged, and Neon's round over `kit_config` (`N1gamefiles`) ruled: the codec moved real configs' Name Y, three decisions are applied and their fixes (`gfixa`) merged, their SWE-2.1 round (`S1gfixa`) ruled, its fixes (`gfixafix`) merged, and Neon's second round (`N2gamefiles`) ruled (one real input: the winter collar's comment), its fixes (`n2fix`) merged, their SWE-2.1 round (`S1n2fix`) ruled and its fixes (`s1n2fixfix`) merged, so
+  Neon's third round (`N3gamefiles`) comes next. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
+  planning and file roles' fixes (`ciABfix`) run, and the others (`ciDfix`, `ciEfix`, then `ciCfix`) come next. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
   its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. A commit that turns an item `[~]` without naming
   it in this block is now refused (`NOWSYNC`), its SWE-2.1 round (`S1nowsync`) ruled: its fixes (`nowsyncfix`,
@@ -9534,7 +9535,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             player combines beside his own `face.xml` name an `env.dds` nothing emits on PES 15-17; a configless
             Midcup kit's number textures untested; stale doc comments), so the group's loop closes and its
             fixes owe no round
-            - [ ] **ciABfix** the fixes of `ciA` and `ciB` (planning and file roles, disjoint from `processing/`)
+            - [~] **ciABfix** the fixes of `ciA` and `ciB` (planning and file roles, disjoint from `processing/`). A
+              sidekick slice (SWE-2 Flash), running since 2026-12-07 in `4cc-studio-temp/sk_ciabfix` at `4dddb459e`
+              (brief `.tmp/ciABfix.md`, log `.tmp/ciABfix.run.log`, report `.tmp/ciABfix.notes.md` there); then the
+              lead's review of its diff
           - [~] **ciB** file roles: `plan/roles.rs` (about 170 KB). Round `N1ciB` ruled 2026-12-07: 4 of 7 accepted,
             one on real exports (the roles read `face_high_win32` and `hair_high_win32` as names with no suffix, so
             on PES 18-21 they go into the `fcl_hair` merge), the rest a kit-set Common link left in its own
@@ -9657,9 +9661,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               config never holds; it now names the one case it can reach, a PES 15 shirt pattern of 12 or more.
               Three crates' 2,267 tests, clippy, fmt and the comment gate green (`.tmp/lead/n2fix_verify.log`).
               Committed `6c7e9c2fa`, merged `1c9266e55`
-              - [~] **S1n2fix** its SWE-2.1 round, then **N3gamefiles**, Neon's third round. Running since
-                2026-12-07 in `4cc-studio-temp/review_n2fix` at `1c9266e55` (brief `.tmp/s1n2fix.md`, log
-                `.tmp/s1n2fix.run.log`, findings `.tmp/s1n2fix.findings.md` there)
+              - [x] **S1n2fix** its SWE-2.1 round, in `4cc-studio-temp/review_n2fix` at `1c9266e55`, ruled
+                2026-12-07 (`.tmp/lead/rulings_gamefiles.md`): 4 of 5 accepted, none on a real input, which closes
+                the SWE-2.1 subloop (a catalog text, a doc comment and a test name still speaking of a version's
+                limit; a PES 15 test driving the Fox path)
+                - [x] **s1n2fixfix** its fixes, by the lead: the texts name the fields' maxima, the PES 15 test
+                  goes through `loose_kit_configs` (red with that path hard-coded to PES 17); the crate's 1,731
+                  tests, clippy, fmt and the comment gate green (`.tmp/lead/s1n2fixfix_verify.log`). Committed
+                  `4665bd175`, merged `ccc53a3ae`
+              - [ ] **N3gamefiles** Neon's third round over `kit_config` and the Compiler's kit config texts, at
+                `ccc53a3ae`, its brief written from `N2gamefiles`' (`4cc-studio-temp/review_kitconfig2`)
   - Not here: `deep`, the mutation machinery's paid loops. Since the freeze of 2026-11-29 the machinery is Tier 3, one
     SWE-2 round per change and no paid round.
 - [ ] **HELDA1** the paid rounds owed by the branches that merge after 0.0.3's cut, whose SWE-2.1 loops have ended. Since
