@@ -1,0 +1,86 @@
+<materialset>
+	<material name="rat" shader="Basic_C">
+        <state name="ztest" value="1" />
+        <state name="zwrite" value="1" />
+        <state name="twosided" value="1" />
+        <state name="alphatest" value="0" />
+        <state name="alpharef" value="0" />
+        <state name="alphablend" value="1" />
+        <state name="blendmode" value="0" />
+		<sampler name="DiffuseMap" path="./rat.dds" srgb="1" minfilter="linear" magfilter="linear" />
+	</material>
+    <material name="Boots_Game_mat" shader="Boots">
+        <sampler name="DiffuseMap" path="./boot_c.dds" srgb="1" minfilter="linear" magfilter="linear" mipfilter="linear" uaddr="wrap" vaddr="wrap" waddr="wrap" maxaniso="2" />
+        <sampler name="NormalMap" path="./boot_n.dds" srgb="0" minfilter="linear" magfilter="linear" mipfilter="linear" uaddr="wrap" vaddr="wrap" waddr="wrap" maxaniso="2" />
+        <sampler name="SpecularMap" path="./boot_sr.dds" srgb="1" minfilter="linear" magfilter="linear" mipfilter="linear" uaddr="wrap" vaddr="wrap" waddr="wrap" maxaniso="2" />
+        <state name="alpharef" value="0" />
+        <state name="blendmode" value="0" />
+        <state name="alphablend" value="0" />
+        <state name="alphatest" value="0" />
+        <state name="twosided" value="0" />
+        <state name="ztest" value="1" />
+        <state name="zwrite" value="1" />
+    </material>
+    <material name="Boots_Game_Alpha_mat" shader="Boots">
+        <sampler name="DiffuseMap" path="./boot_c.dds" srgb="1" minfilter="linear" magfilter="linear" mipfilter="linear" uaddr="wrap" vaddr="wrap" waddr="wrap" maxaniso="2" />
+        <sampler name="NormalMap" path="./boot_n.dds" srgb="0" minfilter="linear" magfilter="linear" mipfilter="linear" uaddr="wrap" vaddr="wrap" waddr="wrap" maxaniso="2" />
+        <sampler name="SpecularMap" path="./boot_sr.dds" srgb="1" minfilter="linear" magfilter="linear" mipfilter="linear" uaddr="wrap" vaddr="wrap" waddr="wrap" maxaniso="2" />
+        <state name="alpharef" value="0" />
+        <state name="blendmode" value="0" />
+        <state name="alphablend" value="1" />
+        <state name="alphatest" value="0" />
+        <state name="twosided" value="1" />
+        <state name="ztest" value="1" />
+        <state name="zwrite" value="0" />
+    </material>
+	<material name="uni_pants" shader="Pants_NB">
+		<state name="ztest" value="1" />
+		<state name="zwrite" value="1" />
+		<state name="twosided" value="0" />
+		<state name="alphatest" value="0" />
+		<state name="alpharef" value="0" />
+		<state name="alphablend" value="0" />
+		<state name="blendmode" value="0" />
+		<sampler name="NormalMap" path="model/character/uniform/common/pants_nrm.dds" srgb="0" minfilter="linear" magfilter="linear" uaddr="clamp" vaddr="clamp"/>
+		<sampler name="DetailMaterialMap" path="model/character/uniform/common/pants_pattern_mtm.dds" srgb="0" minfilter="linear" magfilter="linear" uaddr="repeat" vaddr="repeat"/>
+		<sampler name="DetailNormalMap" path="model/character/uniform/common/pants_pattern_nrm.dds" srgb="0" minfilter="linear" magfilter="linear" uaddr="repeat" vaddr="repeat"/>
+	</material>
+	<material name="uni_shirts" shader="Shirt_NB">
+		<state name="ztest" value="1" />
+		<state name="zwrite" value="1" />
+		<state name="twosided" value="1" />
+		<state name="alphatest" value="0" />
+		<state name="alpharef" value="0" />
+		<state name="alphablend" value="0" />
+		<state name="blendmode" value="0" />
+		<sampler name="NormalMap" path="model/character/uniform/common/shirts_nrm.dds" srgb="0" minfilter="linear" magfilter="linear" uaddr="clamp" vaddr="clamp"/>
+	</material>
+	<material name="uni_sleeve" shader="Sleeve">
+		<state name="ztest" value="1" />
+		<state name="zwrite" value="1" />
+		<state name="twosided" value="0" />
+		<state name="alphatest" value="0" />
+		<state name="alpharef" value="0" />
+		<state name="alphablend" value="0" />
+		<state name="blendmode" value="0" />
+		<vector name="DepthBias" x="0.0" />
+		<sampler name="NormalMap" path="model/character/uniform/common/sleeve_nrm.dds" srgb="0" minfilter="linear" magfilter="linear" uaddr="clamp" vaddr="clamp"/>
+	</material>
+	<material name="uni_socks" shader="Uniform">
+		<sampler name="NormalMap" path="model/character/uniform/common/socks_nrm.dds" srgb="0" minfilter="linear" magfilter="linear" uaddr="clamp" vaddr="clamp"/>
+		<sampler name="DetailMaterialMap" path="model/character/uniform/common/socks_pattern_mtm.dds" srgb="0" minfilter="linear" magfilter="linear" uaddr="repeat" vaddr="repeat"/>
+		<sampler name="DetailNormalMap" path="model/character/uniform/common/socks_pattern_nrm.dds" srgb="0" minfilter="linear" magfilter="linear" uaddr="repeat" vaddr="repeat"/>
+	</material>
+	<material name="dumbbell" shader="Basic_CNSR">
+		<vector name="Reflection" x="0.9" y="1" z="1" w="0" />
+		<vector name="Shininess" x="0.9" y="0" z="0" w="1.0" />
+		<sampler name="DiffuseMap" path="./rat.dds" srgb="1" minfilter="linear" magfilter="linear" />
+		<state name="alpharef" value="0" />
+		<state name="blendmode" value="0" />
+		<state name="alphablend" value="1" />
+		<state name="alphatest" value="0" />
+		<state name="twosided" value="1" />
+		<state name="ztest" value="1" />
+		<state name="zwrite" value="1" />
+	</material>
+</materialset>
