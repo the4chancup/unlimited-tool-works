@@ -109,6 +109,7 @@ fn a_cleaned_name_is_always_a_valid_segment() {
         ("a*b", Some("ab")),
         ("a/b\\c", Some("abc")),
         ("a b ", Some("a b")),
+        ("> tfw", Some("tfw")),
         ("x  .  ", Some("x")),
         ("...", None),
         ("   ", None),

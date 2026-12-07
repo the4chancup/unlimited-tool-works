@@ -28,8 +28,8 @@ pub(crate) struct FarDrops {
 /// The far models of `files` — every `.fmdl` or `.model` in scope whose
 /// every vertex sits past the far checks' 5000 units — with
 /// `model_far_dropped` per dropped file. `any_folder` says every file
-/// below a top folder is in scope (a referee export's root layout, a
-/// model-folder input's); else the old format's own folders alone are. A
+/// below a top folder is in scope (a referee export's root layout); else
+/// the old format's own folders alone are. A
 /// file that does not read or does not parse is kept, the compile's to
 /// report.
 pub(crate) fn far_drops(
@@ -320,9 +320,9 @@ mod tests {
 
     #[test]
     fn a_far_model_below_any_folder_is_dropped_when_every_folder_is_in_scope() {
-        // `any_folder` (a referee export's root layout, a model-folder
-        // input's) puts every file below a top folder in scope, a
-        // `Stadium/` model included; the folder list alone keeps it.
+        // `any_folder` (a referee export's root layout) puts every file
+        // below a top folder in scope, a `Stadium/` model included; the
+        // folder list alone keeps it.
         let stadium = shifted_fmdl(6000.0);
         let out = drops(
             &["Stadium/far.fmdl"],
