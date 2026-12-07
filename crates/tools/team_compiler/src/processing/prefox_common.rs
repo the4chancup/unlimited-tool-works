@@ -15,8 +15,7 @@ use vtree::ScopePath;
 
 use super::conversion::{ConvertedMaterials, fmdl_for_pre_fox, model_for_pre_fox};
 use super::prefox_face::{
-    FolderPlaces, add_environment_map, converted_material_name, point_materials,
-    point_reserved_kit_stems, rewritten_materials,
+    FolderPlaces, converted_material_name, point_converted_materials, rewritten_materials,
 };
 use super::{CompileContext, Entry, Finding, TaskFailure, TaskFiles, take};
 use crate::deep::named_on_folder;
@@ -109,11 +108,12 @@ pub(super) fn common_models(
                     ConvertedMaterials::Converted,
                 )?;
                 let mut materials = conversion.materials;
-                // Before the pointing, which respells the environment map's path as `Common/`
-                // spells its own `env` texture when it holds one.
-                add_environment_map(&mut materials, &directory);
-                point_materials(&mut materials, &places.of(&common_scope, &file.path));
-                point_reserved_kit_stems(&mut materials, &directory);
+                point_converted_materials(
+                    &mut materials,
+                    &directory,
+                    places.of(&common_scope, &file.path),
+                    &directory,
+                );
                 written.push((packed_model_name(stem), conversion.model));
                 written.push((converted_material_name(stem), materials.write()));
             }

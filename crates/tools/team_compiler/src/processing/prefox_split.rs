@@ -99,6 +99,7 @@ pub(super) fn split_face_model(
 #[cfg(test)]
 mod tests {
     use std::path::Path;
+    use std::sync::Arc;
 
     use pes_version::PesVersion;
     use pipeline::MemoryBudget;
@@ -410,10 +411,17 @@ mod tests {
             .expect("the PES 15 poses write an `.skl`")
             .write();
         let mut findings = Vec::new();
-        let read = || fox_bundle(&model, Some(skl.as_slice()));
+        // The source's size is charged while the split runs: read inside the charge.
+        let budget = Arc::clone(&ctx.budget);
+        let mut charged = 0;
+        let read = || {
+            charged = budget.peak();
+            fox_bundle(&model, Some(skl.as_slice()))
+        };
         let split = split_face_model("body.fmdl", read, model.len(), &ctx, &mut findings)
             .map_err(|failure| failure.context)
             .unwrap();
+        assert_eq!(charged, model.len());
 
         // The union holds each material once: the body's set (`body_mat`, `shared_mat`),
         // then `glove_l`'s new one (`glove_mat`).

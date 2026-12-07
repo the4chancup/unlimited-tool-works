@@ -41,8 +41,8 @@ use super::conversion::{
 };
 use super::materialize::PackageFiles;
 use super::prefox_face::{
-    FolderPlaces, MaterialPlaces, add_environment_map, directory_below, insert, point_materials,
-    point_reserved_kit_stems, read_materials, rewritten_materials,
+    FolderPlaces, MaterialPlaces, directory_below, insert, point_converted_materials,
+    read_materials, rewritten_materials,
 };
 use super::{CompileContext, Finding, TaskFailure, TaskFiles, take};
 use crate::deep::named_on_folder;
@@ -159,7 +159,10 @@ struct BootsPart<'a> {
 /// alone, `Common/` its model folder (a name nearest first from its directory up to `Common/`,
 /// a path below its directory at that path), each texture named at its own path below
 /// `Common/` in the team's Common output, while the folder's own `.mtl` files reach `Common/`
-/// only through a `.common` link and leave any other Common path as written. A Common model and
+/// only through a `.common` link: a path no place holds the stem of still names a Common
+/// output when it spells one (`team_common_folder/`, `common_folder/`, or the Fox common
+/// directory's `team_folder`/`sourceimages/` forms) and is written there, any other path
+/// left as written. A Common model and
 /// its `.mtl` pack under their file names as the folder's own do. An `.fmdl` is converted
 /// (`fmdl_for_pre_fox`, the `.skl` its source pairs with it as the bind pose, a Common FMDL's
 /// the Common `.skl` of its stem, its findings naming it by `named_on_folder`, a Common one by
@@ -302,8 +305,7 @@ pub(super) fn package(
     };
     // An FMDL converted (`fmdl_for_pre_fox`, its source's skeleton of its path stem the bind
     // pose, its findings naming it by `named_on_folder`), its material set pointed as the face
-    // points a converted one, in the face's order: the environment map added first, since
-    // the pointing respells it as the folder spells its own `env` texture.
+    // points a converted one (`point_converted_materials`).
     let convert = |model: &SourceModel<'_>,
                    files: &mut TaskFiles,
                    findings: &mut Vec<Finding>|
@@ -321,13 +323,13 @@ pub(super) fn package(
         // the sampler, which the converter writes for the `metal` family the deep pass flags
         // with the converter's own rule, so the shader and the flag agree and the sampler
         // names the texture the textures task emits (or the folder's own `env`, or the Common
-        // one its link names, `point_materials` respelling it below).
-        add_environment_map(&mut conversion.materials, &home.of(""));
-        point_materials(
+        // one its link names, pointed below).
+        point_converted_materials(
             &mut conversion.materials,
-            &places_for(model.file, model.source_path),
+            &home.of(""),
+            places_for(model.file, model.source_path),
+            &common_directory,
         );
-        point_reserved_kit_stems(&mut conversion.materials, &common_directory);
         Ok(conversion)
     };
     let mut contents = PackageFiles::new();

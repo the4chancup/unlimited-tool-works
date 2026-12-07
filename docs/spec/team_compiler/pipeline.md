@@ -609,6 +609,9 @@ independent parallel task (Red: `export_move.py`):
    path nothing supplies). A path naming the game's own file directly below the uniform Common
    folder that no texture place holds is written in the long form
    `model/character/uniform/common/<name>`, a short `common_folder/<name>` respelled to it.
+   The same places written in the Fox long form (`team_folder/<sub>sourceimages/` and
+   `sourceimages/` below the game's Fox common directory), as a converted FMDL's material set
+   names them, are read the same way, the file name in each written `<stem>.dds`.
 2. **ID replacement**: the team folder becomes the team's ID in file contents and in file
    names. The team folder is spelled `team_folder` in a `.mtl`, a `face.xml` and an FMDL's Fox
    common directory, the only spelling the deep pass admits there
