@@ -426,7 +426,6 @@ fn a_hand_weighted_set_s_kitf_fallback_serves_the_kit_it_lacks() {
         &[
             "Info export_identified [Keep] (team=/co/, id=714)",
             "Info team_colors_missing [Keep] ()",
-            "Info native_field_dropped [Keep] at Players/05 - A (model=body_kitF.fmdl, field=bone_matrices)",
             "Info model_hand_split [Keep] at Players/05 - A (model=body_kit1.model, gloves=glove_l, glove_r)",
             "Info model_hand_split [Keep] at Players/05 - A (model=body_kitF.fmdl, gloves=glove_l, glove_r)",
             "Info xml_face_neck_added [Keep] at Players/05 - A ()",
@@ -753,7 +752,6 @@ fn a_fox_hand_split_model_is_split_before_it_is_conformed() {
         &[
             "Info export_identified [Keep] (team=/co/, id=714)",
             "Info team_colors_missing [Keep] ()",
-            "Info native_field_dropped [Keep] at Players/05 - A (model=body.fmdl, field=bone_matrices)",
             "Info skeleton_retargeted [Keep] at Players/05 - A (model=body.fmdl, bones=2)",
             "Info model_hand_split [Keep] at Players/05 - A (model=body.fmdl, gloves=glove_l)",
             "Info xml_face_neck_added [Keep] at Players/05 - A ()",

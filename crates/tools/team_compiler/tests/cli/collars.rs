@@ -421,7 +421,6 @@ fn a_pes_17_fmdl_collar_is_converted_with_the_stock_collars_material_names() {
         "Info fmdl_weights_not_normalized [Keep] at Collars/collar_12.fmdl (file=collar_12.fmdl, count=1662)",
         "Info export_identified [Keep] (team=/co/, id=714)",
         TEAM_COLORS_MISSING,
-        "Info native_field_dropped [Keep] at Collars/collar_12.fmdl (model=collar_12.fmdl, field=bone_matrices)",
         "Info kit_config_generated [Keep] at Kits/p1 ()",
     ];
     expected.extend(NO_LOOSE_CONFIGS);

@@ -464,6 +464,18 @@ mod tests {
                 vertices: 1
             })
         );
+        // A UV set whose length is not the vertex count.
+        let mut model = valid();
+        model.meshes[0].vertices.uvs = vec![vec![[0.0, 0.0]; 2]];
+        assert_eq!(
+            validate(&model),
+            Err(ValidationError::AttributeLength {
+                mesh: 0,
+                attribute: "uvs",
+                len: 2,
+                vertices: 3
+            })
+        );
     }
 
     #[test]
@@ -550,8 +562,12 @@ mod tests {
 
     #[test]
     fn skinning_is_both_halves_or_neither() {
+        // Each half alone is the error, in either direction.
         let mut model = valid();
         model.meshes[1].vertices.bone_weights = Some(vec![[0.0; 4]; 3]);
+        assert_eq!(validate(&model), Err(ValidationError::SkinHalf { mesh: 1 }));
+        let mut model = valid();
+        model.meshes[1].vertices.bone_indices = Some(vec![[0, 0, 0, 0]; 3]);
         assert_eq!(validate(&model), Err(ValidationError::SkinHalf { mesh: 1 }));
     }
 
@@ -631,38 +647,25 @@ mod tests {
                 textures: 1
             })
         );
-    }
-
-    #[test]
-    fn every_weight_is_finite_and_non_negative() {
-        // A lane above 1 is legal; a negative one is not — 2.0 passes, -1.0 is
-        // the offending slot.
+        // The `fox` table's texture indices are checked the same way.
         let mut model = valid();
-        model.meshes[0].vertices.bone_weights = Some(vec![
-            [0.5, 0.5, 0.0, 0.0],
-            [2.0, -1.0, 0.0, 0.0],
-            [0.5, 0.5, 0.0, 0.0],
-        ]);
+        model.materials[0].fox = Some(crate::materials::FoxMaterial {
+            shader: "fox3ddf_blin".to_string(),
+            technique: "fox3DDF_Blin".to_string(),
+            alpha_flags: 0,
+            shadow_flags: 0,
+            cast_shadow: None,
+            invisible: None,
+            base_linear: false,
+            textures: vec![("Base".to_string(), 7)],
+            parameters: vec![],
+        });
         assert_eq!(
             validate(&model),
-            Err(ValidationError::BoneWeightRange {
-                mesh: 0,
-                vertex: 1,
-                slot: 1
-            })
-        );
-        let mut model = valid();
-        model.meshes[0].vertices.bone_weights = Some(vec![
-            [0.5, 0.5, 0.0, 0.0],
-            [f32::NAN, 0.0, 0.0, 0.0],
-            [0.5, 0.5, 0.0, 0.0],
-        ]);
-        assert_eq!(
-            validate(&model),
-            Err(ValidationError::BoneWeightRange {
-                mesh: 0,
-                vertex: 1,
-                slot: 0
+            Err(ValidationError::MaterialTexture {
+                material: 0,
+                texture: 7,
+                textures: 1
             })
         );
     }

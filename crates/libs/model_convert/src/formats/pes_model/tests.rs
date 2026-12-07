@@ -749,12 +749,12 @@ fn a_hidden_mesh_is_left_out_of_the_export() {
         shader: "fox3ddf_blin".to_string(),
         technique: "fox3DDF_Blin".to_string(),
         alpha_flags: 0,
-        shadow_flags: to_fox::INVISIBLE_BIT,
+        shadow_flags: to_fox::INVISIBLE_BIT | to_fox::NO_SHADOW_CAST_BIT,
         cast_shadow: None,
         invisible: None,
         base_linear: false,
         textures: vec![],
-        parameters: vec![],
+        parameters: vec![("DroppedParam".to_string(), [1.0, 0.0, 0.0, 0.0])],
     });
     ir.materials.push(hidden);
 
@@ -766,11 +766,14 @@ fn a_hidden_mesh_is_left_out_of_the_export() {
     // The hidden mesh's material stays in the model and the `.mtl`.
     assert_eq!(exported.model.materials, ["mat", "hidden"]);
     assert_eq!(exported.mtl.materials.len(), 2);
+    // Nothing of the hidden mesh is reported — not its `normal_w`, and not its
+    // material's no-shadow bit or dropped parameter either: the material's
+    // meshes are all left out.
     assert!(
         !exported
             .findings
             .iter()
-            .any(|f| f.detail == "invisible" || f.subject == Subject::Mesh(1)),
+            .any(|f| f.subject == Subject::Mesh(1) || f.subject == Subject::Material(1)),
         "{:?}",
         exported.findings
     );

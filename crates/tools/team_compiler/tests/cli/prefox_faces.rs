@@ -1114,7 +1114,6 @@ fn a_shared_boots_folder_s_subfolder_fmdl_s_set_names_its_texture_from_the_root(
             "Info fmdl_weights_not_normalized [Keep] at Boots/Crocs (file=sub/boots.fmdl, count=1662)",
             CLEAN[0],
             CLEAN[1],
-            "Info native_field_dropped [Keep] at Boots/Crocs (model=sub/boots.fmdl, field=bone_matrices)",
             "Info native_field_dropped [Keep] at Boots/Crocs (model=sub/boots.fmdl, bone=8, field=skl_parent)",
             "Info native_field_dropped [Keep] at Boots/Crocs (model=sub/boots.fmdl, bone=25, field=skl_parent)",
             "Warning mesh_flags_dropped [Keep] at Boots/Crocs (model=sub/boots.fmdl, material=1, field=no_shadow_cast)",
@@ -1345,9 +1344,6 @@ fn a_linked_face_folder_s_fmdl_is_converted_into_the_player_s_face_cpk() {
             "Info team_colors_missing [Keep] ()".to_owned(),
             format!("Info link_combined [Keep] {player} (link=Round.face)"),
             format!(
-                "Info native_field_dropped [Keep] {player} (model=Faces/Round/hat.fmdl, field=bone_matrices)"
-            ),
-            format!(
                 "Info native_field_dropped [Keep] {player} (model=Faces/Round/hat.fmdl, bone=8, field=skl_parent)"
             ),
             format!(
@@ -1494,9 +1490,6 @@ fn a_linked_boots_folder_s_fmdl_is_converted_into_boots_model_and_boots_mtl_on_p
             CLEAN[0].to_owned(),
             CLEAN[1].to_owned(),
             format!(
-                "Info native_field_dropped [Keep] {folder} (model=boots.fmdl, field=bone_matrices)"
-            ),
-            format!(
                 "Info native_field_dropped [Keep] {folder} (model=boots.fmdl, bone=8, field=skl_parent)"
             ),
             format!(
@@ -1572,12 +1565,6 @@ fn a_linked_gloves_folder_s_fmdls_are_converted_and_listed_in_its_glove_xml_on_p
             ),
             CLEAN[0].to_owned(),
             CLEAN[1].to_owned(),
-            format!(
-                "Info native_field_dropped [Keep] {folder} (model=glove_l.fmdl, field=bone_matrices)"
-            ),
-            format!(
-                "Info native_field_dropped [Keep] {folder} (model=glove_r.fmdl, field=bone_matrices)"
-            ),
         ],
         "{lines:#?}"
     );
@@ -2215,9 +2202,6 @@ fn a_common_fmdl_is_converted_once_into_the_common_output_which_a_link_names() {
                 .to_owned(),
             CLEAN[0].to_owned(),
             CLEAN[1].to_owned(),
-            format!(
-                "Info native_field_dropped [Keep] {common} (model=legs.fmdl, field=bone_matrices)"
-            ),
             format!(
                 "Info native_field_dropped [Keep] {common} (model=legs.fmdl, bone=8, field=skl_parent)"
             ),

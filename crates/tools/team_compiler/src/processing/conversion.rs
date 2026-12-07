@@ -825,14 +825,15 @@ mod tests {
         );
         let collar = findings_of(ConvertedMaterials::StockCollar);
         assert!(!collar.iter().any(names_a_material), "{collar:#?}");
+        // The file's `bone_matrices` block is empty, so it is no finding.
         assert!(
-            collar.contains(&(
-                Code::NativeFieldDropped,
-                vec![
-                    ("model", "boots.fmdl".to_owned()),
-                    ("field", "bone_matrices".to_owned())
-                ]
-            )),
+            !collar.iter().any(|finding| {
+                finding.0 == Code::NativeFieldDropped
+                    && finding
+                        .1
+                        .iter()
+                        .any(|(key, value)| *key == "field" && value == "bone_matrices")
+            }),
             "{collar:#?}"
         );
     }

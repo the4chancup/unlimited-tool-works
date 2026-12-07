@@ -141,6 +141,29 @@ fn fmdl_mesh(alpha: u8, material: usize) -> ::fmdl::Mesh {
     }
 }
 
+#[test]
+fn an_antiblur_encoded_model_with_only_hidden_meshes_is_hidden() {
+    // The anti-blur duplicates `encode` adds carry `shadow_flags = 1` (no
+    // `invisible` bit): they must not count against the hidden check, or a
+    // model the import reduces to nothing reads as visible here.
+    let mut model = fmdl_model(
+        ::fmdl::Mesh {
+            shadow_flags: crate::materials::to_fox::INVISIBLE_BIT,
+            has_antiblur_meshes: true,
+            ..fmdl_mesh(0, 0)
+        },
+        vec![instance("mat")],
+    );
+    ::fmdl::ops::antiblur::encode(&mut model).expect("encode");
+    assert!(model.meshes.iter().any(|mesh| mesh.is_antiblur_mesh));
+    assert!(every_mesh_hidden(&model));
+    // The duplicate alone is not a mesh the check counts: strip the real
+    // one and nothing but anti-blur copies remains.
+    let mut copies_only = model.clone();
+    copies_only.meshes.retain(|mesh| mesh.is_antiblur_mesh);
+    assert!(!every_mesh_hidden(&copies_only));
+}
+
 mod export;
 mod import;
 mod round_trip;
