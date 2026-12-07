@@ -32,7 +32,7 @@ struct, and IR operations never touch a format**) and keeps the format crates (`
 ```
 crates/libs/model_convert/src/
 ├── lib.rs              # re-exports
-├── convert.rs          # NativeModelBundle, Converted, convert, needs_conversion
+├── convert/            # NativeModelBundle, Converted, convert, needs_conversion (mod.rs; tests.rs + tests/)
 ├── affine.rs           # Affine: 3×4 row-major bone transform (multiply, invert, apply)
 ├── ir/                 # the canonical model — a data structure, not a behavior
 │   ├── mod.rs          #   CanonicalModel, Mesh, Vertices, Bone, MeshGroup, Texture
@@ -53,10 +53,10 @@ crates/libs/model_convert/src/
 │   │                   #     .skl files, parsed once at first use through fmdl's SKL codec
 │   ├── render_parents.rs   # the hand-transcribed render hierarchy (see `conversion.md` "Skeleton data")
 │   ├── fold.rs         #   fold table (bones a version lacks → the bone that takes their weight)
-│   └── retarget.rs     #   retargeting + bone conformance (the cross-version IR operation)
+│   └── retarget/       #   retargeting + bone conformance (the cross-version IR operation; mod.rs, tests.rs)
 ├── ops/                # IR-level operations, format-agnostic
 │   ├── mod.rs
-│   └── hand_split.rs   #   split_by_skeleton_group (gloves hand auto-split)
+│   └── hand_split/     #   split_by_skeleton_group (gloves hand auto-split; mod.rs; tests.rs + tests/)
 └── loss.rs             # data-loss reporting: what a target format cannot represent, as findings
 ```
 
@@ -66,9 +66,9 @@ Placement rules:
 
 - **`formats/*` are the only modules that convert through `fmdl`, `pes_model`, or `gltf`**,
   with three named exceptions that read the format types without converting:
-  - `convert.rs` carries them in `NativeModelBundle` and reads their weight rows for the
+  - `convert/` carries them in `NativeModelBundle` and reads their weight rows for the
     pre-check;
-  - `ops/hand_split.rs`'s detection does the same (`fox_has_hand_weights`,
+  - `ops/hand_split/`'s detection does the same (`fox_has_hand_weights`,
     `prefox_has_hand_weights`);
   - `skeletons/` uses `fmdl::SklFile`, the SKL codec, which lives in `fmdl` only because SKL is a
     Fox-engine file.
