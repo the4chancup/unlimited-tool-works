@@ -29,8 +29,8 @@ pub(crate) type PackageFiles = BTreeMap<String, Vec<u8>>;
 
 /// What a task made, before `materialize` places it.
 pub(crate) enum TaskOutput {
-    /// Files at their game paths: a folder's textures, the Common textures, a portrait, a kit,
-    /// the logo.
+    /// Files at their game paths, such as a folder's textures, the Common textures, a
+    /// portrait, a kit or the logo.
     Entries(Vec<Entry>),
     /// A model package's files, built once and emitted under each of `ids`.
     Package {
@@ -285,15 +285,20 @@ mod tests {
         }
     }
 
-    /// A task of export 4, team 792, compiling `kind`.
-    fn task(kind: TaskKind) -> BuildTask {
+    /// A task of export `export_id`, team 792, compiling `kind`.
+    fn task_of(export_id: u64, kind: TaskKind) -> BuildTask {
         BuildTask {
-            export_id: ExportId(4),
+            export_id: ExportId(export_id),
             team_id: 792,
             kind,
             charge: 0,
             group: None,
         }
+    }
+
+    /// A task of export 4, team 792, compiling `kind`.
+    fn task(kind: TaskKind) -> BuildTask {
+        task_of(4, kind)
     }
 
     /// The export file at `path`, size unknown.
@@ -468,8 +473,8 @@ mod tests {
 
     #[test]
     fn a_player_folder_s_boots_and_gloves_packages_go_below_their_own_subfolders() {
-        // An `ingame_face` player's: his own files feed boots and gloves, whose files can
-        // share a name (one `.mtl` both use), so each package gets a folder of its own.
+        // A player folder's boots and gloves packages: his own files feed both, whose files
+        // can share a name (one `.mtl` both use), so each package gets a folder of its own.
         for (which, subfolder) in [
             (ModelPackage::Boots, "boots"),
             (ModelPackage::Gloves, "gloves"),
@@ -494,30 +499,29 @@ mod tests {
             );
         }
         // A shared folder's one package stays at the folder's root.
-        let shared = folder(
-            "Boots/Crocs",
-            TextureHome::SharedOutput {
-                package: ModelPackage::Boots,
-                id: 644,
-            },
-            Engine::Fox,
-        );
-        let kind = TaskKind::Models {
-            folder: shared,
-            package: ModelPackage::Boots,
-            ids: vec![PackageKey::Id(644)],
-            kits: Vec::new(),
-        };
-        let files = BTreeMap::from([("boots.mtl".to_owned(), b"mtl".to_vec())]);
-        let written = materialize(
-            package(ModelPackage::Boots, &[644], files),
-            &task(kind),
-            &test_output(),
-        );
-        assert_eq!(
-            written,
-            [(format!("{SOURCE}/Boots/Crocs/boots.mtl"), b"mtl".to_vec())]
-        );
+        for (path, which, id) in [
+            ("Boots/Crocs", ModelPackage::Boots, 644),
+            ("Gloves/Keeper", ModelPackage::Gloves, 644),
+        ] {
+            let shared = folder(
+                path,
+                TextureHome::SharedOutput { package: which, id },
+                Engine::Fox,
+            );
+            let kind = TaskKind::Models {
+                folder: shared,
+                package: which,
+                ids: vec![PackageKey::Id(id)],
+                kits: Vec::new(),
+            };
+            let files = BTreeMap::from([("model.mtl".to_owned(), b"mtl".to_vec())]);
+            let written = materialize(package(which, &[id], files), &task(kind), &test_output());
+            assert_eq!(
+                written,
+                [(format!("{SOURCE}/{path}/model.mtl"), b"mtl".to_vec())],
+                "{path}"
+            );
+        }
     }
 
     #[test]
@@ -747,10 +751,39 @@ mod tests {
     }
 
     #[test]
+    fn each_export_s_entries_go_below_its_own_source_in_test_mode() {
+        // A test-mode run of two exports: each task's entries land below the folder of the
+        // export the task belongs to.
+        let target = EntryTarget::TestOutput {
+            sources: BTreeMap::from([
+                (ExportId(4), SOURCE.to_owned()),
+                (ExportId(5), "ys Midcup Tracer".to_owned()),
+            ]),
+        };
+        let game_paths = [
+            "Asset/model/character/common/792/05 - The Chad Stormworks Player/sourceimages/#windx11/shirt.ftex",
+        ];
+        for (export_id, source) in [(4, SOURCE), (5, "ys Midcup Tracer")] {
+            let kind = TaskKind::Textures {
+                folder: player(),
+                kits: Vec::new(),
+            };
+            let written = placed(&task_of(export_id, kind), &game_paths, &target);
+            assert_eq!(
+                written,
+                [format!(
+                    "{source}/Players/05 - The Chad Stormworks Player/shirt.ftex"
+                )],
+                "export {export_id}"
+            );
+        }
+    }
+
+    #[test]
     fn a_pre_fox_folder_s_nested_texture_keeps_its_subfolder_in_test_mode() {
         // On pre-Fox a player folder's texture at `jessie/skin` packs as
         // `common/character1/model/character/uniform/common/792/05 - A/jessie/skin.dds`, and
-        // test mode keeps the `jessie/` below the folder.
+        // test mode keeps its whole path below the folder, `jessie/body/` included.
         let kind = TaskKind::Textures {
             folder: folder(
                 "Players/05 - A",
@@ -763,8 +796,14 @@ mod tests {
         };
         assert_placed(
             kind,
-            &["common/character1/model/character/uniform/common/792/05 - A/jessie/skin.dds"],
-            &["egg Midcup Tracer/Players/05 - A/jessie/skin.dds"],
+            &[
+                "common/character1/model/character/uniform/common/792/05 - A/jessie/skin.dds",
+                "common/character1/model/character/uniform/common/792/05 - A/jessie/body/shorts.dds",
+            ],
+            &[
+                "egg Midcup Tracer/Players/05 - A/jessie/skin.dds",
+                "egg Midcup Tracer/Players/05 - A/jessie/body/shorts.dds",
+            ],
         );
     }
 
@@ -808,6 +847,20 @@ mod tests {
         // `jessie/` below `Common/` still lands under the folder.
         let kind = TaskKind::CommonTextures {
             folder: ScopePath::new("Common").unwrap(),
+            textures: Vec::new(),
+            kits: Vec::new(),
+            environment_map: false,
+        };
+        assert_placed(
+            kind,
+            &["common/character1/model/character/uniform/common/792/jessie/skin.dds"],
+            &["egg Midcup Tracer/Common/jessie/skin.dds"],
+        );
+
+        // On pre-Fox the planner gives a `Common/jessie` texture to the `Common/jessie`
+        // task; its `jessie/` is not repeated below that folder either.
+        let kind = TaskKind::CommonTextures {
+            folder: ScopePath::new("Common/jessie").unwrap(),
             textures: Vec::new(),
             kits: Vec::new(),
             environment_map: false,
