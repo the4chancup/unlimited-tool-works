@@ -905,6 +905,11 @@ finds in one is searched for in the other before its fix brief goes out, and eac
 joins the brief: `pes_model`'s re-checked indices were fixed while
 `fmdl`'s copy of the same split kept them until the next review round.
 
+A fix a reviewer suggests is not the ruling on its concern: the brief orders only what the
+ruling accepted, and reads each change it orders against the spec section that governs it. An
+aside in a review once had the hand split clear a mesh's custom bounding box, which the ruling
+had not accepted and the spec keeps as the author set it.
+
 The texts a change makes false (comments, plans, drafts) are searched by the lead over the
 whole repository before the brief goes out, never in the sidekick's files alone: each hit
 outside them is given to the sidekick or listed in the brief as the lead's to fix at the
