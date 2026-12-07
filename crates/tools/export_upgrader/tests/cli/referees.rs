@@ -204,7 +204,14 @@ fn one_name_with_different_bytes_leaves_the_referee_folder_as_it_was() {
     sandbox.write("refs Spring/Players/arbiter/boots/x.dds", b"a");
     sandbox.write("refs Spring/Players/arbiter/gloves/x.dds", b"b");
     sandbox.write("refs Spring/Players/arbiter/boots/boots.fmdl", b"boots");
-    sandbox.write("refs Spring/Players/arbiter/boots/u0XXXp1.dds", b"kit");
+    // An `.mtl` holding stray text, as `an_mtl_s_stray_text_is_dropped_and_
+    // the_file_written_back` writes it: were the refused folder's files
+    // read by step 7, this would report `mtl_stray_text_dropped`; left as
+    // it was, they are not.
+    let apc = "<materialset>\r\n    <material name=\"apc\" shader=\"Apc\">\r\n        <sampler name=\"SpecularMap\" path=\"model/character/uniform/common/specular.dds\" srgb=\"1\" minfilter=\"linear\" magfilter=\"linear\" mipfilter=\"linear\" uaddr=\"wrap\" vaddr=\"wrap\" waddr=\"wrap\" maxaniso=\"2\" />\\\r\n    </material>\r\n</materialset>\r\n";
+    sandbox.write("refs Spring/Players/arbiter/boots/apc.mtl", apc.as_bytes());
+    // The same `.mtl` in a folder that is not refused does report it.
+    sandbox.write("refs Spring/Players/eiki/boots/apc.mtl", apc.as_bytes());
     sandbox.write("refs Spring/Players/eiki/boots.fmdl", b"boots");
 
     let run = upgrade(&sandbox, "refs Spring");
@@ -227,7 +234,46 @@ fn one_name_with_different_bytes_leaves_the_referee_folder_as_it_was() {
             run.stdout()
         );
     }
+    // The refused folder's `.mtl` is not read by step 7; eiki's is.
+    assert!(
+        run.stdout()
+            .contains("mtl_stray_text_dropped at Players/eiki/boots/apc.mtl"),
+        "{}",
+        run.stdout()
+    );
+    assert!(
+        !run.stdout()
+            .contains("mtl_stray_text_dropped at Players/arbiter/boots/apc.mtl"),
+        "{}",
+        run.stdout()
+    );
     sandbox.assert_nothing_written("refs Spring upgraded", &run.stdout());
+}
+
+// EU-REF-03's shape with the kit-token spellings of one texture inside a
+// single location: the output's collision rule keeps the lettered one.
+#[test]
+fn two_spellings_of_one_kit_texture_in_one_location_keep_the_lettered_one() {
+    let sandbox = Sandbox::new("ref_token_pair");
+    referee_export(&sandbox);
+    sandbox.write("refs Spring/Players/arbiter/face/u0731p1.dds", b"older");
+    sandbox.write("refs Spring/Players/arbiter/face/u0XXXp1.dds", b"newer");
+    sandbox.write("refs Spring/Players/arbiter/boots/boots.fmdl", b"boots");
+    sandbox.write("refs Spring/Players/eiki/boots.fmdl", b"boots");
+
+    let run = upgrade(&sandbox, "refs Spring");
+    assert_eq!(run.exit_code(), 0, "{}", run.stdout());
+    assert_eq!(
+        fs::read(sandbox.path("refs Spring upgraded/Players/arbiter/kit1.dds")).unwrap(),
+        b"newer"
+    );
+    assert!(
+        run.stdout().contains(
+            "- refs Spring: Warning leftover_dropped at Players/arbiter/face/u0731p1.dds\n"
+        ),
+        "{}",
+        run.stdout()
+    );
 }
 
 // EU-REF-08

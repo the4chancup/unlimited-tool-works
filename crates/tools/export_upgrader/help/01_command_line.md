@@ -1,5 +1,5 @@
 The Export upgrader migrates an export in the old (AET) layout to the new
-format the Compiler reads. Its commands run from a terminal opened in the
+format the Compiler reads. Its command runs from a terminal opened in the
 folder that holds `UTW.exe`.
 
 ```text

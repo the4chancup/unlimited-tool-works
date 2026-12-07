@@ -9,11 +9,11 @@
 //! referee export's roster and folders by `referees`), the kit folders by
 //! `kits`, the carried folders by `carried`, the `.mtl` rewrites by
 //! `materials`, the `face.xml` respells by `face_xml`, the distance-hidden
-//! models' drop by `far`, the kit magic by
-//! `kit_magic`, the pre-Fox model renames by `model_names`, the
-//! `settings.toml` files by `settings`, the output's name through `naming`,
-//! the staging folder by `staging`, and every finding goes through the
-//! `messages` catalog.
+//! models' drop by `far`, the `.dds`/`.ftex` stem pairs by `texture_pairs`,
+//! the kit magic by `kit_magic`, the pre-Fox model renames by `model_names`,
+//! the `settings.toml` files by `settings`, the output's name through
+//! `naming`, the staging folder by `staging`, and every finding goes through
+//! the `messages` catalog.
 
 mod carried;
 mod cli;
@@ -70,7 +70,7 @@ impl StudioTool for Tool {
 
     fn view(&mut self, ui: &mut egui::Ui, _ctx: &ToolContext) {
         ui.label(
-            "The Export upgrader's window is not built yet; its commands run from a terminal.",
+            "The Export upgrader's window is not built yet; its command runs from a terminal.",
         );
     }
 
