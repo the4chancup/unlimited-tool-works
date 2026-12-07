@@ -71,8 +71,8 @@ One line per piece of work in flight; the items below hold the detail.
   `commit.py` now runs that scan, and the rerun at `6b488698` passed. The maintainer paused every job on this PC for the afternoon of 2026-12-06;
   since the evening `pes_model`'s fixes (`mofixb`) are merged with their SWE-2.1 round's (`S1mofixb`),
   `mofixc1` is merged with its round's (`mofixc1/r1`), and the checkpoint after the two first merges (`mcheck`)
-  passed. `model_convert`'s other fixes (`mofixc2`) are merged, their SWE-2.1 round (`S1mofixc2`) is next, and
-  the checkpoint after them (`mcheck2`) runs. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
+  passed. `model_convert`'s other fixes (`mofixc2`) are merged; their SWE-2.1 round (`S1mofixc2`) found a stale
+  bone box after a retarget, whose fixes (`mofixc2r1`) run, and the checkpoint after them (`mcheck2`) runs. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. Questions went to the maintainer on
   `sfF`'s squad file onto another team, a side event's bins and a disabled referees export.
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): PES 2018
@@ -9031,9 +9031,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `team_compiler` 1040 and 684 tests, clippy and fmt pass (`.tmp/mofixc2_test.log`); `just bindings`,
           which the report says passed on the sidekick's tree, was not rerun, the lead's edits being inside a
           function body and tests. Committed `2d28031e5`, merged `de3ae0e74`. Owed:
-          - [~] **S1mofixc2** one SWE-2.1 High round over `2d28031e5` (its subloop, as `S1mofixc1`), in two halves
+          - [x] **S1mofixc2** one SWE-2.1 High round over `2d28031e5` (its subloop, as `S1mofixc1`), in two halves
             run 2026-12-07 in `4cc-studio-temp/review_mofixc1` (briefs `.tmp/s1mofixc2a.md`, the format code, and
-            `.tmp/s1mofixc2b.md`, the hand split and the retarget; findings beside each)
+            `.tmp/s1mofixc2b.md`, the hand split and the retarget; findings beside each). Ruled
+            (`.tmp/lead/rulings_models.md`): 7 of 8 accepted, one of reach (a): a vertex blended between a moved
+            and an unmoved bone is re-posed while the unmoved bone keeps its cached box, which a Fox model's export
+            then writes; the rest are a test blind to two finding kinds, comments naming the Blender add-on (from the
+            brief's own wording), a doc and two summaries stating old behaviour, a copied test helper. So the
+            subloop runs again:
+            - [~] **mofixc2r1** the fixes, one slice on SWE-2 Flash in `4cc-studio-temp/sk_mofixc2`, branch
+              `sk/mofixc2r1` from `b785e0ac3` (brief `.tmp/mofixc2r1.md`, report `.tmp/mofixc2r1.notes.md`
+              there); launched 2026-12-07
+            - [ ] **S2mofixc2** the subloop's second SWE-2.1 round, over `mofixc2r1`
       - [ ] **moF2** the second Neon round over `model_convert`'s core, after `S1mofixc2`'s loop
     - [~] **mcheck2** the checkpoint after `moB2fix` and `mofixc2`: `just pipeline --remote` at `de3ae0e74`
       (log `.tmp/pipeline_de3ae0e7.log`)
@@ -9605,7 +9614,8 @@ points there.
     (a): no test gave the ask its wait, and two texts said the ask closes it "as from its own menu" (it asks
     through the window). The lead's fixes, owing no round: a test of an AntiMicroX slow to close when asked, the
     texts corrected, the failure message's one look, the usage line and README worded around "it"; six wrong
-    versions red on a copy (`.tmp/lead/perturb_s1amx.log`)
+    versions red on a copy (`.tmp/lead/perturb_s1amx.log`); `game_test.py` passes, skipped on Linux
+    (`.tmp/wslmark_wsl.log`). Committed `4b218866c`
 - [~] **WSLMARK** open 2026-12-07 — the lead merged `mofixa` into main while its own `just test-wsl` run read
   main's tree, and 13 tests that read HEAD failed; the rerun cost a commit's wait. The rules against changing a
   tree a run reads (RULES "Undo before the run", "Edits under running jobs") did not hold, so the control is a
@@ -9614,8 +9624,10 @@ points there.
   2026-12-07 (`scripts/gates/wsl_tests.py`, `scripts/commit.py`, their tests): the file is
   `.tmp/wsl_tests.running`, and one naming a dead pid (a killed run's) is ignored; five wrong versions red
   (`.tmp/lead/perturb_wslmark.log`), the two that reach a merge seen red again once the merge test ran on a clean
-  tree, where git itself had refused the merge (`perturb_wslmark2.log`). Owed:
-  - [ ] **S1wslmark** its one SWE-2.1 round (scripts: no second round)
+  tree, where git itself had refused the merge (`perturb_wslmark2.log`). The three script tests pass on Linux
+  (`.tmp/wslmark_wsl.log`), that run's mark seen naming its own `wsl_tests.py` in main's tree and gone after it.
+  Committed `b785e0ac3`. Owed:
+  - [~] **S1wslmark** its one SWE-2.1 round (scripts: no second round), in `4cc-studio-temp/review_waitslot`
 - [x] **SURV1207** closed 2026-12-07 with `mofixc2` (merged `de3ae0e74`): the right glove's `!` and the import's
   findings each gained a test that kills it, the bone lookup's `==` and the union `.mtl`'s `push` were already
   killed by `mofixc1/r1`'s tests, and `kept` is a `bool`. Opened as: the five mutants `mcheck`'s mutation run over `d13a285c` left alive
