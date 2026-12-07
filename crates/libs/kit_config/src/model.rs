@@ -234,8 +234,8 @@ pub(crate) const UNKNOWN_MASKS: [(u8, u8); 17] = [
     (0x27, 0xFF),
 ];
 
-/// Every clamped field's limit: the field's bit width on every version,
-/// `name.y`'s six bits included (the version differences of
+/// Every clamped field's limit: the largest value the field's bits hold on
+/// every version, `name.y`'s six bits included (the version differences of
 /// `spec/kit_config_editor.md` "The format"). This is the one table
 /// `validate`'s `kit_value_out_of_range` finding and `encode`'s clamp both
 /// read, so they cannot disagree.
