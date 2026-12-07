@@ -95,7 +95,8 @@ exclude_re = [
     # deletions, because cargo-mutants (27.1) filters no "delete field" mutant by name, through
     # `exclude_re` or `--re`, so every run tests them (measured), and the not-windows-not-unix
     # `is_elevated` arm, which compiles on no tested OS either.
-    "elevation/src/(windows\\.rs:\\d+|lib\\.rs:(51|65)):\\d+: .*relaunch_elevated",
+    "elevation/src/windows\\.rs:\\d+:\\d+: .*relaunch_elevated",
+    "elevation/src/lib\\.rs:(51:5|65:5): replace relaunch_elevated ->",
     # `studio_core::run_gui` and `studio`'s `run_gui_mode` open a native window and return
     # when it closes, which no test can do (the suite runs without a display, and a test that
     # opened one would wait for a person to close it). Everything the window shows is tested
@@ -239,7 +240,7 @@ exclude_re = [
     # `!=` -> `==`, is equivalent: the slot set feeds only the `all/` hoist, and an inserted
     # slot has no copies, so wherever the two forms differ ({g1} alone, or no g1) an empty kit
     # already blocks every hoist or there are fewer than two kits.
-    "export_upgrader/src/kits/mod\\.rs:690:42: replace != with == in kit_folders",
+    "export_upgrader/src/kits/mod\\.rs:690:42: replace != with ==",
     # Every tool's `icon()`: `studio`'s `every_registered_tool_has_a_matching_planned_entry`
     # pins each registered tool's glyph to its `PLANNED` entry, and a run of the tool's own crate
     # does not execute `studio`'s tests (as for `fixtures.rs` above); a mutated glyph fails there.

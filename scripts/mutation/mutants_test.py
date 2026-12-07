@@ -655,32 +655,48 @@ class TestCommand(unittest.TestCase):
         text = (REPOSITORY / ".cargo" / "mutants.toml").read_text(encoding="utf-8")
         mutants.check_test_config(tomllib.loads(text))
 
-    def test_every_line_pinned_exclusion_names_its_operator_where_it_stands(self):
+    def test_every_line_pinned_exclusion_names_what_stands_at_its_place(self):
         # cargo-mutants says nothing of an `exclude_re` pattern that matches no
-        # mutant, so a pattern pinned to `file:line:column` goes stale silently
-        # when its file moves or its line shifts, and the equivalent mutant it
-        # excluded comes back as a survivor.
+        # mutant, so a pattern pinned to `file:line:column`, or to several as
+        # `file:(line:column|...)`, goes stale silently when its file moves or
+        # its line shifts, and the equivalent mutant it excluded comes back as a
+        # survivor. A pinned operator must stand whole at its place, not as
+        # part of a longer one (`>` of `>=`); a pinned function's body must
+        # start there, on the line after its `fn`. A trailing `in <function>`
+        # is refused: the place already pins the mutant, and a rename of the
+        # function would make the pattern match nothing.
         text = (REPOSITORY / ".cargo" / "mutants.toml").read_text(encoding="utf-8")
         sources = [path.relative_to(REPOSITORY).as_posix()
                    for path in (REPOSITORY / "crates").rglob("*.rs")]
         stale = []
         for pattern in tomllib.loads(text)["exclude_re"]:
-            if not re.search(r"\.rs:\d+:\d+", pattern):
+            if not re.search(r"\.rs:\(?\d+:\d+", pattern):
                 continue
-            pinned = re.match(r"(.+?\\?\.rs):(\d+):(\d+): replace (.+?)(?: with|$)", pattern)
-            if not pinned:
-                stale.append(f"{pattern}: not file:line:column: replace <operator>")
+            pinned = re.fullmatch(
+                r"(.+?\\?\.rs):\(?((?:\d+:\d+\|?)+)\)?: replace (.+?)(?: with.*)?", pattern)
+            if not pinned or re.search(r" in \w+$", pattern):
+                stale.append(f"{pattern}: not file:line:column: replace <operator or function>")
                 continue
-            suffix, line, column, operator = (
-                re.sub(r"\\(.)", r"\1", pinned[1]), int(pinned[2]), int(pinned[3]),
-                re.sub(r"\\(.)", r"\1", pinned[4]))
+            suffix, replaced = (re.sub(r"\\(.)", r"\1", group) for group in (pinned[1], pinned[3]))
             files = [path for path in sources if path == suffix or path.endswith("/" + suffix)]
             if len(files) != 1:
                 stale.append(f"{pattern}: {len(files)} files end with {suffix}")
                 continue
             lines = (REPOSITORY / files[0]).read_text(encoding="utf-8").splitlines()
-            if line > len(lines) or not lines[line - 1][column - 1:].startswith(operator):
-                stale.append(f"{pattern}: no {operator} at {files[0]}:{line}:{column}")
+            function = re.fullmatch(r"(\w+) ->", replaced)
+            whole = re.compile(rf"(?<![=<>!&|+\-*/%^]){re.escape(replaced)}(?![=<>!&|+\-*/%^])")
+            for place in pinned[2].split("|"):
+                line, column = (int(number) for number in place.split(":"))
+                at = lines[line - 1] if line <= len(lines) else ""
+                if not at:
+                    found = False
+                elif function:
+                    found = (re.search(rf"\bfn {function[1]}\b", lines[line - 2])
+                             and len(at) - len(at.lstrip()) == column - 1)
+                else:
+                    found = whole.match(at, column - 1)
+                if not found:
+                    stale.append(f"{pattern}: no {replaced} at {files[0]}:{line}:{column}")
         self.assertEqual(stale, [])
 
     def started(self, call) -> tuple:
