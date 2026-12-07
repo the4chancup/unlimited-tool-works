@@ -76,14 +76,14 @@ One line per piece of work in flight; the items below hold the detail.
   passed. `model_convert`'s other fixes (`mofixc2`) are merged; their SWE-2.1 round (`S1mofixc2`) found a stale
   bone box after a retarget, whose fixes (`mofixc2r1`) are merged; their SWE-2.1 round (`S2mofixc2`) ended the subloop, its small fixes
   (`mofixc2r2`) merged. Neon's second round over the core (`moF2`) is ruled (12 accepted, none on a real input),
-  which ends its loop; its fixes (`mofixc3`) are under way: the moves (`mofixc3a`) and the edits (`mofixc3b`) merged, their SWE-2.1 round (`S1mofixc3`) ruled, closing the models part's reviews, its small fixes (`mofixc3c`) merged, and a gate for legacy names in comments (`LEGACYREFS`) merged, its SWE-2.1 round (`S1legacyrefs`) ruled, its fixes (`legacyfix`) merged. The checkpoint after these merges and the upgrader's and updater's (`ucheck`) passed; the next (`ucheck2`) failed on a spec block the lead's docs commit put ahead of its code, mended by `gfixa`'s merge, and runs again, with a gate to follow (`SPECTEST`). The checkpoint after
+  which ends its loop; its fixes (`mofixc3`) are under way: the moves (`mofixc3a`) and the edits (`mofixc3b`) merged, their SWE-2.1 round (`S1mofixc3`) ruled, closing the models part's reviews, its small fixes (`mofixc3c`) merged, and a gate for legacy names in comments (`LEGACYREFS`) merged, its SWE-2.1 round (`S1legacyrefs`) ruled, its fixes (`legacyfix`) merged. The checkpoint after these merges and the upgrader's and updater's (`ucheck`) passed; the next (`ucheck2`) failed on a spec block the lead's docs commit put ahead of its code, mended by `gfixa`'s merge, then on the upgrader's goldens `gfixa` changed, now regenerated, and runs a third time after the gate for the first failure (`SPECTEST`) is committed. The checkpoint after
   the merged fixes (`mcheck3`) passed; the checkpoint after `mofixc2` (`mcheck2`) passed. The pass's next parts are ruled: the Export upgrader
   (`upgrader`), mapped and its old exports counted, in four group rounds (`uA` to `uD`), whose fixes are under way:
   the moves their tests need (`upmove`) merged, the frame's and players' fixes (`upfixa`) and the kits' and
   materials' (`upfixb`) merged, their SWE-2.1 rounds (`S1upfixa`, `S1upfixb`) ruled, which end their loops, their fixes (`upfix2`) merged, the checks the rulings rest on made a recipe (`upchecks`, merged, its round `S1upchecks` ruled, its fixes `upchecksfix` merged), and the second rounds over the
-  frame and the players (`uA2`, `uB2`) ruled: the frame's loop ends, the players' found the merge keeping the older copy of a texture, so their fixes (`upfix3`) ran and wait for the lead's review; and the self-updater (`N1updater`), whose fixes (`updfix`) are merged and end its
+  frame and the players (`uA2`, `uB2`) ruled: the frame's loop ends, the players' found the merge keeping the older copy of a texture, so their fixes (`upfix3`) are merged and their SWE-2.1 round (`S1upfix3`) runs; and the self-updater (`N1updater`), whose fixes (`updfix`) are merged and end its
   loop, their SWE-2.1 round (`S1updfix`) ruled, its fixes (`updfix2`) merged, which ends the updater's reviews. The next part, the kit configs (`gamefiles`; the Fox entity files wait for a tool that uses them), has its
-  map (`gfmap`) done and its census (`gfcensus`) merged, its SWE-2.1 round (`S1gfcensus`) ruled, its fixes (`gfcensusfix`) next, and Neon's round over `kit_config` (`N1gamefiles`) ruled: the codec moved real configs' Name Y, three decisions are applied and their fixes (`gfixa`) merged, their SWE-2.1 round (`S1gfixa`) next. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) briefed, its launch waiting for a build slot. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
+  map (`gfmap`) done and its census (`gfcensus`) merged, its SWE-2.1 round (`S1gfcensus`) ruled, its fixes (`gfcensusfix`) next, and Neon's round over `kit_config` (`N1gamefiles`) ruled: the codec moved real configs' Name Y, three decisions are applied and their fixes (`gfixa`) merged, their SWE-2.1 round (`S1gfixa`) next. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) running. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
   its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. A commit that turns an item `[~]` without naming
   it in this block is now refused (`NOWSYNC`), its SWE-2.1 round (`S1nowsync`) ruled: its fixes (`nowsyncfix`,
@@ -9196,16 +9196,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       main. Its first run, at `d1ed339d` (log `.tmp/pipeline_d1ed339d.log`), failed on 2026-12-07: `kit_config`'s
       `every_comment_of_the_spec_block_is_emitted` met `# 0-63` in the spec's `config.toml` block, which the lead's
       docs commit `85ff717b0` wrote ahead of the code that emits it (`gfixa`). A failure (a checkpoint run lost);
-      cause found; control `SPECTEST`. `gfixa`'s merge mends main (its tree passes). Run again at `2a75bf5b9`, running since 2026-12-07
-      (log `.tmp/pipeline_2a75bf5b.log`)
-      - [ ] **SPECTEST** the control for that failure: a docs commit ran no test, while some tests compare spec
-        text with code (`kit_config`'s `lib.rs` reads `spec/kit_config_editor.md`; `pes_savefile`'s
-        `aesthetics_patch/tests/format.rs` and `team_toml/team.rs` read `spec/pes_savefile/operations.md`,
-        `settings_toml/tests/document.rs` the `settings_toml.md` template). `commit.py` runs, for a commit touching
-        one of those spec files, the tests that read it (a table of spec file to test filter, found by a search of
-        `crates/` for `docs/spec/`, with a test that a new reader not in the table fails the gate), and refuses the
-        commit on a failure. And the lead's rule beside it: a decision's spec text whose code is not built yet goes
-        into the slice's brief, landing with the code, as AGENTS' "what the suite does now" asks
+      cause found; control `SPECTEST`. `gfixa`'s merge mends main (its tree passes). The second run, at
+      `2a75bf5b9` (log `.tmp/pipeline_2a75bf5b.log`), failed too: `export_upgrader`'s `upgraded_golden` held the
+      tracers' `config.toml` with the comments `gfixa`'s writer changed on purpose, a dependent's failure the
+      checkpoint exists to find (`CONTRIBUTING.md` "Testing and verification"); the goldens are regenerated
+      (`1ff6d9eed`, ruled in `.tmp/lead/rulings_gamefiles.md`). Third run next, after `SPECTEST`'s commit
+      - [~] **SPECTEST** the control for that failure: a docs commit ran no test, while some tests compare text
+        under `docs/` with code (`kit_config` reads `spec/kit_config_editor.md`; `pes_savefile` reads
+        `spec/pes_savefile/operations.md`; `aatf` and `ruleset_editor` the drafts' logos; `settings_toml`'s test
+        reads a fixture copy, not the spec). Built by the lead: `scripts/gates/doc_readers.py`, whose table
+        names each such file's crates, held complete by its test (a search of `crates/` for strings naming an
+        existing path under `docs/`), and `commit.py`, which runs those crates' tests for a commit touching one
+        and refuses it on a failure (`help.js` exempt: only `just draft-help` writes it, running its test). Wrong
+        versions seen red: a table row dropped, the gate never run, the gate run for every docs path. The lead's
+        rule beside it is in `docs/LEAD.md` "Decisions"
+        - [ ] **S1spectest** its one SWE-2.1 round (a gate: one round, never a second)
     - [x] **mcheck3** the checkpoint after `mofixc2r1`, `mofixc2r2` and `sfg2fix`: `just pipeline --remote` at
       `fd6d2481d` (log `.tmp/pipeline_fd6d2481.log`): passed the checkpoint and the Linux gates on the VPS,
       2026-12-07
@@ -9321,14 +9326,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             single-wearer boots or gloves folder holding two kit-token spellings of one texture merges the older
             one with no finding (the spec's JP Genso Cup `k0860`). The loop goes on: `upfix3`, its SWE-2.1 round,
             then `uB3`
-          - [~] **upfix3** the fixes of `N2uA` and `N2uB`: the merge loop and the clash check compare with the
+          - [x] **upfix3** the fixes of `N2uA` and `N2uB`: the merge loop and the clash check compare with the
             player's files from before the merge, referee `flatten` passes a one-location group on, `EU-REF-03`
             gets the untouched file ruling uB-8 asked for, `far.rs`' two-segment test, a colour-coded save team,
-            the help entries and docs. A sidekick slice: SWE-2 Flash, ran 2026-12-07 (14 files, about 320 lines
-            added; the lead's whole-diff review is next) in
-            `4cc-studio-temp/sk_upfix3` on `sk/upfix3` at `85ff717b0` (brief `.tmp/lead/upfix3.md`, log
-            `.tmp/upfix3.run.log`, report `.tmp/upfix3.notes.md` there)
-            - [ ] **S1upfix3** its SWE-2.1 round, then **uB3**, Neon's third round over players and referees
+            the help entries and docs. A sidekick slice (SWE-2 Flash, brief `.tmp/lead/upfix3.md`), 2026-12-07.
+            The lead's review (its section in `.tmp/lead/rulings_upgrader.md`): three contradictions
+            answered, two wrong versions red (`.tmp/lead/upfix3_verify.log` for the gates). Committed
+            `8587f1236`, merged `adc736d6e`
+            - [~] **S1upfix3** its SWE-2.1 round, running in `4cc-studio-temp/review_upfix3` at `adc736d6e`
+              (brief `.tmp/s1upfix3.md`, findings `.tmp/s1upfix3.findings.md` there); then **uB3**, Neon's third
+              round over players and referees
         - [x] **uC** kits and settings: `kits`, `kit_magic`, `settings`; tests `kits`, `settings` (about 180 KB);
           steps 5, 8; focus `975e68a7`. Round `N1uC` ruled: 4 of 9 accepted, none on a real input: its loop ends
         - [x] **uD** carried folders and materials: `carried`, `materials/`, `texture_pairs`; test `carried`
@@ -9431,14 +9438,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         needs: a SWE-2 Flash search, 2026-12-07 (brief `.tmp/ci_map.md`, findings `.tmp/ci_map.findings.md` there):
         every non-test file of `processing/` and `plan/` read, each branch with its file:line and finding code, the
         engine fork (PES 15-17 against 18-21) under almost every one
-      - [ ] **cicensus** the census of those variants in the exports the upgrader writes from every old export on
+      - [~] **cicensus** the census of those variants in the exports the upgrader writes from every old export on
         this PC: the Compiler reads Studio exports, and the only real ones are upgraded old exports, which
         `census.py` writes and removes one by one, so it counts each before removing it (`--studio-variants`, a
-        `just compiler-variants` recipe, a test per key family). A sidekick slice (scripts: one SWE-2.1 round), its
-        launch waiting for a build slot (it builds the release binary it runs). Briefed: `.tmp/lead/cicensus.md`,
-        copied with the map and the census's lists into its worktree `4cc-studio-temp/sk_cicensus` on
-        `sk/cicensus` at `d1ed339d4`; launch with `--allow scripts/library_parity/ justfile .tmp/`. Then the
-        module-group rounds, their Settled from its tally
+        `just compiler-variants` recipe, a test per key family). A sidekick slice (scripts: one SWE-2.1 round),
+        running since 2026-12-07 (SWE-2 Flash, brief `.tmp/lead/cicensus.md`) in its worktree
+        `4cc-studio-temp/sk_cicensus` on `sk/cicensus` at `d1ed339d4` (log `.tmp/cicensus.run.log`, report
+        `.tmp/cicensus.notes.md` there). Then the module-group rounds, their Settled from its tally
     - [~] **gamefiles** `kit_config` and `fox2` (about 230 KB): the kit configs and Fox entity files the game reads.
       In `4cc-studio-temp/review_gamefiles`, a worktree at `7ee3e2010`:
       - [x] **gfmap** the map of which file variants the two crates branch on, for the census its brief's Settled

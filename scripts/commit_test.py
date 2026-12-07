@@ -989,6 +989,42 @@ class CommitAll(unittest.TestCase):
         run, _ = self.commit_python("tools/thing_test.py")
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
+    def commit_docs(self, path: str, readers_gate: str) -> tuple[subprocess.CompletedProcess[str], str]:
+        """Commits a new `path` beside passing pointer and drafts-bundler stubs and the
+        doc-readers stub `readers_gate`, after committing those stubs; returns the run and the
+        HEAD before it."""
+        gates = self.repo / "scripts" / "gates"
+        gates.mkdir(parents=True)
+        (gates / "doc_pointers.py").write_text("", encoding="utf-8")
+        (gates / "doc_readers.py").write_text(readers_gate, encoding="utf-8")
+        drafts = self.repo / "scripts" / "drafts"
+        drafts.mkdir()
+        (drafts / "bundle_drafts_test.py").write_text("", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "chore(test): the gates")
+        head = git(self.repo, "rev-parse", "HEAD")
+        (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.repo / path).write_text("x\n", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        return self.commit_all(), head
+
+    def assert_docs_readers_run(self, path: str) -> None:
+        """A commit of `path` hands it to the doc-readers gate, whose failure refuses it: the
+        stub fails only when handed exactly that path."""
+        gate = f"import sys\nraise SystemExit(sys.argv[1:] == [{path!r}])\n"
+        run, head = self.commit_docs(path, gate)
+        self.assert_refused(run, head, "a test reading the changed docs failed")
+
+    def test_a_spec_file_a_crate_s_tests_read_runs_them(self) -> None:
+        self.assert_docs_readers_run("docs/spec/kit_config_editor.md")
+
+    def test_a_file_in_a_docs_folder_a_crate_s_tests_read_runs_them(self) -> None:
+        self.assert_docs_readers_run("docs/prototypes/assets/logos/new.png")
+
+    def test_a_docs_file_no_crate_s_tests_read_skips_them(self) -> None:
+        run, _ = self.commit_docs("docs/spec/other.md", "raise SystemExit(1)\n")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
     def test_a_commit_saying_nothing_personal_warns_nothing(self) -> None:
         run = self.commit_all()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
