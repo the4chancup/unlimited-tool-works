@@ -31,7 +31,7 @@ script refuses a commit that leaves it out.
 One line per piece of work in flight; the items below hold the detail.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
-  round (`S1ixnotes`) runs, the built window's look against the draft is next. The same pass over the Save editor's other dialogs, windows and side panels
+  round (`S1ixnotes`) runs; the built window's `look` matches the draft, its two differences ruled. The same pass over the Save editor's other dialogs, windows and side panels
   (`SEDIALOGS`) is done: ten proposals (P66 to P75) wait for the maintainer's ruling.
 
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
@@ -2015,9 +2015,17 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       `.tmp/s1ixnotes_a.md`, the library, and `_b.md`, the view; logs `.tmp/s1ixnotes_{a,b}.run.log`, findings
       `.tmp/s1ixnotes_{a,b}.findings.md`); the loop then runs per the review depth rule, rulings in
       `.tmp/lead/rulings_s1ixnotes.md`
-    - [ ] **look** the built panel beside the draft: the PES 2017 sample team 718's file imported into a PES 2020
-      save, as `TOMLNUM`'s look did (`.tmp/lead/look_skin_note/built/` holds that look's steps); the draft side is
-      `.tmp/lead/look_ix_notes.py`. The shirt number note has no sample in either
+    - [x] **look** the built panel beside the draft: 2026-12-07, the release build at `b3fcd4a3a`, team 718's
+      file (`.tmp/lead/samples/718.toml`) picked in a copy of the PES 2020 save (`.tmp/lead/ixlook/`, steps
+      `0_start` to `9_restored`; the copy's "Aesthetics from exports" unticked for it, as the draft's `aesexp=0`,
+      and ticked again after). Side by side in `.tmp/lead/ixlook/pair.png`, colours printed by
+      `.tmp/lead/ixlook_colors.py`: the headings' words, warning colour and order, `Custom → Light`, the team
+      key's line in the strong colour at the group title's x, the indent and the tooltip (`8_tip_01.png`, the
+      catalog's text, drawn nowhere else) match. The tooltip's text lacks the draft's shirt number clause, which
+      comes with `sk/findings`. Two differences, both ruled for the build by the maintainer (DECISIONS
+      2026-12-07): the `Import notes (…)` line, normal text colour built (140) and strong in the draft (220)
+      since 2026-11-17, now normal in the draft too, with `Who gets which record` (`.panel .grp.normal`); and
+      egui's vertical indent line beside each indented group, kept. The shirt number note has no sample in either
     - [ ] **N1ixnotes** its Neon round, once the SWE-2.1 loop ends
 22. [x] **SEDIALOGS** 2026-12-07: the same pass over every other dialog, window and side panel of the Save editor
     (the maintainer's ask, 2026-12-07: "Do the same pass over every other dialog and window of the save editor, and
