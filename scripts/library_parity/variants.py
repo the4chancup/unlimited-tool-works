@@ -52,15 +52,20 @@ class Tally:
         if len(bucket) < 3 and example not in bucket:
             bucket.append(example)
 
-    def report(self, title):
-        print(f"{title} ({self.looked} exports):")
+    def report(self, title, out=None):
+        lines = [f"{title} ({self.looked} exports):"]
         for group, key in sorted(self.counts):
-            print(f"[{group}] {key}:")
+            lines.append(f"[{group}] {key}:")
             counter = self.counts[(group, key)]
             for value, count in sorted(counter.items(), key=lambda item: (-item[1], repr(item[0]))):
-                print(f"    {value!r}: {count}")
+                lines.append(f"    {value!r}: {count}")
                 for example in self.examples[(group, key, value)]:
-                    print(f"        e.g. {example}")
+                    lines.append(f"        e.g. {example}")
+        text = "\n".join(lines)
+        if out is None:
+            print(text)
+        else:
+            out.write(text + "\n")
 
 
 class Export:
