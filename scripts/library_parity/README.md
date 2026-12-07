@@ -30,7 +30,10 @@ cannot print); Windows, for Red. Each script's docstring has its exact usage.
    `census/outcomes_<tag>.tsv`, `reports_<tag>.txt` and the tally `census_<tag>.txt`.
    `regress_check.py <previous tag> <tag>` lists every input whose outcome changed and the
    finding lines it lost and gained; each change is diagnosed (`analyze.py <tag> <code>` groups
-   one code's findings by kind). An exit-1 run must have written nothing.
+   one code's findings by kind). An exit-1 run must have written nothing. For a review
+   brief's census of the Compiler branches the upgraded exports reach, the optional
+   `just compiler-variants <utw exe> <tag>` runs the same census and also writes
+   `census/studio_variants_<tag>.txt` ("The upgraded exports' variants" below).
 4. **Checkpoint**: `checkpoint.py write <tag> <commit> --census
    .tmp/library_parity/census/outcomes_<tag>.tsv`, `<commit>` being the one the binary was
    built from, copies the binaries into `library/bin/` (remove that folder by hand for a new
@@ -79,6 +82,22 @@ its crate.
 - `studio-token-names`: `kitN`/`kitF` file names under faces/boots/gloves/common.
 - `dds-ftex-pairs`: `.ftex` files with a same-stem `.dds` beside them, folder and
   archive exports alike.
+
+## The upgraded exports' variants
+
+`just compiler-variants <utw exe> <tag>` is the upgrade census with
+`--studio-variants`: each exit-0 run's upgraded export is counted by
+`studio_variants.py` before `census.py` removes it, and the merged tally is
+written to `census/studio_variants_<tag>.txt`. An export whose upgrade fails
+is not counted; a count that raises is recorded in that run's
+`reports_<tag>.txt` entry with its traceback, and the census goes on. The
+keys are the variants the Compiler's `processing` and `plan` modules branch
+on — player-folder roles, markers, model formats and kit tokens, texture and
+DDS headers, kit folders, `Common/`, collars, the shared folders, the logo,
+portraits and the referee marker — so a review brief can weigh a concern by
+what real exports reach. `player.hand_weight_proxy` only approximates the
+Compiler's deep-pass test for hand weights (face-named models whose bytes
+hold `skh_`); the real test is the deep pass's own.
 
 ## A run against Red
 

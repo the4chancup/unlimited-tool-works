@@ -88,6 +88,7 @@ test:
     {{script_test}} scripts/census/census_test.py
     {{script_test}} scripts/library_parity/checkpoint_test.py
     {{script_test}} scripts/library_parity/variants_test.py
+    {{script_test}} scripts/library_parity/studio_variants_test.py
     {{script_test}} scripts/release/release_test.py
     {{script_test}} scripts/pages/roadmap_test.py
     {{script_test}} scripts/pages/inbox_test.py
@@ -145,6 +146,7 @@ test-changed base="HEAD":
     {{script_test}} scripts/census/census_test.py
     {{script_test}} scripts/library_parity/checkpoint_test.py
     {{script_test}} scripts/library_parity/variants_test.py
+    {{script_test}} scripts/library_parity/studio_variants_test.py
     {{script_test}} scripts/release/release_test.py
     {{script_test}} scripts/pages/roadmap_test.py
     {{script_test}} scripts/pages/inbox_test.py
@@ -303,6 +305,11 @@ census-index *args:
 # The old exports' variant census and the six real-input checks the Export upgrader's rulings cite
 upgrader-variants *args:
     {{python}} scripts/library_parity/variants.py {{args}}
+
+# The upgraded exports' Compiler-branch census: every listed export upgraded, each exit-0
+# output counted by studio_variants.py into studio_variants_<tag>.txt
+compiler-variants exe tag:
+    {{python}} scripts/library_parity/census.py {{exe}} {{tag}} --studio-variants
 
 # The kit configs' census: every kit config on the machine through kit_config's own decode,
 # tallied by the variants real files carry (.census/kit_configs/; scripts/census/README.md)

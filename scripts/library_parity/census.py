@@ -11,18 +11,26 @@ Outcome class: the exit code, then the sorted distinct Error and Warning codes.
 Writes outcomes_<tag>.tsv (path, exit, class, files, bytes, seconds),
 reports_<tag>.txt (every run's output) and census_<tag>.txt (tally per class
 with up to three example paths, then every code's count of exports and lines).
-Usage: census.py <utw exe> <tag>
+With --studio-variants, each exit-0 run's upgraded export is also counted by
+studio_variants.py before its output is removed, the merged tally written to
+studio_variants_<tag>.txt; a count that raises is recorded in that run's
+reports_<tag>.txt entry with its traceback.
+Usage: census.py <utw exe> <tag> [--studio-variants]
 """
+import argparse
 import os
 import re
 import shutil
 import subprocess
 import sys
 import time
+import traceback
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
 import config
+import studio_variants
+import variants
 
 HERE = config.CENSUS_DIR
 OUT = os.path.join(HERE, "out")
@@ -64,7 +72,7 @@ def listing(target):
 
 
 def run_one(job):
-    index, exe, path = job
+    index, exe, path, studio = job
     target = os.path.join(OUT, str(index))
     assert not os.path.exists(target), target
     os.makedirs(target)
@@ -79,6 +87,19 @@ def run_one(job):
         code, output = "timeout", ""
     seconds = round(time.monotonic() - started, 1)
     files, total = listing(target)
+    tally = None
+    if studio and code == 0:
+        tally = variants.Tally()
+        try:
+            outputs = [d for d in os.listdir(target)
+                       if os.path.isdir(os.path.join(target, d))]
+            if len(outputs) != 1:
+                raise ValueError(f"expected one output folder, found {outputs}")
+            studio_variants.count(os.path.join(target, outputs[0]), path, tally)
+        except Exception:
+            output += "\n=== studio_variants count failed ===\n" \
+                + traceback.format_exc()
+            tally = None
     remove_output(target)
     findings = []
     for line in output.splitlines():
@@ -89,14 +110,39 @@ def run_one(job):
             findings.append(("Other", line.strip()[:120]))
     serious = sorted({code_ for severity, code_ in findings if severity in ("Error", "Warning", "Other")})
     outcome = f"exit {code}: " + (",".join(serious) if serious else "-")
-    return path, code, outcome, files, total, seconds, findings, output
+    return path, code, outcome, files, total, seconds, findings, output, tally
+
+
+def merge_tally(merged, tally):
+    """Folds one worker's `variants.Tally` into `merged`."""
+    merged.looked += 1
+    for (group, key), counter in tally.counts.items():
+        merged.counts[(group, key)].update(counter)
+    for (group, key, value), examples in tally.examples.items():
+        bucket = merged.examples[(group, key, value)]
+        for example in examples:
+            if len(bucket) < 3 and example not in bucket:
+                bucket.append(example)
 
 
 def main():
-    exe, tag = sys.argv[1], sys.argv[2]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("exe")
+    parser.add_argument("tag")
+    parser.add_argument("--studio-variants", action="store_true",
+                        help="count each exit-0 run's upgraded export "
+                             "(studio_variants.py) into studio_variants_<tag>.txt")
+    args = parser.parse_args()
+    exe, tag = args.exe, args.tag
+    # Windows' CreateProcess does not resolve a relative exe path the way the
+    # shell does; a path with a separator is made absolute, a bare name still
+    # searches PATH.
+    if "/" in exe or "\\" in exe:
+        exe = os.path.abspath(exe)
     os.makedirs(OUT, exist_ok=True)
     assert not os.listdir(OUT), "out/ is not empty"
-    jobs = [(index, exe, path) for index, path in enumerate(inputs())]
+    jobs = [(index, exe, path, args.studio_variants)
+            for index, path in enumerate(inputs())]
     print(len(jobs), "inputs", flush=True)
     results = []
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -106,15 +152,24 @@ def main():
                 print(count, "done", flush=True)
             with open(os.path.join(HERE, f"reports_{tag}.txt"), "a", encoding="utf-8") as log:
                 log.write(f"=== {result[0]}\n{result[7]}\n")
+    if args.studio_variants:
+        merged = variants.Tally()
+        for result in results:
+            if result[8] is not None:
+                merge_tally(merged, result[8])
+        tally_path = os.path.join(HERE, f"studio_variants_{tag}.txt")
+        with open(tally_path + ".tmp", "w", encoding="utf-8") as handle:
+            merged.report("The upgraded exports' Compiler variants", handle)
+        os.replace(tally_path + ".tmp", tally_path)
     rows = sorted(results, key=lambda result: result[0].lower())
     out = os.path.join(HERE, f"outcomes_{tag}.tsv")
     with open(out + ".tmp", "w", encoding="utf-8") as handle:
-        for path, code, outcome, files, total, seconds, _f, _o in rows:
+        for path, code, outcome, files, total, seconds, _f, _o, _t in rows:
             handle.write(f"{path}\t{code}\t{outcome}\t{files}\t{total}\t{seconds}\n")
     os.replace(out + ".tmp", out)
     classes = defaultdict(list)
     exports_per_code, lines_per_code = Counter(), Counter()
-    for path, _code, outcome, _files, _total, _seconds, findings, _o in rows:
+    for path, _code, outcome, _files, _total, _seconds, findings, _o, _t in rows:
         classes[outcome].append(path)
         for key in {(severity, code_) for severity, code_ in findings}:
             exports_per_code[key] += 1
