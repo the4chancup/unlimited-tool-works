@@ -21595,3 +21595,34 @@ and every collapsible group in the app) stays, though the drafts never draw it.
 Why: the built window's look at the import notes, beside the draft, found these two differences; the maintainer
 chose the build's look for both.
 Plan: `plans/save_editor.md`, "Interchange formats in the UI"; worklog `IXNOTES` (`look`).
+
+## 2026-12-07 — save_editor — the dialogs pass's proposals P66 to P75 accepted, and one width per window (maintainer)
+Decision: all ten accepted, five with the maintainer's changes.
+- P66: with the save's own PES running, Save asks `If you changed anything in the game's Edit mode, leave Edit
+  mode first: Reload and Save reads the game's changes and adds yours.`, with Reload and Save and Cancel. Reload
+  and Save reads the file again, writes onto it each field this editor changed (from the undo history's
+  records; this editor's value wins a field both changed) and saves. The button is the maintainer's idea, and
+  having no plain Save beside it their choice: reading the file again changes nothing when the game wrote
+  nothing. The dialog no longer sends the member to Data Management > Load, a step nobody follows.
+- P67: Fix database runs with no question, its notice naming what it changed.
+- P68: a formation picture's name already in the folder shows before Save, the File name box in the warning
+  fill with the hover `Already in the folder: Save replaces it.`; Save then replaces it with no question.
+- P69: a rules file imported again replaces the earlier import with no question, the notice naming it.
+- P70: the kit slots dialog's Number and Bound team ID stand once as column heads, the grid spread across the
+  dialog (the maintainer: "a huge amount of empty space on the right"), and its button is Close.
+- P71: Copy/swap stats says what Copy and Swap move until the first copy, the line wrapping rather than
+  widening the window.
+- P72: Set all stats and Bump all stats end in Set and Add.
+- P73: the Comparator shows every edit flag as on or off.
+- P74: the Comparator's wrong-version message says what to pick; the panel keeps one width, 570, with the
+  Second save dropdown at its row's right edge, so the room a short state leaves stands in the middle.
+- P75: the team file panel's Apply ends the Sections row at its right edge, and "The changes stay unsaved
+  until you click Save." shows only after Apply.
+A window, a dialog or a floating panel keeps one width whatever it shows (the maintainer: "Width changes are
+generally not good, they're sign of an unpolished UI").
+Why: the maintainer's rulings on the cards of the pass over the Save editor's dialogs they asked for; the width
+rule came when the draft of P74 let the Comparator fit each state.
+Plan: `plans/save_editor.md` ("Writing a save while its game runs", the Database operations table, the
+formation picture dialog, the kit slots button, Copy/swap stats, the Comparator, the team file interchange
+bullet and their scenarios); `plans/core/gui.md` "Other UI components", the Window widths row; worklog
+`SERULED`.

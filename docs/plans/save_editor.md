@@ -101,7 +101,7 @@ What exists of this is in `spec/save_editor.md` "Database operations".
 | 4ccEditor | Fate |
 |-----------|------|
 | Output rosters to TSV (`EDIT.tsv` in the working folder, no dialog, UTF-8; every team, hidden ones included, in roster order (ours: every cup team, "Only the cup's teams are shown"); per player: number, name, registered position, Finishing as the "rating", captain mark, height, playing style, skills, COM styles) | Kept, the same columns and label spellings, UTF-8 with a byte-order mark (4ccEditor's `ccs=UTF-8` writes one, and a spreadsheet reads accented names right by it); written where a save dialog says, `EDIT.tsv` its default name, the open save refused as the destination as the team file panel's exports and the Comparator's report export refuse it |
-| Fix database (clear all visual flags, reset kit slots, PES17 kit-ID repair; a player's base-copy id cleared when it is neither his own nor 0 and his base-copy flag is off, the flag cleared when the id is his own or 0; every team's strip-edited flag cleared) | Kept as a maintenance action behind a confirmation dialog, under the aesthetics lock (it clears what Clear visual flags clears), one undo step, but for two parts. The base-copy repair runs only where the record has the flag (PES 15 to 18): on 19 to 21 4ccEditor tests a flag it never reads (an uninitialized field), and clearing copy ids there would change players' looks. The PES 17 kit-ID repair is not kept: its 2,500 writes step 131 bytes (`write_dataOld` advances its cursor 3 bytes, then the loop adds 0x80) over a strip table whose entries are 132 bytes (`spec/pes_savefile/model.md` "Kit slots and the strip table"), so all but the first land inside entries' bodies, and each writes 0xC0 into the strip-number byte; a repair of that table waits for its layout to be measured. The kit slots reset where the model has them (PES 17, the one version 4ccEditor writes them on) |
+| Fix database (clear all visual flags, reset kit slots, PES17 kit-ID repair; a player's base-copy id cleared when it is neither his own nor 0 and his base-copy flag is off, the flag cleared when the id is his own or 0; every team's strip-edited flag cleared) | Kept as a maintenance action that runs with no question, its notice naming what it changed (a question before an action Ctrl+Z undoes reads as a warning that the member erred), under the aesthetics lock (it clears what Clear visual flags clears), one undo step, but for two parts. The base-copy repair runs only where the record has the flag (PES 15 to 18): on 19 to 21 4ccEditor tests a flag it never reads (an uninitialized field), and clearing copy ids there would change players' looks. The PES 17 kit-ID repair is not kept: its 2,500 writes step 131 bytes (`write_dataOld` advances its cursor 3 bytes, then the loop adds 0x80) over a strip table whose entries are 132 bytes (`spec/pes_savefile/model.md` "Kit slots and the strip table"), so all but the first land inside entries' bodies, and each writes 0xC0 into the strip-number byte; a repair of that table waits for its layout to be measured. The kit slots reset where the model has them (PES 17, the one version 4ccEditor writes them on) |
 | (none) | New, after 0.0.1: Save formation pictures for a range of teams ("Tactics editor", "Formation pictures") |
 
 ---
@@ -634,7 +634,7 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   Set all stats and Bump all stats ask for their number on the sentence's own row, the
   field at the dialog's right edge, in line with Cancel under it, at least 12 points from
   the sentence (the draft's `.num-row`): a number field alone on the row under a sentence
-  read as a second step. The field is the drafts' 52-point number box, as wide as the
+  read as a second step. Their buttons say what they do, Set and Add, then Cancel. The field is the drafts' 52-point number box, as wide as the
   quick actions' and the boots and gloves dialog's, not egui's 40-point least widget width.
 
   **Copy/swap stats** is one Player menu entry, `Copy/swap stats…`, which opens a window of
@@ -650,7 +650,10 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
     player, their hover saying so ("The source and the destination are the same player").
     Neither closes the window. Each is one undo step and writes a line in the window
     ("Copied X's stats to Y.", "Swapped the stats of X and Y."), so a window that stays open
-    shows what it did.
+    shows what it did. Until the first, the line says what they move, more than the ratings
+    a member copies for: `Copies height, weight, stats, positions, playing style, stronger
+    foot and hand, skills and COM styles.`. The line wraps under the grid rather than
+    widening the window ("Window widths", `core/gui.md` "Other UI components").
   - While the window is open, the list's selection moving (a click, Up or Down, a team row
     giving its first player) sets the destination: the source is chosen once, the
     destination per copy. Ctrl+C and Ctrl+V work under it as they do without it.
@@ -661,7 +664,8 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   when the write replaced a file: a Save as onto a new name reads `<file> saved`), Output
   rosters to TSV, the two Generate actions and each team file export (`<file> written`, with
   its detail after: `(team 701 as a PES 2021 Texport)`), the Comparator's Export (`<file>
-  written`, SE-GUI-13), an imported ruleset (`<label> imported.`), the
+  written`, SE-GUI-13), an imported ruleset (`<label> imported.`, naming an earlier import it replaced: `<label>
+  imported, replacing the earlier import.`), the
   Multi-team AATF and Live AATF copies, and Ctrl+C and Ctrl+V (below). The draft's
   `publishNotice` calls are the list; an action added later gets its notice with it.
 - **No view draws the tool's name** (`core/gui.md` "Window title": the title bar carries it),
@@ -1095,12 +1099,14 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
   - manager ID (17+) and stadium ID,
   - and a **Kit slots…** button opening the kit slot assignments in a dialog (rarely edited,
     so not a panel that pushes the tactics down; a version that stores none says so in it).
-    Each slot's row holds its Number and its `Bound team ID`: the team's id, as Team ID and
-    Manager ID show one, not the stored number (the id times 64), which no member reads
-    anywhere else. Every box is one width, wide enough for six digits, so the rows line up
-    and a box does not change width between a 3-digit and a 6-digit value. After 0.1.0 the
-    dialog's columns stand further apart and the grid is centred across the dialog: the
-    draft and the build both pack it to the left, which reads cramped.
+    Each slot's row holds its Number and its Bound team ID, the two words standing once as
+    column heads over their boxes (in each row they repeated ten times). The bound id is the
+    team's id, as Team ID and Manager ID show one, not the stored number (the id times 64),
+    which no member reads anywhere else. Every box is one width, wide enough for six digits,
+    so the rows line up and a box does not change width between a 3-digit and a 6-digit
+    value. The grid spreads across the dialog's width, each value column centred under its
+    head: packed to the left, it left most of the dialog empty on its right. The dialog's
+    one button is Close, since a box changes the team as soon as a value is typed.
 
   The ids share the fields' row, not one of their own, because the Tactics editor below needs
   the height: with a heading-size title and the ids on a second row its last row ended about 5
@@ -1421,14 +1427,22 @@ unnecessary. A PES of another version asks nothing, since a game only writes its
 version's save.
 
 - **The window.** Save, Save as… and the unsaved-changes prompt's Save, with the save's own PES
-  running, first show a dialog naming the game:
-  - if its Edit mode is open, use Data Management > Load after saving, before leaving Edit
-    mode. Leaving Edit mode after changing anything in it writes the game's own copy over the
-    save;
-  - if Edit mode is closed, the changes show when it is opened.
+  running, first show a dialog naming the game: `If you changed anything in the game's Edit
+  mode, leave Edit mode first: Reload and Save reads the game's changes and adds yours.` Its
+  buttons are Reload and Save, and Cancel, which writes nothing (and, under the
+  unsaved-changes prompt, keeps that prompt open). The dialog stays open while the member
+  leaves Edit mode.
 
-  Its buttons are Save, which writes, and Cancel, which writes nothing (and, under the
-  unsaved-changes prompt, keeps that prompt open).
+  Reload and Save reads the opened file again, holding whatever the game wrote when Edit mode
+  was left, writes onto it each field the member changed in this editor, then writes the
+  result (to the new path under Save as…). The fields come from the undo history's records,
+  each compared before and after field by field; a move replays as the same trade of
+  records. A field changed both in game and here takes this editor's value, since the member
+  is saving here. There is no plain Save beside it: reading the file again changes nothing
+  when the game wrote nothing, and keeps the game's changes when it did, those written before
+  this Save included (Edit mode left while the save was open here), which a plain Save would
+  write over. Nor does the dialog send the member to Data Management > Load: a step in the
+  game that nobody follows, which also drops the Edit-mode changes the game holds.
 - **The command line**, which cannot ask, takes `--edit-mode-closed`, the member's word that
   Edit mode is closed. That is the one state that keeps the write with no step in game after
   it, a step a run from a script or a launcher cannot remind the member of
@@ -1920,7 +1934,11 @@ Win32 original hurt the most):
     measured when the pictures are built; the hover claims no figure).
 
   Labels and fields sit on one grid, every field starting at one x. A name already in the
-  folder asks "Replace it?" first; the picture is then written and a success notice names it
+  folder shows before Save: the File name box takes the warning fill (the theme's warning
+  colour mixed into the field's, as General info's name too long for its field) and the hover
+  `Already in the folder: Save replaces it.`. The folder is looked in when the name or the
+  folder changes, never per frame. Save then replaces the file with no question, as the range
+  dialog does; the picture is written and a success notice names it
   (`<file> written to <folder>`),
   with an Open folder action.
 
@@ -2459,7 +2477,13 @@ What exists of this is in `spec/save_editor.md` "Comparator (gameplay + aestheti
 The panel over the spec's `diff` report:
 
 - Load a second save (same version); the panel lists per-team, per-player
-  differences.
+  differences. A save of another version is refused under the dropdown, saying what to pick:
+  `The picked save is a PES 2021 save: pick a PES 2017 one.` (the command line keeps `diff`'s
+  own sentence, naming both versions).
+- The panel keeps one width, 570 points, whatever it shows: the width its rows and its Show
+  row need ("Window widths", `core/gui.md` "Other UI components"). The Second save dropdown and
+  Export end their row at its right edge, so the room the prompt and the refusal leave stands
+  between the label and them.
 - Filter toggles: All / Gameplay / Aesthetics; a team filter; export the diff as
   text.
 - Clicking a diff row jumps to that player in the editor; its tooltip says so, `Click to
@@ -2471,7 +2495,9 @@ The panel over the spec's `diff` report:
   that view shows it (a free-kick motion 15, where the save stores 14).
 
   A field no view shows is named in words from the report's name with its stored value (the
-  draft's `fieldTerm` and `fieldWords`):
+  draft's `fieldTerm` and `fieldWords`), but for an edit flag, which reads `on` or `off` as
+  every other flag in the list does (Edited player, Edited abilities: a 0 and 1 beside
+  Motion's `on` read as two kinds of value):
   - its words in sentence case;
   - Id as ID and Com as COM (the views' "COM playing styles");
   - a PES 2015-only field marked so;
@@ -2641,7 +2667,10 @@ the editor exposes them as:
 
   The section boxes read Stats, Aesthetics and Gameplan, the cup's own words for the gameplay
   and tactics sections (the comparator's Gameplay scope and the command line's `--gameplay`
-  split the fields differently and keep their name).
+  split the fields differently and keep their name). Apply ends their row, at its right edge,
+  above the notes. Once applied, `Applied <file>. The changes stay unsaved until you click
+  Save.` stands under it; before that no line says so, since nothing has changed yet (the
+  patch panel says it after Apply too).
 
   The warning list draws one heading per note code, saying what happened to what is listed
   under it, with the save's version: `Skipped: the team has no player in these places`,
@@ -3365,8 +3394,11 @@ SE-GUI-15  GIVEN the PES 17 save open and no ruleset imported
                 with its line and column or key path, nothing is copied and the list is as it
                 was; WHEN it picks a clean file named like no built-in THEN the file is copied
                 into the data folder's `rules/`, listed under a separator with an × and picked;
-                WHEN a file of the same name is imported again THEN a confirmation names the
-                import it replaces, and once accepted one row remains; WHEN a file named like a
+                WHEN a file of the same name is imported again THEN it replaces the earlier
+                import with no question, the notice reading `<label> imported, replacing the
+                earlier import.`, and one row remains; WHEN a file of another name whose
+                description an earlier import has is imported THEN the notice names the
+                import it replaced, `<label> imported, replacing <label> (<file>).`; WHEN a file named like a
                 built-in is imported THEN it is refused naming the built-in; WHEN the imported
                 row's × is clicked and the confirmation accepted THEN its copy is deleted, its
                 row gone, and the ruleset is the first built-in; GIVEN no data folder WHEN a
@@ -3718,9 +3750,11 @@ SE-GUI-86  GIVEN the save open on team 718 /f/, `formation_pictures_folder` abse
                 `formations/f.png` is written (the folder created), the notice reads
                 `f.png written to <folder>` with Open folder, and the bar's
                 `portraits` setting is still on; GIVEN the dialog opened again THEN
-                Portraits is ticked; WHEN Save is pressed THEN `Replace the picture?` asks
-                `f.png is already in <folder>. Replace it?`, Cancel leaves the file's
-                bytes as they were and Replace writes it again; GIVEN the grain box and the
+                Portraits is ticked and the File name box has the warning fill and the
+                hover `Already in the folder: Save replaces it.`; WHEN the name is changed
+                to one not in the folder THEN the fill and hover go; WHEN it is changed back
+                and Save pressed THEN no question asks and the file is written again;
+                GIVEN the grain box and the
                 settings box ticked and the editor restarted THEN the dialog opens with both
                 ticked, the name `f.png`
 SE-GUI-87  GIVEN the save open, the picture of a team whose every preset draws Kick-off
@@ -3831,7 +3865,8 @@ SE-GUI-67  GIVEN a PES 19 save open on team 701 (/3/) and team 714's (/co/) Team
                 turned on THEN Apply writes no aesthetics, and once "Edit aesthetics anyway"
                 is on, Apply writes them; WHEN 713's file is picked after the first was
                 applied THEN the first's `Applied` line goes, and Apply writes 713's file
-                onto 701 and reads `Applied cm.toml.`
+                onto 701 and reads `Applied cm.toml. The changes stay unsaved until you
+                click Save.`, which no line said before Apply
 SE-GUI-68  GIVEN a PES 17 save open on team 714 (/co/)
            WHEN team 714's Team TOML from a PES 21 save, its preset 1 attacking instructions
                 holding Wing Back, which PES 17 lacks, is picked; then the PES 19 squad file
@@ -3894,13 +3929,14 @@ SE-GUI-34  manual  GIVEN a PES 19 player whose record has a non-default in-game 
                    THEN he has the generated look (long red hair, green iris), neither the
                         changed record's nor the default face
 SE-GUI-20  withdrawn: no save is stripped, so no Strip again window opens (step 8.36b)
-SE-GUI-21  manual  GIVEN the save's game running
+SE-GUI-21  manual  GIVEN the save's game running, a player renamed in its Edit mode and Edit mode
+                        left, and another player's stats changed in this editor
                    WHEN Save is clicked
-                   THEN a dialog naming the game says to use Edit mode's Data Management >
-                        Load before leaving it if it is open, and that a closed Edit mode shows
-                        the changes when opened; Cancel leaves the file unchanged; Save writes
-                        it, and the edit then shows in game without a restart, by opening Edit
-                        mode, or by Load inside it
+                   THEN a dialog naming the game says to leave Edit mode first, its buttons
+                        Reload and Save and Cancel; Cancel leaves the file unchanged; Reload and
+                        Save writes a file holding both changes, which shows in game without a
+                        restart once Edit mode is opened; GIVEN one field changed both in game
+                        and here THEN the file holds this editor's value
 SE-GUI-22  GIVEN the save open with "Aesthetics from exports" on and "Edit aesthetics
                 anyway" off (every start of the tool)
            WHEN the Appearance section (open), the team operations menu, the Savefile menu
@@ -3998,7 +4034,7 @@ SE-GUI-92  GIVEN /gd/'s players 10, 12, 17 and 19 selected together
                 player 12's name and /gd/; WHEN Set stats is clicked
                 with 70 beside it THEN every ability stat of the four reads 70, one Undo;
                 WHEN the Player menu's Set all stats opens THEN its line reads `Set all of
-                the 4 players' ability stats to`, and its OK sets the four, one Undo; WHEN
+                the 4 players' ability stats to`, and its Set sets the four, one Undo; WHEN
                 Bump all stats adds 2 THEN each one's stats are his own plus 2, one Undo;
                 WHEN the Edit menu is opened over a stats copy THEN Paste's hover reads
                 `Pastes the copied stats onto 4 players`; WHEN Ctrl+V pastes a stats copy
@@ -4177,8 +4213,8 @@ SE-GUI-26  GIVEN two PES 21 saves and one PES 19 save under the test's Documents
                 from the same settings, and WHEN that folder no longer exists THEN in the
                 newest discovered save's again; WHEN Save as… writes a new
                 path THEN the file replaced, if any, is kept once as its .bak, and with the
-                save's own PES running SE-GUI-21's question asks first, its Save writing
-                the new path and leaving the opened file unchanged; WHEN Ctrl+Shift+S
+                save's own PES running SE-GUI-21's question asks first, its Reload and Save
+                writing the new path and leaving the opened file unchanged; WHEN Ctrl+Shift+S
                 is pressed with a save open, the Name field holding the keyboard, THEN the
                 Save as… picker opens
 SE-GUI-105 GIVEN the PES 2021 save open with one unsaved edit
@@ -4216,9 +4252,10 @@ SE-GUI-27  GIVEN the save open
                 tab-separated row per player (number, name, registered position, Finishing as
                 the rating, captain mark, height, playing style, skills, COM styles), as
                 4ccEditor's output does; WHEN
-                Fix database is chosen THEN a
-                confirmation dialog precedes it, its question naming only the repairs the
-                save's version has, and cancelling changes nothing; GIVEN a PES 21 save whose
+                Fix database is chosen THEN it runs with no question, as one undo step, and
+                the notice names only the repairs the save's version has (`Database fixed:
+                base copies repaired, visual and strip flags cleared, kit slots reset` on
+                PES 17); Ctrl+Z restores every record it changed; GIVEN a PES 21 save whose
                 player 70101 has 70102 as his base copy WHEN the repair runs THEN 70102 is
                 still his base copy, since PES 21's record has no base-copy flag to read
 SE-GUI-28  withdrawn: the editor reads the selector for nothing, so no
