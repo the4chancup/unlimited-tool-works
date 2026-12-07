@@ -88,7 +88,7 @@ must be preserved on rewrite.
 | 0x1B | 4–6 | ? | |
 | 0x1B | 7 | Tight shirt | on/off (shirt models 144/160 only) |
 | 0x1C | 0–2 | ? | |
-| 0x1C | 3–7 | Name Y, low 5 bits | Y = (0x1D[0] << 5) \| 0x1C[3–7]: PES 2021's value, 0–39. PES ≤20 reads Y = (0x1D[0] << 4) \| 0x1C[4–7], 0–16, from the same bytes: half of it, bit 3 not part of its Y |
+| 0x1C | 3–7 | Name Y, low 5 bits | Y = (0x1D[0] << 5) \| 0x1C[3–7]: PES 2021's value, 0–39 in the old editor; real configs carry up to 63, the field's width. PES ≤20 reads Y = (0x1D[0] << 4) \| 0x1C[4–7] (0–16 in the old editor) from the same bytes: half of it, bit 3 not part of its Y |
 | 0x1D | 0 | Name Y, high bit | |
 | 0x1D | 1–5 | Name size | 0–20 |
 | 0x1D | 6–7 | Name shape | 0 = straight, 1/2/3 = light/medium/extreme curve |
@@ -121,7 +121,7 @@ Notes:
   the listed ranges where the table says so above and byte 0x13 and bytes 0x25–0x27 are nonzero in
   most configs. `kit_config` therefore preserves every value it reads (enum fields keep a raw
   variant for undocumented values), and its validation flags only what is known to be wrong:
-  - a collar of 0;
+  - a collar of 0 (a winter collar of 0 is not flagged: configs in the games' own files carry it);
   - a shirt model outside 144/160/176;
   - a raw sleeve value;
   - the cross-field constraints below;
@@ -155,8 +155,9 @@ Notes:
 - **Version differences**: PES2021 widens Name Y by one low bit, as noted (the only
   difference the 2021 patch makes). `name.y` is PES 2021's value on every version: the bytes are
   the same, an older game reading half of it (30 is its 15), so a config moves between versions
-  with the name in the same place and nothing is converted. Only the range differs: an older
-  game's Y stops at 16, so a `name.y` over 33 is over its maximum there.
+  with the name in the same place and nothing is converted. Only the old editors' ranges differ
+  (0–39 and 0–16); every value the six bits hold is written as read, on every version, as the
+  legacy compilers copied it: the game files' and members' configs carry values up to 63.
 
   PES 15 reads only bits 5–7 of the pattern byte (a 3-bit index, 0–5 valid) where later
   versions read bits 4–7. The TOML `pattern` is the 4-bit field every version shares:
@@ -202,13 +203,13 @@ socks = "#079144"
 [name]
 show = true
 shape = "straight"               # "straight" / "light-curve" / "medium-curve" / "extreme-curve"
-y = 8                            # 0-39 (PES 15-20: 0-33)
+y = 8                            # 0-63
 size = 14                        # 0-20
 
 [number.back]
 y = 18                           # 0-29
-size = 12                        # 0-13
-spacing = 2                      # 0-2
+size = 12                        # 0-15
+spacing = 2                      # 0-3
 
 [number.chest]
 x = 7                            # 0-14
@@ -257,12 +258,15 @@ name = "00000000000000000000000000000000"
 - **Version-neutral**: the TOML stores plain values; the version-specific bit
   packing (Name Y, PES15 pattern) is applied when emitting binary.
 
-  A value that doesn't fit the target version (Name Y 36 for PES ≤20, which holds up to 33) is
-  a compile/check warning (`kit_value_out_of_range`, naming the field, the value and the
-  version's maximum) and is clamped to that maximum on emission. One table of per-field,
-  per-version maxima drives both the finding and the clamp, so they cannot disagree. The same
-  finding covers every packed field (number sizes, positions, spacing and badge coordinates),
-  whose maximum is the field's width.
+  A value wider than its packed field (Name Y 70, past its six bits) is a compile/check warning
+  (`kit_value_out_of_range`, naming the field, the value and the field's maximum) and is
+  clamped to that maximum on emission. One table of per-field maxima drives both the finding
+  and the clamp, so they cannot disagree. It covers every packed field (Name Y, number sizes,
+  positions, spacing and badge coordinates), whose maximum is the field's width on every
+  version.
+- **Strict keys**: a key or table `config.toml` does not define (a misspelled `colar`, a
+  `[shirts]`) is an error naming its dotted key, as an unknown key in `settings.toml` is: a
+  misspelled key would otherwise compile the template's value with no word.
 - **Unknown bits** live in an `[unknown]` table keyed by byte offset, holding the
   byte's undecoded-bit remainder (known bits zeroed). Known fields plus `[unknown]`
   round-trip bit-identically; the derived texture-name region is excluded from that
