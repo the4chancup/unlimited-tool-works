@@ -105,7 +105,9 @@ exist yet (every Phase 2 crate), the plan's data-shape rules stand in for one.
   `impl Iterator<Item = T>`) are fine; generics over our own traits, and struct lifetimes, only
   where the plan asks. Bulk data (file bytes, textures, decoded images, mesh buffers) is never
   cloned across an API: `Arc<[u8]>`/`Arc<T>` as the plan specifies, or borrowed. Small values
-  clone freely.
+  clone freely. A file is decoded once on its way through a tool. Each step that reads it gets
+  the decoded form (a parsed FMDL, a decompressed texture), never the bytes to decode again,
+  and a check of whether any work is needed decodes only what it reads.
 - `pub(crate)` by default. A `pub` item is crate API: something another crate, the CLI or the
   Python bindings is meant to call. Tool crates expose almost nothing beyond the `StudioTool` impl.
 - Derive macros (`binrw`, `serde`, `thiserror`, `clap`) are the point; use them. No `macro_rules!`

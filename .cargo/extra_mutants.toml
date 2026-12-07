@@ -367,13 +367,13 @@ why = "inserted only when no player kit was written: an empty p1 holds no textur
 path = "crates/tools/export_upgrader/src/players/mod.rs"
 kind = "call"
 description = "in pair_wearers: the clear() statement is deleted | removed: state.missing.clear();"
-why = "unworn is already empty here, so no later step reads the missing IDs left behind"
+why = "the next line empties unworn, so no later step reads the missing IDs left behind beside an unworn folder"
 
 [[exclude]]
 path = "crates/tools/export_upgrader/src/players/mod.rs"
 kind = "call"
 description = "in pair_wearers: the clear() statement is deleted | removed: state.unworn.clear();"
-why = "missing is already empty here, so every later step skips the unworn folders left behind"
+why = "the line before empties missing, so every later step skips the unworn folders left behind"
 
 [[exclude]]
 path = "crates/tools/export_upgrader/src/upgrade/mod.rs"
