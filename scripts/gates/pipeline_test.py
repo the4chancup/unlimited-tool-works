@@ -132,6 +132,12 @@ class Main(unittest.TestCase):
         self.assertEqual(self.freed, {"just checkpoint": False, "just gates-wsl " + HEAD: False})
         self.assertFalse(self.waiting.exists())
 
+    def test_the_waiting_file_is_the_one_the_launch_check_reads(self) -> None:
+        # `launchcheck.py` (the shared agent configuration) reads `.tmp/pipeline.waiting` in
+        # the pipeline's working folder, which is the main tree's root; the tests above patch
+        # the path, so this one holds the name both sides use.
+        self.assertEqual(pipeline.WAITING, pipeline.ROOT / ".tmp" / "pipeline.waiting")
+
     def test_a_vm_that_will_not_start_is_refused_before_the_checkpoint(self) -> None:
         code, commands, _ = self.run_main([], fail="wsl.exe")
         self.assertIn("--remote", code)

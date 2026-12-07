@@ -41,9 +41,9 @@ from wsl_release import BUILD_USER, DISTRO  # noqa: E402
 TEMP = ROOT.parent / "4cc-studio-temp"
 GATE = Path(os.environ.get("STUDIO_GATE_WORKTREE") or TEMP / "gate")
 MARKER = GATE / ".tmp" / "pipeline.running"
-# Present while the run builds nothing more on this PC: a run whose Linux gates are not WSL's,
-# once its checkpoint's mutation run waits on the driver (`mutants_diff.py` creates it) or the
-# checkpoint is done. `launchcheck.py` then stops counting the run as a cargo job, by this name
+# Present while the run builds nothing more on this PC: a `--remote` or `--local` run, once its
+# checkpoint's mutation run waits on the driver (`mutants_diff.py` creates it), and a remote
+# run before its VPS gates. `launchcheck.py` then stops counting the run as a cargo job, by this name
 # in the run's working folder: a run that only waits holds no build slot.
 WAITING = ROOT / ".tmp" / "pipeline.waiting"
 # Past this, a long-lived tree's `target/` is mostly caches and older builds.

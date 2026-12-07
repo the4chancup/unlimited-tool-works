@@ -1792,19 +1792,26 @@ class Driver(unittest.TestCase):
         job = done / "20261127T101500-cpk"
         marker = self.root / "pipeline.waiting"
 
-        def wait(environ):
-            # The job is done before the wait starts; the wait moves it away.
+        def wait(environ) -> list[bool]:
+            """Whether the file stood at each poll: the job finishes during the first sleep,
+            so the file must stand while the wait waits, not only once it ends."""
             job.mkdir(parents=True)
-            (job / "result.json").write_text('{"code": 0, "missed": []}', encoding="utf-8")
-            with mock.patch.dict(os.environ, environ, clear=True):
+            seen = []
+
+            def sleep(seconds):
+                seen.append(marker.exists())
+                (job / "result.json").write_text('{"code": 0, "missed": []}', encoding="utf-8")
+
+            with mock.patch.dict(os.environ, environ, clear=True), \
+                    mock.patch.object(mutants_diff.time, "sleep", sleep):
                 mutants_diff.wait_for({"cpk": job.name}, done, driver.POLL_SECONDS)
+            return seen
 
         others = {k: v for k, v in os.environ.items() if k != "STUDIO_PIPELINE_WAITING"}
-        wait({**others, "STUDIO_PIPELINE_WAITING": str(marker)})
-        self.assertTrue(marker.exists())
+        self.assertEqual(wait({**others, "STUDIO_PIPELINE_WAITING": str(marker)}), [True])
         marker.unlink()
         shutil.rmtree(mutants_diff.RESULTS)
-        wait(others)
+        self.assertEqual(wait(others), [False])
         self.assertFalse(marker.exists())
 
     def test_a_wait_says_once_per_hold_that_this_pc_s_lane_is_held(self):

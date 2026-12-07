@@ -681,8 +681,8 @@ crates as up to date (main's `gates-changed` once failed to compile against the 
 a pipeline or this PC's mutation driver lane, a lead's gates or package tests and a release build
 each count as one. A sidekick, a pipeline or the driver lane counts for its whole run, since it
 builds whenever its work needs to, so the count is taken before each launch, against what is
-already running. A pipeline whose Linux gates are not WSL's is the exception: once its
-checkpoint's mutation run waits on the driver, it builds nothing more here, so it leaves
+already running. A `--remote` or `--local` pipeline is the exception: once its checkpoint's
+mutation run waits on the driver, it builds nothing more here, so it leaves
 `.tmp/pipeline.waiting` and `launchcheck.py` stops counting it.
 A sidekick compiles for under a third of its run and reads and writes the rest, so with two
 jobs the CPU, the project's bottleneck, often has nothing to do: a third job is launched
