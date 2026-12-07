@@ -80,10 +80,10 @@ One line per piece of work in flight; the items below hold the detail.
   the merged fixes (`mcheck3`) passed; the checkpoint after `mofixc2` (`mcheck2`) passed. The pass's next parts are ruled: the Export upgrader
   (`upgrader`), mapped and its old exports counted, in four group rounds (`uA` to `uD`), whose fixes are under way:
   the moves their tests need (`upmove`) merged, the frame's and players' fixes (`upfixa`) and the kits' and
-  materials' (`upfixb`) merged, their SWE-2.1 rounds (`S1upfixa`, `S1upfixb`) ruled, which end their loops, their fixes (`upfix2`) briefed for the next build slot, the checks the rulings rest on made a recipe (`upchecks`, merged, its round `S1upchecks` owed), then second rounds over the
+  materials' (`upfixb`) merged, their SWE-2.1 rounds (`S1upfixa`, `S1upfixb`) ruled, which end their loops, their fixes (`upfix2`) running, the checks the rulings rest on made a recipe (`upchecks`, merged, its round `S1upchecks` owed), then second rounds over the
   frame and the players (`uA2`, `uB2`); and the self-updater (`N1updater`), whose fixes (`updfix`) are merged and end its
-  loop, their SWE-2.1 round (`S1updfix`) running. The next part, the kit configs (`gamefiles`; the Fox entity files wait for a tool that uses them), has its
-  map (`gfmap`) done and its census (`gfcensus`) running. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
+  loop, their SWE-2.1 round (`S1updfix`) ruled, its fixes (`updfix2`) next. The next part, the kit configs (`gamefiles`; the Fox entity files wait for a tool that uses them), has its
+  map (`gfmap`) done and its census (`gfcensus`) ended, its review next. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
   its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. A commit that turns an item `[~]` without naming
   it in this block is now refused (`NOWSYNC`), its SWE-2.1 round (`S1nowsync`) ruled: its fixes (`nowsyncfix`,
@@ -9309,13 +9309,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (brief `.tmp/s1upfixa.md`, findings `.tmp/s1upfixa.findings.md` there). Ruled
           (`.tmp/lead/rulings_upgrader.md`, its S1upfixa section): 4 of 4 accepted, none on a real input, so the subloop ends;
           its fixes go to `upfix2`
-      - [ ] **upfix2** the fixes of the two slices' SWE-2.1 rounds, the loops' own (no round): from `S1upfixa`, a
+      - [~] **upfix2** the fixes of the two slices' SWE-2.1 rounds, the loops' own (no round): from `S1upfixa`, a
         folder an ambiguous ID's wearers name paired with neither, the referee flatten's stem check on the written
         names, the repeated team's report tested with the output already there, `IdInvalid`'s doc; from
         `S1upfixb`, the referee dummy test's fixture without its local texture. One SWE-2 Flash slice when a build
-        slot frees. Briefed: `.tmp/lead/upfix2.md`, its `UPFIX2_BASE` filled in when its worktree
-        `4cc-studio-temp/sk_upfix2` is made on `sk/upfix2` at main's HEAD; launch with `--allow
-        crates/tools/export_upgrader/`
+        slot frees. Briefed: `.tmp/lead/upfix2.md`. Running since 2026-12-07 in `4cc-studio-temp/sk_upfix2` on
+        `sk/upfix2` at `b03715c0d` (log `.tmp/upfix2.run.log` there)
       - [~] **upfixb** the kits' and materials' fixes (uC-2, uC-3, uC-7, uC-8, uD-1, uD-2, uD-9, uD-12, uD-14,
         uD-15), each with a test seen red, one slice with a SWE-2.1 subloop; owns `kits/`, `kit_magic.rs`'s docs,
         `settings.rs`'s doc, `materials/`, `texture_pairs.rs`, `carried.rs` and their tests. SWE-2 Flash, ran
@@ -9350,9 +9349,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         few tens of kilobytes" each. The lead's three wrong versions red (`.tmp/lead/perturb_updfix.py`), both
         crates' tests, clippy and fmt pass (`.tmp/lead/updfix_verify.log`); the moved Windows-only test's row in the
         mutation tool's table now names `tests.rs`. Committed `71fa55ee9`, merged `6f6a3ba2b`
-        - [~] **S1updfix** its SWE-2.1 round, running since 2026-12-07 in `4cc-studio-temp/review_updfix` at
-          `6f6a3ba2b` (brief `.tmp/s1updfix.md`, findings `.tmp/s1updfix.findings.md`, log `.tmp/s1updfix.run.log`
-          there)
+        - [x] **S1updfix** its SWE-2.1 round, ran 2026-12-07 in `4cc-studio-temp/review_updfix` at `6f6a3ba2b`
+          (brief `.tmp/s1updfix.md`, findings `.tmp/s1updfix.findings.md` there). Ruled
+          (`.tmp/lead/rulings_updater.md`, its S1updfix section): 2 of 3 accepted, none on a real input, so the
+          subloop ends; its fixes go to `updfix2`
+      - [ ] **updfix2** the round's fixes, the loop's own (no round), in `crates/studio/src/`: the wiring test's
+        tool waits (bounded by `GUARD`) for the fake fetch's call before it returns, so a check started after
+        `run_loaded` fails it; a checks-off run through `run_command_after_startup` asserts the fetch is never
+        called; `run_command_after_startup`'s doc says `run_loaded` gets the receiver the reply arrives on. Each
+        test seen red on its wrong version. Small: the lead's own or a SWE-2 Flash slice, when a build slot frees
     - [ ] **compile-in** the Compiler's `processing` and `plan` (about 1.2 MB): how an export becomes the files packed
     - [~] **gamefiles** `kit_config` and `fox2` (about 230 KB): the kit configs and Fox entity files the game reads.
       In `4cc-studio-temp/review_gamefiles`, a worktree at `7ee3e2010`:
@@ -9376,7 +9381,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         kit, a variant tally by where each config lies, the classes file `.tmp/gfcensus/kit_config_classes.tsv`
         copied to the gitignored `.census/`); a review tool, so one SWE-2.1 round. SWE-2 Flash, running since
         2026-12-07 in `4cc-studio-temp/sk_gfcensus` on `sk/gfcensus` at `0338504f4` (brief `.tmp/gfcensus.md`,
-        log `.tmp/gfcensus.run.log` there)
+        log `.tmp/gfcensus.run.log`, report `.tmp/gfcensus.notes.md` there); ended 2026-12-07, the lead's review of
+        every file next (it declares two `#[expect]` on clippy's print lints, to weigh against CONTRIBUTING)
   - Not here: `deep`, the mutation machinery's paid loops. Since the freeze of 2026-11-29 the machinery is Tier 3, one
     SWE-2 round per change and no paid round.
 - [ ] **HELDA1** the paid rounds owed by the branches that merge after 0.0.3's cut, whose SWE-2.1 loops have ended. Since

@@ -522,6 +522,9 @@ row is edited afterwards.
 | 2026-12-07 | Search, don't recall | SWE-2 rounds | The fix that made the referee flatten group files by their written names left the stem check beside it on the old spellings (SWE-2.1, S1upfixa-2) | 1: the fix's test seen red; the fix brief lists each place keying a file by its old spelling, from a search (`upfix2`) | Yes |
 | 2026-12-07 | Text about code read against the code | SWE-2 rounds | A corrected doc stated the gloves folders' three-digit form wider than the parser reads it (SWE-2.1, S1upfixa-4) | 4: the doc read against each arm of the parser in the fix's report (`upfix2`) | Yes |
 | 2026-12-07 | A test must fail for its reason | SWE-2 rounds | A referee test's fixture held a local texture that suppressed the link by itself, so its red run failed on another assertion and never showed the link half (SWE-2.1, S1upfixb-1) | 1: the fix's red run names the assertion it must fail on, checked by the lead (`upfix2`) | Yes |
+| 2026-12-07 | A test must fail for its reason | SWE-2 rounds | The update check's wiring test passed on a check started after the command and on one started with checks off (SWE-2.1, S1updfix-2) | 1: two cases, each seen red on its wrong version (`updfix2`) | Yes |
+| 2026-12-07 | Text about code read against the code | SWE-2 rounds | A new function's doc said it passed the check's reply where it passes the channel the reply arrives on (SWE-2.1, S1updfix-3) | 4: the doc read against the call and its parameter (`updfix2`) | Yes |
+| 2026-12-07 | Script tests run on Linux too | The lead's own commits | Two commits changed `mutants_test.py`'s Windows-only table and went in with no Linux run of that test; the overseer caught it | None yet: rule 86 already asks for the run; the lead ran it once caught | The overseer's note, before the checkpoint met it |
 
 ## The review
 
