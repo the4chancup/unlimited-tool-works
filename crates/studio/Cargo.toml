@@ -30,6 +30,7 @@ studio_core.workspace = true
 team_compiler.workspace = true
 
 [dev-dependencies]
+egui.workspace = true
 # `test-support` completes `console.rs`'s old exports with `test_exports`.
 export_upgrader = { workspace = true, features = ["test-support"] }
 minidump.workspace = true
@@ -38,6 +39,7 @@ pes_version.workspace = true
 # `test-support` completes `team_compiler_cli.rs`'s exports with `test_files`.
 team_compiler = { workspace = true, features = ["test-support"] }
 test_scratch.workspace = true
+toml.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows.workspace = true
