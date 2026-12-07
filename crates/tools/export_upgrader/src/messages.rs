@@ -280,8 +280,9 @@ pub(crate) enum UnmigratedReason {
     /// slot, or a second `*portrait.dds` inside one face folder (`other`
     /// the other candidate's input path).
     PortraitTaken,
-    /// An item folder's name is no `k` + four digits nor `g` + four or
-    /// three (`K0430`, `k430`): the whole folder is refused.
+    /// An item folder's name is no `k` + four digits, nor `g` + four
+    /// digits or `g` and exactly three digits alone (`K0430`, `k430`,
+    /// `g567 - Mitts`): the whole folder is refused.
     IdInvalid,
     /// A second boots or gloves folder carries one ID (`other` the first
     /// folder's input path).

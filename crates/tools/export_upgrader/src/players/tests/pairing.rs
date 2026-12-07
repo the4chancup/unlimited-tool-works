@@ -560,6 +560,63 @@ fn a_folder_two_missing_ids_name_pairs_neither_by_name() {
 }
 
 #[test]
+fn a_folder_an_ambiguous_ids_wearers_also_name_pairs_neither_by_name() {
+    // Missing boots 2500's wearers are named Ann and Bob, 2600's Bob:
+    // `k2999 - Bob` is named by both IDs' wearers and `k2998 - Ann` by
+    // 2500's alone — but 2500 names two folders, so the name rule pairs
+    // nothing and the order rule pairs rank to rank.
+    let files = files(&[
+        "Boots/k2999 - Bob/boots.fmdl",
+        "Boots/k2998 - Ann/boots.fmdl",
+    ]);
+    let roster = wearing(&[
+        (5, ("Ann", 2500, 0)),
+        (6, ("Bob", 2500, 0)),
+        (7, ("Bob", 2600, 0)),
+    ]);
+    let plan = plan_with_bytes(&files, Some(&roster), Engine::Fox, &[]);
+    assert!(
+        plan.findings
+            .iter()
+            .all(|m| m.code.code != "wearer_by_name"),
+        "{:?}",
+        plan.findings
+    );
+    assert!(
+        plan.findings
+            .iter()
+            .all(|m| m.code.code != "custom_model_unpaired"),
+        "{:?}",
+        plan.findings
+    );
+    let mut by_order: Vec<Vec<(String, String)>> = plan
+        .findings
+        .iter()
+        .filter(|m| m.code.code == "wearer_by_order")
+        .map(|m| m.context.clone())
+        .collect();
+    by_order.sort();
+    assert_eq!(
+        by_order,
+        [
+            [
+                ("slot".to_owned(), "05".to_owned()),
+                ("id".to_owned(), "2500".to_owned()),
+            ],
+            [
+                ("slot".to_owned(), "06".to_owned()),
+                ("id".to_owned(), "2500".to_owned()),
+            ],
+            [
+                ("slot".to_owned(), "07".to_owned()),
+                ("id".to_owned(), "2600".to_owned()),
+            ],
+        ]
+    );
+    assert!(plan.leftovers.is_empty(), "{:?}", plan.leftovers);
+}
+
+#[test]
 fn an_empty_wearer_name_pairs_no_unworn_folder() {
     // The face folder `XXX05` has no name part, so "" stands among the
     // missing ID's wearer names: kept in, it would match the unworn
