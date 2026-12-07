@@ -215,6 +215,88 @@ fn two_spellings_of_one_kit_texture_clash_and_dedupe_as_written() {
 }
 
 #[test]
+fn two_spellings_of_one_kit_texture_in_an_item_folder_both_merge() {
+    // `u0731p2.dds` and `u0XXXp2.dds` in one boots folder are the pair the
+    // output's collision rule decides: both reach `plan.copies`, so the
+    // lettered one — the copy the game loaded — is the one written.
+    let files = files(&[
+        "Faces/XXX05 - A/face.fmdl",
+        "Boots/k0860/boots.fmdl",
+        "Boots/k0860/u0731p2.dds",
+        "Boots/k0860/u0XXXp2.dds",
+    ]);
+    let roster = wearing(&[(5, ("A", 860, 0))]);
+    let plan = plan_with_bytes(
+        &files,
+        Some(&roster),
+        Engine::Fox,
+        &[
+            ("Boots/k0860/u0731p2.dds", b"older"),
+            ("Boots/k0860/u0XXXp2.dds", b"newer"),
+        ],
+    );
+    for name in ["u0731p2.dds", "u0XXXp2.dds"] {
+        assert!(
+            plan.copies.iter().any(|(from, to)| {
+                from == &format!("Boots/k0860/{name}") && to == &format!("Players/05 - A/{name}")
+            }),
+            "{name}: {:?}",
+            plan.copies
+        );
+    }
+    assert!(
+        plan.findings
+            .iter()
+            .all(|m| m.code.code != "merge_kept_shared"),
+        "{:?}",
+        plan.findings
+    );
+}
+
+#[test]
+fn a_clash_checks_every_spelling_the_player_folder_holds() {
+    // The face folder holds both spellings of one kit texture; the boots
+    // folder's `u0799p2.dds` is byte-equal to the first of them
+    // (`u0731p2.dds`, which the map orders first) but not to the lettered
+    // one: it still clashes.
+    let files = files(&[
+        "Faces/XXX05 - A/u0731p2.dds",
+        "Faces/XXX05 - A/u0XXXp2.dds",
+        "Boots/k0860/boots.fmdl",
+        "Boots/k0860/u0799p2.dds",
+    ]);
+    let roster = wearing(&[(5, ("A", 860, 0))]);
+    let plan = plan_with_bytes(
+        &files,
+        Some(&roster),
+        Engine::Fox,
+        &[
+            ("Faces/XXX05 - A/u0731p2.dds", b"one"),
+            ("Faces/XXX05 - A/u0XXXp2.dds", b"two"),
+            ("Boots/k0860/u0799p2.dds", b"one"),
+        ],
+    );
+    // `player.files` is a `BTreeMap`: `u0731p2.dds` orders before
+    // `u0XXXp2.dds`, so a first-match check meets the byte-equal one.
+    let at = |name: &str| {
+        plan.copies
+            .iter()
+            .position(|(_, to)| to == &format!("Players/05 - A/{name}"))
+            .unwrap_or_else(|| panic!("{name}: {:?}", plan.copies))
+    };
+    assert!(at("u0731p2.dds") < at("u0XXXp2.dds"));
+    let kept = plan
+        .findings
+        .iter()
+        .find(|m| m.code.code == "merge_kept_shared")
+        .expect("merge_kept_shared expected");
+    assert_eq!(
+        kept.context,
+        vec![("path".to_owned(), "u0799p2.dds".to_owned())]
+    );
+}
+
+#[test]
 fn a_folder_nobody_wears_is_leftovers_and_a_second_folder_of_one_id_is_refused() {
     // EU-PLY-06's shape: no rostered wearer → the folder's files are
     // leftovers; a second folder of the same ID follows the first by

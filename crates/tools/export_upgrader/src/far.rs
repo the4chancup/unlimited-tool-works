@@ -319,6 +319,26 @@ mod tests {
     }
 
     #[test]
+    fn a_far_model_directly_in_common_or_collars_is_dropped() {
+        // The two-segment branch of `in_scope`: a file directly in
+        // `Common/` or `Collars/` is in scope, as one deeper below them is;
+        // one directly in `Faces/` or `Boots/` is a leftover's, not a model's.
+        let far = shifted_fmdl(6000.0);
+        let files = [
+            "Common/far.fmdl",
+            "Collars/far.fmdl",
+            "Faces/far.fmdl",
+            "Boots/far.fmdl",
+        ];
+        let out = drops(&files, false, &files.map(|file| (file, far.as_slice())));
+        assert_eq!(
+            out.dropped.iter().map(String::as_str).collect::<Vec<_>>(),
+            ["Collars/far.fmdl", "Common/far.fmdl"]
+        );
+        assert_eq!(out.findings.len(), 2);
+    }
+
+    #[test]
     fn a_far_model_below_any_folder_is_dropped_when_every_folder_is_in_scope() {
         // `any_folder` (a referee export's root layout) puts every file
         // below a top folder in scope, a `Stadium/` model included; the
