@@ -137,7 +137,7 @@ fn pes17_to_pes15_folds_the_legacy_six() {
             .iter()
             .any(|finding| finding.code == "bone_folded_by_position")
     );
-    // The legacy `movedBones` stay, re-bound to PES15's pose.
+    // These bones stay, re-bound to PES15's pose.
     let pes15 = &skeletons(PesVersion::Pes15).body;
     let pes17 = &skeletons(PesVersion::Pes17).body;
     for name in [
@@ -209,7 +209,7 @@ fn pes19_to_pes16_folds_46() {
         .collect();
     let got: BTreeSet<&str> = ir.bones.iter().map(|bone| bone.name.as_str()).collect();
     assert_eq!(got, expected);
-    // The legacy `movedBones` survive the retarget (PES16 keeps them).
+    // These bones survive the retarget (PES16 keeps them).
     for name in [
         "dsk_belly_scale",
         "dsk_pectoralis_l",
