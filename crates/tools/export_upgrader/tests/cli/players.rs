@@ -295,8 +295,7 @@ fn a_byte_clash_keeps_the_folder_shared_and_their_own_file() {
     assert!(!sandbox.path("co Full Spring/Boots/k0431").exists());
 }
 
-// EU-PLY-09's shape, the kit-token spellings of one texture in the item
-// folder itself: both reach the output's collision rule.
+// EU-MDL-44
 #[test]
 fn two_spellings_of_one_kit_texture_in_a_boots_folder_keep_the_lettered_one() {
     let sandbox = Sandbox::new("ply_token_pair");
@@ -323,6 +322,7 @@ fn two_spellings_of_one_kit_texture_in_a_boots_folder_keep_the_lettered_one() {
     );
 }
 
+// EU-MDL-45
 #[test]
 fn two_numbered_spellings_of_one_kit_texture_are_unmigrated_content() {
     let sandbox = Sandbox::new("ply_numbered_pair");
