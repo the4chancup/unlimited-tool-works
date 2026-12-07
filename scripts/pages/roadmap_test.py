@@ -354,6 +354,29 @@ class Steps(unittest.TestCase):
         cited = turned.replace("open nested bullet.", "open nested bullet, as `c`.")
         self.assertEqual(len(roadmap.unnamed_running(WORKLOG, cited)), 1)
 
+    def test_an_item_outside_where_the_work_stands_is_checked_too(self) -> None:
+        # A release's step under "## Steps" and an issue under "## Issues", each turned
+        # unnamed, are problems at their own lines; named, they pass.
+        head = WORKLOG.replace("## Steps\n\n- [ ] a bullet outside the stands section",
+                               "## Steps\n\n- [ ] **R1** a release step.").replace(
+            "- open (2026-11-23) — two.", "- [ ] **ISS** an issue.")
+        new = head.replace("- [ ] **R1**", "- [~] **R1**").replace(
+            "- [ ] **ISS**", "- [~] **ISS**")
+        self.assertEqual([p.split(" ")[:2] for p in roadmap.unnamed_running(head, new)],
+                         [["49:", "R1"], ["55:", "ISS"]])
+        named = new.replace("- First thing in flight.", "- First thing `R1`, `ISS`.")
+        self.assertEqual(roadmap.unnamed_running(head, named), [])
+
+    def test_one_path_under_another_heading_is_another_item(self) -> None:
+        # `R1` already in progress under "## Steps" does not cover an `R1` turned under
+        # "## Issues".
+        head = WORKLOG.replace("## Steps\n\n- [ ] a bullet outside the stands section",
+                               "## Steps\n\n- [~] **R1** a release step.").replace(
+            "- open (2026-11-23) — two.", "- [ ] **R1** an issue.")
+        new = head.replace("- [ ] **R1** an issue.", "- [~] **R1** an issue.")
+        self.assertEqual([p.split(" ")[:2] for p in roadmap.unnamed_running(head, new)],
+                         [["55:", "R1"]])
+
     def test_the_real_worklog_breaks_no_convention(self) -> None:
         text = Path("docs/WORKLOG.md").read_text(encoding="utf-8")
         self.assertEqual(parse(text).problems, [])
@@ -803,6 +826,10 @@ class Main(unittest.TestCase):
         code, out, page = self.run_main(turned, head=WORKLOG)
         self.assertEqual(code, 1)
         self.assertIsNone(page)
+        self.assertIn("19: TOP/c is now in progress", out)
+        # `--check` refuses it too, and passes once HEAD already has it in progress.
+        code, out, _ = self.run_main(turned, ("--check",), head=WORKLOG)
+        self.assertEqual(code, 1)
         self.assertIn("19: TOP/c is now in progress", out)
         self.assertEqual(self.run_main(turned, ("--check",), head=turned)[0], 0)
 

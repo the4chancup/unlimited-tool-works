@@ -8,9 +8,9 @@ page, and a lane moving to another column changes only its `<line>`.
 It refuses a worklog whose "Where the work stands" items break the header's convention (no
 checkbox and ID, an ID twice among siblings, an `[after …]` naming no step, a wait that
 comes back to its step), so a wrong dependency fails when it is written, not at a converge.
-It also refuses one that turns a step `[~]` (in progress) while its "### Now" block, the
-summary read before the items, does not name the step's code; a step already `[~]` at HEAD is
-left alone. Kept in step by memory alone, that block fell behind the items.
+It also refuses one that turns any of its items `[~]` (in progress) while its "### Now" block,
+the summary read before the items, does not name the item's code in backticks; an item already
+`[~]` at HEAD is left alone. Kept in step by memory alone, that block fell behind the items.
 `scripts/commit.py` runs it for every commit that changes the worklog, this script or
 `roadmap_layout.js` (a merge only when its conflicts are generated pages alone, this one
 among them) and puts the page in that commit; `just roadmap` runs it from the repository root between such commits. The
@@ -247,19 +247,47 @@ def now_codes(text: str) -> set[str]:
     return codes
 
 
+def running(text: str) -> list[tuple[int, tuple[str, str], str]]:
+    """Every item of the worklog in progress (`[~]`), wherever it stands ("Where the work
+    stands", a phase's or a release's steps, the issues), as its line, its key and its ID. The
+    key is the heading above the item and its path of IDs, so one item has one key at HEAD and
+    in the commit. Nesting is by indentation, as in `steps`; an item with no checkbox and ID
+    neither counts nor holds one below it."""
+    found, stack, section = [], [], ""
+    for number, line in enumerate(text.splitlines(), start=1):
+        if line.startswith("#"):
+            section, stack = line, []
+            continue
+        item = ITEM.match(line)
+        if not item:
+            if line and not line.startswith(" "):
+                stack = []
+            continue
+        head = HEAD.match(line[item.end():])
+        if not head:
+            continue
+        indent = len(item.group(1))
+        while stack and stack[-1][0] >= indent:
+            stack.pop()
+        path = f"{stack[-1][1]}/{head['id']}" if stack else head["id"]
+        stack.append((indent, path))
+        if head["mark"] == "~":
+            found.append((number, (section, path), head["id"]))
+    return found
+
+
 def unnamed_running(old: str | None, new: str) -> list[str]:
-    """The steps `new` marks in progress (`[~]`) that `old`, the worklog at HEAD, did not, and
-    whose code `new`'s "### Now" block does not name, each as a problem naming its line. Only
-    the steps a commit turns `[~]` are checked: older ones the block leaves out are the
-    worklog's as it stands, and a commit that does not touch them is not refused for them.
-    With no `old` (no worklog at HEAD), every step in progress counts as turned."""
-    was = {s.path for s in walk(steps(old)[0]) if s.mark == "~"} if old is not None else set()
+    """The items `new` marks in progress (`[~]`) that `old`, the worklog at HEAD, did not, and
+    whose code `new`'s "### Now" block does not name in backticks, each as a problem naming its
+    line. Only the items a commit turns `[~]` are checked: older ones the block leaves out are
+    the worklog's as it stands, and a commit that does not touch them is not refused for them.
+    With no `old` (no worklog at HEAD), every item in progress counts as turned."""
+    was = {key for _, key, _ in running(old)} if old is not None else set()
     named = now_codes(new)
-    return [f"{s.line}: {s.path} is now in progress, and the \"### Now\" block does not name "
-            f"`{s.id}`: add it to the line about its work"
-            for s in walk(steps(new)[0])
-            if s.mark == "~" and s.path not in was and s.id not in named
-            and s.path not in named]
+    return [f"{line}: {key[1]} is now in progress, and the \"### Now\" block does not name "
+            f"`{code}`: add it to the line about its work"
+            for line, key, code in running(new)
+            if key not in was and code not in named and key[1] not in named]
 
 
 def head_worklog() -> str | None:
