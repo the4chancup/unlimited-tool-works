@@ -76,15 +76,17 @@ One line per piece of work in flight; the items below hold the detail.
   passed. `model_convert`'s other fixes (`mofixc2`) are merged; their SWE-2.1 round (`S1mofixc2`) found a stale
   bone box after a retarget, whose fixes (`mofixc2r1`) are merged; their SWE-2.1 round (`S2mofixc2`) ended the subloop, its small fixes
   (`mofixc2r2`) merged. Neon's second round over the core (`moF2`) is ruled (12 accepted, none on a real input),
-  which ends its loop; its fixes (`mofixc3`) are under way: the moves (`mofixc3a`) merged, the edits (`mofixc3b`) in the lead's review. The checkpoint after
+  which ends its loop; its fixes (`mofixc3`) are under way: the moves (`mofixc3a`) and the edits (`mofixc3b`) merged, their SWE-2.1 round (`S1mofixc3`) running. The checkpoint after
   the merged fixes (`mcheck3`) passed; the checkpoint after `mofixc2` (`mcheck2`) passed. The pass's next parts are ruled: the Export upgrader
   (`upgrader`), mapped and its old exports counted, in four group rounds (`uA` to `uD`), whose fixes are under way:
-  the moves their tests need (`upmove`) running, then the fixes (`upfixa`, `upfixb`), then second rounds over the
+  the moves their tests need (`upmove`) merged, the frame's and players' fixes (`upfixa`) running, the kits' and
+  materials' (`upfixb`) next, then the checks the rulings rest on made a recipe (`upchecks`) and second rounds over the
   frame and the players (`uA2`, `uB2`); and the self-updater (`N1updater`), whose fixes (`updfix`, running) end its
-  loop. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
+  loop. The next part, the kit configs (`gamefiles`; the Fox entity files wait for a tool that uses them), has its
+  map (`gfmap`) done and its census (`gfcensus`) next. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
   its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. A commit that turns an item `[~]` without naming
-  it in this block is now refused (`NOWSYNC`), its SWE-2.1 round next. Questions went to the maintainer on
+  it in this block is now refused (`NOWSYNC`), its SWE-2.1 round (`S1nowsync`) running. Questions went to the maintainer on
   `sfF`'s squad file onto another team, a side event's bins and a disabled referees export.
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): PES 2018
   imported one on 2026-12-07, its squad showing the file's renamed player. PES 2020's run could not import:
@@ -2848,8 +2850,11 @@ and no phase closes with one outstanding.
   The control: `scripts/pages/roadmap.py`, which `commit.py` runs on every worklog commit, refuses a worklog that
   turns an item `[~]` (against HEAD's) whose code the Now block does not name, the problem naming the item's line;
   items already `[~]` at HEAD are left alone (twelve were unnamed when it was made). Written by the lead: six wrong
-  versions red on a copy (`.tmp/lead/perturb_nowsync.log`). Owed: the Linux run, the commit, and its one SWE-2.1
-  round (a script)
+  versions red on a copy (`.tmp/lead/perturb_nowsync.log`); `roadmap_test.py` passes on Linux
+  (`.tmp/nowsync_wsl.log`). Committed `04cc678bd`
+  - [~] **S1nowsync** its one SWE-2.1 round (a script: no second): running since 2026-12-07 in
+    `4cc-studio-temp/review_nowsync` at `7ee3e2010` (brief `.tmp/s1nowsync.md`, findings `.tmp/s1nowsync.findings.md`,
+    log `.tmp/s1nowsync.run.log` there)
 - [ ] **FACTORY** a project-agnostic home for the development method (the procedure, the
   gates, the review rounds, the maintainer pages, the mutation driver's lanes), so this
   project and another of the maintainer's stop drifting apart. Named Bonsai; decided with
@@ -9126,20 +9131,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             fixtures' paths one folder deeper and four rustfmt joins differ); the spec's crate tree and the wrist
             fixture's script name the new paths; `model_convert` 201 tests, clippy and fmt pass
             (`.tmp/lead/mofixc3a_verify.log`, `mofixc3a_count.log`). Committed `28676d1f4`, merged `4e8d5a348`
-          - [~] **mofixc3b** the retarget's fix, the eight tests (each seen red on the wrong version the ruling
+          - [x] **mofixc3b** the retarget's fix, the eight tests (each seen red on the wrong version the ruling
             names), the module's visibility and the texts (the three named and three more comments that name a
             legacy converter): SWE-2 Flash, ran 2026-12-07 on `sk/mofixc3b` at `4e8d5a348` (brief
-            `.tmp/mofixc3b.md`, log `.tmp/mofixc3b.run.log`, report `.tmp/mofixc3b.notes.md` there) and ended
-            (exit 0, no suppression reported). The lead's review read the whole diff: the retarget's clear indexes
-            the bone list after its rebuild, each test's red run is pasted, the shader and sampler names are the
-            ones the crate's other tests use; the lead reworded one vague comment (`pes_model/export.rs`, the
-            encoders' order, and its stale `fmdl.rs` pointer) and restored a test comment the slice had broken
-            (`hand_split/tests/split.rs`). Next: the lead's rerun of the tests, clippy, fmt and `just bindings` once a
-            cargo slot frees (message `.tmp/lead/msg_mofixc3b.txt`, gated), commit, merge
-          - [ ] **S1mofixc3** the SWE-2.1 round over both slices, after `mofixc3b` merges: brief
-            `.tmp/lead/s1mofixc3.md` (its `MOFIXC3B_MERGE` filled in), run in `4cc-studio-temp/review_models` moved
-            to the merge, with `.tmp/mofixc3b.diff`, `mofixc3b.md`, `mofixc3b.notes.md` and `rulings_models.md`
-            copied in
+            `.tmp/mofixc3b.md`, log `.tmp/mofixc3b.run.log`, report `.tmp/mofixc3b.notes.md` there), no suppression.
+            The lead's review read the whole diff: the retarget's clear indexes the bone list after its rebuild, each
+            test's red run is pasted, the shader and sampler names are the ones the crate's other tests use; the lead
+            reworded one vague comment (`pes_model/export.rs`, the encoders' order, and its stale `fmdl.rs` pointer)
+            and restored a test comment the slice had broken. `model_convert` 206, `team_compiler` 1040 and 684 tests,
+            clippy, fmt and `just bindings` pass (`.tmp/mofixc3b_lead_verify.log` there). Committed `ce7766dca`,
+            merged `d0bcfc67a`
+          - [~] **S1mofixc3** the SWE-2.1 round over both slices: running since 2026-12-07 in
+            `4cc-studio-temp/review_models` at `d0bcfc67a` (brief `.tmp/s1mofixc3.md`, findings
+            `.tmp/s1mofixc3.findings.md`, log `.tmp/s1mofixc3.run.log` there)
     - [x] **mcheck3** the checkpoint after `mofixc2r1`, `mofixc2r2` and `sfg2fix`: `just pipeline --remote` at
       `fd6d2481d` (log `.tmp/pipeline_fd6d2481.log`): passed the checkpoint and the Linux gates on the VPS,
       2026-12-07
@@ -9197,10 +9201,15 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       - [ ] **upchecks** the real-input checks the rulings rest on (Notes opening with a byte-order mark, kit-token
         folders and the names that clash in them, the token folders inside archives, the Studio names tokens
         respell to, a `.dds` beside a `.ftex`), run on 2026-12-07 as six one-off scripts in `.tmp/lead/` beside
-        `up_census.py`: folded into the census kit (`scripts/census/`, `just census-index`) as one recipe with its
-        test, so the maintainer can rerun what a ruling rests on, before `uA2` and `uB2` are briefed, whose Settled
-        sections cite these checks (the overseer's note of 2026-12-07; the rule that a command reached for twice
-        becomes a recipe)
+        `up_census.py`: made one script with its test and a `just` recipe, so the maintainer can rerun what a
+        ruling rests on, before `uA2` and `uB2` are briefed, whose Settled sections cite these checks (the
+        overseer's note of 2026-12-07; the rule that a command reached for twice becomes a recipe). Its home is
+        `scripts/library_parity/`, the upgrader's own census, whose `find_folders.py` and `find_archives.py`
+        already list the old exports (folders through Everything, archives through 7-Zip) that `up_census.py`
+        found again by itself; the census index (`scripts/census/`) opens no archive and reads no Note. A
+        sidekick slice (scripts: one SWE-2.1 round), after `upfixb` takes a build slot. Briefed:
+        `.tmp/lead/upchecks.md`, its `UPCHECKS_BASE` filled in when its worktree `4cc-studio-temp/sk_upchecks` is
+        made on `sk/upchecks` at main's HEAD
       - [~] the four group rounds, all four run 2026-12-07 on Neon (brief `.tmp/<group>.md`, findings
         `.tmp/<group>.findings.md`, log `.tmp/<group>.run.log` in the worktree; the census counts in each brief's
         Settled), each over `src/` files with their `tests/cli/` files and the spec's steps
@@ -9223,21 +9232,26 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         - [x] **uD** carried folders and materials: `carried`, `materials/`, `texture_pairs`; test `carried`
           (about 190 KB); step 7; focus `2b028e34`'s `.dds` beside a `.ftex`, `975e68a7`'s `materials` part. Round
           `N1uD` ruled: 6 of 16 accepted, none on a real input: its loop ends
-      - [~] **upmove** the three files the fixes add tests to, past the split line (`players.rs`, `kits.rs`,
-        `materials/tests.rs`), split as pure moves first, as `mofixc3a`: SWE-2 Flash, running since 2026-12-07 in
-        `4cc-studio-temp/sk_upfix` on `sk/upmove` at `4e8d5a348` (brief `.tmp/upmove.md`, log `.tmp/upmove.run.log`
-        there); `upfixa` and `upfixb` branch from its merge
-      - [ ] **upfixa** the frame's and the players' fixes (uA-3, uA-4, uA-6, uA-8, uA-9, uA-10, uB-1, uB-2, uB-3,
+      - [x] **upmove** the three files the fixes add tests to, past the split line (`players.rs`, `kits.rs`,
+        `materials/tests.rs`), split as pure moves first, as `mofixc3a`: SWE-2 Flash, ran 2026-12-07 in
+        `4cc-studio-temp/sk_upfix` on `sk/upmove` at `4e8d5a348` (brief `.tmp/upmove.md`, report
+        `.tmp/upmove.notes.md` there). The lead's review: `scripts/review/pure_move_check.py` shows only the `mod`
+        and `use` lines, the kit configs' fixture paths one folder deeper and two asserts rustfmt re-laid with the
+        same tokens (`.tmp/upmove_pure.log` there); the 135 moved tests keep their names; 458 tests, clippy and fmt
+        pass (`.tmp/upmove_lead_verify.log`). `players/mod.rs` stays at 1,262 lines, the code alone. Committed
+        `698cee300`, merged `7ee3e2010`
+      - [~] **upfixa** the frame's and the players' fixes (uA-3, uA-4, uA-6, uA-8, uA-9, uA-10, uB-1, uB-2, uB-3,
         uB-5, uB-8, uB-9; `test_support::data_dir` and `kind_state`'s duplicate set removed in passing), each with a
         test seen red, one slice with a SWE-2.1 subloop; owns `upgrade/`, `messages.rs`, `test_support.rs`, `help/`,
-        `players.rs`, `referees.rs`, `far.rs` and their tests. Briefed: `4cc-studio-temp/sk_upfix/.tmp/upfixa.md`,
-        its HEAD (`UPMOVE_MERGE`) filled in once `upmove` merges and `sk/upfixa` is branched there. The spec's
-        sentences on the changed behaviour (uB-1's pairing, uB-3's dedupe) are the lead's, after the slice
+        `players/`, `referees.rs`, `far.rs` and their tests. SWE-2 Flash, running since 2026-12-07 in
+        `4cc-studio-temp/sk_upfix` on `sk/upfixa` at `7ee3e2010` (brief `.tmp/upfixa.md`, log `.tmp/upfixa.run.log`
+        there). The spec's sentences on the changed behaviour (uB-1's pairing, uB-3's dedupe) are the lead's, after
+        the slice
       - [ ] **upfixb** the kits' and materials' fixes (uC-2, uC-3, uC-7, uC-8, uD-1, uD-2, uD-9, uD-12, uD-14,
-        uD-15), each with a test seen red, one slice with a SWE-2.1 subloop; owns `kits.rs`, `kit_magic.rs`'s docs,
-        `settings.rs`'s doc, `materials/`, `texture_pairs.rs`, `carried.rs` and their tests. Briefed:
-        `4cc-studio-temp/sk_upfix/.tmp/upfixb.md`, to run in a worktree of its own, `4cc-studio-temp/sk_upfixb` on
-        `sk/upfixb` from `upmove`'s merge (its `UPMOVE_MERGE`), beside `upfixa` when a cargo slot is free
+        uD-15), each with a test seen red, one slice with a SWE-2.1 subloop; owns `kits/`, `kit_magic.rs`'s docs,
+        `settings.rs`'s doc, `materials/`, `texture_pairs.rs`, `carried.rs` and their tests. Briefed, its worktree
+        ready: `4cc-studio-temp/sk_upfixb` on `sk/upfixb` at `7ee3e2010` (brief `.tmp/upfixb.md` there), launched
+        when a cargo slot is free
     - [~] **updater** `studio_core`'s `updater` (about 100 KB with its tests): the swap that replaces the installed
       app, with `0.0.2-cli`'s notice (`6fed2e3e`) as its focus. Round `N1updater` ran 2026-12-07 in
       `4cc-studio-temp/review_updater` at `fd6d2481d` (brief `.tmp/n1updater.md`, findings
@@ -9250,7 +9264,25 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         running since 2026-12-07 in `4cc-studio-temp/sk_updfix` on `sk/updfix` at `4e8d5a348` (brief
         `.tmp/updfix.md`, log `.tmp/updfix.run.log` there)
     - [ ] **compile-in** the Compiler's `processing` and `plan` (about 1.2 MB): how an export becomes the files packed
-    - [ ] **gamefiles** `kit_config` and `fox2` (about 230 KB): the kit configs and Fox entity files the game reads
+    - [~] **gamefiles** `kit_config` and `fox2` (about 230 KB): the kit configs and Fox entity files the game reads.
+      In `4cc-studio-temp/review_gamefiles`, a worktree at `7ee3e2010`:
+      - [x] **gfmap** the map of which file variants the two crates branch on, for the census its brief's Settled
+        needs: a SWE-2 Flash search, 2026-12-07 (brief `.tmp/gf_map.md`, findings `.tmp/gf_map.findings.md`
+        there): the kit config's WESYS wrapper and length, the sleeve bytes' named and raw values, the undecoded
+        bits kept, the shirt model and collar values `validate` flags, the texture names, PES 15's pattern;
+        `fox2`'s header, entity and property layout. It found `fox2` with no caller in the workspace: no member's
+        file or game file passes through it today, so the round reads `kit_config` alone, and `fox2` gets its
+        round when a tool first uses it (the lead's call, reversible: the pass ranks parts by what a defect costs,
+        and a defect in code nothing calls costs nothing yet)
+      - [ ] **gfcensus** the census of the kit configs on this PC by those variants, for the brief's Settled: a
+        `kit_config` example (`examples/census.rs`) run through a `just` recipe, decoding with the crate's own
+        reader rather than a copy in Python, over the loose `*_realUni.bin` files (old exports' Kit Configs
+        folders through `scripts/library_parity/`'s lists, and the community tools' bundles) and every
+        `UniformParameter*.bin` found loose (the tests' PES 18, 19 and 21 fixtures among them), each variant
+        counted by where it lies (members' exports, the games' files, the community's tools, tests only). The
+        games' own containers inside their CPKs are read through the fixtures taken from them, and the brief says
+        which game versions that leaves uncounted. A sidekick slice when a build slot is free, after `upfixb` and
+        `upchecks`
   - Not here: `deep`, the mutation machinery's paid loops. Since the freeze of 2026-11-29 the machinery is Tier 3, one
     SWE-2 round per change and no paid round.
 - [ ] **HELDA1** the paid rounds owed by the branches that merge after 0.0.3's cut, whose SWE-2.1 loops have ended. Since
