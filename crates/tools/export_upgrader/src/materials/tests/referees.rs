@@ -134,16 +134,13 @@ fn a_referee_bare_reference_his_folder_holds_gets_no_link() {
 #[test]
 fn a_referee_bare_dummy_reference_is_neither_linked_nor_marked() {
     // A `dummy_` stem is the game's, looked up nowhere: no link though
-    // `Common/` holds the stem, and the pair's stem not marked used.
+    // `Common/` holds the stem, and the stem not marked used.
     let face = mtl(&["./dummy_srm.dds"]);
     let rewrites = plan_for(
         &refs(),
-        &[
-            ("face", "Players/arbiter/face.mtl"),
-            ("srm", "Players/arbiter/dummy_srm.ftex"),
-        ],
+        &[("face", "Players/arbiter/face.mtl")],
         &["Common/dummy_srm.dds"],
-        &[("face", &face), ("srm", b"f")],
+        &[("face", &face)],
     );
     assert!(rewrites.written.is_empty());
     assert!(rewrites.links.is_empty());

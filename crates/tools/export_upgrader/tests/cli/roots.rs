@@ -456,3 +456,26 @@ fn the_repeated_team_is_reported_only_once_the_output_is_claimed() {
         run.stdout()
     );
 }
+
+// EU-ROOT-10
+#[test]
+fn a_repeated_team_is_not_reported_when_the_output_already_exists() {
+    // The launchers' `--all` rerun meets an output already there: the
+    // claim refuses the run before the repeated team is reported, so the
+    // refusal carries no `Message` event.
+    let sandbox = Sandbox::new("root_repeated_team_output_exists");
+    sandbox.save_edited("EDIT", PesVersion::Pes21, |file| {
+        // /co/ twice, as the test above; only the report's timing differs.
+        let (first, later) = (
+            file.teams().iter().position(|team| team.id == 750).unwrap(),
+            file.teams().iter().position(|team| team.id == 714).unwrap(),
+        );
+        file.teams_mut().swap(first, later);
+        file.team_mut(750).unwrap().name = "/co/".to_owned();
+        file.team_mut(714).unwrap().name = "/co/".to_owned();
+    });
+    sandbox.complete_old("co Full Spring");
+    fs::create_dir_all(sandbox.path("co Full Spring upgraded")).unwrap();
+
+    upgrade(&sandbox, "co Full Spring", "EDIT").assert_refused(3, &["co Full Spring upgraded"]);
+}
