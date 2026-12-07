@@ -1358,8 +1358,8 @@ validation's findings on what was written.
 The shared validation's codes (`aesthetics_export::ISSUE_CODES`) keep the Compiler's
 severity (`spec/team_compiler/messages.md` "Catalog"):
 
-- each run-dependent one is taken as for a compile that deploys with pass-through and the
-  strict file-type check on (the output's check runs with it, "Verification", so
+- each run-dependent one is taken as the output's own check resolves it
+  ("Verification": pass-through off, the strict file-type check on, so
   `file_type_disallowed` and `common_file_disallowed` are Errors);
 - an `E/F` one is taken as an Error, since the run it would abort is the upgrade of this one
   export, already written: the output is judged as its first compile will judge it.

@@ -46,7 +46,9 @@ pub(crate) struct PlayerFolders {
     /// fallback reports each `leftover_dropped`, the run clean, rather than
     /// `unmigrated_content`. A file here is not in `consumed`.
     pub(crate) leftovers: BTreeSet<String>,
-    /// The findings on the input, in input-path order.
+    /// The findings on the input, appended in planning order: the face
+    /// folders' (each folder's refusals and portraits, in folder order),
+    /// the pairing's, then the boots folders', then the gloves folders'.
     pub(crate) findings: Vec<Message>,
     /// Each slot's face-folder portrait: slot (1-23) → its input path, for
     /// step 7's comparison with `Portraits/`.
@@ -1178,10 +1180,9 @@ fn item_folders(
                 player
                     .files
                     .iter()
-                    .find(|(path, _)| written_folded(path) == folded)
-                    .and_then(|(_, existing)| {
-                        (!same_bytes(existing, file)).then(|| relative.to_owned())
-                    })
+                    .filter(|(path, _)| written_folded(path) == folded)
+                    .any(|(_, existing)| !same_bytes(existing, file))
+                    .then(|| relative.to_owned())
             })
         };
         if let Some(path) = clash.as_deref() {
@@ -1212,16 +1213,21 @@ fn item_folders(
             let player = players
                 .get_mut(&wearers[0])
                 .expect("the wearer's folder was ensured");
+            // The skip compares with the player's paths as they were before
+            // this folder's loop: two of the folder's own files that fold
+            // equal both go in, for the output's collision rule to decide.
+            let held: BTreeSet<String> = player
+                .files
+                .keys()
+                .map(|path| written_folded(path))
+                .collect();
             for file in &folder_files {
                 let relative = &file[folder.len() + 1..];
                 let folded = written_folded(relative);
-                // A folded-equal path the merge already holds (byte-equal by
-                // the clash check above) keeps the player folder's spelling.
-                if player
-                    .files
-                    .keys()
-                    .any(|path| written_folded(path) == folded)
-                {
+                // A folded-equal path the player folder already held
+                // (byte-equal by the clash check above) keeps the player
+                // folder's spelling.
+                if held.contains(&folded) {
                     continue;
                 }
                 player.files.insert(relative.to_owned(), (*file).clone());

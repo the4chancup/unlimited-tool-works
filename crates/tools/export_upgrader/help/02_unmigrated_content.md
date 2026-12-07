@@ -22,8 +22,10 @@ Team Note entry or `error=` for why a file does not read.
 **Boots and gloves folders**
 
 - `id_invalid`: the folder's name is not a boots folder's `k` or a gloves
-  folder's `g` and four digits, then the name part (`K0430`, `k430`). Rename
-  it to that form, the letter lowercase, like `k0430 - Crocs`.
+  folder's `g` and four digits, the name part after them optional
+  (`k0430`, `k0430 - Crocs`), nor a gloves folder's `g` and exactly three
+  digits alone (`g567`; `g567 - Mitts` is not one). Rename it to one of
+  those forms, the letter lowercase.
 - `id_taken`: a second boots or gloves folder carries one ID; `other=` names
   the folder that has it. Keep one of the two, or renumber it.
 - `loose_unplaceable`: under `--loose` the folder's ID sits on a spare position
@@ -99,5 +101,5 @@ Team Note entry or `error=` for why a file does not read.
 - `nested_layout`: one of the referee's `face/`, `boots/`, `gloves/` or
   `common/` subfolders holds another folder of the same four names inside it
   (`face/face/`). Move the inner folder's files up into the outer one.
-- `roster_not_utf8`: `refs.txt` is not UTF-8, so no `players.txt` can be
-  written. Save it with UTF-8 encoding.
+- `roster_not_utf8`: the export's `refs.txt` or `refs list.txt` is not
+  UTF-8, so no `players.txt` can be written. Save it with UTF-8 encoding.
