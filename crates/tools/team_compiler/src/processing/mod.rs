@@ -193,7 +193,7 @@ impl TaskBatch {
 
 /// Runs `task`, the manifest's task number `index`, over `files`, the bytes of every file it
 /// reads. A task that fails commits nothing: its batch has no entries and reports its
-/// `TaskFailure` on its folder, which is left out of the CPK.
+/// `TaskFailure` on its scope (`task_scope`), which is left out of the CPK.
 pub(crate) fn process_task(
     index: usize,
     task: BuildTask,
@@ -388,10 +388,7 @@ pub(crate) fn process_task(
         permit: None,
         output: None,
     };
-    let scope = Scope::Folder {
-        export_id: task.export_id,
-        path: task.kind.folder_path(),
-    };
+    let scope = task_scope(&task);
     match result {
         Ok((output, kit_bins)) => {
             batch.entries = materialize(output, &task, &ctx.target);
@@ -422,6 +419,25 @@ pub(crate) fn process_task(
         }
     }
     batch
+}
+
+/// The scope a task's findings name: its file for the kinds whose `folder_path` is a file
+/// (the kinds `dropped_unit` drops as a file), its folder for the rest, a kit's being a
+/// folder.
+pub(crate) fn task_scope(task: &BuildTask) -> Scope {
+    let export_id = task.export_id;
+    let path = task.kind.folder_path();
+    match &task.kind {
+        TaskKind::Portrait { .. }
+        | TaskKind::Logo { .. }
+        | TaskKind::RefereeMarker { .. }
+        | TaskKind::Collar { .. } => Scope::File { export_id, path },
+        TaskKind::Models { .. }
+        | TaskKind::Textures { .. }
+        | TaskKind::CommonTextures { .. }
+        | TaskKind::CommonModels { .. }
+        | TaskKind::Kit { .. } => Scope::Folder { export_id, path },
+    }
 }
 
 /// What a failed task drops, whichever step failed (its sources' read or its processing):
@@ -1261,6 +1277,73 @@ mod tests {
     }
 
     #[test]
+    fn a_face_part_weighted_to_one_hand_gives_the_gloves_that_hand_alone() {
+        // The fixture with every right-hand weight moved onto the chest: the left hand
+        // alone is a hand, the right side's faces staying body.
+        let left_only = {
+            let bytes = hand_split_body();
+            let mut model = Model::from_file(&FmdlFile::read(&bytes).unwrap()).unwrap();
+            for mesh in &mut model.meshes {
+                let chest = u8::try_from(
+                    mesh.bone_group
+                        .iter()
+                        .position(|&bone| model.bones[bone].name == "sk_chest")
+                        .unwrap(),
+                )
+                .unwrap();
+                let (Some(indices), Some(weights)) = (
+                    mesh.vertices.bone_indices.as_mut(),
+                    mesh.vertices.bone_weights.as_ref(),
+                ) else {
+                    continue;
+                };
+                for (index, weight) in indices.iter_mut().zip(weights.iter()) {
+                    for (slot, carried) in index.iter_mut().zip(weight.iter()) {
+                        if *carried == 0 {
+                            continue;
+                        }
+                        let group = mesh.bone_group[usize::from(*slot)];
+                        let name = &model.bones[group].name;
+                        if name.starts_with("skh_") && name.ends_with("_r") {
+                            *slot = chest;
+                        }
+                    }
+                }
+            }
+            model.to_file().unwrap().write()
+        };
+
+        let batch = run_hand_split(
+            hand_split_player(&[]),
+            ModelPackage::Face,
+            71405,
+            &left_only,
+        );
+
+        assert_eq!(
+            one_message(&batch).3,
+            [
+                ("model".to_owned(), "body.fmdl".to_owned()),
+                ("gloves".to_owned(), "glove_l".to_owned())
+            ]
+        );
+        // The body keeps the right side's faces too: 24 of the fixture's plus its 8.
+        let package = FpkFile::read(&batch.entries[0].1).unwrap();
+        assert_eq!(face_count(&package, "fcl_hair.fmdl"), 32);
+
+        let batch = run_hand_split(
+            hand_split_player(&[]),
+            ModelPackage::Gloves,
+            625,
+            &left_only,
+        );
+        let package = FpkFile::read(&batch.entries[0].1).unwrap();
+        let names: Vec<&str> = package.entries().map(|(name, _)| name).collect();
+        assert_eq!(names, ["glove_l.fmdl"]);
+        assert_eq!(face_count(&package, "glove_l.fmdl"), 8);
+    }
+
+    #[test]
     fn a_hand_split_part_that_cannot_be_read_fails_the_task_with_model_conversion_failed() {
         for package in [ModelPackage::Face, ModelPackage::Gloves] {
             let batch = run_hand_split(hand_split_player(&[]), package, 625, b"not a model");
@@ -1479,7 +1562,7 @@ mod tests {
                 "common/render/symbol/flag/emblem_0792_r.png",
             ]
         );
-        let on_main = Scope::Folder {
+        let on_main = Scope::File {
             export_id: ExportId(4),
             path: ScopePath::new("logo.png").unwrap(),
         };
@@ -1609,7 +1692,7 @@ mod tests {
         assert_eq!(message.disposition, Disposition::DropFile);
         assert_eq!(
             message.scope,
-            Scope::Folder {
+            Scope::File {
                 export_id: ExportId(4),
                 path: ScopePath::new("ref_marker.dds").unwrap(),
             }
@@ -3579,7 +3662,7 @@ mod tests {
         );
         assert_eq!(
             message.scope,
-            Scope::Folder {
+            Scope::File {
                 export_id: ExportId(4),
                 path: file.path,
             }
@@ -4743,12 +4826,13 @@ mod tests {
     #[test]
     fn a_variant_set_in_a_subfolder_completes_at_its_own_path() {
         // `face/` holds a set: the `kitF` file serves `kitN` there too, and nothing emits
-        // its own name.
+        // its own name. `old_kit2_hair/skin.dds` holds bytes of its own, so `pants_kitN`
+        // can only be the `kitF` file's conversion, never a copy from another directory.
         let folder = player_with(
             vec![
                 named(&format!("{PLAYER}/face/pants_kit1.dds"), "shirt.dds"),
                 other_dds(&format!("{PLAYER}/face/pants_kitF.dds")),
-                other_dds(&format!("{PLAYER}/old_kit2_hair/skin.dds")),
+                named(&format!("{PLAYER}/old_kit2_hair/skin.dds"), "portrait.dds"),
             ],
             Vec::new(),
         );
@@ -4773,13 +4857,19 @@ mod tests {
                 sub_dir("face/", "pants_kitN"),
             ]
         );
+        let kitf = std::fs::read(tracer().join("Kits/g1/kit.dds")).unwrap();
         assert_eq!(
             entry(&batch, &sub_dir("face/", "pants_kitN")),
-            entry(&batch, &sub_dir("old_kit2_hair/", "skin"))
+            ftex::dds_to_ftex(&kitf, ftex::ColorSpace::Normal).unwrap(),
+            "the `kitF` file's conversion under `kitN`"
         );
         assert_ne!(
             entry(&batch, &sub_dir("face/", "pants_kitN")),
             entry(&batch, &sub_dir("face/", "pants_kit1"))
+        );
+        assert_ne!(
+            entry(&batch, &sub_dir("face/", "pants_kitN")),
+            entry(&batch, &sub_dir("old_kit2_hair/", "skin"))
         );
     }
 

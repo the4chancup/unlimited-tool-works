@@ -24,8 +24,8 @@ use pes_version::PesVersion;
 
 use crate::prefox_faces::{
     BOOTS_K0625, CLEAN, card_materials, card_model, common_output, complete_pes17, entries_under,
-    face_cpk, face_folder, nested_entries, ordered_entries, pes17, pre_fox_fixture, sampler_paths,
-    small_dds, write_round_hat, write_slot_05_face,
+    face_cpk, face_folder, materials_naming, nested_entries, ordered_entries, pes17,
+    pre_fox_fixture, sampler_paths, small_dds, write_round_hat, write_slot_05_face,
 };
 use crate::textures::texture_fixture;
 use crate::{Face, clean_model, findings_of, patch_written, sorted_faces};
@@ -1018,6 +1018,39 @@ fn a_selected_model_s_mtl_naming_a_texture_nobody_supplies_is_a_warning_on_pes_2
         lines,
         [
             "Warning mtl_texture_not_found [Keep] at Players/05 - A (file=boots.mtl, texture=./skin.dds, materials=card)",
+            "Info export_identified [Keep] (team=/co/, id=714)",
+            "Info team_colors_missing [Keep] ()",
+        ]
+    );
+    assert_eq!(code, 0);
+    assert!(
+        package_names(&entries[BOOTS_FPK]).contains(&"boots.fmdl".to_owned()),
+        "{:?}",
+        entries.keys()
+    );
+}
+
+// TC-XML-07
+#[test]
+fn a_selected_model_s_mtl_naming_a_texture_below_its_folder_is_reported_once_on_pes_21() {
+    let sandbox = Sandbox::new("conversion_mtl_texture_below_missing");
+    let export = "co Midcup Boots";
+    let player = slot_05(export);
+    // No `textures/skin.dds`, which the `.mtl` names below its own folder.
+    sandbox.write(&format!("{player}/boots.model"), &card_model());
+    sandbox.write(
+        &format!("{player}/boots.mtl"),
+        &materials_naming("textures/skin"),
+    );
+
+    let (code, lines, entries) = compiled_for(&sandbox, 21, "", export);
+
+    // The `.mtl` check's one warning; the converted model's package does not report the
+    // same missing texture again.
+    assert_eq!(
+        lines,
+        [
+            "Warning mtl_texture_not_found [Keep] at Players/05 - A (file=boots.mtl, texture=./textures/skin.dds, materials=card)",
             "Info export_identified [Keep] (team=/co/, id=714)",
             "Info team_colors_missing [Keep] ()",
         ]
