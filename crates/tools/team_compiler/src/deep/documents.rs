@@ -576,16 +576,16 @@ mod tests {
                 "deep_kit_name_y_18",
                 PesVersion::Pes18,
                 unknown,
-                b"[name]\ny = 36\n"
+                b"[name]\ny = 70\n"
             ),
-            [clamped("name.y", "36", "33")]
+            [clamped("name.y", "70", "63")]
         );
         assert_eq!(
             kit_findings_for(
                 "deep_kit_name_y_21",
                 PesVersion::Pes21,
                 unknown,
-                b"[name]\ny = 39\n"
+                b"[name]\ny = 63\n"
             ),
             []
         );
@@ -604,10 +604,10 @@ mod tests {
                 "deep_kit_two_clamped_15",
                 PesVersion::Pes15,
                 unknown,
-                b"[shirt]\npattern = 12\n\n[name]\ny = 36\n"
+                b"[shirt]\npattern = 12\n\n[name]\ny = 70\n"
             ),
             [
-                clamped("name.y", "36", "33"),
+                clamped("name.y", "70", "63"),
                 clamped("shirt.pattern", "12", "11")
             ]
         );
@@ -665,9 +665,9 @@ mod tests {
                 "deep_kit_option_after_clamp",
                 PesVersion::Pes18,
                 EffectiveTeamKitFpc::Unknown,
-                b"[shirt]\nmodel = 176\ntight = true\n\n[name]\ny = 36\n"
+                b"[shirt]\nmodel = 176\ntight = true\n\n[name]\ny = 70\n"
             ),
-            [clamped("name.y", "36", "33"), ignored("shirt.tight", "176")]
+            [clamped("name.y", "70", "63"), ignored("shirt.tight", "176")]
         );
     }
 

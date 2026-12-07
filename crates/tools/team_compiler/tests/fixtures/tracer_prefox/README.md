@@ -63,7 +63,7 @@ way. Against the hand-made twin in `studio/`:
   default;
 - `colors.txt` and `Kits/g1/colors.txt` carry the note's colors in the note's own forms
   (`058 080 177`, `#FFFFFF`), where the twin writes lowercase hex;
-- `Kits/g1/config.toml` has no `[source_texture_names]` table.
+- `Kits/g1/config.toml`'s `[source_texture_names]` holds the decoded names.
 
 ## `red/`
 

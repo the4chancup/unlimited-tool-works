@@ -3,7 +3,7 @@
 //! `KitConfig::unknown` (per byte offset, known bits zeroed); encode writes
 //! the known fields and ORs the remainders back, so real configs round-trip
 //! bit-identically. Values wider than their field are clamped to the
-//! version's `field_limits` maximum on encode; `validate` reports them with
+//! `field_limits` maximum on encode; `validate` reports them with
 //! the same table.
 
 use std::collections::BTreeMap;
@@ -195,7 +195,7 @@ pub fn encode_with_names(
     // One table drives the clamp and `validate`'s finding; every field named
     // below is a member of `field_limits`, so `unwrap_or(u8::MAX)` never
     // applies.
-    let limits = field_limits(version);
+    let limits = field_limits();
     let limit = |field: &str| -> u8 {
         limits
             .iter()
@@ -271,8 +271,7 @@ pub fn encode_with_names(
     apply_unknown(&mut bytes, 0x1B, 0x70);
 
     // Name Y is written as PES 21's 6-bit field on every version (see
-    // `decode`); only its maximum depends on the version: 39 on PES 21, 33 on
-    // PES <= 20, whose 5-bit reading of the same bits stops at 16
+    // `decode`), clamped to the field's 63 like every packed field
     // (`limit("name.y")`).
     let name_y = config.name.y.min(limit("name.y"));
     let name_size = config.name.size.min(limit("name.size"));
