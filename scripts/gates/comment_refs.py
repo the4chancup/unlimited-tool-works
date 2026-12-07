@@ -98,18 +98,26 @@ PATTERNS = {
     ),
     # The names of the tools the suite replaces and of their files, tables and functions:
     # the converters, the addons, the scripts. A comment names the format or the behaviour
-    # instead. `Red` and `Blue` stay out — the AATF "Red system" and the colour channels use
-    # the same words; `Texport`, `.4ccs` and `.4cct` name formats this code reads; "converter"
-    # and "add-on" are ordinary words that also mean this suite's own. `save*.py`, `pesNN.cpp`
-    # and the `*.cpp`/`*.py` names are the legacy tools' own files; the camelCase names their
-    # tables and functions. Each name is a whole word, so `missingBonesX` passes.
+    # instead. `Red` and `Blue` stay out but for their possessive (`Red's`, capitalized): the
+    # AATF "Red system" and the colour channels use the bare words; `Texport`, `.4ccs` and
+    # `.4cct` name formats this code reads; "converter" and "add-on" are ordinary words that
+    # also mean this suite's own. The `*.cpp`, `*.h`, `*.c` and `*.py` names are the legacy
+    # tools' own files, one by one, since the DDS code cites DirectXTex's `DDS.cpp`; the
+    # other names are their tables and functions. Each name is a whole word, so
+    # `missingBonesX` passes.
     "legacy": re.compile(
         r"\b4ccEditor\b|\bpes-file-tools\b|\bmissingBones\b|\bmovedBones\b"
         r"|\bPesSkeletonData\b|\bsimplifyModel\b|\btexconv\b|\bMidcupping\b|\bRigdio\b"
         r"|\bSEN:P-AI\b|\bVTLEditor\b|\bpesXdecrypter\b|\blibpesXcrypter\b"
         r"|\bpes-fmdl\b|\bpes-model\b|\bsimplify\.py\b|\baatf\.cpp\b"
         r"|\bpes\d\d\.cpp\b|\bsave\w*\.py\b|\b19to16\b|\b16to21\b"
-        r"|\baes_converter_16to21\b|\b4cc-model-simplifier-15\b",
+        r"|\baes_converter_16to21\b|\b4cc-model-simplifier-15\b"
+        r"|\b(?:menu_lists|data_util|comparator|fpc)\.cpp\b|\beditor\.h\b"
+        r"|\bcrypt\.(?:h|cpp|c)\b|\bmasterkey\.c\b|\bgpc_\w+|\bplayskills\b|\bcomstyles\b"
+        r"|\b(?:export_check|xml_check|xml_editing|export_move|FmdlFile|ModelFile)\.py\b"
+        r"|\bconvertPlayerSaveData\b|\bfind_mtl_file\b|\bmodel_names_fix\b"
+        r"|\btransplant-aesthetics\b|\bcompare-saves\b|\baddMeshGroup\b|\baddBoundingBox\b"
+        r"|\bparseBoneGroups\b|\baddBone\b|(?-i:\b(?:Red|Blue)'s\b)",
         re.I,
     ),
 }
@@ -122,9 +130,16 @@ DOCSTRING_KINDS = ("step", "history", "review", "attribution")
 # Files the rule does not apply to: this script and its test name the patterns themselves.
 SKIPPED = {"scripts/gates/comment_refs.py", "scripts/gates/comment_refs_test.py"}
 
-# The parity files CONTRIBUTING.md's exception covers — a test or example whose purpose is
-# comparing with a legacy tool's output may name that tool — so the `legacy` kind skips them.
-LEGACY_EXEMPT = {"crates/libs/pes_savefile/src/interchange/legacy_golden.rs"}
+# The parity files whose comments hold a listed name, which the `legacy` kind skips: each one
+# compares with a legacy tool's output (a test, an example, golden data), so CONTRIBUTING.md's
+# exception lets it name the tool. Another joins when its comments do.
+LEGACY_EXEMPT = {
+    "crates/libs/pes_savefile/src/interchange/legacy_golden.rs",
+    "crates/libs/pes_savefile/src/schema/playstyle_golden.rs",
+    "crates/tools/team_compiler/examples/red_parity.rs",
+    "crates/tools/team_compiler/tests/parity.rs",
+    "crates/tools/team_compiler/tests/parity_prefox.rs",
+}
 
 
 def comment_of(line: str, suffix: str) -> str | None:
