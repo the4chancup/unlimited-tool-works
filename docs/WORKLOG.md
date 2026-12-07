@@ -89,7 +89,7 @@ One line per piece of work in flight; the items below hold the detail.
   call for (`HELPGATE`) and a fix to the sidekick launcher's resume (`FLASHCALL`) are committed, their round
   (`S1helpgate`) ruled and its fixes (`s1helpgatefix`) committed; the weighing gate for rulings (`WEIGHGATE`) is
   committed, its round (`S1weighgate`) running. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
-  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged, the tasks' fixes (`ciCfix`) run, and the tasks' held count (`ciCcount`) and repeated reads (`ciCperf`) come next. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
+  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) owed, the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) runs, the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) comes next. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
   its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. A commit that turns an item `[~]` without naming
   it in this block is now refused (`NOWSYNC`), its SWE-2.1 round (`S1nowsync`) ruled: its fixes (`nowsyncfix`,
@@ -9569,24 +9569,38 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             wrong code, stale comments. `N1ciC-1` (two converted `.model` parts writing different skeletons) is
             held until the fix slice counts `skl_merge_conflict` over the census's exports compiled for PES 21.
             The loop goes on
-            - [~] **ciCfix** its fixes but the held count and the repeated reads: test mode's boots and gloves
-              packages in subfolders (DECISIONS 2026-12-07), no material loss from a moved `.model`, the hair
-              skeleton and `materialize` tests, three doc comments, and `face_xml::suffix` folded into its one
-              caller. A sidekick slice (SWE-2 Flash), running since 2026-12-07 in `4cc-studio-temp/sk_cicfix` at
-              `2c42fc82a` (brief `.tmp/ciCfix.md`, log `.tmp/ciCfix.run.log`, report `.tmp/ciCfix.notes.md`
-              there); then the lead's review, and the group's SWE-2.1 round and Neon's second round
+            - [x] **ciCfix** its fixes but the held count and the repeated reads: test mode's boots and gloves
+              packages in subfolders (DECISIONS 2026-12-07; a referee's player folder too), no material loss from
+              a moved `.model`, the hair skeleton and `materialize` tests, three doc comments, and
+              `face_xml::suffix` folded into its one caller. A sidekick slice (SWE-2 Flash) in
+              `4cc-studio-temp/sk_cicfix` at `2c42fc82a` (brief `.tmp/ciCfix.md`, report `.tmp/ciCfix.notes.md`
+              there), ended 2026-12-07 with every item done. The lead's review (`.tmp/lead/rulings_compilein.md`)
+              rewrote `test_package_folder`, which shadowed its own parameter (its wrong version red), and cut a
+              test comment claiming a case it does not check. `team_compiler`'s 1746 tests, clippy, fmt and the doc
+              gates green (`.tmp/lead/cicfix_verify.log`). Committed `3e357635b`, merged `5fe3b8c4b`. Next for
+              the group: its SWE-2.1 round (`S1ciC`), then Neon's second round if that loop ends
+            - [~] **S1ciC** the group's SWE-2.1 round over its fixed code, in eight parts: the code of `mod.rs` with
+              `materialize.rs`, `model.rs` in two, `conversion.rs`; the tests of `model.rs`, `conversion.rs` and
+              `materialize.rs` whole, and `mod.rs`' tests by the code they pin, as the first round read them. In
+              `4cc-studio-temp/review_cic2` at `5fe3b8c4b` (briefs `.tmp/s1cic_<a-h>.md` sharing
+              `.tmp/s1cic_common.md`, findings `.tmp/s1cic_<part>.findings.md` there). Parts a to e running since
+              2026-12-07; f to h start as Devin sessions free up
             - [ ] **ciCcount** `N1ciC-1`'s count, before it is ruled: the library's compile of 2026-11-13
               (`.tmp/library_parity/library/jobs_chk_002`, PES 21, 423 inputs, 126 clean, about a thousand model
               conversions) logs no `skl_merge_conflict`, but most inputs stopped before the model step then, so
               it is rerun with the current build (`scripts/library_parity/library.py`): accepted (a) if any,
               rejected as an edge case if none. Hours of CPU: after `ciDperf`'s and `ciCperf`'s timings, so it
               skews neither
-            - [ ] **ciCperf** `N1ciC-6`: on PES 18-21 each Fox FMDL read once, not three times, and decoded only
-              when it needs converting, timed on real exports before and after. Briefed once `ciCfix` merges
-              (both edit `model.rs` and `conversion.rs`). Its brief pastes the exports it times and their FMDL
-              counts from a run made before it goes out, picked from the census's own inputs
-              (`.tmp/library_parity/census/folders.tsv`), never from a folder named from memory: `ciDperf`'s
-              timing was lost to a folder holding two exports
+            - [x] **ciCperf** `N1ciC-6`, each Fox FMDL parsed three times on PES 18-21: measured 2026-12-07 and
+              left as it is. A measurement-only slice (SWE-2 Flash, brief `.tmp/ciCperf.md`, report
+              `.tmp/ciCperf.notes.md` in `4cc-studio-temp/sk_cicperf`, its timers removed after) timed a PES 21
+              compile of the three clean exports with the most Fox models (GFG VGL17 Initial, CIV4XG, FGOG VGLX-2:
+              230 FMDLs, median wall 1.87 s): all the FMDL work is 7.9 % of the tasks' CPU, and the part a single
+              read would remove (the second and third parses, the mid-way write) at most about 2 %, some 30 ms.
+              Re-ruled rejected as harmless (`.tmp/lead/rulings_compilein.md`): the restructure would cost more code
+              than it saves. Its exports came from the census's clean inputs (`.tmp/lead/cicperf_pick.txt`), each
+              upgraded and compiled once before the brief went out (`.tmp/lead/cicperf_premise.py`): seven of the
+              ten busiest stop on `team_name_unknown` or `texture_not_pow2`
           - [~] **ciD** textures, kits, logo, referee marker: `texture`, `kit`, `kit_layout`, `team_assets`,
             `referee_marker` (about 150 KB). Round `N1ciD` ruled 2026-12-07 (`.tmp/lead/rulings_compilein.md`): 6
             of 13 accepted, one on real inputs (on PES 15-17 each WESYS-wrapped texture decompressed three times, a
@@ -9611,6 +9625,26 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               `.tmp/lead/rulings_compilein.md`); the outputs are byte-identical. The portraits' decode took about
               2 ms over 21 portraits, so it stays. `team_compiler`'s 1740 tests, clippy and fmt green. Committed
               `fbc6b8b18`, merged `980e37fdf`
+            - [x] **S1ciD** the group's SWE-2.1 round over its fixed code, the five files read whole again, in six
+              parts of about 650 lines, in `4cc-studio-temp/review_cid2` at `da1fe6989` (briefs
+              `.tmp/s1cid_<a-f>.md` sharing `.tmp/s1cid_common.md`, findings `.tmp/s1cid_<part>.findings.md`
+              there). Ruled 2026-12-07 (`.tmp/lead/rulings_compilein.md`): 6 of 28 accepted, one on real exports,
+              so the loop goes on: since `ciDfix`, a re-arranged number atlas's transparent texels inside each glyph
+              turn black, against the module's own rule that they keep the glyph's colour (a defect that slice
+              brought). Every real number atlas is a PES 15-17 column: 192 of them, in 18 exports whose models are
+              Fox, are re-arranged on every PES 18-21 compile (`.tmp/lead/atlas_census.py`, output
+              `.tmp/lead/atlas_census.txt`). First ruled as ending the loop, before that count was made (the
+              overseer caught it). Five tests that pass on wrong code also accepted; most rejections were edge cases
+              the census rules out, or the sock re-layout, which no real kit reaches
+              - [x] **s1cidfix** its fixes: the glyphs' transparent texels keep the source's fill colour, and the five
+                tests. A sidekick slice (SWE-2 Flash) in `4cc-studio-temp/sk_s1cidfix` at `5fe3b8c4b` (brief
+                `.tmp/s1cidfix.md`, report `.tmp/s1cidfix.notes.md` there), every item done. The lead's review
+                found the glyph test's clip unobservable on a Fox target (digit 2 overwrites digit 1's overflow)
+                and renamed the test to what it checks. `team_compiler`'s 1751 tests, clippy, fmt and the gates
+                green (`.tmp/lead/s1cidfix_verify.log`). Committed `8e06c8dfa`, merged `42982a83e`
+            - [ ] **S2ciD** the group's second SWE-2.1 round, over the code as `s1cidfix` left it, its Settled naming
+              the atlas count; then Neon's second round (`N2ciD`) once the SWE-2.1 loop ends
+            - [ ] **N2ciD** Neon's second round over the group, after the SWE-2.1 loop (`S2ciD`) ends
           - [x] **ciE** pre-Fox outputs: `prefox_face`, `prefox_shared`, `prefox_common`, `prefox_split` (about
             190 KB). Round `N1ciE` ruled 2026-12-07: 4 of 12 accepted, none on a real input shown (a Fox model's
             team Common texture keeps its Fox path when converted for PES 15-17; the converted-material pointing
@@ -11344,6 +11378,12 @@ points there.
 - open 2026-12-07 — a generated mip chain is a 2x2 box average on straight alpha (`dds_convert/src/mips.rs`), so a
   texture with transparency (a number atlas, a logo DDS) may fringe at its lower levels as the resamples did. Found
   while briefing `ciDfix`. Check first whether Red's chains (texconv) differ there on real exports, then decide
+- [ ] **VERIFYREC** 2026-12-07 (the overseer's note, firing 54): the lead's checks of a sidekick's slice in its
+  worktree (a crate's tests, clippy, fmt, the comment gate and the doc readers) were run by a `.tmp/lead/*_verify.sh`
+  copied from the last one with its names changed, three times on 2026-12-07 (`ciEfix`, `ciCfix`, `s1cidfix`); the
+  rules ask for a recipe from the second reuse. Make it a justfile recipe taking the worktree and the crates, its
+  script under `scripts/` with its test in both `just test` lists and a line in RUNBOOK "Lead and sidekick", then
+  its one SWE-2.1 round
 - [~] **WEIGHGATE** 2026-12-07, the maintainer's ask: the Stop hook `prevention_check.py` blocks a round that accepts
   more than two-thirds of at least six concerns until each acceptance not of reach (d) carries `weighed:`, and a
   verdict bullet of any other shape. Built in the early hours and live since, but left uncommitted in
