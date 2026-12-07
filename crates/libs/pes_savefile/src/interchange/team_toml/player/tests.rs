@@ -342,6 +342,52 @@ fn a_pes21_document_on_a_pes19_target_notes_and_caps() {
     assert_eq!(Some(&target.name), first.name.as_ref());
 }
 
+/// A player's `edit_flags.base_copy` — stored only PES 15 to 18 — onto a
+/// PES 21 save is noted only when set: `false` drops note-free, `true`
+/// notes `NotInThisVersion` at the flag's path.
+#[test]
+fn a_foreign_base_copy_flag_is_noted_only_when_set() {
+    let (file21, _) = open(PesVersion::Pes21);
+    let team21 = file21
+        .teams()
+        .iter()
+        .find(|team| team.roster.iter().any(|slot| slot.player_id != 0))
+        .expect("a team with players");
+    let slot = team21
+        .roster
+        .iter()
+        .position(|slot| slot.player_id != 0)
+        .expect("a rostered slot");
+    let path = format!("players.{:02}.edit_flags.base_copy", slot + 1);
+    for (set, noted) in [(false, false), (true, true)] {
+        let mut section = PlayerSection::default();
+        section.edit_flags.base_copy = Some(set);
+        let doc = one_section(PesVersion::Pes17, slot, section);
+        let mut target_team = team21.clone();
+        let mut targets: Vec<PlayerEntry> = team21
+            .roster
+            .iter()
+            .filter(|entry| entry.player_id != 0)
+            .filter_map(|entry| {
+                file21
+                    .players()
+                    .iter()
+                    .find(|player| player.id == entry.player_id)
+                    .cloned()
+            })
+            .collect();
+        let notes = doc
+            .apply(PesVersion::Pes21, &mut target_team, &mut targets)
+            .expect("foreign apply is notes, not errors");
+        let expected: Vec<ImportNote> = if noted {
+            vec![ImportNote::NotInThisVersion { path: path.clone() }]
+        } else {
+            Vec::new()
+        };
+        assert_eq!(notes, expected, "base_copy = {set}");
+    }
+}
+
 /// (d) A foreign document's hair key of the other layout is dropped with
 /// a `NotInThisVersion` note, the run left as it was: PES 16's `style`
 /// has no bits in PES 15's run.
