@@ -129,7 +129,7 @@ const BUILD_HELP = {
           "code": "kit_config_invalid",
           "effect": "The kit is left out, even with `pass_through` on.",
           "severity": "Error",
-          "when": "A kit's `config.toml` is not UTF-8 text, or it cannot be read as a kit config: it is not TOML, a value has the wrong type or is out of range, it names a key or table the config does not define, or a key that must be a table holds something else."
+          "when": "A kit's `config.toml` is not UTF-8 text, or it cannot be read as a kit config: it is not TOML, a value has the wrong type or is out of range, it names a key or table the kit config format does not define, or a key that must be a table holds something else."
         },
         {
           "code": "kit_config_version_clamped",
