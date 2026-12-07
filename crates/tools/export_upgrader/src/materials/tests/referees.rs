@@ -132,6 +132,30 @@ fn a_referee_bare_reference_his_folder_holds_gets_no_link() {
 }
 
 #[test]
+fn a_referee_bare_dummy_reference_is_neither_linked_nor_marked() {
+    // A `dummy_` stem is the game's, looked up nowhere: no link though
+    // `Common/` holds the stem, and the pair's stem not marked used.
+    let face = mtl(&["./dummy_srm.dds"]);
+    let rewrites = plan_for(
+        &refs(),
+        &[
+            ("face", "Players/arbiter/face.mtl"),
+            ("srm", "Players/arbiter/dummy_srm.ftex"),
+        ],
+        &["Common/dummy_srm.dds"],
+        &[("face", &face), ("srm", b"f")],
+    );
+    assert!(rewrites.written.is_empty());
+    assert!(rewrites.links.is_empty());
+    assert!(rewrites.findings.is_empty(), "{:?}", codes(&rewrites));
+    assert!(
+        !rewrites
+            .used
+            .contains(&("players/arbiter".to_owned(), "dummy_srm".to_owned()))
+    );
+}
+
+#[test]
 fn a_referee_fmdl_names_his_folder_s_texture_and_links_a_bare_common_one() {
     let boots = fmdl(&[
         (

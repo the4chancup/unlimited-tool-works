@@ -283,6 +283,50 @@ fn a_decode_failure_leaves_the_slot_to_the_next_config() {
 }
 
 #[test]
+fn an_unreadable_kit_entry_keeps_its_slot_for_the_later_entries() {
+    // The first player entry's colors do not read: it is unmigrated
+    // content, but its slot still counts — the second entry's colors
+    // land on `p2`, and `p1`'s config is no `config_without_kit_entry`.
+    let plan = plan_note(
+        &["Kit Configs/XXX_DEF_1st_realUni.bin"],
+        &[("Kit Configs/XXX_DEF_1st_realUni.bin", CONFIG_1ST)],
+        (
+            "co Note.txt",
+            "Kit Colours:\n- 1st player: not colors\n- 2nd player: 30 30 30 - 250 250 250\n",
+        ),
+    );
+    assert_eq!(
+        plan.written,
+        vec![
+            ("Kits/p1/config.toml".to_owned(), expected_toml(CONFIG_1ST)),
+            (
+                "Kits/p2/colors.txt".to_owned(),
+                b"30 30 30\n250 250 250\n".to_vec()
+            ),
+        ]
+    );
+    assert!(
+        plan.findings
+            .iter()
+            .all(|m| m.code.code.as_ref() != "config_without_kit_entry"),
+        "{:?}",
+        plan.findings
+    );
+    let unreadable = plan
+        .findings
+        .iter()
+        .find(|m| m.code.code.as_ref() == "unmigrated_content")
+        .expect("unmigrated_content expected");
+    assert_eq!(
+        unreadable.context,
+        [
+            ("reason".to_owned(), "colors_unreadable".to_owned()),
+            ("line".to_owned(), "- 1st player: not colors".to_owned()),
+        ]
+    );
+}
+
+#[test]
 fn a_configs_read_failure_is_reported_and_the_next_candidate_decides() {
     let files: Vec<String> = [
         "Kit Configs/714/XXX_DEF_1st_realUni.bin",

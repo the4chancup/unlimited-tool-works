@@ -33,8 +33,8 @@ fn the_used_set_marks_every_folder_a_non_dummy_reference_reaches() {
     // `used` feeds the `.dds`/`.ftex` pair rule: a local or a game
     // directory reference marks its folded stem in every folder its
     // lookup reaches (the file's folder up to the model folder, or the
-    // `./sub` one alone); a `dummy_` stem in either place is the game's,
-    // marking nothing.
+    // `./sub` one below the file's own folder alone); a `dummy_` stem in
+    // either place is the game's, marking nothing.
     let rewrites = plan(
         &[("a", "Players/07 - A/realkit/face.mtl")],
         &[],
@@ -52,13 +52,54 @@ fn the_used_set_marks_every_folder_a_non_dummy_reference_reaches() {
     let expected: BTreeSet<(String, String)> = [
         ("players/07 - a".to_owned(), "shins".to_owned()),
         ("players/07 - a/realkit".to_owned(), "shins".to_owned()),
-        ("players/07 - a/worn".to_owned(), "skin".to_owned()),
+        ("players/07 - a/realkit/worn".to_owned(), "skin".to_owned()),
         ("players/07 - a".to_owned(), "u0814p1".to_owned()),
         ("players/07 - a/realkit".to_owned(), "u0814p1".to_owned()),
     ]
     .into_iter()
     .collect();
     assert_eq!(rewrites.used, expected);
+}
+
+#[test]
+fn a_local_kit_set_reference_marks_each_member_the_folder_holds() {
+    // `kitN`'s set members the folder holds are marked used, as a
+    // `Common/` set's are: the pair resolves to its `.dds`, the `.ftex`
+    // dropped as the duplicate.
+    let rewrites = plan(
+        &[
+            ("face", "Players/07 - A/face.mtl"),
+            ("kit1", "Players/07 - A/kit1.dds"),
+            ("kit1f", "Players/07 - A/kit1.ftex"),
+            ("skin", "Players/07 - A/skin.dds"),
+        ],
+        &[],
+        &[
+            ("face", &mtl(&["./u0XXXp0"])),
+            ("kit1", b"dds"),
+            ("kit1f", b"ftex"),
+            ("skin", b"dds"),
+        ],
+    );
+    // A texture of the folder outside the set is not marked.
+    assert!(
+        !rewrites
+            .used
+            .contains(&("players/07 - a".to_owned(), "skin".to_owned())),
+        "{:?}",
+        rewrites.used
+    );
+    let copies: Vec<(String, String)> = [
+        ("kit1".to_owned(), "Players/07 - A/kit1.dds".to_owned()),
+        ("kit1f".to_owned(), "Players/07 - A/kit1.ftex".to_owned()),
+    ]
+    .into_iter()
+    .collect();
+    let pairs = crate::texture_pairs::stem_pairs(copies.iter());
+    let (findings, dds_dropped) = crate::texture_pairs::resolve(&pairs, &rewrites.used);
+    assert!(dds_dropped.is_empty(), "{dds_dropped:?}");
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0].code.code.as_ref(), "texture_duplicate_dropped");
 }
 
 #[test]
