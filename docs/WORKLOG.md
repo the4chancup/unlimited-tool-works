@@ -2048,8 +2048,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     file's two refusals, Remove an imported ruleset (an × in a dropdown is easy to hit, so it keeps its question),
     the patch panel. Left as minor, no card: the boots and gloves dialog's two groups differ in width
     - [ ] **S1sedialogs** the draft's one SWE-2 round (a draft, as `S1exdraft`), over `01398598b` (the name cut and
-      shirt number lowered on import, `panel=aatf`), `1ef55ddd3` (the panel's headings) and `SERULED`'s draft
-      commit, once that is made
+      shirt number lowered on import, `panel=aatf`), `1ef55ddd3` (the panel's headings), `SERULED`'s draft
+      commits (`77e4ddcd8`, and the Save as question's) and `STATWIDTH`'s (`c055f38f7`)
 23. [~] **SERULED** The maintainer's rulings on P66 to P75 (2026-12-07), applied to the plan, DECISIONS and the
     Save editor draft, the cards moved to "Ruled earlier"; then built as one slice. All ten accepted, five with
     the maintainer's changes (DECISIONS 2026-12-07 has each). P66's "PES 20xx is running" dialog offers Reload
@@ -2068,9 +2068,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     - [ ] **build** one slice, briefed from the draft. Its brief carries `spec/save_editor.md`'s Import rules
       file bullet ("replaces that import once a confirmation naming it is accepted" → with no question, the
       notice naming it), since the spec changes with the code. Reload and Save is the slice's largest part
-      (the undo history's records diffed field by field onto the file read again); it may be split off. A
-      draft gap seen on the way: the draft's Save as asks nothing while the game runs, though the plan says it
-      asks; the draft is brought to the plan before the brief
+      (the undo history's records diffed field by field onto the file read again); it may be split off. The
+      draft's Save as, which asked nothing while the game ran though the plan says it asks, now asks once its
+      path is typed, Reload and Save writing that path (`.tmp/lead/saveas_running.py`, both states walked)
 24. [~] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
     2026-12-07: PES 2019's "Unwavering Balance" made it wider than on other versions): its labels' column is as
     wide as the widest name any version gives a stat, measured once over `stat_name`'s names for every version
