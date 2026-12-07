@@ -415,3 +415,44 @@ fn the_first_save_team_of_the_name_is_read_the_later_reported() {
         run.stdout()
     );
 }
+
+// EU-ROOT-10
+#[test]
+fn the_repeated_team_is_reported_only_once_the_output_is_claimed() {
+    let sandbox = Sandbox::new("root_repeated_team_refused");
+    sandbox.save_edited("EDIT", PesVersion::Pes21, |file| {
+        // /co/ twice, as the test above; only the report's timing differs.
+        let (first, later) = (
+            file.teams().iter().position(|team| team.id == 750).unwrap(),
+            file.teams().iter().position(|team| team.id == 714).unwrap(),
+        );
+        file.teams_mut().swap(first, later);
+        file.team_mut(750).unwrap().name = "/co/".to_owned();
+        file.team_mut(714).unwrap().name = "/co/".to_owned();
+    });
+    // `co Full Spring` carries Full, so `--coverage midcup` refuses the run
+    // before the staging folder is claimed: a refused command reports no
+    // finding, the repeated team included.
+    sandbox.complete_old("co Full Spring");
+
+    sandbox
+        .run(&[
+            "upgrade",
+            &sandbox.arg("co Full Spring"),
+            "--savefile",
+            &sandbox.arg("EDIT"),
+            "--coverage",
+            "midcup",
+        ])
+        .assert_refused(2, &["--coverage midcup", "Full"]);
+
+    // The same save on a clean run still reports it, once.
+    let run = upgrade(&sandbox, "co Full Spring", "EDIT");
+    assert_eq!(run.exit_code(), 0, "{}", run.stdout());
+    assert_eq!(
+        run.stdout().matches("save_team_name_repeated").count(),
+        1,
+        "{}",
+        run.stdout()
+    );
+}

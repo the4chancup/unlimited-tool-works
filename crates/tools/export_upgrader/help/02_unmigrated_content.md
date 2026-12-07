@@ -5,8 +5,7 @@ writes nothing: fix the cause in the old export and upgrade again.
 The path after `at` is the file or folder the line is about, then `reason=`
 names the cause, one of the values below. Where two files or folders claim one
 place, `other=` names the one that has it. Some causes add `line=` for the
-Team Note entry, `error=` for why a file does not read, or `name=` for a
-folder.
+Team Note entry or `error=` for why a file does not read.
 
 **Face folders and portraits**
 

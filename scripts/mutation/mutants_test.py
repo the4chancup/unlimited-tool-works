@@ -2789,6 +2789,9 @@ class WindowsOnly(unittest.TestCase):
         ("crates/tools/export_upgrader/tests/cli/cli.rs",
          "a_staging_folder_whose_removal_fails_aborts_the_run"):
             (("crates/tools/export_upgrader/src/staging.rs", "retry_while_locked"),),
+        ("crates/tools/export_upgrader/src/upgrade/tests.rs",
+         "a_publish_whose_rename_fails_reports_no_verdict_line"):
+            (("crates/tools/export_upgrader/src/staging.rs", "retry_while_locked"),),
         ("crates/tools/team_compiler/src/bins/installed.rs",
          "the_check_walk_is_unknown_wherever_compile_s_would_report_or_stop"):
             "its `#[cfg(windows)]` only makes the unopenable CPK a folder where "

@@ -509,10 +509,11 @@ fn upgrade_export(
 
     // "CLI": the savefile must hold the resolved team — the first in the
     // save's record order folding to its name, whatever ID the save gives
-    // it; each later one of the name is reported and not read (step 6).
-    let save_team = match (save, &identity) {
-        (Some(save), Identity::Team { name }) => match team_in_save(save, name, events) {
-            Some(id) => Some(id),
+    // it; each later one of the name is reported once the output's place
+    // is claimed (a refused run reports no finding) and not read (step 6).
+    let (save_team, repeated_teams) = match (save, &identity) {
+        (Some(save), Identity::Team { name }) => match team_in_save(save, name) {
+            Some((kept, repeated)) => (Some(kept), repeated),
             None => {
                 return Err(invalid(anyhow!(
                     "--savefile {} does not hold the export's team {name}",
@@ -523,7 +524,7 @@ fn upgrade_export(
                 )));
             }
         },
-        (None, _) | (Some(_), Identity::Referees) => None,
+        (None, _) | (Some(_), Identity::Referees) => (None, Vec::new()),
     };
 
     // Step 2: the team's roster, when a save is given — its players by slot,
@@ -591,6 +592,16 @@ fn upgrade_export(
                 ("source", choice.source.as_str().to_owned()),
             ],
         ));
+    }
+    if let Some(kept) = save_team {
+        for team in &repeated_teams {
+            events.message(tool_message(
+                Code::SaveTeamNameRepeated,
+                Scope::Export { export_id: INPUT },
+                Disposition::Keep,
+                vec![("team", team.to_string()), ("kept", kept.to_string())],
+            ));
+        }
     }
     if removed {
         events.message(tool_message(
@@ -979,14 +990,17 @@ fn upgrade_export(
             continue;
         }
         any_unmigrated = true;
-        // A second Note-named file is a candidate for the one Note the
-        // export's colors come from; `other` the kept Note's path. Anything
-        // else no step claimed (step 10).
-        let (reason, other) = if !invocation.referees && note::is_note_name(file) {
-            (UnmigratedReason::NoteTaken, note_path.clone())
-        } else {
-            (UnmigratedReason::Unclaimed, None)
-        };
+        // A second Note-named file at the root is a candidate for the one
+        // Note the export's colors come from; `other` the kept Note's path.
+        // Anything else no step claimed (step 10) — a `note`-named file
+        // below a folder is no second Note (`note::find` reads the root
+        // alone).
+        let (reason, other) =
+            if !invocation.referees && !file.contains('/') && note::is_note_name(file) {
+                (UnmigratedReason::NoteTaken, note_path.clone())
+            } else {
+                (UnmigratedReason::Unclaimed, None)
+            };
         events.message(unmigrated(
             scope,
             Disposition::DropFile,
@@ -1008,11 +1022,18 @@ fn upgrade_export(
 
     // "CLI": the verdict line and the exit code: not clean when a finding
     // was an Error or dropped anything, the tool's own and the output
-    // validation's alike. The verdict publishes the staging folder or removes
-    // it: only a clean run writes its output.
+    // validation's alike.
+    publish(events, &staging, &output)
+}
+
+/// The run's end: the staging folder renamed to `output` when the run is
+/// clean, else removed, then the verdict line, and the exit code. The line
+/// says whether the export is written, so it follows the rename or removal
+/// that makes it true: one that fails aborts the run with no verdict line.
+fn publish(events: &mut RunEvents, staging: &Path, output: &Path) -> Result<u8, CliError> {
     let (code, exit_code) = verdict(events.worst(), events.dropped());
+    finish_staging(staging, output, exit_code == CLEAN)?;
     events.message(tool_message(code, Scope::Run, Disposition::Keep, vec![]));
-    finish_staging(&staging, &output, exit_code == CLEAN)?;
     Ok(exit_code)
 }
 
@@ -1066,11 +1087,14 @@ fn resolve(
 /// (`display_name`), trims and folds to `name` — whatever ID the save
 /// gives it, the save the export was made against numbering the team
 /// otherwise than today. Each later one folding to the same name is
-/// reported (`save_team_name_repeated`, W, on the export; `team` the
-/// later team's ID, `kept` the first's) and not read. `None` when the
-/// save holds none.
-fn team_in_save(save: &EditFile, name: &TeamName, events: &mut RunEvents) -> Option<u32> {
+/// returned in `repeated` for the caller to report
+/// (`save_team_name_repeated`, W, on the export; `team` the later team's
+/// ID, `kept` the first's) once the output's place is claimed, and not
+/// read. `None` when the save holds none; else the kept ID and the
+/// repeated ones.
+fn team_in_save(save: &EditFile, name: &TeamName) -> Option<(u32, Vec<u32>)> {
     let mut first = None;
+    let mut repeated = Vec::new();
     for team in save.teams() {
         let display = display_name(&team.name);
         let Ok(found) = TeamName::new(display.trim()) else {
@@ -1081,15 +1105,10 @@ fn team_in_save(save: &EditFile, name: &TeamName, events: &mut RunEvents) -> Opt
         }
         match first {
             None => first = Some(team.id),
-            Some(kept) => events.message(tool_message(
-                Code::SaveTeamNameRepeated,
-                Scope::Export { export_id: INPUT },
-                Disposition::Keep,
-                vec![("team", team.id.to_string()), ("kept", kept.to_string())],
-            )),
+            Some(_) => repeated.push(team.id),
         }
     }
-    first
+    first.map(|kept| (kept, repeated))
 }
 
 /// Whether the input `path` is a leftover (step 10's two kinds of entry):

@@ -21,6 +21,7 @@ use pes_version::Engine;
 use studio_core::{Disposition, Message, Scope};
 use vtree::ScopePath;
 
+use crate::kit_magic::{Spelling, respell};
 use crate::messages::{Code, INPUT, UnmigratedReason, tool_message, unmigrated};
 use crate::roster::Roster;
 
@@ -93,8 +94,9 @@ pub(crate) fn slot_of(name: &str) -> Option<u8> {
 
 /// A candidate name as a folder name can hold it: the characters `vtree`'s
 /// `validate_segments` refuses — control characters and `< > : " / \ | ? *` —
-/// dropped, then trailing `.` and spaces trimmed (a name cannot end in them
-/// either: `T.O.M.` → `T.O.M`); an empty remainder counts as absent.
+/// dropped, then leading spaces and trailing `.` and spaces trimmed (a name
+/// cannot end in them either: `T.O.M.` → `T.O.M`); an empty remainder counts
+/// as absent.
 pub(crate) fn clean_folder_name(name: &str) -> Option<String> {
     let cleaned: String = name
         .chars()
@@ -102,8 +104,16 @@ pub(crate) fn clean_folder_name(name: &str) -> Option<String> {
             !c.is_control() && !matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*' | '/' | '\\')
         })
         .collect();
-    let trimmed = cleaned.trim_end_matches(['.', ' ']);
+    let trimmed = cleaned.trim_start_matches(' ').trim_end_matches(['.', ' ']);
     (!trimmed.is_empty()).then(|| trimmed.to_owned())
+}
+
+/// A player-folder-relative path as the output writes it, folded: the kit
+/// magic's `Name` respelling, then `vtree::fold_name` — what the merge's
+/// clash check and dedupe compare, so two spellings of one kit texture
+/// meet as the one file they become.
+pub(crate) fn written_folded(relative: &str) -> String {
+    vtree::fold_name(&respell(relative, Spelling::Name))
 }
 
 /// One slot's player folder as `player_folders` builds it: the face folder's files
@@ -696,14 +706,14 @@ fn kind_state<'a>(
 ) -> KindState<'a> {
     let mut parsed = Vec::new();
     let mut carried = BTreeSet::new();
-    let mut taken = BTreeSet::new();
     for folder in folders.keys() {
         let name = folder.rsplit('/').next().unwrap_or(folder.as_str());
         let Some((id, name_part)) = parse_item_name(kind, name) else {
             continue;
         };
-        carried.insert(id);
-        if !taken.insert(id) {
+        // Every parsed ID of the kind is carried, a second folder's of one
+        // ID included; only the first folder of an ID is listed.
+        if !carried.insert(id) {
             continue;
         }
         parsed.push((folder, id, fold_wearer_name(&name_part)));
@@ -742,7 +752,8 @@ fn kind_state<'a>(
 /// The pairing pass (roster mode), over both kinds' folder listings at
 /// once — the cross-kind rules read the other kind's pairings. In order:
 /// name first (a missing ID pairs the one unworn folder named after its
-/// wearers — two name-matching folders pair nothing); then a missing ID
+/// wearers — two name-matching folders pair nothing, and a folder two
+/// missing IDs name pairs neither); then a missing ID
 /// that is a folder number of the other kind is claimed as "no custom
 /// item"; then, over both kinds until neither pairs another folder, an
 /// unworn folder follows its paired same-numbered other-kind folder when
@@ -763,6 +774,11 @@ fn pair_wearers(
     let mut pairings = Pairings::default();
     for kind in [ItemKind::Boots, ItemKind::Gloves] {
         let state = &mut kinds[kind.index()];
+        // Every (missing ID, the one folder its wearers' names match),
+        // the folder's claimants gathered before any pairs: a folder two
+        // missing IDs name pairs neither, as two folders naming one ID
+        // pair nothing.
+        let mut named: BTreeMap<&String, Vec<u32>> = BTreeMap::new();
         for (id, wearers) in &state.missing {
             let mut names = BTreeSet::new();
             for &nn in wearers {
@@ -785,9 +801,12 @@ fn pair_wearers(
             // Two or more folders matching the ID's wearers: nothing pairs
             // by name.
             if let [folder] = candidates.as_slice() {
-                state
-                    .paired
-                    .insert((*folder).clone(), (*id, PairRule::Name));
+                named.entry(*folder).or_default().push(*id);
+            }
+        }
+        for (folder, ids) in named {
+            if let [id] = ids.as_slice() {
+                state.paired.insert(folder.clone(), (*id, PairRule::Name));
             }
         }
         for (folder, id) in state
@@ -999,9 +1018,10 @@ fn item_folders(
                     .extend(folder_files.iter().map(|file| (*file).clone()));
             };
         // Any other spelling is unmigrated content as a whole folder, as is
-        // the second folder of one kind with one ID (the first by name) and
-        // a folder nobody wears — no rostered player's worn ID, and in loose
-        // mode an ID on a spare position or past the block.
+        // the second folder of one kind with one ID (the first by name). A
+        // folder nobody wears is no refusal here: loose mode refuses it
+        // `loose_unplaceable`, roster mode pairs it or leaves it a leftover
+        // (below).
         let Some((id, name_part)) = parse_item_name(kind, folder_name) else {
             refused(&mut *plan, UnmigratedReason::IdInvalid, None);
             continue;
@@ -1152,11 +1172,11 @@ fn item_folders(
         } else {
             folder_files.iter().find_map(|file| {
                 let relative = &file[folder.len() + 1..];
-                let folded = vtree::fold_name(relative);
+                let folded = written_folded(relative);
                 player
                     .files
                     .iter()
-                    .find(|(path, _)| vtree::fold_name(path) == folded)
+                    .find(|(path, _)| written_folded(path) == folded)
                     .and_then(|(_, existing)| {
                         (!same_bytes(existing, file)).then(|| relative.to_owned())
                     })
@@ -1192,13 +1212,13 @@ fn item_folders(
                 .expect("the wearer's folder was ensured");
             for file in &folder_files {
                 let relative = &file[folder.len() + 1..];
-                let folded = vtree::fold_name(relative);
+                let folded = written_folded(relative);
                 // A folded-equal path the merge already holds (byte-equal by
                 // the clash check above) keeps the player folder's spelling.
                 if player
                     .files
                     .keys()
-                    .any(|path| vtree::fold_name(path) == folded)
+                    .any(|path| written_folded(path) == folded)
                 {
                     continue;
                 }

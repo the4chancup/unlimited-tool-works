@@ -522,6 +522,44 @@ fn the_number_rule_needs_the_id_missing_of_its_own_kind() {
 }
 
 #[test]
+fn a_folder_two_missing_ids_name_pairs_neither_by_name() {
+    // Two missing boots IDs whose wearers' names fold to the one unworn
+    // folder `k2999 - Bob`: the folder is claimed by both, so the name
+    // rule pairs nothing and the order rule pairs rank to rank, each
+    // pairing reported — never one ID silently overwriting the other's.
+    let files = files(&[
+        "Boots/k2999 - Bob/boots.fmdl",
+        "Boots/k2998 - Other/boots.fmdl",
+    ]);
+    let roster = wearing(&[(5, ("Bob", 2500, 0)), (6, ("Bob", 2600, 0))]);
+    let plan = plan_with_bytes(&files, Some(&roster), Engine::Fox, &[]);
+    assert!(
+        plan.findings
+            .iter()
+            .all(|m| m.code.code != "wearer_by_name"),
+        "{:?}",
+        plan.findings
+    );
+    assert!(
+        plan.findings
+            .iter()
+            .all(|m| m.code.code != "custom_model_unpaired"),
+        "{:?}",
+        plan.findings
+    );
+    assert_eq!(
+        plan.findings
+            .iter()
+            .filter(|m| m.code.code == "wearer_by_order")
+            .count(),
+        2,
+        "{:?}",
+        plan.findings
+    );
+    assert!(plan.leftovers.is_empty(), "{:?}", plan.leftovers);
+}
+
+#[test]
 fn an_empty_wearer_name_pairs_no_unworn_folder() {
     // The face folder `XXX05` has no name part, so "" stands among the
     // missing ID's wearer names: kept in, it would match the unworn
