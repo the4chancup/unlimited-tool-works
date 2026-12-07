@@ -1767,32 +1767,39 @@ mod tests {
             .collect()
     }
 
-    #[test]
-    fn a_midcup_kit_s_config_names_the_number_textures_the_install_holds() {
+    /// The kit task `coverage` runs and the install holding the slot's `u0792g1_back`
+    /// and `u0792g1_leg` number textures, as the number-texture tests set them up.
+    fn number_texture_install(coverage: ExportCoverage) -> (TaskKind, TaskFiles, InstalledPaths) {
         let task = TaskKind::Kit {
             slot: KitSlot::G1,
             kit: kit(true, None),
             edits: unknown_fpc(),
-            coverage: ExportCoverage::Midcup,
+            coverage,
         };
-        let paths = ["u0792g1_back", "u0792g1_chest", "u0792g1_leg"]
+        let paths = ["u0792g1_back", "u0792g1_leg"]
             .map(|name| vtree::fold_name(&paths::kit_texture(Engine::Fox, name)));
         let installed = InstalledPaths::Known(crate::bins::installed::WalkedCpks::from(
             HashSet::from(paths),
         ));
         let files = files_of(&task);
+        (task, files, installed)
+    }
+
+    #[test]
+    fn a_midcup_kit_s_config_names_the_number_textures_the_install_holds() {
+        let (task, files, installed) = number_texture_install(ExportCoverage::Midcup);
 
         let batch = process_installed(task, PesVersion::Pes21, files, installed);
 
-        // The three number textures the folder does not hold are still named, the
-        // installed CPKs holding them; `u0792g1_name` is not, being installed nowhere.
+        // The two number textures the folder does not hold are still named, the
+        // installed CPKs holding them; `u0792g1_chest` and `u0792g1_name` are not,
+        // being installed nowhere.
         let names = texture_names(
             792,
             KitSlot::G1,
             TexturePresence {
                 kit: true,
                 back: true,
-                chest: true,
                 leg: true,
                 ..TexturePresence::default()
             },
@@ -1805,6 +1812,37 @@ mod tests {
     }
 
     #[test]
+    fn a_full_kit_s_config_names_the_main_texture_alone_however_full_the_install() {
+        let (task, files, installed) = number_texture_install(ExportCoverage::Full);
+
+        let batch = process_installed(task, PesVersion::Pes21, files, installed);
+
+        // The expected config is not the Midcup case's: a `Full` kit's names come from
+        // its effective set alone, so the installed `_back` and `_leg` are not named.
+        let config = std::fs::read_to_string(tracer().join("Kits/g1/config.toml")).unwrap();
+        let encoded = |presence| {
+            KitConfig::from_toml(&config).unwrap().encode_with_names(
+                PesVersion::Pes21,
+                &texture_names(792, KitSlot::G1, presence),
+            )
+        };
+        let expected = encoded(TexturePresence {
+            kit: true,
+            ..TexturePresence::default()
+        });
+        assert_ne!(
+            expected,
+            encoded(TexturePresence {
+                kit: true,
+                back: true,
+                leg: true,
+                ..TexturePresence::default()
+            })
+        );
+        assert_eq!(batch.uniparam.unwrap().1, expected.to_vec());
+    }
+
+    #[test]
     fn a_midcup_kit_s_config_names_its_chest_and_leg_only_when_it_holds_them() {
         // No installed CPK is read (`InstalledPaths::Unknown`): `chest` and `leg` hold for
         // the textures the folder sends, and for nothing else.
@@ -1812,6 +1850,8 @@ mod tests {
         let config = std::fs::read_to_string(tracer().join("Kits/g1/config.toml")).unwrap();
         for (stems, chest, leg) in [
             (&["kit_chest", "kit_leg"][..], true, true),
+            (&["kit_chest"][..], true, false),
+            (&["kit_leg"][..], false, true),
             (&[][..], false, false),
         ] {
             let mut kit = kit(true, None);

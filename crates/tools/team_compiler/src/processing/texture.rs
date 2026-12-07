@@ -15,8 +15,8 @@ use aesthetics_export::{
     FileDescriptor, KitToken, kit_path_token, variant_path, without_kit_token,
 };
 use dds_convert::{
-    BlockCodec, ConvertError, SourceFormat, Target, TextureRole, decode, encode_dds, probe,
-    source_hash,
+    BlockCodec, CachePolicy, ConvertError, SourceFormat, SourceHash, Target, TextureRole, decode,
+    encode_dds, probe, source_hash,
 };
 use ftex::FtexError;
 use ftex::dds::{DdsPixel, read_layout};
@@ -545,9 +545,14 @@ pub(super) fn convert(
     // charge's source-size share covers.
     let charge = decode_charge(&ctx.budget, &plain, format)
         .map_err(|error| conversion_failure(name, error))?;
+    let hash = match ctx.cache {
+        CachePolicy::Use => source_hash(bytes),
+        // A bypassed cache never reads the key.
+        CachePolicy::Bypass => SourceHash([0; 32]),
+    };
     let converted = ctx
         .converter
-        .convert(source_hash(bytes), &plain, format, target, ctx.cache)
+        .convert(hash, &plain, format, target, ctx.cache)
         .map_err(|error| conversion_failure(name, error))?;
     let wrapped_dds = format == SourceFormat::Dds && wezlib::is_wrapped(bytes);
     let pass_through = match ctx.version.engine() {
