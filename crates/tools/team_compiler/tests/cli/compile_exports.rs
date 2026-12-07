@@ -2049,29 +2049,40 @@ fn a_kit_or_a_collar_file_taking_the_referees_collar_77_is_left_out() {
 
 // TC-KIT-17
 #[test]
-fn a_kit_config_value_the_version_cannot_hold_is_reported_and_clamped() {
+fn a_kit_config_value_past_the_field_s_width_is_reported_and_clamped() {
     let sandbox = Sandbox::new("kit_config_clamped");
     let export = "exports/co Midcup Clamp";
-    sandbox.write(&format!("{export}/Kits/p1/kit.dds"), &tracer_kit());
-    sandbox.write(
-        &format!("{export}/Kits/p1/config.toml"),
-        b"[name]\ny = 36\n",
-    );
+    for (slot, y) in [("p1", 56), ("p2", 70)] {
+        sandbox.write(&format!("{export}/Kits/{slot}/kit.dds"), &tracer_kit());
+        sandbox.write(
+            &format!("{export}/Kits/{slot}/config.toml"),
+            format!("[name]\ny = {y}\n").as_bytes(),
+        );
+    }
     sandbox.complete_for(export, PesVersion::Pes18, &[]);
-    let clamped = "Warning kit_config_version_clamped [Keep] at Kits/p1/config.toml (field=name.y, value=36, max=33)";
+    let clamped = "Warning kit_config_version_clamped [Keep] at Kits/p2/config.toml (field=name.y, value=70, max=63)";
 
     let run = sandbox.run(&pes_settings(&sandbox, 18), &["compile", "--no-deploy"]);
 
     let lines = run.messages();
+    let findings = findings_of(&lines, "co Midcup Clamp");
+    assert!(findings.contains(&clamped), "{lines:#?}");
     assert!(
-        findings_of(&lines, "co Midcup Clamp").contains(&clamped),
-        "{lines:#?}"
+        !lines
+            .iter()
+            .any(|line| line.contains("kit_config_version_clamped")
+                && line.contains("Kits/p1/config.toml")),
+        "p1's 56 fits the field: {lines:#?}"
     );
     assert_eq!(run.exit_code(), 0);
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
     assert_eq!(
         emitted_config(&entries, "1st", PesVersion::Pes18).name.y,
-        33
+        56
+    );
+    assert_eq!(
+        emitted_config(&entries, "2nd", PesVersion::Pes18).name.y,
+        63
     );
 
     let check = sandbox.run(&pes_settings(&sandbox, 18), &["check"]);

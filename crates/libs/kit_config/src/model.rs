@@ -3,8 +3,6 @@
 
 use std::collections::BTreeMap;
 
-use pes_version::PesVersion;
-
 /// A 120-byte kit config's decoded fields plus everything not yet decoded.
 #[derive(Debug, Clone, PartialEq)]
 pub struct KitConfig {
@@ -103,8 +101,8 @@ pub struct NameText {
     pub show: bool,
     /// The name's arc shape.
     pub shape: NameShape,
-    /// Vertical position in PES 21's units on every version, 0-39; PES 15-20
-    /// hold 0-33 (their own 0-16, half of this number).
+    /// Vertical position, the field's six bits on every version, 0-63; an
+    /// older game reads half of it.
     pub y: u8,
     /// Size, 0-20.
     pub size: u8,
@@ -139,9 +137,9 @@ pub struct Numbers {
 pub struct BackNumber {
     /// Y, 0-29.
     pub y: u8,
-    /// Size, 0-13.
+    /// Size, 0-15.
     pub size: u8,
-    /// Spacing, 0-2.
+    /// Spacing, 0-3.
     pub spacing: u8,
 }
 
@@ -201,14 +199,14 @@ pub struct Position {
 }
 
 /// The order of the five 16-byte texture-name fields and their TOML keys.
-pub const TEXTURE_NAME_FIELDS: [&str; 5] = ["kit", "back", "chest", "leg", "name"];
+pub(crate) const TEXTURE_NAME_FIELDS: [&str; 5] = ["kit", "back", "chest", "leg", "name"];
 
-/// A packed field's emission limit for a version.
+/// A packed field's emission limit.
 #[derive(Debug, Clone, Copy)]
-pub struct FieldLimit {
+pub(crate) struct FieldLimit {
     /// The field's TOML key.
     pub field: &'static str,
-    /// The largest value the version's binary form emits.
+    /// The largest value the field's binary form emits.
     pub max: u8,
     /// Reads the field off a config.
     pub get: fn(&KitConfig) -> u8,
@@ -236,15 +234,12 @@ pub(crate) const UNKNOWN_MASKS: [(u8, u8); 17] = [
     (0x27, 0xFF),
 ];
 
-/// Every clamped field's limit for `version`: the field's bit width, except
-/// `name.y`, PES 21's units on every version, which the game bounds at 0-39
-/// on PES 21 and at 0-33 on PES <= 20 (their own 0-16; the version
-/// differences of `spec/kit_config_editor.md` "The format"). This is the
-/// one table `validate`'s
-/// `kit_value_out_of_range` finding and `encode`'s clamp both read, so they
-/// cannot disagree.
-pub fn field_limits(version: PesVersion) -> [FieldLimit; 21] {
-    let name_y_max = if version >= PesVersion::Pes21 { 39 } else { 33 };
+/// Every clamped field's limit: the field's bit width on every version,
+/// `name.y`'s six bits included (the version differences of
+/// `spec/kit_config_editor.md` "The format"). This is the one table
+/// `validate`'s `kit_value_out_of_range` finding and `encode`'s clamp both
+/// read, so they cannot disagree.
+pub(crate) fn field_limits() -> [FieldLimit; 21] {
     [
         FieldLimit {
             field: "shirt.pattern",
@@ -262,7 +257,7 @@ pub fn field_limits(version: PesVersion) -> [FieldLimit; 21] {
         },
         FieldLimit {
             field: "name.y",
-            max: name_y_max,
+            max: 63,
             get: |config| config.name.y,
         },
         FieldLimit {

@@ -39,18 +39,19 @@ pub struct Finding {
     pub context: Option<OutOfRange>,
 }
 
-/// Validates a config. Only what is known wrong is flagged: collar and winter
-/// collar are 1-based fields so zero is invalid; shirt models other than
-/// 144/160/176 are unheard of; cut-out short sleeves, undershirt-only long
+/// Validates a config. Only what is known wrong is flagged: a zero collar is
+/// invalid (a zero winter collar is not: real configs carry one); shirt
+/// models outside 144/160/176 are reported as Info, real configs carrying
+/// 255 and 85; cut-out short sleeves, undershirt-only long
 /// sleeves and tight are only seen on models 144 and 160; raw sleeve values are
-/// noted as Info; every packed field wider than the target version's limit is
-/// `kit_value_out_of_range` (clamped to that limit on encode); and a shirt
+/// noted as Info; every packed field wider than its field is
+/// `kit_value_out_of_range` (clamped to the field's limit on encode); and a shirt
 /// pattern of 12 or more is `kit_pattern_unsupported_pes15` when the target
 /// is PES 15, whose pattern set stops at 5.
 pub fn validate(config: &KitConfig, version: PesVersion) -> Vec<Finding> {
     let mut findings = Vec::new();
 
-    if config.shirt.collar == 0 || config.shirt.winter_collar == 0 {
+    if config.shirt.collar == 0 {
         findings.push(Finding {
             code: "kit_collar_zero",
             severity: Severity::Error,
@@ -101,7 +102,7 @@ pub fn validate(config: &KitConfig, version: PesVersion) -> Vec<Finding> {
         });
     }
 
-    for limit in field_limits(version) {
+    for limit in field_limits() {
         let value = (limit.get)(config);
         if value > limit.max {
             findings.push(Finding {

@@ -129,13 +129,13 @@ const BUILD_HELP = {
           "code": "kit_config_invalid",
           "effect": "The kit is left out, even with `pass_through` on.",
           "severity": "Error",
-          "when": "A kit's `config.toml` is not UTF-8 text, or it cannot be read as a kit config: it is not TOML, a value has the wrong type or is out of range, or a key that must be a table holds something else."
+          "when": "A kit's `config.toml` is not UTF-8 text, or it cannot be read as a kit config: it is not TOML, a value has the wrong type or is out of range, it names a key or table the config does not define, or a key that must be a table holds something else."
         },
         {
           "code": "kit_config_version_clamped",
-          "effect": "The value is lowered to one the version can hold when the config is written.",
+          "effect": "When the config is written, the value is changed to one the game version can hold.",
           "severity": "Warning",
-          "when": "A kit config value does not fit the PES version compiled for (a name `y` over 33 before PES 2021), in the kit's `config.toml` or in an installed config."
+          "when": "A kit config value is too large for its field (a name `y` over 63), or a PES 2015 compile meets a shirt pattern of 12 or more, which PES 2015 lacks. The value comes from the kit's `config.toml` or from an installed config."
         },
         {
           "code": "kit_config_option_ignored",

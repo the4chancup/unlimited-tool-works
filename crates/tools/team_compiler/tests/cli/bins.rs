@@ -792,8 +792,8 @@ fn a_midcup_fpc_on_pes_17_export_re_emits_the_loose_configs_of_the_kits_it_does_
     assert_eq!(bins, Vec::<&String>::new());
 }
 
-/// `config` with its Name Y bits (0x1C bits 3-7, 0x1D bit 0) set to `y` by hand: `encode`
-/// clamps Name Y to 39 at most, so it cannot write the value another tool may have.
+/// `config` with its Name Y bits (0x1C bits 3-7, 0x1D bit 0) set to `y`, as a config
+/// another tool wrote may carry it.
 fn with_name_y(mut config: Vec<u8>, y: u8) -> Vec<u8> {
     config[0x1C] = (config[0x1C] & 0x07) | ((y & 0x1F) << 3);
     config[0x1D] = (config[0x1D] & !0x01) | (y >> 5);
@@ -826,7 +826,6 @@ fn an_installed_loose_config_re_encoded_for_the_fpc_values_reports_the_value_it_
         &sandbox,
         &[
             "co Midcup Kits: Info kit_config_fpc_adjusted [Keep] (slot=p1)",
-            "co Midcup Kits: Warning kit_config_version_clamped [Keep] (slot=p1, field=name.y, value=40, max=33)",
             "co Midcup Kits: Info kit_config_generated [Keep] at Kits/p2 ()",
             "co Midcup Kits: Warning kit_config_fpc_unpatched [Keep] (slot=p3)",
         ],
@@ -837,7 +836,7 @@ fn an_installed_loose_config_re_encoded_for_the_fpc_values_reports_the_value_it_
     let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
     let p1 = KitConfig::decode(&entries[&config_path("1st")], PesVersion::Pes17).unwrap();
     assert!(kit_config::matches_fpc(&p1), "p1 carries the FPC values");
-    assert_eq!(p1.name.y, 33);
+    assert_eq!(p1.name.y, 40, "Name Y is re-emitted as read");
 }
 
 // TC-BIN-23

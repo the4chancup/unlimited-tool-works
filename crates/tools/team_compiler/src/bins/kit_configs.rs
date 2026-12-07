@@ -886,8 +886,8 @@ mod tests {
         );
     }
 
-    /// `config` with its Name Y bits (0x1C bits 3-7, 0x1D bit 0) set to `y`, which may be past
-    /// what `encode` writes for any version.
+    /// `config` with its Name Y bits (0x1C bits 3-7, 0x1D bit 0) set to `y`, as a config
+    /// another tool wrote may carry it.
     fn with_name_y(mut config: Vec<u8>, y: u8) -> Vec<u8> {
         config[0x1C] = (config[0x1C] & 0x07) | ((y & 0x1F) << 3);
         config[0x1D] = (config[0x1D] & !0x01) | (y >> 5);
@@ -902,7 +902,7 @@ mod tests {
     }
 
     #[test]
-    fn a_value_an_absent_slot_s_re_encode_clamps_is_reported_once_for_the_fpc_and_collar_edits() {
+    fn a_name_y_of_40_is_re_emitted_as_read_for_the_fpc_and_collar_edits() {
         let mut bin = UniformParameter::new();
         bin.insert(
             "714_DEF_1st_realUni.bin".to_owned(),
@@ -924,25 +924,12 @@ mod tests {
         assert!(changed);
         assert_eq!(
             messages,
-            [
-                slot_finding(Code::KitConfigFpcAdjusted, "p1"),
-                tool_message(
-                    Code::KitConfigVersionClamped,
-                    Scope::Export { export_id: EXPORT },
-                    Disposition::Keep,
-                    vec![
-                        ("slot", "p1".to_owned()),
-                        ("field", "name.y".to_owned()),
-                        ("value", "40".to_owned()),
-                        ("max", "39".to_owned()),
-                    ],
-                ),
-            ],
-            "the collar edit decodes the FPC edit's clamped 39"
+            [slot_finding(Code::KitConfigFpcAdjusted, "p1")],
+            "40 fits the field: no kit_config_version_clamped"
         );
         let p1 = bin.get("714_DEF_1st_realUni.bin").unwrap();
         let p1 = KitConfig::decode(p1, PesVersion::Pes21).unwrap();
-        assert_eq!((p1.name.y, p1.shirt.collar), (39, 12));
+        assert_eq!((p1.name.y, p1.shirt.collar), (40, 12));
     }
 
     #[test]
