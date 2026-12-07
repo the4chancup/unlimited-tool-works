@@ -102,6 +102,10 @@ class ClosesAntiMicroX(unittest.TestCase):
     def test_one_that_closes_when_asked_is_not_ended(self):
         self.assertEqual(self.close([[812], []]), [["taskkill", "/PID", "812"]])
 
+    def test_one_slow_to_close_when_asked_is_given_its_time(self):
+        # Still running at two looks after the ask, gone at the third, within the wait.
+        self.assertEqual(self.close([[812], [812], [812], []]), [["taskkill", "/PID", "812"]])
+
     def test_one_that_ignores_the_ask_is_ended(self):
         # Still running at every look until the forced end.
         with mock.patch.object(game, "ANTIMICROX_CLOSE_SECONDS", 0):

@@ -77,8 +77,8 @@ Run every command from the repository root. Screenshots go under `.tmp/` (gitign
    The first install keeps the slot's own file as `.tmp/ingame/pes17/4cc_90_test.cpk.original`.
 3. Plug the pad in for the session, in the background: `python scripts/ingame/game.py pad-serve`.
    It stays plugged in until `pad-stop`; a pad plugged in per command is never taken by the game.
-   It first closes AntiMicroX, a program that turns pad presses into keystrokes, if it is running: it would type
-   each press into the window in front.
+   `pad-serve` first closes a running AntiMicroX, since that program would turn each pad press into a keystroke
+   typed into the window in front.
 4. `python scripts/ingame/game.py launch 17`.
 5. Drive to what the check looks at, with
    `python scripts/ingame/game.py obs-shot .tmp/ingame/step.png 512` after each move to see where
