@@ -21556,3 +21556,18 @@ twice, and the second write stopped the run. A normal compile keeps the packages
 test mode now does too.
 Plan: no plan edit needed: the spec's test-mode layout (`team_compiler/pipeline.md` "5. Writer", its scenarios in
 `team_compiler/README.md`) changes with the fix slice, `ciCfix`.
+
+## 2026-12-07 — team_compiler — on PES 18-21 a model's `.model` parts are merged before they are converted
+Decision (the lead, fixing a defect a count found): on PES 18-21, the `.model` parts of one output model in a
+package are merged as `.model` files first, with their `.mtl`s, by the merge the PES 15-17 compile makes of the same
+parts (`pes_model::ops::merge`, bone matrices compared within `1e-4`), and the merged model is converted once. This
+holds for parts that share their source folder, the folder of their `.mtl` and where their textures go. A
+hand-split part, and parts that differ in any of those, are converted one by one as before.
+Why: converted one by one, each part takes its bones' parents from its own bone list and keeps its own pose within
+retargeting's tolerance, so the FMDL merge, which compares shared bones exactly, refused a face or boots made of
+several converted parts on 85 of the 129 pre-Fox exports compiled for PES 21 (`n1cicinv`: 560 of 618 first
+conflicts a parent missing from one part, 58 poses up to 2.6e-5 apart, and 68 groups whose parts wrote a skeleton
+beside parts that wrote none). Compiled for PES 17, none of those exports reports a conflict. Loosening the FMDL merge instead would also
+accept members' own Fox parts made for different skeletons, which it exists to refuse.
+Plan: no plan edit needed: the spec's merge constraint (`aesthetics_export/player_folders.md`, `skl_merge_conflict`'s
+row in `team_compiler/messages.md`) changes with the fix slice, `n1cic1fix`.
