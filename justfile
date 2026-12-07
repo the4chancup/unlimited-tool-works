@@ -86,6 +86,7 @@ test:
     {{script_test}} scripts/drafts/bundle_drafts_test.py
     {{script_test}} scripts/drafts/draft_compare_test.py
     {{script_test}} scripts/census/census_test.py
+    {{script_test}} scripts/census/kit_config_lists_test.py
     {{script_test}} scripts/library_parity/checkpoint_test.py
     {{script_test}} scripts/library_parity/variants_test.py
     {{script_test}} scripts/release/release_test.py
@@ -143,6 +144,7 @@ test-changed base="HEAD":
     {{script_test}} scripts/drafts/bundle_drafts_test.py
     {{script_test}} scripts/drafts/draft_compare_test.py
     {{script_test}} scripts/census/census_test.py
+    {{script_test}} scripts/census/kit_config_lists_test.py
     {{script_test}} scripts/library_parity/checkpoint_test.py
     {{script_test}} scripts/library_parity/variants_test.py
     {{script_test}} scripts/release/release_test.py
@@ -307,9 +309,7 @@ upgrader-variants *args:
 # The kit configs' census: every kit config on the machine through kit_config's own decode,
 # tallied by the variants real files carry (.census/kit_configs/; scripts/census/README.md)
 kit-config-census:
-    {{python}} scripts/census/list_files.py "_realUni.bin" .census/kit_configs/loose.txt
-    {{python}} scripts/census/list_files.py "path:uniform\team\referee\referee_ .bin" .census/kit_configs/referee.txt
-    {{python}} scripts/census/list_files.py "UniformParameter .bin" .census/kit_configs/containers.txt
+    {{python}} scripts/census/kit_config_lists.py .census/kit_configs
     cargo run --release -p kit_config --example census -- .census/kit_configs/outcomes.tsv .census/kit_configs/loose.txt .census/kit_configs/referee.txt .census/kit_configs/containers.txt --classes .census/kit_config_classes.tsv
     {{python}} scripts/census/summarize.py .census/kit_configs/outcomes.tsv
 

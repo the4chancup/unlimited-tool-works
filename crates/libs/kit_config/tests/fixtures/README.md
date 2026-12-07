@@ -5,7 +5,7 @@ Konami-derived files are Konami's, kept for interoperability (see the repository
 
 | File | Source | Notes |
 |---|---|---|
-| `template_XXX_DEF_xxx_realUni.bin` | 4cc aet compiler Red, `Engines/templates/XXX_DEF_xxx_realUni.bin` | the template defaults every generated config starts from: shirt model 176, long sleeves 0x3E, shorts 16, collar 105/105, texture names empty |
+| `template_XXX_DEF_xxx_realUni.bin` | 4cc aet compiler Red, `Engines/templates/XXX_DEF_xxx_realUni.bin` | the template defaults every generated config starts from: shirt model 176, long sleeves 0x3E, shorts 16, collar 105/105, four texture names (`u0XXXp0` and its `_back`, `_leg` and `_name`) |
 | `konami_pes21_100_DEF_GK1st_realUni.bin` | PES 2021 `dt00_x64` `UniformParameter.bin`, entry `100_DEF_GK1st_realUni.bin` | a stock goalkeeper config: shirt model 160, long sleeves 0x3E |
 | `konami_pes21_model144_100_DEF_1st_realUni.bin` | same container, entry `100_DEF_1st_realUni.bin` | shirt model 144, long sleeves 0xBB (undershirt only) |
 | `community_715_DEF_1st_realUni.bin` | `C:/Data/4cc/Kits/Configs/team/715/`, a community kit config set | Name Y 52 and a zero winter collar, values real configs carry |
