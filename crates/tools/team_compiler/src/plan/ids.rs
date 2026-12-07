@@ -56,7 +56,8 @@ impl PlannedModelIds {
 
     /// The shared ID at `index` in the kind's alphabetical folder order: the block's IDs after
     /// the exclusive ones, so index 0 is the 24th. `None` past the pool, which planning never
-    /// reaches: the structure pass drops an export needing more.
+    /// reaches: `assigned_shared_ids` answers `Err` first, and validation's `pool_messages`
+    /// drops the export needing more than the pool holds.
     pub(crate) fn shared(self, index: usize) -> Option<u16> {
         let index = u16::try_from(index)
             .ok()

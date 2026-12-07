@@ -57,9 +57,11 @@ pub(crate) struct PlanReport {
 /// The run's tasks in canonical order: by export, then each mapped player folder's tasks (its
 /// face, boots and gloves packages, then its textures) by first roster slot, the shared boots
 /// folders taking an id (each its package, then its textures) in id order, then the shared
-/// gloves folders the same way, the export's Common textures as one task, the portraits by
-/// player id, the kits by slot, the logo, then the collar. The writer lays the CPK out in this
-/// order whatever order the tasks finish in, so the same exports always give the same bytes.
+/// gloves folders the same way, the export's Common textures, one task per `Common/` directory
+/// the target reads, then its Common models, one task per directory read the same way, then
+/// the referees' marker, the portraits by player id, the kits by slot, the logo, then the
+/// collar. The writer lays the CPK out in this order whatever order the tasks finish in, so
+/// the same exports always give the same bytes.
 pub(crate) struct BuildManifest {
     /// The tasks, in canonical order.
     pub(crate) tasks: Vec<BuildTask>,
@@ -661,19 +663,22 @@ pub(crate) enum TaskKind {
         /// The main file and the small one, each with its fit tag.
         logo: LogoFiles,
     },
-    /// The referees' marker: the refs export's `ref_marker.dds` converted into the referees'
-    /// Common output, and the bundled marker model written as their reserved collar, its
-    /// texture pointed at it. Both or neither: a
-    /// collar naming a texture the CPK lacks would draw untextured under every referee. One
-    /// task per refs export holding the file.
+    /// The referees' marker: the refs export's `ref_marker.dds`, converted as a Common
+    /// texture is. On Fox it goes out in the referees' Common output beside the bundled
+    /// marker model, written as their reserved collar with its texture pointed at it — both
+    /// or neither, since a collar naming a texture the CPK lacks would draw untextured under
+    /// every referee. On PES 15-17 the texture alone goes out as the referee template's prop
+    /// texture, no model (`processing/referee_marker.rs`). One task per refs export holding
+    /// the file.
     RefereeMarker {
         /// The export's root `ref_marker.dds`.
         marker: FileDescriptor,
     },
-    /// The team's collar: its `Collars/collar_<ID>` model in the format the target reads
-    /// (`.fmdl` on Fox, `.model` on pre-Fox) written unchanged in place of stock collar `id`,
-    /// keeping the materials its author gave it. One task per team export holding a collar it
-    /// claimed (`collars::export_collar`).
+    /// The team's collar: its `Collars/collar_<ID>` model compiled for the target — an FMDL
+    /// on Fox, a `.model` on PES 15-17, kept in the format it is written in or converted
+    /// from the other with the stock collars' material names — written in place of stock
+    /// collar `id`. One task per team export holding a collar it claimed
+    /// (`collars::export_collar`).
     Collar {
         /// The collar file.
         file: FileDescriptor,
@@ -947,15 +952,13 @@ fn hand_split_parts(
 /// files a pre-Fox package converts, a face's or a shared boots or gloves output's model
 /// (`PlayerFile::PreFoxModel`) or a part of an `ingame_face` player's boots or gloves
 /// (`PlayerFile::PreFoxPart`), roles only a pre-Fox target gives (a `.model` with one is never
-/// among the metal models, which are FMDLs). A folder holding its own `face.xml` converts
-/// none: the xml lists the face's models, and names no converted one. With the `face.xml` of
-/// the shared face he links, that folder's models are the xml's, but his own are converted
-/// as without it (`ModelFolder::face_xml`).
+/// among the metal models, which are FMDLs). The source of the `face.xml` the folder reads is
+/// left out (`ModelFolder::face_xml`): a folder's own `face.xml` leaves out the face's own
+/// models, while a combined boots or gloves folder's FMDL still counts. With the `face.xml` of
+/// the shared face he links, that folder's models are the xml's, but his own are converted as
+/// without it.
 fn converts_metal(folder: &ModelFolder, metal_models: &BTreeSet<ScopePath>) -> bool {
     let xml_source = folder.face_xml().map(|(source, _)| source);
-    if xml_source == Some(&folder.path) {
-        return false;
-    }
     let mut sources = folder
         .roles()
         .into_iter()
@@ -1027,9 +1030,9 @@ pub(crate) struct ExportToPlan {
 /// Plans the run over the identity-resolved exports, given in `ExportId` order, for the target
 /// `version`. A mapped player folder whose model is a selected glTF is dropped first, and so
 /// is a shared folder whose model is one, with every player folder linking it
-/// (`drop_gltf_folders`), and a glTF directly in `Common/` with no model of the target's format
-/// of its stem, the file alone, with the other engine's model of its stem it beats
-/// (`drop_common_gltfs`). The textures a team export's kit holds that the target does not emit
+/// (`drop_gltf_folders`), and a glTF in a `Common/` directory the target reads with no model
+/// of the target's format of its stem, the file alone, with the other engine's model of its
+/// stem it beats (`drop_common_gltfs`). The textures a team export's kit holds that the target does not emit
 /// are dropped from it (`drop_unused_kit_textures`). Every export's note goes into the
 /// manifest, and a team export's colors; one with no root `colors.txt` reports
 /// `team_colors_missing`, and its team keeps the colors it had. A team export's collar is
@@ -1209,8 +1212,8 @@ pub(crate) fn plan_run(
             );
             let assignment = match model_ids {
                 Some(ids) => assigned_shared_ids(ids, kind, &taking.shared, midcup_record).expect(
-                    "a referee's links take no shared id, and the structure pass drops a \
-                         team export whose shared pool is exhausted",
+                    "a referee's links take no shared id, and validation's pool_messages drops \
+                         a team export whose shared pool is exhausted",
                 ),
                 None => Vec::new(),
             };
@@ -6300,5 +6303,118 @@ mod tests {
             ]
         );
         assert_eq!(task_files(&tasks[1]), ["Players/05 - A/hair.dds"]);
+    }
+
+    #[test]
+    fn a_folder_whose_own_face_xml_combines_a_metal_boots_folder_still_converts_it() {
+        // On PES 17 a folder's own `face.xml` leaves out the face's own models only: the
+        // combined boots folder's metal FMDL still counts, and one that is not metal does
+        // not. A referee's boots link always feeds his own package.
+        let files = |boots: &str| {
+            resolved(
+                "refs Cup",
+                &[
+                    ("Players/Ref A/face.xml", 1),
+                    ("Players/Ref A/Studs.boots", 0),
+                    (boots, 3),
+                ],
+                &[],
+                Some(b"01 Ref A\n"),
+            )
+        };
+        let environment_map = |boots: &str, metal: bool| {
+            let export = files(boots);
+            let mut planned = to_plan(ExportId(0), export, None, None);
+            if metal {
+                planned.metal_models = [scope_path("Boots/Studs/boots.fmdl")].into();
+            }
+            let report = plan_run(vec![planned], PesVersion::Pes17, fpc::HideIds::CONVENTION);
+            let own: Vec<bool> = environment_maps(&report)
+                .into_iter()
+                .filter(|(_, path, _)| *path == "Players/Ref A")
+                .map(|(_, _, environment_map)| environment_map)
+                .collect();
+            assert!(!own.is_empty(), "{:?}", environment_maps(&report));
+            own
+        };
+
+        // A metal FMDL of the combined boots folder takes the template environment map; the
+        // same folder holding no metal model does not.
+        for (metal, expected) in [(true, true), (false, false)] {
+            let own = environment_map("Boots/Studs/boots.fmdl", metal);
+            assert!(
+                own.iter()
+                    .all(|environment_map| *environment_map == expected),
+                "metal {metal}: {own:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_midcup_kit_without_config_toml_records_each_texture_it_holds() {
+        // `p1` holds every texture a configless kit's `TexturePresence` names, `p2` and `p3`
+        // two number textures each, so every stem is held by its own set of kits and a stem
+        // read for another shows: `TeamKits::configless` records each exactly, and a `Midcup`
+        // kit without `config.toml` reports nothing.
+        let export = resolved(
+            "co Midcup Kit",
+            &[
+                ("Kits/p1/kit.dds", 1),
+                ("Kits/p1/kit_back.dds", 1),
+                ("Kits/p1/kit_chest.dds", 1),
+                ("Kits/p1/kit_leg.dds", 1),
+                ("Kits/p1/kit_name.dds", 1),
+                ("Kits/p2/kit.dds", 1),
+                ("Kits/p2/kit_back.dds", 1),
+                ("Kits/p2/kit_chest.dds", 1),
+                ("Kits/p3/kit.dds", 1),
+                ("Kits/p3/kit_back.dds", 1),
+                ("Kits/p3/kit_leg.dds", 1),
+            ],
+            &[],
+            None,
+        );
+
+        let report = plan_run(
+            vec![to_plan(ExportId(0), export, two_team_colors(), None)],
+            PesVersion::Pes21,
+            fpc::HideIds::CONVENTION,
+        );
+
+        assert!(report.messages.is_empty(), "{:?}", report.messages);
+        assert_eq!(report.manifest.team_kits.len(), 1);
+        let configless = &report.manifest.team_kits[0].configless;
+        assert_eq!(
+            configless.iter().map(|kit| kit.slot).collect::<Vec<_>>(),
+            [KitSlot::P1, KitSlot::P2, KitSlot::P3]
+        );
+        assert_eq!(
+            configless[0].textures,
+            TexturePresence {
+                kit: true,
+                back: true,
+                chest: true,
+                leg: true,
+                name: true,
+            }
+        );
+        assert_eq!(
+            configless[1].textures,
+            TexturePresence {
+                kit: true,
+                back: true,
+                chest: true,
+                ..TexturePresence::default()
+            }
+        );
+        assert_eq!(
+            configless[2].textures,
+            TexturePresence {
+                kit: true,
+                back: true,
+                leg: true,
+                ..TexturePresence::default()
+            }
+        );
     }
 }

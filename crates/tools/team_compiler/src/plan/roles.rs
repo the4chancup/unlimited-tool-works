@@ -9,7 +9,8 @@ use std::collections::BTreeSet;
 use aesthetics_export::{
     FileDescriptor, FileKind, ModelFormat, ModelSuffix, PlayerFolder, SharedKind, SharedLink,
     SharedModelFolder, ValidatedAestheticsExport, ValidatedRoster, classify, common_link_files,
-    common_link_name, common_link_target, is_player_singleton, kit_token, model_suffix,
+    common_link_name, common_link_target, is_player_singleton, kit_path_token, kit_set_member,
+    kit_token, model_suffix,
 };
 use dds_convert::SourceFormat;
 use pes_version::Engine;
@@ -648,20 +649,29 @@ pub(crate) fn common_file<'a>(
 }
 
 /// The path below `Common/` of the texture `below` names (`PlayerFile::CommonTexture`'s,
-/// without its extension), as `Common/` spells it: `jessie/hair` for `Common/jessie/Hair.dds`.
-/// `below` itself when `common`, the folder's `common_files`, holds no file of its stem: the
-/// Fox installed case, a link an installed CPK satisfies, whose target is not in the export
-/// (`common_link_missing`'s exception).
+/// without its extension), as `Common/` spells it: `jessie/Hair` for
+/// `Common/jessie/Hair.dds`. `below` itself when `common`, the folder's `common_files`,
+/// holds no file of its stem: the Fox installed case, a link an installed CPK satisfies,
+/// whose target is not in the export (`common_link_missing`'s exception). A `kitN` link
+/// (`kit_path_token`'s `Reference`) whose set `Common/` spells with member tokens
+/// (`kit1`…`kit9`, `kitF`) takes the spelling of the set's first member, its token written
+/// `kitN`: `jessie/kitN/armor_bsm` for `Common/Jessie/kit1/Armor_Bsm.dds`.
 pub(crate) fn common_texture_below(common: &[FileDescriptor], below: &str) -> String {
     let key = vtree::fold_name(below);
-    common
-        .iter()
-        .find(|file| {
-            file.kind == FileKind::Texture
-                && vtree::fold_name(file_stem(below_common(&file.path))) == key
-        })
-        .map(|file| file_stem(below_common(&file.path)).to_owned())
-        .unwrap_or_else(|| below.to_owned())
+    if let Some(file) = common.iter().find(|file| {
+        file.kind == FileKind::Texture
+            && vtree::fold_name(file_stem(below_common(&file.path))) == key
+    }) {
+        return file_stem(below_common(&file.path)).to_owned();
+    }
+    if let Some(file) = common.iter().find(|file| {
+        file.kind == FileKind::Texture && kit_set_member(below, below_common(&file.path)).is_some()
+    }) {
+        let (_, spelled) = kit_path_token(below_common(&file.path))
+            .expect("a kit set's member holds a kit token: `kit_set_member` read it");
+        return file_stem(&spelled).to_owned();
+    }
+    below.to_owned()
 }
 
 /// The `.skl` beside the Common model at `model` below `Common/`, in its directory, paired with
@@ -1364,7 +1374,8 @@ fn pre_fox_file(
             })
         }
         FileKind::Mtl => Some(PlayerFile::Material),
-        // As on Fox: a link a lenient file-type check keeps in a shared folder names nothing.
+        // On PES 15-17 a link a lenient file-type check keeps in a shared folder names
+        // nothing; on Fox it takes the roles a player folder's link takes.
         FileKind::CommonLink if models.is_shared() => None,
         FileKind::CommonLink => pre_fox_link(folder, file, models.ingame_face),
         // A shared boots or gloves folder's own xml is ignored (`xml_ignored_shared`): its
@@ -2458,6 +2469,29 @@ mod tests {
     }
 
     #[test]
+    fn a_packed_name_s_win32_is_read_off_before_its_suffix() {
+        // On Fox a `_win32` model takes the role its stripped name gives, not the
+        // `fcl_hair` fallback an unread suffix would.
+        assert_eq!(
+            engine_roles(&["face_high_win32.model"], Engine::Fox),
+            [model(ModelPackage::Face, "face_high")]
+        );
+        assert_eq!(
+            engine_roles(&["hair_high_win32.model"], Engine::Fox),
+            [model(ModelPackage::Face, "hair_high")]
+        );
+        // On pre-Fox a glove named with the packed suffix is no face content, so a
+        // hand-weighted one is not hand-split.
+        let folder = folder(&["oral_glove_l_win32.model"]);
+        let models =
+            FolderModels::of_player_files(&folder.path, &folder.files, false, Engine::PreFox);
+        let file = &folder.files[0];
+        let role = player_file(&folder.path, file, &models).unwrap();
+        let weighted: BTreeSet<ScopePath> = [file.path.clone()].into();
+        assert!(!is_hand_split(Engine::PreFox, file, &role, &weighted));
+    }
+
+    #[test]
     fn a_model_is_beaten_by_one_of_the_target_s_format_of_its_path_stem() {
         let folder = folder(&[
             "boots.fmdl",
@@ -3297,6 +3331,35 @@ mod tests {
         // The `.mtl` of the same stem sorts first: the spelling is the texture's alone.
         assert_eq!(common_texture_below(&common, "jessie/hair"), "jessie/HAIR");
         // Absent from `Common/`: the link's own spelling.
+        assert_eq!(common_texture_below(&common, "jessie/skin"), "jessie/skin");
+    }
+
+    #[test]
+    fn a_kitn_link_takes_the_spelling_of_its_set_s_first_member() {
+        let file = |path: &str| {
+            let path = ScopePath::new(path).unwrap();
+            FileDescriptor {
+                size: 1,
+                kind: classify(path.name()),
+                source: path.clone(),
+                path,
+            }
+        };
+        let common = vec![
+            file("Common/Jessie/kit1/Armor_Bsm.dds"),
+            file("Common/Jessie/kit2/Armor_Bsm.dds"),
+            file("Common/Pants_kit1.dds"),
+            file("Common/jessie/Hair.dds"),
+        ];
+        // A `kitN` directory's set: the member's own casing, its token written `kitN`.
+        assert_eq!(
+            common_texture_below(&common, "jessie/kitN/armor_bsm"),
+            "Jessie/kitN/Armor_Bsm"
+        );
+        // A `kitN` stem's set too.
+        assert_eq!(common_texture_below(&common, "pants_kitN"), "Pants_kitN");
+        // A plain link keeps its current answer.
+        assert_eq!(common_texture_below(&common, "jessie/hair"), "jessie/Hair");
         assert_eq!(common_texture_below(&common, "jessie/skin"), "jessie/skin");
     }
 
