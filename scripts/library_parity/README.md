@@ -48,6 +48,35 @@ cannot print); Windows, for Red. Each script's docstring has its exact usage.
 The first checkpoint, `p11`, is the output of the last run against Red (commit `3c512628`),
 written with that run's frozen binaries (`--bin bin_p11 --frozen`).
 
+## The old exports' variants
+
+`variants.py` answers the counts the Export upgrader's review rulings rest on, so a
+ruling cites a command instead of a scratch script. It reads the exports
+`find_folders.py` (`folders.tsv`) and `find_archives.py` (`archives.tsv`, class
+`export`) list under `config.CENSUS_DIR`; rerun both finders first when the library
+changed, and it refuses when either list is missing. Each export's listing is built
+once (a folder walked, a `.zip` through `zipfile`, a `.7z` or `.rar` listed through
+7-Zip, never extracted); only the small files the variant census reads are opened,
+and only from a folder or a `.zip`. It writes nothing.
+
+    just upgrader-variants [question...]
+
+With no question it answers all. Every count is over the listed exports, not over
+every file Everything knows; `archive-token-dirs` counts archive exports only, and
+the checks that read a Note, `face.xml` or `.mtl` count a `.7z` or `.rar` export's
+as `unreadable`.
+
+- `variants`: each variant of an old export the upgrader branches on (its container
+  and root, its name, the Note, faces, boots and gloves folders, kit configs and
+  textures, portraits, logo, referee layout, model names and wrapped files), by
+  where the export lies.
+- `note-bom`: team Notes (the first `*note*.txt` the census reads) opening with a UTF-8 BOM.
+- `token-folders`: legacy `u0…p#` kit textures under Boots/Gloves/Faces, per export root spelling.
+- `token-clash`: faces versus boots/gloves token spellings that fold to one name.
+- `archive-token-dirs`: `u0…[pg]#` directory segments inside archive exports.
+- `studio-token-names`: `kitN`/`kitF` file names under faces/boots/gloves/common.
+- `dds-ftex-pairs`: unpacked `.ftex` files with a same-stem `.dds` beside them.
+
 ## A run against Red
 
 Only for a question about what the old tool did. Steps 1 to 3 as above, then:
