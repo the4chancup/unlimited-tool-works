@@ -1,5 +1,19 @@
 use super::*;
 
+/// A small BC1 DDS of one flat color, made the way `dds_convert`'s own
+/// tests make a source (`Decoded` by hand, `encode_dds`).
+fn flat_dds(color: [u8; 4]) -> Vec<u8> {
+    let decoded = dds_convert::Decoded {
+        width: 4,
+        height: 4,
+        mips: vec![[color; 4 * 4].concat()],
+        blocks: None,
+        authored_mips: false,
+        uncompressed: false,
+    };
+    dds_convert::encode_dds(&decoded, dds_convert::BlockCodec::Bc1).unwrap()
+}
+
 #[test]
 fn a_field_names_its_texture_by_position() {
     let field = |text: &str| {
@@ -208,6 +222,51 @@ fn a_field_naming_its_own_kit_of_the_fields_stem_does_nothing() {
         plan.findings
             .iter()
             .all(|m| m.code.code.as_ref() != "kit_texture_copied")
+    );
+}
+
+#[test]
+fn a_field_naming_a_texture_the_kit_s_own_ftex_ships_gets_no_copy() {
+    // p2's own back arrives as an `.ftex`, converted into `written`: the
+    // "holds its own" check reads it, so p1's back is not copied over it.
+    let mut config = MGGG_2ND.to_vec();
+    // The chest, leg and name fields (indexes 2-4) at 0x48…0x78 are
+    // emptied: only the back field is left, naming `u0811p1_back`.
+    config[0x48..0x78].fill(0);
+    let back_ftex =
+        ftex::dds_to_ftex(&flat_dds([30, 30, 200, 255]), ftex::ColorSpace::Srgb).unwrap();
+    let plan = plan(
+        &[
+            "Kit Configs/XXX_DEF_2nd_realUni.bin",
+            "Kit Textures/u0XXXp1_back.dds",
+            "Kit Textures/u0XXXp2_back.ftex",
+        ],
+        &[
+            ("Kit Configs/XXX_DEF_2nd_realUni.bin", &config),
+            ("Kit Textures/u0XXXp1_back.dds", b"p1 back"),
+            ("Kit Textures/u0XXXp2_back.ftex", &back_ftex),
+        ],
+    );
+    // p2's own `kit_back.dds` is the converted `.ftex`'s.
+    assert!(plan.written.contains(&(
+        "Kits/p2/kit_back.dds".to_owned(),
+        ftex::ftex_to_dds(&back_ftex).unwrap()
+    )));
+    // p1's back copies nowhere onto p2: the texture copy alone, no
+    // `kit_texture_copied`.
+    assert_eq!(
+        plan.copies,
+        vec![(
+            "Kit Textures/u0XXXp1_back.dds".to_owned(),
+            "Kits/p1/kit_back.dds".to_owned()
+        )]
+    );
+    assert!(
+        plan.findings
+            .iter()
+            .all(|m| m.code.code.as_ref() != "kit_texture_copied"),
+        "{:?}",
+        plan.findings
     );
 }
 

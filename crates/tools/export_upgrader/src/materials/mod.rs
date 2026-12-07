@@ -37,7 +37,7 @@ use pes_model::ops::paths::rewrite_texture_paths;
 use studio_core::{Disposition, Message, Scope};
 
 use crate::carried::under;
-use crate::kit_magic::{Spelling, respell_split};
+use crate::kit_magic::{Spelling, respell, respell_split};
 use crate::messages::{Code, INPUT, UnmigratedReason, tool_message, unmigrated};
 use crate::players::path_scope;
 use crate::source::SourceFailure;
@@ -288,8 +288,8 @@ fn model_folder_of(output: &str) -> Option<(FolderKind, &str, &str)> {
 }
 
 /// `directory`'s and `file_name`'s kit magic respelled (`Spelling::Path`)
-/// as one path: a `u0???p` token in `directory` marks `file_name`'s Studio
-/// tokens as it does a whole path's.
+/// as one path: a `u0???p` or `u0???g` token in `directory` marks
+/// `file_name`'s Studio tokens as it does a whole path's.
 fn respell_reference(directory: &mut String, file_name: &mut String) {
     let (dir, name) = respell_split(directory, file_name, Spelling::Path);
     if let Cow::Owned(new) = dir {
@@ -303,8 +303,9 @@ fn respell_reference(directory: &mut String, file_name: &mut String) {
 /// `directory`, a kept Common game path, written in the Studio spelling:
 /// `folder` (`TEAM_COMMON_FOLDER` for a `.mtl`, and for an FMDL's kept
 /// team's-Common directory too, whose `sourceimages/` the short form
-/// leaves out, or `GAME_COMMON_FOLDER` for the game's own) then `rest` as
-/// written (`sub` for a `.mtl` or an FMDL). The
+/// leaves out, `GAME_COMMON_FOLDER` for the game's own, or
+/// `FOX_TEAM_FOLDER` for an FMDL's kept long-form team folder) then `rest`
+/// as written (`sub` for a `.mtl` or an FMDL). The
 /// Studio format names no team ID: the compiler reads `team_folder` as the
 /// team's Common and refuses any other folder after `common_folder/` (or
 /// one spelled `common/`, the CPK's root folder).
@@ -363,20 +364,17 @@ struct Pass<'a> {
 }
 
 /// The folders a bare file-name reference resolves in, nearest first (the
-/// file's folder up to the model folder), or `model_folder/sub` alone for
-/// a `./sub` reference.
+/// file's folder up to the model folder), or the file's folder below
+/// `sub` alone for a `./sub` reference — a path below the referring
+/// file's own folder, as the compiler's `TextureFolders::at` resolves it.
 fn lookup_folders(ctx: &FileContext, sub: &str) -> Vec<String> {
-    if !sub.is_empty() {
-        return vec![format!(
-            "{}/{}",
-            ctx.model_folder,
-            sub.trim_end_matches('/')
-        )];
-    }
     let file_folder = match ctx.rest.rsplit_once('/') {
         Some((dir, _)) => format!("{}/{dir}", ctx.model_folder),
         None => ctx.model_folder.to_owned(),
     };
+    if !sub.is_empty() {
+        return vec![format!("{file_folder}/{}", sub.trim_end_matches('/'))];
+    }
     let mut folders = Vec::new();
     let mut folder = file_folder.as_str();
     loop {
@@ -392,12 +390,51 @@ fn lookup_folders(ctx: &FileContext, sub: &str) -> Vec<String> {
     folders
 }
 
-/// `stem` (folded) marked used in every folder `sub`'s lookup reaches, on
-/// the `used` set the `.dds`/`.ftex` pair rule reads: a reference resolves
-/// to a texture it finds there.
-fn mark_lookup(used: &mut BTreeSet<(String, String)>, ctx: &FileContext, sub: &str, stem: &str) {
-    for folder in lookup_folders(ctx, sub) {
-        used.insert((vtree::fold_name(&folder), stem.to_owned()));
+/// `file_name`'s folded stem marked used in every folder `sub`'s lookup
+/// reaches, on the `used` set the `.dds`/`.ftex` pair rule reads: a
+/// reference resolves to a texture it finds there. A `kitN` reference
+/// (`sub` + `file_name` a set reference) lands on each member texture the
+/// folders hold (`kit1`…`kit9`, `kitF`), as a `Common/` set's does.
+fn mark_lookup(
+    used: &mut BTreeSet<(String, String)>,
+    ctx: &FileContext,
+    sub: &str,
+    file_name: &str,
+) {
+    let stem = folded_stem(file_name);
+    let folders = lookup_folders(ctx, sub);
+    for folder in &folders {
+        used.insert((vtree::fold_name(folder), stem.clone()));
+    }
+    if set_reference(&format!("{sub}{file_name}")).is_none() {
+        return;
+    }
+    for folder in &folders {
+        let below = folder
+            .strip_prefix(ctx.model_folder)
+            .map(|rest| rest.strip_prefix('/').unwrap_or(rest))
+            .unwrap_or_default();
+        let reference = if below.is_empty() {
+            file_name.to_owned()
+        } else {
+            format!("{below}/{file_name}")
+        };
+        for (_, output) in ctx.copies {
+            let Some(rel) = output
+                .strip_prefix(ctx.model_folder)
+                .and_then(|rest| rest.strip_prefix('/'))
+            else {
+                continue;
+            };
+            let name = rel.rsplit('/').next().unwrap_or(rel);
+            if classify(name) != FileKind::Texture || kit_set_member(&reference, rel).is_none() {
+                continue;
+            }
+            let Some((dir, _)) = output.rsplit_once('/') else {
+                continue;
+            };
+            used.insert((vtree::fold_name(dir), folded_stem(name)));
+        }
     }
 }
 
@@ -444,7 +481,7 @@ fn fmdl_entry(path: &mut fmdl::ops::paths::TexturePath, ctx: &FileContext, pass:
             pass.used,
             ctx,
             path.directory.strip_prefix("./").unwrap_or(""),
-            &folded_stem(&path.file_name),
+            &path.file_name,
         );
         link_referee_bare(ctx, &path.directory, &path.file_name, pass);
         return;
@@ -452,7 +489,7 @@ fn fmdl_entry(path: &mut fmdl::ops::paths::TexturePath, ctx: &FileContext, pass:
     // The game's kit texture folder is kept (`fmdl_texture_kit_path`), a
     // directory below it a kit texture's too.
     if vtree::fold_name(&path.directory).starts_with(&vtree::fold_name(FOX_KIT_TEXTURE)) {
-        mark_lookup(pass.used, ctx, "", &folded_stem(&path.file_name));
+        mark_lookup(pass.used, ctx, "", &path.file_name);
         return;
     }
     let written = format!("{}{}", path.directory, path.file_name);
@@ -468,7 +505,7 @@ fn fmdl_entry(path: &mut fmdl::ops::paths::TexturePath, ctx: &FileContext, pass:
             // team's Common too, kept long with the folder respelled `team_folder`,
             // no link and no finding.
             respell_fox_directory(&mut path.directory);
-            mark_lookup(pass.used, ctx, "", &folded_stem(&path.file_name));
+            mark_lookup(pass.used, ctx, "", &path.file_name);
             return;
         };
         let (sub, name) = respell_split(sub, &path.file_name, Spelling::Path);
@@ -477,7 +514,7 @@ fn fmdl_entry(path: &mut fmdl::ops::paths::TexturePath, ctx: &FileContext, pass:
             path.file_name = name;
         }
         if referee_folder_holds(ctx, &sub, &path.file_name, pass.planned) {
-            mark_lookup(pass.used, ctx, &sub, &folded_stem(&path.file_name));
+            mark_lookup(pass.used, ctx, &sub, &path.file_name);
             path.directory = format!("./{sub}");
             return;
         }
@@ -512,12 +549,13 @@ fn fmdl_entry(path: &mut fmdl::ops::paths::TexturePath, ctx: &FileContext, pass:
     // folder's every other directory becomes `./`, the `Common/` root's
     // texture linked when the folder holds none of the stem.
     if ctx.kind == FolderKind::Common {
-        mark_lookup(pass.used, ctx, "", &folded_stem(&path.file_name));
+        mark_lookup(pass.used, ctx, "", &path.file_name);
         return;
     }
-    // A `u0???p` token in the dropped directory still marks the file
-    // name's Studio tokens: the entry's two halves are one path.
-    if let Cow::Owned(name) = respell_split(&path.directory, &path.file_name, Spelling::Path).1 {
+    // The directory becomes `./`, so the file name respells alone: a
+    // legacy token in the dropped directory marks nothing the output
+    // keeps.
+    if let Cow::Owned(name) = respell(&path.file_name, Spelling::Path) {
         path.file_name = name;
     }
     path.directory = "./".to_owned();
@@ -534,9 +572,9 @@ fn fmdl_entry(path: &mut fmdl::ops::paths::TexturePath, ctx: &FileContext, pass:
 /// no texture or texture link of the stem (or of its set) stands on the
 /// nearest-first way from the file's folder up to `model_folder` — `None`
 /// when kept (`common_reference_kept` pushed, `written` the reference as
-/// written, for a class-4 caller's kept reference or a shared folder's/
-/// `Common/`'s own missing one) or, for `game_dir`, when `Common/` lacks
-/// the stem or the folder claims it and nothing is reported.
+/// written, for a `Reference::TeamCommon` one that cannot link or a shared
+/// folder's/`Common/`'s own missing one) or, for `game_dir`, when `Common/`
+/// lacks the stem or the folder claims it and nothing is reported.
 fn common_decision(
     ctx: &FileContext,
     class: Reference,
@@ -588,7 +626,7 @@ fn common_decision(
         pass.used
             .insert((vtree::fold_name(&dir), folded_stem(name)));
     }
-    mark_lookup(pass.used, ctx, "", &stem);
+    mark_lookup(pass.used, ctx, "", file_name);
     if !game_dir && ctx.kind != FolderKind::Player {
         // A shared folder's or `Common/` file's Common reference is
         // respelled, no link — reported when `Common/` lacks it.
@@ -727,8 +765,8 @@ fn referee_folder_holds(
 
 /// A referee's bare texture reference (`directory` `./` or empty, after the
 /// respell): linked to the export's `Common/` root texture of its stem when
-/// his folder, nearest first, holds none (step 12 widening class 6's link to
-/// him); silent otherwise, as a game directory's stem is.
+/// his folder, nearest first, holds none (step 12's `Reference::GameDir`
+/// link widened to him); silent otherwise, as a game directory's stem is.
 fn link_referee_bare(ctx: &FileContext, directory: &str, file_name: &str, pass: &mut Pass) {
     if !is_referee_file(ctx) || !matches!(directory, "" | "./") {
         return;
@@ -942,10 +980,8 @@ pub(crate) fn material_references(
                         pass.used,
                         &ctx,
                         path.directory.strip_prefix("./").unwrap_or(""),
-                        &folded_stem(&path.file_name),
+                        &path.file_name,
                     );
-                }
-                if !is_studio_kit_stand_in(&path.file_name) {
                     link_referee_bare(&ctx, &path.directory, &path.file_name, &mut pass);
                 }
                 return;
@@ -955,14 +991,14 @@ pub(crate) fn material_references(
             // file's folder first.
             let Some((_marker, sub)) = reference_into_common(&path.directory) else {
                 if !game_supplied(&path.file_name) {
-                    mark_lookup(pass.used, &ctx, "", &folded_stem(&path.file_name));
+                    mark_lookup(pass.used, &ctx, "", &path.file_name);
                 }
                 return;
             };
             // The reference as written, for the finding's context.
             let written = format!("{}{}", path.directory, path.file_name);
             // A `dummy_` stem or a stand-in is the game's; its `???` alone is
-            // respelled, no lookup and no kit magic (MA1-2: the game supplies it).
+            // respelled, no lookup and no kit magic (the game supplies it).
             if game_supplied(&path.file_name) {
                 // `sub` borrows `path.directory`: owned for the rewrite.
                 let sub = sub.to_owned();
@@ -977,7 +1013,7 @@ pub(crate) fn material_references(
                 path.file_name = name;
             }
             if referee_folder_holds(&ctx, &sub, &path.file_name, pass.planned) {
-                mark_lookup(pass.used, &ctx, &sub, &folded_stem(&path.file_name));
+                mark_lookup(pass.used, &ctx, &sub, &path.file_name);
                 path.directory = format!("./{sub}");
                 return;
             }
