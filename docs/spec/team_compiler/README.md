@@ -1990,7 +1990,7 @@ TC-KIT-34  GIVEN a Midcup /co/ export whose p4/ holds kit.dds alone, the install
                 config
 TC-KIT-35  GIVEN the installed game holding team 714's p1 textures u0714p1, u0714p1_back and
            u0714p1_name, and a Midcup /co/ export whose p1/ holds kit.dds and config.toml
-           WHEN the export is compiled for PES 21
+           WHEN the export is compiled for PES 17 or PES 21
            THEN the emitted p1 config names u0714p1, u0714p1_back and u0714p1_name, its chest
                 and leg fields empty
 TC-KIT-36  GIVEN a Midcup /co/ export whose p1/ holds kit.dds and config.toml and no
