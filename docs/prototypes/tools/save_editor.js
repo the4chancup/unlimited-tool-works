@@ -3471,7 +3471,8 @@ function dirtyTeam(t) {
 function teamOf(p) { return curSave().teams.find(t => t.players.includes(p)); }
 
 // ---- Save and Save as (SE-GUI-03, 21, 26) ----
-// While the save's own game runs, Save first asks: the game writes its own
+// While the save's own game runs, Save and Save as first ask (Save as once its
+// path is picked, Reload and Save then writing that path): the game writes its own
 // copy over the file when the member leaves Edit mode after changing anything
 // there. Reload and Save (P66) reads the file again, with what the game wrote
 // when Edit mode was left, writes onto it each field this editor changed
@@ -3480,12 +3481,12 @@ function teamOf(p) { return curSave().teams.find(t => t.players.includes(p)); }
 // Edit mode. Cancel writes nothing. Another version's game asks nothing. The
 // draft holds no game, so its file read again is the one it opened.
 // sample wording: the dialog's text and the notice.
-function dlgGameRunning(then) {
+function dlgGameRunning(then, path = S.path) {
   dlg("game-running", "PES 20" + version() + " is running",
     h("p", {}, "If you changed anything in the game's Edit mode, leave Edit mode first: "
       + "Reload and Save reads the game's changes and adds yours."),
     [button("Reload and Save", () => {
-      closeWindow(); writeSave(S.path, "read again and saved with your changes"); if (then) then(); render(); }),
+      closeWindow(); writeSave(path, "read again and saved with your changes"); if (then) then(); render(); }),
      button("Cancel", closeWindow)]);
 }
 function saveFile(then) {
@@ -3512,7 +3513,10 @@ function saveAs() {
   dlg("save-as", "Save as\u2026", h("div", {},
     h("p", {}, weak("The native file picker (rfd) opens here; the draft edits the path inline.")),
     input),
-    [button("Save", () => { closeWindow(); writeSave(input.value); render(); }),
+    [button("Save", () => {
+      closeWindow();
+      if (D.gameRunning) return dlgGameRunning(null, input.value);
+      writeSave(input.value); render(); }),
      button("Cancel", closeWindow)]);
 }
 
