@@ -743,8 +743,20 @@ fn a_hidden_mesh_is_left_out_of_the_export() {
         custom_bounding_box: None,
     });
     ir.mesh_groups[0].meshes.push(1);
+    ir.textures = vec![Texture {
+        directory: "./".to_string(),
+        file_name: "t.dds".to_string(),
+    }];
     let mut hidden = ir.materials[0].clone();
     hidden.name = "hidden".to_string();
+    hidden.textures = vec![(TextureRole::Metalness, 0)];
+    hidden.prefox = Some(PreFoxMaterial {
+        shader: "Basic_C".to_string(),
+        states: vec![],
+        samplers: vec![],
+        textures: vec![("ExtraMap".to_string(), 0)],
+        parameters: vec![],
+    });
     hidden.fox = Some(FoxMaterial {
         shader: "fox3ddf_blin".to_string(),
         technique: "fox3DDF_Blin".to_string(),
@@ -767,8 +779,8 @@ fn a_hidden_mesh_is_left_out_of_the_export() {
     assert_eq!(exported.model.materials, ["mat", "hidden"]);
     assert_eq!(exported.mtl.materials.len(), 2);
     // Nothing of the hidden mesh is reported — not its `normal_w`, and not its
-    // material's no-shadow bit or dropped parameter either: the material's
-    // meshes are all left out.
+    // material's no-shadow bit, dropped parameter, unused texture role or
+    // defaulted sampler either: the material's meshes are all left out.
     assert!(
         !exported
             .findings
