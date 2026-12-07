@@ -76,7 +76,7 @@ One line per piece of work in flight; the items below hold the detail.
   passed. `model_convert`'s other fixes (`mofixc2`) are merged; their SWE-2.1 round (`S1mofixc2`) found a stale
   bone box after a retarget, whose fixes (`mofixc2r1`) are merged; their SWE-2.1 round (`S2mofixc2`) ended the subloop, its small fixes
   (`mofixc2r2`) merged. Neon's second round over the core (`moF2`) is ruled (12 accepted, none on a real input),
-  which ends its loop; its fixes (`mofixc3`) are under way: the moves (`mofixc3a`) and the edits (`mofixc3b`) merged, their SWE-2.1 round (`S1mofixc3`) ruled, closing the models part's reviews, its small fixes (`mofixc3c`) merged, and a gate for legacy names in comments (`LEGACYREFS`) merged, its SWE-2.1 round (`S1legacyrefs`) ruled, its fixes (`legacyfix`) merged. The checkpoint after these merges and the upgrader's and updater's (`ucheck`) passed; the next (`ucheck2`) failed on a spec block the lead's docs commit put ahead of its code, mended by `gfixa`'s merge, then on the upgrader's goldens `gfixa` changed, now regenerated, and its third run at `d788bb06` passed; the next (`ucheck3`) passed at `818175840`, its mutation run's stale exclusions fixed (`stalemut`), their SWE-2.1 round (`S1stalemut`) running; the one after `n2fix` and `stalemut` (`ucheck4`) runs at `1c9266e55`; the gate for the first failure (`SPECTEST`) is committed and its SWE-2.1 round (`S1spectest`) ruled, its fixes (`spectestfix`) merged. The checkpoint after
+  which ends its loop; its fixes (`mofixc3`) are under way: the moves (`mofixc3a`) and the edits (`mofixc3b`) merged, their SWE-2.1 round (`S1mofixc3`) ruled, closing the models part's reviews, its small fixes (`mofixc3c`) merged, and a gate for legacy names in comments (`LEGACYREFS`) merged, its SWE-2.1 round (`S1legacyrefs`) ruled, its fixes (`legacyfix`) merged. The checkpoint after these merges and the upgrader's and updater's (`ucheck`) passed; the next (`ucheck2`) failed on a spec block the lead's docs commit put ahead of its code, mended by `gfixa`'s merge, then on the upgrader's goldens `gfixa` changed, now regenerated, and its third run at `d788bb06` passed; the next (`ucheck3`) passed at `818175840`, its mutation run's stale exclusions fixed (`stalemut`), their SWE-2.1 round (`S1stalemut`) running, and the pinned patterns' check's (`S1pinned`); the one after `n2fix` and `stalemut` (`ucheck4`) runs at `1c9266e55`; the gate for the first failure (`SPECTEST`) is committed and its SWE-2.1 round (`S1spectest`) ruled, its fixes (`spectestfix`) merged. The checkpoint after
   the merged fixes (`mcheck3`) passed; the checkpoint after `mofixc2` (`mcheck2`) passed. The pass's next parts are ruled: the Export upgrader
   (`upgrader`), mapped and its old exports counted, in four group rounds (`uA` to `uD`), whose fixes are under way:
   the moves their tests need (`upmove`) merged, the frame's and players' fixes (`upfixa`) and the kits' and
@@ -9239,7 +9239,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           one file of `crates/`, or its operator does not stand at its line and column. By the lead; four wrong
           versions red on a copy of the tree (`.tmp/lead/perturb_pinned.py`, the copy from `pinned_copy.py`), the
           file's 171 tests green on Linux (`.tmp/lead/pinned_wsl.log`)
-          - [ ] **S1pinned** its one SWE-2.1 round (the mutation machinery: one round, fixes owe none)
+          - [~] **S1pinned** its one SWE-2.1 round (the mutation machinery: one round, fixes owe none), running
+            since 2026-12-07 in `4cc-studio-temp/review_pinned` at `9284b5f14` (brief `.tmp/s1pinned.md`, log
+            `.tmp/s1pinned.run.log`, findings `.tmp/s1pinned.findings.md` there)
     - [x] **mcheck3** the checkpoint after `mofixc2r1`, `mofixc2r2` and `sfg2fix`: `just pipeline --remote` at
       `fd6d2481d` (log `.tmp/pipeline_fd6d2481.log`): passed the checkpoint and the Linux gates on the VPS,
       2026-12-07
@@ -9516,16 +9518,25 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           rounds, all running since 2026-12-07 in `4cc-studio-temp/review_compilein2` at `1c9266e55`, one brief
           each (`.tmp/ci<group>.md` there, log `.tmp/ci<group>.run.log`, findings `.tmp/ci<group>.findings.md`),
           sharing `.tmp/ci_settled.md` (the census rows, the earlier rounds, how to write a concern). Each round's
-          reads are counted (`.tmp/lead/neon_reads.py`) before it is ruled:
+          reads are counted (`.tmp/lead/neon_reads.py <the round's .events.json> <its src folder>`) before it is
+          ruled, each ruling verified against the code, in `.tmp/lead/rulings_compilein.md` (`N1ciD`'s section is
+          the model, the census's absences answering the edge cases); the fix slices are briefed once all five
+          are ruled:
           - [~] **ciA** planning: `plan/mod.rs`, `ids`, `item_rows`, `patch`, `collars`, `overrides` (about
-            360 KB). Round `N1ciA`
-          - [~] **ciB** file roles: `plan/roles.rs` (about 170 KB). Round `N1ciB`
+            360 KB). Round `N1ciA` ended 2026-12-07, unruled: count its reads, then rule it
+          - [~] **ciB** file roles: `plan/roles.rs` (about 170 KB). Round `N1ciB` ended 2026-12-07, unruled: count
+            its reads, then rule it
           - [~] **ciC** tasks and Fox model packages: `processing/mod.rs`, `model`, `conversion`, `materialize`
             (about 330 KB). Round `N1ciC`
           - [~] **ciD** textures, kits, logo, referee marker: `texture`, `kit`, `kit_layout`, `team_assets`,
-            `referee_marker` (about 150 KB). Round `N1ciD`
+            `referee_marker` (about 150 KB). Round `N1ciD` ruled 2026-12-07 (`.tmp/lead/rulings_compilein.md`): 6
+            of 13 accepted, one on real inputs (on PES 15-17 each WESYS-wrapped texture decompressed three times, a
+            re-laid kit encoded whole), the rest the logo resampled on straight alpha, a stale spec sentence and doc
+            comment, two tests that pass on wrong code; the group's loop goes on
+            - [ ] **ciDfix** the round's fixes, briefed once the other groups' rounds are ruled (a slice may take
+              several groups' fixes on disjoint files), then its SWE-2.1 round and Neon's second round
           - [~] **ciE** pre-Fox outputs: `prefox_face`, `prefox_shared`, `prefox_common`, `prefox_split` (about
-            190 KB). Round `N1ciE`
+            190 KB). Round `N1ciE` ended 2026-12-07, unruled: count its reads, then rule it
     - [~] **gamefiles** `kit_config` and `fox2` (about 230 KB): the kit configs and Fox entity files the game reads.
       In `4cc-studio-temp/review_gamefiles`, a worktree at `7ee3e2010`:
       - [x] **gfmap** the map of which file variants the two crates branch on, for the census its brief's Settled
