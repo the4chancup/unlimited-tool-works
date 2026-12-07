@@ -8,6 +8,9 @@ page, and a lane moving to another column changes only its `<line>`.
 It refuses a worklog whose "Where the work stands" items break the header's convention (no
 checkbox and ID, an ID twice among siblings, an `[after …]` naming no step, a wait that
 comes back to its step), so a wrong dependency fails when it is written, not at a converge.
+It also refuses one that turns a step `[~]` (in progress) while its "### Now" block, the
+summary read before the items, does not name the step's code; a step already `[~]` at HEAD is
+left alone. Kept in step by memory alone, that block fell behind the items.
 `scripts/commit.py` runs it for every commit that changes the worklog, this script or
 `roadmap_layout.js` (a merge only when its conflicts are generated pages alone, this one
 among them) and puts the page in that commit; `just roadmap` runs it from the repository root between such commits. The
@@ -35,6 +38,8 @@ HEAD = re.compile(r"^\[(?P<mark>[ x~!])\] \*\*(?P<id>[^*]+)\*\*"
                   r"(?: \[after (?P<after>[^\]]+)\])? ?")
 # A done step's date: its first backticked short hash, else the first date in its text.
 HASH = re.compile(r"`([0-9a-fA-F]{7,12})`")
+# A backticked span, which is how a text names a step's code.
+CODE = re.compile(r"`([^`\n]+)`")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 OPEN_MARKS = " ~!"
 # The timeline's room between two lanes, wide enough for an edge between them to be followed.
@@ -227,6 +232,41 @@ def steps(text: str) -> tuple[list[Step], list[str]]:
                 problems.append(f"{step.line}: {step.path} waits on itself "
                                 f"through {name}")
     return top, problems
+
+
+def now_codes(text: str) -> set[str]:
+    """The codes the "### Now" block names in backticks, each path's last part among them
+    (`driver/d4/d4b` names `d4b` too)."""
+    lines = text.splitlines()
+    start = heading(lines, "### Now")
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("### ")),
+               len(lines))
+    codes = set()
+    for code in CODE.findall("\n".join(lines[start + 1:end])):
+        codes |= {code, code.rsplit("/", 1)[-1]}
+    return codes
+
+
+def unnamed_running(old: str | None, new: str) -> list[str]:
+    """The steps `new` marks in progress (`[~]`) that `old`, the worklog at HEAD, did not, and
+    whose code `new`'s "### Now" block does not name, each as a problem naming its line. Only
+    the steps a commit turns `[~]` are checked: older ones the block leaves out are the
+    worklog's as it stands, and a commit that does not touch them is not refused for them.
+    With no `old` (no worklog at HEAD), every step in progress counts as turned."""
+    was = {s.path for s in walk(steps(old)[0]) if s.mark == "~"} if old is not None else set()
+    named = now_codes(new)
+    return [f"{s.line}: {s.path} is now in progress, and the \"### Now\" block does not name "
+            f"`{s.id}`: add it to the line about its work"
+            for s in walk(steps(new)[0])
+            if s.mark == "~" and s.path not in was and s.id not in named
+            and s.path not in named]
+
+
+def head_worklog() -> str | None:
+    """The worklog at HEAD, which the next commit changes; `None` where HEAD holds none."""
+    shown = subprocess.run(["git", "show", f"HEAD:{WORKLOG}"], capture_output=True,
+                           text=True, encoding="utf-8")
+    return shown.stdout if shown.returncode == 0 else None
 
 
 def parse(text: str) -> Roadmap:
@@ -736,9 +776,11 @@ document.getElementById("to-now").addEventListener("click", () =>
 
 def main(argv: list[str]) -> None:
     with open(WORKLOG, encoding="utf-8") as f:
-        roadmap = parse(f.read())
-    if roadmap.problems:
-        print("\n".join(roadmap.problems))
+        text = f.read()
+    roadmap = parse(text)
+    problems = roadmap.problems + unnamed_running(head_worklog(), text)
+    if problems:
+        print("\n".join(problems))
         sys.exit(1)
     if argv == ["--check"]:
         return

@@ -324,6 +324,36 @@ class Steps(unittest.TestCase):
         self.assertEqual(problems, ["9: x waits on itself through y",
                                     "10: y waits on itself through x"])
 
+    def test_a_step_turned_in_progress_unnamed_in_the_now_block_is_a_problem(self) -> None:
+        turned = WORKLOG.replace("- [ ] **c**", "- [~] **c**")
+        self.assertEqual(roadmap.unnamed_running(WORKLOG, turned),
+                         ["19: TOP/c is now in progress, and the \"### Now\" block does not "
+                          "name `c`: add it to the line about its work"])
+        # Named by its code, its path or a path ending in its code, it passes.
+        for name in ("`c`", "`TOP/c`", "`a/c`"):
+            named = turned.replace("- First thing in flight.", f"- First thing {name}.")
+            self.assertEqual(roadmap.unnamed_running(WORKLOG, named), [])
+
+    def test_a_step_already_in_progress_at_head_is_left_alone(self) -> None:
+        turned = WORKLOG.replace("- [ ] **c**", "- [~] **c**")
+        self.assertEqual(roadmap.unnamed_running(turned, turned), [])
+
+    def test_the_same_code_in_progress_under_another_parent_does_not_cover_a_step(self) -> None:
+        head = WORKLOG.replace("- [ ] **b** top-level b.", "- [~] **b** top-level b.")
+        new = head.replace("- [x] **b** done sub bullet", "- [~] **b** done sub bullet")
+        self.assertEqual([p.split(" ")[:2] for p in roadmap.unnamed_running(head, new)],
+                         [["18:", "TOP/b"]])
+
+    def test_with_no_worklog_at_head_every_step_in_progress_counts(self) -> None:
+        turned = WORKLOG.replace("- [ ] **c**", "- [~] **c**")
+        self.assertEqual(len(roadmap.unnamed_running(None, turned)), 1)
+
+    def test_a_code_in_an_items_text_does_not_name_a_step(self) -> None:
+        # Backticked in another item's text, below the "### Now" block, `c` is not named there.
+        turned = WORKLOG.replace("- [ ] **c**", "- [~] **c**")
+        cited = turned.replace("open nested bullet.", "open nested bullet, as `c`.")
+        self.assertEqual(len(roadmap.unnamed_running(WORKLOG, cited)), 1)
+
     def test_the_real_worklog_breaks_no_convention(self) -> None:
         text = Path("docs/WORKLOG.md").read_text(encoding="utf-8")
         self.assertEqual(parse(text).problems, [])
@@ -743,14 +773,17 @@ class Edges(unittest.TestCase):
 
 
 class Main(unittest.TestCase):
-    def run_main(self, text: str, argv: tuple[str, ...] = ()) -> tuple[int, str, "str | None"]:
-        """`main(argv)` with WORKLOG and OUT pointed at temp files: (code, output, page)."""
+    def run_main(self, text: str, argv: tuple[str, ...] = (),
+                 head: str | None = None) -> tuple[int, str, "str | None"]:
+        """`main(argv)` with WORKLOG and OUT pointed at temp files, and `head` as the worklog
+        at HEAD: (code, output, page)."""
         with tempfile.TemporaryDirectory() as folder:
             worklog = os.path.join(folder, "WORKLOG.md")
             out = os.path.join(folder, "roadmap.html")
             Path(worklog).write_text(text, encoding="utf-8", newline="\n")
-            keep = roadmap.WORKLOG, roadmap.OUT
+            keep = roadmap.WORKLOG, roadmap.OUT, roadmap.head_worklog
             roadmap.WORKLOG, roadmap.OUT = worklog, out
+            roadmap.head_worklog = lambda: head
             shown = io.StringIO()
             try:
                 code = 0
@@ -762,8 +795,41 @@ class Main(unittest.TestCase):
                 page = (Path(out).read_text(encoding="utf-8")
                         if os.path.exists(out) else None)
             finally:
-                roadmap.WORKLOG, roadmap.OUT = keep
+                roadmap.WORKLOG, roadmap.OUT, roadmap.head_worklog = keep
             return code, shown.getvalue(), page
+
+    def test_main_refuses_a_step_turned_in_progress_that_the_now_block_does_not_name(self) -> None:
+        turned = WORKLOG.replace("- [ ] **c**", "- [~] **c**")
+        code, out, page = self.run_main(turned, head=WORKLOG)
+        self.assertEqual(code, 1)
+        self.assertIsNone(page)
+        self.assertIn("19: TOP/c is now in progress", out)
+        self.assertEqual(self.run_main(turned, ("--check",), head=turned)[0], 0)
+
+    def test_head_worklog_is_the_committed_one_not_the_working_copy(self) -> None:
+        here = os.getcwd()
+        with tempfile.TemporaryDirectory() as folder:
+            def git(*args: str) -> None:
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                               cwd=folder, check=True, capture_output=True)
+            worklog = Path(folder, "docs", "WORKLOG.md")
+            git("init", "-q")
+            self.assertIsNone(self.head_in(folder, here))
+            worklog.parent.mkdir()
+            worklog.write_text("committed\n", encoding="utf-8", newline="\n")
+            git("add", "-A")
+            git("commit", "-q", "-m", "c")
+            worklog.write_text("edited\n", encoding="utf-8", newline="\n")
+            self.assertEqual(self.head_in(folder, here), "committed\n")
+
+    @staticmethod
+    def head_in(folder: str, back: str) -> "str | None":
+        """`head_worklog()` run from `folder`, then back in `back`."""
+        os.chdir(folder)
+        try:
+            return roadmap.head_worklog()
+        finally:
+            os.chdir(back)
 
     def test_main_refuses_a_worklog_with_a_problem(self) -> None:
         code, out, page = self.run_main(wl("- a line with no checkbox and ID.\n"))
