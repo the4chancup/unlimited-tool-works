@@ -154,7 +154,7 @@ exclude_re = [
     # difference from 1.0 is k*2^-23 above (nearest: 8388*2^-23 = 0.0009999
     # and 8389*2^-23 = 0.00100005) or k*2^-24 below — neither side lands
     # exactly on the threshold, so `>=` can never fire where `>` does not.
-    "check\\.rs:210:39: replace > with >=",
+    "pes_model/src/check\\.rs:247:39: replace > with >=",
     # `SectionList::push`'s `bytes.len() + pad4(len)` -> `-` is equivalent.
     # Everything pushed is `SectionBuilder::finish`/`name_section` output:
     # 12-byte TOC plus 4-aligned header, records and blobs — always a
@@ -171,7 +171,7 @@ exclude_re = [
     # rejects a group that is its own parent, so on every validated model the
     # group's own entry already fails `keep[g]` independently of the child
     # scan: including the group itself in `group_children` changes nothing.
-    "hand_split\\.rs:210:25: replace \\+ with \\*",
+    "hand_split/mod\\.rs:282:25: replace \\+ with \\*",
     # `quantize_weights`' `remaining_weight > 0.0` -> `>=` is equivalent. Before the last
     # slot, `remaining_weight` becomes exactly 0 only after a slot whose weight equals what
     # remained (`x - y == 0` only when `x == y`), and that slot took `round(1.0 * total)`, the
@@ -180,14 +180,14 @@ exclude_re = [
     # million inputs. (The audit first took `[1.0, 2^-25, 0, 0]` to kill it; by the second
     # slot that input's total is already 0.)
     "replace > with >= in quantize_weights",
-    # `retarget`'s `weights[slot] > 0.0` -> `>=` at lines 212 and 229 are
+    # `retarget`'s `ws[slot] > 0.0` -> `>=` in `blend` and `blend_direction` are
     # equivalent. A zero-weight slot entering the blend arm contributes
     # `0.0 * moved` — exactly 0 whichever transform `delta[slot]` holds —
-    # so the accumulated point/direction is unchanged either way. (Line
-    # 195's gate indexes the bone group and is not equivalent: without a
-    # fold remap, an out-of-range unweighted entry panics there.)
-    "retarget\\.rs:212:37: replace > with >=",
-    "retarget\\.rs:229:37: replace > with >=",
+    # so the accumulated point/direction is unchanged either way. (The gate
+    # that indexes the bone group is not equivalent: without a fold remap,
+    # an out-of-range unweighted entry panics there.)
+    "retarget/mod\\.rs:247:37: replace > with >=",
+    "retarget/mod\\.rs:264:37: replace > with >=",
     # More model_convert equivalences:
     # `fox_has_hand_weights` in every form. The helper feeds only
     # `needs_conversion`'s Fox branch, which runs for Fox targets (18/19/21)
@@ -198,16 +198,16 @@ exclude_re = [
     # `prefox_has_hand_weights`, is not covered by this argument and its tests
     # kill it, hence the `replace`/` in` prefix keeping `prefox_` out.
     "(replace| in) fox_has_hand_weights",
-    # `blend_direction`'s `sum` guard and `/=` division (retarget.rs:236,
-    # :238) are equivalent in any form: the caller passes the closure's
+    # `blend_direction`'s `sum` guard and `/=` division (retarget/mod.rs:271,
+    # :273) are equivalent in any form: the caller passes the closure's
     # output through `normalized()`, which absorbs any positive scalar —
     # the division changes only the length `normalized()` rewrites. And
-    # `blend`'s `sum > 0.0` -> `>=` (retarget.rs:219) is equivalent: a
+    # `blend`'s `sum > 0.0` -> `>=` (retarget/mod.rs:254) is equivalent: a
     # vertex reaches the blend only when `any_moved`, which requires a
     # positive weight, so `sum` is always positive there.
-    "retarget\\.rs:236:28: replace > with",
-    "retarget\\.rs:238:40: replace /= with \\*=",
-    "retarget\\.rs:219:28: replace > with >=",
+    "retarget/mod\\.rs:271:28: replace > with",
+    "retarget/mod\\.rs:273:40: replace /= with \\*=",
+    "retarget/mod\\.rs:254:28: replace > with >=",
     # pes_savefile equivalences:
     # `fresh_salt`'s `n > 0` -> `n >= 0` is equivalent. It only rehashes
     # chunk 0 as well, so every chunk is still a distinct link of the
@@ -239,7 +239,7 @@ exclude_re = [
     # `!=` -> `==`, is equivalent: the slot set feeds only the `all/` hoist, and an inserted
     # slot has no copies, so wherever the two forms differ ({g1} alone, or no g1) an empty kit
     # already blocks every hoist or there are fewer than two kits.
-    "export_upgrader/src/kits\\.rs:600:42: replace != with == in kit_folders",
+    "export_upgrader/src/kits/mod\\.rs:690:42: replace != with == in kit_folders",
     # Every tool's `icon()`: `studio`'s `every_registered_tool_has_a_matching_planned_entry`
     # pins each registered tool's glyph to its `PLANNED` entry, and a run of the tool's own crate
     # does not execute `studio`'s tests (as for `fixtures.rs` above); a mutated glyph fails there.

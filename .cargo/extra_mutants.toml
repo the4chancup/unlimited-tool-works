@@ -292,13 +292,13 @@ description = "in fresh_salt_at: the update() statement is deleted | removed: ha
 why = "without the counter the chain is still an iterated SHA-256 of the payload-and-clock seed: ten distinct chunks, fresh per write"
 
 [[exclude]]
-path = "crates/libs/model_convert/src/ops/hand_split.rs"
+path = "crates/libs/model_convert/src/ops/hand_split/mod.rs"
 kind = "call"
 description = "in assemble: the expect() statement is deleted | removed: validate(&model).expect(\"hand split keeps a consistent IR\");"
 why = "a self-check of assemble's own output: it fails only on a bug in assemble, never on an input"
 
 [[exclude]]
-path = "crates/libs/model_convert/src/skeletons/retarget.rs"
+path = "crates/libs/model_convert/src/skeletons/retarget/mod.rs"
 kind = "call"
 description = "in retarget: the push() statement is deleted | removed: seen.push(next);"
 why = "seen only breaks a fold-table cycle; the tables are tested loop-free, so every chase ends before seen is read"
@@ -346,7 +346,7 @@ description = "in carried_files: the extend() statement is deleted | removed: ca
 why = "every failures key is one of the input files, and the loop just before the statement removes each of those, so the map is empty by then"
 
 [[exclude]]
-path = "crates/tools/export_upgrader/src/kits.rs"
+path = "crates/tools/export_upgrader/src/kits/mod.rs"
 kind = "call"
 description = "in kit_folders: the extend() statement is deleted | removed: folders.findings.extend(failures.into_values().flatten());"
 why = "every failures key is one of the input files (the Note's path among them), and the loop just before the statement removes each of those, so the map is empty by then"
@@ -358,19 +358,19 @@ description = "in material_references: the extend() statement is deleted | remov
 why = "every failures key is a copy's input path, and the loop just before the statement removes each of those, so the map is empty by then"
 
 [[exclude]]
-path = "crates/tools/export_upgrader/src/kits.rs"
+path = "crates/tools/export_upgrader/src/kits/mod.rs"
 kind = "call"
 description = "in kit_folders: the insert() statement is deleted | removed: kits.insert(KitSlot::P1);"
 why = "inserted only when no player kit was written: an empty p1 holds no texture, so no texture is hoisted with or without it"
 
 [[exclude]]
-path = "crates/tools/export_upgrader/src/players.rs"
+path = "crates/tools/export_upgrader/src/players/mod.rs"
 kind = "call"
 description = "in pair_wearers: the clear() statement is deleted | removed: state.missing.clear();"
 why = "unworn is already empty here, so no later step reads the missing IDs left behind"
 
 [[exclude]]
-path = "crates/tools/export_upgrader/src/players.rs"
+path = "crates/tools/export_upgrader/src/players/mod.rs"
 kind = "call"
 description = "in pair_wearers: the clear() statement is deleted | removed: state.unworn.clear();"
 why = "missing is already empty here, so every later step skips the unworn folders left behind"

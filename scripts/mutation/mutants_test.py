@@ -4967,6 +4967,18 @@ class ExtraExclusions(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "entry 1.*booll"):
                 extra_mutants.exclusions(Path(tmp))
 
+    def test_every_exclusion_of_the_repository_names_a_file_that_exists(self):
+        # A file moved without its entries leaves them stale, which only the
+        # crate's next mutation run reports.
+        missing = sorted(
+            {
+                entry["path"]
+                for entry in extra_mutants.exclusions(REPOSITORY)
+                if not (REPOSITORY / entry["path"]).is_file()
+            }
+        )
+        self.assertEqual(missing, [])
+
 
 class RemoteDiskUse(unittest.TestCase):
     def test_the_folders_size_comes_first_and_the_free_space_second(self):
