@@ -77,7 +77,7 @@ One line per piece of work in flight; the items below hold the detail.
   bone box after a retarget, whose fixes (`mofixc2r1`) are merged; their SWE-2.1 round (`S2mofixc2`) ended the subloop, its small fixes
   (`mofixc2r2`) merged. Neon's second round over the core (`moF2`) is ruled (12 accepted, none on a real input),
   which ends its loop; its fixes (`mofixc3`) are under way: the moves (`mofixc3a`) and the edits (`mofixc3b`) merged, their SWE-2.1 round (`S1mofixc3`) ruled, closing the models part's reviews, its small fixes (`mofixc3c`) merged, and a gate for legacy names in comments (`LEGACYREFS`) merged, its SWE-2.1 round (`S1legacyrefs`) ruled, its fixes (`legacyfix`) merged. The checkpoint after these merges and the upgrader's and updater's (`ucheck`) passed; the next (`ucheck2`) failed on a spec block the lead's docs commit put ahead of its code, mended by `gfixa`'s merge, then on the upgrader's goldens `gfixa` changed, now regenerated, and its third run at `d788bb06` passed; the next (`ucheck3`) passed at `818175840`, its mutation run's stale exclusions fixed (`stalemut`), their SWE-2.1 round (`S1stalemut`) ruled and its fixes (`s1stalemutfix`) committed, and the pinned patterns'
-  check's round (`S1pinned`) running; the one after `n2fix` and `stalemut` (`ucheck4`) passed at `1c9266e55`; the gate for the first failure (`SPECTEST`) is committed and its SWE-2.1 round (`S1spectest`) ruled, its fixes (`spectestfix`) merged. The checkpoint after
+  check's round (`S1pinned`) ruled, its fixes (`s1pinnedfix`) made; the one after `n2fix` and `stalemut` (`ucheck4`) passed at `1c9266e55`; the gate for the first failure (`SPECTEST`) is committed and its SWE-2.1 round (`S1spectest`) ruled, its fixes (`spectestfix`) merged. The checkpoint after
   the merged fixes (`mcheck3`) passed; the checkpoint after `mofixc2` (`mcheck2`) passed. The pass's next parts are ruled: the Export upgrader
   (`upgrader`), mapped and its old exports counted, in four group rounds (`uA` to `uD`), whose fixes are under way:
   the moves their tests need (`upmove`) merged, the frame's and players' fixes (`upfixa`) and the kits' and
@@ -86,7 +86,8 @@ One line per piece of work in flight; the items below hold the detail.
   loop, their SWE-2.1 round (`S1updfix`) ruled, its fixes (`updfix2`) merged, which ends the updater's reviews. The next part, the kit configs (`gamefiles`; the Fox entity files wait for a tool that uses them), has its
   map (`gfmap`) done and its census (`gfcensus`) merged, its SWE-2.1 round (`S1gfcensus`) ruled, its fixes (`gfcensusfix`) merged, and Neon's round over `kit_config` (`N1gamefiles`) ruled: the codec moved real configs' Name Y, three decisions are applied and their fixes (`gfixa`) merged, their SWE-2.1 round (`S1gfixa`) ruled, its fixes (`gfixafix`) merged, and Neon's second round (`N2gamefiles`) ruled (one real input: the winter collar's comment), its fixes (`n2fix`) merged, their SWE-2.1 round (`S1n2fix`) ruled and its fixes (`s1n2fixfix`) merged, so
   Neon's third round (`N3gamefiles`) is ruled, which ends its loop; its fixes (`n3fix`) and the gate they call for
-  (`HELPGATE`) are under way, as is a fix to the sidekick launcher's resume (`FLASHCALL`). The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
+  (`HELPGATE`) are under way, its round (`S1helpgate`) running, as is a fix to the sidekick launcher's resume
+  (`FLASHCALL`). The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
   planning and file roles' fixes (`ciABfix`) and the textures' (`ciDfix`) run, and the others (`ciEfix`, `ciDperf`, then `ciCfix`) come next. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
   its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. A commit that turns an item `[~]` without naming
@@ -9248,9 +9249,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           one file of `crates/`, or its operator does not stand at its line and column. By the lead; four wrong
           versions red on a copy of the tree (`.tmp/lead/perturb_pinned.py`, the copy from `pinned_copy.py`), the
           file's 171 tests green on Linux (`.tmp/lead/pinned_wsl.log`)
-          - [~] **S1pinned** its one SWE-2.1 round (the mutation machinery: one round, fixes owe none), running
-            since 2026-12-07 in `4cc-studio-temp/review_pinned` at `9284b5f14` (brief `.tmp/s1pinned.md`, log
-            `.tmp/s1pinned.run.log`, findings `.tmp/s1pinned.findings.md` there)
+          - [x] **S1pinned** its one SWE-2.1 round (the mutation machinery: one round, fixes owe none), in
+            `4cc-studio-temp/review_pinned` at `9284b5f14`, ruled 2026-12-07 (`.tmp/lead/rulings_stalemut.md`): 4
+            of 5 accepted. The test skipped the eleven `f16.rs` places written as one alternation and the
+            `relaunch_elevated` line pins, ignored a trailing `in <function>` that a rename would make stale, and
+            took `>` for pinned where `>=` stood
+            - [x] **s1pinnedfix** its fixes, by the lead: the test reads every place of an alternation, checks a
+              pinned function's body starts at its place, wants a pinned operator whole, and refuses a trailing
+              `in <function>`; the `relaunch_elevated` pins rewritten in that shape and `kit_folders`' suffix
+              dropped (cargo-mutants' listing with and without the config shows the same mutants excluded). Six
+              wrong versions red (`.tmp/lead/pinned_perturb.py`); the file's tests on Linux in
+              `.tmp/lead/pinned_wsl.log`
     - [x] **mcheck3** the checkpoint after `mofixc2r1`, `mofixc2r2` and `sfg2fix`: `just pipeline --remote` at
       `fd6d2481d` (log `.tmp/pipeline_fd6d2481.log`): passed the checkpoint and the Linux gates on the VPS,
       2026-12-07
@@ -9704,8 +9713,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   twice) wait for a cargo slot
                 - [~] **HELPGATE** the control for `N3gamefiles-1`: `commit.py` runs `scripts/gates/draft_help.py`
                   (`studio`'s help test) for a commit changing a message catalog without `help.js`, and refuses
-                  when it fails. Three tests, each wrong version red (`.tmp/lead/helpgate_perturb.py`); then its
-                  one SWE-2.1 round (`S1helpgate`)
+                  when it fails. Three tests, each wrong version red (`.tmp/lead/helpgate_perturb.py`), 78 tests
+                  green on Windows and Linux. Committed `c08ce3c4d`
+                  - [~] **S1helpgate** its one SWE-2.1 round, with `FLASHCALL`'s, running since 2026-12-07 in
+                    `4cc-studio-temp/review_helpgate` at `c08ce3c4d` (brief `.tmp/s1helpgate.md`, log
+                    `.tmp/s1helpgate.run.log`, findings `.tmp/s1helpgate.findings.md` there); its fixes owe nothing
   - Not here: `deep`, the mutation machinery's paid loops. Since the freeze of 2026-11-29 the machinery is Tier 3, one
     SWE-2 round per change and no paid round.
 - [ ] **HELDA1** the paid rounds owed by the branches that merge after 0.0.3's cut, whose SWE-2.1 loops have ended. Since
