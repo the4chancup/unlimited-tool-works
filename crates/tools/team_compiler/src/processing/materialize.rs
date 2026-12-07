@@ -3,7 +3,8 @@
 //! at its game path and a model package is packed per id, into an `.fpk` on Fox and on pre-Fox
 //! into a face CPK nested in the output, the boots and gloves as loose files of their folder;
 //! in test mode every entry goes under its export's
-//! source and the folder the task works on, a package unpacked.
+//! source and the folder the task works on, a package unpacked, a player folder's boots and
+//! gloves packages each below a `boots/` or `gloves/` of their own (`test_package_folder`).
 
 use std::collections::BTreeMap;
 use std::io::Cursor;
@@ -14,7 +15,7 @@ use pes_version::Engine;
 use studio_core::{ExportId, TOOL_VERSION};
 
 use super::Entry;
-use crate::paths::{self, PackageKey};
+use crate::paths::{self, PackageKey, TextureHome};
 use crate::plan::roles::ModelPackage;
 use crate::plan::{BuildTask, TaskKind};
 
@@ -52,7 +53,8 @@ pub(crate) enum EntryTarget {
         engine: Engine,
     },
     /// Test mode: each entry at `<source>/<folder>/<name>` (`test_entry_folder`), a package's
-    /// files once each by their names in it.
+    /// files once each by their names in it, a player folder's boots and gloves packages
+    /// below a `boots/` or `gloves/` of their own (`test_package_folder`).
     TestOutput {
         /// Each export's source as discovered, by export: its folder name, or its archive's
         /// file name with the extension, so a folder and an archive of one stem stay apart.
@@ -94,13 +96,40 @@ pub(crate) fn materialize(
                         (format!("{folder}{name}"), bytes)
                     })
                     .collect(),
-                TaskOutput::Package { files, .. } => files
-                    .into_iter()
-                    .map(|(name, bytes)| (format!("{folder}{name}"), bytes))
-                    .collect(),
+                TaskOutput::Package { files, .. } => {
+                    let folder = test_package_folder(task, &folder);
+                    files
+                        .into_iter()
+                        .map(|(name, bytes)| (format!("{folder}{name}"), bytes))
+                        .collect()
+                }
             }
         }
     }
+}
+
+/// `folder` with the package subfolder a player folder's boots or gloves package's files go
+/// under appended, `/`-terminated: a player folder can hold both packages, and their files
+/// can share a name (one `.mtl` both use), which one folder cannot hold twice. The face's
+/// files and a shared `Boots/` or `Gloves/` folder's one package keep `folder`.
+fn test_package_folder(task: &BuildTask, folder: &str) -> String {
+    let TaskKind::Models {
+        folder: source,
+        package,
+        ..
+    } = &task.kind
+    else {
+        return folder.to_owned();
+    };
+    let subfolder = match package {
+        _ if !matches!(source.textures, TextureHome::PlayerCommon { .. }) => {
+            return folder.to_owned();
+        }
+        ModelPackage::Face => return folder.to_owned(),
+        ModelPackage::Boots => "boots/",
+        ModelPackage::Gloves => "gloves/",
+    };
+    format!("{folder}{subfolder}")
 }
 
 /// The folder, `/`-terminated, a test-mode entry of a task of `kind` goes in under `source`:
@@ -396,6 +425,59 @@ mod tests {
     }
 
     #[test]
+    fn a_player_folder_s_boots_and_gloves_packages_go_below_their_own_subfolders() {
+        // An `ingame_face` player's: his own files feed boots and gloves, whose files can
+        // share a name (one `.mtl` both use), so each package gets a folder of its own.
+        for (which, subfolder) in [
+            (ModelPackage::Boots, "boots"),
+            (ModelPackage::Gloves, "gloves"),
+        ] {
+            let kind = TaskKind::Models {
+                folder: player(),
+                package: which,
+                ids: vec![PackageKey::Id(79205)],
+                kits: Vec::new(),
+            };
+            let files = BTreeMap::from([("boots.mtl".to_owned(), b"mtl".to_vec())]);
+
+            let written = materialize(package(which, &[79205], files), &task(kind), &test_output());
+
+            assert_eq!(
+                written,
+                [(
+                    format!("{SOURCE}/{PLAYER}/{subfolder}/boots.mtl"),
+                    b"mtl".to_vec()
+                )],
+                "{which:?}"
+            );
+        }
+        // A shared folder's one package stays at the folder's root.
+        let shared = folder(
+            "Boots/Crocs",
+            TextureHome::SharedOutput {
+                package: ModelPackage::Boots,
+                id: 644,
+            },
+        );
+        let kind = TaskKind::Models {
+            folder: shared,
+            package: ModelPackage::Boots,
+            ids: vec![PackageKey::Id(644)],
+            kits: Vec::new(),
+        };
+        let files = BTreeMap::from([("boots.mtl".to_owned(), b"mtl".to_vec())]);
+        let written = materialize(
+            package(ModelPackage::Boots, &[644], files),
+            &task(kind),
+            &test_output(),
+        );
+        assert_eq!(
+            written,
+            [(format!("{SOURCE}/Boots/Crocs/boots.mtl"), b"mtl".to_vec())]
+        );
+    }
+
+    #[test]
     fn a_player_folder_s_package_is_packed_at_its_game_path_in_normal_mode() {
         let kind = TaskKind::Models {
             folder: player(),
@@ -639,6 +721,20 @@ mod tests {
                 "egg Midcup Tracer/Common/skin.ftex",
                 "egg Midcup Tracer/Common/kit1/armor_bsm.ftex",
             ],
+        );
+
+        // A `Common/` subfolder's textures land below its own folder, its `jessie/` not
+        // repeated (`common_subpath`).
+        let kind = TaskKind::CommonTextures {
+            folder: ScopePath::new("Common/jessie").unwrap(),
+            textures: Vec::new(),
+            kits: Vec::new(),
+            environment_map: false,
+        };
+        assert_placed(
+            kind,
+            &["Asset/model/character/common/792/jessie/sourceimages/#windx11/skin.ftex"],
+            &["egg Midcup Tracer/Common/jessie/skin.ftex"],
         );
     }
 

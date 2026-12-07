@@ -2626,6 +2626,11 @@ TC-OUT-18  GIVEN a PES folder with no DpFileList.bin and the tracer export
            WHEN compile --mode test runs, then compile --mode sideload
            THEN each reports dpfilelist_missing as a Warning and bin_source naming bundled for
                 each bin, and exits with code 0
+TC-OUT-19  GIVEN a PES 17 export whose slot 05 holds ingame_face.toml, a boots model and a
+           glove model, and the one .mtl both use
+           WHEN compile --mode test runs
+           THEN the run exits 0, the .mtl stands at <player>/boots/ and at <player>/gloves/,
+                each package's files below its own subfolder of the player's folder
 TC-DEP-01  GIVEN a PES folder with PES2021.exe, download/DpFileList.bin listing 4cc_99_test (with
            multicpk_mode on, every CPK the run writes) and an old download/4cc_99_test.cpk
            WHEN the tracer is compiled for PES 21

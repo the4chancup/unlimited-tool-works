@@ -171,14 +171,6 @@ pub(crate) fn ratio(stem: &str) -> Option<&str> {
     (!token.is_empty()).then_some(token)
 }
 
-/// The suffix (`model_suffix`) of the model with file stem `stem`, which reads the stem
-/// without the packed name's `_win32` suffix itself. Its `oral_` prefix needs no stripping,
-/// as in `xml_type`: a suffix is read at the stem's end, so the prefix can only make `oral_`
-/// alone the `oral` suffix.
-pub(crate) fn suffix(stem: &str) -> Option<ModelSuffix> {
-    model_suffix(stem)
-}
-
 /// The `face.xml` listing `entries` in their order, with `dif`, the face's `face_diff.bin`, as
 /// its `<dif>`: the XML declaration in single quotes, the `<config>` root, one `<model>` per
 /// entry indented by three spaces, `ratio` last when set, the `<dif>` base64 (standard
