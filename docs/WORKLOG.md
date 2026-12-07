@@ -73,7 +73,10 @@ One line per piece of work in flight; the items below hold the detail.
   `mofixc1` is merged with its round's (`mofixc1/r1`), and the checkpoint after the two first merges (`mcheck`)
   passed. `model_convert`'s other fixes (`mofixc2`) are merged; their SWE-2.1 round (`S1mofixc2`) found a stale
   bone box after a retarget, whose fixes (`mofixc2r1`) are merged; their SWE-2.1 round (`S2mofixc2`) ended the subloop, its small fixes
-  (`mofixc2r2`) merged, and Neon's second round over the core (`moF2`) is next; the checkpoint after `mofixc2` (`mcheck2`) passed. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
+  (`mofixc2r2`) merged. Neon's second round over the core (`moF2`) is ruled (12 accepted, none on a real input),
+  which ends its loop; its fixes (`mofixc3`) are next. The checkpoint after the merged fixes runs (`mcheck3`); the checkpoint after `mofixc2` (`mcheck2`) passed. The pass's next parts run: the Export upgrader
+  (`upgrader`), mapped and its old exports counted, in four group rounds (`uA` to `uD`), and the self-updater
+  (`N1updater`). A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
   its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. Questions went to the maintainer on
   `sfF`'s squad file onto another team, a side event's bins and a disabled referees export.
@@ -9090,9 +9093,24 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 (`.tmp/lead/perturb_mofixc2r2.log`); `model_convert` 201 and `team_compiler` 1040 and 684 tests,
                 clippy and fmt pass (`.tmp/mofixc2r2_lead_test.log` there). Committed `e9105549d`, merged
                 `ed06539d7`
-      - [ ] **moF2** the second Neon round over `model_convert`'s core, after `S1mofixc2`'s loop
+      - [x] **moF2** the second Neon round over `model_convert`'s core, after `S1mofixc2`'s loop: run 2026-12-07 in
+        `4cc-studio-temp/review_models` at `fd6d2481d` (brief `.tmp/moF2.md`, findings `.tmp/moF2.findings.md`,
+        the fixes' diff since `moF` `.tmp/moF2_core.diff` there), every file read whole. Ruled
+        (`.tmp/lead/rulings_models.md`): 12 of 12 accepted, none of reach (a), so Neon's loop on the core ends. A
+        retarget leaves an unmoved child of a moved bone its old parent-relative position (moF-4's class); eight
+        tests pass on wrong code; three files past the split line; a module public with no outside user; three
+        wrong or legacy-naming texts
+        - [~] **mofixc3** the twelve fixes, with a SWE-2.1 subloop, in `4cc-studio-temp/sk_mofixc3`, in two slices
+          so the review sees the moves apart from the edits:
+          - [~] **mofixc3a** the four files past the split line (the three named and `formats/pes_model/tests.rs`,
+            the same class) split as pure moves: SWE-2 Flash, launched 2026-12-07 on `sk/mofixc3a` at `fd6d2481d`
+            (brief `.tmp/mofixc3a.md`, log `.tmp/mofixc3a.run.log` there)
+          - [ ] **mofixc3b** [after mofixc3a] the retarget's fix, the eight tests (each seen red on the wrong version
+            the ruling names), the module's visibility and the texts (the three named and three more comments that
+            name a legacy converter). Briefed: `.tmp/mofixc3b.md` in the worktree, its HEAD (`MERGE_HEAD` there)
+            filled in once `mofixc3a` is merged and `sk/mofixc3b` branched from main
     - [~] **mcheck3** the checkpoint after `mofixc2r1`, `mofixc2r2` and `sfg2fix`: `just pipeline --remote` at
-      the worklog commit that follows their merges, launched 2026-12-07 (log `.tmp/pipeline_<its hash>.log`)
+      `fd6d2481d`, launched 2026-12-07 (log `.tmp/pipeline_fd6d2481.log`)
     - [x] **mcheck2** the checkpoint after `moB2fix` and `mofixc2`: `just pipeline --remote` at `de3ae0e74`
       (log `.tmp/pipeline_de3ae0e7.log`): passed the checkpoint and the Linux gates on the VPS, 2026-12-07
     - [x] **mcheck** the checkpoint after `pes_model`'s and `model_convert`'s first fix slices (`mofixb`,
@@ -9136,8 +9154,34 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         now also runs on a commit of its tables, names `RecheckWindows`' cross-table test too, and is refused while
         the commit leaves a table change out. The lead's fix: three wrong versions red (`.tmp/lead/
         perturb_xcheck_s1fix.py`), `commit_test.py` green on Windows and in WSL
-    - [ ] **upgrader** the Export upgrader (about 620 KB), covering `0.0.2-revdebt`'s poc fixes
-    - [ ] **updater** `studio_core`'s `updater` (about 60 KB): the swap that replaces the installed app
+    - [~] **upgrader** the Export upgrader (about 620 KB), covering `0.0.2-revdebt`'s poc fixes; read in module
+      groups, as it is past 300 KB. In `4cc-studio-temp/review_upgrader`, a worktree at `fd6d2481d`:
+      - [x] **upmap** the map of which old-export variants the upgrader branches on, for the census its briefs'
+        Settled sections need: a SWE-2 Flash search, 2026-12-07 (brief `.tmp/up_map.md`, findings
+        `.tmp/up_map.findings.md` there: 16 input kinds, each branch with its file:line and finding code)
+      - [x] **upcensus** the census of the old exports on this PC by those variants (`.tmp/lead/up_census.py`, log
+        `up_census.log` beside it), 2026-12-07: 266 old exports in members' and cup folders and 55 in the
+        community's tools (a `.7z` counted by its listing only); its counts are in each group brief's Settled
+      - [~] the four group rounds, all four launched 2026-12-07 at once (brief `.tmp/<group>.md`, findings
+        `.tmp/<group>.findings.md`, log `.tmp/<group>.run.log` in the worktree; the census counts in each brief's
+        Settled), each over `src/` files with their `tests/cli/` files and the spec's steps
+        (`spec/export_upgrader.md` "What it does"), the debt's commits as each group's focus (`6fed2e3e`, `0.0.2-cli`,
+        is `studio`'s and the updater's, so it goes to `updater`):
+        - [~] **uA** the frame: `lib`, `cli`, `upgrade/`, `source`, `staging`, `naming`, `note`, `roster`,
+          `messages`; tests `cli`, `input`, `loose`, `report`, `roots`, `common`, `upgraded_golden` (about 295 KB);
+          steps 1, 2, 6, 10, 11, "CLI", "Message catalog"; focus `14241e1d`, `8ac5658c`, `6268280c`. Round `N1uA`
+          launched 2026-12-07 (brief `.tmp/uA.md`, findings `.tmp/uA.findings.md`, log `.tmp/uA.run.log` there)
+        - [~] **uB** players and referees: `players`, `referees`, `face_xml`, `far`, `model_names`; tests
+          `players`, `referees` (about 280 KB); steps 3, 4, 9, 12; focus `2b028e34`'s pairing
+        - [~] **uC** kits and settings: `kits`, `kit_magic`, `settings`; tests `kits`, `settings` (about 180 KB);
+          steps 5, 8; focus `975e68a7`
+        - [~] **uD** carried folders and materials: `carried`, `materials/`, `texture_pairs`; test `carried`
+          (about 190 KB); step 7; focus `2b028e34`'s `.dds` beside a `.ftex`, `975e68a7`'s `materials` part
+    - [~] **updater** `studio_core`'s `updater` (about 100 KB with its tests): the swap that replaces the installed
+      app, with `0.0.2-cli`'s notice (`6fed2e3e`) as its focus. Round `N1updater` ran 2026-12-07 in
+      `4cc-studio-temp/review_updater` at `fd6d2481d` (brief `.tmp/n1updater.md`, findings
+      `.tmp/n1updater.findings.md`, log `.tmp/n1updater.run.log` there) and ended; its ruling is next, into
+      `.tmp/lead/rulings_updater.md`
     - [ ] **compile-in** the Compiler's `processing` and `plan` (about 1.2 MB): how an export becomes the files packed
     - [ ] **gamefiles** `kit_config` and `fox2` (about 230 KB): the kit configs and Fox entity files the game reads
   - Not here: `deep`, the mutation machinery's paid loops. Since the freeze of 2026-11-29 the machinery is Tier 3, one
