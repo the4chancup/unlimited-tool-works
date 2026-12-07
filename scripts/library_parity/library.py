@@ -28,6 +28,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 import threading
 import time
 from collections import Counter
@@ -372,4 +373,6 @@ def main():
 
 
 if __name__ == "__main__":
+    # Paths and export names can hold characters Windows' default code page lacks.
+    sys.stdout.reconfigure(encoding="utf-8")
     main()

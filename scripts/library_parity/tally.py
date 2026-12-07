@@ -7,6 +7,7 @@ Usage: tally.py <rows_<tag>.tsv>... [--examples N]
 """
 import argparse
 import os
+import sys
 from collections import Counter, defaultdict
 
 import config
@@ -105,4 +106,6 @@ def kind_of(path):
 
 
 if __name__ == "__main__":
+    # Paths and export names can hold characters Windows' default code page lacks.
+    sys.stdout.reconfigure(encoding="utf-8")
     main()

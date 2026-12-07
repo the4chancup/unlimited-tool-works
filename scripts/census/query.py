@@ -16,6 +16,7 @@ import json
 import os
 import re
 import sqlite3
+import sys
 import time
 from collections import Counter
 from pathlib import Path
@@ -269,4 +270,6 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    # Paths and file names can hold characters Windows' default code page lacks.
+    sys.stdout.reconfigure(encoding="utf-8")
     main()
