@@ -9393,6 +9393,20 @@ const NUMBER_MAX = v => v <= 18 ? 255 : 65535;
 const CUSTOM_SKIN = v => v <= 17;
 const utf8Len = s => [...s].reduce((n, c) =>
   n + (c.codePointAt(0) < 0x80 ? 1 : c.codePointAt(0) < 0x800 ? 2 : 3), 0);
+// A name or shirt name cut to the save's field on import (DECISIONS 2026-10-21:
+// cropped with a note, never refused), at whole characters and colour codes;
+// `len` measures as the field does (a name's bytes, a shirt name's characters).
+function cropText(s, max, len) {
+  let out = "";
+  for (const tok of s.match(/\u0011c[0-9a-fA-F]{8}|[\s\S]/gu) || []) {
+    if (len(out + tok) > max) break;
+    out += tok;
+  }
+  return out;
+}
+const charLen = s => [...s].length;
+// The text as the game shows it: its colour codes left out.
+const shownText = s => s.replace(/\u0011c[0-9a-fA-F]{8}/g, "");
 // The per-version tops a motion is capped at on import (the settings.toml
 // key table); the model carries the shown values already.
 const MOTION_TOP = {
@@ -9474,36 +9488,21 @@ function ixSlots(d, t) {
     slot: src.slot, src, dst: t.players.find(p => p.slot === src.slot) || null }));
 }
 // The refusal the apply reports before anything is written, or null: a
-// text the target's field does not hold (named with the rostered player),
-// a shirt number past the field's bits, or a .4ccs with more records than
-// the roster.
+// .4ccs with more records than the roster. A name too long for the field is
+// cut and a shirt number past its range lowered to the range's end, each with
+// a note (ixWarnings), not refused (DECISIONS 2026-10-21 and 2026-11-15).
 function ixRefusal(d) {
-  const v = version(), t = selTeam();
-  if (d.format === "4cct" || d.format === "ted") return null;
+  const t = selTeam();
   if (d.format === "4ccs" && d.legacy.players.length > t.players.length)
     return "error: the file holds " + d.legacy.players.length
       + " records for " + t.players.length + " rostered players";
-  if (!S.ix.sections.aesthetics || !aesUnlocked()) return null;
-  for (const { slot, src, dst } of ixSlots(d, t)) {
-    if (!dst) continue;
-    const key = "players." + String(slot).padStart(2, "0");
-    if (src.name !== undefined && utf8Len(src.name) > NAME_MAX(v))
-      return "error: player " + dst.id + ": " + key
-        + ".name: does not fit the field (max " + NAME_MAX(v) + ")";
-    if (src.shirt_name !== undefined && [...src.shirt_name].length > SHIRT_MAX(v))
-      return "error: player " + dst.id + ": " + key
-        + ".shirt_name: does not fit the field (max " + SHIRT_MAX(v) + ")";
-    const num = d.format === "4ccs" ? d.legacy.numbers[slot - 1] : src.number;
-    if (num !== undefined && num > NUMBER_MAX(v))
-      return "error: " + key + ".number: " + num + " is out of range (0 to "
-        + NUMBER_MAX(v) + ")";
-  }
   return null;
 }
 // The import notes, the CLI's lines verbatim: a key the target's version
 // lacks is dropped with import_key_not_in_version, a value it cannot store
 // is written as off/0 with import_value_not_encodable or capped with
-// import_value_capped, a file slot the target's roster leaves empty is an
+// import_value_capped, a name or shirt name past the field is cut with
+// import_text_cropped, a file slot the target's roster leaves empty is an
 // import_slot_empty skip. Only a foreign file emits version notes; the
 // empty-slot note fires on any pair.
 function ixWarnings(d) {
@@ -9564,6 +9563,13 @@ function ixWarnings(d) {
           warn("import_key_not_in_version (path=" + key + ".skills.skills." + sk + ")");
     }
     if (s.aesthetics) {
+      for (const [k, max, len] of [["name", NAME_MAX(v), utf8Len], ["shirt_name", SHIRT_MAX(v), charLen]])
+        if (src[k] !== undefined && len(src[k]) > max)
+          warn("import_text_cropped (path=" + key + "." + k
+            + ", cropped=\"" + shownText(cropText(src[k], max, len)) + "\")");
+      const num = d.format === "4ccs" ? d.legacy.numbers[slot - 1] : src.number;
+      if (num !== undefined && num > NUMBER_MAX(v))
+        warn("import_value_capped (path=" + key + ".number, from=" + num + ", to=" + NUMBER_MAX(v) + ")");
       const ap = src.appearance || {};
       for (const [k, x] of Object.entries(ap.motion || {}))
         if (k === "dribbling" && v < 20)
@@ -9703,9 +9709,11 @@ function ixWriteGameplay(src, dst, fv) {
 // flags; the shirt numbers of a .4ccs come from its trailing table.
 function ixWriteAesthetics(src, dst, d) {
   const v = version();
-  dst.name = src.name; dst.shirt_name = src.shirt_name;
+  dst.name = src.name === undefined ? src.name : cropText(src.name, NAME_MAX(v), utf8Len);
+  dst.shirt_name = src.shirt_name === undefined ? src.shirt_name : cropText(src.shirt_name, SHIRT_MAX(v), charLen);
   dst.nationality = src.nationality; dst.age = src.age;
-  dst.number = d.format === "4ccs" ? d.legacy.numbers[dst.slot - 1] : src.number;
+  const num = d.format === "4ccs" ? d.legacy.numbers[dst.slot - 1] : src.number;
+  dst.number = num !== undefined && num > NUMBER_MAX(v) ? NUMBER_MAX(v) : num;
   dst.boots_id = src.boots_id; dst.gloves_id = src.gloves_id;
   dst.base_copy_id = src.base_copy_id;
   const ap = src.appearance, da = dst.appearance;
@@ -9794,7 +9802,7 @@ function ixExportTed() {
 const IX_NOTE_TEXT = {
   import_key_not_in_version: "The team file holds a key the file's version stores but the save's does not. The key is dropped from the import, and the rest of the import is written.",
   import_value_not_encodable: "The team file holds a value the save's version cannot store: an instruction or a playing style it lacks. The value is written as off (a playing style as None), and the rest of the import is written.",
-  import_value_capped: "The team file holds a value above what the save's version stores: a face type above its cap, a motion above its last, or a custom skin it has no slot for. The value is lowered (the face type to 0, the motion to its last, the skin to light), and the rest of the import is written.",
+  import_value_capped: "The team file holds a value above what the save's version stores: a shirt number or a motion above its highest, a face type above its cap, or a custom skin it has no slot for. The value is lowered (the number or motion to the highest, the face type to 0, the skin to light), and the rest of the import is written.",
   import_slot_empty: "The team file holds a player for a roster slot the team leaves empty. The player is skipped, and the rest of the import is written.",
   import_text_cropped: "The team file holds a name or shirt name longer than the save's version has room for. The text is cut to fit, and the rest of the import is written.",
 };
@@ -9844,9 +9852,11 @@ function ixWarningGroups(lines) {
     const key = code + " " + path.replace(/^players\.\d+\./, "players.*.");
     let g = groups.find(g => g.key === key);
     if (!g) groups.push(g = { key, code, subject: path ? ixSubject(path) : "Empty roster slot", lines: [] });
-    const label = ctx("label"), from = ctx("from");
+    // The cut text may hold a comma or a bracket, so it is read to the line's end.
+    const label = ctx("label"), from = ctx("from"), cropped = (line.match(/cropped="(.*)"\)$/) || [])[1];
     g.lines.push({ place, detail: label ? (INSTRUCTION_LABEL[label] || cardName(label))
-      : from !== undefined ? ixValue(from) + " → " + ixValue(ctx("to")) : "" });
+      : from !== undefined ? ixValue(from) + " → " + ixValue(ctx("to"))
+      : cropped !== undefined ? "→ " + cropped : "" });
   }
   return groups;
 }
@@ -10201,7 +10211,7 @@ function linkOpen(scr, keys) {
     else linkWarn("page=" + keys.page);
   }
   if (keys.panel !== undefined) {
-    if (["aatf", "comparator", "patch", "interchange"].includes(keys.panel)) S.panel = keys.panel;
+    if (["comparator", "patch", "interchange"].includes(keys.panel)) S.panel = keys.panel;
     else linkWarn("panel=" + keys.panel);
   }
   // `open` names the discovered save the open-save stub stands for.
@@ -10220,7 +10230,7 @@ registerTool({ id: "save-editor", css: SAVE_EDITOR_CSS, draw: renderView, firstS
   shots: ["save_editor/player?save=none", "save_editor/player", "save_editor/team?selteam=718",
     "save_editor/player?save=pes21&player=701.1&pes=2021",
     "save_editor/team?save=pes21&selteam=701&pes=2021",
-    "save_editor/player?panel=aatf", "save_editor/player?panel=comparator",
+    "save_editor/player?panel=comparator",
     "save_editor/player?panel=patch", "save_editor/player?panel=interchange",
     "save_editor/player?dialog=set-stats", "save_editor/player?dialog=bump-stats",
     "save_editor/player?dialog=multi-aatf", "save_editor/player?dialog=copy-stats",

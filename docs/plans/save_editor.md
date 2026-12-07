@@ -2659,7 +2659,7 @@ the editor exposes them as:
   `Preset 1 attacking instructions`) with its number of players. It lists each player's place,
   name and what the note carries (an instruction's or a style's name, a lowered value's
   `19 → 0`, a text value as the views spell it, `Custom → Light`, never with its TOML
-  quotes). A team key's group lists nothing, its notes' details following its subject on
+  quotes, and a shortened name as the game will show it, `→ PARTY HA`). A team key's group lists nothing, its notes' details following its subject on
   its one line (`Preset 1 attacking instructions: Wing Back`), since a tactics key's note is
   the only place the instruction it writes off is named (the drafts' `ixWarningGroups`).
 
