@@ -2170,3 +2170,61 @@ fn a_common_env_dds_is_the_environment_map_a_common_fmdl_s_metal_material_names(
     );
     assert!(environment == small_dds(), "env.dds is the Common one");
 }
+
+// TC-MOD-110
+#[test]
+fn a_pre_fox_face_s_model_parts_merge_before_they_are_converted_for_pes_21() {
+    let sandbox = Sandbox::new("conversion_model_parts_merged");
+    let export = "co Midcup Merged Models";
+    // `parts_rat.model` and `uniform_rat.model` of a real member export the compiler
+    // refused on PES 21 with `skl_merge_conflict` at `bone=dsk_hip`
+    // (`tests/fixtures/merged_models/README.md`): converted one by one, the parts' shared
+    // bones disagree on parent and pose, which the exact FMDL merge refuses.
+    let fixture = |name: &str| {
+        fs::read(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/merged_models")
+                .join(name),
+        )
+        .unwrap()
+    };
+    let player = slot_05(export);
+    for name in [
+        "parts_rat.model",
+        "uniform_rat.model",
+        "materials.mtl",
+        "rat.dds",
+        "boot_c.dds",
+        "boot_n.dds",
+        "boot_sr.dds",
+    ] {
+        sandbox.write(&format!("{player}/{name}"), &fixture(name));
+    }
+
+    let (code, lines, entries) = compiled_for(&sandbox, 21, "", export);
+
+    assert_eq!(code, 0, "{lines:#?}");
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.contains("fmdl_merged") && line.contains("fcl_hair.fmdl")),
+        "{lines:#?}"
+    );
+    assert!(
+        !lines.iter().any(|line| line.contains("skl_merge_conflict")),
+        "{lines:#?}"
+    );
+    let face = "Asset/model/character/face/real/71405/#Win/face.fpk";
+    let package = fpk::FpkFile::read(&entries[face]).unwrap();
+    let file = fmdl::FmdlFile::read(package.get("fcl_hair.fmdl").unwrap()).unwrap();
+    let model = fmdl::Model::from_file(&file).unwrap();
+    let chest = model
+        .bones
+        .iter()
+        .position(|bone| bone.name == "sk_chest")
+        .expect("the merged model keeps sk_chest");
+    let parent = model.bones[chest]
+        .parent
+        .expect("sk_chest keeps its parent");
+    assert_eq!(model.bones[parent].name, "sk_belly");
+}

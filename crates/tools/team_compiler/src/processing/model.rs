@@ -11,13 +11,18 @@ use aesthetics_export::{FileKind, ModelFormat, classify};
 use fmdl::ops::merge::{MergeError, merge};
 use fmdl::ops::paths::{TexturePath, rewrite_texture_paths, used_texture_paths};
 use fmdl::{FmdlFile, Model};
+use model_convert::NativeModelBundle;
 use model_convert::formats::fmdl::{fmdl_to_ir, ir_to_fmdl};
 use model_convert::ir::CanonicalModel;
 use model_convert::ops::hand_split::split_by_skeleton_group;
+use pes_model::format::mtl::MaterialSet;
+use pes_model::model::Model as PreFoxModel;
 use pes_version::Engine;
 use vtree::ScopePath;
 
-use super::conversion::{ConvertedMaterials, fmdl_for_fox, model_for_fox};
+use super::conversion::{
+    ConvertedMaterials, failed, fmdl_for_fox, fox_model, model_for_fox, pre_fox_bundle,
+};
 use super::materialize::PackageFiles;
 use super::{CompileContext, Finding, TaskFailure, TaskFiles, take};
 use crate::bins::installed::InstalledPaths;
@@ -60,7 +65,7 @@ struct Part {
 }
 
 /// Where a part's own textures go, which its texture paths are rewritten to name.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum PartTextures {
     /// The folder's texture home: the part is the folder's own or a combined folder's, and
     /// its textures are the folder's textures task's.
@@ -76,6 +81,23 @@ enum PartTextures {
     /// which the search prefers to `Common/`'s. Its stems resolve in the folder, where its
     /// `.mtl` set them, and one the folder lacks still finds the Common model's own texture.
     CommonSet,
+}
+
+/// A `.model` part of the package kept unconverted until every part is read, so the parts of
+/// one output model can be merged as `.model`s first (`package`): a part converted alone
+/// gives a shared bone another parent or pose than its siblings', which the FMDL merge
+/// refuses. Its `part` holds the `.model` bytes where a converted part holds the FMDL's;
+/// `mtl` the material set its search or planning resolved, `model` the name its findings
+/// give it, `owner` the package its role gives it.
+struct PendingModel {
+    /// The part, its `.model` bytes and its member `.skl` of the stem if it has one.
+    part: Part,
+    /// The name the task's findings give the model (`named_on_folder`).
+    model: String,
+    /// The bytes of the `.mtl` the part's materials come from.
+    mtl: Vec<u8>,
+    /// The package the part's role gives it.
+    owner: ModelPackage,
 }
 
 /// The files of `folder`'s `package`, compiled from its files' bytes in `files` for team
@@ -107,6 +129,9 @@ pub(super) fn package(
     findings: &mut Vec<Finding>,
 ) -> Result<PackageFiles, TaskFailure> {
     let mut parts: Vec<Part> = Vec::new();
+    // The `.model` parts not hand-split, kept for the merge of their output model's parts
+    // before their conversion (`grouped_parts`).
+    let mut pending: Vec<PendingModel> = Vec::new();
     // The folder's textures by the folder of its tree holding each, and its combined folders',
     // its texture links the same way (`texture_lookup`): a link counts as the `Common/`
     // texture it stands for being present in the folder holding it; and the `below` of each,
@@ -194,16 +219,42 @@ pub(super) fn package(
                             part.textures = PartTextures::Common;
                         }
                         part.references_from = mtl.path.clone();
-                        let mtl = files.get(&mtl.path).expect(
-                            "a package converting a `.model` reads its source's `.mtl` files \
-                             (`TaskKind::files`)",
-                        );
-                        Some(mtl.as_slice())
+                        Some(mtl.path.clone())
                     } else {
                         None
                     };
-                    convert_part(&mut part, &model, mtl, owner, package, ctx, findings)?;
-                    parts.extend(parts_of(part, &model, hand_split, package, ctx, findings)?);
+                    // A `.model` that is not hand-split waits with the others of its output
+                    // model, merged as `.model`s before the conversion (`grouped_parts`).
+                    let defer = kept_for_group(&mtl, hand_split);
+                    match mtl {
+                        Some(mtl_path) if defer => {
+                            let mtl = files.get(&mtl_path).expect(
+                                "a package converting a `.model` reads its source's `.mtl` \
+                                 files (`TaskKind::files`)",
+                            );
+                            pending.push(PendingModel {
+                                part,
+                                model,
+                                mtl: mtl.clone(),
+                                owner,
+                            });
+                        }
+                        mtl => {
+                            let mtl = mtl.map(|mtl_path| {
+                                files
+                                    .get(&mtl_path)
+                                    .expect(
+                                        "a package converting a `.model` reads its source's \
+                                         `.mtl` files (`TaskKind::files`)",
+                                    )
+                                    .as_slice()
+                            });
+                            convert_part(&mut part, &model, mtl, owner, package, ctx, findings)?;
+                            parts.extend(parts_of(
+                                part, &model, hand_split, package, ctx, findings,
+                            )?);
+                        }
+                    }
                 }
                 // A Common `.model` converts here, in each linking player's task, as his own
                 // `.model` does: Fox has no Common model output for it to convert once into,
@@ -226,16 +277,41 @@ pub(super) fn package(
                             part.textures = PartTextures::CommonSet;
                         }
                         part.references_from = mtl.path.clone();
-                        let mtl = files.get(&mtl.path).expect(
-                            "a package converting a Common `.model` reads the `.mtl` planning \
-                             resolved for it (`TaskKind::files`)",
-                        );
-                        Some(mtl.as_slice())
+                        Some(mtl.path.clone())
                     } else {
                         None
                     };
-                    convert_part(&mut part, &model, mtl, owner, package, ctx, findings)?;
-                    parts.extend(parts_of(part, &model, hand_split, package, ctx, findings)?);
+                    // Kept for the `.model` merge as a folder model is (`grouped_parts`).
+                    let defer = kept_for_group(&mtl, hand_split);
+                    match mtl {
+                        Some(mtl_path) if defer => {
+                            let mtl = files.get(&mtl_path).expect(
+                                "a package converting a Common `.model` reads the `.mtl` \
+                                 planning resolved for it (`TaskKind::files`)",
+                            );
+                            pending.push(PendingModel {
+                                part,
+                                model,
+                                mtl: mtl.clone(),
+                                owner,
+                            });
+                        }
+                        mtl => {
+                            let mtl = mtl.map(|mtl_path| {
+                                files
+                                    .get(&mtl_path)
+                                    .expect(
+                                        "a package converting a Common `.model` reads the `.mtl` \
+                                         planning resolved for it (`TaskKind::files`)",
+                                    )
+                                    .as_slice()
+                            });
+                            convert_part(&mut part, &model, mtl, owner, package, ctx, findings)?;
+                            parts.extend(parts_of(
+                                part, &model, hand_split, package, ctx, findings,
+                            )?);
+                        }
+                    }
                 }
                 PlayerFile::Packed {
                     package: owner,
@@ -321,6 +397,10 @@ pub(super) fn package(
         } else {
             textures.insert(false, &below);
         }
+    }
+
+    for group in pending_groups(pending) {
+        parts.extend(grouped_parts(group, package, ctx, findings)?);
     }
 
     // The parts of one output model go in alphabetical source order, by file name folded as
@@ -516,7 +596,7 @@ pub(super) fn package(
             [model] => model.write(),
             _ => {
                 let merged = merge_parts(&models)?;
-                findings.push((Code::FmdlMerged, vec![("model", format!("{name}.fmdl"))]));
+                note_fmdl_merged(findings, name);
                 merged.write()
             }
         };
@@ -565,7 +645,15 @@ pub(super) fn package(
 /// part brings one. Parts merged into one model must reference one skeleton, so any other mix,
 /// a part with a skeleton beside one without included, is `skl_merge_conflict`.
 fn merged_skeleton(parts: &mut [Part]) -> Result<Option<Vec<u8>>, TaskFailure> {
-    let mut skeletons = parts.iter_mut().map(|part| part.skeleton.take());
+    shared_skeleton(parts.iter_mut().map(|part| part.skeleton.take()))
+}
+
+/// The one skeleton `skeletons` all hold (`merged_skeleton`), or `None` when none does:
+/// any other mix, a skeleton beside none included, is `skl_merge_conflict`.
+fn shared_skeleton(
+    skeletons: impl Iterator<Item = Option<Vec<u8>>>,
+) -> Result<Option<Vec<u8>>, TaskFailure> {
+    let mut skeletons = skeletons;
     let Some(first) = skeletons.next() else {
         return Ok(None);
     };
@@ -573,6 +661,22 @@ fn merged_skeleton(parts: &mut [Part]) -> Result<Option<Vec<u8>>, TaskFailure> {
         return Err(skeleton_conflict());
     }
     Ok(first)
+}
+
+/// Notes `fmdl_merged` for the output model `name`, once however many merges made it: a
+/// `.model` group's merge (`grouped_parts`) and the FMDL merge of the parts it left both
+/// name the same model.
+fn note_fmdl_merged(findings: &mut Vec<Finding>, name: &str) {
+    let model = format!("{name}.fmdl");
+    if findings.iter().any(|(code, context)| {
+        *code == Code::FmdlMerged
+            && context
+                .iter()
+                .any(|(key, value)| *key == "model" && value.as_str() == model.as_str())
+    }) {
+        return;
+    }
+    findings.push((Code::FmdlMerged, vec![("model", model)]));
 }
 
 /// `skl_merge_conflict` for one output model whose parts bring different skeletons.
@@ -726,6 +830,128 @@ fn parts_of(
             unreachable!("only the face and gloves tasks read a hand-split part (`package`)")
         }
     }
+}
+
+/// Whether a part waits for its output model's `.model` merge (`grouped_parts`): a `.model`
+/// whose `.mtl` resolved (`mtl` `Some`) that is not hand-split — a hand-split part converts
+/// and splits as it always did.
+fn kept_for_group(mtl: &Option<ScopePath>, hand_split: bool) -> bool {
+    mtl.is_some() && !hand_split
+}
+
+/// The kept `.model` parts grouped for their merge (`package`): by the output model's name,
+/// the source folder, the folder of the `.mtl` their texture paths were written in, and
+/// where their textures go — parts of one group point their textures alike, so the merged
+/// model is pointed as one part. `pending` was read in role order; each group's parts keep
+/// it.
+fn pending_groups(pending: Vec<PendingModel>) -> Vec<Vec<PendingModel>> {
+    let mut pending = pending;
+    pending.sort_by_cached_key(|pending| {
+        (
+            vtree::fold_name(pending.part.path.name()),
+            pending.part.path.as_str().to_owned(),
+        )
+    });
+    let mut groups: BTreeMap<_, Vec<PendingModel>> = BTreeMap::new();
+    for pending in pending {
+        let key = (
+            pending.part.name,
+            pending.part.source.clone(),
+            pending.part.references_from.parent(),
+            pending.part.textures,
+        );
+        groups.entry(key).or_default().push(pending);
+    }
+    groups.into_values().collect()
+}
+
+/// The parts a group of kept `.model` parts gives `package`, the group holding the parts of
+/// one output model that share a source folder, a `.mtl` folder and a texture home
+/// (`package`). A group of one converts as a lone part always did (`convert_part`,
+/// `parts_of`). Several are merged as `.model`s first (`pes_model::ops::merge`, whose bone
+/// matrices compare within `1e-4`; a disagreement fails the task as the pre-Fox merge's
+/// does), the merged model converted once (`conversion::fox_model`), so a shared bone keeps
+/// the parent and pose its parts agree on — converted one by one, a part without a bone's
+/// parent or posed a float's noise apart would give the FMDL merge, which compares exactly,
+/// a conflict. The result is one part under the first part's path, source, material file and
+/// textures, its findings naming the first part's model and reported when the first part's
+/// owner is `package`, noted `fmdl_merged` as the FMDL merge notes it. Its skeleton follows
+/// `convert_part`'s rule, the member side being what `merged_skeleton` makes of the parts'
+/// own `.skl`s. The group's parse, merge and conversion are charged to the budget at the
+/// parts' total size while they live.
+fn grouped_parts(
+    mut group: Vec<PendingModel>,
+    package: ModelPackage,
+    ctx: &CompileContext,
+    findings: &mut Vec<Finding>,
+) -> Result<Vec<Part>, TaskFailure> {
+    if group.len() == 1 {
+        let PendingModel {
+            mut part,
+            model,
+            mtl,
+            owner,
+        } = group.pop().expect("the group holds one part");
+        convert_part(
+            &mut part,
+            &model,
+            Some(mtl.as_slice()),
+            owner,
+            package,
+            ctx,
+            findings,
+        )?;
+        return parts_of(part, &model, false, package, ctx, findings);
+    }
+    let member = shared_skeleton(group.iter_mut().map(|pending| pending.part.skeleton.take()))?;
+    let charge: usize = group.iter().map(|pending| pending.part.bytes.len()).sum();
+    let mut reported = Vec::new();
+    let converted = {
+        // The parts' parses, their merge and the merged model's conversion, charged at the
+        // parts' total size, an estimate of each form, while they live.
+        let _group_charge = ctx.budget.charge(charge);
+        let mut models = Vec::with_capacity(group.len());
+        let mut sets = Vec::with_capacity(group.len());
+        for pending in &group {
+            let bundle = pre_fox_bundle(&pending.part.bytes, &pending.mtl)
+                .map_err(|error| failed(&pending.model, error))?;
+            let NativeModelBundle::PreFox { model, mtl } = bundle else {
+                unreachable!("`pre_fox_bundle` reads a `.model` and its `.mtl`")
+            };
+            models.push(model);
+            sets.push(mtl);
+        }
+        let pairs: Vec<(&PreFoxModel, &MaterialSet)> = models.iter().zip(&sets).collect();
+        let (model, mtl) = pes_model::ops::merge::merge(&pairs)?;
+        fox_model(
+            &group[0].model,
+            NativeModelBundle::PreFox { model, mtl },
+            ctx,
+            &mut reported,
+            ConvertedMaterials::Converted,
+        )?
+    };
+    let PendingModel {
+        mut part, owner, ..
+    } = group
+        .into_iter()
+        .next()
+        .expect("the group holds several parts");
+    part.bytes = converted.model;
+    part.skeleton = match (converted.skeleton, member) {
+        (Some(converted), Some(member)) if converted != member => {
+            return Err(skeleton_conflict());
+        }
+        (converted, member) => member.or(converted),
+    };
+    if skeleton_slot(owner, part.name).is_none() {
+        part.skeleton = None;
+    }
+    if owner == package {
+        findings.extend(reported);
+    }
+    note_fmdl_merged(findings, part.name);
+    Ok(vec![part])
 }
 
 /// An FMDL after the hand auto-split, each part written back as an FMDL.
@@ -1705,5 +1931,191 @@ mod tests {
         );
         // The legacy `dummy_kit` holds no token: only its team folder is replaced.
         assert_eq!(pointed("dummy_kit.dds", &["pants_kit2"]), game);
+    }
+
+    use std::path::Path;
+
+    use pes_version::PesVersion;
+    use pipeline::MemoryBudget;
+
+    use crate::processing::EntryTarget;
+    use crate::templates::Templates;
+
+    /// A run's context for `version`, with nothing installed and no memory limit.
+    fn context(version: PesVersion) -> CompileContext {
+        CompileContext::new(
+            version,
+            1,
+            Templates::embedded(),
+            InstalledPaths::Unknown,
+            EntryTarget::GamePaths {
+                engine: version.engine(),
+            },
+            MemoryBudget::new(usize::MAX),
+            false,
+        )
+    }
+
+    /// The bytes of `name` in `pes_model`'s `tests/fixtures`: real pre-Fox models and
+    /// material sets.
+    fn pre_fox_fixture(name: &str) -> Vec<u8> {
+        std::fs::read(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../libs/pes_model/tests/fixtures")
+                .join(name),
+        )
+        .unwrap()
+    }
+
+    /// A kept `.model` part for the group tests: `name` the output model it becomes, `file`
+    /// its path in the player folder `Players/05 - A`, which also holds the `.mtl` it
+    /// resolved, `textures` its texture home, `bytes` the `.model`, `mtl` the material set.
+    fn pending_part(
+        name: &'static str,
+        file: &str,
+        textures: PartTextures,
+        bytes: Vec<u8>,
+        mtl: Vec<u8>,
+    ) -> PendingModel {
+        PendingModel {
+            part: Part {
+                name,
+                path: ScopePath::new(file).unwrap(),
+                source: ScopePath::new("Players/05 - A").unwrap(),
+                references_from: ScopePath::new("Players/05 - A/materials.mtl").unwrap(),
+                bytes,
+                skeleton: None,
+                textures,
+            },
+            model: file.to_owned(),
+            mtl,
+            owner: ModelPackage::Face,
+        }
+    }
+
+    /// `konami_card.model`'s bytes, a clean one-bone `.model`, as `pending_part`'s.
+    fn card_pending(file: &str, textures: PartTextures) -> PendingModel {
+        pending_part(
+            "fcl_hair",
+            file,
+            textures,
+            pre_fox_fixture("konami_card.model"),
+            pre_fox_fixture("konami_card_red.mtl"),
+        )
+    }
+
+    #[test]
+    fn pending_parts_of_one_name_group_apart_by_texture_home() {
+        let groups = pending_groups(vec![
+            card_pending("Players/05 - A/faceneck_face.model", PartTextures::Folder),
+            card_pending("Players/05 - A/parts_body.model", PartTextures::Common),
+        ]);
+        assert_eq!(
+            groups.len(),
+            2,
+            "parts of one name whose texture homes differ convert one by one"
+        );
+        // Parts that share every key group together, in `package`'s part order.
+        let groups = pending_groups(vec![
+            card_pending("Players/05 - A/b.model", PartTextures::Folder),
+            card_pending("Players/05 - A/a.model", PartTextures::Folder),
+        ]);
+        assert_eq!(groups.len(), 1);
+        assert_eq!(groups[0].len(), 2);
+        assert_eq!(groups[0][0].part.path.name(), "a.model");
+    }
+
+    #[test]
+    fn a_hand_split_model_part_is_not_kept_for_the_group() {
+        let mtl = Some(ScopePath::new("Players/05 - A/materials.mtl").unwrap());
+        assert!(kept_for_group(&mtl, false));
+        assert!(!kept_for_group(&mtl, true));
+        assert!(!kept_for_group(&None, false));
+    }
+
+    #[test]
+    fn a_group_of_one_gives_the_bytes_a_lone_part_gives() {
+        let ctx = context(PesVersion::Pes21);
+        let mut grouped_findings = Vec::new();
+        let grouped = grouped_parts(
+            vec![card_pending(
+                "Players/05 - A/faceneck_face.model",
+                PartTextures::Folder,
+            )],
+            ModelPackage::Face,
+            &ctx,
+            &mut grouped_findings,
+        )
+        .ok()
+        .expect("a group of one converts");
+        let PendingModel {
+            mut part,
+            model,
+            mtl,
+            owner,
+        } = card_pending("Players/05 - A/faceneck_face.model", PartTextures::Folder);
+        let mut lone_findings = Vec::new();
+        convert_part(
+            &mut part,
+            &model,
+            Some(mtl.as_slice()),
+            owner,
+            ModelPackage::Face,
+            &ctx,
+            &mut lone_findings,
+        )
+        .ok()
+        .expect("the lone part converts");
+        let lone = parts_of(
+            part,
+            &model,
+            false,
+            ModelPackage::Face,
+            &ctx,
+            &mut lone_findings,
+        )
+        .ok()
+        .expect("the lone part gives its parts");
+        assert_eq!(grouped.len(), 1);
+        assert_eq!(lone.len(), 1);
+        assert_eq!(grouped[0].bytes, lone[0].bytes);
+        assert_eq!(grouped[0].skeleton, lone[0].skeleton);
+        assert_eq!(grouped_findings, lone_findings);
+    }
+
+    #[test]
+    fn parts_whose_shared_bone_differs_past_the_merge_tolerance_fail_the_task() {
+        let ctx = context(PesVersion::Pes21);
+        let file =
+            pes_model::format::PreFoxModel::read(&pre_fox_fixture("konami_card.model")).unwrap();
+        let mut moved = PreFoxModel::from_file(&file).unwrap();
+        let bone = moved.bones[0].name.clone();
+        moved.bones[0].matrix[0] += 0.001;
+        let moved = moved.to_file().unwrap().write().unwrap();
+        let Err(failure) = grouped_parts(
+            vec![
+                card_pending("Players/05 - A/a.model", PartTextures::Folder),
+                pending_part(
+                    "fcl_hair",
+                    "Players/05 - A/b.model",
+                    PartTextures::Folder,
+                    moved,
+                    pre_fox_fixture("konami_card_red.mtl"),
+                ),
+            ],
+            ModelPackage::Face,
+            &ctx,
+            &mut Vec::new(),
+        ) else {
+            panic!("the merge of parts whose shared bone differs must fail")
+        };
+        assert_eq!(failure.code, Code::SklMergeConflict);
+        assert!(
+            failure
+                .context
+                .iter()
+                .any(|(key, value)| *key == "bone" && value == &bone),
+            "the conflict names the bone"
+        );
     }
 }
