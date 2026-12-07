@@ -29,6 +29,7 @@ how many commits are not pushed, and what CI made of the pushed head. With
 """
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -131,7 +132,10 @@ def run(mutants: bool) -> int:
         print("HEAD is the gated commit already")
         return status(None)
     if gates_due:
-        gates = subprocess.run(["just", "gates-changed", base], cwd=ROOT)
+        # The file a pipeline names for the mutation wait is not the gates': their script tests
+        # call that wait too, and would free the pipeline's build slot while the gates build.
+        env = {k: v for k, v in os.environ.items() if k != "STUDIO_PIPELINE_WAITING"}
+        gates = subprocess.run(["just", "gates-changed", base], cwd=ROOT, env=env)
         if gates.returncode != 0:
             print(f"the gates failed: {REF} stays at {base[:8]}")
             return gates.returncode

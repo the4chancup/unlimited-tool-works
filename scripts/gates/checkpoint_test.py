@@ -3,6 +3,7 @@ marks gated; `just test` runs them."""
 
 import contextlib
 import io
+import os
 import types
 import unittest
 from unittest import mock
@@ -36,6 +37,8 @@ class Repo:
         self.dirty = ""
         self.moved = []
         self.ran = []
+        # Each run's environment, None where it inherits the checkpoint's.
+        self.envs = {}
         self.output = ""
         self.during = during or {}
         self.codes = codes or {}
@@ -50,7 +53,7 @@ class Repo:
             return ""
         raise AssertionError(f"unexpected git call {args}")
 
-    def run_command(self, command, cwd):
+    def run_command(self, command, cwd, env=None):
         # The mutation run goes around `just`, whose Windows shell flattens its exit code
         # to 1 (`checkpoint.MUTANTS_DIFF`); the gates still go through it.
         if command[:-1] == checkpoint.MUTANTS_DIFF:
@@ -62,6 +65,7 @@ class Repo:
         if command != expected or cwd != checkpoint.ROOT:
             raise AssertionError(f"unexpected run {command} in {cwd}")
         self.ran.append(recipe)
+        self.envs[recipe] = env
         self.during.get(recipe, lambda repo: None)(self)
         return types.SimpleNamespace(returncode=self.codes.get(recipe, 0))
 
@@ -98,6 +102,16 @@ class Run(unittest.TestCase):
         self.assertEqual(len(through), 1, repo.output)
         self.assertNotIn("passed on", through[0])
         self.assertIn("whether the checkpoint passed", through[0])
+
+    def test_the_pipeline_s_waiting_file_reaches_the_mutation_run_and_not_the_gates(self):
+        # The gates' script tests call the mutation wait too: given the name, they would
+        # create the file while the gates still build.
+        repo = Repo()
+        with mock.patch.dict(os.environ, {"STUDIO_PIPELINE_WAITING": "pipeline.waiting", "KEPT": "1"}):
+            self.assertEqual(repo.run(), 0)
+        self.assertNotIn("STUDIO_PIPELINE_WAITING", repo.envs["gates-changed"])
+        self.assertEqual(repo.envs["gates-changed"]["KEPT"], "1")
+        self.assertIsNone(repo.envs["mutants-diff"])
 
     def test_gates_that_fail_leave_the_ref_and_skip_the_mutation_run(self):
         repo = Repo(codes={"gates-changed": 3})

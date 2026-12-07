@@ -59,8 +59,8 @@ One line per piece of work in flight; the items below hold the detail.
   the savefile crate (`savefile`): its first round read a quarter of the crate, so it goes on in module groups
   (`sfA` to `sfG`). The one real defect it found, a placeholder player's imported names left hidden on PES 2019,
   is fixed, merged and checked in PES 2019's Edit mode, which now shows the names (`savefilefix`). All seven groups are
-  ruled and every group's fixes merged with their SWE-2.1 rounds' fixes; owed: the built Help window's look
-  (`S1sfgfix/look`), then `sfG`'s second Neon round `sfG2`. The third part, the Compiler's output
+  ruled and every group's fixes merged with their SWE-2.1 rounds' fixes; the built Help window's look
+  (`S1sfgfix/look`) is done, and `sfG`'s second Neon round `sfG2` is owed. The third part, the Compiler's output
   (`compile-out`), and the fourth, the texture crates (`textures`): their rounds are ruled and their fixes merged
   with their SWE-2.1 rounds' fixes. The fifth, the model crates (`models`): its map and census are done, its six
   Neon rounds ran and all six are ruled: `moF` found a full-body model retargeted wrongly for PES 15, fixed and merged
@@ -72,7 +72,7 @@ One line per piece of work in flight; the items below hold the detail.
   since the evening `pes_model`'s fixes (`mofixb`) are merged with their SWE-2.1 round's (`S1mofixb`),
   `mofixc1` is merged with its round's (`mofixc1/r1`), and the checkpoint after the two first merges (`mcheck`)
   passed. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
-  (`S1waitslot`) running. Questions went to the maintainer on
+  (`S1waitslot`) ruled and fixed. Questions went to the maintainer on
   `sfF`'s squad file onto another team, a side event's bins and a disabled referees export.
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): PES 2018
   imported one on 2026-12-07, its squad showing the file's renamed player. PES 2020 and 2021 are next.
@@ -8780,7 +8780,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         import, wrote the source's edited-player flag under the target's kept name, so a source with it clear hid
         that name on PES 2019; decided (DECISIONS 2026-12-06) that the flag goes with the names. The lead fixed the
         plan's title gap (6 points, as SE-GUI-84)
-        - [~] **sfgfix** `sfG`'s accepted fixes (sfG-1 to sfG-14 but sfG-7 and sfG-12), one slice on SWE-2 Flash
+        - [x] **sfgfix** `sfG`'s accepted fixes (sfG-1 to sfG-14 but sfG-7 and sfG-12), one slice on SWE-2 Flash
           owning the Save editor's files, then its SWE-2.1 subloop: ran 2026-12-06 in `4cc-studio-temp/sk_sfgfix`
           (brief `.tmp/brief_sfgfix.md`, report `.tmp/brief_sfgfix.notes.md` there). Landed first time
           (`ae3f27bba`, merge `cdc881dd3`): ten wrong versions red by `perturb_check.py`; `save_editor` 1,292 + 62,
@@ -8804,8 +8804,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               passed. Its help line corrects one v0.0.2 shipped, so it has a CHANGELOG line under Minor fixes.
               Its one contradiction held (the abilities flag is a `bool`, not an `Option`). Next: the look below,
               then `sfG2`.
-            - [ ] **S1sfgfix/look** the fix slice's help edit (S1sfgfixa-3) ends with a look the lead owes: the
-              built Help window's Appearance and Player pages, captured and read where they stand. `sfgfix`'s own change to `docs/prototypes/help.js` was that file
+            - [x] **S1sfgfix/look** the fix slice's help edit (S1sfgfixa-3) ends with a look the lead owes: the
+              built Help window's Appearance and Player pages, captured and read where they stand. Done
+              2026-12-07 on the release build of `9d4f40906` (`.tmp/look_sfgfix/03_appearance.png`,
+              `04_player_menu.png`): the Player menu's sentence now says Show default body keeps a model's own boots
+              ID instead of promising to show him, and both pages fit the pane. `sfgfix`'s own change to `docs/prototypes/help.js` was that file
             regenerated from the build by `just draft-help` (a `studio` test fails while it differs), the two
             help pages' text and no draft edit; a fix brief names the recipe, never a hand edit of the file
         - [ ] **sfG2** a second Neon round over `sfgfix`'s diff, owed by `sfG`'s reach (a)
@@ -8919,8 +8922,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           Ruled (`.tmp/lead/rulings_models.md`): 7 of 8 accepted, none of reach (a), so `moB`'s loop ends: six tests
           that pass on a wrong version (moB2-1 to moB2-6) and two unreachable index re-checks the spec rules out
           (moB2-8, the twin of `pes_model`'s moD-11); moB2-7, two needless mesh clones, fixed in passing
-          - [ ] **moB2fix** the fixes, one slice on SWE-2 Flash in `fmdl` (brief `.tmp/lead/moB2fix.md`), launched
-            once no in-game run holds this PC's lane; owes no round (a loop's closing fixes)
+          - [~] **moB2fix** the fixes, one slice on SWE-2 Flash in `fmdl`, with `pes_model`'s twins of
+            `permute_vertices` and `nontopological_encoding`; owes no round (a loop's closing fixes). Running since
+            2026-12-07 in `4cc-studio-temp/sk_moB2fix` at `dc1bd65cb` (brief `.tmp/moB2fix.md`, log
+            `.tmp/moB2fix.run.log` there)
       - [~] **moC** `pes_model`'s `format/`, `model/`, `check.rs` (about 245 KB): ruled, 5 of 13 accepted, none of
         reach (a): the loop ends; fixes in `mofixb`
       - [~] **moD** `pes_model`'s `ops/` (about 170 KB): ruled, 6 of 11 accepted, none of reach (a): the loop ends;
@@ -9005,10 +9010,10 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               versions of `.tmp/lead/perturb_mofixc1r1.py` red (`.tmp/mofixc1r1_check.log`); `just bindings`
               passed on the sidekick's tree, the lead's edit being inside a function body. Committed `b70397f23`,
               merged `9d4f40906`
-        - [ ] **mofixc2** the rest: moE-1, moE-2, moE-3, moE-10, moF-2 to moF-5, moF-10 to moF-12, moF-14, moF-15;
-          brief written (`.tmp/lead/mofixc2.md`), launched after `mofixa` (both touch `model_convert`'s FMDL format)
-          and `mofixc1` with its fixes `mofixc1/r1` (both touch `convert.rs`'s neighbourhood) merge, from a worktree at that merge, its HEAD filled into the brief
-          and the two reports (`review_models/.tmp/moE.report.md`, `moF.report.md`) copied in
+        - [~] **mofixc2** the rest: moE-1, moE-2, moE-3, moE-10, moF-2 to moF-5, moF-10 to moF-12, moF-14, moF-15,
+          and `SURV1207`'s surviving mutants (a test for each still alive). Running since 2026-12-07 on SWE-2 Flash
+          in `4cc-studio-temp/sk_mofixc2` at `dc1bd65cb` (brief `.tmp/mofixc2.md`, log `.tmp/mofixc2.run.log`
+          there, the moE and moF reports copied in)
       - [ ] **moF2** the second Neon round over `model_convert`'s core, after `mofixc`
     - [x] **mcheck** the checkpoint after `pes_model`'s and `model_convert`'s first fix slices (`mofixb`,
       `mofixc1`) and `commit.py`'s scan fix: `just pipeline --remote` at `d13a285c` since the evening of
@@ -9016,15 +9021,20 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
       checkpoint and the Linux gates on 2026-12-07 (the log's last lines, exit 0). Its hour of waiting
       on its mutation jobs held a build slot while it built nothing here, which the maintainer ruled it should not
       (DECISIONS 2026-12-07):
-      - [~] **waitslot** a remote or local pipeline leaves `.tmp/pipeline.waiting` once its checkpoint waits on
+      - [x] **waitslot** a remote or local pipeline leaves `.tmp/pipeline.waiting` once its checkpoint waits on
         the driver, and `launchcheck.py` stops counting it (`pipeline.py`, `mutants_diff.py`, their tests;
         `launchcheck.py` and its test in claude-config-share); written by the lead, five wrong versions red
         (`.tmp/lead/perturb_waiting.py`, `perturb_launchcheck_waiting.py`). The script tests pass on Linux
         (`.tmp/waitslot_wsl2.log`; a first run failed 13 HEAD-reading tests because the lead merged during it).
         Committed `800bbfb40`, claude-config-share `be1420e`. Owed:
-        - [~] **S1waitslot** its one SWE-2.1 round over `800bbfb40` and `be1420e` (scripts: no second round):
-          running since 2026-12-07 from `4cc-studio-temp/review_waitslot` (detached at `800bbfb40`; brief
-          `.tmp/lead/s1waitslot.md`, findings `s1waitslot.findings.md`, log `s1waitslot.run.log` there)
+        - [x] **S1waitslot** its one SWE-2.1 round over `800bbfb40` and `be1420e` (scripts: no second round):
+          ran 2026-12-07 (findings `.tmp/lead/s1waitslot.findings.md`). Ruled (`.tmp/lead/rulings_waitslot.md`): 6
+          of 10 accepted, one of reach (a): the checkpoint's gates inherited the file's name, so `driver_test.py`'s
+          own wait tests would have freed the slot while the gates still built. The lead's fixes, owing no round:
+          the gates run without the variable, the wait test checks the file stands during the wait, both sides'
+          tests hold the literal path, the launch check's test reads the pipeline's own folder, a test name and a
+          comment corrected. Five wrong versions red (`.tmp/lead/perturb_s1waitslot.log`); the three script tests
+          pass on Linux (`.tmp/s1waitslot_wsl.log`); claude-config-share `3992c7f`
     - [x] **xcheck** the checkpoint after the pass's fix slices: `just pipeline` at `75bdabcd` (2026-12-06, log
       `.tmp/pipeline_75bdabcd.log`) failed one script test, `mutants_test.py`'s Windows-only scan, since `fbc0d9327`
       (`compile-out`'s fixes) added a `#[cfg(windows)]` test to `deploy.rs` with no entry in that file's tables. The
