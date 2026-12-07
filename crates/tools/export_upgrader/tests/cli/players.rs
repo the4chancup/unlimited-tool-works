@@ -295,6 +295,58 @@ fn a_byte_clash_keeps_the_folder_shared_and_their_own_file() {
     assert!(!sandbox.path("co Full Spring/Boots/k0431").exists());
 }
 
+// EU-PLY-09's shape, the kit-token spellings of one texture in the item
+// folder itself: both reach the output's collision rule.
+#[test]
+fn two_spellings_of_one_kit_texture_in_a_boots_folder_keep_the_lettered_one() {
+    let sandbox = Sandbox::new("ply_token_pair");
+    face(&sandbox, "co Spring/Faces/XXX05 - A");
+    boots(&sandbox, "co Spring/Boots/k0860");
+    sandbox.write("co Spring/Boots/k0860/u0731p2.dds", b"older");
+    sandbox.write("co Spring/Boots/k0860/u0XXXp2.dds", b"newer");
+    sandbox.save_edited("EDIT", pes_version::PesVersion::Pes21, |file| {
+        wears(file, 71405, 860, 0);
+    });
+    sandbox.complete_old("co Spring");
+
+    let run = upgrade(&sandbox, "co Spring", "EDIT");
+    assert_eq!(run.exit_code(), 0, "{}", run.stdout());
+    assert_eq!(
+        fs::read(sandbox.path("co Full Spring/Players/05 - A/kit2.dds")).unwrap(),
+        b"newer"
+    );
+    assert!(
+        run.stdout()
+            .contains("- co Spring: Warning leftover_dropped at Boots/k0860/u0731p2.dds\n"),
+        "{}",
+        run.stdout()
+    );
+}
+
+#[test]
+fn two_numbered_spellings_of_one_kit_texture_are_unmigrated_content() {
+    let sandbox = Sandbox::new("ply_numbered_pair");
+    face(&sandbox, "co Spring/Faces/XXX05 - A");
+    boots(&sandbox, "co Spring/Boots/k0860");
+    sandbox.write("co Spring/Boots/k0860/u0731p2.dds", b"one");
+    sandbox.write("co Spring/Boots/k0860/u0799p2.dds", b"two");
+    sandbox.save_edited("EDIT", pes_version::PesVersion::Pes21, |file| {
+        wears(file, 71405, 860, 0);
+    });
+    sandbox.complete_old("co Spring");
+
+    let run = upgrade(&sandbox, "co Spring", "EDIT");
+    assert_eq!(run.exit_code(), 1, "{}", run.stdout());
+    assert!(
+        run.stdout().contains(
+            "unmigrated_content at Boots/k0860/u0799p2.dds (reason=path_taken, other=Boots/k0860/u0731p2.dds)"
+        ),
+        "{}",
+        run.stdout()
+    );
+    sandbox.assert_nothing_written("co Full Spring", &run.stdout());
+}
+
 // EU-PLY-10, EU-REP-05
 #[test]
 fn second_folders_of_a_slot_and_of_an_id_are_unmigrated() {

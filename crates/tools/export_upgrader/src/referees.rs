@@ -12,9 +12,12 @@
 //!   `ingame_face.toml`, as for a team's player folder;
 //! - a `common/` model no `face.xml` of the folder names is reported and left
 //!   out: a `face.xml` `path` is the only reference that names a model;
-//! - one name in two locations is copied once when the bytes agree and is a
-//!   clash otherwise, as is one texture stem from two locations; a clash
-//!   leaves the folder as it was;
+//! - spellings of one name inside a single location (`face/u0731p1.dds`
+//!   beside `face/u0XXXp1.dds`) are no clash here: each is copied and the
+//!   output's collision rule keeps the one the old compile's rename made
+//!   win; one name in two locations is copied once when the bytes agree
+//!   and is a clash otherwise, as is one texture stem from two locations;
+//!   a clash leaves the folder as it was;
 //! - a folder left as it was keeps its old paths in the planned layout, out
 //!   of the model renames and reference rewrites (`PlayerFolders::untouched`),
 //!   so the run's later findings name the author's files where he will find
@@ -262,6 +265,24 @@ fn flatten(
     }
     let mut copies = Vec::new();
     for members in groups.values() {
+        // Members of one location are the output's collision rule's: each
+        // goes on as its own copy, whatever their bytes, and
+        // `drop_collisions` keeps the one the old compile's rename made
+        // win. The byte compare and `name_taken` are for a name two
+        // locations claim.
+        let origins: BTreeSet<String> = members
+            .iter()
+            .map(|member| vtree::fold_name(member.origin))
+            .collect();
+        if origins.len() < 2 {
+            for member in members {
+                copies.push((
+                    member.input.to_owned(),
+                    format!("Players/{name}/{}", member.target),
+                ));
+            }
+            continue;
+        }
         let (first, others) = members
             .split_first()
             .expect("a group is made with its first member");
@@ -657,6 +678,52 @@ mod tests {
         );
         assert!(differing.copies.is_empty());
         assert_eq!(differing.untouched, pairs(&files.map(|file| (file, file))));
+    }
+
+    #[test]
+    fn two_spellings_of_one_name_in_one_location_are_each_a_copy() {
+        // `u0731p1.dds` and `u0XXXp1.dds` both in `face/`: one location, so
+        // no `name_taken` — each is its own copy and the output's collision
+        // rule keeps the lettered one.
+        let plan = plan(
+            &["Players/a/face/u0731p1.dds", "Players/a/face/u0XXXp1.dds"],
+            &[
+                ("Players/a/face/u0731p1.dds", b"older"),
+                ("Players/a/face/u0XXXp1.dds", b"newer"),
+            ],
+        );
+        assert!(plan.findings.is_empty(), "{:?}", plan.findings);
+        assert!(plan.untouched.is_empty());
+        assert_eq!(
+            plan.copies,
+            pairs(&[
+                ("Players/a/face/u0731p1.dds", "Players/a/u0731p1.dds"),
+                ("Players/a/face/u0XXXp1.dds", "Players/a/u0XXXp1.dds"),
+            ])
+        );
+    }
+
+    #[test]
+    fn two_spellings_of_one_name_in_two_locations_stay_a_clash() {
+        // The same two names, one in `face/` and one in `common/`, different
+        // bytes: two locations still clash as `name_taken`.
+        let files = ["Players/a/common/u0XXXp1.dds", "Players/a/face/u0731p1.dds"];
+        let plan = plan(
+            &files,
+            &[
+                ("Players/a/face/u0731p1.dds", b"mine"),
+                ("Players/a/common/u0XXXp1.dds", b"theirs"),
+            ],
+        );
+        assert_eq!(
+            findings(&plan),
+            [
+                "file Players/a/common/u0XXXp1.dds Keep (reason=name_taken, other=Players/a/face/u0731p1.dds)",
+                "file Players/a/face/u0731p1.dds Keep (reason=name_taken, other=Players/a/common/u0XXXp1.dds)",
+            ]
+        );
+        assert!(plan.copies.is_empty());
+        assert_eq!(plan.untouched, pairs(&files.map(|file| (file, file))));
     }
 
     #[test]

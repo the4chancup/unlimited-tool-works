@@ -29,8 +29,8 @@ pub(crate) const OUTPUT: ExportId = ExportId(2);
 pub(crate) enum Code {
     /// The input holds nothing an old export holds; nothing is written.
     NoOldExport,
-    /// A `refs` export without a `refs.txt` holds no roster to migrate:
-    /// nothing is written (step 9).
+    /// A `refs` export without a `refs.txt` or `refs list.txt` holds no
+    /// roster to migrate: nothing is written (step 9).
     RefsTxtMissing,
     /// The archive does not open or its listing is refused (the compiler's
     /// code); nothing is written (`path`, `error`).
@@ -335,8 +335,8 @@ pub(crate) enum UnmigratedReason {
     /// (`face/face/`): the fold would re-create the layout the compiler
     /// refuses.
     NestedLayout,
-    /// A referee export's `refs.txt` is not UTF-8: no `players.txt` can
-    /// be written.
+    /// A referee export's `refs.txt` or `refs list.txt` is not UTF-8: no
+    /// `players.txt` can be written.
     RosterNotUtf8,
     /// A second Note-named file sits at the export's root (`other` the
     /// kept Note's path).
@@ -421,9 +421,9 @@ impl UnmigratedReason {
 /// `logo_missing`), or where the Compiler's `when` names what only a compile sees
 /// (`portrait_missing`'s installed portraits). Every row's `effect` is the upgrade's.
 /// The issue severities are the Compiler's catalog's, each run-dependent
-/// row taken as for a compile that deploys with pass-through and the strict
-/// file-type check on (the output's check runs with it), and an E/F row as an
-/// Error (`spec/export_upgrader.md` "Message catalog").
+/// row taken as the output's own check resolves it — pass-through off, the
+/// strict file-type check on — and an E/F row as an Error
+/// (`spec/export_upgrader.md` "Message catalog").
 const CATALOG: &[(&str, Severity, &str, &str)] = &[
     // The tool's own codes.
     (

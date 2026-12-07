@@ -298,7 +298,9 @@ fn a_team_no_list_holds_upgrades_and_the_save_s_own_id_decides() {
         // holds /co/ at 750 alone, /hist/ at 760 alone.
         file.team_mut(714).unwrap().name = "/old/".to_owned();
         file.team_mut(750).unwrap().name = "/co/".to_owned();
-        file.team_mut(760).unwrap().name = "/hist/".to_owned();
+        // /hist/'s name carries a colour code, as real saves' do:
+        // `display_name` strips it before the team name is read.
+        file.team_mut(760).unwrap().name = "\x11cff0000ff/hist/\x11d".to_owned();
         file.player_mut(76005).unwrap().name = "Ann".to_owned();
         file.player_mut(75005).unwrap().name = "Bob".to_owned();
         // The two teams' worn custom IDs, or `custom_model_missing` is

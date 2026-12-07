@@ -151,7 +151,7 @@ pub(crate) fn source_name(path: &Path) -> String {
 }
 
 /// The folder or file name at the end of `path`; the caller's resolved path
-/// always has one (`resolve_input` in `upgrade.rs`).
+/// always has one (`resolve_input` in `upgrade/mod.rs`).
 fn file_name(path: &Path) -> String {
     path.file_name()
         .expect("the resolved path always has a file name")
