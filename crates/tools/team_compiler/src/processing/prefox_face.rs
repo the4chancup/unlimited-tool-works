@@ -23,7 +23,7 @@ use std::iter;
 
 use aesthetics_export::{
     FileDescriptor, FileKind, KitToken, ModelFormat, ModelSuffix, common_link_target, kit_token,
-    variant_stem,
+    model_suffix, variant_stem,
 };
 use pes_model::format::mtl::{Address, Filter, MaterialEntry, MaterialSet, Sampler};
 use pes_model::ops::paths::rewrite_texture_paths;
@@ -40,8 +40,8 @@ use super::{CompileContext, Finding, TaskFailure, TaskFiles, take};
 use crate::deep::{named_on_folder, relative};
 use crate::face_diff;
 use crate::face_xml::{
-    WrittenChild, XmlEntry, face_xml, packed_model_name, ratio, suffix, user_face_xml,
-    version_type, xml_path,
+    WrittenChild, XmlEntry, face_xml, packed_model_name, ratio, user_face_xml, version_type,
+    xml_path,
 };
 use crate::kit_variants::{fallback, member_kit, packed_fallback_stem, representative};
 use crate::messages::Code;
@@ -987,14 +987,7 @@ fn face_contents(
                     "the face task's files include every `.mtl` a member's model is paired \
                      with, a Common one too (`TaskKind::files`)",
                 );
-                let bytes = model_for_pre_fox(
-                    &model_name,
-                    source,
-                    mtl,
-                    ctx,
-                    findings,
-                    ConvertedMaterials::Converted,
-                )?;
+                let bytes = model_for_pre_fox(&model_name, source, mtl, ctx, findings)?;
                 (bytes, None)
             }
             FaceSource::Converted(PreFoxConversion {
@@ -1249,7 +1242,7 @@ fn refkit_body(
     let own_boots = combines(ModelPackage::Boots)
         || own
             .iter()
-            .any(|(_, name)| suffix(file_stem(name)) == Some(ModelSuffix::Boots));
+            .any(|(_, name)| model_suffix(file_stem(name)) == Some(ModelSuffix::Boots));
     let own_gloves = combines(ModelPackage::Gloves)
         || own
             .iter()

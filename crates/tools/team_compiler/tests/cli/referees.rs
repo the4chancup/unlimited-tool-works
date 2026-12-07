@@ -1391,8 +1391,8 @@ fn test_mode_writes_a_referee_folder_s_processed_files_once() {
     assert_eq!(
         written,
         [
-            "refs Cup/Players/Ref A/boots.fmdl",
-            "refs Cup/Players/Ref A/boots.skl",
+            "refs Cup/Players/Ref A/boots/boots.fmdl",
+            "refs Cup/Players/Ref A/boots/boots.skl",
             "refs Cup/Players/Ref A/face_diff.bin",
             "refs Cup/Players/Ref A/face_high.fmdl",
             "refs Cup/Players/Ref A/skin.ftex",

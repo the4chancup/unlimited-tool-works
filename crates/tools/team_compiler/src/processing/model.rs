@@ -743,11 +743,10 @@ struct SplitFmdl {
 fn split_fmdl(bytes: &[u8]) -> anyhow::Result<SplitFmdl> {
     let model = Model::from_file(&FmdlFile::read(bytes)?)?;
     // Imported without the paired `.skl`: measured, the round trip then keeps the FMDL's own
-    // bone table, which is what the split keeps. The
-    // import's and the export's findings, `model_convert`'s loss codes, are left unreported
-    // on purpose: cross-format conversion, a later step, maps those codes for every converted
-    // model, and on the measured model the round trip reported only the dropped bone-matrix
-    // block, which no community FMDL carries.
+    // bone table, which is what the split keeps. The import's and the export's loss findings
+    // are dropped unreported: the round trip stays in one engine's format, so no
+    // `conversion::convert` runs whose `reported` maps `model_convert`'s codes, and the only
+    // one measured was the dropped bone-matrix block, which no community FMDL carries.
     let ir = fmdl_to_ir(&model, None)?.model;
     let split = split_by_skeleton_group(&ir);
     // The export's own `.skl`, for bones the game's template lacks, is not packed: the body
@@ -832,9 +831,9 @@ fn point_texture(
 }
 
 /// `directory` with its team's folder segment replaced by `team_segment` (`/714/`): `000`,
-/// which the compiler's own template models name the team by (a member's `000` below the
-/// Fox common directory is `fmdl_common_path_invalid` before this runs, so the replacement
-/// serves the templates alone), or `team_folder` in any letter case, the
+/// the spelling the game's own models name the team by, which a member's FMDL can carry
+/// (the deep pass refuses a `000` below the game's Fox common directory alone,
+/// `fmdl_common_path_invalid`), or `team_folder` in any letter case, the
 /// Studio spelling. Any other segment stays as it is: a member never writes a directory
 /// the path table holds, so none is refused.
 fn team_directory(directory: &str, team_segment: &str) -> String {
