@@ -290,9 +290,20 @@ class CommentRefsTest(unittest.TestCase):
         self.assertEqual([(line, kind) for line, kind, _ in hits], [(1, "plan")])
 
     def test_a_comment_naming_a_legacy_tool_is_listed_under_crates(self):
-        text = "// the fold table the tools called `missingBones`\n"
-        self.assertEqual(
-            self.kinds("crates/libs/model_convert/src/lib.rs", text), ["legacy"])
+        for text in (
+            "// the fold table the tools called `missingBones`\n",
+            "// as 4ccEditor writes it\n",
+            "// `menu_lists.cpp` lines 70-81\n",
+            "// the folder find_mtl_file searched\n",
+            "// Blue's stock lists\n",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(
+                    self.kinds("crates/libs/model_convert/src/lib.rs", text), ["legacy"])
+
+    def test_a_crate_manifest_comment_is_read_too(self):
+        text = "# the tools' missingBones table\n"
+        self.assertEqual(self.kinds("crates/libs/model_convert/Cargo.toml", text), ["legacy"])
 
     def test_the_same_comment_outside_crates_passes(self):
         self.assertEqual(self.kinds("scripts/x.py", "# missingBones folds it"), [])
@@ -302,13 +313,18 @@ class CommentRefsTest(unittest.TestCase):
         path = "crates/libs/pes_savefile/src/interchange/legacy_golden.rs"
         self.assertEqual(self.kinds(path, "// exported by 4ccEditor\n"), [])
 
+    def test_a_parity_file_is_read_for_the_other_kinds(self):
+        path = "crates/libs/pes_savefile/src/interchange/legacy_golden.rs"
+        self.assertEqual(self.kinds(path, "// the core plan\n"), ["plan"])
+
     def test_a_docstring_naming_it_passes(self):
         text = '"""Reads the missingBones table."""\n'
         self.assertEqual(hits_in("crates/x/tool.py", text), [])
 
     def test_a_comment_holding_red_passes(self):
-        text = "// the Red system's manlet bonus\n"
-        self.assertEqual(self.kinds("crates/libs/aatf/src/lib.rs", text), [])
+        for text in ("// the Red system's manlet bonus\n", "// the red's weight\n"):
+            with self.subTest(text=text):
+                self.assertEqual(self.kinds("crates/libs/aatf/src/lib.rs", text), [])
 
     def test_a_longer_word_is_not_a_hit(self):
         text = "// missingBonesX folds it\n"
