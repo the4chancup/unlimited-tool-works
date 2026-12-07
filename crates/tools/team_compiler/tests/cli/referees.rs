@@ -494,9 +494,7 @@ fn on_pes_17_a_refs_export_s_refkit_texture_replaces_the_template_s_beside_its_o
             "Info fmdl_weights_not_normalized [Keep] at Players/Ref A (file=boots.fmdl, count=1662)",
             "Info fmdl_weights_not_normalized [Keep] at Players/Ref A (file=face_high.fmdl, count=1662)",
             "Info export_identified [Keep] (team=referees)",
-            "Info native_field_dropped [Keep] at Players/Ref A (model=boots.fmdl, field=bone_matrices)",
             "Warning mesh_flags_dropped [Keep] at Players/Ref A (model=boots.fmdl, material=1, field=no_shadow_cast)",
-            "Info native_field_dropped [Keep] at Players/Ref A (model=face_high.fmdl, field=bone_matrices)",
             "Warning mesh_flags_dropped [Keep] at Players/Ref A (model=face_high.fmdl, material=1, field=no_shadow_cast)",
         ],
         "no duplicate_path, no common_file_disallowed: {lines:#?}"
@@ -1865,9 +1863,7 @@ fn a_refs_export_s_kits_define_no_kit_number_to_complete_a_referee_s_texture_set
             "Info export_identified [Keep] (team=referees)",
             "Warning file_not_used [Keep] (file=Kits/p1)",
             "Warning file_not_used [Keep] (file=Kits/p2)",
-            "Info native_field_dropped [Keep] at Players/Ref A (model=boots.fmdl, field=bone_matrices)",
             "Warning mesh_flags_dropped [Keep] at Players/Ref A (model=boots.fmdl, material=1, field=no_shadow_cast)",
-            "Info native_field_dropped [Keep] at Players/Ref A (model=face_high.fmdl, field=bone_matrices)",
             "Warning mesh_flags_dropped [Keep] at Players/Ref A (model=face_high.fmdl, material=1, field=no_shadow_cast)",
         ],
         "{lines:#?}"

@@ -185,13 +185,12 @@ pub fn needs_conversion(bundle: &NativeModelBundle, target: PesVersion) -> bool 
                     return true;
                 };
                 // The source pose is the inline inverse bind matrix, inverted; a singular
-                // one counts as needing conversion.
-                let Some(delta) = Affine(bone.matrix)
-                    .inverse()
-                    .and_then(|source| bone_delta(&source, &table_bone.matrix))
-                else {
+                // one counts as needing conversion. The delta is `table · bind` — the
+                // pose's own inverse is the stored matrix — so one inversion serves both.
+                if Affine(bone.matrix).inverse().is_none() {
                     return true;
-                };
+                }
+                let delta = table_bone.matrix.multiply(&Affine(bone.matrix));
                 deltas[index] = Some(delta);
             }
             blends_differing_deltas(
@@ -750,16 +749,14 @@ mod tests {
             convert(NativeModelBundle::Fox { model, skl }, PesVersion::Pes16).expect("convert");
         // The game's dummy normal and specular maps the FMDL names stand for no map, so
         // leaving them out of the `.mtl` loses nothing (no `material_texture_unused`).
+        // The file's `bone_matrices` block is empty, so it is no finding.
         assert_eq!(
             codes(&converted.findings),
-            vec![
-                ("native_field_dropped", Subject::Model, "bone_matrices"),
-                (
-                    "native_field_dropped",
-                    Subject::Material(0),
-                    "no_shadow_cast"
-                ),
-            ]
+            vec![(
+                "native_field_dropped",
+                Subject::Material(0),
+                "no_shadow_cast"
+            )]
         );
         let NativeModelBundle::PreFox { model, mtl } = converted.bundle else {
             panic!("expected a pre-Fox bundle");

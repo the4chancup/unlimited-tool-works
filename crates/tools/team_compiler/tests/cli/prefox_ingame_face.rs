@@ -227,7 +227,6 @@ fn under_ingame_face_a_subfolder_s_texture_link_comes_before_the_root_s_texture_
             "Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=jessie/boots.fmdl, count=1662)",
             CLEAN[0],
             CLEAN[1],
-            "Info native_field_dropped [Keep] at Players/05 - A (model=jessie/boots.fmdl, field=bone_matrices)",
             "Warning mesh_flags_dropped [Keep] at Players/05 - A (model=jessie/boots.fmdl, material=1, field=no_shadow_cast)",
         ],
     );
@@ -854,9 +853,6 @@ fn under_ingame_face_fmdl_parts_are_converted_into_the_player_s_own_boots_and_gl
             CLEAN[0].to_owned(),
             CLEAN[1].to_owned(),
             format!(
-                "Info native_field_dropped [Keep] {folder} (model=boots.fmdl, field=bone_matrices)"
-            ),
-            format!(
                 "Info native_field_dropped [Keep] {folder} (model=boots.fmdl, bone=8, field=skl_parent)"
             ),
             format!(
@@ -864,9 +860,6 @@ fn under_ingame_face_fmdl_parts_are_converted_into_the_player_s_own_boots_and_gl
             ),
             format!(
                 "Warning mesh_flags_dropped [Keep] {folder} (model=boots.fmdl, material=1, field=no_shadow_cast)"
-            ),
-            format!(
-                "Info native_field_dropped [Keep] {folder} (model=glove_r.fmdl, field=bone_matrices)"
             ),
         ],
         "{lines:#?}"

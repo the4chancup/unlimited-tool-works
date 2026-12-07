@@ -62,7 +62,7 @@ pub fn convert_hand_split(
     ];
     let mut out: [Option<NativeModelBundle>; 3] = [None, None, None];
     let mut existed = false;
-    let mut kept = 0;
+    let mut any_kept = false;
     for (part, slot) in parts.into_iter().zip(out.iter_mut()) {
         let Some(part) = part else {
             continue;
@@ -91,14 +91,14 @@ pub fn convert_hand_split(
                     &bone_names,
                     &source,
                 ));
-                kept += 1;
+                any_kept = true;
                 *slot = Some(bundle);
             }
             Err(ConvertError::EveryMeshHidden) => {}
             Err(error) => return Err(error),
         }
     }
-    if existed && kept == 0 {
+    if existed && !any_kept {
         return Err(ConvertError::EveryMeshHidden);
     }
     // Each part reports its own `skeleton_retargeted`, but the caller reads the run's
@@ -771,5 +771,77 @@ mod tests {
             .map(|finding| finding.detail.as_str())
             .collect();
         assert_eq!(retargeted, ["3"]);
+    }
+
+    /// `test_bones` mirrored to the right arm: the same four bones `_r`, the finger
+    /// bone at `hand_r`'s pose.
+    fn test_bones_r(version: PesVersion) -> Vec<Bone> {
+        let tables = skeletons(version);
+        [
+            ("sk_upperarm_r", &tables.body),
+            ("sk_forearm_r", &tables.body),
+            ("sk_hand_r", &tables.body),
+            ("skh_index_mcp_r", &tables.hand_r),
+        ]
+        .into_iter()
+        .map(|(name, table)| Bone {
+            name: name.to_owned(),
+            parent: None,
+            matrix: pose_of(table, name),
+            global_position: None,
+            local_position: None,
+            bounding_box: None,
+        })
+        .collect()
+    }
+
+    /// The split model on the right arm: `split_mesh`'s weights land on the `_r`
+    /// bones, so the split makes a `glove_r` with meshes — the part the right
+    /// glove's `!meshes.is_empty()` filter must keep.
+    #[test]
+    fn a_right_glove_with_meshes_is_kept() {
+        premise();
+        let ir = model(
+            test_bones_r(PesVersion::Pes15),
+            vec![split_mesh(0)],
+            vec![material("body_mat")],
+            SourceFormat::PreFox,
+        );
+        let exported = ir_to_model(&ir).unwrap();
+        let bundle = NativeModelBundle::PreFox {
+            model: exported.model,
+            mtl: exported.mtl,
+        };
+        let split = convert_hand_split(bundle, PesVersion::Pes15).unwrap();
+        assert!(split.body.is_some());
+        assert!(
+            split.glove_r.is_some(),
+            "the right glove's meshes must not be filtered out"
+        );
+        assert!(split.glove_l.is_none());
+    }
+
+    /// A cross-engine split keeps the import's own findings: the `.mtl`'s `Skin`
+    /// shader makes the import report `material_family_approximated`, and a
+    /// PreFox source converted for a Fox target must not drop it.
+    #[test]
+    fn a_cross_engine_split_keeps_the_import_findings() {
+        premise();
+        let ir = authored(SourceFormat::PreFox);
+        let mut exported = ir_to_model(&ir).unwrap();
+        exported.mtl.materials[0].shader = "Skin".to_owned();
+        let bundle = NativeModelBundle::PreFox {
+            model: exported.model,
+            mtl: exported.mtl,
+        };
+        let split = convert_hand_split(bundle, PesVersion::Pes18).unwrap();
+        assert!(
+            split
+                .findings
+                .iter()
+                .any(|finding| finding.code == "material_family_approximated"),
+            "{:?}",
+            split.findings
+        );
     }
 }
