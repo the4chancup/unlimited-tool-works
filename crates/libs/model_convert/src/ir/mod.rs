@@ -60,7 +60,7 @@ pub struct Bone {
     /// FMDL-specific: the bone's model-space position. `None` on other formats; an exporter
     /// without it derives it from `matrix`.
     pub global_position: Option<[f32; 4]>,
-    /// FMDL-specific: `global_position` minus the parent's (equal to it on roots); an
+    /// FMDL-specific: `global_position` minus the parent's (`[0, 0, 0, 1]` on roots); an
     /// exporter without it derives both from `matrix` and `parent`.
     pub local_position: Option<[f32; 4]>,
     /// FMDL-specific per-bone bounds; `None` on other formats.
@@ -161,14 +161,16 @@ pub struct BoundingBox {
     pub max: [f32; 4],
 }
 
-/// Whether any mesh weights a vertex positively on `bones[bone]` (a positive weight on a
-/// slot whose group entry is the bone).
-pub(crate) fn bone_is_weighted(ir: &CanonicalModel, bone: usize) -> bool {
+/// Whether any mesh weights a vertex on `bones[bone]` at `min_weight` or more (a slot
+/// whose group entry is the bone). `min_weight` of `0.0` counts any positive weight.
+pub(crate) fn bone_is_weighted(ir: &CanonicalModel, bone: usize, min_weight: f32) -> bool {
     ir.meshes.iter().any(
         |mesh| match (&mesh.vertices.bone_indices, &mesh.vertices.bone_weights) {
             (Some(indices), Some(weights)) => indices.iter().zip(weights).any(|(row, ws)| {
                 row.iter().enumerate().any(|(slot, &entry)| {
-                    ws[slot] > 0.0 && mesh.bone_group.get(usize::from(entry)) == Some(&bone)
+                    ws[slot] > 0.0
+                        && ws[slot] >= min_weight
+                        && mesh.bone_group.get(usize::from(entry)) == Some(&bone)
                 })
             }),
             _ => false,
@@ -233,9 +235,17 @@ pub(crate) fn rebuild_bone_list(bones: &mut Vec<Bone>, keep: &[bool]) -> Vec<Opt
             }
             parent = bones[index].parent;
         }
+        // A bone that changed parent loses its parent-relative `local_position`;
+        // one that kept it stays valid.
+        let local_position = if parent == bone.parent {
+            bone.local_position
+        } else {
+            None
+        };
         rebuilt.push(Bone {
             parent: parent
                 .map(|index| old_to_new[index].expect("a kept parent precedes its child")),
+            local_position,
             ..bone.clone()
         });
     }

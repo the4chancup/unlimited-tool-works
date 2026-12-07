@@ -88,17 +88,10 @@ fn the_tracer_s_fox_models_compile_for_pes_17_as_model_files_with_their_material
             "egg Midcup Tracer: Info fmdl_weights_not_normalized [Keep] {folder} (file=glove_l.fmdl, count=2)"
         ),
         "egg Midcup Tracer: Info export_identified [Keep] (team=/egg/, id=792)".to_owned(),
-        // What each conversion drops: the FMDL's redundant bone-matrix block, the hair's
-        // `.skl` parents the FMDL's win over, and the `shirt` mesh's no-shadow flag, which a
-        // `.mtl` cannot express.
-        format!(
-            "egg Midcup Tracer: Info native_field_dropped [Keep] {folder} (model=boots.fmdl, field=bone_matrices)"
-        ),
+        // What each conversion drops: the hair's `.skl` parents the FMDL's win over, and
+        // the `shirt` mesh's no-shadow flag, which a `.mtl` cannot express.
         format!(
             "egg Midcup Tracer: Warning mesh_flags_dropped [Keep] {folder} (model=boots.fmdl, material=1, field=no_shadow_cast)"
-        ),
-        format!(
-            "egg Midcup Tracer: Info native_field_dropped [Keep] {folder} (model=fcl_hair.fmdl, field=bone_matrices)"
         ),
         format!(
             "egg Midcup Tracer: Info native_field_dropped [Keep] {folder} (model=fcl_hair.fmdl, bone=8, field=skl_parent)"
@@ -108,12 +101,6 @@ fn the_tracer_s_fox_models_compile_for_pes_17_as_model_files_with_their_material
         ),
         format!(
             "egg Midcup Tracer: Warning mesh_flags_dropped [Keep] {folder} (model=fcl_hair.fmdl, material=1, field=no_shadow_cast)"
-        ),
-        format!(
-            "egg Midcup Tracer: Info native_field_dropped [Keep] {folder} (model=glove_l.fmdl, field=bone_matrices)"
-        ),
-        format!(
-            "egg Midcup Tracer: Info native_field_dropped [Keep] {folder} (model=glove_r.fmdl, field=bone_matrices)"
         ),
         // No model is typed `face_neck`: the hair and the boots are `parts`.
         format!("egg Midcup Tracer: Info xml_face_neck_added [Keep] {folder} ()"),
@@ -271,15 +258,9 @@ fn a_fox_model_re_bound_to_pes_15_s_skeleton_is_reported_naming_it() {
             "Info export_identified [Keep] (team=/egg/, id=792)".to_owned(),
             // Each model's losses in the order the conversion reports them, the re-binding
             // between the import's and the `.model` export's.
-            format!(
-                "Info native_field_dropped [Keep] {folder} (model=boots.fmdl, field=bone_matrices)"
-            ),
             format!("Info skeleton_retargeted [Keep] {folder} (model=boots.fmdl, bones=7)"),
             format!(
                 "Warning mesh_flags_dropped [Keep] {folder} (model=boots.fmdl, material=1, field=no_shadow_cast)"
-            ),
-            format!(
-                "Info native_field_dropped [Keep] {folder} (model=fcl_hair.fmdl, field=bone_matrices)"
             ),
             format!(
                 "Info native_field_dropped [Keep] {folder} (model=fcl_hair.fmdl, bone=8, field=skl_parent)"
@@ -290,12 +271,6 @@ fn a_fox_model_re_bound_to_pes_15_s_skeleton_is_reported_naming_it() {
             format!("Info skeleton_retargeted [Keep] {folder} (model=fcl_hair.fmdl, bones=7)"),
             format!(
                 "Warning mesh_flags_dropped [Keep] {folder} (model=fcl_hair.fmdl, material=1, field=no_shadow_cast)"
-            ),
-            format!(
-                "Info native_field_dropped [Keep] {folder} (model=glove_l.fmdl, field=bone_matrices)"
-            ),
-            format!(
-                "Info native_field_dropped [Keep] {folder} (model=glove_r.fmdl, field=bone_matrices)"
             ),
             format!("Info xml_face_neck_added [Keep] {folder} ()"),
         ]
@@ -1332,7 +1307,6 @@ fn a_member_s_fmdl_posed_off_the_target_s_skeleton_is_moved_onto_it_and_one_pose
             weights,
             CLEAN[0],
             CLEAN[1],
-            "Info native_field_dropped [Keep] at Players/05 - A (model=boots.fmdl, field=bone_matrices)",
             // The game's skeleton parents two of the boots' bones otherwise than the FMDL.
             "Info native_field_dropped [Keep] at Players/05 - A (model=boots.fmdl, bone=2, field=skl_parent)",
             "Info native_field_dropped [Keep] at Players/05 - A (model=boots.fmdl, bone=12, field=skl_parent)",

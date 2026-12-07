@@ -75,64 +75,14 @@ pub fn ir_to_model(ir: &CanonicalModel) -> Result<ExportedPreFox, ConvertError> 
     // Whether each material, by index, hides its meshes.
     let mut hidden = vec![false; ir.materials.len()];
     for (index, (material, resolved)) in ir.materials.iter().zip(&resolved).enumerate() {
-        for role in &resolved.unused_roles {
-            findings.push(Finding {
-                code: "material_texture_unused",
-                subject: Subject::Material(index),
-                detail: format!("{role:?}"),
-            });
-        }
-        for name in &resolved.defaulted_samplers {
-            findings.push(Finding {
-                code: "sampler_settings_defaulted",
-                subject: Subject::Material(index),
-                detail: name.clone(),
-            });
-        }
-        // The resolver carries nothing of the `fox` table: every native
-        // sampler or parameter it held is a loss worth reporting, except the game's
-        // dummy maps, which stand for "no map" and so lose nothing here.
+        // The `.mtl` schema has no home for the shadow flags' two Fox-only
+        // bits. The no-shadow bit is a finding, and the invisible bit leaves
+        // the material's meshes out — computed first, since a hidden
+        // material's meshes are left out and file none of its findings (the
+        // mesh loop's rule, applied here where the flag is read).
+        let mut hidden_material = false;
+        let mut no_shadow_cast = false;
         if let Some(fox) = &material.fox {
-            for (name, texture) in &fox.textures {
-                let texture = &ir.textures[*texture];
-                let dummy =
-                    super::super::fmdl::is_game_dummy(&texture.directory, &texture.file_name);
-                if !dummy
-                    && !resolved
-                        .samplers
-                        .iter()
-                        .any(|(sampler, _, _)| sampler == name)
-                {
-                    findings.push(Finding {
-                        code: "material_texture_unused",
-                        subject: Subject::Material(index),
-                        detail: name.clone(),
-                    });
-                }
-            }
-            for (name, value) in &fox.parameters {
-                // Equal to the family's Fox default: converting the emitted
-                // `.mtl` back to FMDL regenerates it verbatim — no loss.
-                let regenerated = to_fox::defaults(material.family)
-                    .parameters
-                    .iter()
-                    .any(|(default_name, default)| default_name == name && default == value);
-                if !regenerated
-                    && !resolved
-                        .parameters
-                        .iter()
-                        .any(|(parameter, _)| parameter == name)
-                {
-                    findings.push(Finding {
-                        code: "material_parameter_dropped",
-                        subject: Subject::Material(index),
-                        detail: name.clone(),
-                    });
-                }
-            }
-            // The `.mtl` schema has no home for the shadow flags' two
-            // Fox-only bits. The no-shadow bit is a finding, and the invisible
-            // bit leaves the material's meshes out.
             let mut shadow_flags = fox.shadow_flags;
             if let Some(cast_shadow) = fox.cast_shadow {
                 shadow_flags = if cast_shadow {
@@ -148,14 +98,74 @@ pub fn ir_to_model(ir: &CanonicalModel) -> Result<ExportedPreFox, ConvertError> 
                     shadow_flags & !to_fox::INVISIBLE_BIT
                 };
             }
-            if shadow_flags & to_fox::NO_SHADOW_CAST_BIT != 0 {
+            hidden_material = shadow_flags & to_fox::INVISIBLE_BIT != 0;
+            no_shadow_cast = shadow_flags & to_fox::NO_SHADOW_CAST_BIT != 0;
+        }
+        hidden[index] = hidden_material;
+        if !hidden_material {
+            for role in &resolved.unused_roles {
                 findings.push(Finding {
-                    code: "native_field_dropped",
+                    code: "material_texture_unused",
                     subject: Subject::Material(index),
-                    detail: "no_shadow_cast".to_string(),
+                    detail: format!("{role:?}"),
                 });
             }
-            hidden[index] = shadow_flags & to_fox::INVISIBLE_BIT != 0;
+            for name in &resolved.defaulted_samplers {
+                findings.push(Finding {
+                    code: "sampler_settings_defaulted",
+                    subject: Subject::Material(index),
+                    detail: name.clone(),
+                });
+            }
+            // The resolver carries nothing of the `fox` table: every native
+            // sampler or parameter it held is a loss worth reporting, except the game's
+            // dummy maps, which stand for "no map" and so lose nothing here.
+            if let Some(fox) = &material.fox {
+                for (name, texture) in &fox.textures {
+                    let texture = &ir.textures[*texture];
+                    let dummy =
+                        super::super::fmdl::is_game_dummy(&texture.directory, &texture.file_name);
+                    if !dummy
+                        && !resolved
+                            .samplers
+                            .iter()
+                            .any(|(sampler, _, _)| sampler == name)
+                    {
+                        findings.push(Finding {
+                            code: "material_texture_unused",
+                            subject: Subject::Material(index),
+                            detail: name.clone(),
+                        });
+                    }
+                }
+                for (name, value) in &fox.parameters {
+                    // Equal to the family's Fox default: converting the emitted
+                    // `.mtl` back to FMDL regenerates it verbatim — no loss.
+                    let regenerated = to_fox::defaults(material.family)
+                        .parameters
+                        .iter()
+                        .any(|(default_name, default)| default_name == name && default == value);
+                    if !regenerated
+                        && !resolved
+                            .parameters
+                            .iter()
+                            .any(|(parameter, _)| parameter == name)
+                    {
+                        findings.push(Finding {
+                            code: "material_parameter_dropped",
+                            subject: Subject::Material(index),
+                            detail: name.clone(),
+                        });
+                    }
+                }
+                if no_shadow_cast {
+                    findings.push(Finding {
+                        code: "native_field_dropped",
+                        subject: Subject::Material(index),
+                        detail: "no_shadow_cast".to_string(),
+                    });
+                }
+            }
         }
         mtl_text(&material.name)?;
         let mut entries = Vec::new();

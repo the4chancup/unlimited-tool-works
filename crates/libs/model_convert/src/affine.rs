@@ -76,12 +76,17 @@ impl Affine {
             return None;
         }
         // The inverse is the transposed cofactor matrix over the determinant: entry (row,
-        // column) of the inverse is cofactor(column, row).
+        // column) of the inverse is cofactor(column, row). The two surviving indices of
+        // each axis are named outright — no allocation per entry.
+        let others = |index: usize| match index {
+            0 => (1, 2),
+            1 => (0, 2),
+            _ => (0, 1),
+        };
         let cofactor = |row: usize, column: usize| -> f64 {
-            let rows: Vec<usize> = (0..3).filter(|other| *other != row).collect();
-            let columns: Vec<usize> = (0..3).filter(|other| *other != column).collect();
-            let minor = r[rows[0]][columns[0]] * r[rows[1]][columns[1]]
-                - r[rows[0]][columns[1]] * r[rows[1]][columns[0]];
+            let (r0, r1) = others(row);
+            let (c0, c1) = others(column);
+            let minor = r[r0][c0] * r[r1][c1] - r[r0][c1] * r[r1][c0];
             let sign = if (row + column).is_multiple_of(2) {
                 1.0
             } else {
@@ -260,6 +265,19 @@ mod tests {
             [1.0, 2.0, 3.0],
         );
         let inverse = m.inverse().expect("inverse");
+        assert_close(&m.multiply(&inverse), &Affine::IDENTITY);
+        assert_close(&inverse.multiply(&m), &Affine::IDENTITY);
+    }
+
+    #[test]
+    fn a_reflection_inverts() {
+        // det -1: a mirror is a valid bone pose and its inverse exists — the
+        // singular check must take `|det|`, not `det`.
+        let m = Affine::from_rotation_translation(
+            [[-1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+            [1.0, 2.0, 3.0],
+        );
+        let inverse = m.inverse().expect("a reflection inverts");
         assert_close(&m.multiply(&inverse), &Affine::IDENTITY);
         assert_close(&inverse.multiply(&m), &Affine::IDENTITY);
     }

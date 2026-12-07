@@ -227,20 +227,12 @@ pub fn model_to_ir(model: &Model, mtl: &mtl::MaterialSet) -> Result<Imported, Co
                 detail: dropped.to_string(),
             });
         }
-        // `Model::from_file` does not range-check group entries against the bone table;
-        // a malformed index is an error here, not a panic on the remap.
-        let mut bone_group = Vec::with_capacity(mesh.bone_group.len());
-        for &index in &mesh.bone_group {
-            if index >= model.bones.len() {
-                return Err(ConvertError::PesModel(
-                    ::pes_model::format::ModelError::BadReference {
-                        what: "bone",
-                        offset: index as i64,
-                    },
-                ));
-            }
-            bone_group.push(new_index[index]);
-        }
+        // `split::decode` validated the group entries against the bone table.
+        let bone_group = mesh
+            .bone_group
+            .iter()
+            .map(|&index| new_index[index])
+            .collect();
         meshes.push(Mesh {
             vertices: Vertices {
                 positions: vertices.positions.clone(),

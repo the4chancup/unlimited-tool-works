@@ -72,10 +72,18 @@ pub fn retarget(
 
     // ---- Fold: resolve every fold before mutating (two folds may share a target). ----
     let count = ir.bones.len();
-    let weighted = |bone: usize| -> bool { crate::ir::bone_is_weighted(&ir, bone) };
+    let weighted = |bone: usize| crate::ir::bone_is_weighted(&ir, bone, 0.0);
+    // A standard bone the target lacks is removed whether or not anything weights it;
+    // only a weighted one folds onto a target (`folds`), an unweighted one just
+    // disappears — no finding, no appended fold-target bone.
+    let mut removed = vec![false; count];
     let mut folds: Vec<Option<String>> = vec![None; count];
     for (index, bone) in ir.bones.iter().enumerate() {
         if !is_standard(&bone.name) || version_bone(tables, &bone.name).is_some() {
+            continue;
+        }
+        removed[index] = true;
+        if !weighted(index) {
             continue;
         }
         // Follow the fold table until a name the target has; a name with no entry (or a
@@ -110,18 +118,15 @@ pub fn retarget(
                 (nearest.name.clone(), "bone_folded_by_position")
             }
         };
-        if weighted(index) {
-            findings.push(Finding {
-                code,
-                subject: Subject::Bone(index),
-                detail: format!("{} -> {}", bone.name, target_name),
-            });
-        }
+        findings.push(Finding {
+            code,
+            subject: Subject::Bone(index),
+            detail: format!("{} -> {}", bone.name, target_name),
+        });
         folds[index] = Some(target_name);
     }
 
-    if folds.iter().any(Option::is_some) {
-        let removed: Vec<bool> = folds.iter().map(Option::is_some).collect();
+    if removed.iter().any(|removed| *removed) {
         // The new bone list: survivors in order (children of a removed bone take its
         // parent, chasing up past chains of removed bones), then each fold target
         // appended when absent with the target table's matrix and its render parent
@@ -188,13 +193,14 @@ pub fn retarget(
     }
     if moved > 0 {
         for mesh in &mut ir.meshes {
-            let (Some(indices), Some(weights)) = (
-                mesh.vertices.bone_indices.clone(),
-                mesh.vertices.bone_weights.clone(),
-            ) else {
+            let (Some(indices), Some(weights)) =
+                (&mesh.vertices.bone_indices, &mesh.vertices.bone_weights)
+            else {
                 continue;
             };
-            for (vertex, (row, ws)) in indices.iter().zip(&weights).enumerate() {
+            for vertex in 0..mesh.vertices.len() {
+                let row = &indices[vertex];
+                let ws = &weights[vertex];
                 let mut delta = [Affine::IDENTITY; 4];
                 let mut any_moved = false;
                 for (slot, &entry) in row.iter().enumerate() {
@@ -778,22 +784,163 @@ mod tests {
         assert_eq!(ir.bones[belly].parent, Some(hip));
     }
 
+    /// `actual` within `1e-5` of `expected`, component by component.
+    fn assert_close<const N: usize>(actual: [f32; N], expected: [f32; N]) {
+        for axis in 0..N {
+            assert!(
+                (actual[axis] - expected[axis]).abs() < 1e-5,
+                "{actual:?} vs {expected:?}"
+            );
+        }
+    }
+
+    /// The expected blend of `point`/`direction` over the vertex's `weights`
+    /// against the per-slot `deltas` (unmoved slots keep the identity).
+    fn blend_expected(
+        weights: [f32; 4],
+        deltas: &[Affine],
+        point: [f32; 3],
+        direction: [f32; 3],
+    ) -> ([f32; 3], [f32; 3]) {
+        let sum: f32 = weights.iter().sum();
+        let mut out_point = [0.0; 3];
+        let mut out_dir = [0.0; 3];
+        for slot in 0..4 {
+            if weights[slot] > 0.0 {
+                let moved_point = deltas[slot].transform_point(point);
+                let moved_dir = deltas[slot].transform_direction(direction);
+                for axis in 0..3 {
+                    out_point[axis] += weights[slot] * moved_point[axis];
+                    out_dir[axis] += weights[slot] * moved_dir[axis];
+                }
+            }
+        }
+        for component in out_point.iter_mut().chain(&mut out_dir) {
+            *component /= sum;
+        }
+        (
+            out_point,
+            normalized(out_dir).expect("a direction stays nonzero"),
+        )
+    }
+
     #[test]
-    fn a_stale_index_in_a_weighted_row_is_safe() {
-        // The stale slot shares the row with a weighted one: the blend must
-        // still skip the unweighted stale entry. sk_belly keeps `moved` on
-        // so the per-vertex pass runs.
-        let mut ir = ir_with_bones(&["dsk_deltoid_l", "sk_belly"], PesVersion::Pes17);
-        ir.meshes[0].vertices.bone_indices = Some(vec![[0, 5, 0, 0], [0, 0, 0, 0]]);
-        ir.meshes[0].vertices.bone_weights = Some(vec![[0.5, 0.0, 0.5, 0.0], [1.0, 0.0, 0.0, 0.0]]);
+    fn a_vertex_blends_a_moved_and_an_unmoved_bone() {
+        // sk_belly's source pose is rotated 90° about z from the PES15 table
+        // (a real delta); sk_chest keeps the table pose. The vertex
+        // weights them half and half: its position, normal, tangent (w = -1)
+        // and bitangent each blend both deltas, the w components untouched.
+        let tables = skeletons(PesVersion::Pes15);
+        let target = tables.body.bone("sk_belly").expect("sk_belly").matrix;
+        let source = Affine::from_rotation_translation(
+            [[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]],
+            target.translation(),
+        )
+        .multiply(&target);
+        let mut ir = ir_with_bones(&["sk_belly", "sk_chest"], PesVersion::Pes15);
+        ir.bones[0].matrix = source;
+        let delta = bone_delta(&source, &target).expect("invertible");
+        let weights = [0.5, 0.5, 0.0, 0.0];
+        let deltas = [delta, Affine::IDENTITY];
+        let point = ir.meshes[0].vertices.positions[0];
+        let normal = [0.0, 1.0, 0.0];
+        let tangent = [1.0, 0.0, 0.0];
+        let bitangent = [0.0, 0.0, 1.0];
+        let (want_point, want_normal) = blend_expected(weights, &deltas, point, normal);
+        let (_, want_tangent) = blend_expected(weights, &deltas, [0.0; 3], tangent);
+        let (_, want_bitangent) = blend_expected(weights, &deltas, [0.0; 3], bitangent);
+        let mesh = &mut ir.meshes[0];
+        mesh.vertices.bone_indices = Some(vec![[0, 1, 0, 0], [0, 0, 0, 0]]);
+        mesh.vertices.bone_weights = Some(vec![weights, [1.0, 0.0, 0.0, 0.0]]);
+        mesh.vertices.tangents = Some(vec![[1.0, 0.0, 0.0, -1.0], [1.0, 0.0, 0.0, -1.0]]);
+        mesh.vertices.bitangents = Some(vec![bitangent, bitangent]);
         let (ir, _) = retarget(ir, PesVersion::Pes15).expect("retarget");
         let vertices = &ir.meshes[0].vertices;
-        assert!(vertices.positions[0].iter().all(|c| c.is_finite()));
-        // The weighted slot remaps to the fold target's group slot; the
-        // stale unweighted entry zeroes.
+        assert_close(vertices.positions[0], want_point);
+        let n = vertices.normals.as_ref().expect("normals")[0];
+        assert_close([n[0], n[1], n[2]], want_normal);
+        assert_eq!(n[3], 1.0);
+        let t = vertices.tangents.as_ref().expect("tangents")[0];
+        assert_close([t[0], t[1], t[2]], want_tangent);
+        assert_eq!(t[3], -1.0);
+        let b = vertices.bitangents.as_ref().expect("bitangents")[0];
+        assert_close(b, want_bitangent);
+    }
+
+    #[test]
+    fn a_vertex_blends_two_moved_bones() {
+        // Both bones carry a rotation+translation delta; the vertex's lanes
+        // weight them 0.25/0.75, every attribute blending both.
+        let tables = skeletons(PesVersion::Pes15);
+        let mut ir = ir_with_bones(&["sk_belly", "sk_chest"], PesVersion::Pes15);
+        let mut sources = Vec::new();
+        for (index, name) in ["sk_belly", "sk_chest"].iter().enumerate() {
+            let target = tables.body.bone(name).expect(name).matrix;
+            let source = Affine::from_rotation_translation(
+                [[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]],
+                target.translation(),
+            )
+            .multiply(&target);
+            ir.bones[index].matrix = source;
+            sources.push(source);
+        }
+        let weights = [0.25, 0.75, 0.0, 0.0];
+        let deltas: Vec<Affine> = ["sk_belly", "sk_chest"]
+            .iter()
+            .enumerate()
+            .map(|(index, name)| {
+                bone_delta(&sources[index], &tables.body.bone(name).expect(name).matrix)
+                    .expect("invertible")
+            })
+            .collect();
+        let point = ir.meshes[0].vertices.positions[0];
+        let normal = [0.0, 1.0, 0.0];
+        let tangent = [1.0, 0.0, 0.0];
+        let bitangent = [0.0, 0.0, 1.0];
+        let (want_point, want_normal) = blend_expected(weights, &deltas, point, normal);
+        let (_, want_tangent) = blend_expected(weights, &deltas, [0.0; 3], tangent);
+        let (_, want_bitangent) = blend_expected(weights, &deltas, [0.0; 3], bitangent);
+        let mesh = &mut ir.meshes[0];
+        mesh.vertices.bone_indices = Some(vec![[0, 1, 0, 0], [1, 0, 0, 0]]);
+        mesh.vertices.bone_weights = Some(vec![weights, [1.0, 0.0, 0.0, 0.0]]);
+        mesh.vertices.tangents = Some(vec![[1.0, 0.0, 0.0, -1.0], [1.0, 0.0, 0.0, -1.0]]);
+        mesh.vertices.bitangents = Some(vec![bitangent, bitangent]);
+        let (ir, _) = retarget(ir, PesVersion::Pes15).expect("retarget");
+        let vertices = &ir.meshes[0].vertices;
+        assert_close(vertices.positions[0], want_point);
+        let n = vertices.normals.as_ref().expect("normals")[0];
+        assert_close([n[0], n[1], n[2]], want_normal);
+        assert_eq!(n[3], 1.0);
+        let t = vertices.tangents.as_ref().expect("tangents")[0];
+        assert_close([t[0], t[1], t[2]], want_tangent);
+        assert_eq!(t[3], -1.0);
+        let b = vertices.bitangents.as_ref().expect("bitangents")[0];
+        assert_close(b, want_bitangent);
+    }
+
+    #[test]
+    fn an_unweighted_missing_bone_just_disappears() {
+        // `dsk_pos_1_wrist_l` is a PES19 bone PES15 lacks; the mesh's bone group
+        // lists it but nothing weights it, so it leaves the bone list and the
+        // group with no fold finding and appends no `sk_hand_l` to either.
+        let mut ir = ir_with_bones(&["sk_belly", "dsk_pos_1_wrist_l"], PesVersion::Pes19);
+        assert_eq!(ir.meshes[0].bone_group, [0, 1]);
+        ir.meshes[0].vertices.bone_indices = Some(vec![[0, 0, 0, 0]; 2]);
+        ir.meshes[0].vertices.bone_weights = Some(vec![[1.0, 0.0, 0.0, 0.0]; 2]);
+        let (ir, findings) = retarget(ir, PesVersion::Pes15).expect("retarget");
         assert_eq!(
-            vertices.bone_indices.as_ref().expect("indices")[0],
-            [1, 0, 0, 0]
+            ir.bones
+                .iter()
+                .map(|bone| bone.name.as_str())
+                .collect::<Vec<_>>(),
+            ["sk_belly"]
+        );
+        assert_eq!(ir.meshes[0].bone_group, [0]);
+        assert!(
+            !findings
+                .iter()
+                .any(|finding| finding.detail.contains("dsk_pos_1_wrist_l")),
+            "{findings:?}"
         );
     }
 
@@ -898,9 +1045,10 @@ mod tests {
 
     #[test]
     fn a_stale_index_in_an_unweighted_slot_is_safe() {
-        // PES17 -> PES15 folds dsk_deltoid_l onto dsk_upperarm_l; slot 1's index 5 is
-        // past the group but unweighted and must not be remapped. sk_belly keeps
-        // `moved` on so the per-vertex pass runs.
+        // This tests `remap_bone_group`: PES17 -> PES15 folds dsk_deltoid_l
+        // onto dsk_upperarm_l; slot 1's index 5 is past the group but
+        // unweighted and must not be remapped — the weighted slot moves to
+        // the fold target's group slot and the stale entry zeroes.
         let mut ir = ir_with_bones(&["dsk_deltoid_l", "sk_belly"], PesVersion::Pes17);
         ir.meshes[0].vertices.bone_indices = Some(vec![[0, 5, 0, 0], [0, 0, 0, 0]]);
         ir.meshes[0].vertices.bone_weights = Some(vec![[1.0, 0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0]]);
