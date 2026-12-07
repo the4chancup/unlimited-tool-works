@@ -32,10 +32,12 @@ use thiserror::Error;
 
 use crate::shell::version_label_of;
 
-/// The releases list the check reads: `per_page=30`, so a run of tags that are
-/// no release still leaves the newest release inside the one page.
+/// The releases list the check reads: `per_page=100`, GitHub's most per page.
+/// The page mixes every release line, so the other lines' releases (the side
+/// line's `pes14-v` tags) and any release whose tag is not this line's can push
+/// this line's newest release off it.
 const RELEASES_URL: &str =
-    "https://api.github.com/repos/the4chancup/unlimited-tool-works/releases?per_page=30";
+    "https://api.github.com/repos/the4chancup/unlimited-tool-works/releases?per_page=100";
 
 /// The prefix every release tag of this line carries before its semver
 /// (`v0.0.2` on main). A side line sets its own, so the check offers each
@@ -262,7 +264,8 @@ fn releases_url(variable: Option<&str>) -> &str {
 }
 
 /// The real fetch: one GET of the releases list, with one global timeout. The
-/// body is read with ureq's default cap; the list is a few dozen kilobytes.
+/// body is read with ureq's default cap: a release, its notes included, is a
+/// few tens of kilobytes, so a page of 100 stays well under the cap's 10 MB.
 /// `UTW_RELEASES_URL` is read at each call (`releases_url`).
 pub fn fetch_releases() -> Result<String, UpdateError> {
     let agent = agent_config()
@@ -405,6 +408,14 @@ mod tests {
         assert!(
             offers(&release, &own, Some("0.0.3")),
             "a skip of another version still offers"
+        );
+        assert!(
+            offers(&release, &own, Some("v0.0.2")),
+            "a skip that does not parse skips nothing"
+        );
+        assert!(
+            offers(&release, &own, Some("")),
+            "an empty skip does not parse and skips nothing"
         );
         assert!(!offers(&release, &own, Some("0.0.2")));
     }

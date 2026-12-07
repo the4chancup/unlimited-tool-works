@@ -110,14 +110,14 @@ pub fn version_label() -> String {
 }
 
 /// `version_label` over a given version string and build flag: the stage comes from the
-/// version's major and minor, so a bump can never leave a stale word. A version that
-/// does not parse is a build error the workspace cannot have, so `expect`, not a
-/// fallback.
+/// version's major and minor, so a bump can never leave a stale word. Callers pass the
+/// program's own version or a release's, each a semver; a value that does not parse is a
+/// caller bug, so `expect`, not a fallback.
 pub(crate) fn version_label_of(version: &str, debug: bool) -> String {
     let mut parts = version.split('.');
     let number = |part: Option<&str>| {
-        part.and_then(|part| part.parse::<u32>().ok())
-            .expect("CARGO_PKG_VERSION is a semver triple; the workspace cannot build without one")
+        part.and_then(|part| part.parse::<u64>().ok())
+            .expect("the program's own version or a release's is a semver")
     };
     let stage = match (number(parts.next()), number(parts.next())) {
         (0, 0) => " pre-alpha",
@@ -279,7 +279,7 @@ enum UpdatePoll {
     /// starts, so the wall clock has no part left.
     Idle { next_at: Instant },
     /// The check's worker runs; its reply lands here once.
-    Running(Receiver<Result<Option<updater::Release>, updater::UpdateError>>),
+    Running(Receiver<updater::CheckReply>),
 }
 
 impl StudioApp {
@@ -1119,6 +1119,7 @@ mod tests {
         assert_eq!(version_label_of("0.12.3", false), "v0.12.3 alpha");
         assert_eq!(version_label_of("1.0.0", false), "v1.0.0");
         assert_eq!(version_label_of("2.3.4", false), "v2.3.4");
+        assert_eq!(version_label_of("4294967296.0.0", false), "v4294967296.0.0");
         assert_eq!(version_label_of("0.0.1", true), "v0.0.1 pre-alpha (debug)");
     }
 
