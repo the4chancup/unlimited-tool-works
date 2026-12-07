@@ -26,6 +26,7 @@ paths = [
 folders = sum(1 for entry in data["results"] if entry["type"] != "file")
 assert len(paths) + folders == data["totalResults"], (len(paths), folders, data["totalResults"])
 tmp = out + ".tmp"
+os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
 with open(tmp, "w", encoding="utf-8") as handle:
     handle.write("\n".join(paths) + "\n")
 os.replace(tmp, out)

@@ -91,3 +91,32 @@ another index.
 | `sql "SELECT ..."` | the statement's rows; the control is the size of each table | `python scripts/census/query.py sql "SELECT directory, count(*) FROM fmdl_textures GROUP BY directory ORDER BY 2 DESC"` |
 
 Tests: `python scripts/census/census_test.py` (in `just test`).
+
+## The kit configs' census
+
+`kit_config`'s census answers which of the cases its decoder tells apart (a WESYS wrapper or
+none, each sleeve value, the bits it does not name, a value past an older game's limit) real kit
+configs carry, and where they lie: a game's own files, a cup's compiled bins, members' exports,
+community tools, the tests. A review of the crate weighs a concern by whether a real file reaches it, and the
+tally is that weighing's input. `just kit-config-census` builds the input lists from the
+Everything index (every `*_realUni.bin`, every `referee_ *.bin` under a `uniform\team\referee`
+folder, every `UniformParameter*.bin`), runs `kit_config`'s own example `census` over them in
+release, and tallies the result with `summarize.py`.
+
+The run writes the three list files and the outcomes TSV (`outcome<TAB>size<TAB>path`, a
+`#<entry name>` suffix on container entries) to `.census/kit_configs/` (gitignored, like the
+index), then prints the tally. A `.bin` file whose name contains `UniformParameter` is a
+container, read through `uniparam`: each 120-byte entry is one config, and an entry of any other
+length is counted per length as `other_entry`, never an error. After a decoder fix,
+`python scripts/census/regress_check.py <before.tsv> <after.tsv>` compares two outcomes TSVs: no
+file that read `ok` may read otherwise.
+
+The recipe needs the classes file `.census/kit_config_classes.tsv`, written by hand before the
+first run. It names this machine's folders, so it is not tracked. Each row is
+`class<TAB>path prefix`; `#` comments and blank lines are skipped, and a row with no tab stops
+the run. Prefixes compare case-insensitively with `\` read as `/`, the first matching row wins,
+and a path matching none is in class `other`.
+
+What it leaves out: configs inside archives and inside the games' CPKs. Only containers
+extracted to folders and the test fixtures reach those, so a game version whose files exist
+only inside its CPKs has no `game`-class configs here.
