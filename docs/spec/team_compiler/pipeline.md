@@ -1479,8 +1479,8 @@ not a serial scheduling requirement.
   - the `config.toml` it does supply names a `back`, `chest`, `leg` or `name` texture it holds
     or the installed CPKs before the run's already hold for its slot (a number font sent once
     in the `Full` export; with no installed CPK readable, only what it holds);
-  - with neither `colors.txt` nor a main texture to derive from it writes no `UniColor.bin`
-    entry: the installed one stands.
+  - without a usable `colors.txt` it writes no `UniColor.bin` entry: the installed one
+    stands, its colors never derived from a main texture.
 
   A kit's colors and their findings (`kit_colors_derived`, `kit_colors_missing`) are its
   task's; a `colors.txt` line that does not parse (`color_entry_invalid`) is the deep pass's,

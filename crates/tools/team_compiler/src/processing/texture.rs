@@ -315,8 +315,10 @@ fn complete_kit_variants(
 /// deduplicating in silence — and a combined folder's link left out is noted the same way,
 /// the link always differing from his file. A texture link of his standing at `path`
 /// (`own_links`) wins the
-/// same way and is noted for every combined copy and link, a link always counting as differing,
-/// nothing comparing the Common texture's bytes. With neither, the combined folders'
+/// same way and is noted for every combined copy, a link always counting as differing,
+/// nothing comparing the Common texture's bytes; a combined folder's link standing at
+/// `path` is not noted, his link and it naming the one `Common/` file the path names.
+/// With neither, the combined folders'
 /// claims resolve in canonical order (`face` > `boots` > `gloves`), a link standing at the
 /// path as its folder's copy would and always differing from a file: a claim of another
 /// package that differs from the winner's is `shared_texture_conflict` naming the path and
@@ -1081,9 +1083,11 @@ mod tests {
     fn a_bc7_dx10_portrait_is_encoded_on_pes_18_and_re_headered_from_pes_19() {
         // A 16x16 two-level BC7 DDS under a DX10 header, arbitrary blocks: on PES 18, which
         // reads no BC7, it is decoded and encoded like a raster source: BC3 under the
-        // legacy header, the full chain, and no header finding.
+        // legacy header, the full chain, and no header finding. Its DXGI id is 99
+        // (BC7_UNORM_SRGB), which reads as BC7 too, so the rewrite has a header to change.
         let mut source = ftex::dds::header_bytes(ftex::PixelFormat::Bc7, 16, 16, 2);
         assert_eq!(source.len(), 148);
+        source[128..132].copy_from_slice(&99u32.to_le_bytes());
         let blocks: Vec<u8> = (0..=u8::MAX).cycle().take(16 * 16 + 4 * 16).collect();
         source.extend_from_slice(&blocks);
         let mut findings = Vec::new();
@@ -1108,7 +1112,9 @@ mod tests {
         );
         assert!(findings.is_empty(), "{findings:?}");
         // On PES 19 to 21 the same file goes out re-headered, its blocks kept, the finding
-        // naming it with the DXGI id.
+        // naming it with the DXGI id; the header is the canonical one `header_bytes` writes.
+        let mut expected = ftex::dds::header_bytes(ftex::PixelFormat::Bc7, 16, 16, 2);
+        expected.extend_from_slice(&blocks);
         for version in [PesVersion::Pes19, PesVersion::Pes20, PesVersion::Pes21] {
             let rewritten = portrait(
                 &unlimited(),
@@ -1119,7 +1125,7 @@ mod tests {
                 &mut findings,
             )
             .unwrap();
-            assert_eq!(rewritten, source, "{version}");
+            assert_eq!(rewritten, expected, "{version}");
         }
         assert_eq!(
             findings,
@@ -1128,7 +1134,7 @@ mod tests {
                     Code::PortraitHeaderRewritten,
                     vec![
                         ("file", "portrait.dds".to_owned()),
-                        ("dxgi", "98".to_owned())
+                        ("dxgi", "99".to_owned())
                     ]
                 );
                 3

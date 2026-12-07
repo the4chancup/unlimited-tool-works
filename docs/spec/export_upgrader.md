@@ -507,7 +507,7 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    The test:
 
    1. downscale `_r_ll` to 128² with the suite's one resampler, the compiler's
-      (`dds_convert::resize`: Lanczos3, straight alpha);
+      (`dds_convert::resize_straight_alpha`: Lanczos3 on premultiplied colour);
    2. resample the old `_r` to 128² too if it is not already;
    3. compare the two pixel by pixel over RGBA.
 
@@ -518,7 +518,10 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    dropped.
 
    The number comes from measuring the 94 distinct `Logo/` pairs on the maintainer's machine
-   with that resampler (`.tmp/phase_06/6_4/logo_share/`):
+   (`.tmp/phase_06/6_4/logo_share/`). Those figures were measured with the straight-alpha
+   resampler the suite then had; the premultiplied resampler now used moves the two pairs
+   nearest the line by a point or two — `/omg/` VGL26, a downscale, 30 % to 32 %, and `/vrg/`
+   VGL26, a variant, 53 % to 54 % — and no verdict changes:
 
    - the 77 downscales score 0–30 %, far above codec noise, because authors downscaled with
      nearest-neighbor or sharpening kernels, shifted or cut alpha edges differently, which the

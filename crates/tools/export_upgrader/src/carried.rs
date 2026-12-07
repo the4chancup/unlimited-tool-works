@@ -24,9 +24,11 @@ use crate::source::SourceFailure;
 /// `spec/export_upgrader.md` step 7's rule names it.
 const TOLERANCE: u8 = 32;
 /// The share of differing pixels past which the old small logo is a
-/// different drawing: measured on the 94 real `Logo/` pairs with this
-/// resampler, every downscale scored under it and every deliberate variant
-/// over (`spec/export_upgrader.md` step 7).
+/// different drawing: measured on the 94 real `Logo/` pairs with the
+/// straight-alpha resampler the suite then had, every downscale scored
+/// under it and every deliberate variant over; the premultiplied
+/// resampler now used leaves both nearest pairs' verdicts unchanged
+/// (`spec/export_upgrader.md` step 7).
 const LOGO_SMALL_DISTINCT_SHARE: usize = 40;
 
 /// What step 7 makes of an export's `Portraits/`, `Collars/`, `Common/` and
@@ -105,9 +107,9 @@ fn logo_role(file_name: &str) -> Option<LogoRole> {
 }
 
 /// `decoded`'s top mip resampled to 128 × 128 (a side already 128 is left
-/// unfiltered by `resize`; no squaring: every real member is square).
+/// unfiltered by `resize_straight_alpha`; no squaring: every real member is square).
 fn at_128(decoded: &Decoded) -> Vec<u8> {
-    dds_convert::resize(&decoded.mips[0], decoded.width, decoded.height, 128, 128)
+    dds_convert::resize_straight_alpha(&decoded.mips[0], decoded.width, decoded.height, 128, 128)
         .expect("a decoded image's top mip resizes: nonzero size and a packed RGBA buffer")
 }
 
@@ -452,6 +454,40 @@ mod tests {
             blocks: None,
             authored_mips: false,
             uncompressed: false,
+        }
+    }
+
+    #[test]
+    fn a_256_pixel_logo_downscaled_to_128_keeps_every_visible_texel_white() {
+        // Opaque white on transparent black: resampled on premultiplied colour, the
+        // transparent texels add nothing to the edge texels a straight resample would
+        // darken.
+        let mut pixels = Vec::with_capacity(256 * 256 * 4);
+        for y in 0..256u32 {
+            for x in 0..256u32 {
+                let texel = if (32..224).contains(&x) && (32..224).contains(&y) {
+                    [255, 255, 255, 255]
+                } else {
+                    [0, 0, 0, 0]
+                };
+                pixels.extend_from_slice(&texel);
+            }
+        }
+        let decoded = Decoded {
+            width: 256,
+            height: 256,
+            mips: vec![pixels],
+            blocks: None,
+            authored_mips: false,
+            uncompressed: false,
+        };
+        for texel in at_128(&decoded).as_chunks::<4>().0 {
+            if texel[3] > 0 {
+                assert!(
+                    texel[..3].iter().all(|&channel| channel >= 254),
+                    "{texel:?}"
+                );
+            }
         }
     }
 

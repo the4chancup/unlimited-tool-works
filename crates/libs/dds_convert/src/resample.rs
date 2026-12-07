@@ -15,13 +15,27 @@ use crate::ConvertError;
 ///
 /// `ConvertError::InvalidDecoded` for a zero size, old or new, or a `pixels` whose length is
 /// not `width * height * 4`.
-pub fn resize(
+pub(crate) fn resize(
     pixels: &[u8],
     width: u32,
     height: u32,
     new_width: u32,
     new_height: u32,
 ) -> Result<Vec<u8>, ConvertError> {
+    check_pixels(pixels, width, height, new_width, new_height)?;
+    let source = ImageBuffer::<Rgba<u8>, &[u8]>::from_raw(width, height, pixels)
+        .ok_or(ConvertError::InvalidDecoded("pixel buffer size"))?;
+    Ok(imageops::resize(&source, new_width, new_height, FilterType::Lanczos3).into_raw())
+}
+
+/// The size checks both resamplers make before any pixel is touched.
+fn check_pixels(
+    pixels: &[u8],
+    width: u32,
+    height: u32,
+    new_width: u32,
+    new_height: u32,
+) -> Result<(), ConvertError> {
     if width == 0 || height == 0 || new_width == 0 || new_height == 0 {
         return Err(ConvertError::InvalidDecoded("zero dimension"));
     }
@@ -29,9 +43,7 @@ pub fn resize(
     if pixels.len() as u64 != expected {
         return Err(ConvertError::InvalidDecoded("pixel buffer size"));
     }
-    let source = ImageBuffer::<Rgba<u8>, &[u8]>::from_raw(width, height, pixels)
-        .ok_or(ConvertError::InvalidDecoded("pixel buffer size"))?;
-    Ok(imageops::resize(&source, new_width, new_height, FilterType::Lanczos3).into_raw())
+    Ok(())
 }
 
 /// `pixels` (straight-alpha RGBA8, `width` x `height`, row-major) resampled to `new_width` x
@@ -41,9 +53,10 @@ pub fn resize(
 /// nothing. Each colour is multiplied by its alpha over 255, resampled, held at most its alpha
 /// (Lanczos3 overshoots near a sharp edge, and a premultiplied colour above its alpha is no
 /// colour), then divided back; a texel left with alpha 0 gets colour 0. Both steps round at 8
-/// bits, so even at its own size a partly transparent texel's colour can move: by up to about
-/// 128 over its alpha (a red of 127 at alpha 1 comes back 0), while the colour it shows, its
-/// colour times its alpha, moves by at most one level, and an opaque texel's not at all.
+/// bits: a partly transparent texel's colour can move by up to about 128 over its alpha (a
+/// red of 127 at alpha 1 comes back 0), while the colour it shows, its colour times its
+/// alpha, moves by at most one level, and an opaque texel's not at all. At its own size no
+/// filter runs and the picture comes back texel for texel.
 ///
 /// # Errors
 ///
@@ -55,6 +68,10 @@ pub fn resize_straight_alpha(
     new_width: u32,
     new_height: u32,
 ) -> Result<Vec<u8>, ConvertError> {
+    check_pixels(pixels, width, height, new_width, new_height)?;
+    if width == new_width && height == new_height {
+        return Ok(pixels.to_vec());
+    }
     let mut premultiplied = pixels.to_vec();
     for texel in premultiplied.as_chunks_mut::<4>().0 {
         let alpha = u32::from(texel[3]);
@@ -216,50 +233,14 @@ mod tests {
     }
 
     #[test]
-    fn at_its_own_size_a_straight_picture_keeps_its_colours_and_clears_transparent_ones() {
+    fn at_its_own_size_a_picture_comes_back_texel_for_texel() {
+        // A partly transparent texel, a transparent one still carrying a colour, and an
+        // opaque one: no filter runs, so even the colour under alpha 0 stays.
         let texels = [[255, 128, 0, 128], [200, 100, 50, 0], [10, 20, 30, 255]];
         let picture = image(3, 1, |x, _| texels[x as usize]);
         assert_eq!(
             resize_straight_alpha(&picture, 3, 1, 3, 1).unwrap(),
-            [255, 128, 0, 128, 0, 0, 0, 0, 10, 20, 30, 255]
-        );
-    }
-
-    #[test]
-    fn at_its_own_size_a_texel_shows_its_colour_within_one_level() {
-        // Every value of each colour channel against every alpha but 0.
-        let picture = image(256, 255, |x, y| {
-            [
-                x as u8,
-                255 - x as u8,
-                (x as u8).wrapping_add(128),
-                y as u8 + 1,
-            ]
-        });
-        let resized = resize_straight_alpha(&picture, 256, 255, 256, 255).unwrap();
-        let mut largest_move = [0; 3];
-        for (before, after) in picture
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .zip(resized.as_chunks::<4>().0)
-        {
-            let alpha = u32::from(before[3]);
-            assert_eq!(after[3], before[3], "{before:?}");
-            for channel in 0..3 {
-                let moved = u32::from(before[channel].abs_diff(after[channel]));
-                largest_move[channel] = largest_move[channel].max(moved);
-                // Each rounding moves it by half a step: half of 255 over its alpha, then half a
-                // level, so times its alpha by at most one level of 255; opaque, not at all.
-                assert!(2 * moved * alpha <= 255 + alpha, "{before:?} -> {after:?}");
-                assert!(moved * alpha <= 255, "{before:?} -> {after:?}");
-                assert!(alpha < 255 || moved == 0, "{before:?} -> {after:?}");
-            }
-        }
-        // Each channel goes through the round trip: one left out would move by nothing.
-        assert!(
-            largest_move.iter().all(|&moved| moved > 100),
-            "premise: a faint texel's every channel moves far: {largest_move:?}"
+            picture
         );
     }
 

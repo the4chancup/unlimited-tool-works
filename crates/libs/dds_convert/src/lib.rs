@@ -11,7 +11,7 @@
 //! the one exception to choosing by version: a file every engine reads as a
 //! DDS in one fixed codec (a player portrait, BC3) names its codec.
 //! [`probe`] reads a source's size from its header alone, for checks that
-//! must not pay a decode per texture. [`resize`] is the suite's one
+//! must not pay a decode per texture. [`resize_straight_alpha`] is the suite's one
 //! resampler (Lanczos3). [`encode_png`] is the one raster the crate writes:
 //! the game reads a team's logo as PNGs. On native targets [`convert_with_gpu`]
 //! runs the same conversion with its BC7 encodes on a [`gpu::GpuEncoder`],
@@ -63,7 +63,7 @@ use sha2::{Digest, Sha256};
 
 pub use cache::Converter;
 pub use raster::encode_png;
-pub use resample::{resize, resize_straight_alpha};
+pub use resample::resize_straight_alpha;
 
 /// The accepted source formats, named by the file extension the compiler
 /// resolved the texture stem to. TGA has no magic, so the format is never
@@ -434,7 +434,7 @@ pub enum ConvertError {
     #[error("unsupported: {0}")]
     Unsupported(&'static str),
     /// A caller-built `Decoded` breaks the rules a decoded one follows, or
-    /// the pixels handed to [`resize`] or [`encode_png`] do not match their
+    /// the pixels handed to [`resize_straight_alpha`] or [`encode_png`] do not match their
     /// size.
     #[error("inconsistent decoded texture: {0}")]
     InvalidDecoded(&'static str),
