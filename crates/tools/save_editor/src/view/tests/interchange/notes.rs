@@ -6,11 +6,15 @@ fn a_file_of_another_version_lists_its_notes_in_words() {
     let (mut view, mut window) = open_on(PesVersion::Pes17, "interchange_notes", CO);
     let mut source = SaveView::new();
     source.open(&fixture(PesVersion::Pes21, "interchange_notes_source"));
+    // The stadium flag set: a false flag the PES 17 save lacks is dropped
+    // with no note, so the premise needs a set one.
+    let mut document = TeamToml::parse(&export(&source, CO)).expect("the export parses");
+    document.team.edit_flags.stadium = Some(true);
     let path = picked(
         &mut window,
         &mut view,
         "co21.toml",
-        export(&source, CO).as_bytes(),
+        document.to_toml().expect("the document writes").as_bytes(),
     );
 
     // The command line's import of the same document onto the same save.
@@ -50,86 +54,60 @@ fn a_file_of_another_version_lists_its_notes_in_words() {
         assert!(lines.contains(&line.to_owned()), "{line:?} in {lines:#?}");
     }
 
-    // The catalog's text once per code the command line printed, none for
-    // another code.
-    let catalog = [
+    // Each code the command line printed draws its heading, in the warning
+    // colour, and no line holds the catalog's text.
+    let headings = [
         (
             "import_key_not_in_version",
-            "The team file holds a key the file's version stores but the save's does not. \
-             The key is dropped from the import, and the rest of the import is written.",
+            "Left out: PES 2017 has no place for these",
         ),
         (
             "import_value_not_encodable",
-            "The team file holds a value the save's version cannot store: an instruction or a \
-             playing style it lacks. The value is written as off (a playing style as None), and \
-             the rest of the import is written.",
+            "Turned off: PES 2017 lacks these",
         ),
-        (
-            "import_value_capped",
-            "The team file holds a value above what the save's version stores: a face type \
-             above its cap, a motion above its last, or a custom skin it has no slot for. The \
-             value is lowered (the face type to 0, the motion to its last, the skin to light), and \
-             the rest of the import is written.",
-        ),
+        ("import_value_capped", "Lowered to fit PES 2017"),
         (
             "import_slot_empty",
-            "The team file holds a player for a roster slot the team leaves empty. The player \
-             is skipped, and the rest of the import is written.",
+            "Skipped: the team has no player in these places",
         ),
-        (
-            "import_text_cropped",
-            "The team file holds a name or shirt name longer than the save's version has room \
-             for. The text is cut to what the line shows, and the rest of the import is written.",
-        ),
+        ("import_text_cropped", "Shortened to fit PES 2017"),
     ];
-    for (code, text) in catalog {
+    for (code, heading) in headings {
         let printed = expected
             .iter()
             .any(|line| line.starts_with(&format!("- Warning {code} ")));
-        let drawn = lines.iter().filter(|line| *line == text).count();
-        assert_eq!(drawn, usize::from(printed), "{code}'s text in {lines:#?}");
+        assert_eq!(
+            lines.contains(&heading.to_owned()),
+            printed,
+            "{code}'s heading in {lines:#?}"
+        );
     }
+    assert!(
+        !lines
+            .iter()
+            .any(|line| line.contains("The team file holds")),
+        "no catalog text drawn: {lines:#?}"
+    );
 
-    // A team key's group is its subject alone, in the warning colour.
+    // A team key's group is its subject alone, in the strong text colour.
     assert!(
         lines.contains(&"Stadium edit flag".to_owned()),
         "Stadium edit flag in {lines:#?}"
     );
-    let warn = window
-        .ctx
-        .style_of(window.ctx.theme())
-        .visuals
-        .warn_fg_color;
+    let visuals = window.ctx.style_of(window.ctx.theme()).visuals.clone();
     assert_eq!(
         painted(&mut window, &mut view, "Stadium edit flag"),
-        warn,
-        "a team key in the warning colour"
+        visuals.strong_text_color(),
+        "a team key in the strong text colour"
     );
-    let mut subject_only: Vec<String> = expected
-        .iter()
-        .filter(|line| line.contains("(path=team.") || line.contains("(path=tactics."))
-        .map(|line| note_group(line))
-        .collect();
-    subject_only.sort_unstable();
-    subject_only.dedup();
-    let labels: Vec<String> = panel_nodes(&mut window, &mut view)
-        .into_iter()
-        .filter(|node| node.role() == Role::Label)
-        .filter_map(|node| node.value().map(str::to_owned))
-        .collect();
-    let (_, _, shapes) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    let warned: Vec<&String> = shapes
-        .iter()
-        .filter_map(|clipped| match &clipped.shape {
-            egui::Shape::Text(text) if galley_color(text) == warn => Some(&text.galley.job.text),
-            _ => None,
-        })
-        .filter(|text| labels.contains(text))
-        .collect();
     assert_eq!(
-        warned.len(),
-        subject_only.len(),
-        "one subject in the warning colour per team or tactics key: {warned:#?} for {subject_only:#?}"
+        painted(
+            &mut window,
+            &mut view,
+            "Left out: PES 2017 has no place for these"
+        ),
+        visuals.warn_fg_color,
+        "a heading in the warning colour"
     );
 
     // One collapsed header per players' group, `<subject> · <n> players`,
@@ -528,4 +506,117 @@ fn a_refusal_of_a_chosen_section_stands_under_the_choices_until_it_is_unticked()
         !apply_button(&mut window, &mut view).is_disabled(),
         "Apply is enabled"
     );
+}
+
+// Each note code draws one heading saying what happened to its groups, in
+// a fixed order whatever order the import gave the notes, the catalog's
+// text nowhere a line.
+// SE-GUI-16
+#[test]
+fn the_notes_head_by_what_happened_in_a_fixed_order() {
+    // PES 21's team 701 fills places 01 to 23 of its 32 (the premise of
+    // `every_empty_place_a_file_names_is_one_group`).
+    let (mut view, mut window) = open_on(PesVersion::Pes21, "interchange_note_heads", 701);
+    let text =
+        "pes_version = 17\n\n[team.edit_flags]\nstrip = true\n\n[players.24]\nname = \"GHOST\"\n";
+    picked(&mut window, &mut view, "heads.toml", text.as_bytes());
+
+    let lines = panel_lines(&mut window, &mut view);
+    for heading in [
+        "Skipped: the team has no player in these places",
+        "Left out: PES 2021 has no place for these",
+    ] {
+        assert!(
+            lines.contains(&heading.to_owned()),
+            "{heading:?} in {lines:#?}"
+        );
+    }
+    let at = |heading: &str| {
+        lines
+            .iter()
+            .position(|line| line == heading)
+            .unwrap_or_else(|| panic!("{heading:?} in {lines:#?}"))
+    };
+    assert!(
+        at("Skipped: the team has no player in these places")
+            < at("Left out: PES 2021 has no place for these"),
+        "the skipped heading before the left-out one: {lines:#?}"
+    );
+    assert!(
+        !lines
+            .iter()
+            .any(|line| line.contains("The team file holds")),
+        "no catalog text drawn: {lines:#?}"
+    );
+}
+
+// A note code's heading says what happened to its groups, the save's
+// version as the "Import notes" line spells it; the headings draw in a
+// fixed order whatever order the codes arrive.
+// SE-GUI-16
+#[test]
+fn the_heading_function_words_each_code_and_fixes_their_order() {
+    let version = PesVersion::Pes20;
+    for (code, heading) in [
+        (
+            "import_slot_empty",
+            "Skipped: the team has no player in these places",
+        ),
+        (
+            "import_key_not_in_version",
+            "Left out: PES 2020 has no place for these",
+        ),
+        (
+            "import_value_not_encodable",
+            "Turned off: PES 2020 lacks these",
+        ),
+        ("import_text_cropped", "Shortened to fit PES 2020"),
+        ("import_value_capped", "Lowered to fit PES 2020"),
+    ] {
+        assert_eq!(
+            crate::view::interchange::note_heading(code, version).as_deref(),
+            Some(heading),
+            "{code}"
+        );
+    }
+    let ordered = crate::view::interchange::note_headings(
+        ["import_value_capped", "import_key_not_in_version"],
+        version,
+    );
+    assert_eq!(
+        ordered.iter().map(|(code, _)| *code).collect::<Vec<_>>(),
+        ["import_key_not_in_version", "import_value_capped"],
+        "the fixed order, not the given one"
+    );
+}
+
+// A capped note's values read as the views spell them: a label without
+// its TOML quotes and capitalized (`Custom → Light`), a number bare
+// (`19 → 0`).
+// SE-GUI-68
+#[test]
+fn a_capped_notes_values_read_as_the_views_spell_them() {
+    let (mut view, mut window) = open_on(PesVersion::Pes19, "interchange_note_values", CO);
+    // PES 19 has no custom skin and a measured cheek-type cap (5, under
+    // the field's widest 14); the PES 21 document's values are over both.
+    let cap = pes_savefile::schema::limits::face_type_cap(
+        PesVersion::Pes19,
+        pes_savefile::schema::ingame_face::IngameFaceField::CheekType,
+    )
+    .expect("a PES 19 cap");
+    let mut document = TeamToml::parse("pes_version = 21\n").expect("parses");
+    let player = document.players.entry(1).or_default();
+    player.appearance.skin_color = Some(7);
+    player.appearance.face.cheek_type = Some(cap + 1);
+    let text = document.to_toml().expect("the document writes");
+    picked(&mut window, &mut view, "caps.toml", text.as_bytes());
+
+    open_note_groups(&mut window, &mut view);
+    let lines = panel_lines(&mut window, &mut view);
+    for line in [
+        "Custom \u{2192} Light".to_owned(),
+        format!("{} \u{2192} 0", cap + 1),
+    ] {
+        assert!(lines.contains(&line), "{line:?} in {lines:#?}");
+    }
 }

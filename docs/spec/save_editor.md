@@ -413,7 +413,7 @@ something says so with its own code.
 | Code | Severity | When | Effect |
 |------|----------|------|--------|
 | `team_exported` | Info | `export-toml` wrote one team's file (`team`, `path`) | informational; goes on |
-| `import_key_not_in_version` | Warning | `import-toml`: a key the document's version stores and the save's does not; dropped (`path`) | warns and goes on |
+| `import_key_not_in_version` | Warning | `import-toml`: a key the document's version stores and the save's does not, an edit flag only when set (one set to false is dropped with no note); dropped (`path`) | warns and goes on |
 | `import_value_not_encodable` | Warning | `import-toml`: a value the save's version cannot store (an instruction it lacks); written as off (`path`, `label`) | warns and goes on |
 | `import_value_capped` | Warning | `import-toml`: a face type above the save's version's cap, a motion above its last, or a skin the version has no custom slot for; written as `to` (`path`, `from`, `to`) | warns and goes on |
 | `import_slot_empty` | Warning | `import-toml`: a `[players.NN]` whose roster slot is empty; skipped (`slot`) | warns and goes on |

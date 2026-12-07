@@ -34,7 +34,8 @@ use crate::settings_toml::{
 };
 
 use super::items::{
-    as_table, check_text, check_width, emit, gated, label_position, opt, reject, text, u16_val,
+    as_table, check_text, check_width, emit, gated, gated_flag, label_position, opt, reject, text,
+    u16_val,
 };
 
 // ---------------------------------------------------------------------------
@@ -717,12 +718,24 @@ fn apply_player(
             continue;
         };
         let spec = key.spec();
-        if !gated(
-            target.notes,
-            target.context.foreign,
-            target.context.fields.contains(&spec.field),
-            &format!("{path}.{}", spec.path),
-        )? {
+        let path = format!("{path}.{}", spec.path);
+        let applies = if key.table() == "edit_flags" {
+            gated_flag(
+                target.notes,
+                target.context.foreign,
+                target.context.fields.contains(&spec.field),
+                &path,
+                value != 0,
+            )?
+        } else {
+            gated(
+                target.notes,
+                target.context.foreign,
+                target.context.fields.contains(&spec.field),
+                &path,
+            )?
+        };
+        if !applies {
             continue;
         }
         let value = if key == PlayerKey::BaseCopyId
