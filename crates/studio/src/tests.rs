@@ -251,7 +251,13 @@ fn reported(case: &str, reply: Option<&Receiver<CheckReply>>, skipped: Option<&s
 }
 
 /// A tool whose one command emits a line and succeeds, for the update notice's run tests.
-struct NoticeTool;
+/// With `fetch_called`, the receiving end of a fake fetch's channel, the command then
+/// waits for the fetch and returns 0 when it was called during the run, 1 when it was
+/// dropped uncalled (the channel's one sender gone) and 2 when `GUARD` passed first.
+#[derive(Default)]
+struct NoticeTool {
+    fetch_called: Option<Receiver<()>>,
+}
 
 impl StudioTool for NoticeTool {
     fn id(&self) -> &'static str {
@@ -285,7 +291,13 @@ impl StudioTool for NoticeTool {
             made_at: None,
             event: PipelineEvent::Output("the notice tool's line".to_owned()),
         });
-        Ok(0)
+        Ok(
+            match self.fetch_called.as_ref().map(|rx| rx.recv_timeout(GUARD)) {
+                None | Some(Ok(())) => 0,
+                Some(Err(crossbeam_channel::RecvTimeoutError::Disconnected)) => 1,
+                Some(Err(crossbeam_channel::RecvTimeoutError::Timeout)) => 2,
+            },
+        )
     }
 }
 
@@ -459,7 +471,7 @@ fn the_notice_follows_the_output_of_a_command_that_succeeds() {
     let data = dir.path().join("data");
     fs::create_dir_all(&data).unwrap();
     fs::write(data.join(SETTINGS_FILE_NAME), "").unwrap();
-    let tools: Vec<Box<dyn StudioTool>> = vec![Box::new(NoticeTool)];
+    let tools: Vec<Box<dyn StudioTool>> = vec![Box::new(NoticeTool::default())];
     let (settings, paths) =
         startup_in(&tools, dir.path().to_path_buf()).unwrap_or_else(|(_, text)| panic!("{text}"));
     let args = ["utw", "notice-tool"];
@@ -496,42 +508,52 @@ fn the_notice_follows_the_output_of_a_command_that_succeeds() {
     );
 }
 
-// ST-CLI-05
-#[test]
-fn a_tool_commands_run_starts_the_update_check_with_its_fetch() {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    let dir = TestDir::new("update_check_fetch");
+/// Runs the notice tool's command through `run_command_after_startup` with
+/// `check_for_updates` as given and a fake fetch whose channel the tool waits on, and
+/// returns the tool's code: 0 when the fetch was called during the run, 1 when it was
+/// dropped uncalled (`NoticeTool`).
+fn run_with_fake_fetch(case: &str, check_for_updates: bool) -> u8 {
+    let dir = TestDir::new(&format!("update_check_fetch_{case}"));
     let data = dir.path().join("data");
     fs::create_dir_all(&data).unwrap();
     fs::write(data.join(SETTINGS_FILE_NAME), "").unwrap();
-    let tools: Vec<Box<dyn StudioTool>> = vec![Box::new(NoticeTool)];
+    // The fake fetch holds the channel's one sender, so the tool's wait ends either way.
+    let (called_tx, called_rx) = crossbeam_channel::unbounded();
+    let fetch: Arc<Fetch> = Arc::new(move || {
+        called_tx.send(()).unwrap();
+        Ok(newer_release())
+    });
+    let tools: Vec<Box<dyn StudioTool>> = vec![Box::new(NoticeTool {
+        fetch_called: Some(called_rx),
+    })];
     let (mut settings, paths) =
         startup_in(&tools, dir.path().to_path_buf()).unwrap_or_else(|(_, text)| panic!("{text}"));
-    settings.common.check_for_updates = true;
+    settings.common.check_for_updates = check_for_updates;
     let args = ["utw", "notice-tool"];
     let launch = parse_launch(&tools, args.map(OsString::from)).unwrap();
     let LaunchMode::Cli { tool, matches } = launch.mode else {
         panic!("the premise: a tool's command")
     };
-
-    let calls = Arc::new(AtomicUsize::new(0));
-    let counted = Arc::clone(&calls);
-    let (called_tx, called_rx) = crossbeam_channel::unbounded();
-    let fetch: Arc<Fetch> = Arc::new(move || {
-        counted.fetch_add(1, Ordering::SeqCst);
-        called_tx.send(()).unwrap();
-        Ok(newer_release())
-    });
     let path = dir.path().join("run_log.txt");
     let log = Arc::new(RunLog::open(&path).unwrap());
-    let code =
-        run_command_after_startup(&tools, &tool, &matches, Some(log), (settings, paths), fetch);
-    assert_eq!(code.unwrap(), 0);
-    called_rx
-        .recv_timeout(GUARD)
-        .expect("the update check's fetch was called");
-    assert_eq!(calls.load(Ordering::SeqCst), 1, "the fetch ran once");
+    run_command_after_startup(&tools, &tool, &matches, Some(log), (settings, paths), fetch).unwrap()
+}
+
+// The check starts before the tool's run, so even a quick command can show its notice,
+// and only with checks on.
+// ST-CLI-05
+#[test]
+fn a_tool_commands_run_starts_the_update_check_with_its_fetch() {
+    assert_eq!(
+        run_with_fake_fetch("on", true),
+        0,
+        "checks on: the fetch is called while the tool runs"
+    );
+    assert_eq!(
+        run_with_fake_fetch("off", false),
+        1,
+        "checks off: the fetch is dropped uncalled"
+    );
 }
 
 // A settings file that does not parse fails startup with code 2 (nothing ran) and
