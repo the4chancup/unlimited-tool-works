@@ -14,9 +14,8 @@ mod validate;
 
 pub use fpc::{apply_fpc, matches_fpc};
 pub use model::{
-    BackNumber, Badges, ChestNumber, Colors, FieldLimit, KitConfig, LongSleeves, NameShape,
-    NameText, Numbers, Position, Rgb, Shirt, ShortSleeves, Shorts, ShortsNumber, Side,
-    TEXTURE_NAME_FIELDS, field_limits,
+    BackNumber, Badges, ChestNumber, Colors, KitConfig, LongSleeves, NameShape, NameText, Numbers,
+    Position, Rgb, Shirt, ShortSleeves, Shorts, ShortsNumber, Side,
 };
 pub use names::{KitSlot, TexturePresence, texture_names};
 pub use validate::{Finding, OutOfRange, Severity, validate};
@@ -87,6 +86,12 @@ pub enum KitConfigError {
         /// The offending value.
         value: String,
     },
+    /// A key or table the TOML form does not define.
+    #[error("unknown key: {key}")]
+    UnknownKey {
+        /// The dotted TOML key.
+        key: String,
+    },
     /// A section `update_toml` writes is present but is not a table.
     #[error("not a table: {key}")]
     NotATable {
@@ -98,6 +103,7 @@ pub enum KitConfigError {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::{TEXTURE_NAME_FIELDS, field_limits};
 
     const TEMPLATE: &[u8] = include_bytes!("../tests/fixtures/template_XXX_DEF_xxx_realUni.bin");
     const GK: &[u8] = include_bytes!("../tests/fixtures/konami_pes21_100_DEF_GK1st_realUni.bin");
@@ -108,6 +114,9 @@ mod tests {
         include_bytes!("../../uniparam/tests/fixtures/konami_pes21_UniformParameter.bin");
     const BLUE_PES18: &[u8] = include_bytes!("../tests/fixtures/blue_pes18_UniformParameter.bin");
     const BLUE_PES19: &[u8] = include_bytes!("../tests/fixtures/blue_pes19_UniformParameter.bin");
+    const COMMUNITY_715: &[u8] =
+        include_bytes!("../tests/fixtures/community_715_DEF_1st_realUni.bin");
+    const MEMBER_252: &[u8] = include_bytes!("../tests/fixtures/member_252_DEF_2nd_realUni.bin");
 
     const FIXTURES: [&[u8]; 4] = [TEMPLATE, GK, MODEL144, REFEREE];
 
@@ -467,22 +476,60 @@ mod tests {
         assert_eq!(KitConfig::from_toml(&out).unwrap(), config);
     }
 
+    /// `name` NUL-padded to the field's 16 bytes.
+    fn padded_name(name: &str) -> [u8; 16] {
+        let mut field = [0u8; 16];
+        field[..name.len()].copy_from_slice(name.as_bytes());
+        field
+    }
+
     #[test]
     fn texture_names_derive_from_team_slot_and_presence() {
-        let names = texture_names(
-            701,
-            KitSlot::P1,
-            TexturePresence {
+        // Every one of the five fields, NUL padding included, for a player
+        // slot and the goalkeeper's, each presence flag on and off once.
+        for slot in [KitSlot::P3, KitSlot::G1] {
+            let base = format!("u0714{}", slot.as_str());
+            let expected = [
+                padded_name(&base),
+                padded_name(&format!("{base}_back")),
+                padded_name(&format!("{base}_chest")),
+                padded_name(&format!("{base}_leg")),
+                padded_name(&format!("{base}_name")),
+            ];
+            let all = TexturePresence {
                 kit: true,
                 back: true,
-                ..TexturePresence::default()
-            },
-        );
-        assert_eq!(&names[0][..7], b"u0701p1");
-        assert_eq!(&names[1][..12], b"u0701p1_back");
-        assert_eq!(names[2], [0u8; 16]);
-        assert_eq!(names[3], [0u8; 16]);
-        assert_eq!(names[4], [0u8; 16]);
+                chest: true,
+                leg: true,
+                name: true,
+            };
+            assert_eq!(texture_names(714, slot, all), expected, "{slot:?}");
+            for (field, present) in [
+                ("kit", TexturePresence { kit: false, ..all }),
+                ("back", TexturePresence { back: false, ..all }),
+                (
+                    "chest",
+                    TexturePresence {
+                        chest: false,
+                        ..all
+                    },
+                ),
+                ("leg", TexturePresence { leg: false, ..all }),
+                ("name", TexturePresence { name: false, ..all }),
+            ] {
+                let names = texture_names(714, slot, present);
+                let index = TEXTURE_NAME_FIELDS
+                    .iter()
+                    .position(|f| *f == field)
+                    .unwrap();
+                assert_eq!(names[index], [0u8; 16], "{slot:?} {field}");
+                for (i, name) in names.iter().enumerate() {
+                    if i != index {
+                        assert_eq!(*name, expected[i], "{slot:?} {field} names[{i}]");
+                    }
+                }
+            }
+        }
     }
 
     #[test]
@@ -535,40 +582,17 @@ mod tests {
         assert!(validate(&config, PesVersion::Pes21).is_empty());
 
         config = KitConfig::template();
-        config.name.y = 30;
-        // `name.y` is PES 21's number on every version; PES <= 20 holds up
-        // to 33 of it. 30 gives no finding there and comes back as is.
-        assert!(validate(&config, PesVersion::Pes20).is_empty());
-        let decoded =
-            KitConfig::decode(&config.encode(PesVersion::Pes20), PesVersion::Pes20).unwrap();
-        assert_eq!(decoded.name.y, 30);
-        // Over 33: one finding naming the field, and the emitted bytes decode
-        // to the clamped 33.
-        config.name.y = 36;
-        assert_eq!(
-            validate(&config, PesVersion::Pes20),
-            [Finding {
-                code: "kit_value_out_of_range",
-                severity: Severity::Warning,
-                context: Some(OutOfRange {
-                    field: "name.y",
-                    value: 36,
-                    max: 33,
-                }),
-            }]
-        );
-        let decoded =
-            KitConfig::decode(&config.encode(PesVersion::Pes20), PesVersion::Pes20).unwrap();
-        assert_eq!(decoded.name.y, 33);
-        // PES 21's field holds 0-39: no finding, 30 and 39 emitted as is.
-        config.name.y = 30;
-        assert!(validate(&config, PesVersion::Pes21).is_empty());
-        let decoded =
-            KitConfig::decode(&config.encode(PesVersion::Pes21), PesVersion::Pes21).unwrap();
-        assert_eq!(decoded.name.y, 30);
-        config.name.y = 39;
-        assert!(validate(&config, PesVersion::Pes21).is_empty());
-        config.name.y = 40;
+        // `name.y` is the six-bit field's value on every version: 56
+        // round-trips on PES 18 and PES 21 with no finding.
+        config.name.y = 56;
+        for version in [PesVersion::Pes18, PesVersion::Pes21] {
+            assert!(validate(&config, version).is_empty(), "{version:?}");
+            let decoded = KitConfig::decode(&config.encode(version), version).unwrap();
+            assert_eq!(decoded.name.y, 56, "{version:?}");
+        }
+        // Past the field's 63: one finding naming the field, the value and
+        // the maximum, and the emitted bytes decode to the clamped 63.
+        config.name.y = 70;
         assert_eq!(
             validate(&config, PesVersion::Pes21),
             [Finding {
@@ -576,11 +600,14 @@ mod tests {
                 severity: Severity::Warning,
                 context: Some(OutOfRange {
                     field: "name.y",
-                    value: 40,
-                    max: 39,
+                    value: 70,
+                    max: 63,
                 }),
             }]
         );
+        let decoded =
+            KitConfig::decode(&config.encode(PesVersion::Pes21), PesVersion::Pes21).unwrap();
+        assert_eq!(decoded.name.y, 63);
 
         // Every packed field goes through the same table.
         let mut config = KitConfig::template();
@@ -614,17 +641,16 @@ mod tests {
     #[test]
     fn pes15_pattern_remaps_and_warns() {
         let mut config = KitConfig::template();
-        // The template preserves the byte's undecoded low nibble; drop it so
-        // the emitted byte shows the pattern field alone.
-        config.unknown.remove(&0x24);
+        // The template's preserved 0x24 remainder (0x0F) rides along, so the
+        // emitted byte shows the pattern field and the remainder together.
         let pattern_byte = |config: &KitConfig, version: PesVersion| config.encode(version)[0x24];
 
         config.shirt.pattern = 6;
-        assert_eq!(pattern_byte(&config, PesVersion::Pes15), 0x60);
+        assert_eq!(pattern_byte(&config, PesVersion::Pes15), 0x6F);
         assert!(validate(&config, PesVersion::Pes15).is_empty());
 
         config.shirt.pattern = 12;
-        assert_eq!(pattern_byte(&config, PesVersion::Pes15), 0xA0);
+        assert_eq!(pattern_byte(&config, PesVersion::Pes15), 0xAF);
         assert!(validate(&config, PesVersion::Pes15).iter().any(|f| f.code
             == "kit_pattern_unsupported_pes15"
             && f.severity == Severity::Warning
@@ -636,10 +662,10 @@ mod tests {
                 })));
 
         config.shirt.pattern = 13;
-        assert_eq!(pattern_byte(&config, PesVersion::Pes15), 0xB0);
+        assert_eq!(pattern_byte(&config, PesVersion::Pes15), 0xBF);
 
         config.shirt.pattern = 14;
-        assert_eq!(pattern_byte(&config, PesVersion::Pes15), 0xE0);
+        assert_eq!(pattern_byte(&config, PesVersion::Pes15), 0xEF);
         assert!(
             validate(&config, PesVersion::Pes15)
                 .iter()
@@ -648,7 +674,7 @@ mod tests {
 
         // Later versions read the full 4-bit field: no remap, no finding.
         config.shirt.pattern = 12;
-        assert_eq!(pattern_byte(&config, PesVersion::Pes16), 0xC0);
+        assert_eq!(pattern_byte(&config, PesVersion::Pes16), 0xCF);
         assert!(
             !validate(&config, PesVersion::Pes16)
                 .iter()
@@ -834,7 +860,8 @@ mod tests {
 
     #[test]
     fn validate_flags_each_side_of_or_conditions() {
-        // A zero collar or winter collar alone earns the finding.
+        // A zero collar earns the finding; a zero winter collar does not:
+        // real configs carry one.
         let mut config = KitConfig::template();
         config.shirt.collar = 0;
         assert!(
@@ -845,7 +872,7 @@ mod tests {
         let mut config = KitConfig::template();
         config.shirt.winter_collar = 0;
         assert!(
-            validate(&config, PesVersion::Pes21)
+            !validate(&config, PesVersion::Pes21)
                 .iter()
                 .any(|f| f.code == "kit_collar_zero")
         );
@@ -1121,5 +1148,230 @@ mod tests {
         assert_eq!(&bytes[0x28..0x38], &other[0][..]);
         assert_eq!(&bytes[0x38..0x78], &[0u8; 64][..]);
         assert_eq!(&bytes[..0x28], &GK[..0x28]);
+    }
+
+    #[test]
+    fn a_binary_of_the_wrong_length_is_an_error_not_a_panic() {
+        assert!(matches!(
+            KitConfig::decode(&[0u8; 119], PesVersion::Pes21),
+            Err(KitConfigError::WrongLength(119))
+        ));
+    }
+
+    /// Real configs carrying values the old editor could not write: a
+    /// community kit config (Name Y 52, a zero winter collar) and a member's
+    /// export config (Name Y 62). Each re-encodes to the same 120 bytes at
+    /// PES 18 and PES 21 and earns no `kit_collar_zero` and no
+    /// `kit_value_out_of_range`.
+    #[test]
+    fn real_configs_past_the_old_editor_ranges_round_trip_unflagged() {
+        for (bytes, name_y) in [(COMMUNITY_715, 52), (MEMBER_252, 62)] {
+            let config = KitConfig::decode(bytes, PesVersion::Pes21).unwrap();
+            assert_eq!(config.name.y, name_y);
+            for version in [PesVersion::Pes18, PesVersion::Pes21] {
+                assert_eq!(config.encode(version).as_slice(), bytes, "{version:?}");
+                let findings = validate(&config, version);
+                assert!(
+                    !findings.iter().any(|finding| matches!(
+                        finding.code,
+                        "kit_collar_zero" | "kit_value_out_of_range"
+                    )),
+                    "{version:?}: {findings:?}"
+                );
+            }
+        }
+    }
+
+    /// A hand-built 120-byte config with every decoded field a distinct
+    /// nonzero value, so a codec that permutes two fields of equal width
+    /// (two collars, two badge coordinates, two number fields) decodes or
+    /// encodes them in the wrong place and fails here.
+    #[test]
+    fn a_hand_built_config_gives_every_field_a_distinct_value() {
+        let mut bytes = [0u8; 120];
+        bytes[0x00] = 0x02; // short sleeves: cut-out
+        bytes[0x01] = 0xA0; // shirt model 160
+        bytes[0x02] = 0xBB; // long sleeves: undershirt only
+        bytes[0x03] = 0x07; // shorts model 7
+        bytes[0x04..0x13].copy_from_slice(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+        bytes[0x14] = 21; // collar
+        bytes[0x15] = 22; // winter collar
+        bytes[0x16] = 0x90; // shorts number y 8, x low bits 2
+        bytes[0x17] = 0xD1; // shorts number x high 1, size 10, side right
+        bytes[0x18] = 0x47; // back number y 7, size low bits 1
+        bytes[0x19] = 0x22; // back number size high 2, spacing 2
+        bytes[0x1A] = 0xBD; // chest number y 13, x 11
+        bytes[0x1B] = 0x84; // chest number size 4, tight
+        bytes[0x1C] = 0x68; // name y low bits 13
+        bytes[0x1D] = 0x99; // name y high 1 (45), size 12, medium curve
+        bytes[0x1E] = 0x04; // name shown, left-short x 1, y low bits 0
+        bytes[0x1F] = 0x25; // left-short y high 5 (20), right-short x 2
+        bytes[0x20] = 0xD5; // right-short y 21, left-long x low bits 3
+        bytes[0x21] = 0x58; // left-long x high 0, y 22
+        bytes[0x22] = 0x74; // right-long x 4, y low bits 7
+        bytes[0x23] = 0x01; // right-long y high bit (23)
+        bytes[0x24] = 0x50; // shirt pattern 5
+
+        let config = KitConfig::decode(&bytes, PesVersion::Pes21).unwrap();
+        assert_eq!(config.shirt.short_sleeves, ShortSleeves::CutOut);
+        assert_eq!(config.shirt.model, 160);
+        assert_eq!(config.shirt.long_sleeves, LongSleeves::UndershirtOnly);
+        assert_eq!(config.shorts.model, 7);
+        assert_eq!(
+            config.colors,
+            Colors {
+                shirt1: Rgb(1, 2, 3),
+                shirt2: Rgb(4, 5, 6),
+                undershirt: Rgb(7, 8, 9),
+                shorts: Rgb(10, 11, 12),
+                socks: Rgb(13, 14, 15),
+            }
+        );
+        assert_eq!(config.shirt.collar, 21);
+        assert_eq!(config.shirt.winter_collar, 22);
+        assert_eq!(config.shirt.pattern, 5);
+        assert!(config.shirt.tight);
+        assert_eq!(
+            config.name,
+            NameText {
+                show: true,
+                shape: NameShape::MediumCurve,
+                y: 45,
+                size: 12,
+            }
+        );
+        assert_eq!(
+            config.numbers.back,
+            BackNumber {
+                y: 7,
+                size: 9,
+                spacing: 2,
+            }
+        );
+        assert_eq!(
+            config.numbers.chest,
+            ChestNumber {
+                x: 11,
+                y: 13,
+                size: 4,
+            }
+        );
+        assert_eq!(
+            config.numbers.shorts,
+            ShortsNumber {
+                side: Side::Right,
+                x: 6,
+                y: 8,
+                size: 10,
+            }
+        );
+        assert_eq!(
+            config.badges,
+            Badges {
+                left_short: Position { x: 1, y: 20 },
+                right_short: Position { x: 2, y: 21 },
+                left_long: Position { x: 3, y: 22 },
+                right_long: Position { x: 4, y: 23 },
+            }
+        );
+        assert_eq!(config.encode(PesVersion::Pes21), bytes);
+    }
+
+    /// Sets the `field_limits` field `field` to `value`.
+    fn set_limited(config: &mut KitConfig, field: &str, value: u8) {
+        match field {
+            "shirt.pattern" => config.shirt.pattern = value,
+            "shirt.short_sleeves" => config.shirt.short_sleeves = ShortSleeves::Raw(value),
+            "name.y" => config.name.y = value,
+            "name.size" => config.name.size = value,
+            "number.back.y" => config.numbers.back.y = value,
+            "number.back.size" => config.numbers.back.size = value,
+            "number.back.spacing" => config.numbers.back.spacing = value,
+            "number.chest.x" => config.numbers.chest.x = value,
+            "number.chest.y" => config.numbers.chest.y = value,
+            "number.chest.size" => config.numbers.chest.size = value,
+            "number.shorts.x" => config.numbers.shorts.x = value,
+            "number.shorts.y" => config.numbers.shorts.y = value,
+            "number.shorts.size" => config.numbers.shorts.size = value,
+            "badge.left_short.x" => config.badges.left_short.x = value,
+            "badge.left_short.y" => config.badges.left_short.y = value,
+            "badge.right_short.x" => config.badges.right_short.x = value,
+            "badge.right_short.y" => config.badges.right_short.y = value,
+            "badge.left_long.x" => config.badges.left_long.x = value,
+            "badge.left_long.y" => config.badges.left_long.y = value,
+            "badge.right_long.x" => config.badges.right_long.x = value,
+            "badge.right_long.y" => config.badges.right_long.y = value,
+            other => panic!("no field_limits setter for {other}"),
+        }
+    }
+
+    /// Every `field_limits` entry: a config holding each field one past its
+    /// maximum encodes each at its maximum, and decoding gives every field at
+    /// its maximum with the `unknown` remainders unchanged. A `limit("...")`
+    /// key misspelled in `encode` falls back to `u8::MAX`, writes the
+    /// unclamped value into the field's bits and fails the decoded maximum.
+    #[test]
+    fn every_field_limit_clamps_to_its_maximum_on_encode() {
+        let limits = field_limits();
+        let mut config = KitConfig::template();
+        for limit in &limits {
+            set_limited(&mut config, limit.field, limit.max + 1);
+        }
+        let unknown = config.unknown.clone();
+        let decoded =
+            KitConfig::decode(&config.encode(PesVersion::Pes21), PesVersion::Pes21).unwrap();
+        for limit in &limits {
+            assert_eq!((limit.get)(&decoded), limit.max, "{}", limit.field);
+        }
+        assert_eq!(decoded.unknown, unknown);
+    }
+
+    /// A key or table `config.toml` does not define is refused, naming its
+    /// dotted key: a misspelled key would otherwise compile the template's
+    /// value with no word.
+    #[test]
+    fn an_unknown_key_or_table_is_refused_naming_its_dotted_key() {
+        for (text, key) in [
+            ("[shirt]\ncolar = 5\n", "shirt.colar"),
+            ("[shirts]\nmodel = 144\n", "shirts"),
+            ("[shorts]\nmodle = 7\n", "shorts.modle"),
+            ("[colors]\nsock = \"#fff\"\n", "colors.sock"),
+            ("[name]\nyy = 1\n", "name.yy"),
+            ("[number]\ny = 1\n", "number.y"),
+            ("[number.back]\nsise = 3\n", "number.back.sise"),
+            ("[number.chest]\nsise = 3\n", "number.chest.sise"),
+            ("[number.shorts]\nx2 = 1\n", "number.shorts.x2"),
+            ("[badge]\nleft_shor = {}\n", "badge.left_shor"),
+            ("[badge.left_short]\nx = 1\nz = 2\n", "badge.left_short.z"),
+            (
+                "[source_texture_names]\nfront = \"00\"\n",
+                "source_texture_names.front",
+            ),
+        ] {
+            let error = KitConfig::from_toml(text).unwrap_err();
+            assert!(
+                error.to_string().contains(key),
+                "{text:?} -> {error} (wanted {key})"
+            );
+        }
+    }
+
+    /// The spec's `config.toml` block parses as a config.
+    #[test]
+    fn the_spec_s_config_toml_block_parses() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../docs/spec/kit_config_editor.md");
+        let doc =
+            std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        let marker_at = doc.find("winter_collar = 105").expect("the block's marker");
+        let fence = doc[..marker_at]
+            .rfind("```toml")
+            .expect("a toml fence above the marker");
+        let body = fence + "```toml".len();
+        let end = doc[marker_at..]
+            .find("```")
+            .map(|i| marker_at + i)
+            .expect("the fence closes");
+        KitConfig::from_toml(&doc[body..end]).unwrap();
     }
 }
