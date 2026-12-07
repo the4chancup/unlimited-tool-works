@@ -1939,6 +1939,155 @@ fn parts_with_a_skeleton_mismatch_or_a_material_defined_twice_leave_their_boots_
     }
 }
 
+// TC-MOD-09
+#[test]
+fn same_named_boots_and_skeletons_in_two_directories_of_one_folder_conflict() {
+    let sandbox = Sandbox::new("mod_skl_subfolders");
+    let export = "exports/co Midcup SubSkeletons";
+    let player = format!("{export}/Players/05 - A");
+    // Two `boots` parts, each paired with the `.skl` of its own directory: two different
+    // valid body skeletons, so the merged boots cannot pick one.
+    sandbox.write(
+        &format!("{player}/boots.fmdl"),
+        &tracer_player_file("boots.fmdl"),
+    );
+    sandbox.write(&format!("{player}/boots.skl"), &body_skl("pes21"));
+    sandbox.write(
+        &format!("{player}/jessie/boots.fmdl"),
+        &tracer_player_file("boots.fmdl"),
+    );
+    sandbox.write(&format!("{player}/jessie/boots.skl"), &body_skl("pes19"));
+    sandbox.write(
+        &format!("{player}/shirt.dds"),
+        &tracer_player_file("shirt.dds"),
+    );
+    sandbox.complete(export);
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+
+    let lines = run.messages();
+    assert!(
+        findings_of(&lines, "co Midcup SubSkeletons").contains(
+            &"Error skl_merge_conflict [DropFolder] at Players/05 - A (skeleton=differs)"
+        ),
+        "{lines:#?}"
+    );
+    assert_eq!(run.exit_code(), 1, "{lines:#?}");
+}
+
+/// `boots.fmdl` and `x_boots.fmdl`, the copy `edit`ed, in slot 05's folder of the export
+/// `name`, compiled; the run's findings for it.
+fn merged_boots_conflict(name: &str, edit: impl Fn(&mut Model)) -> Vec<String> {
+    let sandbox = Sandbox::new(&format!("mod_merge_{name}"));
+    let export = format!("exports/{name}");
+    let player = format!("{export}/Players/05 - A");
+    let mut moved =
+        Model::from_file(&FmdlFile::read(&tracer_player_file("boots.fmdl")).unwrap()).unwrap();
+    edit(&mut moved);
+    sandbox.write(
+        &format!("{player}/boots.fmdl"),
+        &tracer_player_file("boots.fmdl"),
+    );
+    sandbox.write(
+        &format!("{player}/x_boots.fmdl"),
+        &moved.to_file().unwrap().write(),
+    );
+    sandbox.write(
+        &format!("{player}/shirt.dds"),
+        &tracer_player_file("shirt.dds"),
+    );
+    sandbox.complete(&export);
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+    let lines = run.messages();
+    assert_eq!(run.exit_code(), 1, "{lines:#?}");
+    findings_of(&lines, name)
+        .into_iter()
+        .map(str::to_owned)
+        .collect()
+}
+
+// TC-MOD-09
+#[test]
+fn fox_merge_parts_sharing_a_bone_posed_differently_is_a_skl_merge_conflict() {
+    let findings = merged_boots_conflict("co Midcup BonePose", |model| {
+        model.bones[0].local_position[1] += 1.0;
+    });
+    let bone = Model::from_file(&FmdlFile::read(&tracer_player_file("boots.fmdl")).unwrap())
+        .unwrap()
+        .bones[0]
+        .name
+        .clone();
+    assert!(
+        findings.contains(&format!(
+            "Error skl_merge_conflict [DropFolder] at Players/05 - A (bone={bone})"
+        )),
+        "{findings:#?}"
+    );
+}
+
+// TC-MOD-09
+#[test]
+fn fox_merge_parts_with_a_bone_named_twice_is_a_skl_merge_conflict() {
+    let findings = merged_boots_conflict("co Midcup BoneTwice", |model| {
+        model.bones[1].name = model.bones[0].name.clone();
+    });
+    let bone = Model::from_file(&FmdlFile::read(&tracer_player_file("boots.fmdl")).unwrap())
+        .unwrap()
+        .bones[0]
+        .name
+        .clone();
+    assert!(
+        findings
+            .iter()
+            .any(|line| line.starts_with("Warning fmdl_duplicate_bone_name")),
+        "{findings:#?}"
+    );
+    assert!(
+        findings.contains(&format!(
+            "Error skl_merge_conflict [DropFolder] at Players/05 - A (bone={bone})"
+        )),
+        "{findings:#?}"
+    );
+}
+
+// TC-MOD-109
+#[test]
+fn merged_parts_are_ordered_by_file_name_not_export_path() {
+    let sandbox = Sandbox::new("mod_merge_part_order");
+    let export = "exports/co Midcup PartOrder";
+    let player = format!("{export}/Players/05 - A");
+    // `m.fmdl` at the root and `a.fmdl` in `z/`: the file names order `a` before `m`, the
+    // export paths `m.fmdl` before `z/a.fmdl`.
+    sandbox.write(
+        &format!("{player}/m.fmdl"),
+        &tracer_player_file("fcl_hair.fmdl"),
+    );
+    let mut other =
+        Model::from_file(&FmdlFile::read(&tracer_player_file("fcl_hair.fmdl")).unwrap()).unwrap();
+    other.materials[0].name = "part_a".to_owned();
+    sandbox.write(
+        &format!("{player}/z/a.fmdl"),
+        &other.to_file().unwrap().write(),
+    );
+    sandbox.write(
+        &format!("{player}/shirt.dds"),
+        &tracer_player_file("shirt.dds"),
+    );
+    sandbox.complete(export);
+
+    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+
+    let lines = run.messages();
+    assert_eq!(run.exit_code(), 0, "{lines:#?}");
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+    let package = face_package(&entries);
+    let file = FmdlFile::read(package.get("fcl_hair.fmdl").unwrap()).unwrap();
+    let model = Model::from_file(&file).unwrap();
+    let material = |mesh: usize| model.materials[model.meshes[mesh].material].name.clone();
+    assert_eq!(material(0), "part_a", "{model:?}");
+}
+
 // TC-MOD-05
 #[test]
 fn shared_boots_folders_compile_once_each_under_the_shared_ids_in_name_order() {
