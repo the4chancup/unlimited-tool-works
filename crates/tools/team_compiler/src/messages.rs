@@ -52,8 +52,10 @@ pub(crate) enum Code {
     /// A `Full` export's kit without `config.toml` gets the template config; a `Midcup`
     /// one's only where the slot has no installed config (the installed one kept otherwise).
     KitConfigGenerated,
-    /// A kit's `config.toml` that is not UTF-8 text or that `kit_config` refuses (a
-    /// value of the wrong type or out of range); the kit is left out.
+    /// A kit's `config.toml` that is not UTF-8 text or that `kit_config` refuses (not TOML, a
+    /// value of the wrong type, a number below 0 or above 255, a text value its key does not
+    /// accept, a key or table the format does not define); the kit is left out. A value past
+    /// its packed field's maximum is no such refusal (`KitConfigVersionClamped`).
     KitConfigInvalid,
     /// A value of a kit's `config.toml` past its packed field's maximum (the same on every
     /// version), or a shirt pattern PES 15 has none for; it is clamped when the config is

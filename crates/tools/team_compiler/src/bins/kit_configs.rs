@@ -923,16 +923,18 @@ mod tests {
     #[test]
     fn a_pes15_config_s_pattern_13_is_reported_and_emitted_as_11() {
         // The installed config's shirt pattern 13 has no PES 15 entry: the
-        // FPC edit re-encodes it, reporting one kit_config_version_clamped
-        // and emitting pattern 11. PES 15 reads its configs as loose files.
+        // FPC edit and the collar re-encode it, reporting one
+        // kit_config_version_clamped between them and emitting pattern 11.
+        // PES 15 reads its configs as loose files.
         let installed = installed_loose(&[(714, KitSlot::P1)]);
 
         let (configs, messages) = loose_kit_configs(
             &installed,
             &uni_color_714(1, &[0]),
-            &[team_714(
+            &[team_714_wearing(
                 ExportCoverage::Midcup,
                 EffectiveTeamKitFpc::On,
+                Some(12),
                 &[],
             )],
             &[],
@@ -961,13 +963,8 @@ mod tests {
             panic!("p1 alone is re-emitted: {configs:?}");
         };
         assert_eq!(path, P1_LOOSE);
-        assert_eq!(
-            KitConfig::decode(p1, PesVersion::Pes15)
-                .unwrap()
-                .shirt
-                .pattern,
-            11
-        );
+        let p1 = KitConfig::decode(p1, PesVersion::Pes15).unwrap();
+        assert_eq!((p1.shirt.pattern, p1.shirt.collar), (11, 12));
     }
 
     #[test]
