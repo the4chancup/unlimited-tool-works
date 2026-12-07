@@ -1173,7 +1173,7 @@ fn save_reopened(path: &Path, view: &mut SaveView) -> PlayerEntry {
     EditFile::load(path).unwrap().player(70101).unwrap().clone()
 }
 
-fn pick_combo(window: &mut Headless, view: &mut SaveView, label: &str, option: &str) {
+fn pick_combo(window: &mut Headless, view: &mut SaveView, label: &str, shown: &str, option: &str) {
     let nodes = scroll_into_view(window, view, |node| {
         node.role() == Role::Label && node.value() == Some(label)
     });
@@ -1181,6 +1181,7 @@ fn pick_combo(window: &mut Headless, view: &mut SaveView, label: &str, option: &
         .into_iter()
         .next()
         .unwrap_or_else(|| panic!("the {label} combo"));
+    assert_eq!(combo.value(), Some(shown), "{label} shows its start");
     click(window, combo, view);
     let (_, nodes, _) = window.frame_ids(Vec::new(), |ui| show(ui, view, &|| Vec::new()));
     let (item, _) = nodes
@@ -1194,16 +1195,17 @@ fn type_right_of_label(
     window: &mut Headless,
     view: &mut SaveView,
     label: &str,
-    role: Role,
+    shown: &str,
     text: &str,
 ) {
     let nodes = scroll_into_view(window, view, |node| {
         node.role() == Role::Label && node.value() == Some(label)
     });
-    let field = right_of_label(&nodes, label, role)
+    let field = right_of_label(&nodes, label, Role::SpinButton)
         .into_iter()
         .next()
         .unwrap_or_else(|| panic!("the {label} field"));
+    assert_eq!(field.value(), Some(shown), "{label} shows its start");
     type_number(window, view, field, text);
 }
 
@@ -1316,10 +1318,10 @@ fn set_edit_flag(entry: &mut PlayerEntry, flag: EditFlag, value: bool) {
 }
 
 fn strip_starts(player: &mut PlayerEntry) {
-    player.appearance.wrist_taping = 0;
+    player.appearance.wrist_taping = 2;
     player.appearance.wrist_tape_color_left = 1;
     player.appearance.wrist_tape_color_right = 0;
-    player.appearance.spectacles_style = 0;
+    player.appearance.spectacles_style = 4;
     player.appearance.spectacles_color = 1;
     player.appearance.ankle_taping = false;
     player.appearance.untucked = true;
@@ -1345,6 +1347,7 @@ fn the_strip_combos_write_their_fields_and_leave_their_neighbours() {
             StripValue::WristTaping,
             StripValue::WristTapeLeft,
             "Wrist taping",
+            "Left",
             "Both",
             3,
         ),
@@ -1352,6 +1355,7 @@ fn the_strip_combos_write_their_fields_and_leave_their_neighbours() {
             StripValue::WristTapeRight,
             StripValue::WristTapeLeft,
             "Wrist tape right",
+            "Strip Colour",
             "Beige",
             3,
         ),
@@ -1359,6 +1363,7 @@ fn the_strip_combos_write_their_fields_and_leave_their_neighbours() {
             StripValue::GlovesColor,
             StripValue::PlayerGloves,
             "Gloves color",
+            "Red",
             "Turquoise",
             7,
         ),
@@ -1366,6 +1371,7 @@ fn the_strip_combos_write_their_fields_and_leave_their_neighbours() {
             StripValue::SpectaclesStyle,
             StripValue::SpectaclesColor,
             "Spectacles",
+            "Oval rimless",
             "Round full frame",
             7,
         ),
@@ -1373,6 +1379,7 @@ fn the_strip_combos_write_their_fields_and_leave_their_neighbours() {
             StripValue::SpectaclesColor,
             StripValue::SpectaclesStyle,
             "Spectacles color",
+            "Black",
             "Turquoise",
             7,
         ),
@@ -1380,16 +1387,17 @@ fn the_strip_combos_write_their_fields_and_leave_their_neighbours() {
             StripValue::PlayerGloves,
             StripValue::GlovesColor,
             "Outfielder gloves",
+            "Worn in winter",
             "Off",
             0,
         ),
     ];
-    for (read, neighbour, label, option, expected) in cases {
+    for (read, neighbour, label, shown, option, expected) in cases {
         let path = fixture_player(PesVersion::Pes21, "appearance_combo", strip_starts);
         let (mut view, mut window) = unlocked_appearance(&path);
         let before = player_entry(&view, 70101);
 
-        pick_combo(&mut window, &mut view, label, option);
+        pick_combo(&mut window, &mut view, label, shown, option);
 
         let after = save_reopened(&path, &mut view);
         assert_eq!(
@@ -1452,7 +1460,7 @@ fn the_number_controls_write_their_fields_and_leave_their_neighbours() {
     });
     let (mut view, mut window) = unlocked_appearance(&path);
     let before = player_entry(&view, 70101);
-    type_right_of_label(&mut window, &mut view, "Gloves ID", Role::SpinButton, "12");
+    type_right_of_label(&mut window, &mut view, "Gloves ID", "10", "12");
     let after = save_reopened(&path, &mut view);
     assert_eq!(after.appearance.gloves_id, 12, "Gloves ID writes 12");
     assert_eq!(
@@ -1462,20 +1470,14 @@ fn the_number_controls_write_their_fields_and_leave_their_neighbours() {
 
     // PES 18, the last version whose record stores the Base copy flag.
     let path = fixture_player(PesVersion::Pes18, "appearance_copy_from", |player| {
-        player.appearance.base_copy_id = 0;
+        player.appearance.base_copy_id = 70103;
         player.edit_flags.base_copy = Some(false);
     });
     let (mut view, mut window) = unlocked_appearance(&path);
     // The readback reads player 70101, team 701's first slot: the screen edits him.
     view.selected = Some(Selection::Player(701, 0));
     let before = player_entry(&view, 70101);
-    type_right_of_label(
-        &mut window,
-        &mut view,
-        "Copy from ID",
-        Role::SpinButton,
-        "70102",
-    );
+    type_right_of_label(&mut window, &mut view, "Copy from ID", "70103", "70102");
     let after = save_reopened(&path, &mut view);
     assert_eq!(
         after.appearance.base_copy_id, 70102,
@@ -1493,19 +1495,7 @@ fn the_number_controls_write_their_fields_and_leave_their_neighbours() {
     let (mut view, mut window) = unlocked_appearance(&path);
     let before = player_entry(&view, 70101);
     // Shown from 1: stored 0 draws 1.
-    let nodes = scroll_into_view(&mut window, &mut view, |node| {
-        node.role() == Role::Label && node.value() == Some("Dribbling motion")
-    });
-    let dribbling = right_of_label(&nodes, "Dribbling motion", Role::SpinButton)
-        .into_iter()
-        .next()
-        .unwrap_or_else(|| panic!("the Dribbling motion field"));
-    assert_eq!(
-        dribbling.value(),
-        Some("1"),
-        "the box shows the stored 0 plus one"
-    );
-    type_number(&mut window, &mut view, dribbling, "3");
+    type_right_of_label(&mut window, &mut view, "Dribbling motion", "1", "3");
     let after = save_reopened(&path, &mut view);
     assert_eq!(after.motion.dribbling, Some(2), "shown 3 stores 2");
     assert_eq!(
