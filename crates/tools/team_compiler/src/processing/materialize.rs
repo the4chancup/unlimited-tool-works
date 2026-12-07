@@ -307,9 +307,9 @@ mod tests {
         }
     }
 
-    /// The model folder at `path`, its textures going to `textures`; its files do not matter
-    /// here.
-    fn folder(path: &str, textures: TextureHome) -> ModelFolder {
+    /// The model folder at `path`, its textures going to `textures`, on a target of `engine`;
+    /// its files do not matter here.
+    fn folder(path: &str, textures: TextureHome, engine: Engine) -> ModelFolder {
         ModelFolder {
             path: ScopePath::new(path).unwrap(),
             files: Vec::new(),
@@ -322,16 +322,22 @@ mod tests {
             environment_map: false,
             refkit_body: false,
             textures,
-            engine: Engine::Fox,
+            engine,
         }
     }
 
     fn player() -> ModelFolder {
+        player_on(Engine::Fox)
+    }
+
+    /// The tracer's player folder on a target of `engine`.
+    fn player_on(engine: Engine) -> ModelFolder {
         folder(
             PLAYER,
             TextureHome::PlayerCommon {
                 folder_name: "05 - The Chad Stormworks Player".to_owned(),
             },
+            engine,
         )
     }
 
@@ -425,6 +431,42 @@ mod tests {
     }
 
     #[test]
+    fn a_package_file_in_a_subfolder_keeps_its_path_in_test_mode() {
+        // A pre-Fox face's package keys carry the file's path below the player folder
+        // (`jessie/body/oral_x_win32.model`), which test mode keeps.
+        let kind = TaskKind::Models {
+            folder: player_on(Engine::PreFox),
+            package: ModelPackage::Face,
+            ids: vec![PackageKey::Id(79205)],
+            kits: Vec::new(),
+        };
+        let files = BTreeMap::from([
+            ("face_diff.bin".to_owned(), b"diff".to_vec()),
+            (
+                "jessie/body/oral_x_win32.model".to_owned(),
+                b"model".to_vec(),
+            ),
+        ]);
+
+        let written = materialize(
+            package(ModelPackage::Face, &[79205], files),
+            &task(kind),
+            &test_output(),
+        );
+
+        assert_eq!(
+            written,
+            [
+                (format!("{SOURCE}/{PLAYER}/face_diff.bin"), b"diff".to_vec()),
+                (
+                    format!("{SOURCE}/{PLAYER}/jessie/body/oral_x_win32.model"),
+                    b"model".to_vec()
+                ),
+            ]
+        );
+    }
+
+    #[test]
     fn a_player_folder_s_boots_and_gloves_packages_go_below_their_own_subfolders() {
         // An `ingame_face` player's: his own files feed boots and gloves, whose files can
         // share a name (one `.mtl` both use), so each package gets a folder of its own.
@@ -458,6 +500,7 @@ mod tests {
                 package: ModelPackage::Boots,
                 id: 644,
             },
+            Engine::Fox,
         );
         let kind = TaskKind::Models {
             folder: shared,
@@ -593,6 +636,7 @@ mod tests {
                     package: ModelPackage::Gloves,
                     id: 644,
                 },
+                Engine::PreFox,
             ),
             package: ModelPackage::Gloves,
             ids: vec![PackageKey::Id(644)],
@@ -635,6 +679,7 @@ mod tests {
                 package: ModelPackage::Boots,
                 id: 644,
             },
+            Engine::Fox,
         );
         let boots = task(TaskKind::Models {
             folder: shared,
@@ -702,6 +747,28 @@ mod tests {
     }
 
     #[test]
+    fn a_pre_fox_folder_s_nested_texture_keeps_its_subfolder_in_test_mode() {
+        // On pre-Fox a player folder's texture at `jessie/skin` packs as
+        // `common/character1/model/character/uniform/common/792/05 - A/jessie/skin.dds`, and
+        // test mode keeps the `jessie/` below the folder.
+        let kind = TaskKind::Textures {
+            folder: folder(
+                "Players/05 - A",
+                TextureHome::PlayerCommon {
+                    folder_name: "05 - A".to_owned(),
+                },
+                Engine::PreFox,
+            ),
+            kits: Vec::new(),
+        };
+        assert_placed(
+            kind,
+            &["common/character1/model/character/uniform/common/792/05 - A/jessie/skin.dds"],
+            &["egg Midcup Tracer/Players/05 - A/jessie/skin.dds"],
+        );
+    }
+
+    #[test]
     fn the_common_textures_go_under_common_in_test_mode() {
         let kind = TaskKind::CommonTextures {
             folder: ScopePath::new("Common").unwrap(),
@@ -735,6 +802,37 @@ mod tests {
             kind,
             &["Asset/model/character/common/792/jessie/sourceimages/#windx11/skin.ftex"],
             &["egg Midcup Tracer/Common/jessie/skin.ftex"],
+        );
+
+        // A pre-Fox Common texture's game path has no `sourceimages/#windx11` marker; the
+        // `jessie/` below `Common/` still lands under the folder.
+        let kind = TaskKind::CommonTextures {
+            folder: ScopePath::new("Common").unwrap(),
+            textures: Vec::new(),
+            kits: Vec::new(),
+            environment_map: false,
+        };
+        assert_placed(
+            kind,
+            &["common/character1/model/character/uniform/common/792/jessie/skin.dds"],
+            &["egg Midcup Tracer/Common/jessie/skin.dds"],
+        );
+    }
+
+    #[test]
+    fn a_common_models_task_lands_below_its_common_subfolder_in_test_mode() {
+        // Pre-Fox: `Common/jessie`'s models pack at
+        // `common/character1/model/character/uniform/common/792/jessie/`, and test mode keeps
+        // the subfolder.
+        let kind = TaskKind::CommonModels {
+            folder: ScopePath::new("Common/jessie").unwrap(),
+            files: vec![file("Common/jessie/x.model")],
+            textures: Vec::new(),
+        };
+        assert_placed(
+            kind,
+            &["common/character1/model/character/uniform/common/792/jessie/oral_x_win32.model"],
+            &["egg Midcup Tracer/Common/jessie/oral_x_win32.model"],
         );
     }
 
@@ -803,6 +901,29 @@ mod tests {
                 "egg Midcup Tracer/e_000792_r_ll.png",
                 "egg Midcup Tracer/e_000792_r_l.png",
                 "egg Midcup Tracer/e_000792_r.png",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_root_referee_marker_goes_at_the_source_s_root_in_test_mode() {
+        // The refs export's `ref_marker.dds` sits at its root, so its entries — the marker
+        // texture and the marker collar model — land at the source's root, as a root logo's
+        // do.
+        let kind = TaskKind::RefereeMarker {
+            marker: file("ref_marker.dds"),
+        };
+        let game_paths = [
+            paths::common_texture(Engine::Fox, paths::REFEREE_TEAM_ID, "ref_marker"),
+            paths::collar(Engine::Fox, paths::REFEREE_MARKER_COLLAR),
+        ];
+        let game_paths: Vec<&str> = game_paths.iter().map(String::as_str).collect();
+        assert_placed(
+            kind,
+            &game_paths,
+            &[
+                "egg Midcup Tracer/ref_marker.ftex",
+                "egg Midcup Tracer/collar_077.fmdl",
             ],
         );
     }
