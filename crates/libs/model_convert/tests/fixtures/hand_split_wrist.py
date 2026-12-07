@@ -4,7 +4,7 @@ hand auto-split reproduces in Rust (model_conversion/hand_split.md "Hand auto-sp
 
 Run headless:  blender -b --python hand_split_wrist.py -- hand_split_wrist.json
 
-The mesh (also built by the Rust test, `ops/hand_split.rs`): a 5x3 grid of quads, x = 0..4,
+The mesh (also built by the Rust test, `ops/hand_split/tests.rs`): a 5x3 grid of quads, x = 0..4,
 y = 0..2, each quad split along its (x, y)-(x+1, y+1) diagonal, plus one fan vertex V at
 (1.5, 3, 0) with two triangles: ((1,2), (2,2), V) and ((2,2), (3,2), V). Weights by column:
 x <= 1 -> sk_forearm_l 1.0; x == 2 -> sk_hand_l 1.0; x == 3 -> sk_hand_l 0.5 + skh_index_l 0.5;
