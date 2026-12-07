@@ -76,14 +76,14 @@ One line per piece of work in flight; the items below hold the detail.
   passed. `model_convert`'s other fixes (`mofixc2`) are merged; their SWE-2.1 round (`S1mofixc2`) found a stale
   bone box after a retarget, whose fixes (`mofixc2r1`) are merged; their SWE-2.1 round (`S2mofixc2`) ended the subloop, its small fixes
   (`mofixc2r2`) merged. Neon's second round over the core (`moF2`) is ruled (12 accepted, none on a real input),
-  which ends its loop; its fixes (`mofixc3`) are under way: the moves (`mofixc3a`) and the edits (`mofixc3b`) merged, their SWE-2.1 round (`S1mofixc3`) ruled, closing the models part's reviews, its small fixes (`mofixc3c`) merged, and a gate for legacy names in comments (`LEGACYREFS`) merged, its SWE-2.1 round (`S1legacyrefs`) running. The checkpoint after these merges and the upgrader's and updater's (`ucheck`) is running. The checkpoint after
+  which ends its loop; its fixes (`mofixc3`) are under way: the moves (`mofixc3a`) and the edits (`mofixc3b`) merged, their SWE-2.1 round (`S1mofixc3`) ruled, closing the models part's reviews, its small fixes (`mofixc3c`) merged, and a gate for legacy names in comments (`LEGACYREFS`) merged, its SWE-2.1 round (`S1legacyrefs`) ended, its ruling next. The checkpoint after these merges and the upgrader's and updater's (`ucheck`) is running. The checkpoint after
   the merged fixes (`mcheck3`) passed; the checkpoint after `mofixc2` (`mcheck2`) passed. The pass's next parts are ruled: the Export upgrader
   (`upgrader`), mapped and its old exports counted, in four group rounds (`uA` to `uD`), whose fixes are under way:
   the moves their tests need (`upmove`) merged, the frame's and players' fixes (`upfixa`) and the kits' and
-  materials' (`upfixb`) merged, their SWE-2.1 rounds (`S1upfixa`, `S1upfixb`) ruled, which end their loops, their fixes (`upfix2`) running, the checks the rulings rest on made a recipe (`upchecks`, merged, its round `S1upchecks` owed), then second rounds over the
-  frame and the players (`uA2`, `uB2`); and the self-updater (`N1updater`), whose fixes (`updfix`) are merged and end its
-  loop, their SWE-2.1 round (`S1updfix`) ruled, its fixes (`updfix2`) next. The next part, the kit configs (`gamefiles`; the Fox entity files wait for a tool that uses them), has its
-  map (`gfmap`) done and its census (`gfcensus`) ended, its review next. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
+  materials' (`upfixb`) merged, their SWE-2.1 rounds (`S1upfixa`, `S1upfixb`) ruled, which end their loops, their fixes (`upfix2`) merged, the checks the rulings rest on made a recipe (`upchecks`, merged, its round `S1upchecks` running), and the second rounds over the
+  frame and the players (`uA2`, `uB2`) running; and the self-updater (`N1updater`), whose fixes (`updfix`) are merged and end its
+  loop, their SWE-2.1 round (`S1updfix`) ruled, its fixes (`updfix2`) merged, which ends the updater's reviews. The next part, the kit configs (`gamefiles`; the Fox entity files wait for a tool that uses them), has its
+  map (`gfmap`) done and its census (`gfcensus`) merged, its SWE-2.1 round (`S1gfcensus`) and Neon's round over `kit_config` (`N1gamefiles`) running. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
   its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. A commit that turns an item `[~]` without naming
   it in this block is now refused (`NOWSYNC`), its SWE-2.1 round (`S1nowsync`) ruled: its fixes (`nowsyncfix`,
@@ -9178,7 +9178,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             (`.tmp/lead/perturb_legacyrefs.py`), the tests pass on Windows and Linux
             (`.tmp/lead/legacyrefs_wsl.log`), the gate passes on the tree. Committed `e6705845d`, merged
             `0338504f4`
-            - [~] **S1legacyrefs** its one SWE-2.1 round, running since 2026-12-07 in
+            - [~] **S1legacyrefs** its one SWE-2.1 round, ended 2026-12-07, its ruling next (into a new
+              `.tmp/lead/rulings_legacyrefs.md`); ran in
               `4cc-studio-temp/review_legacyrefs` at `0338504f4` (brief `.tmp/s1legacyrefs.md`, findings
               `.tmp/s1legacyrefs.findings.md`, log `.tmp/s1legacyrefs.run.log` there)
     - [~] **ucheck** the checkpoint after `mofixc3c`, `upfixa`, `upfixb`, `updfix` and `LEGACYREFS`, merged 2026-12-07 (the two
@@ -9255,9 +9256,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         skip named the music drive's old letter, so listing archives stalled on it (the slice's run lost time to
         it), now its current one; a test helper's dead branch removed. Two wrong versions red again
         (`.tmp/lead/perturb_upchecks.py`), tests pass on Windows and Linux (`.tmp/lead/upchecks_wsl.log`).
-        Committed `54bc58781`, merged `0da11fff3`. Its one SWE-2.1 round (`S1upchecks`) is owed
-        - [ ] **S1upchecks** its one SWE-2.1 round over `54bc58781` (scripts), briefed like `S1legacyrefs`, in a
-          review worktree at `0da11fff3`
+        Committed `54bc58781`, merged `0da11fff3`. Its one SWE-2.1 round (`S1upchecks`) is owed. The lead's first
+        run for `uA2`'s brief, its output sent to a file, stopped at an export name in Japanese: the script
+        printed in Windows' code page. It now writes UTF-8, as the repository's other scripts that print file
+        names do (`27c1b4bbf`; the fixed run reached its end over that name, `.tmp/lead/upgrader_variants_main.log`;
+        `variants_test.py` passes on Windows and Linux, `.tmp/lead/variants_utf8_wsl.log`). Ruled with
+        `S1upchecks`, the script's one round
+        - [~] **S1upchecks** its one SWE-2.1 round over `54bc58781` (scripts), running since 2026-12-07 in
+          `4cc-studio-temp/review_upchecks` at `0da11fff3` (brief `.tmp/s1upchecks.md`, findings
+          `.tmp/s1upchecks.findings.md`, log `.tmp/s1upchecks.run.log` there; the finders' lists and the seven
+          one-off scripts copied in)
       - [~] the four group rounds, all four run 2026-12-07 on Neon (brief `.tmp/<group>.md`, findings
         `.tmp/<group>.findings.md`, log `.tmp/<group>.run.log` in the worktree; the census counts in each brief's
         Settled), each over `src/` files with their `tests/cli/` files and the spec's steps
@@ -9269,12 +9277,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           `messages`; tests `cli`, `input`, `loose`, `report`, `roots`, `common`, `upgraded_golden` (about 295 KB);
           steps 1, 2, 6, 10, 11, "CLI", "Message catalog"; focus `14241e1d`, `8ac5658c`, `6268280c`. Round `N1uA`
           ruled: 6 of 11 accepted, one on a real input (a refused run printing a finding), so the loop goes on
-          - [ ] **uA2** [after upfixa, upchecks] Neon's second round over the frame; its brief carries the rulings' real-input
-            checks under Settled and "a variant the census counts at zero is no real input"
+          - [~] **uA2** Neon's second round over the frame; its brief carries the rulings' real-input checks and
+            round 1's brief gaps under Settled, "a variant the census counts at zero is no real input", and the
+            fixes since as its focus. Running since 2026-12-07 in `4cc-studio-temp/review_upgrader2` at `dda2f4b80`
+            (brief `.tmp/uA2.md`, findings `.tmp/uA2.findings.md`, log `.tmp/uA2.run.log` there; the census's
+            output over the finders' current lists is `.tmp/upgrader_variants.log` there)
         - [~] **uB** players and referees: `players`, `referees`, `face_xml`, `far`, `model_names`; tests
           `players`, `referees` (about 280 KB); steps 3, 4, 9, 12; focus `2b028e34`'s pairing. Round `N1uB` ruled: 6 of
           9 accepted, one on a real export (uB-3), so the loop goes on
-          - [ ] **uB2** [after upfixa, upchecks] Neon's second round over players and referees, briefed as `uA2`
+          - [~] **uB2** Neon's second round over players and referees, briefed as `uA2`, running beside it (brief
+            `.tmp/uB2.md`, findings `.tmp/uB2.findings.md`, log `.tmp/uB2.run.log` in the same worktree)
         - [x] **uC** kits and settings: `kits`, `kit_magic`, `settings`; tests `kits`, `settings` (about 180 KB);
           steps 5, 8; focus `975e68a7`. Round `N1uC` ruled: 4 of 9 accepted, none on a real input: its loop ends
         - [x] **uD** carried folders and materials: `carried`, `materials/`, `texture_pairs`; test `carried`
@@ -9309,12 +9321,18 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (brief `.tmp/s1upfixa.md`, findings `.tmp/s1upfixa.findings.md` there). Ruled
           (`.tmp/lead/rulings_upgrader.md`, its S1upfixa section): 4 of 4 accepted, none on a real input, so the subloop ends;
           its fixes go to `upfix2`
-      - [~] **upfix2** the fixes of the two slices' SWE-2.1 rounds, the loops' own (no round): from `S1upfixa`, a
+      - [x] **upfix2** the fixes of the two slices' SWE-2.1 rounds, the loops' own (no round): from `S1upfixa`, a
         folder an ambiguous ID's wearers name paired with neither, the referee flatten's stem check on the written
         names, the repeated team's report tested with the output already there, `IdInvalid`'s doc; from
         `S1upfixb`, the referee dummy test's fixture without its local texture. One SWE-2 Flash slice when a build
-        slot frees. Briefed: `.tmp/lead/upfix2.md`. Running since 2026-12-07 in `4cc-studio-temp/sk_upfix2` on
-        `sk/upfix2` at `b03715c0d` (log `.tmp/upfix2.run.log` there)
+        slot frees. Briefed: `.tmp/lead/upfix2.md`. SWE-2 Flash, ran 2026-12-07 in `4cc-studio-temp/sk_upfix2` on
+        `sk/upfix2` at `b03715c0d` (report `.tmp/upfix2.notes.md` there), no suppression, each red run on the
+        line its ruling names. The lead read every file of the diff; the sidekick's search for other keys on
+        the old spelling found two it left (`same_files`, the referee model check), which change nothing a
+        member gets, as ruled at `upfixa`. The spec's stem sentence now says stems compare as the folder will
+        hold them, as the dedupe sentence beside it already did. The lead's four wrong versions red
+        (`.tmp/lead/perturb_upfix2.py`, S1upfixb-1's on the link assertion); tests, clippy and fmt pass
+        (`.tmp/lead/upfix2_verify.log`). Committed `538687f47`, merged `dda2f4b80`
       - [~] **upfixb** the kits' and materials' fixes (uC-2, uC-3, uC-7, uC-8, uD-1, uD-2, uD-9, uD-12, uD-14,
         uD-15), each with a test seen red, one slice with a SWE-2.1 subloop; owns `kits/`, `kit_magic.rs`'s docs,
         `settings.rs`'s doc, `materials/`, `texture_pairs.rs`, `carried.rs` and their tests. SWE-2 Flash, ran
@@ -9353,11 +9371,17 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           (brief `.tmp/s1updfix.md`, findings `.tmp/s1updfix.findings.md` there). Ruled
           (`.tmp/lead/rulings_updater.md`, its S1updfix section): 2 of 3 accepted, none on a real input, so the
           subloop ends; its fixes go to `updfix2`
-      - [ ] **updfix2** the round's fixes, the loop's own (no round), in `crates/studio/src/`: the wiring test's
+      - [x] **updfix2** the round's fixes, the loop's own (no round), in `crates/studio/src/`: the wiring test's
         tool waits (bounded by `GUARD`) for the fake fetch's call before it returns, so a check started after
         `run_loaded` fails it; a checks-off run through `run_command_after_startup` asserts the fetch is never
         called; `run_command_after_startup`'s doc says `run_loaded` gets the receiver the reply arrives on. Each
-        test seen red on its wrong version. Small: the lead's own or a SWE-2 Flash slice, when a build slot frees
+        test seen red on its wrong version. Small: the lead's own, written 2026-12-07 in
+        `4cc-studio-temp/sk_updfix2` on `sk/updfix2` at `a39761c98`. No timing: the fake fetch holds its channel's
+        one sender, so the test tool learns either that the fetch was called during its run or that it was dropped
+        uncalled, which is what checks off does; one helper runs both settings. Its two wrong versions (the check
+        started after the run, a check whatever the setting says) red, each on its own assertion
+        (`.tmp/lead/perturb_updfix2.py`); the crate's tests, clippy and fmt pass (`.tmp/lead/updfix2_verify.log`).
+        Committed `ef605c207`, merged `d669f8fb7`
     - [ ] **compile-in** the Compiler's `processing` and `plan` (about 1.2 MB): how an export becomes the files packed
     - [~] **gamefiles** `kit_config` and `fox2` (about 230 KB): the kit configs and Fox entity files the game reads.
       In `4cc-studio-temp/review_gamefiles`, a worktree at `7ee3e2010`:
@@ -9369,7 +9393,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         file or game file passes through it today, so the round reads `kit_config` alone, and `fox2` gets its
         round when a tool first uses it (the lead's call, reversible: the pass ranks parts by what a defect costs,
         and a defect in code nothing calls costs nothing yet)
-      - [~] **gfcensus** the census of the kit configs on this PC by those variants, for the brief's Settled: a
+      - [x] **gfcensus** the census of the kit configs on this PC by those variants, for the brief's Settled: a
         `kit_config` example (`examples/census.rs`) run through a `just` recipe, decoding with the crate's own
         reader rather than a copy in Python, over the loose `*_realUni.bin` files (old exports' Kit Configs
         folders through `scripts/library_parity/`'s lists, and the community tools' bundles) and every
@@ -9381,8 +9405,33 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         kit, a variant tally by where each config lies, the classes file `.tmp/gfcensus/kit_config_classes.tsv`
         copied to the gitignored `.census/`); a review tool, so one SWE-2.1 round. SWE-2 Flash, running since
         2026-12-07 in `4cc-studio-temp/sk_gfcensus` on `sk/gfcensus` at `0338504f4` (brief `.tmp/gfcensus.md`,
-        log `.tmp/gfcensus.run.log`, report `.tmp/gfcensus.notes.md` there); ended 2026-12-07, the lead's review of
-        every file next (it declares two `#[expect]` on clippy's print lints, to weigh against CONTRIBUTING)
+        log `.tmp/gfcensus.run.log`, report `.tmp/gfcensus.notes.md` there); ended 2026-12-07. The lead read every
+        file: a container is a `.bin` whose name contains `UniformParameter` (the fixtures' names do not start with
+        it; a screenshot named after one is not one), and the docs said "starts with", reworded; a classes row with
+        no tab was dropped in silence (an editor turning tabs to spaces would put every path in `other`), now
+        refused with its line, tested; a test's temp file is removed; the README says the classes file is written
+        by hand before the first run. The two `#[expect]` on the print lints follow the workspace's CLI tools
+        (`test_runner`, `extra_mutants`, `studio`'s binary). Wrong versions listed in
+        `.tmp/lead/perturb_gfcensus.py`, both red; the example's 7 tests, the crate's, clippy and fmt pass, and
+        nextest lists the example's tests with the crate's (`.tmp/lead/gfcensus_verify.log`). The module doc
+        cited the README's section, which the comment gate refuses: it names the recipe. Committed `278d7a64e`,
+        merged `e46585a70` (the `justfile` conflict with `upchecks`' recipe resolved by keeping both). What the
+        census found, for the `kit_config` round's brief (the report's tally): 61
+        real configs (29 distinct) carry a `name.y` of 40 to 63, past PES 2021's encode limit of 39, so they do not
+        round-trip (the clamp); 92 distinct configs carry shirt model 255 and one 85, where `validate.rs`' doc
+        (line 44) calls a model outside 144/160/176 unheard of; one config carries long-sleeve byte 0x53, where the
+        spec's format table verifies two values; 63 distinct configs carry short-sleeve value 3, where the spec
+        names Konami's 13 referee configs only; no loose config is WESYS-wrapped; one container on this PC has a
+        duplicate entry name
+        - [~] **S1gfcensus** its one SWE-2.1 round over `278d7a64e` (a review tool), running since 2026-12-07 in
+          `4cc-studio-temp/review_gfcensus` at `e46585a70` (brief `.tmp/s1gfcensus.md`, findings
+          `.tmp/s1gfcensus.findings.md`, log `.tmp/s1gfcensus.run.log` there)
+      - [~] **N1gamefiles** Neon's round over `kit_config` read whole (about 111 KB with its
+        tests; `fox2` waits, as `gfmap` says), its Settled carrying the census's tally, and one question: what a
+        config with a `name.y` past 39 becomes through the upgrade and a compile, against the bytes the old tools
+        copied as they were. Running since 2026-12-07 in `4cc-studio-temp/review_kitconfig` at `e46585a70` (brief
+        `.tmp/n1gamefiles.md`, findings `.tmp/n1gamefiles.findings.md`, log `.tmp/n1gamefiles.run.log` there; the
+        map, the census's tally, the classes file, the readings rule and `.tmp/duck_rulings.md` copied in)
   - Not here: `deep`, the mutation machinery's paid loops. Since the freeze of 2026-11-29 the machinery is Tier 3, one
     SWE-2 round per change and no paid round.
 - [ ] **HELDA1** the paid rounds owed by the branches that merge after 0.0.3's cut, whose SWE-2.1 loops have ended. Since
