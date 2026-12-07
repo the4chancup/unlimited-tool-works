@@ -12,7 +12,7 @@ Each command is one process call, so whoever drives a check reads a screenshot b
                                                          holds KEY N seconds)
   python scripts/ingame/game.py pad-serve                plug in a virtual Xbox 360 pad and keep
                                                          it plugged in (run it in the background);
-                                                         closes AntiMicroX first if it runs
+                                                         closes a running AntiMicroX first
   python scripts/ingame/game.py pad GAME INPUT [INPUT ...]   press pad inputs in order through
                                                          `pad-serve`'s pad (`PAD_BUTTONS`,
                                                          `PAD_STICKS`, `PAD_TRIGGERS` names;
@@ -125,7 +125,7 @@ PAD_CONNECT_SECONDS = 2.0
 PAD_PORT = 47017
 # AntiMicroX, the maintainer's pad-to-keyboard mapper: running, it turns each virtual-pad press
 # into a keystroke typed into the window in front. `pad-serve`
-# closes it, waiting this long for it to close as from its own menu before ending it.
+# asks it to close, as from its window, and waits this long before ending it.
 ANTIMICROX = "antimicrox.exe"
 ANTIMICROX_CLOSE_SECONDS = 10
 user32 = ctypes.windll.user32
@@ -334,8 +334,8 @@ def xinput_slots() -> set[int]:
 
 
 def close_antimicrox() -> None:
-    """Closes AntiMicroX if it is running: asked first, as from its own menu, so it can save
-    its settings; ended after `ANTIMICROX_CLOSE_SECONDS` if it is still running."""
+    """Closes AntiMicroX if it is running: asked first, as from its window, so it can save its
+    settings; ended after `ANTIMICROX_CLOSE_SECONDS` if it is still running."""
     pids = pids_of(ANTIMICROX)
     if not pids:
         return
@@ -349,8 +349,9 @@ def close_antimicrox() -> None:
         subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True, check=False)
     if left:
         time.sleep(1)
-    if pids_of(ANTIMICROX):
-        raise SystemExit(f"pad-serve: AntiMicroX (pids {pids_of(ANTIMICROX)}) did not close; close it,"
+    survivors = pids_of(ANTIMICROX)
+    if survivors:
+        raise SystemExit(f"pad-serve: AntiMicroX (pids {survivors}) did not close; close it,"
                          " then start `pad-serve` again")
     print(f"closed AntiMicroX (pids {pids}): it would type each pad press as a key")
 
