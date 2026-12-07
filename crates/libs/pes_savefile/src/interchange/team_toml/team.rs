@@ -27,8 +27,8 @@ use crate::schema::schema_for;
 use crate::settings_toml::document::padded;
 
 use super::items::{
-    as_table, boolean, check_text, check_width, color, emit, gated, integer, kit_slots, opt,
-    reject, text, u16_val, u32_val,
+    as_table, boolean, check_text, check_width, color, emit, gated, gated_flag, integer, kit_slots,
+    opt, reject, text, u16_val, u32_val,
 };
 use super::player;
 use super::tactics::{apply_tactics, emit_tactics, parse_tactics};
@@ -200,10 +200,12 @@ impl TeamToml {
     /// `TeamTomlError::NotInThisVersion` when it matches or is absent. One
     /// exception in a foreign document: a skill or COM style the document's
     /// own version cannot store is dropped silently, the target's value
-    /// standing note-free — the document's array says nothing about it. The
-    /// instructions table is dropped silently on versions with no instruction
-    /// block; an instruction the target cannot store becomes `Off` with a
-    /// `NotEncodable` note.
+    /// standing note-free — the document's array says nothing about it. An
+    /// edit flag the target's version lacks is noted only when set: a flag
+    /// set to false marks nothing edited, so leaving it out loses nothing.
+    /// The instructions table is dropped silently on versions with no
+    /// instruction block; an instruction the target cannot store becomes
+    /// `Off` with a `NotEncodable` note.
     pub fn apply(
         &self,
         to: PesVersion,
@@ -554,11 +556,12 @@ fn apply_team(
     // is left out.
     if section.name.is_none()
         && let Some(name) = flags.name
-        && gated(
+        && gated_flag(
             notes,
             foreign,
             schema.has(TeamField::EditedName),
             "team.edit_flags.name",
+            name,
         )?
     {
         next.edit_flags.name = name;
@@ -569,31 +572,34 @@ fn apply_team(
         next.edit_flags.name = true;
     }
     if let Some(short_name) = flags.short_name
-        && gated(
+        && gated_flag(
             notes,
             foreign,
             schema.has(TeamField::EditedShortName),
             "team.edit_flags.short_name",
+            short_name,
         )?
     {
         next.edit_flags.short_name = Some(short_name);
     }
     if let Some(stadium) = flags.stadium
-        && gated(
+        && gated_flag(
             notes,
             foreign,
             schema.has(TeamField::EditedStadium),
             "team.edit_flags.stadium",
+            stadium,
         )?
     {
         next.edit_flags.stadium = Some(stadium);
     }
     if let Some(strip) = flags.strip
-        && gated(
+        && gated_flag(
             notes,
             foreign,
             schema.has(TeamField::EditedStrip),
             "team.edit_flags.strip",
+            strip,
         )?
     {
         next.edit_flags.strip = Some(strip);
@@ -957,6 +963,46 @@ mod tests {
                 "manager_id = {manager_id}"
             );
         }
+    }
+
+    /// An edit flag a foreign document's target version lacks is noted only
+    /// when set: `strip` (PES 17 only) `false` onto PES 21 is dropped
+    /// note-free, `true` with a `NotInThisVersion` note; a same-version
+    /// document still writes the `false` flag the save stores.
+    #[test]
+    fn a_foreign_edit_flag_is_noted_only_when_set() {
+        let (file, _) = open(PesVersion::Pes21);
+        let team = file.teams().first().expect("a team");
+        for (strip, noted) in [(false, false), (true, true)] {
+            let doc = TeamToml::parse(&format!(
+                "pes_version = 17\n\n[team.edit_flags]\nstrip = {strip}\n"
+            ))
+            .expect("parses");
+            let mut target = team.clone();
+            let notes = doc
+                .apply(PesVersion::Pes21, &mut target, &mut [])
+                .expect("applies");
+            let expected: Vec<ImportNote> = if noted {
+                vec![ImportNote::NotInThisVersion {
+                    path: "team.edit_flags.strip".to_string(),
+                }]
+            } else {
+                Vec::new()
+            };
+            assert_eq!(notes, expected, "strip = {strip}");
+        }
+
+        // Same version: the flag is supported, so `false` writes as it does
+        // under `gated` — the save stores it.
+        let (file17, _) = open(PesVersion::Pes17);
+        let team17 = file17.teams().first().expect("a team");
+        let doc = TeamToml::parse("pes_version = 17\n\n[team.edit_flags]\nstrip = false\n")
+            .expect("parses");
+        let mut target = team17.clone();
+        target.edit_flags.strip = Some(true);
+        doc.apply(PesVersion::Pes17, &mut target, &mut [])
+            .expect("applies");
+        assert_eq!(target.edit_flags.strip, Some(false));
     }
 
     /// (c) A foreign document's unsupported key is a note; the target's own

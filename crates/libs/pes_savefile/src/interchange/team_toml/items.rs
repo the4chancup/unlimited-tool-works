@@ -307,6 +307,25 @@ pub(super) fn gated(
     }
 }
 
+/// `gated` for an edit flag, which `set` says is set: a foreign document's
+/// flag the target's version lacks is dropped with a `NotInThisVersion`
+/// note only when set — a flag set to false marks nothing edited, so
+/// leaving it out loses nothing. A supported key and a same-version
+/// document go through `gated` unchanged (a false flag the save stores is
+/// still written).
+pub(super) fn gated_flag(
+    notes: &mut Vec<ImportNote>,
+    foreign: bool,
+    supported: bool,
+    path: &str,
+    set: bool,
+) -> Result<bool, TeamTomlError> {
+    if foreign && !supported && !set {
+        return Ok(false);
+    }
+    gated(notes, foreign, supported, path)
+}
+
 /// Maps `text_misfit`'s verdict for the field at `path` onto this document's
 /// errors.
 pub(super) fn check_text(

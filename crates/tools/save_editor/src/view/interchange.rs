@@ -5,8 +5,9 @@
 //! deciding the format: a Team TOML, a squad (`.4ccs`) or tactics (`.4cct`)
 //! file, or a Texport. The member picks which of the sections the file
 //! holds load (stats, aesthetics, gameplan), reads what the import will
-//! not write as written (the catalog's text once per note code, the notes
-//! grouped by key in words with their players) and, for a
+//! not write as written (one heading per note code saying what happened,
+//! the catalog's text its tooltip, the notes grouped by key in words with
+//! their players) and, for a
 //! squad file, who gets which record. The staged import is the file applied
 //! to copies of the target team and its players, recomputed when the save
 //! changes (an edit, an undo, another save opened), the target or the
@@ -355,9 +356,10 @@ pub(super) struct NoteGroup {
     /// `<code> <path>`, a player's slot written `*`; an empty slot's group
     /// is `<code>` alone.
     key: String,
-    /// The note code, whose catalog text is drawn once over its groups.
+    /// The note code, whose catalog text is the heading's tooltip.
     pub(super) code: String,
-    /// The catalog's `when` and `effect` for the code, as one line.
+    /// The catalog's `when` and `effect` for the code, as one line: the
+    /// heading's tooltip.
     text: String,
     /// The key in words (`Manager ID`, `Tight Possession`), or `Empty
     /// roster slot`.
@@ -671,11 +673,16 @@ fn note_row(file: &EditFile, team: &TeamEntry, note: &ImportNote) -> NoteRow {
     let (place, detail) = match note {
         ImportNote::NotInThisVersion { path } => (path_place(path), String::new()),
         ImportNote::NotEncodable { path, label } => (path_place(path), card_name(label)),
-        ImportNote::Capped { path, from, to } => {
-            (path_place(path), format!("{from} \u{2192} {to}"))
-        }
+        ImportNote::Capped { path, from, to } => (
+            path_place(path),
+            format!("{} \u{2192} {}", note_value(from), note_value(to)),
+        ),
         ImportNote::EmptySlot { slot } => (Some(*slot), String::new()),
-        ImportNote::TextCropped { path, cropped } => (path_place(path), display_name(cropped)),
+        // The name the player gets, read beside the name he has.
+        ImportNote::TextCropped { path, cropped } => (
+            path_place(path),
+            format!("\u{2192} {}", display_name(cropped)),
+        ),
     };
     let name = place
         .and_then(|place| team.roster.get(usize::from(place).checked_sub(1)?))
@@ -692,6 +699,23 @@ fn note_row(file: &EditFile, team: &TeamEntry, note: &ImportNote) -> NoteRow {
 fn path_place(path: &str) -> Option<u8> {
     let (place, _) = path.strip_prefix("players.")?.split_once('.')?;
     place.parse().ok()
+}
+
+/// A capped note's value as the views spell it: a TOML string without its
+/// quotes and capitalized (`"custom"` reads `Custom`); anything else as it
+/// is (`19`).
+fn note_value(value: &str) -> String {
+    let Some(inner) = value
+        .strip_prefix('"')
+        .and_then(|inner| inner.strip_suffix('"'))
+    else {
+        return value.to_owned();
+    };
+    let mut chars = inner.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().chain(chars).collect(),
+        None => String::new(),
+    }
 }
 
 /// `note`'s key in words, as the views name it at the save's `version`: an
@@ -1083,7 +1107,7 @@ fn contents(
             ));
             // Under the notes: Apply and the line under it.
             let room = room_at_cursor(ui, rows_under(ui, 1, 1));
-            notes(ui, &import.notes, room.min(LIST_HEIGHT));
+            notes(ui, &import.notes, version, room.min(LIST_HEIGHT));
         }
         Ok(_) => {}
     }
@@ -1184,44 +1208,95 @@ fn pairing_rows(ui: &mut egui::Ui, rows: &[Pairing], max_height: f32) {
         });
 }
 
+/// The note codes in the order their headings draw — a whole player skipped
+/// first, a value merely lowered last.
+const NOTE_ORDER: [&str; 5] = [
+    "import_slot_empty",
+    "import_key_not_in_version",
+    "import_value_not_encodable",
+    "import_text_cropped",
+    "import_value_capped",
+];
+
+/// A note code's heading: what happened to the groups listed under it, the
+/// save's `version` as the "Import notes" line spells it. `None` for a code
+/// no heading covers.
+pub(super) fn note_heading(code: &str, version: PesVersion) -> Option<String> {
+    let heading = match code {
+        "import_slot_empty" => "Skipped: the team has no player in these places".to_owned(),
+        "import_key_not_in_version" => format!("Left out: {version} has no place for these"),
+        "import_value_not_encodable" => format!("Turned off: {version} lacks these"),
+        "import_text_cropped" => format!("Shortened to fit {version}"),
+        "import_value_capped" => format!("Lowered to fit {version}"),
+        _ => return None,
+    };
+    Some(heading)
+}
+
+/// The headings `codes` draw, each code of `NOTE_ORDER` once, in that order
+/// whatever order `codes` gives them; a code no heading covers is left out.
+pub(super) fn note_headings<'a>(
+    codes: impl IntoIterator<Item = &'a str>,
+    version: PesVersion,
+) -> Vec<(&'static str, String)> {
+    let codes: Vec<&str> = codes.into_iter().collect();
+    NOTE_ORDER
+        .iter()
+        .copied()
+        .filter(|code| codes.contains(code))
+        .map(|code| {
+            (
+                code,
+                note_heading(code, version).expect("NOTE_ORDER names covered codes"),
+            )
+        })
+        .collect()
+}
+
 /// The notes in a scroll area at most `max_height` tall (the draft's
-/// `#ix-warnings`): per code, in first-seen order, the catalog's text as
-/// one small line, then the code's groups. A team key's group is one line
-/// in the warning colour (`subject_line`); a players' group is a collapsed
-/// header `<subject> · <n> players` over one row per player.
-fn notes(ui: &mut egui::Ui, groups: &[NoteGroup], max_height: f32) {
+/// `#ix-warnings`): one heading per note code, in `NOTE_ORDER` whatever
+/// order the import gave the notes, the heading in the warning colour with
+/// the catalog's `when` and `effect` as its tooltip, the code's groups
+/// indented under it. A team key's group is one line in the strong text
+/// colour, starting where a players' group's title text starts
+/// (`subject_line`); a players' group is a collapsed header `<subject> ·
+/// <n> players` over one row per player.
+fn notes(ui: &mut egui::Ui, groups: &[NoteGroup], version: PesVersion, max_height: f32) {
     let warn = ui.visuals().warn_fg_color;
-    let mut codes: Vec<&str> = Vec::new();
-    for group in groups {
-        if !codes.contains(&group.code.as_str()) {
-            codes.push(&group.code);
-        }
-    }
     egui::ScrollArea::vertical()
         .id_salt("save_editor_interchange_note_groups")
         .max_height(max_height)
         .auto_shrink([false, true])
         .show(ui, |ui| {
-            for code in codes {
+            let headings = note_headings(groups.iter().map(|group| group.code.as_str()), version);
+            for (code, heading) in headings {
                 let of_code: Vec<&NoteGroup> =
                     groups.iter().filter(|group| group.code == code).collect();
-                ui.label(egui::RichText::new(&of_code[0].text).small());
-                for group in of_code {
-                    let players = group
-                        .notes
-                        .iter()
-                        .filter(|note| note.place.is_some())
-                        .count();
-                    if players == 0 {
-                        ui.colored_label(warn, subject_line(group));
-                        continue;
+                ui.colored_label(warn, heading)
+                    .on_hover_text(of_code[0].text.as_str());
+                ui.indent(("save_editor_interchange_notes", code), |ui| {
+                    for group in of_code {
+                        let players = group
+                            .notes
+                            .iter()
+                            .filter(|note| note.place.is_some())
+                            .count();
+                        if players == 0 {
+                            // Where a players' group's title text starts:
+                            // the collapsing header's icon width.
+                            ui.horizontal(|ui| {
+                                ui.add_space(ui.spacing().indent);
+                                ui.label(egui::RichText::new(subject_line(group)).strong());
+                            });
+                            continue;
+                        }
+                        let noun = if players == 1 { "player" } else { "players" };
+                        collapsing_header(format!("{} \u{b7} {players} {noun}", group.subject))
+                            .id_salt(("save_editor_interchange_notes", group.key.as_str()))
+                            .default_open(false)
+                            .show(ui, |ui| note_rows(ui, &group.notes));
                     }
-                    let noun = if players == 1 { "player" } else { "players" };
-                    collapsing_header(format!("{} \u{b7} {players} {noun}", group.subject))
-                        .id_salt(("save_editor_interchange_notes", group.key.as_str()))
-                        .default_open(false)
-                        .show(ui, |ui| note_rows(ui, &group.notes));
-                }
+                });
             }
         });
 }
@@ -1346,7 +1421,7 @@ mod tests {
                 },
                 Some(6),
                 Some("IT'S SHIT"),
-                "\"custom\" \u{2192} \"light\"",
+                "Custom \u{2192} Light",
                 "Skin color",
             ),
             (
@@ -1356,7 +1431,7 @@ mod tests {
                 },
                 Some(7),
                 Some("JIGGLE PHYSICS"),
-                "JIGGLE PHY",
+                "\u{2192} JIGGLE PHY",
                 "Name",
             ),
             (
