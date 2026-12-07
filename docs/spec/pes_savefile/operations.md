@@ -25,7 +25,8 @@ A cross-version `apply` does the version-dependent half only: **every key the ta
 is written, what it cannot is capped, dropped or left to the target, and each such case is
 reported as an `ImportNote`**, never silently. What depends on the version pair alone and on no
 key of the document is not a note: a skill the source version lacks leaves the target's value,
-and a PES 15 or 16 target drops the instructions table.
+and a PES 15 or 16 target drops the instructions table. Nor is an edit flag the target lacks
+that the document sets to false: it marks nothing edited, so leaving it out loses nothing.
 
 The import writes **into a template**: the target is the player the roster slot names in the
 target save, and its values stand for every key the document does not carry or the target cannot
@@ -55,8 +56,9 @@ Key by key, on a document from another version:
 
 - `name`/`shirt_name` longer than the target's field are cropped with a `TextCropped` note
   ("Portable text limits", below);
-- any other player key the target version lacks (a `stats` key, an edit flag) is dropped with a
-  `NotInThisVersion` note, every other one written;
+- any other player key the target version lacks (a `stats` key, an edit flag set to true) is
+  dropped with a `NotInThisVersion` note, an edit flag set to false with none; every other key
+  is written;
 - a set skill or COM style the target has no bit for is dropped with a `NotInThisVersion` note
   (`player_field_set`);
 - the playing style goes through `schema::playstyle::encode` for the target, a style its list
