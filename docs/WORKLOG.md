@@ -86,8 +86,8 @@ One line per piece of work in flight; the items below hold the detail.
   map (`gfmap`) done and its census (`gfcensus`) briefed. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
   its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. A commit that turns an item `[~]` without naming
-  it in this block is now refused (`NOWSYNC`), its SWE-2.1 round (`S1nowsync`) ruled: its fixes (`nowsyncfix`) make
-  the check read every section and mend the commit tests it had broken. Questions went to the maintainer on
+  it in this block is now refused (`NOWSYNC`), its SWE-2.1 round (`S1nowsync`) ruled: its fixes (`nowsyncfix`,
+  committed) make the check read every section and mend the commit tests it had broken. Questions went to the maintainer on
   `sfF`'s squad file onto another team, a side event's bins and a disabled referees export.
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): PES 2018
   imported one on 2026-12-07, its squad showing the file's renamed player. PES 2020's run could not import:
@@ -2842,7 +2842,7 @@ and no phase closes with one outstanding.
 - [ ] **P65** a warning at an Astra round's launch when the installed Codex CLI or the configured Astra model is
   older than what is out (the Astra rounds ran on GPT-6 Astra after GPT-6.2 had shipped, since the old CLI was never
   offered the newer model): a tooling change, so it waits on the maintainer's ruling on `proposals.html#p65`
-- [~] **NOWSYNC** 2026-12-07 (a failure that cost the lead's time): the worklog's "### Now" block, the summary read
+- [x] **NOWSYNC** 2026-12-07 (a failure that cost the lead's time): the worklog's "### Now" block, the summary read
   before the items, falls out of step with the items' states. The overseer flagged it four times in one night
   (01:05, 01:55, 02:45, 03:35), each fixed by hand and back within the hour: an item opened `[~]` or closed `[x]`
   while the Now line about it stayed as it was. (The roadmap's "now" line is drawn from the `[~]` items, not from
@@ -2859,7 +2859,7 @@ and no phase closes with one outstanding.
     while most running items stand under "## Steps" or "## Issues"; `commit_test.py`'s merge fixtures turned steps
     running with a Now block naming none, so that suite was red on main since `04cc678bd` (8 failures,
     `.tmp/lead/commit_test_main.log`); no test pinned `--check`; the texts left out "in backticks"
-  - [~] **nowsyncfix** the round's fixes, no round of their own: `roadmap.py`'s `running` reads every checkbox item
+  - [x] **nowsyncfix** committed `a2928537b`, the round's fixes, no round of their own: `roadmap.py`'s `running` reads every checkbox item
     of the worklog, keyed by its heading and its path; `commit_test.py`'s fixture names `A` and `D` in its Now line;
     tests of an item under "## Steps" and "## Issues", of one path under two headings, and of `--check`; "in
     backticks" in the docstrings, the worklog header and `LEAD.md`. The lead's: three wrong versions red on a copy
@@ -9161,8 +9161,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             pair differing only in a lane under the threshold, `fold.rs`'s doc naming its fixed folds by their
             bones (it named the legacy tools' table, and called them "the first entries" of a table sorted by
             name), the pre-Fox delta comment. The lead's, in `4cc-studio-temp/sk_mofixc3c` on `sk/mofixc3c` at
-            `6e05b667a`; edits made, each test's red run on its wrong versions and the crate's tests wait for a
-            build slot
+            `6e05b667a`; edits made, each test's red run on its wrong versions (`.tmp/lead/perturb_mofixc3c.py`)
+            and the crate's tests wait for a build slot, then the commit and merge (`.tmp/lead/msg_mofixc3c*.txt`)
           - [ ] **LEGACYREFS** `scripts/gates/comment_refs.py` gains a kind for the legacy tools' names
             CONTRIBUTING lists and the tables and functions the spec names of them (`missingBones`,
             `movedBones`), parity tests and fixture READMEs excepted, with its test: S1mofixc3-4's control. The
@@ -9279,7 +9279,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         thread test removed. uB-8 is reported, not changed: no finding names the untouched path, so no test can
         observe its spelling. `same_files` (two shared folders compared before their merge) still folds paths
         raw, which only keeps two folders apart that could have merged: nothing is refused or lost, so no fix.
-        Waits for a build slot: the lead's fix seen red, the crate's tests, clippy and fmt rerun. The spec's
+        Waits for a build slot: the lead's fix seen red (`.tmp/lead/perturb_upfixa.py`), the crate's tests,
+        clippy and fmt rerun, then the commit (`.tmp/lead/msg_upfixa.txt`) and merge (`msg_upfixa_merge.txt`). The
+        lead read every file of the diff, its tests' files included (the overseer's note at 05:15). The spec's
         sentences on the changed behaviour (uB-1's pairing, uB-3's dedupe) are the lead's, after the slice
       - [~] **upfixb** the kits' and materials' fixes (uC-2, uC-3, uC-7, uC-8, uD-1, uD-2, uD-9, uD-12, uD-14,
         uD-15), each with a test seen red, one slice with a SWE-2.1 subloop; owns `kits/`, `kit_magic.rs`'s docs,
