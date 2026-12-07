@@ -1177,7 +1177,12 @@ paragraph and the `duck` skill's "technically correct is not enough" both loaded
 round's concern, and two rounds added a rule no real export reaches. So every acceptance names
 its reach ((a) a real input's outcome, (b) a contradiction, (c) an unobservable THEN, (d) a
 wrong fact), and
-one that names none is rejected; a nit fixed in passing counts toward no round.
+one that names none is rejected; a nit fixed in passing counts toward no round. A concern
+accepted in parts names each part's reach and its evidence apart: a part once rode on another
+part's count of real files to an (a), and a sidekick built and then reverted code for an input
+no real export holds. The other way holds too: a ruling that ends a loop for want of an (a)
+names, for each accepted concern, the count showing its input absent from real exports; a loop
+was once called ended on a defect that 192 real number atlases reach, a count no one had made.
 **A script's reviewer brief settles what each way it can fail leaves the person to do** (a
 refusal and its cost, a traceback, a file left behind): a brief that left it out drew four
 such concerns, each rejected as safe or loud. Past the fifth round on one surface the lead reports the counts and the

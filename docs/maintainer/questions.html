@@ -237,8 +237,9 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <p>My commit <code>4665bd175</code> changed an error message's text without regenerating the help
   drafts, so one of <code>studio</code>'s tests failed on main. Neon's review found it before any test
   run did, and nothing was pushed. I then added a check to <code>commit.py</code>: a commit that
-  changes an error-message catalog without the help drafts now builds <code>studio</code> and runs
-  that test, which takes a few minutes, and is refused if the test fails.</p>
+  changes any tool's message catalog (the text of its warnings and errors) now builds
+  <code>studio</code> and runs that test, which takes a few minutes. The commit is refused if the
+  test fails, or if the regenerated help drafts are left out of it.</p>
   <p>The rules let me add a gate without your yes only when a failure reached real use. I counted
   the fix the slip needed as time lost; the overseer counts a failure no run met as one that did not
   reach real use.</p>
