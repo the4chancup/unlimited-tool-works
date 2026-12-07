@@ -295,11 +295,17 @@ class ModeTests(unittest.TestCase):
         self.assertFalse(fails(scan, strict=False))
         self.assertFalse(fails(scan, strict=True))
 
-    def test_report_passes_an_uncited_cli_test_and_strict_fails_it(self):
+    def test_both_modes_fail_an_uncited_cli_test(self):
         sources = {**self.CITING, "crates/tools/tc/tests/cli/a.rs": "#[test]\nfn b() {}\n"}
         scan = scan_of(self.PROVEN, sources=sources)
-        self.assertFalse(fails(scan, strict=False))
+        self.assertTrue(fails(scan, strict=False))
         self.assertTrue(fails(scan, strict=True))
+
+    def test_a_cli_test_naming_its_scenario_in_prose_is_uncited(self):
+        test = "// a boots folder's lettered pair, as in TC-A-01\n#[test]\nfn b() {}\n"
+        scan = scan_of(self.PROVEN, sources={**self.CITING, "crates/tools/tc/tests/cli/a.rs": test})
+        self.assertEqual(scan.uncited, ["crates/tools/tc/tests/cli/a.rs:2"])
+        self.assertTrue(fails(scan, strict=False))
 
     def test_both_modes_fail_on_a_problem(self):
         scan = scan_of(self.PROVEN, sources={**self.CITING, "b.rs": "// TC-B-01\n#[test]\nfn b() {}\n"})
