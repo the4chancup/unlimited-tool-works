@@ -619,29 +619,31 @@ mod tests {
         );
     }
 
+    /// The cap `.model` converted for `version` with `model_for_fox`.
+    fn cap_for_fox(version: PesVersion) -> FoxConversion {
+        let source = convert_fixture("konami_modD_cap.model");
+        let mtl = convert_fixture("konami_modD_cap.mtl");
+        let mut findings = Vec::new();
+        let Ok(converted) = model_for_fox(
+            "cap.model",
+            &source,
+            &mtl,
+            &context(version),
+            &mut findings,
+            ConvertedMaterials::Converted,
+        ) else {
+            panic!("the cap converts for {version}");
+        };
+        converted
+    }
+
     #[test]
     fn a_model_converts_for_pes_18_on_pes_18_s_skeleton() {
         // The cap's `dsk_deltoid_l` sits at a different bind pose in PES 18's skeleton table
         // than in PES 21's, so the conversion for PES 18 writes a skeleton carrying it and
         // the one for PES 21 writes none: the target's version reaches `convert`.
-        let source = convert_fixture("konami_modD_cap.model");
-        let mtl = convert_fixture("konami_modD_cap.mtl");
-        let converted_for = |version| {
-            let mut findings = Vec::new();
-            let Ok(converted) = model_for_fox(
-                "cap.model",
-                &source,
-                &mtl,
-                &context(version),
-                &mut findings,
-                ConvertedMaterials::Converted,
-            ) else {
-                panic!("the cap converts for {version}");
-            };
-            converted.skeleton
-        };
-
-        let pes18 = converted_for(PesVersion::Pes18)
+        let pes18 = cap_for_fox(PesVersion::Pes18)
+            .skeleton
             .expect("PES 18's moved bone writes a skeleton of its own");
         let skl = fmdl::SklFile::read(&pes18).unwrap();
         assert!(
@@ -650,13 +652,42 @@ mod tests {
             skl.bones.iter().map(|bone| &bone.name).collect::<Vec<_>>()
         );
         assert!(
-            converted_for(PesVersion::Pes21).is_none(),
+            cap_for_fox(PesVersion::Pes21).skeleton.is_none(),
             "every cap bone is PES 21's own"
         );
     }
 
     #[test]
-    fn each_conversion_charges_the_budget_at_least_the_source_s_size() {
+    fn an_fmdl_posed_for_pes_21_converts_for_pes_18_and_not_for_pes_21() {
+        // The cap converted for PES 21 is an FMDL posed on PES 21's skeleton: the pre-check
+        // finds nothing to move for PES 21, and moves it for PES 18, whose tables pose
+        // `dsk_deltoid_l` elsewhere, the conversion writing a skeleton carrying it.
+        let fmdl = cap_for_fox(PesVersion::Pes21).model;
+        let fmdl_for = |version| {
+            let mut findings = Vec::new();
+            fmdl_for_fox("cap.fmdl", &fmdl, None, &context(version), &mut findings)
+        };
+
+        let Ok(none) = fmdl_for(PesVersion::Pes21) else {
+            panic!("the cap's FMDL reads for PES 21");
+        };
+        assert!(none.is_none(), "nothing to move for PES 21");
+        let Ok(Some(converted)) = fmdl_for(PesVersion::Pes18) else {
+            panic!("the cap's FMDL converts for PES 18");
+        };
+        let skeleton = converted
+            .skeleton
+            .expect("PES 18's moved bone writes a skeleton of its own");
+        let skl = fmdl::SklFile::read(&skeleton).unwrap();
+        assert!(
+            skl.bones.iter().any(|bone| bone.name == "dsk_deltoid_l"),
+            "{:?}",
+            skl.bones.iter().map(|bone| &bone.name).collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn each_conversion_charges_the_budget_the_source_s_size() {
         // A conversion's parsed and written forms are charged at the source's size while
         // they live; a fresh budget per call shows each function's charge on its own.
         let boots = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(
@@ -678,12 +709,7 @@ mod tests {
         ) else {
             panic!("the boots convert for PES 17");
         };
-        assert!(
-            ctx.budget.peak() >= boots.len(),
-            "fmdl_for_pre_fox: {} < {}",
-            ctx.budget.peak(),
-            boots.len()
-        );
+        assert_eq!(ctx.budget.peak(), boots.len(), "fmdl_for_pre_fox");
 
         let ctx = context(PesVersion::Pes15);
         let mut findings = Vec::new();
@@ -696,12 +722,7 @@ mod tests {
         ) else {
             panic!("the card converts for PES 15");
         };
-        assert!(
-            ctx.budget.peak() >= card_source.len(),
-            "model_for_pre_fox: {} < {}",
-            ctx.budget.peak(),
-            card_source.len()
-        );
+        assert_eq!(ctx.budget.peak(), card_source.len(), "model_for_pre_fox");
 
         let ctx = context(PesVersion::Pes21);
         let mut findings = Vec::new();
@@ -715,24 +736,14 @@ mod tests {
         ) else {
             panic!("the card converts for PES 21");
         };
-        assert!(
-            ctx.budget.peak() >= card_source.len(),
-            "model_for_fox: {} < {}",
-            ctx.budget.peak(),
-            card_source.len()
-        );
+        assert_eq!(ctx.budget.peak(), card_source.len(), "model_for_fox");
 
         let ctx = context(PesVersion::Pes21);
         let mut findings = Vec::new();
         let Ok(_) = fmdl_for_fox("boots.fmdl", &boots, None, &ctx, &mut findings) else {
             panic!("the boots convert for PES 21");
         };
-        assert!(
-            ctx.budget.peak() >= boots.len(),
-            "fmdl_for_fox: {} < {}",
-            ctx.budget.peak(),
-            boots.len()
-        );
+        assert_eq!(ctx.budget.peak(), boots.len(), "fmdl_for_fox");
     }
 
     #[test]
