@@ -362,9 +362,8 @@ mod tests {
         let start = block_start(&file, 701);
         assert_eq!(lines[start], file.team(701).unwrap().name);
         // The literals are written by hand from the fixture's values
-        // through the parity tables (`menu_lists.cpp`'s `gpc_playstyle20`,
-        // `playskills`, `comstyles` and `gpc_pos_short`), not through
-        // `rosters_tsv`.
+        // through the reference editor's tables (playing styles, skills,
+        // COM styles and short position names), not through `rosters_tsv`.
         assert_eq!(
             lines[start + 1],
             "1\t\u{11}c112233ffACE\tGK\t88\t(C)\t195\tNone\tHeading\tCaptaincy\tTrickster",
