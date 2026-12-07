@@ -18,6 +18,11 @@ history by nature apply to them (`step`, `review`, `history`, `attribution`): a 
 the documents and agents a script works on as its subject, which the other kinds' patterns
 cannot tell from a citation.
 
+A `legacy` kind lists a comment's names of the tools the suite replaces, their files, tables
+and functions (CONTRIBUTING.md "Code does not refer to the legacy tools"). It is read for
+comments under `crates/` only — the scripts name those tools as their subject — and not in
+the parity files `LEGACY_EXEMPT` holds.
+
 The patterns aim at what the rule names, not at every use of the words: "plan" is matched as
 a word, so "planned" and "plane" pass. The shapes each kind reads and the near-misses it lets
 through (a version or an exponent where a step was meant) are in its pattern's comment below.
@@ -91,6 +96,22 @@ PATTERNS = {
         r"\bmaintainer(?:'s)?,? (?:(?:\w+ )?\(?20\d\d-\d\d-\d\d\b|(?:asked|chose|decided|rejected|ruled|wanted)\b)",
         re.I,
     ),
+    # The names of the tools the suite replaces and of their files, tables and functions:
+    # the converters, the addons, the scripts. A comment names the format or the behaviour
+    # instead. `Red` and `Blue` stay out — the AATF "Red system" and the colour channels use
+    # the same words; `Texport`, `.4ccs` and `.4cct` name formats this code reads; "converter"
+    # and "add-on" are ordinary words that also mean this suite's own. `save*.py`, `pesNN.cpp`
+    # and the `*.cpp`/`*.py` names are the legacy tools' own files; the camelCase names their
+    # tables and functions. Each name is a whole word, so `missingBonesX` passes.
+    "legacy": re.compile(
+        r"\b4ccEditor\b|\bpes-file-tools\b|\bmissingBones\b|\bmovedBones\b"
+        r"|\bPesSkeletonData\b|\bsimplifyModel\b|\btexconv\b|\bMidcupping\b|\bRigdio\b"
+        r"|\bSEN:P-AI\b|\bVTLEditor\b|\bpesXdecrypter\b|\blibpesXcrypter\b"
+        r"|\bpes-fmdl\b|\bpes-model\b|\bsimplify\.py\b|\baatf\.cpp\b"
+        r"|\bpes\d\d\.cpp\b|\bsave\w*\.py\b|\b19to16\b|\b16to21\b"
+        r"|\baes_converter_16to21\b|\b4cc-model-simplifier-15\b",
+        re.I,
+    ),
 }
 
 # The kinds a docstring is read for: history by nature, in PATTERNS' order. A docstring names
@@ -100,6 +121,10 @@ DOCSTRING_KINDS = ("step", "history", "review", "attribution")
 
 # Files the rule does not apply to: this script and its test name the patterns themselves.
 SKIPPED = {"scripts/gates/comment_refs.py", "scripts/gates/comment_refs_test.py"}
+
+# The parity files CONTRIBUTING.md's exception covers — a test or example whose purpose is
+# comparing with a legacy tool's output may name that tool — so the `legacy` kind skips them.
+LEGACY_EXEMPT = {"crates/libs/pes_savefile/src/interchange/legacy_golden.rs"}
 
 
 def comment_of(line: str, suffix: str) -> str | None:
@@ -143,15 +168,19 @@ def docstring_lines(path: str, text: str) -> list[tuple[int, str]]:
 
 def hits_in(path: str, text: str) -> list[tuple[int, str, str]]:
     """Every (line number, kind, text) of `text` (the file at `path`) that a pattern matches;
-    a comment is read for every kind, a docstring line for DOCSTRING_KINDS, and a line is
+    a comment is read for every kind but `legacy`, which is read for comments under `crates/`
+    outside `LEGACY_EXEMPT` only, and a docstring line for DOCSTRING_KINDS; a line is
     listed once, under the first kind that matches it."""
     suffix = Path(path).suffix
+    legacy = path.startswith("crates/") and path not in LEGACY_EXEMPT
     found, listed = [], set()
     for number, line in enumerate(text.splitlines(), start=1):
         comment = comment_of(line, suffix)
         if comment is None:
             continue
         for kind, pattern in PATTERNS.items():
+            if kind == "legacy" and not legacy:
+                continue
             if pattern.search(comment):
                 found.append((number, kind, comment))
                 listed.add(number)
