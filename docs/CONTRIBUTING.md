@@ -702,8 +702,9 @@ Requirements:
   libmpv are all replaced in-process); the only subprocesses are the ones the plan names (Blender,
   PES, the elevated self-relaunch).
 - **Mutation runs.** The gates prove the tests pass; they do not prove the tests would fail on a
-  wrong implementation. `cargo-mutants` (installed like `just`: `cargo install cargo-mutants`,
-  with `cargo install --locked cargo-nextest`, which runs each mutant's tests) measures that directly by rewriting one function or operator at a time and rerunning the
+  wrong implementation. `cargo-mutants` (27.1.0 with a fix not yet released, installed by
+  `bash scripts/mutation/install_cargo_mutants.sh scripts/mutation/cargo_mutants_utw.patch <new folder>`,
+  the same on the VPS; with `cargo install --locked cargo-nextest`, which runs each mutant's tests) measures that directly by rewriting one function or operator at a time and rerunning the
   tests; a mutant the suite does not catch ("missed") is an assertion nobody wrote. It runs at two
   points, never as a gate (a whole-workspace run is an hour today and grows with the code):
   `just mutants-diff [base]` over the lines a surface's slices changed, once as its review

@@ -9391,7 +9391,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
     - [~] **mcheck4** the checkpoint after `ciABfix`, `ciDfix`, `ciEfix`, `n3fix` and `ciDperf`: `just pipeline
       --remote` at `980e37fdf` (log `.tmp/pipeline_980e37fd.log`), running since 2026-12-07, over the merges since
       the last gated commit, `1c9266e55`. Its diff jobs, queued at 11:11, waited ten hours on the VPS lane's
-      stale hold (`VPSHOLDLEFT`), released by hand at 22:00; its Linux gates follow them
+      stale hold (`VPSHOLDLEFT`), released by hand at 22:00. The checkpoint passed (`gated: 980e37fd`), its
+      diff's survivors three (`mutants.diff/missed_all.txt` in the gate worktree), owed their triage, held
+      with the build work; its Linux gates run on the VPS
     - [x] **mcheck3** the checkpoint after `mofixc2r1`, `mofixc2r2` and `sfg2fix`: `just pipeline --remote` at
       `fd6d2481d` (log `.tmp/pipeline_fd6d2481.log`): passed the checkpoint and the Linux gates on the VPS,
       2026-12-07
@@ -11681,7 +11683,35 @@ points there.
     or colon shapes most rulings use, so two real rounds passed unweighed or half-weighed (S1helpgate, moF2, whose
     one-part weighings were completed). The lead's fix, one parser behind every check, 29 tests, each of eight
     wrong versions red on a copy: claude-config-share `86e2bf3`; it owes no round
-- [x] built (2026-12-07, with `GATESFIRST`) — **VPSHOLDLEFT** 2026-12-07: the VPS lane's hold (`~/studio-driver/hold-vps`) stood from 10:42 CET to
+- [ ] **REFIELD** 2026-12-07: a diff job's survivor recheck on this PC tests every "delete field" mutant of
+  the crate besides its survivors. cargo-mutants 27.1.0's `--re` does not filter those mutants:
+  `cargo-mutants mutants --list -p team_compiler --re no_such_mutant_name_at_all` lists 31 of them, all
+  "delete field ... from struct ... expression". So `mutants.py`'s recheck (`args = ["-p", crate, "--re",
+  pattern, ...]`) of `mcheck4`'s one team_compiler survivor (`prefox_face.rs:1938:73`) found 32 mutants and
+  builds and tests each on the full suite, for an hour or more of this PC's CPU, and some of them come out
+  MISSED. Not checked yet: whether the job's finish counts those as the diff's survivors (a false failure of
+  the checkpoint) or keeps only the names it asked for; whether the whole-crate and diff runs' own `--re` or
+  `--in-diff` selections have the same hole. Fix to weigh: drop from the recheck's results every mutant
+  whose name the pattern does not match, or pass the survivors so that cargo-mutants filters them all
+  (`--exclude-re "delete field"` unless a survivor is one). Found when the maintainer asked what loaded the
+  CPU. Upstream: issues #632 (closed) and #666 (open, the same bug for `exclude_re`, with a comment that
+  `main` fixes it); fixed on cargo-mutants' `main` by `b00aff0c6` (#634, 2026-10-08), which applies the
+  name filters to struct-field deletions, but no release carries it: 27.1.0 (2026-06-02) is the newest.
+  A build of `main` would still call itself 27.1.0, so `driver.send`'s version check could not tell it
+  from the release on the other machine. Ruled (DECISIONS 2026-12-07, the maintainer): 27.1.0 with the fix
+  applied by hand, as `27.1.0+utw.1`, on both machines. Steps: the fix and its three tests on branch `utw`
+  of `../4cc-studio-temp/cm-src` (from tag `v27.1.0`), its tests run and seen red without the fix; the
+  patch kept in the repository so either machine can rebuild it; team_compiler's list from 27.1.0 and from
+  the patched build compared under our config, to know whether the rolling job's later shards can change
+  version mid-job; then installed here once `mcheck4`'s recheck ends and on the VPS in the same step;
+  CONTRIBUTING's install line brought to it. Found since: the job's finish kept only the survivors it
+  asked for (`mutants.diff/missed_all.txt` lists 3, none a field deletion), so the cost was CPU time alone,
+  no false result. The patched branch passes cargo-mutants' 43 `visit` tests, and without the fix the two
+  filter tests fail (the third is a control); the patch is `scripts/mutation/cargo_mutants_utw.patch`,
+  installed by `scripts/mutation/install_cargo_mutants.sh`; team_compiler lists the same 3343 mutants under
+  both builds, so the rolling job may change version mid-job, and a regex matching nothing lists 0 (31
+  under 27.1.0)
+- [x] built (2026-12-07, `513fcccd2`, with `GATESFIRST`) — **VPSHOLDLEFT** 2026-12-07: the VPS lane's hold (`~/studio-driver/hold-vps`) stood from 10:42 CET to
   22:00, naming process 4704, which no longer ran on this PC: a `remote_gates.py` run (the only writer of a
   PID there) ended without deleting it. So the checkpoint run on `980e37fd` (`mcheck4`), whose Windows gates
   passed at 12:11, waited ten hours on its two diff jobs, sent to the held lane, with its Linux gates still to
@@ -11695,9 +11725,10 @@ points there.
   Built: `STATUS_SCRIPT` prints the hold's text, and `status_vps` prints `driver.STALE_HOLD` for a hold naming
   a process `psutil.pid_exists` does not find; one test over a dead, a running and a hand-made hold, five wrong
   versions red (`.tmp/lead/hlperturb/list.py`, on a copy); the watcher probes `.tmp/lead/stale_hold_probe.py`,
-  which prints that line or "none"
+  which prints that line or "none". No driver restart or `just driver deploy` is owed: only `status`
+  changed, which runs as a process of its own
   - [ ] **review** its one SWE-2 round, with `GATESFIRST`'s, held until low-consumption mode ends
-- [x] built (2026-12-07) — **GATESFIRST** 2026-12-07, the maintainer: "make sure that gates have priority over any queued shards,
+- [x] built (2026-12-07, `513fcccd2`) — **GATESFIRST** 2026-12-07, the maintainer: "make sure that gates have priority over any queued shards,
   since that was a crucial aspect of the driver design". The driver claims queued jobs before the rolling one
   (`driver.claim`), and `remote_gates.py` holds the VPS lane and waits only for the running shard; but
   `scripts/gates/pipeline.py --remote` starts `just gates-remote` only after `just checkpoint` returns, its
