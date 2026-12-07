@@ -529,6 +529,16 @@ fn bone_matrices_report_native_field_dropped() {
 }
 
 #[test]
+fn an_empty_bone_matrices_block_is_no_finding() {
+    // The Blender addon writes a 0-byte block and `to_file` does the same on
+    // every model with bones: it carries no matrices, so nothing dropped.
+    let mut model = fmdl_model(fmdl_mesh(0, 0), vec![instance("mat")]);
+    model.bone_matrices = Some(vec![]);
+    let imported = fmdl_to_ir(&model, None).expect("import");
+    assert_eq!(imported.findings, vec![]);
+}
+
+#[test]
 fn a_disagreeing_skl_parent_reports_native_field_dropped() {
     // The SKL parents `sk_chest` under `sk_belly`; the FMDL leaves it a root and
     // the FMDL wins.

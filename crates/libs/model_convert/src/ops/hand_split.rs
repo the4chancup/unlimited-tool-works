@@ -15,7 +15,7 @@ use crate::ir::{
 
 /// Which hand a bone or a split part belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Hand {
+enum Hand {
     /// `_l` suffixed.
     Left,
     /// `_r` suffixed.
@@ -37,7 +37,7 @@ pub struct HandSplit {
 
 /// Whether `bone` is a hand-skeleton-exclusive bone (`skh_` prefix) and for which hand
 /// (`_l` / `_r` suffix); `None` for every other name.
-pub(crate) fn hand_of(bone: &str) -> Option<Hand> {
+fn hand_of(bone: &str) -> Option<Hand> {
     if !bone.starts_with("skh_") {
         return None;
     }
@@ -127,30 +127,41 @@ pub fn prefox_has_hand_weights(model: &::pes_model::model::Model) -> bool {
     })
 }
 
-/// The topological identity key: position bits, the bone index row, the weight bits —
-/// the same fields `fmdl::ops::vertex_enc`'s `topological_key` groups on. UVs are
-/// deliberately absent: a UV seam is two entries, one topological vertex.
-fn class_key(mesh: &Mesh, index: usize) -> Vec<u8> {
-    let vertices = &mesh.vertices;
-    let mut key = Vec::new();
-    for component in vertices.positions[index] {
-        key.extend(component.to_le_bytes());
-    }
-    if let Some(indices) = &vertices.bone_indices {
-        key.extend(indices[index]);
-    }
-    if let Some(weights) = &vertices.bone_weights {
-        for component in weights[index] {
-            key.extend(component.to_le_bytes());
-        }
-    }
-    key
+/// The topological identity key: position bits, then each positive-weight bone
+/// lane's index and weight bits in lane order — the same fields
+/// `fmdl::ops::vertex_enc`'s `topological_key` groups on, a zero-weight lane
+/// contributing nothing (a stale index there must not split one vertex's
+/// loops). UVs are deliberately absent: a UV seam is two entries, one
+/// topological vertex. `(0, 0)` lanes are the unused tail: a real lane always
+/// carries a nonzero weight.
+#[derive(PartialEq, Eq, Hash)]
+struct ClassKey {
+    position: [u32; 3],
+    lanes: [(u8, u32); 4],
 }
 
-/// The entry → topological-class map for `mesh`: entries sharing position, bone
-/// indices and bone weights are one vertex.
+fn class_key(mesh: &Mesh, index: usize) -> ClassKey {
+    let vertices = &mesh.vertices;
+    let mut lanes = [(0u8, 0u32); 4];
+    if let (Some(indices), Some(weights)) = (&vertices.bone_indices, &vertices.bone_weights) {
+        let mut lane = 0;
+        for slot in 0..4 {
+            if weights[index][slot] > 0.0 {
+                lanes[lane] = (indices[index][slot], weights[index][slot].to_bits());
+                lane += 1;
+            }
+        }
+    }
+    ClassKey {
+        position: vertices.positions[index].map(f32::to_bits),
+        lanes,
+    }
+}
+
+/// The entry → topological-class map for `mesh`: entries sharing the
+/// [`class_key`] fields are one vertex.
 fn classes(mesh: &Mesh) -> Vec<usize> {
-    let mut ids: HashMap<Vec<u8>, usize> = HashMap::new();
+    let mut ids: HashMap<ClassKey, usize> = HashMap::new();
     let mut class = Vec::with_capacity(mesh.vertices.len());
     for index in 0..mesh.vertices.len() {
         let next = ids.len();
@@ -238,6 +249,8 @@ fn part_mesh(mesh: &Mesh, faces: &[[u16; 3]]) -> Mesh {
         bone_group: mesh.bone_group.clone(),
         material: mesh.material,
         extension_headers: mesh.extension_headers.clone(),
+        // Kept: the author set it by hand, it bounds every part cut from the mesh, and a box
+        // recomputed from the part's vertices would undo it (as for an anti-blur copy).
         custom_bounding_box: mesh.custom_bounding_box,
     }
 }
@@ -296,12 +309,19 @@ fn assemble(source: &CanonicalModel, parts: Vec<Option<Mesh>>) -> CanonicalModel
         extension_headers: source.extension_headers.clone(),
         source_format: source.source_format,
     };
-    // Prune unused bones; slots pointing at a dropped bone are unweighted by
+    // Prune unused bones, a weight below the split's own threshold counting as
+    // none (exporter float noise on a body vertex must not keep a hand bone on
+    // the body); slots pointing at a dropped bone are unweighted by
     // construction and become index 0, weight 0.
     let keep_bone: Vec<bool> = (0..model.bones.len())
-        .map(|bone| bone_is_weighted(&model, bone))
+        .map(|bone| bone_is_weighted(&model, bone, MIN_CARRIED_WEIGHT))
         .collect();
     let old_to_new = rebuild_bone_list(&mut model.bones, &keep_bone);
+    // A surviving bone's box bounded the whole model's weighted vertices;
+    // the part's export recomputes it from its own.
+    for bone in &mut model.bones {
+        bone.bounding_box = None;
+    }
     let no_redirect = vec![None; old_to_new.len()];
     for mesh in &mut model.meshes {
         remap_bone_group(mesh, &old_to_new, &no_redirect);
@@ -454,7 +474,7 @@ pub fn split_by_skeleton_group(ir: &CanonicalModel) -> HandSplit {
 mod tests {
     use super::*;
     use crate::affine::Affine;
-    use crate::ir::{Material, SourceFormat};
+    use crate::ir::{BoundingBox, Material, SourceFormat};
     use crate::materials::MaterialFamily;
 
     /// A bone with no parent and the identity bind.
@@ -718,6 +738,51 @@ mod tests {
         });
         assert!(noisy, "the written model keeps the noise weight");
         assert!(!prefox_has_hand_weights(&model));
+    }
+
+    #[test]
+    fn float_noise_on_a_body_vertex_keeps_no_hand_bone() {
+        // The wrist mesh splits (column x = 4 weighs `skh_index_l`), and a
+        // body vertex (column x = 0) carries 2^-24 of exporter noise on the
+        // `skh_index_l` slot: below the split's weight threshold it selects
+        // nothing, and the body's bone prune must drop the hand bone too.
+        let mut mesh = wrist_mesh();
+        let mut indices = mesh.vertices.bone_indices.take().expect("indices");
+        let mut weights = mesh.vertices.bone_weights.take().expect("weights");
+        for (vertex, position) in mesh.vertices.positions.iter().enumerate() {
+            if position[0] == 0.0 {
+                indices[vertex] = [0, 2, 0, 0];
+                weights[vertex] = [1.0, 2.0f32.powi(-24), 0.0, 0.0];
+            }
+        }
+        mesh.vertices.bone_indices = Some(indices);
+        mesh.vertices.bone_weights = Some(weights);
+        let ir = model(
+            vec![bone("sk_forearm_l"), bone("sk_hand_l"), bone("skh_index_l")],
+            mesh,
+        );
+        let split = split_by_skeleton_group(&ir);
+        assert!(split.glove_l.is_some(), "the weighted column still splits");
+        assert!(
+            !split
+                .body
+                .bones
+                .iter()
+                .any(|bone| bone.name.starts_with("skh_")),
+            "the body's bones: {:?}",
+            split.body.bones.iter().map(|b| &b.name).collect::<Vec<_>>()
+        );
+        // The noise slot is zeroed by the remap, not carried: no weight sits
+        // between zero and the split's threshold.
+        let body = &split.body.meshes[0];
+        assert!(
+            body.vertices
+                .bone_weights
+                .as_ref()
+                .expect("weights")
+                .iter()
+                .all(|ws| ws.iter().all(|&w| w == 0.0 || w >= MIN_CARRIED_WEIGHT))
+        );
     }
 
     #[test]
@@ -1029,6 +1094,118 @@ mod tests {
     }
 
     #[test]
+    fn parts_drop_the_source_s_bone_boxes_and_keep_its_custom_box() {
+        // A bone's box bounds the whole model's vertices weighted to it: a part
+        // must not inherit it, and its export recomputes it from its own. A
+        // mesh's custom box is set by hand and bounds every part cut from it.
+        let mut bones = vec![bone("sk_forearm_l"), bone("sk_hand_l"), bone("skh_index_l")];
+        for bone in &mut bones {
+            bone.bounding_box = Some(BoundingBox {
+                min: [0.0; 4],
+                max: [1.0; 4],
+            });
+            bone.local_position = Some([0.0, 0.0, 0.0, 1.0]);
+        }
+        let mut mesh = wrist_mesh();
+        mesh.custom_bounding_box = Some(BoundingBox {
+            min: [0.0; 4],
+            max: [9.0; 4],
+        });
+        let split = split_by_skeleton_group(&model(bones, mesh));
+        for part in [&split.body, split.glove_l.as_ref().expect("left glove")] {
+            assert!(
+                part.bones.iter().all(|bone| bone.bounding_box.is_none()),
+                "{:?}",
+                part.bones.iter().map(|b| &b.name).collect::<Vec<_>>()
+            );
+            assert!(part.meshes.iter().all(|mesh| mesh.custom_bounding_box
+                == Some(BoundingBox {
+                    min: [0.0; 4],
+                    max: [9.0; 4],
+                })));
+        }
+    }
+
+    #[test]
+    fn a_reparented_bone_loses_its_local_position() {
+        // `sk_forearm_l` hangs off `sk_hand_l`: on the body the hand drops and
+        // the forearm reparents to `sk_upperarm_l`, so its parent-relative
+        // position is stale. On the glove `skh_index_l` keeps its parent
+        // `sk_hand_l`, so its position stays.
+        let mut bones = vec![
+            bone("sk_upperarm_l"),
+            bone("sk_hand_l"),
+            bone("skh_index_l"),
+            bone("sk_forearm_l"),
+        ];
+        bones[1].parent = Some(0);
+        bones[2].parent = Some(1);
+        bones[3].parent = Some(1);
+        for (index, bone) in bones.iter_mut().enumerate() {
+            bone.local_position = Some([index as f32, 0.0, 0.0, 1.0]);
+        }
+        let mesh = Mesh {
+            vertices: Vertices {
+                positions: vec![
+                    [0.0, 0.0, 0.0],
+                    [1.0, 0.0, 0.0],
+                    [0.0, 1.0, 0.0],
+                    [5.0, 0.0, 0.0],
+                    [6.0, 0.0, 0.0],
+                    [5.0, 1.0, 0.0],
+                ],
+                bone_indices: Some(vec![
+                    [1, 2, 0, 0],
+                    [1, 2, 0, 0],
+                    [1, 2, 0, 0],
+                    [3, 0, 0, 0],
+                    [3, 0, 0, 0],
+                    [3, 0, 0, 0],
+                ]),
+                bone_weights: Some(vec![
+                    [0.5, 0.5, 0.0, 0.0],
+                    [0.5, 0.5, 0.0, 0.0],
+                    [0.5, 0.5, 0.0, 0.0],
+                    [0.5, 0.5, 0.0, 0.0],
+                    [0.5, 0.5, 0.0, 0.0],
+                    [0.5, 0.5, 0.0, 0.0],
+                ]),
+                bone_weight_width: Some(4),
+                ..Vertices::default()
+            },
+            faces: vec![[0, 1, 2], [3, 4, 5]],
+            bone_group: vec![0, 1, 2, 3],
+            material: 0,
+            extension_headers: Default::default(),
+            custom_bounding_box: None,
+        };
+        let split = split_by_skeleton_group(&model(bones, mesh));
+        let glove = split.glove_l.as_ref().expect("left glove");
+        // The glove's `skh_index_l` kept its parent `sk_hand_l`: position kept.
+        let finger = glove
+            .bones
+            .iter()
+            .find(|bone| bone.name == "skh_index_l")
+            .expect("skh_index_l");
+        assert_eq!(finger.local_position, Some([2.0, 0.0, 0.0, 1.0]));
+        // The body's `sk_forearm_l` reparented past the dropped hand: its
+        // parent-relative position is stale.
+        let forearm = split
+            .body
+            .bones
+            .iter()
+            .find(|bone| bone.name == "sk_forearm_l")
+            .expect("sk_forearm_l");
+        assert_eq!(
+            forearm
+                .parent
+                .map(|parent| split.body.bones[parent].name.as_str()),
+            Some("sk_upperarm_l")
+        );
+        assert_eq!(forearm.local_position, None);
+    }
+
+    #[test]
     fn a_parent_with_no_surviving_descendant_drops() {
         // The child's only mesh went whole to the glove; the root that held
         // nothing but the child drops on the body side too.
@@ -1286,6 +1463,45 @@ mod tests {
             &vec![[0, 0, 0, 0]; 3]
         );
         assert!(split.glove_l.is_some());
+    }
+
+    #[test]
+    fn a_zero_weight_lane_s_index_does_not_split_a_vertex() {
+        // Entries 1 and 2 are one wrist vertex's two loops: same position,
+        // same weighted lanes (forearm + hand, no `skh_` weight, so the
+        // grow selects them, not a seed), differing only in a zero-weight
+        // lane's stale index. As one class the grow through face [0, 1, 1]
+        // selects both loops' faces for the glove; as two, the second
+        // loop's face would stay on the body.
+        let mesh = Mesh {
+            vertices: Vertices {
+                positions: vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 0.0]],
+                bone_indices: Some(vec![[2, 0, 0, 0], [0, 1, 5, 0], [0, 1, 9, 0]]),
+                bone_weights: Some(vec![
+                    [1.0, 0.0, 0.0, 0.0],
+                    [0.5, 0.5, 0.0, 0.0],
+                    [0.5, 0.5, 0.0, 0.0],
+                ]),
+                bone_weight_width: Some(4),
+                ..Vertices::default()
+            },
+            faces: vec![[0, 0, 0], [1, 1, 1], [2, 2, 2], [0, 1, 1]],
+            bone_group: vec![0, 1, 2],
+            material: 0,
+            extension_headers: Default::default(),
+            custom_bounding_box: None,
+        };
+        let split = split_by_skeleton_group(&model(
+            vec![bone("sk_forearm_l"), bone("sk_hand_l"), bone("skh_index_l")],
+            mesh,
+        ));
+        let glove = split.glove_l.expect("left glove");
+        assert_eq!(glove.meshes[0].faces.len(), 4);
+        assert!(
+            split.body.meshes.iter().all(|mesh| mesh.faces.is_empty()),
+            "every face grew into the glove: {:?}",
+            split.body.meshes
+        );
     }
 
     #[test]
