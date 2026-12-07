@@ -532,6 +532,7 @@ row is edited afterwards.
 | 2026-12-07 | A test must fail for its reason | Neon rounds | The codec's tests used a fixture whose equal fields hid a swap, checked 3 of 21 clamps and 2 of 5 derived texture names (Neon, N1gamefiles-7 to -11) | 1: tests with every field distinct, every clamp and every name (`gfixa`) | |
 | 2026-12-07 | Walk every path | Neon rounds | A fix changed the key the upgrader's collision checks compare on, and a merge loop that inserts while it compares then dropped the newer of two kit-token spellings with no finding (Neon, N2uB-1, -2) | 1: tests of both shapes (`upfix3`) | A second Neon round, before any release |
 | 2026-12-07 | Text about code read against the code | Neon rounds | The upgrader's help told members a folder name rule and a roster file name narrower than the code runs, after the code's own docs were fixed (Neon, N2uA-1, -2) | 4: the fix slice's brief has each text it touches read against its code's arms (`upfix3`) | |
+| 2026-12-07 | One home for a fact | The lead's docs commit | The lead wrote a decision's spec text ahead of the code that emits it; a docs commit runs no test, and `kit_config`'s test comparing the spec's `config.toml` block with its writer failed the next checkpoint run | 2: `scripts/commit.py` runs the tests of each crate reading a changed file under `docs/` (`scripts/gates/doc_readers.py`, its table held complete by its test); and `docs/LEAD.md` "Decisions": such spec text lands in the fix slice's commit | |
 
 ## The review
 

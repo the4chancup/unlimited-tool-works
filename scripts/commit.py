@@ -54,7 +54,11 @@ refused while it leaves a change to those tables out. A merge runs none of
 these gates: each commit it brings in was made through this script. A commit that changes a `.rs` file runs
 rustfmt in check mode on the changed ones (`formatted`) and commits nothing when it would
 change one: an import out of order once passed the tests and clippy, and failed only the
-checkpoint's format gate after the commit. A commit (not a merge) that changes
+checkpoint's format gate after the commit. A commit that changes a file under `docs/` that a
+crate's tests read (`scripts/gates/doc_readers.py`'s table: a spec block, the drafts' logos)
+runs those crates' tests last, and commits nothing when they fail: a docs commit otherwise
+runs no test, and a spec block written ahead of its code once failed the next checkpoint
+that way. A commit (not a merge) that changes
 `docs/WORKLOG.md` runs `scripts/pages/roadmap.py` (under a second, before the doc-pointer gate,
 which then checks the page's links too), which refuses a worklog item breaking the
 convention its header states (otherwise found only by the next checkpoint's test), and
@@ -97,6 +101,7 @@ import psutil
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "gates"))
 from commit_message import problems
+from doc_readers import crates_of
 from wsl_tests import RUNNING_NAME as WSL_RUNNING_NAME
 
 # A message file younger than this was written by the command that commits it, or by one
@@ -273,6 +278,12 @@ def main(argv: list[str]) -> int:
     if not formatted([path for path in changed if path.endswith(".rs")]):
         print("commit: nothing committed; rustfmt would change a Rust file (above): run "
               "`just cargo fmt`, then commit")
+        return 1
+    # Last, as the slowest: a crate build. A spec block written ahead of its code passed a docs
+    # commit and failed the next checkpoint, since a docs commit runs no test.
+    read_docs = [path for path in changed if crates_of(path)]
+    if read_docs and not passes("scripts/gates/doc_readers.py", *read_docs):
+        print("commit: nothing committed; a test reading the changed docs failed (above)")
         return 1
     # Staged only now: a refusal above must leave no page staged for the next commit to take
     # without its input. By a path from the repository's root, whatever the directory run from.

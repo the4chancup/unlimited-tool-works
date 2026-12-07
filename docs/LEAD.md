@@ -47,7 +47,11 @@ plan already names (`rayon`, `crossbeam-channel`, ...) is accounted for, not new
 Logging a decision means, in this order: edit the relevant plan section so the plan stays the
 source of truth (keep its "we do X, not Y, because Y causes Z" style), then append an entry to
 `docs/DECISIONS.md` (format at the top of that file) immediately, not at the end of the turn.
-Who decided and when is the entry's alone: no `(maintainer, <date>)` note in a plan, `AGENTS.md`, this file or
+A decision about something already built whose code is not changed yet edits no spec
+section ahead of that code: its spec text goes into the fix slice's brief and lands in the
+slice's commit, since the spec says what the suite does now, and some tests compare spec text
+with the code's output (`scripts/gates/doc_readers.py` runs them when a commit touches such a
+file). Who decided and when is the entry's alone: no `(maintainer, <date>)` note in a plan, `AGENTS.md`, this file or
 `CONTRIBUTING.md`.
 
 ## Prevention, looks and the turn's report
