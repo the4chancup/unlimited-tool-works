@@ -78,7 +78,7 @@ One line per piece of work in flight; the items below hold the detail.
   (`mofixc2r2`) merged. Neon's second round over the core (`moF2`) is ruled (12 accepted, none on a real input),
   which ends its loop; its fixes (`mofixc3`) are under way: the moves (`mofixc3a`) and the edits (`mofixc3b`) merged, their SWE-2.1 round (`S1mofixc3`) ruled, closing the models part's reviews, its small fixes (`mofixc3c`) merged, and a gate for legacy names in comments (`LEGACYREFS`) merged, its SWE-2.1 round (`S1legacyrefs`) ruled, its fixes (`legacyfix`) merged. The checkpoint after these merges and the upgrader's and updater's (`ucheck`) passed; the next (`ucheck2`) failed on a spec block the lead's docs commit put ahead of its code, mended by `gfixa`'s merge, then on the upgrader's goldens `gfixa` changed, now regenerated, and its third run at `d788bb06` passed; the next (`ucheck3`) passed at `818175840`, its mutation run's stale exclusions fixed (`stalemut`), their SWE-2.1 round (`S1stalemut`) ruled and its fixes (`s1stalemutfix`) committed, and the pinned patterns'
   check's round (`S1pinned`) ruled, its fixes (`s1pinnedfix`) made; the one after `n2fix` and `stalemut` (`ucheck4`) passed at `1c9266e55`; the gate for the first failure (`SPECTEST`) is committed and its SWE-2.1 round (`S1spectest`) ruled, its fixes (`spectestfix`) merged. The checkpoint after
-  the merged fixes (`mcheck3`) passed; the checkpoint after `mofixc2` (`mcheck2`) passed. The pass's next parts are ruled: the Export upgrader
+  the merged fixes (`mcheck3`) passed, and the one after the Compiler's fix merges (`mcheck4`) runs; the checkpoint after `mofixc2` (`mcheck2`) passed. The pass's next parts are ruled: the Export upgrader
   (`upgrader`), mapped and its old exports counted, in four group rounds (`uA` to `uD`), whose fixes are under way:
   the moves their tests need (`upmove`) merged, the frame's and players' fixes (`upfixa`) and the kits' and
   materials' (`upfixb`) merged, their SWE-2.1 rounds (`S1upfixa`, `S1upfixb`) ruled, which end their loops, their fixes (`upfix2`) merged, the checks the rulings rest on made a recipe (`upchecks`, merged, its round `S1upchecks` ruled, its fixes `upchecksfix` merged), and the second rounds over the
@@ -87,8 +87,9 @@ One line per piece of work in flight; the items below hold the detail.
   map (`gfmap`) done and its census (`gfcensus`) merged, its SWE-2.1 round (`S1gfcensus`) ruled, its fixes (`gfcensusfix`) merged, and Neon's round over `kit_config` (`N1gamefiles`) ruled: the codec moved real configs' Name Y, three decisions are applied and their fixes (`gfixa`) merged, their SWE-2.1 round (`S1gfixa`) ruled, its fixes (`gfixafix`) merged, and Neon's second round (`N2gamefiles`) ruled (one real input: the winter collar's comment), its fixes (`n2fix`) merged, their SWE-2.1 round (`S1n2fix`) ruled and its fixes (`s1n2fixfix`) merged, so
   Neon's third round (`N3gamefiles`) is ruled, which ends its loop; its fixes (`n3fix`) are merged, and the gate they
   call for (`HELPGATE`) and a fix to the sidekick launcher's resume (`FLASHCALL`) are committed, their round
-  (`S1helpgate`) ruled and its fixes (`s1helpgatefix`) committed. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
-  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated work (`ciDperf`) and the tasks' fixes (`ciCfix`) run, and the tasks' held count (`ciCcount`) and repeated reads (`ciCperf`) come next. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
+  (`S1helpgate`) ruled and its fixes (`s1helpgatefix`) committed; the weighing gate for rulings (`WEIGHGATE`) is
+  committed, its round (`S1weighgate`) running. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
+  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged, the tasks' fixes (`ciCfix`) run, and the tasks' held count (`ciCcount`) and repeated reads (`ciCperf`) come next. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
   its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. A commit that turns an item `[~]` without naming
   it in this block is now refused (`NOWSYNC`), its SWE-2.1 round (`S1nowsync`) ruled: its fixes (`nowsyncfix`,
@@ -9260,8 +9261,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               dropped (cargo-mutants' listing with and without the config shows the same mutants excluded). Six
               wrong versions red (`.tmp/lead/pinned_perturb.py`); the file's tests on Linux in
               `.tmp/lead/pinned_wsl.log`
-    - [ ] **mcheck4** the checkpoint after `ciABfix`, `ciDfix`, `ciEfix` and `n3fix`: `just pipeline --remote` from
-      main once a cargo slot frees, over the merges since the last gated commit, `1c9266e55`
+    - [~] **mcheck4** the checkpoint after `ciABfix`, `ciDfix`, `ciEfix`, `n3fix` and `ciDperf`: `just pipeline
+      --remote` at `980e37fdf` (log `.tmp/pipeline_980e37fd.log`), running since 2026-12-07, over the merges since
+      the last gated commit, `1c9266e55`
     - [x] **mcheck3** the checkpoint after `mofixc2r1`, `mofixc2r2` and `sfg2fix`: `just pipeline --remote` at
       `fd6d2481d` (log `.tmp/pipeline_fd6d2481.log`): passed the checkpoint and the Linux gates on the VPS,
       2026-12-07
@@ -9580,9 +9582,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               rejected as an edge case if none. Hours of CPU: after `ciDperf`'s and `ciCperf`'s timings, so it
               skews neither
             - [ ] **ciCperf** `N1ciC-6`: on PES 18-21 each Fox FMDL read once, not three times, and decoded only
-              when it needs converting, timed on a real export before and after as `ciDperf` is. Briefed after
-              `ciDperf` ends (two timing runs at once would skew each other) and `ciCfix` merges (both edit
-              `model.rs` and `conversion.rs`)
+              when it needs converting, timed on real exports before and after. Briefed once `ciCfix` merges
+              (both edit `model.rs` and `conversion.rs`). Its brief pastes the exports it times and their FMDL
+              counts from a run made before it goes out, picked from the census's own inputs
+              (`.tmp/library_parity/census/folders.tsv`), never from a folder named from memory: `ciDperf`'s
+              timing was lost to a folder holding two exports
           - [~] **ciD** textures, kits, logo, referee marker: `texture`, `kit`, `kit_layout`, `team_assets`,
             `referee_marker` (about 150 KB). Round `N1ciD` ruled 2026-12-07 (`.tmp/lead/rulings_compilein.md`): 6
             of 13 accepted, one on real inputs (on PES 15-17 each WESYS-wrapped texture decompressed three times, a
@@ -9597,24 +9601,16 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               caller moved, each new test red on the straight resampler, the two logo pairs' shares 32 % and
               54 % (verdicts unchanged). The five crates' 2789 tests, clippy, fmt and the doc gates green
               (`.tmp/lead/cidfix_verify.log`). Committed `e060b1225`, merged `5aeb0cf16`
-            - [~] **ciDperf** `N1ciD-13`'s parts 1 and 3: on PES 15-17 a WESYS-wrapped texture unwrapped once, not
-              three times, and a re-laid kit's kept blocks encoded without encoding and decoding the whole kit, each
-              timed on a real export before and after (the portraits' decode timed too, changed only if it shows).
-              Briefed after `ciDfix` merges (both edit `texture.rs` and `kit_layout.rs`); then the group's SWE-2.1
-              round and Neon's second round over both. For the brief: `convert` unwraps a wrapped DDS in
-              `decode_charge`'s probe, in the converter and in `keeps_blocks`; unwrapping once at its top and
-              handing the plain DDS on keeps the converter the one judge of kept blocks. `with_kept_blocks`
-              can encode only the block-aligned boxes the moves reach, its test the old full encode's output
-              byte for byte at every level, both layouts. The census (`studio_variants_ci2.txt`) has wrapped
-              DDS files (`U AAE 26`, among others) but no kit with a `fox` or `pre-fox` marker, so the re-lay
-              is timed on a real kit with the marker added. A sidekick slice (SWE-2 Flash), running since
-              2026-12-07 in `4cc-studio-temp/sk_cidperf` at `5aeb0cf16` (brief `.tmp/ciDperf.md`, log
-              `.tmp/ciDperf.run.log`, report `.tmp/ciDperf.notes.md` there); ended with both parts done and
-              the outputs byte-identical, but its timing on `U AAE 26` (0.4 s to 0.3 s) is below the timer's
-              grain. The lead re-ruled part 3 rejected (no real kit carries a layout marker, so the box
-              encoding buys nothing a member meets; `.tmp/lead/rulings_compilein.md`). Rework `ciDperf_r1`
-              (same session) reverts part 3 and times part 1 on the five exports with the most wrapped DDS,
-              compiled together for PES 17
+            - [x] **ciDperf** `N1ciD-13`'s part 1: on PES 15-17 a WESYS-wrapped texture unwrapped once, not three
+              times. A sidekick slice (SWE-2 Flash) in `4cc-studio-temp/sk_cidperf` at `5aeb0cf16` (briefs
+              `.tmp/ciDperf.md` and `.tmp/ciDperf_r1.md`, reports `.tmp/ciDperf.notes.md` and
+              `.tmp/ciDperf_r1.notes.md` there). Part 3 (a re-laid kit encoded only where it changes) was
+              built, then re-ruled rejected by the lead and reverted: no real kit carries a `fox` or `pre-fox`
+              marker, so no compile takes that path today. Part 1 is unmeasured: the exports the brief named
+              hold one wrapped DDS each, too few to time (the lead's unchecked premise,
+              `.tmp/lead/rulings_compilein.md`); the outputs are byte-identical. The portraits' decode took about
+              2 ms over 21 portraits, so it stays. `team_compiler`'s 1740 tests, clippy and fmt green. Committed
+              `fbc6b8b18`, merged `980e37fdf`
           - [x] **ciE** pre-Fox outputs: `prefox_face`, `prefox_shared`, `prefox_common`, `prefox_split` (about
             190 KB). Round `N1ciE` ruled 2026-12-07: 4 of 12 accepted, none on a real input shown (a Fox model's
             team Common texture keeps its Fox path when converted for PES 15-17; the converted-material pointing
@@ -11348,6 +11344,14 @@ points there.
 - open 2026-12-07 — a generated mip chain is a 2x2 box average on straight alpha (`dds_convert/src/mips.rs`), so a
   texture with transparency (a number atlas, a logo DDS) may fringe at its lower levels as the resamples did. Found
   while briefing `ciDfix`. Check first whether Red's chains (texconv) differ there on real exports, then decide
+- [~] **WEIGHGATE** 2026-12-07, the maintainer's ask: the Stop hook `prevention_check.py` blocks a round that accepts
+  more than two-thirds of at least six concerns until each acceptance not of reach (d) carries `weighed:`, and a
+  verdict bullet of any other shape. Built in the early hours and live since, but left uncommitted in
+  claude-config-share until the lead found it while syncing `s1helpgatefix`: committed there as `941122d` (23
+  tests green)
+  - [~] **S1weighgate** its one SWE-2.1 round, running since 2026-12-07 in
+    `claude-config-share-temp/review_weighgate` at `941122d` (brief `.tmp/s1weighgate.md`, log
+    `.tmp/s1weighgate.run.log`, findings `.tmp/s1weighgate.findings.md` there); its fixes owe nothing
 - [x] **FLASHCALL** 2026-12-07: a SWE-2 Flash sidekick's run (`ciDfix`) ended after 8 minutes on an edit call it
   printed as text, its report's sections still "(pending)". `duck.py`'s `run_devin` resumes a run only when it
   ends with no final message, and that text counted as one, so the run was resumed by hand. Control: `run_devin`
