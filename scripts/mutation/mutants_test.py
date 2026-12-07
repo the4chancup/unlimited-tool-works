@@ -655,6 +655,34 @@ class TestCommand(unittest.TestCase):
         text = (REPOSITORY / ".cargo" / "mutants.toml").read_text(encoding="utf-8")
         mutants.check_test_config(tomllib.loads(text))
 
+    def test_every_line_pinned_exclusion_names_its_operator_where_it_stands(self):
+        # cargo-mutants says nothing of an `exclude_re` pattern that matches no
+        # mutant, so a pattern pinned to `file:line:column` goes stale silently
+        # when its file moves or its line shifts, and the equivalent mutant it
+        # excluded comes back as a survivor.
+        text = (REPOSITORY / ".cargo" / "mutants.toml").read_text(encoding="utf-8")
+        sources = [path.relative_to(REPOSITORY).as_posix()
+                   for path in (REPOSITORY / "crates").rglob("*.rs")]
+        stale = []
+        for pattern in tomllib.loads(text)["exclude_re"]:
+            if not re.search(r"\.rs:\d+:\d+", pattern):
+                continue
+            pinned = re.match(r"(.+?\\?\.rs):(\d+):(\d+): replace (.+?)(?: with|$)", pattern)
+            if not pinned:
+                stale.append(f"{pattern}: not file:line:column: replace <operator>")
+                continue
+            suffix, line, column, operator = (
+                re.sub(r"\\(.)", r"\1", pinned[1]), int(pinned[2]), int(pinned[3]),
+                re.sub(r"\\(.)", r"\1", pinned[4]))
+            files = [path for path in sources if path == suffix or path.endswith("/" + suffix)]
+            if len(files) != 1:
+                stale.append(f"{pattern}: {len(files)} files end with {suffix}")
+                continue
+            lines = (REPOSITORY / files[0]).read_text(encoding="utf-8").splitlines()
+            if line > len(lines) or not lines[line - 1][column - 1:].startswith(operator):
+                stale.append(f"{pattern}: no {operator} at {files[0]}:{line}:{column}")
+        self.assertEqual(stale, [])
+
     def started(self, call) -> tuple:
         """`call(cwd)` — a `run_tests` or `build` call — with `subprocess.Popen`
         mocked, `cwd` a temporary directory holding the frozen-nextest
