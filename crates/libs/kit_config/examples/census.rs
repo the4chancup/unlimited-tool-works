@@ -129,14 +129,14 @@ fn load_classes(path: &Path) -> Result<Classifier, String> {
 }
 
 /// One run's tally, stats and row writer.
-struct Census<'a> {
+struct Census<W: Write> {
     tally: Tally,
     stats: Stats,
-    out: &'a mut dyn Write,
+    out: W,
 }
 
-impl<'a> Census<'a> {
-    fn new(out: &'a mut dyn Write) -> Self {
+impl<W: Write> Census<W> {
+    fn new(out: W) -> Self {
         Census {
             tally: Tally::new(),
             stats: Stats::default(),
@@ -385,13 +385,20 @@ fn variants(config: &KitConfig, wrapper: Option<&str>) -> BTreeSet<(String, Stri
 }
 
 /// Prints the variant tally and the totals after the run.
-#[expect(clippy::print_stdout, reason = "the tally is the census's output")]
-fn print_tally(tally: &Tally, stats: &Stats, classes_path: Option<&str>) {
+fn print_tally(
+    tally: &Tally,
+    stats: &Stats,
+    classes_path: Option<&str>,
+    out: &mut impl Write,
+) -> std::io::Result<()> {
     match classes_path {
-        Some(path) => println!("classes: {path}"),
-        None => println!("classes: all (no --classes file)"),
+        Some(path) => writeln!(out, "classes: {path}")?,
+        None => writeln!(out, "classes: all (no --classes file)")?,
     }
-    println!("variant\tvalue\tconfigs\tdistinct\texamples\tper-class");
+    writeln!(
+        out,
+        "variant\tvalue\tconfigs\tdistinct\texamples\tper-class"
+    )?;
     let mut order: Vec<usize> = (0..stats.classes.len()).collect();
     order.sort_by(|&a, &b| stats.classes[a].name.cmp(&stats.classes[b].name));
     for ((variant, value), row) in tally {
@@ -408,28 +415,32 @@ fn print_tally(tally: &Tally, stats: &Stats, classes_path: Option<&str>) {
             })
             .collect::<Vec<_>>()
             .join(";");
-        println!(
+        writeln!(
+            out,
             "{variant}\t{value}\t{}\t{}\t{examples}\t{per_class}",
             row.count,
             row.distinct.len()
-        );
+        )?;
     }
-    println!(
+    writeln!(
+        out,
         "total\tfiles={}\tconfigs={}\tdistinct={}",
         stats.files,
         stats.configs,
         stats.distinct.len()
-    );
+    )?;
     for &index in &order {
         let class = &stats.classes[index];
-        println!(
+        writeln!(
+            out,
             "class\t{}\tfiles={}\tconfigs={}\tdistinct={}",
             class.name,
             class.files,
             class.configs,
             class.distinct.len()
-        );
+        )?;
     }
+    Ok(())
 }
 
 #[expect(clippy::print_stderr, reason = "a census run's errors go to stderr")]
@@ -473,9 +484,8 @@ fn run_main() -> Result<(), String> {
 
     let file = std::fs::File::create(out_path)
         .map_err(|e| format!("cannot write {}: {e}", Path::new(out_path).display()))?;
-    let mut out = std::io::BufWriter::new(file);
-    let (tally, stats) = {
-        let mut census = Census::new(&mut out);
+    let (tally, stats, mut out) = {
+        let mut census = Census::new(std::io::BufWriter::new(file));
         for list in lists {
             let text = std::fs::read_to_string(list)
                 .map_err(|e| format!("cannot read list file {list}: {e}"))?;
@@ -488,11 +498,18 @@ fn run_main() -> Result<(), String> {
                 }
             }
         }
-        (census.tally, census.stats)
+        let Census { tally, stats, out } = census;
+        (tally, stats, out)
     };
     out.flush()
         .map_err(|e| format!("cannot write {out_path}: {e}"))?;
-    print_tally(&tally, &stats, classes_path.as_deref());
+    print_tally(
+        &tally,
+        &stats,
+        classes_path.as_deref(),
+        &mut std::io::stdout().lock(),
+    )
+    .map_err(|e| format!("cannot write stdout: {e}"))?;
     Ok(())
 }
 
@@ -522,6 +539,22 @@ mod tests {
     );
     const TEMPLATE_BYTES: &[u8] =
         include_bytes!("../tests/fixtures/template_XXX_DEF_xxx_realUni.bin");
+    const MODEL144: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/konami_pes21_model144_100_DEF_1st_realUni.bin"
+    );
+    const GK1ST: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/konami_pes21_100_DEF_GK1st_realUni.bin"
+    );
+    const COMMUNITY: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/community_715_DEF_1st_realUni.bin"
+    );
+    const MEMBER: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/member_252_DEF_2nd_realUni.bin"
+    );
 
     /// How many configs carry one (variant, value) pair.
     fn count(tally: &Tally, variant: &str, value: &str) -> usize {
@@ -534,15 +567,14 @@ mod tests {
     /// rows, the tally and the stats.
     fn census_paths(paths: &[&str]) -> (Vec<String>, Tally, Stats) {
         let classes = Classifier::all();
-        let mut buf = Vec::new();
-        let (tally, stats) = {
-            let mut census = Census::new(&mut buf);
+        let Census { tally, stats, out } = {
+            let mut census = Census::new(Vec::new());
             for path in paths {
                 census.file(path, &classes).unwrap();
             }
-            (census.tally, census.stats)
+            census
         };
-        let text = String::from_utf8(buf).unwrap();
+        let text = String::from_utf8(out).unwrap();
         (text.lines().map(str::to_string).collect(), tally, stats)
     }
 
@@ -611,14 +643,13 @@ mod tests {
     fn a_wrapped_and_a_raw_loose_config_are_one_distinct_config() {
         let raw = std::fs::read(REFEREE).unwrap();
         let wrapped = wezlib::compress(&raw);
-        let mut buf = Vec::new();
-        let (tally, stats) = {
-            let mut census = Census::new(&mut buf);
+        let Census { tally, stats, .. } = {
+            let mut census = Census::new(Vec::new());
             census.loose("raw.bin", &raw, raw.len(), "all").unwrap();
             census
                 .loose("wrapped.bin", &wrapped, wrapped.len(), "all")
                 .unwrap();
-            (census.tally, census.stats)
+            census
         };
         assert_eq!(count(&tally, "wrapper", "raw"), 1);
         assert_eq!(count(&tally, "wrapper", "wesys"), 1);
@@ -633,27 +664,34 @@ mod tests {
             .join(format!("census_missing_{tag}.bin"))
             .to_string_lossy()
             .into_owned();
-        let short_path = std::env::temp_dir().join(format!("census_119_{tag}.bin"));
-        std::fs::write(&short_path, [0u8; 119]).unwrap();
-        let short = short_path.to_string_lossy().into_owned();
-        let (rows, _, stats) = census_paths(&[&missing, &short, TEMPLATE]);
+        let classes = Classifier::all();
+        let Census { out, stats, .. } = {
+            let mut census = Census::new(Vec::new());
+            census.file(&missing, &classes).unwrap();
+            census.loose("short.bin", &[0u8; 119], 119, "all").unwrap();
+            census.file(TEMPLATE, &classes).unwrap();
+            census
+        };
+        let text = String::from_utf8(out).unwrap();
+        let rows: Vec<&str> = text.lines().collect();
         assert_eq!(rows.len(), 3, "{rows:?}");
         assert_eq!(rows[0], format!("unreadable: NotFound\t0\t{missing}"));
         assert_eq!(
             rows[1],
-            format!("decode error: kit config is 119 bytes, expected 120\t119\t{short}")
+            "decode error: kit config is 119 bytes, expected 120\t119\tshort.bin"
         );
         assert!(rows[2].starts_with("ok\t"), "{rows:?}");
-        assert_eq!(stats.files, 3);
+        // `stats.files` counts `file` calls only: the 119-byte case went
+        // through `loose` directly, so it adds a config's row but no file.
+        assert_eq!(stats.files, 2);
         assert_eq!(stats.configs, 1);
-        std::fs::remove_file(&short_path).unwrap();
     }
 
     #[test]
     fn a_name_y_of_63_round_trips_and_still_counts_over_33() {
         // `name.y` decodes and encodes its six bits whole (0-63) on every
         // version, so a config carrying 63 round-trips; the `name_y_over_33`
-        // variant still counts it, the values the old editor could not write.
+        // variant still counts it, as it counts every value over 33.
         let mut bytes = [0u8; 120];
         bytes.copy_from_slice(TEMPLATE_BYTES);
         bytes[0x1C] = (bytes[0x1C] & 0x07) | 0xF8; // name.y low 5 bits = 31
@@ -664,14 +702,116 @@ mod tests {
             first_difference(&config.encode(PesVersion::Pes21), &bytes),
             None
         );
-        let mut buf = Vec::new();
-        let tally = {
-            let mut census = Census::new(&mut buf);
+        let Census { tally, out, .. } = {
+            let mut census = Census::new(Vec::new());
             census.loose("high.bin", &bytes, 120, "all").unwrap();
-            census.tally
+            census
         };
-        let text = String::from_utf8(buf).unwrap();
+        let text = String::from_utf8(out).unwrap();
         assert_eq!(text, "ok\t120\thigh.bin\n", "{text:?}");
         assert_eq!(count(&tally, "name_y_over_33", "63"), 1);
+    }
+
+    #[test]
+    fn a_container_that_does_not_read_is_a_row_and_the_run_goes_on() {
+        let Census { out, .. } = {
+            let mut census = Census::new(Vec::new());
+            census
+                .container("bad_UniformParameter.bin", &[0u8; 4], "all")
+                .unwrap();
+            census
+                .loose("template.bin", TEMPLATE_BYTES, TEMPLATE_BYTES.len(), "all")
+                .unwrap();
+            census
+        };
+        let text = String::from_utf8(out).unwrap();
+        let rows: Vec<&str> = text.lines().collect();
+        assert_eq!(rows.len(), 2, "{rows:?}");
+        assert_eq!(
+            rows[0],
+            "container error: uniform parameter file is truncated\t4\tbad_UniformParameter.bin"
+        );
+        assert_eq!(rows[1], "ok\t120\ttemplate.bin");
+    }
+
+    #[test]
+    fn every_variant_block_is_reached_by_a_fixture() {
+        // Expected values come from the fixtures' bytes, not from a run of
+        // the census.
+        let (_, tally, _) = census_paths(&[TEMPLATE, MODEL144, GK1ST, COMMUNITY, REFEREE, MEMBER]);
+        // Byte 0x02 is 0x3E (normal) in five fixtures, 0xBB (undershirt-only)
+        // in the model-144 one.
+        assert_eq!(count(&tally, "long_sleeves", "normal"), 5);
+        assert_eq!(count(&tally, "long_sleeves", "undershirt-only"), 1);
+        // The community fixture's winter collar (byte 0x15) is 0, its collar 1.
+        assert_eq!(count(&tally, "collar_zero", "winter_collar"), 1);
+        assert_eq!(count(&tally, "collar_zero", "both"), 0);
+        assert_eq!(count(&tally, "collar_zero", "collar"), 0);
+        // The template's byte 0x13 is 0x05, wholly undecoded bits.
+        assert_eq!(count(&tally, "unknown_bits", "0x13"), 1);
+        // The template's byte 0x24 is 0xDF: pattern 13, the only one >= 12.
+        assert_eq!(count(&tally, "pattern_12_up", "13"), 1);
+        // Nonzero texture-name fields (bytes 0x28-0x77): template, GK1st and
+        // model144 carry 4, the community fixture 3, the referee 1, the
+        // member's export 5.
+        assert_eq!(count(&tally, "textures", "4"), 3);
+        assert_eq!(count(&tally, "textures", "3"), 1);
+        assert_eq!(count(&tally, "textures", "1"), 1);
+        assert_eq!(count(&tally, "textures", "5"), 1);
+        // The referee's short-sleeves bits are 3, a raw value `validate` flags.
+        assert_eq!(count(&tally, "finding", "kit_unknown_sleeve_value"), 1);
+    }
+
+    #[test]
+    fn the_tally_says_where_each_variant_lies() {
+        // Class `a` sees the template's bytes twice (its file and a `loose`
+        // call on the same bytes) so a per-class count can differ from its
+        // distinct count; class `b` sees the referee once.
+        let classes = Classifier::parse(&format!("a\t{TEMPLATE}\nb\t{REFEREE}\n")).unwrap();
+        let Census { tally, stats, .. } = {
+            let mut census = Census::new(Vec::new());
+            census.file(TEMPLATE, &classes).unwrap();
+            census.file(REFEREE, &classes).unwrap();
+            census
+                .loose(
+                    "template-copy.bin",
+                    TEMPLATE_BYTES,
+                    TEMPLATE_BYTES.len(),
+                    "a",
+                )
+                .unwrap();
+            census
+        };
+        let mut buf = Vec::new();
+        print_tally(&tally, &stats, Some("classes.tsv"), &mut buf).unwrap();
+        let text = String::from_utf8(buf).unwrap();
+        let lines: Vec<&str> = text.lines().collect();
+        // The referee's raw-3 short sleeves: neither of class a's configs
+        // carries that value.
+        let row = lines
+            .iter()
+            .find(|line| line.starts_with("short_sleeves\traw 3\t"))
+            .unwrap();
+        assert!(row.ends_with("\ta=0/0;b=1/1"), "{row}");
+        // Every config is wrapper `raw`; class `a` holds the template's
+        // bytes twice, so its cell reads count 2 over distinct 1.
+        let row = lines
+            .iter()
+            .find(|line| line.starts_with("wrapper\traw\t"))
+            .unwrap();
+        assert!(row.contains("\t3\t2\t"), "{row}");
+        assert!(row.ends_with("\ta=2/1;b=1/1"), "{row}");
+        assert!(
+            lines.contains(&"class\ta\tfiles=1\tconfigs=2\tdistinct=1"),
+            "{lines:?}"
+        );
+        assert!(
+            lines.contains(&"class\tb\tfiles=1\tconfigs=1\tdistinct=1"),
+            "{lines:?}"
+        );
+        assert!(
+            lines.contains(&"total\tfiles=2\tconfigs=3\tdistinct=2"),
+            "{lines:?}"
+        );
     }
 }
