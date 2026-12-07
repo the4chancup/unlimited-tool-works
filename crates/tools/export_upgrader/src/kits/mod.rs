@@ -12,8 +12,8 @@
 //! - a texture every kit shares moves to `Kits/all/`.
 //!
 //! What never reached the game lands in `leftovers` and is reported
-//! `leftover_dropped`, the run clean; what cannot be placed is left for the
-//! run's fallback to report as unmigrated content.
+//! `leftover_dropped`, the run clean; a file the step takes but cannot
+//! place is consumed and reported `unmigrated_content` with its reason.
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -202,9 +202,10 @@ struct Decided<'a> {
 /// `full` whether the output is a Full export, which gains an empty `p1`
 /// for the `all/` hoist when no player kit is written and an empty `g1`
 /// when no `g1` is): every config decoded and converted to its kit folder's
-/// `config.toml`, every texture of a decided kit copied under the generic
-/// name, each kit entry's colors and icon written beside it, then the copy
-/// and the hoist.
+/// `config.toml`, every texture a kit folder takes copied or converted
+/// under the generic `kit` name — a `Midcup` export's texture of a slot no
+/// config or entry gives migrates too — each kit entry's colors and icon
+/// written beside it, then the copy and the hoist.
 pub(crate) fn kit_folders(
     files: &[String],
     version: PesVersion,
@@ -216,9 +217,9 @@ pub(crate) fn kit_folders(
     let mut failures: BTreeMap<String, Vec<Message>> = BTreeMap::new();
 
     // The `Kit Configs` candidates, a file directly in the folder or in one
-    // subfolder of it whose name reads (a deeper file or another name is left
-    // to the fallback), roots first then the subfolder level. `files` is
-    // sorted, so each group holds its paths in order.
+    // subfolder of it whose name reads (a deeper file or another name is a
+    // leftover or unmigrated content below), roots first then the subfolder
+    // level. `files` is sorted, so each group holds its paths in order.
     let mut roots = Vec::new();
     let mut below = Vec::new();
     for file in files {
@@ -280,7 +281,7 @@ pub(crate) fn kit_folders(
     // A slot's config is its first candidate that reads and decodes — decided
     // before any byte compares, so a config that fails leaves the slot to the
     // next one; a later file of the slot is one config when its bytes match
-    // the kit's, and not consumed otherwise.
+    // the kit's, and unmigrated content otherwise.
     let mut decided: BTreeMap<KitSlot, Decided> = BTreeMap::new();
     for (file, slot) in roots.iter().chain(&below) {
         match read(file) {
@@ -581,14 +582,29 @@ pub(crate) fn kit_folders(
     }
 
     // The textures each kit holds before any copy of its own, by slot then
-    // by folded stem (`Kits/<slot>/<name>`): the copy pass's source pool and
-    // "the kit holds its own" check — a copy is never the source of another.
+    // by folded stem (`Kits/<slot>/<name>`): the copy pass's source pool —
+    // a copy is never the source of another, and a `.ftex` converted into
+    // `written` is no copy's source either.
     let mut held: BTreeMap<KitSlot, BTreeMap<String, (String, String)>> = BTreeMap::new();
     for (input, output) in &folders.copies {
         if let Some(slot) = output.split('/').nth(1).and_then(KitSlot::parse) {
             held.entry(slot)
                 .or_default()
                 .insert(folded_stem(output), (input.clone(), output.clone()));
+        }
+    }
+    // "The kit holds its own" reads every file the kit folder gets, a
+    // converted `.ftex`'s `.dds` in `written` as a copied `.dds`'s: a field
+    // naming a texture the kit already ships gets no copy.
+    let mut own: BTreeMap<KitSlot, BTreeSet<String>> = BTreeMap::new();
+    for output in folders
+        .written
+        .iter()
+        .map(|(output, _)| output)
+        .chain(folders.copies.iter().map(|(_, output)| output))
+    {
+        if let Some(slot) = output.split('/').nth(1).and_then(KitSlot::parse) {
+            own.entry(slot).or_default().insert(folded_stem(output));
         }
     }
 
@@ -609,8 +625,10 @@ pub(crate) fn kit_folders(
             {
                 continue;
             }
-            let kit_files = held.get(slot);
-            if kit_files.is_some_and(|files| files.contains_key(&vtree::fold_name(&stem))) {
+            if own
+                .get(slot)
+                .is_some_and(|stems| stems.contains(&vtree::fold_name(&stem)))
+            {
                 continue;
             }
             let wanted = vtree::fold_name(&format!("kit{rest}"));

@@ -1,7 +1,8 @@
-//! The carried-over folders, `Portraits/`, `Collars/` and `Logo/`
-//! (spec/export_upgrader.md "Carries over"). Portraits are renamed to the
-//! only name the compiler accepts, with a bytes check against the face
-//! folder's own portrait. Collars are kept as they are. The logo members go
+//! The carried-over folders, `Portraits/`, `Collars/`, `Common/` and
+//! `Logo/` (spec/export_upgrader.md "Carries over"). Portraits are renamed
+//! to the only name the compiler accepts, with a bytes check against the
+//! face folder's own portrait. Collars are kept as they are, `Common/`'s
+//! files at their paths. The logo members go
 //! into the root `logo.png` and, only when it is a different drawing,
 //! `logo_small.png`: the compile regenerates a small logo that is a
 //! downscale. The drawings are compared through the compiler's own
@@ -28,9 +29,9 @@ const TOLERANCE: u8 = 32;
 /// over (`spec/export_upgrader.md` step 7).
 const LOGO_SMALL_DISTINCT_SHARE: usize = 40;
 
-/// What step 7 makes of an export's `Portraits/`, `Collars/` and `Logo/`:
-/// the files copied, the input files they account for, and the findings on
-/// the input.
+/// What step 7 makes of an export's `Portraits/`, `Collars/`, `Common/` and
+/// `Logo/`: the files copied, the input files they account for, and the
+/// findings on the input.
 #[derive(Debug, Default)]
 pub(crate) struct CarriedFiles {
     /// Input path → output path, copied as they are.
@@ -144,9 +145,9 @@ fn share_text(differing: usize, total: usize) -> String {
     format!("{}%", (differing * 200 + total) / (2 * total))
 }
 
-/// What step 7 makes of `files`' `Portraits/`, `Collars/` and `Logo/` for a
-/// team export whose face folders' portraits are `face_portraits` (slot →
-/// input path).
+/// What step 7 makes of `files`' `Portraits/`, `Collars/`, `Common/` and
+/// `Logo/` for a team export whose face folders' portraits are
+/// `face_portraits` (slot → input path).
 pub(crate) fn carried_files(
     files: &[String],
     face_portraits: &BTreeMap<u8, String>,
@@ -506,6 +507,11 @@ mod tests {
         assert_eq!(share_text(4919, total), "30%");
         assert_eq!(share_text(8699, total), "53%");
         assert_eq!(share_text(8192, total), "50%");
+        // An exact half rounds up, a just-under half down: 1 of 200 is
+        // 0.5%, 81 of 16384 is 0.494%, 82 of 16384 is 0.5005%.
+        assert_eq!(share_text(1, 200), "1%");
+        assert_eq!(share_text(81, 16384), "0%");
+        assert_eq!(share_text(82, 16384), "1%");
     }
 
     #[test]

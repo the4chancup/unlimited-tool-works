@@ -31,8 +31,7 @@ pub(crate) struct StemPair {
 
 /// The name `name` claims in a directory's texture namespace: a texture's
 /// own, or a texture `.common` link's target name, in every folder (the
-/// shared validation counts a link in fewer places, but an old export holds
-/// no links).
+/// shared validation counts a link in fewer places).
 fn texture_claim(name: &str) -> Option<String> {
     match classify(name) {
         FileKind::Texture => Some(name.to_owned()),
