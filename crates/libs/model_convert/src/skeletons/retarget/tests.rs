@@ -452,6 +452,8 @@ fn distance_is_a_difference_not_a_sum() {
     assert_eq!(distance([3.0, 0.0, 0.0], [1.0, 0.0, 0.0]), 2.0);
     assert_eq!(distance([0.0, 0.0, 3.0], [0.0, 0.0, 1.0]), 2.0);
     assert_eq!(distance([0.0, 3.0, 0.0], [0.0, 1.0, 0.0]), 2.0);
+    // Two axes at once: 5, where a sum of the axes gives 7 and the largest gives 4.
+    assert_eq!(distance([0.0, 3.0, 4.0], [0.0, 0.0, 0.0]), 5.0);
 }
 
 #[test]

@@ -1,9 +1,10 @@
 //! The fold table: when a target version lacks a bone the model uses, the bone that takes its
 //! weight. One table for every version; an entry whose target the version also lacks is followed
-//! as a chain. The first entries are a `missingBones` table carried over verbatim; the
-//! name-based entries cover the bones only one version family has (PES15's
-//! `dsk_belly`/`dsk_chest`/`dsk_upperarm_{b,m,t}`, PES19's `dsk_pos_*` helpers, PES21's sleeves,
-//! underarm, hem fakes, kneeback, thighmain, sternum). The name-based entries are judgment, not
+//! as a chain. The `dsk_deltoid_*`, `dsk_trapezius_*` and `dsk_upperarm_long_*` entries are
+//! the fixed folds `spec/model_conversion/conversion.md` "Skeleton retargeting and bone
+//! conformance" traces. The others are name-based and cover the bones only one version family
+//! has (PES15's `dsk_belly`/`dsk_chest`/`dsk_upperarm_{b,m,t}`, PES19's `dsk_pos_*` helpers,
+//! PES21's sleeves, underarm, hem fakes, kneeback, thighmain, sternum): they are judgment, not
 //! game-verified. Bones absent here (`dsk_back`, `pos_arm_target_*`) fall back to the nearest
 //! target bone by rest position and are reported.
 
