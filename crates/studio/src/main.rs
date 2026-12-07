@@ -331,8 +331,9 @@ fn run_command(
 }
 
 /// `run_command` past the settings load: starts the update check `fetch` feeds when
-/// `check_for_updates` is on, then `run_loaded` with its reply. `run_command` passes the
-/// real fetch; a test passes its own, so the wiring runs without the network.
+/// `check_for_updates` is on, then `run_loaded` with the receiver its reply arrives on
+/// (`None` with checks off). `run_command` passes the real fetch; a test passes its own, so
+/// the wiring runs without the network.
 fn run_command_after_startup(
     tools: &[Box<dyn StudioTool>],
     tool: &str,
