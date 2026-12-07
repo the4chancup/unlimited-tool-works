@@ -145,6 +145,87 @@ fn combine_keeps_loose_loops_next_to_their_owners() {
     );
 }
 
+// The >u16 reorder must carry every per-vertex attribute with its
+// vertex: each attribute below is a function of the vertex's position,
+// so a dropped permute arm leaves it behind on the wrong vertex.
+#[test]
+fn combine_reorder_carries_every_attribute() {
+    const LOOSE: usize = 66000; // enough unreferenced vertices that the second component's face lands past u16
+    let g = |index: usize| index as f32;
+    let vertex = |index: usize| {
+        let slot = (index % 2) as u8;
+        (
+            [g(index), 0.0, 0.0],
+            [g(index), 0.0, 0.0],
+            [0.0, g(index), 0.0],
+            [0.0, 0.0, g(index)],
+            [(index % 256) as u8, ((index / 256) % 256) as u8, 0, 255],
+            [g(index), 0.5],
+            [1.0, 0.0, 0.0, 0.0],
+            [slot, 0, 0, 0],
+        )
+    };
+    let component = |first: usize, count: usize, faces: Vec<[u16; 3]>| {
+        let rows: Vec<_> = (first..first + count).map(vertex).collect();
+        Mesh {
+            name: None,
+            extension_headers: Vec::new(),
+            tags: Vec::new(),
+            vertices: MeshVertices {
+                positions: rows.iter().map(|row| row.0).collect(),
+                normals: Some(rows.iter().map(|row| row.1).collect()),
+                tangents: Some(rows.iter().map(|row| row.2).collect()),
+                bitangents: Some(rows.iter().map(|row| row.3).collect()),
+                colors: Some(rows.iter().map(|row| row.4).collect()),
+                uvs: vec![rows.iter().map(|row| row.5).collect()],
+                bone_indices: Some(rows.iter().map(|row| row.7).collect()),
+                bone_weights: Some(rows.iter().map(|row| row.6).collect()),
+                bone_weight_width: 4,
+            },
+            faces,
+            lower_lods: Vec::new(),
+            bone_group: vec![0, 1],
+            material: 0,
+            bounds: BoundingBox::of(&[]),
+            order: 0,
+            editor_data: Vec::new(),
+        }
+    };
+    // The first component's vertices are all loose; the second's face
+    // references merged indices past u16, so `combine` reorders.
+    let meshes = [
+        component(0, LOOSE, Vec::new()),
+        component(LOOSE, 5, vec![[0, 1, 2]]),
+    ];
+    let combined = combine::combine(&meshes, &[0, 1]).unwrap();
+    assert_eq!(combined.vertices.positions.len(), LOOSE + 5);
+    for (index, position) in combined.vertices.positions.iter().enumerate() {
+        let source = position[0] as usize;
+        let expected = vertex(source);
+        assert_eq!(
+            combined.vertices.normals.as_ref().unwrap()[index],
+            expected.1
+        );
+        assert_eq!(
+            combined.vertices.tangents.as_ref().unwrap()[index],
+            expected.2
+        );
+        assert_eq!(
+            combined.vertices.bitangents.as_ref().unwrap()[index],
+            expected.3
+        );
+        assert_eq!(
+            combined.vertices.colors.as_ref().unwrap()[index],
+            expected.4
+        );
+        assert_eq!(combined.vertices.uvs[0][index], expected.5);
+        assert_eq!(
+            combined.vertices.bone_indices.as_ref().unwrap()[index],
+            expected.7
+        );
+    }
+}
+
 // At exactly index 65535 every face index still fits u16, so the
 // emission order stands; the reorder is only for `> u16::MAX`.
 #[test]

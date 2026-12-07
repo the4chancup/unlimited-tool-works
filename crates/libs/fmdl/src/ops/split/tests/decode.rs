@@ -384,3 +384,71 @@ fn a_group_whose_components_disagree_on_fields_stays_split() {
         assert_eq!(model.mesh_groups[1].meshes, vec![0, 1]);
     }
 }
+
+// A combined split-mesh group sitting before a surviving parent group
+// shifts the survivors' indices: the child's parent must be remapped to
+// the parent's new index, not left at its old one.
+#[test]
+fn decode_remaps_a_childs_parent_past_a_combined_group() {
+    let component = || Mesh {
+        vertices: MeshVertices {
+            positions: vec![[0.0; 3], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+            normals: Some(vec![[0.0, 0.0, 1.0, 0.0]; 3]),
+            uvs: vec![vec![[0.0; 2]; 3]],
+            uv_high_precision: vec![true],
+            ..MeshVertices::default()
+        },
+        faces: vec![[0, 1, 2]],
+        bone_group: Vec::new(),
+        material: 0,
+        alpha_flags: 0,
+        shadow_flags: 0,
+        has_antiblur_meshes: false,
+        is_antiblur_mesh: false,
+        custom_bounding_box: None,
+    };
+    let plain = || Mesh {
+        vertices: MeshVertices::default(),
+        faces: Vec::new(),
+        bone_group: Vec::new(),
+        material: 0,
+        alpha_flags: 0,
+        shadow_flags: 0,
+        has_antiblur_meshes: false,
+        is_antiblur_mesh: false,
+        custom_bounding_box: None,
+    };
+    let group = |name: &str, parent: Option<usize>, meshes: Vec<usize>, split: bool| MeshGroup {
+        name: name.to_owned(),
+        parent,
+        meshes,
+        bounding_box: None,
+        visible: true,
+        split_mesh_group: split,
+    };
+    let mut model = Model {
+        bones: Vec::new(),
+        materials: vec![material()],
+        meshes: vec![component(), plain()],
+        mesh_groups: vec![
+            group("split-mesh", Some(1), vec![0], true),
+            group("parent", None, vec![1], false),
+            group("child", Some(1), Vec::new(), false),
+        ],
+        extensions: Extensions {
+            mesh_splitting: true,
+            ..Extensions::default()
+        },
+        bone_matrices: None,
+    };
+
+    decode(&mut model).unwrap();
+
+    assert_eq!(model.mesh_groups.len(), 2);
+    assert_eq!(model.mesh_groups[0].name, "parent");
+    // The combined mesh joins the parent's list after its own mesh.
+    assert_eq!(model.mesh_groups[0].meshes, vec![1, 0]);
+    assert_eq!(model.mesh_groups[1].name, "child");
+    assert_eq!(model.mesh_groups[1].parent, Some(0));
+    assert!(!model.extensions.mesh_splitting);
+}

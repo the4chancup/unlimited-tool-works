@@ -785,6 +785,59 @@ mod tests {
         assert_eq!(decode(&mesh).unwrap(), owner);
     }
 
+    // Two coincident loops of one vertex identical but for a single
+    // nontopological field still encode as two loops: that field alone
+    // separates their encodings. Each case names its field in the
+    // failure message.
+    #[test]
+    fn each_nontopological_field_keeps_its_loops() {
+        let vertices = || MeshVertices {
+            positions: vec![[0.0; 3], [0.0; 3]],
+            normals: Some(vec![[0.0, 0.0, 1.0, 0.0]; 2]),
+            tangents: Some(vec![[1.0, 0.0, 0.0, 1.0]; 2]),
+            colors: Some(vec![[255, 0, 0, 255]; 2]),
+            uvs: vec![vec![[0.5, 0.5]; 2]],
+            uv_high_precision: vec![true],
+            bone_weights: Some(vec![[255, 0, 0, 0]; 2]),
+            bone_indices: Some(vec![[0, 0, 0, 0]; 2]),
+        };
+        // Each case makes the second loop differ from the first in one field.
+        type Differ = fn(&mut MeshVertices);
+        let cases: [(&str, Differ); 4] = [
+            ("normal", |v| {
+                v.normals = Some(vec![[0.0, 0.0, 1.0, 0.0], [0.0, 1.0, 0.0, 1.0]])
+            }),
+            ("color", |v| {
+                v.colors = Some(vec![[255, 0, 0, 255], [0, 255, 0, 255]])
+            }),
+            ("uv16", |v| {
+                v.uv_high_precision = vec![false];
+                v.uvs = vec![vec![[0.5, 0.5], [0.75, 0.5]]];
+            }),
+            ("tangent", |v| {
+                v.tangents = Some(vec![[1.0, 0.0, 0.0, 1.0], [-1.0, 0.0, 0.0, 1.0]])
+            }),
+        ];
+        for (field, differ) in cases {
+            let mut vertices = vertices();
+            differ(&mut vertices);
+            let mut mesh = Mesh {
+                vertices,
+                faces: Vec::new(),
+                bone_group: vec![0],
+                material: 0,
+                alpha_flags: 0,
+                shadow_flags: 0,
+                has_antiblur_meshes: false,
+                is_antiblur_mesh: false,
+                custom_bounding_box: None,
+            };
+            encode(&mut mesh, &[0, 0]).unwrap();
+            assert_eq!(mesh.vertices.positions.len(), 2, "{field}");
+            assert_eq!(decode(&mesh).unwrap(), vec![0, 0], "{field}");
+        }
+    }
+
     // `encode_model` declares the convention; `decode_model` reads it only
     // while the flag stands.
     #[test]
