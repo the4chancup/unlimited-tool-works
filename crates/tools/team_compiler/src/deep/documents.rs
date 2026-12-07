@@ -570,7 +570,7 @@ mod tests {
     }
 
     #[test]
-    fn a_kit_config_value_over_the_version_s_maximum_is_reported_and_kept() {
+    fn a_kit_config_value_past_its_field_s_maximum_is_reported_and_kept() {
         let unknown = EffectiveTeamKitFpc::Unknown;
         assert_eq!(
             kit_findings_for(
