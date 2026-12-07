@@ -1,8 +1,9 @@
 //! Skeleton retargeting: conforming an IR model to another PES version's skeleton. A
 //! standard bone the target lacks folds onto the bone that takes its weight when a vertex
-//! weights it, and is dropped when nothing does; every surviving standard bone re-binds
-//! from its source pose to the target's (the `Dᵢ = B_target · B_source⁻¹` blend per
-//! vertex). A same-version retarget is a no-op by construction.
+//! weights it, and is dropped when nothing does; every surviving standard bone whose pose
+//! differs from the target's by more than `MOVED_TOLERANCE` re-binds from its source pose
+//! to the target's (the `Dᵢ = B_target · B_source⁻¹` blend per vertex), and a nearer one
+//! keeps its own. A same-version retarget is a no-op by construction.
 
 use pes_version::PesVersion;
 
@@ -47,7 +48,8 @@ fn normalized(v: [f32; 3]) -> Option<[f32; 3]> {
 
 /// Conforms `ir` to `target`'s skeleton: folds each standard bone the target lacks
 /// onto the bone that takes its weight (an unweighted one is dropped), then re-binds
-/// every surviving standard bone from its source pose (`Bone.matrix`) to the target's.
+/// every surviving standard bone whose source pose (`Bone.matrix`) differs from the
+/// target's by more than `MOVED_TOLERANCE`; a nearer one keeps its own.
 /// Custom bones and a face's `skf_*` bones pass through with their own matrices. Takes
 /// the model by value, so an error can never leave a half-retargeted model behind;
 /// returns it with the losses.

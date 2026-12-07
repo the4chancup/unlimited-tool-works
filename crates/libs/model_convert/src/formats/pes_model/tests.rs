@@ -765,7 +765,7 @@ fn a_hidden_mesh_is_left_out_of_the_export() {
         cast_shadow: None,
         invisible: None,
         base_linear: false,
-        textures: vec![],
+        textures: vec![("FoxOnlyMap".to_string(), 0)],
         parameters: vec![("DroppedParam".to_string(), [1.0, 0.0, 0.0, 0.0])],
     });
     ir.materials.push(hidden);
@@ -779,8 +779,9 @@ fn a_hidden_mesh_is_left_out_of_the_export() {
     assert_eq!(exported.model.materials, ["mat", "hidden"]);
     assert_eq!(exported.mtl.materials.len(), 2);
     // Nothing of the hidden mesh is reported — not its `normal_w`, and not its
-    // material's no-shadow bit, dropped parameter, unused texture role or
-    // defaulted sampler either: the material's meshes are all left out.
+    // material's no-shadow bit, dropped parameter, unused texture role, unused
+    // Fox texture or defaulted sampler either: the material's meshes are all
+    // left out.
     assert!(
         !exported
             .findings
