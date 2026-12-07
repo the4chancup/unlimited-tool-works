@@ -529,21 +529,29 @@ pub(super) fn convert(
         role: texture_role(file_stem(name)),
         keep_uncompressed,
     };
+    // A WESYS-wrapped DDS is unwrapped once, here: the charge, the converter and the
+    // pass-through test all read the plain DDS, and the converter's own unwrap of it is a
+    // borrow. The cache key stays the wrapped source's hash.
+    let plain = match format {
+        SourceFormat::Dds => wezlib::decompress_if_wrapped(bytes)
+            .map_err(|error| conversion_failure(name, ConvertError::Wesys(error)))?,
+        _ => Cow::Borrowed(bytes),
+    };
     // A decode may happen inside the converter, so one is charged before the call. Only the
     // converter knows whether it will decode (blocks the target keeps are rewrapped without
     // one), and a cache hit decodes nothing: both are charged all the same, an over-charge
     // that holds other tasks back for this call alone. It is released only after the
-    // pass-through test, not right after the call: that test unwraps a wrapped source again,
-    // the copy the charge's source-size share covers.
-    let charge = decode_charge(&ctx.budget, bytes, format)
+    // pass-through test, not right after the call: that test reads `plain`, the bytes the
+    // charge's source-size share covers.
+    let charge = decode_charge(&ctx.budget, &plain, format)
         .map_err(|error| conversion_failure(name, error))?;
     let converted = ctx
         .converter
-        .convert(source_hash(bytes), bytes, format, target, ctx.cache)
+        .convert(source_hash(bytes), &plain, format, target, ctx.cache)
         .map_err(|error| conversion_failure(name, error))?;
     let wrapped_dds = format == SourceFormat::Dds && wezlib::is_wrapped(bytes);
     let pass_through = match ctx.version.engine() {
-        Engine::PreFox => wrapped_dds && keeps_blocks(bytes, &converted),
+        Engine::PreFox => wrapped_dds && keeps_blocks(&plain, &converted),
         Engine::Fox => false,
     };
     drop(charge);
@@ -555,28 +563,26 @@ pub(super) fn convert(
     Ok(converted.to_vec())
 }
 
-/// Whether `converted`, the DDS the converter made of the WESYS-wrapped DDS `wrapped`, holds
-/// the source's blocks as they are: the same mip data after the header, only the header
-/// rebuilt. The data alone decides it: the blocks encode the codec, the size and the chain, so
-/// a converter that re-encoded, resized or re-chained the texture wrote other bytes. Read from
-/// the converter's output rather than decided again here, so the rule of which codecs a
-/// version keeps stays the converter's alone.
-fn keeps_blocks(wrapped: &[u8], converted: &[u8]) -> bool {
-    // The converter has just read both: it unwrapped `wrapped` and read its header, or a
-    // cache hit stands for the same bytes read before, and wrote `converted` itself.
-    let source = wezlib::decompress(wrapped).expect("the converter has unwrapped this DDS");
-    let from = read_layout(&source).expect("the converter has read this DDS's header");
+/// Whether `converted`, the DDS the converter made of `source`, holds the source's blocks
+/// as they are: the same mip data after the header, only the header rebuilt. The data alone
+/// decides it: the blocks encode the codec, the size and the chain, so a converter that
+/// re-encoded, resized or re-chained the texture wrote other bytes. Read from the
+/// converter's output rather than decided again here, so the rule of which codecs a
+/// version keeps stays the converter's alone. `source` is the plain DDS a WESYS-wrapped
+/// source unwraps to; nothing is unwrapped here.
+fn keeps_blocks(source: &[u8], converted: &[u8]) -> bool {
+    let from = read_layout(source).expect("the converter has read this DDS's header");
     let to = read_layout(converted).expect("the converter writes a DDS it can read");
     source.get(from.data_offset..) == converted.get(to.data_offset..)
 }
 
 /// The charge to `budget` of decoding `bytes`, a texture in `format`: the RGBA size of every
 /// level the converted texture carries (`dds_convert::probe`, a raster source's generated
-/// chain included), plus the source's own size, for the copy of its blocks or the unwrapped
-/// DDS the decode makes. Read from the header alone, so it is taken before the decode; the
-/// caller holds the permit as long as the decoded image, bound to a name (`_decode_charge`
-/// lives to the end of its scope; `let _ =` would release it at once). A header the probe
-/// cannot read is the error the decode would have met.
+/// chain included), plus the source's own size, for the copy of its blocks the decode keeps
+/// or the unwrapped DDS a wrapped source already became. Read from the header alone, so it
+/// is taken before the decode; the caller holds the permit as long as the decoded image,
+/// bound to a name (`_decode_charge` lives to the end of its scope; `let _ =` would release
+/// it at once). A header the probe cannot read is the error the decode would have met.
 pub(super) fn decode_charge(
     budget: &Arc<MemoryBudget>,
     bytes: &[u8],
