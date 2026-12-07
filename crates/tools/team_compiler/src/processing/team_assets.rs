@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use aesthetics_export::{LogoFile, LogoFiles, LogoFit};
-use dds_convert::{ConvertError, decode, encode_png, resize};
+use dds_convert::{ConvertError, decode, encode_png, resize_straight_alpha};
 use pes_version::PesVersion;
 use pipeline::{MemoryBudget, Permit};
 
@@ -149,18 +149,18 @@ fn mode_name(fit: LogoFit) -> &'static str {
 }
 
 /// `source` made into `side` x `side` pixels by its mode. A square source is resampled as it
-/// is whatever its mode, and one already at that size comes back unfiltered (`resize` copies a
-/// size it does not change).
+/// is whatever its mode, and one already at that size comes back unfiltered
+/// (`resize_straight_alpha` hands a picture at its own size back unchanged).
 fn squared(source: &LogoSource, side: u32) -> Result<Vec<u8>, ConvertError> {
     let (width, height, pixels) = (source.width, source.height, &source.pixels);
     if width == height {
-        return resize(pixels, width, height, side, side);
+        return resize_straight_alpha(pixels, width, height, side, side);
     }
     match source.fit {
-        LogoFit::Stretch => resize(pixels, width, height, side, side),
+        LogoFit::Stretch => resize_straight_alpha(pixels, width, height, side, side),
         LogoFit::Crop => {
             let (square, short) = centre_square(pixels, width, height);
-            resize(&square, short, short, side, side)
+            resize_straight_alpha(&square, short, short, side, side)
         }
         LogoFit::Fit => letterboxed(pixels, width, height, side),
     }
@@ -205,11 +205,11 @@ fn letterboxed(pixels: &[u8], width: u32, height: u32, side: u32) -> Result<Vec<
     let mut canvas = vec![0; side as usize * canvas_row_len];
     if width > height {
         // The rows are whole canvas rows, so the image goes in as one block.
-        let resized = resize(pixels, width, height, side, scaled)?;
+        let resized = resize_straight_alpha(pixels, width, height, side, scaled)?;
         let start = offset * canvas_row_len;
         canvas[start..start + resized.len()].copy_from_slice(&resized);
     } else {
-        let resized = resize(pixels, width, height, scaled, side)?;
+        let resized = resize_straight_alpha(pixels, width, height, scaled, side)?;
         let row_len = scaled as usize * 4;
         for (row, canvas_row) in resized
             .chunks_exact(row_len)
@@ -545,6 +545,40 @@ mod tests {
 
         assert_eq!(outputs[0].1, 512);
         assert_eq!(outputs[0].2, image(512, 512, color));
+    }
+
+    /// Opaque white on transparent black: resampled on premultiplied colour, the transparent
+    /// texels add nothing, so every texel the filter gives alpha to stays white; a straight
+    /// resample would blend the black border into the crest's edge.
+    fn white_crest(x: u32, y: u32) -> [u8; 4] {
+        if (100..900).contains(&x) && (100..500).contains(&y) {
+            [255, 255, 255, 255]
+        } else {
+            CLEAR
+        }
+    }
+
+    #[test]
+    fn a_resampled_logo_keeps_every_visible_texel_white() {
+        for (name, fit, (width, height)) in [
+            ("logo.png", None, (1000, 600)),
+            ("logo_crop.png", Some(LogoFit::Crop), (1000, 600)),
+            ("logo_stretch.png", Some(LogoFit::Stretch), (1000, 600)),
+            ("logo_fit.png", Some(LogoFit::Fit), (600, 1000)),
+            ("logo.png", None, (600, 600)),
+        ] {
+            let (outputs, _) = run((name, fit, png(width, height, white_crest)), None);
+            for (path, side, pixels) in &outputs {
+                for texel in pixels.as_chunks::<4>().0 {
+                    if texel[3] > 0 {
+                        assert!(
+                            texel[..3].iter().all(|&channel| channel >= 254),
+                            "{name} {fit:?} {width}x{height} -> {path} {side}: {texel:?}"
+                        );
+                    }
+                }
+            }
+        }
     }
 
     /// A 64 x 64 BC1 DDS with four levels: the top one flat in the 5:6:5 color `top`, the three

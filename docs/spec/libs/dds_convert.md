@@ -247,13 +247,15 @@ a codec the spec fixes (a player portrait, BC3: "Portraits" in the [player folde
 spec](../aesthetics_export/player_folders.md)) names its codec, and gets a DDS on Fox targets
 too.
 
-`resize` is the suite's one resampler (Lanczos3, through the `image` crate this crate already
-decodes rasters with, so no tool crate depends on `image` for it). The Compiler resamples a
-sock band of a kit and a number atlas's digit glyphs with it ("Layout conversion" in the
-[pipeline spec](../team_compiler/pipeline.md)), and sizes the logo with it.
+`resize_straight_alpha` is the suite's one resampler (Lanczos3, through the `image` crate this
+crate already decodes rasters with, so no tool crate depends on `image` for it), run on
+premultiplied colour so a transparent texel's stored colour cannot fringe an opaque edge. Its
+callers: the event logo's draw and the Ruleset editor's picked logo, the Compiler's picture
+view, its logo, its kit's sock band and number glyphs ("Layout conversion" in the
+[pipeline spec](../team_compiler/pipeline.md)), and the Export upgrader's logo comparison.
 
 `encode_png` is the one raster this crate writes: the game reads a team's logo as three PNGs
-("Logo" in the pipeline spec), and it lives here for `resize`'s reason.
+("Logo" in the pipeline spec), and it lives here for `resize_straight_alpha`'s reason.
 
 ```rust
 /// The accepted source formats (table above), named by the file extension the
@@ -302,15 +304,11 @@ pub fn convert(decoded: &Decoded, target: Target) -> Result<Vec<u8>, ConvertErro
 /// source's chain generated, a block source already in `codec` keeping its blocks.
 pub fn encode_dds(decoded: &Decoded, codec: BlockCodec) -> Result<Vec<u8>, ConvertError>;
 /// `pixels` (straight-alpha RGBA8, `width` x `height`, row-major) resampled to `new_width` x
-/// `new_height` with Lanczos3, each channel as it is. Near an edge the filter's taps that fall
-/// past it are left out and the rest rescaled, so a flat image stays flat. A zero size or a
-/// `pixels` of the wrong length is `InvalidDecoded`.
-pub fn resize(pixels: &[u8], width: u32, height: u32, new_width: u32, new_height: u32) -> Result<Vec<u8>, ConvertError>;
-/// `resize` for a straight-alpha picture, computed on premultiplied colour and handed back
-/// straight: a transparent texel's stored colour (black in most logos) would otherwise bleed
-/// into its opaque neighbours as a dark fringe. Each colour is held at most its alpha after
-/// the filter; a texel left with alpha 0 gets colour 0. The event logo's draw and the Ruleset
-/// editor's picked logo use it.
+/// `new_height` with Lanczos3 on premultiplied colour, handed back straight: a transparent
+/// texel's stored colour (black in most logos) would otherwise bleed into its opaque
+/// neighbours as a dark fringe. Each colour is held at most its alpha after the filter; a
+/// texel left with alpha 0 gets colour 0; a picture at its own size comes back unchanged.
+/// A zero size or a `pixels` of the wrong length is `InvalidDecoded`.
 pub fn resize_straight_alpha(pixels: &[u8], width: u32, height: u32, new_width: u32, new_height: u32) -> Result<Vec<u8>, ConvertError>;
 /// `pixels` (straight-alpha RGBA8, `width` x `height`, row-major) as a PNG file, 8-bit RGBA.
 /// A zero size or a `pixels` of the wrong length is `InvalidDecoded`.

@@ -575,7 +575,8 @@ mod tests {
     fn slabs_do_not_change_blocks() {
         let mut gpu = GpuEncoder::new().expect("a Vulkan or Metal adapter");
         let decoded = crate::decode(PNG, crate::SourceFormat::Png).unwrap();
-        let rgba = crate::resize(&decoded.mips[0], decoded.width, decoded.height, 64, 64).unwrap();
+        let rgba = crate::resample::resize(&decoded.mips[0], decoded.width, decoded.height, 64, 64)
+            .unwrap();
         let padded = pad_to_blocks(64, 64, &rgba).unwrap();
         let variant = CompressionVariant::BC7(block_compression::BC7Settings::alpha_basic());
         let whole = gpu.gpu_encode(variant, &padded).unwrap();
