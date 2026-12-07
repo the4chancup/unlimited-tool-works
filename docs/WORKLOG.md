@@ -32,7 +32,8 @@ One line per piece of work in flight; the items below hold the detail.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
   round (`S1ixnotes`) runs; the built window's `look` matches the draft, its two differences ruled. The same pass over the Save editor's other dialogs, windows and side panels
-  (`SEDIALOGS`) is done: ten proposals (P66 to P75) wait for the maintainer's ruling.
+  (`SEDIALOGS`) is done but for its draft's review round; the maintainer accepted all ten proposals (P66 to P75),
+  which `SERULED` applies to the draft, then builds.
 
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
   is under way; the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
@@ -2027,7 +2028,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       since 2026-11-17, now normal in the draft too, with `Who gets which record` (`.panel .grp.normal`); and
       egui's vertical indent line beside each indented group, kept. The shirt number note has no sample in either
     - [ ] **N1ixnotes** its Neon round, once the SWE-2.1 loop ends
-22. [x] **SEDIALOGS** 2026-12-07: the same pass over every other dialog, window and side panel of the Save editor
+22. [~] **SEDIALOGS** 2026-12-07: the same pass over every other dialog, window and side panel of the Save editor
     (the maintainer's ask, 2026-12-07: "Do the same pass over every other dialog and window of the save editor, and
     propose any improvements you think might be needed, with before and after pictures", then "Side panels too").
     Each surface read against the `spolsky` skill's checks 1 to 5, captured from the draft by
@@ -2046,6 +2047,30 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     formation pictures for a range of teams, Unsaved changes, Multi-team AATF, Live AATF's dock and window, the rules
     file's two refusals, Remove an imported ruleset (an × in a dropdown is easy to hit, so it keeps its question),
     the patch panel. Left as minor, no card: the boots and gloves dialog's two groups differ in width
+    - [ ] **S1sedialogs** the draft's one SWE-2 round (a draft, as `S1exdraft`), over `01398598b` (the name cut and
+      shirt number lowered on import, `panel=aatf`), `1ef55ddd3` (the panel's headings) and `SERULED`'s draft
+      commit, once that is made
+23. [~] **SERULED** The maintainer's rulings on P66 to P75 (2026-12-07), applied to the plan, DECISIONS and the
+    Save editor draft, the cards moved to "Ruled earlier"; then built as one slice. All ten accepted, five with
+    the maintainer's changes (DECISIONS 2026-12-07 has each). P66's "PES 20xx is running" dialog offers Reload
+    and Save and Cancel, the maintainer's idea and then their choice of buttons: it reads the save again, with
+    what the game wrote when Edit mode was left, and writes each field this editor changed onto it, this
+    editor's value winning a field both changed. P68's picture dialog shows a name already in the folder before
+    Save, in an amber box with a tooltip. P70's kit slots grid loses the empty space on its right, and P71's line
+    wraps rather than widening its window. P74's Comparator keeps one width, 570, in every state, its Second
+    save dropdown at the row's right edge: on seeing the draft fit each state the maintainer said "Width changes
+    are generally not good, they're sign of an unpolished UI", now `core/gui.md`'s Window widths row. P75's
+    Apply moves to the right of the Sections row.
+    - [x] **draft** 2026-12-07: the ten in `save_editor.js`, captured by `.tmp/lead/sedialogs/shoot.py` into
+      `.tmp/lead/sedialogs/ruled/` and critiqued (`dialog=fixdb` gone, as Fix database opens no dialog)
+    - [x] **plan** 2026-12-07: `plans/save_editor.md`, `plans/core/gui.md` (Window widths) and one DECISIONS
+      entry; the cards moved to "Ruled earlier"
+    - [ ] **build** one slice, briefed from the draft. Its brief carries `spec/save_editor.md`'s Import rules
+      file bullet ("replaces that import once a confirmation naming it is accepted" → with no question, the
+      notice naming it), since the spec changes with the code. Reload and Save is the slice's largest part
+      (the undo history's records diffed field by field onto the file read again); it may be split off. A
+      draft gap seen on the way: the draft's Save as asks nothing while the game runs, though the plan says it
+      asks; the draft is brought to the plan before the brief
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.

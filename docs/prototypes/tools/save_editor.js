@@ -491,6 +491,8 @@ input[type=checkbox]:indeterminate, input[type=checkbox]:checked:indeterminate {
 /* The theme's warning colour mixed into the field's own, as the app draws
    it: a pale fill would wash the light text out. */
 .gen input.overlong { background: color-mix(in srgb, var(--extreme), var(--warn) 25%); }
+/* The formation picture's file name already in its folder (P68), in the same fill. */
+.pform input.exists { background: color-mix(in srgb, var(--extreme), var(--warn) 25%); }
 .gen input[type=text], .gen select { width: 100%; box-sizing: border-box; }
 .gen .pair { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .gen .pair input[type=number], .gen .pair .box { width: 54px; box-sizing: border-box; flex: none; }
@@ -725,6 +727,9 @@ table.grid.stats-grid td { padding: 3px 6px; }
   background: var(--panel); border: 1px solid var(--stroke); border-radius: 2px;
   padding: 8px 12px; box-shadow: 0 8px 24px #000c; z-index: 110;
   display: flex; flex-direction: column; }
+/* The Comparator keeps one width in every state, the one its rows and its Show row need
+   (P74): a window whose width follows its state reads as unpolished. */
+#panel-comparator { width: 570px; }
 .panel .title { color: var(--strong); font-size: 14px; margin-bottom: 6px;
   display: flex; justify-content: space-between; align-items: center; }
 /* Centred in the room the close button leaves, as egui's title bar draws it. */
@@ -3465,28 +3470,30 @@ function dirtyTeam(t) {
 function teamOf(p) { return curSave().teams.find(t => t.players.includes(p)); }
 
 // ---- Save and Save as (SE-GUI-03, 21, 26) ----
-// While the save's own game runs, Save first says how to keep the write: the
-// game writes its own copy over the file when the member leaves Edit mode
-// after changing anything there, so an open Edit mode needs its Data
-// Management > Load before leaving, and a closed one reads the file when
-// opened. Save writes and the pending action goes on; Cancel writes nothing.
-// Another version's game asks nothing.
-// sample wording: the dialog's text and the status lines.
+// While the save's own game runs, Save first asks: the game writes its own
+// copy over the file when the member leaves Edit mode after changing anything
+// there. Reload and Save (P66) reads the file again, with what the game wrote
+// when Edit mode was left, writes onto it each field this editor changed
+// (this editor's value winning a field both changed), then saves, and the
+// pending action goes on; the dialog can stay open while the member leaves
+// Edit mode. Cancel writes nothing. Another version's game asks nothing. The
+// draft holds no game, so its file read again is the one it opened.
+// sample wording: the dialog's text and the notice.
 function dlgGameRunning(then) {
-  dlg("game-running", "PES 20" + version() + " is running", h("div", {},
-    h("p", {}, "If the game's Edit mode is open, use its Data Management > Load after saving, "
-      + "before you leave Edit mode. Leaving Edit mode after changing anything in it writes the "
-      + "game's own copy over this save."),
-    h("p", {}, "If Edit mode is closed, the changes show when you open it.")),
-    [button("Cancel", closeWindow),
-     button("Save", () => { closeWindow(); writeSave(S.path); if (then) then(); render(); })]);
+  dlg("game-running", "PES 20" + version() + " is running",
+    h("p", {}, "If you changed anything in the game's Edit mode, leave Edit mode first: "
+      + "Reload and Save reads the game's changes and adds yours."),
+    [button("Reload and Save", () => {
+      closeWindow(); writeSave(S.path, "read again and saved with your changes"); if (then) then(); render(); }),
+     button("Cancel", closeWindow)]);
 }
 function saveFile(then) {
   if (D.gameRunning) return dlgGameRunning(then);
   writeSave(S.path);
   if (then) then();
 }
-function writeSave(path) {
+// `done` words the notice: "saved", or Reload and Save's "read again and saved with your changes".
+function writeSave(path, done = "saved") {
   S.path = path;
   markOrigins(S.save.teams);
   S.baseline = JSON.stringify(S.save.teams);
@@ -3496,7 +3503,7 @@ function writeSave(path) {
     for (const p of t.players) S.basePlayers[t.id + ":" + p.slot] = JSON.stringify(p);
     S.baseTeams[t.id] = JSON.stringify({ ...t, players: undefined });
   }
-  publishNotice(path.split("\\").pop() + " saved (the replaced file is kept once as " + path.split("\\").pop() + ".bak)", null, "success");
+  publishNotice(path.split("\\").pop() + " " + done + " (the replaced file is kept once as " + path.split("\\").pop() + ".bak)", null, "success");
   pushRecent(path);
 }
 function saveAs() {
@@ -4211,7 +4218,7 @@ function dlgSetStats() {
   const p = groupOn() ? groupPlayer() : curPlayer();
   dlgNum("set-stats", "Set all stats",
     "Set all of " + whoseStats(p) + " ability stats to", p.stats.speed,
-    n => eachSelected(p, x => setAllStats(x, n), "Set stats " + n));
+    n => eachSelected(p, x => setAllStats(x, n), "Set stats " + n), "Set");
 }
 function dlgBumpStats() {
   const p = groupOn() ? groupPlayer() : curPlayer();
@@ -4220,7 +4227,7 @@ function dlgBumpStats() {
       eachSelected(p, x => edit("Bump stats " + (n > 0 ? "+" : "") + n, () => {
         for (const s of ABILITY_STATS) if (x.stats[s] !== undefined)
           x.stats[s] = Math.min(99, Math.max(40, x.stats[s] + n));
-      }), "Bump stats " + (n > 0 ? "+" : "") + n); });
+      }), "Bump stats " + (n > 0 ? "+" : "") + n); }, "Add");
 }
 // The open-save stub stands for a discovered save by its version; the link's
 // `open` key names which one it opens for.
@@ -4295,7 +4302,7 @@ function databaseMenu() {
     ["Save formation pictures for a range of teams\u2026", dlgPicturesRange],
     ["Multi-team AATF\u2026", dlgMultiAatf],
     "-",
-    ["Fix database\u2026", dlgFixDb, !aesUnlocked(), ownershipTip()],
+    ["Fix database", runFixDb, !aesUnlocked(), ownershipTip()],
   ], { frame0: true });
 }
 // ---- Multi-team AATF (the Savefile menu) ----
@@ -4479,11 +4486,12 @@ function dlg(name, title, body, buttons) {
   window_(title, body, buttons, name);
   render(); // the link carries the open dialog's name
 }
-// The sentence and the number share one row, the number at the right edge.
-function dlgNum(name, title, line, start, apply) {
+// The sentence and the number share one row, the number at the right edge; the
+// action button is named for what it does (P72: Set, Add).
+function dlgNum(name, title, line, start, apply, action) {
   const input = h("input", { type: "number", value: start });
   dlg(name, title, h("div", { class: "num-row" }, h("span", {}, line), input),
-    [button("OK", () => { const n = parseInt(input.value, 10);
+    [button(action, () => { const n = parseInt(input.value, 10);
       if (!Number.isNaN(n)) { apply(n); closeWindow(); render(); } }),
      button("Cancel", closeWindow)]);
 }
@@ -4547,8 +4555,11 @@ function drawCopyStats() {
       h("tr", {}, h("td", {}), h("td", {}, weak("Team")), h("td", {}, weak("Player"))),
       h("tr", {}, h("td", {}, "Source"), h("td", {}, teamCombo(w.src)), h("td", {}, playerCombo(w.src))),
       h("tr", {}, h("td", {}, "Destination"), h("td", {}, teamCombo(w.dst)), h("td", {}, playerCombo(w.dst)))),
-    // The last copy or swap, so a window that stays open shows what it did.
-    h("div", { class: "row", id: "copy-stats-line", style: "min-height:18px" }, weak(w.line))),
+    // The last copy or swap, so a window that stays open shows what it did; until
+    // the first, what Copy and Swap move (P71). It wraps at the grid's width
+    // rather than widening the window (width 0, min-width 100%).
+    h("div", { id: "copy-stats-line", style: "min-height:18px; width:0; min-width:100%" },
+      weak(w.line || "Copies height, weight, stats, positions, playing style, stronger foot and hand, skills and COM styles."))),
     [button("Copy", () => act(false), { disabled: !!why, title: why }),
      button("Swap", () => act(true), { disabled: !!why, title: why }),
      button("Close", () => { copyWin = null; closeWindow(); })], "copy-stats");
@@ -4677,8 +4688,9 @@ function dlgTsv() {
       closeWindow(); render();
     }), button("Cancel", closeWindow)]);
 }
-// Fix database behind a confirmation dialog; Cancel changes nothing
-// (SE-GUI-27), under the aesthetics lock (SE-GUI-22). The original's resets,
+// Fix database runs at once, one undoable edit, and the status bar says what it
+// changed (P66's pass, P67: no question before an undoable action), under the
+// aesthetics lock (SE-GUI-22). The original's resets,
 // field by field: where the record has the base-copy flag (PES 15 to 18), a
 // base copy with no flag loses its copy id and a flag with no real target
 // loses the flag; the four visual flags clear on every player, the team's
@@ -4708,13 +4720,13 @@ function fixDatabase() {
     }
   });
 }
-// sample wording: the confirmation's text on PES 2017; the editor names only the repairs the
-// open save's version has (PES 2021: "Clear every player's visual flags?").
-function dlgFixDb() {
-  dlg("fixdb", "Fix database", h("div", {},
-    h("p", {}, "Repair base copies, clear every player's visual flags and the teams' strip flag, and reset the kit slots to their defaults?")),
-    [button("Fix database", () => { fixDatabase(); closeWindow(); render(); }),
-     button("Cancel", closeWindow)]);
+// sample wording: the notice on PES 2017; the editor names only the repairs the open save's
+// version has (PES 2021: "Database fixed: visual flags cleared").
+function runFixDb() {
+  fixDatabase();
+  publishNotice("Database fixed: base copies repaired, visual and strip flags cleared, kit slots reset",
+    null, "success");
+  render();
 }
 function renderView(center) {
   scheduleLiveCheck();
@@ -6081,23 +6093,29 @@ function teamFields(t) {
 const KIT_SLOT_BOX = 51;
 // The kit slot assignments, behind the team view's Kit slots button. The binding
 // shows as the team's id, as Team ID and Manager ID do, not the stored id times 64;
-// every box is one width, six digits wide, so the rows line up.
+// every box is one width, six digits wide, so the rows line up. The column heads
+// stand once over their boxes, and the grid spreads across the window's width
+// (P70), its two value columns centred.
 function kitSlotsTable(t) {
   const box = "width:" + KIT_SLOT_BOX + "px";
+  const mid = "text-align:center";
   return t.kit_slots
-    ? named(h("table", { class: "grid" }, t.kit_slots.map((ks, i) =>
+    ? named(h("table", { class: "grid", style: "width:100%" },
+        h("tr", {}, h("td", {}), h("td", { class: "weak", style: mid }, "Number"),
+          h("td", { class: "weak", style: mid }, "Bound team ID")),
+        t.kit_slots.map((ks, i) =>
         h("tr", {}, h("td", { class: "weak" }, "Slot " + (i + 1)),
-          h("td", {}, "Number ", h("input", { type: "number", style: box, value: ks.number,
+          h("td", { style: mid }, h("input", { type: "number", style: box, value: ks.number,
             onchange: e => { const v = parseInt(e.target.value, 10);
               if (!Number.isNaN(v)) { edit("kit slot number", () => { ks.number = v; }); render(); } } })),
-          h("td", {}, "Bound team ID ", h("input", { type: "number", style: box, value: Math.floor(ks.binding / 64),
+          h("td", { style: mid }, h("input", { type: "number", style: box, value: Math.floor(ks.binding / 64),
             onchange: e => { const v = parseInt(e.target.value, 10);
               if (!Number.isNaN(v)) { edit("kit slot binding", () => { ks.binding = v * 64; }); render(); } } }))))), "kit-slots")
     : h("span", { class: "gate", title: "PES 17 only" },
         h("div", { class: "weak" }, "(this version does not store kit slots)"));
 }
 function dlgKitSlots() {
-  dlg("kit-slots", "Kit slot assignments", kitSlotsTable(selTeam()), [button("OK", closeWindow)]);
+  dlg("kit-slots", "Kit slot assignments", kitSlotsTable(selTeam()), [button("Close", closeWindow)]);
 }
 
 // ---- Abilities & Skills (SE-GUI-03, 06) ----
@@ -7953,10 +7971,12 @@ const formGrid = (...pairs) => h("div", { class: "pform" },
 // dialog shares), with Browse for rfd's folder picker; the name
 // `<id> <name>.png` is filled in, so a member names the picture they share,
 // with the settings or without. A name
-// already in the folder asks before it is replaced, as the native dialog
-// did. The picture is then written and a notice names it, with an Open
-// folder action.
-// sample wording: the dialog's labels, the replace question, the notice.
+// already in the folder is shown before Save, its box in the warning fill
+// with a tooltip, and Save replaces it with no question (P68), as the range
+// dialog does; the app looks in the folder when the name or folder changes,
+// never per frame. The picture is then written and a notice names it, with
+// an Open folder action.
+// sample wording: the dialog's labels, the tooltip, the notice.
 // The pictures' turf without its grain, off by default and remembered as the folder is
 // (both dialogs share it): the grain is noise, which PNG cannot compress.
 // sample wording: the label and its hover.
@@ -7982,6 +8002,15 @@ function dlgPictureSave() {
   const nameIn = h("input", { type: "text", id: "pic-name", style: "width:380px", value: pictureFileName(t) });
   const toggle = h("input", { type: "checkbox", id: "pic-settings", checked: settings, onchange: e => {
     settings = S.picturesSettings = e.target.checked; } });
+  // The draft knows only the files it wrote this session; the app asks the folder.
+  const marked = () => {
+    const there = (S.picturesWritten || new Set()).has(folderIn.value + "\\" + nameIn.value);
+    nameIn.classList.toggle("exists", there);
+    nameIn.title = there ? "Already in the folder: Save replaces it." : "";
+  };
+  folderIn.addEventListener("input", marked);
+  nameIn.addEventListener("input", marked);
+  marked();
   const write = () => {
     const file = folderIn.value + "\\" + nameIn.value;
     S.picturesFolder = folderIn.value;
@@ -7998,16 +8027,7 @@ function dlgPictureSave() {
       h("label", { class: "cb" }, toggle, " With each preset's settings beside its row"),
       h("div", {}, picturesPortraitsBox()),
       h("div", {}, picturesFlatBox())),
-    [button("Save", () => {
-      // The draft knows only the files it wrote this session; the app asks
-      // the folder.
-      const file = folderIn.value + "\\" + nameIn.value;
-      if (!(S.picturesWritten || new Set()).has(file)) { write(); return; }
-      dlg("picture-replace", "Replace the picture?",
-        h("p", {}, nameIn.value + " is already in " + folderIn.value + ". Replace it?"),
-        [button("Replace", write), button("Cancel", closeWindow)]);
-    }),
-     button("Cancel", closeWindow)]);
+    [button("Save", write), button("Cancel", closeWindow)]);
 }
 // Savefile menu, Save formation pictures for a range of teams (8.34): the
 // first and last team picked from the save's teams on one row, the folder as
@@ -8233,6 +8253,9 @@ for (const f of ["NeckLength", "NeckSize", "ShoulderHeight", "ShoulderWidth",
 function fieldTerm(field) {
   const t = FIELD_TERMS[field];
   if (t) return t;
+  // Every other edit flag (Edited player, Edited abilities, ...) reads on and
+  // off, as the flags above do (P73); the exported report keeps 0 and 1.
+  if (/^Edited/.test(field)) return T_flag(fieldWords(field));
   // An ability stat, named at the open save's version.
   const stat = ABILITY_STATS.find(s => pascal(s) === field);
   if (stat) return T_num(statLabel(stat), 0);
@@ -8404,16 +8427,15 @@ function panelWindow(id, title, body) {
 
 // ---- Comparator (SE-GUI-13) ----
 // The picked second save is the report's first (old); the open save is its
-// second (new). A wrong-version pick is refused naming both, as `diff` does.
-// sample wording: the refusal's sentence (the CLI's shape), the controls'
-// labels.
+// second (new). A wrong-version pick is refused, the message saying what to
+// pick (P74); the command line keeps `diff`'s own sentence.
+// sample wording: the refusal's sentence, the controls' labels.
 function cmpPick(key) {
   const d = SECOND_SAVES.find(x => x.key === key);
   if (!d) return;
   if (d.version !== version()) {
     S.cmp.second = null;
-    S.cmp.refused = "The open save is a PES 20" + version()
-      + " save and the picked one a PES 20" + d.version + " one, but both must be of the same version";
+    S.cmp.refused = "The picked save is a PES 20" + d.version + " save: pick a PES 20" + version() + " one.";
     return;
   }
   S.cmp.refused = null;
@@ -8436,15 +8458,18 @@ function cmpExport() {
 }
 function comparatorPanel() {
   const c = h("div", {},
+    // The dropdown and Export end the row at its right edge, so the room the
+    // panel's width leaves stands between the label and them (P74).
     h("div", { class: "row" },
       weak("Second save "),
-      combo([[null, "(pick a save)"]].concat(SECOND_SAVES.map(d => [d.key, d.label + " (PES " + d.version + ")"])),
-        S.cmp.second, v => v && cmpPick(v)),
-      S.cmp.second ? button("Export", () => {
-        S.cmp.exportText = cmpExport();
-        publishNotice("Diff exported: the report's lines for the " + cmpRows().length + " rows shown", null, "success");
-        render();
-      }, { title: "Write the differences the Show row picks to a text file, for every team, whatever the Team dropdown shows" }) : null),
+      h("span", { class: "row", style: "margin-left:auto" },
+        combo([[null, "(pick a save)"]].concat(SECOND_SAVES.map(d => [d.key, d.label + " (PES " + d.version + ")"])),
+          S.cmp.second, v => v && cmpPick(v)),
+        S.cmp.second ? button("Export", () => {
+          S.cmp.exportText = cmpExport();
+          publishNotice("Diff exported: the report's lines for the " + cmpRows().length + " rows shown", null, "success");
+          render();
+        }, { title: "Write the differences the Show row picks to a text file, for every team, whatever the Team dropdown shows" }) : null)),
     S.cmp.refused ? h("div", { class: "row err", id: "cmp-refused" }, S.cmp.refused) : null,
     S.cmp.second ? h("div", { class: "row" },
       weak("Show "),
@@ -8770,8 +8795,8 @@ function storeImports() {
 // listed, and nothing is copied; a clean one is copied into the data folder's
 // rules/ under its file name and becomes the ruleset. A description a
 // built-in ruleset already has is refused (two rows would read the same); an
-// earlier import with the same file name or description is replaced, once
-// confirmed. sample wording: every text.
+// earlier import with the same file name or description is replaced with no
+// question, the notice naming it (P69). sample wording: every text.
 function dlgImportRules() {
   const pick = combo(IMPORT_SAMPLES.map(f => [f.file, f.file]), IMPORT_SAMPLES[0].file, () => {});
   dlg("import-rules", "Import rules file", h("div", {},
@@ -8801,12 +8826,13 @@ function importRules(f) {
     storeImports();
     setRuleset(f.key);
     closeWindow();
-    publishNotice(label + " imported.", null, "success");
+    // The same file under the same name says only that it replaced its earlier import.
+    const same = old.length === 1 && old[0].file === f.file && RULESETS[old[0].key].label === label;
+    publishNotice(label + " imported" + (same ? ", replacing the earlier import"
+      : old.length ? ", replacing " + old.map(i => RULESETS[i.key].label + " (" + i.file + ")").join(" and ") : "")
+      + ".", null, "success");
   };
-  if (!old.length) { add(); return; }
-  dlg("import-replace", "Replace an imported ruleset?", h("p", {},
-    "Importing " + f.file + " replaces " + old.map(i => RULESETS[i.key].label + " (" + i.file + ")").join(" and ") + "."),
-    [button("Replace", add), button("Cancel", closeWindow)]);
+  add();
 }
 // The ×: removes the imported copy once confirmed; the original file is not
 // touched. Removing the ruleset in use falls back to the first built-in one.
@@ -9951,8 +9977,18 @@ function interchangePanel() {
         " " + label));
   };
   const labels = { gameplay: "Stats", aesthetics: "Aesthetics", tactics: "Gameplan" };
+  const chosen = held.some(k => S.ix.sections[k] && (k !== "aesthetics" || aesUnlocked()));
+  // Nothing to write: the team already holds what the chosen sections carry
+  // (a file exported from it, or applied already). Apply is off and says so,
+  // as the patch panel's empty list does, rather than recording an edit
+  // that changes nothing.
+  const unchanged = !refusal && chosen && !ixChanges(d);
+  // Apply ends the Sections row at its right edge (P75), above the notes.
   c.append(h("div", { class: "row" }, "Sections ",
-    held.map(k => sec(k, labels[k]))));
+    held.map(k => sec(k, labels[k])),
+    h("span", { style: "margin-left:auto" },
+      button("Apply", () => { ixApply(d); S.ix.applied = d.label; render(); },
+        { disabled: !!refusal || !chosen || unchanged }))));
   if (refusal)
     c.append(h("div", { class: "row err", id: "ix-refused" }, refusal));
   else {
@@ -9987,18 +10023,10 @@ function interchangePanel() {
         "Import notes (PES 20" + d.version + " file onto a PES 20" + version() + " save)"), grp);
     }
   }
-  const chosen = held.some(k => S.ix.sections[k] && (k !== "aesthetics" || aesUnlocked()));
-  // Nothing to write: the team already holds what the chosen sections carry
-  // (a file exported from it, or applied already). Apply is off and says so,
-  // as the patch panel's empty list does, rather than recording an edit
-  // that changes nothing.
-  const unchanged = !refusal && chosen && !ixChanges(d);
-  c.append(h("div", { class: "row" },
-    button("Apply", () => { ixApply(d); S.ix.applied = d.label; render(); },
-      { disabled: !!refusal || !chosen || unchanged }),
-    "The changes stay unsaved until you click Save."));
+  // The changes are said to stay unsaved once there are changes (P75), as the
+  // patch panel says it after Apply.
   if (S.ix.applied)
-    c.append(h("div", { class: "row" }, "Applied " + S.ix.applied + "."));
+    c.append(h("div", { class: "row" }, "Applied " + S.ix.applied + ". The changes stay unsaved until you click Save."));
   else if (unchanged)
     c.append(h("div", { class: "row" }, "The team already holds every value of the chosen sections."));
   return c;
@@ -10147,7 +10175,7 @@ function linkKeys() {
 // beyond the current selection.
 const DLGS = { "set-stats": dlgSetStats, "bump-stats": dlgBumpStats, "multi-aatf": dlgMultiAatf,
   "copy-stats": winCopyStats,
-  settings: dlgSettings, "ingame-face": dlgIngameFace, boglo: dlgBoglo, tsv: dlgTsv, fixdb: dlgFixDb,
+  settings: dlgSettings, "ingame-face": dlgIngameFace, boglo: dlgBoglo, tsv: dlgTsv,
   "kit-slots": dlgKitSlots,
   "picture-save": () => dlgPictureSave(false), "picture-save-settings": () => dlgPictureSave(true),
   "pictures-range": dlgPicturesRange, similar: dlgSimilar,
@@ -10238,7 +10266,7 @@ registerTool({ id: "save-editor", css: SAVE_EDITOR_CSS, draw: renderView, firstS
     "save_editor/player?dialog=multi-aatf", "save_editor/player?dialog=copy-stats",
     "save_editor/player?dialog=settings",
     "save_editor/player?dialog=ingame-face", "save_editor/player?dialog=boglo",
-    "save_editor/player?dialog=tsv", "save_editor/player?dialog=fixdb",
+    "save_editor/player?dialog=tsv",
     "save_editor/player?dialog=kit-slots", "save_editor/player?dialog=picture-save",
     "save_editor/player?dialog=pictures-range", "save_editor/player?dialog=choose-file",
     "save_editor/player?dialog=game-running", "save_editor/player?dialog=save-as",
