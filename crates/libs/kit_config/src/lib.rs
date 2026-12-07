@@ -355,11 +355,8 @@ mod tests {
         assert_eq!(config.encode(PesVersion::Pes21), bytes);
     }
 
-    /// The comments the spec's `config.toml` block shows: each whole-comment
-    /// line and each `#`-tail of a key line. A `#` inside a quoted value is
-    /// no comment, and a comment opening with `...`/`…` marks elided rows,
-    /// which no writer writes.
-    fn spec_block_comments() -> Vec<String> {
+    /// The `config.toml` block the spec shows, fence markers excluded.
+    fn spec_config_toml_block() -> String {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../../docs/spec/kit_config_editor.md");
         let doc =
@@ -373,8 +370,16 @@ mod tests {
             .find("```")
             .map(|i| marker_at + i)
             .expect("the fence closes");
+        doc[body..end].to_owned()
+    }
+
+    /// The comments the spec's `config.toml` block shows: each whole-comment
+    /// line and each `#`-tail of a key line. A `#` inside a quoted value is
+    /// no comment, and a comment opening with `...`/`…` marks elided rows,
+    /// which no writer writes.
+    fn spec_block_comments() -> Vec<String> {
         let mut comments = Vec::new();
-        for line in doc[body..end].lines() {
+        for line in spec_config_toml_block().lines() {
             let line = line.trim_end();
             let comment = if line.starts_with('#') {
                 line
@@ -721,11 +726,17 @@ mod tests {
     fn non_ascii_hex_is_an_error_not_a_panic() {
         assert!(matches!(
             KitConfig::from_toml("[colors]\nshirt1 = \"#１２\""),
-            Err(KitConfigError::InvalidValue { .. })
+            Err(KitConfigError::InvalidValue {
+                key: "colors.shirt1",
+                ..
+            })
         ));
         assert!(matches!(
             KitConfig::from_toml("[source_texture_names]\nkit = \"１２３４５６７８１２01\""),
-            Err(KitConfigError::InvalidValue { .. })
+            Err(KitConfigError::InvalidValue {
+                key: "source_texture_names.kit",
+                ..
+            })
         ));
         let config = KitConfig::from_toml("[colors]\nshirt1 = \"#0a0B0c\"").unwrap();
         assert_eq!(config.colors.shirt1, Rgb(10, 11, 12));
@@ -1192,18 +1203,18 @@ mod tests {
         bytes[0x00] = 0x02; // short sleeves: cut-out
         bytes[0x01] = 0xA0; // shirt model 160
         bytes[0x02] = 0xBB; // long sleeves: undershirt only
-        bytes[0x03] = 0x07; // shorts model 7
+        bytes[0x03] = 0x10; // shorts model 16
         bytes[0x04..0x13].copy_from_slice(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
         bytes[0x14] = 21; // collar
         bytes[0x15] = 22; // winter collar
         bytes[0x16] = 0x90; // shorts number y 8, x low bits 2
         bytes[0x17] = 0xD1; // shorts number x high 1, size 10, side right
         bytes[0x18] = 0x47; // back number y 7, size low bits 1
-        bytes[0x19] = 0x22; // back number size high 2, spacing 2
+        bytes[0x19] = 0x12; // back number size high 2, spacing 1
         bytes[0x1A] = 0xBD; // chest number y 13, x 11
-        bytes[0x1B] = 0x84; // chest number size 4, tight
+        bytes[0x1B] = 0x8C; // chest number size 12, tight
         bytes[0x1C] = 0x68; // name y low bits 13
-        bytes[0x1D] = 0x99; // name y high 1 (45), size 12, medium curve
+        bytes[0x1D] = 0xD9; // name y high 1 (45), size 12, extreme curve
         bytes[0x1E] = 0x04; // name shown, left-short x 1, y low bits 0
         bytes[0x1F] = 0x25; // left-short y high 5 (20), right-short x 2
         bytes[0x20] = 0xD5; // right-short y 21, left-long x low bits 3
@@ -1213,10 +1224,103 @@ mod tests {
         bytes[0x24] = 0x50; // shirt pattern 5
 
         let config = KitConfig::decode(&bytes, PesVersion::Pes21).unwrap();
+        // Every decoded field's value and the width of the bits it
+        // occupies: within each width group the values are distinct, so a
+        // codec permuting two fields of equal width fails the per-field
+        // asserts below. The one-bit fields (name shown, tight, shorts
+        // side) have a single nonzero value and take no part.
+        let fields: &[(&str, u8, u8)] = &[
+            ("shirt.model", 8, config.shirt.model),
+            ("shirt.collar", 8, config.shirt.collar),
+            ("shirt.winter_collar", 8, config.shirt.winter_collar),
+            (
+                "shirt.long_sleeves",
+                8,
+                match config.shirt.long_sleeves {
+                    LongSleeves::Normal => 0x3E,
+                    LongSleeves::UndershirtOnly => 0xBB,
+                    LongSleeves::Raw(value) => value,
+                },
+            ),
+            ("shirt.pattern", 4, config.shirt.pattern),
+            (
+                "shirt.short_sleeves",
+                2,
+                match config.shirt.short_sleeves {
+                    ShortSleeves::Normal => 1,
+                    ShortSleeves::CutOut => 2,
+                    ShortSleeves::Raw(value) => value,
+                },
+            ),
+            ("shorts.model", 8, config.shorts.model),
+            ("colors.shirt1.0", 8, config.colors.shirt1.0),
+            ("colors.shirt1.1", 8, config.colors.shirt1.1),
+            ("colors.shirt1.2", 8, config.colors.shirt1.2),
+            ("colors.shirt2.0", 8, config.colors.shirt2.0),
+            ("colors.shirt2.1", 8, config.colors.shirt2.1),
+            ("colors.shirt2.2", 8, config.colors.shirt2.2),
+            ("colors.undershirt.0", 8, config.colors.undershirt.0),
+            ("colors.undershirt.1", 8, config.colors.undershirt.1),
+            ("colors.undershirt.2", 8, config.colors.undershirt.2),
+            ("colors.shorts.0", 8, config.colors.shorts.0),
+            ("colors.shorts.1", 8, config.colors.shorts.1),
+            ("colors.shorts.2", 8, config.colors.shorts.2),
+            ("colors.socks.0", 8, config.colors.socks.0),
+            ("colors.socks.1", 8, config.colors.socks.1),
+            ("colors.socks.2", 8, config.colors.socks.2),
+            ("name.size", 5, config.name.size),
+            ("name.y", 6, config.name.y),
+            (
+                "name.shape",
+                2,
+                match config.name.shape {
+                    NameShape::Straight => 0,
+                    NameShape::LightCurve => 1,
+                    NameShape::MediumCurve => 2,
+                    NameShape::ExtremeCurve => 3,
+                },
+            ),
+            ("number.back.y", 5, config.numbers.back.y),
+            ("number.back.size", 4, config.numbers.back.size),
+            ("number.back.spacing", 2, config.numbers.back.spacing),
+            ("number.chest.x", 4, config.numbers.chest.x),
+            ("number.chest.y", 4, config.numbers.chest.y),
+            ("number.chest.size", 4, config.numbers.chest.size),
+            ("number.shorts.x", 4, config.numbers.shorts.x),
+            ("number.shorts.y", 4, config.numbers.shorts.y),
+            ("number.shorts.size", 4, config.numbers.shorts.size),
+            ("badge.left_short.x", 4, config.badges.left_short.x),
+            ("badge.left_short.y", 5, config.badges.left_short.y),
+            ("badge.right_short.x", 4, config.badges.right_short.x),
+            ("badge.right_short.y", 5, config.badges.right_short.y),
+            ("badge.left_long.x", 4, config.badges.left_long.x),
+            ("badge.left_long.y", 5, config.badges.left_long.y),
+            ("badge.right_long.x", 4, config.badges.right_long.x),
+            ("badge.right_long.y", 5, config.badges.right_long.y),
+        ];
+        for width in [2, 4, 5, 6, 8] {
+            let mut values: Vec<u8> = fields
+                .iter()
+                .filter(|(_, field_width, _)| *field_width == width)
+                .map(|(_, _, value)| *value)
+                .collect();
+            let count = values.len();
+            assert!(
+                values.iter().all(|&value| value != 0),
+                "a {width}-bit field is zero: {fields:?}"
+            );
+            values.sort_unstable();
+            values.dedup();
+            assert_eq!(
+                values.len(),
+                count,
+                "two {width}-bit fields share a value: {fields:?}"
+            );
+        }
         assert_eq!(config.shirt.short_sleeves, ShortSleeves::CutOut);
         assert_eq!(config.shirt.model, 160);
         assert_eq!(config.shirt.long_sleeves, LongSleeves::UndershirtOnly);
-        assert_eq!(config.shorts.model, 7);
+        assert_eq!(config.shorts.model, 16);
         assert_eq!(
             config.colors,
             Colors {
@@ -1235,7 +1339,7 @@ mod tests {
             config.name,
             NameText {
                 show: true,
-                shape: NameShape::MediumCurve,
+                shape: NameShape::ExtremeCurve,
                 y: 45,
                 size: 12,
             }
@@ -1245,7 +1349,7 @@ mod tests {
             BackNumber {
                 y: 7,
                 size: 9,
-                spacing: 2,
+                spacing: 1,
             }
         );
         assert_eq!(
@@ -1253,7 +1357,7 @@ mod tests {
             ChestNumber {
                 x: 11,
                 y: 13,
-                size: 4,
+                size: 12,
             }
         );
         assert_eq!(
@@ -1344,17 +1448,33 @@ mod tests {
             .map(|limit| (limit.field, limit.max))
             .collect();
         assert_eq!(actual.as_slice(), expected);
-        let mut config = KitConfig::template();
         for limit in &limits {
+            let mut config = KitConfig::template();
             set_limited(&mut config, limit.field, limit.max + 1);
+            let out_of_range: Vec<Finding> = validate(&config, PesVersion::Pes21)
+                .into_iter()
+                .filter(|finding| finding.code == "kit_value_out_of_range")
+                .collect();
+            assert_eq!(
+                out_of_range.as_slice(),
+                &[Finding {
+                    code: "kit_value_out_of_range",
+                    severity: Severity::Warning,
+                    context: Some(OutOfRange {
+                        field: limit.field,
+                        value: limit.max + 1,
+                        max: limit.max,
+                    }),
+                }],
+                "{}",
+                limit.field
+            );
+            let mut expected = KitConfig::template();
+            set_limited(&mut expected, limit.field, limit.max);
+            let decoded =
+                KitConfig::decode(&config.encode(PesVersion::Pes21), PesVersion::Pes21).unwrap();
+            assert_eq!(decoded, expected, "{}", limit.field);
         }
-        let unknown = config.unknown.clone();
-        let decoded =
-            KitConfig::decode(&config.encode(PesVersion::Pes21), PesVersion::Pes21).unwrap();
-        for limit in &limits {
-            assert_eq!((limit.get)(&decoded), limit.max, "{}", limit.field);
-        }
-        assert_eq!(decoded.unknown, unknown);
     }
 
     /// A key or table `config.toml` does not define is refused, naming its
@@ -1390,19 +1510,6 @@ mod tests {
     /// The spec's `config.toml` block parses as a config.
     #[test]
     fn the_spec_s_config_toml_block_parses() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../../docs/spec/kit_config_editor.md");
-        let doc =
-            std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-        let marker_at = doc.find("winter_collar = 105").expect("the block's marker");
-        let fence = doc[..marker_at]
-            .rfind("```toml")
-            .expect("a toml fence above the marker");
-        let body = fence + "```toml".len();
-        let end = doc[marker_at..]
-            .find("```")
-            .map(|i| marker_at + i)
-            .expect("the fence closes");
-        KitConfig::from_toml(&doc[body..end]).unwrap();
+        KitConfig::from_toml(&spec_config_toml_block()).unwrap();
     }
 }
