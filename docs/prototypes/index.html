@@ -539,6 +539,13 @@
   details > summary::before { content: "\25B6"; font-size: 9px; display: inline-block; width: 14px; }
   details[open] > summary::before { content: "\25BC"; }
   details > .body { padding-left: 14px; }
+  /* The import notes: a heading per note code, its items indented under it,
+     a team key's line where a player group's title starts. */
+  .ixcode { margin-top: 4px; }
+  .ixhead { color: var(--warn); }
+  .ixitems { padding-left: 14px; }
+  .ixteam { padding-left: 14px; color: var(--strong); margin: 2px 0; }
+  .ixdetail { margin-left: 8px; }
   .group { border: 1px solid var(--stroke); border-radius: 2px; padding: 6px; margin: 6px 0; }
   .sep { border-top: 1px solid var(--stroke); margin: 8px 0; }
   .handle { cursor: grab; color: #6e6e6e; padding: 0 4px; user-select: none; }

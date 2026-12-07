@@ -2643,18 +2643,29 @@ the editor exposes them as:
   and tactics sections (the comparator's Gameplay scope and the command line's `--gameplay`
   split the fields differently and keep their name).
 
-  The warning list draws each note code's text from the catalog once (its when and its
-  effect, the Messages topic's words too, written for any team file rather than for
-  `import-toml`), the code's groups under it.
+  The warning list draws one heading per note code, saying what happened to what is listed
+  under it, with the save's version: `Skipped: the team has no player in these places`,
+  `Left out: PES 2020 has no place for these`, `Turned off: PES 2020 lacks these`,
+  `Shortened to fit PES 2020` and `Lowered to fit PES 2020`, in that order, from a whole
+  player skipped to a value lowered. The code's text from the catalog (its when and its
+  effect, the Messages topic's words, written for any team file rather than for
+  `import-toml`) is the heading's tooltip, not a paragraph: drawn above each code's groups,
+  it read as a note on the group before it, and repeated what the heading and its groups
+  say. The code's groups stand indented under its heading.
 
   A group is one key in words (its last part as the views name it: a stat at the save's
   version, a skill by its card name, a motion, an edit flag and a preset's instructions with
   what they belong to: `Manager ID`, `Tight Possession`, `Dribbling motion`,
   `Preset 1 attacking instructions`) with its number of players. It lists each player's place,
   name and what the note carries (an instruction's or a style's name, a lowered value's
-  `19 → 0`). A team key's group lists nothing, its notes' details following its subject on
+  `19 → 0`, a text value as the views spell it, `Custom → Light`, never with its TOML
+  quotes). A team key's group lists nothing, its notes' details following its subject on
   its one line (`Preset 1 attacking instructions: Wing Back`), since a tactics key's note is
   the only place the instruction it writes off is named (the drafts' `ixWarningGroups`).
+
+  An edit flag left out is noted only when it is set: a flag set to false marks nothing as
+  edited, so leaving it out loses nothing. This covers a player's base copy flag, which
+  only PES 2015 to 2018 saves store, and the team's strip and stadium flags.
 
   The console's line, with its code and key path
   (`Warning import_key_not_in_version (path=players.03.positions.stronger_hand)`), is the CLI's form, not

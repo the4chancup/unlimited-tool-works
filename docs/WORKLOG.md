@@ -30,6 +30,9 @@ script refuses a commit that leaves it out.
 
 One line per piece of work in flight; the items below hold the detail.
 
+- The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: the draft is done, the
+  build's slice next.
+
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
   is under way; the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
   `SQUAD/s5` and its paid review come before the cut; the lead's audit and
@@ -1451,9 +1454,9 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
          Edit aesthetics anyway, Team > Import / export team file, 718.toml picked, captures in
          `.tmp/lead/look_skin_note/built/`. One difference outside the skin: the build also
          lists "Base copy edit flag · 23 players", a note the draft has never modelled, since
-         PES 2019 to 2021 store no base copy flag; asked in
-         `docs/maintainer/questions.html` "The base copy flag's import note, missing from
-         the draft", the draft untouched until answered) the draft's import note for a custom skin (`"custom" → "light"`, the
+         PES 2019 to 2021 store no base copy flag; asked on the questions page, answered
+         2026-12-07 by the maintainer's ask to improve the notes: an unset flag is not noted,
+         `IXNOTES`) the draft's import note for a custom skin (`"custom" → "light"`, the
          line `ixWarnings` writes), reached by importing the PES 17 sample team 718, whose
          Team TOML holds four custom skins, into a PES 18 to 21 save; captured and critiqued
          beside the built window's note (`view/interchange.rs` `note_row`). The draft's side
@@ -1989,6 +1992,21 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
           `3e9e65434`): every segment pressed from every other asserts its row, red on four wrong versions. Its one
           contradiction accepted: Squad entered from Gameplan's row keeps the active cell on the table's first row,
           as the draft does (`save_editor.js`, the `SQ.follow` block)
+21. [~] **IXNOTES** The team file dialog's import notes, each kind headed by what happened to what it lists
+    (`Left out: PES 2020 has no place for these`, `Lowered to fit PES 2020`), the catalog's paragraph moved into the
+    heading's tooltip, values spelled as the views spell them (`Custom → Light`), and an edit flag the save's version
+    lacks noted only when set (the maintainer's ask, 2026-12-07; DECISIONS 2026-12-07; `plans/save_editor.md`, the
+    team file interchange bullet)
+    - [x] **draft** 2026-12-07: `save_editor.js` (`IX_NOTE_HEAD`, `ixValue`, `ixWarnings`' flags, the panel's
+      warning list) and `index.html`'s `.ix*` styles; the fifth code, `import_text_cropped`, given its heading and
+      catalog text (no sample reaches it). Captured by `.tmp/lead/look_ix_notes.py`
+      (`.tmp/lead/look_ix_notes/pes17_onto_pes21.png`: team 718 onto the PES 2021 sample save, now "Kit slots"
+      left out and the four skins lowered; the team's strip flag and every player's base copy flag are false in
+      the sample, so neither is listed). Alignment measured (`.tmp/lead/look_ix_align.py`): a team key's line and a
+      player group's title start at one x. No sample file reaches `Turned off` or `Shortened`
+    - [ ] **build** the built dialog to match (`save_editor/src/view/interchange.rs`, its notes' tests), and the
+      library's notes skipping an unset edit flag (`pes_savefile` `team_toml`'s `gated` callers for flag keys, the
+      CLI's `import-toml` lines with them); a SWE-2 Flash slice, then the look against the draft
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
