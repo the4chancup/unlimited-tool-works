@@ -80,9 +80,11 @@ def _fold(text):
     return text.lower()
 
 
-def _kit_token(stem):
-    """`kit_token.rs` `find_token`: `kit` + `N`/`F`/`1`-`9` between `_`, `-`, `.`
-    or the stem's ends; returns `reference`, `fallback` or `variant`."""
+def _find_token(stem):
+    """`kit_token.rs` `find_token`: `kit` + `N`/`F`/`1`-`9` between `_`, `-`,
+    `.`, or the stem's ends, spelled exactly so (case-sensitive); returns
+    `(start, end, kind)` — the token's span and `reference`, `fallback` or
+    `variant` — or None."""
     at = 0
     while True:
         at = stem.find("kit", at)
@@ -99,8 +101,15 @@ def _kit_token(stem):
         before = stem[at - 1] if at else ""
         after = stem[i + 1] if i + 1 < len(stem) else ""
         if kind and before in ("", "_", "-", ".") and after in ("", "_", "-", "."):
-            return kind
+            return at, i + 1, kind
         at += 1
+
+
+def _kit_token(stem):
+    """`kit_token.rs` `kit_token`'s kind: `reference`, `fallback` or
+    `variant`, None when the stem holds no token."""
+    found = _find_token(stem)
+    return found[2] if found else None
 
 
 def _kit_folder(segment):
@@ -120,24 +129,17 @@ def _kit_path_token(path):
 
 def _without_kit_token(stem):
     """`kit_token.rs` `without_kit_token`: the stem minus its first token and
-    one delimiter beside it."""
-    low = stem.lower()
-    at = low.find("kit")
-    while at >= 0:
-        i = at + 3
-        ok = i < len(stem) and (stem[i] == "N" or stem[i] == "F"
-                                or "1" <= stem[i] <= "9")
-        before = low[at - 1] if at else ""
-        after = low[i + 1] if i + 1 < len(low) else ""
-        if ok and before in ("", "_", "-", ".") and after in ("", "_", "-", "."):
-            start, end = at, i + 1
-            if start > 0:
-                return stem[:start - 1] + stem[end:]
-            if end < len(stem):
-                return stem[:start] + stem[end + 1:]
-            return stem[:start] + stem[end:]
-        at = low.find("kit", at + 1)
-    return stem
+    one delimiter beside it — the one before the token when there is one,
+    otherwise the one after."""
+    found = _find_token(stem)
+    if found is None:
+        return stem
+    start, end, _kind = found
+    if start > 0:
+        return stem[:start - 1] + stem[end:]
+    if end < len(stem):
+        return stem[:start] + stem[end + 1:]
+    return stem[:start] + stem[end:]
 
 
 def _model_suffix(stem):
@@ -383,9 +385,14 @@ def _count_player(tally, group, example, root, folder, inner):
     note("ingame_face", ingame)
     markers = {_marker(n) for n in direct_names if _marker(n)}
     note("fpc_marker", _joined(markers))
-    kit_dirs = any(_kit_folder(seg) for p in below for seg in p.split("/")[:-1])
-    kit_models = any(_kit_token(_stem(p.rsplit("/", 1)[-1])) for p in models)
-    note("kit_variant_models", kit_dirs or kit_models)
+    # `kit_variants.rs` `model_variant_sets`: a `.fmdl`/`.model` whose stem
+    # carries a `kit1`-`kit9` or `kitF` token (`kitN` is no member); a
+    # kit-token directory segment is no model variant.
+    kit_models = any(
+        _ext(p.rsplit("/", 1)[-1]) in ("fmdl", "model")
+        and _kit_token(_stem(p.rsplit("/", 1)[-1])) in ("variant", "fallback")
+        for p in models)
+    note("kit_variant_models", kit_models)
     note("skl", _skl_values(below, models, ingame))
     note("fclo", _joined({n.lower() for n in names
                         if _ext(n) == "fclo"}))
@@ -651,28 +658,44 @@ def _shared(tally, group, example, files):
                        example)
 
 
+KIT_SLOTS = {"p%d" % n for n in range(1, 10)} | {"g1"}
+
+
+def _kit_stems(hits):
+    """A `Kits/` folder's direct texture stems, any kit token dropped — the
+    `kit.texture_stems` candidates before the `KIT_TEXTURE_STEMS` cut."""
+    stems = set()
+    for p in hits:
+        inner = p.split("/", 2)[2]
+        if "/" in inner or _ext(inner) not in TEXTURE_EXTS:
+            continue
+        stems.add(_without_kit_token(_stem(inner)).lower())
+    return stems
+
+
 def _kits(tally, group, example, root, files):
     """`plan/roles.rs` `KIT_TEXTURE_STEMS`, `kit.rs` `listed_colors` and
-    `config.toml` per `Kits/<slot>/` folder."""
-    kits = sorted({p.split("/")[1] for p in files
-                   if p.split("/", 1)[0].lower() == "kits"
-                   and len(p.split("/")) > 2})
-    for slot in kits:
-        hits = [p for p in files
-                if p.split("/", 1)[0].lower() == "kits"
-                and len(p.split("/")) > 2
-                and p.split("/")[1] == slot]
-        prefix_len = len(hits[0].split("/", 2)[0]) + len(slot) + 2 \
-            if hits else 0
-        inner = [p[prefix_len:] for p in hits]
-        direct = [p for p in inner if "/" not in p]
-        stems = {_without_kit_token(_stem(n)).lower() for n in direct
-                 if _ext(n) in TEXTURE_EXTS}
+    `config.toml` per surviving `Kits/<slot>/` folder. `Kits/all/` is no
+    slot: its direct texture stems join each slot's (`validate/kits.rs`),
+    and it gets no `kit.*` note of its own."""
+    folders = {}
+    for p in files:
+        parts = p.split("/")
+        if len(parts) > 2 and parts[0].lower() == "kits":
+            folders.setdefault(parts[1], []).append(p)
+    # The upgrader writes the slot folders and `all/` under these names only.
+    shared = set()
+    for name, hits in folders.items():
+        if name.lower() == "all":
+            shared = _kit_stems(hits)
+    for name in sorted(folders):
+        if name.lower() not in KIT_SLOTS:
+            continue
+        hits = folders[name]
+        stems = _kit_stems(hits) | shared
         tally.note(group, "kit.texture_stems",
                    _joined(stems & set(KIT_TEXTURE_STEMS)), example)
-        colors = [p for p in hits
-                  if "/" not in p[prefix_len:]
-                  and p[prefix_len:].lower() == "colors.txt"]
+        colors = [p for p in hits if p.split("/", 2)[2].lower() == "colors.txt"]
         if colors:
             count = _color_count(os.path.join(root, *colors[0].split("/")))
             tally.note(group, "kit.colors",
@@ -680,8 +703,7 @@ def _kits(tally, group, example, root, files):
         else:
             tally.note(group, "kit.colors", "none", example)
         tally.note(group, "kit.config",
-                   any("/" not in p[prefix_len:]
-                       and p[prefix_len:].lower() == "config.toml"
+                   any(p.split("/", 2)[2].lower() == "config.toml"
                        for p in hits), example)
 
 
@@ -694,12 +716,13 @@ def count(export_root, name, tally):
     files, _dirs = _listing(export_root)
     root_name = os.path.basename(os.path.normpath(export_root))
 
-    # `parse/identity.rs` `coverage` on the output folder's name; the kind is
-    # the name's first word `refs`, as `census.py`'s `run_one` decides it.
-    tally.note(group, "export.kind",
-               "referee" if example.split(" ")[0].lower() == "refs"
-               else "team", example)
-    tally.note(group, "export.coverage", _coverage(root_name), example)
+    # `parse/identity.rs` `coverage` on the output folder's name, the kind the
+    # name's first word `refs` as `census.py`'s `run_one` decides it;
+    # `parse/mod.rs`: a referee export carries no tag, it is always full.
+    referee = example.split(" ")[0].lower() == "refs"
+    tally.note(group, "export.kind", "referee" if referee else "team", example)
+    tally.note(group, "export.coverage",
+               "Full" if referee else _coverage(root_name), example)
 
     players = {}
     for rel in files:
@@ -721,6 +744,6 @@ def count(export_root, name, tally):
     _shared(tally, group, example, files)
     _kits(tally, group, example, export_root, files)
 
-    if example.split(" ")[0].lower() == "refs":
+    if referee:
         tally.note(group, "referee.marker",
                    any(p.lower() == "ref_marker.dds" for p in files), example)
