@@ -907,7 +907,12 @@ vertical room a tab row takes; a toggle on the title's own row takes none.
 
      The labels are left-aligned in one column starting at one x and the numbers in another,
      as General info's are. A short label such as Jump then stands far from its number, which
-     the maintainer prefers to the ragged left edge right-aligned labels make.
+     the maintainer prefers to the ragged left edge right-aligned labels make. The labels'
+     column is as wide as the widest name any version gives a stat, measured once in the
+     body font over `stat_name`'s names for every version, so the column, and General info
+     beside it, keep one width whichever save is open ("Window widths", `core/gui.md` "Other UI
+     components"): sized by the open version's names, PES 2019's Unwavering Balance made it
+     wider than on other versions.
 
   The three columns' titles share one line: Skills' row is as tall as its Cards used badge, so
   it starts 3 points above the columns' top, and the columns start 3 points lower than a bare

@@ -431,6 +431,7 @@ input[type=checkbox]:indeterminate, input[type=checkbox]:checked:indeterminate {
 /* Every label 20 points from its box at least: the ability stats' label cells pad 14 on
    their right, the box's cell 6 on its left. */
 [data-panel=ability-stats] table.stats-grid td.ilabel { padding-right: 14px; }
+[data-panel=ability-stats] table.stats-grid tr.sizer { visibility: collapse; }
 /* The three columns' titles on one line: Skills' row is as tall as its Cards
    left badge, which centres the title 3 points lower than a bare title, so
    the row starts 3 above the columns and the columns 3 below the view's top
@@ -6149,6 +6150,13 @@ function abilityPanel(p) {
     stats.append(h("tr", {}, h("td", { class: off ? "ilabel off" : "ilabel" }, statLabel(s), fieldMark(p, "stat:" + s)),
       h("td", {}, gated(h("span", {}, inp), minV))));
   }
+  // The column keeps one width on every version: its labels' cell is as wide as the widest
+  // name any version gives a stat (in the drafts' font PES 2020's Defensive Awareness, then
+  // Offensive Awareness and PES 2019's Unwavering Balance), through rows that size the
+  // column without showing (`tr.sizer`, visibility: collapse).
+  for (const name of new Set(Object.values(STAT_NAMES).flatMap(names =>
+      ABILITY_STATS.map(s => names[s] || STAT_LABEL[s]))))
+    stats.append(h("tr", { class: "sizer" }, h("td", { class: "ilabel" }, name), h("td", {})));
   return named(h("div", { class: "col" }, strong("Ability stats"), stats), "ability-stats");
 }
 // The registered position's cell marked, a C/B/A rating per playable
