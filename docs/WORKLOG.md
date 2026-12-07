@@ -60,8 +60,7 @@ One line per piece of work in flight; the items below hold the detail.
   (`sfA` to `sfG`). The one real defect it found, a placeholder player's imported names left hidden on PES 2019,
   is fixed, merged and checked in PES 2019's Edit mode, which now shows the names (`savefilefix`). All seven groups are
   ruled and every group's fixes merged with their SWE-2.1 rounds' fixes; the built Help window's look
-  (`S1sfgfix/look`) is done, and `sfG`'s second Neon round `sfG2` is ruled, ending its loop; its test fixes (`sfg2fix`) are reviewed, their tests rerun by the lead
-  before the merge. The third part, the Compiler's output
+  (`S1sfgfix/look`) is done, and `sfG`'s second Neon round `sfG2` is ruled, ending its loop; its test fixes (`sfg2fix`) are merged. The third part, the Compiler's output
   (`compile-out`), and the fourth, the texture crates (`textures`): their rounds are ruled and their fixes merged
   with their SWE-2.1 rounds' fixes. The fifth, the model crates (`models`): its map and census are done, its six
   Neon rounds ran and all six are ruled: `moF` found a full-body model retargeted wrongly for PES 15, fixed and merged
@@ -74,9 +73,9 @@ One line per piece of work in flight; the items below hold the detail.
   `mofixc1` is merged with its round's (`mofixc1/r1`), and the checkpoint after the two first merges (`mcheck`)
   passed. `model_convert`'s other fixes (`mofixc2`) are merged; their SWE-2.1 round (`S1mofixc2`) found a stale
   bone box after a retarget, whose fixes (`mofixc2r1`) are merged; their SWE-2.1 round (`S2mofixc2`) ended the subloop, its small fixes
-  (`mofixc2r2`) made, their red run and tests running before the merge, and Neon's second round over the core (`moF2`) is next; the checkpoint after `mofixc2` (`mcheck2`) passed. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
+  (`mofixc2r2`) merged, and Neon's second round over the core (`moF2`) is next; the checkpoint after `mofixc2` (`mcheck2`) passed. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
-  its SWE-2.1 round (`S1wslmark`) is ruled and its fixes made, their Linux run going before the commit. Questions went to the maintainer on
+  its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. Questions went to the maintainer on
   `sfF`'s squad file onto another team, a side event's bins and a disabled referees export.
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): PES 2018
   imported one on 2026-12-07, its squad showing the file's renamed player. PES 2020's run could not import:
@@ -8844,14 +8843,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           import test kept the fixture's own set flag; the Appearance dropdowns and number boxes are never read
           before a write, so a control showing another field's value passes). Rejected: a help line said to leave a
           member with no next step, where the next step proposed would undo a full-body model's hide
-          - [~] **sfg2fix** its fixes, one slice on SWE-2 Flash owing no round (the loop's closing fixes), tests
+          - [x] **sfg2fix** its fixes, one slice on SWE-2 Flash owing no round (the loop's closing fixes), tests
             only, in `crates/tools/save_editor/src/session/import_sections.rs` and
             `src/view/tests/appearance/controls.rs`: launched 2026-12-07 in `4cc-studio-temp/sk_sfg2fix`, branch
             `sk/sfg2fix` from `37c878d6c` (brief `.tmp/sfg2fix.md`, report `.tmp/sfg2fix.notes.md` there). Ended
             and reviewed: the diff is the brief's, no lead fix; its red runs are in the report (the old rename test
             passed with the whole rule removed, the edited one fails on both wrong versions; each control's
-            assertion fails on its wrong getter). Its tests are rerun by the lead after `k5d`'s in-game runs, which
-            no cargo may run beside, then it is committed and merged
+            assertion fails on its wrong getter). Rerun by the lead: `save_editor` 1,292 + 62 tests, clippy and fmt
+            pass (`.tmp/sfg2fix_lead_test.log` there). Committed `11f01fb1f`, merged `3e0862927`
       - [x] **sfF** `interchange/` `texport`, `legacy`, `aesthetics_patch` with their goldens and tests (about
         260 KB), brief `.tmp/sfF.md` in `review_savefile`. Ruled 2026-12-06: every file read; 5 of 8 accepted, none
         of reach (a), so its loop ends (four tests that pass on wrong code, a member-facing error naming 4ccEditor);
@@ -9086,11 +9085,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               of reach (a), so the subloop ends: two comments stating more than the code does (`to_file`'s empty
               bone-matrices block; every standard bone re-bound, where one within the moved tolerance keeps its
               pose) and the hidden-material test blind to the Fox-native texture arm
-              - [~] **mofixc2r2** the loop's closing fixes, the lead's own on `sk/mofixc2r2` in
-                `4cc-studio-temp/sk_mofixc2` (owing no round): made; the test's wrong version
-                (`.tmp/lead/perturb_mofixc2r2.py`) and `model_convert`'s tests, clippy and fmt run after `k5d`'s
-                in-game runs, then commit and merge
+              - [x] **mofixc2r2** the loop's closing fixes, the lead's own on `sk/mofixc2r2` in
+                `4cc-studio-temp/sk_mofixc2` (owing no round): the test's wrong version red
+                (`.tmp/lead/perturb_mofixc2r2.log`); `model_convert` 201 and `team_compiler` 1040 and 684 tests,
+                clippy and fmt pass (`.tmp/mofixc2r2_lead_test.log` there). Committed `e9105549d`, merged
+                `ed06539d7`
       - [ ] **moF2** the second Neon round over `model_convert`'s core, after `S1mofixc2`'s loop
+    - [~] **mcheck3** the checkpoint after `mofixc2r1`, `mofixc2r2` and `sfg2fix`: `just pipeline --remote` at
+      the worklog commit that follows their merges, launched 2026-12-07 (log `.tmp/pipeline_<its hash>.log`)
     - [x] **mcheck2** the checkpoint after `moB2fix` and `mofixc2`: `just pipeline --remote` at `de3ae0e74`
       (log `.tmp/pipeline_de3ae0e7.log`): passed the checkpoint and the Linux gates on the VPS, 2026-12-07
     - [x] **mcheck** the checkpoint after `pes_model`'s and `model_convert`'s first fix slices (`mofixb`,
@@ -9663,7 +9665,7 @@ points there.
     texts corrected, the failure message's one look, the usage line and README worded around "it"; six wrong
     versions red on a copy (`.tmp/lead/perturb_s1amx.log`); `game_test.py` passes, skipped on Linux
     (`.tmp/wslmark_wsl.log`). Committed `4b218866c`
-- [~] **WSLMARK** open 2026-12-07 — the lead merged `mofixa` into main while its own `just test-wsl` run read
+- [x] **WSLMARK** closed 2026-12-07 with its round's fixes (`1572e764f`) — the lead merged `mofixa` into main while its own `just test-wsl` run read
   main's tree, and 13 tests that read HEAD failed; the rerun cost a commit's wait. The rules against changing a
   tree a run reads (RULES "Undo before the run", "Edits under running jobs") did not hold, so the control is a
   refusal: `wsl_tests.py` leaves a marker naming its pid in the tree it tests, removed when it ends, and
@@ -9674,15 +9676,15 @@ points there.
   tree, where git itself had refused the merge (`perturb_wslmark2.log`). The three script tests pass on Linux
   (`.tmp/wslmark_wsl.log`), that run's mark seen naming its own `wsl_tests.py` in main's tree and gone after it.
   Committed `b785e0ac3`. Owed:
-  - [~] **S1wslmark** its one SWE-2.1 round (scripts: no second round), in `4cc-studio-temp/review_waitslot`
+  - [x] **S1wslmark** its one SWE-2.1 round (scripts: no second round), in `4cc-studio-temp/review_waitslot`
     (findings `.tmp/lead/s1wslmark.findings.md`). Ruled (`.tmp/lead/rulings_amx.md`): 3 of 10 accepted, none of
     reach (a): no test ran the `--in` form, a subfolder or a second linked tree against a mark, and the refusal
     named the mark's file by a relative path. Four rejections had one gap, what each way the scripts can fail
     leaves the person, which S1amx's ruling had named but put in no document: RUNBOOK "Review rounds" now has
     a script's reviewer brief settle it. The lead's fixes, owing no round: the refusal names the absolute path
     and says to run the command again (a merge too), a linked-worktree test, three wrong versions red on a copy
-    (`.tmp/lead/perturb_wslmark3.log`); `commit_test.py` (71) and `wsl_tests_test.py` pass on Windows. The Linux
-    run (`just test-wsl`) waits for `k5d`'s in-game runs, then the commit
+    (`.tmp/lead/perturb_wslmark3.log`); `commit_test.py` (71) and `wsl_tests_test.py` pass on Windows and on
+    Linux (`.tmp/s1wslmark_wsl.log`). Committed `1572e764f`
 - [x] **SURV1207** closed 2026-12-07 with `mofixc2` (merged `de3ae0e74`): the right glove's `!` and the import's
   findings each gained a test that kills it, the bone lookup's `==` and the union `.mtl`'s `push` were already
   killed by `mofixc1/r1`'s tests, and `kept` is a `bool`. Opened as: the five mutants `mcheck`'s mutation run over `d13a285c` left alive
