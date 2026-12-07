@@ -193,8 +193,9 @@ exist yet (every Phase 2 crate), the plan's data-shape rules stand in for one.
   patterns read, every line of a Python docstring that cites a step, a review round or
   concern, the commit a mutation run was made at, or who decided, and every comment under
   `crates/` that holds one of the legacy tools' names on its list (the tools, their files,
-  tables and functions). It reads one line at a time: a citation phrased in other words, or
-  wrapped over two lines, is a review's to find, not the gate's. A docstring may name the documents and agents its script works on,
+  tables and functions). It reads one line at a time, whole-line comments only: a citation
+  phrased in other words, wrapped over two lines or placed after code is a review's to find,
+  not the gate's. A docstring may name the documents and agents its script works on,
   since they are its subject.
 - No child→parent back-references, anywhere: pass resolved identity/context down as parameters; no
   `Rc<RefCell<_>>` graphs. `Arc` for sharing immutable leaf data across threads (textures,

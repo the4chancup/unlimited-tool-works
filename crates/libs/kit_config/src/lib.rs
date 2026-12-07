@@ -167,7 +167,7 @@ mod tests {
 
     #[test]
     fn every_pes18_and_pes19_stock_config_round_trips() {
-        // Blue's PES 18 and 19 stock lists decode and re-encode bit-identically
+        // The PES 18 and 19 containers decode and re-encode bit-identically
         // at their own version. Every entry is 120 bytes (none skipped).
         // Unlike PES 21, 17 GK configs carry a shirt model outside 144/160/176
         // (their `kit_shirt_model_unknown` Info findings), so the PES 21 model
