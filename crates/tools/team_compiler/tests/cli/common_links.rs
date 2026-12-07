@@ -2375,6 +2375,53 @@ fn an_fmdl_s_short_common_directories_compile_as_their_long_forms() {
     }
 }
 
+// TC-MOD-104
+#[test]
+fn a_converted_fmdl_s_common_paths_are_pointed_at_the_common_output_on_pes_17() {
+    let sandbox = Sandbox::new("cmn_fmdl_common_pointing");
+    let export = "exports/co Midcup Nested";
+    let player = format!("{export}/Players/05 - A");
+    // `hair` in the team's Common and `skin` in its `jessie/` subfolder, `zero` in the
+    // game's own, no `.common` link: the converted set's `.mtl` points each where the
+    // pre-Fox spelling of the same place would.
+    sandbox.write(
+        &format!("{player}/face_high.fmdl"),
+        &clean_model_naming_each(&[
+            ("team_kit.dds", "hair.dds", "team_common_folder/"),
+            ("dummy_nrm.dds", "skin.dds", "team_common_folder/jessie/"),
+            ("dummy_srm.dds", "zero.dds", "common_folder/"),
+        ]),
+    );
+    sandbox.write(
+        &format!("{export}/Common/hair.dds"),
+        &tracer_player_file("shirt.dds"),
+    );
+    sandbox.write(
+        &format!("{export}/Common/jessie/skin.dds"),
+        &tracer_player_file("shirt.dds"),
+    );
+    sandbox.complete(export);
+
+    let run = sandbox.run(&pes17(&sandbox), &["compile", "--no-deploy"]);
+
+    let lines = run.messages();
+    assert_eq!(run.exit_code(), 0, "{lines:#?}");
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+    let face = nested_entries(&entries[&face_cpk(5)]);
+    let named = sampler_paths(&face[&format!("{}face_high.mtl", face_folder(5))]);
+    for expected in [
+        "model/character/uniform/common/714/hair.dds",
+        "model/character/uniform/common/714/jessie/skin.dds",
+        "model/character/uniform/common/zero.dds",
+    ] {
+        assert!(named.contains(&expected.to_owned()), "{named:?}");
+    }
+    assert!(
+        named.iter().all(|path| !path.starts_with("/Assets/")),
+        "{named:?}"
+    );
+}
+
 // TC-MOD-105
 #[test]
 fn an_fmdl_directory_with_anything_after_common_folder_or_starting_common_is_refused() {
