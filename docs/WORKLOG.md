@@ -31,9 +31,11 @@ script refuses a commit that leaves it out.
 One line per piece of work in flight; the items below hold the detail.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
-  round (`S1ixnotes`) runs; the built window's `look` matches the draft, its two differences ruled. The same pass over the Save editor's other dialogs, windows and side panels
+  round ruled, its fixes (`s1ixnotesfix`) and Neon round held until low-consumption mode ends; the built
+  window's `look` matches the draft, its two differences ruled. The same pass over the Save editor's other dialogs, windows and side panels
   (`SEDIALOGS`) is done but for its draft's review round; the maintainer accepted all ten proposals (P66 to P75),
-  which `SERULED` applies to the draft, then builds, with the Ability stats column's one width (`STATWIDTH`).
+  which `SERULED` has applied to the draft, with the Ability stats column's one width (`STATWIDTH`); their build
+  and the drafts' review round wait for low-consumption mode's end (the maintainer: draft changes only for now).
 
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
   is under way; the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
@@ -2012,10 +2014,19 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       red run pasted. The lead's review: the whole diff read, both crates' tests (1852), clippy and fmt rerun; one
       lead fix, a shortened name's row reading `→ JIGGLE PHY` as the draft does since `SEDIALOGS`, seen red
       first; its contradiction (two stale sentences in `spec/pes_savefile/operations.md`) fixed in the merge
-    - [~] **S1ixnotes** its SWE-2.1 round, two halves running in `4cc-studio-temp/sk_ixnotes` (briefs
-      `.tmp/s1ixnotes_a.md`, the library, and `_b.md`, the view; logs `.tmp/s1ixnotes_{a,b}.run.log`, findings
-      `.tmp/s1ixnotes_{a,b}.findings.md`); the loop then runs per the review depth rule, rulings in
-      `.tmp/lead/rulings_s1ixnotes.md`
+    - [x] **S1ixnotes** its SWE-2.1 round, two halves in `4cc-studio-temp/sk_ixnotes` (findings
+      `.tmp/s1ixnotes_{a,b}.findings.md` there), ruled 2026-12-07 in `.tmp/lead/rulings_s1ixnotes.md`: 13
+      accepted, two rejected (egui's indent line, kept by the maintainer; a test of a team line's start,
+      harmless). The loop ends with it: the one concern
+      of reach (a), a team key's long line widening the window, is fixed by a wrap and a test
+    - [ ] **s1ixnotesfix** the round's fixes as one slice, held with `SERULED`'s build until low-consumption mode
+      ends: the library's edit-flag doc and two tests (each conjunct of `gated_flag`'s condition); the panel's team
+      key line wrapped, its headings keyed by `ImportNote`'s variant (no string match), tests of the tooltip, the
+      whole order, one heading per code and groups beneath their heading; texts rewritten:
+      SE-TOML-05's THEN, the `import_key_not_in_version` row, its catalog text and `Code`'s doc ("a key the
+      save's version does not store, in a team file of another version"), `when_and_effect`'s and
+      `NoteRow::detail`'s docs. Its brief starts with the SWE-2 search for texts (RUNBOOK "Lead and sidekick")
+      and its tests run red through `perturb_check.py`
     - [x] **look** the built panel beside the draft: 2026-12-07, the release build at `b3fcd4a3a`, team 718's
       file (`.tmp/lead/samples/718.toml`) picked in a copy of the PES 2020 save (`.tmp/lead/ixlook/`, steps
       `0_start` to `9_restored`; the copy's "Aesthetics from exports" unticked for it, as the draft's `aesexp=0`,
@@ -2027,7 +2038,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       2026-12-07): the `Import notes (…)` line, normal text colour built (140) and strong in the draft (220)
       since 2026-11-17, now normal in the draft too, with `Who gets which record` (`.panel .grp.normal`); and
       egui's vertical indent line beside each indented group, kept. The shirt number note has no sample in either
-    - [ ] **N1ixnotes** its Neon round, once the SWE-2.1 loop ends
+    - [ ] **N1ixnotes** its Neon round, after `s1ixnotesfix`'s merge
 22. [~] **SEDIALOGS** 2026-12-07: the same pass over every other dialog, window and side panel of the Save editor
     (the maintainer's ask, 2026-12-07: "Do the same pass over every other dialog and window of the save editor, and
     propose any improvements you think might be needed, with before and after pictures", then "Side panels too").
@@ -2047,7 +2058,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
     formation pictures for a range of teams, Unsaved changes, Multi-team AATF, Live AATF's dock and window, the rules
     file's two refusals, Remove an imported ruleset (an × in a dropdown is easy to hit, so it keeps its question),
     the patch panel. Left as minor, no card: the boots and gloves dialog's two groups differ in width
-    - [ ] **S1sedialogs** the draft's one SWE-2 round (a draft, as `S1exdraft`), over `01398598b` (the name cut and
+    - [ ] **S1sedialogs** held with `SERULED`'s build: the draft's one SWE-2 round (a draft, as `S1exdraft`), over `01398598b` (the name cut and
       shirt number lowered on import, `panel=aatf`), `1ef55ddd3` (the panel's headings), `SERULED`'s draft
       commits (`77e4ddcd8`, and the Save as question's) and `STATWIDTH`'s (`c055f38f7`)
 23. [~] **SERULED** The maintainer's rulings on P66 to P75 (2026-12-07), applied to the plan, DECISIONS and the
@@ -2065,7 +2076,8 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       `.tmp/lead/sedialogs/ruled/` and critiqued (`dialog=fixdb` gone, as Fix database opens no dialog)
     - [x] **plan** 2026-12-07: `plans/save_editor.md`, `plans/core/gui.md` (Window widths) and one DECISIONS
       entry; the cards moved to "Ruled earlier"
-    - [ ] **build** one slice, briefed from the draft. Its brief carries `spec/save_editor.md`'s Import rules
+    - [ ] **build** held until low-consumption mode ends (the maintainer, 2026-12-07: "only make changes to the
+      draft for now"); then two slices, the nine small changes with `STATWIDTH`, then Reload and Save. Its brief carries `spec/save_editor.md`'s Import rules
       file bullet ("replaces that import once a confirmation naming it is accepted" → with no question, the
       notice naming it), since the spec changes with the code. Reload and Save is the slice's largest part
       (the undo history's records diffed field by field onto the file read again); it may be split off. The
@@ -2082,7 +2094,7 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       `1d424454`, which predates `7618a558d` (PES 2018 and 2020 saves' stats named as the game does) and so
       shows PES 2017's names on a PES 2020 save; on main's build (`.tmp/lead/abw/w19_w20.png`) PES 2020's
       column is about 5 points wider than 2019's, as in the draft
-    - [ ] **build** with `SERULED`'s slice
+    - [ ] **build** with `SERULED`'s first slice, held as it is
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
@@ -10632,18 +10644,17 @@ points there.
   `game.missing_cpks` reads the install's `DpFileList.bin` and finds none missing. The cause is the save itself, by the
   game's own message: its edit data comes from another version of the game's data than this install's. Runs on
   PES 2021 that need Edit create Edit Data after the backup (the stat names' run does)
-- [~] **CLOSEFLASH** open 2026-12-06 — the window flashes white as it closes, on the dark theme too (the
+- [x] resolved (2026-12-07, the maintainer's look on a build of `1d424454`: "The window doesn't flash anymore")
+  — **CLOSEFLASH** the window flashes white as it closes, on the dark theme too (the
   maintainer): it should flash black at least, the theme's background at best. Cause (eframe 0.37's
   `save_and_destroy`, winit 0.30's window class): eframe drops the wgpu surface before the window, and in
   between Windows shows the window's redirection surface, never painted (winit registers no background
   brush). Fix: a close no tool holds sends `ViewportCommand::Visible(false)` on its frame, which eframe
   applies before it tears down, so nothing shows (plan `core/gui.md`, ST-RUN-15). Committed `1d4244546`, each
-  test seen red on its wrong version (never hiding; hiding a held close too). Owed: the maintainer's look on the
-  tasks build (`tasks.html#close-flash`). Its SWE loop ended with round `S1closeflash`
+  test seen red on its wrong version (never hiding; hiding a held close too). Its SWE loop ended with round `S1closeflash`
   (`.tmp/lead/rulings_closeflash.md`): 1 accepted, the plan now saying Wayland cannot hide a window. Neon's round
   `N1closeflash`, ruled 2026-12-06: 2 accepted, both fixed (a test that reads an ordinary frame too, seen red on
-  hiding every frame; the fix's comment saying Wayland cannot hide), none of reach (a), so the reviews are done. A screen
-  grab of the close saw the IDE, not the window, so the flash is not checked on screen
+  hiding every frame; the fix's comment saying Wayland cannot hide), none of reach (a), so the reviews are done
 - [x] resolved (2026-12-06, claude-config-share `8e5b5ac`, not pushed) — **USAGEFB** the watcher printed a stale reading as current: with the API refusing a read
   (HTTP 429), `usage_now.py` fell back on a status-line record from before the weekly window reset. Fixed in
   claude-config-share `69d0513`: the fallback drops a window whose reset has passed, and fails the read when
@@ -11669,13 +11680,20 @@ points there.
     or colon shapes most rulings use, so two real rounds passed unweighed or half-weighed (S1helpgate, moF2, whose
     one-part weighings were completed). The lead's fix, one parser behind every check, 29 tests, each of eight
     wrong versions red on a copy: claude-config-share `86e2bf3`; it owes no round
-- [ ] **WEIGHFIRST** 2026-12-07, the overseer's note (firing 60): `S1n1cic1fix` was written and reported as 7
+- [x] built (2026-12-07, the maintainer's yes, "Let's give it a try": claude-config-share `24a545e`, not pushed)
+  — **WEIGHFIRST** 2026-12-07, the overseer's note (firing 60): `S1n1cic1fix` was written and reported as 7
   accepted, 1 rejected before any acceptance was weighed; `WEIGHGATE`'s hook then fired at the turn's end, one
   acceptance was reversed, and the rulings, prevention row, worklog and report were corrected minutes later. The
   gate runs only when the turn ends, after the report has gone out. Control: the same check run when a rulings
   file is written (a PostToolUse hook on Write and Edit of `.tmp/**/rulings*.md`, calling `prevention_check.py`'s
   parser), so the weighing comes before the report. Held until low-consumption mode ends (no new machinery
-  meanwhile); until then the lead writes `weighed:` into each acceptance as it rules
+  meanwhile); until then the lead writes `weighed:` into each acceptance as it rules, a rule in the lead's
+  rules file since the overseer's firing 64 (the practice had lived only here, and `S1ixnotes` was reported
+  unweighed the same evening). Built on the maintainer's yes: `prevention_check.py` also runs as a
+  PostToolUse hook on Write and Edit, checking the one rulings file written for its weighing and its readable
+  verdicts (prevention lines still wait for the stop); three tests, each of four wrong versions red through
+  `perturb_check.py` (`.tmp/lead/pcperturb/list.py`, on a copy); seen to fire live on a probe file
+  - [ ] **review** its one SWE-2 round (a review tool), held until low-consumption mode ends
 - [x] **FLASHCALL** 2026-12-07: a SWE-2 Flash sidekick's run (`ciDfix`) ended after 8 minutes on an edit call it
   printed as text, its report's sections still "(pending)". `duck.py`'s `run_devin` resumes a run only when it
   ends with no final message, and that text counted as one, so the run was resumed by hand. Control: `run_devin`

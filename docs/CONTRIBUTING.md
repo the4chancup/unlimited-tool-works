@@ -215,6 +215,10 @@ exist yet (every Phase 2 crate), the plan's data-shape rules stand in for one.
   from its parent's, and two `Frame`s in one parent give their contents the same one, so
   unsalted areas inside them share one scroll offset, and the shorter list keeps the longer
   one scrolled to the top.
+- **A label inside `ui.horizontal` does not wrap.** egui lays out a horizontal row's text on
+  one line, so a label moved into one (to put a space before it) stops wrapping and widens a
+  resizable window past its width. A line that can outgrow its window wraps explicitly
+  (`Label::wrap`).
 - **A state set after the widgets that show it asks for the next frame.** egui draws again
   only on input or on request, so when a frame changes what it already drew (the log collapsed
   once the grid is measured), it calls `request_repaint`, or the window keeps the old picture
