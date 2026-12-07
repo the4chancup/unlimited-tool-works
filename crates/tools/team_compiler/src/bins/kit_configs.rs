@@ -352,8 +352,8 @@ fn wear_collar(
 /// Edits `config`, one kit slot's config bytes, named `name` (`None` when the slot has no
 /// config), with `edit`, which returns whether it changed the config: decoded for `version`,
 /// and, when changed, encoded again for `version`, its texture names kept, in place of the
-/// bytes. The encoding clamps each value past `version`'s limit, which the decoding reads at
-/// its field's full width, so the context of each (`version_clamped`) is added to `clamped`
+/// bytes. The encoding clamps each value past its field's maximum and, on PES 15, a shirt
+/// pattern of 12 or more (`version_clamped`), so the context of each is added to `clamped`
 /// first; a later edit of the same config decodes the clamped value and adds nothing for it.
 /// `None` when there is no config or it does not decode as one, which is left alone; else
 /// whether it changed.
@@ -924,24 +924,22 @@ mod tests {
     fn a_pes15_config_s_pattern_13_is_reported_and_emitted_as_11() {
         // The installed config's shirt pattern 13 has no PES 15 entry: the
         // FPC edit re-encodes it, reporting one kit_config_version_clamped
-        // and emitting pattern 11.
-        let mut bin = installed(&[(714, KitSlot::P1)]);
+        // and emitting pattern 11. PES 15 reads its configs as loose files.
+        let installed = installed_loose(&[(714, KitSlot::P1)]);
 
-        let (changed, _, messages) = kit_configs(
-            &mut bin,
+        let (configs, messages) = loose_kit_configs(
+            &installed,
             &uni_color_714(1, &[0]),
             &[team_714(
                 ExportCoverage::Midcup,
                 EffectiveTeamKitFpc::On,
                 &[],
             )],
-            Vec::new(),
             &[],
             PesVersion::Pes15,
         )
         .unwrap();
 
-        assert!(changed);
         assert_eq!(
             messages,
             [
@@ -959,12 +957,17 @@ mod tests {
                 ),
             ]
         );
-        let p1 = KitConfig::decode(
-            bin.get("714_DEF_1st_realUni.bin").unwrap(),
-            PesVersion::Pes15,
-        )
-        .unwrap();
-        assert_eq!(p1.shirt.pattern, 11);
+        let [(path, p1)] = configs.as_slice() else {
+            panic!("p1 alone is re-emitted: {configs:?}");
+        };
+        assert_eq!(path, P1_LOOSE);
+        assert_eq!(
+            KitConfig::decode(p1, PesVersion::Pes15)
+                .unwrap()
+                .shirt
+                .pattern,
+            11
+        );
     }
 
     #[test]
