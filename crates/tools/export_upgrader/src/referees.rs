@@ -357,7 +357,8 @@ fn nested_layouts<'a>(placed: &[Placed<'a>]) -> Vec<(&'a str, Message)> {
 }
 
 /// The stem clashes the fold makes, into `refusals`: the textures among the
-/// `groups`' targets keyed by folded parent directory and folded stem, two
+/// `groups`' targets as the output writes them, keyed by folded parent
+/// directory and folded stem, two
 /// or more targets under one key coming from two or more locations (the
 /// folder's root counting as one), each input reported unless it already
 /// is. One key from one location alone is the compile's
@@ -366,11 +367,12 @@ fn stem_clashes<'a>(
     groups: &BTreeMap<String, Vec<&Placed<'a>>>,
     refusals: &mut Vec<(&'a str, Message)>,
 ) {
-    // Per key: how many targets, and every input of their groups.
+    // Per key: how many targets, and every input of their groups. The
+    // group key is the target as the output writes it, folded, so two
+    // spellings whose stems meet only after the kit respell clash too.
     let mut stems: BTreeMap<(String, String), (usize, Vec<&Placed<'a>>)> = BTreeMap::new();
-    for members in groups.values() {
-        let target = members[0].target;
-        let (parent, file_name) = target.rsplit_once('/').unwrap_or(("", target));
+    for (written, members) in groups {
+        let (parent, file_name) = written.rsplit_once('/').unwrap_or(("", written.as_str()));
         if classify(file_name) != FileKind::Texture {
             continue;
         }
@@ -655,6 +657,28 @@ mod tests {
         );
         assert!(differing.copies.is_empty());
         assert_eq!(differing.untouched, pairs(&files.map(|file| (file, file))));
+    }
+
+    #[test]
+    fn two_spellings_whose_stems_meet_only_as_written_are_a_clash() {
+        // `u0XXXp1.dds` and `u0999p1.ftex` are different stems as the old
+        // export spells them but both write `kit1`: the stem check reads
+        // the written path, so the folder is left as it was, as two raw
+        // same-stem files from two locations are.
+        let files = [
+            "Players/a/common/u0999p1.ftex",
+            "Players/a/face/u0XXXp1.dds",
+        ];
+        let plan = plan(&files, &[]);
+        assert_eq!(
+            findings(&plan),
+            [
+                "file Players/a/common/u0999p1.ftex Keep (reason=stem_taken, other=Players/a/face/u0XXXp1.dds)",
+                "file Players/a/face/u0XXXp1.dds Keep (reason=stem_taken, other=Players/a/common/u0999p1.ftex)",
+            ]
+        );
+        assert!(plan.copies.is_empty());
+        assert_eq!(plan.untouched, pairs(&files.map(|file| (file, file))));
     }
 
     #[test]

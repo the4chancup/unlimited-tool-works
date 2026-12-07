@@ -774,11 +774,13 @@ fn pair_wearers(
     let mut pairings = Pairings::default();
     for kind in [ItemKind::Boots, ItemKind::Gloves] {
         let state = &mut kinds[kind.index()];
-        // Every (missing ID, the one folder its wearers' names match),
-        // the folder's claimants gathered before any pairs: a folder two
-        // missing IDs name pairs neither, as two folders naming one ID
-        // pair nothing.
+        // Every (missing ID, matching folder) edge, both directions
+        // gathered before any pairs: a folder pairs by name only when
+        // exactly one ID names it and that ID names exactly one folder —
+        // a folder two missing IDs name pairs neither, as two folders
+        // naming one ID pair nothing.
         let mut named: BTreeMap<&String, Vec<u32>> = BTreeMap::new();
+        let mut matching: BTreeMap<u32, usize> = BTreeMap::new();
         for (id, wearers) in &state.missing {
             let mut names = BTreeSet::new();
             for &nn in wearers {
@@ -791,21 +793,21 @@ fn pair_wearers(
                 }
             }
             names.retain(|name| !name.is_empty());
-            let candidates: Vec<&String> = state
+            for folder in state
                 .unworn
                 .iter()
                 .map(|&index| &state.folders[index])
                 .filter(|(_, _, folded)| names.contains(folded))
                 .map(|(folder, _, _)| *folder)
-                .collect();
-            // Two or more folders matching the ID's wearers: nothing pairs
-            // by name.
-            if let [folder] = candidates.as_slice() {
-                named.entry(*folder).or_default().push(*id);
+            {
+                named.entry(folder).or_default().push(*id);
+                *matching.entry(*id).or_default() += 1;
             }
         }
         for (folder, ids) in named {
-            if let [id] = ids.as_slice() {
+            if let [id] = ids.as_slice()
+                && matching.get(id) == Some(&1)
+            {
                 state.paired.insert(folder.clone(), (*id, PairRule::Name));
             }
         }
