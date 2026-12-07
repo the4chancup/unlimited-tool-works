@@ -590,8 +590,13 @@ reaches (`DECISIONS.md` 2026-10-09), because:
 - a mismatch fails loudly (`skl_merge_conflict`).
 
 The pre-Fox native merge compares `.model` bone matrices within a measured `1e-4` per component
-(Library crates spec, "`pes_model::ops::merge`"). A skeleton mismatch between merge parts is a hard
-error (`skl_merge_conflict`) that leaves that package out (`messages.md`).
+(Library crates spec, "`pes_model::ops::merge`"). On PES 18-21, the `.model` parts of one output
+model are merged the same way before they are converted, and the merged model is converted once:
+converted one by one, a part without a bone's parent (a hair model without `sk_neck`) or a part
+posed a float's noise apart would give a shared bone another parent or position, which the FMDL
+merge, comparing them exactly, refuses. Parts whose textures resolve from different folders, and
+a hand-split part, are still converted one by one. A skeleton mismatch between merge parts is a
+hard error (`skl_merge_conflict`) that leaves that package out (`messages.md`).
 
 **Kits** live in a `Kits/` folder with one subfolder per kit (this per-kit granularity also drives
 the GUI's per-kit grid cells). A kit folder's name starts with its **slot**, optionally followed
