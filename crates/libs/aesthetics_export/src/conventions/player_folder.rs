@@ -41,14 +41,32 @@ const MODEL_SUFFIXES: [(&str, ModelSuffix); 9] = [
     ("handr", ModelSuffix::HandR),
 ];
 
-/// A stem's trailing suffix (`ends_with_name` over the table). `face_high`,
-/// `FaceHigh`, `x_hair_high`, `gloveL` match; `myface_high`, `coral`, `torso`
-/// do not; a per-kit `boots_kit1` or `kit1_boots` is boots on both engines.
+/// A stem's trailing suffix (`ends_with_name` over the table), read without a packed
+/// name's `_win32` first (`without_platform`): `face_high`, `FaceHigh`, `x_hair_high`,
+/// `gloveL` and `face_high_win32` match; `myface_high`, `coral`, `torso`, `xwin32` and
+/// `win32` do not; a per-kit `boots_kit1` or `kit1_boots` is boots on both engines.
 pub fn model_suffix(stem: &str) -> Option<ModelSuffix> {
+    let stem = without_platform(stem);
     MODEL_SUFFIXES
         .into_iter()
         .find(|(spelling, _)| ends_with_name(stem, spelling))
         .map(|(_, suffix)| suffix)
+}
+
+/// `stem` without the `_win32` suffix of a packed name, in any letter case, when it
+/// carries it: the suffix would hide the name's own tail (`face_high_win32` is
+/// `face_high`). `xwin32` and `win32` alone carry none.
+pub fn without_platform(stem: &str) -> &str {
+    const WIN32_SUFFIX: &str = "_win32";
+    // The suffix is ASCII, so bytes that match it start on a character boundary.
+    let Some(at) = stem.len().checked_sub(WIN32_SUFFIX.len()) else {
+        return stem;
+    };
+    if stem.as_bytes()[at..].eq_ignore_ascii_case(WIN32_SUFFIX.as_bytes()) {
+        &stem[..at]
+    } else {
+        stem
+    }
 }
 
 /// Whether a model's stem ends with the type name `name`, the way a model name
@@ -123,8 +141,13 @@ mod tests {
 
     #[test]
     fn model_suffix_reads_the_stem_tail() {
-        let cases: [(&str, Option<ModelSuffix>); 26] = [
+        let cases: [(&str, Option<ModelSuffix>); 31] = [
             ("face_high", Some(ModelSuffix::FaceHigh)),
+            ("face_high_win32", Some(ModelSuffix::FaceHigh)),
+            ("Hair_High_WIN32", Some(ModelSuffix::HairHigh)),
+            ("oral_glove_l_win32", Some(ModelSuffix::GloveL)),
+            ("xwin32", None),
+            ("win32", None),
             ("FaceHigh", Some(ModelSuffix::FaceHigh)),
             ("x_hair_high", Some(ModelSuffix::HairHigh)),
             ("oral", Some(ModelSuffix::Oral)),
