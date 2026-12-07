@@ -28,8 +28,9 @@ EVERYTHING = "http://127.0.0.1/"
 EXCLUDED = ["c:\\data\\4cc\\tools_mine\\4cc-studio", "\\$recycle.bin\\",
             "c:\\users\\shakes\\appdata\\local\\temp\\"]
 # Archives counted, not listed: the external drive's music collection (2,203 large solid
-# archives on a spinning disk, about a minute each; no export among them).
-SKIPPED = ["f:\\music\\"]
+# archives on a spinning disk, about a minute each; no export among them), under the drive's
+# letter today: it moves when the drive is plugged in elsewhere.
+SKIPPED = ["h:\\music\\"]
 
 # The PES version each kind of export is compiled for, by Red and by us: the cups' versions.
 PREFOX_VERSION = 17
