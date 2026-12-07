@@ -76,14 +76,16 @@ One line per piece of work in flight; the items below hold the detail.
   passed. `model_convert`'s other fixes (`mofixc2`) are merged; their SWE-2.1 round (`S1mofixc2`) found a stale
   bone box after a retarget, whose fixes (`mofixc2r1`) are merged; their SWE-2.1 round (`S2mofixc2`) ended the subloop, its small fixes
   (`mofixc2r2`) merged. Neon's second round over the core (`moF2`) is ruled (12 accepted, none on a real input),
-  which ends its loop; its fixes (`mofixc3`) are under way: the moves (`mofixc3a`) and the edits (`mofixc3b`) merged, their SWE-2.1 round (`S1mofixc3`) ruled, closing the models part's reviews, its small fixes (`mofixc3c`) merged, and a gate for legacy names in comments (`LEGACYREFS`) merged, its SWE-2.1 round (`S1legacyrefs`) ruled, its fixes (`legacyfix`) merged. The checkpoint after these merges and the upgrader's and updater's (`ucheck`) passed; the next (`ucheck2`) failed on a spec block the lead's docs commit put ahead of its code, mended by `gfixa`'s merge, then on the upgrader's goldens `gfixa` changed, now regenerated, and its third run at `d788bb06` passed; the next (`ucheck3`) passed at `818175840`, its mutation run's stale exclusions fixed (`stalemut`), their SWE-2.1 round (`S1stalemut`) running, and the pinned patterns' check's (`S1pinned`); the one after `n2fix` and `stalemut` (`ucheck4`) runs at `1c9266e55`; the gate for the first failure (`SPECTEST`) is committed and its SWE-2.1 round (`S1spectest`) ruled, its fixes (`spectestfix`) merged. The checkpoint after
+  which ends its loop; its fixes (`mofixc3`) are under way: the moves (`mofixc3a`) and the edits (`mofixc3b`) merged, their SWE-2.1 round (`S1mofixc3`) ruled, closing the models part's reviews, its small fixes (`mofixc3c`) merged, and a gate for legacy names in comments (`LEGACYREFS`) merged, its SWE-2.1 round (`S1legacyrefs`) ruled, its fixes (`legacyfix`) merged. The checkpoint after these merges and the upgrader's and updater's (`ucheck`) passed; the next (`ucheck2`) failed on a spec block the lead's docs commit put ahead of its code, mended by `gfixa`'s merge, then on the upgrader's goldens `gfixa` changed, now regenerated, and its third run at `d788bb06` passed; the next (`ucheck3`) passed at `818175840`, its mutation run's stale exclusions fixed (`stalemut`), their SWE-2.1 round (`S1stalemut`) ruled and its fixes (`s1stalemutfix`) committed, and the pinned patterns'
+  check's round (`S1pinned`) running; the one after `n2fix` and `stalemut` (`ucheck4`) passed at `1c9266e55`; the gate for the first failure (`SPECTEST`) is committed and its SWE-2.1 round (`S1spectest`) ruled, its fixes (`spectestfix`) merged. The checkpoint after
   the merged fixes (`mcheck3`) passed; the checkpoint after `mofixc2` (`mcheck2`) passed. The pass's next parts are ruled: the Export upgrader
   (`upgrader`), mapped and its old exports counted, in four group rounds (`uA` to `uD`), whose fixes are under way:
   the moves their tests need (`upmove`) merged, the frame's and players' fixes (`upfixa`) and the kits' and
   materials' (`upfixb`) merged, their SWE-2.1 rounds (`S1upfixa`, `S1upfixb`) ruled, which end their loops, their fixes (`upfix2`) merged, the checks the rulings rest on made a recipe (`upchecks`, merged, its round `S1upchecks` ruled, its fixes `upchecksfix` merged), and the second rounds over the
   frame and the players (`uA2`, `uB2`) ruled: the frame's loop ends, the players' found the merge keeping the older copy of a texture, so their fixes (`upfix3`) are merged, their SWE-2.1 round (`S1upfix3`) ruled and fixed (its control, the acceptance gate failing an uncited command-line test at every commit, `uncitedgate`, committed, its SWE-2.1 round `S1uncitedgate` ruled with nothing to fix), and Neon's third round (`uB3`) ruled, which ends the loop, its fixes (`n3ubfix`) committed; and the self-updater (`N1updater`), whose fixes (`updfix`) are merged and end its
   loop, their SWE-2.1 round (`S1updfix`) ruled, its fixes (`updfix2`) merged, which ends the updater's reviews. The next part, the kit configs (`gamefiles`; the Fox entity files wait for a tool that uses them), has its
-  map (`gfmap`) done and its census (`gfcensus`) merged, its SWE-2.1 round (`S1gfcensus`) ruled, its fixes (`gfcensusfix`) merged, and Neon's round over `kit_config` (`N1gamefiles`) ruled: the codec moved real configs' Name Y, three decisions are applied and their fixes (`gfixa`) merged, their SWE-2.1 round (`S1gfixa`) ruled, its fixes (`gfixafix`) merged, and Neon's second round (`N2gamefiles`) ruled (one real input: the winter collar's comment), its fixes (`n2fix`) merged, their SWE-2.1 round (`S1n2fix`) running, then Neon's third round. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) run. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
+  map (`gfmap`) done and its census (`gfcensus`) merged, its SWE-2.1 round (`S1gfcensus`) ruled, its fixes (`gfcensusfix`) merged, and Neon's round over `kit_config` (`N1gamefiles`) ruled: the codec moved real configs' Name Y, three decisions are applied and their fixes (`gfixa`) merged, their SWE-2.1 round (`S1gfixa`) ruled, its fixes (`gfixafix`) merged, and Neon's second round (`N2gamefiles`) ruled (one real input: the winter collar's comment), its fixes (`n2fix`) merged, their SWE-2.1 round (`S1n2fix`) running, then Neon's third round. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled, and their
+  fixes (`ciABfix`, `ciDfix`, `ciEfix`, then `ciCfix`) come next. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
   its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. A commit that turns an item `[~]` without naming
   it in this block is now refused (`NOWSYNC`), its SWE-2.1 round (`S1nowsync`) ruled: its fixes (`nowsyncfix`,
@@ -9220,8 +9222,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             The lead's review (its section in `.tmp/lead/rulings_gamefiles.md`): every wrong version's failure
             pasted, the tests rerun green on Windows and Linux, one docstring sentence reworded. Committed
             `de51e42e9`, merged `9c66992a1`
-    - [~] **ucheck4** the checkpoint after `n2fix` and `stalemut`: `just pipeline --remote` at `1c9266e55`, running
-      since 2026-12-07 (log `.tmp/pipeline_1c9266e5.log`)
+    - [x] **ucheck4** the checkpoint after `n2fix` and `stalemut`: `just pipeline --remote` at `1c9266e55` (log
+      `.tmp/pipeline_1c9266e5.log`), passed 2026-12-07 with its Linux gates on the VPS
     - [x] **ucheck3** the checkpoint after `n3ubfix`, `cicensus`, `gfcensusfix`, `uncitedgate`, `gfixafix` and
       `spectestfix`: `just pipeline --remote` at `818175840` (log `.tmp/pipeline_81817584.log`), passed 2026-12-07,
       the Linux gates on the VPS included. Its diff mutation run on `export_upgrader` exited 2 on four stale
@@ -9231,9 +9233,14 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         reports. Six `.cargo/extra_mutants.toml` paths and five line-pinned `.cargo/mutants.toml` regexes
         updated (each line and column read from the code); a test now fails when an `[[exclude]]` path names no
         file (`mutants_test.py`, red on the stale file first; 170 tests green on Linux). Committed `93d2ecca1`
-        - [~] **S1stalemut** its one SWE-2.1 round (the mutation machinery: one round, fixes owe none), running
-          since 2026-12-07 in `4cc-studio-temp/review_stalemut` at `93d2ecca1` (brief `.tmp/s1stalemut.md`, log
-          `.tmp/s1stalemut.run.log`, findings `.tmp/s1stalemut.findings.md` there)
+        - [x] **S1stalemut** its one SWE-2.1 round (the mutation machinery: one round, fixes owe none), in
+          `4cc-studio-temp/review_stalemut` at `93d2ecca1`, ruled 2026-12-07 (`.tmp/lead/rulings_stalemut.md`): 2
+          of 2 accepted. The new test passed an entry naming its file in another spelling (a backslash, another
+          letter case, a `..`), which matches no mutant; two exclusions' reasons were stated backwards
+          - [x] **s1stalemutfix** its fixes, by the lead: the test compares each entry with its file's own
+            repository-relative spelling (three wrong spellings red on a copy, `.tmp/lead/perturb_stalemut.py`;
+            the file's 171 tests green on Linux, `.tmp/lead/s1stalemutfix_wsl.log`); the two reasons name the
+            adjacent `clear()`
         - [x] **stalemut/pinned** a line-pinned `mutants.toml` regex that matches nothing goes unreported by
           cargo-mutants, and no test read them: `mutants_test.py` now fails when a pinned pattern's file is not
           one file of `crates/`, or its operator does not stand at its line and column. By the lead; four wrong
@@ -9523,20 +9530,36 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           the model, the census's absences answering the edge cases); the fix slices are briefed once all five
           are ruled:
           - [~] **ciA** planning: `plan/mod.rs`, `ids`, `item_rows`, `patch`, `collars`, `overrides` (about
-            360 KB). Round `N1ciA` ended 2026-12-07, unruled: count its reads, then rule it
-          - [~] **ciB** file roles: `plan/roles.rs` (about 170 KB). Round `N1ciB` ended 2026-12-07, unruled: count
-            its reads, then rule it
+            360 KB). Round `N1ciA` ruled 2026-12-07: 4 of 7 accepted, none on a real input shown (metal boots a
+            player combines beside his own `face.xml` name an `env.dds` nothing emits on PES 15-17; a configless
+            Midcup kit's number textures untested; stale doc comments), so the group's loop closes and its
+            fixes owe no round
+            - [ ] **ciABfix** the fixes of `ciA` and `ciB` (planning and file roles, disjoint from `processing/`)
+          - [~] **ciB** file roles: `plan/roles.rs` (about 170 KB). Round `N1ciB` ruled 2026-12-07: 4 of 7 accepted,
+            one on real exports (the roles read `face_high_win32` and `hair_high_win32` as names with no suffix, so
+            on PES 18-21 they go into the `fcl_hair` merge), the rest a kit-set Common link left in its own
+            spelling, two untested branches, stale comments; under five, so the loop closes. Fixes in `ciABfix`
           - [~] **ciC** tasks and Fox model packages: `processing/mod.rs`, `model`, `conversion`, `materialize`
-            (about 330 KB). Round `N1ciC`
+            (about 330 KB). Round `N1ciC` ruled 2026-12-07: 7 of 8 accepted, one on real exports (each Fox FMDL
+            read three times and decoded whole to learn it needs no conversion), the rest test mode stopping on a
+            marked player's shared `.mtl`, false material warnings on a pre-Fox conversion, tests passing on
+            wrong code, stale comments. `N1ciC-1` (two converted `.model` parts writing different skeletons) is
+            held until the fix slice counts `skl_merge_conflict` over the census's exports compiled for PES 21.
+            The loop goes on
+            - [ ] **ciCfix** its fixes, after `ciEfix` merges (both reach the pre-Fox conversion's callers), then
+              its SWE-2.1 round and Neon's second round
           - [~] **ciD** textures, kits, logo, referee marker: `texture`, `kit`, `kit_layout`, `team_assets`,
             `referee_marker` (about 150 KB). Round `N1ciD` ruled 2026-12-07 (`.tmp/lead/rulings_compilein.md`): 6
             of 13 accepted, one on real inputs (on PES 15-17 each WESYS-wrapped texture decompressed three times, a
             re-laid kit encoded whole), the rest the logo resampled on straight alpha, a stale spec sentence and doc
             comment, two tests that pass on wrong code; the group's loop goes on
-            - [ ] **ciDfix** the round's fixes, briefed once the other groups' rounds are ruled (a slice may take
-              several groups' fixes on disjoint files), then its SWE-2.1 round and Neon's second round
+            - [ ] **ciDfix** the round's fixes, then its SWE-2.1 round and Neon's second round
           - [~] **ciE** pre-Fox outputs: `prefox_face`, `prefox_shared`, `prefox_common`, `prefox_split` (about
-            190 KB). Round `N1ciE` ended 2026-12-07, unruled: count its reads, then rule it
+            190 KB). Round `N1ciE` ruled 2026-12-07: 4 of 12 accepted, none on a real input shown (a Fox model's
+            team Common texture keeps its Fox path when converted for PES 15-17; the converted-material pointing
+            copied at four sites; untested split findings; a stale doc), so the loop closes. Eight rejected, seven
+            as edge cases the census rules out
+            - [ ] **ciEfix** its fixes, owing no round
     - [~] **gamefiles** `kit_config` and `fox2` (about 230 KB): the kit configs and Fox entity files the game reads.
       In `4cc-studio-temp/review_gamefiles`, a worktree at `7ee3e2010`:
       - [x] **gfmap** the map of which file variants the two crates branch on, for the census its brief's Settled
@@ -11199,7 +11222,8 @@ points there.
   `src/materials.rs` (2,321). `save_editor`, in se_kills_2a: `src/view/tests.rs` (the
   helpers hub, 1,688), whose new helpers had no smaller home; `view/tests/live_aatf.rs`
   (2,682) and `view/tests/strip.rs` (1,807) grew only a `mod` line, their new tests in
-  child files. Split each by
+  child files. Neon's round over the Compiler's pre-Fox outputs (`N1ciE`, 2026-12-07) added
+  `team_compiler`'s `src/processing/prefox_face.rs` (about 2,000 lines before its tests). Split each by
   concern as pure moves (the `fmdl` and `aesthetics_patch` splits' way: a parent keeping
   the shared helpers, one child file per concern, a helper used by one child moved with
   it), with no cargo-mutants run holding the crate.
