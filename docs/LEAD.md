@@ -12,7 +12,7 @@ from the document, not from memory. **After a step:** run the step's checkpoint 
 closed step to one line (ID, date, commit, what it delivered), update "Current status"
 (its "Now" block too, read line by line against the items whose state the step changed: it is
 the summary read before the items, and `scripts/pages/roadmap.py` refuses a commit that turns an
-item `[~]` without naming its code there), commit (`python scripts/commit.py <message file>`, the only way to commit or merge: it checks
+item `[~]` without naming its code there in backticks), commit (`python scripts/commit.py <message file>`, the only way to commit or merge: it checks
 the message first). Once a release exists, a change a
 member would notice gets its `CHANGELOG.md` `[Unreleased]` line, unless its tool is one no
 release has presented yet (`CONTRIBUTING.md` "Commits"; `just changelog` checks).

@@ -25,6 +25,9 @@ GENERATED = {page for page, *_ in PAGES}
 # Two of the fixture's steps set running, one by each side of a merge.
 RUNNING_A = ("[ ] **A**", "[~] **A**")
 RUNNING_D = ("[ ] **D**", "[~] **D**")
+# The "### Now" line naming both, as the roadmap's check asks of a step turned running; it
+# stands in the base, so neither side's edit touches it.
+NOW_NAMING = "`A` and `D` in flight."
 
 
 def git(repo: Path, *args: str) -> str:
@@ -213,16 +216,19 @@ class CommitAll(unittest.TestCase):
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", "chore(test): the page machinery")
 
-    def worklog(self, item: str) -> None:
-        """The worklog whose one step is `item`, written and staged."""
-        (self.repo / "docs" / "WORKLOG.md").write_text(wl(item), encoding="utf-8")
+    def worklog(self, item: str, now: str = "n.") -> None:
+        """The worklog whose one step is `item` and whose "### Now" line is `now`, written
+        and staged."""
+        text = wl(item).replace("\n- n.\n", f"\n- {now}\n", 1)
+        (self.repo / "docs" / "WORKLOG.md").write_text(text, encoding="utf-8")
         git(self.repo, "add", "-A")
 
-    def commit_worklog(self, item: str, *args: str) -> subprocess.CompletedProcess[str]:
-        """Commits a worklog whose one step is `item`, beside the page machinery in
-        its own commit, with `args` (`-a` when none)."""
+    def commit_worklog(self, item: str, *args: str,
+                       now: str = "n.") -> subprocess.CompletedProcess[str]:
+        """Commits a worklog whose one step is `item` and whose "### Now" line is `now`,
+        beside the page machinery in its own commit, with `args` (`-a` when none)."""
         self.commit_machinery()
-        self.worklog(item)
+        self.worklog(item, now)
         return self.commit_all(*args)
 
     def test_a_worklog_item_breaking_the_convention_stops_the_commit(self) -> None:
@@ -622,7 +628,7 @@ class CommitAll(unittest.TestCase):
         holding its text in `notes`; the base's name. Two steps set running conflict on a line
         of the page, and on no line of the worklog."""
         steps = "".join(f"- [ ] **{name}** step {name}.\n" for name in "ABCD")
-        self.commit_worklog(steps)
+        self.commit_worklog(steps, now=NOW_NAMING)
         base = git(self.repo, "branch", "--show-current").strip()
         git(self.repo, "checkout", "-q", "-b", "side")
         for edit, text in zip((side, here), notes):
@@ -811,7 +817,7 @@ class CommitAll(unittest.TestCase):
         # Two pages conflict, the inbox first in git's order; only the roadmap's input is
         # dirty. Checked page by page, the inbox would be redrawn and staged first.
         self.commit_machinery()
-        self.worklog("".join(f"- [ ] **{name}** step {name}.\n" for name in "ABCD"))
+        self.worklog("".join(f"- [ ] **{name}** step {name}.\n" for name in "ABCD"), NOW_NAMING)
         git(self.repo, "commit", "-q", "-m", "chore(test): the worklog, no page drawn")
         base = git(self.repo, "branch", "--show-current").strip()
         git(self.repo, "checkout", "-q", "-b", "side")
