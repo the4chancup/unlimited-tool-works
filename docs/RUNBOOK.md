@@ -987,7 +987,8 @@ checkpoint, `CONTRIBUTING.md` "Testing and verification"), and the gates that re
 which take seconds: `just line-endings doc-pointers changelog comment-refs colour-literals
 corner-radius wait-bounds draft-save-layout acceptance` (`acceptance` last, since it would take the next name as its mode).
 `just verify-slice <worktree> <package>...` runs all of them in a sidekick's worktree, started
-detached with its output logged; every step runs even after one fails.
+detached with its output logged. It stages the worktree's files first, since the text gates read
+only tracked files, and every step runs even after one fails.
 
 - The **honesty sweep** searches the diff for `#[allow`, `#[expect`, `#[ignore`, `.ok();`,
   `let _ =`, `drop(` on a `Result`, `unwrap_or_default`, `unwrap_or(`, and a `while` or

@@ -88,8 +88,8 @@ One line per piece of work in flight; the items below hold the detail.
   Neon's third round (`N3gamefiles`) is ruled, which ends its loop; its fixes (`n3fix`) are merged, and the gate they
   call for (`HELPGATE`) and a fix to the sidekick launcher's resume (`FLASHCALL`) are committed, their round
   (`S1helpgate`) ruled and its fixes (`s1helpgatefix`) committed; the weighing gate for rulings (`WEIGHGATE`) is
-  committed, its round (`S1weighgate`) running. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
-  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) owed, the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) runs, the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) comes next. The lead's checks of a sidekick's slice are now a recipe (`VERIFYREC`), its SWE-2.1 round (`S1verifyrec`) owed. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
+  committed, its round (`S1weighgate`) ruled and its fixes committed. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
+  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) running, the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) ruled, its one real defect a doubled warning, its fixes (`s1cicfix`: `s1cicfix/a`, `s1cicfix/b`) running, the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) comes next. The lead's checks of a sidekick's slice are now a recipe (`VERIFYREC`), its SWE-2.1 round (`S1verifyrec`) ruled and its fixes made. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
   its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. A commit that turns an item `[~]` without naming
   it in this block is now refused (`NOWSYNC`), its SWE-2.1 round (`S1nowsync`) ruled: its fixes (`nowsyncfix`,
@@ -9579,18 +9579,36 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               test comment claiming a case it does not check. `team_compiler`'s 1746 tests, clippy, fmt and the doc
               gates green (`.tmp/lead/cicfix_verify.log`). Committed `3e357635b`, merged `5fe3b8c4b`. Next for
               the group: its SWE-2.1 round (`S1ciC`), then Neon's second round if that loop ends
-            - [~] **S1ciC** the group's SWE-2.1 round over its fixed code, in eight parts: the code of `mod.rs` with
+            - [x] **S1ciC** the group's SWE-2.1 round over its fixed code, in eight parts: the code of `mod.rs` with
               `materialize.rs`, `model.rs` in two, `conversion.rs`; the tests of `model.rs`, `conversion.rs` and
               `materialize.rs` whole, and `mod.rs`' tests by the code they pin, as the first round read them. In
               `4cc-studio-temp/review_cic2` at `5fe3b8c4b` (briefs `.tmp/s1cic_<a-h>.md` sharing
-              `.tmp/s1cic_common.md`, findings `.tmp/s1cic_<part>.findings.md` there). Parts a to e running since
-              2026-12-07; f to h start as Devin sessions free up
+              `.tmp/s1cic_common.md`, findings `.tmp/s1cic_<part>.findings.md` there). Ruled 2026-12-07
+              (`.tmp/lead/rulings_compilein.md`): 16 of 20 accepted, one on a real input, so the loop goes on. On
+              PES 18-21 a converted `.model`'s missing texture below its `.mtl`'s folder is warned about twice (one
+              export: HAHA VTL9 i3, `.tmp/lead/mtl_below_census.py`); a portrait's, logo's, collar's or referee
+              marker's task findings are scoped as a folder named after the file; fourteen tests pass on wrong code
+              - [~] **s1cicfix** its fixes: the two defects and the fourteen tests, as the rulings say, in two
+                sidekick slices (SWE-2 Flash) on disjoint files, both running since 2026-12-07
+                - [~] **s1cicfix/a** the two defects (a file task's findings scoped as a file; a converted
+                  `.model`'s missing texture warned about once) and the model package's and kit fallback's tests,
+                  in `4cc-studio-temp/sk_s1cicfixa` at `83da3d07e` (brief `.tmp/s1cicfixa.md` there)
+                - [~] **s1cicfix/b** the conversion's and test mode's tests, in `4cc-studio-temp/sk_s1cicfixb` at
+                  `83da3d07e` (brief `.tmp/s1cicfixb.md` there)
+              - [ ] **S2ciC** the group's second SWE-2.1 round over the code as `s1cicfix` leaves it, its Settled naming
+                the rejections' gaps (FMDL weights are bytes, the FMDLs' material names, the accounting's estimate);
+                then Neon's second round (`N2ciC`) once that loop ends
+              - [ ] **N2ciC** Neon's second round over the group, after the SWE-2.1 loop (`S2ciC`) ends
             - [ ] **ciCcount** `N1ciC-1`'s count, before it is ruled: the library's compile of 2026-11-13
               (`.tmp/library_parity/library/jobs_chk_002`, PES 21, 423 inputs, 126 clean, about a thousand model
               conversions) logs no `skl_merge_conflict`, but most inputs stopped before the model step then, so
               it is rerun with the current build (`scripts/library_parity/library.py`): accepted (a) if any,
               rejected as an edge case if none. Hours of CPU: after `ciDperf`'s and `ciCperf`'s timings, so it
-              skews neither
+              skews neither. Most inputs stopped on `team_name_unknown` (their team is not in the official list), so
+              the rerun gives the compile a teams list (`teams_list_path`, `docs/spec/team_compiler/settings.md`)
+              naming every input's team; Red's side is not needed for this count. A census of the files alone
+              cannot stand in: the parts merge by the model name each resolves to (`plan/roles.rs`), not by file
+              name
             - [x] **ciCperf** `N1ciC-6`, each Fox FMDL parsed three times on PES 18-21: measured 2026-12-07 and
               left as it is. A measurement-only slice (SWE-2 Flash, brief `.tmp/ciCperf.md`, report
               `.tmp/ciCperf.notes.md` in `4cc-studio-temp/sk_cicperf`, its timers removed after) timed a PES 21
@@ -9642,8 +9660,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 found the glyph test's clip unobservable on a Fox target (digit 2 overwrites digit 1's overflow)
                 and renamed the test to what it checks. `team_compiler`'s 1751 tests, clippy, fmt and the gates
                 green (`.tmp/lead/s1cidfix_verify.log`). Committed `8e06c8dfa`, merged `42982a83e`
-            - [ ] **S2ciD** the group's second SWE-2.1 round, over the code as `s1cidfix` left it, its Settled naming
-              the atlas count; then Neon's second round (`N2ciD`) once the SWE-2.1 loop ends
+            - [~] **S2ciD** the group's second SWE-2.1 round, over the code as `s1cidfix` left it, its Settled naming
+              the atlas count; then Neon's second round (`N2ciD`) once the SWE-2.1 loop ends. Seven parts (the first
+              round's six, `kit_layout.rs`' tests split in two at line 796), in `4cc-studio-temp/review_cid2` moved to
+              `83da3d07e` (briefs `.tmp/s2cid_<a-g>.md` sharing `.tmp/s2cid_common.md`, findings
+              `.tmp/s2cid_<part>.findings.md` there). Parts a to d running since 2026-12-07; e to g start as Devin
+              sessions free up
             - [ ] **N2ciD** Neon's second round over the group, after the SWE-2.1 loop (`S2ciD`) ends
           - [x] **ciE** pre-Fox outputs: `prefox_face`, `prefox_shared`, `prefox_common`, `prefox_split` (about
             190 KB). Round `N1ciE` ruled 2026-12-07: 4 of 12 accepted, none on a real input shown (a Fox model's
@@ -11377,8 +11399,11 @@ points there.
   against transparency the way the event logo did; the team logo did too. All now resample on premultiplied colour
 - open 2026-12-07 — a generated mip chain is a 2x2 box average on straight alpha (`dds_convert/src/mips.rs`), so a
   texture with transparency (a number atlas, a logo DDS) may fringe at its lower levels as the resamples did. Found
-  while briefing `ciDfix`. Check first whether Red's chains (texconv) differ there on real exports, then decide
-- [~] **VERIFYREC** `just verify-slice <worktree> <package>...`, the lead's checks of a sidekick's slice in its
+  while briefing `ciDfix`. Check first whether Red's chains (texconv) differ there on real exports, then decide.
+  Red's call (`Engines/python/lib/utils/texture_conversion.py` on `main`) is `texconv -f <format> [srgb] -nologo -y
+  -o <folder> <file>`: no `-pmalpha` and no `-m`, so a full chain from texconv's default filter, whose handling of
+  alpha is not checked yet. A re-arranged number atlas is written as one level, so it meets no chain
+- [x] **VERIFYREC** `just verify-slice <worktree> <package>...`, the lead's checks of a sidekick's slice in its
   worktree: the packages' tests, clippy and fmt, then the gates that read text, every step run even after one fails
   (`scripts/review/verify_slice.py`, its test in both `just test` lists, a line in RUNBOOK "Lead and sidekick").
   Asked by the overseer (firing 54, 2026-12-07): those checks had been run by a `.tmp/lead/*_verify.sh` copied
@@ -11386,15 +11411,24 @@ points there.
   path, which tests nothing: they are left out, since `scripts/commit.py` runs them on a commit's paths. Its first
   real run (on `sk_s1cidfix`) crashed printing nextest's box-drawing characters into a log in the Windows code page;
   fixed, with a test. Seven tests, each wrong version red (`.tmp/lead/verifyrec_perturb.py`), green on Linux too
-  - [ ] **S1verifyrec** its one SWE-2.1 round; its fixes owe nothing
-- [~] **WEIGHGATE** 2026-12-07, the maintainer's ask: the Stop hook `prevention_check.py` blocks a round that accepts
+  - [x] **S1verifyrec** its one SWE-2.1 round, in `4cc-studio-temp/review_verifyrec` at `83da3d07e` (brief
+    `.tmp/s1verifyrec.md`, findings `.tmp/s1verifyrec.findings.md` there). Ruled 2026-12-07
+    (`.tmp/lead/rulings_verifyrec.md`): 11 of 13 accepted. The recipe now stages the worktree first (the text gates
+    read tracked files only, and a sidekick's new files were untracked), runs tests and clippy per package with
+    `cargo test` (doc tests included) and fmt over the workspace as CONTRIBUTING asks, each text gate as its own
+    step, and drops an inherited `CARGO_TARGET_DIR`. Eight tests, each of fourteen wrong versions red; the lead's
+    fixes owe no round
+- [x] **WEIGHGATE** 2026-12-07, the maintainer's ask: the Stop hook `prevention_check.py` blocks a round that accepts
   more than two-thirds of at least six concerns until each acceptance not of reach (d) carries `weighed:`, and a
   verdict bullet of any other shape. Built in the early hours and live since, but left uncommitted in
   claude-config-share until the lead found it while syncing `s1helpgatefix`: committed there as `941122d` (23
   tests green)
-  - [~] **S1weighgate** its one SWE-2.1 round, running since 2026-12-07 in
-    `claude-config-share-temp/review_weighgate` at `941122d` (brief `.tmp/s1weighgate.md`, log
-    `.tmp/s1weighgate.run.log`, findings `.tmp/s1weighgate.findings.md` there); its fixes owe nothing
+  - [x] **S1weighgate** its one SWE-2.1 round, in `claude-config-share-temp/review_weighgate` at `941122d` (brief
+    `.tmp/s1weighgate.md`, findings `.tmp/s1weighgate.findings.md` there). Ruled 2026-12-07
+    (`.tmp/lead/rulings_gamefiles.md`): 9 of 10 accepted. The gate read only `- ID accepted ...`, not the bracketed
+    or colon shapes most rulings use, so two real rounds passed unweighed or half-weighed (S1helpgate, moF2, whose
+    one-part weighings were completed). The lead's fix, one parser behind every check, 29 tests, each of eight
+    wrong versions red on a copy: claude-config-share `86e2bf3`; it owes no round
 - [x] **FLASHCALL** 2026-12-07: a SWE-2 Flash sidekick's run (`ciDfix`) ended after 8 minutes on an edit call it
   printed as text, its report's sections still "(pending)". `duck.py`'s `run_devin` resumes a run only when it
   ends with no final message, and that text counted as one, so the run was resumed by hand. Control: `run_devin`
