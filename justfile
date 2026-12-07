@@ -60,7 +60,7 @@ stop tree="." *flags:
 
 # The lead's checks of a sidekick's slice in its worktree: the packages' tests, clippy and fmt, then the gates that read text (`just verify-slice ../4cc-studio-temp/sk_x team_compiler`)
 verify-slice worktree +packages:
-    {{python}} scripts/review/verify_slice.py {{worktree}} {{packages}}
+    {{python}} scripts/review/verify_slice.py {{quote(worktree)}} {{packages}}
 
 # Gate 1: formatting
 fmt-check:

@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().with_name("verify_slice.py")
 spec = importlib.util.spec_from_file_location("verify_slice", SCRIPT)
@@ -15,7 +16,8 @@ spec.loader.exec_module(verify_slice)
 
 class FakeRunner:
     """Stands in for `subprocess.run`: records each call and answers with the exit code
-    `codes` gives the step's first word (0 when absent) and `lines` lines of output."""
+    `codes` gives the step's first two words joined by a space (0 when absent) and `lines`
+    lines of output."""
 
     def __init__(self, codes=None, lines=3):
         self.codes = codes or {}
@@ -37,33 +39,40 @@ def run(runner, packages=("team_compiler",)):
 
 
 class VerifySlice(unittest.TestCase):
-    def test_every_package_reaches_tests_clippy_and_fmt(self):
+    def test_the_commands_stage_then_check_each_package_then_each_gate(self):
         runner = FakeRunner()
         run(runner, ("team_compiler", "dds_convert"))
-        commands = [command for command, _ in runner.calls]
         self.assertEqual(
-            commands[:3],
-            [["cargo", "nextest", "run", "-p", "team_compiler", "-p", "dds_convert"],
-             ["cargo", "clippy", "-p", "team_compiler", "-p", "dds_convert", "--all-targets", "--",
-              "-D", "warnings"],
-             ["cargo", "fmt", "-p", "team_compiler", "-p", "dds_convert", "--", "--check"]])
-        self.assertEqual(commands[3][0], "just")
-        self.assertEqual(commands[3][-1], "acceptance")
+            [command for command, _ in runner.calls],
+            [["git", "add", "-A"],
+             ["cargo", "test", "-p", "team_compiler"],
+             ["cargo", "test", "-p", "dds_convert"],
+             ["cargo", "clippy", "-p", "team_compiler", "--all-targets", "--", "-D", "warnings"],
+             ["cargo", "clippy", "-p", "dds_convert", "--all-targets", "--", "-D", "warnings"],
+             ["cargo", "fmt", "--all", "--", "--check"],
+             ["just", "line-endings"], ["just", "doc-pointers"], ["just", "changelog"],
+             ["just", "comment-refs"], ["just", "colour-literals"], ["just", "corner-radius"],
+             ["just", "wait-bounds"], ["just", "draft-save-layout"], ["just", "acceptance"]])
 
-    def test_every_step_runs_in_the_worktree_at_four_jobs(self):
+    def test_every_step_runs_in_the_worktree_at_four_jobs_with_its_output_merged(self):
         runner = FakeRunner()
-        run(runner)
+        with mock.patch.dict(verify_slice.os.environ, {"CARGO_TARGET_DIR": "elsewhere"}):
+            run(runner)
         for _, kwargs in runner.calls:
             self.assertEqual(kwargs["cwd"], "wt")
             self.assertEqual(kwargs["env"]["CARGO_BUILD_JOBS"], "4")
+            self.assertNotIn("CARGO_TARGET_DIR", kwargs["env"])
+            self.assertIs(kwargs["stdout"], subprocess.PIPE)
+            self.assertIs(kwargs["stderr"], subprocess.STDOUT)
+            self.assertEqual((kwargs["encoding"], kwargs["errors"]), ("utf-8", "replace"))
 
     def test_a_failed_step_is_named_and_the_later_ones_still_run(self):
-        runner = FakeRunner(codes={"cargo clippy": 101})
+        runner = FakeRunner(codes={"cargo clippy": 101, "just line-endings": 1})
         code, out = run(runner)
         self.assertEqual(code, 1)
-        self.assertEqual(len(runner.calls), 4)
-        self.assertIn("clippy exit 101", out)
-        self.assertTrue(out.rstrip().endswith("failed: clippy"), out)
+        self.assertEqual(len(runner.calls), 13)
+        self.assertIn("clippy team_compiler exit 101", out)
+        self.assertTrue(out.rstrip().endswith("failed: clippy team_compiler, line-endings"), out)
 
     def test_all_steps_passing_exits_0(self):
         code, out = run(FakeRunner())
@@ -72,9 +81,16 @@ class VerifySlice(unittest.TestCase):
 
     def test_only_a_steps_last_lines_are_printed(self):
         _, out = run(FakeRunner(lines=verify_slice.TAIL + 2))
-        self.assertNotIn("cargo nextest line 1\n", out)
-        self.assertIn("cargo nextest line 2\n", out)
-        self.assertIn(f"cargo nextest line {verify_slice.TAIL + 1}\n", out)
+        self.assertNotIn("cargo test line 1\n", out)
+        self.assertIn("cargo test line 2\n", out)
+        self.assertIn(f"cargo test line {verify_slice.TAIL + 1}\n", out)
+
+    def test_a_failed_step_fails_the_command(self):
+        log = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(log):
+            code = verify_slice.main([tmp, "team_compiler"],
+                                     runner=FakeRunner(codes={"cargo clippy": 101}))
+        self.assertEqual(code, 1)
 
     def test_a_steps_box_drawing_reaches_a_code_page_log(self):
         class BoxRunner(FakeRunner):
