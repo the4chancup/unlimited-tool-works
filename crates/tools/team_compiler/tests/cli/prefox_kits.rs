@@ -7,8 +7,10 @@ use std::fs;
 use std::path::Path;
 
 use dds_convert::{SourceFormat, decode};
-use pes_version::PesVersion::Pes17;
+use kit_config::KitSlot;
+use pes_version::PesVersion::{self, Pes17};
 
+use crate::bins::{install_cpk, install_names, uni_color_p1_p2_p3};
 use crate::common::Sandbox;
 use crate::compile::{cpk_entries, kit_texture, pes21_settings, tracer_export, tracer_kit};
 use crate::compile_exports::{
@@ -333,6 +335,75 @@ fn a_pes_17_placeholder_kit_marked_fox_has_only_its_own_mask_re_laid() {
     let (mask, _, _) = compiled_pre_fox_top_level(&unmarked, "u0714p1_mask");
     assert_eq!(width, 1024);
     assert_moved_inside_bands_only(&relaid_mask, &mask, &PRE_FOX_BANDS);
+}
+
+// TC-KIT-35
+#[test]
+fn a_midcup_kit_s_config_names_the_number_textures_the_install_holds_on_pes_17() {
+    // Team 714's installed CPK holds p1's pre-Fox textures `u0714p1`, `u0714p1_back` and
+    // `u0714p1_name`.
+    let sandbox = Sandbox::new("prefox_kit_midcup_config_names");
+    install_names(
+        &sandbox,
+        &["4cc_08_bins.cpk", "4cc_61_midcup.cpk", "4cc_99_test.cpk"],
+    );
+    let dds = tracer_kit();
+    install_cpk(
+        &sandbox,
+        "4cc_08_bins.cpk",
+        &[
+            (TEAM_COLOR, &bundled_team_color()),
+            (UNI_COLOR, &uni_color_p1_p2_p3()),
+            (pre_fox_kit_texture("u0714p1").as_str(), dds.as_slice()),
+            (pre_fox_kit_texture("u0714p1_back").as_str(), dds.as_slice()),
+            (pre_fox_kit_texture("u0714p1_name").as_str(), dds.as_slice()),
+        ],
+    );
+    let export = "exports/co Midcup Keep";
+    let config_path_src = Path::new(&tracer_export()).join("Kits/g1/config.toml");
+    sandbox.write(&format!("{export}/Kits/p1/kit.dds"), &tracer_kit());
+    sandbox.write(
+        &format!("{export}/Kits/p1/config.toml"),
+        &fs::read(&config_path_src).unwrap(),
+    );
+    sandbox.complete_for(export, Pes17, &[]);
+
+    let run = sandbox.run(&pes17(&sandbox), &["compile", "--no-deploy"]);
+
+    assert_eq!(run.exit_code(), 0, "{:#?}", run.messages());
+    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+    let config =
+        kit_config::KitConfig::from_toml(&fs::read_to_string(&config_path_src).unwrap()).unwrap();
+    let names = kit_config::texture_names(
+        714,
+        KitSlot::P1,
+        kit_config::TexturePresence {
+            kit: true,
+            back: true,
+            name: true,
+            ..kit_config::TexturePresence::default()
+        },
+    );
+    let expected = config.encode_with_names(PesVersion::Pes17, &names);
+    // The expected config names `u0714p1_back` and `u0714p1_name`, so it differs from the
+    // same config encoded with the main texture's name alone.
+    let main_only = config.encode_with_names(
+        PesVersion::Pes17,
+        &kit_config::texture_names(
+            714,
+            KitSlot::P1,
+            kit_config::TexturePresence {
+                kit: true,
+                ..kit_config::TexturePresence::default()
+            },
+        ),
+    );
+    assert_ne!(expected.to_vec(), main_only.to_vec());
+    assert_eq!(
+        entries[&config_path("1st")],
+        expected.to_vec(),
+        "the config's five texture names: u0714p1, u0714p1_back, empty, empty, u0714p1_name"
+    );
 }
 
 // TC-BIN-04
