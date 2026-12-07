@@ -30,8 +30,8 @@ script refuses a commit that leaves it out.
 
 One line per piece of work in flight; the items below hold the detail.
 
-- The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: the draft is done, the
-  build's slice (`build`) runs. The same pass over the Save editor's other dialogs, windows and side panels
+- The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
+  round (`S1ixnotes`) runs, the built window's look against the draft is next. The same pass over the Save editor's other dialogs, windows and side panels
   (`SEDIALOGS`) is done: ten proposals (P66 to P75) wait for the maintainer's ruling.
 
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
@@ -2005,14 +2005,20 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       left out and the four skins lowered; the team's strip flag and every player's base copy flag are false in
       the sample, so neither is listed). Alignment measured (`.tmp/lead/look_ix_align.py`): a team key's line and a
       player group's title start at one x. No sample file reaches `Turned off` or `Shortened`
-    - [~] **build** the built dialog to match (`save_editor/src/view/interchange.rs`, its notes' tests), and the
-      library's notes skipping an unset edit flag (`pes_savefile` `team_toml`'s `gated` callers for flag keys, the
-      CLI's `import-toml` lines with them); a SWE-2 Flash slice running since 2026-12-07 in
-      `4cc-studio-temp/sk_ixnotes` (branch `sk/ixnotes` at `1b53d34bb`, brief `.tmp/ixnotes.md` there, log
-      `.tmp/ixnotes.run.log`), then the lead's review, the look against the draft, and its SWE-2.1 loop and Neon
-      round (shipped code). The draft gained after the brief (`SEDIALOGS`): a shortened name's row reads
-      `→ PARTY HA`, the name as the game will show it, and a shirt number past the range is lowered with a note;
-      the look comparison checks both and briefs a rework for any difference
+    - [x] **build** 2026-12-07, merge `5f8fd857c`: the built dialog's headings, tooltip, indent and spellings, and
+      `pes_savefile`'s `gated_flag` leaving an unset foreign edit flag unnoted. A SWE-2 Flash slice (brief
+      `4cc-studio-temp/sk_ixnotes/.tmp/ixnotes.md`, report `.tmp/ixnotes.notes.md` there), landed first time; every
+      red run pasted. The lead's review: the whole diff read, both crates' tests (1852), clippy and fmt rerun; one
+      lead fix, a shortened name's row reading `→ JIGGLE PHY` as the draft does since `SEDIALOGS`, seen red
+      first; its contradiction (two stale sentences in `spec/pes_savefile/operations.md`) fixed in the merge
+    - [~] **S1ixnotes** its SWE-2.1 round, two halves running in `4cc-studio-temp/sk_ixnotes` (briefs
+      `.tmp/s1ixnotes_a.md`, the library, and `_b.md`, the view; logs `.tmp/s1ixnotes_{a,b}.run.log`, findings
+      `.tmp/s1ixnotes_{a,b}.findings.md`); the loop then runs per the review depth rule, rulings in
+      `.tmp/lead/rulings_s1ixnotes.md`
+    - [ ] **look** the built panel beside the draft: the PES 2017 sample team 718's file imported into a PES 2020
+      save, as `TOMLNUM`'s look did (`.tmp/lead/look_skin_note/built/` holds that look's steps); the draft side is
+      `.tmp/lead/look_ix_notes.py`. The shirt number note has no sample in either
+    - [ ] **N1ixnotes** its Neon round, once the SWE-2.1 loop ends
 22. [x] **SEDIALOGS** 2026-12-07: the same pass over every other dialog, window and side panel of the Save editor
     (the maintainer's ask, 2026-12-07: "Do the same pass over every other dialog and window of the save editor, and
     propose any improvements you think might be needed, with before and after pictures", then "Side panels too").
