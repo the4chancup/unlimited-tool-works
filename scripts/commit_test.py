@@ -966,6 +966,10 @@ class CommitAll(unittest.TestCase):
         self.catalog = self.repo / "crates" / "tools" / "x" / "src" / "messages" / "catalog.rs"
         self.catalog.parent.mkdir(parents=True)
         self.catalog.write_text("", encoding="utf-8")
+        # Three tools keep their rows in `messages.rs` itself.
+        self.messages = self.repo / "crates" / "tools" / "y" / "src" / "messages.rs"
+        self.messages.parent.mkdir(parents=True)
+        self.messages.write_text("", encoding="utf-8")
         self.draft = self.repo / "docs" / "prototypes" / "help.js"
         self.draft.parent.mkdir(parents=True)
         self.draft.write_text('"A row."\n', encoding="utf-8")
@@ -978,6 +982,20 @@ class CommitAll(unittest.TestCase):
         self.catalog.write_text("// A row.\n", encoding="utf-8")
         self.assert_refused(self.commit_all(), head,
                             "crates/tools/x/src/messages/catalog.rs changes the help's text")
+
+    def test_a_tool_s_messages_rs_catalog_runs_the_gate_too(self) -> None:
+        head = self.catalog_gates(help_matches=False)
+        self.messages.write_text("// A row.\n", encoding="utf-8")
+        self.assert_refused(self.commit_all(), head,
+                            "crates/tools/y/src/messages.rs changes the help's text")
+
+    def test_a_catalog_committed_without_its_regenerated_help_stops_naming_it(self) -> None:
+        # The gate would pass, reading the help regenerated in the working copy.
+        head = self.catalog_gates(help_matches=True)
+        self.catalog.write_text("// A row.\n", encoding="utf-8")
+        self.draft.write_text('"Another row."\n', encoding="utf-8")
+        self.assert_refused(self.commit_all("crates/tools/x/src/messages/catalog.rs"), head,
+                            "leaves out the changes to docs/prototypes/help.js")
 
     def test_a_catalog_change_the_drafts_help_still_matches_is_committed(self) -> None:
         self.catalog_gates(help_matches=True)

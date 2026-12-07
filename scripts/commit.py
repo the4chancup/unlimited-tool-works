@@ -34,9 +34,11 @@ checkpoint, and a template-literal image path once reached CI that way. A commit
 changes a help topic (a `.md` under a crate's `help/` folder) commits nothing unless
 `docs/prototypes/help.js` changes in it too: every topic's text is in that file, which only
 `just draft-help` writes, and a test in `studio` that a tool's own tests never run fails
-while the two differ. A commit that changes a tool's message catalog (`src/messages/catalog.rs`)
-without that file runs the test itself (`scripts/gates/draft_help.py`, a `studio` build) and
-commits nothing when it fails: a catalog edit may change no row, so the file is not demanded.
+while the two differ. A commit that changes a tool's message catalog (`src/messages.rs`, or
+`src/messages/catalog.rs` where a tool keeps its rows apart) without that file commits nothing
+when it leaves out a change to the file, else runs the test itself
+(`scripts/gates/draft_help.py`, a `studio` build) and commits nothing when it fails: a catalog
+edit may change no row, so the file is not demanded.
 A commit that
 changes a file the doc-pointer gate may read (a `.md`, `.html`, `.rs`, `.py`, `.toml` or
 `.yml` file or the `justfile`) runs the gate (`scripts/gates/doc_pointers.py`,
@@ -141,7 +143,7 @@ PAGES = (
 HELP_TOPIC = re.compile(r"crates/.+/help/[^/]+\.md")
 DRAFT_HELP = "docs/prototypes/help.js"
 # A tool's message catalog, whose rows the help's message topics print.
-CATALOG = re.compile(r"crates/.+/src/messages/catalog\.rs")
+CATALOG = re.compile(r"crates/tools/[^/]+/src/messages(/catalog)?\.rs")
 # The Windows-only scan: the census of `#[cfg(windows)]` tests against the mutation tool's
 # tables, and the test holding those tables against each other, and the files holding them.
 WINDOWS_SCAN = ("WindowsOnly",
@@ -295,7 +297,13 @@ def main(argv: list[str]) -> int:
     # A catalog row's text is in the drafts' copy of the help too, but a catalog edit may change
     # no row, so the test comparing the two decides, not the file's absence: a row committed
     # without `just draft-help` reached main and would have failed the next checkpoint.
+    # The test reads the working copy, so a `help.js` regenerated but left out would pass it.
     catalogs = [path for path in changed if CATALOG.fullmatch(path)]
+    if catalogs and DRAFT_HELP not in changed and DRAFT_HELP in left_out(rest):
+        print(f"commit: nothing committed; {', '.join(catalogs)} changes the help's text, and "
+              f"this commit leaves out the changes to {DRAFT_HELP}: stage or name it, then commit "
+              "again")
+        return 1
     if catalogs and DRAFT_HELP not in changed and not passes("scripts/gates/draft_help.py"):
         print(f"commit: nothing committed; {', '.join(catalogs)} changes the help's text, and "
               f"{DRAFT_HELP} no longer matches it (above): run `just draft-help`, then commit "

@@ -86,8 +86,8 @@ One line per piece of work in flight; the items below hold the detail.
   loop, their SWE-2.1 round (`S1updfix`) ruled, its fixes (`updfix2`) merged, which ends the updater's reviews. The next part, the kit configs (`gamefiles`; the Fox entity files wait for a tool that uses them), has its
   map (`gfmap`) done and its census (`gfcensus`) merged, its SWE-2.1 round (`S1gfcensus`) ruled, its fixes (`gfcensusfix`) merged, and Neon's round over `kit_config` (`N1gamefiles`) ruled: the codec moved real configs' Name Y, three decisions are applied and their fixes (`gfixa`) merged, their SWE-2.1 round (`S1gfixa`) ruled, its fixes (`gfixafix`) merged, and Neon's second round (`N2gamefiles`) ruled (one real input: the winter collar's comment), its fixes (`n2fix`) merged, their SWE-2.1 round (`S1n2fix`) ruled and its fixes (`s1n2fixfix`) merged, so
   Neon's third round (`N3gamefiles`) is ruled, which ends its loop; its fixes (`n3fix`) are merged, and the gate they
-  call for (`HELPGATE`) is committed, its round (`S1helpgate`) running, as is a fix to the sidekick launcher's resume
-  (`FLASHCALL`). The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
+  call for (`HELPGATE`) and a fix to the sidekick launcher's resume (`FLASHCALL`) are committed, their round
+  (`S1helpgate`) ruled and its fixes (`s1helpgatefix`) committed. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
   planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated work (`ciDperf`) and the tasks' fixes (`ciCfix`) run, and the tasks' held count (`ciCcount`) and repeated reads (`ciCperf`) come next. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
   its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. A commit that turns an item `[~]` without naming
@@ -9260,6 +9260,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               dropped (cargo-mutants' listing with and without the config shows the same mutants excluded). Six
               wrong versions red (`.tmp/lead/pinned_perturb.py`); the file's tests on Linux in
               `.tmp/lead/pinned_wsl.log`
+    - [ ] **mcheck4** the checkpoint after `ciABfix`, `ciDfix`, `ciEfix` and `n3fix`: `just pipeline --remote` from
+      main once a cargo slot frees, over the merges since the last gated commit, `1c9266e55`
     - [x] **mcheck3** the checkpoint after `mofixc2r1`, `mofixc2r2` and `sfg2fix`: `just pipeline --remote` at
       `fd6d2481d` (log `.tmp/pipeline_fd6d2481.log`): passed the checkpoint and the Linux gates on the VPS,
       2026-12-07
@@ -9607,8 +9609,12 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               DDS files (`U AAE 26`, among others) but no kit with a `fox` or `pre-fox` marker, so the re-lay
               is timed on a real kit with the marker added. A sidekick slice (SWE-2 Flash), running since
               2026-12-07 in `4cc-studio-temp/sk_cidperf` at `5aeb0cf16` (brief `.tmp/ciDperf.md`, log
-              `.tmp/ciDperf.run.log`, report `.tmp/ciDperf.notes.md` there); its timing on `U AAE 26`
-              upgraded, compiled for PES 17 with a `fox` marker in each kit folder
+              `.tmp/ciDperf.run.log`, report `.tmp/ciDperf.notes.md` there); ended with both parts done and
+              the outputs byte-identical, but its timing on `U AAE 26` (0.4 s to 0.3 s) is below the timer's
+              grain. The lead re-ruled part 3 rejected (no real kit carries a layout marker, so the box
+              encoding buys nothing a member meets; `.tmp/lead/rulings_compilein.md`). Rework `ciDperf_r1`
+              (same session) reverts part 3 and times part 1 on the five exports with the most wrapped DDS,
+              compiled together for PES 17
           - [x] **ciE** pre-Fox outputs: `prefox_face`, `prefox_shared`, `prefox_common`, `prefox_split` (about
             190 KB). Round `N1ciE` ruled 2026-12-07: 4 of 12 accepted, none on a real input shown (a Fox model's
             team Common texture keeps its Fox path when converted for PES 15-17; the converted-material pointing
@@ -9741,15 +9747,22 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   range", "such a value" and "one past its maximum" left no hit stating the old rule.
                   `kit_config` and `team_compiler`'s 1785 tests, clippy, fmt green (`.tmp/lead/n3fix_verify.log`).
                   Committed `6de8f9352`, merged `2c42fc82a`
-                - [~] **HELPGATE** the control for `N3gamefiles-1`: `commit.py` runs `scripts/gates/draft_help.py`
+                - [x] **HELPGATE** the control for `N3gamefiles-1`: `commit.py` runs `scripts/gates/draft_help.py`
                   (`studio`'s help test) for a commit changing a message catalog without `help.js`, and refuses
                   when it fails. Three tests, each wrong version red (`.tmp/lead/helpgate_perturb.py`), 78 tests
                   green on Windows and Linux. Committed `c08ce3c4d`. The overseer asked whether a gate for a
                   slip only a review caught needs the maintainer's yes: on `questions.html`
                   (`gate-for-a-review-catch`)
-                  - [~] **S1helpgate** its one SWE-2.1 round, with `FLASHCALL`'s, running since 2026-12-07 in
-                    `4cc-studio-temp/review_helpgate` at `c08ce3c4d` (brief `.tmp/s1helpgate.md`, log
-                    `.tmp/s1helpgate.run.log`, findings `.tmp/s1helpgate.findings.md` there); its fixes owe nothing
+                  - [x] **S1helpgate** its one SWE-2.1 round, with `FLASHCALL`'s, in
+                    `4cc-studio-temp/review_helpgate` at `c08ce3c4d`, ruled 2026-12-07
+                    (`.tmp/lead/rulings_gamefiles.md`): 6 of 7 accepted, one of reach (a): three tools keep their
+                    catalog rows in `messages.rs`, which the gate missed; it also passed a regenerated `help.js`
+                    left out of the commit and, on Linux, a run in which no test ran. Its fixes owe nothing
+                    - [x] **s1helpgatefix** its fixes, by the lead: the pattern takes `messages.rs`, a left-out
+                      `help.js` is refused, `draft_help.py` fails on Windows when no test ran (with its own
+                      test file), and `run_devin` drops a written-out call at every read. Six wrong versions red;
+                      `commit.py`'s 80 tests and `draft_help.py`'s 5 green on Windows and Linux
+                      (`.tmp/lead/s1helpgatefix_wsl.log`), `duck.py`'s 27 on Windows
   - Not here: `deep`, the mutation machinery's paid loops. Since the freeze of 2026-11-29 the machinery is Tier 3, one
     SWE-2 round per change and no paid round.
 - [ ] **HELDA1** the paid rounds owed by the branches that merge after 0.0.3's cut, whose SWE-2.1 loops have ended. Since
@@ -11335,12 +11348,13 @@ points there.
 - open 2026-12-07 — a generated mip chain is a 2x2 box average on straight alpha (`dds_convert/src/mips.rs`), so a
   texture with transparency (a number atlas, a logo DDS) may fringe at its lower levels as the resamples did. Found
   while briefing `ciDfix`. Check first whether Red's chains (texconv) differ there on real exports, then decide
-- [~] **FLASHCALL** 2026-12-07: a SWE-2 Flash sidekick's run (`ciDfix`) ended after 8 minutes on an edit call it
+- [x] **FLASHCALL** 2026-12-07: a SWE-2 Flash sidekick's run (`ciDfix`) ended after 8 minutes on an edit call it
   printed as text, its report's sections still "(pending)". `duck.py`'s `run_devin` resumes a run only when it
   ends with no final message, and that text counted as one, so the run was resumed by hand. Control: `run_devin`
   treats a final message holding a tool call written out (`{"name":"edit","args":`) as none, so the run is resumed
   for its report; two tests, each wrong version red on a copy (`.tmp/lead/flashcall_perturb.py`). Committed in
-  claude-config-share `6f872f4`; its one SWE-2.1 round rides with `S1helpgate`'s
+  claude-config-share `6f872f4`; its one SWE-2.1 round rode with `S1helpgate`'s, whose fixes (`s1helpgatefix`)
+  read every export after a resume the same way
 - open 2026-10-30, Phase 20 — a tier id's rename carries its key in the medal systems alone
   (`plans/ruleset_editor.md` RE-GUI-17), so renaming a tier that a special's `when.tiers`, a
   per-tier effect map or another tier's `counts_as` names leaves an "unknown tier id"
