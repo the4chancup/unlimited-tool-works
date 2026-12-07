@@ -60,7 +60,8 @@ One line per piece of work in flight; the items below hold the detail.
   (`sfA` to `sfG`). The one real defect it found, a placeholder player's imported names left hidden on PES 2019,
   is fixed, merged and checked in PES 2019's Edit mode, which now shows the names (`savefilefix`). All seven groups are
   ruled and every group's fixes merged with their SWE-2.1 rounds' fixes; the built Help window's look
-  (`S1sfgfix/look`) is done, and `sfG`'s second Neon round `sfG2` runs. The third part, the Compiler's output
+  (`S1sfgfix/look`) is done, and `sfG`'s second Neon round `sfG2` is ruled, ending its loop; its test fixes (`sfg2fix`) are reviewed, their tests rerun by the lead
+  before the merge. The third part, the Compiler's output
   (`compile-out`), and the fourth, the texture crates (`textures`): their rounds are ruled and their fixes merged
   with their SWE-2.1 rounds' fixes. The fifth, the model crates (`models`): its map and census are done, its six
   Neon rounds ran and all six are ruled: `moF` found a full-body model retargeted wrongly for PES 15, fixed and merged
@@ -72,11 +73,16 @@ One line per piece of work in flight; the items below hold the detail.
   since the evening `pes_model`'s fixes (`mofixb`) are merged with their SWE-2.1 round's (`S1mofixb`),
   `mofixc1` is merged with its round's (`mofixc1/r1`), and the checkpoint after the two first merges (`mcheck`)
   passed. `model_convert`'s other fixes (`mofixc2`) are merged; their SWE-2.1 round (`S1mofixc2`) found a stale
-  bone box after a retarget, whose fixes (`mofixc2r1`) run, and the checkpoint after them (`mcheck2`) runs. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
-  (`S1waitslot`) ruled and fixed. Questions went to the maintainer on
+  bone box after a retarget, whose fixes (`mofixc2r1`) are merged; their SWE-2.1 round (`S2mofixc2`) ended the subloop, its small fixes
+  (`mofixc2r2`) made, their red run and tests running before the merge, and Neon's second round over the core (`moF2`) is next; the checkpoint after `mofixc2` (`mcheck2`) passed. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
+  (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
+  its SWE-2.1 round (`S1wslmark`) is ruled and its fixes made, their Linux run going before the commit. Questions went to the maintainer on
   `sfF`'s squad file onto another team, a side event's bins and a disabled referees export.
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): PES 2018
-  imported one on 2026-12-07, its squad showing the file's renamed player. PES 2020 and 2021 are next.
+  imported one on 2026-12-07, its squad showing the file's renamed player. PES 2020's run could not import:
+  the game's own Import Team tutorial never cleared, its list holding only the tutorial's file, and a card asks
+  the maintainer whether it ever listed their own files. PES 2021's could not either: the game refused this
+  PC's newest cup save as data from another version, and a card asks the maintainer which cup save it loads.
 - The File explorer (`EXPLORER`): its first slice's draft is done; which of several CPKs holding a file the game reads
   (`dataorder`) was tried in game on PES 2021 and is in the plan; which files the game reads at startup waits
   on the maintainer.
@@ -5343,10 +5349,25 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         one restored; this PC's lane is released. PES 2020 and 2021 are next. PES 2020 under way 2026-12-07
         (`.tmp/k5d/20/`): the live save copied to `live/`, and `renamed/` made from it by `import-toml`
         (`rename701.toml`): team 701 `/3/`'s first player `PLACEHOLDER` becomes `PLACEHOLDZ`, the save's only other
-        change his edited-player flag (`save-editor diff`). Next: the renamed copy opened in the built window and
-        701's Texport exported to `t701_renamed.ted`, then a brief copied from `18/brief_k5d18.md`. It was planned as: a fresh run on the same brief, after
-        `savefilefix`'s PES 2019 check (the stop is lifted), with the lane held again (`just driver hold --lane pc`) and no cargo beside it
-        (PES 2018 is Fox). PES 2020 and 2021 follow the same way
+        change his edited-player flag (`save-editor diff`). The renamed copy was opened in the built window (the
+        release build of 2026-12-07) and 701's Texport exported to `t701_renamed.ted` (the status line "written (team
+        701 as a PES 2020 Texport)", `.tmp/k5d/shots20/05_exported.png`); the live save still matches `live/`. The
+        in-game run is briefed (`20/brief_k5d20.md`, SWE-2.1 High, findings to `20/run/`) and ran 2026-12-07 with this
+        PC's lane held and no cargo running (log `20/k5d20.run.log`): no answer. PES 2020's Import Team opens on a
+        first-use tutorial whose list holds only the game's `import_tutorial.ted`; three completions, one followed by
+        a save, never brought the WEPES files into the list (shot `082_after_tutorial3_file_list.png`, read by the
+        lead). The save was restored (`saves.py restore 20`), the copied file deleted. Waits on the maintainer: the
+        questions card "PES 2020's Import Team stuck on its tutorial". PES 2021
+        prepared the same day (`.tmp/k5d/21/`): its live save holds no cup team (a vanilla one), so the run first puts
+        `base/`, a copy of the save folder's newest cup save (`EDIT00000000.bak`), in its place by `saves.py put`;
+        `renamed/` is that copy with 701's first player `QUADS ONLY` renamed `QUADS ONLZ` (the diff's only line), and
+        its Texport `t701_renamed.ted` is exported ("team 701 as a PES 2021 Texport", `.tmp/k5d/shots21/`). Its run is
+        briefed (`21/brief_k5d21.md`, with PES 2020's tutorial: complete it once, then stop if still stuck) and
+        ran 2026-12-07 on the same hold (log `21/k5d21.run.log`, findings `21/run/findings.md`): no answer. On
+        entering Edit the game refused the put cup save, "Unable to load because data is from different version"
+        (shot `006_edit_entry.png`, read by the lead); nothing was created or imported, the live save restored.
+        Waits on the maintainer: the questions card "A PES 2021 cup save this PC's game loads". This PC's lane
+        was released after the run
       - [x] k5e PES 2015-2017 Texports in the panel (no extension; on PES 2015-2017 the dialog
         opens on All files). Landed `81daabdb` (Opus sidekick); checked in PES 2017 2026-10-30
       - [x] k5f Texport export on PES 2017, from the open save (DECISIONS "PES 2017 Texports
@@ -8816,9 +8837,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               ID instead of promising to show him, and both pages fit the pane. `sfgfix`'s own change to `docs/prototypes/help.js` was that file
             regenerated from the build by `just draft-help` (a `studio` test fails while it differs), the two
             help pages' text and no draft edit; a fix brief names the recipe, never a hand edit of the file
-        - [~] **sfG2** a second Neon round over `sfgfix`'s diff, owed by `sfG`'s reach (a): run 2026-12-07 in
+        - [x] **sfG2** a second Neon round over `sfgfix`'s diff, owed by `sfG`'s reach (a): run 2026-12-07 in
           `4cc-studio-temp/review_savefile` at `de3ae0e74` over `ae3f27bba` and `bfec7d623` (brief `.tmp/sfG2.md`,
-          findings `.tmp/sfG2.findings.md` there)
+          findings `.tmp/sfG2.findings.md` there). Ruled (`.tmp/lead/rulings_savefile.md`): 3 of 4 accepted, none of
+          reach (a), so `sfG`'s loop ends: three Save editor tests that pass on wrong code (the rename-sets-the-flag
+          import test kept the fixture's own set flag; the Appearance dropdowns and number boxes are never read
+          before a write, so a control showing another field's value passes). Rejected: a help line said to leave a
+          member with no next step, where the next step proposed would undo a full-body model's hide
+          - [~] **sfg2fix** its fixes, one slice on SWE-2 Flash owing no round (the loop's closing fixes), tests
+            only, in `crates/tools/save_editor/src/session/import_sections.rs` and
+            `src/view/tests/appearance/controls.rs`: launched 2026-12-07 in `4cc-studio-temp/sk_sfg2fix`, branch
+            `sk/sfg2fix` from `37c878d6c` (brief `.tmp/sfg2fix.md`, report `.tmp/sfg2fix.notes.md` there). Ended
+            and reviewed: the diff is the brief's, no lead fix; its red runs are in the report (the old rename test
+            passed with the whole rule removed, the edited one fails on both wrong versions; each control's
+            assertion fails on its wrong getter). Its tests are rerun by the lead after `k5d`'s in-game runs, which
+            no cargo may run beside, then it is committed and merged
       - [x] **sfF** `interchange/` `texport`, `legacy`, `aesthetics_patch` with their goldens and tests (about
         260 KB), brief `.tmp/sfF.md` in `review_savefile`. Ruled 2026-12-06: every file read; 5 of 8 accepted, none
         of reach (a), so its loop ends (four tests that pass on wrong code, a member-facing error naming 4ccEditor);
@@ -9039,13 +9072,27 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             then writes; the rest are a test blind to two finding kinds, comments naming the Blender add-on (from the
             brief's own wording), a doc and two summaries stating old behaviour, a copied test helper. So the
             subloop runs again:
-            - [~] **mofixc2r1** the fixes, one slice on SWE-2 Flash in `4cc-studio-temp/sk_mofixc2`, branch
+            - [x] **mofixc2r1** the fixes, one slice on SWE-2 Flash in `4cc-studio-temp/sk_mofixc2`, branch
               `sk/mofixc2r1` from `b785e0ac3` (brief `.tmp/mofixc2r1.md`, report `.tmp/mofixc2r1.notes.md`
-              there); launched 2026-12-07
-            - [ ] **S2mofixc2** the subloop's second SWE-2.1 round, over `mofixc2r1`
+              there). Landed first time with one lead doc fix (`Bone::local_position`: the exporter takes the
+              model-space positions, not `matrix` alone); its red runs are in the report (the box fix red both
+              ways, the hidden-material test red on the two findings it adds). Rerun by the lead: `model_convert`
+              201 and `team_compiler` 1040 and 684 tests, clippy and fmt pass (`.tmp/mofixc2r1_lead_test.log`
+              there); `just bindings` passed on the sidekick's tree, not rerun (a doc edit since). Committed
+              `ab9de9b69`, merged `c25da1c48`
+            - [x] **S2mofixc2** the subloop's second SWE-2.1 round, over `ab9de9b69`: run 2026-12-07 in
+              `4cc-studio-temp/review_mofixc1` at `c25da1c48` (brief `.tmp/s2mofixc2.md`, findings
+              `.tmp/s2mofixc2.findings.md` there). Ruled (`.tmp/lead/rulings_models.md`): 3 of 3 accepted, none
+              of reach (a), so the subloop ends: two comments stating more than the code does (`to_file`'s empty
+              bone-matrices block; every standard bone re-bound, where one within the moved tolerance keeps its
+              pose) and the hidden-material test blind to the Fox-native texture arm
+              - [~] **mofixc2r2** the loop's closing fixes, the lead's own on `sk/mofixc2r2` in
+                `4cc-studio-temp/sk_mofixc2` (owing no round): made; the test's wrong version
+                (`.tmp/lead/perturb_mofixc2r2.py`) and `model_convert`'s tests, clippy and fmt run after `k5d`'s
+                in-game runs, then commit and merge
       - [ ] **moF2** the second Neon round over `model_convert`'s core, after `S1mofixc2`'s loop
-    - [~] **mcheck2** the checkpoint after `moB2fix` and `mofixc2`: `just pipeline --remote` at `de3ae0e74`
-      (log `.tmp/pipeline_de3ae0e7.log`)
+    - [x] **mcheck2** the checkpoint after `moB2fix` and `mofixc2`: `just pipeline --remote` at `de3ae0e74`
+      (log `.tmp/pipeline_de3ae0e7.log`): passed the checkpoint and the Linux gates on the VPS, 2026-12-07
     - [x] **mcheck** the checkpoint after `pes_model`'s and `model_convert`'s first fix slices (`mofixb`,
       `mofixc1`) and `commit.py`'s scan fix: `just pipeline --remote` at `d13a285c` since the evening of
       2026-12-06 (log `.tmp/pipeline_d13a285c.log`), the first with its Linux gates on the VPS: passed the
@@ -9628,6 +9675,14 @@ points there.
   (`.tmp/wslmark_wsl.log`), that run's mark seen naming its own `wsl_tests.py` in main's tree and gone after it.
   Committed `b785e0ac3`. Owed:
   - [~] **S1wslmark** its one SWE-2.1 round (scripts: no second round), in `4cc-studio-temp/review_waitslot`
+    (findings `.tmp/lead/s1wslmark.findings.md`). Ruled (`.tmp/lead/rulings_amx.md`): 3 of 10 accepted, none of
+    reach (a): no test ran the `--in` form, a subfolder or a second linked tree against a mark, and the refusal
+    named the mark's file by a relative path. Four rejections had one gap, what each way the scripts can fail
+    leaves the person, which S1amx's ruling had named but put in no document: RUNBOOK "Review rounds" now has
+    a script's reviewer brief settle it. The lead's fixes, owing no round: the refusal names the absolute path
+    and says to run the command again (a merge too), a linked-worktree test, three wrong versions red on a copy
+    (`.tmp/lead/perturb_wslmark3.log`); `commit_test.py` (71) and `wsl_tests_test.py` pass on Windows. The Linux
+    run (`just test-wsl`) waits for `k5d`'s in-game runs, then the commit
 - [x] **SURV1207** closed 2026-12-07 with `mofixc2` (merged `de3ae0e74`): the right glove's `!` and the import's
   findings each gained a test that kills it, the bone lookup's `==` and the union `.mtl`'s `push` were already
   killed by `mofixc1/r1`'s tests, and `kept` is a `bool`. Opened as: the five mutants `mcheck`'s mutation run over `d13a285c` left alive

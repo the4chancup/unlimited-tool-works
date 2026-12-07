@@ -69,11 +69,11 @@ class CommitAll(unittest.TestCase):
         self.assertIn("design.txt", run.stdout)
         self.assertEqual(git(self.repo, "rev-parse", "HEAD"), head)
 
-    def mark_wsl_run(self, pid: int) -> None:
-        """The file a `just test-wsl` run keeps in the tree it reads, naming `pid`; ignored, as
-        the repository's `.tmp/` is."""
+    def mark_wsl_run(self, pid: int, tree: Path | None = None) -> None:
+        """The file a `just test-wsl` run keeps in the tree it reads (the fixture's own unless
+        `tree` names a linked one), naming `pid`; ignored, as the repository's `.tmp/` is."""
         (self.repo / ".git" / "info" / "exclude").write_text(".tmp/\n", encoding="utf-8")
-        marker = self.repo / RUNNING_NAME
+        marker = (tree or self.repo) / RUNNING_NAME
         marker.parent.mkdir()
         marker.write_text(f"{pid}\n", encoding="utf-8")
 
@@ -101,6 +101,29 @@ class CommitAll(unittest.TestCase):
         ended = subprocess.run([sys.executable, "-c", "import os; print(os.getpid())"],
                                capture_output=True, text=True, check=True)
         self.mark_wsl_run(int(ended.stdout))
+        run = self.commit_all()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+    def test_a_test_wsl_run_stops_commits_in_its_own_tree_only(self) -> None:
+        # A linked tree has its own HEAD: a run reading it stops `--in` it from elsewhere and a
+        # start in its subfolder, and lets a commit in the main tree through.
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        tree = Path(outside.name) / "linked"
+        git(self.repo, "worktree", "add", "-q", "-b", "linked", str(tree))
+        (tree / "sub").mkdir()
+        (tree / "notes.txt").write_text("linked\n", encoding="utf-8")
+        self.mark_wsl_run(os.getpid(), tree)
+        head = git(tree, "rev-parse", "HEAD")
+        mark = Path(git(tree, "rev-parse", "--show-toplevel").strip()) / RUNNING_NAME
+        for cwd, place in ((self.repo, ["--in", str(tree)]), (tree / "sub", [])):
+            run = subprocess.run(
+                [sys.executable, str(SCRIPT), *place, str(self.message), "-a"],
+                cwd=cwd, capture_output=True, text=True,
+            )
+            self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+            self.assertIn(f"delete {mark})", run.stdout)
+            self.assertEqual(git(tree, "rev-parse", "HEAD"), head)
         run = self.commit_all()
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
