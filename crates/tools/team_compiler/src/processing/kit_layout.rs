@@ -1,4 +1,5 @@
-//! A kit's main texture re-laid out between the two engines' kit UV layouts
+//! A UV-mapped kit texture (`kit`, `kit_mask` or `kit_srm`) re-laid out between the two
+//! engines' kit UV layouts
 //! (`spec/team_compiler/pipeline.md` "4. Per-export non-model steps", Kits, "Layout conversion"):
 //! only the two sock islands differ, so the move is a fixed table of rectangles, two bands per
 //! sock, each band resampled along u alone; every other texel stays as it was. Also a kit's
@@ -102,17 +103,17 @@ fn level_moves(drawn_for: KitLayout, width: u32, height: u32) -> Vec<Move> {
         .collect()
 }
 
-/// `decoded`, a kit's main texture drawn for the `drawn_for` layout, re-laid out for the other
-/// one. At every mip level each sock band's destination rectangle is filled with its source
-/// rectangle resampled along u, read from the level as it was before any band was written;
-/// every other texel keeps its value. A BC1 or BC3 source keeps its blocks wherever no
-/// destination rectangle reaches and has the others encoded afresh, so its conversion passes
-/// the kit's blocks through as before; any other source comes back as pixels alone, for its
-/// conversion to treat as any source without blocks: encoded whole, or kept uncompressed
-/// where the conversion keeps an uncompressed source. Size, mip count, `authored_mips` and
-/// the uncompressed record are the source's. The copy returned is the caller's to charge;
-/// the re-decode a BC1 or BC3 source's blocks need is charged to `budget` here, while it
-/// lives.
+/// `decoded`, a UV-mapped kit texture (`kit`, `kit_mask` or `kit_srm`) drawn for the
+/// `drawn_for` layout, re-laid out for the other one. At every mip level each sock band's
+/// destination rectangle is filled with its source rectangle resampled along u, read from
+/// the level as it was before any band was written; every other texel keeps its value. A
+/// BC1 or BC3 source keeps its blocks wherever no destination rectangle reaches and has the
+/// others encoded afresh, so its conversion passes the kit's blocks through as before; any
+/// other source comes back as pixels alone, for its conversion to treat as any source
+/// without blocks: encoded whole, or kept uncompressed where the conversion keeps an
+/// uncompressed source. Size, mip count, `authored_mips` and the uncompressed record are
+/// the source's. The copy returned is the caller's to charge; the re-decode a BC1 or BC3
+/// source's blocks need is charged to `budget` here, while it lives.
 ///
 /// # Errors
 ///
