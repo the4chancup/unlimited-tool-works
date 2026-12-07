@@ -145,10 +145,11 @@ class CommitAll(unittest.TestCase):
         self.assertEqual(sorted(files), ["design.txt", "notes.txt"])
 
     def commit_help(self) -> None:
-        """Passing stubs of the gates a help topic's commit runs (the pointer gate for a `.md`,
-        the drafts bundler's test for `help.js`), a help topic and the drafts' copy of the
-        help, committed."""
-        for stub in ("scripts/gates/doc_pointers.py", "scripts/drafts/bundle_drafts_test.py"):
+        """Passing stubs of the gates a help topic's commit runs (the pointer gate for the
+        `.md`, the doc-readers gate for `help.js` under `docs/`, the drafts bundler's test),
+        a help topic and the drafts' copy of the help, committed."""
+        for stub in ("scripts/gates/doc_pointers.py", "scripts/gates/doc_readers.py",
+                     "scripts/drafts/bundle_drafts_test.py"):
             (self.repo / stub).parent.mkdir(parents=True, exist_ok=True)
             (self.repo / stub).write_text("", encoding="utf-8")
         self.topic = self.repo / "crates" / "tools" / "x" / "help" / "01_window.md"
@@ -191,16 +192,17 @@ class CommitAll(unittest.TestCase):
 
     def machinery(self) -> None:
         """The machinery the scripted pages' commits need, uncommitted: the roadmap
-        and inbox builds, passing stubs of the pointer and comment gates (a commit of
-        a file they read runs them), and the four card pages."""
+        and inbox builds, passing stubs of the pointer, comment and doc-readers gates
+        (a commit of a docs file or one the gates read runs them), and the four card
+        pages."""
         (self.repo / "scripts" / "gates").mkdir(parents=True)
         (self.repo / "scripts" / "pages").mkdir(parents=True)
         shutil.copy(ROADMAP, self.repo / "scripts" / "pages" / "roadmap.py")
         shutil.copy(ROADMAP.with_name("roadmap_layout.js"),
                     self.repo / "scripts" / "pages" / "roadmap_layout.js")
         shutil.copy(INBOX, self.repo / "scripts" / "pages" / "inbox.py")
-        # The two doc gates run on these files too: stubs that pass.
-        for gate in ("doc_pointers.py", "comment_refs.py"):
+        # The doc gates run on these files too: stubs that pass.
+        for gate in ("doc_pointers.py", "comment_refs.py", "doc_readers.py"):
             (self.repo / "scripts" / "gates" / gate).write_text("", encoding="utf-8")
         maintainer = self.repo / "docs" / "maintainer"
         maintainer.mkdir(parents=True)
@@ -1008,6 +1010,12 @@ class CommitAll(unittest.TestCase):
         git(self.repo, "add", "-A")
         return self.commit_all(), head
 
+    def recording_gate(self, record: Path) -> str:
+        """A doc-readers stub that writes the paths it is handed, one per line, to `record`
+        (outside the repo, so the commit's `-a` does not refuse it as untracked)."""
+        return ("import sys\nfrom pathlib import Path\n"
+                f"Path({str(record)!r}).write_text('\\n'.join(sys.argv[1:]))\n")
+
     def assert_docs_readers_run(self, path: str) -> None:
         """A commit of `path` hands it to the doc-readers gate, whose failure refuses it: the
         stub fails only when handed exactly that path."""
@@ -1021,9 +1029,34 @@ class CommitAll(unittest.TestCase):
     def test_a_file_in_a_docs_folder_a_crate_s_tests_read_runs_them(self) -> None:
         self.assert_docs_readers_run("docs/prototypes/assets/logos/new.png")
 
-    def test_a_docs_file_no_crate_s_tests_read_skips_them(self) -> None:
-        run, _ = self.commit_docs("docs/spec/other.md", "raise SystemExit(1)\n")
+    def test_a_docs_path_no_table_names_still_reaches_the_gate(self) -> None:
+        """The target tree's `doc_readers.py` decides which docs paths are read: a path its
+        table does not name is handed over all the same, and its passing lets the commit
+        through (the gate itself then runs no test for it)."""
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        record = Path(outside.name) / "args.txt"
+        run, _ = self.commit_docs("docs/spec/other.md", self.recording_gate(record))
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertTrue(record.is_file(), "the gate never ran")
+        self.assertEqual(record.read_text(encoding="utf-8").splitlines(),
+                         ["docs/spec/other.md"])
+
+    def test_a_renamed_read_file_reaches_the_gate_under_its_old_path(self) -> None:
+        """Rename detection would list only the new path; the gate's list keeps the old
+        one too, which a reader may still open."""
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        record = Path(outside.name) / "args.txt"
+        run, _ = self.commit_docs("docs/spec/kit_config_editor.md",
+                                  self.recording_gate(record))
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        git(self.repo, "mv", "docs/spec/kit_config_editor.md",
+            "docs/spec/kit_config_editor_renamed.md")
+        run = self.commit_all()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("docs/spec/kit_config_editor.md",
+                      record.read_text(encoding="utf-8").splitlines())
 
     def test_a_commit_saying_nothing_personal_warns_nothing(self) -> None:
         run = self.commit_all()
