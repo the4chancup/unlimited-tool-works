@@ -153,7 +153,9 @@ to moving, flattening, or removing files describe that draft, not destructive ed
 
    On a Fox export, model folders used by exactly **one** player are merged into that player's
    folder (a boots folder used only by player 15 becomes `boots.fmdl` + textures inside
-   `15 - Name/`). A file path the two folders share is kept once when the bytes match. With
+   `15 - Name/`). A file path the two folders share is kept once when the bytes match, paths
+   compared as the upgrade writes them, so a kit texture's two spellings are one path
+   (`u0XXXp1.dds` in the face folder, `u0792p1.dds` in the boots folder). With
    different bytes the model folder is not merged but kept shared with a link, as in step 4, and
    reported (I, `merge_kept_shared`, the first clashing path in its context), since one path
    cannot hold both.
@@ -192,7 +194,8 @@ to moving, flattening, or removing files describe that draft, not destructive ed
    1. **By name.** An unworn folder of the ID's kind whose name part, folded to lowercase
       letters and digits, equals one of the player's names folded the same way (his face
       folder's whole name, its name part, or his save name) pairs with it, when exactly one
-      such folder does; two or more pair nothing. `wearer_by_name` (W).
+      such folder does; two or more pair nothing, and a folder that the wearers of two missing
+      IDs both name pairs with neither. `wearer_by_name` (W).
    2. **Not worn.** A missing ID that is the number of a folder of the other kind (gloves
       2780 beside `k2780`) is a player wearing no custom item of the kind, the common case:
       he gets the hide ID, and `custom_model_not_worn` (I, `custom_model_hidden`'s context)
@@ -1179,7 +1182,9 @@ to moving, flattening, or removing files describe that draft, not destructive ed
     holds `Face/face/`). That one is reported as unmigrated content and the referee folder left
     as it was.
 
-    A file name present in two locations with identical bytes is deduplicated. With different
+    A file name present in two locations with identical bytes is deduplicated, names compared as
+    the folder will hold them, so a kit texture's two spellings are one name (`u0XXXp1.dds`
+    beside `u0999p1.dds`). With different
     bytes it is reported as unmigrated content (step 10) and the folder is left as it was, for
     the author to resolve. So is one stem two files share with different extensions
     (`texture_stem_conflict` once folded) when the two come from different locations, the

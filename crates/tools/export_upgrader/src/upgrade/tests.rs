@@ -24,6 +24,42 @@ fn unmigrated_findings(
         .collect()
 }
 
+#[cfg(windows)]
+#[test]
+fn a_publish_whose_rename_fails_reports_no_verdict_line() {
+    // A file inside the staging folder held open without delete sharing
+    // keeps the rename failing through its retries: the run aborts, and no
+    // line says the export is written.
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_SHARE_READ: u32 = 1;
+    let root = scratch("publish_held");
+    fs::create_dir_all(root.join("staging")).unwrap();
+    fs::write(root.join("staging/held.txt"), b"held").unwrap();
+    let held = fs::File::options()
+        .read(true)
+        .share_mode(FILE_SHARE_READ)
+        .open(root.join("staging/held.txt"))
+        .unwrap();
+    let (ctx, events_rx) = test_ctx();
+    let mut events = RunEvents::new(&ctx, FIRST_RUN);
+
+    let error = publish(&mut events, &root.join("staging"), &root.join("output"))
+        .expect_err("the held file keeps the rename failing");
+    drop(held);
+
+    assert_eq!(error.exit_code, ABORTED, "{error}");
+    let codes: Vec<String> = events_rx
+        .try_iter()
+        .filter_map(|envelope| match envelope.event {
+            PipelineEvent::Message(message) => Some(message.code.code.to_string()),
+            _ => None,
+        })
+        .collect();
+    assert!(codes.is_empty(), "{codes:?}");
+    assert!(root.join("staging/held.txt").exists());
+    assert!(!root.join("output").exists());
+}
+
 /// Asserts `events_rx` holds exactly one `Message`, `export_extract_failed`
 /// scoped to the output export: the failure an output listing that cannot be
 /// read or parsed is reported with.
@@ -273,6 +309,9 @@ fn a_second_note_and_an_unclaimed_file_get_their_reasons() {
     fs::write(root.join("co Spring/co Note.txt"), b"Team: /co/\r\n").unwrap();
     fs::write(root.join("co Spring/team note.txt"), b"Team: /co/\r\n").unwrap();
     fs::write(root.join("co Spring/Players/05 - A/face.fmdl"), b"face").unwrap();
+    // A `note`-named file below a folder is no second Note: the reason is
+    // `unclaimed`, as for any file no step claimed.
+    fs::write(root.join("co Spring/Players/05 - A/notes.txt"), b"notes").unwrap();
     let (ctx, events_rx) = test_ctx();
     let args = UpgradeArgs {
         exports: vec![root.join("co Spring")],
@@ -291,6 +330,10 @@ fn a_second_note_and_an_unclaimed_file_get_their_reasons() {
         [
             (
                 "Players/05 - A/face.fmdl".to_owned(),
+                vec![("reason".to_owned(), "unclaimed".to_owned())]
+            ),
+            (
+                "Players/05 - A/notes.txt".to_owned(),
                 vec![("reason".to_owned(), "unclaimed".to_owned())]
             ),
             (

@@ -45,7 +45,7 @@ pub(crate) enum Code {
     /// from `UnmigratedReason`'s closed set, then `other`, the other
     /// candidate's input path, where two candidates claim one place.
     UnmigratedContent,
-    /// The last line: nothing above Info, nothing dropped but a leftover.
+    /// The last line: no Error finding, nothing dropped but a leftover.
     MigrationClean,
     /// The last line otherwise; nothing is written ("Verification").
     MigrationNotClean,
@@ -280,8 +280,8 @@ pub(crate) enum UnmigratedReason {
     /// slot, or a second `*portrait.dds` inside one face folder (`other`
     /// the other candidate's input path).
     PortraitTaken,
-    /// An item folder's name is no `k`/`g` + four digits (`K0430`,
-    /// `k430`): the whole folder is refused.
+    /// An item folder's name is no `k` + four digits nor `g` + four or
+    /// three (`K0430`, `k430`): the whole folder is refused.
     IdInvalid,
     /// A second boots or gloves folder carries one ID (`other` the first
     /// folder's input path).
@@ -1115,6 +1115,13 @@ mod tests {
                 .filter(|(known, ..)| *known == code.as_str())
                 .count();
             assert_eq!(rows, 1, "{}", code.as_str());
+        }
+        // The other direction: no row names a code nothing emits.
+        for (code, ..) in CATALOG {
+            assert!(
+                Code::ALL.iter().any(|known| known.as_str() == *code) || ISSUE_CODES.contains(code),
+                "catalog row {code} is no code"
+            );
         }
         for (index, (code, ..)) in CATALOG.iter().enumerate() {
             assert!(

@@ -29,7 +29,7 @@ use studio_core::{Disposition, Message, Scope};
 use crate::carried::under;
 use crate::face_xml::named_paths;
 use crate::messages::{INPUT, UnmigratedReason, unmigrated};
-use crate::players::{PlayerFolders, is_stray, path_scope};
+use crate::players::{PlayerFolders, is_stray, path_scope, written_folded};
 use crate::source::{OLD_FOLDERS, SourceFailure};
 
 /// The old referee layout's subfolder names, folded: the compiler refuses a
@@ -239,7 +239,9 @@ fn flatten(
     let mut unnamed_models = Vec::new();
     let mut groups: BTreeMap<String, Vec<&Placed>> = BTreeMap::new();
     for file in &placed {
-        let folded = vtree::fold_name(file.target);
+        // The path as the output writes it, folded: two spellings of one
+        // kit texture are the one file they become.
+        let folded = written_folded(file.target);
         if !file.target.contains('/')
             && classify(file.target) == FileKind::Marker(Marker::OldIngameFace)
         {
@@ -616,6 +618,43 @@ mod tests {
         assert!(plan.markers.is_empty(), "the marker is not normalized");
         assert_eq!(plan.untouched, pairs(&files.map(|file| (file, file))));
         assert_eq!(plan.consumed.len(), 4);
+    }
+
+    #[test]
+    fn two_spellings_of_one_kit_texture_are_one_name_as_written() {
+        // `u0XXXp1.dds` and `u0999p1.dds` both write `kit1.dds` under
+        // `Players/a/`: the flatten compares the path as written, so equal
+        // bytes keep the first's one copy and differing bytes leave the
+        // folder as it was — never a `path_taken` at the output.
+        let files = ["Players/a/common/u0999p1.dds", "Players/a/face/u0XXXp1.dds"];
+        let equal = plan(
+            &files,
+            &[
+                ("Players/a/common/u0999p1.dds", b"same"),
+                ("Players/a/face/u0XXXp1.dds", b"same"),
+            ],
+        );
+        assert_eq!(
+            equal.copies,
+            pairs(&[("Players/a/common/u0999p1.dds", "Players/a/u0999p1.dds")])
+        );
+        assert!(equal.findings.is_empty());
+        let differing = plan(
+            &files,
+            &[
+                ("Players/a/common/u0999p1.dds", b"mine"),
+                ("Players/a/face/u0XXXp1.dds", b"theirs"),
+            ],
+        );
+        assert_eq!(
+            findings(&differing),
+            [
+                "file Players/a/common/u0999p1.dds Keep (reason=name_taken, other=Players/a/face/u0XXXp1.dds)",
+                "file Players/a/face/u0XXXp1.dds Keep (reason=name_taken, other=Players/a/common/u0999p1.dds)",
+            ]
+        );
+        assert!(differing.copies.is_empty());
+        assert_eq!(differing.untouched, pairs(&files.map(|file| (file, file))));
     }
 
     #[test]
