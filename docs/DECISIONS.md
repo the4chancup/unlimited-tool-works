@@ -21586,3 +21586,12 @@ false: a flag set to false marks nothing as edited, so leaving it out loses noth
 notes that matter. The 718 sample's team strip flag is false too.
 Plan: `plans/save_editor.md`, the team file interchange bullet (the warning list's paragraphs); worklog
 `IXNOTES`.
+
+## 2026-12-07 — save_editor — the import notes' line in the normal text colour, and egui's indent line kept (maintainer)
+Decision: the team file panel's `Import notes (…)` line and its `Who gets which record` heading take the normal
+text colour, as the 2026-11-17 entry says and the build draws them; the draft, which drew both in the strong
+colour, follows. The thin vertical line egui draws down the left of an indented group (the import notes' groups,
+and every collapsible group in the app) stays, though the drafts never draw it.
+Why: the built window's look at the import notes, beside the draft, found these two differences; the maintainer
+chose the build's look for both.
+Plan: `plans/save_editor.md`, "Interchange formats in the UI"; worklog `IXNOTES` (`look`).

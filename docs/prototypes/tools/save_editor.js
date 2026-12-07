@@ -748,6 +748,8 @@ table.grid.stats-grid td { padding: 3px 6px; }
 .panel #cmp-rows .drow.head { color: #6e6e6e; margin-bottom: 2px; }
 .panel #cmp-rows .drow.head:hover { box-shadow: none; }
 .panel .grp { color: var(--strong); margin: 6px 0 2px; }
+/* The team file panel's headings take the normal text colour (DECISIONS 2026-11-17). */
+.panel .grp.normal { color: var(--text); }
 /* The view fills its pane (egui's side panel beside the central one): the
    list and its quick actions take the whole height, the detail scrolls on
    its own, and Live AATF's panel (the log panel widget's frame, the host's)
@@ -9926,7 +9928,7 @@ function interchangePanel() {
             h("span", { class: "mono weak" }, String(dst.number)), " ",
             ...nameSpans(dst.name))
             : h("span", { class: "warn" }, "(empty slot)"))));
-    c.append(h("div", { class: "grp" }, "Who gets which record"), list);
+    c.append(h("div", { class: "grp normal" }, "Who gets which record"), list);
   }
   const refusal = ixRefusal(d);
   // A .4ccs with more records than the roster is refused whatever the
@@ -9981,7 +9983,7 @@ function interchangePanel() {
               l.detail ? h("span", { class: "ixdetail" }, l.detail) : null);
           }));
         })))));
-      c.append(h("div", { class: "grp" },
+      c.append(h("div", { class: "grp normal" },
         "Import notes (PES 20" + d.version + " file onto a PES 20" + version() + " save)"), grp);
     }
   }
