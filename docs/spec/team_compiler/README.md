@@ -1474,6 +1474,11 @@ TC-MOD-108 GIVEN slot 05 linking the shared face folder Faces/Round, whose face.
                 slot 05's hair model alone; the face CPK's copy of slot 05's hair differs
                 from the source, the shared face's hair is packed byte-identical, and the
                 written face.xml lists face_high.model and the face_neck dummy alone
+TC-MOD-109 GIVEN slot 05 holding two parts of its fcl_hair model, m.fmdl and z/a.fmdl, whose
+           meshes use different materials
+           WHEN the export is compiled for PES 21
+           THEN the merged fcl_hair.fmdl's meshes come in file-name order, a.fmdl's first,
+                not in path order
 ```
 
 **Textures**

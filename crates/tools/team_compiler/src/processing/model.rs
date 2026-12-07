@@ -499,8 +499,9 @@ pub(super) fn package(
                     &installed_holds,
                 ) {
                     TextureSupply::Supplied => {}
-                    // A bare stem the `.mtl` check reports already.
-                    TextureSupply::Missing if converted && is_bare(&path.directory) => {}
+                    // A converted `.model`'s missing texture is the `.mtl` check's to
+                    // report, bare stem or path below its folder.
+                    TextureSupply::Missing if converted => {}
                     // Once per texture: two entries of the table may name one path.
                     TextureSupply::Missing | TextureSupply::Unknown => {
                         let finding = (Code::FmdlTextureNotFound, context());
@@ -1139,9 +1140,10 @@ mod tests {
             file_name: file_name.to_owned(),
             directory: COMMON_714.to_owned(),
         };
-        let installed = InstalledPaths::Known(WalkedCpks::from(HashSet::from([vtree::fold_name(
-            &paths::common_texture(Engine::Fox, 714, "pants_kit1"),
-        )])));
+        let installed = InstalledPaths::Known(WalkedCpks::from(HashSet::from([
+            vtree::fold_name(&paths::common_texture(Engine::Fox, 714, "pants_kit1")),
+            vtree::fold_name(&paths::common_texture(Engine::Fox, 714, "hair")),
+        ])));
         let lookup = installed_lookup(&installed, 714);
         let none = TextureFolders::default();
         let no_verdict = BTreeMap::new();
@@ -1152,6 +1154,8 @@ mod tests {
         assert_eq!(supplied("pants_kit1.dds"), TextureSupply::Supplied);
         assert_eq!(supplied("socks_kitN.dds"), TextureSupply::Missing);
         assert_eq!(supplied("pants_kit2.dds"), TextureSupply::Missing);
+        // The installed stem is lowercase; the model's `Hair.dds` still finds it.
+        assert_eq!(supplied("Hair.dds"), TextureSupply::Supplied);
         // Another team's Common output holds nothing of team 714's.
         let other_team = installed_lookup(&installed, 702);
         assert_eq!(

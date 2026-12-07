@@ -1357,41 +1357,48 @@ const KIT_TEXTURE_DIRECTORY: &str = "/Assets/pes16/model/character/uniform/textu
 // TC-MOD-91
 #[test]
 fn a_texture_path_into_the_game_s_kit_folder_is_kept_with_a_warning() {
-    let sandbox = Sandbox::new("tex_kit_path");
-    let export = "exports/co Midcup Kit Path";
-    let player = format!("{export}/Players/05 - A");
-    // The tracer's hair naming `u0714p1.dds` in the game's kit texture folder.
-    sandbox.write(
-        &format!("{player}/face_high.fmdl"),
-        &tracer_model_pointing(
-            "fcl_hair.fmdl",
-            &[("shirt.dds", "u0714p1.dds")],
-            KIT_TEXTURE_DIRECTORY,
+    for (sandbox_name, directory) in [
+        ("tex_kit_path", KIT_TEXTURE_DIRECTORY),
+        (
+            "tex_kit_path_caps",
+            "/ASSETS/PES16/MODEL/CHARACTER/UNIFORM/TEXTURE/",
         ),
-    );
-    sandbox.complete(export);
+    ] {
+        let sandbox = Sandbox::new(sandbox_name);
+        let export = "exports/co Midcup Kit Path";
+        let player = format!("{export}/Players/05 - A");
+        // The tracer's hair naming `u0714p1.dds` in the game's kit texture folder.
+        sandbox.write(
+            &format!("{player}/face_high.fmdl"),
+            &tracer_model_pointing("fcl_hair.fmdl", &[("shirt.dds", "u0714p1.dds")], directory),
+        );
+        sandbox.complete(export);
 
-    let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
+        let run = sandbox.run(&pes21_settings(&sandbox), &["compile", "--no-deploy"]);
 
-    let lines = run.messages();
-    assert_eq!(
-        findings_of(&lines, "co Midcup Kit Path"),
-        [
-            "Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=face_high.fmdl, count=1662)",
-            "Info export_identified [Keep] (team=/co/, id=714)",
-            "Info team_colors_missing [Keep] ()",
-            "Warning fmdl_texture_kit_path [Keep] at Players/05 - A (model=face_high.fmdl, texture=/Assets/pes16/model/character/uniform/texture/u0714p1.dds)",
-        ],
-        "{lines:#?}"
-    );
-    assert_eq!(run.exit_code(), 0);
-    let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
-    let model = face_package(&entries);
-    // The tracer's hair names the texture in two entries; neither is repointed.
-    assert_eq!(
-        texture_directories(model.get("face_high.fmdl").unwrap(), "u0714p1.dds"),
-        vec![KIT_TEXTURE_DIRECTORY.to_owned(); 2]
-    );
+        let lines = run.messages();
+        let warning = format!(
+            "Warning fmdl_texture_kit_path [Keep] at Players/05 - A (model=face_high.fmdl, texture={directory}u0714p1.dds)"
+        );
+        assert_eq!(
+            findings_of(&lines, "co Midcup Kit Path"),
+            [
+                "Info fmdl_weights_not_normalized [Keep] at Players/05 - A (file=face_high.fmdl, count=1662)",
+                "Info export_identified [Keep] (team=/co/, id=714)",
+                "Info team_colors_missing [Keep] ()",
+                warning.as_str(),
+            ],
+            "{directory}: {lines:#?}"
+        );
+        assert_eq!(run.exit_code(), 0);
+        let entries = cpk_entries(&sandbox.root.join("output/4cc_99_test.cpk"));
+        let model = face_package(&entries);
+        // The tracer's hair names the texture in two entries; neither is repointed.
+        assert_eq!(
+            texture_directories(model.get("face_high.fmdl").unwrap(), "u0714p1.dds"),
+            vec![directory.to_owned(); 2]
+        );
+    }
 }
 
 /// The `team_folder` Common texture directory, which a compile makes the team's.
