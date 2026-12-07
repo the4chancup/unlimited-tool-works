@@ -11680,6 +11680,30 @@ points there.
     or colon shapes most rulings use, so two real rounds passed unweighed or half-weighed (S1helpgate, moF2, whose
     one-part weighings were completed). The lead's fix, one parser behind every check, 29 tests, each of eight
     wrong versions red on a copy: claude-config-share `86e2bf3`; it owes no round
+- [ ] **VPSHOLDLEFT** 2026-12-07: the VPS lane's hold (`~/studio-driver/hold-vps`) stood from 10:42 CET to
+  22:00, naming process 4704, which no longer ran on this PC: a `remote_gates.py` run (the only writer of a
+  PID there) ended without deleting it. So the checkpoint run on `980e37fd` (`mcheck4`), whose Windows gates
+  passed at 12:11, waited ten hours on its two diff jobs, sent to the held lane, with its Linux gates still to
+  come; found when the maintainer asked how long the Linux gates had waited. Released by hand
+  (`just driver release --lane vps`). Cause not found yet: no command of the lead's session near 10:42 ran the
+  remote gates, and no sidekick log names them. Nothing reported it: `driver status` printed "held", and no
+  probe compares a hold's process with the running ones. The maintainer's yes (2026-12-07, "Do it"): `driver
+  status` names a VPS hold whose process no longer runs on this PC (`remote_gates.take_hold`'s test,
+  `psutil.pid_exists`), with the release command, and a watcher probe prints only that line, so a stale hold
+  wakes the lead. Made by the lead with `GATESFIRST` (scripts: one SWE-2 round, held with the wind-down's)
+- [ ] **GATESFIRST** 2026-12-07, the maintainer: "make sure that gates have priority over any queued shards,
+  since that was a crucial aspect of the driver design". The driver claims queued jobs before the rolling one
+  (`driver.claim`), and `remote_gates.py` holds the VPS lane and waits only for the running shard; but
+  `scripts/gates/pipeline.py --remote` starts `just gates-remote` only after `just checkpoint` returns, its
+  mutation wait included, so the Linux gates queue behind every shard of the checkpoint's own diff jobs (and
+  stood ten hours behind the stale hold of `VPSHOLDLEFT`). Fix: with `--remote`, `just gates-remote` starts
+  beside the checkpoint, at the run's start (two processes; the run fails when either does, and waits for
+  both), so its hold keeps the lane's queued shards waiting until the gates end. Its output goes to the
+  pipeline's log with a prefix or a log of its own (decide on reading `remote_gates.py`'s output); the
+  `WAITING` marker's rule (the run stops counting as a cargo job once nothing builds on this PC) kept;
+  docstrings of `pipeline.py`, RUNBOOK "The checkpoint runs beside the work" and CONTRIBUTING's lines on the
+  pipeline brought to it (search them). Tests in `scripts/gates/pipeline_test.py` (if any; else beside it),
+  each wrong version seen red; `just test-wsl` on the changed tests. One SWE-2 round, held
 - [x] built (2026-12-07, the maintainer's yes, "Let's give it a try": claude-config-share `24a545e`, not pushed)
   — **WEIGHFIRST** 2026-12-07, the overseer's note (firing 60): `S1n1cic1fix` was written and reported as 7
   accepted, 1 rejected before any acceptance was weighed; `WEIGHGATE`'s hook then fired at the turn's end, one
