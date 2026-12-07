@@ -21493,3 +21493,32 @@ working folder holds it. A plain `just pipeline` keeps its slot to the end: its 
 Why: each of the evening's two checkpoints waited about an hour on its mutation jobs, holding a slot while it
 built nothing, and sidekick slices and test runs queued behind it.
 Plan: `RUNBOOK.md` "Agents and harness", the paragraph "At most three cargo builds at once".
+
+## 2026-12-07 — kit_config — Name Y is written as read, up to its field's 63, on every version
+Decision (the lead, on Neon's round over `kit_config`): `name.y`'s limit is its 6-bit field, 0-63, on every
+version. The encoder no longer clamps it to 39 (PES 21) or 33 (PES 15-20), and `kit_value_out_of_range` meets it
+only past 63.
+Why: 39 and 16 were the old editor's combo ranges, which the spec's own note says are not the format's. The kit
+configs on the maintainer's PC (`just kit-config-census`) carry 40-63 in game installs (52) and members' exports
+(56, 62), and thousands carry 34-37, which a PES 15-20 compile clamped to 33. Red copied these bytes as they were,
+so the game drew those kits with the name where the member put it; the clamp moved it and warned, a difference
+from Red no census showed right.
+Plan: `kit_config_editor.md` "The format" (the Name Y row, "Version differences"), "TOML form" (the `y` comment,
+the out-of-range paragraph); `team_compiler/messages.md` `kit_config_version_clamped`.
+
+## 2026-12-07 — kit_config — `config.toml` refuses a key it does not define
+Decision (the lead, on Neon's round over `kit_config`): `from_toml` refuses a key or table `config.toml` does not
+define, naming its dotted key, so the Compiler reports `kit_config_invalid` and drops the kit.
+Why: a misspelled key (`colar`, `[shirts]`) compiled the template's value with no word, against "the compiler
+stays strict" (`AGENTS.md`); `settings.toml` already refuses an unknown key (`settings_toml_invalid`). A silent
+template value is a kit that looks wrong in game with nothing to say why.
+Plan: `kit_config_editor.md` "TOML form", the "Strict keys" bullet; `team_compiler/messages.md`
+`kit_config_invalid`.
+
+## 2026-12-07 — kit_config — a zero winter collar is not flagged; `kit_collar_zero` stays unreported
+Decision (the lead, on Neon's round over `kit_config`): `validate`'s `kit_collar_zero` is a zero collar only. The
+Compiler goes on not reporting it, which closes the wait of 2026-10-10 for a census of zero collars.
+Why: the census found 34 distinct configs with a zero winter collar, nine in the games' own files, and none with a
+zero collar. A finding on a value the games ship breaks "validation flags only what is known to be wrong"; a zero
+collar meets only a value typed by hand, where reporting it would add a row for no real export.
+Plan: `kit_config_editor.md` "The format", the validation list; `team_compiler/pipeline.md` "Kit configs".

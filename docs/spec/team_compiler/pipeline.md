@@ -1121,8 +1121,9 @@ not a serial scheduling requirement.
   value) are not reported by the compiler. In game a shirt model outside the set is a model the
   game has (150 is a sleeveless shirt on both engines) and a raw sleeve value draws the
   long-sleeve variant without sleeves, so neither tells a mistake from a choice; they are the
-  Kit config editor's. Its `kit_collar_zero` waits for a census of real configs (worklog
-  "Issues").
+  Kit config editor's. So is its `kit_collar_zero`: the census of the kit configs on the
+  maintainer's PC (`just kit-config-census`) found no config with a zero collar, so the finding
+  meets only a value typed by hand.
 - **Logo**: the game's three PNGs are *produced*, not passed through: the main `logo*` file is
   decoded (`image`, via `dds_convert`'s decoders), made square per its fit tag (`crop` /
   `stretch` / `fit`, default `fit`), resampled with Lanczos3 to 512² and 256², and encoded as

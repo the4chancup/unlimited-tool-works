@@ -1883,10 +1883,10 @@ TC-KIT-15  GIVEN fpc_on in slot 05's folder, p1/config.toml without the FPC valu
 TC-KIT-16  GIVEN no fpc_on anywhere and p1/config.toml carrying the FPC values
            WHEN the export is compiled
            THEN the config is emitted unchanged and no kit_config_fpc_adjusted is reported
-TC-KIT-17  GIVEN p1/config.toml whose name.y is 36
+TC-KIT-17  GIVEN p1/config.toml whose name.y is 56, and p2/config.toml whose name.y is 70
            WHEN the export is checked, then compiled, for PES 18
-           THEN kit_config_version_clamped is reported both times with the maximum 33, and the
-                emitted config holds 33
+           THEN p1's emitted config holds 56 with no finding, and kit_config_version_clamped
+                is reported for p2 both times with the maximum 63, its emitted config holding 63
 TC-KIT-18  GIVEN p1/ holding a 1024x1024 BC1 kit.dds drawn for the pre-Fox layout and the marker
            pre-fox
            WHEN the export is compiled for PES 21
@@ -2379,9 +2379,8 @@ TC-BIN-24  GIVEN an installed CPK holding team 714's loose p1 kit config without
            (shirt model 144) and with Name Y 40, and a Midcup /co/ export with fpc_on and
            only p2/
            WHEN it is compiled for PES 17
-           THEN the CPK holds p1's config re-emitted with the FPC values and Name Y 33,
-                and kit_config_version_clamped is reported on the export naming slot p1,
-                the field, 40 and 33
+           THEN the CPK holds p1's config re-emitted with the FPC values and Name Y 40 as read,
+                and no kit_config_version_clamped is reported
 ```
 
 **Planning**

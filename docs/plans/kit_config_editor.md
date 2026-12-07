@@ -50,7 +50,9 @@ or cancel.
 What each mode writes:
 
 - Export mode writes each changed kit's `config.toml` (and `colors.txt` and its marker)
-  through `toml_edit`.
+  through `toml_edit`. `kit_config::update_toml` writes a section the file lacks as an inline
+  table today (`colors = { ... }`); the first slice makes it a `[section]` table, as `to_toml`
+  writes it.
 - The loose-file mode writes its file, and the container mode the container, through a
   temporary file renamed over it, so a failed write leaves the old file whole and reports an
   error naming it. The loose-file mode also has Save as, after which Save writes the new path.
