@@ -33,7 +33,7 @@ One line per piece of work in flight; the items below hold the detail.
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
   round (`S1ixnotes`) runs; the built window's `look` matches the draft, its two differences ruled. The same pass over the Save editor's other dialogs, windows and side panels
   (`SEDIALOGS`) is done but for its draft's review round; the maintainer accepted all ten proposals (P66 to P75),
-  which `SERULED` applies to the draft, then builds.
+  which `SERULED` applies to the draft, then builds, with the Ability stats column's one width (`STATWIDTH`).
 
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
   is under way; the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
@@ -2071,6 +2071,18 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       (the undo history's records diffed field by field onto the file read again); it may be split off. A
       draft gap seen on the way: the draft's Save as asks nothing while the game runs, though the plan says it
       asks; the draft is brought to the plan before the brief
+24. [~] **STATWIDTH** The Ability stats column keeps one width on every PES version (the maintainer's ask,
+    2026-12-07: PES 2019's "Unwavering Balance" made it wider than on other versions): its labels' column is as
+    wide as the widest name any version gives a stat, measured once over `stat_name`'s names for every version
+    (`plans/save_editor.md`, the Ability stats item; DECISIONS 2026-12-07)
+    - [x] **draft** 2026-12-07: `abilityPanel`'s `tr.sizer` rows; measured by `.tmp/lead/ability_width.py` at
+      205 points on both samples, where the committed draft gave 191 on PES 2017 and 205 on PES 2021. In the
+      drafts' font the widest name is PES 2020's Defensive Awareness (119.1), then Offensive Awareness (116.7)
+      and Unwavering Balance (114.3). The maintainer saw 2019's widen the built column on a build of
+      `1d424454`, which predates `7618a558d` (PES 2018 and 2020 saves' stats named as the game does) and so
+      shows PES 2017's names on a PES 2020 save; on main's build (`.tmp/lead/abw/w19_w20.png`) PES 2020's
+      column is about 5 points wider than 2019's, as in the draft
+    - [ ] **build** with `SERULED`'s slice
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.

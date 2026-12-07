@@ -21626,3 +21626,11 @@ Plan: `plans/save_editor.md` ("Writing a save while its game runs", the Database
 formation picture dialog, the kit slots button, Copy/swap stats, the Comparator, the team file interchange
 bullet and their scenarios); `plans/core/gui.md` "Other UI components", the Window widths row; worklog
 `SERULED`.
+
+## 2026-12-07 — save_editor — the Ability stats column one width on every version (maintainer)
+Decision: the Ability stats labels' column is as wide as the widest name any PES version gives a stat, measured
+once over every version's names, so the column, and General info beside it, keep one width whichever save is
+open.
+Why: the maintainer saw PES 2019's "Unwavering Balance" make the column wider than on other versions; a
+width that follows the open save is the width change the Window widths rule rules out.
+Plan: `plans/save_editor.md`, the Ability stats item; worklog `STATWIDTH`.
