@@ -2666,7 +2666,7 @@ class WindowsOnly(unittest.TestCase):
             "its `#[cfg(windows)]` blocks feed `resolve_song` the drive-letter "
             "refusal the `C:` literals reach on Linux; the absolute spelling "
             "changes nothing a mutant can take",
-        ("crates/studio/src/main.rs", "the_draft_help_file_is_the_builds_help"):
+        ("crates/studio/src/tests.rs", "the_draft_help_file_is_the_builds_help"):
             "compares the committed draft with `draft_script`'s output, which "
             "`the_draft_script_*` tests cover on Linux; only its Windows arm "
             "differs, the `exe_name!` literal, which has no mutant",
