@@ -650,10 +650,10 @@ mod tests {
     }
 
     #[test]
-    fn a_name_y_above_the_encode_max_differs_on_round_trip() {
-        // `name.y` decodes six bits (0-63) but Pes21's encode clamps at 39, the
-        // version's maximum, so a config carrying 40 or more differs; every
-        // other bit of the 120 bytes is read or kept.
+    fn a_name_y_of_63_round_trips_and_still_counts_over_33() {
+        // `name.y` decodes and encodes its six bits whole (0-63) on every
+        // version, so a config carrying 63 round-trips; the `name_y_over_33`
+        // variant still counts it, the values the old editor could not write.
         let mut bytes = [0u8; 120];
         bytes.copy_from_slice(TEMPLATE_BYTES);
         bytes[0x1C] = (bytes[0x1C] & 0x07) | 0xF8; // name.y low 5 bits = 31
@@ -662,7 +662,7 @@ mod tests {
         assert_eq!(config.name.y, 63);
         assert_eq!(
             first_difference(&config.encode(PesVersion::Pes21), &bytes),
-            Some(0x1C)
+            None
         );
         let mut buf = Vec::new();
         let tally = {
@@ -671,10 +671,7 @@ mod tests {
             census.tally
         };
         let text = String::from_utf8(buf).unwrap();
-        assert_eq!(
-            text, "round trip differs at 28\t120\thigh.bin\n",
-            "{text:?}"
-        );
+        assert_eq!(text, "ok\t120\thigh.bin\n", "{text:?}");
         assert_eq!(count(&tally, "name_y_over_33", "63"), 1);
     }
 }

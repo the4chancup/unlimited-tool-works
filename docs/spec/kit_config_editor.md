@@ -228,8 +228,8 @@ left_short = { x = 7, y = 17 }
 right_long = { x = 7, y = 18 }
 left_long = { x = 7, y = 18 }
 
-[unknown]                        # bits not yet decoded, carried over unchanged;
-# listed only where they differ from the default kit config
+# bits not yet decoded, carried over unchanged; listed only where they differ from the default kit config
+[unknown]
 "0x19" = 196
 ```
 

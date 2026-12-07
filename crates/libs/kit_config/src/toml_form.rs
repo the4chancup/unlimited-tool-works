@@ -151,6 +151,28 @@ impl<'a> Reader<'a> {
     }
 }
 
+/// Refuses a table's keys outside `allowed`, naming the first as
+/// `prefix.key`: a misspelled key would otherwise compile the template's
+/// value with no word.
+fn refuse_unknown_keys(
+    table: &toml::Table,
+    allowed: &[&str],
+    prefix: &str,
+) -> Result<(), KitConfigError> {
+    for key in table.keys() {
+        if !allowed.contains(&key.as_str()) {
+            return Err(KitConfigError::UnknownKey {
+                key: if prefix.is_empty() {
+                    key.clone()
+                } else {
+                    format!("{prefix}.{key}")
+                },
+            });
+        }
+    }
+    Ok(())
+}
+
 /// Builds a config from TOML text: missing sections and keys take the
 /// template's values.
 pub fn from_toml(text: &str) -> Result<KitConfig, KitConfigError> {
@@ -158,7 +180,35 @@ pub fn from_toml(text: &str) -> Result<KitConfig, KitConfigError> {
     let mut config = template();
     let reader = Reader { root: &root };
 
+    refuse_unknown_keys(
+        &root,
+        &[
+            "shirt",
+            "shorts",
+            "colors",
+            "name",
+            "number",
+            "badge",
+            "unknown",
+            "source_texture_names",
+        ],
+        "",
+    )?;
+
     if let Some(shirt) = reader.table("shirt")? {
+        refuse_unknown_keys(
+            shirt,
+            &[
+                "model",
+                "collar",
+                "winter_collar",
+                "tight",
+                "pattern",
+                "long_sleeves",
+                "short_sleeves",
+            ],
+            "shirt",
+        )?;
         config.shirt.model =
             reader.uint("shirt.model", Some(shirt), "model", config.shirt.model)?;
         config.shirt.collar =
@@ -239,23 +289,34 @@ pub fn from_toml(text: &str) -> Result<KitConfig, KitConfigError> {
         }
     }
     if let Some(shorts) = reader.table("shorts")? {
+        refuse_unknown_keys(shorts, &["model"], "shorts")?;
         config.shorts.model =
             reader.uint("shorts.model", Some(shorts), "model", config.shorts.model)?;
     }
     if let Some(colors) = reader.table("colors")? {
-        for (name, rgb) in [
-            ("shirt1", &mut config.colors.shirt1),
-            ("shirt2", &mut config.colors.shirt2),
-            ("undershirt", &mut config.colors.undershirt),
-            ("shorts", &mut config.colors.shorts),
-            ("socks", &mut config.colors.socks),
+        refuse_unknown_keys(
+            colors,
+            &["shirt1", "shirt2", "undershirt", "shorts", "socks"],
+            "colors",
+        )?;
+        for (name, key, rgb) in [
+            ("shirt1", "colors.shirt1", &mut config.colors.shirt1),
+            ("shirt2", "colors.shirt2", &mut config.colors.shirt2),
+            (
+                "undershirt",
+                "colors.undershirt",
+                &mut config.colors.undershirt,
+            ),
+            ("shorts", "colors.shorts", &mut config.colors.shorts),
+            ("socks", "colors.socks", &mut config.colors.socks),
         ] {
             if let Some(value) = colors.get(name) {
-                *rgb = parse_rgb("colors", value)?;
+                *rgb = parse_rgb(key, value)?;
             }
         }
     }
     if let Some(name) = reader.table("name")? {
+        refuse_unknown_keys(name, &["show", "shape", "y", "size"], "name")?;
         config.name.show = reader.boolean("name.show", Some(name), "show", config.name.show)?;
         if let Some(value) = reader.text("name.shape", Some(name), "shape")? {
             config.name.shape = match value {
@@ -275,7 +336,9 @@ pub fn from_toml(text: &str) -> Result<KitConfig, KitConfigError> {
         config.name.size = reader.uint("name.size", Some(name), "size", config.name.size)?;
     }
     if let Some(number) = reader.table("number")? {
+        refuse_unknown_keys(number, &["back", "chest", "shorts"], "number")?;
         if let Some(back) = reader.sub_table("number.back", number, "back")? {
+            refuse_unknown_keys(back, &["y", "size", "spacing"], "number.back")?;
             config.numbers.back.y =
                 reader.uint("number.back.y", Some(back), "y", config.numbers.back.y)?;
             config.numbers.back.size = reader.uint(
@@ -292,6 +355,7 @@ pub fn from_toml(text: &str) -> Result<KitConfig, KitConfigError> {
             )?;
         }
         if let Some(chest) = reader.sub_table("number.chest", number, "chest")? {
+            refuse_unknown_keys(chest, &["x", "y", "size"], "number.chest")?;
             config.numbers.chest.x =
                 reader.uint("number.chest.x", Some(chest), "x", config.numbers.chest.x)?;
             config.numbers.chest.y =
@@ -304,6 +368,7 @@ pub fn from_toml(text: &str) -> Result<KitConfig, KitConfigError> {
             )?;
         }
         if let Some(shorts) = reader.sub_table("number.shorts", number, "shorts")? {
+            refuse_unknown_keys(shorts, &["side", "x", "y", "size"], "number.shorts")?;
             if let Some(value) = reader.text("number.shorts.side", Some(shorts), "side")? {
                 config.numbers.shorts.side = match value {
                     "left" => Side::Left,
@@ -337,6 +402,11 @@ pub fn from_toml(text: &str) -> Result<KitConfig, KitConfigError> {
         }
     }
     if let Some(badge) = reader.table("badge")? {
+        refuse_unknown_keys(
+            badge,
+            &["right_short", "left_short", "right_long", "left_long"],
+            "badge",
+        )?;
         for (name, badge_key, x_key, y_key, position) in [
             (
                 "right_short",
@@ -368,16 +438,17 @@ pub fn from_toml(text: &str) -> Result<KitConfig, KitConfigError> {
             ),
         ] {
             if let Some(badge_value) = badge.get(name) {
-                if badge_value.as_table().is_none() {
+                let Some(badge_table) = badge_value.as_table() else {
                     return Err(KitConfigError::InvalidValue {
                         key: badge_key,
                         value: badge_value.to_string(),
                     });
-                }
+                };
+                refuse_unknown_keys(badge_table, &["x", "y"], badge_key)?;
                 for (coordinate, key, field) in
                     [("x", x_key, &mut position.x), ("y", y_key, &mut position.y)]
                 {
-                    if let Some(value) = badge_value.get(coordinate) {
+                    if let Some(value) = badge_table.get(coordinate) {
                         *field = value
                             .as_integer()
                             .and_then(|v| u8::try_from(v).ok())
@@ -430,10 +501,18 @@ pub fn from_toml(text: &str) -> Result<KitConfig, KitConfigError> {
         }
     }
     if let Some(source) = reader.table("source_texture_names")? {
+        refuse_unknown_keys(source, &TEXTURE_NAME_FIELDS, "source_texture_names")?;
         let mut names = [[0u8; 16]; 5];
         for (i, field) in TEXTURE_NAME_FIELDS.iter().enumerate() {
+            let key = match *field {
+                "kit" => "source_texture_names.kit",
+                "back" => "source_texture_names.back",
+                "chest" => "source_texture_names.chest",
+                "leg" => "source_texture_names.leg",
+                _ => "source_texture_names.name",
+            };
             if let Some(value) = source.get(*field) {
-                names[i] = parse_name_hex("source_texture_names", value)?;
+                names[i] = parse_name_hex(key, value)?;
             }
         }
         config.source_texture_names = Some(names);
@@ -549,18 +628,15 @@ pub fn to_toml(config: &KitConfig) -> String {
         &format!("shape = \"{}\"", shape_repr(c.name.shape)),
         "\"straight\" / \"light-curve\" / \"medium-curve\" / \"extreme-curve\"",
     ));
-    line(&padded(
-        &format!("y = {}", c.name.y),
-        "0-39 (PES 15-20: 0-33)",
-    ));
+    line(&padded(&format!("y = {}", c.name.y), "0-63"));
     line(&padded(&format!("size = {}", c.name.size), "0-20"));
     line("");
     line("[number.back]");
     line(&padded(&format!("y = {}", c.numbers.back.y), "0-29"));
-    line(&padded(&format!("size = {}", c.numbers.back.size), "0-13"));
+    line(&padded(&format!("size = {}", c.numbers.back.size), "0-15"));
     line(&padded(
         &format!("spacing = {}", c.numbers.back.spacing),
-        "0-2",
+        "0-3",
     ));
     line("");
     line("[number.chest]");
@@ -605,11 +681,10 @@ pub fn to_toml(config: &KitConfig) -> String {
         .collect();
     if !differing.is_empty() {
         line("");
-        line(&padded(
-            "[unknown]",
-            "bits not yet decoded, carried over unchanged;",
-        ));
-        line("# listed only where they differ from the default kit config");
+        line(
+            "# bits not yet decoded, carried over unchanged; listed only where they differ from the default kit config",
+        );
+        line("[unknown]");
         for (offset, value) in differing {
             line(&format!("\"0x{offset:02X}\" = {value}"));
         }
