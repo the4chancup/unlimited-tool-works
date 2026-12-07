@@ -68,9 +68,12 @@ and wait for the shard it is running to end. `just pipeline --remote` runs them 
 VPS (`just gates-remote`): it first waits for another remote gates run from this PC to end
 (the remote lock), then refuses at once when the remote cannot be reached, the host's gates
 unit is running or it is short of disk. A shard the VPS lane is running is no reason for the
-pipeline's check to refuse: `just gates-remote`, run after the checkpoint, holds the lane and
-waits for the shard to end, its own refusal still covering one the lane starts after the
-wait's last poll.
+pipeline's check to refuse: `just gates-remote` holds the lane and waits for the shard to end,
+its own refusal still covering one the lane starts after the wait's last poll. The remote
+gates start beside the checkpoint, not after it, so their hold keeps every queued shard
+waiting until they end, the checkpoint's own mutation jobs among them: started after it, they
+waited for each of those shards. Their lines come in among the checkpoint's, each after
+`linux gates | `; the run waits for both, and fails when either does.
 When neither WSL nor the VPS can take the Linux gates, `just pipeline --local` runs the
 checkpoint alone; the Linux gates it leaves owed go on the handover until a full `just
 pipeline` runs them. Its checkpoint still sends its mutation jobs to the VPS, and a job that
@@ -363,7 +366,9 @@ going; one naming a process that no longer runs was left by a run that ended wit
 it (killed, or its deletion failed), so the run takes it over. Otherwise a lane's hold is made with `just driver hold` and deleted
 with `just driver release`, each taking `--lane pc`, `vps` or `both` (the default); `just
 driver status` shows whether each lane runs and is held, and how far each queued job has
-got.
+got. A hold a run left behind stops the VPS lane until another run takes it over, which may
+be hours away, so `just driver status` gives it a line of its own, naming the process and
+the command that deletes it, and the lead's watcher probes for that line.
 
 **When the maintainer's PC is suspect, the heavy runs go to the VPS.** Four
 `MEMORY_MANAGEMENT` bugchecks there (the last during a run, all four in `rustc.exe` at one

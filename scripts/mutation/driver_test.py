@@ -4695,6 +4695,27 @@ class Driver(unittest.TestCase):
         self.assertIn("service active", self.out.getvalue())
         self.assertEqual(len(self.ssh_calls), 2, "each status asks the VPS once")
 
+    def test_status_names_a_vps_hold_whose_process_no_longer_runs(self):
+        """Only a hold naming a process this PC no longer runs gets the line: one made by
+        hand (empty) or by a run still going does not."""
+        self.fake_vps()
+        hold = self.home / "studio-driver" / "hold-vps"
+        hold.parent.mkdir(parents=True, exist_ok=True)
+        stale = driver.STALE_HOLD.format(hold=mutants.VPS_HOLD, pid=4704)
+        for text, running, named in (("4704\n", False, True), ("4704\n", True, False),
+                                     ("", False, False)):
+            with self.subTest(text=text, running=running):
+                hold.write_text(text, encoding="utf-8")
+                self.out.seek(0)
+                self.out.truncate(0)
+                with mock.patch("psutil.pid_exists", return_value=running) as exists:
+                    self.assertEqual(driver.main(["driver.py", "status", "--lane", "vps"]), 0)
+                out = self.out.getvalue()
+                self.assertIn("driver: vps (bonfire): service inactive, held", out)
+                self.assertEqual(stale in out, named)
+                if text:
+                    exists.assert_called_once_with(4704)
+
     def test_a_sent_job_s_pc_line_says_where_its_counts_live(self):
         self.fake_vps()
         job = self.queue(shards=2)

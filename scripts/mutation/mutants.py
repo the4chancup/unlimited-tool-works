@@ -917,7 +917,7 @@ def remote_refusal(host: str, lane_shard: bool = True) -> str | None:
     - below the disk's free floor (`disk_refusal`).
 
     The pipeline's pre-check passes `lane_shard` False: `just gates-remote`,
-    which runs after the checkpoint, holds the lane and waits for its shard."""
+    which starts beside the checkpoint, holds the lane and waits for its shard."""
     try:
         gates = ssh(
             host, f"systemctl is-active --quiet {GATES_UNIT}", timeout=POLL_CALL_TIMEOUT_SECONDS

@@ -19,7 +19,10 @@ start, the run is refused before the checkpoint rather than after it. `--remote`
 (`just gates-remote`) in its place: before the checkpoint, it waits for another remote gates
 run to end, then refuses a remote it cannot reach, one where `just gates-remote` runs, or one
 short of disk. A shard the mutation driver's VPS lane is running is no reason to refuse:
-`just gates-remote` holds the lane and waits for the shard to end.
+`just gates-remote` holds the lane and waits for the shard to end. They start beside the
+checkpoint, not after it, so that their hold keeps the lane's queued shards waiting, the
+checkpoint's own mutation jobs among them; their output comes in among the checkpoint's, each
+line after `GATES_PREFIX`. The run waits for both, and fails when either does.
 `--local` runs the Linux gates in neither place and leaves them owed, for when neither WSL
 nor the VPS can take them. Its checkpoint still sends its mutation driver jobs to the VPS, and a job that
 cannot be sent runs on this PC without its extra shards: when it had any, their mutants go
@@ -30,6 +33,7 @@ Start it detached and logged, as any long command (`RUNBOOK.md` "How the work ru
 import os
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,15 +47,41 @@ GATE = Path(os.environ.get("STUDIO_GATE_WORKTREE") or TEMP / "gate")
 MARKER = GATE / ".tmp" / "pipeline.running"
 # Present while the run builds nothing more on this PC: a `--remote` or `--local` run, once its
 # checkpoint's mutation run waits on the driver (`mutants_diff.py` creates it), and a remote
-# run before its VPS gates. `launchcheck.py` then stops counting the run as a cargo job, by this name
+# run once its checkpoint ends, with only its VPS gates left. `launchcheck.py` then stops counting the run as a cargo job, by this name
 # in the run's working folder: a run that only waits holds no build slot.
 WAITING = ROOT / ".tmp" / "pipeline.waiting"
 # Past this, a long-lived tree's `target/` is mostly caches and older builds.
 TRIM_GB = 30
+REMOTE_GATES = ["just", "gates-remote"]
+# Before each line the VPS's gates print, which comes in among the checkpoint's.
+GATES_PREFIX = "linux gates | "
 
 
 def git(where: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=where, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def start_remote_gates() -> tuple[subprocess.Popen, threading.Thread]:
+    """`just gates-remote` started in the gate worktree, with the thread that prints each line
+    of its output after `GATES_PREFIX`, so that the checkpoint's own output beside it stays
+    readable."""
+    process = subprocess.Popen(REMOTE_GATES, cwd=GATE, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, encoding="utf-8", errors="replace")
+
+    def relay() -> None:
+        for line in process.stdout:
+            print(GATES_PREFIX + line, end="", flush=True)
+
+    thread = threading.Thread(target=relay)
+    thread.start()
+    return process, thread
+
+
+def failure(step: list[str], code: int, head: str) -> int:
+    """`code`, printed as `step`'s failure when it is not 0."""
+    if code != 0:
+        print(f"`{' '.join(step)}` failed on {head[:8]} (exit code {code})", flush=True)
+    return code
 
 
 def main(argv: list[str]) -> int:
@@ -78,9 +108,9 @@ def main(argv: list[str]) -> int:
         # `remote_refusal` empties the host's tmp folder, so it runs under the
         # remote lock, which keeps the gates from placing work there meanwhile.
         # A running shard of the driver's VPS lane is no reason to refuse
-        # here: `just gates-remote` holds the lane and waits for the shard
-        # after the checkpoint, and refusing would stop nearly every run made
-        # while the driver works.
+        # here: `just gates-remote` holds the lane and waits for the shard,
+        # and refusing would stop nearly every run made while the driver
+        # works.
         with mutants.run_lock(mutants.REMOTE_LOCK):
             refusal = mutants.remote_refusal(host, lane_shard=False)
     if refusal:
@@ -97,23 +127,23 @@ def main(argv: list[str]) -> int:
         subprocess.run([*clear, *trees], cwd=ROOT)
         git(GATE, "checkout", "-q", "--detach", head)
         print(f"gating {head[:8]} in {GATE}", flush=True)
-        steps = [checkpoint]
-        if remote:
-            steps.append(["just", "gates-remote"])
-        elif not local:
-            steps.append(["just", "gates-wsl", head])
+        # Started after the checkpoint, the VPS's gates waited for every shard of its mutation
+        # jobs; started beside it, their hold on the driver's VPS lane keeps those shards and
+        # every other queued one waiting until they end.
+        gates = start_remote_gates() if remote else None
         # WSL's gates build here after the checkpoint, so only a run without them frees its slot.
-        frees = remote or local
-        for step in steps:
-            env = None
-            if frees and step is checkpoint:
-                env = {**os.environ, "STUDIO_PIPELINE_WAITING": str(WAITING)}
-            elif frees:
-                WAITING.touch()  # `just gates-remote` builds on the VPS alone
-            code = subprocess.run(step, cwd=GATE, env=env).returncode
-            if code != 0:
-                print(f"`{' '.join(step)}` failed on {head[:8]} (exit code {code})")
-                return code
+        env = {**os.environ, "STUDIO_PIPELINE_WAITING": str(WAITING)} if remote or local else None
+        code = failure(checkpoint, subprocess.run(checkpoint, cwd=GATE, env=env).returncode, head)
+        if gates:
+            WAITING.touch()  # only the VPS's gates are left, which build nothing here
+            process, relay = gates
+            relay.join()
+            code = failure(REMOTE_GATES, process.wait(), head) or code
+        elif not local and not code:
+            wsl = ["just", "gates-wsl", head]
+            code = failure(wsl, subprocess.run(wsl, cwd=GATE).returncode, head)
+        if code:
+            return code
         if local:
             print(f"{head[:8]} passed the checkpoint; the Linux gates are still owed")
         else:

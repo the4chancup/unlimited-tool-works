@@ -122,8 +122,8 @@ commit-messages base="HEAD":
 checkpoint *args:
     {{python}} scripts/gates/checkpoint.py run {{args}}
 
-# The checkpoint, then the Linux gates, on HEAD's commit in the gate worktree, so this tree stays free
-# meanwhile (scripts/gates/pipeline.py; start it detached and logged)
+# The checkpoint and the Linux gates (after it in WSL, beside it with `--remote`) on HEAD's commit in the gate
+# worktree, so this tree stays free meanwhile (scripts/gates/pipeline.py; start it detached and logged)
 pipeline *args:
     {{python}} scripts/gates/pipeline.py {{args}}
 
