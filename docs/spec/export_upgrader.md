@@ -1184,11 +1184,11 @@ to moving, flattening, or removing files describe that draft, not destructive ed
 
     A file name present in two locations with identical bytes is deduplicated, names compared as
     the folder will hold them, so a kit texture's two spellings are one name (`u0XXXp1.dds`
-    beside `u0999p1.dds`). With different
-    bytes it is reported as unmigrated content (step 10) and the folder is left as it was, for
-    the author to resolve. So is one stem two files share with different extensions
-    (`texture_stem_conflict` once folded) when the two come from different locations, the
-    folder's root counting as one. That conflict is the fold's making, while one already inside a
+    beside `u0999p1.dds`). With different bytes it is reported as unmigrated content (step 10)
+    and the folder is left as it was, for the author to resolve. So is one stem two files share
+    with different extensions (`texture_stem_conflict` once folded) when the two come from
+    different locations, the folder's root counting as one. Stems too are compared as the folder
+    will hold them (`u0XXXp1.dds` beside `u0999p1.ftex`). That conflict is the fold's making, while one already inside a
     location is the compile's to report as for any folder.
 
     "Left as it was" is the run's plan, not an output: each of these findings is an Error, so
