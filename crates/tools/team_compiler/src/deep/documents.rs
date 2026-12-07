@@ -143,13 +143,14 @@ pub(super) fn face_diff_findings(
 /// The findings on `kit`'s `config.toml`, when it has one, for the target `version`.
 /// `kit_config_invalid` when it is not UTF-8 or `KitConfig::from_toml` refuses it: the kit is
 /// dropped, its textures with it, since the config names them. Otherwise one
-/// `kit_config_version_clamped` per value the version's kit config cannot hold, on the file
-/// and kept, naming the field, the value and the version's maximum, in `kit_config::validate`'s
-/// order: the value is clamped when the config is emitted. After them, one
-/// `kit_config_option_ignored` per sleeve or fit option the config's shirt model does not take,
-/// on the file and kept, naming the option and the model: the config is emitted as written and
-/// the game ignores the option. `validate`'s other findings (its two Infos and
-/// `kit_collar_zero`) are not reported (`spec/team_compiler/pipeline.md` "Kit configs").
+/// `kit_config_version_clamped` per value past its packed field's maximum or a shirt pattern
+/// PES 15 has none for, on the file and kept, naming the field, the value and the maximum, in
+/// `kit_config::validate`'s order: the value is clamped when the config is emitted. After
+/// them, one `kit_config_option_ignored` per sleeve or fit option the config's shirt model
+/// does not take, on the file and kept, naming the option and the model: the config is
+/// emitted as written and the game ignores the option. `validate`'s other findings (its two
+/// Infos and `kit_collar_zero`) are not reported (`spec/team_compiler/pipeline.md` "Kit
+/// configs").
 ///
 /// The config is checked as it is emitted: when the team's kit-FPC status `fpc` is `On`, with
 /// the FPC values applied, because they set the shirt model to 176, which takes none of the
@@ -222,10 +223,10 @@ fn option_ignored(config: &KitConfig, version: PesVersion) -> Vec<Vec<(&'static 
         .collect()
 }
 
-/// The context of one `kit_config_version_clamped` per value of `config` that `version`'s
-/// kit config cannot hold, in `kit_config::validate`'s order: the field, the value and the
-/// version's maximum. `encode` clamps each such value; `validate`'s other findings are not
-/// these.
+/// The context of one `kit_config_version_clamped` per value of `config` past its packed
+/// field's maximum or a shirt pattern PES 15 has none for, in `kit_config::validate`'s order:
+/// the field, the value and the maximum. `encode` clamps each such value; `validate`'s other
+/// findings are not these.
 pub(crate) fn version_clamped(
     config: &KitConfig,
     version: PesVersion,

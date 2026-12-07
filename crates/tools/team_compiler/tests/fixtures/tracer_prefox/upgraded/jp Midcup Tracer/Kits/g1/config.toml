@@ -1,7 +1,7 @@
 [shirt]
 model = 144                      # 144 / 160 / 176
 collar = 12                      # 1-131 (PES 15: 1-101, 16: 1-105, 17-18: 1-116, 19: 1-124, 20: 1-127)
-winter_collar = 40               # 1-131 (PES 15: 1-101, 16: 1-105, 17-18: 1-116, 19: 1-124, 20: 1-127)
+winter_collar = 40               # 0-131 (PES 15: 0-101, 16: 0-105, 17-18: 0-116, 19: 0-124, 20: 0-127)
 tight = true                     # 144/160 only
 pattern = 0                      # 0-13 (PES 15: 0-11)
 long_sleeves = "normal"          # "normal" / "undershirt-only" (144/160 only)

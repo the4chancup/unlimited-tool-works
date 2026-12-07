@@ -66,7 +66,7 @@ must be preserved on rewrite.
 | 0x04–0x12 | | Five RGB triplets | shirt1, shirt2, undershirt, shorts, socks |
 | 0x13 | all | ? | 0 in samples |
 | 0x14 | all | Collar | 1-based; the old editor lists 1–106 (v4.0 and its PES 2021 patch) or 1–109 (v5.0), PES 2021 stock configs carry up to 131 |
-| 0x15 | all | Winter collar | as above |
+| 0x15 | all | Winter collar | as above, or 0: real configs carry a zero winter collar |
 | 0x16 | 0 | ? | set in samples |
 | 0x16 | 1–4 | Shorts number Y | 0–14 |
 | 0x16 | 5 | ? | set in samples |
@@ -125,7 +125,8 @@ Notes:
   - a shirt model outside 144/160/176;
   - a raw sleeve value;
   - the cross-field constraints below;
-  - values that do not fit the target version's encoding.
+  - values past their packed field's maximum (the same on every version), and on PES 15 a
+    shirt pattern it has none for (12 or more).
 
   A stock Konami config earns no warning or error.
 - **Sleeve badges** are the four (X, Y) positions of the competition badge: one per
@@ -184,7 +185,7 @@ the editor's `toml_edit`-based writes preserve them.
 [shirt]
 model = 176                      # 144 / 160 / 176
 collar = 105                     # 1-131 (PES 15: 1-101, 16: 1-105, 17-18: 1-116, 19: 1-124, 20: 1-127)
-winter_collar = 105              # 1-131 (PES 15: 1-101, 16: 1-105, 17-18: 1-116, 19: 1-124, 20: 1-127)
+winter_collar = 105              # 0-131 (PES 15: 0-101, 16: 0-105, 17-18: 0-116, 19: 0-124, 20: 0-127)
 tight = false                    # 144/160 only
 pattern = 3                      # 0-13 (PES 15: 0-11)
 long_sleeves = "normal"          # "normal" / "undershirt-only" (144/160 only)
@@ -255,8 +256,8 @@ name = "00000000000000000000000000000000"
   folder context from which to rederive the original bytes, it preserves imported
   names in an optional source-only `[source_texture_names]` table. Export-folder mode
   and the Compiler ignore that table and always rederive names from actual files.
-- **Version-neutral**: the TOML stores plain values; the version-specific bit
-  packing (Name Y, PES15 pattern) is applied when emitting binary.
+- **Version-neutral**: the TOML stores plain values; the one version
+  difference, PES 15's shirt-pattern remap, is applied when emitting binary.
 
   A value wider than its packed field (Name Y 70, past its six bits) is a compile/check warning
   (`kit_value_out_of_range`, naming the field, the value and the field's maximum) and is

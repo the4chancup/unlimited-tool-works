@@ -1,6 +1,7 @@
 //! Checks for what is known wrong: cross-field constraints, the collar's
-//! 1-based field, raw sleeve values, and every packed field's fit in the
-//! target version (one table, `field_limits`, shared with `encode`).
+//! 1-based field, raw sleeve values, every packed field's fit in its bits
+//! (one table, `field_limits`, shared with `encode`), and the shirt
+//! pattern set PES 15 has.
 
 use pes_version::PesVersion;
 
@@ -17,14 +18,15 @@ pub enum Severity {
     Error,
 }
 
-/// The value a field carried and the maximum the target version emits.
+/// The value a field carried and the maximum its encoding holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OutOfRange {
     /// The field's TOML key.
     pub field: &'static str,
     /// The offending value.
     pub value: u8,
-    /// The version's emission maximum.
+    /// The maximum the field's encoding holds: its packed field's on every
+    /// version, PES 15's pattern set for `kit_pattern_unsupported_pes15`.
     pub max: u8,
 }
 
