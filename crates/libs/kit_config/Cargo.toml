@@ -18,5 +18,9 @@ wezlib.workspace = true
 [dev-dependencies]
 uniparam.workspace = true
 
+[[example]]
+name = "census"
+test = true
+
 [lints]
 workspace = true

@@ -296,6 +296,15 @@ draft-help:
 census-index *args:
     {{python}} scripts/census/index.py {{args}}
 
+# The kit configs' census: every kit config on the machine through kit_config's own decode,
+# tallied by the variants real files carry (.census/kit_configs/; scripts/census/README.md)
+kit-config-census:
+    {{python}} scripts/census/list_files.py "_realUni.bin" .census/kit_configs/loose.txt
+    {{python}} scripts/census/list_files.py "path:uniform\team\referee\referee_ .bin" .census/kit_configs/referee.txt
+    {{python}} scripts/census/list_files.py "UniformParameter .bin" .census/kit_configs/containers.txt
+    cargo run --release -p kit_config --example census -- .census/kit_configs/outcomes.tsv .census/kit_configs/loose.txt .census/kit_configs/referee.txt .census/kit_configs/containers.txt --classes .census/kit_config_classes.tsv
+    {{python}} scripts/census/summarize.py .census/kit_configs/outcomes.tsv
+
 # Guardrail 4 (fmdl/pes_model dependency denylist), the license allowlist (deny.toml) and the
 # crates allowed to compile C (scripts/gates/c_crates.py)
 deps-check:
