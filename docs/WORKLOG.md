@@ -9589,7 +9589,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               export: HAHA VTL9 i3, `.tmp/lead/mtl_below_census.py`); a portrait's, logo's, collar's or referee
               marker's task findings are scoped as a folder named after the file; fourteen tests pass on wrong code
               - [~] **s1cicfix** its fixes: the two defects and the fourteen tests, as the rulings say, in two
-                sidekick slices (SWE-2 Flash) on disjoint files, both running since 2026-12-07
+                sidekick slices (SWE-2 Flash) on disjoint files, both running since 2026-12-07. As each ends: read
+                its report (`.tmp/s1cicfix<a|b>.notes.md` there) and whole diff, run `just verify-slice <worktree>
+                team_compiler` detached, commit and merge; after both, `S2ciC`
                 - [~] **s1cicfix/a** the two defects (a file task's findings scoped as a file; a converted
                   `.model`'s missing texture warned about once) and the model package's and kit fallback's tests,
                   in `4cc-studio-temp/sk_s1cicfixa` at `83da3d07e` (brief `.tmp/s1cicfixa.md` there)
@@ -9664,8 +9666,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               the atlas count; then Neon's second round (`N2ciD`) once the SWE-2.1 loop ends. Seven parts (the first
               round's six, `kit_layout.rs`' tests split in two at line 796), in `4cc-studio-temp/review_cid2` moved to
               `83da3d07e` (briefs `.tmp/s2cid_<a-g>.md` sharing `.tmp/s2cid_common.md`, findings
-              `.tmp/s2cid_<part>.findings.md` there). Parts a to d running since 2026-12-07; e to g start as Devin
-              sessions free up
+              `.tmp/s2cid_<part>.findings.md` there). Parts a to d ended 2026-12-07, e to g running; once all seven
+              end, rule them in `.tmp/lead/rulings_compilein.md`, each reach with its count (part b's findings are
+              unnumbered: number them in order)
             - [ ] **N2ciD** Neon's second round over the group, after the SWE-2.1 loop (`S2ciD`) ends
           - [x] **ciE** pre-Fox outputs: `prefox_face`, `prefox_shared`, `prefox_common`, `prefox_split` (about
             190 KB). Round `N1ciE` ruled 2026-12-07: 4 of 12 accepted, none on a real input shown (a Fox model's
