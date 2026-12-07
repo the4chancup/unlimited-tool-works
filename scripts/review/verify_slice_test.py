@@ -1,0 +1,100 @@
+"""Tests of `verify_slice`: the commands it runs, and how a failed step shows."""
+import contextlib
+import importlib.util
+import io
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().with_name("verify_slice.py")
+spec = importlib.util.spec_from_file_location("verify_slice", SCRIPT)
+verify_slice = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(verify_slice)
+
+
+class FakeRunner:
+    """Stands in for `subprocess.run`: records each call and answers with the exit code
+    `codes` gives the step's first word (0 when absent) and `lines` lines of output."""
+
+    def __init__(self, codes=None, lines=3):
+        self.codes = codes or {}
+        self.lines = lines
+        self.calls = []
+
+    def __call__(self, command, **kwargs):
+        self.calls.append((command, kwargs))
+        key = " ".join(command[:2])
+        output = "".join(f"{key} line {n}\n" for n in range(self.lines))
+        return subprocess.CompletedProcess(command, self.codes.get(key, 0), stdout=output)
+
+
+def run(runner, packages=("team_compiler",)):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = verify_slice.run("wt", list(packages), runner=runner)
+    return code, out.getvalue()
+
+
+class VerifySlice(unittest.TestCase):
+    def test_every_package_reaches_tests_clippy_and_fmt(self):
+        runner = FakeRunner()
+        run(runner, ("team_compiler", "dds_convert"))
+        commands = [command for command, _ in runner.calls]
+        self.assertEqual(
+            commands[:3],
+            [["cargo", "nextest", "run", "-p", "team_compiler", "-p", "dds_convert"],
+             ["cargo", "clippy", "-p", "team_compiler", "-p", "dds_convert", "--all-targets", "--",
+              "-D", "warnings"],
+             ["cargo", "fmt", "-p", "team_compiler", "-p", "dds_convert", "--", "--check"]])
+        self.assertEqual(commands[3][0], "just")
+        self.assertEqual(commands[3][-1], "acceptance")
+
+    def test_every_step_runs_in_the_worktree_at_four_jobs(self):
+        runner = FakeRunner()
+        run(runner)
+        for _, kwargs in runner.calls:
+            self.assertEqual(kwargs["cwd"], "wt")
+            self.assertEqual(kwargs["env"]["CARGO_BUILD_JOBS"], "4")
+
+    def test_a_failed_step_is_named_and_the_later_ones_still_run(self):
+        runner = FakeRunner(codes={"cargo clippy": 101})
+        code, out = run(runner)
+        self.assertEqual(code, 1)
+        self.assertEqual(len(runner.calls), 4)
+        self.assertIn("clippy exit 101", out)
+        self.assertTrue(out.rstrip().endswith("failed: clippy"), out)
+
+    def test_all_steps_passing_exits_0(self):
+        code, out = run(FakeRunner())
+        self.assertEqual(code, 0)
+        self.assertTrue(out.rstrip().endswith("all steps passed"), out)
+
+    def test_only_a_steps_last_lines_are_printed(self):
+        _, out = run(FakeRunner(lines=verify_slice.TAIL + 2))
+        self.assertNotIn("cargo nextest line 1\n", out)
+        self.assertIn("cargo nextest line 2\n", out)
+        self.assertIn(f"cargo nextest line {verify_slice.TAIL + 1}\n", out)
+
+    def test_a_steps_box_drawing_reaches_a_code_page_log(self):
+        class BoxRunner(FakeRunner):
+            def __call__(self, command, **kwargs):
+                return subprocess.CompletedProcess(command, 0, stdout="── Summary\n")
+
+        log = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(log):
+            code = verify_slice.main([tmp, "team_compiler"], runner=BoxRunner())
+            log.flush()
+            written = log.buffer.getvalue().decode("utf-8")
+        self.assertEqual(code, 0)
+        self.assertIn("── Summary", written)
+
+    def test_a_missing_worktree_is_refused_before_any_step(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as caught:
+                verify_slice.main([str(Path(tmp) / "absent"), "team_compiler"])
+        self.assertEqual(caught.exception.code, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
