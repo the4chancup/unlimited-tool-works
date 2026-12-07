@@ -477,17 +477,17 @@ pub(super) fn package(
             // supplies are `mtl_texture_not_found`, a warning that keeps the folder.
             let converted = classify(part.path.name()) == FileKind::Model(ModelFormat::PesModel);
             for path in used_texture_paths(&model)? {
+                let texture = format!("{}{}", path.directory, path.file_name);
                 let context = || {
                     vec![
                         ("model", named_on_folder(&part.path, &folder.path)),
-                        ("texture", format!("{}{}", path.directory, path.file_name)),
+                        ("texture", texture.clone()),
                     ]
                 };
                 if is_kit_texture_directory(&path.directory) {
-                    // Once per path: two entries of the table may name one path.
-                    let finding = (Code::FmdlTextureKitPath, context());
-                    if !findings.contains(&finding) {
-                        findings.push(finding);
+                    // Once per path: one part's table, or two parts, may name it twice.
+                    if !texture_warned(findings, Code::FmdlTextureKitPath, &texture) {
+                        findings.push((Code::FmdlTextureKitPath, context()));
                     }
                     continue;
                 }
@@ -502,11 +502,10 @@ pub(super) fn package(
                     // A converted `.model`'s missing texture is the `.mtl` check's to
                     // report, bare stem or path below its folder.
                     TextureSupply::Missing if converted => {}
-                    // Once per texture: two entries of the table may name one path.
+                    // Once per texture: one part's table, or two parts, may name it twice.
                     TextureSupply::Missing | TextureSupply::Unknown => {
-                        let finding = (Code::FmdlTextureNotFound, context());
-                        if !findings.contains(&finding) {
-                            findings.push(finding);
+                        if !texture_warned(findings, Code::FmdlTextureNotFound, &texture) {
+                            findings.push((Code::FmdlTextureNotFound, context()));
                         }
                     }
                 }
@@ -901,6 +900,18 @@ fn common_below_supply(
         Some(false) => TextureSupply::Missing,
         None => TextureSupply::Unknown,
     }
+}
+
+/// Whether `findings` already holds `code`'s finding on `texture`, the context's `texture`
+/// value, whatever model it names: a texture two parts of the package name is warned once,
+/// the first part's the one named.
+fn texture_warned(findings: &[Finding], code: Code, texture: &str) -> bool {
+    findings.iter().any(|(found, context)| {
+        *found == code
+            && context
+                .iter()
+                .any(|(key, value)| *key == "texture" && value.as_str() == texture)
+    })
 }
 
 /// Whether `directory`, a texture path's directory, is the game's kit texture folder
