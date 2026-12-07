@@ -17,7 +17,9 @@ pub use kit_token::{
     KitToken, LegacyKitToken, kit_folder, kit_path_token, kit_set_member, kit_token,
     kit_token_starts, legacy_kit_tokens, variant_path, variant_stem, without_kit_token,
 };
-pub use player_folder::{ModelSuffix, ends_with_name, is_player_singleton, model_suffix};
+pub use player_folder::{
+    ModelSuffix, ends_with_name, is_player_singleton, model_suffix, without_platform,
+};
 pub(crate) use player_folder::{is_boots, is_explicit_face, is_gloves};
 
 /// One of the eight content folders at the export root; the draft groups each

@@ -424,8 +424,9 @@ player-specific folders:
 
 **Model names: a free part plus a suffix.** A model file name is `<anything>_<suffix>` (or just
 `<suffix>`), and the **suffix is always at the end**: one rule for every source format and both
-engines. The suffix says what the model is; the compiler derives the Fox destination and the
-pre-Fox `face.xml` type from it through one table:
+engines. A packed name's `_win32` is read off before its suffix is matched, so `face_high_win32`
+names `face_high`. The suffix says what the model is; the compiler derives the Fox destination
+and the pre-Fox `face.xml` type from it through one table:
 
 | Suffix | Fox destination | Pre-Fox `face.xml` type |
 |---|---|---|
