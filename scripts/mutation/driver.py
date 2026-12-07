@@ -1748,11 +1748,12 @@ def job_status(name: str, spec: dict, counts: dict[str, int] | None,
     )
 
 
-def parse_remote_status(output: str) -> tuple[str, bool, list[dict]]:
+def parse_remote_status(output: str) -> tuple[str, str | None, list[dict]]:
     """`STATUS_SCRIPT`'s lines parsed: the service's state word (`unknown`
-    when no `service` line came), whether the lane's hold exists, and each
-    job's {"name", "spec" (its `job.json`), "marks" (its `shard-*` names)}."""
-    service, held = "unknown", False
+    when no `service` line came), the lane's hold's text (None when there is
+    no hold, empty for one made by hand), and each job's {"name", "spec" (its
+    `job.json`), "marks" (its `shard-*` names)}."""
+    service, held = "unknown", None
     jobs: list[dict] = []
     for line in output.splitlines():
         key, _, rest = line.partition(" ")
@@ -1764,8 +1765,8 @@ def parse_remote_status(output: str) -> tuple[str, bool, list[dict]]:
             jobs[-1]["marks"] = rest.split()
         elif key == "service":
             service = rest
-        elif key == "hold":
-            held = rest == "yes"
+        elif key == "hold" and rest != "no":
+            held = rest.removeprefix("yes").strip()
     return service, held, jobs
 
 
@@ -1785,13 +1786,14 @@ def vps_call(script: str) -> tuple[str, subprocess.CompletedProcess] | None:
 
 
 # The one ssh call `status` makes to the VPS: the lane's service state as
-# `systemctl is-active` words it, whether its hold exists, and each queued
-# job's name, `job.json` (one line) and `shard-*` names, printed as `service`,
-# `hold`, `job`, `spec` and `marks` lines `parse_remote_status` reads.
+# `systemctl is-active` words it, whether its hold exists and what it says,
+# and each queued job's name, `job.json` (one line) and `shard-*` names,
+# printed as `service`, `hold`, `job`, `spec` and `marks` lines
+# `parse_remote_status` reads.
 STATUS_SCRIPT = (
     f"state=$(systemctl is-active {mutants.REMOTE_DRIVER} 2>/dev/null || true); "
     'echo "service ${state:-inactive}"; '
-    f'[ -e {mutants.VPS_HOLD} ] && echo "hold yes" || echo "hold no"; '
+    f'[ -e {mutants.VPS_HOLD} ] && echo "hold yes $(cat {mutants.VPS_HOLD})" || echo "hold no"; '
     f"cd ~/{REMOTE_DRIVER}/queue 2>/dev/null || exit 0; "
     "for job in */; do "
     '[ -d "$job" ] || continue; '
@@ -1801,6 +1803,9 @@ STATUS_SCRIPT = (
     'echo "marks $(cd "$job" && ls -d shard-* 2>/dev/null | tr \'\\n\' \' \')"; '
     "done"
 )
+# `status`'s line for a VPS hold whose process no longer runs on this PC.
+STALE_HOLD = ("driver: vps: {hold} names process {pid}, which no longer runs on this PC: "
+              "the lane takes no shard until `just driver release --lane vps` deletes it")
 
 
 def status_pc() -> int:
@@ -1826,15 +1831,22 @@ def status_pc() -> int:
 
 def status_vps() -> int:
     """The VPS part of `status`: the lane's service state, hold and queued
-    jobs, from one `STATUS_SCRIPT` call. Returns 1 when the VPS has no host
-    or gave no answer."""
+    jobs, from one `STATUS_SCRIPT` call. A hold naming a process of this PC
+    that no longer runs gets a line of its own, `STALE_HOLD`'s: a `just
+    gates-remote` or `just remote` run ended without deleting it, and the
+    lane takes no shard until it goes. Returns 1 when the VPS has no host or
+    gave no answer."""
+    import psutil  # deferred: only `status`, run on this PC, needs it
+
     answered = vps_call(STATUS_SCRIPT)
     if answered is None:
         return 1
     host, called = answered
     service, held, remote_jobs = parse_remote_status(called.stdout)
-    held_by = f"held by {mutants.VPS_HOLD}" if held else "not held"
+    held_by = "not held" if held is None else f"held by {mutants.VPS_HOLD}"
     print(f"driver: vps ({host}): service {service}, {held_by}", flush=True)
+    if held and held.isdigit() and not psutil.pid_exists(int(held)):
+        print(STALE_HOLD.format(hold=mutants.VPS_HOLD, pid=held), flush=True)
     for job in remote_jobs:
         counts = shard_counts(job["marks"])
         print(f"driver:   {job_status(job['name'], job['spec'], counts)}", flush=True)

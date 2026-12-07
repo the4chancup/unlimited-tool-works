@@ -1,6 +1,7 @@
 """Tests of scripts/gates/pipeline.py; `just test` runs them."""
 
 import contextlib
+import io
 import subprocess
 import tempfile
 import unittest
@@ -49,6 +50,19 @@ class Main(unittest.TestCase):
             code = 1 if fail and " ".join(command).startswith(fail) else 0
             return subprocess.CompletedProcess(command, code)
 
+        def popen(command, **kwargs):
+            """A process started as `run` records a step, whose wait is recorded as
+            `["wait", *command]`, with whether the waiting file stood then in
+            `self.freed_at_wait`."""
+            started = run(command, **kwargs)
+
+            def wait():
+                commands.append(["wait", *command])
+                self.freed_at_wait = self.waiting.exists()
+                return started.returncode
+
+            return mock.Mock(stdout=io.StringIO("running `just gates` on bonfire\n"), wait=wait)
+
         def git(where, *args):
             commands.append(["git", *args])
             self.where[" ".join(args)] = where
@@ -74,6 +88,7 @@ class Main(unittest.TestCase):
             mock.patch.object(pipeline, "MARKER", self.marker),
             mock.patch.object(pipeline, "WAITING", self.waiting),
             mock.patch.object(pipeline.subprocess, "run", run),
+            mock.patch.object(pipeline.subprocess, "Popen", popen),
             mock.patch.object(pipeline, "git", git),
             mock.patch.object(pipeline.mutants, "remote_host", return_value="bonfire") as host,
             mock.patch.object(pipeline.mutants, "remote_refusal", remote_refusal),
@@ -113,14 +128,15 @@ class Main(unittest.TestCase):
 
     def test_a_run_frees_its_slot_only_once_it_builds_nothing_more_here(self) -> None:
         """Remote and local runs name the waiting file to their checkpoint, whose mutation
-        wait creates it, and a remote run's VPS gates start with it standing. A WSL run, whose
-        gates build here, never does. A killed run's file goes at the start, and every run's
-        at its end."""
+        wait creates it, and a remote run waits for its VPS gates with it standing. A WSL run,
+        whose gates build here, never does. A killed run's file goes at the start, and every
+        run's at its end."""
         self.waiting.touch()
         code, _, _ = self.run_main(["--remote"])
         self.assertEqual(code, 0)
         self.assertEqual(self.names["just checkpoint"], str(self.waiting))
-        self.assertEqual(self.freed, {"just checkpoint": False, "just gates-remote": True})
+        self.assertEqual(self.freed, {"just checkpoint": False, "just gates-remote": False})
+        self.assertTrue(self.freed_at_wait)
         self.assertFalse(self.waiting.exists())
 
         self.run_main(["--local"])
@@ -145,16 +161,39 @@ class Main(unittest.TestCase):
         self.assertEqual(self.steps(commands), [])
         self.assertFalse(self.marker.exists())
 
-    def test_remote_runs_the_linux_gates_on_the_vps_and_starts_no_vm(self) -> None:
+    def test_remote_starts_the_linux_gates_on_the_vps_beside_the_checkpoint(self) -> None:
+        """Started first, so their hold on the VPS lane keeps the checkpoint's queued shards
+        waiting, and waited for once the checkpoint ends; their output is printed under its
+        prefix."""
         code, commands, printed = self.run_main(["--remote"])
         self.assertEqual(code, 0)
-        self.assertEqual(self.steps(commands), [["just", "checkpoint"], ["just", "gates-remote"]])
+        self.assertEqual(self.steps(commands), [["just", "gates-remote"], ["just", "checkpoint"]])
+        self.assertLess(commands.index(["git", "checkout", "-q", "--detach", HEAD]),
+                        commands.index(["just", "gates-remote"]))
+        self.assertGreater(commands.index(["wait", "just", "gates-remote"]),
+                           commands.index(["just", "checkpoint"]))
         self.assertEqual(self.cwd["just gates-remote"], self.gate)
+        self.assertEqual(self.marked, [True, True], "the marker stands while each step runs")
+        self.assertIn(pipeline.GATES_PREFIX + "running `just gates` on bonfire\n", printed)
         self.assertNotIn(self.WSL_START, commands)
         self.host.assert_called_once()
         self.assertEqual(self.locked_at_refusal, [pipeline.mutants.REMOTE_LOCK])
         self.assertIs(self.lane_shard, False, "a running shard is left to `just gates-remote`")
         self.assertIn("passed the checkpoint and the Linux gates", printed)
+
+    def test_a_failed_checkpoint_still_waits_for_the_remote_gates_and_keeps_its_code(self) -> None:
+        code, commands, printed = self.run_main(["--remote"], fail="just checkpoint")
+        self.assertEqual(code, 1)
+        self.assertIn(["wait", "just", "gates-remote"], commands)
+        self.assertIn("`just checkpoint` failed", printed)
+        self.assertNotIn("passed", printed)
+        self.assertFalse(self.marker.exists())
+
+    def test_failed_remote_gates_fail_a_run_whose_checkpoint_passed(self) -> None:
+        code, _, printed = self.run_main(["--remote"], fail="just gates-remote")
+        self.assertEqual(code, 1)
+        self.assertIn(f"`just gates-remote` failed on {HEAD[:8]}", printed)
+        self.assertNotIn("passed", printed)
 
     def test_remote_refuses_a_busy_remote_before_the_checkpoint(self) -> None:
         code, commands, _ = self.run_main(["--remote"], refusal="the gates run there")

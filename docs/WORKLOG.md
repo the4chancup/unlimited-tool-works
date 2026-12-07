@@ -9390,7 +9390,8 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               `.tmp/lead/pinned_wsl.log`
     - [~] **mcheck4** the checkpoint after `ciABfix`, `ciDfix`, `ciEfix`, `n3fix` and `ciDperf`: `just pipeline
       --remote` at `980e37fdf` (log `.tmp/pipeline_980e37fd.log`), running since 2026-12-07, over the merges since
-      the last gated commit, `1c9266e55`
+      the last gated commit, `1c9266e55`. Its diff jobs, queued at 11:11, waited ten hours on the VPS lane's
+      stale hold (`VPSHOLDLEFT`), released by hand at 22:00; its Linux gates follow them
     - [x] **mcheck3** the checkpoint after `mofixc2r1`, `mofixc2r2` and `sfg2fix`: `just pipeline --remote` at
       `fd6d2481d` (log `.tmp/pipeline_fd6d2481.log`): passed the checkpoint and the Linux gates on the VPS,
       2026-12-07
@@ -11680,7 +11681,7 @@ points there.
     or colon shapes most rulings use, so two real rounds passed unweighed or half-weighed (S1helpgate, moF2, whose
     one-part weighings were completed). The lead's fix, one parser behind every check, 29 tests, each of eight
     wrong versions red on a copy: claude-config-share `86e2bf3`; it owes no round
-- [ ] **VPSHOLDLEFT** 2026-12-07: the VPS lane's hold (`~/studio-driver/hold-vps`) stood from 10:42 CET to
+- [x] built (2026-12-07, with `GATESFIRST`) — **VPSHOLDLEFT** 2026-12-07: the VPS lane's hold (`~/studio-driver/hold-vps`) stood from 10:42 CET to
   22:00, naming process 4704, which no longer ran on this PC: a `remote_gates.py` run (the only writer of a
   PID there) ended without deleting it. So the checkpoint run on `980e37fd` (`mcheck4`), whose Windows gates
   passed at 12:11, waited ten hours on its two diff jobs, sent to the held lane, with its Linux gates still to
@@ -11690,8 +11691,13 @@ points there.
   probe compares a hold's process with the running ones. The maintainer's yes (2026-12-07, "Do it"): `driver
   status` names a VPS hold whose process no longer runs on this PC (`remote_gates.take_hold`'s test,
   `psutil.pid_exists`), with the release command, and a watcher probe prints only that line, so a stale hold
-  wakes the lead. Made by the lead with `GATESFIRST` (scripts: one SWE-2 round, held with the wind-down's)
-- [ ] **GATESFIRST** 2026-12-07, the maintainer: "make sure that gates have priority over any queued shards,
+  wakes the lead. Made by the lead with `GATESFIRST` (scripts: one SWE-2 round, held with the wind-down's).
+  Built: `STATUS_SCRIPT` prints the hold's text, and `status_vps` prints `driver.STALE_HOLD` for a hold naming
+  a process `psutil.pid_exists` does not find; one test over a dead, a running and a hand-made hold, five wrong
+  versions red (`.tmp/lead/hlperturb/list.py`, on a copy); the watcher probes `.tmp/lead/stale_hold_probe.py`,
+  which prints that line or "none"
+  - [ ] **review** its one SWE-2 round, with `GATESFIRST`'s, held until low-consumption mode ends
+- [x] built (2026-12-07) — **GATESFIRST** 2026-12-07, the maintainer: "make sure that gates have priority over any queued shards,
   since that was a crucial aspect of the driver design". The driver claims queued jobs before the rolling one
   (`driver.claim`), and `remote_gates.py` holds the VPS lane and waits only for the running shard; but
   `scripts/gates/pipeline.py --remote` starts `just gates-remote` only after `just checkpoint` returns, its
@@ -11703,7 +11709,14 @@ points there.
   `WAITING` marker's rule (the run stops counting as a cargo job once nothing builds on this PC) kept;
   docstrings of `pipeline.py`, RUNBOOK "The checkpoint runs beside the work" and CONTRIBUTING's lines on the
   pipeline brought to it (search them). Tests in `scripts/gates/pipeline_test.py` (if any; else beside it),
-  each wrong version seen red; `just test-wsl` on the changed tests. One SWE-2 round, held
+  each wrong version seen red; `just test-wsl` on the changed tests. One SWE-2 round, held. Built: the
+  gates' output goes to the pipeline's log, each line after `pipeline.GATES_PREFIX` (one log for the watcher
+  to read); the waiting file is made once the checkpoint ends, since its mutation wait may never come
+  (`--no-mutants`, a diff with no mutant). Three tests changed or added, six wrong versions red
+  (`.tmp/lead/gatesfirst_perturb.py`); RUNBOOK, the `pipeline` recipe's comment, `mutants.remote_refusal`'s
+  docstring and the dev cycle chart's Gates step say the new order. Takes effect from the next pipeline run
+  (`mcheck4` started under the old order)
+  - [ ] **review** its one SWE-2 round, with `VPSHOLDLEFT`'s, held until low-consumption mode ends
 - [x] built (2026-12-07, the maintainer's yes, "Let's give it a try": claude-config-share `24a545e`, not pushed)
   — **WEIGHFIRST** 2026-12-07, the overseer's note (firing 60): `S1n1cic1fix` was written and reported as 7
   accepted, 1 rejected before any acceptance was weighed; `WEIGHGATE`'s hook then fired at the turn's end, one
@@ -11716,7 +11729,8 @@ points there.
   unweighed the same evening). Built on the maintainer's yes: `prevention_check.py` also runs as a
   PostToolUse hook on Write and Edit, checking the one rulings file written for its weighing and its readable
   verdicts (prevention lines still wait for the stop); three tests, each of four wrong versions red through
-  `perturb_check.py` (`.tmp/lead/pcperturb/list.py`, on a copy); seen to fire live on a probe file
+  `perturb_check.py` (`.tmp/lead/pcperturb/list.py`, on a copy); seen to fire live on a probe file, its
+  feedback quoted in the session on the overseer's ask (firing 65)
   - [ ] **review** its one SWE-2 round (a review tool), held until low-consumption mode ends
 - [x] **FLASHCALL** 2026-12-07: a SWE-2 Flash sidekick's run (`ciDfix`) ended after 8 minutes on an edit call it
   printed as text, its report's sections still "(pending)". `duck.py`'s `run_devin` resumes a run only when it
