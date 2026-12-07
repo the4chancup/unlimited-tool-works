@@ -31,8 +31,8 @@ script refuses a commit that leaves it out.
 One line per piece of work in flight; the items below hold the detail.
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: the draft is done, the
-  build's slice (`build`) runs. The same pass over the Save editor's other dialogs and windows (`SEDIALOGS`), as proposals
-  with before and after pictures, is under way.
+  build's slice (`build`) runs. The same pass over the Save editor's other dialogs, windows and side panels
+  (`SEDIALOGS`) is done: ten proposals (P66 to P75) wait for the maintainer's ruling.
 
 - Release 0.0.3 (`REL003`), the next milestone (the maintainer, 2026-12-03): its course
   is under way; the finished Squad screen ships in it (DECISIONS 2026-12-04), so its last slice
@@ -2010,26 +2010,28 @@ GitHub, and its worktree is removed. **After the detour**, in this order:
       CLI's `import-toml` lines with them); a SWE-2 Flash slice running since 2026-12-07 in
       `4cc-studio-temp/sk_ixnotes` (branch `sk/ixnotes` at `1b53d34bb`, brief `.tmp/ixnotes.md` there, log
       `.tmp/ixnotes.run.log`), then the lead's review, the look against the draft, and its SWE-2.1 loop and Neon
-      round (shipped code)
-22. [~] **SEDIALOGS** The same pass over every other dialog and window of the Save editor (the maintainer,
-    2026-12-07, after `IXNOTES`' draft: "Much better. Do the same pass over every other dialog and window of the save
-    editor, and propose any improvements you think might be needed, with before and after pictures. The main
-    screens' UI is clean already"). Each surface read against the `spolsky` skill's checks 1 to 5 and the Shakespeare
-    reading 2's screen rules (a paragraph narrating controls, a confirmation that does no good, words a label does
-    not need, a structure that misleads, raw values). Proposals, not edits: each improvement a
-    `docs/maintainer/proposals.html` card with a before and an after picture, both from the draft, the after made on a
-    scratch copy of `docs/prototypes/` under `.tmp/lead/sedialogs/` so the real draft changes only once a card is
-    ruled; a surface needing nothing gets a line in the item, not a card. Captures by one `.tmp/lead/sedialogs`
-    Playwright script (each dialog opened as a member would, or through the link's `dialog` key: `index.html`
-    line 1235, `linkOpen`). Surfaces, from `save_editor.js` (`dlg(` and `window_(` calls). Dialogs: `game-running`
-    (PES running), `save-as`, `open-save`, `choose-file`, `boglo` (boots and gloves IDs for everyone), `tsv` (rosters
-    to TSV), `fixdb` (Fix database), `similar` (Select all similar players), `kit-slots`, `picture-save`,
-    `picture-replace`, `last-picture`, `import-rules`, `import-refused` (two), `import-replace`, `remove-rules`,
-    `export-toml`, `export-ted`. Windows: Unsaved changes (3687), Multi-team AATF (4435), Copy/swap stats (4543),
-    formation pictures for a range of teams (8099). Side panels: AATF, comparator, interchange (import and export,
-    beyond the notes), patch (`panel=` link keys), and every other panel or window that is not a main screen (the
-    maintainer: "everything except the main screens"); the pass's first step lists them all from the draft's
-    `panel=` keys and menus
+      round (shipped code). The draft gained after the brief (`SEDIALOGS`): a shortened name's row reads
+      `→ PARTY HA`, the name as the game will show it, and a shirt number past the range is lowered with a note;
+      the look comparison checks both and briefs a rework for any difference
+22. [x] **SEDIALOGS** 2026-12-07: the same pass over every other dialog, window and side panel of the Save editor
+    (the maintainer's ask, 2026-12-07: "Do the same pass over every other dialog and window of the save editor, and
+    propose any improvements you think might be needed, with before and after pictures", then "Side panels too").
+    Each surface read against the `spolsky` skill's checks 1 to 5, captured from the draft by
+    `.tmp/lead/sedialogs/shoot.py` (before: `before/`; the proposals drawn on a scratch copy, `after/`, captured to
+    `after_shots/`). Ten proposals, P66 to P75 on `docs/maintainer/proposals.html`, wait for the maintainer's
+    ruling: the PES-running question in one sentence; Fix database, a formation picture over an older one and a
+    rules file imported again with no question; kit slots' column heads; Copy/swap stats saying what it copies;
+    Set and Add buttons; the Comparator's edit flags as on/off and its wrong-version message; the team file panel's
+    "stay unsaved" line after Apply. Two draft defects fixed in the draft itself (ruled behaviour, not proposals):
+    the team file panel refused a name too long for the save and a shirt number past its range, where DECISIONS
+    2026-10-21 and 2026-11-15 cut the name and lower the number, each with a note (`ixRefusal`, `cropText`,
+    `ixWarnings`); and the link key `panel=aatf`, left from the removed AATF violations panel, drew the patch panel.
+    No sample reaches a shirt number past the range. Needing nothing: Save as, Open save, Choose file, Output rosters
+    to TSV, Export as Team TOML or Texport, Generate settings.toml and in-game face, Import rules file (the draft's
+    stand-ins for the system's file pickers); Select all similar players, Save a picture of the formations, Save
+    formation pictures for a range of teams, Unsaved changes, Multi-team AATF, Live AATF's dock and window, the rules
+    file's two refusals, Remove an imported ruleset (an × in a dropdown is easy to hit, so it keeps its question),
+    the patch panel. Left as minor, no card: the boots and gloves dialog's two groups differ in width
 
 Most open steps below wait only on a check in the game or the built window that the lead's
 harness makes ("Pending looks" below), not on the maintainer.
