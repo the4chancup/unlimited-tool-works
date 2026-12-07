@@ -3,11 +3,12 @@
 A format crate's census (RUNBOOK.md "Closing a phase"): every file of that format on the
 maintainer's machine run through the crate's read, its semantic round trip and `check`, tallied
 by outcome, each failing class diagnosed, and the census re-run after every fix with a
-regression check. These three scripts are the parts that do not depend on the format:
+regression check. These scripts are the parts that do not depend on the format:
 
 | Script | Does |
 |---|---|
 | `list_files.py "<Everything search>" <out.txt>` | the input list, from the Everything index (archives are opened by the run, not listed here) |
+| `kit_config_lists.py <folder>` | the kit configs' three input lists, the Everything searches `kit-config-census` runs |
 | `summarize.py <outcomes.tsv>` | the tally: files per outcome class, the smallest of each first |
 | `regress_check.py <before.tsv> <after.tsv>` | after a fix: no file that read `ok` before reads otherwise now, and every outcome change |
 
@@ -99,17 +100,21 @@ none, each sleeve value, the bits it does not name, a value past an older game's
 configs carry, and where they lie: a game's own files, a cup's compiled bins, members' exports,
 community tools, the tests. A review of the crate weighs a concern by whether a real file reaches it, and the
 tally is that weighing's input. `just kit-config-census` builds the input lists from the
-Everything index (every `*_realUni.bin`, every `referee_ *.bin` under a `uniform\team\referee`
-folder, every `UniformParameter*.bin`), runs `kit_config`'s own example `census` over them in
-release, and tallies the result with `summarize.py`.
+Everything index (`kit_config_lists.py` runs its three searches: `_realUni.bin`,
+`path:uniform\team\referee\referee_ .bin` and `UniformParameter .bin`), runs `kit_config`'s
+own example `census` over them in release, and tallies the result with `summarize.py`.
+Everything's terms are substring matches on the path, not glob patterns: a `.bin.bak`
+backup or a screenshot named after a config is listed too, and reads as the non-config it
+is, a `decode error` or `container error` row.
 
 The run writes the three list files and the outcomes TSV (`outcome<TAB>size<TAB>path`, a
 `#<entry name>` suffix on container entries) to `.census/kit_configs/` (gitignored, like the
 index), then prints the tally. A `.bin` file whose name contains `UniformParameter` is a
 container, read through `uniparam`: each 120-byte entry is one config, and an entry of any other
-length is counted per length as `other_entry`, never an error. After a decoder fix,
-`python scripts/census/regress_check.py <before.tsv> <after.tsv>` compares two outcomes TSVs: no
-file that read `ok` may read otherwise.
+length is counted per length as `other_entry`, never an error. The recipe writes one fixed
+`outcomes.tsv` path, so after a decoder fix copy it aside (for example `outcomes.before.tsv`)
+before rerunning; `python scripts/census/regress_check.py <before.tsv> <after.tsv>` then
+compares the copy with the new file: no file that read `ok` may read otherwise.
 
 The recipe needs the classes file `.census/kit_config_classes.tsv`, written by hand before the
 first run. It names this machine's folders, so it is not tracked. Each row is
@@ -119,4 +124,6 @@ and a path matching none is in class `other`.
 
 What it leaves out: configs inside archives and inside the games' CPKs. Only containers
 extracted to folders and the test fixtures reach those, so a game version whose files exist
-only inside its CPKs has no `game`-class configs here.
+only inside its CPKs has no `game`-class configs here. On this machine those versions are
+PES 2015, 2018, 2020 and 2021; the extracted PES 2016, 2017 and 2019 folders are the `game`
+coverage.
