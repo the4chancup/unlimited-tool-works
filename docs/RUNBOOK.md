@@ -895,6 +895,11 @@ changed crate's own tests:
 - `just acceptance`, which takes seconds, when the slice's tests cite a scenario ID;
 - `just wasm-check`, when the slice changes `studio_core` or a lib crate.
 
+A brief that changes what a text states (which inputs a note or finding covers, where a text
+is drawn) first asks a SWE-2 search for every sentence that states it, in any words: spec rows
+and scenarios, catalog texts, enum and doc comments. It pastes the hits, each to be rewritten
+or left with a reason. A search the lead runs itself finds only the words the lead thought of.
+
 A brief that adds tests to a file past about a thousand lines orders that file's split
 (`CONTRIBUTING.md` "Placement") as its first step, a pure move: slices had grown `fmdl`'s and
 `pes_model`'s split tests past the line one test at a time.
