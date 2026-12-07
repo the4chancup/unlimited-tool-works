@@ -60,8 +60,9 @@ pub struct Bone {
     /// FMDL-specific: the bone's model-space position. `None` on other formats; an exporter
     /// without it derives it from `matrix`.
     pub global_position: Option<[f32; 4]>,
-    /// FMDL-specific: `global_position` minus the parent's (`[0, 0, 0, 1]` on roots); an
-    /// exporter without it derives both from `matrix` and `parent`.
+    /// FMDL-specific: the file's parent-relative position, carried as read; an
+    /// exporter without it takes the bone's model-space position minus its
+    /// parent's, and `[0, 0, 0, 1]` on a root.
     pub local_position: Option<[f32; 4]>,
     /// FMDL-specific per-bone bounds; `None` on other formats.
     pub bounding_box: Option<BoundingBox>,

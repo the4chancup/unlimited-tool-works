@@ -530,8 +530,8 @@ fn bone_matrices_report_native_field_dropped() {
 
 #[test]
 fn an_empty_bone_matrices_block_is_no_finding() {
-    // The Blender addon writes a 0-byte block and `to_file` does the same on
-    // every model with bones: it carries no matrices, so nothing dropped.
+    // A 0-byte block carries no matrices, and `fmdl::Model::to_file` writes
+    // one on every model with bones, so nothing dropped.
     let mut model = fmdl_model(fmdl_mesh(0, 0), vec![instance("mat")]);
     model.bone_matrices = Some(vec![]);
     let imported = fmdl_to_ir(&model, None).expect("import");
