@@ -143,6 +143,78 @@ fn a_byte_clash_keeps_the_item_folder_shared() {
 }
 
 #[test]
+fn two_spellings_of_one_kit_texture_clash_and_dedupe_as_written() {
+    // `u0XXXp1.dds` and `u0792p1.dds` both write `kit1.dds` (the real
+    // export's spellings): the merge compares the path as written, so
+    // equal bytes keep the player folder's one copy and differing bytes
+    // keep the item folder shared — never a `path_taken` at the output.
+    let files = files(&[
+        "Faces/XXX05 - A/u0XXXp1.dds",
+        "Boots/k0430 - Crocs/u0792p1.dds",
+        "Boots/k0430 - Crocs/boots.fmdl",
+    ]);
+    let roster = wearing(&[(5, ("A", 430, 0))]);
+    let equal = plan_with_bytes(
+        &files,
+        Some(&roster),
+        Engine::Fox,
+        &[
+            ("Faces/XXX05 - A/u0XXXp1.dds", b"same"),
+            ("Boots/k0430 - Crocs/u0792p1.dds", b"same"),
+        ],
+    );
+    assert!(
+        equal
+            .findings
+            .iter()
+            .all(|m| m.code.code != "merge_kept_shared"),
+        "{:?}",
+        equal.findings
+    );
+    assert_eq!(
+        equal
+            .copies
+            .iter()
+            .filter(|(_, to)| to == "Players/05 - A/u0XXXp1.dds")
+            .count(),
+        1,
+        "{:?}",
+        equal.copies
+    );
+    assert!(
+        equal.copies.iter().all(|(_, to)| !to.contains("u0792p1")),
+        "{:?}",
+        equal.copies
+    );
+    let differing = plan_with_bytes(
+        &files,
+        Some(&roster),
+        Engine::Fox,
+        &[
+            ("Faces/XXX05 - A/u0XXXp1.dds", b"mine"),
+            ("Boots/k0430 - Crocs/u0792p1.dds", b"theirs"),
+        ],
+    );
+    let kept = differing
+        .findings
+        .iter()
+        .find(|m| m.code.code == "merge_kept_shared")
+        .expect("merge_kept_shared expected");
+    assert_eq!(
+        kept.context,
+        vec![("path".to_owned(), "u0792p1.dds".to_owned())]
+    );
+    assert!(
+        differing
+            .copies
+            .iter()
+            .any(|(_, to)| to == "Boots/Crocs/u0792p1.dds"),
+        "{:?}",
+        differing.copies
+    );
+}
+
+#[test]
 fn a_folder_nobody_wears_is_leftovers_and_a_second_folder_of_one_id_is_refused() {
     // EU-PLY-06's shape: no rostered wearer → the folder's files are
     // leftovers; a second folder of the same ID follows the first by

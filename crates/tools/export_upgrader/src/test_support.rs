@@ -2,7 +2,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 
 use studio_core::{AppPaths, PipelineEvent, PipelineEventEnvelope, Settings, ToolContext};
 
@@ -48,26 +48,8 @@ pub(crate) fn progress_events(
         .collect()
 }
 
-/// The unit tests' data directory, under the test binary's build folder
-/// (`target/<profile>/export_upgrader_tests/data_dir`), made if missing and
-/// never removed. It holds nothing (the upgrader reads no list of its own), so
-/// every test and every test process shares it. Not a [`scratch`] folder
-/// ([`test_scratch::fresh`] says when those go).
-fn data_dir() -> PathBuf {
-    static DATA_DIR: OnceLock<PathBuf> = OnceLock::new();
-    DATA_DIR
-        .get_or_init(|| {
-            let dir = test_scratch::build_folder()
-                .join("export_upgrader_tests")
-                .join("data_dir");
-            fs::create_dir_all(&dir).unwrap();
-            dir
-        })
-        .clone()
-}
-
-/// A `ToolContext` whose events land on the returned receiver, its data
-/// directory [`data_dir`].
+/// A `ToolContext` whose events land on the returned receiver; the
+/// upgrader reads no data directory of its own, so none is given.
 pub(crate) fn test_ctx() -> (
     ToolContext,
     crossbeam_channel::Receiver<PipelineEventEnvelope>,
@@ -79,7 +61,7 @@ pub(crate) fn test_ctx() -> (
             Arc::new(Mutex::new(Settings::default())),
             AppPaths {
                 exe_dir: PathBuf::new(),
-                data_dir: Some(data_dir()),
+                data_dir: None,
             },
             events_tx,
             requests_tx,
