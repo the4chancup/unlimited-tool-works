@@ -910,6 +910,10 @@ ruling accepted, and reads each change it orders against the spec section that g
 aside in a review once had the hand split clear a mesh's custom bounding box, which the ruling
 had not accepted and the spec keeps as the author set it.
 
+A brief's own wording of a format fact reaches the code's comments, so it names no legacy tool
+(`CONTRIBUTING.md` "Code style"): "a 0-byte block carries no matrices", never the add-on that
+writes one. A brief once named the Blender add-on there, and the sidekick's comments did too.
+
 The texts a change makes false (comments, plans, drafts) are searched by the lead over the
 whole repository before the brief goes out, never in the sidekick's files alone: each hit
 outside them is given to the sidekick or listed in the brief as the lead's to fix at the
