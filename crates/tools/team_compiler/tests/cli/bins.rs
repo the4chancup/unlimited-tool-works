@@ -809,8 +809,8 @@ fn with_name_y(mut config: Vec<u8>, y: u8) -> Vec<u8> {
 
 // TC-BIN-24
 #[test]
-fn an_installed_loose_config_re_encoded_for_the_fpc_values_reports_the_value_it_clamps() {
-    let sandbox = Sandbox::new("bins_fpc_loose_clamped");
+fn an_installed_loose_config_re_encoded_for_the_fpc_values_keeps_name_y_as_read() {
+    let sandbox = Sandbox::new("bins_fpc_loose_name_y");
     let installed = with_name_y(
         shirt_144_config(PesVersion::Pes17, 714, KitSlot::P1, false),
         40,

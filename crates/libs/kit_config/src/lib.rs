@@ -1158,13 +1158,12 @@ mod tests {
         ));
     }
 
-    /// Real configs carrying values the old editor could not write: a
-    /// community kit config (Name Y 52, a zero winter collar) and a member's
-    /// export config (Name Y 62). Each re-encodes to the same 120 bytes at
-    /// PES 18 and PES 21 and earns no `kit_collar_zero` and no
-    /// `kit_value_out_of_range`.
+    /// Real configs carrying high Name Y values: a community kit config
+    /// (Name Y 52, a zero winter collar) and a member's export config
+    /// (Name Y 62). Each re-encodes to the same 120 bytes at PES 18 and
+    /// PES 21 and earns no `kit_collar_zero` and no `kit_value_out_of_range`.
     #[test]
-    fn real_configs_past_the_old_editor_ranges_round_trip_unflagged() {
+    fn real_configs_with_high_name_y_round_trip_unflagged() {
         for (bytes, name_y) in [(COMMUNITY_715, 52), (MEMBER_252, 62)] {
             let config = KitConfig::decode(bytes, PesVersion::Pes21).unwrap();
             assert_eq!(config.name.y, name_y);
@@ -1182,12 +1181,13 @@ mod tests {
         }
     }
 
-    /// A hand-built 120-byte config with every decoded field a distinct
-    /// nonzero value, so a codec that permutes two fields of equal width
-    /// (two collars, two badge coordinates, two number fields) decodes or
-    /// encodes them in the wrong place and fails here.
+    /// A hand-built 120-byte config whose decoded fields hold distinct
+    /// nonzero values within each group of same-width fields, so a codec
+    /// that permutes two fields of equal width (two collars, two badge
+    /// coordinates, two number fields) decodes or encodes them in the wrong
+    /// place and fails here.
     #[test]
-    fn a_hand_built_config_gives_every_field_a_distinct_value() {
+    fn a_hand_built_config_gives_same_width_fields_distinct_values() {
         let mut bytes = [0u8; 120];
         bytes[0x00] = 0x02; // short sleeves: cut-out
         bytes[0x01] = 0xA0; // shirt model 160
@@ -1310,9 +1310,40 @@ mod tests {
     /// its maximum with the `unknown` remainders unchanged. A `limit("...")`
     /// key misspelled in `encode` falls back to `u8::MAX`, writes the
     /// unclamped value into the field's bits and fails the decoded maximum.
+    /// The `(field, max)` pairs are first held to a literal table written
+    /// from the spec's bit table (each packed field's 2^bits - 1), so a
+    /// dropped row or an off-by-one maximum cannot pass.
     #[test]
     fn every_field_limit_clamps_to_its_maximum_on_encode() {
         let limits = field_limits();
+        let expected: [(&str, u8); 21] = [
+            ("shirt.pattern", 15),
+            ("shirt.short_sleeves", 3),
+            ("name.y", 63),
+            ("name.size", 31),
+            ("number.back.y", 31),
+            ("number.back.size", 15),
+            ("number.back.spacing", 3),
+            ("number.chest.x", 15),
+            ("number.chest.y", 15),
+            ("number.chest.size", 15),
+            ("number.shorts.x", 15),
+            ("number.shorts.y", 15),
+            ("number.shorts.size", 15),
+            ("badge.left_short.x", 15),
+            ("badge.left_short.y", 31),
+            ("badge.right_short.x", 15),
+            ("badge.right_short.y", 31),
+            ("badge.left_long.x", 15),
+            ("badge.left_long.y", 31),
+            ("badge.right_long.x", 15),
+            ("badge.right_long.y", 31),
+        ];
+        let actual: Vec<(&str, u8)> = limits
+            .iter()
+            .map(|limit| (limit.field, limit.max))
+            .collect();
+        assert_eq!(actual.as_slice(), expected);
         let mut config = KitConfig::template();
         for limit in &limits {
             set_limited(&mut config, limit.field, limit.max + 1);
@@ -1350,8 +1381,8 @@ mod tests {
         ] {
             let error = KitConfig::from_toml(text).unwrap_err();
             assert!(
-                error.to_string().contains(key),
-                "{text:?} -> {error} (wanted {key})"
+                matches!(&error, KitConfigError::UnknownKey { key: k } if k == key),
+                "{text:?} -> {error} (wanted UnknownKey {key})"
             );
         }
     }
