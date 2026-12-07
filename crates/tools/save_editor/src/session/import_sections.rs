@@ -520,10 +520,11 @@ mod tests {
             "premise: slot 17 is DOOM"
         );
         section.name = Some("DOOM2".to_string());
-        let held = section.edit_flags.player;
+        section.edit_flags.player = Some(false);
         keep_sections(&mut document, ONLY_AESTHETICS);
         assert_eq!(
-            document.players[&17].edit_flags.player, held,
+            document.players[&17].edit_flags.player,
+            Some(false),
             "premise: aesthetics keeps the player flag"
         );
 
