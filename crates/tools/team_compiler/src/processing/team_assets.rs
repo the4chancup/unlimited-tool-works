@@ -77,8 +77,8 @@ pub(super) fn logo(
 }
 
 /// The logo `file`, its bytes taken out of `files`, decoded in the format its extension names:
-/// a DDS or FTEX source gives its top level. The decode is charged to `budget`, every level
-/// the source carries, until the logo source is dropped.
+/// a DDS or FTEX source gives its top level. The decode is charged to `budget` as
+/// `texture::decode_charge` charges it, until the logo source is dropped.
 fn decoded<'a>(
     file: &'a LogoFile,
     budget: &Arc<MemoryBudget>,

@@ -107,11 +107,12 @@ fn level_moves(drawn_for: KitLayout, width: u32, height: u32) -> Vec<Move> {
 /// rectangle resampled along u, read from the level as it was before any band was written;
 /// every other texel keeps its value. A BC1 or BC3 source keeps its blocks wherever no
 /// destination rectangle reaches and has the others encoded afresh, so its conversion passes
-/// the kit's blocks through as before; any other source comes back as pixels alone, encoded
-/// whole by its conversion. Size, mip count, `authored_mips` and the uncompressed record are
-/// the source's. The copy
-/// returned is the caller's to charge; the re-decode a BC1 or BC3 source's blocks need is
-/// charged to `budget` here, while it lives.
+/// the kit's blocks through as before; any other source comes back as pixels alone, for its
+/// conversion to treat as any source without blocks: encoded whole, or kept uncompressed
+/// where the conversion keeps an uncompressed source. Size, mip count, `authored_mips` and
+/// the uncompressed record are the source's. The copy returned is the caller's to charge;
+/// the re-decode a BC1 or BC3 source's blocks need is charged to `budget` here, while it
+/// lives.
 ///
 /// # Errors
 ///
@@ -711,15 +712,14 @@ mod tests {
         }
     }
 
-    /// A stock-shaped column: opaque white where the glyphs are, the fill — white at alpha
-    /// 0 — everywhere else.
+    /// A stock-shaped column: the fill `[40, 40, 40, 0]` everywhere outside the glyph, the
+    /// top-left texel included; opaque white in columns 8 to 99 and a partial-alpha red edge
+    /// in column 100.
     fn stock_glyph_column() -> Decoded {
-        texture(128, 2048, |x, _| {
-            if x < 100 {
-                [255, 255, 255, 255]
-            } else {
-                [255, 255, 255, 0]
-            }
+        texture(128, 2048, |x, _| match x {
+            8..=99 => [255, 255, 255, 255],
+            100 => [200, 30, 30, 128],
+            _ => [40, 40, 40, 0],
         })
     }
 
@@ -728,14 +728,20 @@ mod tests {
         let row = number_atlas_rearranged(&stock_glyph_column(), KitLayout::Fox)
             .unwrap()
             .expect("a column re-arranged for a Fox target");
-        for texel in row.mips[0].as_chunks::<4>().0 {
+        let texels = row.mips[0].as_chunks::<4>().0;
+        assert!(
+            texels.iter().any(|texel| texel[3] == 0),
+            "the row has a texel at alpha 0"
+        );
+        assert!(
+            texels.iter().any(|texel| texel[3] > 0 && texel[3] < 255),
+            "the row has a texel at partial alpha"
+        );
+        for texel in texels {
             if texel[3] == 0 {
-                assert_eq!(texel[..3], [255, 255, 255], "{texel:?}");
+                assert_eq!(*texel, [40, 40, 40, 0], "{texel:?}");
             } else {
-                assert!(
-                    texel[..3].iter().all(|&channel| channel >= 254),
-                    "{texel:?}"
-                );
+                assert_ne!(texel[..3], [40, 40, 40], "{texel:?}");
             }
         }
     }

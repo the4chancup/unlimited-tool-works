@@ -4087,6 +4087,82 @@ mod tests {
     }
 
     #[test]
+    fn a_stem_the_player_and_two_combined_folders_hold_differently_is_the_player_s_and_notes_each()
+    {
+        let folder = player_with(
+            vec![
+                named(&format!("{PLAYER}/face_diff.bin"), "face_diff.bin"),
+                named(&format!("{PLAYER}/fcl_hair.fmdl"), "fcl_hair.fmdl"),
+                named(&format!("{PLAYER}/kit_boots.fmdl"), "boots.fmdl"),
+                named(&format!("{PLAYER}/shirt.dds"), "shirt.dds"),
+            ],
+            vec![
+                shared(
+                    ModelPackage::Face,
+                    "Faces/Round",
+                    vec![
+                        named("Faces/Round/hair_high.fmdl", "boots.fmdl"),
+                        other_dds("Faces/Round/shirt.dds"),
+                    ],
+                ),
+                shared(
+                    ModelPackage::Boots,
+                    "Boots/Crocs",
+                    vec![
+                        named("Boots/Crocs/boots.fmdl", "boots.fmdl"),
+                        other_dds("Boots/Crocs/shirt.dds"),
+                    ],
+                ),
+            ],
+        );
+
+        let batch = textures_in_group(folder);
+
+        assert_eq!(paths(&batch), [COMMON]);
+        assert_eq!(
+            batch.entries[0].1,
+            ftex::dds_to_ftex(&tracer_player_file("shirt.dds"), ftex::ColorSpace::Normal).unwrap()
+        );
+        assert_eq!(batch.messages.len(), 2, "{:?}", batch.messages);
+        let [first, second] = batch.messages.as_slice() else {
+            panic!("{:?}", batch.messages);
+        };
+        for message in [first, second] {
+            assert_eq!(
+                message.scope,
+                Scope::Folder {
+                    export_id: ExportId(4),
+                    path: ScopePath::new(PLAYER).unwrap(),
+                }
+            );
+            assert_eq!(
+                (
+                    message.code.code.as_ref(),
+                    message.severity,
+                    message.disposition
+                ),
+                (
+                    "shared_texture_overridden",
+                    Severity::Info,
+                    Disposition::Keep
+                )
+            );
+            assert_eq!(
+                message.context[0],
+                ("texture".to_owned(), "shirt".to_owned())
+            );
+        }
+        assert_eq!(
+            first.context[1],
+            ("folder".to_owned(), "Faces/Round".to_owned())
+        );
+        assert_eq!(
+            second.context[1],
+            ("folder".to_owned(), "Boots/Crocs".to_owned())
+        );
+    }
+
+    #[test]
     fn a_stem_the_player_and_a_combined_face_folder_hold_alike_is_packed_once_and_silent() {
         let folder = player_with(
             vec![
