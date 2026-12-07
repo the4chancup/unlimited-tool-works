@@ -9519,9 +9519,11 @@ function ixWarnings(d) {
         warn("import_key_not_in_version (path=team.manager_id)");
       if (v !== 17 && team.kit_slots)
         warn("import_key_not_in_version (path=team.kit_slots)");
-      if (v < 20 && team.edit_flags && team.edit_flags.stadium !== undefined)
+      // An edit flag left out is noted only when set: a false one marks
+      // nothing edited, so leaving it out loses nothing.
+      if (v < 20 && team.edit_flags && team.edit_flags.stadium === true)
         warn("import_key_not_in_version (path=team.edit_flags.stadium)");
-      if (v !== 17 && team.edit_flags && team.edit_flags.strip !== undefined)
+      if (v !== 17 && team.edit_flags && team.edit_flags.strip === true)
         warn("import_key_not_in_version (path=team.edit_flags.strip)");
     }
     if (S.ix.sections.tactics && tacSrc)
@@ -9541,6 +9543,11 @@ function ixWarnings(d) {
     if (!dst) { warn("import_slot_empty (slot=" + String(slot).padStart(2, "0") + ")"); continue; }
     if (!foreign) continue;
     const s = { ...S.ix.sections, aesthetics: S.ix.sections.aesthetics && aesUnlocked() };
+    // Only PES 2015 to 2018 saves store the base copy flag; noted when set,
+    // as the team's flags are.
+    if ((s.gameplay || s.aesthetics) && v >= 19
+      && src.edit_flags && src.edit_flags.base_copy === true)
+      warn("import_key_not_in_version (path=" + key + ".edit_flags.base_copy)");
     if (s.gameplay) {
       for (const k of TOML_STAT_ORDER)
         if (src.stats && src.stats[k] !== undefined
@@ -9789,7 +9796,24 @@ const IX_NOTE_TEXT = {
   import_value_not_encodable: "The team file holds a value the save's version cannot store: an instruction or a playing style it lacks. The value is written as off (a playing style as None), and the rest of the import is written.",
   import_value_capped: "The team file holds a value above what the save's version stores: a face type above its cap, a motion above its last, or a custom skin it has no slot for. The value is lowered (the face type to 0, the motion to its last, the skin to light), and the rest of the import is written.",
   import_slot_empty: "The team file holds a player for a roster slot the team leaves empty. The player is skipped, and the rest of the import is written.",
+  import_text_cropped: "The team file holds a name or shirt name longer than the save's version has room for. The text is cut to fit, and the rest of the import is written.",
 };
+// Each code's heading in the dialog, saying what happened to what is listed
+// under it; the catalog's text above is the heading's tooltip. In the order
+// drawn: a whole player skipped first, a value merely lowered last.
+const IX_NOTE_HEAD = [
+  ["import_slot_empty", v => "Skipped: the team has no player in these places"],
+  ["import_key_not_in_version", v => "Left out: PES 20" + v + " has no place for these"],
+  ["import_value_not_encodable", v => "Turned off: PES 20" + v + " lacks these"],
+  ["import_text_cropped", v => "Shortened to fit PES 20" + v],
+  ["import_value_capped", v => "Lowered to fit PES 20" + v],
+];
+// A value the notes carry as the views show it: a TOML string without its
+// quotes and capitalized ("custom" → Custom), a number as it is.
+function ixValue(x) {
+  const m = /^"(.*)"$/.exec(x || "");
+  return m ? m[1].charAt(0).toUpperCase() + m[1].slice(1) : x;
+}
 // A note's key in words: its last part as the views name it (a stat at the
 // save's version, a skill as its card), a motion, an edit flag and a
 // preset's instructions named with what they belong to.
@@ -9822,7 +9846,7 @@ function ixWarningGroups(lines) {
     if (!g) groups.push(g = { key, code, subject: path ? ixSubject(path) : "Empty roster slot", lines: [] });
     const label = ctx("label"), from = ctx("from");
     g.lines.push({ place, detail: label ? (INSTRUCTION_LABEL[label] || cardName(label))
-      : from !== undefined ? from + " → " + ctx("to") : "" });
+      : from !== undefined ? ixValue(from) + " → " + ixValue(ctx("to")) : "" });
   }
   return groups;
 }
@@ -9922,18 +9946,19 @@ function interchangePanel() {
   else {
     const warnings = ixWarnings(d);
     if (warnings.length) {
-      // The catalog's text once per code, its groups under it; a team key's
-      // group draws no list, its notes' details after its subject on its one
-      // line (the instruction written off is named there or nowhere).
+      // One heading per code, saying what happened (the catalog's text its
+      // tooltip), its groups indented under it; a team key's group draws no
+      // list, its notes' details after its subject on its one line (the
+      // instruction written off is named there or nowhere).
       const groups = ixWarningGroups(warnings);
-      const codes = [...new Set(groups.map(g => g.code))];
-      const grp = h("div", { id: "ix-warnings" }, codes.map(code => h("div", {},
-        h("div", { class: "small" }, IX_NOTE_TEXT[code]),
-        groups.filter(g => g.code === code).map(g => {
+      const heads = IX_NOTE_HEAD.filter(([code]) => groups.some(g => g.code === code));
+      const grp = h("div", { id: "ix-warnings" }, heads.map(([code, heading]) => h("div", { class: "ixcode" },
+        h("div", { class: "ixhead", title: IX_NOTE_TEXT[code] }, heading(version())),
+        h("div", { class: "ixitems" }, groups.filter(g => g.code === code).map(g => {
           const players = g.lines.filter(l => l.place);
           if (!players.length) {
             const details = g.lines.map(l => l.detail).filter(Boolean);
-            return h("div", { class: "warn" },
+            return h("div", { class: "ixteam" },
               g.subject + (details.length ? ": " + details.join(", ") : ""));
           }
           const head = g.subject + " \u00b7 " + players.length
@@ -9943,9 +9968,9 @@ function interchangePanel() {
             return h("div", { class: "prow" },
               h("span", { class: "num weak" }, l.place), " ",
               p ? h("span", {}, ...nameSpans(p.name)) : h("span", { class: "weak" }, "(empty slot)"),
-              l.detail ? h("span", {}, "  " + l.detail) : null);
+              l.detail ? h("span", { class: "ixdetail" }, l.detail) : null);
           }));
-        }))));
+        })))));
       c.append(h("div", { class: "grp" },
         "Import notes (PES 20" + d.version + " file onto a PES 20" + version() + " save)"), grp);
     }

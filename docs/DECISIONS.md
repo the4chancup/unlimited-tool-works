@@ -21571,3 +21571,18 @@ beside parts that wrote none). Compiled for PES 17, none of those exports report
 accept members' own Fox parts made for different skeletons, which it exists to refuse.
 Plan: no plan edit needed: the spec's merge constraint (`aesthetics_export/player_folders.md`, `skl_merge_conflict`'s
 row in `team_compiler/messages.md`) changes with the fix slice, `n1cic1fix`.
+
+## 2026-12-07 — save_editor — the import notes headed by what happened, an unset edit flag not noted
+Decision: the team file dialog's import notes draw one heading per note code saying what happened to what is
+listed under it (`Left out: PES 2020 has no place for these`, `Lowered to fit PES 2020`, ...), the catalog's text
+for the code becoming the heading's tooltip, and the code's groups indented under it; a text value reads as the
+views spell it (`Custom → Light`), without its TOML quotes. An edit flag the save's version lacks is noted only
+when the file sets it. This replaces the 2026-10-30 entry's "draws the catalog's text once per note code".
+Why: the maintainer asked for the notes' look and contents to be improved (2026-12-07), after a questions card
+showed the built dialog listing "Base copy edit flag · 23 players". Drawn above its groups, the catalog's
+paragraph read as a note on the group before it, and repeated what the heading and its groups say; a heading
+that says what happened is read where the paragraph was skipped. That note listed 23 players whose flag was
+false: a flag set to false marks nothing as edited, so leaving it out loses nothing, and the line only hid the
+notes that matter. The 718 sample's team strip flag is false too.
+Plan: `plans/save_editor.md`, the team file interchange bullet (the warning list's paragraphs); worklog
+`IXNOTES`.
