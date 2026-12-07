@@ -143,16 +143,38 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <h3>Which review rounds run before low-consumption mode</h3>
   <p class="from">From: worklog S3ciC and N2ciC</p>
   <p>You allowed the work in flight to finish before the switch. Finishing it owes more review
-  rounds by the review rules: the SWE-2.1 loop and Neon round of the skeleton fix (pre-Fox faces
-  and boots that PES 18-21 refused now compile), and, for the
-  Compiler's tasks group, a third SWE-2.1 round (its fixes reached real exports) and then Neon's
-  round over the group. Until you answer, the skeleton fix's rounds run and the tasks group's
-  two rounds wait for the mode to end.</p>
+  rounds by the review rules.</p>
+  <p>The skeleton fix owes a Neon round; its SWE-2.1 rounds are done. The fix lets PES 18-21 compile
+  pre-Fox faces and boots it refused for a bone conflict: of 85 such exports, 50 now compile and 35
+  are still refused (the next card). Its Neon round waits until those 35 are fixed too, so that one
+  Neon round covers both fixes.</p>
+  <p>The Compiler's tasks group owes a third SWE-2.1 round (its fixes reached real exports), then
+  Neon's round over the group.</p>
+  <p>Until you answer, all three rounds wait for the mode to end.</p>
   <p class="ask">Which of these rounds should run before the switch?</p>
   <div class="options">
     <label class="opt"><input type="radio" value="the fix's rounds only"><b>Only the skeleton fix's rounds</b></label>
     <label class="opt"><input type="radio" value="all"><b>All of them, the tasks group's too</b></label>
     <label class="opt"><input type="radio" value="none"><b>None: switch once the fixes are merged</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
+<section class="entry" id="wind-down-n1cic2">
+  <h3>The 35 pre-Fox exports PES 18-21 still refuses</h3>
+  <p class="from">From: worklog n1cic2</p>
+  <p>The skeleton fix merges a face's or boots' <code>.model</code> parts before converting them,
+  as PES 15-17 does. A recount over the real exports found that 50 of the 85 exports PES 18-21
+  refused for a bone conflict now compile, while 35 are still refused. The likely cause, not
+  checked yet: a part the fix leaves out of the merge (a face part the Compiler splits to give
+  the gloves their hands, or a part whose textures come from another folder) is still converted
+  alone, then clashes with the merged parts. Finding the cause and fixing it is a new
+  investigation and a fix slice, each with its review rounds. Until you answer, it waits for
+  low-consumption mode to end.</p>
+  <p class="ask">Should this run before the switch?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="before"><b>Before the switch: it finishes the skeleton fix</b></label>
+    <label class="opt"><input type="radio" value="after"><b>After low-consumption mode ends</b></label>
   </div>
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>

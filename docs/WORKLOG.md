@@ -89,7 +89,9 @@ One line per piece of work in flight; the items below hold the detail.
   call for (`HELPGATE`) and a fix to the sidekick launcher's resume (`FLASHCALL`) are committed, their round
   (`S1helpgate`) ruled and its fixes (`s1helpgatefix`) committed; the weighing gate for rulings (`WEIGHGATE`) is
   committed, its round (`S1weighgate`) ruled and its fixes committed. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
-  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) ruled, which ends that loop (its test and doc fixes `s2cidfix` merged, Neon's second round `N2ciD` ruled, which ends the group's reviews, and its fixes `n2cidfix` merged); the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) ruled, its one real defect a doubled warning, its fixes (`s1cicfix`) merged, and their second SWE-2.1 round (`S2ciC`) is ruled, its count (`s2ciccount`) finding the doubled missing-texture warning in real exports, so its fixes (`s2cicfix`) are merged and a third round (`S3ciC`) is owed, held while low-consumption mode holds; the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) found a real defect: on PES 21, 85 of 129 pre-Fox exports have a face or boots of several converted parts refused with `skl_merge_conflict`, whose investigation (`n1cicinv`) is done and whose fix (`n1cic1fix`) has its slice merged (`n1cic1fixs`), its recount (`n1ciccount2`) and first SWE-2.1 round (`S1n1cic1fix`) next. The lead's checks of a sidekick's slice are now a recipe (`VERIFYREC`), its SWE-2.1 round (`S1verifyrec`) ruled and its fixes made. A detached run the watcher does not watch now blocks the
+  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) ruled, which ends that loop (its test and doc fixes `s2cidfix` merged, Neon's second round `N2ciD` ruled, which ends the group's reviews, and its fixes `n2cidfix` merged); the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) ruled, its one real defect a doubled warning, its fixes (`s1cicfix`) merged, and their second SWE-2.1 round (`S2ciC`) is ruled, its count (`s2ciccount`) finding the doubled missing-texture warning in real exports, so its fixes (`s2cicfix`) are merged and a third round (`S3ciC`) is owed, held while low-consumption mode holds; the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) found a real defect: on PES 21, 85 of 129 pre-Fox exports have a face or boots of several converted parts refused with `skl_merge_conflict`, whose investigation (`n1cicinv`) is done and whose fix (`n1cic1fix`) has its slice merged (`n1cic1fixs`), its recount (`n1ciccount2`) found 35 of the 85 exports still refused (their follow-up `n1cic2` held while
+low-consumption mode holds), and its SWE-2.1 round (`S1n1cic1fix`) is ruled, ending that loop, its fixes riding
+with `n1cic2` and Neon's round (`N1n1cic`) owed after it. The lead's checks of a sidekick's slice are now a recipe (`VERIFYREC`), its SWE-2.1 round (`S1verifyrec`) ruled and its fixes made. A detached run the watcher does not watch now blocks the
   turn's end (`watchgap`), its SWE-2.1 round (`S1watchgap`) ruled and its fixes (`s1watchgapfix`) committed. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
   its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. A commit that turns an item `[~]` without naming
@@ -9691,11 +9693,37 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                   `merged_models`). The lead added its scenario, TC-MOD-110 (the sidekick's contradiction: the test
                   cited TC-MOD-10, an FMDL case), and rewrote the fixture README in LF. Verified
                   (`.tmp/lead/n1cic1fix_verify.log`: every step but line endings, then that gate rerun clean)
-                - [ ] **n1ciccount2** the recount: a release build at `8230cee0e`, then `.tmp/lead/ciccount.py` into a
-                  fresh folder (move `.tmp/library_parity/ciccount/` aside first: it refuses an existing `jobs/`),
-                  reading the `skl_merge_conflict` lines left and the `model_conversion_failed` ones
-                - [ ] **S1n1cic1fix** its SWE-2.1 round over `8230cee0e`'s diff, the first of its loop (shipped code),
-                  then a Neon round
+                - [x] **n1ciccount2** the recount, done 2026-12-07: a release build at `12fc0a7ec` (the fix's merge
+                  plus docs), then `.tmp/lead/ciccount.py` over the census's clean inputs (log
+                  `.tmp/lead/n1ciccount2.log`, rows `.tmp/library_parity/ciccount/rows.tsv`; the first count's
+                  folder is now `.tmp/library_parity/ciccount_1/`). Tally `.tmp/lead/n1ciccount2_tally.py`: of the
+                  129 pre-Fox exports compiled for PES 21, 35 are still refused with `skl_merge_conflict` (85
+                  before), none newly refused; 73 bone conflicts and 17 `skeleton=differs` left, under 38 distinct player
+                  folders. No compile logs `model_conversion_failed`, so the probe's 1294 failures reach no real
+                  compile. The 35 are `n1cic2`
+                - [ ] **n1cic2** the 35 pre-Fox exports still refused on PES 21 after `n1cic1fix`: held until
+                  low-consumption mode ends (a new investigation and slice), unless the maintainer answers
+                  `docs/maintainer/questions.html` "The 35 pre-Fox exports PES 18-21 still refuses" otherwise. The
+                  lead's
+                  reading, from the code and one folder, unverified: a part kept out of a group (a hand-split face
+                  part, whose hands go to the gloves, or a part whose textures resolve from another folder) is still
+                  converted alone and meets the merged group in the exact FMDL merge. Example: 4CCTANGIBLES' "09 -
+                  Loves the Game" (`face_neck_sid`, `parts_body`, `glovel`, `glover`, `handL_sid`, `handR_sid`:
+                  conflicts on `sk_hand_r` and `dsk_forearm_t_l`; job 39's `compile_listed.txt`). First step: count,
+                  per conflicting folder, which kind of lone part meets a group. Its slice also carries
+                  `S1n1cic1fix`'s six accepted fixes and prevention controls (rulings section "S1n1cic1fix"); its
+                  brief's Settled says both exports' Common `.model` files sit directly in `Common/` and shared
+                  `Boots/` and `Gloves/` folders hold `.fmdl` only, and it rules whether the group key's source and
+                  `.mtl`-folder halves stay (no real export splits a group by them)
+                - [x] **S1n1cic1fix** its SWE-2.1 round over `9f55c276e`'s diff, the first of its loop: ruled
+                  2026-12-07 (findings `4cc-studio-temp/review_n1cic1fix/.tmp/s1n1cic1fix.findings.md`, rulings
+                  `.tmp/lead/rulings_compilein.md` section "S1n1cic1fix"): 6 accepted (three stale texts, two test
+                  gaps, a field no input varies), 2 rejected as edge cases, none on a real input, so the SWE-2.1
+                  loop ends. Its fixes ride with `n1cic2`, which reworks the same code. The Neon round owed is
+                  `N1n1cic`
+                - [ ] **N1n1cic** Neon's round over `n1cic1fix` and `n1cic2` together, after `n1cic2` merges (the
+                  lead's default, named on `docs/maintainer/questions.html` "Which review rounds run before
+                  low-consumption mode": one paid round over both fixes)
                 - [x] **n1cicinv** the investigation, one sidekick run (SWE-2 Flash), its report only, nothing
                   merged: done 2026-12-07 (report `.tmp/n1cicinv.notes.md` in `4cc-studio-temp/sk_n1cicinv`, a
                   throwaway probe calling the real `convert_part` on all 85 exports). Of 618 first conflicts per
@@ -11547,6 +11575,13 @@ points there.
     or colon shapes most rulings use, so two real rounds passed unweighed or half-weighed (S1helpgate, moF2, whose
     one-part weighings were completed). The lead's fix, one parser behind every check, 29 tests, each of eight
     wrong versions red on a copy: claude-config-share `86e2bf3`; it owes no round
+- [ ] **WEIGHFIRST** 2026-12-07, the overseer's note (firing 60): `S1n1cic1fix` was written and reported as 7
+  accepted, 1 rejected before any acceptance was weighed; `WEIGHGATE`'s hook then fired at the turn's end, one
+  acceptance was reversed, and the rulings, prevention row, worklog and report were corrected minutes later. The
+  gate runs only when the turn ends, after the report has gone out. Control: the same check run when a rulings
+  file is written (a PostToolUse hook on Write and Edit of `.tmp/**/rulings*.md`, calling `prevention_check.py`'s
+  parser), so the weighing comes before the report. Held until low-consumption mode ends (no new machinery
+  meanwhile); until then the lead writes `weighed:` into each acceptance as it rules
 - [x] **FLASHCALL** 2026-12-07: a SWE-2 Flash sidekick's run (`ciDfix`) ended after 8 minutes on an edit call it
   printed as text, its report's sections still "(pending)". `duck.py`'s `run_devin` resumes a run only when it
   ends with no final message, and that text counted as one, so the run was resumed by hand. Control: `run_devin`
