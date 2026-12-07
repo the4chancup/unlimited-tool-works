@@ -739,4 +739,7 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    # Export names hold characters Windows' default code page lacks: printed to a file or a
+    # pipe, the report stopped at the first one.
+    sys.stdout.reconfigure(encoding="utf-8")
     main(sys.argv)
