@@ -190,7 +190,7 @@ ports**: a pose-dependent error is exactly what wrong bind pivots produce. *Hypo
 on a known-broken port once the pass exists.*
 
 The Studio runs one IR pass, `retarget(ir: CanonicalModel, target: PesVersion) ->
-Result<(CanonicalModel, Vec<loss::Finding>), ConvertError>` (`skeletons/retarget.rs`; the error
+Result<(CanonicalModel, Vec<loss::Finding>), ConvertError>` (`skeletons/retarget/`; the error
 is a singular bind matrix, which no importer lets through, or the final `validate`). It takes
 the model by value, so an error can never leave a half-retargeted model behind. It runs in every
 export path after conversion and before mesh splitting.
