@@ -78,8 +78,7 @@ be redrawn or whose inputs have a change the merge leaves out, is left unfinishe
 merge is in progress, `--merge` starts none.
 
 Neither form commits while a `just test-wsl` run reads the tree, which it marks with a file
-naming its pid (`wsl_reader`): its tests that read HEAD failed when a merge moved HEAD under
-them.
+naming its pid: its tests that read HEAD failed when a merge moved HEAD under them.
 
 Lead, sidekick, reviewer or script, nobody runs `git commit` or `git merge` with a message of
 their own any other way: a script that worded its own once made 49 commits no reader of the
@@ -98,7 +97,7 @@ import psutil
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "gates"))
 from commit_message import problems
-from wsl_tests import RUNNING_NAME as WSL_RUNNING
+from wsl_tests import RUNNING_NAME as WSL_RUNNING_NAME
 
 # A message file younger than this was written by the command that commits it, or by one
 # sent beside it; one written in the call before, and read, was measured at about 3 s, so
@@ -184,8 +183,8 @@ def main(argv: list[str]) -> int:
     reader = wsl_reader()
     if reader is not None:
         print(f"commit: nothing committed; a `just test-wsl` run (pid {reader}) reads this tree, "
-              "and its tests that read HEAD fail when a commit moves it: commit once it ends (if "
-              f"none runs, delete {WSL_RUNNING})")
+              "and its tests that read HEAD fail when a commit moves it: run this again once it "
+              f"ends (if none runs, delete {Path(toplevel()) / WSL_RUNNING_NAME})")
         return 1
     if merge is not None:
         # git would refuse to start this merge, and `finish_merge` would then commit the one in
@@ -475,7 +474,7 @@ def wsl_reader() -> int | None:
     (`wsl_tests.RUNNING_NAME`); `None` with no file, or when the pid it names no longer runs (a
     killed run's)."""
     try:
-        pid = int((Path(toplevel()) / WSL_RUNNING).read_text(encoding="utf-8"))
+        pid = int((Path(toplevel()) / WSL_RUNNING_NAME).read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None
     return pid if psutil.pid_exists(pid) else None

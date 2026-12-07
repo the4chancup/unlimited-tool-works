@@ -1178,7 +1178,9 @@ round's concern, and two rounds added a rule no real export reaches. So every ac
 its reach ((a) a real input's outcome, (b) a contradiction, (c) an unobservable THEN, (d) a
 wrong fact), and
 one that names none is rejected; a nit fixed in passing counts toward no round.
-Past the fifth round on one surface the lead reports the counts and the
+**A script's reviewer brief settles what each way it can fail leaves the person to do** (a
+refusal and its cost, a traceback, a file left behind): a brief that left it out drew four
+such concerns, each rejected as safe or loud. Past the fifth round on one surface the lead reports the counts and the
 classes found to the user and continues unless told otherwise: a check-in, not a stop. A
 Neon loop that still owes a round after its fifth has not converged, so it ends there and
 Astra's loop takes the surface: another family reads it, rather than a sixth or later round of
