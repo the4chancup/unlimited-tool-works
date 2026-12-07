@@ -61,9 +61,9 @@ def docs_path(literal: str) -> str:
 
 
 def readers(root: Path) -> set[tuple[str, str]]:
-    """Each (path under `docs/`, crate) a crate's Rust source names in a string, outside a
-    comment, where the path exists under `root`; the crate is the folder under `crates/libs/`
-    or `crates/tools/`, or `studio`."""
+    """Each (path under `docs/`, crate) a crate's Rust source names in a string, the line
+    not a whole-line `//` comment, where the path exists under `root`; the crate is the
+    folder under `crates/libs/` or `crates/tools/`, or `studio`."""
     found = set()
     for source in (root / "crates").rglob("*.rs"):
         parts = source.relative_to(root / "crates").parts
@@ -89,15 +89,16 @@ def unlisted(root: Path) -> list[str]:
     return missing
 
 
-def main(paths: list[str]) -> int:
+def main(paths: list[str], run=subprocess.run) -> int:
+    """Tests each crate a path in `paths` names a reader for, whole, through `run`
+    (`subprocess.run`'s call); 1 when one fails, 0 when none is read or all pass."""
     crates = sorted({crate for path in paths for crate in crates_of(path)})
     env = {**os.environ}
     env.setdefault("CARGO_BUILD_JOBS", "4")
     for crate in crates:
         print(f"doc_readers: testing {crate}, which reads a changed file under docs/")
-        if subprocess.run(["just", "cargo", "test", "-p", crate], cwd=ROOT, env=env).returncode:
-            print(f"doc_readers: {crate}'s tests fail with the changed docs: a spec sentence "
-                  "lands with the code it describes")
+        if run(["just", "cargo", "test", "-p", crate], cwd=ROOT, env=env).returncode:
+            print(f"doc_readers: {crate}'s tests fail with the changed files under docs/")
             return 1
     return 0
 
