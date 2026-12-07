@@ -43,7 +43,8 @@ use crate::plan::{
     BuildManifest, BuildTask, ExportToPlan, overrides, patch as plan_patch, plan_run,
 };
 use crate::processing::{
-    CompileContext, EntryTarget, TEST_BINS_PREFIX, TaskBatch, TaskFiles, dropped_unit, process_task,
+    CompileContext, EntryTarget, TEST_BINS_PREFIX, TaskBatch, TaskFiles, dropped_unit,
+    process_task, task_scope,
 };
 use crate::reader::{self, ContentSource, ExportSource, SourceFailure, SourceKind, SourceRevision};
 use crate::settings::SavefilePath;
@@ -1270,7 +1271,7 @@ fn write_batches(
 
 /// The batch of `task`, the manifest's task number `index`, processed over `files`, the
 /// coordinator's read of it. A file that could not be read fails the task with
-/// `source_read_failed` naming it, on the task's folder, dropping the task's unit as a failed
+/// `source_read_failed` naming it, on the task's scope, dropping the task's unit as a failed
 /// processing does (`dropped_unit`), and the task is not processed.
 fn task_batch(
     index: usize,
@@ -1289,10 +1290,7 @@ fn task_batch(
             configless_kit: None,
             messages: vec![tool_message(
                 Code::SourceReadFailed,
-                Scope::Folder {
-                    export_id: task.export_id,
-                    path: task.kind.folder_path(),
-                },
+                task_scope(&task),
                 dropped_unit(&task.kind),
                 vec![("path", failure.path), ("error", failure.error)],
             )],
@@ -2036,6 +2034,13 @@ mod tests {
             message.disposition,
             Disposition::DropFile,
             "a portrait task's unit is its one file, whichever step fails"
+        );
+        assert_eq!(
+            message.scope,
+            Scope::File {
+                export_id: ExportId(4),
+                path: ScopePath::new("Portraits/05.dds").unwrap(),
+            }
         );
     }
 
