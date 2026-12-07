@@ -28,8 +28,8 @@ pub fn fmdl_to_ir(
 
     let mut findings = Vec::new();
     // The FMDL's local-space bone matrices are redundant with the SKL/table pose and are
-    // not carried into the IR. A 0-byte block carries no matrices (the Blender addon and
-    // `fmdl::Model::to_file` write one on every model with bones), so only a non-empty
+    // not carried into the IR. A 0-byte block carries no matrices, and
+    // `fmdl::Model::to_file` writes one on every model with bones, so only a non-empty
     // block is a dropped field.
     if model
         .bone_matrices
