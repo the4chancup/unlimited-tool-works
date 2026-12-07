@@ -34,7 +34,8 @@ pub struct Shirt {
     pub model: u8,
     /// Collar id, from 1 up to the version's last stock collar (131 on PES 2021).
     pub collar: u8,
-    /// Winter collar id, in the collar's range.
+    /// Winter collar id, 0 or in the collar's range: real configs carry a
+    /// zero winter collar.
     pub winter_collar: u8,
     /// Tight shirt (models 144/160 only).
     pub tight: bool,

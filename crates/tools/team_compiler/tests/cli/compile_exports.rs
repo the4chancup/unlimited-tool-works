@@ -2049,7 +2049,7 @@ fn a_kit_or_a_collar_file_taking_the_referees_collar_77_is_left_out() {
 
 // TC-KIT-17
 #[test]
-fn a_kit_config_value_past_the_field_s_width_is_reported_and_clamped() {
+fn a_kit_config_value_past_the_field_s_maximum_is_reported_and_clamped() {
     let sandbox = Sandbox::new("kit_config_clamped");
     let export = "exports/co Midcup Clamp";
     for (slot, y) in [("p1", 56), ("p2", 70)] {
