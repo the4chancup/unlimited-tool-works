@@ -1726,6 +1726,63 @@ mod tests {
         assert_eq!(batch.uniparam.unwrap().1, expected.to_vec());
     }
 
+    #[test]
+    fn a_midcup_kit_s_config_names_its_chest_and_leg_only_when_it_holds_them() {
+        // No installed CPK is read (`InstalledPaths::Unknown`): `chest` and `leg` hold for
+        // the textures the folder sends, and for nothing else.
+        let atlas = bc1_dds(256, 64, |x, _| DIGIT_COLORS[(x * 10 / 256) as usize]);
+        let config = std::fs::read_to_string(tracer().join("Kits/g1/config.toml")).unwrap();
+        for (stems, chest, leg) in [
+            (&["kit_chest", "kit_leg"][..], true, true),
+            (&[][..], false, false),
+        ] {
+            let mut kit = kit(true, None);
+            let mut files: TaskFiles = ["Kits/g1/config.toml", "Kits/g1/kit.dds"]
+                .into_iter()
+                .map(|path| {
+                    let bytes = std::fs::read(tracer().join(path)).unwrap();
+                    (ScopePath::new(path).unwrap(), bytes)
+                })
+                .collect();
+            for stem in stems {
+                let path = format!("Kits/g1/{stem}.dds");
+                kit.textures.push(KitTexture {
+                    stem: (*stem).to_owned(),
+                    file: file(&path),
+                    source: KitTextureSource::Own,
+                });
+                files.insert(ScopePath::new(&path).unwrap(), atlas.clone());
+            }
+            let batch = process(
+                TaskKind::Kit {
+                    slot: KitSlot::G1,
+                    kit,
+                    edits: unknown_fpc(),
+                    coverage: ExportCoverage::Midcup,
+                },
+                PesVersion::Pes21,
+                None,
+                files,
+            );
+
+            assert_eq!(kit_findings(&batch), [], "{stems:?}");
+            let names = texture_names(
+                792,
+                KitSlot::G1,
+                TexturePresence {
+                    kit: true,
+                    chest,
+                    leg,
+                    ..TexturePresence::default()
+                },
+            );
+            let expected = KitConfig::from_toml(&config)
+                .unwrap()
+                .encode_with_names(PesVersion::Pes21, &names);
+            assert_eq!(batch.uniparam.unwrap().1, expected.to_vec(), "{stems:?}");
+        }
+    }
+
     /// `configured_kit()` with its main texture `main` and, when given, the map
     /// `(stem, bytes)` (`kit_mask`, `kit_srm`), processed for `version`.
     fn kit_with_map(version: PesVersion, main: &[u8], map: Option<(&str, &[u8])>) -> TaskBatch {
@@ -2415,6 +2472,28 @@ mod tests {
             let texel = &row.mips[0][at..at + 4];
             let near = (0..4).all(|c| texel[c].abs_diff(DIGIT_COLORS[digit][c]) <= CODEC_TOLERANCE);
             assert!(near, "digit {digit} at x {x}: {texel:?}");
+        }
+    }
+
+    #[test]
+    fn a_column_chest_or_leg_atlas_on_a_fox_target_becomes_a_row_too() {
+        let column = bc1_dds(128, 2048, |_, y| DIGIT_COLORS[(y * 10 / 2048) as usize]);
+
+        let batch = run_with_kit_textures(&[("kit_chest", &column), ("kit_leg", &column)]);
+
+        assert_eq!(kit_findings(&batch), []);
+        for suffix in ["_chest", "_leg"] {
+            let row =
+                dds_convert::decode(kit_entry(&batch, suffix), dds_convert::SourceFormat::Ftex)
+                    .unwrap();
+            assert_eq!((row.width, row.height), (2048, 256), "{suffix}");
+            for (digit, x) in SLOT_MIDDLES_2048.into_iter().enumerate() {
+                let at = ((128 * 2048 + x) * 4) as usize;
+                let texel = &row.mips[0][at..at + 4];
+                let near =
+                    (0..4).all(|c| texel[c].abs_diff(DIGIT_COLORS[digit][c]) <= CODEC_TOLERANCE);
+                assert!(near, "{suffix} digit {digit} at x {x}: {texel:?}");
+            }
         }
     }
 

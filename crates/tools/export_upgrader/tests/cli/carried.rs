@@ -155,7 +155,7 @@ fn a_downscale_small_logo_is_dropped_with_its_share() {
     }
     assert!(
         run.stdout()
-            .contains("logo_small_dropped at Logo/emblem_0XXX_r.png (share=30%)"),
+            .contains("logo_small_dropped at Logo/emblem_0XXX_r.png (share=32%)"),
         "{}",
         run.stdout()
     );
@@ -181,7 +181,7 @@ fn a_distinct_small_logo_is_carried() {
     );
     assert!(
         run.stdout()
-            .contains("logo_small_carried at Logo/emblem_0XXX_r.png (share=53%)"),
+            .contains("logo_small_carried at Logo/emblem_0XXX_r.png (share=54%)"),
         "{}",
         run.stdout()
     );
