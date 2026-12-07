@@ -327,3 +327,19 @@ pub(crate) fn remap_bone_group(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn waiting_children_keep_file_order() {
+        // Bones 0 and 1 wait on root 2: placing 2 places them right after
+        // it in file order, so the order is 2, 0, 1 — the stack's reverse
+        // push is what pops the first-listed child first.
+        assert_eq!(
+            parent_first_order(&[Some(2), Some(2), None]),
+            Ok(vec![2, 0, 1])
+        );
+    }
+}

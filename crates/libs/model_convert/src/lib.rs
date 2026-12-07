@@ -19,7 +19,7 @@ pub mod ops;
 /// The per-version player skeletons and their retargeting tables.
 pub mod skeletons;
 /// The hand auto-split's split-then-convert path.
-pub mod split_convert;
+mod split_convert;
 
 pub use convert::{Converted, NativeModelBundle, convert, needs_conversion};
 pub use formats::{ConvertError, Imported, fmdl::ExportedFox, pes_model::ExportedPreFox};

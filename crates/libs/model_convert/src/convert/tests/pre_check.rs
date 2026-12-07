@@ -184,6 +184,33 @@ fn same_engine_other_version_checks_the_tables() {
 }
 
 #[test]
+fn a_bone_the_fox_target_lacks_needs_conversion() {
+    // `dsk_pos_trapezius_l` is a PES19 bone: PES18's tables lack it, PES19's
+    // have it. Pushed into a used group it must flag conversion — a `continue`
+    // would ship a model bound to a bone the target does not have.
+    assert!(version_bone(skeletons(PesVersion::Pes18), "dsk_pos_trapezius_l").is_none());
+    assert!(version_bone(skeletons(PesVersion::Pes19), "dsk_pos_trapezius_l").is_some());
+    let NativeModelBundle::Fox { mut model, skl } = fox(HIGHNECK) else {
+        unreachable!()
+    };
+    model.bones.push(::fmdl::Bone {
+        name: "dsk_pos_trapezius_l".to_string(),
+        parent: None,
+        bounding_box: ::fmdl::BoundingBox {
+            min: [0.0; 4],
+            max: [0.0; 4],
+        },
+        local_position: [0.0; 4],
+        world_position: [0.0; 4],
+    });
+    model.meshes[0].bone_group.push(model.bones.len() - 1);
+    assert!(needs_conversion(
+        &NativeModelBundle::Fox { model, skl },
+        PesVersion::Pes18
+    ));
+}
+
+#[test]
 fn a_bone_group_entry_past_the_bone_table_needs_conversion() {
     let NativeModelBundle::Fox { mut model, skl } = fox(ORAL) else {
         unreachable!()
@@ -225,6 +252,21 @@ fn a_custom_bone_in_a_used_group_does_not_force_conversion() {
     assert!(!needs_conversion(
         &NativeModelBundle::Fox { model, skl },
         PesVersion::Pes21
+    ));
+
+    // The same on pre-Fox: a custom bone in a used group takes no part, and
+    // the cap's bones match PES17, so it still passes through native.
+    let NativeModelBundle::PreFox { mut model, mtl } = prefox(CAP_M, CAP_T) else {
+        unreachable!()
+    };
+    model.bones.push(::pes_model::format::Bone {
+        name: "cup_flair".to_string(),
+        matrix: Affine::IDENTITY.0,
+    });
+    model.meshes[0].bone_group.push(model.bones.len() - 1);
+    assert!(!needs_conversion(
+        &NativeModelBundle::PreFox { model, mtl },
+        PesVersion::Pes17
     ));
 }
 

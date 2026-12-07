@@ -177,8 +177,26 @@ fn a_glove_keeps_only_its_own_materials_and_textures() {
         transparent: None,
         textures: vec![(crate::materials::TextureRole::Base, 1)],
         parameters: vec![],
-        fox: None,
-        prefox: None,
+        // A non-canonical sampler on each engine side, pointing past the
+        // pruned spare texture: both must survive and remap with the list.
+        fox: Some(crate::materials::FoxMaterial {
+            shader: "fox3ddf_blin".to_string(),
+            technique: "fox3DDF_Blin".to_string(),
+            alpha_flags: 0,
+            shadow_flags: 0,
+            cast_shadow: None,
+            invisible: None,
+            base_linear: false,
+            textures: vec![("RoughnessMap".to_string(), 3)],
+            parameters: vec![],
+        }),
+        prefox: Some(crate::materials::PreFoxMaterial {
+            shader: "Basic_CNSR".to_string(),
+            states: vec![],
+            samplers: vec![],
+            textures: vec![("RoughnessMap".to_string(), 3)],
+            parameters: vec![],
+        }),
     });
     // A material and a texture nothing references drop from every result.
     ir.materials.push(Material {
@@ -204,6 +222,10 @@ fn a_glove_keeps_only_its_own_materials_and_textures() {
             directory: "./".to_string(),
             file_name: "spare.dds".to_string(),
         },
+        crate::ir::Texture {
+            directory: "./".to_string(),
+            file_name: "native.dds".to_string(),
+        },
     ];
     let split = split_by_skeleton_group(&ir);
     let glove = split.glove_l.expect("left glove");
@@ -213,8 +235,24 @@ fn a_glove_keeps_only_its_own_materials_and_textures() {
         glove.materials[0].textures,
         vec![(crate::materials::TextureRole::Base, 0)]
     );
-    assert_eq!(glove.textures.len(), 1);
-    assert_eq!(glove.textures[0].file_name, "glove.dds");
+    // The engine-side sampler tables keep their entry, the index remapped
+    // past the two pruned textures (body.dds, spare.dds).
+    assert_eq!(
+        glove.materials[0].fox.as_ref().expect("fox").textures,
+        vec![("RoughnessMap".to_string(), 1)]
+    );
+    assert_eq!(
+        glove.materials[0].prefox.as_ref().expect("prefox").textures,
+        vec![("RoughnessMap".to_string(), 1)]
+    );
+    assert_eq!(
+        glove
+            .textures
+            .iter()
+            .map(|t| t.file_name.as_str())
+            .collect::<Vec<_>>(),
+        ["glove.dds", "native.dds"]
+    );
     // The hand mesh's boundary part stays in the body on material 1, so
     // the body keeps both used materials — but "mat" carries no texture,
     // so body.dds drops with the spare.
@@ -234,7 +272,7 @@ fn a_glove_keeps_only_its_own_materials_and_textures() {
             .iter()
             .map(|t| t.file_name.as_str())
             .collect::<Vec<_>>(),
-        ["glove.dds"]
+        ["glove.dds", "native.dds"]
     );
 }
 
