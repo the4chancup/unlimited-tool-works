@@ -21545,3 +21545,14 @@ the straight resamples to move and missed the logo; once the straight one is pri
 On an opaque picture both give the same texels, so only pictures with transparency change.
 Plan: no plan edit needed: the spec texts (`libs/dds_convert.md`, `export_upgrader.md` step 7, the Compiler's
 `pipeline.md`) change with the fix slice, `ciDfix`.
+
+## 2026-12-07 — team_compiler — in test mode a player's boots and gloves packages each get a subfolder
+Decision (the lead, fixing a review concern): `compile --mode test` writes a player folder's Boots package under
+`boots/` and its Gloves package under `gloves/`, below the folder its other files go in; the face package's files
+stay where they are.
+Why: in test mode every package of a folder was written into the one folder, so a PES 15-17 player with an
+`ingame_face.toml` whose boots and gloves use one `.mtl` (a folder's only `.mtl` serves both) had that file written
+twice, and the second write stopped the run. A normal compile keeps the packages apart, each in its own game folder;
+test mode now does too.
+Plan: no plan edit needed: the spec's test-mode layout (`team_compiler/pipeline.md` "5. Writer", its scenarios in
+`team_compiler/README.md`) changes with the fix slice, `ciCfix`.

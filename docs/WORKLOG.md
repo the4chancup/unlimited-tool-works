@@ -85,10 +85,10 @@ One line per piece of work in flight; the items below hold the detail.
   frame and the players (`uA2`, `uB2`) ruled: the frame's loop ends, the players' found the merge keeping the older copy of a texture, so their fixes (`upfix3`) are merged, their SWE-2.1 round (`S1upfix3`) ruled and fixed (its control, the acceptance gate failing an uncited command-line test at every commit, `uncitedgate`, committed, its SWE-2.1 round `S1uncitedgate` ruled with nothing to fix), and Neon's third round (`uB3`) ruled, which ends the loop, its fixes (`n3ubfix`) committed; and the self-updater (`N1updater`), whose fixes (`updfix`) are merged and end its
   loop, their SWE-2.1 round (`S1updfix`) ruled, its fixes (`updfix2`) merged, which ends the updater's reviews. The next part, the kit configs (`gamefiles`; the Fox entity files wait for a tool that uses them), has its
   map (`gfmap`) done and its census (`gfcensus`) merged, its SWE-2.1 round (`S1gfcensus`) ruled, its fixes (`gfcensusfix`) merged, and Neon's round over `kit_config` (`N1gamefiles`) ruled: the codec moved real configs' Name Y, three decisions are applied and their fixes (`gfixa`) merged, their SWE-2.1 round (`S1gfixa`) ruled, its fixes (`gfixafix`) merged, and Neon's second round (`N2gamefiles`) ruled (one real input: the winter collar's comment), its fixes (`n2fix`) merged, their SWE-2.1 round (`S1n2fix`) ruled and its fixes (`s1n2fixfix`) merged, so
-  Neon's third round (`N3gamefiles`) is ruled, which ends its loop; its fixes (`n3fix`) and the gate they call for
-  (`HELPGATE`) are under way, its round (`S1helpgate`) running, as is a fix to the sidekick launcher's resume
+  Neon's third round (`N3gamefiles`) is ruled, which ends its loop; its fixes (`n3fix`) are merged, and the gate they
+  call for (`HELPGATE`) is committed, its round (`S1helpgate`) running, as is a fix to the sidekick launcher's resume
   (`FLASHCALL`). The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
-  planning and file roles' fixes (`ciABfix`) and the textures' (`ciDfix`) run, and the others (`ciEfix`, `ciDperf`, then `ciCfix`) come next. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
+  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated work (`ciDperf`) and the tasks' fixes (`ciCfix`) run, and the tasks' held count (`ciCcount`) and repeated reads (`ciCperf`) come next. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
   its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. A commit that turns an item `[~]` without naming
   it in this block is now refused (`NOWSYNC`), its SWE-2.1 round (`S1nowsync`) ruled: its fixes (`nowsyncfix`,
@@ -9540,20 +9540,21 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           ruled, each ruling verified against the code, in `.tmp/lead/rulings_compilein.md` (`N1ciD`'s section is
           the model, the census's absences answering the edge cases); the fix slices are briefed once all five
           are ruled:
-          - [~] **ciA** planning: `plan/mod.rs`, `ids`, `item_rows`, `patch`, `collars`, `overrides` (about
+          - [x] **ciA** planning: `plan/mod.rs`, `ids`, `item_rows`, `patch`, `collars`, `overrides` (about
             360 KB). Round `N1ciA` ruled 2026-12-07: 4 of 7 accepted, none on a real input shown (metal boots a
             player combines beside his own `face.xml` name an `env.dds` nothing emits on PES 15-17; a configless
             Midcup kit's number textures untested; stale doc comments), so the group's loop closes and its
             fixes owe no round
-            - [~] **ciABfix** the fixes of `ciA` and `ciB` (planning and file roles, disjoint from `processing/`). A
+            - [x] **ciABfix** the fixes of `ciA` and `ciB` (planning and file roles, disjoint from `processing/`). A
               sidekick slice (SWE-2 Flash) in `4cc-studio-temp/sk_ciabfix` at `4dddb459e` (brief `.tmp/ciABfix.md`,
               report `.tmp/ciABfix.notes.md` there), ended 2026-12-07 with every item done. The lead's review
               (`.tmp/lead/rulings_compilein.md`) made each number stem's kits distinct in the configless kit test
               (a swap of two was invisible; red with `back` and `chest` swapped) and cut a dead arm from
-              `common_texture_below`; the `aesthetics_export`, `team_compiler` and `export_upgrader` tests wait
-              for a cargo slot. `face_xml::suffix` stays a wrapper of `model_suffix` until `ciCfix`, since its
-              one caller is in `prefox_face.rs`, which `ciEfix` edits
-          - [~] **ciB** file roles: `plan/roles.rs` (about 170 KB). Round `N1ciB` ruled 2026-12-07: 4 of 7 accepted,
+              `common_texture_below`. The three crates' 2479 tests, clippy and fmt green
+              (`.tmp/lead/ciabfix_verify.log`). Committed `30bda3bc6`, merged `2db21d2c8`. `face_xml::suffix`
+              stays a wrapper of `model_suffix` until `ciCfix`, since its one caller is in `prefox_face.rs`,
+              which `ciEfix` edits
+          - [x] **ciB** file roles: `plan/roles.rs` (about 170 KB). Round `N1ciB` ruled 2026-12-07: 4 of 7 accepted,
             one on real exports (the roles read `face_high_win32` and `hair_high_win32` as names with no suffix, so
             on PES 18-21 they go into the `fcl_hair` merge), the rest a kit-set Common link left in its own
             spelling, two untested branches, stale comments; under five, so the loop closes. Fixes in `ciABfix`
@@ -9564,38 +9565,64 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
             wrong code, stale comments. `N1ciC-1` (two converted `.model` parts writing different skeletons) is
             held until the fix slice counts `skl_merge_conflict` over the census's exports compiled for PES 21.
             The loop goes on
-            - [ ] **ciCfix** its fixes, after `ciEfix` merges (both reach the pre-Fox conversion's callers), then
-              its SWE-2.1 round and Neon's second round. `N1ciC-1`'s count: the library's compile of 2026-11-13
+            - [~] **ciCfix** its fixes but the held count and the repeated reads: test mode's boots and gloves
+              packages in subfolders (DECISIONS 2026-12-07), no material loss from a moved `.model`, the hair
+              skeleton and `materialize` tests, three doc comments, and `face_xml::suffix` folded into its one
+              caller. A sidekick slice (SWE-2 Flash), running since 2026-12-07 in `4cc-studio-temp/sk_cicfix` at
+              `2c42fc82a` (brief `.tmp/ciCfix.md`, log `.tmp/ciCfix.run.log`, report `.tmp/ciCfix.notes.md`
+              there); then the lead's review, and the group's SWE-2.1 round and Neon's second round
+            - [ ] **ciCcount** `N1ciC-1`'s count, before it is ruled: the library's compile of 2026-11-13
               (`.tmp/library_parity/library/jobs_chk_002`, PES 21, 423 inputs, 126 clean, about a thousand model
               conversions) logs no `skl_merge_conflict`, but most inputs stopped before the model step then, so
-              the count is rerun with the current build (`scripts/library_parity/library.py`) before it is ruled.
-              It also folds `face_xml::suffix` into its callers (`model_suffix` now reads the `_win32` off
-              itself, `ciABfix`), its one caller being `prefox_face.rs:1254`
+              it is rerun with the current build (`scripts/library_parity/library.py`): accepted (a) if any,
+              rejected as an edge case if none. Hours of CPU: after `ciDperf`'s and `ciCperf`'s timings, so it
+              skews neither
+            - [ ] **ciCperf** `N1ciC-6`: on PES 18-21 each Fox FMDL read once, not three times, and decoded only
+              when it needs converting, timed on a real export before and after as `ciDperf` is. Briefed after
+              `ciDperf` ends (two timing runs at once would skew each other) and `ciCfix` merges (both edit
+              `model.rs` and `conversion.rs`)
           - [~] **ciD** textures, kits, logo, referee marker: `texture`, `kit`, `kit_layout`, `team_assets`,
             `referee_marker` (about 150 KB). Round `N1ciD` ruled 2026-12-07 (`.tmp/lead/rulings_compilein.md`): 6
             of 13 accepted, one on real inputs (on PES 15-17 each WESYS-wrapped texture decompressed three times, a
             re-laid kit encoded whole), the rest the logo resampled on straight alpha, a stale spec sentence and doc
             comment, two tests that pass on wrong code; the group's loop goes on
-            - [~] **ciDfix** the round's fixes but the repeated work: every picture resample premultiplied and the
+            - [x] **ciDfix** the round's fixes but the repeated work: every picture resample premultiplied and the
               straight one private (DECISIONS 2026-12-07, which closes the open issue of 2026-11-01), the Midcup
               colours' spec sentence, the chest and leg atlases' and the BC7 portrait's tests, `resolve_path`'s
-              doc. A sidekick slice (SWE-2 Flash), running since 2026-12-07 in `4cc-studio-temp/sk_cidfix` at
-              `b031fbe18` (brief `.tmp/ciDfix.md`, log `.tmp/ciDfix.run.log`, report `.tmp/ciDfix.notes.md`
-              there); then the lead's review of its diff
-            - [ ] **ciDperf** `N1ciD-13`'s parts 1 and 3: on PES 15-17 a WESYS-wrapped texture unwrapped once, not
+              doc. A sidekick slice (SWE-2 Flash) in `4cc-studio-temp/sk_cidfix` at `b031fbe18` (brief
+              `.tmp/ciDfix.md`, resumed on `.tmp/ciDfix_r1.md`, report `.tmp/ciDfix.notes.md` there), ended
+              2026-12-07 with every item done. The lead's review of the whole diff found nothing to change: every
+              caller moved, each new test red on the straight resampler, the two logo pairs' shares 32 % and
+              54 % (verdicts unchanged). The five crates' 2789 tests, clippy, fmt and the doc gates green
+              (`.tmp/lead/cidfix_verify.log`). Committed `e060b1225`, merged `5aeb0cf16`
+            - [~] **ciDperf** `N1ciD-13`'s parts 1 and 3: on PES 15-17 a WESYS-wrapped texture unwrapped once, not
               three times, and a re-laid kit's kept blocks encoded without encoding and decoding the whole kit, each
               timed on a real export before and after (the portraits' decode timed too, changed only if it shows).
               Briefed after `ciDfix` merges (both edit `texture.rs` and `kit_layout.rs`); then the group's SWE-2.1
-              round and Neon's second round over both
-          - [~] **ciE** pre-Fox outputs: `prefox_face`, `prefox_shared`, `prefox_common`, `prefox_split` (about
+              round and Neon's second round over both. For the brief: `convert` unwraps a wrapped DDS in
+              `decode_charge`'s probe, in the converter and in `keeps_blocks`; unwrapping once at its top and
+              handing the plain DDS on keeps the converter the one judge of kept blocks. `with_kept_blocks`
+              can encode only the block-aligned boxes the moves reach, its test the old full encode's output
+              byte for byte at every level, both layouts. The census (`studio_variants_ci2.txt`) has wrapped
+              DDS files (`U AAE 26`, among others) but no kit with a `fox` or `pre-fox` marker, so the re-lay
+              is timed on a real kit with the marker added. A sidekick slice (SWE-2 Flash), running since
+              2026-12-07 in `4cc-studio-temp/sk_cidperf` at `5aeb0cf16` (brief `.tmp/ciDperf.md`, log
+              `.tmp/ciDperf.run.log`, report `.tmp/ciDperf.notes.md` there); its timing on `U AAE 26`
+              upgraded, compiled for PES 17 with a `fox` marker in each kit folder
+          - [x] **ciE** pre-Fox outputs: `prefox_face`, `prefox_shared`, `prefox_common`, `prefox_split` (about
             190 KB). Round `N1ciE` ruled 2026-12-07: 4 of 12 accepted, none on a real input shown (a Fox model's
             team Common texture keeps its Fox path when converted for PES 15-17; the converted-material pointing
             copied at four sites; untested split findings; a stale doc), so the loop closes. Eight rejected, seven
             as edge cases the census rules out
-            - [ ] **ciEfix** its fixes, owing no round: a converted FMDL's Fox Common paths pointed as their pre-Fox
-              forms, the four copies of the pointing made one function, a doc and the split's tests. Brief
-              `.tmp/lead/ciEfix.md`, worktree `4cc-studio-temp/sk_ciefix` at `b031fbe18`; launched when a cargo
-              slot frees
+            - [x] **ciEfix** its fixes, owing no round: a converted FMDL's Fox Common paths pointed as their pre-Fox
+              forms, the four copies of the pointing made one function, a doc and the split's tests. A sidekick
+              slice (SWE-2 Flash) in `4cc-studio-temp/sk_ciefix` at `b031fbe18` (brief `.tmp/ciEfix.md`, report
+              `.tmp/ciEfix.notes.md` there), ended 2026-12-07 with every item done. Its one contradiction: the
+              Fox long form is read in `point_materials`' shared fallback, so a member's `.mtl` naming one (the
+              deep pass admits it as unchecked) is pointed too, where PES 15-17 could not read it as written:
+              kept, and the lead reworded `point_materials`' doc and the spec sentence, which said only
+              converted sets. `team_compiler`'s 1735 tests, clippy, fmt and the doc gates green
+              (`.tmp/lead/ciefix_verify.log`). Committed `8a6e265fa`, merged `f84dacc86`
     - [~] **gamefiles** `kit_config` and `fox2` (about 230 KB): the kit configs and Fox entity files the game reads.
       In `4cc-studio-temp/review_gamefiles`, a worktree at `7ee3e2010`:
       - [x] **gfmap** the map of which file variants the two crates branch on, for the census its brief's Settled
@@ -9707,14 +9734,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
                 regenerated after `4665bd175` changed a catalog row (`studio`'s help test failing on main), two
                 texts still calling a value past its maximum "out of range", the clamp row's second clause, and a
                 test wearing no collar
-                - [~] **n3fix** its fixes, by the lead, owing no round, in `4cc-studio-temp/sk_n3fix`: the texts
-                  edited, the PES 15 clamp test wearing the collar; `just draft-help`, the crates' tests and the
-                  wrong version (the collar edit starting from the installed bytes, so the clamp is reported
-                  twice) wait for a cargo slot
+                - [x] **n3fix** its fixes, by the lead, owing no round, in `4cc-studio-temp/sk_n3fix`: the texts
+                  edited, the PES 15 clamp test wearing the collar, the help drafts regenerated (`studio`'s help
+                  test green comparing, `.tmp/lead/n3fix_help.log`). The wrong version (the collar edit starting
+                  from the installed bytes) red, the clamp reported twice. A whole-repository search for "out of
+                  range", "such a value" and "one past its maximum" left no hit stating the old rule.
+                  `kit_config` and `team_compiler`'s 1785 tests, clippy, fmt green (`.tmp/lead/n3fix_verify.log`).
+                  Committed `6de8f9352`, merged `2c42fc82a`
                 - [~] **HELPGATE** the control for `N3gamefiles-1`: `commit.py` runs `scripts/gates/draft_help.py`
                   (`studio`'s help test) for a commit changing a message catalog without `help.js`, and refuses
                   when it fails. Three tests, each wrong version red (`.tmp/lead/helpgate_perturb.py`), 78 tests
-                  green on Windows and Linux. Committed `c08ce3c4d`
+                  green on Windows and Linux. Committed `c08ce3c4d`. The overseer asked whether a gate for a
+                  slip only a review caught needs the maintainer's yes: on `questions.html`
+                  (`gate-for-a-review-catch`)
                   - [~] **S1helpgate** its one SWE-2.1 round, with `FLASHCALL`'s, running since 2026-12-07 in
                     `4cc-studio-temp/review_helpgate` at `c08ce3c4d` (brief `.tmp/s1helpgate.md`, log
                     `.tmp/s1helpgate.run.log`, findings `.tmp/s1helpgate.findings.md` there); its fixes owe nothing
@@ -11296,12 +11328,10 @@ points there.
   - [x] `release.py`, `build_remapped.py`, `make_candidate.py`: SWE-2 rounds 1-2 (S-release),
     the loop ended (`82a5ca93`)
   - [ ] `scripts/census/`, `scripts/library_parity/`
-- open 2026-11-01, 0.0.2 — two more resamples run on straight alpha (found by the cv18-cv26
-  rework, `aeb8c917`): `export_upgrader` `carried.rs` `at_128` and `team_compiler`
-  `kit_layout.rs` call `dds_convert::resize`, which fringes an edge against transparency the
-  way the event logo did. Check first whether either input carries partial transparency on
-  real exports, and what Red's output is there (library parity), before moving either to
-  `resize_straight_alpha`. Closing with `ciDfix` (DECISIONS 2026-12-07: every picture resample premultiplied)
+- closed 2026-12-07 (`ciDfix`, merged `5aeb0cf16`; DECISIONS 2026-12-07: every picture resample premultiplied) —
+  two more resamples ran on straight alpha (found by the cv18-cv26 rework, `aeb8c917`): `export_upgrader`
+  `carried.rs` `at_128` and `team_compiler` `kit_layout.rs` called `dds_convert::resize`, which fringes an edge
+  against transparency the way the event logo did; the team logo did too. All now resample on premultiplied colour
 - open 2026-12-07 — a generated mip chain is a 2x2 box average on straight alpha (`dds_convert/src/mips.rs`), so a
   texture with transparency (a number atlas, a logo DDS) may fringe at its lower levels as the resamples did. Found
   while briefing `ciDfix`. Check first whether Red's chains (texconv) differ there on real exports, then decide

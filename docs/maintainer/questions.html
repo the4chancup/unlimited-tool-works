@@ -231,6 +231,28 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="gate-for-a-review-catch">
+  <h3>A gate for a slip only a review caught</h3>
+  <p class="from">From: worklog HELPGATE (the overseer's question)</p>
+  <p>My commit <code>4665bd175</code> changed an error message's text without regenerating the help
+  drafts, so one of <code>studio</code>'s tests failed on main. Neon's review found it before any test
+  run did, and nothing was pushed. I then added a check to <code>commit.py</code>: a commit that
+  changes an error-message catalog without the help drafts now builds <code>studio</code> and runs
+  that test, which takes a few minutes, and is refused if the test fails.</p>
+  <p>The rules let me add a gate without your yes only when a failure reached real use. I counted
+  the fix the slip needed as time lost; the overseer counts a failure no run met as one that did not
+  reach real use.</p>
+  <p class="ask">Should a gate for a slip like this one wait for your yes?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="keep, no yes needed"><b>No: a slip that needed a fix counts, keep the gate</b></label>
+    <label class="opt"><input type="radio" value="keep this one, ask next time"><b>Keep this one, but ask me next time</b>
+      <div class="note">A failure only a review found then waits for your yes before it gets a gate.</div></label>
+    <label class="opt"><input type="radio" value="remove it"><b>Yes: remove this gate</b>
+      <div class="note"><code>commit.py</code> then asks for the drafts only beside a help topic, as before.</div></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <h2>File explorer</h2>
 
 <section class="entry" id="startup-files">
