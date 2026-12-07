@@ -1,11 +1,11 @@
-//! The legacy kit-dependent magic and its Studio spelling: `u0???pN`
-//! (`u0` and three ASCII letters or digits, `p` and a digit) becomes
-//! `kit<N>` in a path and `kitF` in a file or folder name, `u0???g` and a
-//! digit `D` 1-9 becomes `gk_kitD` and `u0???g0` `gk_kitN` in a path,
-//! `gk_kitF` in a file or folder name, as `u0???p` does — the keeper's
-//! textures are a kit set read with the outfielders' kit number
-//! (`spec/model_format.md`
-//! "Kit-dependent assets"). Matched in the letter case written, anywhere
+//! The legacy kit-dependent magic and its Studio spelling: `u0???p` and
+//! `u0???g` (`u0`, three ASCII letters or digits, `p` or `g`, a digit)
+//! respell to `kit<d>` and `gk_kit<d>` for a digit `d` 1-9, and to
+//! `kitF`/`kitN` and `gk_kitF`/`gk_kitN` for `0` — the `F` a file or
+//! folder name's spelling, the `N` a path's — the keeper's textures a kit
+//! set read with the outfielders' kit number
+//! (`spec/model_format.md` "Kit-dependent assets"). Matched in the letter
+//! case written, anywhere
 //! and every occurrence. In a path segment
 //! holding a `u0???p` or `u0???g` token, a Studio kit token already there
 //! (`kit1_u0827p1.dds`, which some VGL26 exports write) gets its `kit`

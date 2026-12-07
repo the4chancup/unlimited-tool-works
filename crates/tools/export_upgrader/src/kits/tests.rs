@@ -46,6 +46,18 @@ fn plan_full(listing: &[&str], bytes: &[(&str, &[u8])], full: bool) -> KitFolder
     })
 }
 
+/// `plan` with the Note's path and text.
+fn plan_note(listing: &[&str], bytes: &[(&str, &[u8])], note: (&str, &str)) -> KitFolders {
+    let bytes: BTreeMap<&str, &[u8]> = bytes.iter().copied().collect();
+    let files: Vec<String> = listing.iter().map(|file| (*file).to_owned()).collect();
+    kit_folders(&files, PesVersion::Pes21, Some(note), false, |path| {
+        bytes
+            .get(path)
+            .map(|bytes| Ok(bytes.to_vec()))
+            .unwrap_or_else(|| panic!("a listed file has no bytes: {path}"))
+    })
+}
+
 mod configs;
 mod copies;
 mod hoist;

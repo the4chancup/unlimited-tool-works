@@ -475,6 +475,37 @@ fn a_common_fmdl_keeps_its_common_references() {
 }
 
 #[test]
+fn an_fmdl_fallback_entry_respells_its_file_name_alone() {
+    // The dropped directory's legacy token marks nothing the output
+    // keeps: `…/u0714p1/sourceimages/` + `kit1` becomes `./` + `kit1`,
+    // not `kit_tex1`.
+    let face = fmdl(&[(
+        "/Assets/pes16/model/character/uniform/u0714p1/sourceimages/",
+        "kit1",
+    )]);
+    let rewrites = plan(
+        &[
+            (
+                "Faces/XXX07 - A/face_high.fmdl",
+                "Players/07 - A/face_high.fmdl",
+            ),
+            ("Faces/XXX07 - A/kit1.dds", "Players/07 - A/kit1.dds"),
+        ],
+        &[],
+        &[
+            ("Faces/XXX07 - A/face_high.fmdl", &face),
+            ("Faces/XXX07 - A/kit1.dds", b"k"),
+        ],
+    );
+    assert_eq!(
+        fmdl_paths(&rewrites, "Players/07 - A/face_high.fmdl")[0],
+        ("./".to_owned(), "kit1".to_owned())
+    );
+    assert!(rewrites.links.is_empty());
+    assert!(rewrites.findings.is_empty());
+}
+
+#[test]
 fn an_fmdl_that_does_not_read_is_copied_as_it_is() {
     let rewrites = plan(
         &[(

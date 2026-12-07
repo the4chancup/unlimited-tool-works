@@ -40,7 +40,9 @@ pub(crate) struct SettingsFiles {
 /// folder in `folders`, and the findings each slot's decisions report.
 /// `full` is the output's coverage tag: only a Full output reports a
 /// folderless player's missing custom model, while a player with a
-/// folder gets the hide ID of its kind written and a warning.
+/// folder gets the hide ID of its kind written and a finding —
+/// `custom_model_not_worn` (Info) when the worn ID is another kind's
+/// folder number, `custom_model_hidden` (Warning) otherwise.
 pub(crate) fn settings_files(
     save: &EditFile,
     roster: &Roster,
