@@ -19,6 +19,7 @@ INBOX = Path(__file__).parent / "pages" / "inbox.py"
 DEV_CYCLE = Path(__file__).parent / "pages" / "dev_cycle_map.py"
 sys.path.insert(0, str(SCRIPT.parent))
 from commit import PAGES, WINDOWS_SCAN, personal_matches  # noqa: E402
+from wsl_tests import RUNNING_NAME  # noqa: E402 (on the path `commit` set)
 
 GENERATED = {page for page, *_ in PAGES}
 # Two of the fixture's steps set running, one by each side of a merge.
@@ -67,6 +68,41 @@ class CommitAll(unittest.TestCase):
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
         self.assertIn("design.txt", run.stdout)
         self.assertEqual(git(self.repo, "rev-parse", "HEAD"), head)
+
+    def mark_wsl_run(self, pid: int) -> None:
+        """The file a `just test-wsl` run keeps in the tree it reads, naming `pid`; ignored, as
+        the repository's `.tmp/` is."""
+        (self.repo / ".git" / "info" / "exclude").write_text(".tmp/\n", encoding="utf-8")
+        marker = self.repo / RUNNING_NAME
+        marker.parent.mkdir()
+        marker.write_text(f"{pid}\n", encoding="utf-8")
+
+    def test_a_running_test_wsl_run_stops_a_commit_and_a_merge(self) -> None:
+        git(self.repo, "checkout", "-q", "-b", "side")
+        git(self.repo, "commit", "-q", "-am", "chore(test): the side's notes")
+        # A clean tree, so that only the run's mark can stop the merge.
+        git(self.repo, "checkout", "-q", "-")
+        head = git(self.repo, "rev-parse", "HEAD")
+        self.mark_wsl_run(os.getpid())
+        merge = subprocess.run(
+            [sys.executable, str(SCRIPT), "--merge", "side", str(self.message)],
+            cwd=self.repo, capture_output=True, text=True,
+        )
+        self.assertEqual(merge.returncode, 1, merge.stdout + merge.stderr)
+        self.assertIn(f"`just test-wsl` run (pid {os.getpid()})", merge.stdout)
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), head)
+        (self.repo / "notes.txt").write_text("three\n", encoding="utf-8")
+        run = self.commit_all()
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn(f"`just test-wsl` run (pid {os.getpid()})", run.stdout)
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), head)
+
+    def test_a_killed_test_wsl_run_s_file_lets_the_commit_through(self) -> None:
+        ended = subprocess.run([sys.executable, "-c", "import os; print(os.getpid())"],
+                               capture_output=True, text=True, check=True)
+        self.mark_wsl_run(int(ended.stdout))
+        run = self.commit_all()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
     def test_an_ignored_file_lets_the_commit_through(self) -> None:
         (self.repo / "scratch" / "notes.log").write_text("log\n", encoding="utf-8")

@@ -60,18 +60,19 @@ One line per piece of work in flight; the items below hold the detail.
   (`sfA` to `sfG`). The one real defect it found, a placeholder player's imported names left hidden on PES 2019,
   is fixed, merged and checked in PES 2019's Edit mode, which now shows the names (`savefilefix`). All seven groups are
   ruled and every group's fixes merged with their SWE-2.1 rounds' fixes; the built Help window's look
-  (`S1sfgfix/look`) is done, and `sfG`'s second Neon round `sfG2` is owed. The third part, the Compiler's output
+  (`S1sfgfix/look`) is done, and `sfG`'s second Neon round `sfG2` runs. The third part, the Compiler's output
   (`compile-out`), and the fourth, the texture crates (`textures`): their rounds are ruled and their fixes merged
   with their SWE-2.1 rounds' fixes. The fifth, the model crates (`models`): its map and census are done, its six
   Neon rounds ran and all six are ruled: `moF` found a full-body model retargeted wrongly for PES 15, fixed and merged
   (`mofixc1`), and owes a second round; `moB` found the Export upgrader writing models the Compiler refuses (593
   files here could meet it), its fixes (`mofixa`) merged and its second Neon round (`moB2`) ruled, which ends its loop; that round's fixes
-  (`moB2fix`, test gaps) are next. The checkpoint after
+  (`moB2fix`, test gaps) are merged. The checkpoint after
   the fixes (`xcheck`) failed on a Windows-only test missing from the mutation tool's tables: fixed,
   `commit.py` now runs that scan, and the rerun at `6b488698` passed. The maintainer paused every job on this PC for the afternoon of 2026-12-06;
   since the evening `pes_model`'s fixes (`mofixb`) are merged with their SWE-2.1 round's (`S1mofixb`),
   `mofixc1` is merged with its round's (`mofixc1/r1`), and the checkpoint after the two first merges (`mcheck`)
-  passed. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
+  passed. `model_convert`'s other fixes (`mofixc2`) are merged, their SWE-2.1 round (`S1mofixc2`) is next, and
+  the checkpoint after them (`mcheck2`) runs. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. Questions went to the maintainer on
   `sfF`'s squad file onto another team, a side event's bins and a disabled referees export.
 - The game's own import of the Save editor's Texports on PES 2018, 2020 and 2021 (8.9k's `k5d`): PES 2018
@@ -5339,7 +5340,11 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         2018 imported the Texport onto `/3/` ("Finished Importing Data.", shot `034_target_confirm_a.png`), and its
         squad list then begins `QUADS ONLZ` (`040_team_list_post.png`), both read by the lead. PES 2018 reaches
         Import Team through Edit > Data Management > Import/Export. The save was kept as `k5d18_after` and the live
-        one restored; this PC's lane is released. PES 2020 and 2021 are next. It was planned as: a fresh run on the same brief, after
+        one restored; this PC's lane is released. PES 2020 and 2021 are next. PES 2020 under way 2026-12-07
+        (`.tmp/k5d/20/`): the live save copied to `live/`, and `renamed/` made from it by `import-toml`
+        (`rename701.toml`): team 701 `/3/`'s first player `PLACEHOLDER` becomes `PLACEHOLDZ`, the save's only other
+        change his edited-player flag (`save-editor diff`). Next: the renamed copy opened in the built window and
+        701's Texport exported to `t701_renamed.ted`, then a brief copied from `18/brief_k5d18.md`. It was planned as: a fresh run on the same brief, after
         `savefilefix`'s PES 2019 check (the stop is lifted), with the lane held again (`just driver hold --lane pc`) and no cargo beside it
         (PES 2018 is Fox). PES 2020 and 2021 follow the same way
       - [x] k5e PES 2015-2017 Texports in the panel (no extension; on PES 2015-2017 the dialog
@@ -8811,7 +8816,9 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               ID instead of promising to show him, and both pages fit the pane. `sfgfix`'s own change to `docs/prototypes/help.js` was that file
             regenerated from the build by `just draft-help` (a `studio` test fails while it differs), the two
             help pages' text and no draft edit; a fix brief names the recipe, never a hand edit of the file
-        - [ ] **sfG2** a second Neon round over `sfgfix`'s diff, owed by `sfG`'s reach (a)
+        - [~] **sfG2** a second Neon round over `sfgfix`'s diff, owed by `sfG`'s reach (a): run 2026-12-07 in
+          `4cc-studio-temp/review_savefile` at `de3ae0e74` over `ae3f27bba` and `bfec7d623` (brief `.tmp/sfG2.md`,
+          findings `.tmp/sfG2.findings.md` there)
       - [x] **sfF** `interchange/` `texport`, `legacy`, `aesthetics_patch` with their goldens and tests (about
         260 KB), brief `.tmp/sfF.md` in `review_savefile`. Ruled 2026-12-06: every file read; 5 of 8 accepted, none
         of reach (a), so its loop ends (four tests that pass on wrong code, a member-facing error naming 4ccEditor);
@@ -8922,10 +8929,13 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
           Ruled (`.tmp/lead/rulings_models.md`): 7 of 8 accepted, none of reach (a), so `moB`'s loop ends: six tests
           that pass on a wrong version (moB2-1 to moB2-6) and two unreachable index re-checks the spec rules out
           (moB2-8, the twin of `pes_model`'s moD-11); moB2-7, two needless mesh clones, fixed in passing
-          - [~] **moB2fix** the fixes, one slice on SWE-2 Flash in `fmdl`, with `pes_model`'s twins of
-            `permute_vertices` and `nontopological_encoding`; owes no round (a loop's closing fixes). Running since
-            2026-12-07 in `4cc-studio-temp/sk_moB2fix` at `dc1bd65cb` (brief `.tmp/moB2fix.md`, log
-            `.tmp/moB2fix.run.log` there)
+          - [x] **moB2fix** the fixes, one slice on SWE-2 Flash in `fmdl`, with `pes_model`'s twins of
+            `permute_vertices` and `nontopological_encoding`; owes no round (a loop's closing fixes). Ran
+            2026-12-07 in `4cc-studio-temp/sk_moB2fix` (report `.tmp/moB2fix.notes.md` there): every wrong version
+            red, `pes_model`'s encoding already held, its reorder got a test. Landed with one lead fix: the
+            encoding test's string `match` with an `unreachable!` arm became a list of named setters, its four wrong
+            versions red again (`.tmp/lead/moB2fix_check.log`); `fmdl` 202, `pes_model` 185 and `model_convert`
+            190 tests, clippy and fmt pass. Committed `45ee73bae`, merged `9e5b0a1b7`
       - [~] **moC** `pes_model`'s `format/`, `model/`, `check.rs` (about 245 KB): ruled, 5 of 13 accepted, none of
         reach (a): the loop ends; fixes in `mofixb`
       - [~] **moD** `pes_model`'s `ops/` (about 170 KB): ruled, 6 of 11 accepted, none of reach (a): the loop ends;
@@ -8974,7 +8984,7 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
         ruled, 10 of 15 accepted, one of reach (a): a full-body model with hand weights, compiled for PES 15, is
         retargeted whole to the hand table before the face task splits it at the wrists, so the body keeps the hand
         pose's forearm matrices. Owes a second round, `moF2`, after `mofixc`
-      - [ ] **mofixc** `model_convert`'s fixes (moE, moF), in two slices one after the other, since both touch
+      - [x] **mofixc** `model_convert`'s fixes (moE, moF), in two slices one after the other, since both touch
         `model_convert`:
         - [x] **mofixc1** the face task splits at the wrists before it retargets, so the body conforms to `body`
           and the gloves to the hand table (moF-1; `team_compiler`'s `prefox_face.rs` and `model_convert`): brief
@@ -9010,11 +9020,23 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               versions of `.tmp/lead/perturb_mofixc1r1.py` red (`.tmp/mofixc1r1_check.log`); `just bindings`
               passed on the sidekick's tree, the lead's edit being inside a function body. Committed `b70397f23`,
               merged `9d4f40906`
-        - [~] **mofixc2** the rest: moE-1, moE-2, moE-3, moE-10, moF-2 to moF-5, moF-10 to moF-12, moF-14, moF-15,
-          and `SURV1207`'s surviving mutants (a test for each still alive). Running since 2026-12-07 on SWE-2 Flash
-          in `4cc-studio-temp/sk_mofixc2` at `dc1bd65cb` (brief `.tmp/mofixc2.md`, log `.tmp/mofixc2.run.log`
-          there, the moE and moF reports copied in)
-      - [ ] **moF2** the second Neon round over `model_convert`'s core, after `mofixc`
+        - [x] **mofixc2** the rest: moE-1, moE-2, moE-3, moE-10, moF-2 to moF-5, moF-10 to moF-12, moF-14, moF-15,
+          and `SURV1207`'s surviving mutants (a test for each still alive). Ran 2026-12-07 on SWE-2 Flash in
+          `4cc-studio-temp/sk_mofixc2` at `dc1bd65cb` (brief `.tmp/mofixc2.md`, report `.tmp/mofixc2.notes.md`
+          there). An FMDL's empty bone-matrix block and a hidden material no longer file findings, which takes 25
+          lines out of the CLI tests' expected logs. The lead's review (`.tmp/lead/mofixc2_review.md`) kept the hand
+          split's parts on the mesh's hand-set custom box, which the brief had them clear on a reviewer's aside the
+          ruling never accepted, and gave the unweighted-bone retarget test a bone group that lists the bone; the
+          three wrong versions red (`.tmp/lead/perturb_mofixc2.log`). Rerun by the lead: `model_convert` 200 and
+          `team_compiler` 1040 and 684 tests, clippy and fmt pass (`.tmp/mofixc2_test.log`); `just bindings`,
+          which the report says passed on the sidekick's tree, was not rerun, the lead's edits being inside a
+          function body and tests. Committed `2d28031e5`, merged `de3ae0e74`. Owed:
+          - [~] **S1mofixc2** one SWE-2.1 High round over `2d28031e5` (its subloop, as `S1mofixc1`), in two halves
+            run 2026-12-07 in `4cc-studio-temp/review_mofixc1` (briefs `.tmp/s1mofixc2a.md`, the format code, and
+            `.tmp/s1mofixc2b.md`, the hand split and the retarget; findings beside each)
+      - [ ] **moF2** the second Neon round over `model_convert`'s core, after `S1mofixc2`'s loop
+    - [~] **mcheck2** the checkpoint after `moB2fix` and `mofixc2`: `just pipeline --remote` at `de3ae0e74`
+      (log `.tmp/pipeline_de3ae0e7.log`)
     - [x] **mcheck** the checkpoint after `pes_model`'s and `model_convert`'s first fix slices (`mofixb`,
       `mofixc1`) and `commit.py`'s scan fix: `just pipeline --remote` at `d13a285c` since the evening of
       2026-12-06 (log `.tmp/pipeline_d13a285c.log`), the first with its Linux gates on the VPS: passed the
@@ -9573,19 +9595,30 @@ points there.
   programs (read with the VM up: base priority 8 against `wsl.exe`'s 6). The maintainer's answer: the Linux gates
   run on the VPS (`just pipeline --remote`), WSL only when a deadline is tight and the VPS is busy (RUNBOOK,
   DECISIONS).
-- [~] **AMX** 2026-12-07, the maintainer's ask — `game.py pad-serve` closes AntiMicroX before it plugs the pad in,
+- [x] **AMX** 2026-12-07, the maintainer's ask — `game.py pad-serve` closes AntiMicroX before it plugs the pad in,
   since AntiMicroX types each pad press as a key into the window in front and can be left running. It is asked to close first, then ended after 10 s; one that survives stops `pad-serve`. Written by the
   lead with `game_test.py`'s five new tests, five wrong versions red on a copy (`.tmp/lead/perturb_antimicrox.py`,
   since `k5d`'s PES 2018 run called main's `game.py` meanwhile). On Linux the file's tests are skipped, as they
   need Windows (`.tmp/amx_wsl.log`). Owed:
-  - [ ] **S1amx** its one SWE-2.1 round (scripts: no second round)
-- [ ] **WSLMARK** open 2026-12-07 — the lead merged `mofixa` into main while its own `just test-wsl` run read
+  - [x] **S1amx** its one SWE-2.1 round (scripts: no second round): ran 2026-12-07 in `4cc-studio-temp/review_amx`
+    (findings `.tmp/lead/s1amx.findings.md`). Ruled (`.tmp/lead/rulings_amx.md`): 2 of 8 accepted, none of reach
+    (a): no test gave the ask its wait, and two texts said the ask closes it "as from its own menu" (it asks
+    through the window). The lead's fixes, owing no round: a test of an AntiMicroX slow to close when asked, the
+    texts corrected, the failure message's one look, the usage line and README worded around "it"; six wrong
+    versions red on a copy (`.tmp/lead/perturb_s1amx.log`)
+- [~] **WSLMARK** open 2026-12-07 — the lead merged `mofixa` into main while its own `just test-wsl` run read
   main's tree, and 13 tests that read HEAD failed; the rerun cost a commit's wait. The rules against changing a
   tree a run reads (RULES "Undo before the run", "Edits under running jobs") did not hold, so the control is a
   refusal: `wsl_tests.py` leaves a marker naming its pid in the tree it tests, removed when it ends, and
-  `commit.py` refuses a commit or merge in that tree while the marker's process lives. To make, with tests, after
-  `moB2fix` and `mofixc2` launch.
-- [ ] **SURV1207** open 2026-12-07 — the five mutants `mcheck`'s mutation run over `d13a285c` left alive
+  `commit.py` refuses a commit or merge in that tree while the marker's process lives. Written by the lead
+  2026-12-07 (`scripts/gates/wsl_tests.py`, `scripts/commit.py`, their tests): the file is
+  `.tmp/wsl_tests.running`, and one naming a dead pid (a killed run's) is ignored; five wrong versions red
+  (`.tmp/lead/perturb_wslmark.log`), the two that reach a merge seen red again once the merge test ran on a clean
+  tree, where git itself had refused the merge (`perturb_wslmark2.log`). Owed:
+  - [ ] **S1wslmark** its one SWE-2.1 round (scripts: no second round)
+- [x] **SURV1207** closed 2026-12-07 with `mofixc2` (merged `de3ae0e74`): the right glove's `!` and the import's
+  findings each gained a test that kills it, the bone lookup's `==` and the union `.mtl`'s `push` were already
+  killed by `mofixc1/r1`'s tests, and `kept` is a `bool`. Opened as: the five mutants `mcheck`'s mutation run over `d13a285c` left alive
   (`4cc-studio-temp/gate/mutants.diff/missed_all.txt`), read by the lead against that commit's code:
   - `split_convert.rs:59:37`, the `!` of `glove_r`'s `!part.meshes.is_empty()` deleted: no test splits a model whose
     right glove has meshes (`glove_l`'s twin was killed);

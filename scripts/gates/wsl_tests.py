@@ -12,6 +12,11 @@ relative path, since some tests run git, and WSL's git cannot follow the Windows
 submodule's link. Newer git's own relative form is no help: it needs a repository extension
 that the git of Ubuntu 22.04 refuses. The link stays relative after the run; `git worktree move` does
 not rewrite it, so a worktree moved afterwards needs `git worktree repair`.
+
+While the tests run, `.tmp/wsl_tests.running` in the tree names the run's pid, and
+`scripts/commit.py` commits and merges nothing in that tree: tests that read HEAD failed when
+a merge moved it under them. A killed run leaves the file behind, naming a pid that no
+longer runs, which `commit.py` ignores.
 """
 
 import os
@@ -25,6 +30,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "release"))
 from wsl_release import BUILD_USER, DISTRO, SETUP, wsl_path  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
+# Present in the tree tested while a run reads it, naming the run's pid: `commit.py` refuses a
+# commit or merge there meanwhile, since the tests that read HEAD fail when it moves under them.
+RUNNING_NAME = Path(".tmp") / "wsl_tests.running"
+RUNNING = ROOT / RUNNING_NAME
 
 
 def script_tests(justfile: str) -> list[str]:
@@ -90,12 +99,17 @@ def main(tests: list[str]) -> int:
         return 1
     relink(ROOT)
     script = bash_script(wsl_path(str(ROOT)), tests)
-    # On stdin, not as `bash -c`'s argument: wsl.exe rebuilds its arguments into one command
-    # line, which mangles a script's quotes and `$`.
-    return subprocess.run(
-        ["wsl.exe", "-d", DISTRO, "-u", BUILD_USER, "--", "bash", "-s"],
-        input=script.encode("utf-8"),
-    ).returncode
+    RUNNING.parent.mkdir(exist_ok=True)
+    RUNNING.write_text(f"{os.getpid()}\n", encoding="utf-8")
+    try:
+        # On stdin, not as `bash -c`'s argument: wsl.exe rebuilds its arguments into one
+        # command line, which mangles a script's quotes and `$`.
+        return subprocess.run(
+            ["wsl.exe", "-d", DISTRO, "-u", BUILD_USER, "--", "bash", "-s"],
+            input=script.encode("utf-8"),
+        ).returncode
+    finally:
+        RUNNING.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

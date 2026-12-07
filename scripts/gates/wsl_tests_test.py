@@ -108,8 +108,14 @@ class Main(unittest.TestCase):
         # The tree's path as WSL mounts it; the real conversion reads a Windows path alone.
         # These tests may run in a worktree (the pipeline's gate), whose link they leave.
         self.relink = mock.Mock()
+        # The file marking the run, in a folder of the test's: the real tree's is read by
+        # `commit.py`.
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.running = Path(scratch.name) / wsl_tests.RUNNING_NAME
         for patch in (mock.patch.object(wsl_tests, "wsl_path", lambda path: "/mnt/x/tree"),
-                      mock.patch.object(wsl_tests, "relink", self.relink)):
+                      mock.patch.object(wsl_tests, "relink", self.relink),
+                      mock.patch.object(wsl_tests, "RUNNING", self.running)):
             patch.start()
             self.addCleanup(patch.stop)
 
@@ -161,6 +167,21 @@ class Main(unittest.TestCase):
         with mock.patch.object(wsl_tests.subprocess, "run", side_effect=run) as wsl:
             self.assertEqual(wsl_tests.main(["scripts/gates/wsl_tests_test.py"]), 0)
         wsl.assert_called_once()
+
+    def test_the_tree_is_marked_with_the_run_s_pid_while_wsl_runs_and_not_after(self) -> None:
+        def run(*args, **kwargs) -> subprocess.CompletedProcess[bytes]:
+            self.assertEqual(self.running.read_text(encoding="utf-8"), f"{os.getpid()}\n")
+            return subprocess.CompletedProcess([], 1)
+        with mock.patch.object(wsl_tests.subprocess, "run", side_effect=run) as wsl:
+            self.assertEqual(wsl_tests.main(["scripts/gates/wsl_tests_test.py"]), 1)
+        wsl.assert_called_once()
+        self.assertFalse(self.running.exists())
+
+    def test_a_run_that_cannot_start_leaves_no_mark(self) -> None:
+        with mock.patch.object(wsl_tests.subprocess, "run", side_effect=OSError("no wsl.exe")):
+            with self.assertRaises(OSError):
+                wsl_tests.main(["scripts/gates/wsl_tests_test.py"])
+        self.assertFalse(self.running.exists())
 
     def test_a_link_with_no_relative_form_runs_nothing(self) -> None:
         self.relink.side_effect = SystemExit("wsl_tests: another drive")
