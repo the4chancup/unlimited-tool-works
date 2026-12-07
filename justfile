@@ -311,7 +311,7 @@ upgrader-variants *args:
 # The upgraded exports' Compiler-branch census: every listed export upgraded, each exit-0
 # output counted by studio_variants.py into studio_variants_<tag>.txt
 compiler-variants exe tag:
-    {{python}} scripts/library_parity/census.py {{exe}} {{tag}} --studio-variants
+    {{python}} scripts/library_parity/census.py {{quote(exe)}} {{quote(tag)}} --studio-variants
 
 # The kit configs' census: every kit config on the machine through kit_config's own decode,
 # tallied by the variants real files carry (.census/kit_configs/; scripts/census/README.md)

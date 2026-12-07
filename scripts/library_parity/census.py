@@ -87,6 +87,7 @@ def run_one(job):
         code, output = "timeout", ""
     seconds = round(time.monotonic() - started, 1)
     files, total = listing(target)
+    report = output
     tally = None
     if studio and code == 0:
         tally = variants.Tally()
@@ -97,7 +98,7 @@ def run_one(job):
                 raise ValueError(f"expected one output folder, found {outputs}")
             studio_variants.count(os.path.join(target, outputs[0]), path, tally)
         except Exception:
-            output += "\n=== studio_variants count failed ===\n" \
+            report += "\n=== studio_variants count failed ===\n" \
                 + traceback.format_exc()
             tally = None
     remove_output(target)
@@ -110,7 +111,7 @@ def run_one(job):
             findings.append(("Other", line.strip()[:120]))
     serious = sorted({code_ for severity, code_ in findings if severity in ("Error", "Warning", "Other")})
     outcome = f"exit {code}: " + (",".join(serious) if serious else "-")
-    return path, code, outcome, files, total, seconds, findings, output, tally
+    return path, code, outcome, files, total, seconds, findings, report, tally
 
 
 def merge_tally(merged, tally):
