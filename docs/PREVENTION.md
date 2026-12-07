@@ -545,6 +545,7 @@ row is edited afterwards.
 | 2026-12-07 | A test must fail for its reason | Neon rounds | After the kit config fixes, tests still passed on wrong code: the PES 2015 pattern clamp's report unreached, all limits raised at once, error keys unasserted (Neon, N2gamefiles-1, -2, -4) | 1: the tests, each with its wrong version named (`n2fix`) | |
 | 2026-12-07 | Run the brief's premises | Neon rounds | A test's doc was rewritten to claim distinct values within each width group without checking them, and the lead renamed the test after it (Neon, N2gamefiles-3) | 1: the test asserts the distinctness it claims (`n2fix`) | |
 | 2026-12-07 | One home for a fact | Neon rounds | A decision applied without searching every text stating the old rule: upgraded `config.toml` files call a zero winter collar out of range, and texts still describe a per-version clamp (Neon, N2gamefiles-5, -6, -7) | 4: the fix's brief pastes a whole-repository search for each old claim (`n2fix`) | |
+| 2026-12-07 | Search, don't recall | Implementation | Splitting the upgrader's and the model crate's files left the mutation exclusions naming the old files and lines: a checkpoint's mutation run stopped on four, and eight line-pinned patterns had gone stale with no report | 2: the script tests fail on an exclusion naming no file and on a pinned pattern whose operator is not at its line and column (`stalemut`, `stalemut/pinned`) | |
 
 ## The review
 
