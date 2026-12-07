@@ -89,7 +89,7 @@ One line per piece of work in flight; the items below hold the detail.
   call for (`HELPGATE`) and a fix to the sidekick launcher's resume (`FLASHCALL`) are committed, their round
   (`S1helpgate`) ruled and its fixes (`s1helpgatefix`) committed; the weighing gate for rulings (`WEIGHGATE`) is
   committed, its round (`S1weighgate`) running. The part after it, the Compiler's `processing` and `plan` (`compile-in`), has its map (`cimap`) done and its census (`cicensus`) merged, its SWE-2.1 round (`S1cicensus`) ruled, its fixes and a rerun (`cicensusfix`) merged; its five module-group rounds (`compile-in rounds`: `ciA`, `ciB`, `ciC`, `ciD`, `ciE`) are ruled; the
-  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) owed, the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) runs, the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) comes next. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
+  planning and file roles' fixes (`ciABfix`), the textures' (`ciDfix`) and the pre-Fox outputs' (`ciEfix`) are merged, the textures' repeated unwrapping (`ciDperf`) is merged and their SWE-2.1 round (`S1ciD`) ruled, its fixes (`s1cidfix`) merged and a second SWE-2.1 round (`S2ciD`) owed, the tasks' fixes (`ciCfix`) are merged and their SWE-2.1 round (`S1ciC`) runs, the tasks' repeated reads were measured and left as they are (`ciCperf`), and their held count (`ciCcount`) comes next. The lead's checks of a sidekick's slice are now a recipe (`VERIFYREC`), its SWE-2.1 round (`S1verifyrec`) owed. A checkpoint that only waits on the VPS no longer takes a build slot (`waitslot`), its SWE-2.1 round
   (`S1waitslot`) ruled and fixed. `commit.py` commits nothing in a tree a `just test-wsl` run reads (`WSLMARK`);
   its SWE-2.1 round (`S1wslmark`) is ruled and its fixes committed. A commit that turns an item `[~]` without naming
   it in this block is now refused (`NOWSYNC`), its SWE-2.1 round (`S1nowsync`) ruled: its fixes (`nowsyncfix`,
@@ -11378,12 +11378,15 @@ points there.
 - open 2026-12-07 — a generated mip chain is a 2x2 box average on straight alpha (`dds_convert/src/mips.rs`), so a
   texture with transparency (a number atlas, a logo DDS) may fringe at its lower levels as the resamples did. Found
   while briefing `ciDfix`. Check first whether Red's chains (texconv) differ there on real exports, then decide
-- [ ] **VERIFYREC** 2026-12-07 (the overseer's note, firing 54): the lead's checks of a sidekick's slice in its
-  worktree (a crate's tests, clippy, fmt, the comment gate and the doc readers) were run by a `.tmp/lead/*_verify.sh`
-  copied from the last one with its names changed, three times on 2026-12-07 (`ciEfix`, `ciCfix`, `s1cidfix`); the
-  rules ask for a recipe from the second reuse. Make it a justfile recipe taking the worktree and the crates, its
-  script under `scripts/` with its test in both `just test` lists and a line in RUNBOOK "Lead and sidekick", then
-  its one SWE-2.1 round
+- [~] **VERIFYREC** `just verify-slice <worktree> <package>...`, the lead's checks of a sidekick's slice in its
+  worktree: the packages' tests, clippy and fmt, then the gates that read text, every step run even after one fails
+  (`scripts/review/verify_slice.py`, its test in both `just test` lists, a line in RUNBOOK "Lead and sidekick").
+  Asked by the overseer (firing 54, 2026-12-07): those checks had been run by a `.tmp/lead/*_verify.sh` copied
+  from the last one with its names changed, more than a dozen times. The copies also ran the doc readers with no
+  path, which tests nothing: they are left out, since `scripts/commit.py` runs them on a commit's paths. Its first
+  real run (on `sk_s1cidfix`) crashed printing nextest's box-drawing characters into a log in the Windows code page;
+  fixed, with a test. Seven tests, each wrong version red (`.tmp/lead/verifyrec_perturb.py`), green on Linux too
+  - [ ] **S1verifyrec** its one SWE-2.1 round; its fixes owe nothing
 - [~] **WEIGHGATE** 2026-12-07, the maintainer's ask: the Stop hook `prevention_check.py` blocks a round that accepts
   more than two-thirds of at least six concerns until each acceptance not of reach (d) carries `weighed:`, and a
   verdict bullet of any other shape. Built in the early hours and live since, but left uncommitted in

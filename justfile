@@ -58,6 +58,10 @@ cargo +args:
 stop tree="." *flags:
     {{python}} scripts/builds/stop_builds.py {{tree}} {{flags}}
 
+# The lead's checks of a sidekick's slice in its worktree: the packages' tests, clippy and fmt, then the gates that read text (`just verify-slice ../4cc-studio-temp/sk_x team_compiler`)
+verify-slice worktree +packages:
+    {{python}} scripts/review/verify_slice.py {{worktree}} {{packages}}
+
 # Gate 1: formatting
 fmt-check:
     cargo fmt --all --check
@@ -83,6 +87,7 @@ test:
     {{script_test}} scripts/review/perturb_check_test.py
     {{script_test}} scripts/review/clones_test.py
     {{script_test}} scripts/review/removed_asserts_test.py
+    {{script_test}} scripts/review/verify_slice_test.py
     {{script_test}} scripts/drafts/bundle_drafts_test.py
     {{script_test}} scripts/drafts/draft_compare_test.py
     {{script_test}} scripts/census/census_test.py
@@ -143,6 +148,7 @@ test-changed base="HEAD":
     {{script_test}} scripts/review/perturb_check_test.py
     {{script_test}} scripts/review/clones_test.py
     {{script_test}} scripts/review/removed_asserts_test.py
+    {{script_test}} scripts/review/verify_slice_test.py
     {{script_test}} scripts/drafts/bundle_drafts_test.py
     {{script_test}} scripts/drafts/draft_compare_test.py
     {{script_test}} scripts/census/census_test.py
