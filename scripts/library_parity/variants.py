@@ -32,7 +32,7 @@ MODEL_TYPES = ("face_neck", "handl", "handr", "glovel", "glover", "uniform", "sh
 TOKEN_FOLDERS = re.compile(r"u0\w{3}p\d", re.I)
 TOKEN_CLASH = re.compile(r"(u0)(\w{3})(p\d)", re.I)
 TOKEN_DIRS = re.compile(r"^u0\w{3}([pg])\d$", re.I)
-TOKEN_STUDIO = re.compile(r"(?:^|[_.-])(kit[NF1-9])(?=[_.-]|$)", re.I)
+TOKEN_STUDIO = re.compile(r"(?:^|[_.-])(kit[NF1-9])(?=[_.-]|$)")
 STUDIO_FOLDERS = {"faces", "boots", "gloves", "common"}
 CLASH_KINDS = ("faces", "boots", "gloves")
 BOM = b"\xef\xbb\xbf"
@@ -85,7 +85,7 @@ def group_of(path):
     return "exports"
 
 
-def tops(files):
+def tops(files, dirs):
     folders, loose = set(), []
     for f in files:
         parts = f.split("/")
@@ -95,11 +95,13 @@ def tops(files):
             loose.append(f)
         else:
             folders.add(parts[0])
+    for d in dirs:
+        folders.add(d.split("/")[0])
     return folders, loose
 
 
-def is_old_root(files):
-    folders, loose = tops(files)
+def is_old_root(files, dirs):
+    folders, loose = tops(files, dirs)
     names = {f.lower() for f in folders}
     return bool(names & OLD_FOLDERS) or any(
         f.lower().endswith(".txt") and ("note" in f.lower() or f.lower() in ("refs.txt", "refs list.txt"))
@@ -116,28 +118,39 @@ def below(files, folder):
     return out
 
 
-class Prepared:
-    __slots__ = ("export", "files", "read", "wrapped")
+def below_dirs(dirs, folder):
+    """The direct child folder names below a top folder (any case), from directory paths."""
+    children = set()
+    for d in dirs:
+        parts = d.split("/")
+        if len(parts) > 1 and parts[0].lower() == folder:
+            children.add(parts[1])
+    return children
 
-    def __init__(self, export, files, read, wrapped):
-        self.export, self.files, self.read, self.wrapped = export, files, read, wrapped
+
+class Prepared:
+    __slots__ = ("export", "files", "dirs", "read", "wrapped")
+
+    def __init__(self, export, files, dirs, read, wrapped):
+        self.export, self.files, self.dirs, self.read, self.wrapped = export, files, dirs, read, wrapped
 
 
 def prepare(export):
     """The export with a lone wrapper folder resolved, computed once."""
     if export.prepared is not None:
         return export.prepared
-    files, read, wrapped = list(export.files), export.read, False
-    if not is_old_root(files):
-        folders, loose = tops(files)
+    files, dirs, read, wrapped = list(export.files), set(export.dirs), export.read, False
+    if not is_old_root(files, dirs):
+        folders, loose = tops(files, dirs)
         if len(folders) == 1 and not loose:
             top = next(iter(folders))
             files = [f[len(top) + 1:] for f in files if f.startswith(top + "/")]
+            dirs = {d[len(top) + 1:] for d in dirs if d.startswith(top + "/")}
             if read is not None:
                 old_read = read
                 read = lambda rel, old_read=old_read, top=top: old_read(top + "/" + rel)
             wrapped = True
-    export.prepared = Prepared(export, files, read, wrapped)
+    export.prepared = Prepared(export, files, dirs, read, wrapped)
     return export.prepared
 
 
@@ -160,16 +173,18 @@ def export_name(path, kind):
 
 
 def folder_export(path):
-    files = []
+    files, dirs = [], set()
     for top, _dirs, names in os.walk(path):
         rel = os.path.relpath(top, path).replace("\\", "/")
+        if rel != ".":
+            dirs.add(rel)
         files += [n if rel == "." else rel + "/" + n for n in names]
 
     def read(rel):
         with open(os.path.join(path, *rel.split("/")), "rb") as handle:
             return handle.read()
     return Export(export_name(path, "folder"), path, "folder", files,
-                  ancestor_dirs(files), read)
+                  dirs | ancestor_dirs(files), read)
 
 
 def zip_export(path):
@@ -190,7 +205,7 @@ def zip_export(path):
 
 
 def seven_zip_export(path, kind):
-    files, folders = find_archives.listing(path)
+    files, folders = find_archives.listing(path, keep_artifacts=True)
     return Export(export_name(path, kind), path, kind, files, folders)
 
 
@@ -300,6 +315,8 @@ def faces_census(prepared, group, tally, files):
     for f in files:
         if "/" in f:
             folders[f.split("/")[0]].append(f.split("/", 1)[1])
+    for name in below_dirs(prepared.dirs, "faces"):
+        folders.setdefault(name, [])
     for name, inner in folders.items():
         slot = name[3:5]
         valid = len(name) >= 5 and slot.isdigit() and 1 <= int(slot) <= 23
@@ -326,6 +343,8 @@ def item_census(prepared, group, tally, kind, files):
     for f in files:
         if "/" in f:
             folders[f.split("/")[0]].append(f.split("/", 1)[1].lower())
+    for name in below_dirs(prepared.dirs, kind):
+        folders.setdefault(name, [])
     letter = "k" if kind == "boots" else "g"
     for name, inner in folders.items():
         m = re.match(r"^%s(\d{4})" % letter, name) or (kind == "gloves" and re.match(r"^g(\d{3})(?!\d)", name))
@@ -494,7 +513,7 @@ def census_export(export, tally):
     prepared = prepare(export)
     tally.note(group, "container", export.kind, export.name)
     tally.note(group, "root.wrapper_folder", prepared.wrapped, export.name)
-    if not is_old_root(prepared.files):
+    if not is_old_root(prepared.files, prepared.dirs):
         tally.note(group, "root.is_old_export", False, export.name)
         return
     tally.note(group, "root.is_old_export", True, export.name)
@@ -502,7 +521,7 @@ def census_export(export, tally):
     tally.note(group, "root.os_artifacts", len(files) != len(prepared.files), export.name)
     tally.note(group, "root.fpk_xml", any(f.lower().endswith(".fpk.xml") for f in files), export.name)
     files = [f for f in files if not f.lower().endswith(".fpk.xml")]
-    folders, loose = tops(files)
+    folders, loose = tops(files, prepared.dirs)
     for folder in folders:
         inner = below(files, folder.lower())
         subs = {f.split("/")[0].lower() for f in inner}
@@ -524,7 +543,7 @@ def census_export(export, tally):
 
 def old_view(export):
     prepared = prepare(export)
-    return prepared if is_old_root(prepared.files) else None
+    return prepared if is_old_root(prepared.files, prepared.dirs) else None
 
 
 def note_bom(exports, unreadable):
@@ -534,7 +553,7 @@ def note_bom(exports, unreadable):
         prepared = old_view(export)
         if prepared is None or is_referee(export.name):
             continue
-        _folders, loose = tops(prepared.files)
+        _folders, loose = tops(prepared.files, prepared.dirs)
         notes = [f for f in loose if f.lower().endswith(".txt") and "note" in f.lower()]
         if not notes:
             continue

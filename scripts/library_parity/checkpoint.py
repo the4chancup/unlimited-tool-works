@@ -27,6 +27,7 @@ import os
 import queue
 import shutil
 import subprocess
+import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -192,4 +193,6 @@ def main():
 
 
 if __name__ == "__main__":
+    # Paths and export names can hold characters Windows' default code page lacks.
+    sys.stdout.reconfigure(encoding="utf-8")
     main()

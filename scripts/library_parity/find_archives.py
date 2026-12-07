@@ -46,8 +46,10 @@ def is_artifact(path):
     return (parts[0] == "__MACOSX" or name in OS_ARTIFACTS or name.startswith("._"))
 
 
-def listing(path):
-    """(files, folders) as /-joined paths, or raise RuntimeError with 7-Zip's reason."""
+def listing(path, keep_artifacts=False):
+    """(files, folders) as /-joined paths, or raise RuntimeError with 7-Zip's reason.
+    `keep_artifacts` leaves the OS artifacts (`is_artifact`) in, for a reader that
+    counts them the way a folder's walk shows them."""
     run = subprocess.run([SEVEN_ZIP, "l", "-slt", "-ba", "-p", path],
                          capture_output=True, timeout=600)
     if run.returncode != 0:
@@ -71,8 +73,9 @@ def listing(path):
         parts = name.split("/")
         for depth in range(1, len(parts)):
             folders.add("/".join(parts[:depth]))
-    files = [name for name in files if not is_artifact(name)]
-    folders = {name for name in folders if not is_artifact(name)}
+    if not keep_artifacts:
+        files = [name for name in files if not is_artifact(name)]
+        folders = {name for name in folders if not is_artifact(name)}
     return files, folders
 
 

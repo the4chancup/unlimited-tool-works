@@ -11,6 +11,10 @@ import sys
 import urllib.parse
 import urllib.request
 
+# Paths and file names can hold characters Windows' default code page lacks: printed to a
+# file or a pipe, the output stopped at the first one.
+sys.stdout.reconfigure(encoding="utf-8")
+
 search, out = sys.argv[1], sys.argv[2]
 url = (
     "http://127.0.0.1/?json=1&count=1000000&path_column=1&sort=path&ascending=1&search="
