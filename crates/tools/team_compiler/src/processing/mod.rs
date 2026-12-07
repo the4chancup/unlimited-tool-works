@@ -120,10 +120,9 @@ pub(crate) type Entry = (String, Vec<u8>);
 pub(crate) type Finding = (Code, Vec<(&'static str, String)>);
 
 /// Why a task failed: the finding reported on its folder (its file, for a portrait; its main
-/// file, for the logo). A merge conflict between parts has its own code
-/// (`merge_material_conflict`, `skl_merge_conflict`), and so have conversion's texture finding
-/// (`texture_codec_unsupported`) and a kit wearing the referees' collar
-/// (`kit_collar_reserved`); any other error is `folder_pack_failed` carrying the error chain.
+/// file, for the logo). A failure with a finding of its own, such as a merge conflict between
+/// parts or a conversion that fails, carries that finding's code; any other error is
+/// `folder_pack_failed`, carrying the error chain.
 pub(crate) struct TaskFailure {
     /// The finding's code.
     pub(crate) code: Code,
@@ -1169,6 +1168,20 @@ mod tests {
         assert_eq!(names, ["glove_l.fmdl", "glove_r.fmdl"]);
         assert_eq!(face_count(&package, "glove_l.fmdl"), 8);
         assert_eq!(face_count(&package, "glove_r.fmdl"), 8);
+    }
+
+    #[test]
+    fn a_hand_split_face_part_is_not_the_boots_package_s() {
+        // The boots task reads the folder's `boots.fmdl` alone: the hand-split body is the
+        // face's and the gloves' part, and its files are not the boots task's to read.
+        let batch = run_hand_split(
+            hand_split_player(&["boots.fmdl"]),
+            ModelPackage::Boots,
+            3745,
+            &hand_split_body(),
+        );
+
+        assert_eq!(package_names(&batch), ["boots.fmdl", "boots.skl"]);
     }
 
     #[test]
@@ -3876,19 +3889,30 @@ mod tests {
         assert_eq!(package.get("face_diff.bin").unwrap(), own);
     }
 
-    /// The tracer's hair model with every texture path naming the bare local
-    /// `./missing.dds`.
-    fn naming_missing() -> Vec<u8> {
+    /// The tracer's hair model with every texture path naming `file_name` in `directory`.
+    fn repointed(directory: &str, file_name: &str) -> Vec<u8> {
         let mut model = FmdlFile::read(
             &std::fs::read(tracer().join(format!("{PLAYER}/fcl_hair.fmdl"))).unwrap(),
         )
         .unwrap();
         rewrite_texture_paths(&mut model, |path| {
-            path.directory = "./".to_owned();
-            path.file_name = "missing.dds".to_owned();
+            path.directory = directory.to_owned();
+            path.file_name = file_name.to_owned();
         })
         .unwrap();
         model.write()
+    }
+
+    /// The tracer's hair model with every texture path naming the bare local
+    /// `./<file_name>`.
+    fn naming_missing(file_name: &str) -> Vec<u8> {
+        repointed("./", file_name)
+    }
+
+    /// The tracer's hair model with every texture path naming `u0714p1.dds` in the game's
+    /// kit texture folder.
+    fn naming_kit_path() -> Vec<u8> {
+        repointed(paths::KIT_TEXTURE_DIRECTORY, "u0714p1.dds")
     }
 
     #[test]
@@ -3914,7 +3938,7 @@ mod tests {
         };
         let batch = run_with(
             face(round(Vec::new())),
-            &[("Faces/Round/hair_high.fmdl", &naming_missing())],
+            &[("Faces/Round/hair_high.fmdl", &naming_missing("missing.dds"))],
         );
         let (code, severity, disposition, context) = one_message(&batch);
         assert_eq!(
@@ -3936,9 +3960,151 @@ mod tests {
         // `missing.dds` beside the model resolves the stem: no finding.
         let batch = run_with(
             face(round(vec![named("Faces/Round/missing.dds", "shirt.dds")])),
-            &[("Faces/Round/hair_high.fmdl", &naming_missing())],
+            &[("Faces/Round/hair_high.fmdl", &naming_missing("missing.dds"))],
         );
         assert!(batch.messages.is_empty(), "{:?}", batch.messages);
+    }
+
+    /// The tracer's player folder combining the shared face folder `Faces/Round`, holding
+    /// `face_diff.bin` and each of the model files `parts` (the tracer's `fcl_hair.fmdl`
+    /// bytes under the part's own name).
+    fn round_face(parts: &[&str]) -> ModelFolder {
+        player_with(
+            Vec::new(),
+            vec![shared(
+                ModelPackage::Face,
+                "Faces/Round",
+                [
+                    vec![named("Faces/Round/face_diff.bin", "face_diff.bin")],
+                    parts
+                        .iter()
+                        .map(|name| named(&format!("Faces/Round/{name}"), "fcl_hair.fmdl"))
+                        .collect(),
+                ]
+                .concat(),
+            )],
+        )
+    }
+
+    /// The context's `texture` value of `message`.
+    fn warned_texture(message: &Message) -> &str {
+        message
+            .context
+            .iter()
+            .find(|(key, _)| key == "texture")
+            .map(|(_, value)| value.as_str())
+            .expect("the message names its texture")
+    }
+
+    #[test]
+    fn a_missing_texture_two_parts_of_one_package_name_is_warned_once() {
+        // Each part alone warns once, naming itself; together they warn once, the first
+        // part's the one named.
+        for part in ["face_high.fmdl", "hair_high.fmdl"] {
+            let batch = run_with(
+                face(round_face(&[part])),
+                &[(
+                    &format!("Faces/Round/{part}"),
+                    &naming_missing("missing.dds"),
+                )],
+            );
+            let (code, _, _, context) = one_message(&batch);
+            assert_eq!(code, "fmdl_texture_not_found");
+            assert!(
+                context.iter().any(|(key, value)| {
+                    key == "model" && value == &format!("Faces/Round/{part}")
+                }),
+                "{context:?}"
+            );
+            assert!(
+                context
+                    .iter()
+                    .any(|(key, value)| key == "texture" && value == "./missing.dds"),
+                "{context:?}"
+            );
+        }
+
+        let batch = run_with(
+            face(round_face(&["face_high.fmdl", "hair_high.fmdl"])),
+            &[
+                ("Faces/Round/face_high.fmdl", &naming_missing("missing.dds")),
+                ("Faces/Round/hair_high.fmdl", &naming_missing("missing.dds")),
+            ],
+        );
+        let (code, severity, disposition, context) = one_message(&batch);
+        assert_eq!(
+            (code, severity, disposition),
+            (
+                "fmdl_texture_not_found",
+                Severity::Warning,
+                Disposition::Keep
+            )
+        );
+        assert_eq!(
+            context
+                .iter()
+                .find(|(key, _)| key == "model")
+                .map(|(_, value)| value.as_str()),
+            Some("Faces/Round/face_high.fmdl"),
+            "{context:?}"
+        );
+        assert!(
+            context
+                .iter()
+                .any(|(key, value)| key == "texture" && value == "./missing.dds"),
+            "{context:?}"
+        );
+    }
+
+    #[test]
+    fn missing_textures_two_parts_name_differently_are_two_warnings() {
+        let batch = run_with(
+            face(round_face(&["face_high.fmdl", "hair_high.fmdl"])),
+            &[
+                ("Faces/Round/face_high.fmdl", &naming_missing("missing.dds")),
+                ("Faces/Round/hair_high.fmdl", &naming_missing("other.dds")),
+            ],
+        );
+
+        assert_eq!(batch.messages.len(), 2, "{:?}", batch.messages);
+        assert!(
+            batch
+                .messages
+                .iter()
+                .all(|message| message.code.code == "fmdl_texture_not_found"),
+            "{:?}",
+            batch.messages
+        );
+        let mut textures: Vec<&str> = batch.messages.iter().map(warned_texture).collect();
+        textures.sort_unstable();
+        assert_eq!(textures, ["./missing.dds", "./other.dds"]);
+    }
+
+    #[test]
+    fn a_kit_texture_path_two_parts_name_is_warned_once() {
+        let batch = run_with(
+            face(round_face(&["face_high.fmdl", "hair_high.fmdl"])),
+            &[
+                ("Faces/Round/face_high.fmdl", &naming_kit_path()),
+                ("Faces/Round/hair_high.fmdl", &naming_kit_path()),
+            ],
+        );
+
+        let (code, severity, disposition, context) = one_message(&batch);
+        assert_eq!(
+            (code, severity, disposition),
+            (
+                "fmdl_texture_kit_path",
+                Severity::Warning,
+                Disposition::Keep
+            )
+        );
+        assert!(
+            context.iter().any(|(key, value)| {
+                key == "texture" && value == &format!("{}u0714p1.dds", paths::KIT_TEXTURE_DIRECTORY)
+            }),
+            "{context:?}"
+        );
     }
 
     /// The tracer's player folder's `face_diff.bin` bytes.

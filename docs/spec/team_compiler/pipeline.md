@@ -2637,8 +2637,9 @@ Resolved decisions:
   starting with `dummy_` (a kit stand-in read in the game's spelling among them) is never
   looked up, wherever its path points: the game substitutes it or holds it. The check is made
   where the model is compiled, in its package's task, so `check`, which compiles no model,
-  does not report `fmdl_texture_not_found`. The Warning is reported once per missing texture,
-  the package compiled with the path as the model names it.
+  does not report `fmdl_texture_not_found`. The Warning is reported once per missing texture
+  in each package, however many of its models name it. The package is compiled with the path
+  as the model names it.
 
   The texture link resolves to the installed texture: the model's path names the team's Common
   output, and nothing is packed for it. `check` reads the same tables of contents for the link,
