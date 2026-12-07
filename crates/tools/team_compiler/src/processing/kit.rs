@@ -91,9 +91,9 @@ pub(super) struct KitJob<'a> {
 /// A `Midcup` kit (`coverage`) keeps what it does not resend: without `config.toml` it
 /// emits no config of its own (the slot's installed config is edited in place, or the
 /// template written where none is installed, `kit_configs`), without a main texture it
-/// emits no placeholder and no mask template (the installed textures stay), and with no
-/// usable `colors.txt` it emits no `UniColor.bin` entry (the installed one stays, the
-/// extraction not run for it, `uni_color` `None`).
+/// emits no placeholder and without a mask no mask template (the installed textures
+/// stay), and with no usable `colors.txt` it emits no `UniColor.bin` entry (the
+/// installed one stays, the extraction not run for it, `uni_color` `None`).
 pub(super) fn kit(
     job: &KitJob,
     ctx: &CompileContext,
