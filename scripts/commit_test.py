@@ -951,6 +951,52 @@ class CommitAll(unittest.TestCase):
         self.assert_refused(self.commit_all("crates/x/lib.rs"), head,
                             "leaves out: scripts/mutation/mutants_test.py")
 
+    def catalog_gates(self, help_matches: bool) -> str:
+        """Commits the gates a catalog's commit runs, all passing but the drafts' help gate,
+        which fails unless `help_matches`, and a catalog and the drafts' copy of the help;
+        returns HEAD."""
+        self.windows_scan_gates(scan_fails=False)
+        gates = self.repo / "scripts" / "gates"
+        (gates / "doc_readers.py").write_text("", encoding="utf-8")
+        verdict = "" if help_matches else "raise SystemExit(1)\n"
+        (gates / "draft_help.py").write_text(verdict, encoding="utf-8")
+        bundler = self.repo / "scripts" / "drafts" / "bundle_drafts_test.py"
+        bundler.parent.mkdir(parents=True)
+        bundler.write_text("", encoding="utf-8")
+        self.catalog = self.repo / "crates" / "tools" / "x" / "src" / "messages" / "catalog.rs"
+        self.catalog.parent.mkdir(parents=True)
+        self.catalog.write_text("", encoding="utf-8")
+        self.draft = self.repo / "docs" / "prototypes" / "help.js"
+        self.draft.parent.mkdir(parents=True)
+        self.draft.write_text('"A row."\n', encoding="utf-8")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "chore(test): a catalog")
+        return git(self.repo, "rev-parse", "HEAD")
+
+    def test_a_catalog_change_the_drafts_help_no_longer_matches_is_refused(self) -> None:
+        head = self.catalog_gates(help_matches=False)
+        self.catalog.write_text("// A row.\n", encoding="utf-8")
+        self.assert_refused(self.commit_all(), head,
+                            "crates/tools/x/src/messages/catalog.rs changes the help's text")
+
+    def test_a_catalog_change_the_drafts_help_still_matches_is_committed(self) -> None:
+        self.catalog_gates(help_matches=True)
+        self.catalog.write_text("// A row.\n", encoding="utf-8")
+        run = self.commit_all()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("catalog.rs", git(self.repo, "show", "--name-only", "--format=", "HEAD"))
+
+    def test_a_catalog_committed_with_the_drafts_help_skips_the_gate(self) -> None:
+        # The gate would fail: committed beside the help it wrote, the row needs no build.
+        self.catalog_gates(help_matches=False)
+        self.catalog.write_text("// A row.\n", encoding="utf-8")
+        self.draft.write_text('"Another row."\n', encoding="utf-8")
+        run = self.commit_all()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        files = git(self.repo, "show", "--name-only", "--format=", "HEAD")
+        self.assertIn("catalog.rs", files)
+        self.assertIn("docs/prototypes/help.js", files)
+
     def commit_python(
         self, *paths: str, gate_passes: bool = False
     ) -> tuple[subprocess.CompletedProcess[str], str]:

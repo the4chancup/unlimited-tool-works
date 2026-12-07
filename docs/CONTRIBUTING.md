@@ -348,7 +348,8 @@ warnings` and `cargo fmt --all --check`: the sidekick's pasted runs are a claim,
 the checks a slice's own change fails first. A commit that changes a help topic or a catalog
 row also runs `just draft-help` and commits `docs/prototypes/help.js` with it: the drafts
 read that file, and a test in `studio`, which a tool crate's own tests never run, fails until
-it matches the build. `commit.py` refuses a commit changing a help topic without that file. A commit that adds or changes a test of printed
+it matches the build. `commit.py` refuses a commit changing a help topic without that file, and
+one changing a catalog without it while that test fails (`scripts/gates/draft_help.py`). A commit that adds or changes a test of printed
 text (a log file's lines, a command's output) also runs that test on Linux before it merges
 (`just remote cargo test -p <crate> <filter>`): the checkpoint's gates run on Windows only, and
 printed text differs between the two (the program is `UTW` on Windows and `utw` on Linux, which

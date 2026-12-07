@@ -21532,3 +21532,16 @@ Why: three new Export upgrader tests reached a commit citing no scenario, and on
 cost a fix commit. A concern in a crate's tests is owed its control, so this is not a proposal to wait on. No command-line
 test lacks a citation today, so the check refuses nothing already written.
 Plan: no plan edit needed: `CONTRIBUTING.md` "Testing" lists what every mode of the gate fails on, and gains the case.
+
+## 2026-12-07 — dds_convert — every resample of a picture is premultiplied, and the straight one is private
+Decision (the lead, fixing a review concern): the Compiler's logo, its kit band and number glyph re-layouts, and the
+Export upgrader's logo comparison resample on premultiplied colour (`resize_straight_alpha`), as the event logo and
+the Compiler's picture view already do. The straight resample stays only as that function's inner step, private to
+`dds_convert`. A picture resampled to its own size comes back unchanged.
+Why: a transparent texel still holds a colour (black in most logos, leftovers in some), and a straight resample
+blends it into the opaque edge beside it as a dark fringe. The entry of 2026-10-04 resamples the logo before padding
+it so that no fringe forms, but a logo whose own border is transparent was fringed anyway. An open issue had listed
+the straight resamples to move and missed the logo; once the straight one is private, no caller can pick it again.
+On an opaque picture both give the same texels, so only pictures with transparency change.
+Plan: no plan edit needed: the spec texts (`libs/dds_convert.md`, `export_upgrader.md` step 7, the Compiler's
+`pipeline.md`) change with the fix slice, `ciDfix`.
