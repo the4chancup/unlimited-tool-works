@@ -432,6 +432,11 @@ class Render(unittest.TestCase):
         self.assertIn("2 open issues in", page)
         self.assertNotIn('class="entry"', page)
 
+    def test_a_key_under_the_timeline_heading_tells_the_circles_apart(self) -> None:
+        page = roadmap.render(parse(WORKLOG), [], {}, TODAY)
+        self.assertIn("<h2>Timeline</h2>\n<p>Hollow circle: not started. Pale: started, then "
+                      "paused. On the band: being worked on now. Filled: done.</p>", page)
+
     def test_a_button_brings_the_now_line_to_the_middle(self) -> None:
         page = render(parse(WORKLOG), [], {}, TODAY)
         self.assertLess(page.index('<button id="to-now" type="button">Go to now</button>'),
@@ -717,6 +722,21 @@ class Timeline(unittest.TestCase):
         self.assertGreater(cy["A/a3"], bottom)
         self.assertIn('dominant-baseline="central">now</text>', svg)
         self.assertNotIn("today", svg)
+
+    def test_a_paused_step_sits_among_the_open_rows_with_a_pale_circle(self) -> None:
+        text = wl("- [ ] **A** open.\n- [/] **P** paused.\n- [~] **R** worked on.\n")
+        top, problems = roadmap.steps(text)
+        self.assertEqual(problems, [])
+        self.assertEqual([s.mark for s in top], [" ", "/", "~"])
+        svg = roadmap.timeline(parse(text), {}, TODAY)
+        band_top, _ = laid_out(svg)["now"]["band"]
+        cy = circles(svg)
+        self.assertLess(cy["P"], band_top)
+        self.assertGreater(cy["R"], band_top)
+        self.assertNotRegex(svg, r'<g data-row="P"[^>]*data-now')
+        self.assertRegex(svg, r'<g data-row="P"[^>]*><title>P paused\. \(started, paused\)'
+                              r'</title><circle cx="0" cy="0" r="5" fill="(#[0-9A-F]{6})" '
+                              r'fill-opacity="0\.4" stroke="\1" stroke-width="2"/>')
 
     def test_without_steps_in_progress_a_line_labelled_now_parts_open_from_done(self) -> None:
         svg = roadmap.timeline(parse(WORKLOG), self.DATES, TODAY)

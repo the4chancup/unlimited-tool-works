@@ -8,7 +8,7 @@ page, and a lane moving to another column changes only its `<line>`.
 It refuses a worklog whose "Where the work stands" items break the header's convention (no
 checkbox and ID, an ID twice among siblings, an `[after …]` naming no step, a wait that
 comes back to its step), so a wrong dependency fails when it is written, not at a converge.
-It also refuses one that turns any of its items `[~]` (in progress) while its "### Now" block,
+It also refuses one that turns any of its items `[~]` (being worked on) while its "### Now" block,
 the summary read before the items, does not name the item's code in backticks; an item already
 `[~]` at HEAD is left alone. Kept in step by memory alone, that block fell behind the items.
 `scripts/commit.py` runs it for every commit that changes the worklog, this script or
@@ -34,14 +34,15 @@ OUT = "docs/maintainer/roadmap.html"
 # An item of "Where the work stands" (`- ` or `6. `), with its leading spaces.
 ITEM = re.compile(r"^( *)(-|\d+\.) ")
 # What an item's rest must open with: checkbox, bold ID, the optional `[after …]` list.
-HEAD = re.compile(r"^\[(?P<mark>[ x~!])\] \*\*(?P<id>[^*]+)\*\*"
+HEAD = re.compile(r"^\[(?P<mark>[ x~!/])\] \*\*(?P<id>[^*]+)\*\*"
                   r"(?: \[after (?P<after>[^\]]+)\])? ?")
 # A done step's date: its first backticked short hash, else the first date in its text.
 HASH = re.compile(r"`([0-9a-fA-F]{7,12})`")
 # A backticked span, which is how a text names a step's code.
 CODE = re.compile(r"`([^`\n]+)`")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
-OPEN_MARKS = " ~!"
+# Todo, being worked on, blocked, started and paused.
+OPEN_MARKS = " ~!/"
 # The timeline's room between two lanes, wide enough for an edge between them to be followed.
 LANE_GAP = 32
 # The phases' lane: grey, apart from the palette the work's lanes take.
@@ -498,8 +499,9 @@ def mono(text: str) -> str:
 
 def timeline(roadmap: Roadmap, dates: dict[str, str], today: str) -> str:
     """The steps as a vertical `git log --graph`: on top the phases not done, the last to
-    run highest, then the open steps, each above every open step it waits on, then the
-    steps in progress (`[~]`) on a band labelled `now` (a bare line when there are none),
+    run highest, then the open steps (started and paused ones, `[/]`, among them, with a
+    pale circle), each above every open step it waits on, then the steps being worked on
+    (`[~]`) on a band labelled `now` (a bare line when there are none),
     then the last week's done steps, newest first; a lane per track and an edge to what
     each step waits on. `dates` maps a step's path to its commit's ISO time or a bare
     `YYYY-MM-DD`, which sorts before the times of its day. The SVG writes no vertical
@@ -597,11 +599,17 @@ def timeline(roadmap: Roadmap, dates: dict[str, str], today: str) -> str:
         ti = member[id(s)]
         colour = tracks[ti][2]
         open_ = s.mark in OPEN_MARKS
-        circle = (f'<circle cx="0" cy="0" r="5" fill="#1e1e1e" '
-                  f'stroke="{colour}" stroke-width="2"/>' if open_ else
-                  f'<circle cx="0" cy="0" r="5" fill="{colour}"/>')
+        if s.mark == "/":
+            circle = (f'<circle cx="0" cy="0" r="5" fill="{colour}" fill-opacity="0.4" '
+                      f'stroke="{colour}" stroke-width="2"/>')
+        elif open_:
+            circle = (f'<circle cx="0" cy="0" r="5" fill="#1e1e1e" '
+                      f'stroke="{colour}" stroke-width="2"/>')
+        else:
+            circle = f'<circle cx="0" cy="0" r="5" fill="{colour}"/>'
         text = s.text.rstrip(";,")
         title = (f"{s.path} {text}"
+                 + (" (started, paused)" if s.mark == "/" else "")
                  + (f" — waits on {', '.join(s.after)}" if s.after else ""))
         attrs = (f'fill="{"#fff" if open_ else "#ddd"}" font-size="{FONT_SIZE}" '
                  'dominant-baseline="central"')
@@ -786,6 +794,7 @@ placeTimeline();
 <p><button id="to-now" type="button">Go to now</button></p>
 
 <h2>Timeline</h2>
+<p>Hollow circle: not started. Pale: started, then paused. On the band: being worked on now. Filled: done.</p>
 {timeline(roadmap, dates, today)}
 
 <h2>Merged in the last 7 days</h2>
