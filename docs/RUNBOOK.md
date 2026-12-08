@@ -384,7 +384,12 @@ and `just gates-remote`, and a sidekick's `cargo check`, test and clippy runs al
 the working tree (`scripts/mutation/remote_gates.py`: the working tree is sent and cloned
 there, after the VPS lane's running shard has ended; the transient service `studio-gates`,
 memory-capped and CPU-idle, runs them synchronously). The VPS's `just` is installed in
-`~/.cargo/bin` at this machine's version, as cargo-mutants is, and so is `cargo-about` 0.9.2
+`~/.cargo/bin` at this machine's version, as cargo-mutants is (through
+`scripts/mutation/install_cargo_mutants.sh`, CONTRIBUTING "Mutation runs"). Its rustup's default
+toolchain is the one `rust-toolchain.toml` pins, set again with each bump (`rustup default
+<version>`): outside the clone nothing else picks one, and rustfmt run there by `commit.py`'s tests,
+which build a repository of their own under the temp folder, failed to start, so five of them
+failed in the gates. `cargo-about` 0.9.2 is in `~/.cargo/bin` too
 (the release workflow's version, `--features cli`), so `just remote just release <version>`
 packs a Linux bundle there, into the clone's `target/dist`. A bundle built on the host
 asks for a newer C library than the release workflow's (glibc 2.39 where the workflow
