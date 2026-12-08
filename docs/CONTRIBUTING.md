@@ -850,8 +850,9 @@ no script can tell stays the writer's: that the summary says what changed, in th
 
 - The toolchain is pinned by the root `rust-toolchain.toml` (exact stable version plus the
   `wasm32-unknown-unknown` target); rustup picks it up on checkout. Bumping the version is its own
-  commit: run the gates on the new toolchain, fix what the new clippy lints flag, then commit. Never
-  let a `rustup update` be the reason the gate is red.
+  commit: run the gates on the new toolchain, fix what the new clippy lints flag, then commit, and
+  make the new version the VPS's rustup default (`RUNBOOK.md`, the VPS's tools). Never let a
+  `rustup update` be the reason the gate is red.
 - **Builds leave two logical processors free.** `.cargo/config.toml` sets `build.jobs = -2`
   (relative to the CPU count, so CI is capped the same way); rustc's codegen threads share that
   jobserver budget. Pass `--jobs N` to override for one run.

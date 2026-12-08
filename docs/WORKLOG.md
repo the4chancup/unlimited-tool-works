@@ -85,7 +85,7 @@ One line per piece of work in flight; the items below hold the detail.
   (`mofixc2r2`) merged. Neon's second round over the core (`moF2`) is ruled (12 accepted, none on a real input),
   which ends its loop; its fixes (`mofixc3`) are under way: the moves (`mofixc3a`) and the edits (`mofixc3b`) merged, their SWE-2.1 round (`S1mofixc3`) ruled, closing the models part's reviews, its small fixes (`mofixc3c`) merged, and a gate for legacy names in comments (`LEGACYREFS`) merged, its SWE-2.1 round (`S1legacyrefs`) ruled, its fixes (`legacyfix`) merged. The checkpoint after these merges and the upgrader's and updater's (`ucheck`) passed; the next (`ucheck2`) failed on a spec block the lead's docs commit put ahead of its code, mended by `gfixa`'s merge, then on the upgrader's goldens `gfixa` changed, now regenerated, and its third run at `d788bb06` passed; the next (`ucheck3`) passed at `818175840`, its mutation run's stale exclusions fixed (`stalemut`), their SWE-2.1 round (`S1stalemut`) ruled and its fixes (`s1stalemutfix`) committed, and the pinned patterns'
   check's round (`S1pinned`) ruled, its fixes (`s1pinnedfix`) made; the one after `n2fix` and `stalemut` (`ucheck4`) passed at `1c9266e55`; the gate for the first failure (`SPECTEST`) is committed and its SWE-2.1 round (`S1spectest`) ruled, its fixes (`spectestfix`) merged. The checkpoint after
-  the merged fixes (`mcheck3`) passed, and the one after the Compiler's fix merges (`mcheck4`) runs; the checkpoint after `mofixc2` (`mcheck2`) passed. The pass's next parts are ruled: the Export upgrader
+  the merged fixes (`mcheck3`) passed, and the one after the Compiler's fix merges (`mcheck4`) passed its checkpoint, its Linux gates failing on the VPS's setup (`VPSRUSTUP`), so the next (`mcheck5`) ran them again and passed at `fbd1a3c2a`; the checkpoint after `mofixc2` (`mcheck2`) passed. The pass's next parts are ruled: the Export upgrader
   (`upgrader`), mapped and its old exports counted, in four group rounds (`uA` to `uD`), whose fixes are under way:
   the moves their tests need (`upmove`) merged, the frame's and players' fixes (`upfixa`) and the kits' and
   materials' (`upfixb`) merged, their SWE-2.1 rounds (`S1upfixa`, `S1upfixb`) ruled, which end their loops, their fixes (`upfix2`) merged, the checks the rulings rest on made a recipe (`upchecks`, merged, its round `S1upchecks` ruled, its fixes `upchecksfix` merged), and the second rounds over the
@@ -9388,12 +9388,19 @@ found (2026-10-15; the prototype rule and the launcher were fixed that day, DECI
               dropped (cargo-mutants' listing with and without the config shows the same mutants excluded). Six
               wrong versions red (`.tmp/lead/pinned_perturb.py`); the file's tests on Linux in
               `.tmp/lead/pinned_wsl.log`
-    - [~] **mcheck4** the checkpoint after `ciABfix`, `ciDfix`, `ciEfix`, `n3fix` and `ciDperf`: `just pipeline
-      --remote` at `980e37fdf` (log `.tmp/pipeline_980e37fd.log`), running since 2026-12-07, over the merges since
+    - [x] **mcheck5** the checkpoint after `GATESFIRST`, `VPSHOLDLEFT` and `REFIELD`, and the Linux gates
+      `mcheck4` still owed: `just pipeline --remote` at `fbd1a3c2a` (log `.tmp/pipeline_fbd1a3c2.log`),
+      2026-12-08: passed the checkpoint and the Linux gates. The first run with the Linux gates beside the
+      checkpoint: they held the VPS lane from the run's start and ended before its diff jobs' results. Its
+      diff's survivors ten, in pes_savefile and team_compiler (copied to
+      `.tmp/lead/mcheck5_mutants.diff/missed_all.txt`), owed their triage, held with the build work
+    - [x] **mcheck4** the checkpoint after `ciABfix`, `ciDfix`, `ciEfix`, `n3fix` and `ciDperf`: `just pipeline
+      --remote` at `980e37fdf` (log `.tmp/pipeline_980e37fd.log`), 2026-12-07, over the merges since
       the last gated commit, `1c9266e55`. Its diff jobs, queued at 11:11, waited ten hours on the VPS lane's
       stale hold (`VPSHOLDLEFT`), released by hand at 22:00. The checkpoint passed (`gated: 980e37fd`), its
-      diff's survivors three (`mutants.diff/missed_all.txt` in the gate worktree), owed their triage, held
-      with the build work; its Linux gates run on the VPS
+      diff's survivors three (copied to `.tmp/lead/mcheck4_mutants.diff/missed_all.txt`), owed their triage,
+      held with the build work. Its Linux gates failed five of `commit_test.py`'s tests on the VPS's missing
+      default toolchain (`VPSRUSTUP`), not on the code; `mcheck5` runs them again
     - [x] **mcheck3** the checkpoint after `mofixc2r1`, `mofixc2r2` and `sfg2fix`: `just pipeline --remote` at
       `fd6d2481d` (log `.tmp/pipeline_fd6d2481.log`): passed the checkpoint and the Linux gates on the VPS,
       2026-12-07
@@ -11710,7 +11717,47 @@ points there.
   filter tests fail (the third is a control); the patch is `scripts/mutation/cargo_mutants_utw.patch`,
   installed by `scripts/mutation/install_cargo_mutants.sh`; team_compiler lists the same 3343 mutants under
   both builds, so the rolling job may change version mid-job, and a regex matching nothing lists 0 (31
-  under 27.1.0)
+  under 27.1.0). Installed on both machines (2026-12-07; the VPS's rustup given the pinned toolchain as
+  its default first, see `VPSRUSTUP`). Cost, by `.tmp/lead/refield_cost.py` over the 38 recheck results
+  still on disk: 197 unasked field deletions, 1.98 hours of build and test summed over mutants; the
+  driver's log records 59 rechecks, so about 3 such hours in all, some 1.5 hours of this PC's time at
+  two mutants at once. No false survivor came of it: `recheck_windows` files only the names it asked for,
+  survivor lists are read from the shards' folders alone (`mutants.shard_outputs`), and
+  `.tmp/lead/refield_false_survivors.py` over every `mutants.rolling/*` and the gate's `mutants.diff/*`
+  finds no filed "delete field" survivor that no shard listed. On the VPS, `install_cargo_mutants.sh`
+  stopped at its `cargo install` (no default toolchain, `VPSRUSTUP`), and the install was finished by hand
+  from the clone it had patched; the script has not yet run through there
+  - [ ] **review** its one SWE-2 round over `fbd1a3c2a` (the patch, `install_cargo_mutants.sh`, the
+    CONTRIBUTING and DECISIONS lines), held until low-consumption mode ends
+- [ ] **RULESTRIM** 2026-12-07: the lead's rules file (memory `RULES.md`, about a hundred dense lines,
+  nearly each added after an incident) is more than the lead keeps in view: that evening, answers to the
+  maintainer went out without the Shakespeare readings, a rule that leaves no trace when skipped, and the
+  lead's first fix was one more rule clause (taken back). The maintainer: "we really have too many rules
+  by now". To do: a trimmed draft for the maintainer to rule on side by side with the current file:
+  clauses that only record an incident dropped, duplicates merged, rules a hook or script already
+  enforces removed; nothing removed without the maintainer's ruling. Held until low-consumption mode ends
+- [ ] **PCRECLAIM** 2026-12-07, the maintainer ("Good idea"): the VPS lane takes back a shard this PC
+  claimed and can no longer be running. Today a sent job's shard this PC took stays `shard-<k>.pc` on the
+  VPS until this PC's driver starts again (`recover`, then `sync` returns it to `.todo`): with the PC off,
+  the VPS runs every other shard and then waits on that one, and the job cannot finish. Design to weigh
+  before building: this PC's lane refreshes its `.pc` marker's time on the VPS while its shard runs (a
+  call every few minutes); the VPS lane, when it has no `.todo` left, claims a `.pc` marker not refreshed
+  for some multiple of that interval and runs the shard itself. Cases to settle: a PC cut off from the
+  network but still running (both run the shard: the first `.done` wins, and the other lane's results are
+  dropped, never merged beside it); this PC's `sync` meeting its claim turned `.vps`; `recover`'s removal
+  of the PC's partial results. Scripts: one SWE-2 round. Held until low-consumption mode ends (the
+  maintainer, 2026-12-07)
+- [ ] **PCLOGON** 2026-12-07: this PC's mutation driver does not start at logon (no scheduled task, Startup
+  entry or Run key; RUNBOOK "The mutation driver's rolling job" has the lead start it detached), so after a
+  restart the PC lane is off until a session starts it; the maintainer believed it started at logon.
+  Held until low-consumption mode ends (the maintainer, 2026-12-07), when whether to add a logon start
+  (a Startup-folder script like the memory logger's, waiting for the network) is the maintainer's call
+- [x] **VPSRUSTUP** 2026-12-07: `mcheck4`'s Linux gates failed five of `commit_test.py`'s tests, new
+  since the last Linux gates: each builds a repository under the temp folder, where the VPS's rustup
+  had no default toolchain, so rustfmt could not start and `commit.py` read that as a file rustfmt
+  would change. WSL, which has a default, passes all 80. Fixed: `rustup default 1.98.1` on the VPS,
+  RUNBOOK (the VPS's tools) and CONTRIBUTING "Toolchain notes" say the default follows each bump. The
+  next run's Linux gates (`mcheck5`, at `fbd1a3c2a`) passed
 - [x] built (2026-12-07, `513fcccd2`, with `GATESFIRST`) — **VPSHOLDLEFT** 2026-12-07: the VPS lane's hold (`~/studio-driver/hold-vps`) stood from 10:42 CET to
   22:00, naming process 4704, which no longer ran on this PC: a `remote_gates.py` run (the only writer of a
   PID there) ended without deleting it. So the checkpoint run on `980e37fd` (`mcheck4`), whose Windows gates
@@ -11745,8 +11792,8 @@ points there.
   to read); the waiting file is made once the checkpoint ends, since its mutation wait may never come
   (`--no-mutants`, a diff with no mutant). Three tests changed or added, six wrong versions red
   (`.tmp/lead/gatesfirst_perturb.py`); RUNBOOK, the `pipeline` recipe's comment, `mutants.remote_refusal`'s
-  docstring and the dev cycle chart's Gates step say the new order. Takes effect from the next pipeline run
-  (`mcheck4` started under the old order)
+  docstring and the dev cycle chart's Gates step say the new order. Seen working in `mcheck5`: its Linux
+  gates held the VPS lane from the run's start and ended before its diff jobs' results
   - [ ] **review** its one SWE-2 round, with `VPSHOLDLEFT`'s, held until low-consumption mode ends
 - [x] built (2026-12-07, the maintainer's yes, "Let's give it a try": claude-config-share `24a545e`, not pushed)
   — **WEIGHFIRST** 2026-12-07, the overseer's note (firing 60): `S1n1cic1fix` was written and reported as 7
