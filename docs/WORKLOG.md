@@ -44,7 +44,8 @@ each line saying what it waits on.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
 - A build-time limit on cargo jobs, so sidekicks no longer count as a build for their whole run
-  (`FLIGHTCTL`); then the three-run SWE-2 review round's launch and grouping (`SWETRIO`).
+  (`FLIGHTCTL`), and the three-run SWE-2 review round's launch and grouping (`SWETRIO`): both
+  built, their review rounds next.
 **Started, paused** (low-consumption mode ended 2026-12-09: the items it held are open again,
 taken after `FLIGHTCTL` and `SWETRIO`, the maintainer's optimization items first, in the
 worklog's order)
@@ -3432,14 +3433,16 @@ and no phase closes with one outstanding.
         the replacement passes (one translucent pixel in the ARGB region test); `Apk::head`'s
         doc says it holds the pack's name, which PES 2014 keeps after the chunk area (all
         Flash Max). Held until low-consumption mode ends.
-    - [ ] **SWETRIO** the launch and grouping of a SWE-2 review round as three runs at once
+    - [~] **SWETRIO** the launch and grouping of a SWE-2 review round as three runs at once
       (DECISIONS 2026-12-09): one command that copies the brief three times (`duck.py` names a
       run's outputs, the findings file included, after its brief), launches SWE-2.1 High and
       two Flash Max runs through the launch check, and once all three end starts a Flash Max
       run that groups their concerns into one file: every concern kept in its own words under
       its original ID, those raising the same defect in one group, none dropped, merged or
-      softened. The lead rules each group with its originals open. Held until low-consumption
-      mode ends; its one SWE-2 round then runs as such a trio.
+      softened. The lead rules each group with its originals open. Built 2026-12-09:
+      `~/.claude/skills/duck/swe_trio.py` and its test (every wrong version tried red), the
+      `duck` skill's section 2b and RUNBOOK "Review rounds" pointing at it. Left: the share's
+      sync, then its one SWE-2 round, run by itself.
     - [ ] **SLICEGUARD** a Bash hook refusing a recursive search (`grep -r`, `rg`, a `find` with
       `-exec grep`) whose paths reach `~/.claude/tools` or the claude-config-share clone, the
       current folder included when it is one of them, unless the search leaves out
@@ -3460,15 +3463,15 @@ and no phase closes with one outstanding.
       the tasks page's checks) takes an override that starts it past the limit at once, like
       `launchcheck.py`'s `--past-devin-limit "<why>"`: the reason written into the job's
       record, and the job still counted while it runs (the maintainer, 2026-12-09).
-      Held until low-consumption mode ends (the maintainer, 2026-12-09), then built as
-      designed: a slot gate in `scripts/gates/low_priority.py`, the
-      shell of every `just` recipe line on Windows, so each cargo line waits for one of three
-      slots (a lock file per slot, held by its process, freed when it dies) and holds it until
-      it ends; the mutation driver's PC lane and a pipeline take a slot the same way; then
-      `launchcheck.py` drops the cargo limit for sidekick routes and keeps the Devin sessions'.
-      To check before building: whether a Devin sidekick's shell call survives a wait of tens
-      of minutes (the job gate needed Claude's Bash timeout raised to two hours). A held
-      mutation lane keeps its slot meanwhile (DECISIONS 2026-12-09).
+      Built 2026-12-09 (DECISIONS that day; RUNBOOK "At most three cargo builds"):
+      `scripts/gates/build_slot.py` and its test; the justfile's `{{build}}` on each line
+      that compiles; the driver's PC lane in a slot per shard and recheck, and in one while
+      held; `mutants.recheck_remote_extra` in one; `launchcheck.py` (the share) no longer
+      refuses a sidekick from a project holding the gate. Every wrong version tried was red.
+      Left: whether a Devin sidekick's shell call survives a wait of tens of minutes (the
+      job gate needed Claude's Bash timeout raised to two hours; a probe, SWE-2 Flash in
+      `4cc-studio-temp/waitprobe`, runs one 25-minute command), the tests on Linux, the
+      commit, the share's sync, then its one SWE-2 round as a trio.
 
   - [/] **optimize** the queued improvements: `WSLGATES` and `CYCLE` above (`CYCLE` on Fable,
     at the maintainer's go), the mutation

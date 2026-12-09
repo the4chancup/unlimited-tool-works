@@ -52,6 +52,9 @@ from pathlib import Path
 
 import select_tests
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gates"))
+import build_slot  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 REMOTE_BASE = "~/studio-mutants"
 REMOTE_REF = "refs/mutants/remote"
@@ -254,7 +257,7 @@ STAND_IN = ROOT / "scripts" / "mutation" / (
 COST_CACHE = (
     Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".cache") / "4cc-studio" / "mutants-cost.json"
 )
-# This machine's build slots: one mutation run building here at a time for
+# The mutation run lock: one mutation run building here at a time for
 # this user, whichever worktree launches it (`run_lock`; a run launched
 # meanwhile polls for it).
 RUN_LOCK = COST_CACHE.with_name("mutants.lock")
@@ -470,8 +473,8 @@ def run_lock(path: Path | None = None):
     holds it waits rather than racing for what it guards. There are five,
     always taken in this order where a run needs more than one —
     `mutants_diff.diff_lock_path()` for the whole of a diff run,
-    `tree_lock_path()` for this tree's result folders, `RUN_LOCK` for this
-    machine's build slots, `REMOTE_LOCK` for the VPS's clone and `REMOTE_REF`,
+    `tree_lock_path()` for this tree's result folders, `RUN_LOCK` for the one
+    mutation run building on this machine, `REMOTE_LOCK` for the VPS's clone and `REMOTE_REF`,
     and `COST_LOCK` innermost around the cost table's fold. `RUN_LOCK` is the
     default and is resolved at the call, not when the module loads, so a test
     patching it holds the patched file. A diff run takes a lock of its own,
@@ -1247,7 +1250,8 @@ def recheck_remote_extra(
 ) -> dict[str, str]:
     """A remote extra pass's survivors (`missed`) of `crate`'s job in
     Windows-only code (`windows_only_extra`), rerun here by
-    `recheck_windows_extra` on `tree` under the build slot, into `out`, where
+    `recheck_windows_extra` on `tree` in a build slot and under the mutation
+    run lock, into `out`, where
     `rechecks_here` says so, else listed as not
     rechecked. Returns `recheck_windows_extra`'s filing of the lines it
     reran; a line it did not rerun is absent, so the filing is empty when
@@ -1261,7 +1265,7 @@ def recheck_remote_extra(
         for line in windows_extra:
             print(f"  {line}")
         return {}
-    with run_lock():
+    with build_slot.slot(f"mutation {crate} extra recheck"), run_lock():
         filing = recheck_windows_extra(windows_extra, crate, tree, out)
     print(
         "rechecked on this machine (Windows-only extra mutants): " + recheck_counts(filing)

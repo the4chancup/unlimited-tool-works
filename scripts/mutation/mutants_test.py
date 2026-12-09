@@ -2332,6 +2332,8 @@ class RecheckWindows(unittest.TestCase):
                 # Linux a real lock would reach for Windows' `msvcrt`. Its own test is
                 # `test_a_windows_only_extra_survivor_is_rerun_under_the_build_lock`.
                 mock.patch.object(mutants, "run_lock", lambda path=None: contextlib.nullcontext()),
+                # The build slot reads processes by `os.name` too.
+                mock.patch.object(mutants.build_slot, "slot", lambda name: contextlib.nullcontext()),
                 mock.patch.object(
                     mutants, "snapshot_source",
                     lambda tree: contextlib.nullcontext(self.source),
@@ -2410,13 +2412,15 @@ class RecheckWindows(unittest.TestCase):
                 self.assertIn(counts, printed)
 
     def test_a_windows_only_extra_survivor_is_rerun_under_the_build_lock(self):
-        """`recheck_remote_extra` holds `run_lock` for the rerun: this
-        machine's build slot, taken only once its early returns are past."""
-        calls, taken, held = [], [], []
+        """`recheck_remote_extra` holds `run_lock` for the rerun, the mutation
+        run lock, in one of the machine's build slots, both taken only once its
+        early returns are past."""
+        calls, taken, held, slotted = [], [], [], []
         record = None
 
         def run_crate(*args, **kwargs):
             held.append(set(record.held))
+            slotted.append(mutants.build_slot.HELD in os.environ)
             calls.append((args, kwargs))
             return [], Counter(), 0.0
 
@@ -2426,6 +2430,8 @@ class RecheckWindows(unittest.TestCase):
                 # Not `os.name`: the lock is taken for real, by this platform's call.
                 mock.patch.object(mutants, "rechecks_here", lambda: True),
                 mock.patch.object(mutants, "run_lock", record),
+                mock.patch.object(mutants.build_slot, "FOLDER", Path(tmp) / "slots"),
+                mock.patch.dict(os.environ),
                 mock.patch.object(
                     mutants, "snapshot_source",
                     lambda tree: contextlib.nullcontext(Path(tmp) / "snapshot"),
@@ -2443,6 +2449,7 @@ class RecheckWindows(unittest.TestCase):
         self.assertEqual(taken, ["mutants.lock"])
         self.assertEqual(held, [{"mutants.lock"}],
                          "the rerun ran under the build lock")
+        self.assertEqual(slotted, [True], "the rerun ran in a build slot")
         (args, kwargs) = calls[0]
         self.assertEqual((args[0], kwargs["only"]),
                          ("elevation", {self.ELEVATION_SURVIVOR}))

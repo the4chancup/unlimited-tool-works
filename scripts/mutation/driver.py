@@ -143,6 +143,7 @@ An error ends the driver as a stop does, and the next start resumes the same way
 
 import argparse
 import calendar
+import contextlib
 import getpass
 import gzip
 import json
@@ -162,6 +163,9 @@ import extra_mutants
 import mutants
 import mutants_diff
 import rm_mutant_copies
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gates"))
+import build_slot  # noqa: E402
 
 # Beside the cost table: this machine's, whichever tree queues or runs.
 DRIVER = mutants.COST_CACHE.with_name("driver")
@@ -840,7 +844,7 @@ def recover() -> None:
         else:
             marker.unlink()
     if LANE == "pc":
-        # Under the build slot: a mutation command run by hand builds in such copies too.
+        # Under the mutation run lock: a mutation command run by hand builds in such copies too.
         with mutants.run_lock():
             for copy in rm_mutant_copies.copies(mutants.LOCAL_TMPDIR):
                 mutants.remove_tree(copy)
@@ -1282,8 +1286,9 @@ def run_shard(job: Path, k: int) -> int:
     if LANE == "vps":
         code = run_vps_shard(job, k, args)
     else:
-        # Under the build slot the mutation commands run outside the driver take too.
-        with mutants.run_lock():
+        # In one of the machine's build slots, and under the mutation run lock the
+        # mutation commands run outside the driver take too.
+        with build_slot.slot(f"mutation {job.name} shard {k + 1}"), mutants.run_lock():
             shard.mkdir()
             code = mutants.local_mutants(
                 args, job / "source", selection if selects else None
@@ -1402,7 +1407,8 @@ def builds_here(job: Path, spec: dict) -> bool:
 
 
 def recheck(job: Path, spec: dict) -> dict[str, str]:
-    """Rerun here on the full suite, under the build slot and into
+    """Rerun here on the full suite, in a build slot, under the mutation run
+    lock and into
     `job/recheck/`, the survivors `recheck_survivors` lists: the VPS's that
     only a Windows-only test catches and, once the coverage map has come,
     every survivor of this PC's shards, whether or not that shard selected
@@ -1418,7 +1424,7 @@ def recheck(job: Path, spec: dict) -> dict[str, str]:
         for line in lines:
             print(f"  {line}", flush=True)
         return {}
-    with mutants.run_lock():
+    with build_slot.slot(f"mutation {job.name} recheck"), mutants.run_lock():
         filing = mutants.recheck_windows(
             lines, spec["crate"], spec["tree"], out=job / "recheck"
         )
@@ -1498,7 +1504,7 @@ def finish(job: Path) -> Path | None:
     untested = [*mutants.killed_builds(job), *unreached(job, spec), *untested]
     # The extra shards' survivors follow the cargo-mutants ones, in shard
     # order; those in Windows-only code get the same rerun here into the
-    # job's folder. `recheck_remote_extra` takes the build slot itself when
+    # job's folder. `recheck_remote_extra` takes its slot and the lock itself when
     # it reruns; it prints them and reruns nothing off Windows.
     extra_missed, extra_untested = extra_survivors(job, spec)
     untested += extra_untested
@@ -1624,35 +1630,41 @@ def take_shards(once: bool) -> int:
     applies to its finish too. Without `once`, and while no hold is up, this
     PC's lane queues the rolling job (`queue_rolling`) when the
     queue holds no job, and claims its first shard at once; when nothing was
-    queued it tries again `ROLLING_RETRY_SECONDS` later."""
+    queued it tries again `ROLLING_RETRY_SECONDS` later. This PC's lane keeps
+    one of the machine's build slots while it is held, so that the hold, made
+    to keep the PC light, frees no room for another build."""
     recover()
     waiting = None
     held_jobs: set[str] = set()
     rolling_after = None
-    while True:
-        if LANE == "pc":
-            settle(held_jobs)
-        reason = blocked()
-        if reason is not None:
-            if reason != waiting:
-                print(f"driver: {reason}", flush=True)
-                waiting = reason
-            time.sleep(POLL_SECONDS)
-            continue
-        waiting = None
-        claimed = claim()
-        if claimed is None and LANE == "pc" and not once and not jobs():
-            if rolling_after is None or time.monotonic() >= rolling_after:
-                if queue_rolling() is None:
-                    rolling_after = time.monotonic() + ROLLING_RETRY_SECONDS
-                else:
-                    claimed = claim()
-        if claimed is None:
-            if once:
-                return 0
-            time.sleep(POLL_SECONDS)
-            continue
-        run_shard(*claimed)
+    with contextlib.ExitStack() as held_slot:
+        while True:
+            if LANE == "pc":
+                settle(held_jobs)
+            reason = blocked()
+            if reason is not None:
+                if reason != waiting:
+                    print(f"driver: {reason}", flush=True)
+                    waiting = reason
+                if LANE == "pc" and build_slot.HELD not in os.environ:
+                    held_slot.enter_context(build_slot.slot("mutation lane, held"))
+                time.sleep(POLL_SECONDS)
+                continue
+            held_slot.close()
+            waiting = None
+            claimed = claim()
+            if claimed is None and LANE == "pc" and not once and not jobs():
+                if rolling_after is None or time.monotonic() >= rolling_after:
+                    if queue_rolling() is None:
+                        rolling_after = time.monotonic() + ROLLING_RETRY_SECONDS
+                    else:
+                        claimed = claim()
+            if claimed is None:
+                if once:
+                    return 0
+                time.sleep(POLL_SECONDS)
+                continue
+            run_shard(*claimed)
 
 
 def service_unit(user: str, home: str) -> str:

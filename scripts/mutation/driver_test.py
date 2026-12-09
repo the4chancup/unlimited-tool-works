@@ -137,6 +137,8 @@ class Driver(unittest.TestCase):
         self.sources: list[Path] = []
         self.selections: list[Path | None] = []
         self.locked_calls: list[bool] = []
+        # Whether each `local_mutants` call ran in a build slot.
+        self.slotted: list[bool] = []
         # Each `update_cost_cache` call's (out, crate).
         self.costed: list[tuple[Path, str]] = []
         self.extracted: list[str] = []
@@ -168,6 +170,8 @@ class Driver(unittest.TestCase):
                 lambda out_dir, crate: self.costed.append((out_dir, crate)),
             ),
             mock.patch.object(mutants, "run_lock", self.run_lock),
+            mock.patch.object(driver.build_slot, "FOLDER", self.root / "slots"),
+            mock.patch.dict(os.environ),
             mock.patch.object(
                 mutants, "local_config",
                 lambda source: contextlib.nullcontext(self.root / "local.toml"),
@@ -178,6 +182,7 @@ class Driver(unittest.TestCase):
             ),
             contextlib.redirect_stdout(self.out),
         ])
+        os.environ.pop(driver.build_slot.HELD, None)
         self.assertTrue(driver.DRIVER.is_relative_to(self.root))
         self.assertTrue(mutants.COST_CACHE.is_relative_to(self.root))
         self.assertTrue(mutants_diff.ROLLING.is_relative_to(self.root))
@@ -353,7 +358,7 @@ class Driver(unittest.TestCase):
 
     @contextlib.contextmanager
     def run_lock(self, path=None):
-        """`mutants.run_lock`: `self.locked` is True under the build slot, or
+        """`mutants.run_lock`: `self.locked` is True under the mutation run lock, or
         the path of any other lock, while it is the last one taken and still
         held. Each take is recorded in `self.takes` as (the lock, the set of
         locks already held)."""
@@ -377,6 +382,7 @@ class Driver(unittest.TestCase):
         self.sources.append(source)
         self.selections.append(selection)
         self.locked_calls.append(self.locked)
+        self.slotted.append(driver.build_slot.HELD in os.environ)
         crate = option(args, "-p")
         k = int(shard_of(args).split("/")[0])
         out = Path(option(args, "--output")) / "mutants.out"
@@ -651,6 +657,8 @@ class Driver(unittest.TestCase):
             self.assertEqual(option(args, "--sharding"), "round-robin")
             self.assertEqual(option(args, "--output"), str(job / f"shard-{k}"))
         self.assertEqual(self.locked_calls, [True, True, True], "every shard builds under the lock")
+        self.assertEqual(self.slotted, [True, True, True], "every shard builds in a build slot")
+        self.assertEqual(driver.build_slot.records(), [], "each shard's slot is freed")
         self.assertEqual(self.sources, [job / "source"] * 3, "on the job's tree, not the live one")
         self.assertNotIn("--baseline", self.calls[0])
         for args in self.calls[1:]:
@@ -960,9 +968,12 @@ class Driver(unittest.TestCase):
         self.driver.mkdir(parents=True)
         hold.write_text("", encoding="utf-8")
         sleeps = []
+        # The builds holding a slot at each sleep: the held lane's alone.
+        slots = []
 
         def sleep(seconds):
             sleeps.append(seconds)
+            slots.append([r["name"] for r in driver.build_slot.records()])
             if len(sleeps) == 1:
                 hold.unlink()  # lifted, with nothing queued: the lane waits
             elif len(sleeps) == 2:
@@ -974,6 +985,9 @@ class Driver(unittest.TestCase):
             driver.run()
         self.assertEqual(sleeps, [driver.POLL_SECONDS] * 3)
         self.assertEqual(self.out.getvalue().count("hold-pc"), 2)
+        held = ["mutation lane, held"]
+        self.assertEqual(slots, [held, [], held], "a held lane keeps a slot, an idle one none")
+        self.assertEqual(driver.build_slot.records(), [], "the slot is freed when the lane stops")
 
     def test_a_held_lane_still_finishes_a_job_the_vps_ended(self):
         """The VPS ends the job's last shard while this PC's lane is held: the
@@ -1183,7 +1197,7 @@ class Driver(unittest.TestCase):
     def test_a_finish_with_only_ordinary_extra_survivors_takes_no_build_lock(self):
         """The extra recheck builds only where a Windows-only extra survivor
         is rerun: all-ordinary survivors still reach `recheck_remote_extra`,
-        but nothing takes this machine's build slot."""
+        but nothing takes this machine's mutation run lock."""
         job = self.queue(shards=2)
         self.mark_extra(job, 1)
         self.ended_shard(job, 0, [], 0, vps=False)
@@ -3076,7 +3090,7 @@ class Driver(unittest.TestCase):
         line it reran a survivor. A `map_exit` is the job's `map-exit`
         here, beside a fetched `selection.json` and a cut-short fetch's
         `.tmp`. Returns the job and the recheck's calls: (lines, crate, tree,
-        out, whether under the build slot)."""
+        out, whether under the mutation run lock and in a build slot)."""
         for line, windows in [(self.WINDOWS_ONLY, True), (self.WINDOWS_ONLY_HERE, True),
                               (self.ANYWHERE, False), (self.ANYWHERE_HERE, False)]:
             self.assertEqual(
@@ -3092,7 +3106,8 @@ class Driver(unittest.TestCase):
         calls = []
 
         def recheck(missed, crate, tree, out=None):
-            calls.append((missed, crate, tree, out, self.locked))
+            calls.append((missed, crate, tree, out,
+                          self.locked is True and driver.build_slot.HELD in os.environ))
             return {
                 line: "caught" if line in caught else "untested" if line in untested
                 else "timeout" if line in timed_out else "survivor"
@@ -3304,7 +3319,7 @@ class Driver(unittest.TestCase):
         self.assertEqual(
             calls,
             [(["extra missed a"], "cpk", HEAD_TREE, False)],
-            "the extra survivors reach the recheck, which takes the build slot itself",
+            "the extra survivors reach the recheck, which takes the lock itself",
         )
         self.assertEqual(
             self.result(job)["missed"],
@@ -3359,7 +3374,7 @@ class Driver(unittest.TestCase):
             self.assertEqual(driver.finish(job), self.filed(job))
         self.assertEqual(calls[0][:3], ([self.WINDOWS_EXTRA, "extra missed elsewhere"],
                                         "cpk", HEAD_TREE))
-        self.assertFalse(calls[0][3], "the recheck takes the build slot itself")
+        self.assertFalse(calls[0][3], "the recheck takes the lock itself")
         self.assertEqual(self.result(job)["missed"], ["extra missed elsewhere"])
         self.assertEqual(self.result(job)["rechecked"], [self.WINDOWS_EXTRA])
 
@@ -4502,7 +4517,7 @@ class Driver(unittest.TestCase):
         (copy / "target").mkdir(parents=True)
         driver.recover()
         self.assertFalse(copy.exists())
-        self.assertEqual(self.takes, [(True, set())], "under the build slot")
+        self.assertEqual(self.takes, [(True, set())], "under the mutation run lock")
 
     def test_a_vps_with_no_queue_yet_has_nothing_to_sweep(self):
         """A fresh VPS, which no job was ever sent to, has no queue folder:

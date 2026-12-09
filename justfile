@@ -13,6 +13,9 @@ python := if os_family() == "windows" { "python" } else { "python3" }
 # A script's tests run with a temp folder that is not its own real path, as a CI runner's is
 # (scripts/gates/temp_alias.py)
 script_test := python + " scripts/gates/temp_alias.py"
+# Starts a line that compiles: on Windows it waits for one of the machine's build slots
+# (scripts/gates/build_slot.py), elsewhere it is nothing
+build := if os_family() == "windows" { python + " scripts/gates/build_slot.py" } else { "" }
 
 # The verification gates, in order. CI runs this same recipe.
 gates: line-endings fmt-check acceptance doc-pointers changelog comment-refs colour-literals corner-radius wait-bounds draft-save-layout commit-messages clippy test wasm-check
@@ -46,7 +49,7 @@ remote +command:
 [script("python")]
 cargo +args:
     import subprocess, sys
-    sys.exit(subprocess.run([sys.executable, "scripts/gates/low_priority.py", "cargo", *sys.argv[1:]]).returncode)
+    sys.exit(subprocess.run([sys.executable, "scripts/gates/low_priority.py", sys.executable, "scripts/gates/build_slot.py", "cargo", *sys.argv[1:]]).returncode)
 
 # The same on Linux and macOS, where `sh` keeps each argument whole in "$@"
 [unix]
@@ -60,7 +63,7 @@ stop tree="." *flags:
 
 # The lead's checks of a sidekick's slice in its worktree: the packages' tests, clippy and fmt, then the gates that read text (`just verify-slice ../4cc-studio-temp/sk_x team_compiler`)
 verify-slice worktree +packages:
-    {{python}} scripts/review/verify_slice.py {{quote(worktree)}} {{packages}}
+    {{build}} {{python}} scripts/review/verify_slice.py {{quote(worktree)}} {{packages}}
 
 # Gate 1: formatting
 fmt-check:
@@ -68,7 +71,7 @@ fmt-check:
 
 # Gate 2: lints, warnings denied
 clippy:
-    cargo clippy --workspace --all-targets -- -D warnings
+    {{build}} cargo clippy --workspace --all-targets -- -D warnings
 
 # Gate 3: tests, the workspace's test binaries four at once (scripts/gates/run_tests.py says why)
 test:
@@ -76,6 +79,7 @@ test:
     {{script_test}} scripts/gates/process_tree_test.py
     {{script_test}} scripts/gates/checkpoint_test.py
     {{script_test}} scripts/gates/low_priority_test.py
+    {{script_test}} scripts/gates/build_slot_test.py
     {{script_test}} scripts/gates/wsl_tests_test.py
     {{script_test}} scripts/gates/wsl_gates_test.py
     {{script_test}} scripts/gates/pipeline_test.py
@@ -107,7 +111,7 @@ test:
     {{script_test}} scripts/commit_test.py
     {{script_test}} scripts/gates/doc_readers_test.py
     {{script_test}} scripts/gates/draft_help_test.py
-    {{python}} scripts/gates/run_tests.py
+    {{build}} {{python}} scripts/gates/run_tests.py
 
 # The gates with gate 3 over the packages the working tree changes since `base` and the packages depending on them (CONTRIBUTING.md "Testing and verification")
 gates-changed base="HEAD": line-endings fmt-check acceptance doc-pointers changelog comment-refs colour-literals corner-radius wait-bounds draft-save-layout (commit-messages base) clippy (test-changed base) wasm-check
@@ -137,6 +141,7 @@ test-changed base="HEAD":
     {{script_test}} scripts/gates/process_tree_test.py
     {{script_test}} scripts/gates/checkpoint_test.py
     {{script_test}} scripts/gates/low_priority_test.py
+    {{script_test}} scripts/gates/build_slot_test.py
     {{script_test}} scripts/gates/wsl_tests_test.py
     {{script_test}} scripts/gates/wsl_gates_test.py
     {{script_test}} scripts/gates/pipeline_test.py
@@ -168,22 +173,22 @@ test-changed base="HEAD":
     {{script_test}} scripts/commit_test.py
     {{script_test}} scripts/gates/doc_readers_test.py
     {{script_test}} scripts/gates/draft_help_test.py
-    {{python}} scripts/gates/run_tests.py --changed {{base}}
+    {{build}} {{python}} scripts/gates/run_tests.py --changed {{base}}
 
 # The GPU BC7 encoder's tests, ignored by `test` because they need a Vulkan or Metal device and
 # no CI runner has one: run by hand before landing a change to `dds_convert`'s `gpu` module.
 gpu-tests:
-    cargo test -p dds_convert --lib -- --ignored gpu::
+    {{build}} cargo test -p dds_convert --lib -- --ignored gpu::
 
 # The compiled test runner to the user-level cargo bin folder, which `test_runner.cmd` then
 # prefers over the Python runner (installed per user, not into the repo, so cargo-mutants'
 # copy of the tree finds it too)
 install-test-runner:
-    cargo install --path crates/dev/test_runner --locked --bin utw-test-runner
+    {{build}} cargo install --path crates/dev/test_runner --locked --bin utw-test-runner
 
 # Gate 4: studio_core and every lib crate check for wasm32 (list derived from the workspace)
 wasm-check:
-    {{python}} scripts/gates/wasm_check.py
+    {{build}} {{python}} scripts/gates/wasm_check.py
 
 # Gate 5: the acceptance-ID scanner's own tests, then the scan (`report` fails on untrustworthy citations and uncited CLI tests; `strict`, at converge, also on unproven scenarios)
 acceptance mode="report":
@@ -274,22 +279,22 @@ mutants-checked crate *commit:
 # `just mutants` runs the bool, call, literal, normalize and order kinds as its job's extra shards, so this stays
 # for `--list`, single `--kind` runs and trials of the other kinds
 extra-mutants crate *args:
-    {{python}} scripts/mutation/extra_mutants.py {{crate}} {{args}}
+    {{build}} {{python}} scripts/mutation/extra_mutants.py {{crate}} {{args}}
 
 # The Windows-only lists' census: each WINDOWS_ONLY_CASES row's mutants as both tools list them (builds the
 # extra kinds' lister), failing on a whole row no listed mutant matches and on a row function no matched
 # line names; run after changing a row
 windows-only-census:
-    {{python}} scripts/mutation/windows_only_census.py
+    {{build}} {{python}} scripts/mutation/windows_only_census.py
 
 # The python_bindings wheel: maturin build, then the smoke test with the wheel on sys.path
 # (`just bindings <interpreter>` runs the smoke test under that Python, e.g. Blender's)
 bindings interpreter=python:
-    {{python}} scripts/gates/bindings_check.py --python {{quote(interpreter)}}
+    {{build}} {{python}} scripts/gates/bindings_check.py --python {{quote(interpreter)}}
 
 # The two Red-parity tests alone (the Fox, pre-Fox and referee tracer exports against Red's CPKs)
 parity:
-    cargo test -p team_compiler --test parity --test parity_prefox
+    {{build}} cargo test -p team_compiler --test parity --test parity_prefox
 
 # docs/web/crate_map.html, the crates' dependency map, redrawn from the manifests (after a crate is added)
 crate-map:
@@ -325,7 +330,7 @@ compiler-variants exe tag:
 # tallied by the variants real files carry (.census/kit_configs/; scripts/census/README.md)
 kit-config-census:
     {{python}} scripts/census/kit_config_lists.py .census/kit_configs
-    cargo run --release -p kit_config --example census -- .census/kit_configs/outcomes.tsv .census/kit_configs/loose.txt .census/kit_configs/referee.txt .census/kit_configs/containers.txt --classes .census/kit_config_classes.tsv
+    {{build}} cargo run --release -p kit_config --example census -- .census/kit_configs/outcomes.tsv .census/kit_configs/loose.txt .census/kit_configs/referee.txt .census/kit_configs/containers.txt --classes .census/kit_config_classes.tsv
     {{python}} scripts/census/summarize.py .census/kit_configs/outcomes.tsv
 
 # Guardrail 4 (fmdl/pes_model dependency denylist), the license allowlist (deny.toml) and the
@@ -340,12 +345,12 @@ deps-check:
 # windows.7z or -linux.tar.gz, its .sha256 and the kept symbols' archive beside it
 release version:
     {{script_test}} scripts/release/release_test.py
-    {{python}} scripts/release/release.py {{version}}
+    {{build}} {{python}} scripts/release/release.py {{version}}
 
 # On Windows, `just gates` on a commit (default HEAD) on Linux, in WSL's Ubuntu 22.04 in a clone
 # on WSL's disk, uncommitted edits left out; first setup: scripts/release/wsl/setup.sh
 gates-wsl *commit:
-    {{python}} scripts/gates/wsl_gates.py {{commit}}
+    {{build}} {{python}} scripts/gates/wsl_gates.py {{commit}}
 
 # On Windows, script tests on Linux as CI runs them, in WSL's Ubuntu 22.04 on this tree's files:
 # the tests named, or every script test `test` runs; in a worktree, its `.git` link is first
@@ -357,4 +362,4 @@ test-wsl *tests:
 # release workflow's floor), into the same target/dist; first setup: scripts/release/wsl/setup.sh
 release-wsl version:
     {{script_test}} scripts/release/wsl_release_test.py
-    {{python}} scripts/release/wsl_release.py {{version}}
+    {{build}} {{python}} scripts/release/wsl_release.py {{version}}

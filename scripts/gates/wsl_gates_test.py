@@ -31,7 +31,7 @@ class Main(unittest.TestCase):
                  held: str | None = None, raises: Exception | None = None):
         """`main(args)` with git answering `status` for the tree's state and `<hash of X>`
         for revision X, the driver's folder a scratch one (holding the PC lane's hold first,
-        reading `held`, when `held` is given) and the build slot a recording lock, so a run
+        reading `held`, when `held` is given) and the mutation run lock a recording lock, so a run
         that took it shows; the wsl.exe call, which raises `raises` when given. What the run
         saw when it started goes to `self.seen`: whether the hold existed and the locks held;
         the hold's text goes to `self.seen_text`."""
@@ -117,7 +117,7 @@ class Main(unittest.TestCase):
             self) -> None:
         code, _, _ = self.run_main([])
         self.assertEqual(code, 0)
-        # No run_lock(): this machine's build slot, which a PC shard holds for hours, is not
+        # No run_lock(): this machine's mutation run lock, which a PC shard holds for hours, is not
         # waited for.
         self.assertEqual(self.seen, {"hold": True, "locks": []})
         self.assertFalse(self.hold.exists(), "the hold it made is deleted")

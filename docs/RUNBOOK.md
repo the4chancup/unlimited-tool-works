@@ -148,7 +148,7 @@ starts before it is asked, since a capture needs little CPU and the answer may t
 work is ready for it, on steps that own disjoint files, the release path's first. The limits
 are the disk (a worktree that
 builds grows a `target/` of about 40 GB; one that only edits documents or scripts builds
-nothing and costs nothing), the machine's three cargo jobs (below), and for SWE-2 the
+nothing and costs nothing), the machine's three build slots (below), and for SWE-2 the
 login's limit on runs at once (`accounts.md`, next paragraph); a reviewer builds nothing. When the Claude
 weekly window nears its limit, the sidekick work goes back to SWE-2.
 
@@ -687,19 +687,22 @@ crates as up to date (main's `gates-changed` once failed to compile against the 
 (`.tmp/lead/touch_diverged.py <candidate>`); the staging worktree also needs an empty
 `target/` of its own (`WORKLOG.md` Issues).
 
-**At most three cargo builds at once, on the whole machine, and two is the aim**: a sidekick,
-a pipeline or this PC's mutation driver lane, a lead's gates or package tests and a release build
-each count as one. A sidekick, a pipeline or the driver lane counts for its whole run, since it
-builds whenever its work needs to, so the count is taken before each launch, against what is
-already running. A held driver lane still counts: the hold is there to keep the PC light. A `--remote` or `--local` pipeline is the exception: once its checkpoint's
-mutation run waits on the driver, it builds nothing more here, so it leaves
-`.tmp/pipeline.waiting` and `launchcheck.py` stops counting it.
-A sidekick compiles for under a third of its run and reads and writes the rest, so with two
-jobs the CPU, the project's bottleneck, often has nothing to do: a third job is launched
-whenever work is ready for one, and only a fourth waits for a job to end. A running job is
-never stopped to get back to two. With the Optane's 64 GiB swap on `F:`, three builds at once
-do not risk exhausting memory. A side-lead, when one runs, holds one of the three for its
-sidekick's builds and its own.
+**At most three cargo builds at once, on the whole machine**: the machine has three build
+slots (`scripts/gates/build_slot.py`), and each build waits for one. A justfile line that
+compiles starts with `{{build}}`, which on Windows waits for a free slot and holds it until the
+line ends; builds that wait start in the order they asked, and a build started inside a slot
+(a script's own `just` calls) takes none. This PC's mutation driver lane takes a slot for each
+shard and each recheck it runs here, and keeps one while it is held, since the hold is there to
+keep the PC light. A pipeline holds slots only through its recipe lines: a `--remote` or
+`--local` one holds none while its checkpoint waits on the driver, and a plain one's Linux
+gates hold one while they build in WSL. A sidekick compiles for under a third of its run and
+reads and writes the rest, so it is launched whenever work is ready for it, and its builds
+queue for the slots. A time-sensitive build, such as a test build the maintainer asked for,
+starts at once past the limit with `UTW_BUILD_NOW="<why>"` in its environment, `<why>` a
+sentence saying why it cannot wait; it still counts while it runs. `python
+scripts/gates/build_slot.py --status` lists the builds running and waiting. A running build is
+never stopped. With the Optane's 64 GiB swap on `F:`, three builds at once do not risk
+exhausting memory.
 
 **Every build and test job runs at below-normal priority**: at normal priority two jobs left
 the maintainer's machine barely usable, while a below-normal one yields every processor to
@@ -1111,8 +1114,8 @@ different concerns, and repeated Flash Max runs find different ones too: rerunni
 rounds, SWE-2.1 High alone found 10.5 of the 17 valid concerns, the three together 15.5, in
 SWE-2.1's time. A Flash Max run then groups the three reports' concerns, dropping, merging and
 softening none, and the lead rules each group with its originals open; the round rule counts
-the three runs' accepted concerns together. How the three are launched and grouped is
-`SWETRIO` in the worklog; until it is built, the lead reads the three reports itself.
+the three runs' accepted concerns together. `~/.claude/skills/duck/swe_trio.py <brief>`
+launches the three and the grouping run (the `duck` skill, section 2b).
 SWE-2.1 stops replying once its session reaches 262K tokens, and the script then resumes that
 session on SWE-2 High, which finishes the round. Then comes
 the loop of Gemini 4 Neon on High thinking (`duck.py --reviewer neon`, model
