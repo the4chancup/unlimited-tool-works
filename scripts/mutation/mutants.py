@@ -54,6 +54,7 @@ import select_tests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gates"))
 import build_slot  # noqa: E402
+from build_slot import try_lock, unlock  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 REMOTE_BASE = "~/studio-mutants"
@@ -425,36 +426,6 @@ def snapshot_source(tree: str):
                   file=sys.stderr, flush=True)
 
 
-def try_lock(handle) -> bool:
-    """Take the OS lock on `handle`'s first byte without waiting; False when another
-    process holds it."""
-    handle.seek(0)
-    try:
-        if os.name == "nt":
-            import msvcrt
-
-            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-        else:
-            import fcntl
-
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        return False
-    return True
-
-
-def unlock(handle) -> None:
-    handle.seek(0)
-    if os.name == "nt":
-        import msvcrt
-
-        msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-    else:
-        import fcntl
-
-        fcntl.flock(handle, fcntl.LOCK_UN)
-
-
 def tree_lock_path() -> Path:
     """`.tmp/mutants.tree.lock`, serializing this tree's result folders
     between the runs that write them (`mutants.diff/`, `extra_mutants.out/`,
@@ -475,7 +446,8 @@ def run_lock(path: Path | None = None):
     `mutants_diff.diff_lock_path()` for the whole of a diff run,
     `tree_lock_path()` for this tree's result folders, `RUN_LOCK` for the one
     mutation run building on this machine, `REMOTE_LOCK` for the VPS's clone and `REMOTE_REF`,
-    and `COST_LOCK` innermost around the cost table's fold. `RUN_LOCK` is the
+    and `COST_LOCK` innermost around the cost table's fold. A run that takes one
+    of the machine's build slots (`build_slot.slot`) takes it before them all. `RUN_LOCK` is the
     default and is resolved at the call, not when the module loads, so a test
     patching it holds the patched file. A diff run takes a lock of its own,
     never the tree lock for its

@@ -1108,8 +1108,9 @@ followed each other. A test a change adds to one is shown to fail by
 `scripts/review/perturb_check.py` (a list of perturbations, each with its test, applied and
 undone one at a time), holding the few wrong versions the change's main path needs.
 **Three reviewer loops, cheapest first, one after the other.** SWE-2 runs its loop first.
-Each of its rounds is three runs of one brief at once: its 2.1 release on High (`duck.py
---reviewer swe21`) and two runs of SWE-2 Flash Max (`--reviewer flashmax`). The models find
+Each of its rounds is three runs of one brief: its 2.1 release on High (`duck.py --reviewer
+swe21`) and, one after the other beside it, two runs of SWE-2 Flash Max (`--reviewer
+flashmax`), which together take about as long, so a round holds two Devin sessions. The models find
 different concerns, and repeated Flash Max runs find different ones too: rerunning two past
 rounds, SWE-2.1 High alone found 10.5 of the 17 valid concerns, the three together 15.5, in
 SWE-2.1's time. A Flash Max run then groups the three reports' concerns, dropping, merging and

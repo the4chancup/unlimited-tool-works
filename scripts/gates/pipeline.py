@@ -48,7 +48,7 @@ MARKER = GATE / ".tmp" / "pipeline.running"
 # Present while the run builds nothing more on this PC: a `--remote` or `--local` run, once its
 # checkpoint's mutation run waits on the driver (`mutants_diff.py` creates it), and a remote
 # run once its checkpoint ends, with only its VPS gates left. `launchcheck.py` then stops counting the run as a cargo job, by this name
-# in the run's working folder: a run that only waits holds no build slot.
+# in the run's working folder: a run that only waits is not counted as a build at launch.
 WAITING = ROOT / ".tmp" / "pipeline.waiting"
 # Past this, a long-lived tree's `target/` is mostly caches and older builds.
 TRIM_GB = 30

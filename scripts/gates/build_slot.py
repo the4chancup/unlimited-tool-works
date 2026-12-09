@@ -19,7 +19,8 @@ Each build is a JSON record in `FOLDER`, written through a temp file and `os.rep
 removed when the build ends. A record whose process is gone (killed while it waited or ran)
 is removed by the next build that reads it: a process is matched by its id and its start
 time, so another process given the same id later is not taken for it. Whether a waiting
-build may start is decided under a lock file, so two builds never both take the last slot.
+build may start is decided under the OS's lock on a file in `FOLDER`, so two builds never
+both take the last slot.
 """
 
 import ctypes
@@ -39,7 +40,6 @@ NOW = "UTW_BUILD_NOW"
 NOW_MIN_REASON = 30
 HELD = "UTW_BUILD_SLOT"
 POLL_SECONDS = 5
-STALE_LOCK_SECONDS = 60
 STILL_ACTIVE = 259
 
 
@@ -75,26 +75,47 @@ def process_start(pid: int) -> int | None:
     return None if fields[0] == "Z" else int(fields[19])
 
 
-class Lock:
-    """The lock file, held for one decision (a few milliseconds)."""
+def try_lock(handle) -> bool:
+    """Take the OS lock on `handle`'s first byte without waiting; False when another
+    process holds it. The OS releases it when its process ends, killed or not."""
+    handle.seek(0)
+    try:
+        if os.name == "nt":
+            import msvcrt
 
-    def __enter__(self) -> None:
-        lock = FOLDER / ".lock"
-        while True:
-            try:
-                os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-                return
-            except FileExistsError:
-                # A holder killed inside the decision leaves the file behind.
-                try:
-                    if time.time() - lock.stat().st_mtime > STALE_LOCK_SECONDS:
-                        lock.unlink()
-                except FileNotFoundError:
-                    pass
-                time.sleep(0.2)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
 
-    def __exit__(self, *_exc) -> None:
-        (FOLDER / ".lock").unlink()
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return False
+    return True
+
+
+def unlock(handle) -> None:
+    handle.seek(0)
+    if os.name == "nt":
+        import msvcrt
+
+        msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+@contextmanager
+def decision():
+    """The lock for one decision (a few milliseconds), held through `try_lock`: a
+    holder killed inside it leaves no lock behind."""
+    with open(FOLDER / ".lock", "a+b") as handle:
+        while not try_lock(handle):
+            time.sleep(0.05)
+        try:
+            yield
+        finally:
+            unlock(handle)
 
 
 def write(record: dict) -> None:
@@ -121,7 +142,7 @@ def records() -> list[dict]:
 
 def take(record: dict) -> bool:
     """Whether the waiting build `record` may start now, marking it running if so."""
-    with Lock():
+    with decision():
         found = records()
         running = sum(r["state"] == "running" for r in found)
         first = next(r for r in found if r["state"] == "waiting")

@@ -43,9 +43,6 @@ each line saying what it waits on.
   ended (2026-12-09).
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- A build-time limit on cargo jobs, so sidekicks no longer count as a build for their whole run
-  (`FLIGHTCTL`), and the three-run SWE-2 review round's launch and grouping (`SWETRIO`): both
-  built, their review rounds next.
 **Started, paused** (low-consumption mode ended 2026-12-09: the items it held are open again,
 taken after `FLIGHTCTL` and `SWETRIO`, the maintainer's optimization items first, in the
 worklog's order)
@@ -3425,7 +3422,9 @@ and no phase closes with one outstanding.
       - [ ] **S1pitchextra** the bench's new concerns on the held branch `sk/pitch`, to fix
         there: the save editor's portrait worker's `requests` and `replies` docs still say "the
         one placeholder ask" though the pitch is a second install ask (`view/portraits.rs`;
-        Flash Max and SWE-2 High). Held until low-consumption mode ends.
+        Flash Max and SWE-2 High). Held until low-consumption mode ends. Before its
+        sidekick, main is merged into `sk/pitch`: cut before the build slots, its justfile
+        has no `{{build}}`, so its builds would neither wait nor count (round FLIGHTCTL-12).
       - [ ] **S1apkextra** the bench's new concerns on the `apk` crate (merged), to fix: no
         test reads the container's name offset after writing a PES 2021 pack, whose name sits
         before the chunk (one assertion in the PES 2021 replace test, as the PES 2014 one
@@ -3433,7 +3432,7 @@ and no phase closes with one outstanding.
         the replacement passes (one translucent pixel in the ARGB region test); `Apk::head`'s
         doc says it holds the pack's name, which PES 2014 keeps after the chunk area (all
         Flash Max). Held until low-consumption mode ends.
-    - [~] **SWETRIO** the launch and grouping of a SWE-2 review round as three runs at once
+    - [x] **SWETRIO** the launch and grouping of a SWE-2 review round as three runs at once
       (DECISIONS 2026-12-09): one command that copies the brief three times (`duck.py` names a
       run's outputs, the findings file included, after its brief), launches SWE-2.1 High and
       two Flash Max runs through the launch check, and once all three end starts a Flash Max
@@ -3441,8 +3440,18 @@ and no phase closes with one outstanding.
       its original ID, those raising the same defect in one group, none dropped, merged or
       softened. The lead rules each group with its originals open. Built 2026-12-09:
       `~/.claude/skills/duck/swe_trio.py` and its test (every wrong version tried red), the
-      `duck` skill's section 2b and RUNBOOK "Review rounds" pointing at it. Left: the share's
-      sync, then its one SWE-2 round, run by itself.
+      `duck` skill's section 2b and RUNBOOK "Review rounds" pointing at it; the share's
+      `9400975`. Its one SWE-2 round runs through it (`.tmp/swetrio_brief.md`). Then, with
+      that round's fixes (the maintainer, 2026-12-09): the two Flash Max runs one after the
+      other, beside the one SWE-2.1 run, so a round holds two Devin sessions, not three; the
+      bench's Flash Max runs took 15-16 minutes, SWE-2.1's 25 and 65, so the round grows only
+      where SWE-2.1 is quick. The launch check then reserves room for two; DECISIONS, the
+      `duck` skill's section 2b and RUNBOOK "Review rounds" say so. Round SWETRIO ruled
+      2026-12-10 (`.tmp/duck_rulings.md`): nine accepted, fixed with that change in the
+      share and in the commit that closes this item: each copy names its own findings file
+      (the round's two runs had written under the original brief's name), an earlier
+      round's findings removed first, the grouped file checked, the tests of the order, the
+      checks and the command; no round of its own.
     - [ ] **SLICEGUARD** a Bash hook refusing a recursive search (`grep -r`, `rg`, a `find` with
       `-exec grep`) whose paths reach `~/.claude/tools` or the claude-config-share clone, the
       current folder included when it is one of them, unless the search leaves out
@@ -3451,7 +3460,7 @@ and no phase closes with one outstanding.
       rule broke twice: a rename search on 2026-12-08, and on 2026-12-09 a `grep -rn` over the
       whole share for "53 min", which read the share's copy (the overseer, firing 118). Held
       until low-consumption mode ends; its one SWE-2 round then runs.
-    - [~] **FLIGHTCTL** a build-time limit on cargo jobs in place of the launch-time one: many
+    - [x] **FLIGHTCTL** a build-time limit on cargo jobs in place of the launch-time one: many
       sidekick runs build for only a small part of their time, so `launchcheck.py` counting
       each sidekick as a cargo job for its whole run leaves the CPU idle while they read and
       write. 2026-12-09, the maintainer: the one built before is `~/.claude/tools/job_gate.py`
@@ -3467,11 +3476,18 @@ and no phase closes with one outstanding.
       `scripts/gates/build_slot.py` and its test; the justfile's `{{build}}` on each line
       that compiles; the driver's PC lane in a slot per shard and recheck, and in one while
       held; `mutants.recheck_remote_extra` in one; `launchcheck.py` (the share) no longer
-      refuses a sidekick from a project holding the gate. Every wrong version tried was red.
-      Left: whether a Devin sidekick's shell call survives a wait of tens of minutes (the
-      job gate needed Claude's Bash timeout raised to two hours; a probe, SWE-2 Flash in
-      `4cc-studio-temp/waitprobe`, runs one 25-minute command), the tests on Linux, the
-      commit, the share's sync, then its one SWE-2 round as a trio.
+      refuses a sidekick from a project holding the gate. Every wrong version tried was red;
+      the tests pass on Windows and Linux. Commit `a0ae82a42`; the share's `9257ef0`.
+      Round FLIGHTCTL ruled 2026-12-10 (`.tmp/duck_rulings.md`): six accepted, fixed in the
+      commit that closes this item, with no round of its own: the VPS deploy ships
+      `build_slot.py` (the lane would not have started), the decision under the OS's lock
+      in place of the stale-lock rule, the end-to-end test bounded, the mutation run lock
+      named so everywhere, `AGENTS.md`'s rule to build only through `just`, and main merged
+      into `sk/pitch` before its next sidekick (`S1pitchextra`).
+      A Devin sidekick's build can wait that long: a probe's 25-minute command (SWE-2
+      Flash, 2026-12-09) ran whole, Devin's shell moving it to the background after 10
+      seconds without stopping it and the model reading its output until it ended; an Opus
+      sidekick's Bash allows two hours (`run_claude_sidelead.py`).
 
   - [/] **optimize** the queued improvements: `WSLGATES` and `CYCLE` above (`CYCLE` on Fable,
     at the maintainer's go), the mutation

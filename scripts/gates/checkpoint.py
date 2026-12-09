@@ -133,7 +133,7 @@ def run(mutants: bool) -> int:
         return status(None)
     if gates_due:
         # The file a pipeline names for the mutation wait is not the gates': their script tests
-        # call that wait too, and would free the pipeline's build slot while the gates build.
+        # call that wait too, and would end the pipeline's count as a build while the gates build.
         env = {k: v for k, v in os.environ.items() if k != "STUDIO_PIPELINE_WAITING"}
         gates = subprocess.run(["just", "gates-changed", base], cwd=ROOT, env=env)
         if gates.returncode != 0:

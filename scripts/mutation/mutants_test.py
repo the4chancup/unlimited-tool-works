@@ -2328,9 +2328,9 @@ class RecheckWindows(unittest.TestCase):
             self.source = Path(tmp).resolve() / "snapshot"
             with (
                 mock.patch.object(mutants.os, "name", "nt" if windows else "posix"),
-                # The build lock picks its OS call by `os.name`, patched above, so on
+                # The mutation run lock picks its OS call by `os.name`, patched above, so on
                 # Linux a real lock would reach for Windows' `msvcrt`. Its own test is
-                # `test_a_windows_only_extra_survivor_is_rerun_under_the_build_lock`.
+                # `test_a_windows_only_extra_survivor_is_rerun_under_the_mutation_run_lock`.
                 mock.patch.object(mutants, "run_lock", lambda path=None: contextlib.nullcontext()),
                 # The build slot reads processes by `os.name` too.
                 mock.patch.object(mutants.build_slot, "slot", lambda name: contextlib.nullcontext()),
@@ -2411,7 +2411,7 @@ class RecheckWindows(unittest.TestCase):
                 self.assertEqual(filing, {first: "caught", second: filed})
                 self.assertIn(counts, printed)
 
-    def test_a_windows_only_extra_survivor_is_rerun_under_the_build_lock(self):
+    def test_a_windows_only_extra_survivor_is_rerun_under_the_mutation_run_lock(self):
         """`recheck_remote_extra` holds `run_lock` for the rerun, the mutation
         run lock, in one of the machine's build slots, both taken only once its
         early returns are past."""
@@ -2448,7 +2448,7 @@ class RecheckWindows(unittest.TestCase):
                 )
         self.assertEqual(taken, ["mutants.lock"])
         self.assertEqual(held, [{"mutants.lock"}],
-                         "the rerun ran under the build lock")
+                         "the rerun ran under the mutation run lock")
         self.assertEqual(slotted, [True], "the rerun ran in a build slot")
         (args, kwargs) = calls[0]
         self.assertEqual((args[0], kwargs["only"]),

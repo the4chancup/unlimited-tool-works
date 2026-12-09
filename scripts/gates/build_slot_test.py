@@ -128,6 +128,24 @@ class BuildSlotTest(unittest.TestCase):
         build_slot.write(now)
         self.assertFalse(build_slot.take(self.mine(10)))
 
+    def test_a_holder_killed_inside_a_decision_leaves_no_lock(self) -> None:
+        code = ("import sys, time; sys.path.insert(0, sys.argv[1]); import build_slot; "
+                "from pathlib import Path; build_slot.FOLDER = Path(sys.argv[2]); "
+                "cm = build_slot.decision(); cm.__enter__(); print('held', flush=True); "
+                "time.sleep(60)")
+        holder = subprocess.Popen(
+            [sys.executable, "-c", code, str(SCRIPT.parent), str(self.folder)],
+            stdout=subprocess.PIPE, text=True)
+        self.addCleanup(holder.wait)
+        self.addCleanup(holder.kill)
+        self.assertEqual(holder.stdout.readline().strip(), "held")
+        with open(self.folder / ".lock", "a+b") as handle:
+            self.assertFalse(build_slot.try_lock(handle), "a decision holds the OS's lock")
+        holder.kill()
+        holder.wait(timeout=120)
+        with build_slot.decision():
+            pass  # freed when its holder died: a lock left behind would wait forever here
+
     def test_cargo_fmt_takes_no_slot(self) -> None:
         with mock.patch.object(build_slot, "slot", side_effect=AssertionError("took a slot")), \
                 mock.patch.object(build_slot.subprocess, "run") as run:
@@ -138,11 +156,11 @@ class BuildSlotTest(unittest.TestCase):
         env = {**os.environ, "TMPDIR": str(self.folder), "TEMP": str(self.folder),
                "TMP": str(self.folder)}
         code = ("import os, sys; print(os.environ['UTW_BUILD_SLOT']); "
-                "print(len(os.listdir(sys.argv[1]))); sys.exit(3)")
+                "print(sum(n.endswith('.json') for n in os.listdir(sys.argv[1]))); sys.exit(3)")
         done = subprocess.run(
             [sys.executable, str(SCRIPT), sys.executable, "-c", code,
              str(self.folder / "utw_build_slots")],
-            capture_output=True, text=True, env=env)
+            capture_output=True, text=True, env=env, timeout=120)
         self.assertEqual(done.returncode, 3, done.stderr)
         held, count = done.stdout.split()
         self.assertRegex(held, r"^\d+_\d+$")

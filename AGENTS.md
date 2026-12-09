@@ -129,6 +129,11 @@ allowed only after `git add -A` has given every file a blob to restore from. Nev
 `nul` from bash: it creates a real file named `nul` that git cannot index; use
 `/dev/null` in bash, `$null` in PowerShell.
 
+**Cargo runs only through `just`**: a recipe where one fits, and `just cargo <args>` for the
+rest (`just cargo test -p save_editor`), never a bare `cargo`. On Windows each build waits
+there for one of the machine's three build slots (`docs/RUNBOOK.md` "At most three cargo
+builds"), so a bare build runs past the limit.
+
 **Operations** are in `docs/RUNBOOK.md` (its sections are in the table at the top): read each
 section before starting what it covers.
 

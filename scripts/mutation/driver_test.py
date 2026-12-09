@@ -5,7 +5,7 @@ map and its deploy, the `status`/`hold`/`release` lane commands, and diff
 jobs with the diff command that queues them and waits (`mutants_diff.diff_run`).
 Every test runs on a temporary `driver.DRIVER` and cost table, with
 cargo-mutants, the tree's extraction, the mutant listing, the cost fold and
-the build-slot lock stubbed. The VPS lane's systemd and sudo are stubbed too.
+the mutation run lock stubbed. The VPS lane's systemd and sudo are stubbed too.
 Every ssh call reaches a fake VPS: bash run in a temporary home. Only `git
 rev-parse` and `git archive` reach the repository. Run by `just test`
 (`python scripts/mutation/driver_test.py`)."""
@@ -1194,7 +1194,7 @@ class Driver(unittest.TestCase):
         self.assertFalse(self.filed(second).exists())
         self.assertEqual(self.out.getvalue().count(f"{second.name} waits"), 1)
 
-    def test_a_finish_with_only_ordinary_extra_survivors_takes_no_build_lock(self):
+    def test_a_finish_with_only_ordinary_extra_survivors_takes_no_mutation_run_lock(self):
         """The extra recheck builds only where a Windows-only extra survivor
         is rerun: all-ordinary survivors still reach `recheck_remote_extra`,
         but nothing takes this machine's mutation run lock."""
@@ -3783,8 +3783,8 @@ class Driver(unittest.TestCase):
         self.assertEqual((old / "launched_from.txt").read_text(encoding="utf-8"), "c" * 40 + "\n")
         self.assertIn(str(filed), self.out.getvalue().splitlines()[-1])
 
-    def test_a_finish_takes_the_tree_lock_with_the_build_lock_released(self):
-        """A whole-crate finish with a recheck takes the build lock for the
+    def test_a_finish_takes_the_tree_lock_with_the_mutation_run_lock_released(self):
+        """A whole-crate finish with a recheck takes the mutation run lock for the
         rerun, then the tree lock to file the job, never one under the
         other."""
         job = self.queue(shards=1)
