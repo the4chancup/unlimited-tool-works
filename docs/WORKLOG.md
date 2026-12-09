@@ -39,11 +39,15 @@ each line saying what it waits on.
 **Being worked on now**
 
 - The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
-  `live` loop runs on the lead's session, on SWE-2.1 alone while low-consumption mode lasts
-  (since 2026-12-08), both models again when it ends.
+  `live` loop runs on the lead's session, on Opus and SWE-2.1 again since low-consumption mode
+  ended (2026-12-09).
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-**Started, paused** (most held until low-consumption mode ends)
+- A build-time limit on cargo jobs, so sidekicks no longer count as a build for their whole run
+  (`FLIGHTCTL`); then the three-run SWE-2 review round's launch and grouping (`SWETRIO`).
+**Started, paused** (low-consumption mode ended 2026-12-09: the items it held are open again,
+taken after `FLIGHTCTL` and `SWETRIO`, the maintainer's optimization items first, in the
+worklog's order)
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
   round ruled, its fixes (`s1ixnotesfix`) and Neon round held until low-consumption mode ends; the built
@@ -321,7 +325,7 @@ with `n1cic2` and Neon's round (`N1n1cic`) owed after it. The lead's checks of a
 - The rounds over the lead's own changes to its hooks and tools: `S1sedguard`,
   `S1skillgate`, `S1resumefinish` and `S1briefsettled` are ruled and fixed; the watcher's
   count-probe fix (`COUNTPROBE`) and its round `S1countprobe`'s fixes are committed in the
-  share, not pushed.
+  share and pushed.
 - The move to the 905P (`RESUME/migration`): started by the maintainer on 2026-12-08 and
   postponed until the maintainer restarts it; meanwhile the 905P holds this PC's worktrees
   and cargo-mutants' build folder (`905PSCRATCH`, above).
@@ -3352,7 +3356,7 @@ and no phase closes with one outstanding.
       this PC already had by hand; it used to copy two `SKILL.md` files outside that folder.
       The README's Devin step says so. Its tests cover a fresh install, a second one, a
       folder and a broken link in a junction's place; five wrong versions seen red on a copy;
-      `install.py devin` on this PC changed nothing. In claude-config-share `5cd1ea8`, not pushed.
+      `install.py devin` on this PC changed nothing. In claude-config-share `5cd1ea8`, pushed.
       - [ ] **S1devinlinks** its one SWE-2 round, held until low-consumption mode ends.
     - [x] **DUCKONE** 2026-12-09, the maintainer's ask (no copy of the review guidance to
       drift): every reviewer profile in Devin's agents folder is written from one text, and
@@ -3362,7 +3366,7 @@ and no phase closes with one outstanding.
       names the skills Devin reads (`devin_skills`), in place of a list in `install.py`. The
       duck skill itself was already one copy, Devin reading it through a junction. Tests: 6
       for `profiles.py` (four wrong versions seen red on a copy), the share's 43. In
-      claude-config-share `40d58c1`, not pushed.
+      claude-config-share `40d58c1`, pushed.
       - [ ] **S1duckone** its one SWE-2 round, held until low-consumption mode ends.
     - [x] **SWE2TIME** 2026-12-09, the maintainer's ask: SWE-2 is free again, so time it
       against SWE-2.1 and SWE-2 Flash and route back to it if still much faster. It is not,
@@ -3444,7 +3448,7 @@ and no phase closes with one outstanding.
       rule broke twice: a rename search on 2026-12-08, and on 2026-12-09 a `grep -rn` over the
       whole share for "53 min", which read the share's copy (the overseer, firing 118). Held
       until low-consumption mode ends; its one SWE-2 round then runs.
-    - [ ] **FLIGHTCTL** a build-time limit on cargo jobs in place of the launch-time one: many
+    - [~] **FLIGHTCTL** a build-time limit on cargo jobs in place of the launch-time one: many
       sidekick runs build for only a small part of their time, so `launchcheck.py` counting
       each sidekick as a cargo job for its whole run leaves the CPU idle while they read and
       write. 2026-12-09, the maintainer: the one built before is `~/.claude/tools/job_gate.py`
@@ -10884,7 +10888,7 @@ points there.
   (`.tmp/lead/rulings_closeflash.md`): 1 accepted, the plan now saying Wayland cannot hide a window. Neon's round
   `N1closeflash`, ruled 2026-12-06: 2 accepted, both fixed (a test that reads an ordinary frame too, seen red on
   hiding every frame; the fix's comment saying Wayland cannot hide), none of reach (a), so the reviews are done
-- [x] resolved (2026-12-06, claude-config-share `8e5b5ac`, not pushed) — **USAGEFB** the watcher printed a stale reading as current: with the API refusing a read
+- [x] resolved (2026-12-06, claude-config-share `8e5b5ac`, pushed) — **USAGEFB** the watcher printed a stale reading as current: with the API refusing a read
   (HTTP 429), `usage_now.py` fell back on a status-line record from before the weekly window reset. Fixed in
   claude-config-share `69d0513`: the fallback drops a window whose reset has passed, and fails the read when
   none is left; the fix and two wrong versions (no filter, the comparison inverted) run by
@@ -12014,7 +12018,7 @@ points there.
   docstring and the dev cycle chart's Gates step say the new order. Seen working in `mcheck5`: its Linux
   gates held the VPS lane from the run's start and ended before its diff jobs' results
   - [ ] **review** its one SWE-2 round, with `VPSHOLDLEFT`'s, held until low-consumption mode ends
-- [x] built (2026-12-07, the maintainer's yes, "Let's give it a try": claude-config-share `24a545e`, not pushed)
+- [x] built (2026-12-07, the maintainer's yes, "Let's give it a try": claude-config-share `24a545e`, pushed)
   — **WEIGHFIRST** 2026-12-07, the overseer's note (firing 60): `S1n1cic1fix` was written and reported as 7
   accepted, 1 rejected before any acceptance was weighed; `WEIGHGATE`'s hook then fired at the turn's end, one
   acceptance was reversed, and the rulings, prevention row, worklog and report were corrected minutes later. The
