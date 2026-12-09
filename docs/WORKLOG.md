@@ -3394,7 +3394,8 @@ and no phase closes with one outstanding.
         mode ends.
     - [x] **SWE2MORE** 2026-12-09, closed the same day: each SWE-2 review round now runs
       SWE-2.1 High and two SWE-2 Flash Max runs at once (DECISIONS 2026-12-09, RUNBOOK "Review
-      rounds"); tally `.tmp/lead/swe2time.md`. The maintainer's ask after `SWE2TIME`: for reviews,
+      rounds"); tally `.tmp/lead/swe2time.md`, the new concerns ruled in the lead's review
+      rulings file, "Round SWE2MORE". The maintainer's ask after `SWE2TIME`: for reviews,
       thoroughness matters more than speed as long as the time stays reasonable (the
       implementation runs' differences are evened out by the lead's review), so SWE-2 High is
       evaluated further as a reviewer. Two more past rounds rerun at once on SWE-2 High,
