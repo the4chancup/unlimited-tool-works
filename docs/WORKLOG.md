@@ -3436,6 +3436,14 @@ and no phase closes with one outstanding.
       its original ID, those raising the same defect in one group, none dropped, merged or
       softened. The lead rules each group with its originals open. Held until low-consumption
       mode ends; its one SWE-2 round then runs as such a trio.
+    - [ ] **SLICEGUARD** a Bash hook refusing a recursive search (`grep -r`, `rg`, a `find` with
+      `-exec grep`) whose paths reach `~/.claude/tools` or the claude-config-share clone, the
+      current folder included when it is one of them, unless the search leaves out
+      `overseer_slice*` on its input side (`--exclude='overseer_slice*'`, `-g '!overseer_slice*'`).
+      The maintainer's constraint is that the lead never reads the overseer's slicer; the written
+      rule broke twice: a rename search on 2026-12-08, and on 2026-12-09 a `grep -rn` over the
+      whole share for "53 min", which read the share's copy (the overseer, firing 118). Held
+      until low-consumption mode ends; its one SWE-2 round then runs.
     - [ ] **FLIGHTCTL** a build-time limit on cargo jobs in place of the launch-time one: many
       sidekick runs build for only a small part of their time, so `launchcheck.py` counting
       each sidekick as a cargo job for its whole run leaves the CPU idle while they read and
