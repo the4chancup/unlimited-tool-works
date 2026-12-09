@@ -43,8 +43,6 @@ each line saying what it waits on.
   (since 2026-12-08), both models again when it ends.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-- SWE-2 High evaluated further as a reviewer against SWE-2.1 High and SWE-2 Flash Max, on two
-  past review rounds rerun at once (`SWE2MORE`).
 **Started, paused** (most held until low-consumption mode ends)
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
@@ -3394,7 +3392,9 @@ and no phase closes with one outstanding.
         `4cc-studio-temp/bench_<model>/.tmp/bench_<model>.findings.md`, rulings to the
         `S1n1cic1fix` section of `.tmp/lead/rulings_compilein.md`. Held until low-consumption
         mode ends.
-    - [~] **SWE2MORE** 2026-12-09, the maintainer's ask after `SWE2TIME`: for reviews,
+    - [x] **SWE2MORE** 2026-12-09, closed the same day: each SWE-2 review round now runs
+      SWE-2.1 High and two SWE-2 Flash Max runs at once (DECISIONS 2026-12-09, RUNBOOK "Review
+      rounds"); tally `.tmp/lead/swe2time.md`. The maintainer's ask after `SWE2TIME`: for reviews,
       thoroughness matters more than speed as long as the time stays reasonable (the
       implementation runs' differences are evened out by the lead's review), so SWE-2 High is
       evaluated further as a reviewer. Two more past rounds rerun at once on SWE-2 High,
@@ -3409,14 +3409,52 @@ and no phase closes with one outstanding.
       accepted concerns it finds (yardsticks `.tmp/lead/rulings_s1pitch.md` and that rulings
       file's "Round S1apkcrate"), its new
       concerns ruled; the tally joins `.tmp/lead/swe2time.md`, then the reviewer routing is
-      decided. The maintainer's other point,
+      decided. The maintainer's further idea, since Flash Max took 9 and 11 minutes against
+      SWE-2 High's 24 and 38: repeated Flash Max runs, with a lower threshold for another
+      round, may cover more for less. So two more Flash Max runs per round (`pitch_flashmax2`,
+      `_flashmax3`, `apk_flashmax2`, `_flashmax3`, same setup, started together)
+      measure what the union of one, two and three runs finds against one SWE-2 High run. The maintainer's other point,
       Flash Medium as the fallback past SWE-2.1's 262K window, does not hold: Flash stops at
       262K too (`duck.py`, measured 2026-12-03), and SWE-2 High is the one measured past it.
-    - [ ] **FLIGHTCTL** 2026-12-09, the maintainer: many sidekick runs build only for a small
-      part of their time, and a flight controller was built to share the builds, so if it works
-      properly sidekick launches need no cap at launch (`launchcheck.py`'s cargo limit). Where it
-      lives is asked of the maintainer: no file or note by that name was found on this PC.
-      Then: check that it works, and drop the launch cap for sidekicks if it does. A held
+      - [ ] **S1pitchextra** the bench's new concerns on the held branch `sk/pitch`, to fix
+        there: the save editor's portrait worker's `requests` and `replies` docs still say "the
+        one placeholder ask" though the pitch is a second install ask (`view/portraits.rs`;
+        Flash Max and SWE-2 High). Held until low-consumption mode ends.
+      - [ ] **S1apkextra** the bench's new concerns on the `apk` crate (merged), to fix: no
+        test reads the container's name offset after writing a PES 2021 pack, whose name sits
+        before the chunk (one assertion in the PES 2021 replace test, as the PES 2014 one
+        has); `replace_region` is tested only with opaque images, so an alpha blend in place of
+        the replacement passes (one translucent pixel in the ARGB region test); `Apk::head`'s
+        doc says it holds the pack's name, which PES 2014 keeps after the chunk area (all
+        Flash Max). Held until low-consumption mode ends.
+    - [ ] **SWETRIO** the launch and grouping of a SWE-2 review round as three runs at once
+      (DECISIONS 2026-12-09): one command that copies the brief three times (`duck.py` names a
+      run's outputs, the findings file included, after its brief), launches SWE-2.1 High and
+      two Flash Max runs through the launch check, and once all three end starts a Flash Max
+      run that groups their concerns into one file: every concern kept in its own words under
+      its original ID, those raising the same defect in one group, none dropped, merged or
+      softened. The lead rules each group with its originals open. Held until low-consumption
+      mode ends; its one SWE-2 round then runs as such a trio.
+    - [ ] **FLIGHTCTL** a build-time limit on cargo jobs in place of the launch-time one: many
+      sidekick runs build for only a small part of their time, so `launchcheck.py` counting
+      each sidekick as a cargo job for its whole run leaves the CPU idle while they read and
+      write. 2026-12-09, the maintainer: the one built before is `~/.claude/tools/job_gate.py`
+      (one job at a time, granted in request order, the lead able to hold the queue or grant a
+      request first), unused since 2026-11-16, the evening its queue was lifted (a stale
+      comment in `run_claude_sidelead.py` still names it). The new gate starts from it: its
+      request order, hold and grant, and its handling of a waiter that dies carry over, or
+      the gate says why not. A time-sensitive job (a test build the maintainer asks for to run
+      the tasks page's checks) takes an override that starts it past the limit at once, like
+      `launchcheck.py`'s `--past-devin-limit "<why>"`: the reason written into the job's
+      record, and the job still counted while it runs (the maintainer, 2026-12-09).
+      Held until low-consumption mode ends (the maintainer, 2026-12-09), then built as
+      designed: a slot gate in `scripts/gates/low_priority.py`, the
+      shell of every `just` recipe line on Windows, so each cargo line waits for one of three
+      slots (a lock file per slot, held by its process, freed when it dies) and holds it until
+      it ends; the mutation driver's PC lane and a pipeline take a slot the same way; then
+      `launchcheck.py` drops the cargo limit for sidekick routes and keeps the Devin sessions'.
+      To check before building: whether a Devin sidekick's shell call survives a wait of tens
+      of minutes (the job gate needed Claude's Bash timeout raised to two hours). A held
       mutation lane keeps its slot meanwhile (DECISIONS 2026-12-09).
 
   - [/] **optimize** the queued improvements: `WSLGATES` and `CYCLE` above (`CYCLE` on Fable,

@@ -21649,3 +21649,8 @@ sidekick launches need a cap at launch at all, given the flight controller, is a
 (worklog `FLIGHTCTL`).
 Plan: `RUNBOOK.md` "At most three cargo builds", the sentence on what counts; the questions
 page's card `held-lane-build-slot` removed.
+
+## 2026-12-09 — machinery — a SWE-2 review round is SWE-2.1 High and two SWE-2 Flash Max runs at once (maintainer)
+Decision: each SWE-2 round runs one brief three times at once, on SWE-2.1 High and twice on SWE-2 Flash Max; a Flash Max run then groups the three reports' concerns, dropping, merging and softening none, and the lead rules each group with its originals open. The round rule counts the three runs' accepted concerns together.
+Why: rerunning two past rounds (`S1pitch` and `S1apkcrate`) in folders holding only the reviewed tree, SWE-2.1 High alone found 10.5 of the 17 valid concerns (25 and 65 minutes), SWE-2 High 9.5 (38 and 24), three Flash Max runs at once 10.5 (16 and 15), and SWE-2.1 High with two Flash Max runs 15.5, in SWE-2.1's time. The models find different concerns: Flash Max missed those that need the plan read against the code, and found three no other run did, while its repeated runs overlapped only in part. Not three Flash Max runs alone: they missed the plan-against-code class. Not SWE-2 High in SWE-2.1's place: it found less in all, and was slower on one of the two rounds. The cost is the lead's ruling of about eight more concerns per Flash Max run, mostly repeats, which the grouping run cuts.
+Plan: `RUNBOOK.md` "Review rounds", the paragraph on the three reviewer loops; worklog `SWETRIO` (launch and grouping, built after low-consumption mode); the tally in the worklog's `SWE2MORE`.

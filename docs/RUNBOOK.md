@@ -1104,10 +1104,17 @@ Unreviewed, `mutants_diff.py` once deleted the previous run's results whenever t
 followed each other. A test a change adds to one is shown to fail by
 `scripts/review/perturb_check.py` (a list of perturbations, each with its test, applied and
 undone one at a time), holding the few wrong versions the change's main path needs.
-**Three reviewer loops, cheapest first, one after the other.** SWE-2 runs its loop first, on
-its 2.1 release on High (`duck.py --reviewer swe21`), which in its trial found most of what
-the paid rounds accepted. SWE-2.1 stops replying once its session reaches 262K tokens, and
-the script then resumes that session on SWE-2 High, which finishes the round. Then comes
+**Three reviewer loops, cheapest first, one after the other.** SWE-2 runs its loop first.
+Each of its rounds is three runs of one brief at once: its 2.1 release on High (`duck.py
+--reviewer swe21`) and two runs of SWE-2 Flash Max (`--reviewer flashmax`). The models find
+different concerns, and repeated Flash Max runs find different ones too: rerunning two past
+rounds, SWE-2.1 High alone found 10.5 of the 17 valid concerns, the three together 15.5, in
+SWE-2.1's time. A Flash Max run then groups the three reports' concerns, dropping, merging and
+softening none, and the lead rules each group with its originals open; the round rule counts
+the three runs' accepted concerns together. How the three are launched and grouped is
+`SWETRIO` in the worklog; until it is built, the lead reads the three reports itself.
+SWE-2.1 stops replying once its session reaches 262K tokens, and the script then resumes that
+session on SWE-2 High, which finishes the round. Then comes
 the loop of Gemini 4 Neon on High thinking (`duck.py --reviewer neon`, model
 `gemini-4-neon-high`: paid, cheaper than Astra, in the place Gemini 4 Carbon held, whose past
 rounds keep their IDs); then Astra's loop. Each loops
