@@ -3283,7 +3283,8 @@ and no phase closes with one outstanding.
     made. Meanwhile the 905P holds this PC's heavy-write scratch (`905PSCRATCH`): the
     worktrees folder `4cc-studio-temp` and cargo-mutants' `%TEMP%\studio-mutants`, each
     moved there with a junction left at its old path. Before the migration's install, which
-    wipes the 905P, those two are copied back and the junctions go.
+    wipes the 905P, those two are copied back and the junctions go, and the watcher's disk
+    check, on G: since 2026-12-09 (`WATCHDRIVE`), goes back to C:.
     The rest of the work goes on meanwhile (the maintainer, 2026-11-27). Asked on 2026-12-01
     when to hold the work for it, then told to go on while the lists are prepared. When the
     maintainer calls the hold: no new run launches, the runs going end and are merged or
@@ -3330,11 +3331,65 @@ and no phase closes with one outstanding.
       `20261209T044741-studio_core` failed its baseline, its mutants left unreached. In a shard
       that skips the baseline, a mutant whose selected tests include this one would be
       counted caught by the failure alone, so that job's results on `image_path` are not to be
-      trusted. Fixed: the test compares both paths canonicalized, seen red from behind the
+      trusted. Fixed in `71c611f84`: the test compares both paths canonicalized, seen red from behind the
       junction before the fix and green after. The code is right as it is: in real use the
       resolved path is the one wanted.
       - [ ] **S1imagepathj** its review, at its shipped crate's tier (a SWE-2 loop, then
         one Neon round), held until low-consumption mode ends.
+    - [x] **WATCHDRIVE** 2026-12-09, the maintainer's ask: the watcher checks the free space
+      of G:, where the worktrees and the mutation copies build, in place of C:. `watch.py`
+      takes `--disk-drive` (C: unless given), and the lead's watcher runs with
+      `--disk-drive G: --disk-gb 50`, since a worktree's build grows to about 40 GB (RUNBOOK
+      "Sidekicks in parallel"), plus a quarter. Its test reads another drive than C: and
+      compares the free space shown; both wrong versions (reading C:, naming C:) were seen
+      red on a copy. In claude-config-share `530502d`, pushed.
+      - [ ] **S1watchdrive** its one SWE-2 round, held until low-consumption mode ends.
+    - [x] **DEVINLINKS** 2026-12-09, the maintainer's ask: the share's `install.py`, with the
+      `devin` part, links Devin's skills folder to the skills Devin's models read (`duck`,
+      `helium`, `karpathy-guidelines`, `spolsky`), a junction to each in `~/.claude/skills`, as
+      this PC already had by hand; it used to copy two `SKILL.md` files outside that folder.
+      The README's Devin step says so. Its tests cover a fresh install, a second one, a
+      folder and a broken link in a junction's place; five wrong versions seen red on a copy;
+      `install.py devin` on this PC changed nothing. In claude-config-share `5cd1ea8`, not pushed.
+      - [ ] **S1devinlinks** its one SWE-2 round, held until low-consumption mode ends.
+    - [x] **DUCKONE** 2026-12-09, the maintainer's ask (no copy of the review guidance to
+      drift): every reviewer profile in Devin's agents folder is written from one text, and
+      every SWE-2 profile from another, by the duck skill's `profiles.py` (`--check` names a
+      profile that differs; Argon's karpathy path had already drifted, and is fixed); the duck
+      skill points at `helium`'s sections 5 and 6 in place of restating them; `parts.toml`
+      names the skills Devin reads (`devin_skills`), in place of a list in `install.py`. The
+      duck skill itself was already one copy, Devin reading it through a junction. Tests: 6
+      for `profiles.py` (four wrong versions seen red on a copy), the share's 43. In
+      claude-config-share `40d58c1`, not pushed.
+      - [ ] **S1duckone** its one SWE-2 round, held until low-consumption mode ends.
+    - [x] **SWE2TIME** 2026-12-09, the maintainer's ask: SWE-2 is free again, so time it
+      against SWE-2.1 and SWE-2 Flash and route back to it if still much faster. It is not,
+      so the routing stays (the `duck` skill's accounts file, "Which SWE-2 runs what").
+      Review side: round `S1n1cic1fix` rerun from `12fc0a7ec` in `4cc-studio-temp/bench_<model>`:
+      SWE-2 High 36 minutes (three of the four accepted concerns found), SWE-2.1 High 32 (two),
+      SWE-2 Flash Max 12 (two), SWE-2 Flash Medium 5 (one; implementation only, the maintainer).
+      Implementation side: slice `s2cicfixb` rerun from `58395adf0` in folders holding only the
+      base tree, the brief and its inputs (`.tmp/lead/impl_setup.py`): SWE-2 High 22 minutes,
+      SWE-2.1 High and Flash Medium 17 each; all three met the brief first time, every wrong
+      version red, the suite passing in the lead's own run, the lead's review finding nits
+      only. No run read past results (`.tmp/lead/bench_peek.py`). Tally `.tmp/lead/swe2time.md`.
+      `duck.py` gained `--reviewer swe2` and `--reviewer flashmax`, `launchcheck.py` their
+      routes and `profiles.py` Flash Max's profile (claude-config-share `825f195`). The third
+      launch was refused because `launchcheck.py` counts a held mutation lane; a change freeing
+      it was made and taken back (`69bc363`, reverted by `45f408a`), since it answers the open
+      question `held-lane-build-slot`.
+      - [ ] **S1swe2time** the one SWE-2 round owed for `825f195` (review tools), held until
+        low-consumption mode ends.
+      - [/] **S1n1cic1extra** the review bench's new concerns on `n1cic1fix` (merged code),
+        to rule: TC-MOD-110 never proves both parts reached the packed model (Flash Max 3,
+        SWE-2.1 2); `fmdl_merged`'s once-per-model dedup untested (SWE-2 4); spec sentences
+        still saying every part converts first (`player_folders.md:162, 408, 419`: SWE-2 9,
+        SWE-2.1 6, Flash Medium); `pending_groups`' doc says role order (SWE-2 6, Flash
+        Medium); equivalent texture spellings refused by the `.model` merge (SWE-2.1 3); the
+        copied defer-or-convert block (SWE-2 8, SWE-2.1 8). Findings in
+        `4cc-studio-temp/bench_<model>/.tmp/bench_<model>.findings.md`, rulings to the
+        `S1n1cic1fix` section of `.tmp/lead/rulings_compilein.md`. Held until low-consumption
+        mode ends.
 
   - [/] **optimize** the queued improvements: `WSLGATES` and `CYCLE` above (`CYCLE` on Fable,
     at the maintainer's go), the mutation
