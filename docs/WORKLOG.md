@@ -43,6 +43,8 @@ each line saying what it waits on.
   (since 2026-12-08), both models again when it ends.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
+- SWE-2 High evaluated further as a reviewer against SWE-2.1 High and SWE-2 Flash Max, on two
+  past review rounds rerun at once (`SWE2MORE`).
 **Started, paused** (most held until low-consumption mode ends)
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
@@ -2880,7 +2882,9 @@ and no phase closes with one outstanding.
     - [ ] **HANDOVERGATE2** 2026-12-09: the handover check back as a hook of its own,
       without the karpathy part. The slip recurred: after the compaction of 2026-12-09 the
       lead read `RULES.md` and `LEAD.md`, then worked (a docs-only commit) without reading the
-      handover until the overseer's firing 102 pointed it out. Held until low-consumption
+      handover until the overseer's firing 102 pointed it out. It recurred after the next
+      compaction the same day: the handover went unread for an hour of work, two launches
+      included, until the overseer's firing 112. Held until low-consumption
       mode ends, and built only with the maintainer's yes (`docs/maintainer/questions.html`
       ("A check that I read the handover after a compaction")), since the maintainer had the script it lived in removed;
   - [x] **idlecompact** 2026-11-30 the maintainer: the project's rules win, since the watcher
@@ -3390,6 +3394,30 @@ and no phase closes with one outstanding.
         `4cc-studio-temp/bench_<model>/.tmp/bench_<model>.findings.md`, rulings to the
         `S1n1cic1fix` section of `.tmp/lead/rulings_compilein.md`. Held until low-consumption
         mode ends.
+    - [~] **SWE2MORE** 2026-12-09, the maintainer's ask after `SWE2TIME`: for reviews,
+      thoroughness matters more than speed as long as the time stays reasonable (the
+      implementation runs' differences are evened out by the lead's review), so SWE-2 High is
+      evaluated further as a reviewer. Two more past rounds rerun at once on SWE-2 High,
+      SWE-2.1 High and SWE-2 Flash Max: `S1pitch` (the Tactics pitch from the game's texture,
+      six of eight concerns accepted) and `S1apkcrate` (the whole `apk` crate, six of eight).
+      Each run is in a new repository holding only the reviewed tree (`pitch_<model>`: the
+      slice's parent and the slice as two commits; `apk_<model>`: one commit) and the original
+      brief with its paths pointed inside, made by `.tmp/lead/bench2_setup.py`; `S1apkcrate`'s
+      copy of the earlier round's rulings stops before its own rulings, which follow them in
+      the lead's review rulings file (`duck_rulings.md` in the scratch folder). As each run
+      ends: its cheating scan (`.tmp/lead/bench_peek.py <folder>`), its minutes and steps, the
+      accepted concerns it finds (yardsticks `.tmp/lead/rulings_s1pitch.md` and that rulings
+      file's "Round S1apkcrate"), its new
+      concerns ruled; the tally joins `.tmp/lead/swe2time.md`, then the reviewer routing is
+      decided. The maintainer's other point,
+      Flash Medium as the fallback past SWE-2.1's 262K window, does not hold: Flash stops at
+      262K too (`duck.py`, measured 2026-12-03), and SWE-2 High is the one measured past it.
+    - [ ] **FLIGHTCTL** 2026-12-09, the maintainer: many sidekick runs build only for a small
+      part of their time, and a flight controller was built to share the builds, so if it works
+      properly sidekick launches need no cap at launch (`launchcheck.py`'s cargo limit). Where it
+      lives is asked of the maintainer: no file or note by that name was found on this PC.
+      Then: check that it works, and drop the launch cap for sidekicks if it does. A held
+      mutation lane keeps its slot meanwhile (DECISIONS 2026-12-09).
 
   - [/] **optimize** the queued improvements: `WSLGATES` and `CYCLE` above (`CYCLE` on Fable,
     at the maintainer's go), the mutation

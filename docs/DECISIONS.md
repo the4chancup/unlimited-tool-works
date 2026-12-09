@@ -21639,3 +21639,13 @@ Plan: `plans/save_editor.md`, the Ability stats item; worklog `STATWIDTH`.
 Decision (the maintainer: "Yes", and to apply the fix to the 27.1.0 release rather than build cargo-mutants' `main`): this PC and the VPS run cargo-mutants 27.1.0 with upstream's fix `b00aff0c6` (#634) applied by hand, its version set to `27.1.0+utw.1`, built from a branch `utw` of a clone at `../4cc-studio-temp/cm-src` and installed on both machines at once. The fix sends struct-field deletion mutants through the same name filter as every other mutant, so `--re` and `exclude_re` reach them; its three regression tests come with it. Back to a plain release once one carries the fix.
 Why: 27.1.0 applies no name filter to "delete field" mutants, so a diff job's survivor recheck (`mutants.py`, `--re` over the survivors' names) also built and tested every such mutant of the crate: 31 extra in team_compiler, an hour or more of this PC's CPU, some coming out missed (worklog `REFIELD`). No release carries the fix (27.1.0, of 2026-06-02, is the newest). Not cargo-mutants' `main`: it also brings the `exclude_re` attribute, `mutants::skip` on consts and statics, shorter build folder names on Windows and a new file-lock crate, each a change to what is listed or how it runs, unasked and untested here, and the fix itself did not apply to 27.1.0 as `main` has it (it rests on the attribute's code), so the two lines it changes were applied by hand. Not a filter in our scripts after the run: the extra mutants would still be built and tested. A version of its own, not 27.1.0: `driver.send` refuses a job when the two machines' `cargo-mutants --version` differ, and a fixed build calling itself 27.1.0 would pass that check beside an unfixed one.
 Plan: `CONTRIBUTING.md` "Mutation runs", the install line; worklog `REFIELD`.
+
+## 2026-12-09 — machinery — a held mutation lane still takes one of the three build slots (maintainer)
+Decision: this PC's mutation lane keeps its place among the three cargo builds while it is held,
+as `launchcheck.py` already counts it: the hold frees no slot for another build.
+Why: the hold is there to keep the PC light (an in-game check, OBS beside it), so a held lane
+that freed its slot would let another build take the room the hold was made for. Whether
+sidekick launches need a cap at launch at all, given the flight controller, is a separate question
+(worklog `FLIGHTCTL`).
+Plan: `RUNBOOK.md` "At most three cargo builds", the sentence on what counts; the questions
+page's card `held-lane-build-slot` removed.
