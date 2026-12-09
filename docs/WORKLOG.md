@@ -32,7 +32,19 @@ script refuses a commit that leaves it out.
 
 ### Now
 
-One line per piece of work in flight; the items below hold the detail.
+One line per piece of work in flight, the items below holding the detail: first what is
+being worked on now (its items `[~]`), then what was started and is paused (its items `[/]`),
+each line saying what it waits on.
+
+**Being worked on now**
+
+- The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
+  `live` loop runs on the lead's session, on SWE-2.1 alone while low-consumption mode lasts
+  (since 2026-12-08), both models again when it ends.
+- The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
+  job (`driver`, machinery already built: its open steps are paused below).
+
+**Started, paused** (most held until low-consumption mode ends)
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
   round ruled, its fixes (`s1ixnotesfix`) and Neon round held until low-consumption mode ends; the built
@@ -177,11 +189,9 @@ with `n1cic2` and Neon's round (`N1n1cic`) owed after it. The lead's checks of a
   normal priority (`WSLPRIO`).
 - The rolling mutation job runs in the driver (`driver/switch`). `save_editor`'s main pass
   ran once through it as the "before" of `LEAN/save_editor`.
-- The overseer (`OVERSEER`), an agent that reads the lead's work for slips of process: its
-  `backtest` replayed a day's windows through Claude Opus and SWE-2.1 XHigh, both scored,
-  and `live`, the loop, runs on the lead's session, on SWE-2.1 alone while low-consumption
-  mode lasts (since 2026-12-08), both models again when it ends;
-  its review round `S1live` is ruled and fixed. `handovergate`, a gate holding the lead's
+- The overseer's other steps (`OVERSEER`): its `backtest` replayed a day's windows through
+  Claude Opus and SWE-2.1 XHigh, both scored; its `live` loop's review round `S1live` is
+  ruled and fixed. `handovergate`, a gate holding the lead's
   calls after a compaction until the handover is read, ended its review loop and waits for
   the push yes; `launchcheck` and `barecommit`, a check before each launch and a refusal of a
   bare commit, are built, their round `S1launchcheck` ruled, its fixes
@@ -313,7 +323,9 @@ with `n1cic2` and Neon's round (`N1n1cic`) owed after it. The lead's checks of a
   `S1skillgate`, `S1resumefinish` and `S1briefsettled` are ruled and fixed; the watcher's
   count-probe fix (`COUNTPROBE`) and its round `S1countprobe`'s fixes are committed in the
   share, not pushed.
-- The move to the 905P (`RESUME/migration`): started by the maintainer on 2026-12-08.
+- The move to the 905P (`RESUME/migration`): started by the maintainer on 2026-12-08 and
+  postponed until the maintainer restarts it; meanwhile the 905P holds this PC's worktrees
+  and cargo-mutants' build folder (`905PSCRATCH`, above).
 - The periodic review of the dev cycle (`CYCLE`): started, with the lead on Fable. Its
   first step, `CYCLE/helium`, rewrote the briefing skill as eight maxims, reviewed and
   installed, with the project's own rules moved into `CONTRIBUTING.md` and `RUNBOOK.md`.
@@ -3260,21 +3272,37 @@ and no phase closes with one outstanding.
     the untracked `.tmp/optane-migration/`, read from there: none of it goes into a tracked
     file. Postponed again on 2026-12-08 until the maintainer restarts it, with the ISO half
     made. Meanwhile the 905P holds this PC's heavy-write scratch (`905PSCRATCH`): the
-    worktrees folder `4cc-studio-temp`, `%TEMP%\studio-mutants` and
-    `%LOCALAPPDATA%\4cc-studio\driver`, each moved there with a junction left at its old
-    path. Before the migration's install, which wipes the 905P, those three move back and
-    the junctions go.
+    worktrees folder `4cc-studio-temp` and cargo-mutants' `%TEMP%\studio-mutants`, each
+    moved there with a junction left at its old path. Before the migration's install, which
+    wipes the 905P, those two are copied back and the junctions go.
     The rest of the work goes on meanwhile (the maintainer, 2026-11-27). Asked on 2026-12-01
     when to hold the work for it, then told to go on while the lists are prepared. When the
     maintainer calls the hold: no new run launches, the runs going end and are merged or
     ruled, this PC's mutation lane is held (the VPS lane goes on), and the handover's first
     Next says to wait for the migration and start nothing. The plan's Phase 0 also asks for
     the paths slice to be landed or deferred (recommended: deferred) and offers a push first;
-  - [x] **905PSCRATCH** 2026-12-08: the three scratch folders above live on the 905P
+  - [x] **905PSCRATCH** 2026-12-08: the two scratch folders above live on the 905P
     (`G:\scratch`) behind junctions at their old paths, moved by the untracked
     `.tmp/lead/move_scratch.py` (dry run by default, `--go` to move, `--back` to copy them
     back before the migration's install, deleting nothing on the 905P, with its own dry run
-    once all three are junctions).
+    once all are junctions; `--only <folder>` copies back one).
+    The mutation driver's folder `%LOCALAPPDATA%\4cc-studio\driver` moved too, and came back
+    to C: the same evening: the driver renames a finished job's folder into the repository's
+    `mutants.rolling`, Windows cannot rename across drives, and so this PC's driver stopped
+    with `WinError 17` at its first finish. The rename had failed whole, so the job stayed in
+    the queue; the folder was copied back (5,714 files, matching) and the driver restarted to
+    finish it. Prevention: before a folder moves behind a junction, the code that uses it is
+    searched for renames into or out of it. Searched: every folder of `scripts/` (in the
+    mutation scripts `move_results` is the only one crossing; elsewhere each rename is a temp
+    file replaced beside its target, or a move inside one root: `.tmp/ingame_saves`, the
+    library parity's folder), the lead's tools in `~/.claude/tools`, and the `duck` and
+    `sidekick` skills (a temp file replaced beside its target, or a move inside `~/.claude`).
+    Not searched: git and cargo, which have worked from the worktrees on G: since the move.
+    The tools' search read the overseer's slicer, against the maintainer's constraint, and
+    listed its name: searches there now leave it out on their input side (memory rule
+    "Overseer live"). The
+    restarted driver finished the `team_compiler` job into `mutants.rolling` and went on to
+    the next (`.tmp/driver_pc.log`).
     The driver's and cargo-mutants' folders matched in files and bytes. The worktrees folder
     moved whole (602,936 files at both ends, robocopy reporting no failure, nothing left on
     C:), but its copy held 12,108 bytes more than the count taken from directory entries just
