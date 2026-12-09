@@ -274,6 +274,24 @@ text into the chat. The answered ones then leave this page, and each answer goes
   <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
 </section>
 
+<section class="entry" id="handover-gate-back">
+  <h3>A check that I read the handover after a compaction</h3>
+  <p class="from">From: worklog HANDOVERGATE2 (the overseer's finding)</p>
+  <p>After a compaction I must read the handover before doing anything else. I skipped it twice,
+  and the overseer caught it both times. After the first time I built a hook that held my calls
+  until the handover was read. It lived in the same script as the hook that made me invoke the
+  karpathy guidelines again after each compaction, so when you had that one removed on 30 Nov,
+  the handover check went with it.</p>
+  <p>Bringing it back is a small hook of its own with one review round, built once
+  low-consumption mode ends.</p>
+  <p class="ask">Should the handover check come back?</p>
+  <div class="options">
+    <label class="opt"><input type="radio" value="bring it back"><b>Yes, bring it back</b></label>
+    <label class="opt"><input type="radio" value="no"><b>No: the rule is enough</b></label>
+  </div>
+  <textarea class="own" placeholder="Your own answer or a note (optional)"></textarea>
+</section>
+
 <h2>File explorer</h2>
 
 <section class="entry" id="startup-files">

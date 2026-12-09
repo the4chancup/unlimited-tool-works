@@ -43,7 +43,6 @@ each line saying what it waits on.
   (since 2026-12-08), both models again when it ends.
 - The mutation driver's two lanes, this PC's and the VPS's, run the queued jobs and the rolling
   job (`driver`, machinery already built: its open steps are paused below).
-
 **Started, paused** (most held until low-consumption mode ends)
 
 - The Save editor's import notes headed by what happened (`IXNOTES`), the maintainer's ask: merged; its SWE-2.1
@@ -191,9 +190,9 @@ with `n1cic2` and Neon's round (`N1n1cic`) owed after it. The lead's checks of a
   ran once through it as the "before" of `LEAN/save_editor`.
 - The overseer's other steps (`OVERSEER`): its `backtest` replayed a day's windows through
   Claude Opus and SWE-2.1 XHigh, both scored; its `live` loop's review round `S1live` is
-  ruled and fixed. `handovergate`, a gate holding the lead's
-  calls after a compaction until the handover is read, ended its review loop and waits for
-  the push yes; `launchcheck` and `barecommit`, a check before each launch and a refusal of a
+  ruled and fixed. `handovergate`, a gate that held the lead's
+  calls after a compaction until the handover was read, was removed on 2026-11-30 along with
+  the script it lived in; bringing it back is `HANDOVERGATE2`, held; `launchcheck` and `barecommit`, a check before each launch and a refusal of a
   bare commit, are built, their round `S1launchcheck` ruled, its fixes
   `fixs1launchcheck` made, their round `S2launchcheck` ruled, its fixes
   `fixs2launchcheck` made with `launchrecord` and `stdinscript` (refusals of a cut check
@@ -2856,7 +2855,7 @@ and no phase closes with one outstanding.
           search exits with a positive code on Windows;
     - [x] **S1barecommit** 2026-11-29, ruled with `S1launchcheck`; its first SWE-2 round (SWE-2.1 High), running inside
       `S1launchcheck`'s run, both being `background_guard.py`'s, rulings in the same file;
-  - [x] **handovergate** 2026-11-29, in claude-config-share `06c1dd9`, `d7c96ba` and `0dca8fd`, awaiting the push yes: the overseer's firing 41 found the lead skipping the handover read
+  - [x] **handovergate** 2026-11-29, in claude-config-share `06c1dd9`, `d7c96ba` and `0dca8fd`, removed in `05c12de` (below): the overseer's firing 41 found the lead skipping the handover read
     after a compaction (step 3 of the handover's order), a slip that recurred after earlier
     corrections. A gate is the stronger control. `~/.claude/tools/karpathy_gate.py` now
     marks the handover owed at a compaction in a folder holding `.tmp/lead/handover.md`, and
@@ -2874,6 +2873,16 @@ and no phase closes with one outstanding.
       on the gate. The tests cover each matched tool, name and session (34 pass, 23 wrong
       versions red, `--cover` passing). `session_rules.py` and memory `RULES.md` now state the
       harness's real output cap;
+    The gate lived in `karpathy_gate.py`, which share `05c12de` removed on 2026-11-30
+    together with the hook that held calls until `karpathy-guidelines` was invoked again (the
+    maintainer had asked for that hook to go). The handover check went with it, unremarked,
+    so no gate holds the lead's calls after a compaction now.
+    - [ ] **HANDOVERGATE2** 2026-12-09: the handover check back as a hook of its own,
+      without the karpathy part. The slip recurred: after the compaction of 2026-12-09 the
+      lead read `RULES.md` and `LEAD.md`, then worked (a docs-only commit) without reading the
+      handover until the overseer's firing 102 pointed it out. Held until low-consumption
+      mode ends, and built only with the maintainer's yes (`docs/maintainer/questions.html`
+      ("A check that I read the handover after a compaction")), since the maintainer had the script it lived in removed;
   - [x] **idlecompact** 2026-11-30 the maintainer: the project's rules win, since the watcher
     wakes the lead within the cache's hour, so no wait outlives the cache; the skill's sum
     still holds where nothing wakes the lead;
@@ -3311,9 +3320,21 @@ and no phase closes with one outstanding.
     index shows no file in the folder written during the move, and the directory entries of
     the main build folder all match their files' sizes (`.tmp/lead/stale_sizes.py`). The script
     now counts each file's own size, and a move deletes its source only after the comparison
-    passes (memory rule `verify-before-deleting-source`). This PC's driver
-    then ran `team_compiler`'s last shard from the moved folders (107 mutants,
+    passes (memory rule `verify-before-deleting-source`). Before its own folder came back to
+    C:, this PC's driver ran `team_compiler`'s last shard from the moved folders (107 mutants,
     `.tmp/driver_pc.log`).
+    - [x] **IMAGEPATHJ** 2026-12-09: `studio_core`'s test `image_path_is_this_test_binary`
+      fails behind a junction, so this PC's driver lost a shard to it: the system names the
+      test program by its resolved path (`G:\scratch\studio-mutants\…`), `current_exe` by the
+      junction's (`%TEMP%\studio-mutants\…`). The shard 8 of 8 of job
+      `20261209T044741-studio_core` failed its baseline, its mutants left unreached. In a shard
+      that skips the baseline, a mutant whose selected tests include this one would be
+      counted caught by the failure alone, so that job's results on `image_path` are not to be
+      trusted. Fixed: the test compares both paths canonicalized, seen red from behind the
+      junction before the fix and green after. The code is right as it is: in real use the
+      resolved path is the one wanted.
+      - [ ] **S1imagepathj** its review, at its shipped crate's tier (a SWE-2 loop, then
+        one Neon round), held until low-consumption mode ends.
 
   - [/] **optimize** the queued improvements: `WSLGATES` and `CYCLE` above (`CYCLE` on Fable,
     at the maintainer's go), the mutation

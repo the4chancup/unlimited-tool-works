@@ -300,7 +300,12 @@ mod tests {
     #[test]
     fn image_path_is_this_test_binary() {
         let expected = std::env::current_exe().expect("the test binary has a path");
-        assert_eq!(image_path(std::process::id()), Some(expected));
+        let found = image_path(std::process::id()).expect("this process answers the query");
+        // Compared canonical, not as given: the system names the image by its resolved
+        // path, while `current_exe` keeps the one the program was started through, and
+        // the two differ when that path crosses a junction.
+        let canonical = |path: PathBuf| std::fs::canonicalize(&path).expect("the path exists");
+        assert_eq!(canonical(found), canonical(expected));
     }
 
     #[cfg(target_os = "linux")]
