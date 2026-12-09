@@ -133,17 +133,18 @@ enum Reply {
     GamePitch(Option<egui::ColorImage>),
 }
 
-/// A selection's reading thread, as its channels: request batches in, answers out.
+/// A selection's reading thread, as its channels: requests in, answers out.
 struct Worker {
-    /// What to decode (`Request`), one batch or the one placeholder ask per send.
+    /// What to decode (`Request`): per send, one batch of ids or one of the install's own
+    /// images.
     requests: Sender<Request>,
-    /// `Reply` per asked id or placeholder request.
+    /// One `Reply` per asked id, and one per install image asked for.
     replies: Receiver<Reply>,
 }
 
 impl Worker {
     /// The worker of `folder` at `version`: it reads the index, then serves requests until the
-    /// `requests` sender drops. `ctx` only gets `request_repaint` after each batch.
+    /// `requests` sender drops. `ctx` only gets `request_repaint` after each request.
     fn spawn(ctx: &egui::Context, folder: &Path, version: PesVersion) -> Worker {
         let (requests, requests_rx) = crossbeam_channel::unbounded();
         let (replies, replies_rx) = crossbeam_channel::unbounded();
