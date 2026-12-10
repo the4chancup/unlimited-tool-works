@@ -456,9 +456,6 @@ pub(crate) struct SaveView {
     /// The Copy/swap stats window's state while it is open (the Player
     /// menu's `…` item); `None` while it is closed.
     copy_swap: Option<copy_stats::CopySwap>,
-    /// The Fix database confirmation is open (the Savefile menu's item);
-    /// `false` while it is closed.
-    fix_database: bool,
     /// The Kit slot assignments dialog's team while it is open (the team
     /// view's `Kit slots…` button); `None` while it is closed.
     kit_slots: Option<u32>,
@@ -685,7 +682,6 @@ impl SaveView {
             bump: 0,
             set_stats: 77,
             copy_swap: None,
-            fix_database: false,
             kit_slots: None,
             hide_ids: Ok(fpc::HideIds::CONVENTION),
             randomize_draw: Box::new(appearance::seeded_draw()),
@@ -826,7 +822,6 @@ impl SaveView {
         self.generate = None;
         self.picture = None;
         self.pictures_range = None;
-        self.fix_database = false;
         self.kit_slots = None;
         self.live.check.reset();
         self.multi_aatf.reset();
@@ -1140,7 +1135,6 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView, running: &dyn Fn() ->
     menus::stat_num_dialog(ui, view);
     similar::dialog(ui, view);
     copy_stats::window(ui, view);
-    menus::fix_database_dialog(ui, view);
     multi_aatf::dialog(ui, view);
     generate::dialog(ui, view);
     pictures::dialog(ui, view);

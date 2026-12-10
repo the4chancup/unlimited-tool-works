@@ -380,7 +380,7 @@ fn the_savefile_menu_takes_the_comparator_and_there_is_no_panels_menu() {
             "Output rosters to TSV\u{2026}",
             "Save formation pictures for a range of teams\u{2026}",
             "Multi-team AATF\u{2026}",
-            "Fix database\u{2026}",
+            "Fix database",
         ]
     );
     assert!(

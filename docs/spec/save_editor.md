@@ -187,8 +187,8 @@ What this editor adds on top of the lib:
 
     - A file whose description a built-in ruleset has is refused naming the clash (two rows
       would read the same, and a built-in is not replaced).
-    - A file whose file name or description an earlier import has replaces that import once a
-      confirmation naming it is accepted (a cup's corrected rules keep their name).
+    - A file whose file name or description an earlier import has replaces that import with no
+      question, the notice naming it (a cup's corrected rules keep their name).
     - A file picked under another ending is copied as `<stem>.4ccrules`, and one whose file
       name differs from an earlier import's in case alone takes that import's name: Windows
       reads the two as one file, and the replace would otherwise delete the copy it had just

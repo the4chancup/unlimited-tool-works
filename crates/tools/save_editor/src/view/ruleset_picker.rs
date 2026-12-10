@@ -43,9 +43,6 @@ pub(super) enum RulesDialog {
     /// The picked file does not load: its file name and one line per
     /// finding.
     Errors { file: String, findings: Vec<String> },
-    /// The picked file replaces earlier imports: its file name and the
-    /// checked import, waiting for Replace.
-    Replace { file: String, import: rules::Import },
     /// An imported row's × was clicked: the copy's file name and its
     /// description, waiting for Remove.
     Remove {
@@ -84,7 +81,6 @@ pub(super) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
         // A pick was answered just above.
         None | Some(RulesDialog::Pick) => None,
         Some(RulesDialog::Errors { file, findings }) => errors_dialog(ui, file, findings),
-        Some(RulesDialog::Replace { file, import }) => replace_dialog(ui, view, file, import),
         Some(RulesDialog::Remove {
             file_name,
             description,
@@ -93,7 +89,7 @@ pub(super) fn dialog(ui: &mut egui::Ui, view: &mut SaveView) {
 }
 
 /// The picked file at `path` checked: its refusal shown, its import done,
-/// or the dialog that comes first returned. The file is read once, into
+/// or the errors dialog returned. The file is read once, into
 /// the bytes the journal keeps and the text the check needs: a file that
 /// loads is a `picked` step with its bytes (a built-in's name then adds
 /// `refused`), and one that does not a `could not read` — the file a
@@ -137,12 +133,8 @@ fn check(view: &mut SaveView, path: &std::path::Path) -> Option<RulesDialog> {
         }
         ImportCheck::Clean(import) => {
             journal::picked(path, &view.recorder, bytes);
-            if import.replaces.is_empty() {
-                finish_import(view, &file, &import);
-                None
-            } else {
-                Some(RulesDialog::Replace { file, import })
-            }
+            finish_import(view, &file, &import);
+            None
         }
     }
 }
@@ -175,7 +167,7 @@ fn finish_import(view: &mut SaveView, file: &str, import: &rules::Import) {
         Ok(()) => {
             view.aatf_ruleset = import.file_name.clone();
             view.notice = Some(Notice {
-                text: format!("{} imported.", import.description),
+                text: import_notice(import),
                 kind: NoticeKind::Success,
                 action: None,
             });
@@ -189,6 +181,31 @@ fn finish_import(view: &mut SaveView, file: &str, import: &rules::Import) {
     }
     // Also after a failure: a replaced copy may be gone by then.
     reread_imports(view);
+}
+
+/// The success notice an import raises: `<description> imported.`, or
+/// naming the earlier imports it replaced — `, replacing the earlier
+/// import.` for the one of the same file name and description, else
+/// `, replacing <description> (<file name>)` each, joined by ` and `.
+fn import_notice(import: &rules::Import) -> String {
+    let mut text = format!("{} imported", import.description);
+    match import.replaces.as_slice() {
+        [] => text.push('.'),
+        [(description, file_name)]
+            if *description == import.description && *file_name == import.file_name =>
+        {
+            text.push_str(", replacing the earlier import.");
+        }
+        replaced => {
+            let named = replaced
+                .iter()
+                .map(|(description, file_name)| format!("{description} ({file_name})"))
+                .collect::<Vec<_>>()
+                .join(" and ");
+            text.push_str(&format!(", replacing {named}."));
+        }
+    }
+    text
 }
 
 /// The imported copy `file_name` deleted; when it was the ruleset in use,
@@ -246,38 +263,6 @@ fn errors_dialog(ui: &egui::Ui, file: String, findings: Vec<String>) -> Option<R
         close = modal_buttons(ui, |ui| ui.button("OK").clicked());
     });
     (!close && !response.should_close()).then_some(RulesDialog::Errors { file, findings })
-}
-
-/// The confirmation before an import replaces earlier ones, naming them;
-/// Replace imports, Cancel changes nothing. Returns the dialog while it
-/// stays up.
-fn replace_dialog(
-    ui: &egui::Ui,
-    view: &mut SaveView,
-    file: String,
-    import: rules::Import,
-) -> Option<RulesDialog> {
-    let replaced: Vec<String> = import
-        .replaces
-        .iter()
-        .map(|(description, file_name)| format!("{description} ({file_name})"))
-        .collect();
-    let text = format!("Importing {file} replaces {}.", replaced.join(" and "));
-    let answer = confirm(
-        ui,
-        "save_editor_rules_replace",
-        "Replace an imported ruleset?",
-        &text,
-        "Replace",
-    );
-    match answer {
-        Some(true) => {
-            finish_import(view, &file, &import);
-            None
-        }
-        Some(false) => None,
-        None => Some(RulesDialog::Replace { file, import }),
-    }
 }
 
 /// The ×'s confirmation, naming the ruleset; Remove deletes its copy,

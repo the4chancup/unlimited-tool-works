@@ -825,9 +825,9 @@ fn the_window_closes_on_close_and_on_its_title_bar_button() {
 }
 
 // The window's width is its grid's, held while the member works: each
-// combo is its widest option plus the combo's chrome and the result
-// line truncates at the grid, so a longer pick or a long line moves
-// neither the window nor the buttons under the pointer.
+// combo is its widest option plus the combo's chrome and the line under
+// it wraps at the grid, so a longer pick or a long line moves neither
+// the window nor the buttons under the pointer.
 #[test]
 fn the_window_holds_its_width_while_the_picks_and_the_line_change() {
     let path = fixture(PesVersion::Pes21, "copy_window_width");
@@ -1377,3 +1377,5 @@ fn copy_and_swap_stats_keep_each_players_free_kick_motion() {
         );
     }
 }
+
+mod line;

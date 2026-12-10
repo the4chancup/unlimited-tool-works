@@ -360,25 +360,6 @@ fn written(folder: &Path) -> Notice {
     }
 }
 
-/// The button `label` of the question `question`: of the frame's buttons
-/// so labelled (the dialog's own Cancel stands behind the question), the
-/// nearest under it.
-fn question_button<'a>(
-    nodes: &'a [accesskit::Node],
-    question: &str,
-    label: &str,
-) -> &'a accesskit::Node {
-    let under = label_bounds(nodes, question).y1;
-    nodes
-        .iter()
-        .filter(|node| node.role() == Role::Button && node.label() == Some(label))
-        .filter_map(|node| Some((node, node.bounds()?.y0)))
-        .filter(|(_, top)| *top >= under)
-        .min_by(|(_, a), (_, b)| a.partial_cmp(b).expect("ordered bounds"))
-        .map(|(node, _)| node)
-        .unwrap_or_else(|| panic!("no {label:?} under {question:?}"))
-}
-
 /// `path`'s PNG size, decoded.
 fn png_size(path: &Path) -> (u32, u32) {
     let image =
@@ -600,41 +581,16 @@ fn the_formations_picture_dialog_writes_one_png() {
         &picture,
         "outputs/0-f.png",
     );
-    let without_portraits = std::fs::read(&picture).unwrap();
     assert!(!dialog_open(&nodes), "Save closes the dialog");
     assert_eq!(scene.notices(), [written(&folder)]);
     assert!(scene.tool.view.tactics.portraits, "the bar's Portraits");
     assert_eq!(scene.table()["portraits"].as_bool(), Some(true));
 
-    // Opened again: Portraits as the bar's again. Save asks first; Cancel
-    // leaves the file as it was (bytes Save would not write), Replace
-    // writes it.
+    // Opened again: Portraits as the bar's again; a name already in the
+    // folder shows before Save (`in_folder`'s tests).
     let nodes = scene.open_dialog();
     assert!(ticked(&nodes, "Portraits"), "Portraits starts as the bar's");
-    let before = b"not the picture".to_vec();
-    std::fs::write(&picture, &before).unwrap();
-    let nodes = scene.press("Save");
-    assert!(label_value(&nodes, "Replace the picture?"), "the title");
-    let question = format!("f.png is already in {}. Replace it?", folder.display());
-    assert!(label_value(&nodes, &question), "the question");
-    let nodes = scene.click(question_button(&nodes, &question, "Cancel"));
-    assert_eq!(std::fs::read(&picture).unwrap(), before, "Cancel");
-    assert!(
-        !label_value(&nodes, &question),
-        "Cancel answers the question"
-    );
-    assert!(dialog_open(&nodes), "and leaves the dialog up");
-    assert!(scene.notices().is_empty(), "no notice");
-    let nodes = scene.press("Save");
-    let nodes = scene.click(question_button(&nodes, &question, "Replace"));
-    assert_eq!(png_size(&picture), ONE_COLUMN);
-    assert_ne!(
-        std::fs::read(&picture).unwrap(),
-        without_portraits,
-        "this picture has the portraits"
-    );
-    assert!(!dialog_open(&nodes), "Replace closes the dialog");
-    assert_eq!(scene.notices(), [written(&folder)]);
+    scene.press("Cancel");
 
     // The bar's Portraits off: the dialog opens with it off.
     let mut table = scene.table();
@@ -1217,4 +1173,5 @@ fn the_dialog_s_picture_carries_the_ruleset_s_medal_outline() {
     );
 }
 
+mod in_folder;
 mod rows;

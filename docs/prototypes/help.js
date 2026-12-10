@@ -1713,7 +1713,7 @@ const BUILD_HELP = {
           "title": "The Player menu"
         },
         {
-          "body": "**The roster sheet**\n\n**Output rosters to TSV…** writes the sheet members paste into a spreadsheet to\ncheck a cup's teams.\n\n**Fix database**\n\n**Fix database…** repairs the cup's teams and their players, and leaves the game's own\nteams as they are:\n\n- on PES 2015 to 2018, it repairs base copies, clearing a stray copy id and a copy\n  flag that points at nothing (later games' records have no base-copy flag, so\n  their copy ids are kept);\n- it clears the face, hair, physique and strip edit flags on every cup player;\n- on PES 2017, it also clears every team's strip flag and resets the kit slots to\n  their defaults.\n",
+          "body": "**The roster sheet**\n\n**Output rosters to TSV…** writes the sheet members paste into a spreadsheet to\ncheck a cup's teams.\n\n**Fix database**\n\n**Fix database** repairs the cup's teams and their players, and leaves the game's own\nteams as they are:\n\n- on PES 2015 to 2018, it repairs base copies, clearing a stray copy id and a copy\n  flag that points at nothing (later games' records have no base-copy flag, so\n  their copy ids are kept);\n- it clears the face, hair, physique and strip edit flags on every cup player;\n- on PES 2017, it also clears every team's strip flag and resets the kit slots to\n  their defaults.\n",
           "slug": "savefile",
           "title": "The Savefile menu"
         },

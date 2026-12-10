@@ -381,7 +381,6 @@ fn menu_dialogs(version: PesVersion) -> Screens {
         ("Set all stats", "Player", "Set all stats\u{2026}"),
         ("Bump all stats", "Player", "Bump all stats\u{2026}"),
         ("Copy/swap stats", "Player", "Copy/swap stats\u{2026}"),
-        ("Fix database", "Savefile", "Fix database\u{2026}"),
         (
             "Generate in-game face",
             "Player",
@@ -582,32 +581,6 @@ fn ruleset_dialogs(version: PesVersion) -> Screens {
     screens.push((
         "rules file errors",
         settled_over(&mut window, &mut view, "the errors dialog"),
-    ));
-
-    let (mut view, mut window) = opened(version, "rules_replace");
-    pick_imported(&mut view, "autumn25.4ccrules", &renamed);
-    let dir = scratch_dir(&view).join("picked");
-    std::fs::create_dir_all(&dir).unwrap();
-    let again = dir.join("autumn25.4ccrules");
-    std::fs::write(&again, &renamed).unwrap();
-    let ImportCheck::Clean(import) = rules::check_import(
-        &again,
-        &std::fs::read_to_string(&again).unwrap(),
-        &view.imported,
-    ) else {
-        panic!("premise: the file imports");
-    };
-    assert!(
-        !import.replaces.is_empty(),
-        "premise: it replaces the import"
-    );
-    view.rules_dialog = Some(RulesDialog::Replace {
-        file: "autumn25.4ccrules".to_owned(),
-        import,
-    });
-    screens.push((
-        "replace an imported ruleset",
-        settled_over(&mut window, &mut view, "the replace dialog"),
     ));
 
     let (mut view, mut window) = opened(version, "rules_remove");

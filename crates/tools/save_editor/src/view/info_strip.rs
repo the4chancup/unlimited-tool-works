@@ -1454,9 +1454,10 @@ fn counted_label(
     response
 }
 
-/// The tint of a field whose text a version would crop: its usual
-/// background drawn a quarter toward the warning colour.
-fn warning_tint(visuals: &egui::Visuals) -> egui::Color32 {
+/// The tint of a field whose text a version would crop or a name a
+/// folder already holds: its usual background drawn a quarter toward the
+/// warning colour.
+pub(super) fn warning_tint(visuals: &egui::Visuals) -> egui::Color32 {
     visuals
         .extreme_bg_color
         .lerp_to_gamma(visuals.warn_fg_color, 0.25)

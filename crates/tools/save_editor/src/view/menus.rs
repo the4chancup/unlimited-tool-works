@@ -5,9 +5,8 @@
 //! (`session/{player,team}_ops.rs`) and its formation picture dialog
 //! (`pictures`), the Savefile menu's Comparator, Apply
 //! aesthetics patch, roster sheet, Multi-team AATF and Fix database
-//! (`session/database.rs`), and the dialogs they open (`Boglo`,
-//! `StatNum` and the Fix database confirmation; the draft's
-//! `dlgBoglo`, `dlgNum` and `dlgFixDb`).
+//! (`session/database.rs`), and the dialogs they open (`Boglo` and
+//! `StatNum`; the draft's `dlgBoglo` and `dlgNum`).
 
 use std::ops::RangeInclusive;
 
@@ -378,89 +377,52 @@ pub(crate) fn savefile_menu(ui: &mut egui::Ui, view: &mut SaveView) {
             ui.close();
         }
         menu_separator(ui);
-        if add_enabled(ui, unlocked, egui::Button::new("Fix database\u{2026}"))
+        if add_enabled(ui, unlocked, egui::Button::new("Fix database"))
             .on_disabled_hover_text(OWNERSHIP_TIP)
             .clicked()
+            && let Some(session) = view.session.as_mut()
         {
-            view.fix_database = true;
+            let repairs = fix_database_repairs(session.file());
+            session.fix_database();
+            view.notice = Some(Notice {
+                text: format!("Database fixed: {repairs}"),
+                kind: NoticeKind::Success,
+                action: None,
+            });
             ui.close();
         }
     });
 }
 
-/// The Fix database confirmation's question for the open save: each
-/// clause the repair writes where the records carry it — base copies
-/// where a player has the base-copy flag (PES 15 to 18), the teams'
-/// strip flag and the kit slots where a team has them (PES 17), the
-/// visual flags always.
-fn fix_database_question(file: &EditFile) -> String {
-    let mut clauses = Vec::new();
+/// The repairs Fix database writes where the open save's records carry
+/// them, for the notice it raises: base copies where a player has the
+/// base-copy flag (PES 15 to 18), the visual flags always, the teams'
+/// strip flag where a team has it (PES 17) and the kit slots where a
+/// team has them (PES 17).
+fn fix_database_repairs(file: &EditFile) -> String {
+    let mut repairs = Vec::new();
     if file
         .players()
         .iter()
         .any(|player| player.edit_flags.base_copy.is_some())
     {
-        clauses.push("repair base copies".to_owned());
+        repairs.push("base copies repaired");
     }
-    let mut clear = "clear every player's visual flags".to_owned();
-    if file
-        .teams()
-        .iter()
-        .any(|team| team.edit_flags.strip.is_some())
-    {
-        clear.push_str(" and the teams' strip flag");
-    }
-    clauses.push(clear);
-    if file.teams().iter().any(|team| team.kit_slots.is_some()) {
-        clauses.push("reset the kit slots to their defaults".to_owned());
-    }
-    let last = clauses
-        .pop()
-        .expect("the visual-flags clause is always pushed");
-    let joined = if clauses.is_empty() {
-        last
-    } else {
-        let separator = if clauses.len() == 1 {
-            " and "
+    repairs.push(
+        if file
+            .teams()
+            .iter()
+            .any(|team| team.edit_flags.strip.is_some())
+        {
+            "visual and strip flags cleared"
         } else {
-            ", and "
-        };
-        format!("{}{separator}{last}", clauses.join(", "))
-    };
-    let (head, tail) = joined.split_at(1);
-    format!("{}{tail}?", head.to_uppercase())
-}
-
-/// The Fix database confirmation while `view.fix_database` holds (the
-/// draft's `dlgFixDb`): the repair's line (`fix_database_question`), Fix
-/// database applies it as one sealed undo entry
-/// (`Session::fix_database`), Cancel or Escape closes with nothing
-/// changed.
-pub(crate) fn fix_database_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
-    if !view.fix_database {
-        return;
+            "visual flags cleared"
+        },
+    );
+    if file.teams().iter().any(|team| team.kit_slots.is_some()) {
+        repairs.push("kit slots reset");
     }
-    let mut close = false;
-    let id = egui::Id::unique("save_editor_fix_database");
-    let response = modal(ui.ctx(), id, "Fix database", |ui| {
-        if let Some(session) = view.session.as_ref() {
-            ui.label(fix_database_question(session.file()));
-        }
-        modal_buttons(ui, |ui| {
-            if ui.button("Cancel").clicked() {
-                close = true;
-            }
-            if ui.button("Fix database").clicked()
-                && let Some(session) = view.session.as_mut()
-            {
-                session.fix_database();
-                close = true;
-            }
-        });
-    });
-    if close || response.should_close() {
-        view.fix_database = false;
-    }
+    repairs.join(", ")
 }
 
 /// The Set boots and gloves IDs for everyone dialog's state (`view.boglo`
@@ -790,7 +752,7 @@ pub(crate) fn boglo_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
     }
 }
 
-/// Which of the two number dialogs OK runs (the draft's `dlgNum`).
+/// Which of the two number dialogs the button runs (the draft's `dlgNum`).
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum StatNumOp {
     /// Set all stats: N 40 to 99, prefilled with the player's first
@@ -801,10 +763,10 @@ enum StatNumOp {
 }
 
 /// A stat number dialog's state (`view.stat_num` while it is open): which
-/// operation OK runs, the players it runs on, the line above the field and
-/// the field's value.
+/// operation the button runs, the players it runs on, the line above the
+/// field and the field's value.
 pub(crate) struct StatNum {
-    /// Which operation OK runs.
+    /// Which operation the button runs.
     op: StatNumOp,
     /// The players the operation runs on — every selected row's player,
     /// so a group's writes land as one undo entry.
@@ -878,7 +840,15 @@ impl StatNum {
         }
     }
 
-    /// OK's operation on `session`; a bump's N, for `view.bump` to keep.
+    /// The operation's button label.
+    fn button(&self) -> &'static str {
+        match self.op {
+            StatNumOp::Set => "Set",
+            StatNumOp::Bump => "Add",
+        }
+    }
+
+    /// The button's operation on `session`; a bump's N, for `view.bump` to keep.
     fn apply(&self, session: &mut Session) -> Option<i32> {
         match self.op {
             StatNumOp::Set => {
@@ -905,7 +875,8 @@ const SENTENCE_FIELD_GAP: f32 = 12.0;
 
 /// The number dialog while `view.stat_num` holds one (the draft's
 /// `dlgNum`): the line and, on its row at the dialog's right edge, the field
-/// inside the operation's range, then OK and Cancel; OK applies and closes
+/// inside the operation's range, then Cancel and the operation's button;
+/// the button applies and closes
 /// (a Bump's N stays as `view.bump`), Cancel or Escape closes.
 pub(crate) fn stat_num_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
     if view.stat_num.is_none() {
@@ -958,7 +929,7 @@ pub(crate) fn stat_num_dialog(ui: &mut egui::Ui, view: &mut SaveView) {
             if ui.button("Cancel").clicked() {
                 close = true;
             }
-            if ui.button("OK").clicked()
+            if ui.button(stat_num.button()).clicked()
                 && let Some(session) = view.session.as_mut()
             {
                 bumped = stat_num.apply(session);

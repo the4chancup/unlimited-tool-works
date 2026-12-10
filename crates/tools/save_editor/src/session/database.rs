@@ -1,7 +1,7 @@
 //! The Savefile menu's database operations. Output rosters to TSV writes the
 //! roster sheet members paste into spreadsheets; it is a pure read of the
 //! open save, so it is never locked and takes no undo step. Fix database is
-//! the maintenance repair behind the confirmation dialog, one sealed undo
+//! the maintenance repair the Savefile menu runs at once, one sealed undo
 //! entry. It repairs base copies only where the record has the flag (PES 15
 //! to 18): later versions have no such flag, and clearing copy ids there
 //! would change players' looks. It does not write PES 17's strip table: a

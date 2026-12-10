@@ -21,7 +21,7 @@ fn open_savefile_menu(window: &mut Headless, view: &mut SaveView) -> Vec<accessk
 
 // SE-GUI-27
 #[test]
-fn fix_database_repairs_the_save_behind_a_confirmation_and_one_undo() {
+fn fix_database_repairs_the_save_at_once_and_one_undo_restores_it() {
     let path = fixture(PesVersion::Pes17, "savefile_fix_database");
     let mut file = EditFile::from_bytes(&fixture_save(PesVersion::Pes17)).unwrap();
     // The three base-copy cases: the flag off with another player's id
@@ -66,48 +66,22 @@ fn fix_database_repairs_the_save_behind_a_confirmation_and_one_undo() {
     view.edit_aesthetics = true;
     let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
 
-    // The menu item opens the confirmation; Cancel leaves the session clean.
+    // Fix database runs at once, no question: the menu item applies the
+    // whole repair and the notice names what it wrote.
     let nodes = open_savefile_menu(&mut window, &mut view);
-    click(
-        &mut window,
-        node_labeled(&nodes, Role::Button, "Fix database\u{2026}"),
-        &mut view,
-    );
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-    assert!(
-        label_value(
-            &nodes,
-            "Repair base copies, clear every player's visual flags and the teams' strip \
-             flag, and reset the kit slots to their defaults?"
-        ),
-        "the confirmation's question"
-    );
-    click(
-        &mut window,
-        node_labeled(&nodes, Role::Button, "Cancel"),
-        &mut view,
-    );
-    assert!(
-        !view.session.as_ref().unwrap().is_dirty(),
-        "Cancel changed nothing"
-    );
-    assert!(
-        !view.session.as_ref().unwrap().can_undo(),
-        "Cancel pushed no undo entry"
-    );
-
-    // Fix database applies the whole repair.
-    let nodes = open_savefile_menu(&mut window, &mut view);
-    click(
-        &mut window,
-        node_labeled(&nodes, Role::Button, "Fix database\u{2026}"),
-        &mut view,
-    );
-    let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
     click(
         &mut window,
         node_labeled(&nodes, Role::Button, "Fix database"),
         &mut view,
+    );
+    window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+    assert_eq!(
+        view.notice.as_ref().map(|notice| notice.text.as_str()),
+        Some(
+            "Database fixed: base copies repaired, visual and strip flags cleared, kit slots \
+             reset"
+        ),
+        "the success notice names the repairs"
     );
     assert_eq!(
         player_entry(&view, 70101).appearance.base_copy_id,
@@ -225,21 +199,21 @@ fn fix_database_repairs_the_save_behind_a_confirmation_and_one_undo() {
     );
 }
 
-// The confirmation names only the repairs the open save's version
-// carries: every clause derives from the records themselves, the visual
-// flags being the one repair every version has.
+// The notice names only the repairs the open save's records carry:
+// every clause derives from them, the visual flags being the one repair
+// every version has.
 // SE-GUI-27
 #[test]
-fn the_fix_database_question_names_only_what_the_save_has() {
-    for (version, question) in [
-        (PesVersion::Pes21, "Clear every player's visual flags?"),
+fn the_fix_database_notice_names_only_the_repairs_the_save_has() {
+    for (version, notice) in [
+        (PesVersion::Pes21, "Database fixed: visual flags cleared"),
         (
             PesVersion::Pes17,
-            "Repair base copies, clear every player's visual flags and the teams' strip flag, \
-             and reset the kit slots to their defaults?",
+            "Database fixed: base copies repaired, visual and strip flags cleared, kit slots \
+             reset",
         ),
     ] {
-        let path = fixture(version, &format!("fix_db_question_{}", version.number()));
+        let path = fixture(version, &format!("fix_db_notice_{}", version.number()));
         let mut view = SaveView::new();
         view.open(&path);
         view.aesthetics_from_exports = true;
@@ -248,18 +222,14 @@ fn the_fix_database_question_names_only_what_the_save_has() {
         let nodes = open_savefile_menu(&mut window, &mut view);
         click(
             &mut window,
-            node_labeled(&nodes, Role::Button, "Fix database\u{2026}"),
+            node_labeled(&nodes, Role::Button, "Fix database"),
             &mut view,
         );
-        let (_, nodes, _) = window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
-        assert!(
-            label_value(&nodes, question),
-            "{version}'s question is {question:?}"
-        );
-        click(
-            &mut window,
-            node_labeled(&nodes, Role::Button, "Cancel"),
-            &mut view,
+        window.frame(Vec::new(), |ui| show(ui, &mut view, &|| Vec::new()));
+        assert_eq!(
+            view.notice.as_ref().map(|notice| notice.text.as_str()),
+            Some(notice),
+            "{version}'s notice"
         );
     }
 }
@@ -277,7 +247,7 @@ fn the_locked_savefile_menu_disables_fix_database_only() {
     let mut window = Headless::sized(DEFAULT_PANE.x, 700.0);
     let nodes = open_savefile_menu(&mut window, &mut view);
 
-    let item = node_labeled(&nodes, Role::Button, "Fix database\u{2026}");
+    let item = node_labeled(&nodes, Role::Button, "Fix database");
     assert!(
         item.is_disabled(),
         "Fix database is disabled under the lock"
