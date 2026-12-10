@@ -536,13 +536,17 @@ pub(crate) fn show(ui: &mut egui::Ui, view: &mut SaveView) {
     // A card click writes the clicked card's one flag to every member
     // — nothing else of `skills`, the first player's clone: written
     // whole it would put his other cards over a member's own. One key,
-    // so the pushes merge into a single undo entry (`edit_players`).
+    // so the pushes merge into a single undo entry (`edit_players`),
+    // sealed: a press is its own step, and a run kept within `RUN_PAUSE`
+    // would merge a mixed card's second click (the give) into its first
+    // (the take), one Undo going straight back to mixed.
     if let Some((list, index, held)) = card_click {
         let key = egui::Id::unique(("abilities cards", player_id)).value();
         edit_players(session, &players, key, move |player| match list {
             CardList::Skills => player.skills.skills[index] = held,
             CardList::ComStyles => player.skills.com_styles[index] = held,
         });
+        session.seal();
     }
 }
 

@@ -363,7 +363,7 @@ mod tests {
     }
 
     /// The `(width, colour)` of every solid-coloured line painted inside `area`,
-    /// with its points.
+    /// with its points: paths, and segments, which egui's own mixed bar is.
     fn lines_in(shapes: &[Shape], area: egui::Rect) -> Vec<(f32, egui::Color32, Vec<egui::Pos2>)> {
         shapes
             .iter()
@@ -375,6 +375,11 @@ mod tests {
                         }
                         ColorMode::UV(_) => None,
                     }
+                }
+                Shape::LineSegment { points, stroke }
+                    if points.iter().all(|point| area.contains(*point)) =>
+                {
+                    Some((stroke.width, stroke.color, points.to_vec()))
                 }
                 _ => None,
             })
